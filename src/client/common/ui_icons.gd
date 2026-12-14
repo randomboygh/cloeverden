@@ -658,14 +658,16 @@ const ICONS := {
 		"www..www",
 		"www..www",
 	],
+	# Even both ways with 45° edges (user 2026-12-14): an odd one gets its middle doubled (UiStyle._even).
 	"play": [
-		"w.....",
-		"www...",
-		"wwww..",
-		"wwwww.",
-		"wwww..",
-		"www...",
-		"w.....",
+		"w...",
+		"ww..",
+		"www.",
+		"wwww",
+		"wwww",
+		"www.",
+		"ww..",
+		"w...",
 	],
 	"take": [
 		".....w.....",

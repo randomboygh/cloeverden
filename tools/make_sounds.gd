@@ -102,6 +102,11 @@ const SOUNDS := {
 	"note_kalimba": ["music", 1, false],
 	"note_choir": ["music", 1, false],
 	"drone": ["music", 1, true],
+	# Instruments the players play (bundle tools/instruments): a note each at its own pitch.
+	"pipe_note": ["tools/instruments", 1, false],
+	"gusli_note": ["tools/instruments", 1, false],
+	"drum_boom": ["tools/instruments", 1, false],
+	"drum_tap": ["tools/instruments", 1, false],
 }
 
 var rng := RandomNumberGenerator.new()
@@ -1009,6 +1014,57 @@ func _drone(_v: int) -> PackedFloat32Array:
 	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(air, 1.0), 0.12)
 	b = Synth.shape(b, func(t: float, _l: float) -> float: return 0.7 + 0.3 * _wave(t, 2))
 	return Synth.normalize(Synth.lowpass(b, 700.0), 0.5)
+
+
+# --- Instruments --------------------------------------------------------------
+
+## A shepherd's pipe at C5 (523.25 Hz), the player's instruments play it at other pitches:
+## brighter and breathier than the music's flute, a chiff of air at the start, a
+## vibrato that comes in late, and a long breath that the player cuts.
+func _pipe_note(_v: int) -> PackedFloat32Array:
+	var d := 3.0
+	var f := func(t: float) -> float: return 523.25 * (1.0 + 0.006 * smoothstep(0.3, 0.8, t) * sin(TAU * 5.4 * t))
+	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.32, 0.0], [3.0, 0.2, 0.0], [4.0, 0.06, 0.0], [5.0, 0.04, 0.0]])
+	var breath := Synth.bandpass(Synth.white(d, rng), 2600.0, 0.9)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.09)
+	var chiff := Synth.env(Synth.bandpass(Synth.white(0.08, rng), 3200.0, 1.5), 0.003, 0.025)
+	b = Synth.mix(b, Synth.normalize(chiff, 0.35))
+	b = Synth.shape(b, func(t: float, l: float) -> float:
+		return smoothstep(0.0, 0.04, t) * (0.8 + 0.2 * exp(-t / 0.15)) * exp(-maxf(t - 0.3, 0.0) / 2.2) * smoothstep(l, l - 0.25, t))
+	return Synth.normalize(Synth.lowpass(b, 5200.0), 0.5)
+
+
+## Gusli at C4: two metal strings tuned a hair apart, plucked bright, ringing long over a
+## wooden box that hums under them.
+func _gusli_note(_v: int) -> PackedFloat32Array:
+	var d := 4.0
+	var b := Synth.silence(d)
+	for detune: float in [1.0, 1.0025]:
+		b = Synth.mix(b, Synth.pluck(261.63 * detune, d, 0.25, rng), 0.5)
+	var body := Synth.bandpass(b, 240.0, 1.2)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(body, 1.0), 0.25)
+	b = Synth.highpass(b, 90.0)
+	return Synth.normalize(Synth.env(b, 0.002, 1.6), 0.6)
+
+
+## A frame drum struck in the middle: a skin that drops in pitch as it rings, the thump of the hand.
+func _drum_boom(_v: int) -> PackedFloat32Array:
+	var d := 0.9
+	var f := func(t: float) -> float: return 82.0 + 40.0 * exp(-t / 0.04)
+	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [1.59, 0.3, 0.12], [2.14, 0.12, 0.06]])
+	b = Synth.env(b, 0.002, 0.28)
+	var thump := Synth.env(Synth.lowpass(Synth.white(0.1, rng), 600.0), 0.001, 0.02)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(thump, 0.5))
+	return Synth.normalize(b, 0.75)
+
+
+## The same drum struck at its rim: a short dry knock with a ring of the skin under it.
+func _drum_tap(_v: int) -> PackedFloat32Array:
+	var d := 0.35
+	var b := Synth.tone(d, 330.0, [[1.0, 0.6, 0.06], [1.59, 0.4, 0.04], [2.3, 0.25, 0.025]])
+	var knock := Synth.env(Synth.bandpass(Synth.white(d, rng), 1800.0, 1.3), 0.0008, 0.03)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(knock, 1.0), 0.8)
+	return Synth.normalize(Synth.env(b, 0.001, 0.09), 0.6)
 
 
 ## Adds `src` times `level` into `dst` from `at` seconds, in place (growing it).

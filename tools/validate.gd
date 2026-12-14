@@ -96,6 +96,8 @@ func _check_held() -> PackedStringArray:
 	var fig := Figure.data()
 	for id in Items.IDS:
 		var item := Items.get_item(id)
+		if item.get("play_anim", "") != "" and not fig.animations.has(item.play_anim):
+			out.append("items: `%s`: the player has no animation `%s`" % [id, item.play_anim])
 		if not fig.works.has(item.anim):
 			out.append("items: `%s`: the player has no work `%s`" % [id, item.anim])
 			continue

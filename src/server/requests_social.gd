@@ -36,6 +36,23 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.TEAM_CHAT:
 			if _fit(args, [TYPE_STRING]) and session.teams.team_of(who.id) != 0:
 				return _chat(args[0], true)
+		Protocol.MELODY_SAVE:
+			if _fit(args, [TYPE_INT, TYPE_DICTIONARY]):
+				var m: Dictionary = args[1]
+				if m.get("title") is String:
+					m.title = Protocol.clean_text(m.title, Melody.MOST_KEY)
+				return session.music.save(who, args[0], m)
+		Protocol.PLAY_MELODY:
+			if _fit(args, [TYPE_INT]):
+				return session.music.play(who, args[0], _now())
+		Protocol.PLAY_JOIN:
+			if _fit(args, [TYPE_INT]):
+				return session.music.join(who, _player(args[0]), _now())
+		Protocol.PLAY_STOP:
+			return session.music.stop(who)
+		Protocol.PLAY_NOTE:
+			if _fit(args, [TYPE_INT]):
+				return session.music.note(who, args[0], _now())
 		Protocol.LAND_PAINT:
 			if _fit(args, [TYPE_VECTOR2I, TYPE_BOOL]):
 				return session.territory.paint(who, args[0], args[1])

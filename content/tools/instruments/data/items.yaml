@@ -1,0 +1,44 @@
+# Items of the "Musical instruments" bundle of the "Tools and crafting" mod (decision 210, queue 2в item 2): held,
+# «Play» opens the music window (keys played live, the player's ten melodies, the note editor). A melody someone
+# plays is heard round them (Music.HEARD cells) and a player near with an instrument joins in on its own track
+# (`instrument`). Each note is the bundle's sample at the note's pitch (`note_*`, content_schema.gd); the figure
+# plays its `play_anim` (player.yaml), the instrument drawn in the frames, not held.
+- id: pipe
+  title: "[tools.items.pipe]"
+  description: "[tools.items.pipe.about]"
+  era: core:primitive
+  weight: 0.2
+  stack: 1
+  category: tools
+  icon: pipe
+  play_anim: play_pipe
+  instrument: pipe
+  # Recorded at C5: an octave down plays the grid's C4.
+  note_sound: pipe_note
+  note_octave: -1
+  note_hold: true
+- id: drum
+  title: "[tools.items.drum]"
+  description: "[tools.items.drum.about]"
+  era: core:primitive
+  weight: 1.5
+  stack: 1
+  category: tools
+  icon: drum
+  play_anim: play_drum
+  instrument: drum
+  # The low half of the grid is the drum's middle, the high half its rim; a row is a third of a semitone.
+  note_sound: drum_boom
+  note_high: drum_tap
+  note_bend: 0.333
+- id: gusli
+  title: "[tools.items.gusli]"
+  description: "[tools.items.gusli.about]"
+  era: core:primitive
+  weight: 2.0
+  stack: 1
+  category: tools
+  icon: gusli
+  play_anim: play_gusli
+  instrument: gusli
+  note_sound: gusli_note

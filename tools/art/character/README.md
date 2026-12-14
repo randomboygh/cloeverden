@@ -20,6 +20,7 @@ Run from this folder (`python3 -B`, so no `__pycache__` is left here):
 | `tools/art/player_eat_art.gd` | `python3 -B gen_eat_gd.py eat_b ../player_eat_art.gd` |
 | `tools/art/player_mow_art.gd` | `python3 -B gen_mow_gd.py mow_d ../player_mow_art.gd` |
 | `tools/art/player_row_art.gd` | `python3 -B gen_row_gd.py row_f ../player_row_art.gd` |
+| `tools/art/player_play_art.gd` | `python3 -B gen_play_gd.py play_a ../player_play_art.gd` |
 | `tools/art/player_gesture_art.gd` | `python3 -B gen_gesture_gd.py ../player_gesture_art.gd wave=gestures_i:WAVE nod=gestures_nod_a:ALL_B:0,50 shake=gestures_shake_a:ALL_D point=gestures_point_a:ALL_B beckon=gestures_beckon_a:ALL bow=gestures_bow_a:ALL_B clap=gestures_clap_a:ALL_D` |
 
 Each writes its table again byte for byte from the modules as they are here (checked when they were moved here from

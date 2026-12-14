@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Instrumentos musicales"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Flauta"
+"[tools.items.pipe.about]": "Una flauta tallada en una rama. Tómala en la mano y elige «Tocar»: toca de oído o una de tus melodías; todos cerca la oyen."
+"[tools.items.drum]": "Tambor"
+"[tools.items.drum.about]": "Un tambor de marco de tablas y piel. El centro retumba grave, el borde golpea seco; marca el ritmo de una melodía."
+"[tools.items.gusli]": "Gusli"
+"[tools.items.gusli.about]": "Un salterio en forma de ala, de tablas con cuerdas de cordel, colgado a la cintura. Sus cuerdas resuenan largo tras cada pulsación."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Himno de la alegría"
+"[tools.melodies.frere_jacques]": "Fray Santiago"
+"[tools.melodies.lullaby]": "Canción de cuna"
+"[tools.melodies.twinkle]": "Estrellita"
+"[tools.melodies.by_the_fire]": "Junto al fuego"
+"[tools.melodies.dance]": "Danza"
+"[tools.melodies.shepherd]": "Canción del pastor"
+"[tools.melodies.road_home]": "El camino a casa"
+"[tools.melodies.rain]": "Lluvia"
+"[tools.melodies.round_dance]": "Corro"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Flauta"
+"[tools.recipes.drum]": "Tambor"
+"[tools.recipes.gusli]": "Gusli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Flauta"
+"[tools.sounds.gusli_note]": "Gusli"
+"[tools.sounds.drum_boom]": "Tambor: centro"
+"[tools.sounds.drum_tap]": "Tambor: borde"

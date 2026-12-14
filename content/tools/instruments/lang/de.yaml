@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Musikinstrumente"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Hirtenflöte"
+"[tools.items.pipe.about]": "Eine aus einem Ast geschnitzte Flöte. Nimm sie in die Hand und wähle «Spielen»: spiele nach Gehör oder eine deiner Melodien; alle in der Nähe hören sie."
+"[tools.items.drum]": "Trommel"
+"[tools.items.drum.about]": "Eine Rahmentrommel aus Brettern und Fell. Die Mitte dröhnt tief, der Rand klopft trocken; sie hält den Takt einer Melodie."
+"[tools.items.gusli]": "Gusli"
+"[tools.items.gusli.about]": "Eine flügelförmige Zither aus Brettern mit Saiten aus Schnur, am Gürtel getragen. Die Saiten klingen lange nach."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Ode an die Freude"
+"[tools.melodies.frere_jacques]": "Bruder Jakob"
+"[tools.melodies.lullaby]": "Wiegenlied"
+"[tools.melodies.twinkle]": "Funkel, kleiner Stern"
+"[tools.melodies.by_the_fire]": "Am Feuer"
+"[tools.melodies.dance]": "Tanzweise"
+"[tools.melodies.shepherd]": "Hirtenweise"
+"[tools.melodies.road_home]": "Der Weg nach Hause"
+"[tools.melodies.rain]": "Regen"
+"[tools.melodies.round_dance]": "Reigen"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Hirtenflöte"
+"[tools.recipes.drum]": "Trommel"
+"[tools.recipes.gusli]": "Gusli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Hirtenflöte"
+"[tools.sounds.gusli_note]": "Gusli"
+"[tools.sounds.drum_boom]": "Trommel: Mitte"
+"[tools.sounds.drum_tap]": "Trommel: Rand"

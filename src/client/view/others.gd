@@ -515,6 +515,12 @@ func name_of(id: int) -> String:
 	return people[id].label.text if people.has(id) else ""
 
 
+## Where player `id`'s figure stands (world units), INF when they are not shown.
+func position_of(id: int) -> Vector3:
+	var one: Dictionary = people.get(id, {})
+	return one.figure.global_position if not one.is_empty() and one.figure.is_inside_tree() else Vector3.INF
+
+
 ## Whether another player rides something within `within` of `at`.
 func riding_near(at: Vector3, within: float) -> bool:
 	for one in people.values():

@@ -114,17 +114,28 @@ animations:
   clap:
     frames: [58, 59]
     fps: 6.0
+  # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
+  # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
+  play_pipe:
+    frames: [68, 69]
+    fps: 3.0
+  play_drum:
+    frames: [70, 71]
+    fps: 4.0
+  play_gusli:
+    frames: [72, 73]
+    fps: 3.0
   # Death: one of the three at random (Player.DEATHS), played once and its last frame held while the
   # body lies dead: sat down, lay down and died; fell on the back; fell face down. In water the body
   # lies as asleep. Their columns are not drawn: Figure makes them from others (`falls`).
   die_sit:
-    frames: [68, 69, 69, 69, 70, 71]
+    frames: [74, 75, 75, 75, 76, 77]
     fps: 5.0
   die_back:
-    frames: [72, 73, 74, 75]
+    frames: [78, 79, 80, 81]
     fps: 8.0
   die_face:
-    frames: [76, 77, 78, 79]
+    frames: [82, 83, 84, 85]
     fps: 8.0
 # falls — the columns of the deaths, made from others (Figure._fall_down): column `from` as drawn
 # facing the row's way (or `view`: the way it is taken from, s the front, n the back) turned `turn`
@@ -132,18 +143,18 @@ animations:
 # falls to the screen's left or right. Lying (90) it lies as asleep does, on the frame's bottom, in
 # the middle of it.
 falls:
-  68: {from: 0}
-  69: {from: 43}
-  70: {from: 43, turn: 35}
-  71: {from: 42, view: s, turn: 90}
-  72: {from: 1}
-  73: {from: 1, turn: 30}
-  74: {from: 1, turn: 65}
-  75: {from: 1, view: s, turn: 90}
-  76: {from: 1}
-  77: {from: 1, turn: 30, ahead: true}
-  78: {from: 1, turn: 65, ahead: true}
-  79: {from: 1, view: n, turn: 90, ahead: true}
+  74: {from: 0}
+  75: {from: 43}
+  76: {from: 43, turn: 35}
+  77: {from: 42, view: s, turn: 90}
+  78: {from: 1}
+  79: {from: 1, turn: 30}
+  80: {from: 1, turn: 65}
+  81: {from: 1, view: s, turn: 90}
+  82: {from: 1}
+  83: {from: 1, turn: 30, ahead: true}
+  84: {from: 1, turn: 65, ahead: true}
+  85: {from: 1, view: n, turn: 90, ahead: true}
 # blink — the column of the idle animation with the eyes shut.
 blink: 1
 works:

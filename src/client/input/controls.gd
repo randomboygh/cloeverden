@@ -361,6 +361,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			game.build.enter(held())
 		"eat", "heal":
 			_eat_held()
+		"play":
+			_play()
 		_:
 			_start_stroke(button, pos, true)
 
@@ -586,9 +588,21 @@ func cycle_tool() -> void:
 	put_in_hand(ids[(at + 1) % ids.size()])
 
 
-## Whether item `id` is one a hand keeps holding: a tool (of any class) or a light (a torch).
+## An instrument in the hand (decision 210): joins the melody someone near plays, else
+## opens the music window.
+func _play() -> void:
+	var lead: int = game.instruments.lead_near() if game.instruments != null else 0
+	if lead != 0:
+		game.net.request(Protocol.PLAY_JOIN, [lead])
+	else:
+		game.hud.open_music(held())
+
+
+## Whether item `id` is one a hand keeps holding: a tool (of any class), a light (a torch)
+## or a musical instrument.
 func _kept_in_hand(id: String) -> bool:
-	return Items.get_item(id).get("tool", "none") != "none" or Items.get_item(id).get("light", 0.0) > 0.0
+	var item := Items.get_item(id)
+	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != ""
 
 
 ## The brush the server places blocks with (one of Tools.BRUSHES).
@@ -620,6 +634,8 @@ func action_name() -> String:
 			return "[drink]" if Items.food(held()) <= 0.0 else "[eat]"
 		"heal":
 			return "[bandage_up]"
+		"play":
+			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
 	var item := Items.get_item(held()) if held() != "" else {}
 	var tool: String = item.get("tool", "none")
 	var kind := ""
@@ -1226,6 +1242,10 @@ func act_in_front() -> void:
 		"eat", "heal":
 			_eat_held()
 			return
+		"play":
+			_play()
+			cooldown = 0.5
+			return
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
@@ -1286,7 +1306,7 @@ func _front_preview() -> Array[Vector3i]:
 			if spot != null:
 				cells.append(spot)
 			return cells
-		"prop", "eat", "heal":
+		"prop", "eat", "heal", "play":
 			return []
 	if front_body() != "":
 		# A beast's body before the feet is taken up (WorldActions.take_body), no cell worked.
@@ -1444,6 +1464,8 @@ func _hint(hand: int, cell: Vector3i, m: int) -> String:
 			return "[drink_n2]" if Items.food(held(hand)) <= 0.0 else "[eat_n2]"
 		"heal":
 			return "[bandage]"
+		"play":
+			return "[play_n2]"
 	var t := tool_record(hand)
 	if game.actions.too_far(game.character, cell, t.reach):
 		return "[too_far_n3]"

@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Instruments de musique"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Pipeau"
+"[tools.items.pipe.about]": "Un pipeau taillé dans une branche. Prends-le en main et choisis «Jouer» : joue à l'oreille ou l'une de tes mélodies ; tout le monde autour l'entend."
+"[tools.items.drum]": "Tambour"
+"[tools.items.drum.about]": "Un tambour sur cadre de planches et de peau. Le milieu gronde, le bord claque sec ; il tient le rythme d'une mélodie."
+"[tools.items.gusli]": "Gousli"
+"[tools.items.gusli.about]": "Un psaltérion en forme d'aile, en planches tendues de cordes, porté à la ceinture. Ses cordes résonnent longtemps."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Ode à la joie"
+"[tools.melodies.frere_jacques]": "Frère Jacques"
+"[tools.melodies.lullaby]": "Berceuse"
+"[tools.melodies.twinkle]": "Ah ! vous dirai-je"
+"[tools.melodies.by_the_fire]": "Au coin du feu"
+"[tools.melodies.dance]": "Danse"
+"[tools.melodies.shepherd]": "Air de berger"
+"[tools.melodies.road_home]": "Le chemin du retour"
+"[tools.melodies.rain]": "Pluie"
+"[tools.melodies.round_dance]": "Ronde"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Pipeau"
+"[tools.recipes.drum]": "Tambour"
+"[tools.recipes.gusli]": "Gousli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Pipeau"
+"[tools.sounds.gusli_note]": "Gousli"
+"[tools.sounds.drum_boom]": "Tambour : milieu"
+"[tools.sounds.drum_tap]": "Tambour : bord"

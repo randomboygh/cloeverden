@@ -14,6 +14,7 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -150,6 +151,13 @@ var riding := ""
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
+## The player's melodies (Music, Melody.SLOTS of them, Melody.clean each): kept in the
+## account's record (ServerStore.record_of, apart from the state told the client), the
+## bundles' presets (Music.presets) for a new character.
+var melodies: Array = []
+## How much faster stamina comes back at rest while music plays by a burning fire near
+## (Music.step sets it on the server; 1.0 none).
+var music_rest := 1.0
 ## How the character looks (Looks: the skin, hair, eyes, face), {} until one is given:
 ## then the default's. Kept in the save, so it belongs to the world.
 var looks := {}

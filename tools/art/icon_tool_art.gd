@@ -572,6 +572,51 @@ const ART := {
 		"....AfgA....",
 		"............",
 	]],
+	# A shepherd's pipe: a wooden pipe lying across, its finger holes dark, the mouthpiece at the upper right.
+	"pipe": [["wood"], [
+		"............",
+		"..........dc",
+		".........dcb",
+		"........dcb.",
+		".......dAb..",
+		"......dcb...",
+		".....dAb....",
+		"....dcb.....",
+		"...dAb......",
+		"..dcb.......",
+		".dcba.......",
+		".ba.........",
+	]],
+	# A frame drum: a pale skin stretched over a wooden hoop, seen a little from above.
+	"drum": [["wood", "bone"], [
+		"............",
+		"............",
+		"....cccb....",
+		"..cdhhhgcb..",
+		".cdhhhggfba.",
+		".chhhggffea.",
+		".chhggffeea.",
+		".bcgffeeeba.",
+		".abbcbbbbaa.",
+		"..aabbbbaa..",
+		"....aaaa....",
+		"............",
+	]],
+	# Gusli: a wing-shaped wooden box, its strings fanning out pale across the top.
+	"gusli": [["wood", "bone"], [
+		"............",
+		"............",
+		".dc.........",
+		".cddc.......",
+		".chcddc.....",
+		".bchchddc...",
+		".bbchchchdc.",
+		".abbchchchdc",
+		"..aabbbbbccb",
+		"....aaaabbba",
+		"........aaa.",
+		"............",
+	]],
 	# A compass: a copper case round a bone dial under glass, its needle red to the north
 	# and iron to the south.
 	"compass": [["copper", "bone", "red", "iron"], [

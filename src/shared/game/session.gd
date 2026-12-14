@@ -26,6 +26,7 @@ const Fishing := preload("res://src/shared/game/fishing.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -113,6 +114,8 @@ var plans := Plans.new()
 var fights := Fights.new()
 ## What the players notice of the animals and plants around them, for their knowledge.
 var notice := Notice.new()
+## The players' music (Music): melodies playing, live notes, the rest by a fire.
+var music := Music.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -420,6 +423,7 @@ func step_players(delta: float) -> void:
 			workshops[i].update(d)
 	territory.step_walk(players)
 	fights.step(d, players)
+	music.step(players, Time.get_ticks_msec() / 1000.0, placed)
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);

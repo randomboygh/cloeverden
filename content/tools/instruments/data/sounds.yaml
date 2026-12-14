@@ -1,0 +1,14 @@
+# The instruments' notes (sounds/*.wav, tools/make_sounds.gd), played at each note's pitch by the items' `note_*`
+# fields (Notes, src/client/audio/notes.gd).
+- id: pipe_note
+  title: "[tools.sounds.pipe_note]"
+  volume: 0.8
+- id: gusli_note
+  title: "[tools.sounds.gusli_note]"
+  volume: 0.9
+- id: drum_boom
+  title: "[tools.sounds.drum_boom]"
+  volume: 1.0
+- id: drum_tap
+  title: "[tools.sounds.drum_tap]"
+  volume: 0.8

@@ -1,0 +1,224 @@
+extends RefCounted
+## The players' music as this player hears it (decision 210, Music on the server): the
+## melodies played within Music.HEARD (Protocol.MUSIC, MUSIC_STOP, the player's own too),
+## the live notes (MUSIC_NOTE) and a melody listened to in the editor (`listen`, heard only
+## here). Each note is its instrument's sample (an item's `note_*`, content_schema.gd) at
+## the note's pitch, from where the player stands, quieter with the distance; a pipe's
+## note is cut at its end (CUT of its length, faded over FADE), the others ring out.
+## The player's own melodies (Protocol.MELODIES) are kept here for the music window.
+## Nothing sounds before the first tap (Sound.unlocked). A module of Main (Main.instruments).
+
+const Melody := preload("res://src/shared/game/melody.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Music := preload("res://src/shared/game/music.gd")
+
+## The voices notes are played by (the oldest one is taken when all sound).
+const VOICES := 16
+## A held note (`note_hold`) stops at this share of its length, fading over FADE seconds.
+const CUT := 0.92
+const FADE := 0.08
+## The distance (world units) a note is heard at full, and the farthest.
+const FULL := 3.0
+const FARTHEST := Music.HEARD * 0.5
+## The id of the melody listened to in the editor.
+const LISTEN := -1
+
+## The melodies heard or the one listened to started or stopped.
+signal changed
+## The player's melodies came from the server.
+signal mine_changed
+
+var game
+## The player's own melodies (Music.mine), [] before the server tells them.
+var mine: Array = []
+## The melodies heard, by player id (LISTEN the one listened to): {"item", "melody",
+## "part", "start" (this module's time its step 0 sounded), "step" (the next step to sound)}.
+var shows := {}
+var _voices: Array[AudioStreamPlayer3D] = []
+## [voice, the time it is let go, its volume] of the held notes sounding.
+var _held: Array = []
+var _time := 0.0
+## Until when the player's own figure keeps the pose of a live note, and its instrument.
+var _pose_until := -1.0
+var _pose_item := ""
+
+
+func _init(g, parent: Node) -> void:
+	game = g
+	for i in VOICES:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = "Sounds"
+		p.unit_size = FULL
+		p.max_distance = FARTHEST
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+		parent.add_child(p)
+		_voices.append(p)
+
+
+## The server's melodies of the player.
+func take_mine(list: Array) -> void:
+	mine = Music.kept(list)
+	mine_changed.emit()
+
+
+## Player `id` plays `melody` (Melody.clean'd here again) on item `item`, its track
+## `part`, `elapsed` seconds in.
+func heard(id: int, item: String, melody: Variant, part: String, elapsed: float) -> void:
+	var m: Variant = Melody.clean(melody)
+	if m == null or not Items.has(item):
+		return
+	if not m.tracks.has(part):
+		part = "main"
+	var beat: float = m.beat
+	var step := maxi(0, ceili(elapsed / beat - 0.001))
+	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step}
+	changed.emit()
+
+
+## Player `id`'s melody stopped.
+func stopped(id: int) -> void:
+	if shows.erase(id):
+		changed.emit()
+
+
+## Plays `melody` from step `from` here only, on instrument `item`, track `part` (the
+## editor's «Listen»); stopped by `stopped(LISTEN)`.
+func listen(melody: Dictionary, from: int, item: String, part := "main") -> void:
+	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
+
+
+## Player `id` struck a live note of `row` on `item`.
+func live(id: int, item: String, row: int) -> void:
+	if Items.has(item) and row >= 0 and row < Melody.ROWS:
+		note(item, row, 1, 0.25, _where(id))
+
+
+## The melody player `id` plays as heard ({} none): `shows`' entry.
+func show_of(id: int) -> Dictionary:
+	return shows.get(id, {})
+
+
+## The player nearest to this one (within Music.JOIN_REACH) playing a melody this player
+## could join, 0 none (this player playing one themself: none).
+func lead_near() -> int:
+	var me: int = game.link.my_id(-2)
+	if shows.has(me) or game.player == null:
+		return 0
+	var best := 0
+	var best_d := Music.JOIN_REACH * 0.5
+	for id: int in shows:
+		if id == LISTEN or id == me:
+			continue
+		var d := _where(id).distance_to(game.player.global_position)
+		if d <= best_d:
+			best_d = d
+			best = id
+	return best
+
+
+## The player's own figure plays `item`'s pose for Music.LIVE_POSE seconds (a live note).
+func pose_live(item: String) -> void:
+	_pose_until = _time + Music.LIVE_POSE
+	_pose_item = item
+
+
+## Whether music is heard now (the game's own music keeps quiet then).
+func playing() -> bool:
+	return not shows.is_empty()
+
+
+## The step the melody of player `id` is at, -1 for none.
+func step_of(id: int) -> int:
+	if not shows.has(id):
+		return -1
+	var s: Dictionary = shows[id]
+	return clampi(floori((_time - float(s.start)) / float(s.melody.beat)), 0, int(s.melody.steps) - 1)
+
+
+## Sounds the notes due; every frame.
+func update(delta: float) -> void:
+	_time += delta
+	for id: int in shows.keys():
+		var s: Dictionary = shows[id]
+		var m: Dictionary = s.melody
+		var beat: float = m.beat
+		var at := _where(id)
+		while int(s.step) < int(m.steps) and float(s.start) + float(s.step) * beat <= _time:
+			if _time - (float(s.start) + float(s.step) * beat) < 0.25:
+				for n: Array in m.tracks.get(s.part, []):
+					if n[0] == s.step:
+						note(s.item, n[1], n[2], beat, at)
+			s.step = int(s.step) + 1
+		if int(s.step) >= int(m.steps) and _time > float(s.start) + float(m.steps) * beat:
+			shows.erase(id)
+			changed.emit()
+	_pose_own()
+	for i in range(_held.size() - 1, -1, -1):
+		var h: Array = _held[i]
+		var v: AudioStreamPlayer3D = h[0]
+		var left: float = (float(h[1]) + FADE - _time) / FADE
+		if left <= 0.0:
+			v.stop()
+			_held.remove_at(i)
+		elif left < 1.0:
+			v.volume_db = linear_to_db(maxf(0.0001, float(h[2]) * left))
+
+
+## The player's own figure plays its instrument while its melody plays or a live note was
+## just struck, standing (Music._pose on the server does it for the others' view of it).
+func _pose_own() -> void:
+	var p = game.player
+	if p == null:
+		return
+	var item := ""
+	var me: int = game.link.my_id(-2)
+	if shows.has(me):
+		item = shows[me].item
+	elif _time < _pose_until:
+		item = _pose_item
+	var anim: String = Items.get_item(item).get("play_anim", "") if item != "" and Items.has(item) else ""
+	var now: String = p.gesture
+	if anim != "" and not game.character.moving() and now != anim:
+		p.set_gesture(anim)
+	elif (anim == "" or game.character.moving()) and now.begins_with("play_"):
+		p.set_gesture("")
+
+
+## Plays a note of `row`, `length` steps of `beat` seconds, on item `item` at `at`.
+func note(item: String, row: int, length: int, beat: float, at: Vector3) -> void:
+	var sound = game.sound
+	if not sound.unlocked or sound.mute or not at.is_finite():
+		return
+	var it := Items.get_item(item)
+	var name: String = it.get("note_sound", "")
+	var semis: int = Melody.SEMITONES[clampi(row, 0, Melody.ROWS - 1)]
+	if it.get("note_high", "") != "":
+		# A drum: the octave's top C and over are its rim, each half counted from its own C.
+		if semis >= 12:
+			name = it.note_high
+		semis = semis % 12
+	var id: String = sound.resolve(name)
+	var list: Array = sound.streams(id) if id != "" else []
+	if list.is_empty():
+		return
+	var v: AudioStreamPlayer3D = sound.free_voice(_voices)
+	for i in range(_held.size() - 1, -1, -1):
+		if _held[i][0] == v:
+			_held.remove_at(i)
+	var volume: float = sound.records[id].volume
+	v.stream = list[0]
+	v.pitch_scale = pow(2.0, float(semis) * float(it.get("note_bend", 1.0)) / 12.0 + float(it.get("note_octave", 0)))
+	v.volume_db = linear_to_db(volume)
+	if v.is_inside_tree():
+		v.global_position = at
+		v.play()
+	if it.get("note_hold", false):
+		_held.append([v, _time + float(length) * beat * CUT, volume])
+
+
+## Where player `id` stands (world units): the player themself, another, INF unknown.
+func _where(id: int) -> Vector3:
+	if id == LISTEN or id == game.link.my_id(-2):
+		return game.player.global_position if game.player != null and game.player.is_inside_tree() else Vector3.INF
+	return game.others.position_of(id) if game.others != null else Vector3.INF

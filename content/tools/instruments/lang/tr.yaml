@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Müzik aletleri"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Kaval"
+"[tools.items.pipe.about]": "Bir daldan oyulmuş kaval. Eline al ve «Çal»ı seç: kulaktan ya da ezgilerinden birini çal; yakındaki herkes duyar."
+"[tools.items.drum]": "Davul"
+"[tools.items.drum.about]": "Tahta ve deriden çerçeveli bir davul. Ortası derin gümbürder, kenarı kuru tıklar; ezginin ritmini tutar."
+"[tools.items.gusli]": "Gusli"
+"[tools.items.gusli.about]": "Tahtadan, ipten telli, kanat biçimli bir saz; bele asılır. Telleri her çekişten sonra uzun çınlar."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Neşeye Övgü"
+"[tools.melodies.frere_jacques]": "Jak Kardeş"
+"[tools.melodies.lullaby]": "Ninni"
+"[tools.melodies.twinkle]": "Parla küçük yıldız"
+"[tools.melodies.by_the_fire]": "Ateş başında"
+"[tools.melodies.dance]": "Oyun havası"
+"[tools.melodies.shepherd]": "Çoban havası"
+"[tools.melodies.road_home]": "Eve dönüş yolu"
+"[tools.melodies.rain]": "Yağmur"
+"[tools.melodies.round_dance]": "Halay"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Kaval"
+"[tools.recipes.drum]": "Davul"
+"[tools.recipes.gusli]": "Gusli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Kaval"
+"[tools.sounds.gusli_note]": "Gusli"
+"[tools.sounds.drum_boom]": "Davul: orta"
+"[tools.sounds.drum_tap]": "Davul: kenar"

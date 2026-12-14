@@ -23,6 +23,8 @@ const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const SignWindow := preload("res://src/client/ui/sign_window.gd")
+const MusicWindow := preload("res://src/client/ui/music_window.gd")
+const Melody := preload("res://src/shared/game/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
@@ -92,6 +94,10 @@ var bag: InventoryWindow
 var chat: ChatBox
 ## The window of a sign tapped (SignWindow), null while none is open.
 var sign_window: Control = null
+## The music window of the instrument in the hand (MusicWindow), null while none is open,
+## and that instrument's item.
+var music_window: Control = null
+var _music_item := ""
 ## The wheel of gestures (GestureWheel), null while closed, and its button.
 var gesture_wheel: Control = null
 var _gesture_button: Button

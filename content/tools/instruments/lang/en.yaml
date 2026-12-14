@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Musical instruments"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Pipe"
+"[tools.items.pipe.about]": "A whistle pipe cut from a branch. Hold it and choose «Play»: play by ear or one of your melodies; everyone near hears it."
+"[tools.items.drum]": "Drum"
+"[tools.items.drum.about]": "A frame drum of planks and hide. Strike its middle for a deep boom, its rim for a dry knock; it keeps the beat of a melody."
+"[tools.items.gusli]": "Gusli"
+"[tools.items.gusli.about]": "A wing-shaped psaltery of planks strung with cord, hung at the belly. Its strings ring on after each pluck."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Ode to Joy"
+"[tools.melodies.frere_jacques]": "Brother John"
+"[tools.melodies.lullaby]": "Lullaby"
+"[tools.melodies.twinkle]": "Twinkle, Little Star"
+"[tools.melodies.by_the_fire]": "By the Fire"
+"[tools.melodies.dance]": "Dance"
+"[tools.melodies.shepherd]": "Shepherd's Tune"
+"[tools.melodies.road_home]": "The Road Home"
+"[tools.melodies.rain]": "Rain"
+"[tools.melodies.round_dance]": "Round Dance"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Pipe"
+"[tools.recipes.drum]": "Drum"
+"[tools.recipes.gusli]": "Gusli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Pipe"
+"[tools.sounds.gusli_note]": "Gusli"
+"[tools.sounds.drum_boom]": "Drum: the middle"
+"[tools.sounds.drum_tap]": "Drum: the rim"

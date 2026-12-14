@@ -160,6 +160,7 @@ func _build_scene() -> void:
 	sky.build(world_root)
 	view.build_camera()
 	sound.build(world_root)
+	instruments = InstrumentsScript.new(self, world_root)
 
 	drifts_root = Node3D.new()
 	drifts_root.visible = false
