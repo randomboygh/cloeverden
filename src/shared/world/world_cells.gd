@@ -947,6 +947,11 @@ func field_at(cell: Vector3i) -> Variant:
 	return fields[key].get(cell) if fields.has(key) else null
 
 
+## The beds of chunk `key` (see fields): cell -> record, {} for none.
+func fields_in(key: Vector2i) -> Dictionary:
+	return fields.get(key, {})
+
+
 ## Sets the record of bed `cell` (see fields; null takes it off).
 func set_field(cell: Vector3i, record: Variant) -> void:
 	var key := Vector2i(cell.x >> SHIFT, cell.z >> SHIFT)

@@ -39,8 +39,17 @@ func _init() -> void:
 		if model == null:
 			print("no drawing for %s" % path)
 			continue
-		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		var img: Image = model.to_image(prop == "none")
-		var err := img.save_png(path)
-		print("%s %s: %dx%d" % ["wrote" if err == OK else "FAILED", path, img.get_width(), img.get_height()])
+		_save(model, path, prop == "none")
+		# A fertiliser's crumbs on a bed (Props.show_fed): `<model>_bed`.
+		if item.get("fertilises", 0.0) > 0.0:
+			var bed := VoxelProps.model_path(item, name + "_bed")
+			if not HandArt.kept(bed) and VoxelArt.drop(name + "_bed") != null:
+				_save(VoxelArt.drop(name + "_bed"), bed, true)
 	quit()
+
+
+func _save(model, path: String, centred: bool) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var img: Image = model.to_image(centred)
+	var err := img.save_png(path)
+	print("%s %s: %dx%d" % ["wrote" if err == OK else "FAILED", path, img.get_width(), img.get_height()])

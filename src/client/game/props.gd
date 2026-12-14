@@ -25,6 +25,8 @@ const Creatures := preload("res://src/client/game/creatures.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
 
 const CELL := WorldData.CELL
+## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
+const FED := "|fed"
 ## World units the bounding box of a thing flying to the player grows by, so the shear
 ## of the 3/4 view (which draws a thing `y` units north of its place) does not cull it.
 ## The models are scaled down to 1/16 and the margin grows the box before that, so they
@@ -72,6 +74,8 @@ var game
 var drop_meshes := {}
 var _drop_arrays := {}
 var drop_nodes := {}
+## The heaps of fertiliser on the fertilised beds by chunk (show_fed), one mesh a chunk.
+var _fed_nodes := {}
 ## The models of the placed things by prop kind, their nodes and the campfires' records
 ## in Effects (see Effects.add_campfire) by the thing's cell (see Placed.things).
 var _models := {}
@@ -1114,6 +1118,93 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		nodes.append(node)
 		_drop_spans[key] = spans
 	drop_nodes[key] = nodes
+
+
+## Shows a little heap of the fertiliser's model (the first item with `fertilises`, compost) on
+## each fertilised bed of chunk `key` (WorldActions.fed_of), all in one mesh; called when
+## the chunk's plants are drawn anew (ChunkStreamer), as a bed's record changes with them.
+func show_fed(key: Vector2i) -> void:
+	hide_fed(key)
+	var beds: Dictionary = game.world.fields_in(key)
+	if beds.is_empty():
+		return
+	var arrays := []
+	for cell: Vector3i in beds:
+		if WorldActions.fed_of(beds[cell]) <= 1.0:
+			continue
+		var one := _fed_arrays()
+		if one.is_empty():
+			return
+		if arrays.is_empty():
+			for a in one:
+				var none = a.duplicate()
+				none.clear()
+				arrays.append(none)
+		# Turned a quarter or not, which keeps the crumbs between the crop's rows.
+		var turn := Basis(Vector3.UP, -PI / 2.0 * float(hash(cell) & 3))
+		var at := Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5) * CELL
+		arrays[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), at) * (one[0] as PackedVector3Array))
+		arrays[1].append_array(Transform3D(turn, Vector3.ZERO) * (one[1] as PackedVector3Array))
+		for i in range(2, 5):
+			arrays[i].append_array(one[i])
+	if arrays.is_empty():
+		return
+	var surface := []
+	surface.resize(Mesh.ARRAY_MAX)
+	surface[Mesh.ARRAY_VERTEX] = arrays[0]
+	surface[Mesh.ARRAY_NORMAL] = arrays[1]
+	surface[Mesh.ARRAY_TEX_UV] = arrays[2]
+	surface[Mesh.ARRAY_TEX_UV2] = arrays[3]
+	surface[Mesh.ARRAY_COLOR] = arrays[4]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = game.low_mat
+	node.layers = PixelView.LAYER_THINGS
+	fit(node)
+	game.world_root.add_child(node)
+	_fed_nodes[key] = node
+
+
+## Whether chunk `key` shows heaps of show_fed.
+func fed_shown(key: Vector2i) -> bool:
+	return _fed_nodes.has(key)
+
+
+## Takes the heaps of show_fed off chunk `key`.
+func hide_fed(key: Vector2i) -> void:
+	if _fed_nodes.has(key):
+		(_fed_nodes[key] as Node).queue_free()
+		_fed_nodes.erase(key)
+
+
+## The crumbs a fertilised bed shows as arrays of a mesh (see _arrays_of): the model
+## `<model>_bed` of the first item with `fertilises` (compost), else its own model; [] for none.
+func _fed_arrays() -> Array:
+	if _drop_arrays.has(FED):
+		return _drop_arrays[FED]
+	var arrays := []
+	for id: String in Items.IDS:
+		var item := Items.get_item(id)
+		if item.get("fertilises", 0.0) <= 0.0:
+			continue
+		var model = VoxelProps.of_item(item, true, "_bed")
+		if model == null:
+			model = VoxelProps.drop(item)
+		if model != null:
+			var a: Array = (model.build_mesh() as ArrayMesh).surface_get_arrays(0)
+			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+				var from = a[k]
+				var to = from.duplicate()
+				to.resize(index.size())
+				for i in index.size():
+					to[i] = from[index[i]]
+				arrays.append(to)
+		break
+	_drop_arrays[FED] = arrays
+	return arrays
 
 
 ## Folds away in chunk `key`'s mesh of things lying (show_drops) each thing no longer

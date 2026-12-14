@@ -309,6 +309,38 @@ func _build_and_farm(shot: Dictionary) -> void:
 		print("farm_wild: %d of 12 wild came up" % up)
 		for i in 30:
 			await process_frame
+	if shot.has("farm_fed"):
+		# Two 4x3 patches of beds north of the player, wheat on the west one and bare beds east;
+		# the north half of each fertilised (a heap of compost on each bed, Props.show_fed), all
+		# watered and grown `farm_fed` of the wheat's days by the rules.
+		var who = main.host.player
+		var sa = main.session.actions
+		var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+		for i in 60:
+			if main.world.surface_y(col.x, col.y) > 0:
+				break
+			await process_frame
+		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		var item: Dictionary = Items.get_item("plants:grain")
+		var compost: Dictionary = Items.get_item("plants:compost")
+		var c: Dictionary = Plants.BY_ID.get(item.get("crop", ""), {})
+		who.inventory.add("plants:grain", 30)
+		who.inventory.add("plants:compost", 30)
+		for dz in 3:
+			for dx in 4:
+				for side in [0, 1]:
+					var cell := feet + Vector3i(dx + (1 if side == 1 else -5), 0, -5 + dz)
+					cell.y = main.world.surface_y(cell.x, cell.z) - 1
+					sa.till(who, [cell] as Array[Vector3i], "tools:stone_hoe")
+					if dz < 2:
+						sa.fertilise(who, compost, cell)
+					if side == 0 and sa.can_sow(item, cell):
+						sa.sow(who, item, cell)
+					sa.wet(cell, sa.clock.now() + 100.0)
+		sa.grow_fields(c.get("grow_days", 1.0) * float(shot.farm_fed), 0.0)
+		for i in 30:
+			await process_frame
+		print("farm_fed: heaps shown in %d chunks" % main.props._fed_nodes.size())
 
 
 ## Gestures, the windows of signs and the death screen.

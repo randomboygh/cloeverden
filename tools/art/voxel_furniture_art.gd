@@ -264,6 +264,28 @@ static func compost_heap() -> VoxelModel:
 	return m
 
 
+## Compost put on a bed (Props.show_fed): crumbs a voxel high scattered over the bed's 8 by 8 voxels between the
+## crop's two rows (at -2 and 2 each way), near-black and dark with a few flecks of straw and green, so a fertilised
+## bed reads darker and speckled beside a bare one.
+static func compost_crumbs() -> VoxelModel:
+	var m := VoxelModel.new()
+	var black := Color(0.13, 0.09, 0.06)
+	var dark := Color(0.2, 0.14, 0.09)
+	var straw := Color(0.74, 0.64, 0.37)
+	var green := Color(0.4, 0.55, 0.23)
+	for p: Vector3i in [Vector3i(-4, 0, -4), Vector3i(-3, 0, -4), Vector3i(0, 0, -4), Vector3i(1, 0, -3), Vector3i(3, 0, -4),
+			Vector3i(-4, 0, 0), Vector3i(-1, 0, -1), Vector3i(0, 0, -1), Vector3i(0, 0, 0), Vector3i(-1, 0, 1), Vector3i(3, 0, 0), Vector3i(3, 0, 1),
+			Vector3i(-4, 0, 3), Vector3i(-3, 0, 3), Vector3i(0, 0, 3), Vector3i(1, 0, 3), Vector3i(3, 0, 3)]:
+		m.set_voxel(p, black if (p.x + p.z) % 2 == 0 else dark)
+	m.set_voxel(Vector3i(-1, 0, 0), straw)
+	m.set_voxel(Vector3i(1, 0, -4), straw)
+	m.set_voxel(Vector3i(-4, 0, 1), straw)
+	m.set_voxel(Vector3i(0, 1, 0), dark)
+	m.set_voxel(Vector3i(2, 0, 3), green)
+	m.set_voxel(Vector3i(-3, 0, -3), green)
+	return m
+
+
 ## A brick stove ("Dutch") on one cell, two cells tall: a brick body with a whitewashed band, an iron firebox
 ## door and a small ash door on its front, a chimney pipe of iron on top.
 static func brick_stove() -> VoxelModel:

@@ -32,7 +32,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   in winter its record goes; an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
   `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
   the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
-  off; the nag on a green crop says «fertilised»); `front_farm` / `farm_in_front` — the same with the action
+  off; the nag on a green crop says «fertilised»; the client shows crumbs on such a bed, the fertiliser's model `<model>_bed`, Props.show_fed); `front_farm` / `farm_in_front` — the same with the action
   button, `front_kind` «till», «water», «reap» (bare hands look for a crop to reap only when a chunk round the body
   has a field, `_fields_round`: the button's label asks four times a second); `step_fields` / `grow_fields` — a step of the session once per
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a

@@ -1055,6 +1055,9 @@ const SHOTS := {
 	"compost": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
 		"put": [["tools:workbench", [-3.0, -2.0]], ["plants:compost_bin", [0.0, -2.0]], ["plants:compost_bin", [2.0, -2.0]]],
 		"drops": ["plants:compost", "plants:compost", "core:rot", "resources:seaweed"]},
+	# Beds north of the player, wheat west and bare beds east, the north rows fertilised (heaps of compost); grass hidden.
+	"compost-beds": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
+		"farm_fed": 0.3},
 	"compost-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4}, "turn": 6,
 		"put": [["tools:workbench", [-3.0, -2.0]], ["plants:compost_bin", [0.0, -2.0]], ["plants:compost_bin", [2.0, -2.0]]]},
 	"quern": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:workbench", [-3.0, -2.0]], ["plants:quern", [0.0, -2.0]], ["tools:brine_tub", [2.0, -2.0]]]},
