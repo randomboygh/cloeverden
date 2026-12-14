@@ -98,7 +98,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 
 Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Cloeverden <version> ·
 <commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
-copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`). The
+copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`, in the Android app the system chooser: `Share`, `src/client/common/share.gd`). The
 copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's
 quotes of the messages shown (a key, or the line as the player read it) and the marks' words keep the player's
 language.

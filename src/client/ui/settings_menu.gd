@@ -35,6 +35,7 @@ const Markers := preload("res://src/client/game/markers.gd")
 const Sound := preload("res://src/client/audio/sound.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
+const Share := preload("res://src/client/common/share.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModCache := preload("res://src/client/net/mod_cache.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
@@ -391,9 +392,8 @@ func _fill() -> void:
 	copy.text = "[copy]"
 	copy_tab.text = "[copy_tab]"
 	_copy_all.text = "[copy_all]"
-	# The phone's sharing, where the browser has it.
-	_share.visible = which in SHARED_TABS and OS.has_feature("web") \
-			and int(JavaScriptBridge.eval("typeof navigator.share === 'function' ? 1 : 0", true)) == 1
+	# The phone's sharing: the browser's, or the Android app's own chooser.
+	_share.visible = which in SHARED_TABS and Share.available()
 	defaults_button.visible = which in ["settings", "test", "keys"]
 	_keep.visible = which == "test"
 	_kept_lit = which == "test" and game.settings.test_kept()
@@ -1854,7 +1854,7 @@ func _copied(b: Button) -> void:
 
 ## «Поделиться»: the text of the page shown to the phone's sharing.
 func _share_shown() -> void:
-	JavaScriptBridge.eval("navigator.share({text: %s}).catch(function () {})" % JSON.stringify(shown_text), true)
+	Share.text(shown_text)
 
 
 ## When change `c` was merged, in this device's time: "2026-10-23 18:32"; only the date
