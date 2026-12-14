@@ -44,6 +44,9 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
+## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
+## looking for clay after it, so the whole way has room for a few more recipes that send it out.
+const ALL_TRIPS := 128
 ## Slots of the bag here (see _run).
 const BAG := 24
 ## The parts the recipes can be made in, side by side (see _part).
@@ -1511,7 +1514,7 @@ func _back_to(key: String) -> bool:
 ## there to be made.
 func _trip() -> bool:
 	trips += 1
-	if trips > MAX_TRIPS * 6:
+	if trips > ALL_TRIPS:
 		return false
 	var turn := trips * 2.4
 	var r := (2.0 + trips * 1.5) * CHUNK
