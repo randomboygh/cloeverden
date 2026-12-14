@@ -28,7 +28,7 @@ func _craft(forge := false, weave := false, smith := false, dry := false) -> voi
 	else:
 		main.props.put_from_bag("tools:chest")
 	if dry:
-		for st in [["tools:drying_rack", 1], ["animals:hide", 4], ["animals:fat", 4], ["animals:raw_meat", 6]]:
+		for st in [["tools:drying_rack", 1], ["animals:hide", 4], ["animals:fat", 4], ["animals:raw_meat", 6], ["plants:apple", 4], ["plants:cranberry", 8]]:
 			inv.add(st[0], st[1])
 		main.player.facing = "n"
 		main.props.put_from_bag("tools:drying_rack")
@@ -53,8 +53,10 @@ func _craft(forge := false, weave := false, smith := false, dry := false) -> voi
 	main.player.facing = "s"
 	var shop = main.host.workshop
 	shop.start(Crafting.get_recipe(recipe), 2)
-	shop.queue.jobs[0].left = 0.5
-	shop.queue.step(0.25, func(_r: Dictionary) -> bool: return true)
+	# Nothing queued when the skill or the things are lacking: the window opens all the same.
+	if not shop.queue.jobs.is_empty():
+		shop.queue.jobs[0].left = 0.5
+		shop.queue.step(0.25, func(_r: Dictionary) -> bool: return true)
 	for e in main.session.placed.things:
 		if e.item == station:
 			main.hud.open_prop(e)

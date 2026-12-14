@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Dried berries and mushrooms"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Dried berries"
+"[plants.items.dried_berries.about]": "A handful of berries dried on a rack. They never spoil: a sweet bite in winter or on the road."
+"[plants.items.dried_mushrooms]": "Dried mushrooms"
+"[plants.items.dried_mushrooms.about]": "Mushrooms dried on strings. Light, they never spoil and feed well."
+"[plants.items.pastila]": "Pastila"
+"[plants.items.pastila.about]": "Apple mash dried into a thin sheet, sometimes with tart berries. Sweet, it never spoils."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Dried blueberries"
+"[plants.recipes.dried_berries_from_raspberry]": "Dried raspberries"
+"[plants.recipes.dried_berries_from_currant]": "Dried currants"
+"[plants.recipes.dried_berries_from_cranberry]": "Dried cranberries"
+"[plants.recipes.dried_berries_from_cherry]": "Dried cherries"
+"[plants.recipes.dried_berries_from_rowan]": "Dried rowan berries"
+"[plants.recipes.dried_berries_from_rosehip]": "Dried rosehips"
+"[plants.recipes.dried_mushrooms]": "Dried mushrooms"
+"[plants.recipes.dried_mushrooms_from_morel]": "Dried morels"
+"[plants.recipes.pastila]": "Apple pastila"
+"[plants.recipes.pastila_from_cranberry]": "Cranberry pastila"
+"[plants.recipes.pastila_from_rowan]": "Rowan pastila"

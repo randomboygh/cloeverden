@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Сушені ягоди й гриби"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Сушені ягоди"
+"[plants.items.dried_berries.about]": "Жменя ягід, висушених на сушарці. Не псуються: солодкий перекус узимку й у дорозі."
+"[plants.items.dried_mushrooms]": "Сушені гриби"
+"[plants.items.dried_mushrooms.about]": "Гриби, висушені на нитці. Легкі, не псуються й добре насичують."
+"[plants.items.pastila]": "Пастила"
+"[plants.items.pastila.about]": "Яблучне пюре, висушене тонким шаром, іноді з кислими ягодами. Солодка й не псується."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Сушені чорниці"
+"[plants.recipes.dried_berries_from_raspberry]": "Сушена малина"
+"[plants.recipes.dried_berries_from_currant]": "Сушена смородина"
+"[plants.recipes.dried_berries_from_cranberry]": "Сушена журавлина"
+"[plants.recipes.dried_berries_from_cherry]": "Сушена вишня"
+"[plants.recipes.dried_berries_from_rowan]": "Сушена горобина"
+"[plants.recipes.dried_berries_from_rosehip]": "Сушена шипшина"
+"[plants.recipes.dried_mushrooms]": "Сушені гриби"
+"[plants.recipes.dried_mushrooms_from_morel]": "Сушені зморшки"
+"[plants.recipes.pastila]": "Яблучна пастила"
+"[plants.recipes.pastila_from_cranberry]": "Журавлинна пастила"
+"[plants.recipes.pastila_from_rowan]": "Горобинова пастила"

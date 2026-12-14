@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Getrocknete Beeren und Pilze"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Getrocknete Beeren"
+"[plants.items.dried_berries.about]": "Eine Handvoll auf dem Gestell getrockneter Beeren. Sie verderben nie: ein süßer Bissen im Winter oder unterwegs."
+"[plants.items.dried_mushrooms]": "Getrocknete Pilze"
+"[plants.items.dried_mushrooms.about]": "Auf Schnüren getrocknete Pilze. Leicht, verderben nie und machen gut satt."
+"[plants.items.pastila]": "Pastila"
+"[plants.items.pastila.about]": "Apfelmus, zu einer dünnen Platte getrocknet, manchmal mit herben Beeren. Süß und verdirbt nie."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Getrocknete Heidelbeeren"
+"[plants.recipes.dried_berries_from_raspberry]": "Getrocknete Himbeeren"
+"[plants.recipes.dried_berries_from_currant]": "Getrocknete Johannisbeeren"
+"[plants.recipes.dried_berries_from_cranberry]": "Getrocknete Moosbeeren"
+"[plants.recipes.dried_berries_from_cherry]": "Getrocknete Kirschen"
+"[plants.recipes.dried_berries_from_rowan]": "Getrocknete Vogelbeeren"
+"[plants.recipes.dried_berries_from_rosehip]": "Getrocknete Hagebutten"
+"[plants.recipes.dried_mushrooms]": "Getrocknete Pilze"
+"[plants.recipes.dried_mushrooms_from_morel]": "Getrocknete Morcheln"
+"[plants.recipes.pastila]": "Apfel-Pastila"
+"[plants.recipes.pastila_from_cranberry]": "Moosbeeren-Pastila"
+"[plants.recipes.pastila_from_rowan]": "Vogelbeeren-Pastila"

@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Suszone jagody i grzyby"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Suszone jagody"
+"[plants.items.dried_berries.about]": "Garść jagód wysuszonych na suszarni. Nigdy się nie psują: słodka przekąska zimą i w drodze."
+"[plants.items.dried_mushrooms]": "Suszone grzyby"
+"[plants.items.dried_mushrooms.about]": "Grzyby suszone na sznurkach. Lekkie, nigdy się nie psują i dobrze sycą."
+"[plants.items.pastila]": "Pastyła"
+"[plants.items.pastila.about]": "Mus jabłkowy wysuszony w cienki płat, czasem z kwaśnymi jagodami. Słodka, nigdy się nie psuje."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Suszone borówki"
+"[plants.recipes.dried_berries_from_raspberry]": "Suszone maliny"
+"[plants.recipes.dried_berries_from_currant]": "Suszone porzeczki"
+"[plants.recipes.dried_berries_from_cranberry]": "Suszona żurawina"
+"[plants.recipes.dried_berries_from_cherry]": "Suszone wiśnie"
+"[plants.recipes.dried_berries_from_rowan]": "Suszona jarzębina"
+"[plants.recipes.dried_berries_from_rosehip]": "Suszona dzika róża"
+"[plants.recipes.dried_mushrooms]": "Suszone grzyby"
+"[plants.recipes.dried_mushrooms_from_morel]": "Suszone smardze"
+"[plants.recipes.pastila]": "Pastyła jabłkowa"
+"[plants.recipes.pastila_from_cranberry]": "Pastyła żurawinowa"
+"[plants.recipes.pastila_from_rowan]": "Pastyła jarzębinowa"

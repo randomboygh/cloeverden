@@ -266,6 +266,12 @@ static func drop(model: String) -> VoxelModel:
 			return _mushroom(Color(0.42, 0.95, 0.82))
 		"fried_mushrooms":
 			return _heap(Color(0.45, 0.3, 0.16))
+		"dried_berries":
+			return _heap(Color(0.42, 0.14, 0.2))
+		"dried_mushrooms":
+			return _heap(Color(0.5, 0.34, 0.2))
+		"pastila":
+			return _pastila()
 		"moss":
 			return _moss()
 		"bandage":
@@ -1937,6 +1943,18 @@ static func _heap(c: Color) -> VoxelModel:
 			m.set_voxel(Vector3i(x, 0, z), c * (0.88 if (x + z) % 2 == 0 else 1.0))
 	for p in [Vector3i(-1, 1, -1), Vector3i(0, 1, -1), Vector3i(-1, 1, 0), Vector3i(0, 1, 0)]:
 		m.set_voxel(p, c * 1.1)
+	return m
+
+
+## Pastila: a small stack of pale sheets of dried apple mash, a darker layer between them.
+static func _pastila() -> VoxelModel:
+	var m := VoxelModel.new()
+	var sheet := Color(0.9, 0.7, 0.6)
+	var layer := Color(0.66, 0.3, 0.28)
+	for y in 3:
+		for z in range(-1, 2):
+			for x in range(-2, 2):
+				m.set_voxel(Vector3i(x, y, z), layer if y == 1 else sheet * (0.94 if (x + z) % 2 == 0 else 1.0))
 	return m
 
 
