@@ -10,12 +10,12 @@
 "[plants.items.poultice]": "Припарка"
 "[plants.items.poultice.about]": "Тёплый мох в бинте. Лечит не сразу, а понемногу, но вдвое больше бинта, даже голодному и замёрзшему."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Мох"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Мох"
 
 # content/plants/moss/data/recipes.yaml
 "[plants.recipes.bandage]": "Бинт"
 "[plants.recipes.poultice]": "Припарка"
-
-# content/plants/moss/data/materials.yaml
-"[plants.materials.moss_ground]": "Мох"

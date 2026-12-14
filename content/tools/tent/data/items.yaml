@@ -1,0 +1,15 @@
+# Items of the "Tent" bundle of the "Tools and crafting" mod: canvas on poles, set down on the ground and folded
+# back into the bag like a mat (prop tent, models/tent.png). `shelter`: its cells keep the rain and the snow off as a
+# roof does (Character._roofed), and a body lies down inside on its hay (`bedding`, a bed that is no place to come
+# back at after death: Character.find_respawns).
+- id: tent
+  title: "[tools.items.tent]"
+  description: "[tools.items.tent.about]"
+  era: core:bone_leather
+  weight: 3.0
+  stack: 1
+  icon: tent
+  model: tent
+  prop: tent
+  bedding: 1.5
+  shelter: true

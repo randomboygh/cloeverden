@@ -413,6 +413,10 @@ const SCHEMAS := {
 		# Bedding: kept in the bag, sleep rests this many times faster (the best one counts,
 		# Character.sleep_rate); 1 is none.
 		"bedding": {"type": "float", "min": 1.0, "default": 1.0},
+		# A shelter set down (a tent): its square keeps the rain and the snow off a body in it as
+		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
+		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
+		"shelter": {"type": "bool", "default": false},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",

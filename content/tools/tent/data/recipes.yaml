@@ -1,0 +1,11 @@
+# Recipes of the "Tent" bundle: cloth and cord ("Materials") sewn with a needle (class needle, the "Needle" bundle)
+# over branches ("Resources") for the poles, by hand: no workbench, it is made on the way. Crafting level 1 opens it
+# (decision 202).
+- id: tent
+  title: "[tools.recipes.tent]"
+  makes: tent
+  level: 1
+  needs: {materials:cloth: 4, materials:cord: 2, resources:branch: 3}
+  tools: [needle]
+  wear: 2
+  time: 14

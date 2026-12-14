@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Тент"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.tent]": "Тент"
+"[tools.items.tent.about]": "Полотно на кольях. Внутри дождь и снег не мочат, а на сене спится быстро, как под крышей. Складывается обратно в сумку в режиме стройки."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.tent]": "Тент"
