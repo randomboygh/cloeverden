@@ -1,0 +1,31 @@
+# Items of the "Dried fruit" bundle: berries and mushrooms dried on the drying rack ("Tools") and pastila, apple
+# (or apple and tart berry) mash dried in sheets (recipes.yaml). Dried, they never spoil: food for the winter and
+# the road. Fields as for the core's items (backlog 2в.1).
+- id: dried_berries
+  title: "[plants.items.dried_berries]"
+  description: "[plants.items.dried_berries.about]"
+  weight: 0.03
+  stack: 50
+  food: 6
+  model: dried_berries
+  icon: dried_berries
+  anim: eat
+- id: dried_mushrooms
+  title: "[plants.items.dried_mushrooms]"
+  description: "[plants.items.dried_mushrooms.about]"
+  weight: 0.03
+  stack: 30
+  food: 12
+  model: dried_mushrooms
+  icon: dried_mushrooms
+  anim: eat
+- id: pastila
+  title: "[plants.items.pastila]"
+  description: "[plants.items.pastila.about]"
+  weight: 0.05
+  stack: 20
+  food: 9
+  heal: 1
+  model: pastila
+  icon: pastila
+  anim: eat

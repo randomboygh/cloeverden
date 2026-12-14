@@ -1756,6 +1756,15 @@ const SHOTS := {
 	"stew-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 2,
 		"fill": [["plants:vegetable_stew", 2], ["plants:mushroom_stew", 2], ["animals:meat_stew", 2], ["animals:fish_soup", 2], ["tools:pot", 1]]},
 	"craft-stew": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:meat_stew"},
+	# Dried fruit (backlog 2в.1): dried berries, dried mushrooms and pastila lying among what they are dried of, pastila
+	# in the hand; the bag with them (pastila chosen: its card); the recipe of cranberry pastila at the drying rack.
+	"dried-fruit": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"hands": {"tool": "plants:pastila", "facing": "s", "stay": true},
+		"drops": ["plants:blueberry", "plants:dried_berries", "plants:mushroom", "plants:dried_mushrooms", "plants:apple", "plants:pastila",
+			"plants:cranberry", "plants:dried_berries", "plants:dried_mushrooms"]},
+	"dried-fruit-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 2,
+		"fill": [["plants:dried_berries", 12], ["plants:dried_mushrooms", 6], ["plants:pastila", 4], ["plants:apple", 3], ["plants:cranberry", 8]]},
+	"craft-dried-fruit": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "skills": {"cook": 2, "craft": 2}, "recipe": "plants:pastila_from_cranberry"},
 	# A bronze pickaxe at its strike, and the things of tin and bronze lying on the ground.
 	"hands-bronze": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:bronze_pickaxe", "facing": "e", "work": "chop", "strike": true},
 		"drops": ["materials:tin_ore", "materials:tin_bar", "materials:raw_crucible", "materials:crucible", "materials:bronze_bar", "tools:bronze_axe",

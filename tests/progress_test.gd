@@ -44,6 +44,9 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
+## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
+## looking for clay after it, so the whole way has room for a few more recipes that send it out.
+const ALL_TRIPS := 128
 ## Slots of the bag here (see _run).
 const BAG := 24
 ## The parts the recipes can be made in, side by side (see _part).
@@ -252,7 +255,11 @@ func _raw() -> Dictionary:
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"
+	# A fruit tree's fruit is ripe only late in summer (Trees.fruit_ripeness; actions_test picks it):
+	# given, unless the world gives it some other way too.
 	for s: Dictionary in Trees.SPECIES:
+		if str(s.get("fruit", "")) != "":
+			given[s.fruit] = "picked off a %s" % s.get("title", s.id)
 		for id in [s.seed, s.log, s.twig]:
 			if id != "":
 				have[id] = true
@@ -1507,7 +1514,7 @@ func _back_to(key: String) -> bool:
 ## there to be made.
 func _trip() -> bool:
 	trips += 1
-	if trips > MAX_TRIPS * 6:
+	if trips > ALL_TRIPS:
 		return false
 	var turn := trips * 2.4
 	var r := (2.0 + trips * 1.5) * CHUNK

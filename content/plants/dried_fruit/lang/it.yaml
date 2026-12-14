@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Bacche e funghi secchi"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Bacche secche"
+"[plants.items.dried_berries.about]": "Una manciata di bacche seccate sull'essiccatoio. Non si guastano mai: un boccone dolce d'inverno o in viaggio."
+"[plants.items.dried_mushrooms]": "Funghi secchi"
+"[plants.items.dried_mushrooms.about]": "Funghi seccati su fili. Leggeri, non si guastano mai e nutrono bene."
+"[plants.items.pastila]": "Pastila"
+"[plants.items.pastila.about]": "Purea di mele seccata in un foglio sottile, a volte con bacche aspre. Dolce, non si guasta mai."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Mirtilli secchi"
+"[plants.recipes.dried_berries_from_raspberry]": "Lamponi secchi"
+"[plants.recipes.dried_berries_from_currant]": "Ribes secchi"
+"[plants.recipes.dried_berries_from_cranberry]": "Mirtilli rossi secchi"
+"[plants.recipes.dried_berries_from_cherry]": "Ciliegie secche"
+"[plants.recipes.dried_berries_from_rowan]": "Sorbe secche"
+"[plants.recipes.dried_berries_from_rosehip]": "Cinorrodi secchi"
+"[plants.recipes.dried_mushrooms]": "Funghi secchi"
+"[plants.recipes.dried_mushrooms_from_morel]": "Spugnole secche"
+"[plants.recipes.pastila]": "Pastila di mele"
+"[plants.recipes.pastila_from_cranberry]": "Pastila di mirtilli rossi"
+"[plants.recipes.pastila_from_rowan]": "Pastila di sorbe"

@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Kurutulmuş meyve ve mantar"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Kuru meyve"
+"[plants.items.dried_berries.about]": "Kurutma iskelesinde kurutulmuş bir avuç meyve. Asla bozulmaz: kışın ya da yolda tatlı bir lokma."
+"[plants.items.dried_mushrooms]": "Kuru mantar"
+"[plants.items.dried_mushrooms.about]": "İplere dizilip kurutulmuş mantarlar. Hafiftir, asla bozulmaz ve iyi doyurur."
+"[plants.items.pastila]": "Pestil"
+"[plants.items.pastila.about]": "İnce bir tabaka hâlinde kurutulmuş elma püresi, bazen ekşi meyvelerle. Tatlıdır, asla bozulmaz."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Kuru yaban mersini"
+"[plants.recipes.dried_berries_from_raspberry]": "Kuru ahududu"
+"[plants.recipes.dried_berries_from_currant]": "Kuru frenk üzümü"
+"[plants.recipes.dried_berries_from_cranberry]": "Kuru turna yemişi"
+"[plants.recipes.dried_berries_from_cherry]": "Kuru vişne"
+"[plants.recipes.dried_berries_from_rowan]": "Kuru üvez"
+"[plants.recipes.dried_berries_from_rosehip]": "Kuru kuşburnu"
+"[plants.recipes.dried_mushrooms]": "Kuru mantar"
+"[plants.recipes.dried_mushrooms_from_morel]": "Kuru kuzugöbeği"
+"[plants.recipes.pastila]": "Elma pestili"
+"[plants.recipes.pastila_from_cranberry]": "Turna yemişi pestili"
+"[plants.recipes.pastila_from_rowan]": "Üvez pestili"

@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/dried_fruit/bundle.yaml
+"[plants.dried_fruit.bundle]": "Baies et champignons séchés"
+
+# content/plants/dried_fruit/data/items.yaml
+"[plants.items.dried_berries]": "Baies séchées"
+"[plants.items.dried_berries.about]": "Une poignée de baies séchées sur le séchoir. Elles ne se gâtent jamais : une douceur en hiver ou en route."
+"[plants.items.dried_mushrooms]": "Champignons séchés"
+"[plants.items.dried_mushrooms.about]": "Des champignons séchés sur des ficelles. Légers, ils ne se gâtent jamais et nourrissent bien."
+"[plants.items.pastila]": "Pastila"
+"[plants.items.pastila.about]": "Purée de pommes séchée en fine feuille, parfois avec des baies acides. Sucrée, elle ne se gâte jamais."
+
+# content/plants/dried_fruit/data/recipes.yaml
+"[plants.recipes.dried_berries_from_blueberry]": "Myrtilles séchées"
+"[plants.recipes.dried_berries_from_raspberry]": "Framboises séchées"
+"[plants.recipes.dried_berries_from_currant]": "Groseilles séchées"
+"[plants.recipes.dried_berries_from_cranberry]": "Canneberges séchées"
+"[plants.recipes.dried_berries_from_cherry]": "Cerises séchées"
+"[plants.recipes.dried_berries_from_rowan]": "Sorbes séchées"
+"[plants.recipes.dried_berries_from_rosehip]": "Cynorhodons séchés"
+"[plants.recipes.dried_mushrooms]": "Champignons séchés"
+"[plants.recipes.dried_mushrooms_from_morel]": "Morilles séchées"
+"[plants.recipes.pastila]": "Pastila de pommes"
+"[plants.recipes.pastila_from_cranberry]": "Pastila de canneberges"
+"[plants.recipes.pastila_from_rowan]": "Pastila de sorbes"

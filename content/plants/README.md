@@ -99,6 +99,10 @@ content/plants/
                         workbench) rots rot, seaweed ("Resources" flotsam) or fiber into compost; compost held in the hand is
                         put on a bed like seeds (`fertilises` 1.5): its crop grows half as fast again until reaped; a fertilised bed
                         shows crumbs (models/compost_bed.png)
+  dried_fruit/          "Dried berries and mushrooms": three berries of a kind (blueberry, raspberry, currant, cranberry,
+                        cherry, rowan, rosehip) or three mushrooms (two morels) dry on the drying rack of "Tools" into a
+                        handful that never spoils (cooking level 1); apples, alone or with cranberries or rowan, dry there
+                        into two sheets of pastila (cooking level 2)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet
