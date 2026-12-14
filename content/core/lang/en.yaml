@@ -2325,6 +2325,8 @@
 "[field.items.bag_slots.about]": "Slots it adds to the bag"
 "[field.items.bedding]": "Bedding"
 "[field.items.bedding.about]": "Times faster sleep rests with it"
+"[field.items.shelter]": "Shelter"
+"[field.items.shelter.about]": "A roof over the body in it (a tent)"
 "[field.items.shelter]": ""
 "[field.items.shelter.about]": ""
 "[field.items.category]": "Category"
