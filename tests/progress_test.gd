@@ -252,8 +252,9 @@ func _raw() -> Dictionary:
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"
+	# A fruit tree's ripe fruit is picked by hand (`fruit`: cherries, plums).
 	for s: Dictionary in Trees.SPECIES:
-		for id in [s.seed, s.log, s.twig]:
+		for id in [s.seed, s.log, s.twig, s.get("fruit", "")]:
 			if id != "":
 				have[id] = true
 	for b: Dictionary in Bushes.TYPES:
