@@ -140,11 +140,14 @@ const TOP_TAP := "top_tap"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
-## Music (Music, decision 210): writes melody [slot, melody] into the player's slot
-## (Melody.clean); plays the melody of [slot] on the instrument in the hand; joins the
-## melody player [id] plays (within Music.JOIN_REACH); stops the player's melody: [];
-## strikes a live note of [row] (at most Music.NOTES_A_SECOND a second).
+## Music (Music, decision 210): writes melody [slot, melody] into the player's place
+## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
+## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]
+## plays (within Music.JOIN_REACH); stops the player's melody: []; holds a live key of
+## [semitone above C4, true] or lets it go [semitone, false] (Music.note: paced, at most
+## Music.MOST_KEYS held).
 const MELODY_SAVE := "melody_save"
+const MELODY_DELETE := "melody_delete"
 const PLAY_MELODY := "play_melody"
 const PLAY_JOIN := "play_join"
 const PLAY_STOP := "play_stop"
@@ -484,10 +487,11 @@ const STRIKE := "strike"
 ## `bell_call` when the player or a teammate rang it, 0 when another did].
 const RANG := "rang"
 ## The player's own melodies, on joining and after one was written: [[melody, …]]
-## (Melody.SLOTS of them, Music.mine).
+## (Music.mine).
 const MELODIES := "melodies"
 ## A player within Music.HEARD of this one plays a melody: [id, item, melody, track,
-## seconds since it started]; it stopped: [id] (MUSIC_STOP); a live note: [id, item, row]
+## seconds since it started]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
+## [id, item, semitone, on]
 ## (MUSIC_NOTE). The player's own too, so their window shows what plays.
 const MUSIC := "music"
 const MUSIC_STOP := "music_stop"

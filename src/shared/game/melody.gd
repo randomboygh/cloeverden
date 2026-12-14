@@ -4,7 +4,7 @@ extends RefCounted
 ## the note grid (ROWS rows, the white keys of two octaves from C4: 0 C4, 1 D4 … 7 C5 …
 ## 14 C6) and how many steps it holds. The track `main` is the tune; a track named after an
 ## instrument (`pipe`, `gusli`, `drum`) is that instrument's part when it plays along with
-## someone who started the melody (Music.part). The player keeps SLOTS of them, the server
+## someone who started the melody (Music.part). The player keeps up to MOST_MELODIES, the server
 ## checks every one it is sent (`clean`); a bundle's preset melodies are written as text
 ## (`parse`), "row:length" a note, "row+row:length" a chord, "-:length" a rest.
 
@@ -15,8 +15,11 @@ const SEMITONES := [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24]
 ## The most steps a melody is long, and the steps a page of the editor shows.
 const MOST_STEPS := 128
 const PAGE := 16
-## How many melodies a player keeps.
-const SLOTS := 10
+## The most melodies a player keeps (a bundle's presets given to a new character, the
+## player's own added and deleted).
+const MOST_MELODIES := 100
+## The highest key played live, in semitones above C4 (the grid's top C; the black keys too).
+const MOST_SEMI := 24
 ## The tracks a melody may have, the tune first.
 const TRACKS := ["main", "pipe", "gusli", "drum"]
 ## The most notes a track holds, and the longest name.
@@ -27,6 +30,16 @@ const MOST_KEY := 48
 ## The pace: seconds a step lasts, from the fastest to the slowest.
 const FASTEST := 0.1
 const SLOWEST := 0.6
+
+
+## Whether melody `m` is empty: no name and no note (an old save's unused slot).
+static func blank_one(m: Dictionary) -> bool:
+	if m.title != "":
+		return false
+	for t: String in m.tracks:
+		if not m.tracks[t].is_empty():
+			return false
+	return true
 
 
 ## An empty melody `steps` long.

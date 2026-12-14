@@ -1218,8 +1218,11 @@ const SHOTS := {
 	# berries picked; then the bag open on a touch screen and with a mouse.
 	"gather": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},
 	# The window «Играть» of a pipe: whole on «Вживую», and folded into the strip of keys over the hotbar.
-	"music-live": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 0}},
-	"music-compact": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 0, "compact": true}},
+	"music-live": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 0, "keys": [4, 7, 12, 16]}},
+	"music-compact": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 0, "compact": true, "keys": [6, 19]}},
+	# Its other tabs: the melodies, and the editor with a melody open.
+	"music-melodies": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 1}},
+	"music-editor": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 2}},
 	"bag": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true},
 	# The bag's tab on the hotbar with a canvas backpack worn: 40 divisions of the same
 	# width as the 16 of the bag alone («gather»), a longer tab.

@@ -92,17 +92,21 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 - The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli): an item with `note_sound` is an instrument
   (`Tools.use_of` "play"); held, the action button says «Играть» and opens the music window (`MusicWindow`,
   [ui/hud.md](ui/hud.md)), or «Подыграть» when someone within `Music.JOIN_REACH` plays a melody (`Instruments.lead_near`).
-- The rule is the server's `src/shared/game/music.gd` (a module of the session, `Session.music`): live notes
-  (`PLAY_NOTE`, at most `NOTES_A_SECOND`), a melody of the player's slot (`PLAY_MELODY`), joining one (`PLAY_JOIN`:
-  from where it is, on the joiner's instrument's track when the melody has one, else the tune), `PLAY_STOP`, and the
-  player's ten melodies (`MELODY_SAVE`, `Melody.clean`; kept in the character's save, `Character.melodies`; a new
-  character gets the bundles' `melodies` records, `Music.presets`). `PlayerLink._music_events` tells every player the
-  melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began, `MUSIC_STOP`), live notes as
-  `MUSIC_NOTE` (the player's own sound at once on their device).
+- The rule is the server's `src/shared/game/music.gd` (a module of the session, `Session.music`): live keys held and
+  let go (`PLAY_NOTE` [semitone above C4 0..`Melody.MOST_SEMI`, on]: at most `NOTES_A_SECOND` struck a second and
+  `MOST_KEYS` held; put away, the instrument lets them go), a melody of the player's from a step (`PLAY_MELODY`
+  [slot, step]: a paused one goes on), joining one (`PLAY_JOIN`: from where it is, on the joiner's instrument's track
+  when the melody has one, else the tune), `PLAY_STOP`, and the player's melodies, up to `Melody.MOST_MELODIES`
+  (`MELODY_SAVE` into a place or past the last as a new one, `MELODY_DELETE`, `Melody.clean`; kept in the character's
+  save, `Character.melodies`; a new character gets the bundles' `melodies` records, `Music.presets`, once:
+  `melodies_given`; an old save's empty slots are dropped). `PlayerLink._music_events` tells every player the
+  melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began, `MUSIC_STOP`), live keys held and let
+  go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device).
 - The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes: the item's sample at the
   row's pitch (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
   a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
-  heard the game's own music keeps quiet (`Music.think` lets go). The editor's «Слушать» plays only here.
+  heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
+  here. A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
 - The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `PlayArt`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - By a burning fire with music within `Music.FIRE_NEAR` (8 cells) of it, stamina comes back at rest

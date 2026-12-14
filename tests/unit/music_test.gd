@@ -5,6 +5,8 @@ extends "res://tests/unit/test_case.gd"
 const Music := preload("res://src/shared/game/music.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Character := preload("res://src/shared/game/character.gd")
+const NoteGrid := preload("res://src/client/ui/note_grid.gd")
+const PianoKeys := preload("res://src/client/ui/piano_keys.gd")
 
 
 ## Someone holding a thing, as a rule asks of them.
@@ -15,6 +17,7 @@ class Musician:
 	var gesture := ""
 	var gesture_until := 0.0
 	var melodies: Array = []
+	var melodies_given := false
 	var music_rest := 1.0
 	var walking := false
 
@@ -49,11 +52,13 @@ func run() -> void:
 	_test_play_and_join()
 	_test_fire_rest()
 	_test_saved()
+	_test_grid()
+	_test_piano()
 
 
 func _test_presets() -> void:
 	var all := Music.presets()
-	_check(all.size() == Melody.SLOTS, "a new character finds %d melodies" % Melody.SLOTS)
+	_check(all.size() == 10, "a new character finds the bundles' 10 melodies: %d" % all.size())
 	var named := all.filter(func(m: Dictionary) -> bool: return m.title.begins_with("[tools.melodies."))
 	_check(named.size() == 10 and all.all(func(m: Dictionary) -> bool: return Melody.clean(m) == m),
 		"ten of them are the bundles', as the server keeps them: %d" % named.size())
@@ -116,10 +121,96 @@ func _test_fire_rest() -> void:
 
 func _test_saved() -> void:
 	var c := Character.new()
-	_check(c.melodies.is_empty() and Music.mine(c).size() == Melody.SLOTS, "a character with none saved gets the presets")
-	c.melodies[3] = Melody.clean({"title": "Mine", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4]]}})
+	_check(c.melodies.is_empty() and Music.mine(c).size() == 10, "a character with none given gets the presets")
+	c.melodies.append(Melody.clean({"title": "Mine", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4]]}}))
 	var back := Music.kept(JSON.parse_string(JSON.stringify(c.melodies)))
-	_check(back.size() == Melody.SLOTS and back[3].title == "Mine" and back[3].tracks.main == [[0, 2, 4]] and back[0] == c.melodies[0],
-		"the melodies go through a save's JSON as they were: %s" % [back[3]])
-	_check(Music.kept(null).is_empty() and Music.kept("x").is_empty() and Music.kept([1, 2]).size() == Melody.SLOTS,
-		"nothing saved is none, junk is a blank melody")
+	_check(back.size() == 11 and back[10].title == "Mine" and back[10].tracks.main == [[0, 2, 4]] and back[0] == c.melodies[0],
+		"the melodies go through a save's JSON as they were: %s" % [back[10]])
+	_check(Music.kept(null).is_empty() and Music.kept("x").is_empty() and Music.kept([1, 2]).is_empty()
+		and Music.kept([Melody.blank(), back[10]]).size() == 1,
+		"nothing saved is none; junk and an old save's empty slots are left out")
+	var music := Music.new()
+	var p := Musician.new(1, Vector3.ZERO, "tools:pipe")
+	p.melodies = []
+	p.melodies_given = true
+	_check(Music.mine(p).is_empty(), "one who deleted every melody is not given the presets again")
+	_check(music.save(p, 0, back[10]) and music.save(p, 1, back[10]) and p.melodies.size() == 2 and not music.save(p, 3, back[10]),
+		"new melodies go past the last, not further")
+	_check(music.delete(p, 0) and p.melodies.size() == 1 and not music.delete(p, 1), "one is deleted, none past the last")
+	_check(music.play(p, 0, 5.0, 4) and is_equal_approx(float(music.playing[1].since), 5.0 - 4 * 0.3),
+		"a paused melody goes on from its step")
+	var told := []
+	music.noted.connect(func(id: int, item: String, semi: int, on: bool) -> void: told.append([id, item, semi, on]))
+	_check(music.note(p, 13, true, 6.0) and not music.note(p, 13, true, 6.05), "a black key is held, once")
+	_check(music.note(p, 13, false, 6.1) and not music.note(p, 13, false, 6.2), "and let go, once")
+	music.note(p, 2, true, 6.3)
+	p.hand = ""
+	music.step([p], 6.4, null)
+	_check(told[-1] == [1, "", 2, false], "the instrument put away lets its keys go: %s" % [told])
+
+
+## The editor's grid: a finger led along a row draws one note from where it began, up or
+## down a column a note of each row; from a note it takes away the same way, a tap the
+## whole note; the note under the finger heard while held.
+func _test_grid() -> void:
+	var g := NoteGrid.new()
+	var m := Melody.blank(32)
+	g.show_melody(m)
+	var heard := []
+	g.held.connect(func(row: int) -> void: heard.append(row))
+	g.let_go.connect(func(row: int) -> void: heard.append(-1 - row))
+	g.press(2, 5)
+	g.drag(3, 5)
+	g.drag(6, 7)
+	g.release()
+	_check(m.tracks.main == [[2, 5, 5]], "led along a row: one note from the first cell to the finger: %s" % [m.tracks.main])
+	_check(heard == [5, -6], "its row heard while held: %s" % [heard])
+	g.press(10, 1)
+	g.drag(10, 3)
+	g.release()
+	_check(m.tracks.main.size() == 4 and m.tracks.main.has([10, 2, 1]) and m.tracks.main.has([10, 3, 1]),
+		"led up a column: a note of each row: %s" % [m.tracks.main])
+	g.press(4, 5)
+	g.drag(5, 5)
+	g.release()
+	_check(m.tracks.main.has([2, 5, 2]) and m.tracks.main.has([6, 5, 1]) and m.tracks.main.size() == 5,
+		"led along a note: its cells taken away, the rest kept: %s" % [m.tracks.main])
+	g.press(10, 3)
+	g.drag(10, 1)
+	g.release()
+	g.press(2, 5)
+	g.release()
+	_check(m.tracks.main == [[6, 5, 1]], "down a column from a note it erases, a tap takes a whole note: %s" % [m.tracks.main])
+	g.free()
+
+
+## The piano: a key sounds while held, once however many fingers hold it; a finger slid
+## along lets the key go and strikes the next; at most MOST_FINGERS at once.
+func _test_piano() -> void:
+	var p := PianoKeys.new()
+	p.size = Vector2(320, 200)
+	var told := []
+	p.down.connect(func(semi: int) -> void: told.append(semi))
+	p.up.connect(func(semi: int) -> void: told.append(-1 - semi))
+	_check(p.key_at(Vector2(5, 190)) == 0 and p.key_at(Vector2(40, 10)) == 13 and p.key_at(Vector2(315, 190)) == 12
+		and p.key_at(Vector2(5, 10)) == 12, "the keys found: the lower octave's C, the upper's C sharp and Cs")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.index = 0
+	touch.position = Vector2(5, 190)
+	p._gui_input(touch)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = Vector2(60, 190)
+	p._gui_input(drag)
+	_check(told == [0, -1, 2], "slid from C to D: C let go, D struck: %s" % [told])
+	for i in range(1, 12):
+		var t := InputEventScreenTouch.new()
+		t.pressed = true
+		t.index = i
+		t.position = Vector2(20 * i + 5, 190)
+		p._gui_input(t)
+	_check(p._fingers.size() == PianoKeys.MOST_FINGERS, "ten fingers at most: %d" % p._fingers.size())
+	p.release_all()
+	_check(p.held().is_empty(), "every key let go")
+	p.free()

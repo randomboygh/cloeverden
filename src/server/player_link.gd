@@ -1064,12 +1064,12 @@ func _on_melody_saved(id: int) -> void:
 		_melodies = true
 
 
-## A live note of another player within hearing (the player's own sounded at once on
-## their device).
-func _on_music_note(id: int, item: String, row: int) -> void:
+## A live key of another player within hearing held or let go (the player's own sounded
+## at once on their device). A let-go is told even from a player gone out of hearing.
+func _on_music_note(id: int, item: String, semi: int, on: bool) -> void:
 	var p = _player_of(id)
-	if id != who.id and p != null and _hears(p.position):
-		_push(Protocol.MUSIC_NOTE, [id, item, row])
+	if id != who.id and (not on or p != null and _hears(p.position)):
+		_push(Protocol.MUSIC_NOTE, [id, item, semi, on])
 
 
 ## The player of id `id` in the session, null for none.

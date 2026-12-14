@@ -1,19 +1,24 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window «Играть» an instrument in the hand opens (decision 210, item 2), three tabs:
-## «Вживую» — the notes as keys, each heard by everyone near as it is pressed (on a PC also
-## the keys 1–8, Shift an octave up); «Мелодии» — the player's Melody.SLOTS melodies, each
-## to play or to change; «Редактор» — the melody chosen on the note grid (NoteGrid): its
-## name, its tracks (the tune and a part for each instrument), its pace and length, heard
-## from the page shown and saved into its place. The window asks, its owner does it:
-## `note` (a key pressed), `play` (a melody from its start), `stop`, `save`, `listen`.
+## «Вживую» — piano keys (PianoKeys), each heard by everyone near while it is held, up to
+## ten at once, a finger slid along them striking each (on a PC also the keys 1–8, Shift an
+## octave up); «Мелодии» — the player's melodies (as many as Melody.MOST_MELODIES), each to
+## play or pause, to change or to delete, and a new one; «Редактор» — the melody chosen on
+## the note grid (NoteGrid): its name, its tracks (the tune and a part for each
+## instrument), its pace and length, heard from the page shown (played and paused), cleared,
+## saved into its place or as a new one. The window asks, its owner does it: `key_down`,
+## `key_up` (a live key), `try_down`, `try_up` (a cell of the grid held: heard only here),
+## `play` (a melody from a step), `stop`, `save`, `remove`, `listen`, `hush`.
 ## Under the tabs a line tells what is playing and stops it. «Вживую» folds into a strip of
 ## two rows of keys as tall as two hotbars (`compact`, user 2026-12-14), laid over the bar
 ## at the bottom of the screen (`dock` gives its place), the world seen and played in round it.
 
 const Melody := preload("res://src/shared/game/melody.gd")
 const NoteGrid := preload("res://src/client/ui/note_grid.gd")
+const PianoKeys := preload("res://src/client/ui/piano_keys.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
+const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 const TABS := ["[play_live]", "[play_melodies]", "[play_editor]"]
@@ -24,39 +29,67 @@ const TEMPOS := [60, 70, 80, 90, 100, 110, 120, 130, 140, 160, 180, 200]
 const LENGTHS := [16, 32, 48, 64, 80, 96, 112, 128]
 const ROW_H := 30
 const GAP := 6
+## Seconds a button asking a second tap (delete, clear, a new melody over changes) waits.
+const ASK_WAIT := 3.0
+## Seconds a melody asked to play is shown playing before the server tells it is.
+const ASKED := 1.5
 
-signal note(row: int)
-signal play(slot: int)
+signal key_down(semi: int)
+signal key_up(semi: int)
+signal try_down(semi: int)
+signal try_up(semi: int)
+signal play(slot: int, from_step: int)
 signal stop
 signal save(slot: int, melody: Dictionary)
+signal remove(slot: int)
 signal listen(melody: Dictionary, from_step: int)
+signal hush
 
 ## The instrument in the hand (`pipe`, `gusli`, `drum`) and its picture by track.
 var instrument := "pipe"
 var pictures := {}
-## The player's melodies (Melody dictionaries), SLOTS of them.
+## The player's melodies (Melody dictionaries).
 var melodies: Array = []
-## The melody being written: a copy of `melodies[slot]` until saved.
+## The melody being written: a copy of `melodies[slot]` until saved; `slot` ==
+## melodies.size() for a new one.
 var slot := 0
 var draft: Dictionary
 var tab := 0
 
 var _tabs: HBoxContainer
 var _pages: Array[Control] = []
-var _keys: Array[Button] = []
+var _piano: PianoKeys
 var _list: VBoxContainer
 var _list_scroll: ScrollContainer
+var _row_play: Array[Button] = []
+var _add: Button
 var _title: LineEdit
 var _track_tabs: HBoxContainer
 var _grid: NoteGrid
 var _page_label: Label
-var _hold_tabs: HBoxContainer
+var _listen_button: Button
+var _new_button: Button
+var _clear_button: Button
 var _choices: ChoiceRows
 var _ed_body: BoxContainer
 var _ed_side: VBoxContainer
 var _playing: Label
 var _stop: Button
 var _wide := false
+var _asks := TwoTap.new(ASK_WAIT)
+## The melody of the list the player plays (-1 none), when it was asked (ms), and the step
+## each paused one was paused at (slot → step).
+var _playing_slot := -1
+var _asked_ms := -100000
+var _paused := {}
+## The editor's melody listened to: when it was asked (ms), the step it was paused at (-1
+## none) and the page shown then.
+var _listening := false
+var _listen_ms := -100000
+var _listen_paused := -1
+var _listen_page := 0
+## The computer's keys held: keycode → semitone.
+var _keys_held := {}
 ## Folded into the strip of keys at the bottom (`set_compact`); the last choice is kept for
 ## the next window while the game runs.
 var compact := false
@@ -66,7 +99,7 @@ static var _last_compact := false
 ## no wider than it. None: a hotbar's room across the bottom.
 var dock := Callable()
 var _strip: HBoxContainer
-var _strip_rows: Array[HBoxContainer] = []
+var _strip_piano: PianoKeys
 var _strip_side: Array[Button] = []
 var _shrink: Button
 var _bottom_row: HBoxContainer
@@ -99,7 +132,7 @@ func _ready() -> void:
 	_strip = _compact_strip()
 	_strip.visible = false
 	box.add_child(_strip)
-	edit(0)
+	edit(0 if not melodies.is_empty() else melodies.size())
 	show_tab(0)
 	show_fitted()
 	if _last_compact:
@@ -112,6 +145,15 @@ func show_tab(i: int) -> void:
 		_pages[j].visible = j == i and not compact
 		TabRow.light(_tabs.get_child(j), j == i)
 	_shrink.visible = i == 0
+	_asks.disarm()
+
+
+## The keys of a piano (PianoKeys) sounding while held, live.
+func _new_piano() -> PianoKeys:
+	var p := PianoKeys.new()
+	p.down.connect(func(semi: int) -> void: key_down.emit(semi))
+	p.up.connect(func(semi: int) -> void: key_up.emit(semi))
+	return p
 
 
 # --- Folded: the strip of keys over the hotbar ------------------------------------
@@ -120,20 +162,10 @@ func show_tab(i: int) -> void:
 ## to open the whole window again and to close it, each as tall as a row.
 func _compact_strip() -> HBoxContainer:
 	var strip := Kit.row(4)
-	var keys := Kit.column(4)
-	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for first: int in [7, 0]:
-		var row := Kit.row(4)
-		for k in 8:
-			var r: int = first + k
-			var b := Kit.button(NoteGrid.NAMES[r % 7], Callable(), 0, Kit.SQUARE)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.button_down.connect(_key.bind(r))
-			_narrow(b)
-			row.add_child(b)
-		keys.add_child(row)
-		_strip_rows.append(row)
-	strip.add_child(keys)
+	_strip_piano = _new_piano()
+	_strip_piano.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_strip_piano.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	strip.add_child(_strip_piano)
 	var side := Kit.column(4)
 	_strip_side = [Kit.icon_button("up", "[play_expand]", set_compact.bind(false)),
 		Kit.icon_button("close", "[close]", back)]
@@ -141,16 +173,6 @@ func _compact_strip() -> HBoxContainer:
 		side.add_child(b)
 	strip.add_child(side)
 	return strip
-
-
-## Key `b` with little room beside its name, so eight of them fit across a phone held upright.
-static func _narrow(b: Button) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		# The game's own button (the theme is not the key's yet: it is out of the tree).
-		var box: StyleBox = UiStyle.theme().get_stylebox(state, "Button").duplicate()
-		box.content_margin_left = 1
-		box.content_margin_right = 1
-		b.add_theme_stylebox_override(state, box)
 
 
 ## Folds the window into the strip of keys at the bottom (`on`), or opens it whole again.
@@ -190,11 +212,10 @@ func fit() -> void:
 	var bar: Rect2 = dock.call() if dock.is_valid() else Rect2(0, screen.y - MARGIN - BAR_H, screen.x, BAR_H)
 	var h := floorf(2.0 * bar.size.y)
 	var w := minf(bar.size.x, STRIP_MOST)
-	# The keys share the height inside the frame: a row each, as a hotbar's cells.
-	var row_h := floorf((h - UiStyle.PAD.y - UiStyle.PAD.w - 4) * 0.5)
-	for row in _strip_rows:
-		for b: Button in row.get_children():
-			b.custom_minimum_size.y = row_h
+	# The keys take the height inside the frame, a row each, as a hotbar's cells.
+	var inner := h - UiStyle.PAD.y - UiStyle.PAD.w
+	var row_h := floorf((inner - 4) * 0.5)
+	_strip_piano.custom_minimum_size.y = inner
 	for b in _strip_side:
 		b.custom_minimum_size = Vector2(Kit.SQUARE, row_h)
 	panel.custom_minimum_size = Vector2(w, h)
@@ -211,28 +232,14 @@ func _live_page() -> Control:
 	var page := Kit.column(GAP)
 	var about := "[play_live_drum_about]" if instrument == "drum" else "[play_live_about]"
 	page.add_child(Kit.note(about))
-	# The upper octave on top, as the grid has it; the keys share the page's height.
-	for first: int in [7, 0]:
-		var name := "[upper_octave]" if first == 7 else "[lower_octave]"
-		if instrument == "drum":
-			name = "[drum_rim]" if first == 7 else "[drum_middle]"
-		page.add_child(Kit.section("music", "", name))
-		var row := Kit.row(4)
-		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		for k in 8:
-			var r: int = first + k
-			var b := Kit.button(NoteGrid.NAMES[r % 7], Callable(), 0, 44)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			b.button_down.connect(_key.bind(r))
-			row.add_child(b)
-			_keys.append(b)
-		page.add_child(row)
+	# The upper octave on top, as the grid has it; the keys take the page's height.
+	_piano = _new_piano()
+	_piano.row_gap = GAP
+	_piano.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_piano.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_piano.custom_minimum_size.y = 160
+	page.add_child(_piano)
 	return page
-
-
-func _key(row: int) -> void:
-	note.emit(row)
 
 
 ## A key of the keyboard (1–8, Shift an octave up) as a note's row, or -1.
@@ -244,17 +251,33 @@ static func key_row(keycode: Key, shift: bool) -> int:
 
 
 ## Keys 1–8 play the live keys before the hotbar takes them (Keys slot_1..8): heard here
-## in `_input`, ahead of the game's own.
+## in `_input`, ahead of the game's own, held as long as the key is.
 func _input(event: InputEvent) -> void:
-	if tab != 0 or not is_visible_in_tree() or typing():
-		return
 	var e := event as InputEventKey
-	if e == null or not e.pressed or e.echo:
+	if e == null or e.echo:
+		return
+	if not e.pressed:
+		if _keys_held.has(e.physical_keycode):
+			var semi: int = _keys_held[e.physical_keycode]
+			_keys_held.erase(e.physical_keycode)
+			_shown_piano().show_key(semi, false)
+			key_up.emit(semi)
+		return
+	if tab != 0 or not is_visible_in_tree() or typing():
 		return
 	var r := key_row(e.physical_keycode, e.shift_pressed)
 	if r >= 0:
 		get_viewport().set_input_as_handled()
-		note.emit(r)
+		if _keys_held.has(e.physical_keycode):
+			return
+		var semi: int = Melody.SEMITONES[r]
+		_keys_held[e.physical_keycode] = semi
+		_shown_piano().show_key(semi, true)
+		key_down.emit(semi)
+
+
+func _shown_piano() -> PianoKeys:
+	return _strip_piano if compact else _piano
 
 
 # --- «Мелодии» ----------------------------------------------------------------
@@ -269,9 +292,11 @@ func _melodies_page() -> Control:
 
 func _fill_list() -> void:
 	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
-	for i in Melody.SLOTS:
-		var m: Dictionary = melodies[i] if i < melodies.size() else Melody.blank()
+	_row_play.clear()
+	for i in melodies.size():
+		var m: Dictionary = melodies[i]
 		var row := Kit.row(4)
 		var num := UiStyle.label(str(i + 1), UiStyle.MUTED)
 		num.custom_minimum_size.x = 20
@@ -283,9 +308,17 @@ func _fill_list() -> void:
 		row.add_child(name)
 		var time := UiStyle.label(_time(Melody.seconds(m)), UiStyle.MUTED)
 		row.add_child(time)
-		row.add_child(Kit.icon_button("play", "[play_melody]", play.emit.bind(i)))
+		var p := Kit.icon_button("play", "[play_melody]", _play_row.bind(i))
+		_row_play.append(p)
+		row.add_child(p)
 		row.add_child(Kit.icon_button("build_draw", "[edit_melody]", _edit_tab.bind(i)))
+		row.add_child(_asks.guard(Kit.icon_button("trash", "[delete_melody]"), _remove.bind(i)))
 		_list.add_child(row)
+	_add = Kit.button("[melody_new]", _new_melody.bind(null))
+	_add.icon = UiStyle.icon("plus")
+	_add.disabled = melodies.size() >= Melody.MOST_MELODIES
+	_list.add_child(_add)
+	_show_buttons()
 
 
 static func _time(seconds: float) -> String:
@@ -295,6 +328,48 @@ static func _time(seconds: float) -> String:
 
 func _edit_tab(i: int) -> void:
 	edit(i)
+	show_tab(2)
+
+
+## Plays melody `i` from where it was paused (else from its start), or pauses it.
+func _play_row(i: int) -> void:
+	if _playing_slot == i:
+		_paused[i] = _grid_step_of_mine()
+		_playing_slot = -1
+		stop.emit()
+	else:
+		_playing_slot = i
+		_asked_ms = Time.get_ticks_msec()
+		play.emit(i, int(_paused.get(i, 0)))
+		_paused.erase(i)
+	_show_buttons()
+
+
+func _remove(i: int) -> void:
+	if i < 0 or i >= melodies.size():
+		return
+	remove.emit(i)
+	melodies.remove_at(i)
+	_paused.clear()
+	if _playing_slot == i:
+		_playing_slot = -1
+	elif _playing_slot > i:
+		_playing_slot -= 1
+	if slot == i:
+		edit(melodies.size())
+	elif slot > i:
+		slot -= 1
+	_fill_list()
+
+
+## A new melody in the editor (written into a new place when saved); `b` the button that
+## asked: over unsaved changes it asks a second tap first.
+func _new_melody(b: Variant) -> void:
+	if melodies.size() >= Melody.MOST_MELODIES:
+		return
+	if b is Button and changed() and not _asks.ask(b):
+		return
+	edit(melodies.size())
 	show_tab(2)
 
 
@@ -319,6 +394,9 @@ func _editor_page() -> Control:
 	page.add_child(_ed_body)
 	_grid = NoteGrid.new()
 	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_grid.tooltip_text = "[melody_notes_about]"
+	_grid.held.connect(func(row: int) -> void: try_down.emit(Melody.SEMITONES[row]))
+	_grid.let_go.connect(func(row: int) -> void: try_up.emit(Melody.SEMITONES[row]))
 	_ed_body.add_child(_grid)
 	_ed_side = Kit.column(GAP)
 	_ed_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -333,9 +411,8 @@ func _editor_page() -> Control:
 	var room := Control.new()
 	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav.add_child(room)
-	_hold_tabs = TabRow.tabs([["[notes_put]", "[notes_put_about]", _hold.bind(false)],
-		["[notes_hold]", "[notes_hold_about]", _hold.bind(true)]], ROW_H)
-	nav.add_child(_hold_tabs)
+	_listen_button = Kit.icon_button("play", "[listen]", _listen_or_pause)
+	nav.add_child(_listen_button)
 	_ed_side.add_child(nav)
 	_choices = ChoiceRows.new(100, 48)
 	_choices.add(_ed_side, "[tempo]", TEMPOS.map(func(v: int) -> String: return str(v)),
@@ -345,10 +422,12 @@ func _editor_page() -> Control:
 		func() -> int: return _nearest(LENGTHS, draft.steps),
 		func(i: int) -> void: _set_length(LENGTHS[i]), {"stop": true})
 	var buttons := Kit.row(4)
-	var hear := Kit.button("[listen]", func() -> void: listen.emit(draft, _grid.page * Melody.PAGE))
-	hear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(hear)
-	var keep := Kit.accent_button("[save]", func() -> void: save.emit(slot, draft.duplicate(true)))
+	_new_button = Kit.icon_button("plus", "[melody_new]")
+	_new_button.pressed.connect(func() -> void: _new_melody(_new_button))
+	buttons.add_child(_new_button)
+	_clear_button = _asks.guard(Kit.icon_button("build_erase", "[melody_clear]"), _clear)
+	buttons.add_child(_clear_button)
+	var keep := Kit.accent_button("[save]", _save)
 	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(keep)
 	_ed_side.add_child(buttons)
@@ -370,19 +449,43 @@ func _set_length(steps: int) -> void:
 	_show_page()
 
 
-## Opens melody `i` in the editor (a copy, until saved).
+## Opens melody `i` in the editor (a copy, until saved); `i` == melodies.size() a new one.
 func edit(i: int) -> void:
-	slot = i
-	var m: Dictionary = melodies[i] if i < melodies.size() else Melody.blank()
+	slot = clampi(i, 0, melodies.size())
+	var m: Dictionary = melodies[slot] if slot < melodies.size() else Melody.blank()
 	draft = m.duplicate(true)
 	# A preset's name is a translation key: a field shows its words, not the key.
 	var named: String = draft.title
 	_title.text = atr(named) if named.begins_with("[") and named.ends_with("]") else named
 	_grid.show_melody(draft, "main", 0)
 	_show_track("main")
-	_hold(false)
+	_listen_paused = -1
 	_show_page()
 	_choices.refresh()
+
+
+## Whether the melody in the editor differs from the one kept in its place.
+func changed() -> bool:
+	var kept: Dictionary = melodies[slot] if slot < melodies.size() else Melody.blank()
+	var title: String = kept.title
+	if title.begins_with("[") and title.ends_with("]") and draft.title == atr(title):
+		return Melody.clean(draft).tracks != kept.tracks or draft.beat != kept.beat or draft.steps != kept.steps
+	return Melody.clean(draft) != Melody.clean(kept)
+
+
+## Takes every note of the melody in the editor away (its name, pace and length stay).
+func _clear() -> void:
+	draft.tracks = {"main": []}
+	_grid.show_melody(draft, _grid.track, _grid.page)
+	_listen_paused = -1
+
+
+func _save() -> void:
+	if slot >= Melody.MOST_MELODIES:
+		return
+	var m: Dictionary = draft.duplicate(true)
+	save.emit(slot, m)
+	saved(slot, m)
 
 
 func _show_track(t: String) -> void:
@@ -404,12 +507,6 @@ func _show_track(t: String) -> void:
 		i += 1
 
 
-func _hold(on: bool) -> void:
-	_grid.holding = on
-	TabRow.light(_hold_tabs.get_child(0), not on)
-	TabRow.light(_hold_tabs.get_child(1), on)
-
-
 func _turn(by: int) -> void:
 	_grid.page = clampi(_grid.page + by, 0, _grid.pages() - 1)
 	_grid.queue_redraw()
@@ -418,6 +515,33 @@ func _turn(by: int) -> void:
 
 func _show_page() -> void:
 	_page_label.text = "%d/%d" % [_grid.page + 1, _grid.pages()]
+
+
+## The editor's melody heard from where it was paused (the same page still shown) or from
+## the page shown; or paused.
+func _listen_or_pause() -> void:
+	if _listening:
+		_listen_paused = maxi(_grid.played, 0)
+		_listen_page = _grid.page
+		_listening = false
+		hush.emit()
+	else:
+		var from: int = _listen_paused if _listen_paused >= 0 and _listen_page == _grid.page else _grid.page * Melody.PAGE
+		_listening = true
+		_listen_ms = Time.get_ticks_msec()
+		listen.emit(draft, mini(from, int(draft.steps) - 1))
+	_show_buttons()
+
+
+## The play buttons as what plays: a pause on the one playing.
+func _show_buttons() -> void:
+	for i in _row_play.size():
+		var on := i == _playing_slot
+		_row_play[i].icon = UiStyle.icon("pause" if on else "play")
+		_row_play[i].tooltip_text = "[pause]" if on else "[play_melody]"
+	if _listen_button != null:
+		_listen_button.icon = UiStyle.icon("pause" if _listening else "play")
+		_listen_button.tooltip_text = "[pause]" if _listening else "[listen]"
 
 
 # --- The line under the tabs ---------------------------------------------------
@@ -430,7 +554,7 @@ func _bottom() -> Control:
 	_playing.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Kit.text_room(_playing)
 	row.add_child(_playing)
-	_stop = Kit.icon_button("halt", "[stop_playing]", stop.emit)
+	_stop = Kit.icon_button("halt", "[stop_playing]", _stop_all)
 	_stop.disabled = true
 	row.add_child(_stop)
 	_shrink = Kit.icon_button("down", "[play_compact]", set_compact.bind(true))
@@ -439,22 +563,57 @@ func _bottom() -> Control:
 	return row
 
 
-## Tells what plays (`text` a key or a Lang.line, "" none) and at which step of the
-## melody open in the editor (-1: not it).
-func show_playing(text: String, step := -1) -> void:
+func _stop_all() -> void:
+	_playing_slot = -1
+	_listening = false
+	_paused.clear()
+	_listen_paused = -1
+	stop.emit()
+	_show_buttons()
+
+
+var _mine_step := -1
+
+
+func _grid_step_of_mine() -> int:
+	return maxi(_mine_step, 0)
+
+
+## Tells what plays: `text` a key or a Lang.line ("" none), `kind` whose it is (Heard), the
+## step it is at.
+func show_playing(text: String, step := -1, kind := 0) -> void:
 	_playing.text = text if text != "" else "[nothing_plays]"
 	_stop.disabled = text == ""
-	_grid.played = step
-	if step >= 0 and _grid.page != step / Melody.PAGE:
-		_grid.page = step / Melody.PAGE
+	var now := Time.get_ticks_msec()
+	var was := [_playing_slot, _listening]
+	_mine_step = step if kind == MINE else -1
+	if kind != MINE and _playing_slot >= 0 and now - _asked_ms > ASKED * 1000.0:
+		_playing_slot = -1
+	if kind != LISTENED and _listening and now - _listen_ms > ASKED * 1000.0:
+		_listening = false
+		_listen_paused = -1
+	var shown := -1
+	if kind == LISTENED or kind == MINE and _playing_slot == slot:
+		shown = step
+	_grid.played = shown
+	if shown >= 0 and _grid.page != shown / Melody.PAGE:
+		_grid.page = shown / Melody.PAGE
 		_show_page()
 	_grid.queue_redraw()
+	if was != [_playing_slot, _listening]:
+		_show_buttons()
 
 
+## Melody `m` was saved into place `i` (a new one when `i` is past the last).
 func saved(i: int, m: Dictionary) -> void:
-	while melodies.size() <= i:
-		melodies.append(Melody.blank())
-	melodies[i] = m
+	if i >= melodies.size():
+		i = melodies.size()
+		melodies.append(m)
+	else:
+		melodies[i] = m
+	if slot == i:
+		draft = m.duplicate(true)
+		_grid.show_melody(draft, _grid.track, _grid.page)
 	_fill_list()
 
 
@@ -498,7 +657,11 @@ func typing() -> bool:
 	return _title != null and _title.has_focus()
 
 
-## What plays, asked of the owner (`heard`: [text, step]) every HEARD_EVERY seconds.
+## Whose music `heard` tells: none, the editor's listened to, the player's own melody.
+const NONE := 0
+const LISTENED := 1
+const MINE := 2
+## What plays, asked of the owner (`heard`: [text, step, kind]) every HEARD_EVERY seconds.
 var heard := Callable()
 const HEARD_EVERY := 0.1
 var _heard_left := 0.0
@@ -510,4 +673,4 @@ func _process(delta: float) -> void:
 		return
 	_heard_left = HEARD_EVERY
 	var h: Array = heard.call()
-	show_playing(h[0], h[1])
+	show_playing(h[0], h[1], h[2] if h.size() > 2 else NONE)

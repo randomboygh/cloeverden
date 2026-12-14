@@ -151,10 +151,12 @@ var riding := ""
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
-## The player's melodies (Music, Melody.SLOTS of them, Melody.clean each): kept in the
-## account's record (ServerStore.record_of, apart from the state told the client), the
-## bundles' presets (Music.presets) for a new character.
+## The player's melodies (Music, up to Melody.MOST_MELODIES, Melody.clean each): kept in
+## the account's record (ServerStore.record_of, apart from the state told the client), the
+## bundles' presets (Music.presets) for a new character; `melodies_given` once it had them
+## (a player who deleted them all keeps none).
 var melodies: Array = []
+var melodies_given := false
 ## How much faster stamina comes back at rest while music plays by a burning fire near
 ## (Music.step sets it on the server; 1.0 none).
 var music_rest := 1.0

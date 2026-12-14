@@ -42,17 +42,20 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				if m.get("title") is String:
 					m.title = Protocol.clean_text(m.title, Melody.MOST_KEY)
 				return session.music.save(who, args[0], m)
-		Protocol.PLAY_MELODY:
+		Protocol.MELODY_DELETE:
 			if _fit(args, [TYPE_INT]):
-				return session.music.play(who, args[0], _now())
+				return session.music.delete(who, args[0])
+		Protocol.PLAY_MELODY:
+			if _fit(args, [TYPE_INT, TYPE_INT]):
+				return session.music.play(who, args[0], _now(), args[1])
 		Protocol.PLAY_JOIN:
 			if _fit(args, [TYPE_INT]):
 				return session.music.join(who, _player(args[0]), _now())
 		Protocol.PLAY_STOP:
 			return session.music.stop(who)
 		Protocol.PLAY_NOTE:
-			if _fit(args, [TYPE_INT]):
-				return session.music.note(who, args[0], _now())
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				return session.music.note(who, args[0], args[1], _now())
 		Protocol.LAND_PAINT:
 			if _fit(args, [TYPE_VECTOR2I, TYPE_BOOL]):
 				return session.territory.paint(who, args[0], args[1])

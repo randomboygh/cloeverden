@@ -752,7 +752,7 @@ const SCHEMAS := {
 		"ritard": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
 	},
 	# A melody every new character finds in its music window's slots (Music.presets, decision 210), in the
-	# order loaded, at most Melody.SLOTS of them: its pace (seconds a step) and its tracks written as
+	# order loaded, at most Melody.MOST_MELODIES of them: its pace (seconds a step) and its tracks written as
 	# Melody.parse reads them ("row:length", "row+row:length" a chord, "-:length" a rest). The
 	# title is a translation key.
 	"melodies": {

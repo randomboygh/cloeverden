@@ -266,6 +266,7 @@ static func restore(link, record: Dictionary) -> void:
 			parts[name].from_dict(record[name])
 	link.workshop.settle()
 	who.melodies = Music.kept(record.get("melodies"))
+	who.melodies_given = record.get("melodies") is Array
 	var p: Variant = record.get("position")
 	if p is Array and p.size() == 3:
 		who.teleport(Vector3(p[0], p[1], p[2]))

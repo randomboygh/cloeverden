@@ -1,8 +1,11 @@
 extends Control
 ## The melody editor's grid (MusicWindow): one page of Melody.PAGE steps across, the
-## Melody.ROWS notes down (the high ones on top), the notes' names on the left. A tap on an
-## empty cell puts a note one step long, a tap on a note takes it away; in `holding` a tap
-## right of a note in its row draws it out to that step, a tap on a held note cuts it there.
+## Melody.ROWS notes down (the high ones on top), the notes' names on the left. A finger put
+## on an empty cell writes: a tap puts a note one step long, led along the row it draws one
+## note from the cell it began at to the finger, led up or down the column it puts a note of
+## each row it crosses. A finger put on a note takes away the same way: a tap the whole
+## note, led along the row or the column the cells it crosses. The note under the finger
+## sounds while it is held (`held`, `let_go`: heard only here).
 ## The track being written is lit amber; the tune (track `main`) shows dim under another
 ## track, so a part is written against it. `played` is the step the playing melody is at,
 ## lit as a column (-1: none).
@@ -19,13 +22,24 @@ const BAR_LINE := Color(1, 1, 1, 0.16)
 const OCTAVE := Color(1, 1, 1, 0.04)
 
 signal changed
+## A row's note is heard while a finger holds it (`held`), and let go.
+signal held(row: int)
+signal let_go(row: int)
 
 var melody: Dictionary
 var track := "main"
 var page := 0
-var holding := false
 var played := -1
 var _cell := 16.0
+## The stroke of the finger: the cell it began on, whether it takes away, its way (NONE
+## yet, ALONG a row, ACROSS rows), the track's notes before it, the row heard.
+enum { NONE, ALONG, ACROSS }
+var _down := false
+var _from := Vector2i.ZERO
+var _erase := false
+var _way := NONE
+var _before: Array = []
+var _sounding := -1
 
 
 func _init() -> void:
@@ -94,45 +108,129 @@ func _notes(notes: Array, head: Color, tail: Color) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
-		return
-	var p: Vector2 = event.position
-	if p.x < NAMES_W or _cell <= 0.0:
-		return
-	var step := page * Melody.PAGE + int((p.x - NAMES_W) / _cell)
-	var row := Melody.ROWS - 1 - int(p.y / _cell)
-	if step >= melody.steps or row < 0 or row >= Melody.ROWS:
-		return
-	accept_event()
-	tap(step, row)
+	var b := event as InputEventMouseButton
+	if b != null and b.button_index == MOUSE_BUTTON_LEFT:
+		if b.pressed:
+			var c := cell_at(b.position, false)
+			if c.x < 0:
+				return
+			accept_event()
+			press(c.x, c.y)
+		elif _down:
+			accept_event()
+			release()
+	elif event is InputEventMouseMotion and _down:
+		accept_event()
+		var c := cell_at(event.position, true)
+		drag(c.x, c.y)
 
 
-## What a tap on the cell of `step` and `row` does to the track written.
-func tap(step: int, row: int) -> void:
+## The cell (step, row) at `p`; (-1, -1) off the grid unless `clamp`, then the nearest of this page's.
+func cell_at(p: Vector2, clamp: bool) -> Vector2i:
+	if _cell <= 0.0:
+		return Vector2i(-1, -1)
+	var first := page * Melody.PAGE
+	var last := mini(first + Melody.PAGE, int(melody.steps)) - 1
+	var step := first + int(floorf((p.x - NAMES_W) / _cell))
+	var row := Melody.ROWS - 1 - int(floorf(p.y / _cell))
+	if clamp:
+		return Vector2i(clampi(step, first, maxi(first, last)), clampi(row, 0, Melody.ROWS - 1))
+	if p.x < NAMES_W or step > last or row < 0 or row >= Melody.ROWS:
+		return Vector2i(-1, -1)
+	return Vector2i(step, row)
+
+
+## A finger put on the cell of `step` and `row`.
+func press(step: int, row: int) -> void:
 	if not melody.tracks.has(track):
 		melody.tracks[track] = []
-	var notes: Array = melody.tracks[track]
-	var on := Melody.note_at(melody, track, step, row)
-	if holding:
-		if not on.is_empty():
-			on[2] = step - on[0] + 1
+	_down = true
+	_from = Vector2i(step, row)
+	_erase = not Melody.note_at(melody, track, step, row).is_empty()
+	_way = NONE
+	_before = (melody.tracks[track] as Array).duplicate(true)
+	_apply(step, row)
+	_sound(row)
+
+
+## The finger led to the cell of `step` and `row`.
+func drag(step: int, row: int) -> void:
+	if not _down:
+		return
+	if _way == NONE:
+		if step != _from.x:
+			_way = ALONG
+		elif row != _from.y:
+			_way = ACROSS
 		else:
-			var before: Array = []
-			for n: Array in notes:
-				if n[1] == row and n[0] < step and (before.is_empty() or n[0] > before[0]):
-					before = n
-			if before.is_empty():
-				notes.append([step, row, 1])
-			else:
-				# Drawn out up to the step, no further than the next note in the row.
-				var stop := step + 1
-				for n: Array in notes:
-					if n[1] == row and n[0] > before[0] and n[0] <= step:
-						stop = mini(stop, n[0])
-				before[2] = stop - before[0]
-	elif on.is_empty():
-		notes.append([step, row, 1])
-	else:
-		notes.erase(on)
-	queue_redraw()
+			return
+	_apply(step, row)
+	_sound(_from.y if _way == ALONG else row)
+
+
+## The finger lifted.
+func release() -> void:
+	_down = false
+	_sound(-1)
 	changed.emit()
+
+
+## The track as it was before the stroke, with the stroke from `_from` to the cell of
+## `step` and `row` done to it.
+func _apply(step: int, row: int) -> void:
+	var notes: Array = _before.duplicate(true)
+	melody.tracks[track] = notes
+	match _way:
+		NONE:
+			if _erase:
+				for n: Array in notes:
+					if n[1] == _from.y and n[0] <= _from.x and _from.x < n[0] + n[2]:
+						notes.erase(n)
+						break
+			else:
+				notes.append([_from.x, _from.y, 1])
+		ALONG:
+			var lo := mini(_from.x, step)
+			var hi := maxi(_from.x, step)
+			carve(notes, _from.y, lo, hi)
+			if not _erase:
+				notes.append([lo, _from.y, hi - lo + 1])
+		ACROSS:
+			for r in range(mini(_from.y, row), maxi(_from.y, row) + 1):
+				carve(notes, r, _from.x, _from.x)
+				if not _erase:
+					notes.append([_from.x, r, 1])
+	queue_redraw()
+
+
+## Takes the steps `lo`..`hi` of row `row` out of `notes`: a note across them keeps its
+## parts before and after.
+static func carve(notes: Array, row: int, lo: int, hi: int) -> void:
+	for i in range(notes.size() - 1, -1, -1):
+		var n: Array = notes[i]
+		var end: int = n[0] + n[2] - 1
+		if n[1] != row or end < lo or n[0] > hi:
+			continue
+		notes.remove_at(i)
+		if n[0] < lo:
+			notes.append([n[0], row, lo - n[0]])
+		if end > hi:
+			notes.append([hi + 1, row, end - hi])
+
+
+## The row heard under the finger now (-1: none).
+func _sound(row: int) -> void:
+	if row == _sounding:
+		return
+	if _sounding >= 0:
+		let_go.emit(_sounding)
+	_sounding = row
+	if row >= 0 and not _erase:
+		held.emit(row)
+	elif row >= 0:
+		_sounding = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() and _down:
+		release()
