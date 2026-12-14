@@ -138,6 +138,11 @@ func update(delta: float) -> void:
 
 ## Looks whether a piece is due or its moment is over, `delta` seconds since the last look.
 func think(delta: float) -> void:
+	# The game's music keeps quiet while players' music is heard (decision 210).
+	if game.instruments != null and game.instruments.playing():
+		if playing():
+			let_go()
+		return
 	var hurt := _hurt()
 	var occasion := _occasion(delta)
 	if playing():

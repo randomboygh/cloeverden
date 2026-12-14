@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Instrumenty muzyczne"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Fujarka"
+"[tools.items.pipe.about]": "Fujarka wycięta z gałęzi. Weź ją do ręki i wybierz «Graj»: graj ze słuchu albo jedną ze swoich melodii; słyszą ją wszyscy w pobliżu."
+"[tools.items.drum]": "Bęben"
+"[tools.items.drum.about]": "Bęben obręczowy z desek i skóry. Środek dudni nisko, brzeg stuka sucho; trzyma rytm melodii."
+"[tools.items.gusli]": "Gęśle"
+"[tools.items.gusli.about]": "Skrzydłowe gęśle z desek ze strunami ze sznurka, noszone u pasa. Struny długo dźwięczą po szarpnięciu."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Oda do radości"
+"[tools.melodies.frere_jacques]": "Panie Janie"
+"[tools.melodies.lullaby]": "Kołysanka"
+"[tools.melodies.twinkle]": "Mrugaj, gwiazdko"
+"[tools.melodies.by_the_fire]": "Przy ognisku"
+"[tools.melodies.dance]": "Tańcowa"
+"[tools.melodies.shepherd]": "Pasterska"
+"[tools.melodies.road_home]": "Droga do domu"
+"[tools.melodies.rain]": "Deszczyk"
+"[tools.melodies.round_dance]": "Korowód"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Fujarka"
+"[tools.recipes.drum]": "Bęben"
+"[tools.recipes.gusli]": "Gęśle"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Fujarka"
+"[tools.sounds.gusli_note]": "Gęśle"
+"[tools.sounds.drum_boom]": "Bęben: środek"
+"[tools.sounds.drum_tap]": "Bęben: brzeg"

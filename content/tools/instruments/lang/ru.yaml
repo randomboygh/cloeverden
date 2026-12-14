@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Музыкальные инструменты"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Дудка"
+"[tools.items.pipe.about]": "Дудка, вырезанная из ветки. Возьмите в руку и нажмите «Играть»: играйте на слух или одну из своих мелодий, её слышат все рядом."
+"[tools.items.drum]": "Барабан"
+"[tools.items.drum.about]": "Обечайка из досок, обтянутая шкурой. Удар в середину гудит, по краю сухо стучит; держит ритм мелодии."
+"[tools.items.gusli]": "Гусли"
+"[tools.items.gusli.about]": "Крыловидные гусли из досок со струнами из верёвки, висят на ремне у пояса. Струны долго звенят после щипка."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Ода к радости"
+"[tools.melodies.frere_jacques]": "Братец Яков"
+"[tools.melodies.lullaby]": "Колыбельная"
+"[tools.melodies.twinkle]": "Мерцай, звёздочка"
+"[tools.melodies.by_the_fire]": "У костра"
+"[tools.melodies.dance]": "Плясовая"
+"[tools.melodies.shepherd]": "Пастушья"
+"[tools.melodies.road_home]": "Дорога домой"
+"[tools.melodies.rain]": "Дождик"
+"[tools.melodies.round_dance]": "Хоровод"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Дудка"
+"[tools.recipes.drum]": "Барабан"
+"[tools.recipes.gusli]": "Гусли"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Дудка"
+"[tools.sounds.gusli_note]": "Гусли"
+"[tools.sounds.drum_boom]": "Барабан: середина"
+"[tools.sounds.drum_tap]": "Барабан: край"

@@ -22,6 +22,8 @@ const TRACKS := ["main", "pipe", "gusli", "drum"]
 ## The most notes a track holds, and the longest name.
 const MOST_NOTES := 512
 const MOST_TITLE := 24
+## The longest name that is a translation key (a bundle's preset).
+const MOST_KEY := 48
 ## The pace: seconds a step lasts, from the fastest to the slowest.
 const FASTEST := 0.1
 const SLOWEST := 0.6
@@ -67,7 +69,10 @@ static func clean(m: Variant) -> Variant:
 	var beat_v: Variant = m.get("beat", 0.25)
 	var beat := clampf(float(beat_v) if (beat_v is float or beat_v is int) else 0.25, FASTEST, SLOWEST)
 	var title_v: Variant = m.get("title", "")
-	var title: String = (title_v as String).left(MOST_TITLE) if title_v is String else ""
+	var title: String = (title_v as String) if title_v is String else ""
+	# A preset's name is its translation key (Music.presets), kept whole; a typed one is cut.
+	if not (title.length() <= MOST_KEY and title.begins_with("[") and title.ends_with("]") and title.count("[") == 1):
+		title = title.left(MOST_TITLE)
 	var tracks := {}
 	var given: Variant = m.get("tracks", {})
 	if given is Dictionary:
@@ -77,7 +82,8 @@ static func clean(m: Variant) -> Variant:
 				continue
 			var kept := []
 			var seen := {}
-			for n in notes:
+			for i in mini((notes as Array).size(), MOST_NOTES * 4):
+				var n: Variant = notes[i]
 				if kept.size() >= MOST_NOTES:
 					break
 				if not n is Array or n.size() != 3:

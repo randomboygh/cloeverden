@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Instrumentos musicais"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Flauta"
+"[tools.items.pipe.about]": "Uma flauta talhada de um galho. Segure-a e escolha «Tocar»: toque de ouvido ou uma das suas melodias; todos por perto ouvem."
+"[tools.items.drum]": "Tambor"
+"[tools.items.drum.about]": "Um tambor de aro de tábuas e couro. O centro ressoa grave, a borda bate seco; marca o ritmo de uma melodia."
+"[tools.items.gusli]": "Gusli"
+"[tools.items.gusli.about]": "Um saltério em forma de asa, de tábuas com cordas de cordel, levado à cintura. As cordas ressoam muito depois de tocadas."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Ode à Alegria"
+"[tools.melodies.frere_jacques]": "Frei Jacques"
+"[tools.melodies.lullaby]": "Canção de ninar"
+"[tools.melodies.twinkle]": "Brilha, estrelinha"
+"[tools.melodies.by_the_fire]": "Junto à fogueira"
+"[tools.melodies.dance]": "Dança"
+"[tools.melodies.shepherd]": "Canção do pastor"
+"[tools.melodies.road_home]": "O caminho de casa"
+"[tools.melodies.rain]": "Chuva"
+"[tools.melodies.round_dance]": "Ciranda"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Flauta"
+"[tools.recipes.drum]": "Tambor"
+"[tools.recipes.gusli]": "Gusli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Flauta"
+"[tools.sounds.gusli_note]": "Gusli"
+"[tools.sounds.drum_boom]": "Tambor: centro"
+"[tools.sounds.drum_tap]": "Tambor: borda"

@@ -43,7 +43,7 @@ func update(delta: float) -> void:
 		_spot_cell = cell
 		_spot_wait = SPOT_EVERY
 		_spot_seat = placed.seat_near(p) if placed != null else 1.0
-	vitals.rest_rate = _spot_seat if placed != null and stride < STILL else 1.0
+	vitals.rest_rate = (_spot_seat if placed != null else 1.0) * music_rest if stride < STILL else 1.0
 	# Walking into the weather tires (Vitals.TOIL_COST): by how much it holds the body back.
 	var toil := 0.0
 	if stride >= STILL and body.move_input.length() > 0.1 and not body.swimming:

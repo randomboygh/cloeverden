@@ -24,6 +24,7 @@ const Workshop := preload("res://src/shared/game/workshop.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -127,6 +128,10 @@ var _flow := Vector2.ZERO
 const FLOW_TOLD := 0.05
 var _shop := true
 var _knowledge := true
+## The player's melodies changed since told (Protocol.MELODIES), and the melodies within
+## Music.HEARD as last told: {player id: the session seconds it started}.
+var _melodies := true
+var _heard := {}
 ## The skills: changed since told (`_skills`), a level rose (`_skills_now`), when last told.
 var _skills := true
 var _skills_now := false
@@ -191,6 +196,8 @@ func _init(s) -> void:
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
+	session.music.saved.connect(_on_melody_saved)
+	session.music.noted.connect(_on_music_note)
 	for e: Dictionary in placed.things:
 		_watch_chest(e)
 	session.plans.changed.connect(_on_plan)
@@ -233,6 +240,8 @@ func leave() -> void:
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
+	session.music.saved.disconnect(_on_melody_saved)
+	session.music.noted.disconnect(_on_music_note)
 	placed.cell_changed.disconnect(_on_cell)
 	var actions = session.actions
 	actions.cell_changed.disconnect(_on_cell)
@@ -283,6 +292,8 @@ func rejoin() -> void:
 	_flow = Vector2.ZERO
 	_shop = true
 	_knowledge = true
+	_melodies = true
+	_heard.clear()
 	_skills = true
 	_skills_now = true
 	_all = true
@@ -450,6 +461,10 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
+	if _melodies:
+		_melodies = false
+		out.append(_event(Protocol.MELODIES, [Music.mine(who)]))
+	_music_events(out)
 	var now_s := Time.get_ticks_msec() / 1000.0
 	if _effects_seen < 0.0 or now_s - _effects_seen >= EFFECTS_EVERY:
 		_effects_seen = now_s
@@ -1019,6 +1034,52 @@ func _on_opened(e: Dictionary) -> void:
 ## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its
 ## mark kept on their minimap for its `bell_call` when they or a teammate rang it. Told over the
 ## loop too: the team is the server's to know.
+## The melodies played within Music.HEARD of the player, the player's own too: one begun or
+## come within hearing is told whole with how far it is (MUSIC), one ended or gone out of
+## hearing is stopped (MUSIC_STOP).
+func _music_events(out: Array[PackedByteArray]) -> void:
+	var music = session.music
+	var now := Time.get_ticks_msec() / 1000.0
+	var near := {}
+	for p in session.players:
+		if music.playing.has(p.id) and _hears(p.position):
+			near[p.id] = true
+			var show: Dictionary = music.playing[p.id]
+			if _heard.get(p.id, -1.0) != show.since:
+				_heard[p.id] = show.since
+				out.append(_event(Protocol.MUSIC, [p.id, show.item, show.melody, show.part, now - float(show.since)]))
+	for id: int in _heard.keys():
+		if not near.has(id):
+			_heard.erase(id)
+			out.append(_event(Protocol.MUSIC_STOP, [id]))
+
+
+## Whether music played at `at` (world units) is heard by the player.
+func _hears(at: Vector3) -> bool:
+	return Vector2(at.x - who.position.x, at.z - who.position.z).length() <= Music.HEARD * WorldData.CELL
+
+
+func _on_melody_saved(id: int) -> void:
+	if id == who.id:
+		_melodies = true
+
+
+## A live note of another player within hearing (the player's own sounded at once on
+## their device).
+func _on_music_note(id: int, item: String, row: int) -> void:
+	var p = _player_of(id)
+	if id != who.id and p != null and _hears(p.position):
+		_push(Protocol.MUSIC_NOTE, [id, item, row])
+
+
+## The player of id `id` in the session, null for none.
+func _player_of(id: int):
+	for p in session.players:
+		if p.id == id:
+			return p
+	return null
+
+
 func _on_rang(e: Dictionary, by: int) -> void:
 	var it := Items.get_item(e.item)
 	var at: Vector3 = session.placed.center(e)

@@ -85,13 +85,16 @@ static func held_of(inv, kind: String) -> String:
 
 ## What item `id` in a hand is used for: "tool" (dig, chop, mow with it), "place" (a
 ## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground), "eat"
-## (food), "heal" (a bandage), else "hand" (the hand works as bare hands).
+## (food), "heal" (a bandage), "play" (a musical instrument, Music), else "hand" (the hand
+## works as bare hands).
 static func use_of(id: String) -> String:
 	if id == "":
 		return "hand"
 	var item := Items.get_item(id)
 	if item.is_empty():
 		return "hand"
+	if item.get("note_sound", "") != "":
+		return "play"
 	if item.tool != "none":
 		return "tool"
 	if item.place != "":

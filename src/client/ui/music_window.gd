@@ -243,8 +243,10 @@ static func key_row(keycode: Key, shift: bool) -> int:
 	return mini(k + (7 if shift else 0), Melody.ROWS - 1)
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if tab != 0 or not is_visible_in_tree():
+## Keys 1–8 play the live keys before the hotbar takes them (Keys slot_1..8): heard here
+## in `_input`, ahead of the game's own.
+func _input(event: InputEvent) -> void:
+	if tab != 0 or not is_visible_in_tree() or typing():
 		return
 	var e := event as InputEventKey
 	if e == null or not e.pressed or e.echo:
@@ -467,7 +469,7 @@ func layout(screen: Vector2) -> void:
 		_ed_body.queue_free()
 		_ed_body = body
 		page.add_child(_ed_body)
-		page.move_child(_ed_body, at)
+		page.move_child(_ed_body, mini(at, page.get_child_count() - 1))
 		_ed_body.add_child(_grid)
 		_ed_body.add_child(_ed_side)
 	# What the editor's page holds besides the grid: the name, the tracks, (below the grid
@@ -483,3 +485,23 @@ func layout(screen: Vector2) -> void:
 
 func back() -> void:
 	queue_free()
+
+
+## Whether the melody's name is being typed (the game's keys wait meanwhile).
+func typing() -> bool:
+	return _title != null and _title.has_focus()
+
+
+## What plays, asked of the owner (`heard`: [text, step]) every HEARD_EVERY seconds.
+var heard := Callable()
+const HEARD_EVERY := 0.1
+var _heard_left := 0.0
+
+
+func _process(delta: float) -> void:
+	_heard_left -= delta
+	if _heard_left > 0.0 or not heard.is_valid():
+		return
+	_heard_left = HEARD_EVERY
+	var h: Array = heard.call()
+	show_playing(h[0], h[1])

@@ -29,6 +29,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
+const Music := preload("res://src/shared/game/music.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
@@ -250,7 +251,8 @@ static func record_of(a) -> Dictionary:
 	return {"format": WorldStore.FORMAT, "id": a.id, "name": a.name, "position": [p.x, p.y, p.z],
 		"inventory": who.inventory.to_dict(), "vitals": who.vitals.to_dict(), "character": who.to_dict(),
 		"knowledge": a.link.workshop.knowledge.to_dict(), "crafting": a.link.workshop.queue.to_dict(),
-		"skills": who.skills.to_dict(), "saved": Time.get_datetime_string_from_system()}
+		"skills": who.skills.to_dict(), "melodies": Music.mine(who).duplicate(true),
+		"saved": Time.get_datetime_string_from_system()}
 
 
 ## Puts the character of `record` into the new link's player: the bag, the body, what
@@ -263,6 +265,7 @@ static func restore(link, record: Dictionary) -> void:
 		if record.get(name) is Dictionary:
 			parts[name].from_dict(record[name])
 	link.workshop.settle()
+	who.melodies = Music.kept(record.get("melodies"))
 	var p: Variant = record.get("position")
 	if p is Array and p.size() == 3:
 		who.teleport(Vector3(p[0], p[1], p[2]))

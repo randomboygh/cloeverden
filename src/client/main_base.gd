@@ -53,6 +53,7 @@ const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const OthersScript := preload("res://src/client/view/others.gd")
+const InstrumentsScript := preload("res://src/client/audio/instruments.gd")
 const SignLabelsScript := preload("res://src/client/view/sign_labels.gd")
 const BoatsScript := preload("res://src/client/view/boats.gd")
 const CreaturesScript := preload("res://src/client/game/creatures.gd")
@@ -207,6 +208,8 @@ var auto_quality: AutoQuality
 var mod_reload: ModReload
 ## The buses, the ear, one-off sounds and the loops of nature.
 var sound: SoundScript
+## The players' music heard (decision 210): melodies, live notes, the player's own melodies.
+var instruments: InstrumentsScript
 var save: SaveGame
 ## The game in the background: muted, a game here paused.
 var away: Away

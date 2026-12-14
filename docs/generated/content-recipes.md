@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 194 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 197 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 43 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 50 | Campfire, Smokehouse, Kiln |
@@ -100,6 +100,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Ice pick `tools:ice_pick` | Ice pick ×1 | Branch ×2, Stone ×2, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Ice auger `tools:ice_auger` | Ice auger ×1 | Copper ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Fishing 2 | 7 | 3. Pottery and early metalworking | — |
 | Winter rod `tools:winter_rod` | Winter rod ×1 | Branch ×1, Cord ×2, Flint ×1 | — | hands | — | 4 s | Fishing 2 | 2 | 1. Primitive tools | — |
+| Pipe `tools:pipe` | Pipe ×1 | Branch ×1 | — | hands | knife | 4 s | Craftsmanship 1 | 3 | 1. Primitive tools | — |
+| Drum `tools:drum` | Drum ×1 | Planks ×2, Hide ×1, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Gusli `tools:gusli` | Gusli ×1 | Planks ×3, Cord ×2 | — | Workbench | — | 8 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Shell beads `tools:shell_beads` | Shell beads ×1 | Seashell ×6, Cord ×1 | — | hands | knife | 6 s | — | 3 | 1. Primitive tools | — |
 | Tooth necklace `tools:tooth_necklace` | Tooth necklace ×1 | Tooth ×4, Cord ×1 | — | hands | knife | 6 s | — | 4 | 1. Primitive tools | — |
 | Bone amulet `tools:bone_amulet` | Bone amulet ×1 | Bone ×1, Cord ×1 | — | hands | knife | 8 s | — | 3 | 1. Primitive tools | — |

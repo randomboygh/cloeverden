@@ -18,6 +18,8 @@ const Config := preload("res://src/server/config.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Melody := preload("res://src/shared/game/melody.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Settings := preload("res://src/client/settings.gd")
@@ -368,6 +370,7 @@ func _test_requests() -> void:
 	_test_requests_far_water()
 	_test_requests_gesture()
 	_test_requests_bell()
+	_test_requests_music()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -591,6 +594,51 @@ func _test_requests_bell() -> void:
 		"its ringer hears it and sees it on the minimap for its bell_call: %s" % [told])
 	_check(req._rule(Protocol.PROP_RING, [bell.cell]) == false, "not again while it still sounds")
 	_check(req.SPARING.has(Protocol.PROP_RING), "bells rung over and over are spared, told far")
+
+
+## Music (decision 210): a melody saved only into a slot and as Melody.clean keeps it (no
+## junk, no notes past its end, a name cut); played only with an instrument in the hand and
+## a melody that has notes; live notes paced; no joining nobody, oneself or one too far; the
+## saving, playing, joining and stopping spared.
+func _test_requests_music() -> void:
+	var music = host.session.music
+	_check(req._rule(Protocol.MELODY_SAVE, [99, {}]) == false and req._rule(Protocol.MELODY_SAVE, [-1, {}]) == false
+		and req._rule(Protocol.MELODY_SAVE, ["x", {}]) == null and req._rule(Protocol.MELODY_SAVE, [0, "x"]) == null,
+		"no melody saved into a slot that is none or of no melody")
+	var junk := {"title": "a".repeat(400), "beat": 99.0, "steps": 100000, "tracks": {"main": [[0, 3, 2], [0, 3, 2], [-4, 1, 1],
+		[200, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 1000]], "flute": [[0, 1, 1]], "drum": "boom"}}
+	_check(req._rule(Protocol.MELODY_SAVE, [2, junk]) == true, "a melody is saved into a slot")
+	var kept: Dictionary = a.melodies[2]
+	_check(kept.steps == Melody.MOST_STEPS and kept.beat == Melody.SLOWEST and kept.title.length() <= Melody.MOST_KEY
+		and kept.tracks.keys() == ["main"] and kept.tracks.main == [[0, 3, 2], [6, 2, Melody.MOST_STEPS - 6]],
+		"what is kept is cleaned: its bounds, known tracks, notes inside it and not doubled: %s" % [kept])
+	_check(a.melodies.size() == Melody.SLOTS and a.melodies[0].title == "[tools.melodies.ode_to_joy]",
+		"the other slots keep the bundles' presets")
+	a.hands = ["", ""]
+	_check(req._rule(Protocol.PLAY_MELODY, [0]) == false and req._rule(Protocol.PLAY_NOTE, [3]) == false,
+		"nothing plays with no instrument in the hand")
+	a.inventory.add("tools:pipe", 1)
+	a.hands = ["tools:pipe", ""]
+	a.active = 0
+	_check(req._rule(Protocol.PLAY_MELODY, [Melody.SLOTS]) == false and req._rule(Protocol.PLAY_NOTE, [Melody.ROWS]) == false
+		and req._rule(Protocol.PLAY_NOTE, [-1]) == false, "no slot or row out of bounds")
+	req._rule(Protocol.MELODY_SAVE, [5, Melody.blank()])
+	_check(req._rule(Protocol.PLAY_MELODY, [5]) == false, "an empty melody does not play")
+	var notes := 0
+	for i in 40:
+		if req._rule(Protocol.PLAY_NOTE, [i % Melody.ROWS]) == true:
+			notes += 1
+	_check(notes == Music.NOTES_A_SECOND, "live notes are paced: %d of 40 at once" % notes)
+	_check(req._rule(Protocol.PLAY_MELODY, [0]) == true and music.playing.has(a.id), "a melody plays")
+	_check(req._rule(Protocol.PLAY_JOIN, [a.id]) == false and req._rule(Protocol.PLAY_JOIN, [987654]) == false,
+		"nobody joins themself or nobody")
+	_check(req._rule(Protocol.PLAY_STOP, []) == true and not music.playing.has(a.id)
+		and req._rule(Protocol.PLAY_STOP, []) == false, "it stops, once")
+	for k in [Protocol.MELODY_SAVE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
+		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
+	a.inventory.remove("tools:pipe", 1)
+	a.hands = ["", ""]
+	req._sparing_times.clear()
 
 
 ## A land colour, land rights, a team's name or a gesture asked over and over: at most

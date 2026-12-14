@@ -86,7 +86,31 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   and finds the names of voices and of the browser's functions among those read earlier, making no new
   strings.
 
-**Tests.** `tests/unit/sound_test.gd`, `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
+
+## Players' instruments (decision 210)
+
+- The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli): an item with `note_sound` is an instrument
+  (`Tools.use_of` "play"); held, the action button says «Играть» and opens the music window (`MusicWindow`,
+  [ui/hud.md](ui/hud.md)), or «Подыграть» when someone within `Music.JOIN_REACH` plays a melody (`Instruments.lead_near`).
+- The rule is the server's `src/shared/game/music.gd` (a module of the session, `Session.music`): live notes
+  (`PLAY_NOTE`, at most `NOTES_A_SECOND`), a melody of the player's slot (`PLAY_MELODY`), joining one (`PLAY_JOIN`:
+  from where it is, on the joiner's instrument's track when the melody has one, else the tune), `PLAY_STOP`, and the
+  player's ten melodies (`MELODY_SAVE`, `Melody.clean`; kept in the character's save, `Character.melodies`; a new
+  character gets the bundles' `melodies` records, `Music.presets`). `PlayerLink._music_events` tells every player the
+  melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began, `MUSIC_STOP`), live notes as
+  `MUSIC_NOTE` (the player's own sound at once on their device).
+- The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes: the item's sample at the
+  row's pitch (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
+  a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
+  heard the game's own music keeps quiet (`Music.think` lets go). The editor's «Слушать» plays only here.
+- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `PlayArt`) as a gesture
+  while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
+- By a burning fire with music within `Music.FIRE_NEAR` (8 cells) of it, stamina comes back at rest
+  `Music.FIRE_REST` (×1.5) faster (`Character.music_rest`).
+- The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
+  `drum_tap`); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
+
+**Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 
 **In more detail.** The READMEs of the mods `content/sounds/` and `content/music/`, decisions 89 and 143 in
 `plan/decisions.md`.

@@ -562,6 +562,8 @@ func _process(delta: float) -> void:
 			_listener.global_transform = ear
 	if unlocked and game.player != null and game.world != null:
 		music.update(delta)
+		if game.instruments != null:
+			game.instruments.update(delta)
 		_duck_nature(delta)
 		t = _part("music", t)
 		if game.ready_to_play:

@@ -23,11 +23,14 @@ const LIST: Array[Dictionary] = [
 const ICON_TIME := 2.5
 
 
-## The gesture named `name`, {} for none.
+## The gesture named `name`, {} for none. A name starting "play_" is the pose of an
+## instrument played (Music): its item's `anim`, until the music stops, no icon.
 static func of(name: String) -> Dictionary:
 	for g: Dictionary in LIST:
 		if g.name == name:
 			return g
+	if name.begins_with("play_"):
+		return {"name": name, "title": "", "anim": name, "time": 0.0, "icon": false}
 	return {}
 
 
@@ -38,7 +41,7 @@ static func make(who, name: String, now: float) -> bool:
 		who.gesture = ""
 		return true
 	var g := of(name)
-	if g.is_empty():
+	if g.is_empty() or not g in LIST:
 		return false
 	who.gesture = name
 	who.gesture_until = now + g.time if g.time > 0.0 else INF

@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Музичні інструменти"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Сопілка"
+"[tools.items.pipe.about]": "Сопілка, вирізана з гілки. Візьміть у руку й натисніть «Грати»: грайте на слух або одну зі своїх мелодій, її чують усі поруч."
+"[tools.items.drum]": "Барабан"
+"[tools.items.drum.about]": "Обичайка з дощок, обтягнута шкурою. Удар у середину гуде, по краю сухо стукає; тримає ритм мелодії."
+"[tools.items.gusli]": "Гуслі"
+"[tools.items.gusli.about]": "Крилоподібні гуслі з дощок зі струнами з мотузки, висять на ремені біля пояса. Струни довго дзвенять після щипка."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Ода до радості"
+"[tools.melodies.frere_jacques]": "Братик Яків"
+"[tools.melodies.lullaby]": "Колискова"
+"[tools.melodies.twinkle]": "Зірочко, мерехти"
+"[tools.melodies.by_the_fire]": "Біля вогнища"
+"[tools.melodies.dance]": "Танцювальна"
+"[tools.melodies.shepherd]": "Пастуша"
+"[tools.melodies.road_home]": "Дорога додому"
+"[tools.melodies.rain]": "Дощик"
+"[tools.melodies.round_dance]": "Хоровод"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Сопілка"
+"[tools.recipes.drum]": "Барабан"
+"[tools.recipes.gusli]": "Гуслі"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Сопілка"
+"[tools.sounds.gusli_note]": "Гуслі"
+"[tools.sounds.drum_boom]": "Барабан: середина"
+"[tools.sounds.drum_tap]": "Барабан: край"

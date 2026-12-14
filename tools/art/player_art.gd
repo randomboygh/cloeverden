@@ -43,6 +43,7 @@ const EatArt := preload("res://tools/art/player_eat_art.gd")
 const ReachArt := preload("res://tools/art/player_reach_art.gd")
 const MowArt := preload("res://tools/art/player_mow_art.gd")
 const GestureArt := preload("res://tools/art/player_gesture_art.gd")
+const PlayArt := preload("res://tools/art/player_play_art.gd")
 const RowArt := preload("res://tools/art/player_row_art.gd")
 const PaddleArt := preload("res://tools/art/player_paddle_art.gd")
 const WearArt := preload("res://tools/art/player_wear_art.gd")
@@ -79,6 +80,10 @@ const INK := {
 	# The raft's oar (PaddleArt): its shaft, its blade, its grip, in its own layer over the
 	# body or behind it (player.yaml `oar`, `oar_back`).
 	"=": ["a8804f", "oar"], "%": ["8f6845", "oar"], "@": ["c09a66", "oar"],
+	# An instrument played (PlayArt), in the oar's layers: its dark outline-wood, wood, light wood,
+	# deep wood, a string's or bone's light, a drum's rim and its skin.
+	"!": ["3e2a1c", "oar"], "$": ["84593a", "oar"], "&": ["a77850", "oar"], "*": ["5a3b22", "oar"],
+	"~": ["e2dfc8", "oar"], "^": ["6b4a2c", "oar"], "?": ["d9c79a", "oar"],
 	# The shapes of clothes (see SHAPES): the light, middle and dark tone, painted in
 	# the colours of the thing worn (see painted), then the trim's light and dark: a band, a
 	# hem, laces, which keep the thing's own colours whatever it is dyed.
@@ -574,6 +579,8 @@ static func whole_frame(dir: String, c: Array) -> Dictionary:
 static func _whole_drawn(dir: String, c: Array) -> Dictionary:
 	if GestureArt.FRAMES.has(c[0]):
 		return GestureArt.frame(c[0], dir, c[1])
+	if PlayArt.FRAMES.has(c[0]):
+		return PlayArt.frame(c[0], dir, c[1])
 	match c[0]:
 		"walk":
 			return WalkArt.frame(dir, c[1])
@@ -812,6 +819,10 @@ static func pose(dir: String, active: String, col: int) -> Dictionary:
 		# The other hand is in front of the body as its view has it, unless the frame puts it
 		# behind (`of`: a blade swept across in front of it).
 		p[other].front = whole.get("of", _front(view, "left"))
+		# An instrument played is drawn in the frame (PlayArt `bare`): the hands hold nothing.
+		if whole.get("bare", false):
+			p[active].holds = false
+			p[other].holds = false
 	# A frame drawn whole has its hands where it draws them.
 	var shift: Vector2i = SHIFT.get(dir, Vector2i.ZERO) if whole.is_empty() else Vector2i.ZERO
 	for hand in ["right", "left"]:
@@ -922,6 +933,9 @@ static func frame_letters(dir: String, active: String, col: int, real := "") -> 
 	var p := pose(dir, active, col)
 	var out := {"body": {}, "shirt": {}, "trousers": {}, "boots": {}, "hair": {}, "fists": {}, "loincloth": {}, "trail": {},
 		"oar": {}, "oar_back": {}}
+	# The deaths' columns are made by the figure from others (player.yaml `falls`): left clear.
+	if Figure.data().get("falls", {}).has(col) or Figure.data().get("falls", {}).has(str(col)):
+		return out
 	var up := Vector2i(p.lean, p.bob)
 	var parts := []
 	var c := column(col)
@@ -964,6 +978,10 @@ static func frame_letters(dir: String, active: String, col: int, real := "") -> 
 			_:
 				if GestureArt.FRAMES.has(c[0]):
 					rows = GestureArt.rows(whole, dir, build, figure)
+				elif PlayArt.FRAMES.has(c[0]):
+					# An instrument played: drawn in the oar's layers (PlayArt).
+					rows = PlayArt.rows(whole, dir, build, figure)
+					_oar(out, whole, dir)
 				else:
 					rows = WalkArt.rows(whole, dir, build, figure)
 		_stamp(parts, rows, whole.get("top", 10), Vector2i(whole.get("x0", 0), 0))

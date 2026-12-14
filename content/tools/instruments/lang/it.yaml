@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/instruments/bundle.yaml
+"[tools.instruments.bundle]": "Strumenti musicali"
+
+# content/tools/instruments/data/items.yaml
+"[tools.items.pipe]": "Zufolo"
+"[tools.items.pipe.about]": "Uno zufolo intagliato in un ramo. Prendilo in mano e scegli «Suona»: suona a orecchio o una delle tue melodie; tutti vicino la sentono."
+"[tools.items.drum]": "Tamburo"
+"[tools.items.drum.about]": "Un tamburo a cornice di assi e pelle. Il centro rimbomba, il bordo batte secco; tiene il ritmo di una melodia."
+"[tools.items.gusli]": "Gusli"
+"[tools.items.gusli.about]": "Un salterio ad ala di assi con corde di spago, appeso alla cintura. Le corde risuonano a lungo dopo ogni pizzico."
+
+# content/tools/instruments/data/melodies.yaml
+"[tools.melodies.ode_to_joy]": "Inno alla gioia"
+"[tools.melodies.frere_jacques]": "Fra Martino"
+"[tools.melodies.lullaby]": "Ninna nanna"
+"[tools.melodies.twinkle]": "Brilla brilla"
+"[tools.melodies.by_the_fire]": "Accanto al fuoco"
+"[tools.melodies.dance]": "Danza"
+"[tools.melodies.shepherd]": "Aria del pastore"
+"[tools.melodies.road_home]": "La strada di casa"
+"[tools.melodies.rain]": "Pioggia"
+"[tools.melodies.round_dance]": "Girotondo"
+
+# content/tools/instruments/data/recipes.yaml
+"[tools.recipes.pipe]": "Zufolo"
+"[tools.recipes.drum]": "Tamburo"
+"[tools.recipes.gusli]": "Gusli"
+
+# content/tools/instruments/data/sounds.yaml
+"[tools.sounds.pipe_note]": "Zufolo"
+"[tools.sounds.gusli_note]": "Gusli"
+"[tools.sounds.drum_boom]": "Tamburo: centro"
+"[tools.sounds.drum_tap]": "Tamburo: bordo"

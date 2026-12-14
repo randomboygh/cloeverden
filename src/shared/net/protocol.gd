@@ -140,6 +140,15 @@ const TOP_TAP := "top_tap"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
+## Music (Music, decision 210): writes melody [slot, melody] into the player's slot
+## (Melody.clean); plays the melody of [slot] on the instrument in the hand; joins the
+## melody player [id] plays (within Music.JOIN_REACH); stops the player's melody: [];
+## strikes a live note of [row] (at most Music.NOTES_A_SECOND a second).
+const MELODY_SAVE := "melody_save"
+const PLAY_MELODY := "play_melody"
+const PLAY_JOIN := "play_join"
+const PLAY_STOP := "play_stop"
+const PLAY_NOTE := "play_note"
 ## Makes a gesture: [name] (Gestures.LIST; "" stops the one going, Gestures.make).
 const GESTURE := "gesture"
 ## Draws a shape of the blueprint with the block held, or takes the ghost off the box
@@ -474,6 +483,15 @@ const STRIKE := "strike"
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
 ## `bell_call` when the player or a teammate rang it, 0 when another did].
 const RANG := "rang"
+## The player's own melodies, on joining and after one was written: [[melody, …]]
+## (Melody.SLOTS of them, Music.mine).
+const MELODIES := "melodies"
+## A player within Music.HEARD of this one plays a melody: [id, item, melody, track,
+## seconds since it started]; it stopped: [id] (MUSIC_STOP); a live note: [id, item, row]
+## (MUSIC_NOTE). The player's own too, so their window shows what plays.
+const MUSIC := "music"
+const MUSIC_STOP := "music_stop"
+const MUSIC_NOTE := "music_note"
 ## Something was taken from the world by anyone, for the picture of it flying to the
 ## bag: [id, from] (WorldActions.taken).
 const TAKEN := "taken"

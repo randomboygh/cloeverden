@@ -611,7 +611,8 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 
 ## Whether the chat's field or a sign's has the keys.
 func typing() -> bool:
-	return chat != null and chat.typing or sign_window != null and sign_window.typing()
+	return chat != null and chat.typing or sign_window != null and sign_window.typing() \
+		or music_window != null and music_window.typing()
 
 
 ## Where the touch stick points (zero when untouched).
