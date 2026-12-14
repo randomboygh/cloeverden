@@ -399,11 +399,12 @@ func _notification(what: int) -> void:
 		perf.away()
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		LastLog.running(false)
-		# The journal's file holds what came so far; on closing it says the run ended so.
+		# The journal's file holds what came so far, written at once (the app may be stopped while away); on closing
+		# it says the run ended so.
 		if what == NOTIFICATION_WM_CLOSE_REQUEST:
 			Journal.end()
 		else:
-			Journal.flush()
+			Journal.flush(true)
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		LastLog.running(true)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

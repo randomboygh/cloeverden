@@ -490,9 +490,34 @@ func _test_bench_switches() -> void:
 	perf.usual[2] = 4.0
 	perf._engine_split(7.0)
 	var short := perf.marks_now()
-	perf.free()
+	perf._marks.clear()
 	_check(split == {"engine redraws": "12.0 of 14.0 ms"} and scripts == {"engine scripts": "11.0 of 14.0 ms"}
 		and short.is_empty(), "a long engine's part says where it went, a usual one nothing: %s %s %s" % [split, scripts, short])
+	# A long time between the frames (off the web) is marked by where it went: the frame's end, the input events, the
+	# physics steps with the calls deferred to them, split at the first event and the first step after the drawing.
+	perf._drawn_at = 2000000
+	perf._input_at = 2001000
+	perf._physics_at = 2003000
+	perf._frame_at = 2074000
+	perf.usual[5] = 0.3
+	perf._rest_split(74.0)
+	var deferred := perf.marks_now()
+	perf._marks.clear()
+	perf._physics_at = 2070000
+	perf._rest_split(74.0)
+	var input := perf.marks_now()
+	perf._marks.clear()
+	perf._input_at = 1990000
+	perf._physics_at = 1990000
+	perf._rest_split(74.0)
+	var end := perf.marks_now()
+	perf._marks.clear()
+	perf._rest_split(3.0)
+	var usual := perf.marks_now()
+	perf.free()
+	_check(deferred == {"rest: physics": "71.0 of 74.0 ms"} and input == {"rest: input": "69.0 of 74.0 ms"}
+		and end == {"rest: frame end": "74.0 of 74.0 ms"} and usual.is_empty(),
+		"a long time between the frames says where it went, a usual one nothing: %s %s %s %s" % [deferred, input, end, usual])
 
 
 ## The saved-worlds list says when a world was played in words.

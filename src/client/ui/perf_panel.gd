@@ -66,6 +66,8 @@ const SEND_MS := 4.0
 const ENGINE_MARK_MS := 4.0
 ## The panel's _process comes after every other node's (the frame's scripts end there, _engine_split).
 const LAST := 1 << 30
+## The time between the frames off the web told by where it went (_rest_split) from this long, ms (and twice the usual).
+const REST_MARK_MS := 4.0
 ## The mark of a full garbage collection of the page, and how late after a freeze (ms)
 ## the page may tell of the one that made it (see mark_last_freeze).
 const GARBAGE := "garbage"
@@ -119,6 +121,10 @@ var _glyphs := 0
 var _preview_us := 0
 ## When the frame's scripts ended (this panel's _process, the last of them; Time.get_ticks_usec).
 var _scripts_end := 0
+## When the first input event and the first physics step came after the drawing of the frame before
+## (Time.get_ticks_usec): the time between the frames splits there (_rest_split).
+var _input_at := 0
+var _physics_at := 0
 ## The engine's clock in the frame under way and the one before (Time.get_ticks_usec):
 ## its process began, its drawing began and ended.
 var _away_frames := 0
@@ -188,6 +194,7 @@ func _ready() -> void:
 	_graph.resized.connect(_graph.queue_redraw)
 	box.add_child(_graph)
 	get_tree().process_frame.connect(_on_process_frame)
+	get_tree().physics_frame.connect(_on_physics_frame)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	RenderingServer.frame_post_draw.connect(_on_post_draw)
 	reset()
@@ -211,6 +218,11 @@ func _on_post_draw() -> void:
 	_drawn_at = Time.get_ticks_usec()
 
 
+func _on_physics_frame() -> void:
+	if _physics_at < _drawn_at:
+		_physics_at = Time.get_ticks_usec()
+
+
 func reset() -> void:
 	_frames.resize(HISTORY)
 	_frames.fill(0.0)
@@ -231,8 +243,10 @@ func reset() -> void:
 	usual.fill(0.0)
 
 
-## Notes the presses and lifts (see _tap); the event goes on as it was.
+## Notes the first event after a drawing (_rest_split), the presses and lifts (see _tap); the event goes on as it was.
 func _input(event: InputEvent) -> void:
+	if _input_at < _drawn_at:
+		_input_at = Time.get_ticks_usec()
 	var down: bool
 	if event is InputEventScreenTouch:
 		down = event.pressed
@@ -357,6 +371,32 @@ func _engine_split(engine: float) -> void:
 		mark("engine redraws", "%.1f of %.1f ms" % [after, engine])
 
 
+## Marks where a long time between the frame before and this one went off the web (REST_MARK_MS, and twice the usual):
+## «rest: frame end» (the engine's end of that frame, the sound's update, the system's own messages, before the first
+## input event), «rest: input» (the events handled: a tap's own scripts) or «rest: physics» (the physics steps and the
+## calls deferred to them, such as a message shown after a tap), the longest with its ms. A PC held a frame ~75 ms
+## there after one tap in the bag that no cloud run shows (2026-12-14). The browser splits it by its own callbacks.
+func _rest_split(rest: float) -> void:
+	if OS.has_feature("web") or rest < maxf(REST_MARK_MS, usual[5] * 2.0) or _drawn_at <= 0 or _drawn_at > _frame_at:
+		return
+	# Each piece lasts from its start to the next one's.
+	var starts := [[_drawn_at, "frame end"]]
+	if _input_at >= _drawn_at and _input_at <= _frame_at:
+		starts.append([_input_at, "input"])
+	if _physics_at >= _drawn_at and _physics_at <= _frame_at:
+		starts.append([_physics_at, "physics"])
+	starts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	starts.append([_frame_at, ""])
+	var top := 0
+	var longest := -1
+	for i in starts.size() - 1:
+		var us: int = starts[i + 1][0] - starts[i][0]
+		if us > longest:
+			longest = us
+			top = i
+	mark("rest: " + starts[top][1], "%.1f of %.1f ms" % [longest / 1000.0, rest])
+
+
 ## The glyphs the interface's font holds drawn, at every size it was drawn at: one drawn anew is sent to the graphics
 ## card when the text is drawn.
 static func _glyph_count() -> int:
@@ -455,6 +495,7 @@ func add_frame(delta: float) -> void:
 	_engine_marks(ms)
 	var p := _parts(ms)
 	_engine_split(p[1])
+	_rest_split(p[4])
 	last = PackedFloat32Array([ms, p[0], p[1], p[2], p[3], p[4], p[5]])
 	_frames[_next] = ms
 	_next = (_next + 1) % HISTORY

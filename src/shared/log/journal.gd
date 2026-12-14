@@ -6,8 +6,9 @@ extends RefCounted
 ## (their place, their actions, the server they play on: `detail`) is shown only with
 ## «Помощь в улучшении»; the rest is anonymous, for «Аналитика» (docs/PRIVACY.md).
 ## The last KEEP entries stay in memory; every run writes its anonymous entries (never the
-## details) to its own file under DIR (the last RUNS of each role kept), every FLUSH_MS and
-## when the game goes away (flush, end); the engine's messages and errors come in through
+## details) to its own file under DIR (the last RUNS of each role kept), every FLUSH_MS by a
+## task of the engine's WorkerThreadPool where the build has threads, and at once when the
+## game goes away (flush, end); the engine's messages and errors come in through
 ## JournalLogger. The journal stays on the device: nothing sends it anywhere, and the
 ## windows of «Настройки → Другое → Отладка» show it only with the player's consent
 ## (Settings.analytics). Everything is static: one journal a process, the server in it
@@ -63,6 +64,14 @@ static var _role := "client"
 static var _written := 0
 static var _full := false
 static var _flushed_at := 0
+## The task writing the file now (WorkerThreadPool), -1 for none.
+static var _task := -1
+## No task: every write at once on the main thread, as in the browser (tests).
+static var threads_off := false
+## The file's writes this run and the slowest of them (µs), for «Аналитика»: on a PC the file written in a frame held
+## it ~75 ms once in a while, the virus scanner reading it at its closing (2026-12-14), hence the task.
+static var writes := 0
+static var slowest_write_us := 0
 static var _logger: JournalLogger = null
 ## Texts that would name the player's computer (its user's folders), written short.
 static var _scrub := []
@@ -105,7 +114,7 @@ static func begin(role: String, header: String) -> void:
 	_logger = JournalLogger.new()
 	_logger.sink = Callable(load("res://src/shared/log/journal.gd"), "_from_engine")
 	OS.add_logger(_logger)
-	flush()
+	flush(true)
 
 
 static func error(cat: String, text: String, detail := false) -> void:
@@ -210,28 +219,57 @@ static func entries(detail := true, since_ms := 0, levels := "") -> Array:
 
 
 ## Writes the lines not written yet to this run's file (past FILE_MOST only warnings and
-## errors).
-static func flush() -> void:
-	if path == "" or not _file_mutex.try_lock():
+## errors): by a task of the engine's WorkerThreadPool where the build has threads (a PC, the
+## Android app, a server: `can_thread`), so that a slow disk or a virus scanner holds no frame;
+## at once with `now` (the game going away or closed: the task before it waited for), in the
+## browser and with `threads_off`. Only the main thread writes (the entries come from any):
+## another one leaves its lines for the next write.
+static func flush(now := false) -> void:
+	if path == "" or OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return
+	if _task >= 0:
+		# One write at a time, in order: the next waits for the one under way.
+		if not now and not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 	_flushed_at = Time.get_ticks_msec()
 	_mutex.lock()
 	var lines := _pending
 	_pending = PackedStringArray()
 	_mutex.unlock()
-	if not lines.is_empty():
-		if _full:
-			lines = _serious(lines)
-		var text := "\n".join(lines) + "\n"
-		if not _full and _written + text.length() > (WEB_FILE_MOST if OS.has_feature("web") else FILE_MOST):
-			_full = true
-			text = "\n".join(_serious(lines)) + "\n# the file is full: only warnings and errors from here\n"
-		var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
-		if f != null:
-			f.seek_end()
-			f.store_string(text)
-			f.close()
-			_written += text.length()
+	if lines.is_empty():
+		return
+	if not now and can_thread():
+		_task = WorkerThreadPool.add_task(Callable(load("res://src/shared/log/journal.gd"), "_write").bind(lines),
+			true, "journal")
+	else:
+		_write(lines)
+
+
+## Whether the file may be written by a task: the build has threads (not the browser), the device a second core.
+static func can_thread() -> bool:
+	return not threads_off and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+
+
+## Appends `lines` to the file (flush, on its task or the main thread), timing it (writes, slowest_write_us).
+static func _write(lines: PackedStringArray) -> void:
+	_file_mutex.lock()
+	var from := Time.get_ticks_usec()
+	if _full:
+		lines = _serious(lines)
+	var text := "\n".join(lines) + "\n"
+	if not _full and _written + text.length() > (WEB_FILE_MOST if OS.has_feature("web") else FILE_MOST):
+		_full = true
+		text = "\n".join(_serious(lines)) + "\n# the file is full: only warnings and errors from here\n"
+	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_string(text)
+		f.close()
+		_written += text.length()
+	writes += 1
+	slowest_write_us = maxi(slowest_write_us, Time.get_ticks_usec() - from)
 	_file_mutex.unlock()
 
 
@@ -259,7 +297,7 @@ static func end() -> void:
 	_mutex.lock()
 	_pending.append("# ended at %.3f" % (Time.get_ticks_msec() / 1000.0))
 	_mutex.unlock()
-	flush()
+	flush(true)
 
 
 ## The files of the runs of this role kept, the newest first (this one too).
