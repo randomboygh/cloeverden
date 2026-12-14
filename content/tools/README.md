@@ -15,7 +15,9 @@ bundle, a tenth, and salt is left). Rain catchers set down under the open sky fi
 on posts (`rain_catcher`, holds more) and a barrel (`rain_barrel`, one cell). A well (`well`, 2×2) never runs dry: with a
 bucket in the bag (`draws_with`) a tap there drinks one's fill and tops up every vessel; the bucket holds 200. Bedding (a grass mat, a fur
 sleeping bag: placed on the ground like stations, `prop: bed`, `bedroll`; a touch lies down in it and sleeps, and then
-`bedding` — in sleep one rests that many times faster). Farming: a hoe (stone, copper, iron;
+`bedding` — in sleep one rests that many times faster). Tents (hide, canvas; `shelter`): set down and folded back like
+bedding; the body in one is under a roof (no rain or snow wets it, warmer, sleep faster on its hay), it hides the
+sleeper, and it is no place to come back at. Farming: a hoe (stone, copper, iron;
 `tool: hoe`, `area` cells per swing) digs grass and earth into a bed, a watering can (an empty one is filled at fresh
 water, a full one is `tool: can`, `durability` waterings, `empties_to`) waters a bed, a sickle (`tool: sickle`) reaps
 ripe crops from several beds per swing. Stone, wooden, copper, bronze, iron and steel axe, pickaxe, shovel, sword and scythe, torch and tar
@@ -37,6 +39,7 @@ content/tools/
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
   bedding/                      a grass mat and a fur sleeping bag (`bedding`)
+  tent/                         a hide tent and a canvas tent on 2×2 (`shelter`: a roof over the body in it, a bed on its hay, no respawn)
   waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)
   hoe/ sickle/ watering_can/    farming: hoe, sickle, watering can
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket

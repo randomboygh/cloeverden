@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Çadır"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Deri çadır"
+"[tools.items.hide_tent.about]": "Sırıklara bağlanmış deriler. İçinde yağmur ve kar ıslatmaz, daha sıcaktır ve samanın üstünde çatı altındaki kadar hızlı uyunur. Taşıması ağır. İnşa kipinde yeniden çantaya katlanır."
+"[tools.items.tent]": "Bez çadır"
+"[tools.items.tent.about]": "Sırıklar üstünde bez. İçinde yağmur ve kar ıslatmaz, daha sıcaktır ve samanın üstünde çatı altındaki kadar hızlı uyunur. Taşıması hafif. İnşa kipinde yeniden çantaya katlanır."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Deri çadır"
+"[tools.recipes.tent]": "Bez çadır"

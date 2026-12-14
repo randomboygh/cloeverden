@@ -1,12 +1,24 @@
-# Items of the "Tent" bundle of the "Tools and crafting" mod: canvas on poles, set down on the ground and folded
-# back into the bag like a mat (prop tent, models/tent.png). `shelter`: its cells keep the rain and the snow off as a
-# roof does (Character._roofed), and a body lies down inside on its hay (`bedding`, a bed that is no place to come
-# back at after death: Character.find_respawns).
+# Items of the "Tent" bundle of the "Tools and crafting" mod: a sheet on poles, set down on the ground and folded
+# back into the bag like a mat (props tent and hide_tent: each prop kind is one look, models/<model>.png). `shelter`: a body in its square is under a roof
+# (Character._roofed: no rain or snow wets it, warmer, food keeps longer, sleep faster), lies down inside on its hay
+# (`bedding`) across the doorway, and the tent is no place to come back at after death (Character.find_respawns).
+# The hide tent comes first, from the hunt; the canvas one is lighter to carry.
+- id: hide_tent
+  title: "[tools.items.hide_tent]"
+  description: "[tools.items.hide_tent.about]"
+  era: core:bone_leather
+  weight: 6.0
+  stack: 1
+  icon: hide_tent
+  model: hide_tent
+  prop: hide_tent
+  bedding: 1.5
+  shelter: true
 - id: tent
   title: "[tools.items.tent]"
   description: "[tools.items.tent.about]"
   era: core:bone_leather
-  weight: 3.0
+  weight: 2.5
   stack: 1
   icon: tent
   model: tent

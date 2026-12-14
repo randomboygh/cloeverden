@@ -1359,12 +1359,13 @@ const SHOTS := {
 	"asleep-day": {"time": 0.42, "season": 1, "touch": true, "asleep": true},
 	# A grass mat and a fur bedroll set down; the mat tapped: lying in it asleep, «zzZ» over the head.
 	"bed": {"time": 0.42, "season": 1, "touch": true, "bed": ["tools:grass_mat", "tools:fur_bedroll"]},
-	# A tent set down on a clearing beside a mat and a bedroll, grass hidden; turned a quarter; lain in, in the rain.
+	# A canvas and a hide tent set down on a meadow beside a mat and a bedroll, grass hidden; turned a quarter; lain in, in the rain.
 	"tent": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
-		"put": [["tools:tent", [4.0, 2.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
+		"put": [["tools:tent", [3.0, -4.0]], ["tools:hide_tent", [7.0, -4.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
 	"tent-turn": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
-		"put": [["tools:tent", [4.0, 2.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
-	"tent-sleep": {"time": 0.42, "season": 1, "weather": "rain", "find": "meadow", "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:tent"]},
+		"put": [["tools:tent", [3.0, -4.0]], ["tools:hide_tent", [7.0, -4.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
+	"tent-sleep": {"time": 0.42, "season": 1, "weather": "rain", "clearing": true, "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:tent"]},
+	"tent-sleep-hide": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:hide_tent"]},
 	# Thirsty, a full waterskin chosen in the bag (its water).
 	"bag-water": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "thirst": 15.0,
 		"give": "tools:waterskin_full"},

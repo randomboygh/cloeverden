@@ -68,12 +68,14 @@ func _rain_into_bag(p: Vector3, seconds: float) -> void:
 
 
 ## Whether a roof (a cave, a house: anything over the head that keeps the rain off,
-## WorldData.roof_level) is over the body at `p`.
+## WorldData.roof_level; a tent the body is in, Placed.shelter_at) is over the body at `p`.
 func _roofed(p: Vector3) -> bool:
 	if world == null:
 		return false
 	var c := (p / WorldData.CELL).floor()
-	return world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1
+	if world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1:
+		return true
+	return placed != null and not placed.shelter_at(p).is_empty()
 
 
 ## The food in the bag spoils, slower in winter and under a roof (Inventory.spoil_rate).

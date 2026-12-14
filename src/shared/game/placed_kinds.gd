@@ -517,6 +517,11 @@ static func grave_record(g: Dictionary) -> Dictionary:
 		"days": maxf(0.0, float(days)) if days is float or days is int else 0.0, "life": counts}
 
 
+## True for a shelter (its item's `shelter`: a tent): a roof over the body in it.
+static func is_shelter(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("shelter", false)
+
+
 ## True for a bed (its item's `bedding`: a mat, a bedroll, slept in, see Character.sleep_rate).
 static func is_bed(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("bedding", 1.0) > 1.0

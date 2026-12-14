@@ -52,8 +52,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return bed(model)
 		"wooden_bed":
 			return wooden_bed()
-		"tent":
-			return tent()
+		"tent", "hide_tent":
+			return tent(model)
 		"workbench":
 			return workbench()
 		"kiln":
@@ -689,65 +689,77 @@ static func bed(model: String) -> VoxelModel:
 	return m
 
 
-## A tent on three by three cells: canvas over a ridge pole running north to south between
+## A tent on two by two cells: a sheet over a ridge pole running north to south between
 ## two upright poles, its sides down to the ground at the east and west edges, the back
-## (north) end shut, the front (south) end open with its flaps tied back, a bed of hay on
-## the floor inside to lie on. Low enough inside for a body lying, not standing.
-static func tent() -> VoxelModel:
+## (north) end shut, the front (south) end open with its flaps tied back, hay on the floor
+## inside. Canvas (tent) or hides sewn in patches (hide_tent). A body sleeps in it across
+## the doorway (Placed.lying_spot of a shelter), so the canvas hides nothing of it.
+static func tent(model := "tent") -> VoxelModel:
 	var m := VoxelModel.new()
-	var canvas := Color(0.74, 0.68, 0.54)
-	var seam := Color(0.62, 0.56, 0.43)
+	var hide := model == "hide_tent"
+	var sheet := Color(0.6, 0.43, 0.29) if hide else Color(0.74, 0.68, 0.54)
+	var seam := Color(0.42, 0.29, 0.18) if hide else Color(0.62, 0.56, 0.43)
 	var pole := Color(0.5, 0.36, 0.22)
 	var hay := Color(0.74, 0.66, 0.36)
 	var hay_dark := Color(0.58, 0.5, 0.25)
-	var n := 24
-	var ridge := 15
+	var n := 16
+	var ridge := 11
 	var mid := (n - 1) * 0.5
-	# The height of the canvas over column x: the ridge in the middle, the ground at the edges.
+	# The height of the sheet over column x: the ridge in the middle, the ground at the edges.
 	var roof := func(x: int) -> int:
 		return clampi(roundi(ridge - absf(x - mid) * float(ridge) / (mid - 0.5)), 0, ridge)
+	# The colour of the sheet at (x, y, z): hides in patches of two shades with dark stitches.
+	var cloth := func(x: int, y: int, z: int) -> Color:
+		if hide:
+			if z == 5 or z == 10 or y == 4:
+				return seam
+			return sheet * (1.1 if (z / 5 + y / 4) % 2 == 0 else 0.94)
+		if z == 6 or z == 11:
+			return seam
+		return sheet * (1.03 if (x * 7 + z * 3) % 11 == 0 else 1.0)
 	for z in range(1, n - 1):
 		for x in n:
 			var y0: int = roof.call(x)
 			var y1: int = roof.call(x + 1) if x < mid else roof.call(x - 1)
-			var c := seam if z == 8 or z == 15 else canvas * (1.03 if (x * 7 + z * 3) % 11 == 0 else 1.0)
-			if z == n - 2:
-				c = seam * 0.95
 			for y in range(mini(y0, y1), maxi(y0, y1) + 1):
-				if y <= ridge:
-					m.set_voxel(Vector3i(x, y, z), c)
-	# The back end shut: canvas over the whole triangle.
+				var c: Color = seam * 0.95 if z == n - 2 else cloth.call(x, y, z)
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The back end shut: the sheet over the whole triangle.
 	for x in n:
 		for y in roof.call(x):
-			m.set_voxel(Vector3i(x, y, 1), canvas * (0.93 if (x + y) % 4 == 0 else 0.97))
-	# The front flaps tied back against the sides: a fold of canvas at each corner, a cord over it.
+			m.set_voxel(Vector3i(x, y, 1), cloth.call(x, y, 1) * 0.95)
+	# The front flaps tied back against the sides: a fold at each corner, a cord over it.
 	for side in [0, 1]:
-		for y in range(0, 9):
-			for k in 3:
-				var x := (2 + k + y / 3) if side == 0 else (n - 3 - k - y / 3)
+		for y in range(0, 6):
+			for k in 2:
+				var x := (1 + k + y / 3) if side == 0 else (n - 2 - k - y / 3)
 				m.set_voxel(Vector3i(x, y, n - 2), seam * (1.1 if k == 1 else 0.98))
-		var tx := 4 if side == 0 else n - 5
-		m.set_voxel(Vector3i(tx, 5, n - 1), Color(0.42, 0.33, 0.2))
-	# The poles: upright at both ends, a little over the ridge, and the ridge pole between them.
-	for z in [0, n - 1]:
-		for y in ridge + 3:
-			m.set_voxel(Vector3i(11, y, z), pole * (0.9 if y % 4 == 0 else 1.0))
+		m.set_voxel(Vector3i(3 if side == 0 else n - 4, 3, n - 1), Color(0.42, 0.33, 0.2))
+	# The poles: upright at the back, a little over the ridge; at the front two crossed along
+	# the edges of the sheet, the doorway between them clear; the ridge pole over them.
+	for y in ridge + 2:
+		m.set_voxel(Vector3i(7, y, 0), pole * (0.9 if y % 4 == 0 else 1.0))
+	for x in n:
+		var y: int = roof.call(x)
+		m.set_voxel(Vector3i(x, y, n - 1), pole * (0.9 if x % 4 == 0 else 1.0))
+		if y < ridge:
+			m.set_voxel(Vector3i(x, y + 1 if x < mid else y, n - 1), pole * 0.95)
+	for k in 2:
+		m.set_voxel(Vector3i(6 - k, ridge + 1 + k, n - 1), pole)
+		m.set_voxel(Vector3i(9 + k, ridge + 1 + k, n - 1), pole)
 	for z in n:
-		m.set_voxel(Vector3i(11, ridge + 1, z), pole * 0.95)
+		m.set_voxel(Vector3i(7, ridge + 1, z), pole * 0.95)
 	# The pegs at the foot of the sides.
-	for z in [2, 8, 15, 21]:
+	for z in [2, 8, 13]:
 		m.set_voxel(Vector3i(0, 0, z), pole * 0.8)
 		m.set_voxel(Vector3i(n - 1, 0, z), pole * 0.8)
-	# The bed of hay inside, with a bunched-up head at the back.
-	for z in range(3, n - 2):
-		for x in range(4, n - 4):
+	# The hay inside.
+	for z in range(2, n - 1):
+		for x in range(3, n - 3):
 			var c := hay if (x * 3 + z * 5) % 7 != 0 else hay_dark
 			m.set_voxel(Vector3i(x, 0, z), c * 0.9)
-			if x > 4 and x < n - 5 and z < n - 3:
+			if x > 3 and x < n - 4:
 				m.set_voxel(Vector3i(x, 1, z), c)
-	for z in range(3, 7):
-		for x in range(6, n - 6):
-			m.set_voxel(Vector3i(x, 2, z), hay * (1.08 if (x + z) % 3 != 0 else 1.0))
 	return m
 
 

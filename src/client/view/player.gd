@@ -162,6 +162,9 @@ var snore: Array[Sprite3D] = []
 ## zero when it sleeps on the ground: in a bed it lies along it, the head to its head;
 ## on the ground on its side, the head to the screen's left.
 var bed_head := Vector2i.ZERO
+## Asleep in a tent (Placed.shelter_at): the figure is hidden under its canvas, only the
+## letters "z" rise over it (set by Main each frame).
+var sheltered := false
 ## How far towards the viewer a sleeping body is drawn, in cells: lying across the
 ## screen, and lying along it (head up or down, its frame taller).
 const LYING_FORWARD := 0.8
@@ -645,10 +648,14 @@ func place_sprite() -> void:
 		sprite.global_position.y += 1.0 / PixelView.PIXELS_PER_UNIT
 	var line: float = body.water_level * CELL if body.water_level > -INF and riding == "" else -1000.0
 	var frame := sheet.frame_uv(drawn_facing(), anim, anim_time)
+	var hidden := sheltered and anim == "sleep"
+	if sprite.visible == hidden:
+		sprite.visible = not hidden
+		xray.visible = drawn and dissolve <= 0.0 and not hidden
 	if dissolve != _dissolve_set:
 		_dissolve_set = dissolve
 		sprite.material_override.set_shader_parameter("dissolve", dissolve)
-		xray.visible = drawn and dissolve <= 0.0
+		xray.visible = drawn and dissolve <= 0.0 and sprite.visible
 	for layer in [sprite, xray, underwater]:
 		layer.global_position = sprite.global_position
 		# Only what changed is set (PixelView.give): each set packs the material again for the GPU.

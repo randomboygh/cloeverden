@@ -26,6 +26,7 @@ func run() -> void:
 	_test_sack_ends()
 	_test_graves()
 	_test_bed_respawn()
+	_test_tent()
 	_test_poultice()
 	_test_visions()
 	_test_calm()
@@ -1076,6 +1077,39 @@ func _test_bed_respawn() -> void:
 	_check(ch.find_respawns(camp, null) and Lang.t(ch.respawn_points()[0][0]) == "At your bed"
 		and ch.respawn_points()[0][1] == camp.lying_spot(bed) and Lang.t(ch.respawn_points()[1][0]) == "At your campfire"
 		and Lang.t(ch.respawn_points().back()[0]) == "At the starting campfire", "their bed comes first, lying in it")
+
+
+## A tent (an item's `shelter`) set down is walked into (only its floor is solid), keeps
+## the rain off as a roof does and quickens sleep on its hay, but it is no place to come
+## back at after death; the hide tent and the canvas one look apart (props of their own).
+func _test_tent() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var camp := Placed.new()
+	camp.world = w
+	camp.read_footprints()
+	_check(Placed.size_of("tools:tent") == 2 and Placed.size_of("tools:hide_tent") == 2
+		and Items.get_item("tools:tent").prop != Items.get_item("tools:hide_tent").prop, "the tents take two by two cells, each of its own look")
+	var ch := Survivor.new()
+	ch.world = w
+	ch.placed = camp
+	ch.home = Vector3(1.0, 1.0, 1.0)
+	camp.put("core:campfire", Vector3i(2, 1, 2), {"by": 0})
+	var tent: Dictionary = camp.put("tools:tent", Vector3i(8, 1, 8), {"by": 0})
+	_check(not tent.is_empty() and Placed.is_shelter(tent) and Placed.is_bed(tent), "a tent is a shelter and a bed")
+	var spot := camp.lying_spot(tent)
+	_check(spot.y < (1.0 + 0.5) * WorldData.CELL, "a body lies on the tent's hay, not on its ridge")
+	var inside := Vector3(8.5, 1.0, 8.5) * WorldData.CELL
+	var outside := Vector3(5.5, 1.0, 5.5) * WorldData.CELL
+	_check(not camp.shelter_at(inside).is_empty() and camp.shelter_at(outside).is_empty(), "a body is in the tent over its square")
+	_check(ch._roofed(inside) and not ch._roofed(outside), "inside a tent is under a roof")
+	_check(is_equal_approx(ch.sleep_rate(inside), ch.ROOF_SLEEP * 1.5) and is_equal_approx(ch.sleep_rate(outside), 1.0),
+		"sleep in the tent is as under a roof, and faster on its hay")
+	_check(w.blocker_top(8, 1, 8) < 0.5 and w.blocker_top(9, 1, 9) < 0.5, "a body walks into a tent: only its floor is solid")
+	ch.find_respawns(camp, null)
+	_check(Lang.t(ch.respawn_points()[0][0]) == "At your campfire", "a tent is no place to come back at")
 
 
 ## A poultice gives its health back over its time, even hungry, one at a time; a bandage

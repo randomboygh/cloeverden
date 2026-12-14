@@ -48,6 +48,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `Placed.nearest_bed`/`reaches`: the bed's claim lets it open doors and no wall stands between; the same for
   `lie_in` and a seat's `sit_on`),
   `Character.sleep_rate` (a roof `ROOF_SLEEP`, × the `bedding` of the bed one lies on: `Placed.bed_under`).
+  A tent (an item with `shelter`, the bundle `tools/tent`) is a bed and a roof: `Character._roofed` counts the
+  body in its square (`Placed.shelter_at`) as under a roof for the rain, the snow, the warmth, the spoiling and
+  `ROOF_SLEEP`; only its floor is solid (`PlacedStore.SHELTER_FLOOR`, bodies walk in); the sleeper in it is hidden
+  (`Player.sheltered`, set by Main) under the canvas, only the letters "z" show; it is never a respawn
+  (`Character.find_respawns` skips `Placed.is_shelter`).
   Walking into the weather tires: `step(..., toil)` with `toil` 0..1 — how far `Body.weather_pace` holds the
   walking body back towards `Body.WEATHER_FLOOR` (deep snow, a head wind, a blizzard; `Character.update`) — rests
   only `1 - toil` of the rest and spends `TOIL_COST` × `toil` a second.

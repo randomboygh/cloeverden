@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Tente"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Tente en peaux"
+"[tools.items.hide_tent.about]": "Des peaux lacées sur des perches. Dedans, la pluie et la neige ne mouillent pas, il fait plus chaud et l'on dort sur le foin aussi vite que sous un toit. Lourde à porter. Se replie dans le sac en mode construction."
+"[tools.items.tent]": "Tente en toile"
+"[tools.items.tent.about]": "De la toile sur des perches. Dedans, la pluie et la neige ne mouillent pas, il fait plus chaud et l'on dort sur le foin aussi vite que sous un toit. Légère à porter. Se replie dans le sac en mode construction."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Tente en peaux"
+"[tools.recipes.tent]": "Tente en toile"
