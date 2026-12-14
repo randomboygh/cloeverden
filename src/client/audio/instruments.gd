@@ -102,7 +102,7 @@ func show_of(id: int) -> Dictionary:
 ## The player nearest to this one (within Music.JOIN_REACH) playing a melody this player
 ## could join, 0 none (this player playing one themself: none).
 func lead_near() -> int:
-	var me: int = game.link.my_id(-2)
+	var me: int = game.link.my_id(0)
 	if shows.has(me) or game.player == null:
 		return 0
 	var best := 0
@@ -172,7 +172,7 @@ func _pose_own() -> void:
 	if p == null:
 		return
 	var item := ""
-	var me: int = game.link.my_id(-2)
+	var me: int = game.link.my_id(0)
 	if shows.has(me):
 		item = shows[me].item
 	elif _time < _pose_until:
@@ -218,7 +218,8 @@ func note(item: String, row: int, length: int, beat: float, at: Vector3) -> void
 
 
 ## Where player `id` stands (world units): the player themself, another, INF unknown.
+## The own id is my_id(0): single player has no welcome and its server player is id 0.
 func _where(id: int) -> Vector3:
-	if id == LISTEN or id == game.link.my_id(-2):
+	if id == LISTEN or id == game.link.my_id(0):
 		return game.player.global_position if game.player != null and game.player.is_inside_tree() else Vector3.INF
 	return game.others.position_of(id) if game.others != null else Vector3.INF

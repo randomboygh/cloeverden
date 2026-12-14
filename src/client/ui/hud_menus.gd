@@ -90,7 +90,7 @@ func open_music(item: String) -> void:
 
 func _music_note(row: int) -> void:
 	# Heard here at once; the server tells the others (Music.note).
-	game.instruments.live(game.link.my_id(-2), _music_item, row)
+	game.instruments.live(game.link.my_id(0), _music_item, row)
 	game.instruments.pose_live(_music_item)
 	game.net.request(Protocol.PLAY_NOTE, [row])
 
@@ -121,7 +121,7 @@ func _music_closed() -> void:
 ## when it is the one open in the editor].
 func _music_heard() -> Array:
 	var ins = game.instruments
-	for id: int in [ins.LISTEN, game.link.my_id(-2)]:
+	for id: int in [ins.LISTEN, game.link.my_id(0)]:
 		var show: Dictionary = ins.show_of(id)
 		if show.is_empty():
 			continue
