@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Tent"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Hide tent"
+"[tools.items.hide_tent.about]": "Hides laced over poles. Inside it the rain and snow do not wet you, it is warmer, and you sleep on the hay as fast as under a roof. Heavy to carry. Fold it back into the bag in the build mode."
+"[tools.items.tent]": "Canvas tent"
+"[tools.items.tent.about]": "Canvas on poles. Inside it the rain and snow do not wet you, it is warmer, and you sleep on the hay as fast as under a roof. Light to carry. Fold it back into the bag in the build mode."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Hide tent"
+"[tools.recipes.tent]": "Canvas tent"

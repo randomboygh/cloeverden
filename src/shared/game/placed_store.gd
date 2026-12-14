@@ -100,6 +100,8 @@ const BLOW_REACH := 1.6
 ## The boxes of a kind whose item has no model: the plain crate VoxelProps draws for
 ## it, its walls a voxel in from the edges of its cells.
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
+## The voxels of a shelter (a tent, an item's `shelter`) this low are solid: its floor.
+const SHELTER_FLOOR := 3
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
 ## The boxes of a fire: only the logs in its middle, a cell square across its four
@@ -164,6 +166,13 @@ func read_footprints(anew := false) -> void:
 		if img != null:
 			var n := maxi(1, ceili(img.get_height() / 8.0))
 			var voxels := shut_voxels(rec, voxels_of_image(img))
+			if rec.get("shelter", false):
+				# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
+				var floor_only: Array[Vector3i] = []
+				for v: Vector3i in voxels:
+					if v.y < SHELTER_FLOOR:
+						floor_only.append(v)
+				voxels = floor_only
 			sizes[kind] = n
 			var all := []
 			var spots := []

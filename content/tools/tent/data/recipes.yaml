@@ -1,0 +1,18 @@
+# Recipes of the "Tent" bundle, both by hand (no workbench: made on the way), with branches ("Resources") for the
+# poles and cord ("Materials"): the hide tent from hides ("Animals", the "Game animals" bundle) laced with cord,
+# crafting level 1; the canvas tent from cloth ("Materials", woven on the loom) sewn with a needle (class needle, the
+# "Needle" bundle), crafting level 2 (decision 202).
+- id: hide_tent
+  title: "[tools.recipes.hide_tent]"
+  makes: hide_tent
+  level: 1
+  needs: {animals:hide: 3, materials:cord: 2, resources:branch: 3}
+  time: 12
+- id: tent
+  title: "[tools.recipes.tent]"
+  makes: tent
+  level: 2
+  needs: {materials:cloth: 4, materials:cord: 2, resources:branch: 3}
+  tools: [needle]
+  wear: 2
+  time: 14

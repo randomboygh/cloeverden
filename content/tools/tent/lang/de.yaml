@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Zelt"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Fellzelt"
+"[tools.items.hide_tent.about]": "Über Stangen geschnürte Felle. Darin machen Regen und Schnee nicht nass, es ist wärmer, und auf dem Heu schläft man so schnell wie unter einem Dach. Schwer zu tragen. Im Baumodus wieder in die Tasche falten."
+"[tools.items.tent]": "Leinenzelt"
+"[tools.items.tent.about]": "Leinwand auf Stangen. Darin machen Regen und Schnee nicht nass, es ist wärmer, und auf dem Heu schläft man so schnell wie unter einem Dach. Leicht zu tragen. Im Baumodus wieder in die Tasche falten."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Fellzelt"
+"[tools.recipes.tent]": "Leinenzelt"

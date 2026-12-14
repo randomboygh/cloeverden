@@ -203,7 +203,7 @@ func respawn_points() -> Array:
 
 ## Finds the places the character may come back at (respawns) among the things of `camp`
 ## (Placed) with the teams `teams` (Teams, null for none): the last bed they set down
-## first (they come back lying in it), then the last fire they made themselves, then
+## first (they come back lying in it; not a tent, Placed.is_shelter), then the last fire they made themselves, then
 ## the last of each member of their team, at most RESPAWNS_MAX; a fire put out counts
 ## too. True when the list changed.
 func find_respawns(camp, teams) -> bool:
@@ -214,7 +214,7 @@ func find_respawns(camp, teams) -> bool:
 	var bed: Array = []
 	var beds: Array = camp.beds
 	for i in range(beds.size() - 1, -1, -1):
-		if beds[i].get("by") == id:
+		if beds[i].get("by") == id and not camp.is_shelter(beds[i]):
 			bed = ["[at_your_bed]", camp.lying_spot(beds[i])]
 			break
 	# The role lists keep the order of `things` (audit GAME-109: not every thing).

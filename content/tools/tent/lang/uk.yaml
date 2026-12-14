@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Намет"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Намет зі шкур"
+"[tools.items.hide_tent.about]": "Шкури, натягнуті на кілки. Усередині дощ і сніг не мочать, тепліше, а на сіні спиться швидко, як під дахом. Важкий. Складається назад у сумку в режимі будування."
+"[tools.items.tent]": "Намет із полотна"
+"[tools.items.tent.about]": "Полотно на кілках. Усередині дощ і сніг не мочать, тепліше, а на сіні спиться швидко, як під дахом. Легкий. Складається назад у сумку в режимі будування."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Намет зі шкур"
+"[tools.recipes.tent]": "Намет із полотна"

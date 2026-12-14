@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Tenda"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Tenda de peles"
+"[tools.items.hide_tent.about]": "Peles amarradas sobre varas. Dentro, a chuva e a neve não molham, é mais quente e no feno dorme-se tão depressa como sob um telhado. Pesada de carregar. Dobra-se de volta para a bolsa no modo de construção."
+"[tools.items.tent]": "Tenda de lona"
+"[tools.items.tent.about]": "Lona sobre varas. Dentro, a chuva e a neve não molham, é mais quente e no feno dorme-se tão depressa como sob um telhado. Leve de carregar. Dobra-se de volta para a bolsa no modo de construção."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Tenda de peles"
+"[tools.recipes.tent]": "Tenda de lona"

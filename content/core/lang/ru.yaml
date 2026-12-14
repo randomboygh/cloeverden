@@ -1076,6 +1076,8 @@
 "[field.items.bag_slots.about]": "Сколько ячеек добавляет"
 "[field.items.bedding]": "Постель"
 "[field.items.bedding.about]": "Во сколько раз быстрее отдых во сне"
+"[field.items.shelter]": "Укрытие"
+"[field.items.shelter.about]": "Крыша над тем, кто внутри (тент)"
 "[field.items.category]": "Категория"
 "[field.items.category.about]": "Вкладка сумки и крафта; пусто: по тому, что вещь делает"
 "[field.items.tab_icon]": "Картинка вкладки"

@@ -366,7 +366,8 @@ func reaches(who, from: Vector3, e: Dictionary, to: Vector3) -> bool:
 
 
 ## Where a body lies in bed `e` (or sits on a seat, world units): over its middle, on
-## the top of its widest box (the mattress, not the posts of a headboard).
+## the top of its widest box (the mattress, not the posts of a headboard); in a shelter (a
+## tent) on its hay, the body hidden under the canvas (Player.sheltered).
 func lying_spot(e: Dictionary) -> Vector3:
 	var top := 0.0
 	var widest := -1.0
@@ -378,6 +379,13 @@ func lying_spot(e: Dictionary) -> Vector3:
 				top = b.end.y
 	var half := size_of(e.item) * 0.5
 	return (Vector3(e.cell) + Vector3(half, top, half)) * CELL
+
+
+## The shelter (a tent, its item's `shelter`) a body with its feet at `p` (world units) is
+## in, {} for none: as bed_under, the square it stands or lies on.
+func shelter_at(p: Vector3) -> Dictionary:
+	var e := bed_under(p)
+	return e if not e.is_empty() and is_shelter(e) else {}
 
 
 ## Where a body sits on seat `e` (world units): in the cell nearest `near` that has a seat (a

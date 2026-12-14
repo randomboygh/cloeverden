@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tent/bundle.yaml
+"[tools.tent.bundle]": "Tienda"
+
+# content/tools/tent/data/items.yaml
+"[tools.items.hide_tent]": "Tienda de pieles"
+"[tools.items.hide_tent.about]": "Pieles atadas sobre palos. Dentro la lluvia y la nieve no te mojan, hace más calor y en el heno duermes tan rápido como bajo techo. Pesada de llevar. Se vuelve a plegar en la bolsa en el modo de construcción."
+"[tools.items.tent]": "Tienda de lona"
+"[tools.items.tent.about]": "Lona sobre palos. Dentro la lluvia y la nieve no te mojan, hace más calor y en el heno duermes tan rápido como bajo techo. Ligera de llevar. Se vuelve a plegar en la bolsa en el modo de construcción."
+
+# content/tools/tent/data/recipes.yaml
+"[tools.recipes.hide_tent]": "Tienda de pieles"
+"[tools.recipes.tent]": "Tienda de lona"
