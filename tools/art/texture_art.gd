@@ -18,7 +18,8 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn",
+			"paving", "boardwalk"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -48,6 +49,10 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			return _dirt(px, py, rng)
 		"path":
 			return _path(kind, px, py, rng)
+		"paving":
+			return _paving(kind, px, py, rng)
+		"boardwalk":
+			return _boardwalk(kind, px, py, rng)
 		"scorched":
 			return _scorched(kind, px, py, rng)
 		"old_burn":
@@ -264,6 +269,60 @@ static func _path(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Co
 			return _vary(PATH * 0.9, rng, 0.02)
 		return _vary(PATH, rng, 0.02)
 	return _dirt(px, py, rng)
+
+
+const PAVING := Color(0.5, 0.49, 0.46)
+const PAVING_JOINT := Color(0.31, 0.28, 0.24)
+
+
+## A paved road (мостовая): on the top square setts of hewn stone four texels a side in
+## rows staggered by half a sett, each its own shade, lit on the top and left edges, set
+## in a joint of dark sand; on the sides one row of setts over the dirt.
+static func _paving(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 2 or kind == 1 and py > 3:
+		return _dirt(px, py, rng)
+	var row := py / 4
+	var shift := (row % 2) * 2 if kind == 0 else 0
+	var lx := (px + shift) % 4
+	var ly := py % 4
+	if lx == 3 or ly == 3:
+		return _vary(PAVING_JOINT, rng, 0.04)
+	var sett := ((px + shift) / 4 % 4) * 5 + row * 3
+	var k: float = [1.0, 0.88, 1.08, 0.95, 0.84, 1.03, 0.92][sett % 7]
+	if lx == 0 or ly == 0:
+		k *= 1.1
+	elif lx == 2 and ly == 2:
+		k *= 0.9
+	return _vary(PAVING * k, rng, 0.02)
+
+
+const DECK := Color(0.62, 0.47, 0.31)
+
+
+## A boardwalk (настил): on the top boards lying across, four texels wide with a dark
+## gap between them, a board's end now and then and a nail by it; on the sides the
+## boards' ends over a sleeper and the dirt under it.
+static func _boardwalk(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 2 or kind == 1 and py > 4:
+		return _dirt(px, py, rng)
+	if kind == 1:
+		if py == 4:
+			return _vary(Color(0.27, 0.21, 0.15), rng, 0.04)
+		var end := px % 4 == 3
+		return _vary(DECK * (0.62 if end else ([1.12, 1.0, 0.9, 0.85][py])), rng, 0.03)
+	var board := py / 4
+	var ly := py % 4
+	if ly == 3:
+		return _vary(Color(0.32, 0.24, 0.17), rng, 0.05)
+	var cut := (board * 7 + 3) % 16
+	if px == cut:
+		return _vary(Color(0.3, 0.23, 0.16), rng, 0.04)
+	if ly == 1 and px == (cut + 15) % 16:
+		return _vary(Color(0.32, 0.31, 0.3), rng, 0.03)
+	var k: float = [1.0, 0.94, 1.06, 0.97][board % 4] * (1.08 if ly == 0 else 1.0)
+	if (px * 3 + board * 5) % 9 == 0:
+		k *= 0.92
+	return _vary(DECK * k, rng, 0.02)
 
 
 const SCORCHED := Color(0.22, 0.2, 0.19)

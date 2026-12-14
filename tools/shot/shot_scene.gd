@@ -51,6 +51,10 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.player.position = places.shore(main.world, main.player.position)
 	if shot.get("slopes", false):
 		main.player.position = places.hills(main.world, main.player.position)
+	if shot.get("roads", false):
+		main.player.position = places.roads_spot(main.world, main.player.position)
+		main.chunks.build_around()
+		places.lay_roads(main.world, main.player.position)
 	if shot.get("hut", false):
 		main.player.position = places.hut(main.world, main.player.position)
 	if shot.get("walls", false):

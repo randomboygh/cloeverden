@@ -21,8 +21,20 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 	var placed := 0
 	var fresh := 0
 	var far := false
-	for cell in Tools.brush_shape(center, normal, who.brush()):
-		if not can_place(who, cell, top):
+	var laid := Mat.is_laid(block)
+	var seen := {}
+	for at in Tools.brush_shape(center, normal, who.brush()):
+		var cell: Vector3i = at
+		if laid:
+			# A road goes into the ground's top, not on it (a tap on the ground points at the
+			# air over it): the brush across the top paves a strip.
+			var spot: Variant = lay_spot(who, at, top)
+			if spot == null or seen.has(spot):
+				far = far or spot == null and too_far(who, at, Tools.PLACE_REACH)
+				continue
+			cell = spot
+			seen[cell] = true
+		elif not can_put(who, cell, top):
 			far = far or too_far(who, cell, Tools.PLACE_REACH)
 			continue
 		if not _may(who, cell, "build"):
@@ -34,7 +46,10 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 			break
 		if not free:
 			who.inventory.remove(item, 1)
-		if build_cell(cell, block):
+		if laid:
+			lay_cell(cell, block)
+			fresh += 1
+		elif build_cell(cell, block):
 			fresh += 1
 		placed += 1
 	if placed > 0:
@@ -47,10 +62,18 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 	return {}
 
 
-## Whether `who` can place a block in `cell`: in the world, no higher than level `top`,
+## Whether `who` can place the block in its hand in use in `cell` (a road: lay it there
+## or into the ground under it, see lay_spot): in the world, no higher than level `top`,
 ## within reach, air or water clear of the body and of placed things, next to something
 ## solid.
 func can_place(who, cell: Vector3i, top: int) -> bool:
+	if Mat.is_laid(Mat.index(Items.get_item(who.held()).get("place", ""))):
+		return lay_spot(who, cell, top) != null
+	return can_put(who, cell, top)
+
+
+## Whether a block can be put in `cell` by `who` (see can_place).
+func can_put(who, cell: Vector3i, top: int) -> bool:
 	if not world.in_bounds(cell.x, cell.y, cell.z) or cell.y > top or too_far(who, cell, Tools.PLACE_REACH):
 		return false
 	var cur: int = world.get_cell(cell.x, cell.y, cell.z)
@@ -62,6 +85,41 @@ func can_place(who, cell: Vector3i, top: int) -> bool:
 		if world.is_solid(n.x, n.y, n.z):
 			return true
 	return false
+
+
+## The ground cell a road (a material Mat.is_laid: paving, a boardwalk; decision 210) goes
+## into for `cell` of a stroke or of the action button: `cell` itself when it is natural
+## loose ground open to the air (grass, earth, a trodden path, sand), else the one under it
+## (a tap on the ground's top points at the air over it); null when neither takes one.
+func lay_spot(who, cell: Vector3i, top: int) -> Variant:
+	for c: Vector3i in [cell, cell + Vector3i.DOWN]:
+		if can_lay(who, c, top):
+			return c
+	return null
+
+
+## Whether a road can be laid into ground cell `cell` by `who`: in the world, no higher than
+## level `top`, within reach, natural loose ground (WorldData.is_natural, Mat.can_slope), not
+## a road or a bed already, open to the air, with no bush, tree, crop or thing on it.
+func can_lay(who, cell: Vector3i, top: int) -> bool:
+	if not world.in_bounds(cell.x, cell.y, cell.z) or cell.y > top or too_far(who, cell, Tools.PLACE_REACH):
+		return false
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	if not Mat.can_slope(m) or Mat.is_laid(m) or Mat.is_bed(m) or not world.is_natural(cell.x, cell.y, cell.z):
+		return false
+	var up := cell + Vector3i.UP
+	return world.get_cell(up.x, up.y, up.z) == Mat.AIR and not world.bushes.has(up) \
+		and world.blocker_top(up.x, up.y, up.z) <= 0.0 and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 \
+		and not world.ladders.has(up) and tree_of(cell) == null and world.field_at(cell) == null
+
+
+## Lays road `block` into ground cell `cell` (see lay_spot): the cell keeps its natural
+## slope (WorldData.set_material); the grass and what grew on it go.
+func lay_cell(cell: Vector3i, block: int) -> void:
+	world.set_turf(cell, null)
+	world.set_material(cell.x, cell.y, cell.z, block)
+	world.mend(cell)
+	_changed(cell)
 
 
 # --- The action button ------------------------------------------------------------------

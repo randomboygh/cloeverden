@@ -90,9 +90,9 @@ const MAX_FLAT := 400
 
 
 ## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`
-## tool), or a fence, built segment by segment like a wall.
+## tool, but a road, Tools.lays), or a fence, built segment by segment like a wall.
 static func drawn_with(id: String) -> bool:
-	return id != "" and (Tools.use_of(id) == "place" or is_fence(id))
+	return id != "" and (Tools.use_of(id) == "place" and not Tools.lays(id) or is_fence(id))
 
 
 ## Whether item `id` is a fence (`fence`, not a wicket or a gate, which are doors).

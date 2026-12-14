@@ -83,6 +83,10 @@ const SCHEMAS := {
 		"saplings": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# How fast a body walks on top of it, against 1 (a path is quicker; Body.speed_at).
 		"pace": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
+		# A road (decision 210): its item, placed, is laid into the top of natural loose
+		# ground in place of it, keeping the ground's slope (ActionsBuild.lay_spot), not set
+		# on it; dug, it leaves earth; with `decay` it rots into earth where nobody tends it.
+		"laid": {"type": "bool", "default": false},
 		"step": {"type": "sound", "default": ""},
 		"hit": {"type": "sound", "default": ""},
 		# How brightly it shines by itself, 0..1 (lava, crystals): world.gdshader draws its

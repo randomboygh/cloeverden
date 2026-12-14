@@ -729,6 +729,11 @@ const SHOTS := {
 	"walk-into-turned-corner": {"time": 0.42, "season": 1, "hut": true, "walk_into": [-1, -1], "facing": "nw", "turn": 2},
 	"shore": {"time": 0.4, "season": 1, "shore": true},
 	"slopes": {"time": 0.42, "season": 1, "slopes": true},
+	# The paved road and the boardwalk on the hills (decision 210, places.roads), a trodden
+	# path beside them; grass hidden.
+	"roads": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"]},
+	"roads-close": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"roads-grass": {"time": 0.42, "season": 1, "roads": true, "warm": true},
 	"corners": {"time": 0.42, "season": 1, "corners": true},
 	# The shore and the rounded corners by the full moon, the moon moving (see "sweep").
 	"shore-moon": {"time": 0.9, "season": 1, "moon": 1.0, "shore": true, "sweep": 20, "fire_shadows": 0},
