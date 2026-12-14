@@ -214,9 +214,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:ice_pick` | Ice pick | Tools | A heavy pole with a stone chisel. A few blows cut a hole in the ice to fish through. | `tools/ice_fishing` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:ice_auger` | Ice auger | Tools | A copper screw on a crank. Drills a hole in the ice twice as fast as an ice pick. | `tools/ice_fishing` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:winter_rod` | Winter rod | Tools | A short rod with a little reel. Cast it into a hole close by: fish come to it twice as often. | `tools/ice_fishing` | 1. Primitive tools | 2 / 1 | ok |
-| `tools:pipe` | Pipe | Tools | A whistle pipe cut from a branch. Hold it and choose «Play»: play by ear or one of your melodies; everyone near hears it. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:drum` | Drum | Tools | A frame drum of planks and hide. Strike its middle for a deep boom, its rim for a dry knock; it keeps the beat of a melody. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:gusli` | Gusli | Tools | A wing-shaped psaltery of planks strung with cord, hung at the belly. Its strings ring on after each pluck. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:pipe` | Pipe | Music | A whistle pipe cut from a branch. Hold it and choose «Play»: play by ear or one of your melodies; everyone near hears it. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:drum` | Drum | Music | A frame drum of planks and hide. Strike its middle for a deep boom, its rim for a dry knock; it keeps the beat of a melody. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:gusli` | Gusli | Music | A wing-shaped psaltery of planks strung with cord, hung at the belly. Its strings ring on after each pluck. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:shell_beads` | Shell beads | Clothes and bags | Seashells strung on a cord. Worn on the neck for beauty. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | warnings: 1 |
 | `tools:tooth_necklace` | Tooth necklace | Clothes and bags | A string of beasts' teeth: a hunter's pride. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bone_amulet` | Bone amulet | Clothes and bags | A carved bone on a cord. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
@@ -526,9 +526,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:ice_pick` | Ice pick | Tools |  | `tools/ice_fishing` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:ice_auger` | Ice auger | Tools |  | `tools/ice_fishing` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:winter_rod` | Winter rod | Tools |  | `tools/ice_fishing` | 1. Primitive tools | 4 / 0 | ok |
-| `tools:pipe` | Pipe | Tools |  | `tools/instruments` | 1. Primitive tools | 2 / 0 | ok |
-| `tools:drum` | Drum | Tools |  | `tools/instruments` | 1. Primitive tools | 5 / 0 | ok |
-| `tools:gusli` | Gusli | Tools |  | `tools/instruments` | 1. Primitive tools | 4 / 0 | ok |
+| `tools:pipe` | Pipe | Music |  | `tools/instruments` | 1. Primitive tools | 2 / 0 | ok |
+| `tools:drum` | Drum | Music |  | `tools/instruments` | 1. Primitive tools | 5 / 0 | ok |
+| `tools:gusli` | Gusli | Music |  | `tools/instruments` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:shell_beads` | Shell beads | Clothes and bags |  | `tools/jewellery` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:tooth_necklace` | Tooth necklace | Clothes and bags |  | `tools/jewellery` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:bone_amulet` | Bone amulet | Clothes and bags |  | `tools/jewellery` | 1. Primitive tools | 3 / 0 | ok |
