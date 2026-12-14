@@ -78,7 +78,7 @@
 | [testing/TESTING_GUIDE.md](testing/TESTING_GUIDE_RU.md) | как проверять изменение по уровням, что запускать для какой системы, как добавить тест | ACTIVE | перед пушем |
 | [testing/TEST_COVERAGE.md](testing/TEST_COVERAGE_RU.md) | что покрыто чем, что только руками, нестабильные проверки и почему | ACTIVE | прежде чем винить код за красный тест |
 | [testing/CI_PIPELINE.md](testing/CI_PIPELINE_RU.md) | задания CI, что блокирует, логи, публикация, безопасность, что делать при красном CI | ACTIVE | когда CI красный, при правке `build.yml` |
-| [systems/testing.md](systems/testing_RU.md) | тесты, инструменты `tools/`, CI и версии с «Что нового» | ACTIVE | инструменты и версии |
+| [systems/testing.md](systems/testing_RU.md) | обзор тестов, инструментов, CI и версий; подробности — в `testing/` | ACTIVE | инструменты и версии |
 
 **Безопасность**
 

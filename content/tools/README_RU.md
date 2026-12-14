@@ -31,6 +31,9 @@ content/tools/
   mod.yaml                      id: tools, название, версия, api
   axe/ pickaxe/ shovel/ sword/ knife/ spear/ sling/ leather_sling/ bow/ composite_bow/ needle/ scythe/ fishing_rod/ ice_fishing/ torch/ tar_torch/ lantern/
   candle/ workbench/ kiln/ forge/ loom/ potters_wheel/ drying_rack/ bloomery/ anvil/ chest/ big_chest/
+  bellows/                      ставятся рядом с горном или сыродутной печью: работа там быстрее, уголь в ней горит дольше (`blows`)
+  compass/                      лежит в сумке: свои вещи и земля остаются у края мини-карты, показан север (`compass`)
+  bell/                         ставится, касание звонит в него: слышен далеко (`bell_reach`), команда видит его на мини-карте (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   носимое: `wear_on`, `warmth`, картинки в sprites/worn/
   bedding/                      травяная подстилка и меховой спальник (`bedding`)
@@ -39,6 +42,7 @@ content/tools/
   boiled_water/ rain_catcher/ rain_barrel/ well/   вода: морская вода, вываренная в горшке, дождесборники, колодец и ведро
   boats/                        плот (руками из брёвен и верёвки) и лодка с вёслами (на верстаке): `vessel`, `oars`
   trap/                         живоловка (руками из веток и верёвки): приманка в ней зовёт зверя (`trap`), пойманный — живой предмет (`alive`)
+  fish_trap/                    верша (руками из веток и верёвки, рыболовство 2): ставится на дно воды глубиной в клетку (`in_water`), зовёт рыбу (`fish_trap`), с приманкой чаще (`fish_bait`), держит три свежих (`fish_holds`, `keeps`)
   stairs/ door/ window/ hatch/ ladder/ fence/   строительство: лестница, двери 1×2, 2×2, 2×3, 3×3, окна 1×1, 1×2, 2×1, 2×2, 3×2,
                                 люки 1×1 и 2×2, лестница-стремянка, забор с калиткой и воротами
   furniture/ fireplace/         мебель (столы, табуреты, стулья, скамьи, кровати, шкафы, книжные шкафы, полки, сейф, бочка, чан

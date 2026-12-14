@@ -32,11 +32,12 @@ shaders/                 3D-шейдеры (общий common.gdshaderinc), цв
 content/<мод>/           моды: mod.yaml, README, папки-бандлы с bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (переводы); common/ общие ассеты
 assets/                  шрифт, заставка, значки интерфейса (ui/), иконки web-страницы (web/, без импорта), значки приложений (app/: Android, Windows)
 tests/                   headless-тесты (run_tests + unit/, save, progress, frame, server), проверка в браузере, run_all.sh (все проверки)
-tools/                   линт (lint.py), компиляция всех скриптов (parse_check.gd), хук pre-commit (hooks/), валидатор, скриншоты (shot + shot/), карта, бенчмарки, профиль, генераторы картинок, звуков, иконки (hand_art: что они оставляют); art/, sound/
+tools/                   линт (lint.py), компиляция всех скриптов (parse_check.gd), хук pre-commit (hooks/), проверка библиотеки (library_check.py), валидатор, скриншоты (shot + shot/), презентация игры (promo/), карта, бенчмарки, профиль, генераторы картинок, звуков, иконки (hand_art: что они оставляют); art/, sound/
   art/<тема>/            рисунки как данные и генераторы, которые их читают (character/, animals/, trees/): источник таблиц рисунков и картинок деревьев
 .github/                 CI (workflows/build.yml), сервер для проверки (workflows/playtest.yml), установка Godot (actions/godot), шаблон PR
 docs/                    эта документация (audit/ — отчёты аудитов, reports/weekly-audits/ — еженедельные аудиты и открытые проблемы, planning/ — планы, balance/ — модель и таблицы баланса, testing/ — как проверять и CI,
-                         security/ — модель угроз, защита протокола, права команд, анти-чит, тесты безопасности)
+                         security/ — модель угроз, защита протокола, права команд, анти-чит, тесты безопасности,
+                         media/ — картинки README: ключевой арт презентации, GIF-петли и скриншоты, не импортируются)
 ```
 
 Подробно по слоям и связям: [ARCHITECTURE.md](ARCHITECTURE_RU.md); по системам: [SYSTEMS.md](SYSTEMS_RU.md).
@@ -55,7 +56,7 @@ docs/                    эта документация (audit/ — отчёт�
 | `src/shared/game/session.gd` | сеанс мира: правила над миром, игроки, тик (то, что крутит сервер) |
 | `src/shared/net/protocol.gd` | протокол: виды запросов клиента к правилам и сообщения в байты |
 | `src/client/save_game.gd` | когда и что сохраняется (переводы старых сохранений — `world_store.gd`) |
-| `shaders/common.gdshaderinc` | общий код шейдеров: сдвиг 3/4, свет, крыша |
+| `shaders/common.gdshaderinc` | общий код шейдеров: сдвиг 3/4, свет, крыша; `ground`, `lamp_shadows`, `layers.gdshaderinc` держат части, которые читают лишь немногие шейдеры |
 | `tests/run_all.sh`, `.github/workflows/build.yml` | все проверки локально и в CI |
 
 ## Куда класть новое
@@ -93,5 +94,6 @@ docs/                    эта документация (audit/ — отчёт�
 - `src/shared/world/test_manor.gd`: усадьба тестового мира, большой обставленный дом с двором (последняя часть).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: места и таблица скриншотов.
 - `tools/shot/shot_*.gd`: части `tools/shot.gd` (цепочка, первым `shot_base`; см. `docs/systems/testing.md`).
+- `tools/promo/`: презентация игры (тизер, скриншоты, ключевой арт, GIF страницы GitHub), делается из скриншотов `promo-*` скриптом `make_promo.py` по `promo.json` (команды в его README).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: шрифт и лицензия.
 - В библиотеке: `plan/history/` (история закрытых тем), `cloeverden-builds/` (картинки), `uploads/`.
