@@ -9,6 +9,9 @@
 - no shader declares more than MAX_SAMPLERS samplers, its includes' counted;
 - no 3D shader declares more than MAX_VARYINGS varying slots, its includes' and every
   `#ifdef` variant's counted together;
+- no shader or include declares a const array at the top level (inside a function instead:
+  Godot 4.5's shader parser leaks a global const array's initializer on every parse, seen at
+  exit as orphan StringNames and leaked resources);
 - no 3D shader or include reads TIME (`game_time` instead: a caster reading TIME redraws every real
   fire or torch shadow each frame, ShadowRefresh);
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
@@ -59,6 +62,9 @@ INCLUDE = re.compile(r'^\s*#include\s+"res://([^"]+)"', re.M)
 # copies now). The desktop's 32 and a WebGL's own count (from 0) do not show it.
 MAX_VARYINGS = 14
 VARYING = re.compile(r"^\s*varying\s+(?:(?:flat|smooth|lowp|mediump|highp)\s+)*(\w+)\s+\w+\s*(?:\[\s*(\d+)\s*\])?\s*;", re.M)
+# A const array at a shader's top level (`const vec3 NAME[4] = …`, `const vec3[4] NAME`): its
+# initializer is a memnew'd ConstantNode the parser never frees (shader_language.cpp, Godot 4.5).
+GLOBAL_CONST_ARRAY = re.compile(r"^const\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s*(?:\[\s*\d*\s*\]\s*\w+|\w+\s*\[)", re.M)
 VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
 
 
@@ -187,6 +193,8 @@ def main() -> int:
                     bad(path, 1, f"{n} varying slots with its includes and all its variants, at most {MAX_VARYINGS}: an Adreno phone does not build it (MAX_VARYINGS in tools/lint.py)")
         if path.suffix in (".gdshader", ".gdshaderinc"):
             text = path.read_text()
+            for m in GLOBAL_CONST_ARRAY.finditer(text):
+                bad(path, text.count("\n", 0, m.start()) + 1, "a const array at the top level of a shader: declare it inside the function that reads it (Godot 4.5 leaks a global const array's initializer on every parse)")
             if path.suffix == ".gdshaderinc" or re.search(r"^\s*shader_type\s+spatial\b", text, re.M):
                 code = re.sub(r"//[^\n]*", "", text)
                 for i, line in enumerate(code.split("\n"), 1):

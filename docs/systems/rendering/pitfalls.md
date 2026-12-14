@@ -215,6 +215,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
 - New 3D shaders include `shaders/common.gdshaderinc` and shear VERTEX like the others; lights go at
   `PixelView.shear(pos)`, picking uses `PixelView.view_ray`; colour hints are `SRGB`/`SRGB_HINT`, not
   `source_color`, and fragment() ends with `COMPAT_ALBEDO` (Android draws with Vulkan).
+- No `const` array at a shader's top level: Godot 4.5's parser leaks its initializer (a `memnew`'d `ConstantNode`
+  in `shader_language.cpp`) on every parse, printed at exit as «Orphan StringName: <name>» and «unclaimed string
+  names» (each recompile of the benchmark adds one). Declare it inside the function that reads it, or a small
+  function that returns `NAME[i]`; `tools/lint.py` refuses a top-level one.
 - Godot front faces wind clockwise; a hand-built mesh wound counter-clockwise is inside out.
 - A `CPUParticles3D` made not emitting draws garbage from an unwritten buffer till it emits (seen after a
   scene switch): call `PixelView.blank_particles` after setting `amount`.
