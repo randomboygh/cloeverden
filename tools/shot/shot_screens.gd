@@ -14,13 +14,27 @@ func _open_screens(shot: Dictionary) -> void:
 		for c in main.hud.get_children():
 			if c.get_script() == script:
 				c.free()
-		var win = script.new(music.get("instrument", "pipe"), [])
+		var win = script.new(music.get("instrument", "pipe"), load("res://src/shared/game/music.gd").presets())
 		win.dock = main.hud.bottom_bar_rect
 		main.hud.add_child(win)
 		for i in 4:
 			await process_frame
 		win.show_tab(music.get("tab", 0))
 		win.set_compact(music.get("compact", false))
+		# `scroll`: [row, by] the keys' rows scrolled; `keys`: the semitones shown held on
+		# them; `joined`: playing along with another's melody (the keys dim); `low`: the
+		# editor's lowest row shown; `share`: its «Поделиться» shown (a phone's).
+		for s: Array in music.get("scroll", []):
+			win._shown_piano().scroll(s[0], s[1])
+		for semi: int in music.get("keys", []):
+			win._shown_piano().show_key(semi, true)
+		if music.get("joined", false):
+			win._join_keys(true)
+		if music.has("low"):
+			win._grid.low = music.low
+			win._grid.queue_redraw()
+		if music.get("share", false):
+			win._share_button.visible = true
 		for i in 4:
 			await process_frame
 	if shot.has("skills"):

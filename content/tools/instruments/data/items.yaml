@@ -1,5 +1,5 @@
 # Items of the "Musical instruments" bundle of the "Tools and crafting" mod (decision 210, queue 2в item 2): held,
-# «Play» opens the music window (keys played live, the player's ten melodies, the note editor). A melody someone
+# «Play» opens the music window (keys played live, the player's melodies, the note editor). A melody someone
 # plays is heard round them (Music.HEARD cells) and a player near with an instrument joins in on its own track
 # (`instrument`). Each note is the bundle's sample at the note's pitch (`note_*`, content_schema.gd); the figure
 # plays its `play_anim` (player.yaml), the instrument drawn in the frames, not held.
@@ -29,9 +29,12 @@
   play_anim: play_drum
   instrument: drum
   # The low half of the grid is the drum's middle, the high half its rim; a row is a third of a semitone.
+  # Its keys are those two halves, the piano does not scroll past them.
   note_sound: drum_boom
   note_high: drum_tap
   note_bend: 0.333
+  note_lowest: 0
+  note_highest: 24
 - id: gusli
   title: "[tools.items.gusli]"
   description: "[tools.items.gusli.about]"

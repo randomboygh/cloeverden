@@ -266,17 +266,17 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
 				game.instruments.take_mine(args[0])
 		Protocol.MUSIC:
-			if args is Array and args.size() == 5 and args[0] is int and args[1] is String and args[2] is Dictionary \
+			if args is Array and args.size() == 6 and args[0] is int and args[1] is String and args[2] is Dictionary \
 					and args[3] is String and args[4] is float and args[4] >= 0.0 and args[4] < 3600.0 \
-					and game.instruments != null:
-				game.instruments.heard(args[0], args[1], args[2], args[3], args[4])
+					and args[5] is int and game.instruments != null:
+				game.instruments.heard(args[0], args[1], args[2], args[3], args[4], args[5])
 		Protocol.MUSIC_STOP:
 			if args is Array and args.size() == 1 and args[0] is int and game.instruments != null:
 				game.instruments.stopped(args[0])
 		Protocol.MUSIC_NOTE:
-			if args is Array and args.size() == 3 and args[0] is int and args[1] is String and args[2] is int \
-					and game.instruments != null:
-				game.instruments.live(args[0], args[1], args[2])
+			if args is Array and args.size() == 4 and args[0] is int and args[1] is String and args[2] is int \
+					and args[3] is bool and game.instruments != null:
+				game.instruments.live(args[0], args[1], args[2], args[3])
 		Protocol.TAKEN:
 			if args is Array and args.size() == 2 and args[0] is String and args[1] is Vector3 and game.host == null:
 				game.actions.taken.emit(args[0], args[1])

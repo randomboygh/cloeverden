@@ -596,45 +596,82 @@ func _test_requests_bell() -> void:
 	_check(req.SPARING.has(Protocol.PROP_RING), "bells rung over and over are spared, told far")
 
 
-## Music (decision 210): a melody saved only into a slot and as Melody.clean keeps it (no
-## junk, no notes past its end, a name cut); played only with an instrument in the hand and
-## a melody that has notes; live notes paced; no joining nobody, oneself or one too far; the
-## saving, playing, joining and stopping spared.
+## Music (decision 210): a melody saved only into a place the player has or as a new one
+## past the last, up to Melody.MOST_MELODIES, and as Melody.clean keeps it (no junk, no notes
+## past its end, a name cut); deleted only when there; played only with an instrument in
+## the hand, a melody that has notes and a step inside it; live keys paced, at most
+## Music.MOST_KEYS held, let go only when held; no joining nobody, oneself or one too far;
+## the saving, deleting, playing, joining and stopping spared.
 func _test_requests_music() -> void:
 	var music = host.session.music
-	_check(req._rule(Protocol.MELODY_SAVE, [99, {}]) == false and req._rule(Protocol.MELODY_SAVE, [-1, {}]) == false
+	var count := Music.mine(a).size()
+	_check(req._rule(Protocol.MELODY_SAVE, [count + 1, {}]) == false and req._rule(Protocol.MELODY_SAVE, [-1, {}]) == false
 		and req._rule(Protocol.MELODY_SAVE, ["x", {}]) == null and req._rule(Protocol.MELODY_SAVE, [0, "x"]) == null,
-		"no melody saved into a slot that is none or of no melody")
+		"no melody saved into a place that is none or of no melody")
 	var junk := {"title": "a".repeat(400), "beat": 99.0, "steps": 100000, "tracks": {"main": [[0, 3, 2], [0, 3, 2], [-4, 1, 1],
 		[200, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 1000]], "flute": [[0, 1, 1]], "drum": "boom"}}
-	_check(req._rule(Protocol.MELODY_SAVE, [2, junk]) == true, "a melody is saved into a slot")
-	var kept: Dictionary = a.melodies[2]
+	_check(req._rule(Protocol.MELODY_SAVE, [count, junk]) == true and a.melodies.size() == count + 1,
+		"a melody saved past the last is a new one")
+	var kept: Dictionary = a.melodies[count]
 	_check(kept.steps == Melody.MOST_STEPS and kept.beat == Melody.SLOWEST and kept.title.length() <= Melody.MOST_KEY
 		and kept.tracks.keys() == ["main"] and kept.tracks.main == [[0, 3, 2], [6, 2, Melody.MOST_STEPS - 6]],
 		"what is kept is cleaned: its bounds, known tracks, notes inside it and not doubled: %s" % [kept])
-	_check(a.melodies.size() == Melody.SLOTS and a.melodies[0].title == "[tools.melodies.ode_to_joy]",
-		"the other slots keep the bundles' presets")
+	_check(a.melodies[0].title == "[tools.melodies.ode_to_joy]", "the others keep the bundles' presets")
+	var full: Array = a.melodies.duplicate()
+	while a.melodies.size() < Melody.MOST_MELODIES:
+		a.melodies.append(kept)
+	_check(music.save(a, Melody.MOST_MELODIES, kept) == false, "no more than %d melodies" % Melody.MOST_MELODIES)
+	a.melodies = full
+	_check(req._rule(Protocol.MELODY_DELETE, [count + 1]) == false and req._rule(Protocol.MELODY_DELETE, [-1]) == false
+		and req._rule(Protocol.MELODY_DELETE, ["x"]) == null, "no melody deleted that is none")
+	req._sparing_times.clear()
+	_check(req._rule(Protocol.MELODY_DELETE, [count]) == true and a.melodies.size() == count, "a melody is deleted")
 	a.hands = ["", ""]
-	_check(req._rule(Protocol.PLAY_MELODY, [0]) == false and req._rule(Protocol.PLAY_NOTE, [3]) == false,
+	_check(req._rule(Protocol.PLAY_MELODY, [0, 0]) == false and req._rule(Protocol.PLAY_NOTE, [3, true]) == false,
 		"nothing plays with no instrument in the hand")
 	a.inventory.add("tools:pipe", 1)
 	a.hands = ["tools:pipe", ""]
 	a.active = 0
-	_check(req._rule(Protocol.PLAY_MELODY, [Melody.SLOTS]) == false and req._rule(Protocol.PLAY_NOTE, [Melody.ROWS]) == false
-		and req._rule(Protocol.PLAY_NOTE, [-1]) == false, "no slot or row out of bounds")
-	req._rule(Protocol.MELODY_SAVE, [5, Melody.blank()])
-	_check(req._rule(Protocol.PLAY_MELODY, [5]) == false, "an empty melody does not play")
-	var notes := 0
+	_check(req._rule(Protocol.PLAY_MELODY, [count, 0]) == false and req._rule(Protocol.PLAY_MELODY, [0, 100000]) == false
+		and req._rule(Protocol.PLAY_MELODY, [0, -1]) == false and req._rule(Protocol.PLAY_MELODY, [0]) == null
+		and req._rule(Protocol.PLAY_NOTE, [Melody.HIGHEST_SEMI + 1, true]) == false
+		and req._rule(Protocol.PLAY_NOTE, [Melody.LOWEST_SEMI - 1, true]) == false and req._rule(Protocol.PLAY_NOTE, [3]) == null,
+		"no melody, step or key out of bounds")
+	_check(req._rule(Protocol.PLAY_NOTE, [Melody.LOWEST_SEMI, true]) == true
+		and req._rule(Protocol.PLAY_NOTE, [Melody.LOWEST_SEMI, false]) == true, "the lowest key of the pipe plays")
+	a.inventory.add("tools:drum", 1)
+	a.hands = ["tools:drum", ""]
+	_check(req._rule(Protocol.PLAY_NOTE, [-1, true]) == false and req._rule(Protocol.PLAY_NOTE, [25, true]) == false
+		and req._rule(Protocol.PLAY_NOTE, [24, true]) == true and req._rule(Protocol.PLAY_NOTE, [24, false]) == true,
+		"a drum keeps to its own keys (note_lowest, note_highest)")
+	a.inventory.remove("tools:drum", 1)
+	a.hands = ["tools:pipe", ""]
+	req._sparing_times.clear()
+	req._rule(Protocol.MELODY_SAVE, [count, Melody.blank()])
+	_check(req._rule(Protocol.PLAY_MELODY, [count, 0]) == false, "an empty melody does not play")
+	_check(req._rule(Protocol.PLAY_NOTE, [5, false]) == false, "a key not held is not let go")
+	music.playing[a.id] = {"item": "tools:pipe", "melody": Melody.blank(), "part": "main", "since": 0.0, "lead": 987654}
+	_check(req._rule(Protocol.PLAY_NOTE, [5, true]) == false, "no live key while playing along with another's melody")
+	music.playing.erase(a.id)
+	music._notes.erase(a.id)
+	var held := 0
+	for i in 20:
+		if req._rule(Protocol.PLAY_NOTE, [i, true]) == true:
+			held += 1
+	_check(held == Music.MOST_KEYS, "at most %d keys held at once: %d" % [Music.MOST_KEYS, held])
+	var notes := held
 	for i in 40:
-		if req._rule(Protocol.PLAY_NOTE, [i % Melody.ROWS]) == true:
+		req._rule(Protocol.PLAY_NOTE, [i % Music.MOST_KEYS, false])
+		if req._rule(Protocol.PLAY_NOTE, [i % Music.MOST_KEYS, true]) == true:
 			notes += 1
-	_check(notes == Music.NOTES_A_SECOND, "live notes are paced: %d of 40 at once" % notes)
-	_check(req._rule(Protocol.PLAY_MELODY, [0]) == true and music.playing.has(a.id), "a melody plays")
+	_check(notes == Music.NOTES_A_SECOND, "live keys are paced: %d struck at once" % notes)
+	req._sparing_times.clear()
+	_check(req._rule(Protocol.PLAY_MELODY, [0, 0]) == true and music.playing.has(a.id), "a melody plays")
 	_check(req._rule(Protocol.PLAY_JOIN, [a.id]) == false and req._rule(Protocol.PLAY_JOIN, [987654]) == false,
 		"nobody joins themself or nobody")
 	_check(req._rule(Protocol.PLAY_STOP, []) == true and not music.playing.has(a.id)
 		and req._rule(Protocol.PLAY_STOP, []) == false, "it stops, once")
-	for k in [Protocol.MELODY_SAVE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
+	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
 	a.inventory.remove("tools:pipe", 1)
 	a.hands = ["", ""]

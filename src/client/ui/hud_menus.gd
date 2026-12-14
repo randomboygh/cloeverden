@@ -65,7 +65,7 @@ func open_sign(e: Dictionary) -> void:
 
 
 ## Opens the music window of instrument `item` in the hand (decision 210): its keys and
-## melodies go to the server (Protocol.PLAY_*, MELODY_SAVE), what is heard is Main.instruments'.
+## melodies go to the server (Protocol.PLAY_*, MELODY_*), what is heard is Main.instruments'.
 func open_music(item: String) -> void:
 	if music_window != null:
 		music_window.queue_free()
@@ -76,33 +76,48 @@ func open_music(item: String) -> void:
 		if t != "" and not pics.has(t):
 			pics[t] = ItemIcons.of_item(id)
 	var mine: Array = game.instruments.mine
-	music_window = MusicWindow.new(Items.get_item(item).get("instrument", "pipe"), mine.duplicate(true), pics)
+	var it := Items.get_item(item)
+	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), pics)
+	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
+	music_window.highest = int(it.get("note_highest", music_window.highest))
 	music_window.dock = bottom_bar_rect
 	music_window.heard = _music_heard
-	music_window.note.connect(_music_note)
-	music_window.play.connect(func(slot: int) -> void: game.net.request(Protocol.PLAY_MELODY, [slot]))
+	music_window.key_down.connect(_music_key.bind(true))
+	music_window.key_up.connect(_music_key.bind(false))
+	music_window.try_down.connect(_music_try.bind(true))
+	music_window.try_up.connect(_music_try.bind(false))
+	music_window.play.connect(func(slot: int, from: int) -> void: game.net.request(Protocol.PLAY_MELODY, [slot, from]))
 	music_window.stop.connect(_music_stop)
-	music_window.save.connect(_music_save)
+	music_window.hush.connect(func() -> void: game.instruments.stopped(game.instruments.LISTEN))
+	music_window.save.connect(func(slot: int, m: Dictionary) -> void: game.net.request(Protocol.MELODY_SAVE, [slot, m]))
+	music_window.remove.connect(func(slot: int) -> void: game.net.request(Protocol.MELODY_DELETE, [slot]))
 	music_window.listen.connect(_music_listen)
 	music_window.tree_exited.connect(_music_closed)
 	add_child(music_window)
 
 
-func _music_note(row: int) -> void:
-	# Heard here at once; the server tells the others (Music.note).
-	game.instruments.live(game.link.my_id(0), _music_item, row)
-	game.instruments.pose_live(_music_item)
-	game.net.request(Protocol.PLAY_NOTE, [row])
+## A live key held (`on`) or let go: heard here at once, the server tells the others (Music.note).
+func _music_key(semi: int, on: bool) -> void:
+	var me: int = game.link.my_id(0)
+	if on:
+		game.instruments.hold(me, _music_item, semi)
+		game.instruments.pose_live(_music_item)
+	else:
+		game.instruments.release(me, semi)
+	game.net.request(Protocol.PLAY_NOTE, [semi, on])
+
+
+## A cell of the editor's grid held or let go: heard only here.
+func _music_try(semi: int, on: bool) -> void:
+	if on:
+		game.instruments.hold(game.instruments.LISTEN, _music_item, semi)
+	else:
+		game.instruments.release(game.instruments.LISTEN, semi)
 
 
 func _music_stop() -> void:
 	game.instruments.stopped(game.instruments.LISTEN)
 	game.net.request(Protocol.PLAY_STOP, [])
-
-
-func _music_save(slot: int, m: Dictionary) -> void:
-	game.net.request(Protocol.MELODY_SAVE, [slot, m])
-	music_window.saved(slot, m)
 
 
 func _music_listen(m: Dictionary, from: int) -> void:
@@ -115,21 +130,31 @@ func _music_listen(m: Dictionary, from: int) -> void:
 func _music_closed() -> void:
 	music_window = null
 	game.instruments.stopped(game.instruments.LISTEN)
+	game.instruments.release_all(game.link.my_id(0))
+	game.instruments.release_all(game.instruments.LISTEN)
 
 
-## What the music window shows playing: [the melody's name (or "" none), the step of it
-## when it is the one open in the editor].
+## What the music window shows playing: [the melody's name (or "" none), the step it is
+## at, whose it is (MusicWindow.LISTENED, MINE, JOINED: another's played along with, NONE)].
 func _music_heard() -> Array:
 	var ins = game.instruments
-	for id: int in [ins.LISTEN, game.link.my_id(0)]:
-		var show: Dictionary = ins.show_of(id)
+	var kinds := [MusicWindow.LISTENED, MusicWindow.MINE]
+	var ids := [ins.LISTEN, game.link.my_id(0)]
+	# Playing along with another's melody tells first: the keys wait for its end.
+	if int(ins.show_of(ids[1]).get("lead", 0)) != 0:
+		kinds.reverse()
+		ids.reverse()
+	for i in ids.size():
+		var show: Dictionary = ins.show_of(ids[i])
 		if show.is_empty():
 			continue
 		var m: Dictionary = show.melody
 		var title: String = m.title if m.title != "" else "[melody_untitled]"
-		var open_one: bool = music_window != null and music_window.draft.get("title", null) == m.title
-		return [title, ins.step_of(id) if open_one else -1]
-	return ["", -1]
+		var kind: int = kinds[i]
+		if kind == MusicWindow.MINE and int(show.get("lead", 0)) != 0:
+			kind = MusicWindow.JOINED
+		return [title, ins.step_of(ids[i]), kind]
+	return ["", -1, MusicWindow.NONE]
 
 
 ## Opens the wheel of gestures, or closes it when open.

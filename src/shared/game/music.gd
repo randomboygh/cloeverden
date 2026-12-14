@@ -7,8 +7,9 @@ extends RefCounted
 ## track when it has one, else the tune. The figure plays its item's `play_anim` standing (a
 ## gesture, Gestures.of). While music plays by a burning fire, stamina comes back FIRE_REST
 ## times faster at rest for those within FIRE_NEAR of it (`step`, Character.music_rest).
-## A player keeps Melody.SLOTS melodies (Character.melodies, saved with the character),
-## the bundles' presets (`presets`) until they write over them. A rule of the server: it
+## A player keeps up to Melody.MOST_MELODIES melodies (Character.melodies, saved with the
+## character), a new character the bundles' presets (`presets`); they write over them, add
+## new ones and delete them. A rule of the server: it
 ## takes the one acting as `who` and tells what changed by its signals.
 
 const Melody := preload("res://src/shared/game/melody.gd")
@@ -23,8 +24,10 @@ const JOIN_REACH := 8.0
 ## within FIRE_NEAR cells of a burning fire that has music within FIRE_NEAR of it.
 const FIRE_REST := 1.5
 const FIRE_NEAR := 8.0
-## The most live notes a player strikes a second (more are not sent on, audit-style pacing).
-const NOTES_A_SECOND := 16
+## The most live keys a player strikes a second (more are not sent on, audit-style pacing:
+## ten fingers slid along the keys), and holds at once (ten fingers).
+const NOTES_A_SECOND := 30
+const MOST_KEYS := 10
 ## Seconds the figure keeps its playing pose after a live note.
 const LIVE_POSE := 2.0
 const CELL := 0.5
@@ -36,20 +39,21 @@ signal started(id: int, show: Dictionary)
 signal stopped(id: int)
 ## A player wrote one of their melodies (their client is told them again, Protocol.MELODIES).
 signal saved(id: int)
-## A player struck a live note: their instrument and the row.
-signal noted(id: int, item: String, row: int)
+## A player held a live key (`on`) or let it go: their instrument and its semitone above C4.
+signal noted(id: int, item: String, semi: int, on: bool)
 
 ## The melodies playing, by player id: the `show` of `started`.
 var playing := {}
 var _notes := {}
+## The live keys each player holds: id → {semitone: true}.
+var _keys := {}
 
 
-## The melodies a new character finds: the bundles' (content kind `melodies`), at most
-## Melody.SLOTS, the empty slots blank.
+## The melodies a new character finds: the bundles' (content kind `melodies`).
 static func presets() -> Array:
 	var out := []
 	for r: Dictionary in Content.records("melodies"):
-		if out.size() >= Melody.SLOTS:
+		if out.size() >= Melody.MOST_MELODIES:
 			break
 		var tracks := {}
 		var steps := 1
@@ -59,31 +63,30 @@ static func presets() -> Array:
 				tracks[t] = Melody.parse(text)
 				steps = maxi(steps, Melody.length_of(text))
 		out.append(Melody.clean({"title": r.title, "beat": r.beat, "steps": steps, "tracks": tracks}))
-	while out.size() < Melody.SLOTS:
-		out.append(Melody.blank())
 	return out
 
 
 ## Saved melodies `v` as a character keeps them (Character.from_dict): each cleaned, the
-## slots filled; [] for none saved (`mine` gives the presets then).
+## empty ones (an old save's unused slots) and junk left out, at most Melody.MOST_MELODIES.
 static func kept(v: Variant) -> Array:
-	if not v is Array or (v as Array).is_empty():
+	if not v is Array:
 		return []
 	var out := []
 	for m: Variant in v:
-		if out.size() >= Melody.SLOTS:
+		if out.size() >= Melody.MOST_MELODIES:
 			break
 		var c: Variant = Melody.clean(m)
-		out.append(c if c != null else Melody.blank())
-	while out.size() < Melody.SLOTS:
-		out.append(Melody.blank())
+		if c != null and not Melody.blank_one(c):
+			out.append(c)
 	return out
 
 
-## `who`'s melodies, the presets given to a character that has none yet.
+## `who`'s melodies, the presets given to a character that was given none yet
+## (`melodies_given`: one who deleted them all keeps none).
 static func mine(who) -> Array:
-	if who.melodies.is_empty():
+	if not who.melodies_given:
 		who.melodies = presets()
+		who.melodies_given = true
 	return who.melodies
 
 
@@ -96,28 +99,45 @@ static func instrument_of(who) -> Dictionary:
 	return item if item.get("note_sound", "") != "" else {}
 
 
-## `who` writes melody `m` into their slot `slot`. False for a slot out of bounds or no melody.
+## `who` writes melody `m` into their place `slot`, or as a new one past the last (up to
+## Melody.MOST_MELODIES). False for a place out of bounds or no melody.
 func save(who, slot: int, m: Variant) -> bool:
-	if slot < 0 or slot >= Melody.SLOTS:
+	var list := mine(who)
+	if slot < 0 or slot > list.size() or slot >= Melody.MOST_MELODIES:
 		return false
 	var c: Variant = Melody.clean(m)
 	if c == null:
 		return false
-	mine(who)[slot] = c
+	if slot == list.size():
+		list.append(c)
+	else:
+		list[slot] = c
 	saved.emit(who.id)
 	return true
 
 
-## `who` plays their melody in slot `slot` from its start, at `now` (session seconds), on
-## the instrument in their hand. False without one, or for an empty melody.
-func play(who, slot: int, now: float) -> bool:
+## `who` deletes their melody `slot`. False for one out of bounds.
+func delete(who, slot: int) -> bool:
+	var list := mine(who)
+	if slot < 0 or slot >= list.size():
+		return false
+	list.remove_at(slot)
+	saved.emit(who.id)
+	return true
+
+
+## `who` plays their melody `slot` from step `from` (0 its start; a paused one goes on), at
+## `now` (session seconds), on the instrument in their hand. False without one, for an
+## empty melody or a step past its end.
+func play(who, slot: int, now: float, from := 0) -> bool:
 	var item := instrument_of(who)
-	if item.is_empty() or slot < 0 or slot >= Melody.SLOTS or who.is_dead():
+	var list := mine(who)
+	if item.is_empty() or slot < 0 or slot >= list.size() or who.is_dead():
 		return false
-	var m: Dictionary = mine(who)[slot]
-	if _empty(m):
+	var m: Dictionary = list[slot]
+	if _empty(m) or from < 0 or from >= int(m.steps):
 		return false
-	_start(who, item, m, "main", now, 0)
+	_start(who, item, m, "main", now - float(from) * float(m.beat), 0)
 	return true
 
 
@@ -131,6 +151,7 @@ func join(who, lead, now: float) -> bool:
 		return false
 	var show: Dictionary = playing[lead.id]
 	var m: Dictionary = show.melody
+	_let_go(who.id)
 	var part: String = item.instrument if m.tracks.has(item.instrument) and not m.tracks[item.instrument].is_empty() else "main"
 	_start(who, item, m, part, show.since, lead.id)
 	return true
@@ -146,11 +167,26 @@ func stop(who) -> bool:
 	return true
 
 
-## `who` strikes a live note of `row` at `now`: heard by those near (`noted`), at most
-## NOTES_A_SECOND a second. False without an instrument or past the pace.
-func note(who, row: int, now: float) -> bool:
+## `who` holds a live key of semitone `semi` above C4 (`on`) or lets it go, at `now`: heard
+## by those near (`noted`). Within the instrument's keys (`note_lowest`..`note_highest`), at
+## most NOTES_A_SECOND keys struck a second and MOST_KEYS held at once, none while playing
+## along with another's melody; a key let go only when held. False otherwise.
+func note(who, semi: int, on: bool, now: float) -> bool:
+	var keys: Dictionary = _keys.get(who.id, {})
+	if not on:
+		if not keys.has(semi):
+			return false
+		keys.erase(semi)
+		var held_item: Dictionary = instrument_of(who)
+		noted.emit(who.id, held_item.get("id", ""), semi, false)
+		return true
 	var item := instrument_of(who)
-	if item.is_empty() or row < 0 or row >= Melody.ROWS or who.is_dead():
+	if item.is_empty() or who.is_dead() or keys.size() >= MOST_KEYS or keys.has(semi):
+		return false
+	var low := maxi(int(item.get("note_lowest", Melody.LOWEST_SEMI)), Melody.LOWEST_SEMI)
+	var high := mini(int(item.get("note_highest", Melody.HIGHEST_SEMI)), Melody.HIGHEST_SEMI)
+	# Playing along with another's melody, the keys wait for its end (or a stop).
+	if semi < low or semi > high or int(playing.get(who.id, {}).get("lead", 0)) != 0:
 		return false
 	var times: Array = _notes.get(who.id, [])
 	while not times.is_empty() and now - float(times[0]) > 1.0:
@@ -159,9 +195,11 @@ func note(who, row: int, now: float) -> bool:
 		return false
 	times.append(now)
 	_notes[who.id] = times
+	keys[semi] = true
+	_keys[who.id] = keys
 	who.gesture = item.play_anim
 	who.gesture_until = now + LIVE_POSE
-	noted.emit(who.id, item.id, row)
+	noted.emit(who.id, item.id, semi, true)
 	return true
 
 
@@ -195,6 +233,12 @@ func step(players: Array, now: float, placed) -> void:
 	for id: int in _notes.keys():
 		if not by_id.has(id):
 			_notes.erase(id)
+	for id: int in _keys.keys():
+		var who = by_id.get(id)
+		if who != null and not instrument_of(who).is_empty():
+			continue
+		# Gone, or the instrument put away: its keys let go for those who hear them.
+		_let_go(id)
 
 
 ## Whether `who` is within FIRE_NEAR of a burning fire that has music playing within
@@ -213,6 +257,13 @@ func _by_fire(who, players: Array, placed) -> bool:
 			if playing.has(p.get("id")) and Vector2(fire.x - p.position.x, fire.z - p.position.z).length() <= FIRE_NEAR * CELL:
 				return true
 	return false
+
+
+## Every live key player `id` holds let go (told to those who hear them).
+func _let_go(id: int) -> void:
+	for semi: int in _keys.get(id, {}):
+		noted.emit(id, "", semi, false)
+	_keys.erase(id)
 
 
 func _start(who, item: Dictionary, m: Dictionary, part: String, since: float, lead: int) -> void:

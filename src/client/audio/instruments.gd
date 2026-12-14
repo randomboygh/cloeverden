@@ -13,13 +13,15 @@ const Items := preload("res://src/shared/content/items.gd")
 const Music := preload("res://src/shared/game/music.gd")
 
 ## The voices notes are played by (the oldest one is taken when all sound).
-const VOICES := 16
+const VOICES := 24
 ## A held note (`note_hold`) stops at this share of its length, fading over FADE seconds.
 const CUT := 0.92
 const FADE := 0.08
 ## The distance (world units) a note is heard at full, and the farthest.
 const FULL := 3.0
 const FARTHEST := Music.HEARD * 0.5
+## The longest a key is heard held (a let-go lost with a player gone).
+const MOST_HOLD := 12.0
 ## The id of the melody listened to in the editor.
 const LISTEN := -1
 
@@ -37,6 +39,8 @@ var shows := {}
 var _voices: Array[AudioStreamPlayer3D] = []
 ## [voice, the time it is let go, its volume] of the held notes sounding.
 var _held: Array = []
+## The keys held live (`hold`): "id:semi" → [voice, its volume, the time it was struck].
+var _keys := {}
 var _time := 0.0
 ## Until when the player's own figure keeps the pose of a live note, and its instrument.
 var _pose_until := -1.0
@@ -63,8 +67,8 @@ func take_mine(list: Array) -> void:
 
 
 ## Player `id` plays `melody` (Melody.clean'd here again) on item `item`, its track
-## `part`, `elapsed` seconds in.
-func heard(id: int, item: String, melody: Variant, part: String, elapsed: float) -> void:
+## `part`, `elapsed` seconds in, along with player `lead`'s (0: their own).
+func heard(id: int, item: String, melody: Variant, part: String, elapsed: float, lead := 0) -> void:
 	var m: Variant = Melody.clean(melody)
 	if m == null or not Items.has(item):
 		return
@@ -72,7 +76,7 @@ func heard(id: int, item: String, melody: Variant, part: String, elapsed: float)
 		part = "main"
 	var beat: float = m.beat
 	var step := maxi(0, ceili(elapsed / beat - 0.001))
-	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step}
+	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step, "lead": lead}
 	changed.emit()
 
 
@@ -88,10 +92,43 @@ func listen(melody: Dictionary, from: int, item: String, part := "main") -> void
 	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
 
 
-## Player `id` struck a live note of `row` on `item`.
-func live(id: int, item: String, row: int) -> void:
-	if Items.has(item) and row >= 0 and row < Melody.ROWS:
-		note(item, row, 1, 0.25, _where(id))
+## Player `id` held a live key of semitone `semi` above C4 on `item` (`on`), or let it go.
+func live(id: int, item: String, semi: int, on: bool) -> void:
+	if on:
+		hold(id, item, semi)
+	else:
+		release(id, semi)
+
+
+## Player `id` (LISTEN: the editor's grid) holds a key of semitone `semi` above C4 on
+## `item`: it sounds until `release` (at most MOST_HOLD seconds).
+func hold(id: int, item: String, semi: int) -> void:
+	if not Items.has(item) or semi < Melody.LOWEST_SEMI or semi > Melody.HIGHEST_SEMI:
+		return
+	release(id, semi)
+	var v: Variant = _strike(item, semi, _where(id))
+	if v != null:
+		_keys[_key(id, semi)] = [v[0], v[1], _time]
+
+
+## Player `id`'s key of semitone `semi` let go: its note fades out (FADE).
+func release(id: int, semi: int) -> void:
+	var k := _key(id, semi)
+	if _keys.has(k):
+		var h: Array = _keys[k]
+		_keys.erase(k)
+		_held.append([h[0], _time, h[1]])
+
+
+## Every key player `id` holds let go.
+func release_all(id: int) -> void:
+	for k: String in _keys.keys():
+		if k.begins_with(str(id) + ":"):
+			release(id, int(k.get_slice(":", 1)))
+
+
+static func _key(id: int, semi: int) -> String:
+	return "%d:%d" % [id, semi]
 
 
 ## The melody player `id` plays as heard ({} none): `shows`' entry.
@@ -154,6 +191,9 @@ func update(delta: float) -> void:
 			shows.erase(id)
 			changed.emit()
 	_pose_own()
+	for k: String in _keys.keys():
+		if _time - float(_keys[k][2]) > MOST_HOLD:
+			release(int(k.get_slice(":", 0)), int(k.get_slice(":", 1)))
 	for i in range(_held.size() - 1, -1, -1):
 		var h: Array = _held[i]
 		var v: AudioStreamPlayer3D = h[0]
@@ -187,25 +227,35 @@ func _pose_own() -> void:
 
 ## Plays a note of `row`, `length` steps of `beat` seconds, on item `item` at `at`.
 func note(item: String, row: int, length: int, beat: float, at: Vector3) -> void:
+	var v: Variant = _strike(item, Melody.semi_of(clampi(row, Melody.LOWEST_ROW, Melody.HIGHEST_ROW)), at)
+	if v != null and Items.get_item(item).get("note_hold", false):
+		_held.append([v[0], _time + float(length) * beat * CUT, v[1]])
+
+
+## Strikes a note `semis` semitones above C4 on item `item` at `at`: [the voice, its
+## volume], null when nothing sounds.
+func _strike(item: String, semis: int, at: Vector3) -> Variant:
 	var sound = game.sound
 	if not sound.unlocked or sound.mute or not at.is_finite():
-		return
+		return null
 	var it := Items.get_item(item)
 	var name: String = it.get("note_sound", "")
-	var semis: int = Melody.SEMITONES[clampi(row, 0, Melody.ROWS - 1)]
 	if it.get("note_high", "") != "":
 		# A drum: the octave's top C and over are its rim, each half counted from its own C.
 		if semis >= 12:
 			name = it.note_high
-		semis = semis % 12
+		semis = posmod(semis, 12)
 	var id: String = sound.resolve(name)
 	var list: Array = sound.streams(id) if id != "" else []
 	if list.is_empty():
-		return
+		return null
 	var v: AudioStreamPlayer3D = sound.free_voice(_voices)
 	for i in range(_held.size() - 1, -1, -1):
 		if _held[i][0] == v:
 			_held.remove_at(i)
+	for k: String in _keys.keys():
+		if _keys[k][0] == v:
+			_keys.erase(k)
 	var volume: float = sound.records[id].volume
 	v.stream = list[0]
 	v.pitch_scale = pow(2.0, float(semis) * float(it.get("note_bend", 1.0)) / 12.0 + float(it.get("note_octave", 0)))
@@ -213,8 +263,7 @@ func note(item: String, row: int, length: int, beat: float, at: Vector3) -> void
 	if v.is_inside_tree():
 		v.global_position = at
 		v.play()
-	if it.get("note_hold", false):
-		_held.append([v, _time + float(length) * beat * CUT, volume])
+	return [v, volume]
 
 
 ## Where player `id` stands (world units): the player themself, another, INF unknown.
