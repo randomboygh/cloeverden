@@ -71,13 +71,11 @@ does not touch it.
   website field (About) is changed by hand.
 - **The release files** are named by `config/name` (`<name>-android.apk` …): a build made before a rename asks
   for its update by its own name (`Updates.update`), so its «Update» button finds nothing; the new build is
-  installed by hand once. The one exception is the former Android app's `survivium-android.apk` (below).
+  installed by hand once.
 - **Internal names** `window.<name>_*` (the page and the game, `text_field.gd`, `sign_window.gd`,
   `gl_watch.gd`, `save_game.gd`, `clipboard.gd`, `tools/web_patch.py`, `tests/browser_smoke.mjs`), the
   `localStorage` key of `LoadTrace`, the names of CI artifacts (`<name>-web` …): the player does not see them.
 - **The Android package id** (`package/unique_name` of the preset `Android`,
   [systems/android.md](systems/android.md)): another id is another app, with no update over the old one and
-  none of its saves, so it changes only while the game is not in a store. The saves of the app of the former id
-  come over through a file: CI builds the game once more under that id (`survivium-android.apk`, installed over
-  the former app), whose «Settings» → «Other» → «Saves» → «Export to a file» writes them into a zip that the new
-  app's «Import from a file» takes (`SavesFile`, [systems/saving.md](systems/saving.md)).
+  none of its saves, so it changes only while the game is not in a store. Saves can be carried between
+  installs through a file («Settings» → «Other» → «Saves», `SavesFile`, [systems/saving.md](systems/saving.md)).

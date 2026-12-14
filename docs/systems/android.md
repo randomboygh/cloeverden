@@ -26,8 +26,7 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (`docs/testing/CI_PI
   interface moves up as in the browser.
 - `assets/app/`: the icons drawn by `tools/make_icon.py` (Android's plain, adaptive and one-colour ones, the
   Windows program's `icon.ico`).
-- `.github/workflows/build.yml`, the jobs `android` (the export, the former app's export `survivium-android.apk`,
-  the artifact `cloeverden-android`) and `release` (the APKs as files of the release); `.github/actions/godot` unpacks the template `android_release.apk`.
+- `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `cloeverden-android`) and `release` (the APKs as files of the release); `.github/actions/godot` unpacks the template `android_release.apk`.
 
 **Signing.** A phone installs an APK over the one it has only if both are signed by the same key and the new
 version code (`version/code`, CI sets it to the run's number) is greater. The key lives in the repository's
@@ -46,16 +45,6 @@ app. `user://` is the app's private folder.
 with no update over the old one and none of its saves: it changed once, with the game's name (2026-12-11, from
 `io.github.randomboygh.survivium`, [../RENAMING.md](../RENAMING.md)), before the game was in a store, and
 `tools/rename.py` leaves it.
-
-**The former app's saves.** An app cannot read another's private folder, so the saves of the app of the former id
-come over through a file: the job `android` exports the same build a second time with that id and the label
-«Survivium» (`survivium-android.apk`, a file of every release, the name that app's «Update» asks for; signed by the
-same key, it installs over that app and keeps its folder). There «Settings» → «Other» → «Saves» → «Export to a
-file» writes a zip into `Download/<the game>` of the phone's storage, and the new app's «Import from a file» picks
-it there ([saving.md](saving.md)); no permission is asked. (An app cannot lend the other a file of its own folder:
-from Android 11 `Context.grantUriPermission` does nothing for a package the granting app cannot see, and neither
-app declares the other.) Kept until no phone runs the former app: then the second export in `build.yml` and
-`FORMER_APK` in `tools/release_notes.py` go.
 
 **Files of the shared storage.** Godot 4.5.1's file dialogs on Android (`DisplayServer.file_dialog_show`) give a
 path made from the address of the file chosen, and the save dialog deletes the file it made at once; the game may
