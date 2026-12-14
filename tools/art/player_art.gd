@@ -441,6 +441,12 @@ static func use_form(b: String, f: String) -> void:
 		_anchors = []
 
 
+## Whether column `col` is a death's, made by the figure (player.yaml `falls`).
+static func _fall_column(col: int) -> bool:
+	var falls: Dictionary = Figure.data().get("falls", {})
+	return falls.has(col) or falls.has(str(col))
+
+
 ## The image of layer `name` (player.yaml `layers`, `fists` or `trail`), drawn the first time.
 static func layer(name: String) -> Image:
 	if not _drawn.has(name):
@@ -452,6 +458,9 @@ static func layer(name: String) -> Image:
 			var drawn: String = MIRROR.get(dir, dir)
 			var flipped := MIRROR.has(dir)
 			for col in s.columns:
+				# The deaths' columns are made by the figure from others (player.yaml `falls`): left clear.
+				if _fall_column(col):
+					continue
 				var frame := Rect2i(Vector2i(col * s.frame_size.x, row * s.frame_size.y), s.frame_size)
 				var letters: Dictionary = frame_letters(drawn, "left" if flipped else "right", col, dir)[name]
 				for p: Vector2i in letters:
@@ -933,9 +942,6 @@ static func frame_letters(dir: String, active: String, col: int, real := "") -> 
 	var p := pose(dir, active, col)
 	var out := {"body": {}, "shirt": {}, "trousers": {}, "boots": {}, "hair": {}, "fists": {}, "loincloth": {}, "trail": {},
 		"oar": {}, "oar_back": {}}
-	# The deaths' columns are made by the figure from others (player.yaml `falls`): left clear.
-	if Figure.data().get("falls", {}).has(col) or Figure.data().get("falls", {}).has(str(col)):
-		return out
 	var up := Vector2i(p.lean, p.bob)
 	var parts := []
 	var c := column(col)
