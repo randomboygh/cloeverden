@@ -363,6 +363,20 @@ func _align_clock() -> void:
 	_sleep_button.position = clock_panel.position + Vector2(clock_panel.size.x - SLEEP_SIZE.x, 0)
 
 
+## The room of the bar at the bottom (the hotbar, or a mode's bar), in the HUD's pixels: its
+## height, and across as much as a bar may take there, between the stick and the buttons
+## of a touch screen when it sits beside them, else the screen less its margins. The strip
+## of keys of the music window lies over it (MusicWindow.dock).
+func bottom_bar_rect() -> Rect2:
+	var bar := _shown_bar()
+	var left := float(MARGIN)
+	var right := size.x - MARGIN
+	if touch and bar.position.y + bar.size.y > minf(stick.position.y, _jump.position.y):
+		left = stick.position.x + stick.size.x * stick.scale.x + 8
+		right = _jump.position.x - 8
+	return Rect2(left, bar.position.y, right - left, bar.size.y)
+
+
 ## The bar shown at the bottom: the hotbar, or the build or the farming mode's bar.
 func _shown_bar() -> Control:
 	if build_bar != null and build_bar.visible:

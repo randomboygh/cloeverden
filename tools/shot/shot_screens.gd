@@ -5,6 +5,24 @@ extends "res://tools/shot/shot_acts.gd"
 
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
+	if shot.has("music"):
+		# The window «Играть» (MusicWindow) of `instrument` on `tab`, folded into its strip
+		# of keys over the hotbar with `compact`.
+		var music: Dictionary = shot.music
+		var script: Script = load("res://src/client/ui/music_window.gd")
+		# One window: an earlier shot's is closed.
+		for c in main.hud.get_children():
+			if c.get_script() == script:
+				c.free()
+		var win = script.new(music.get("instrument", "pipe"), [])
+		win.dock = main.hud.bottom_bar_rect
+		main.hud.add_child(win)
+		for i in 4:
+			await process_frame
+		win.show_tab(music.get("tab", 0))
+		win.set_compact(music.get("compact", false))
+		for i in 4:
+			await process_frame
 	if shot.has("skills"):
 		# Skills learned: {role: level}, a little on the way to the next (before
 		# the book, whose skill cards show them).

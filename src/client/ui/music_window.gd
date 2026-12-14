@@ -6,7 +6,9 @@ extends "res://src/client/ui/kit/window.gd"
 ## name, its tracks (the tune and a part for each instrument), its pace and length, heard
 ## from the page shown and saved into its place. The window asks, its owner does it:
 ## `note` (a key pressed), `play` (a melody from its start), `stop`, `save`, `listen`.
-## Under the tabs a line tells what is playing and stops it.
+## Under the tabs a line tells what is playing and stops it. «Вживую» folds into a strip of
+## two rows of keys as tall as two hotbars (`compact`, user 2026-12-14), laid over the bar
+## at the bottom of the screen (`dock` gives its place), the world seen and played in round it.
 
 const Melody := preload("res://src/shared/game/melody.gd")
 const NoteGrid := preload("res://src/client/ui/note_grid.gd")
@@ -55,6 +57,19 @@ var _ed_side: VBoxContainer
 var _playing: Label
 var _stop: Button
 var _wide := false
+## Folded into the strip of keys at the bottom (`set_compact`); the last choice is kept for
+## the next window while the game runs.
+var compact := false
+static var _last_compact := false
+## The room of the bar at the bottom of the screen (the hotbar's height, as wide as a bar
+## may stand there: a Rect2 in the screen's pixels): the strip lies over it, twice as tall,
+## no wider than it. None: a hotbar's room across the bottom.
+var dock := Callable()
+var _strip: HBoxContainer
+var _strip_rows: Array[HBoxContainer] = []
+var _strip_side: Array[Button] = []
+var _shrink: Button
+var _bottom_row: HBoxContainer
 
 
 func _init(instr: String, mine: Array, pics := {}) -> void:
@@ -79,17 +94,115 @@ func _ready() -> void:
 	for p in _pages:
 		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(p)
-	box.add_child(_bottom())
+	_bottom_row = _bottom()
+	box.add_child(_bottom_row)
+	_strip = _compact_strip()
+	_strip.visible = false
+	box.add_child(_strip)
 	edit(0)
 	show_tab(0)
 	show_fitted()
+	if _last_compact:
+		set_compact(true)
 
 
 func show_tab(i: int) -> void:
 	tab = i
 	for j in _pages.size():
-		_pages[j].visible = j == i
+		_pages[j].visible = j == i and not compact
 		TabRow.light(_tabs.get_child(j), j == i)
+	_shrink.visible = i == 0
+
+
+# --- Folded: the strip of keys over the hotbar ------------------------------------
+
+## The keys of both octaves in two rows (the upper on top) and, on the right, the buttons
+## to open the whole window again and to close it, each as tall as a row.
+func _compact_strip() -> HBoxContainer:
+	var strip := Kit.row(4)
+	var keys := Kit.column(4)
+	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for first: int in [7, 0]:
+		var row := Kit.row(4)
+		for k in 8:
+			var r: int = first + k
+			var b := Kit.button(NoteGrid.NAMES[r % 7], Callable(), 0, Kit.SQUARE)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.button_down.connect(_key.bind(r))
+			_narrow(b)
+			row.add_child(b)
+		keys.add_child(row)
+		_strip_rows.append(row)
+	strip.add_child(keys)
+	var side := Kit.column(4)
+	_strip_side = [Kit.icon_button("up", "[play_expand]", set_compact.bind(false)),
+		Kit.icon_button("close", "[close]", back)]
+	for b in _strip_side:
+		side.add_child(b)
+	strip.add_child(side)
+	return strip
+
+
+## Key `b` with little room beside its name, so eight of them fit across a phone held upright.
+static func _narrow(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		# The game's own button (the theme is not the key's yet: it is out of the tree).
+		var box: StyleBox = UiStyle.theme().get_stylebox(state, "Button").duplicate()
+		box.content_margin_left = 1
+		box.content_margin_right = 1
+		b.add_theme_stylebox_override(state, box)
+
+
+## Folds the window into the strip of keys at the bottom (`on`), or opens it whole again.
+## Folded, it darkens nothing and lets every touch outside the strip through to the game.
+func set_compact(on: bool) -> void:
+	compact = on
+	_last_compact = on
+	if on:
+		show_tab(0)
+	_tabs.visible = not on
+	for j in _pages.size():
+		_pages[j].visible = j == tab and not on
+	_bottom_row.visible = not on
+	_strip.visible = on
+	for c in get_children():
+		if c.get_script() == Shade:
+			(c as Control).visible = not on
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
+	if not on:
+		panel.custom_minimum_size = Vector2.ZERO
+	fit()
+
+
+## The hotbar's room when the owner tells none: a bar of hotbar cells at the bottom.
+const BAR_H := 52.0
+## The widest the strip stands, in UI pixels (a key as wide as a hotbar cell and a half).
+const STRIP_MOST := 560.0
+
+
+func fit() -> void:
+	if not compact:
+		super.fit()
+		return
+	var screen: Vector2 = get_parent().size
+	position = Vector2.ZERO
+	size = screen
+	var bar: Rect2 = dock.call() if dock.is_valid() else Rect2(0, screen.y - MARGIN - BAR_H, screen.x, BAR_H)
+	var h := floorf(2.0 * bar.size.y)
+	var w := minf(bar.size.x, STRIP_MOST)
+	# The keys share the height inside the frame: a row each, as a hotbar's cells.
+	var row_h := floorf((h - UiStyle.PAD.y - UiStyle.PAD.w - 4) * 0.5)
+	for row in _strip_rows:
+		for b: Button in row.get_children():
+			b.custom_minimum_size.y = row_h
+	for b in _strip_side:
+		b.custom_minimum_size = Vector2(Kit.SQUARE, row_h)
+	panel.custom_minimum_size = Vector2(w, h)
+	panel.reset_size()
+	var s := panel.size
+	var x := clampf(floorf(bar.get_center().x - s.x * 0.5), bar.position.x, maxf(bar.position.x, bar.end.x - s.x))
+	panel.position = Vector2(x, bar.end.y - s.y)
+	move_to_front()
 
 
 # --- «Вживую» ------------------------------------------------------------------
@@ -312,6 +425,8 @@ func _bottom() -> Control:
 	_stop = Kit.icon_button("halt", "[stop_playing]", stop.emit)
 	_stop.disabled = true
 	row.add_child(_stop)
+	_shrink = Kit.icon_button("down", "[play_compact]", set_compact.bind(true))
+	row.add_child(_shrink)
 	row.add_child(Kit.button("[close]", back))
 	return row
 
