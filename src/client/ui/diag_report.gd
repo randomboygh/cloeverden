@@ -380,7 +380,12 @@ func _system() -> Array:
 			game.net.received_bytes, game.net.coding_us / 1000.0, game.net.pending()])
 	if not ShaderProbe.results().is_empty():
 		out.append_array(ShaderProbe.report().split("\n"))
-	out.append("Journal: %d errors, %d warnings this run" % [Journal.errors, Journal.warnings])
+	var journal := "Journal: %d errors, %d warnings this run" % [Journal.errors, Journal.warnings]
+	# How long its file took to write here (a PC's virus scanner held a frame ~75 ms at it, 2026-12-14).
+	if Journal.writes > 0:
+		journal += "; its file written %d times %s, the slowest %.1f ms" % [Journal.writes,
+			"off the frame" if Journal.can_thread() else "in the frame", Journal.slowest_write_us / 1000.0]
+	out.append(journal)
 	return out
 
 

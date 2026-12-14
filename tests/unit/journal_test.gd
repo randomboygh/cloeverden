@@ -86,13 +86,34 @@ func _test_file() -> void:
 	Journal.path = "user://journal_test.log"
 	if FileAccess.file_exists(Journal.path):
 		DirAccess.remove_absolute(Journal.path)
+	var writes: int = Journal.writes
+	# Not written by the entries themselves (FLUSH_MS not passed): by the flush below.
+	Journal._flushed_at = Time.get_ticks_msec()
 	Journal.info("start", "into the file")
 	Journal.warn("net", "about the player", true)
 	Journal.flush()
+	# A write by a task where the build has threads (a PC's virus scanner held a frame at it, 2026-12-14).
+	_check(Journal._task >= 0 or not Journal.can_thread(), "the file is written by a task where threads are")
+	# Another thread leaves its lines for the main thread's next write.
+	Journal.info("start", "from a worker")
+	var worker := Thread.new()
+	worker.start(Callable(Journal, "flush"))
+	worker.wait_to_finish()
+	_check(Journal._pending.size() == 1, "a thread other than the main one writes nothing: %s" % [Journal._pending])
 	Journal.end()
 	var text := FileAccess.get_file_as_string(Journal.path)
 	_check(text.contains(" I start: into the file\n") and not text.contains("about the player")
-		and text.contains("# ended at "), "the run's file holds the anonymous lines and how the run ended: %s" % text)
+		and text.find("into the file") < text.find("from a worker") and text.find("from a worker") < text.find("# ended at "),
+		"the run's file holds the anonymous lines in order and how the run ended: %s" % text)
+	_check(Journal._task == -1 and Journal.writes == writes + 2 and Journal.slowest_write_us > 0,
+		"the end waits for the task and writes at once, each write timed: %d writes" % (Journal.writes - writes))
+	# Without threads (the browser) every write is at once.
+	Journal.threads_off = true
+	Journal.info("start", "at once")
+	Journal.flush(false)
+	Journal.threads_off = false
+	text = FileAccess.get_file_as_string(Journal.path)
+	_check(Journal._task == -1 and text.contains("at once"), "without threads the file is written at once")
 	DirAccess.remove_absolute(Journal.path)
 	Journal.path = was
 

@@ -27,8 +27,12 @@ an entry is `[ms from the start, level, category, text, detail]`.
 - Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
-  whole file in IndexedDB again), when the app goes to the background (`flush`) and on closing (`end`, which
-  writes `# ended at …`: a file without it ended by a crash, a killed app or a closed page). Past `FILE_MOST`
+  whole file in IndexedDB again) by a task of the engine's `WorkerThreadPool` where the build has threads
+  (`Journal.can_thread`: a PC, the Android app, a server; a PC's virus scanner held a frame ~75 ms at the file's
+  closing, 2026-12-14), at once when the app goes to the background (`flush(true)`) and on closing (`end`, which
+  writes `# ended at …`: a file without it ended by a crash, a killed app or a closed page); only the main thread
+  writes, one write at a time, the task before waited for. «Аналитика → Система» tells how many writes and the
+  slowest (`Journal.writes`, `slowest_write_us`). Past `FILE_MOST`
   (2 MB; 512 KB in the browser) only warnings and errors go in. «Clear all data» leaves the journal (like the
   engine's `logs`).
 - A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
@@ -81,7 +85,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 
 | Window | Tab | What |
 |---|---|---|
-| Analytics | System | the build, the device (model, screen, window, GPU, driver), the processor (name, threads) and the device's memory (all, free), the language and graphics settings, draw calls, objects, video memory (static memory only when the engine counts it: a debug build), chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
+| Analytics | System | the build, the device (model, screen, window, GPU, driver), the processor (name, threads) and the device's memory (all, free), the language and graphics settings, draw calls, objects, video memory (static memory only when the engine counts it: a debug build), chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count and its journal file's writes (how many, the slowest) |
 | | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; in the copy a run of 3 or more small freezes alike (the same biggest part, at most 60 s apart) is one line, the first of them with `(×N to m:ss, a–b ms)` (`DiagReport._grouped`) |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
 | | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail; the minute's fps line only the last time), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out; its fps lines only the last, the lines the journal's last lines hold left out, `DiagReport._not_in`) |
@@ -157,14 +161,20 @@ together now). The runs:
   bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
   40–55 ms of «engine», 2026-12-11, ~15 ms after #1272 with «draw» waiting less, as a frame that waits for the GPU
   does; the marks then named the bag's figure, which made a texture anew on each change, ~40 ms of `engine scripts`
-  in those frames, now drawn into its one texture and kept by what is held, 2026-12-13), each set against the night there and followed by a line of what each switch cost: the slowest of
+  in those frames, now drawn into its one texture and kept by what is held, 2026-12-13; left then one frame of ~75 ms
+  a run between the frames, «browser», where the message a tap shows first wrote the journal's file on the main
+  thread, 2026-12-14: now a task writes it), each set against the night there and followed by a line of what each switch cost: the slowest of
   the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
   marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
   `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;
   `figure preview`: the bag's figure built anew, `FigurePreview.built_us`; `engine scripts` / `engine redraws`: where
   an engine's part over 4 ms and twice the usual one went, the other nodes' `_process` or what the engine did after
   them up to the drawing (deferred calls, redraws, layout, nodes freed), split where `PerfPanel`'s own `_process`,
-  the last of the frame's, ran; `objects`: many more or fewer things drawn).
+  the last of the frame's, ran; `rest: frame end` / `rest: input` / `rest: physics`: off the web, where a time
+  between the frames over 4 ms and twice the usual one went, the engine's end of the frame before with the
+  system's messages, the input events handled or the physics steps with the calls deferred to them, split at
+  `PerfPanel`'s first `_input` and first `physics_frame` after the drawing; `objects`: many more or fewer things
+  drawn).
 - **Graphics**: the other sizes of the sun's shadow map, the sun rays and the haze at the edge the other way (the other
   switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
   hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the
