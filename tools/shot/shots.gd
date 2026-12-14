@@ -1685,6 +1685,7 @@ const SHOTS := {
 	"craft-stations": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "stations"},
 	"craft-furniture": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "furniture"},
 	"craft-decor": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "decor"},
+	"craft-music": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "music"},
 	"craft-building": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "building"},
 	"bag-all-furniture": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "give_all": true, "bag_tab": "furniture"},
 	"craft-all": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "recipe": "tools:steel_axe", "know_all": true},

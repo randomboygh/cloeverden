@@ -416,7 +416,7 @@ const SCHEMAS := {
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",
-			"gear", "materials", "blocks", "food", "heal", "plants"], "default": ""},
+			"gear", "materials", "blocks", "food", "heal", "plants", "music"], "default": ""},
 		# Its picture stands for its kind on the tabs of the bag and the craft tab (the first
 		# such item of the kind; none: the first item of the kind, Items.of_category).
 		"tab_icon": {"type": "bool", "default": false},
