@@ -29,9 +29,12 @@
   play_anim: play_drum
   instrument: drum
   # The low half of the grid is the drum's middle, the high half its rim; a row is a third of a semitone.
+  # Its keys are those two halves, the piano does not scroll past them.
   note_sound: drum_boom
   note_high: drum_tap
   note_bend: 0.333
+  note_lowest: 0
+  note_highest: 24
 - id: gusli
   title: "[tools.items.gusli]"
   description: "[tools.items.gusli.about]"

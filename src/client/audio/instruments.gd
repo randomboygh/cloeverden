@@ -67,8 +67,8 @@ func take_mine(list: Array) -> void:
 
 
 ## Player `id` plays `melody` (Melody.clean'd here again) on item `item`, its track
-## `part`, `elapsed` seconds in.
-func heard(id: int, item: String, melody: Variant, part: String, elapsed: float) -> void:
+## `part`, `elapsed` seconds in, along with player `lead`'s (0: their own).
+func heard(id: int, item: String, melody: Variant, part: String, elapsed: float, lead := 0) -> void:
 	var m: Variant = Melody.clean(melody)
 	if m == null or not Items.has(item):
 		return
@@ -76,7 +76,7 @@ func heard(id: int, item: String, melody: Variant, part: String, elapsed: float)
 		part = "main"
 	var beat: float = m.beat
 	var step := maxi(0, ceili(elapsed / beat - 0.001))
-	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step}
+	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step, "lead": lead}
 	changed.emit()
 
 
@@ -92,7 +92,7 @@ func listen(melody: Dictionary, from: int, item: String, part := "main") -> void
 	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
 
 
-## Player `id` held a live key of semitone `semi` (Melody.MOST_SEMI) on `item` (`on`), or let it go.
+## Player `id` held a live key of semitone `semi` above C4 on `item` (`on`), or let it go.
 func live(id: int, item: String, semi: int, on: bool) -> void:
 	if on:
 		hold(id, item, semi)
@@ -103,7 +103,7 @@ func live(id: int, item: String, semi: int, on: bool) -> void:
 ## Player `id` (LISTEN: the editor's grid) holds a key of semitone `semi` above C4 on
 ## `item`: it sounds until `release` (at most MOST_HOLD seconds).
 func hold(id: int, item: String, semi: int) -> void:
-	if not Items.has(item) or semi < 0 or semi > Melody.MOST_SEMI:
+	if not Items.has(item) or semi < Melody.LOWEST_SEMI or semi > Melody.HIGHEST_SEMI:
 		return
 	release(id, semi)
 	var v: Variant = _strike(item, semi, _where(id))
@@ -227,7 +227,7 @@ func _pose_own() -> void:
 
 ## Plays a note of `row`, `length` steps of `beat` seconds, on item `item` at `at`.
 func note(item: String, row: int, length: int, beat: float, at: Vector3) -> void:
-	var v: Variant = _strike(item, Melody.SEMITONES[clampi(row, 0, Melody.ROWS - 1)], at)
+	var v: Variant = _strike(item, Melody.semi_of(clampi(row, Melody.LOWEST_ROW, Melody.HIGHEST_ROW)), at)
 	if v != null and Items.get_item(item).get("note_hold", false):
 		_held.append([v[0], _time + float(length) * beat * CUT, v[1]])
 
@@ -244,7 +244,7 @@ func _strike(item: String, semis: int, at: Vector3) -> Variant:
 		# A drum: the octave's top C and over are its rim, each half counted from its own C.
 		if semis >= 12:
 			name = it.note_high
-		semis = semis % 12
+		semis = posmod(semis, 12)
 	var id: String = sound.resolve(name)
 	var list: Array = sound.streams(id) if id != "" else []
 	if list.is_empty():

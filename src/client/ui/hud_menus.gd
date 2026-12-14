@@ -76,7 +76,10 @@ func open_music(item: String) -> void:
 		if t != "" and not pics.has(t):
 			pics[t] = ItemIcons.of_item(id)
 	var mine: Array = game.instruments.mine
-	music_window = MusicWindow.new(Items.get_item(item).get("instrument", "pipe"), mine.duplicate(true), pics)
+	var it := Items.get_item(item)
+	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), pics)
+	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
+	music_window.highest = int(it.get("note_highest", music_window.highest))
 	music_window.dock = bottom_bar_rect
 	music_window.heard = _music_heard
 	music_window.key_down.connect(_music_key.bind(true))
@@ -132,18 +135,25 @@ func _music_closed() -> void:
 
 
 ## What the music window shows playing: [the melody's name (or "" none), the step it is
-## at, whose it is (MusicWindow.LISTENED, MINE, NONE)].
+## at, whose it is (MusicWindow.LISTENED, MINE, JOINED: another's played along with, NONE)].
 func _music_heard() -> Array:
 	var ins = game.instruments
 	var kinds := [MusicWindow.LISTENED, MusicWindow.MINE]
 	var ids := [ins.LISTEN, game.link.my_id(0)]
+	# Playing along with another's melody tells first: the keys wait for its end.
+	if int(ins.show_of(ids[1]).get("lead", 0)) != 0:
+		kinds.reverse()
+		ids.reverse()
 	for i in ids.size():
 		var show: Dictionary = ins.show_of(ids[i])
 		if show.is_empty():
 			continue
 		var m: Dictionary = show.melody
 		var title: String = m.title if m.title != "" else "[melody_untitled]"
-		return [title, ins.step_of(ids[i]), kinds[i]]
+		var kind: int = kinds[i]
+		if kind == MusicWindow.MINE and int(show.get("lead", 0)) != 0:
+			kind = MusicWindow.JOINED
+		return [title, ins.step_of(ids[i]), kind]
 	return ["", -1, MusicWindow.NONE]
 
 

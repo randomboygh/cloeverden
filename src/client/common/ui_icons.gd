@@ -1313,6 +1313,39 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
+	# A melody's text copied, shared, pasted (MusicWindow): two sheets, one over the other;
+	# an arrow out of a tray; a clipboard with its clip.
+	"copy": [
+		"..wwwwww",
+		"..w....w",
+		"wwwwww.w",
+		"w....w.w",
+		"w....w.w",
+		"w....www",
+		"w....w..",
+		"wwwwww..",
+	],
+	"share": [
+		"...ww...",
+		"..wwww..",
+		".w.ww.w.",
+		"...ww...",
+		"...ww...",
+		"w..ww..w",
+		"w......w",
+		"wwwwwwww",
+	],
+	"paste": [
+		"..wwww..",
+		"wwaaaaww",
+		"w......w",
+		"w.mmmm.w",
+		"w......w",
+		"w.mmmm.w",
+		"w......w",
+		"w.mmm..w",
+		"wwwwwwww",
+	],
 	# The kinds of change in «Что нового» (tools/build_info.py KINDS).
 	"change_new": [
 		"...ee...",

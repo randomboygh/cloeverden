@@ -634,13 +634,26 @@ func _test_requests_music() -> void:
 	a.active = 0
 	_check(req._rule(Protocol.PLAY_MELODY, [count, 0]) == false and req._rule(Protocol.PLAY_MELODY, [0, 100000]) == false
 		and req._rule(Protocol.PLAY_MELODY, [0, -1]) == false and req._rule(Protocol.PLAY_MELODY, [0]) == null
-		and req._rule(Protocol.PLAY_NOTE, [Melody.MOST_SEMI + 1, true]) == false
-		and req._rule(Protocol.PLAY_NOTE, [-1, true]) == false and req._rule(Protocol.PLAY_NOTE, [3]) == null,
+		and req._rule(Protocol.PLAY_NOTE, [Melody.HIGHEST_SEMI + 1, true]) == false
+		and req._rule(Protocol.PLAY_NOTE, [Melody.LOWEST_SEMI - 1, true]) == false and req._rule(Protocol.PLAY_NOTE, [3]) == null,
 		"no melody, step or key out of bounds")
+	_check(req._rule(Protocol.PLAY_NOTE, [Melody.LOWEST_SEMI, true]) == true
+		and req._rule(Protocol.PLAY_NOTE, [Melody.LOWEST_SEMI, false]) == true, "the lowest key of the pipe plays")
+	a.inventory.add("tools:drum", 1)
+	a.hands = ["tools:drum", ""]
+	_check(req._rule(Protocol.PLAY_NOTE, [-1, true]) == false and req._rule(Protocol.PLAY_NOTE, [25, true]) == false
+		and req._rule(Protocol.PLAY_NOTE, [24, true]) == true and req._rule(Protocol.PLAY_NOTE, [24, false]) == true,
+		"a drum keeps to its own keys (note_lowest, note_highest)")
+	a.inventory.remove("tools:drum", 1)
+	a.hands = ["tools:pipe", ""]
 	req._sparing_times.clear()
 	req._rule(Protocol.MELODY_SAVE, [count, Melody.blank()])
 	_check(req._rule(Protocol.PLAY_MELODY, [count, 0]) == false, "an empty melody does not play")
 	_check(req._rule(Protocol.PLAY_NOTE, [5, false]) == false, "a key not held is not let go")
+	music.playing[a.id] = {"item": "tools:pipe", "melody": Melody.blank(), "part": "main", "since": 0.0, "lead": 987654}
+	_check(req._rule(Protocol.PLAY_NOTE, [5, true]) == false, "no live key while playing along with another's melody")
+	music.playing.erase(a.id)
+	music._notes.erase(a.id)
 	var held := 0
 	for i in 20:
 		if req._rule(Protocol.PLAY_NOTE, [i, true]) == true:

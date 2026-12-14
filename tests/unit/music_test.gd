@@ -54,6 +54,8 @@ func run() -> void:
 	_test_saved()
 	_test_grid()
 	_test_piano()
+	_test_text()
+	_test_rows()
 
 
 func _test_presets() -> void:
@@ -213,4 +215,90 @@ func _test_piano() -> void:
 	_check(p._fingers.size() == PianoKeys.MOST_FINGERS, "ten fingers at most: %d" % p._fingers.size())
 	p.release_all()
 	_check(p.held().is_empty(), "every key let go")
+	p.free()
+
+
+## A melody as text: each preset written and read back is the same melody (its notes in
+## voices where they overlap), found in a message round it and with its lines run together
+## (a field that drops line ends); text with no notes is none.
+func _test_text() -> void:
+	for m: Dictionary in Music.presets():
+		var text := Melody.to_text(m, "Tune", "A melody:")
+		var back: Variant = Melody.from_text(text)
+		var same: bool = back != null and back.steps == m.steps and is_equal_approx(back.beat, m.beat) and back.title == "Tune"
+		for t: String in m.tracks:
+			same = same and _sorted(back.tracks.get(t, [])) == _sorted(m.tracks[t])
+		if not same:
+			_check(false, "a preset goes through its text: %s\n%s" % [m.title, text])
+			return
+	_check(true, "every preset goes through its text as it was")
+	var m := {"title": "Mine", "beat": 0.3, "steps": 20, "tracks": {"main": [[0, 2, 8], [2, 5, 1], [2, 6, 1], [4, -3, 2], [12, 20, 1]]}}
+	var text := Melody.to_text(Melody.clean(m), "Mine")
+	_check(text.count("main:") == 2, "overlapping notes in two voices: %s" % text)
+	var wrapped: Variant = Melody.from_text("Listen to this! " + text.replace("\n", "") + " ok?")
+	_check(wrapped != null and _sorted(wrapped.tracks.main) == _sorted(Melody.clean(m).tracks.main) and wrapped.steps == 20
+		and wrapped.title == "Mine", "found in a message, its lines run together: %s" % [wrapped])
+	_check(Melody.from_text("hello world") == null and Melody.from_text("title: x main: a:b") == null,
+		"text with no notes is no melody")
+	var big: Variant = Melody.from_text("main: 99:1 -50:1 3:9999")
+	_check(big != null and big.tracks.main.all(func(n: Array) -> bool:
+		return n[1] >= Melody.LOWEST_ROW and n[1] <= Melody.HIGHEST_ROW and n[0] + n[2] <= Melody.MOST_STEPS),
+		"what is read is kept in bounds: %s" % [big])
+
+
+static func _sorted(notes: Array) -> Array:
+	var out := notes.duplicate(true)
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
+	return out
+
+
+## The rows past the editor's two octaves: a white key's semitones, the grid scrolled by
+## its names, the piano's rows scrolled by their arrows and by a finger kept on the edge
+## key (a scale), within an instrument's keys.
+func _test_rows() -> void:
+	_check(Melody.semi_of(0) == 0 and Melody.semi_of(7) == 12 and Melody.semi_of(-1) == -1 and Melody.semi_of(-7) == -12
+		and Melody.semi_of(Melody.HIGHEST_ROW) == Melody.HIGHEST_SEMI, "a row's semitones, below C4 too")
+	var g := NoteGrid.new()
+	g.fit(16 * 10 + NoteGrid.NAMES_W, 150)
+	var m := Melody.blank(16)
+	m.tracks.main = [[0, -5, 1]]
+	g.show_melody(m)
+	g.show_rows_of(m)
+	_check(g.low == -5, "a melody below C4 opens at its notes: %d" % g.low)
+	g.low = 0
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.pressed = true
+	b.position = Vector2(5, 20)
+	g._gui_input(b)
+	g.names_drag(20 + 3 * 10)
+	_check(g.low == 3, "led down the names, three rows higher come in: %d" % g.low)
+	g.names_drag(20 - 100)
+	_check(g.low == Melody.LOWEST_ROW, "and back down, no lower than the lowest: %d" % g.low)
+	g.free()
+	var p := PianoKeys.new()
+	p.size = Vector2(320, 200)
+	p.set_range(0, 24)
+	_check(p.lowest == 0 and p.highest == 14 and not p.can_scroll(0, 1) and p.can_scroll(0, -1),
+		"a drum's keys: the upper row cannot go higher")
+	p.set_range(Melody.LOWEST_SEMI, Melody.HIGHEST_SEMI)
+	var told := []
+	p.down.connect(func(semi: int) -> void: told.append(semi))
+	p.scroll(1, -2)
+	_check(p.firsts[1] == -2 and p.white_semi(1, 0) == -3, "the lower row scrolled two keys down: A3 first")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.index = 0
+	touch.position = Vector2(260, 190)
+	p._gui_input(touch)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = Vector2(300, 190)
+	p._gui_input(drag)
+	told.clear()
+	for i in 20:
+		p.step_edges(0.05)
+	_check(p.firsts[1] > -2 and told.size() >= 2 and told[0] < told[1],
+		"a finger slid onto the last key and kept there scrolls the row up, a scale: %s" % [told])
+	p.release_all()
 	p.free()

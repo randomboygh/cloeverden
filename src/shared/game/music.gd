@@ -151,6 +151,7 @@ func join(who, lead, now: float) -> bool:
 		return false
 	var show: Dictionary = playing[lead.id]
 	var m: Dictionary = show.melody
+	_let_go(who.id)
 	var part: String = item.instrument if m.tracks.has(item.instrument) and not m.tracks[item.instrument].is_empty() else "main"
 	_start(who, item, m, part, show.since, lead.id)
 	return true
@@ -167,8 +168,9 @@ func stop(who) -> bool:
 
 
 ## `who` holds a live key of semitone `semi` above C4 (`on`) or lets it go, at `now`: heard
-## by those near (`noted`). At most NOTES_A_SECOND keys struck a second and MOST_KEYS held
-## at once; a key let go only when held. False without an instrument or past those.
+## by those near (`noted`). Within the instrument's keys (`note_lowest`..`note_highest`), at
+## most NOTES_A_SECOND keys struck a second and MOST_KEYS held at once, none while playing
+## along with another's melody; a key let go only when held. False otherwise.
 func note(who, semi: int, on: bool, now: float) -> bool:
 	var keys: Dictionary = _keys.get(who.id, {})
 	if not on:
@@ -179,7 +181,12 @@ func note(who, semi: int, on: bool, now: float) -> bool:
 		noted.emit(who.id, held_item.get("id", ""), semi, false)
 		return true
 	var item := instrument_of(who)
-	if item.is_empty() or semi < 0 or semi > Melody.MOST_SEMI or who.is_dead() or keys.size() >= MOST_KEYS or keys.has(semi):
+	if item.is_empty() or who.is_dead() or keys.size() >= MOST_KEYS or keys.has(semi):
+		return false
+	var low := maxi(int(item.get("note_lowest", Melody.LOWEST_SEMI)), Melody.LOWEST_SEMI)
+	var high := mini(int(item.get("note_highest", Melody.HIGHEST_SEMI)), Melody.HIGHEST_SEMI)
+	# Playing along with another's melody, the keys wait for its end (or a stop).
+	if semi < low or semi > high or int(playing.get(who.id, {}).get("lead", 0)) != 0:
 		return false
 	var times: Array = _notes.get(who.id, [])
 	while not times.is_empty() and now - float(times[0]) > 1.0:
@@ -231,9 +238,7 @@ func step(players: Array, now: float, placed) -> void:
 		if who != null and not instrument_of(who).is_empty():
 			continue
 		# Gone, or the instrument put away: its keys let go for those who hear them.
-		for semi: int in _keys[id]:
-			noted.emit(id, "", semi, false)
-		_keys.erase(id)
+		_let_go(id)
 
 
 ## Whether `who` is within FIRE_NEAR of a burning fire that has music playing within
@@ -252,6 +257,13 @@ func _by_fire(who, players: Array, placed) -> bool:
 			if playing.has(p.get("id")) and Vector2(fire.x - p.position.x, fire.z - p.position.z).length() <= FIRE_NEAR * CELL:
 				return true
 	return false
+
+
+## Every live key player `id` holds let go (told to those who hear them).
+func _let_go(id: int) -> void:
+	for semi: int in _keys.get(id, {}):
+		noted.emit(id, "", semi, false)
+	_keys.erase(id)
 
 
 func _start(who, item: Dictionary, m: Dictionary, part: String, since: float, lead: int) -> void:

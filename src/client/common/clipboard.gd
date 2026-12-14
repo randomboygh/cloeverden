@@ -13,6 +13,9 @@ extends RefCounted
 ##    button asks for that tap ([copy_tap_again]).
 ## copy() answers whether the text is in the clipboard already; copied() tells, for the last
 ## text, whether it got there since (the button turns to [copied] then).
+## Text is read from it too (a melody pasted, MusicWindow): ask_paste() asks, paste_state()
+## tells when it came (or that it will not: a browser without the clipboard's reading, or
+## one the player did not let), pasted_text() gives it. Off the web the engine reads it at once.
 
 ## The page's part (strict, no `arguments`: CLAUDE.md): `window.cloeverden_clip.copy(text)`
 ## returns 1 when copied at once; `done` is 1 once the last text is in the clipboard.
@@ -108,6 +111,61 @@ const JS := """
 """
 
 static var _clip = null
+
+## What became of ask_paste(): waiting, the text came, no text will come.
+const PASTE_WAITING := 0
+const PASTE_GOT := 1
+const PASTE_FAILED := 2
+## The page's part of the reading (strict, no `arguments`): `window.cloeverden_paste`, its
+## `state` one of the above, `text` what came.
+const PASTE_JS := """
+(function () {
+	'use strict';
+	var me = window.cloeverden_paste || { state: 0, text: '' };
+	window.cloeverden_paste = me;
+	me.state = 0;
+	me.text = '';
+	if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+		me.state = 2;
+		return;
+	}
+	navigator.clipboard.readText().then(function (text) {
+		me.text = text;
+		me.state = 1;
+	}).catch(function () {
+		me.state = 2;
+	});
+})();
+"""
+static var _paste_state := PASTE_FAILED
+static var _paste_text := ""
+static var _paste = null
+
+
+## Asks the clipboard for its text (paste_state() tells when it came).
+static func ask_paste() -> void:
+	if not OS.has_feature("web"):
+		_paste_text = DisplayServer.clipboard_get()
+		_paste_state = PASTE_GOT if _paste_text != "" else PASTE_FAILED
+		return
+	JavaScriptBridge.eval(PASTE_JS, true)
+	_paste = JavaScriptBridge.get_interface("cloeverden_paste")
+	_paste_state = PASTE_WAITING if _paste != null else PASTE_FAILED
+
+
+## What became of the last ask_paste(): PASTE_WAITING, PASTE_GOT or PASTE_FAILED.
+static func paste_state() -> int:
+	if OS.has_feature("web") and _paste != null and _paste_state == PASTE_WAITING:
+		var state := int(_paste.state)
+		if state == PASTE_GOT:
+			_paste_text = str(_paste.text)
+		_paste_state = state
+	return _paste_state
+
+
+## The text the last ask_paste() got.
+static func pasted_text() -> String:
+	return _paste_text
 
 
 ## Puts `text` into the clipboard; true when it is there at once (off the web always).

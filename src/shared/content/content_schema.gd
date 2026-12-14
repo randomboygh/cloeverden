@@ -356,16 +356,19 @@ const SCHEMAS := {
 		"bell_call": {"type": "float", "min": 0.0, "max": 600.0, "default": 60.0},
 		# A musical instrument (decision 210, Music): held, «Play» opens the music window. `instrument` is the
 		# melody's track it plays along to someone who started (Melody.TRACKS, "" none); a note of row r is
-		# `note_sound` played at the pitch of r's semitones over C4 (Melody.SEMITONES) times `note_bend`, moved
+		# `note_sound` played at the pitch of r's semitones over C4 (Melody.semi_of) times `note_bend`, moved
 		# `note_octave` octaves (the sample's own note: 0 for C4); with `note_high` the rows from the octave's
 		# top C up play that sound, each half counting its semitones from its own C (a drum's low and high
 		# strokes). `note_hold`: the sound is cut at the note's end (a pipe's breath), else it rings out.
+		# `note_lowest`, `note_highest`: the keys played live, in semitones over C4 (the piano scrolls to them).
 		"instrument": {"type": "enum", "values": ["", "pipe", "gusli", "drum"], "default": ""},
 		"note_sound": {"type": "sound", "default": ""},
 		"note_high": {"type": "sound", "default": ""},
 		"note_octave": {"type": "int", "min": -3, "max": 3, "default": 0},
 		"note_bend": {"type": "float", "min": 0.0, "max": 2.0, "default": 1.0},
 		"note_hold": {"type": "bool", "default": false},
+		"note_lowest": {"type": "int", "min": -12, "max": 36, "default": -12},
+		"note_highest": {"type": "int", "min": -12, "max": 36, "default": 36},
 		# The figure's animation while it plays (player.yaml `animations`, shown as a gesture: Gestures.of).
 		"play_anim": {"type": "string", "default": ""},
 		# Clothes on the figure: the picture sprites/worn/<look>.png of the bundle, laid

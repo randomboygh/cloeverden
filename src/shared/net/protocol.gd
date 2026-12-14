@@ -490,7 +490,7 @@ const RANG := "rang"
 ## (Music.mine).
 const MELODIES := "melodies"
 ## A player within Music.HEARD of this one plays a melody: [id, item, melody, track,
-## seconds since it started]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
+## seconds since it started, whose melody they play along with (0 their own)]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
 ## [id, item, semitone, on]
 ## (MUSIC_NOTE). The player's own too, so their window shows what plays.
 const MUSIC := "music"

@@ -1047,7 +1047,7 @@ func _music_events(out: Array[PackedByteArray]) -> void:
 			var show: Dictionary = music.playing[p.id]
 			if _heard.get(p.id, -1.0) != show.since:
 				_heard[p.id] = show.since
-				out.append(_event(Protocol.MUSIC, [p.id, show.item, show.melody, show.part, now - float(show.since)]))
+				out.append(_event(Protocol.MUSIC, [p.id, show.item, show.melody, show.part, now - float(show.since), int(show.lead)]))
 	for id: int in _heard.keys():
 		if not near.has(id):
 			_heard.erase(id)
