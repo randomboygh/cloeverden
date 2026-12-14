@@ -5,10 +5,7 @@ extends RefCounted
 ## Download/<the game> through MediaStore, AndroidFiles), «Загрузить из файла» takes such a zip
 ## back in (the system's file picker, on Android one the game opens itself and reads by the
 ## address it answers with, AndroidFiles; a file input of the page in the browser). So the saves
-## go to another device, are kept aside, or come over from the game's Android app of its former
-## name: another package is another app, whose folder this one cannot read (Survivium,
-## io.github.randomboygh.survivium; CI builds that app once more, with these buttons, as
-## survivium-android.apk: docs/systems/android.md).
+## go to another device or are kept aside.
 ##
 ## The zip: MANIFEST (what it is: {"kind": "saves", the game, its version, the platform,
 ## when}), `user/<path>` for the files of user:// that KEPT names (the worlds' folder, the
