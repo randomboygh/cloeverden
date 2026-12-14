@@ -100,6 +100,15 @@ class FakeProps extends RefCounted:
 	func hide_drops(_key: Vector2i) -> void:
 		pass
 
+	func fed_shown(_key: Vector2i) -> bool:
+		return false
+
+	func show_fed(_key: Vector2i) -> void:
+		pass
+
+	func hide_fed(_key: Vector2i) -> void:
+		pass
+
 	func drops_rebuilt() -> void:
 		rebuilt += 1
 

@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 193 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 28 | hands, Workbench, Drying rack, Loom, Hand quern |
+| Crafting (`craft`) | 194 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 31 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 50 | Campfire, Smokehouse, Kiln |
 
@@ -68,6 +68,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Butcher a small carcass `animals:raw_meat_from_small_carcass` | Raw meat ×1; by-product: Bone ×1 (50%); by-product: Hide ×1 (30%) | Small carcass ×1 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | Butcher a carcass `animals:raw_meat_from_carcass` |
 | Butcher a carcass `animals:raw_meat_from_carcass` | Raw meat ×5; by-product: Hide ×1; by-product: Bone ×3; by-product: Fat ×2; by-product: Tooth ×2 | Carcass ×1 | — | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Butcher a small carcass `animals:raw_meat_from_small_carcass` |
 | Smokehouse `animals:smokehouse` | Smokehouse ×1 | Stone ×10, Clay ×4, Planks ×6, Cord ×2 | — | Workbench | — | 12 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
+| Compost bin `plants:compost_bin` | Compost bin ×1 | Planks ×6, Branch ×4, Cord ×2 | — | Workbench | — | 10 s | Farm 2 | 5 | 1. Primitive tools | — |
 | Grass bedding `tools:grass_mat` | Grass bedding ×1 | Fiber ×10, Cord ×2 | — | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | — | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | — | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
@@ -239,6 +240,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Leather `materials:leather` | Leather ×1 | Hide ×1, Fat ×1 | — | Drying rack | — | 12 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
 | Plank of driftwood `resources:planks_from_driftwood` | Planks ×1 | Driftwood ×1 | — | Workbench | axe | 2 s | — | 4 | 1. Primitive tools | Planks `tools:planks` |
 | Dried seaweed `resources:dried_seaweed` | Dried seaweed ×1 | Seaweed ×2 | — | Drying rack | — | 6 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
+| Compost from rot `plants:compost_from_rot` | Compost ×2 | Rot ×4 | — | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber` |
+| Compost from seaweed `plants:compost_from_seaweed` | Compost ×1 | Seaweed ×3 | — | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from grass `plants:compost_from_fiber` |
+| Compost from grass `plants:compost_from_fiber` | Compost ×1 | Fiber ×10 | — | Compost bin | — | 40 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed` |
 | Coarse cloth `tools:cloth_from_cord` | Cloth ×1 | Cord ×4 | — | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Cloth from yarn `animals:cloth_from_wool_yarn`, Linen cloth `plants:cloth` |
 | Fluffy yarn `animals:wool_yarn` | Fluffy yarn ×1 | Hare fluff ×3 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Cloth from yarn `animals:cloth_from_wool_yarn` | Cloth ×2 | Fluffy yarn ×4 | — | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Linen cloth `plants:cloth` |

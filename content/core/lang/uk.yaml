@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s косою не зрізати: зберіть руками чи серпом"
 "[not_ripe_yet]": "Ще не достигло: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Ще не достигло: %s, %d%% (удобрено)"
 "[there_is_a_bed_here]": "Тут уже грядка"
 "[something_is_sown_here]": "Тут уже щось посіяно"
 "[a_bed_is_removed_with]": "Грядку прибирають лопатою"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "Узимку не сіють: дочекайтеся весни"
 "[cant_plant_here_a_tree]": "Сюди не посадити: дереву потрібна відкрита земля далі від інших дерев"
 "[sow_on_a_bed_or_ground]": "Сійте на порожню грядку, траву чи голу землю"
+"[put_fertiliser_on_a_bed]": "Добриво вносять у грядку"
+"[this_bed_is_fertilised]": "Ця грядка вже удобрена"
 "[the_watering_can_is_empty]": "Лійка спорожніла: наберіть води"
 
 # src/shared/game/actions_fight.gd

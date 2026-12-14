@@ -293,6 +293,10 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 	for i in range(2, nodes.size()):
 		_fit_box(nodes[i])
 	glows_found.emit(key, plants.get("glows", PackedVector3Array()))
+	# The heaps of fertiliser on its fertilised beds, which change with its plants.
+	var props = game.get("props")
+	if props != null and (world.fields.has(key) or props.fed_shown(key)):
+		props.show_fed(key)
 
 
 ## Whether snow lies or falls, so the chunks need their snowdrifts (see drifts_on);

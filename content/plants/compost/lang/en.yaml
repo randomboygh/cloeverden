@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Compost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Compost bin"
+"[plants.items.compost_bin.about]": "A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost."
+"[plants.items.compost]": "Compost"
+"[plants.items.compost.about]": "Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Compost bin"
+"[plants.recipes.compost_from_rot]": "Compost from rot"
+"[plants.recipes.compost_from_seaweed]": "Compost from seaweed"
+"[plants.recipes.compost_from_fiber]": "Compost from grass"

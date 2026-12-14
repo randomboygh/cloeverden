@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Compost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Compostera"
+"[plants.items.compost_bin.about]": "Una caja de tablas con rendijas para el aire: la podredumbre, las algas y la hierba cortada se convierten en compost."
+"[plants.items.compost]": "Compost"
+"[plants.items.compost.about]": "Abono oscuro y suelto. Echado en un bancal, hace crecer la cosecha una vez y media más rápido hasta recogerla."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Compostera"
+"[plants.recipes.compost_from_rot]": "Compost de podredumbre"
+"[plants.recipes.compost_from_seaweed]": "Compost de algas"
+"[plants.recipes.compost_from_fiber]": "Compost de hierba"

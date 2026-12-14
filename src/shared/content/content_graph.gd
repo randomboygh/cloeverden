@@ -61,9 +61,10 @@ const LINKS := {
 const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 ## The fields that say what an item is for besides being used up: an item with none of
 ## them set that no recipe needs and nothing mends with is a dead end.
-## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door), `compass` (kept in the bag).
+## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door), `compass` (kept in the bag),
+## `fertilises` (put on a bed, compost).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "on_table", "wreath", "compass"]
+	"dye", "on_table", "wreath", "compass", "fertilises"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
 ## blow into another station (`blows`): no warning when no recipe is made at it (see _stations).
@@ -71,7 +72,7 @@ const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
 	"crop", "reach", "durability", "repair", "prop", "fuel", "light", "burns", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "bell_reach"]
+	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.

@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s tırpanla kesilmez: elle ya da orakla topla"
 "[not_ripe_yet]": "Henüz olgun değil: %s, %%%d"
+"[not_ripe_yet_fertilised]": "Henüz olgun değil: %s, %%%d (gübreli)"
 "[there_is_a_bed_here]": "Burada zaten bir tarh var"
 "[something_is_sown_here]": "Burada zaten bir şey ekili"
 "[a_bed_is_removed_with]": "Tarh kürekle kaldırılır"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "Kışın ekim yapılmaz: baharı bekle"
 "[cant_plant_here_a_tree]": "Buraya dikilmez: ağacın diğer ağaçlardan uzak açık toprağa ihtiyacı var"
 "[sow_on_a_bed_or_ground]": "Boş bir yatağa, çimene ya da çıplak toprağa ek"
+"[put_fertiliser_on_a_bed]": "Gübre bir tarhaya konur"
+"[this_bed_is_fertilised]": "Bu tarha zaten gübreli"
 "[the_watering_can_is_empty]": "Kova boşaldı: su doldur"
 
 # src/shared/game/actions_fight.gd

@@ -3,7 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## a can waters it, rain wets the open beds, wheat grows only wet and in the warm
 ## seasons, dies in winter, is reaped ripe by hands, a sickle or a scythe; the beds'
 ## records survive a chunk's save; grain sown on grass without tilling (a wild sowing)
-## comes up less often and gives a worse crop; the farming mode's marks (Plans.mark, Plans.farm) are
+## comes up less often and gives a worse crop; compost put on a bed makes its crop grow
+## faster until it is reaped; the farming mode's marks (Plans.mark, Plans.farm) are
 ## drawn on the ground and worked with the tools of the bag.
 
 const Plans := preload("res://src/shared/game/plans.gd")
@@ -27,6 +28,7 @@ func run() -> void:
 	_test_marks()
 	_test_wild()
 	_test_far_beds()
+	_test_fertilise()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -723,3 +725,40 @@ func _test_far_beds() -> void:
 	for i in steps:
 		actions.step_fields(1.0, 0.0, [])
 	_check(w.get_cell(dry.x, dry.y, dry.z) == Mat.BED_WET, "a far bed is wet by the rain that fell since its last look")
+
+
+## Compost (an item with `fertilises`) is put on a bed like seeds: the bed's crop grows that
+## many times faster, sown before or after; reaping takes it off; the chunk keeps it.
+func _test_fertilise() -> void:
+	const COMPOST := "plants:compost"
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var pace: float = Items.get_item(COMPOST).get("fertilises", 0.0)
+	_check(pace > 1.0 and Tools.use_of(COMPOST) == "sow", "compost is a fertiliser held like seeds: %.2f" % pace)
+	var bed := Vector3i(10, 1, 8)
+	who.item = "tools:stone_hoe"
+	actions.dig_at(who, bed, Vector3i.UP)
+	who.inventory.add(COMPOST, 2)
+	who.inventory.add(GRAIN, 2)
+	_check(not actions.plant_at(who, COMPOST, Vector3i(12, 1, 8)) and who.inventory.count(COMPOST) == 2,
+		"compost goes on a bed, not on grass")
+	_check(actions.plantable(COMPOST, bed) and actions.plant_at(who, COMPOST, bed) and actions.fed_at(bed)
+		and who.inventory.count(COMPOST) == 1, "compost is put on an empty bed")
+	_check(not actions.plant_at(who, COMPOST, bed) and not actions.plantable(COMPOST, bed) and who.inventory.count(COMPOST) == 1,
+		"a bed is fertilised once")
+	_check(actions.plant_at(who, GRAIN, bed) and actions.fed_at(bed), "grain sown on a fertilised bed keeps it fertilised")
+	actions.wet(bed, clock.now() + 100.0)
+	var days: float = Plants.BY_ID[WHEAT].grow_days
+	actions.grow_fields(days * 0.5 / pace, 0.0)
+	_check(is_equal_approx(actions.growth(bed), 0.5), "a fertilised bed grows %.2f times faster: %.2f" % [pace, actions.growth(bed)])
+	var key := WorldData.chunk_key(bed.x, bed.z)
+	var copy := WorldData.new(16, Vector2i(32, 32))
+	_check(copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key)))) and WorldActions.fed_of(copy.field_at(bed)) == pace
+		and copy.field_at(bed)[0] == WHEAT, "the chunk keeps the bed fertilised: %s" % [copy.field_at(bed)])
+	actions.grow_fields(days, 0.0)
+	who.item = ""
+	_check(actions.ripe_at(bed) and actions.dig_at(who, bed, Vector3i.UP).has("swing") and not actions.fed_at(bed)
+		and actions.crop_on(bed) == "", "reaping the crop uses the fertiliser up")

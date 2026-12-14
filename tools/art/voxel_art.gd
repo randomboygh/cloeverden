@@ -137,6 +137,10 @@ static func drop(model: String) -> VoxelModel:
 	match model:
 		"door_wreath":
 			return FurnitureArt.door_wreath()
+		"compost":
+			return FurnitureArt.compost_heap()
+		"compost_bed":
+			return FurnitureArt.compost_crumbs()
 		"table_jug", "table_cups", "table_bread", "table_vase", "table_candle", "gold_goblet", "silver_goblet":
 			return FurnitureArt.table_thing(model)
 		"log":

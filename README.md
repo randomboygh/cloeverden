@@ -103,7 +103,6 @@ that screen with the address filled in.
 Cloeverden is in active development, with a new version almost every day. Next in line:
 
 - **A deeper world:** rare places, richer seasons and weather.
-- **New food and things:** compost for the garden.
 - **Further ahead:** companions who live and work beside you.
 
 What has already arrived is in [Releases](https://github.com/randomboygh/cloeverden/releases).

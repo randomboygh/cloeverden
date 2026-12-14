@@ -243,6 +243,12 @@ func _raw() -> Dictionary:
 	for it: String in Items.IDS:
 		for id in Items.get_item(it).get("ashes", {}):
 			given[Items.get_item(id).get("id", id)] = "left by a burnt-down %s" % Items.title(it)
+	# Food left too long rots into it (`rots_to`, character_test plays it): given, unless the world
+	# gives it some other way too.
+	for it: String in Items.IDS:
+		var rots: String = Items.get_item(it).get("rots_to", "")
+		if rots != "":
+			given[Items.get_item(rots).get("id", rots)] = "what spoiled food turns into"
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"

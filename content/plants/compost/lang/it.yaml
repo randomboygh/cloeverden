@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Compost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Compostiera"
+"[plants.items.compost_bin.about]": "Una cassa di assi con fessure per l'aria: marciume, alghe ed erba tagliata vi diventano compost."
+"[plants.items.compost]": "Compost"
+"[plants.items.compost.about]": "Concime scuro e friabile. Messo su un'aiuola, fa crescere il raccolto una volta e mezza più in fretta fino alla raccolta."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Compostiera"
+"[plants.recipes.compost_from_rot]": "Compost dal marciume"
+"[plants.recipes.compost_from_seaweed]": "Compost dalle alghe"
+"[plants.recipes.compost_from_fiber]": "Compost dall'erba"

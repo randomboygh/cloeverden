@@ -1,0 +1,40 @@
+# Recipes of the "Compost" bundle: the compost bin of planks and four stakes tied with cord ("Materials"), at the
+# workbench ("Tools and crafting"); at the bin rot (what spoiled food turns into, the core), seaweed thrown up by a
+# storm ("Resources", the "Flotsam" bundle) or fiber (cut grass, "Resources") rot down into compost. Farming level 2
+# opens them all (decision 202); the work at the bin grows farming.
+- id: compost_bin
+  title: "[plants.recipes.compost_bin]"
+  makes: compost_bin
+  skill: farm
+  level: 2
+  needs: {materials:planks: 6, resources:branch: 4, materials:cord: 2}
+  at: tools:workbench
+  time: 10
+- id: compost_from_rot
+  title: "[plants.recipes.compost_from_rot]"
+  makes: compost
+  count: 2
+  skill: farm
+  level: 2
+  needs: {core:rot: 4}
+  at: compost_bin
+  process: refine
+  time: 30
+- id: compost_from_seaweed
+  title: "[plants.recipes.compost_from_seaweed]"
+  makes: compost
+  skill: farm
+  level: 2
+  needs: {resources:seaweed: 3}
+  at: compost_bin
+  process: refine
+  time: 30
+- id: compost_from_fiber
+  title: "[plants.recipes.compost_from_fiber]"
+  makes: compost
+  skill: farm
+  level: 2
+  needs: {resources:fiber: 10}
+  at: compost_bin
+  process: refine
+  time: 40

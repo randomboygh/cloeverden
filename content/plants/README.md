@@ -95,6 +95,10 @@ content/plants/
   quern/                "Hand quern": two millstones on a board, a station of one cell made at the workbench of cut stone
                         (crafting level 1); four grains give two flours there in half the time of grinding by hand, and
                         roasted acorns grind into flour too
+  compost/              "Compost": a compost bin of planks, stakes and cord (a station of one cell, farming level 2, at the
+                        workbench) rots rot, seaweed ("Resources" flotsam) or fiber into compost; compost held in the hand is
+                        put on a bed like seeds (`fertilises` 1.5): its crop grows half as fast again until reaped; a fertilised bed
+                        shows crumbs (models/compost_bed.png)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet

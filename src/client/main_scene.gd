@@ -238,5 +238,6 @@ func _connect_chunks() -> void:
 	chunks.tree_felled.connect(effects.trees.fall)
 	chunks.cell_changed.connect(props.on_cell_changed)
 	chunks.chunk_freed.connect(props.hide_drops)
+	chunks.chunk_freed.connect(props.hide_fed)
 	chunks.boxes_refit.connect(props.refit_boxes)
 	chunks.boxes_refit.connect(plan_view.things.refit_boxes)

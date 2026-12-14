@@ -64,11 +64,13 @@ static func drop(item: Dictionary) -> VoxelModel:
 	return of_item(item, true)
 
 
-## The model of `item`'s `model` from its mod's `models/` folder, null for none.
-static func of_item(item: Dictionary, centred: bool) -> VoxelModel:
+## The model of `item`'s `model` from its mod's `models/` folder, null for none; `suffix` names
+## another form of it beside it (`<model><suffix>.png`: a fertiliser's `_bed`, its crumbs on a bed).
+static func of_item(item: Dictionary, centred: bool, suffix := "") -> VoxelModel:
 	var name: String = item.get("model", "")
 	if name == "":
 		return null
+	name += suffix
 	var path := model_path(item, name)
 	# A model centred on the origin (a drop) and one at its corner (placed) are two.
 	var key := path + ("|centred" if centred else "|corner")

@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s não se corta com foice: colha à mão ou com foicinha"
 "[not_ripe_yet]": "Ainda não está maduro: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Ainda não está maduro: %s, %d%% (adubado)"
 "[there_is_a_bed_here]": "Já há um canteiro aqui"
 "[something_is_sown_here]": "Algo já foi semeado aqui"
 "[a_bed_is_removed_with]": "O canteiro se remove com pá"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "No inverno não se semeia: espere a primavera"
 "[cant_plant_here_a_tree]": "Não dá para plantar aqui: a árvore precisa de terra aberta longe de outras árvores"
 "[sow_on_a_bed_or_ground]": "Semeie num canteiro vazio, na grama ou na terra nua"
+"[put_fertiliser_on_a_bed]": "O adubo vai num canteiro"
+"[this_bed_is_fertilised]": "Este canteiro já está adubado"
 "[the_watering_can_is_empty]": "O regador está vazio: encha-o de água"
 
 # src/shared/game/actions_fight.gd
