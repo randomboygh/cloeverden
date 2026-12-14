@@ -32,7 +32,8 @@ static var _first_of := {}
 ## matter to play (user 2026-12-01), tools and stations first, decor last.
 const CATEGORIES := {"tools": "[tools]", "stations": "[stations]", "materials": "[materials]", "food": "[food]",
 	"heal": "[healing]", "light": "[light]", "gear": "[clothes_and_bags]", "building": "[construction]",
-	"blocks": "[blocks]", "furniture": "[furniture]", "plants": "[planting]", "decor": "[decor]"}
+	"blocks": "[blocks]", "furniture": "[furniture]", "plants": "[planting]", "music": "[music]",
+	"decor": "[decor]"}
 
 
 static func _static_init() -> void:

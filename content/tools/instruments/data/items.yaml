@@ -9,7 +9,8 @@
   era: core:primitive
   weight: 0.2
   stack: 1
-  category: tools
+  category: music
+  tab_icon: true
   icon: pipe
   play_anim: play_pipe
   instrument: pipe
@@ -23,7 +24,7 @@
   era: core:primitive
   weight: 1.5
   stack: 1
-  category: tools
+  category: music
   icon: drum
   play_anim: play_drum
   instrument: drum
@@ -37,7 +38,7 @@
   era: core:primitive
   weight: 2.0
   stack: 1
-  category: tools
+  category: music
   icon: gusli
   play_anim: play_gusli
   instrument: gusli
