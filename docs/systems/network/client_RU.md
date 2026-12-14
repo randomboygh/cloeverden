@@ -70,7 +70,9 @@
   сезон, погода и её силы — только из снимков. `remote_wildlife.gd` — копия зверей: свой `Animal`
   (номер, вид, место, `lift`, `facing`, `flying`, `perched`, `moving`, `hop`, `left`, `near`, `state`,
   `tint`, `frame`, `fresh`, `aloft()`), те же сигналы `born` / `gone` / `stepped`; `fresh` ставит `snap`,
-  `creatures.gd` снимает, когда поставил картинку.
+  `creatures.gd` снимает, когда поставил картинку. С `smooth` (теперь всегда: по сокету ~10 снимков в секунду,
+  от сервера внутри игры 20) зверь скользит от того места, где нарисован, к месту снимка за время между двумя
+  последними, `glide(delta)` каждый кадр по собственным часам кадров.
 - `src/client/game/creatures.gd`, `props.gd`, `fire_shadows.gd`, `voices.gd`, `sky.gd`, HUD, звуки —
   читают копии как читали правила; сохранение кладётся в сеанс сервера
   `save.restore_world()` (`Session.from_saved`, [saving.md](../saving_RU.md)); страница «Тестирование» (`settings.gd`:
