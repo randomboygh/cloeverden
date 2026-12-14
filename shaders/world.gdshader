@@ -115,8 +115,16 @@ const int GROUND_SAND = 2;
 const int GROUND_ROCK = 3;
 // Outward directions of the N, S, W, E edges of a face, and of the diagonals of
 // corners NW, NE, SE, SW (seen from the rest of the cell).
-const vec2 EDGE_OUT[4] = vec2[](vec2(0.0, -1.0), vec2(0.0, 1.0), vec2(-1.0, 0.0), vec2(1.0, 0.0));
-const vec2 CORNER_OUT[4] = vec2[](vec2(-0.7071, -0.7071), vec2(0.7071, -0.7071), vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071));
+vec2 edge_out(int i) {
+	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
+	const vec2 EDGE_OUT[4] = vec2[](vec2(0.0, -1.0), vec2(0.0, 1.0), vec2(-1.0, 0.0), vec2(1.0, 0.0));
+	return EDGE_OUT[i];
+}
+vec2 corner_out(int i) {
+	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
+	const vec2 CORNER_OUT[4] = vec2[](vec2(-0.7071, -0.7071), vec2(0.7071, -0.7071), vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071));
+	return CORNER_OUT[i];
+}
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -599,7 +607,7 @@ void fragment() {
 	for (int e = 0; e < 4; e++) {
 		int code = (edges >> (2 * e)) & 3;
 		if (top && (code == 1 || code == 2)) {
-			code = dot(EDGE_OUT[e], light_side) > 0.1 ? 1 : 2;
+			code = dot(edge_out(e), light_side) > 0.1 ? 1 : 2;
 		} else if (!top && code == 2 && e >= 2) {
 			vec2 side = e == 3 ? east : -east;
 			vec2 beyond = square ? side : normalize(nh + side);
@@ -625,7 +633,7 @@ void fragment() {
 		dd = (flag & 64) != 0 ? -dd : dd;
 		int code = (flag >> 7) & 3;
 		if (top && (code == 1 || code == 2)) {
-			vec2 across = CORNER_OUT[k] * ((flag & 64) != 0 ? -1.0 : 1.0);
+			vec2 across = corner_out(k) * ((flag & 64) != 0 ? -1.0 : 1.0);
 			code = dot(across, light_side) > 0.1 ? 1 : 2;
 		}
 		if (code == 1 && dd == 0) {

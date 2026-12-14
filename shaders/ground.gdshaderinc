@@ -59,15 +59,8 @@ global uniform float print_now;
 global uniform float print_snow_now;
 global uniform float print_chip_now;
 const float PRINT_MAP = 768.0;
-const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
-	vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
-	vec3(0.66, 0.64, 0.62));
-const vec3 PRINT_RIM[2] = vec3[](vec3(0.74, 0.82, 0.96), vec3(1.14, 1.13, 1.1));
-const float PRINT_LIFE[8] = float[](0.0, 120.0, 90.0, 20.0, 40.0, 45.0, 45.0, 60.0);
 
 const float CHIP_LIFE = 192.0;
-const vec3 CHIP_TONES[4] = vec3[](vec3(0.88, 0.76, 0.54), vec3(0.8, 0.66, 0.45), vec3(0.93, 0.84, 0.65),
-	vec3(0.7, 0.56, 0.38));
 // What chips darken to at the end of their life, times their fresh colour.
 const vec3 CHIP_OLD = vec3(0.56, 0.54, 0.52);
 
@@ -106,6 +99,12 @@ bool chipped(vec3 p) {
 // What the print of texel `v` (print_texel's `at`) multiplies the ground's colour by (1 where
 // there is none): fading out by a dither over the last 40% of its life. Chips are not prints.
 vec3 print_tint(vec4 v, vec4 at) {
+	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
+	const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
+		vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
+		vec3(0.66, 0.64, 0.62));
+	const vec3 PRINT_RIM[2] = vec3[](vec3(0.74, 0.82, 0.96), vec3(1.14, 1.13, 1.1));
+	const float PRINT_LIFE[8] = float[](0.0, 120.0, 90.0, 20.0, 40.0, 45.0, 45.0, 60.0);
 	int kind = int(at.w);
 	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
 		return vec3(1.0);
@@ -137,6 +136,8 @@ vec3 ground_print(vec3 col, vec3 p) {
 	float age;
 	int chip = chip_of(v, at.xy, age);
 	if (chip >= 2) {
+		const vec3 CHIP_TONES[4] = vec3[](vec3(0.88, 0.76, 0.54), vec3(0.8, 0.66, 0.45), vec3(0.93, 0.84, 0.65),
+			vec3(0.7, 0.56, 0.38));
 		return CHIP_TONES[chip - 2] * mix(vec3(1.0), CHIP_OLD, age);
 	}
 	return col * print_tint(v, at);

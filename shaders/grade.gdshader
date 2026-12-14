@@ -126,7 +126,11 @@ uniform sampler2D retro_lut : filter_nearest;
 // The gamma 1 bit and CGA lift the picture's darks by before the palette
 // (Sky._update_grade: lower the darker the sky), 1 by day.
 uniform float retro_lift = 1.0;
-const vec3 CGA[4] = vec3[](vec3(0.0), vec3(0.333, 1.0, 1.0), vec3(1.0, 0.333, 1.0), vec3(1.0));
+vec3 cga(int i) {
+	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
+	const vec3 CGA[4] = vec3[](vec3(0.0), vec3(0.333, 1.0, 1.0), vec3(1.0, 0.333, 1.0), vec3(1.0));
+	return CGA[i];
+}
 
 // The picture around `uv` blurred (crt_view: linear, so each tap averages four pixels):
 // the middle, a ring of six taps `reach` picture pixels away and one of six twice as far,
@@ -431,7 +435,7 @@ vec3 retro_color(vec3 c, float d) {
 	float da = 1e9;
 	float db = 1e9;
 	for (int i = 0; i < 4; i++) {
-		vec3 e = c - CGA[i];
+		vec3 e = c - cga(i);
 		float k = dot(e, e);
 		if (k < da) {
 			db = da;
@@ -443,10 +447,10 @@ vec3 retro_color(vec3 c, float d) {
 			b = i;
 		}
 	}
-	vec3 ab = CGA[b] - CGA[a];
-	float t = clamp(dot(c - CGA[a], ab) / dot(ab, ab), 0.0, 1.0);
+	vec3 ab = cga(b) - cga(a);
+	float t = clamp(dot(c - cga(a), ab) / dot(ab, ab), 0.0, 1.0);
 	// In steps too, as the greys of 1 bit.
-	return floor(t * 4.0 + 0.5) / 4.0 > d ? CGA[b] : CGA[a];
+	return floor(t * 4.0 + 0.5) / 4.0 > d ? cga(b) : cga(a);
 }
 
 // The first pixel of the big pixel (retro_px) under `uv`, in pixels of the picture: the

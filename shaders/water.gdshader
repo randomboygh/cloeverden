@@ -93,7 +93,11 @@ const float BANK_LIFT = 0.004;
 const float CAP_RUN = 26.0;
 // Steps of the depth's shading, and the 4x4 ordered dither between them.
 const float DEPTH_STEPS = 6.0;
-const int BAYER[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+int bayer16(int i) {
+	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
+	const int BAYER[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	return BAYER[i];
+}
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -552,7 +556,7 @@ void fragment() {
 	// follows the bed smoothly and stays pixel art.
 	float depth = clamp(((depth_here + 0.5) * CELL - 1.0) / 3.0, 0.0, 1.0);
 	ivec2 bt = ivec2(mod(tex, 4.0));
-	float bayer = float(BAYER[bt.y * 4 + bt.x]) / 16.0;
+	float bayer = float(bayer16(bt.y * 4 + bt.x)) / 16.0;
 	depth = clamp(floor(depth * DEPTH_STEPS + bayer) / DEPTH_STEPS, 0.0, 1.0);
 	vec3 tint = water_tint(world_pos.xz);
 	vec3 col = mix(shallow, deep, depth) * tint;
@@ -696,7 +700,7 @@ void fragment() {
 			float top = tall * side * (0.25 + 0.35 * hash12(vec2(q.x + data.y, floor(t))));
 			drop = drop || q.y == floor(top * 4.0 * ph * (1.0 - ph));
 		}
-		float bayer_s = float(BAYER[int(mod(q.y, 4.0)) * 4 + int(mod(q.x, 4.0))]) / 16.0;
+		float bayer_s = float(bayer16(int(mod(q.y, 4.0)) * 4 + int(mod(q.x, 4.0)))) / 16.0;
 		float n = texture(cloud_noise, vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - game_time * 0.18)).r;
 		float mist = (1.0 - up) * side * smoothstep(0.3, 0.75, n);
 		if (drop && up < 0.85) {

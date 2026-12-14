@@ -20,10 +20,6 @@ const int SEASON_BLOSSOM_AT = 19;
 // The snow on the trees comes as the snow cover grows (snow_amount): from SNOW_FIRST, all of it at SNOW_FULL.
 const float SEASON_SNOW_FIRST = 0.05;
 const float SEASON_SNOW_FULL = 0.6;
-// The snow's 6 steps, darkest (its outline) first (the winter pictures' SNOW_STEPS).
-const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533, 0.596),
-	vec3(0.533, 0.627, 0.659), vec3(0.659, 0.737, 0.769), vec3(0.816, 0.894, 0.894),
-	vec3(0.941, 0.988, 0.988));
 // Blossom (the pictures' rule, spring23): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
@@ -152,6 +148,11 @@ float core_left(float left) {
 
 // The snow's colour at step s (1..5; + 5: its soft outline, half way to the darkest).
 vec3 snow_tone(float s) {
+	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
+	// The snow's 6 steps, darkest (its outline) first (the winter pictures' SNOW_STEPS).
+	const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533, 0.596),
+		vec3(0.533, 0.627, 0.659), vec3(0.659, 0.737, 0.769), vec3(0.816, 0.894, 0.894),
+		vec3(0.941, 0.988, 0.988));
 	int i = int(clamp(s > 5.5 ? s - 5.0 : s, 0.0, 5.0));
 	return s > 5.5 ? mix(SEASON_SNOW[i], SEASON_SNOW[0], 0.5) : SEASON_SNOW[i];
 }
