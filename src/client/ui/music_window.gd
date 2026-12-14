@@ -300,10 +300,14 @@ func _edit_tab(i: int) -> void:
 
 # --- «Редактор» ---------------------------------------------------------------
 
+func _title_typed(t: String) -> void:
+	draft.title = t
+
+
 func _editor_page() -> Control:
 	var page := Kit.column(GAP)
 	_title = Kit.field("[melody_name]", 0, Melody.MOST_TITLE)
-	_title.text_changed.connect(func(t: String) -> void: draft.title = t)
+	_title.text_changed.connect(_title_typed)
 	page.add_child(_title)
 	var parts := []
 	for t: String in Melody.TRACKS:
@@ -371,7 +375,9 @@ func edit(i: int) -> void:
 	slot = i
 	var m: Dictionary = melodies[i] if i < melodies.size() else Melody.blank()
 	draft = m.duplicate(true)
-	_title.text = draft.title
+	# A preset's name is a translation key: a field shows its words, not the key.
+	var named: String = draft.title
+	_title.text = atr(named) if named.begins_with("[") and named.ends_with("]") else named
 	_grid.show_melody(draft, "main", 0)
 	_show_track("main")
 	_hold(false)
