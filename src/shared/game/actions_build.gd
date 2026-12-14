@@ -90,9 +90,11 @@ func can_put(who, cell: Vector3i, top: int) -> bool:
 ## The ground cell a road (a material Mat.is_laid: paving, a boardwalk; decision 210) goes
 ## into for `cell` of a stroke or of the action button: `cell` itself when it is natural
 ## loose ground open to the air (grass, earth, a trodden path, sand), else the one under it
-## (a tap on the ground's top points at the air over it); null when neither takes one.
+## (a tap on the ground's top points at the air over it), else the one over it or two
+## under it (a stroke drawn level over a hill meets the ground a level off); null when
+## none takes one.
 func lay_spot(who, cell: Vector3i, top: int) -> Variant:
-	for c: Vector3i in [cell, cell + Vector3i.DOWN]:
+	for c: Vector3i in [cell, cell + Vector3i.DOWN, cell + Vector3i.UP, cell + Vector3i.DOWN * 2]:
 		if can_lay(who, c, top):
 			return c
 	return null
