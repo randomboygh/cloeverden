@@ -10,12 +10,12 @@
 "[plants.items.poultice]": "Poultice"
 "[plants.items.poultice.about]": "Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen."
 
-# content/plants/moss/data/materials.yaml
-"[plants.materials.moss_ground]": "Moss"
-
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Moss"
 
 # content/plants/moss/data/recipes.yaml
 "[plants.recipes.bandage]": "Bandage"
 "[plants.recipes.poultice]": "Poultice"
+
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Moss"

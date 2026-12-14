@@ -14,7 +14,6 @@
 "[sounds.sounds.jump]": "Jump"
 "[sounds.sounds.land]": "Landing"
 "[sounds.sounds.land_snow]": "Landing in snow"
-"[sounds.sounds.ice_crack]": "Ice cracking"
 "[sounds.sounds.splash]": "Splash"
 "[sounds.sounds.dig]": "Digging"
 "[sounds.sounds.hit_stone]": "Hit on stone"
@@ -36,3 +35,4 @@
 "[sounds.sounds.death_snow]": "Snow"
 "[sounds.sounds.death_stars]": "Stars coming out"
 "[sounds.sounds.death_fog]": "Fog"
+"[sounds.sounds.ice_crack]": "Ice cracking"

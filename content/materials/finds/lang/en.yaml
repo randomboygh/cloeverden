@@ -4,10 +4,6 @@
 # content/materials/finds/bundle.yaml
 "[materials.finds.bundle]": "Finds"
 
-# content/materials/finds/data/guide.yaml
-"[materials.guide.fossils]": "Fossils"
-"[materials.guide.fossils.about]": "Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at."
-
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Ammonite"
 "[materials.items.ammonite.about]": "A shell turned to stone long ago. Found now and then deep in rock."
@@ -29,3 +25,7 @@
 "[materials.items.ochre.about]": "Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye."
 "[materials.items.murex]": "Murex snail"
 "[materials.items.murex.about]": "A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fossils"
+"[materials.guide.fossils.about]": "Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at."

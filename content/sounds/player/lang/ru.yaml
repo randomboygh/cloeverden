@@ -14,7 +14,6 @@
 "[sounds.sounds.jump]": "Прыжок"
 "[sounds.sounds.land]": "Приземление"
 "[sounds.sounds.land_snow]": "Приземление в снег"
-"[sounds.sounds.ice_crack]": "Треск льда"
 "[sounds.sounds.splash]": "Всплеск"
 "[sounds.sounds.dig]": "Копание"
 "[sounds.sounds.hit_stone]": "Удар по камню"
@@ -36,3 +35,4 @@
 "[sounds.sounds.death_snow]": "Снег"
 "[sounds.sounds.death_stars]": "Звёзды"
 "[sounds.sounds.death_fog]": "Туман"
+"[sounds.sounds.ice_crack]": "Треск льда"
