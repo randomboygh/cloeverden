@@ -24,6 +24,8 @@ const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const ScreenEffects := preload("res://src/client/ui/screen_effects.gd")
+const DeathFx := preload("res://src/client/view/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
@@ -48,6 +50,7 @@ func run() -> void:
 	_test_cell_strips()
 	_test_vitals()
 	_test_gallery()
+	_test_screen_effects()
 	_test_fading_list()
 	_test_chat_lines()
 	_test_pc_scales()
@@ -820,6 +823,61 @@ func _test_vitals() -> void:
 	_check(panel.cells == 12 and panel.gold_cells == 2 and canvas.custom_minimum_size.x == ten + 4 * (VitalsPanel.CELL + VitalsPanel.GAP),
 		"a hardier body has more cells, golden health more after them, and the row grows")
 	panel.free()
+
+
+## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets
+## it go; a death look is shown and let go; closing lets everything go.
+func _test_screen_effects() -> void:
+	var fake := FakeGame.new()
+	var host := Control.new()
+	host.size = Vector2(400, 860)
+	var w = ScreenEffects.new(fake)
+	host.add_child(w)
+	w._ready()
+	var unnamed := DeathFx.LOOKS.filter(func(l: String) -> bool: return not ScreenEffects.LOOK_NAMES.has(l))
+	_check(unnamed.is_empty(), "every death look has a name in the effects window (%s)" % [unnamed])
+	var plays := []
+	for g: Array in ScreenEffects.GROUPS:
+		for e: Array in g[2]:
+			if e[0] == "once":
+				plays.append(e[2])
+				_check(w.has_method(e[2]), "the effects window plays %s" % e[2])
+			elif e[0] == "hold":
+				w.hold(e[2], true)
+				var owner = w._owner(e[2][0])
+				_check(owner != null and owner.held.get(e[2][1]) == e[2][2], "the effects window holds %s" % [e[2]])
+	_check(not plays.is_empty() and w._switches.size() > 10, "the effects window has buttons and switches")
+	w.show_death("snow")
+	_check(fake.death_fx.preview and fake.death_fx.force == "snow", "a death look is shown while alive")
+	w.close()
+	_check(fake.view.held.is_empty() and fake.sky.held.is_empty() and fake.effects.air.held.is_empty()
+		and fake.hud.feedback.held.is_empty() and not fake.death_fx.preview, "closing the effects window lets every effect go")
+	host.free()
+
+
+## What the effects window reaches of the game: each owner's `held`, DeathFx's preview.
+class FakeHeld:
+	var held := {}
+	var preview := false
+	var force := ""
+	var look := ""
+	var air: FakeHeld
+	var feedback: FakeHeld
+
+	func stop() -> void:
+		look = ""
+
+
+class FakeGame:
+	var view := FakeHeld.new()
+	var sky := FakeHeld.new()
+	var effects := FakeHeld.new()
+	var hud := FakeHeld.new()
+	var death_fx := FakeHeld.new()
+
+	func _init() -> void:
+		effects.air = FakeHeld.new()
+		hud.feedback = FakeHeld.new()
 
 
 func _test_gallery() -> void:
