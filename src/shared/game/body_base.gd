@@ -31,6 +31,13 @@ const FEET := 0.05
 ## slope of one, as a ramp's), so the body goes from a ramp onto the cube at its top (a
 ## roof's ridge, a hill's flat top) and off it smoothly, not by a step of up to HALF_DEPTH.
 var _soft := false
+## Whether that slope is a shore's going on down a level under the water (WorldData._update_deep: two levels over
+## one cell, its low corners at -1): the ground off the feet counts lower by three times the distance there
+## (STEEP_EASE, the steepest such a ramp gets in its middle), else the cube at the top of such a ramp stood over the
+## feet on it and a body walking out of the water, or along the water's edge, stuck there (the user's report,
+## 2026-12-15).
+var _steep := false
+const STEEP_EASE := 3.0
 const SPEED := 8.0
 const GRAVITY := 44.0
 ## A jump rises about 1.45 cells: onto a block of one cell, not of two.
@@ -374,6 +381,7 @@ const CONE_PUSH := 0.25
 ## Whether the feet at `p` stand on a slope: the cell under their middle, at their height
 ## or the one below it (the top of a ramp), is a ramp or loose ground that slopes.
 func _on_slope(p: Vector3) -> bool:
+	_steep = false
 	var x := floori(p.x)
 	var z := floori(p.z)
 	var y0 := floori(p.y - 0.001)
@@ -387,18 +395,21 @@ func _on_slope(p: Vector3) -> bool:
 				continue
 		var m: int = world.get_cell(x, y, z)
 		if m != Mat.AIR and Mat.can_slope(m) and world.slope_mask(x, y, z) != WorldData.FULL:
+			# A top going on down into the cell below, or that covered cell itself (it keeps the deep corners).
+			_steep = world.shape_now(x, y - 1, z) & 15 != 0 or Mat.is_solid(world.get_cell(x, y + 1, z))
 			return true
 	return false
 
 
 ## How much lower the top of the ground in cell (x, z) counts for a body at `p` (see
-## _soft): how far the cell is from the feet when they stand on a slope, 0 otherwise.
+## _soft): how far the cell is from the feet when they stand on a slope (three times that on a shore's steep one, _steep),
+## 0 otherwise.
 func _off_feet(x: int, z: int, p: Vector3) -> float:
 	if not _soft:
 		return 0.0
 	var dx := maxf(0.0, maxf(x - (p.x + FEET), (p.x - FEET) - (x + 1)))
 	var dz := maxf(0.0, maxf(z - (p.z + FEET), (p.z - FEET) - (z + 1)))
-	return maxf(dx, dz)
+	return maxf(dx, dz) * (STEEP_EASE if _steep else 1.0)
 
 
 ## The part of the cell (x, z) under the feet of a body at `p` (FEET round its middle),

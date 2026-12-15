@@ -16,6 +16,7 @@ func run() -> void:
 	_test_water()
 	_test_bog()
 	_test_slopes()
+	_test_deep_shore()
 	_test_steps()
 	_test_corner_slide()
 	_test_long_step()
@@ -209,6 +210,45 @@ func _test_slopes() -> void:
 		smooth = smooth and last_y - player.position.y / WorldData.CELL < 0.2
 		last_y = player.position.y / WorldData.CELL
 	_check(smooth and is_equal_approx(player.position.y / WorldData.CELL, 1.0), "walking down a ramp keeps the feet on it")
+	player.free()
+
+
+## A shore's slope going on down a level under the water (WorldData._update_deep: two levels over one cell): the body
+## walks out of the water up it, and along the water's edge on its low part, without catching on the land above (the
+## user's report, 2026-12-15: at the cut corners of a shore the player caught).
+func _test_deep_shore() -> void:
+	var w := WorldData.new(6, Vector2i(16, 16))
+	w.sea_level = 1
+	for z in 16:
+		for x in 16:
+			for y in (3 if z < 8 else 1):
+				w.set_cell(x, y, z, Mat.DIRT)
+				w.set_natural(x, y, z, true)
+			if z >= 8:
+				w.set_cell(x, 1, z, Mat.WATER)
+	w.refresh_shapes()
+	var h := w.corner_heights(5, 2, 7)
+	_check(h[0] == 1 and h[1] == 1 and h[2] == -1 and h[3] == -1, "a shore's slope goes on down under the water: %s" % h)
+	var player = PlayerScript.new()
+	player.body.world = w
+	player.position = Vector3(5.5, 1.0, 9.5) * WorldData.CELL
+	player.body.on_ground = true
+	player.body.move_input = Vector2(0, -1)
+	for i in 60:
+		player.step(1.0 / 60.0, false)
+	var p: Vector3 = player.position / WorldData.CELL
+	_check(p.z < 6.0 and is_equal_approx(p.y, 3.0), "the body walks out of the water up a shore's steep slope: %s" % p)
+	player.position = Vector3(2.5, 2.0, 7.6) * WorldData.CELL
+	player.body.on_ground = true
+	player.body.move_input = Vector2.ZERO
+	for i in 20:
+		player.step(1.0 / 60.0, false)
+	var start: Vector3 = player.position / WorldData.CELL
+	player.body.move_input = Vector2(1, 0)
+	for i in 40:
+		player.step(1.0 / 60.0, false)
+	p = player.position / WorldData.CELL
+	_check(p.x - start.x > 3.0, "the body walks along the water's edge on a shore's steep slope: %s to %s" % [start, p])
 	player.free()
 
 

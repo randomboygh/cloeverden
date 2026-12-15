@@ -163,6 +163,41 @@ bool flush_shore(vec2 c, vec2 f) {
 	return wet != 0;
 }
 
+// Whether the water lies over the point `f` (0..1 each way) of a shore's slope whose top
+// is `top` and that goes on down a level under that water at some corner (WorldData.
+// _update_deep): the roof map's a holds its corners (RoofMap.deep_code, `code`). Its
+// ground is near enough the patch the mesher draws (WorldData.patch_height): on a corner
+// on the diagonal, level past the diagonal through the two corners beside the odd one;
+// else rising between the corners as a smoothstep each way.
+bool deep_shore(int code, vec2 f, float top) {
+	float h[4];
+	int rest = code - 1;
+	for (int k = 0; k < 4; k++) {
+		h[k] = float(rest % 3) - 1.0;
+		rest /= 3;
+	}
+	// The water's surface above the cell's level, in cells: 0 flush with the land, -0.5 a lake's.
+	float surface = (level - (top - CELL)) / CELL;
+	// The corner unlike the other three (a corner on the diagonal), -1 for none.
+	int odd = -1;
+	for (int k = 0; k < 4; k++) {
+		float a = h[(k + 1) % 4];
+		if (h[k] != a && h[(k + 2) % 4] == a && h[(k + 3) % 4] == a) {
+			odd = k;
+		}
+	}
+	float ground;
+	if (odd >= 0) {
+		vec2 corner = vec2(odd == 1 || odd == 2 ? 1.0 : 0.0, odd >= 2 ? 1.0 : 0.0);
+		float s = abs(f.x - corner.x) + abs(f.y - corner.y);
+		ground = mix(h[odd], h[(odd + 2) % 4], smoothstep(0.0, 1.0, min(s, 1.0)));
+	} else {
+		vec2 t = smoothstep(vec2(0.0), vec2(1.0), f);
+		ground = mix(mix(h[0], h[1], t.x), mix(h[3], h[2], t.x), t.y);
+	}
+	return ground < surface - 0.05;
+}
+
 // How clearly the surface at `xz` shows the mirror, 0..1: open water at the level; the
 // ground at the water's edge level with it (the foam on the sand, a bank half under
 // water) with water beside it; the water over a shore flush with the land
@@ -196,6 +231,12 @@ float mirrors(vec2 xz) {
 		if (near <= SHORE_WET) {
 			return 1.0;
 		}
+	}
+	// A shore's slope going on down a level under the water beside (the cut corners of a
+	// shore that falls a level a cell on the diagonal): where the water lies over it.
+	int code = int(col.a * 255.0 + 0.5);
+	if (code > 0 && top - level > 0.1 && top - level < CELL * 1.6 && deep_shore(code, xz / CELL - c, top)) {
+		return 1.0;
 	}
 	// The surf outlines the sea's own shores (below); a lake as high as the sea has none.
 	// Only over a sloping top: a bank that keeps a sheer wall, or an islet, is dry ground
