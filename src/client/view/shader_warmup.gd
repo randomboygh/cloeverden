@@ -204,17 +204,17 @@ func _build() -> void:
 	game.world_root.add_child(viewport)
 	var kinds := {}
 	_collect(game.view.world_root, kinds)
-	# What may not be around yet: the ground's, water's and the low things' material on a
-	# face like the chunks have, a window's glass lit from inside (WindowGlow), and the fog
-	# over the edge of the world built (EdgeHaze: first seen after a jump, when a stop hurts most).
-	# The ground's material is on the props too, where no fire's shadow falls; the low things' on the snowdrifts,
-	# where it does (LAYER_GROUND).
-	# The things' too, on their own layer (PixelView.LAYER_THINGS), where a fire's real
-	# shadow falls too (PixelView.shadow_on_things).
-	for m: Array in [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.low_mat, 1],
-			[game.low_mat, PixelView.LAYER_GROUND],
-			[game.water_mat, 1], [game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_THINGS],
-			[WindowGlow.shared_material(), PixelView.LAYER_THINGS]] \
+	# What may not be around yet: the ground's and water's material on a face like the chunks have,
+	# a window's glass lit from inside (WindowGlow), and the fog over the edge of the world built
+	# (EdgeHaze: first seen after a jump, when a stop hurts most).
+	# The ground's material is on the things set down too, where no fire's shadow falls, and on
+	# the drops, on their own layer (PixelView.LAYER_THINGS), where a fire's real shadow falls too
+	# (PixelView.shadow_on_things). Its copy marked low (Main.low_mat: the boats, a fish trap, the
+	# snowdrifts) is not on a face: the browser builds a Shader's programs apart, the same GLSL
+	# too, and these were some 11 of a phone's at every start (2026-12-15, the user's pick): they
+	# are built ahead where such a thing is around, else at its first drawing.
+	for m: Array in [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
+			[game.world_mat, PixelView.LAYER_THINGS], [WindowGlow.shared_material(), PixelView.LAYER_THINGS]] \
 			+ ([[game.chunks.haze_material(), 1]] if game.chunks != null and game.chunks.haze_material() != null else []):
 		var face := MeshInstance3D.new()
 		face.mesh = _face()

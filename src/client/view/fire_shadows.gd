@@ -201,7 +201,7 @@ func _ready() -> void:
 		game.placed.opened.connect(_on_placed)
 
 
-## The pass of the wedges over what is drawn low (stencil 2: the snowdrifts, the grass, the low things), as high
+## The pass of the wedges over what is drawn low (stencil 2: the snowdrifts, the grass, the boats), as high
 ## over the ground in depth as the drifts stand (DRIFT_OVER): the first pass, on the ground, leaves them out.
 static func over_low() -> ShaderMaterial:
 	var shader := Shader.new()

@@ -220,7 +220,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   glittering on the water towards the viewer (`fire_glints`, looked at 5 times a second, every frame while a torch is carried), and the figures by the water mirrored in it
   (`sprite_mirror.gdshader`: the sprite upside down, drawn after the water and over the body's part under it
   (priority 2) with no depth test, kept to the water and the half of a shore's cell next to it (`SHORE_WET`) by the roof map's columns (by a lake or river flush with the land, the whole slope its water covers, `flush_shore`, only on a top the roof map marks `RoofMap.SLOPED`: a bank that keeps a sheer wall, or an islet, is dry ground level with that water; over a shore's slope going on down a level under the water, where its water lies over it, `deep_shore`, by the corners the roof map's a keeps there, `RoofMap.deep_code`), and off
-  grass, low plants and crowns by the stencil (`compare_greater 2`, as the x-ray); a figure is
+  grass, low plants, boats (the rower's own reflection under the hull) and crowns by the stencil (`compare_greater 2`,
+  as the x-ray; what else is low, a chest, is marked solid like the world since 2026-12-15); a figure is
   mirrored with open water within `MIRROR_LOOK` cells round its feet, a swimmer too. On the sand level with the sea (the sea within
   `SURF_LOOK` cells) and, after rain, on dry ground, it is mirrored at its feet instead: the shader shows it under the surf's sheet
   behind its foam (`SURF_SHEET`) and fainter on the wet sand a wave ran back from (`SURF_WET`), by the same waves as the water

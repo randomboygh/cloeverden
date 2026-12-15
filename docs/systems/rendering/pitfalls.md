@@ -18,8 +18,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`tree_volumes.gd`, 2026-11-28); a byte channel was not checked alone. Compare shots before and after a change
   of a vertex format.
 - Silhouettes behind geometry are `render_mode depth_test_inverted`; the player's silhouette is seen only
-  where the stencil marks solid (1: the world, sprites) or nothing (0), not low (2: grass, shrubs, low
-  things) and not crowns (3: they are cleared around the player; on the APK, Mobile, the 3D trees' crowns mark
+  where the stencil marks solid (1: the world, sprites, and the low things set down: a chest, a campfire, a lamp,
+  drops; since 2026-12-15 they share the world's material, `Main.low_mat` being a Shader of its own that the browser
+  built ~11 programs for at a phone's start, so the silhouette shows over a chest's lid right in front of the player)
+  or nothing (0), not low (2: grass, shrubs, the boats and their oars, a thing set down in water, the snowdrifts:
+  the player's reflection, `sprite_mirror.gdshader`, has no depth test and keeps off a boat by this mark alone; at 1
+  it was drawn over the hull's inside under the rower) and not crowns (3: they are cleared around the player; on the APK, Mobile, the 3D trees' crowns mark
   nothing, so it shows through them there: optimization row 13) nor the 3D trees' wood (4: its outline pass
   draws only where no wood marked it, `tree_volume.gdshader`); a trunk is cleared above the player, except
   the butt (the faces' vertex alpha says which cell of the trunk it is). A pass that reads what other things
@@ -120,7 +124,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (placed, what lies) stand on the layer `PixelView.LAYER_THINGS`: wherever there is a real
   shadow («Shadow quality» from medium, `PixelView.shadow_on_things`) light with a shadow lights them too, and
   the player's shadow falls on them; their shaders of the shadow pass are assembled by the warm-up at loading
-  (`ShaderWarmup`: the faces `world_mat`/`low_mat` on this layer).
+  (`ShaderWarmup`: a face of `world_mat` on this layer; the copy marked low, `low_mat`, has no face since
+  2026-12-15: it is built ahead only where a boat, a fish trap or the snowdrifts are around, else at its first
+  drawing).
 - What moves on its own (beasts and their carcasses, boats and oars, tumbleweeds, the thing held for placing) stands
   on `PixelView.LAYER_MOVING`, which only the twin lights, as the player's figure (optimization row 24, DRAW-5A): the
   engine pairs a geometry with a light by the light's cull mask and marks that light's shadow dirty whenever a

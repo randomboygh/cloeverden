@@ -34,9 +34,6 @@ const FED := "|fed"
 const CULL_MARGIN := 24.0
 ## World units round a sheared box, for the half pixel snap of the shaders.
 const FIT_MARGIN := 0.25
-## Things lower than this (world units; the player is 1 tall) are low: the player's
-## silhouette does not show behind them (see sprite_xray.gdshader).
-const LOW_HEIGHT := 0.75
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
 ## boundary post's pole.
 const THIN_PROPS := ["post"]
@@ -301,7 +298,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	var kind: String = Items.get_item(e.item).prop
 	var model = _model_of(e, e.get("turn", 0))
 	node.mesh = meshes.of(model)
-	node.material_override = game.low_mat if node.mesh.get_aabb().end.y / 16.0 < LOW_HEIGHT else game.world_mat
+	node.material_override = _material_of(e.item)
 	# A pole two voxels thin is under a texel of the sun's shadow map: its shadow came out a
 	# wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon
 	# and the fires shine through a window into the room.
@@ -321,6 +318,15 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
+
+
+## The material item `id`'s model is drawn with: the world's, so the player's silhouette
+## shows over a low chest or campfire right in front of them as over a wall (since
+## 2026-12-15: a low copy of their own cost the browser ~11 programs at a phone's start); one
+## set down in water (Placed.IN_WATER, a fish trap) the copy marked low (Main.low_mat), as the
+## boats: the player's reflection, drawn with no depth test, keeps off it by that mark only.
+func _material_of(id: String) -> Material:
+	return game.low_mat if Placed.rest_of(id) == Placed.IN_WATER else game.world_mat
 
 
 ## The model `model` of thing `e` drawn by `node`, whole, or cut at the build mode's cut of
@@ -942,7 +948,7 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) ->
 	if look != null:
 		_held_new.material_override = look
 	else:
-		_held_new.material_override = game.low_mat if _held_new.mesh.get_aabb().end.y / 16.0 < LOW_HEIGHT else game.world_mat
+		_held_new.material_override = _material_of(id)
 	_held_new.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
@@ -1008,7 +1014,7 @@ func _add_lamp(e: Dictionary) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.set_meta("turn", turn)
-	node.material_override = game.low_mat
+	node.material_override = game.world_mat
 	node.scale = Vector3.ONE / 16.0
 	node.position = (Vector3(e.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
 	node.layers = PixelView.LAYER_LAMP
@@ -1059,7 +1065,7 @@ func _add_fire(e: Dictionary) -> void:
 		var out: Vector3 = item.get("smoke", Vector3.ZERO)
 		if out != Vector3.ZERO:
 			smoke = _in_model(e, out)
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.low_mat, hearth, lift, smoke)
+	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, lift, smoke)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
 
 
@@ -1161,7 +1167,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		game.perf.mark("props")
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
-		node.material_override = game.low_mat
+		node.material_override = game.world_mat
 		node.layers = PixelView.LAYER_THINGS
 		fit(node)
 		game.world_root.add_child(node)
@@ -1210,7 +1216,7 @@ func show_fed(key: Vector2i) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	node.material_override = game.low_mat
+	node.material_override = game.world_mat
 	node.layers = PixelView.LAYER_THINGS
 	fit(node)
 	game.world_root.add_child(node)
@@ -1304,7 +1310,7 @@ func _fold_taken(key: Vector2i) -> bool:
 func fly_shot(shot: Array, later := 0.0) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _drop_mesh(shot[0])
-	node.material_override = game.low_mat
+	node.material_override = game.world_mat
 	# Scaled 1/16: the shear would cull it by its small box.
 	node.extra_cull_margin = CULL_MARGIN
 	var from: Vector3 = shot[1]
@@ -1460,7 +1466,7 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 		return
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	node.material_override = game.low_mat
+	node.material_override = game.world_mat
 	node.scale = Vector3.ONE / 16.0
 	node.position = from
 	node.extra_cull_margin = CULL_MARGIN

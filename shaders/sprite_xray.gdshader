@@ -1,8 +1,8 @@
 // Silhouette of the player where something solid in front hides them (rock, a wall,
 // an animal, the foot of a trunk): drawn only where the depth test fails, that is
 // behind what is already drawn, and only where the nearest thing marked its pixels
-// solid (1) in the stencil buffer or marked none (0); not where it is low (2: grass,
-// bushes, a chest) nor a crown (3), which clears round the player instead (the
+// solid (1: a wall, a chest) in the stencil buffer or marked none (0); not where it is
+// low (2: grass, bushes, a boat) nor a crown (3), which clears round the player instead (the
 // stencil test passes where 2 is greater than the mark).
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, depth_test_inverted, depth_draw_never, cull_disabled, blend_mix;
