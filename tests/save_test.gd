@@ -1020,6 +1020,83 @@ func _chest_by_touch(main: Node) -> void:
 	await _frames(3)
 
 
+## Every window keeps where its lists were scrolled while another stands over it or in its place,
+## and shows them there again on return (user 2026-12-15, the kit's ScrollKeep): «Тестирование» under
+## «Что нового» and under «Витрина интерфейса», the editor's list under a record, the book's list under
+## a card.
+func _scroll_memory(main: Node) -> void:
+	var hud = main.hud
+	# A phone held upright: the lists are short of room and scroll.
+	var was_size := root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	main.settings.testing_unlocked = true
+	hud.open_settings("test")
+	var menu: Control = hud.settings_window
+	await _frames(3)
+	var at := _scrolled_down(menu.scroll)
+	_check(at > 0, "«Тестирование» scrolls (%d)" % at)
+	menu.open("changes")
+	await _frames(2)
+	menu.go_back()
+	await _frames(4)
+	_check(menu.page == "test" and menu.scroll.scroll_vertical == at,
+		"back from «Что нового», «Тестирование» stands where it was scrolled (%d, was %d)" % [menu.scroll.scroll_vertical, at])
+	var gallery: Control = menu.open_gallery()
+	await _frames(2)
+	gallery.close()
+	await _frames(4)
+	_check(menu.visible and menu.scroll.scroll_vertical == at,
+		"and so after «Витрина интерфейса» (%d, was %d)" % [menu.scroll.scroll_vertical, at])
+	menu.close()
+	hud.open_settings("test")
+	await _frames(3)
+	_check(menu.scroll.scroll_vertical == 0, "opened anew, it starts from its top (%d)" % menu.scroll.scroll_vertical)
+	menu.close()
+	await _frames(1)
+	# The editor: a record opened from the list, then «Назад».
+	var editor: Control = hud.open_editor()
+	await _frames(3)
+	at = _scrolled_down(editor._scroll)
+	var ids: Array = editor.records().map(func(r: Array) -> String: return r[1])
+	_check(at > 0 and not ids.is_empty(), "the editor's list scrolls (%d)" % at)
+	if not ids.is_empty():
+		editor.open(ids[ids.size() / 2])
+		await _frames(2)
+		_check(editor._scroll.scroll_vertical == 0, "a record shows from its top")
+		editor.back()
+		await _frames(4)
+		_check(editor.record == "" and editor._scroll.scroll_vertical == at,
+			"back from a record, the editor's list stands where it was scrolled (%d, was %d)" % [editor._scroll.scroll_vertical, at])
+	editor.close()
+	await _frames(2)
+	# The book: its list under a card (on an upright phone the card takes the list's place), then «Назад».
+	var book: Control = hud.open_book()
+	await _frames(3)
+	book.go_tab("items")
+	await _frames(3)
+	at = _scrolled_down(book._list)
+	var items: Array = book.ids_of("items")
+	_check(at > 0 and not items.is_empty(), "the book's list scrolls (%d)" % at)
+	if not items.is_empty():
+		book.go_card("item", str(items[0]))
+		await _frames(2)
+		book.back()
+		await _frames(4)
+		_check(book._list.scroll_vertical == at,
+			"back from a card, the book's list stands where it was scrolled (%d, was %d)" % [book._list.scroll_vertical, at])
+	book.close()
+	root.size = was_size
+	await _frames(2)
+
+
+## Scrolls `list` halfway down once laid out; where it stands then (0: it does not scroll).
+func _scrolled_down(list: ScrollContainer) -> int:
+	var bar := list.get_v_scroll_bar()
+	list.scroll_vertical = int((bar.max_value - bar.page) * 0.5)
+	return list.scroll_vertical
+
+
 ## A finger held on a thing in the bag opens its card in «Книга знаний» and chooses no
 ## slot; a short tap chooses it as before (decision 200).
 func _book_by_hold(main: Node) -> void:
@@ -1625,6 +1702,7 @@ func _run_clear_data() -> void:
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)
+	await _scroll_memory(main)
 	await _bag_cells(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:

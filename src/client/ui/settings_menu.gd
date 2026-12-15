@@ -55,6 +55,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/ui_gallery.gd"
 const KeysPage := preload("res://src/client/ui/keys_page.gd")
+const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 
 ## Room for a name of 18 letters of the 8 px font; a longer one wraps onto a second line.
 const NAME_WIDTH := 150
@@ -157,6 +158,8 @@ var _copy_all: Button
 var tab_text := ""
 ## Where «Назад» goes from the changes, freezes and report pages: a page, or "" to close.
 var _back_to := "test"
+## Where the pages left for their own (SUB_PAGES) were scrolled, for «Назад».
+var _scrolls := ScrollKeep.new()
 ## What the journal's windows show (made when first opened).
 var diag: DiagReport = null
 ## «Сообщить о проблеме» on «Отметки»: the player's words and the button.
@@ -325,6 +328,9 @@ func open_gallery() -> Control:
 ## Opens page `which`; from the changes, freezes and report pages «Назад» goes to page
 ## `back`, or closes the window when it is "".
 func open(which: String, back := "test") -> void:
+	# A page left for one of its own (SUB_PAGES): «Назад» brings it back where it was scrolled.
+	if which in SUB_PAGES and page != "" and not (page in SUB_PAGES) and visible:
+		_scrolls.keep(page, [scroll])
 	page = which
 	if which in SUB_PAGES:
 		_back_to = back
@@ -1479,6 +1485,7 @@ func _light_keep() -> void:
 func go_back() -> void:
 	if page in SUB_PAGES and _back_to != "":
 		open(_back_to)
+		_scrolls.restore(page, [scroll])
 	else:
 		close()
 
@@ -1486,6 +1493,7 @@ func go_back() -> void:
 func close() -> void:
 	visible = false
 	page = ""
+	_scrolls.forget()
 	closed.emit()
 
 

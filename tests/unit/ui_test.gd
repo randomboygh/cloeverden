@@ -26,6 +26,7 @@ const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
@@ -42,6 +43,7 @@ func run() -> void:
 	_test_world_ago()
 	_test_choice_rows()
 	_test_window()
+	_test_scroll_keep()
 	_test_strip()
 	_test_cell_strips()
 	_test_vitals()
@@ -645,6 +647,36 @@ func _test_switch_rows() -> void:
 	_check(sw.button_pressed and sw.text == "A", "the kit's switch carries its name and value")
 	sw.free()
 	box.free()
+
+
+## The kit's ScrollKeep: where lists stood, kept by page and put back once; nothing kept, nothing moves.
+func _test_scroll_keep() -> void:
+	var lists: Array = []
+	for i in 2:
+		var s := ScrollContainer.new()
+		# Out of the tree nothing is laid out: the bars' room is set by hand.
+		s.get_v_scroll_bar().max_value = 1000
+		s.get_v_scroll_bar().page = 200
+		lists.append(s)
+	var keep := ScrollKeep.new()
+	lists[0].scroll_vertical = 120
+	lists[1].scroll_vertical = 40
+	keep.keep("test", lists)
+	lists[0].scroll_vertical = 0
+	lists[1].scroll_vertical = 0
+	_check(not keep.restore("settings", lists) and lists[0].scroll_vertical == 0, "nothing kept for a page: its lists stay")
+	_check(keep.restore("test", lists) and lists[0].scroll_vertical == 120 and lists[1].scroll_vertical == 40,
+		"a page kept: each of its lists back where it stood")
+	lists[0].scroll_vertical = 0
+	_check(not keep.restore("test", lists) and lists[0].scroll_vertical == 0, "put back once, then forgotten")
+	keep.keep("a", [lists[0]])
+	keep.keep("b", [lists[1]])
+	keep.forget("a")
+	_check(not keep.has("a") and keep.has("b"), "one page forgotten")
+	keep.forget()
+	_check(not keep.has("b"), "everything forgotten (the window closed)")
+	for s: ScrollContainer in lists:
+		s.free()
 
 
 func _test_window() -> void:

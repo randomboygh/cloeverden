@@ -36,6 +36,7 @@ const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const ModPut := preload("res://src/client/net/mod_put.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
+const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const VOXEL_EDITOR := "res://src/client/ui/editor/voxel_editor.gd"
 
 ## The kinds in the order shown, each with its name.
@@ -82,6 +83,8 @@ var _back: Button
 var _cross: Button
 ## The cross and «Back» ask a second tap while the record open has changes not saved.
 var _ask := TwoTap.new(3.0)
+## Where each kind's list was scrolled when a record was opened from it, for «Назад».
+var _scrolls := ScrollKeep.new()
 
 
 func _init(g) -> void:
@@ -176,6 +179,8 @@ func _close_asked() -> void:
 func _back_asked() -> void:
 	if not unsaved() or _ask.ask(_back):
 		_show_list()
+		# Where the list was scrolled when the record was opened from it.
+		_scrolls.restore(kind, [_scroll])
 	else:
 		say("[editor_unsaved_back]")
 
@@ -287,6 +292,9 @@ func _show_list() -> void:
 ## Opens record `id` of the kind shown as a form, with where it comes from; scrolled to
 ## its top unless `keep_scroll` (the same record shown anew after a save).
 func open(id: String, keep_scroll := false) -> void:
+	# Opened from the kind's list: «Назад» brings the list back where it was scrolled.
+	if record == "":
+		_scrolls.keep(kind, [_scroll])
 	record = id
 	_top.visible = false
 	_clear()

@@ -28,6 +28,7 @@ const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
+const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 
 ## The names of the rows, as wide on every page (the mods' are the longest), so the
 ## panel keeps its size from page to page.
@@ -355,16 +356,8 @@ func _on_stepped(i: int) -> void:
 		_choices.set_focus(i)
 		_choices.scroll = _scroll
 		fit()
-		_scroll.scroll_vertical = at
-		_keep_scroll(at)
-
-
-## Scrolls the list back to `at` once the rows made anew are laid out (a shorter list
-## for a frame would have pulled it up).
-func _keep_scroll(at: int) -> void:
-	await get_tree().process_frame
-	if is_instance_valid(_scroll):
-		_scroll.scroll_vertical = at
+		# Once the rows made anew are laid out (a shorter list for a frame would pull it up).
+		ScrollKeep.put(_scroll, at)
 
 
 ## Side by side on a wide screen, the map over the rows on a tall one; centred. Every
