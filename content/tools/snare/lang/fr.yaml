@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snare/bundle.yaml
+"[tools.snare.bundle]": "Collet à oiseaux"
+
+# content/tools/snare/data/items.yaml
+"[tools.items.snare]": "Collet à oiseaux"
+"[tools.items.snare.about]": "Un nœud coulant de corde entre deux piquets devant un petit enclos de brindilles. Mets des baies dedans pour le tétras lyre, du grain ou une galette pour le canard : l'oiseau vient pour l'appât et se prend dans le nœud."
+
+# content/tools/snare/data/recipes.yaml
+"[tools.recipes.snare]": "Collet à oiseaux"

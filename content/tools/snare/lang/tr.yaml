@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snare/bundle.yaml
+"[tools.snare.bundle]": "Kuş tuzağı"
+
+# content/tools/snare/data/items.yaml
+"[tools.items.snare]": "Kuş tuzağı"
+"[tools.items.snare.about]": "İki kazık arasında, dallardan küçük bir çitin önünde ipten bir ilmek. Kayın tavuğu için içine meyve, ördek için tahıl ya da bazlama koy: kuş yem için gelir ve ilmeğe yakalanır."
+
+# content/tools/snare/data/recipes.yaml
+"[tools.recipes.snare]": "Kuş tuzağı"

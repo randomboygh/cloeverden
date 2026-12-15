@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 201 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 202 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 58 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 51 | Campfire, Smokehouse, Kiln |
@@ -46,6 +46,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Ladder `tools:ladder` | Ladder ×2 | Branch ×4, Cord ×1 | — | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Sling `tools:cord_sling` | Sling ×1 | Cord ×2, Fiber ×2 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Pebbles `tools:sling_stone` | Pebbles ×8 | Stone ×1 | — | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
+| Bird snare `tools:snare` | Bird snare ×1 | Branch ×2, Cord ×2 | — | hands | — | 4 s | Hunt 2 | 2 | 1. Primitive tools | — |
 | Torch `tools:torch` | Torch ×1 | Branch ×1, Fiber ×2 | — | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
 | Live trap `tools:trap` | Live trap ×1 | Branch ×6, Cord ×2 | — | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
 | Weather vane `tools:weather_vane` | Weather vane ×1 | Log ×1, Planks ×1, Cord ×1 | — | hands | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |

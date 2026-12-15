@@ -7,6 +7,9 @@
 # death till its carcass is taken.
 # A heavy grain and berry eater of forest edges and bogs: walks on the ground in small flocks, flies off low
 # and not far from a threat and roosts in the crowns.
+# The bird snare of "Tools" catches it (trap_in): it comes for berries (trap_bait) and dies in the noose; far from
+# every player a baited snare catches one on average once in trap_days days (soft references: without the snare
+# or the bait's bundle they are dropped).
 - id: grouse
   title: "[animals.creatures.grouse]"
   mass: 1.2
@@ -35,3 +38,6 @@
   health: 2
   coat: feathers
   carcass: small_carcass
+  trap_in: tools:snare
+  trap_bait: [plants:cranberry, plants:blueberry, plants:raspberry]
+  trap_days: 2

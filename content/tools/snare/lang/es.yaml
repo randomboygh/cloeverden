@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snare/bundle.yaml
+"[tools.snare.bundle]": "Lazo para aves"
+
+# content/tools/snare/data/items.yaml
+"[tools.items.snare]": "Lazo para aves"
+"[tools.items.snare.about]": "Un lazo de cuerda entre dos estacas ante un pequeño cerco de ramitas. Pon bayas dentro para el gallo lira, grano o pan plano para el pato: el ave viene por el cebo y queda atrapada en el lazo."
+
+# content/tools/snare/data/recipes.yaml
+"[tools.recipes.snare]": "Lazo para aves"

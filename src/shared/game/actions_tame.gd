@@ -27,6 +27,10 @@ extends "res://src/shared/game/actions_nature.gd"
 ## and one that swims into it stays in it as its `catch`, up to `fish_holds`; far from every
 ## player the fish of the water's biome are caught by chance (step_far_fish). Frozen over, it
 ## catches nothing. What it holds does not spoil (the item's `keeps`).
+## A snare (backlog 2в.8) is a trap whose item is `trap_picky`: it calls only the kinds whose
+## `trap_in` names it, with their `trap_bait`, and one caught there dies in its noose: its
+## body lies in the snare (a drop with `body`, as after a hunt), and the snare is full while
+## it lies there; far from every player it is caught the same way by `trap_days`.
 
 const PlacedScript := preload("res://src/shared/game/placed.gd")
 
@@ -64,6 +68,8 @@ var _trap_rng := Dice.fresh()
 var _trap_at := -1.0
 ## The biome under each far trap looked at (by cell; see trap_biome).
 var _trap_biome := {}
+## Whether water lies within reach of each trap looked at (by cell; see trap_by_water).
+var _trap_water := {}
 ## The time of the clock (days) at the last look at the far fish traps, -1 before the first.
 var _fish_at := -1.0
 
@@ -234,29 +240,57 @@ func release(who) -> Dictionary:
 	return _work(AiRules.SPECIES[kind].tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
 
 
-## The kinds the bait in trap `e` lures (their `trapped` set, one of their `tame_food`
-## in it), by kind: the bait.
+## Whether trap `e` catches animals of species `spec`: a picky one (a snare) only the
+## kinds whose `trap_in` names its item; any other the kinds with a `trapped` item whose
+## `trap_in` names it or none.
+static func trap_takes(e: Dictionary, spec: Dictionary) -> bool:
+	var named: String = spec.get("trap_in", "")
+	if Items.get_item(e.item).get("trap_picky", false):
+		return named == e.item
+	var caught: String = spec.get("trapped", "")
+	return caught != "" and Items.has(caught) and (named == "" or named == e.item)
+
+
+## What lures animals of species `spec` to a trap: its `trap_bait`, else its `tame_food`.
+static func trap_bait(spec: Dictionary) -> Array:
+	var bait: Array = spec.get("trap_bait", [])
+	return bait if not bait.is_empty() else spec.get("tame_food", [])
+
+
+## The kinds the bait in trap `e` lures (trap_takes, one of their trap_bait in it), by
+## kind: the bait.
 static func _trap_baits(e: Dictionary) -> Dictionary:
 	var out := {}
 	for kind in AiRules.SPECIES:
 		var spec: Dictionary = AiRules.SPECIES[kind]
-		var caught: String = spec.get("trapped", "")
-		if caught == "" or not Items.has(caught):
+		if not trap_takes(e, spec):
 			continue
-		for food: String in spec.get("tame_food", []):
+		for food: String in trap_bait(spec):
 			if e.items.count(food) > 0:
 				out[kind] = food
 				break
 	return out
 
 
-## Whether trap `e` holds a live animal already.
-static func _trap_full(e: Dictionary) -> bool:
+## Whether trap `e` holds a live animal already, or a body lies in it (a snare's catch).
+func _trap_full(e: Dictionary) -> bool:
 	for kind in AiRules.SPECIES:
 		var caught: String = AiRules.SPECIES[kind].get("trapped", "")
 		if caught != "" and e.items.count(caught) > 0:
 			return true
-	return false
+	return not snared(e).is_empty()
+
+
+## The body lying in snare `e` (a drop with `body` within TRAP_NEAR of its middle), [] none.
+func snared(e: Dictionary) -> Array:
+	if not Items.get_item(e.item).get("trap_picky", false):
+		return []
+	var mid := PlacedScript.center(e)
+	for d: Array in world.drops_at(WorldData.chunk_key(e.cell.x, e.cell.z)):
+		if d.size() > 3 and d[3] is Dictionary and d[3].has("body") \
+				and Vector2(d[1].x - mid.x, d[1].z - mid.z).length() <= TRAP_NEAR:
+			return d
+	return []
 
 
 ## The traps over `seconds` of play, looked at every TRAP_EVERY (see the top): an animal
@@ -292,6 +326,7 @@ func step_traps(seconds: float) -> void:
 			_let_go_trap(cell)
 	for cell in traps:
 		var e: Dictionary = traps[cell]
+		trap_by_water(e)
 		if _lured.has(cell) or _trap_full(e) or _trap_rng.randf() >= TRAP_LURE:
 			continue
 		var baits := _trap_baits(e)
@@ -502,8 +537,31 @@ func far_catch_chance(kind: String, e: Dictionary, days: float) -> float:
 		var b := trap_biome(e)
 		if b == BiomesData.NONE or not BiomesData.IDS[b] in biomes:
 			return 0.0
+	if spec.get("swims", false) and not trap_by_water(e):
+		return 0.0
 	var about: float = wildlife.present(kind, wildlife.district_of(PlacedScript.center(e))) if wildlife != null else 1.0
 	return 1.0 - exp(-days * about / mean)
+
+
+## Whether water lies within the `trap` reach of trap `e` (a swimmer, a duck, comes ashore
+## to it only from there): looked at while its chunk is kept and remembered by cell; false
+## while it never was.
+func trap_by_water(e: Dictionary) -> bool:
+	if _trap_water.has(e.cell):
+		return _trap_water[e.cell]
+	if world.chunk_at(e.cell.x, e.cell.z) == null:
+		return false
+	var r := ceili(float(Items.get_item(e.item).get("trap", 0.0)))
+	var near := false
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if dx * dx + dz * dz <= r * r and world.water_col(e.cell.x + dx, e.cell.z + dz) != 0:
+				near = true
+				break
+		if near:
+			break
+	_trap_water[e.cell] = near
+	return near
 
 
 ## The biome under trap `e`, also where its chunk is not kept (a far trap's is mostly
@@ -520,22 +578,52 @@ func trap_biome(e: Dictionary) -> int:
 	return b
 
 
-## Animal `a` caught in trap `e`: it eats a bait and sits in it as its `trapped` item.
+## Animal `a` caught in trap `e`: it eats a bait and sits in it as its `trapped` item, or
+## dies in a snare's noose.
 func _catch(e: Dictionary, a) -> void:
 	a.bait = Vector3.INF
-	if _put_in(e, a.kind):
+	if _put_in(e, a.kind, a.tint):
 		wildlife.take(a)
 
 
-## An animal of `kind` eats one of its baits in trap `e` and sits in it as its `trapped`
-## item; false (the trap as it was) without the bait or the room.
-func _put_in(e: Dictionary, kind: String) -> bool:
+## An animal of `kind` (of tint `tint`) eats one of its baits in trap `e` and sits in it as
+## its `trapped` item, or, in a snare (`trap_picky`), its body is left lying in it; false
+## (the trap as it was) without the bait or the room.
+func _put_in(e: Dictionary, kind: String, tint := 0) -> bool:
 	var bait: String = _trap_baits(e).get(kind, "")
 	if bait == "" or e.items.remove(bait, 1) < 1:
 		return false
-	if e.items.add(AiRules.SPECIES[kind].trapped, 1) < 1:
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	if Items.get_item(e.item).get("trap_picky", false):
+		if not _snare_body(e, kind, tint):
+			e.items.add(bait, 1)
+			return false
+		return true
+	if e.items.add(spec.trapped, 1) < 1:
 		e.items.add(bait, 1)
 		return false
+	return true
+
+
+## The body of an animal of `kind` left lying in snare `e`, across its mouth (seen side on from
+## the front), found there by the eaters (Wildlife.bodies) and picked up like a hunt's;
+## false for a kind without a carcass or a death frame to lie on.
+func _snare_body(e: Dictionary, kind: String, tint: int) -> bool:
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	var carcass: String = spec.get("carcass", "")
+	if carcass == "" or not Items.has(carcass) or int(spec.get("death", 0)) <= 0:
+		return false
+	var mid := PlacedScript.center(e)
+	mid.y = float(e.cell.y) * CELL
+	var body := {"n": 1, "body": kind}
+	if tint != 0:
+		body.tint = tint
+	var key := WorldData.chunk_key(e.cell.x, e.cell.z)
+	var d: Array = world.add_drop(carcass, mid, Vector2(1.0, 0.0).rotated(-PI * 0.5 * int(e.get("turn", 0))).angle(), body)
+	if d.is_empty():
+		return false
+	wildlife.note_body(key, d)
+	drops_changed.emit(key)
 	return true
 
 
