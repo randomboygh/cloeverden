@@ -34,6 +34,9 @@ uniform float flips = 0.0;
 // The petals lying under the blossoming crowns (Effects.petals_lying, a MultiMesh): each shown
 // once this is past its share (its custom data's x); the particles show whatever it is.
 uniform float shown = 2.0;
+// The share of the particles drawn (Effects._show_share: as many as the wind blows), each by its
+// own random, its animation offset (INSTANCE_CUSTOM.z, the emitter's anim_offset 0..1).
+uniform float share = 1.0;
 
 varying vec3 world_pos;
 varying flat float frame;
@@ -52,8 +55,8 @@ void vertex() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		POSITION.z -= PROJECTION_MATRIX[2][2] * behind * POSITION.w;
 	}
-	if (shown < 1.5 && INSTANCE_CUSTOM.x >= shown) {
-		// Not yet fallen: out of the view, nothing drawn.
+	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share) {
+		// Not yet fallen, or not blown by so weak a wind: out of the view, nothing drawn.
 		POSITION = vec4(0.0, 0.0, 2.0, 1.0);
 	}
 }

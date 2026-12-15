@@ -151,7 +151,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   it are its neighbours'; only chips fly. A strong wind (`Effects.TORN_WIND`) tears leaves off the crowns round the view in any season they
   are in leaf (`Effects.torn`, points on up to `TORN_TREES` crowns in each tree's leaf colours, the columns
   searched `TORN_ROWS` rows a frame; set toward the camera and as much higher, `TORN_FRONT`, so the upright
-  pictures of the trees in front do not hide them); the autumn `gale` still blows over the whole view. In spring the blossoming trees (`blossom` in trees.yaml) drop petals of their
+  pictures of the trees in front do not hide them; inside the crown's outline, `TORN_SIDE` sideways and `TORN_HIGH` of its
+  levels, never over its top, pushed down so none flies up). The autumn's falling `leaves` start at the same points of the
+  trees that lose their leaves (`TreeVolumes.YEAR_BARE`, `YEAR_DRY`), in their colours, not out of the air over the view;
+  the autumn `gale` still blows over the whole view. How many of the leaves, the gale's, the torn ones and the petals fly
+  is the wind's (`Effects.wind_share` of `Clock.storm_wind` by `LEAVES_WIND`, `GALE_WIND`, `TORN_SHARE`, `PETALS_WIND`: a
+  few in a calm, all at a storm; the user's ask 2026-12-15, then halved): each emitter is made for the strongest wind and
+  `particle.gdshader`'s `share` hides the rest by each particle's own random (its animation offset), since setting
+  `amount` starts an emitter anew. In spring the blossoming trees (`blossom` in trees.yaml) drop petals of their
   blossom's colour (`Effects.petals`, points on the fronts of up to `PETAL_TREES` nearest blossoming crowns, `PETAL_FRONT`
   toward the camera, more as the blossom goes: `PETALS_MANY`), and the fallen ones lie round each crown, shifted
   `PETAL_AHEAD` toward the camera (`Effects.petals_lying`, a MultiMesh of upright pixels drawn with `particle.gdshader`;
@@ -174,7 +181,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`FRONT`, lifted as much). A burst starts no higher than the crown's top and its life is cut so the fastest clump
   ends at the ground under it (`_burst`). Under the axe (`TreeHits._land` calls `chop`, so other players' blows
   too); in a gust (`Sky.wind_now` past `GUST_WIND`, a crown round the player every `GUST_EVERY` seconds, the more
-  often the stronger, blown along the wind; the trees searched `SCAN_ROWS` rows a frame); brushed past (the player
+  often and the more snow (`GUST_MORE`) the stronger up to `GUST_FULL` (a blizzard), none in a calm, blown along the wind; the trees searched `SCAN_ROWS` rows a frame); brushed past (the player
   stepping onto a column under a crown within `BRUSH_REACH` of a trunk: the crown shakes lightly, `TreeHits.shake`,
   and snow comes down round them, `BRUSH_WIDE` cells each way, `BRUSH_SPREAD` degrees apart; a tree again after
   `BRUSH_AGAIN` s). Few specks (`CHOP_FLAKES` 25, `BRUSH_FLAKES` 18, `GUST_FLAKES` 12, the user's pick); a pool of

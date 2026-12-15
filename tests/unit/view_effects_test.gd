@@ -215,6 +215,7 @@ func run() -> void:
 	_test_small_effects()
 	_test_water_leaves()
 	_test_petals()
+	_test_wind_share()
 	_test_hot_ground()
 	_test_rays_dissolve()
 	_test_rays_work()
@@ -524,6 +525,17 @@ func _test_moths() -> void:
 	_check(on.call() == Effects.MOTH_SPOTS, "at most MOTH_SPOTS lights have moths")
 	_check(not e.moths.any(func(m: Node3D) -> bool: return m.position == far.at), "and never the far one")
 	e.free()
+
+
+## How many leaves, petals and torn leaves fly grows with the wind (Effects.wind_share): a few in a
+## calm, all of them at the curve's full wind, never more.
+func _test_wind_share() -> void:
+	for curve: Array in [Effects.LEAVES_WIND, Effects.GALE_WIND, Effects.TORN_SHARE, Effects.PETALS_WIND]:
+		var calm := Effects.wind_share(0.0, curve)
+		var mid := Effects.wind_share((float(curve[0]) + float(curve[1])) * 0.5, curve)
+		var storm := Effects.wind_share(2.5, curve)
+		_check(calm > 0.0 and calm < 0.35 and calm < mid and mid < storm and is_equal_approx(storm, 1.0)
+			and is_equal_approx(Effects.wind_share(9.0, curve), 1.0), "the wind's share grows with it (%s)" % [curve])
 
 
 ## The spring's petals: falling off a blossoming crown and lying strewn round it, as many shown as have fallen
