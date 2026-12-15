@@ -1231,6 +1231,10 @@ const SHOTS := {
 	# Its other tabs: the melodies, and the editor with a melody open, its rows scrolled down.
 	"music-melodies": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 1}},
 	"music-editor": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true, "music": {"tab": 2, "low": -4, "share": true}},
+	"music-editor-top": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
+		"music": {"tab": 2, "low": -4, "share": true, "tools": 1}},
+	"music-editor-menu": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
+		"music": {"tab": 2, "low": -4, "share": true, "tools": 2, "menu": true}},
 	"bag": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true},
 	# The bag's tab on the hotbar with a canvas backpack worn: 40 divisions of the same
 	# width as the 16 of the bag alone («gather»), a longer tab.

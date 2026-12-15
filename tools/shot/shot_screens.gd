@@ -35,6 +35,14 @@ func _open_screens(shot: Dictionary) -> void:
 			win._grid.queue_redraw()
 		if music.get("share", false):
 			win._share_button.visible = true
+		# `tools`: where the editor's tools stand (MusicWindow.Tools), `menu` its menu «…» open.
+		if music.has("tools"):
+			win.tools = music.tools
+			win._arrange()
+		if music.get("menu", false):
+			for i in 2:
+				await process_frame
+			win._show_menu(true)
 		for i in 4:
 			await process_frame
 	if shot.has("skills"):
