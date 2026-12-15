@@ -79,7 +79,8 @@ python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the v
 ```
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
-pair of files → `shoot` → `board` to the user → after their «ok», `build`.
+pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
+final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn).
 
 | Key of `<date>.json` | What it is |
 |---|---|
@@ -88,5 +89,12 @@ pair of files → `shoot` → `board` to the user → after their «ok», `build
 | `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
 
-Shot keys the weekly shots added: `lilies` C (the plants of still water grow thick, on a share C of the cells,
-without their clumps).
+Shot keys the weekly shots added:
+
+| Key | What it does |
+|---|---|
+| `lilies` C | the plants of still water grow thick, on a share C of the cells, without their clumps |
+| `looks` {...} | the player in looks of their own (Looks: build, figure, skin, hair, hair_colour, eyes, face, on_face); with `wear`, every scene a figure of its own |
+| `band` [[gear, looks], [gear, looks]] | the two others of `team` "band" (drum, gusli) dressed ({slot: item}) and in looks of their own |
+| `wind_turn` [angle, from, to] | the wind turns smoothly from `wind` to that angle between those frames; the weather vanes follow |
+| `pave` [[material, x0, z0, x1, z1], ...] | boxes of cells off the player laid with paving, boardwalk or a path into the ground |

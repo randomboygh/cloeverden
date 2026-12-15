@@ -649,6 +649,11 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## tools/promo
 
 - `tools/promo/make_promo.py`: The game's presentation from its own screenshots: the teaser, the screenshots, the key art and the GitHub page's loops, as tools/promo/promo.json lists them (README.md).
+- `tools/promo/make_weekly.py`: The weekly video of what is new in the game: 9:16 (1080x1920), some 30-45 s, a scene a novelty with its caption, the game's own music and the logo at the end (README.md, "The weekly video").
+
+## tools/promo/weekly
+
+- `tools/promo/weekly/2026-12-15.gd`: The shots of the weekly video of 2026-12-15 (the week 8-15 December): tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md, «The weekly…
 
 ## tools
 
