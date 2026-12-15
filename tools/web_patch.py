@@ -71,6 +71,11 @@ garbage (2026-11-15, the freeze log's «input» with every «save»). The patch 
 engine asks for wait SYNC_WAIT ms first, so the files of a whole save go in one or two
 passes; the game's own sync when the page is hidden does not wait.
 
+The engine's memory (the WebAssembly memory, which only grows) is handed to the page as
+`window.cloeverden_wasm`, so the report can tell it beside the page's own heap: a phone's
+browser showed the heap at 0.7-1.3 GB and growing, and a release engine counts none of its
+own memory (2026-12-15, src/client/ui/gl_watch.gd).
+
 It fails when the files are not the ones it knows, so an engine upgrade is noticed.
 
     python3 tools/web_patch.py [build/web]
@@ -243,6 +248,11 @@ CANVAS_BLUR_KEPT = ('GodotEventListeners.add(canvas,evt_name,function(evt){if(ev
     'func(notif[idx])},true)')
 
 
+# Where the engine's memory is set up: the page gets it too (GlWatch reads its size).
+WASM = 'wasmMemory=wasmExports["memory"];'
+WASM_SHOWN = WASM + 'window.cloeverden_wasm=wasmMemory;'
+
+
 # The engine's pass that writes its files to the browser's store: it waits SYNC_WAIT ms
 # first (and for a sync of the page's own under way), so the files written meanwhile go too.
 SYNC_WAIT = 2000
@@ -373,6 +383,7 @@ def main() -> None:
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
     patch(out / "index.html", HEAD, STUBS + HEAD, "the programs the sky's radiance map needs get a stub")
+    patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
     patch(out / "index.js", SYNC, SYNC_LATER, "the files go to the browser's store %d ms after the first written" % SYNC_WAIT)
 
 

@@ -252,7 +252,7 @@ func _test_bench_kinds() -> void:
 	var world: Array = names.call(plan_of.call(["world"]))
 	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
 	_check(world == ["chunks being built", "forest, day", "far chunks built again", "far chunks built again, every plant and the zone as before"] + saves
-		+ ["windows opened", "windows opened, built whole as before", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
+		+ ["windows opened", "windows opened, built whole as before", "world turned and the camera put back", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)
@@ -498,6 +498,14 @@ func _test_bench_switches() -> void:
 	perf._marks.clear()
 	_check(split == {"engine redraws": "12.0 of 14.0 ms"} and scripts == {"engine scripts": "11.0 of 14.0 ms"}
 		and short.is_empty(), "a long engine's part says where it went, a usual one nothing: %s %s %s" % [split, scripts, short])
+	# The memory once a minute: kept MEMORY_KEPT, through resets, in one line (off the web without the page's).
+	for i in PerfPanel.MEMORY_KEPT + 2:
+		perf._note_memory(60000 * (i + 1))
+	perf.reset()
+	var memory := perf.memory_line()
+	_check(perf.memory.size() == PerfPanel.MEMORY_KEPT and memory.begins_with("Memory by minute (video MB; objects, thousands): 3:00 ")
+		and memory.ends_with("32:00 %d %d" % [roundi(perf.memory[-1][3]), roundi(perf.memory[-1][4] / 1000.0)]),
+		"the memory by minute keeps the last %d, told in one line: %s" % [PerfPanel.MEMORY_KEPT, memory])
 	# A long time between the frames (off the web) is marked by where it went: the frame's end, the input events, the
 	# physics steps with the calls deferred to them, split at the first event and the first step after the drawing.
 	perf._drawn_at = 2000000

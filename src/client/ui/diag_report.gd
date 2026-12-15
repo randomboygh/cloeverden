@@ -368,6 +368,9 @@ func _system() -> Array:
 	if OS.has_feature("web"):
 		out.append("Browser: %s; draws with %s%s" % [_browser(), GlWatch.renderer(),
 			" (software, no graphics card)" if GlWatch.software() else ""])
+	var memory: String = game.perf.memory_line()
+	if memory != "":
+		out.append(memory)
 	out.append(StartTimes.line())
 	if ShaderWarmup.summary != "":
 		out.append(ShaderWarmup.summary)

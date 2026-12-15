@@ -22,7 +22,8 @@ extends Node
 ##   a time (optimization queue row 1);
 ## - world: the far chunks built again, the server inside the game stepped every frame as before (optimization
 ##   row 22), saves while playing (by a worker thread and, where there
-##   are threads, a step a frame), the windows opened and built whole as before (optimization row 18), a walk through new land (and
+##   are threads, a step a frame), the windows opened and built whole as before (optimization row 18), the world turned by
+##   the turn buttons and the camera put back, a walk through new land (and
 ##   one at the base budget where the frame's room raises it; where worker threads build the chunks, the far chunks
 ##   and a walk without them).
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
@@ -246,6 +247,9 @@ func _all() -> Array:
 	# built whole each time, as before optimization row 18 (UIAUDIO-3A, 4A, 5A).
 	out.append(_case("world", "windows", "windows opened", here, {"windows": true}))
 	out.append(_case("world", "windows", "windows opened, built whole as before", here, {"windows": true, "whole": true}))
+	# The world turned by the turn buttons and the camera put back, as tapped (a phone's browser stood 50-90 ms after
+	# each turn button let go, 2026-12-15).
+	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true}))
 	if game.get("host") != null:
 		# The server inside the game stepped every frame, its animals put where each snapshot says, as before
 		# optimization row 22 (CPU-3B: now 20 times a second, the animals gliding between): its parts «server

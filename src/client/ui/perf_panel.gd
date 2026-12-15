@@ -157,6 +157,14 @@ var usual := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 ## The last frame counted (add_frame), freeze or not, in the same seven, ms; empty after
 ## a frame not counted (the app away): what the chunks' stream budget follows (StreamSlack).
 var last := PackedFloat32Array()
+## The memory once a minute since the game started, the last MEMORY_KEPT (resets keep it):
+## [seconds since the start, the page's heap in use MB, the engine's memory MB (web only), video
+## memory MB, objects]. A phone's browser held a heap of 0.7-1.3 GB that the collections did not
+## shrink (2026-12-15): this tells what grows and when.
+var memory: Array = []
+const MEMORY_EVERY_MS := 60000
+const MEMORY_KEPT := 30
+var _memory_at := MEMORY_EVERY_MS
 ## How many freezes each mark came before since the reset (NO_MARK: none).
 var freeze_marks := {}
 ## The last freeze and the longest one: [ms, [[part, ms], ...] biggest first], or [].
@@ -300,8 +308,12 @@ func mark(what: String, detail := "") -> void:
 	_marks[what] = detail
 
 
-## The warm-up is over: the shaders built from now on are told in the log.
+## The warm-up ahead is over: the shaders built from now on are told in the log. Its frames
+## stood behind the loading screen, like the world's building (Main resets then too), and its
+## slow ones are in its own summary (ShaderWarmup.summary): they are not the game's freezes
+## (a phone's browser listed two dozen of up to 1.9 s as the first minute's, 2026-12-15).
 func warmed_up() -> void:
+	reset()
 	_gl.started()
 
 
@@ -523,9 +535,39 @@ func add_frame(delta: float) -> void:
 		_in_drop = fps < DROP_FPS
 		_second_time = 0.0
 		_second_frames = 0
+	var now := Time.get_ticks_msec()
+	if now >= _memory_at:
+		_memory_at = now + MEMORY_EVERY_MS
+		_note_memory(now)
 	_refresh += delta
 	if visible and _refresh >= REFRESH:
 		refresh()
+
+
+## Adds the memory at `now` (ms since the start) to `memory`.
+func _note_memory(now: int) -> void:
+	var page := _gl.memory()
+	memory.append([now / 1000, page[0] if page.size() > 0 else 0.0, page[2] if page.size() > 2 else 0.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, int(Performance.get_monitor(Performance.OBJECT_COUNT))])
+	if memory.size() > MEMORY_KEPT:
+		memory.pop_front()
+
+
+## The memory by minute in one line for the report: "Memory by minute (page heap, engine, video
+## MB; objects, thousands): 1:00 712 256 215 52 · 2:00 …", or "" before the first minute.
+func memory_line() -> String:
+	if memory.is_empty():
+		return ""
+	var web := OS.has_feature("web")
+	var items := PackedStringArray()
+	for m: Array in memory:
+		var at: int = m[0]
+		var item := "%d:%02d " % [at / 60, at % 60]
+		if web:
+			item += "%d %d " % [roundi(m[1]), roundi(m[2])]
+		items.append(item + "%d %d" % [roundi(m[3]), roundi(m[4] / 1000.0)])
+	return ("Memory by minute (page heap, engine, video MB; objects, thousands): " if web
+		else "Memory by minute (video MB; objects, thousands): ") + " · ".join(items)
 
 
 ## The frame of `ms` before in six parts, ms: the game's code, the engine's work, the
