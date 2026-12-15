@@ -16,10 +16,11 @@ static var SHOTS := {
 		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:crystal_pendant"],
 		"walk": 0.25, "track": 2, "frames_every": 155}),
 	# The sea's shore after a storm (#1112): driftwood, seaweed, shells and amber at the water's line, the surf coming in
-	# (#1006), pines and birches on the dunes.
+	# (#1006); willows, oaks and shrubs at the back of the beach, as in the swamp behind it.
 	"week-beach": CLIP.merged({"time": 0.4, "season": 1, "weather": "partly_cloudy", "place": "beach", "wash_up": 1.0, "walk_way": [1, -1],
-		"plant": [["plants:pine", -4, -3], ["plants:birch", -1, -6], ["plants:pine", 3, -8], ["plants:pine", -7, 0],
-			["plants:birch", 6, -10], ["plants:pine", 9, -12]],
+		"plant": [["plants:willow", -4, -3], ["plants:oak", -1, -7], ["plants:willow", 3, -8], ["plants:willow", -7, 0],
+			["plants:oak", 7, -11], ["plants:willow", 10, -12]],
+		"bushes": [["plants:shrub", -2, -2], ["plants:shrub", 1, -4], ["plants:shrub", 5, -6], ["plants:shrub", 8, -8]],
 		"looks": {"build": "stocky", "skin": 6, "hair": "short", "hair_colour": 10, "eyes": 1, "face": "beard"},
 		"wear": ["tools:bandana", "tools:fiber_tunic", "tools:leg_wraps", "tools:bast_shoes", "tools:shell_beads"],
 		"walk": 0.25, "track": 2, "frames_every": 155}),
