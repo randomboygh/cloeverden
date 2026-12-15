@@ -647,7 +647,8 @@ vec3 sea_undo(vec3 col, float bright) {
 }
 
 // The column `col` (whole cells x, z): r the roof (see roof_level), g the crown, b the
-// top of the ground or water plus one, a 1 over water (see roof_map.gd).
+// top of the ground or water plus one, a 1 over water, under 0.5 on land (a little there
+// on a shore's slope going on down, see RoofMap.deep_code).
 vec4 column(vec2 col) {
 	return texelFetch(roof_map, ivec2(mod(col, wrap_size / CELL)), 0);
 }
@@ -686,7 +687,8 @@ float fog_at(vec3 p) {
 	// shore's steps a level or two down: left clear, they showed through the fog as dark
 	// spots and triangles where the water's surface leaves a gap at a shore. It thins out
 	// over a cell there, not in a straight cut across a wall.
-	vec4 wet = vec4(c00.a, c10.a, c01.a, c11.a);
+	// Over 0.5 only water: a little on land marks a shore's slope going on down (RoofMap.deep_code).
+	vec4 wet = step(vec4(0.5), vec4(c00.a, c10.a, c01.a, c11.a));
 	float water = dot(wet, w);
 	float reach = max(clamp((p.y - lowest) / CELL + 3.2, 0.0, 1.0), clamp(water * 5.0, 0.0, 1.0));
 	if (reach <= 0.0) {

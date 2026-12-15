@@ -152,7 +152,7 @@ func fill_chunk(w, key: Vector2i) -> void:
 			data[col * 4] = w.top_level(~(air[col] | water[col] | leaf[col]) & all) + 1
 			data[col * 4 + 1] = (CROWN if leaf[col] != 0 else 0) | (top_bits(cells[(top << WorldData.LAYER_SHIFT) | col], sloped[col], top) if top >= 0 else 0)
 			data[col * 4 + 2] = top + 1
-			data[col * 4 + 3] = 255 if top >= 0 and water[col] & (1 << top) else 0
+			data[col * 4 + 3] = 255 if top >= 0 and water[col] & (1 << top) else deep_code(c, col, top)
 	image.blit_rect(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, data),
 		Rect2i(0, 0, n, n), Vector2i((key.x * n) & MASK, (key.y * n) & MASK))
 	dirty = true
@@ -195,6 +195,29 @@ static func top_bits(m: int, sloped: int, top: int) -> int:
 	return 0
 
 
+## The roof map's a: WATER (255) over water; on land, where the top slopes on down a level into the cell below at some
+## corner (a shore's slope under water a level lower, WorldData._update_deep), 1 + the sum of (h + 1) * 3^k over its
+## corners k (NW, NE, SE, SW; h 1 high, 0 low, -1 going on down, as WorldData.corner_heights), at most 81, so the
+## figures' mirrors know where the water lies over it (sprite_mirror.gdshader, deep_shore); 0 elsewhere. Anything
+## under WATER / 2 is land to the shaders.
+const WATER := 255
+
+
+static func deep_code(c, col: int, top: int) -> int:
+	if top < 1 or c.sloped[col] & (1 << top) == 0:
+		return 0
+	var low: int = c.shapes[(top << WorldData.LAYER_SHIFT) | col] & 15
+	var deep: int = c.shapes[((top - 1) << WorldData.LAYER_SHIFT) | col] & low
+	if deep == 0:
+		return 0
+	var code := 1
+	var k3 := 1
+	for k in 4:
+		code += (0 if deep & (1 << k) else (1 if low & (1 << k) else 2)) * k3
+		k3 *= 3
+	return code
+
+
 ## Refreshes the column of a changed cell.
 func touch(w, cell: Vector3i) -> void:
 	if image == null:
@@ -205,7 +228,8 @@ func touch(w, cell: Vector3i) -> void:
 	if top >= 0 and c != null:
 		bits |= top_bits(w.get_cell(cell.x, top, cell.z), c.sloped[((cell.z & w.MASK) << w.SHIFT) | (cell.x & w.MASK)], top)
 	var crown := bits / 255.0
-	var water := 1.0 if top >= 0 and w.water_col(cell.x, cell.z) & (1 << top) else 0.0
+	var water := 1.0 if top >= 0 and w.water_col(cell.x, cell.z) & (1 << top) else \
+			(deep_code(c, ((cell.z & w.MASK) << w.SHIFT) | (cell.x & w.MASK), top) / 255.0 if c != null else 0.0)
 	image.set_pixel(cell.x & MASK, cell.z & MASK, Color((w.roof_level(cell.x, cell.z) + 1) / 255.0, crown,
 		(top + 1) / 255.0, water))
 	dirty = true
@@ -244,7 +268,7 @@ func _water_tints(w, key: Vector2i, c, data: PackedByteArray, lows: PackedByteAr
 			var b: int = c.biome[col]
 			var block := ((col / n) / LOW) * m + (col % n) / LOW
 			biomes[block] = b
-			if data[col * 4 + 3] == 0:
+			if data[col * 4 + 3] < WATER:
 				continue
 			var natural: int = c.natural[((data[col * 4 + 2] - 1) << WorldData.LAYER_SHIFT) | col]
 			var body := SEA_TINT if natural & w.SEA_WATER else (RIVER_TINT if natural & w.RIVER_WATER else LAKE_TINT)

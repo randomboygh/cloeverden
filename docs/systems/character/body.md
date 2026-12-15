@@ -14,7 +14,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   into a block's corner slides round it, not stands at it; `_test_corner_slide`; a step a wall stops goes on up to the wall, `_up_to`, not left up to a step short of it, which under a narrow cave shaft's roof made a jump onto the ledge beside bump the head; a body caught in the ground gets out up onto it or a hair aside within half a cell, `_free_spot`; `_test_shaft`), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
   slope the body stands at the slope's height under its feet, `FEET` round its middle, not at its highest point under
   the whole body, and with the feet on a slope the ground round counts lower by how far it is from them, `_soft`,
-  `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof) and steps, water and
+  `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof; three times as fast
+  on a shore's slope going on down a level under the water, `_steep`, `STEEP_EASE`, where it stuck walking out of the water
+  or along its edge, 2026-12-15) and steps, water and
   swimming, the bark of a trunk thicker than its cell in the cells beside and across its corners
   (`WorldData._bark_touched`, an octagon as drawn), the wood of the trees drawn in 3D (its cells stop nothing and are
   not stood on, `WorldData.drawn_wood`): the trunk of a standing tree of a species with looks, the stump it leaves and
