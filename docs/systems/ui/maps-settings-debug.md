@@ -99,7 +99,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The «Interface gallery» (`ui_gallery.gd`, «Testing» → «Debug», loaded only on opening; the settings window
   hides for that time so that its rows do not scroll under a finger), a `full` KitWindow (its tabs never move its
   frame) with icon tabs (more than three: the one shown with its picture and name, `UiGallery.icon_tab`): all kinds
-  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Fields», «Lists», «Windows», «Look» — window
+  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Fields», «Lists», «Windows», «Look», «Vibration» — window
   buttons (plain, amber, unavailable, two-touch, green), small ones and with an icon, joined ones, action pairs edge
   to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), the «something new» dot (`Kit.dot`), a
   block in the corner, ground colours, the screen's octagonal and framed buttons; joined tabs, icon tabs, icon tabs
@@ -108,10 +108,12 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
   «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
   a sample window and a sample `full` window opened over the gallery; text colours, the large font, frames
-  (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. Everything is
+  (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
+  `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
+  whatever the setting (`Vibration.feel`, `feel_pulse`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
   element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
-  `ui-gallery-slots-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
+  `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
 - Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
