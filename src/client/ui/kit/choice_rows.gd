@@ -98,7 +98,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value.clip_text = true
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	value.add_theme_stylebox_override("normal", _value_shade())
+	value.add_theme_stylebox_override("normal", value_shade())
 	row.add_child(value)
 	var right := _arrow(row, "next", index, 1)
 	if opts.has("open"):
@@ -111,8 +111,9 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 
 
 ## The light shade under a row's value, between its arrows (user 2026-12-15): square, as
-## the pixel art's frames are; made once and shared.
-static func _value_shade() -> StyleBoxFlat:
+## the pixel art's frames are; made once and shared (a stepper of a window's own, the music
+## editor's pages, takes it too).
+static func value_shade() -> StyleBoxFlat:
 	if _shade == null:
 		_shade = StyleBoxFlat.new()
 		_shade.bg_color = VALUE_SHADE

@@ -658,6 +658,15 @@ const ICONS := {
 		"www..www",
 		"www..www",
 	],
+	# Stop, back to the start (the music window's play | stop pairs): a square.
+	"stop": [
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+	],
 	# Even both ways with 45° edges (user 2026-12-14): an odd one gets its middle doubled (UiStyle._even).
 	"play": [
 		"w...",

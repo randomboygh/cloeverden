@@ -160,6 +160,11 @@ func pose_live(item: String) -> void:
 	_pose_item = item
 
 
+## Whether this player plays a melody now (their own or one played along with).
+func mine_playing() -> bool:
+	return shows.has(game.link.my_id(0))
+
+
 ## Whether music is heard now (the game's own music keeps quiet then).
 func playing() -> bool:
 	return not shows.is_empty()
