@@ -163,6 +163,48 @@ func tread(feet: Vector3, heading: Vector2, scale: float) -> void:
 	_fresh = true
 
 
+## Parts what floats on the water (water lilies, grass.gdshader) round `at` (on the
+## surface), moving toward `heading` (x east, y south), over a lane `radius` world units
+## wide each way: every texel is pushed straight aside, away from the path, the harder
+## the nearer the path it is, so the pads drift apart in front of a swimmer or a boat
+## and close again behind it as the stamps age. A texel pushed harder a moment ago keeps
+## its strength while it is stamped again (the pad does not slide back while passed).
+func part(at: Vector3, heading: Vector2, radius: float) -> void:
+	if heading.length_squared() < 0.0001:
+		return
+	var f := heading.normalized()
+	var reach := ceili(radius * TEXELS)
+	var centre := Vector2i(floori(at.x * TEXELS), floori(at.z * TEXELS))
+	var stamp := int(fmod(elapsed, WRAP))
+	var level := posmod(roundi(at.y / WorldData.CELL), 256)
+	var texels := PackedInt32Array()
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var t := centre + Vector2i(dx, dz)
+			if t.x < _window.x or t.y < _window.y or t.x >= _window.x + MAP or t.y >= _window.y + MAP:
+				continue
+			var o := Vector2((t.x + 0.5) / TEXELS - at.x, (t.y + 0.5) / TEXELS - at.z)
+			if o.length() > radius:
+				continue
+			var side := o - f * o.dot(f)
+			var off := side.length()
+			var away := side / off if off > 0.001 else Vector2(f.y, -f.x)
+			var dir := posmod(roundi(atan2(away.y, away.x) / (TAU / DIRS)), DIRS)
+			# Three strengths: full on the path, less toward the lane's edge.
+			var strength := clampi(ceili((1.0 - off / radius) * 3.0), 1, 3)
+			var at_map := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
+			var was := image.get_pixelv(at_map)
+			if was.a > 0.5 and fmod(elapsed - roundi(was.r * 255.0) + WRAP, WRAP) < LIFE:
+				strength = maxi(strength, roundi(was.g * 255.0) / DIRS)
+			image.set_pixelv(at_map, Color8(stamp, dir + DIRS * strength, level, 255))
+			texels.append(at_map.y * MAP + at_map.x)
+	if texels.is_empty():
+		return
+	_living.append([elapsed + LIFE + 1.0, stamp, texels])
+	_dirty = true
+	_fresh = true
+
+
 ## Starts the map round `at` (Tracks makes it).
 func start(at: Vector3) -> void:
 	focus = at

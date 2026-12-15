@@ -6,7 +6,18 @@ extends "res://src/client/main_world.gd"
 ## Where the player's last footprint was left, and which foot made it.
 var last_print := Vector3.ZERO
 var left_foot := false
+## Where the player last parted what floats on the water (Trample.part).
+var last_part := Vector3.ZERO
 var fps_clock := 0.0
+
+## What floats on the water parts every PART_STEP world units the player moves on it,
+## PART_AHEAD in front of the body (PART_BOW of a vessel), over a lane this wide each way
+## swimming or in a vessel.
+const PART_STEP := 0.2
+const PART_AHEAD := 0.2
+const PART_BOW := 0.4
+const PART_SWIM := 0.5
+const PART_BOAT := 0.75
 
 ## The vessel and seat the player's body was last set off in (see _set_off).
 var _seated := Vector2i.ZERO
@@ -127,9 +138,11 @@ func _set_off() -> void:
 	_seated = seated
 
 
-## A boot print every stride on the ground, left and right in turn, none in the water.
+## A boot print every stride on the ground, left and right in turn, none in the water;
+## in the water (swimming or in a vessel) the lilies part before the player instead.
 func _leave_footprints() -> void:
 	tracks.focus = player.position
+	_part_water()
 	if not player.body.on_ground or player.body.water_depth > 0.0:
 		last_print = player.position
 		return
@@ -138,6 +151,24 @@ func _leave_footprints() -> void:
 		left_foot = not left_foot
 		tracks.leave(player.position, moved, left_foot, true, 1.0)
 		last_print = player.position
+
+
+## Parts the water lilies round the player every PART_STEP moved on the water, a little
+## ahead of the body, over a lane PART_SWIM wide each way (PART_BOAT in a vessel). The body
+## floats on the water (`water_level`, cells) swimming or in a vessel (its deck at the surface).
+func _part_water() -> void:
+	var body = player.body
+	if not (body.afloat or body.water_depth > 0.0) or not is_finite(body.water_level):
+		last_part = player.position
+		return
+	var moved := Vector2(player.position.x - last_part.x, player.position.z - last_part.z)
+	if moved.length() < PART_STEP:
+		return
+	var afloat: bool = body.afloat
+	var ahead := moved.normalized() * (PART_BOW if afloat else PART_AHEAD)
+	var at := Vector3(player.position.x + ahead.x, body.water_level * CELL, player.position.z + ahead.y)
+	tracks.trample.part(at, moved, PART_BOAT if afloat else PART_SWIM)
+	last_part = player.position
 
 
 ## Tells the journal the frame statistics every minute (the browser's console on the web).
