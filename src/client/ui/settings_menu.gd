@@ -917,6 +917,10 @@ func _game_rows() -> Array:
 		["[screen_shake]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.shake),
 			func(i: int) -> void: s.set_value("shake", i == 1)],
+		# The pause menu over a game on this device sent to the background (Away).
+		["[pause_when_away]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.pause_away),
+			func(i: int) -> void: s.set_value("pause_away", i == 1)],
 		# Faded and «нет» where the browser or device cannot buzz (a computer,
 		# Safari, some phones' own browsers).
 		# The steps of Vibration: off, only the important, the usual, all.

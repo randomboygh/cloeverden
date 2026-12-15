@@ -685,6 +685,21 @@ func _every_window(main: Node) -> void:
 	hud._unhandled_input(esc)
 	_check(not hud.menu_panel.visible and hud.bag.visible, "Esc under the pause closes the pause, not the bag under it")
 	hud.toggle_bag()
+	# A system window opened before the pause (the gallery over «Тестирование», then the game sent away)
+	# lifting itself as it refits stays under the pause opened after it.
+	var gallery: Control = hud.settings_menu().open_gallery()
+	await _frames(1)
+	hud.toggle_menu()
+	await _frames(1)
+	gallery.move_to_front()
+	await _frames(1)
+	last = hud.get_child_count() - 1
+	_check(hud.menu_panel.get_index() == last and gallery.get_index() < hud.menu_panel.get_index(),
+		"the pause stays over the gallery opened before it: %d %d of %d" % [gallery.get_index(), hud.menu_panel.get_index(), last])
+	hud.toggle_menu()
+	gallery.close()
+	hud.settings_window.close()
+	await _frames(1)
 	hud.toggle_menu()
 	# «Книга знаний» from the pause menu: each tab, a recipe's card, an animal's and a
 	# plant's, back, closed.

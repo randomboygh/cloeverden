@@ -34,6 +34,10 @@ var _book_script: GDScript = null
 var _ahead_done := false
 ## keep_system_on_top is already asked for this frame.
 var _on_top_asked := false
+## When each shown system window was first seen shown (keep_system_on_top), by instance id: the
+## latest stands on top.
+var _shown_at := {}
+var _shown_count := 0
 
 
 ## Opens the bag with the chest by the spawn beside it.
@@ -70,7 +74,10 @@ func open_sign(e: Dictionary) -> void:
 ## melodies go to the server (Protocol.PLAY_*, MELODY_*), what is heard is Main.instruments'.
 func open_music(item: String) -> void:
 	if music_window != null:
-		music_window.queue_free()
+		# Out of the tree at once: the old strip is neither drawn nor tapped this frame.
+		var old: Control = music_window
+		remove_child(old)
+		old.queue_free()
 	_music_item = item
 	var pics := {}
 	for id: String in Items.IDS:
@@ -94,7 +101,9 @@ func open_music(item: String) -> void:
 	music_window.save.connect(func(slot: int, m: Dictionary) -> void: game.net.request(Protocol.MELODY_SAVE, [slot, m]))
 	music_window.remove.connect(func(slot: int) -> void: game.net.request(Protocol.MELODY_DELETE, [slot]))
 	music_window.listen.connect(_music_listen)
-	music_window.tree_exited.connect(_music_closed)
+	# Bound to this window: one replaced by a newer (Играть tapped again) leaves only after the
+	# newer is kept, and must not forget it (two strips of keys stood one over the other).
+	music_window.tree_exited.connect(_music_closed.bind(music_window))
 	add_child(music_window)
 
 
@@ -129,7 +138,9 @@ func _music_listen(m: Dictionary, from: int) -> void:
 	game.instruments.listen(m, from, _music_item, part)
 
 
-func _music_closed() -> void:
+func _music_closed(w: Control) -> void:
+	if w != music_window:
+		return
 	music_window = null
 	game.instruments.stopped(game.instruments.LISTEN)
 	game.instruments.release_all(game.link.my_id(0))
@@ -294,6 +305,8 @@ func toggle_menu() -> void:
 	# Over the hotbar and the touch buttons.
 	_shade.move_to_front()
 	menu_panel.move_to_front()
+	if menu_panel.visible:
+		raise_system(menu_panel)
 	# A game on this device stops while the menu is open (a server game will not),
 	# and is saved.
 	get_tree().paused = menu_panel.visible
@@ -378,6 +391,7 @@ func close_windows() -> void:
 func open_settings(page: String) -> void:
 	menu_panel.visible = false
 	settings_menu().move_to_front()
+	raise_system(settings_window)
 	settings_window.open(page)
 	settings_window.fit(size)
 
@@ -486,6 +500,15 @@ func _build_menu() -> void:
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
 
+## System window `c` was opened now (the pause, the settings): it stands over the others shown
+## (keep_system_on_top); one that only shows again (the settings once the gallery closes)
+## keeps its place.
+func raise_system(c: Control) -> void:
+	_shown_count += 1
+	_shown_at[c.get_instance_id()] = _shown_count
+	_ask_system_on_top()
+
+
 ## A child of the HUD moved: the system windows are put back on top, once the move is over.
 func _ask_system_on_top() -> void:
 	if _on_top_asked:
@@ -503,11 +526,26 @@ func keep_system_on_top() -> void:
 	if not is_inside_tree():
 		return
 	var lift: Array[Control] = []
+	var shown: Array[Control] = []
+	var here := {}
+	for c: Node in get_children():
+		if c is Control and c.is_in_group(SYSTEM_MENU):
+			here[c.get_instance_id()] = true
+			if c.visible:
+				shown.append(c)
+				if not _shown_at.has(c.get_instance_id()):
+					_shown_count += 1
+					_shown_at[c.get_instance_id()] = _shown_count
+	for id: int in _shown_at.keys():
+		if not here.has(id):
+			_shown_at.erase(id)
+	# The one shown last on top: a window lifting itself as it refits (a resize back from the
+	# background) does not climb over the pause opened after it (user 2026-12-15).
+	shown.sort_custom(func(a: Control, b: Control) -> bool:
+		return _shown_at[a.get_instance_id()] < _shown_at[b.get_instance_id()])
 	if _shade.visible:
 		lift.append(_shade)
-	for c: Node in get_children():
-		if c is Control and c.visible and c.is_in_group(SYSTEM_MENU):
-			lift.append(c)
+	lift.append_array(shown)
 	if lift.is_empty():
 		return
 	var n := get_child_count()

@@ -2557,6 +2557,7 @@
 "[take]": "брать"
 "[feel]": "Ощущения"
 "[screen_shake]": "Тряска экрана"
+"[pause_when_away]": "Пауза при потере фокуса"
 "[vibration]": "Вибрация"
 "[vibration_important]": "только важное"
 "[vibration_usual]": "обычно"

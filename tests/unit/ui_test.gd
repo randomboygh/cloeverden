@@ -1565,6 +1565,34 @@ func _test_field_on_lift() -> void:
 	cover.pressed.emit()
 	_check(f.text == "", "a lift on the cross empties the field")
 	f.free()
+	# In a list that scrolls by finger, a drag from the field being edited keeps its caret.
+	var list := ScrollContainer.new()
+	list.add_child(DragScroll.new())
+	var g := Kit.field("", 120.0)
+	list.add_child(g)
+	g.text = "stone axe"
+	g.caret_column = 3
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.global_position = Vector2(50, 50)
+	g.gui_input.emit(press)
+	g.caret_column = 7
+	var move := InputEventMouseMotion.new()
+	move.button_mask = MOUSE_BUTTON_MASK_LEFT
+	move.global_position = Vector2(50, 50 + DragScroll.DEADZONE + 4)
+	g.gui_input.emit(move)
+	_check(g.caret_column == 3 and not g.has_selection(), "a drag from a field in a list keeps its caret where it was")
+	g.caret_column = 5
+	var lift := press.duplicate() as InputEventMouseButton
+	lift.pressed = false
+	g.gui_input.emit(lift)
+	_check(g.caret_column == 3, "and its lift too")
+	g.caret_column = 6
+	g.gui_input.emit(press)
+	g.gui_input.emit(lift)
+	_check(g.caret_column == 6, "a tap on it is the field's own")
+	list.free()
 
 
 ## The key table (Keys): the defaults, a rebinding taking the key from its other action, an

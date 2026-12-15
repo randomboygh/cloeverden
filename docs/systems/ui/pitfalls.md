@@ -33,7 +33,9 @@ colours by the clock — `MainMenu.SKIES`.
   world's seed) passes through `src/client/ui/text_field.gd` (`TextField.fit`): a field not being edited takes
   the keys as the finger (or the mouse button) lifts over it, as every button acts: a cover with nothing drawn
   takes the press, so a drag begun on it scrolls its list (`DragScroll` lets the cover go) and a lift off it
-  takes nothing; a lift on the clear cross empties the field (user 2026-12-15); on focus the caret stands after
+  takes nothing; a lift on the clear cross empties the field (user 2026-12-15). A drag begun on the field being
+  edited, in a list scrolled by finger, scrolls the list too: the field keeps the keys, its caret and its selection
+  (`_on_field_input` takes the moves before the field does; no text drag-and-drop); on focus the caret stands after
   the text and nothing is selected; the caret is drawn while the field is edited (`caret_force_displayed`: in
   the browser the page's focus is on the keyboard's hidden field, and without the window's focus `LineEdit`
   hides the caret); in the browser, when the tab is hidden or shown again, the field releases the keys and the
