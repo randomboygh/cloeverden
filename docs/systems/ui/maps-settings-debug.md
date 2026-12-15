@@ -110,7 +110,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   a sample window and a sample `full` window opened over the gallery; text colours, the large font, frames
   (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
   `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
-  whatever the setting (`Vibration.feel`, `feel_pulse`). Everything is
+  whatever the setting (`Vibration.feel`, `feel_pulse`), with no click buzz over it (`Sound.OWN_BUZZ`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
   element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
