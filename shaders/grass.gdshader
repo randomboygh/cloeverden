@@ -150,6 +150,8 @@ const float TRAMPLE_TEXELS = 4.0;
 const float TRAMPLE_MAP = 192.0;
 const float TRAMPLE_LIFE = 9.0;
 const int TRAMPLE_DIRS = 16;
+// How far a floating plant drifts aside where it was parted at full strength, in texels.
+const float PART_TEXELS = 12.0;
 // How long trodden grass lies flat before it starts to stand up, in seconds.
 const float TRAMPLE_HOLD = 1.0;
 
@@ -200,9 +202,12 @@ void vertex() {
 		// flat on the surface, the lower FLAT_ROWS rows of its picture FLAT_ROWS texels deep,
 		// a hair over the water (a little more for each, so two that overlap do not
 		// flicker), drifting a texel to and fro.
+		// Where a swimmer or a boat passed (Trample.part) it has drifted aside, up to PART_TEXELS, and
+		// floats back slowly as the stamp ages (trodden).
 		float drift = round(sin(game_time * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
-		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + INSTANCE_CUSTOM.w + drift, 0.02 + custom.z * 0.02,
-			(UV.y - 0.5) * FLAT_ROWS / TEXELS);
+		vec2 parted = round(trodden(root) * PART_TEXELS) / TEXELS;
+		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + INSTANCE_CUSTOM.w + drift + parted.x, 0.02 + custom.z * 0.02,
+			(UV.y - 0.5) * FLAT_ROWS / TEXELS + parted.y);
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
 		snow_here = 0.0;
 		life = 0.0;

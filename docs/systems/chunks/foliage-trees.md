@@ -326,7 +326,9 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   game's restart, the client's alone); every stride that leaves a print (the player's, the other players', the beasts') also treads the grass
   in `trample.gd` (`trample_map`, a quarter-unit texel: when, which way, how hard, the level), which `grass.gdshader`
   reads through `trodden()` to lay the tufts and the mods' plants over and lower; they stand up again over
-  `Trample.LIFE` seconds. Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
+  `Trample.LIFE` seconds. On the water (swimming or in a vessel) `MainFrame._part_water` stamps the same map with
+  `Trample.part` every `PART_STEP` moved, a lane pushed straight aside: the water lilies drift apart before the player
+  (up to `PART_TEXELS` in `grass.gdshader`) and float back as the stamp ages. Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
   `Tracks.SOON` seconds), so a print never lags the foot; clearing old ones waits for `FLUSH`; `roof_map.gd` — the roof map for shaders (wrapped through `RoofMap.WRAP`; g is `CROWN` under a crown plus `NO_PUDDLE` on a top that drains or slopes and `SLOPED` on a sloping top, `top_bits`) and beside it the map of
   the columns' biomes (`biome_map`: r the biome, g the column's `Chunk.frost`, the snow of the heights it lets lie) with the multipliers of the materials' colour by biomes (`biome_tints`,
   from the biomes' `tints`), and a coarse map of the land's height for the ground fog (`ground_low`: a texel per
