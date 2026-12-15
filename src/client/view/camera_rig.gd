@@ -586,6 +586,7 @@ func _reel(delta: float, player) -> Vector2:
 	var want := 0.0
 	if v != null and not v.asleep and v.sway > 0.0 and game.character.vessel == 0 and game.character.riding == "":
 		want = clampf(v.sway / REEL_FADE, 0.0, 1.0)
+	want = maxf(want, held.get("reel", 0.0))
 	reel = move_toward(reel, want, delta / REEL_EASE)
 	if grade_mat != null and (absf(reel - _reel_set) > 0.002 or (reel == 0.0 and _reel_set > 0.0)):
 		_reel_set = reel
