@@ -635,6 +635,114 @@ static func book_species() -> Array:
 	return AiRules.SPECIES.keys().filter(func(id: String) -> bool: return id != AiRules.HUMAN)
 
 
+## Every window the pause opens, by real taps (pressed and lifted at the button's middle, as a
+## finger): from the pause down to the deepest window and back by each window's own «Назад»,
+## «Закрыть» or cross, and after each way back the pause answers a tap again (user 2026-12-15:
+## back from «Настройки», «Тестирование» or the book the pause took no tap).
+func _walk_windows(main: Node) -> void:
+	var hud = main.hud
+	var settings_script = main.settings.get_script()
+	var was: bool = settings_script.testing_unlocked
+	# A phone held upright: every window and its buttons on the screen.
+	var was_size: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(3)
+	settings_script.testing_unlocked = true
+	# A headless window never hears the mouse come in: without it the GUI hovers nothing.
+	if not hud.get_viewport().get_meta("walk_mouse_in", false):
+		hud.get_viewport().notify_mouse_entered()
+		hud.get_viewport().set_meta("walk_mouse_in", true)
+	hud.toggle_menu()
+	await _frames(2)
+	_check(hud.pause_open(), "walk: the pause is open")
+	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
+	for way: Array in [["settings", "[back]"], ["test", "[back]"], ["book", "[back]"], ["editor", "[close]"]]:
+		_check(await _tap(hud._menu_buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
+		await _frames(2)
+		var top := _top_system(hud)
+		_check(top != null and top != hud.menu_panel and not hud.menu_panel.visible,
+			"walk: %s stands in place of the pause" % way[0])
+		var back := _button_in(top, way[1]) if top != null else null
+		_check(back != null and await _tap(back), "walk: %s's %s takes a tap" % [way[0], way[1]])
+		await _frames(3)
+		_check(hud.menu_panel.visible and _top_system(hud) == hud.menu_panel, "walk: the pause is back over all after %s" % way[0])
+	# The deepest: «Тестирование» → «Витрина интерфейса» → «Окна» → each sample window, then back up.
+	_check(await _tap(hud._menu_buttons["test"]), "walk: the pause opens «Тестирование»")
+	await _frames(2)
+	var gallery: Control = hud.settings_window.open_gallery()
+	await _frames(2)
+	_check(_top_system(hud) == gallery, "walk: the gallery stands on top")
+	gallery.show_section("windows")
+	await _frames(2)
+	for key: String in ["[open_a_window]", "[open_a_full_window]"]:
+		var open := _button_in(gallery, key)
+		_check(open != null and await _tap(open), "walk: the gallery's %s takes a tap" % key)
+		await _frames(2)
+		var sample := _top_system(hud)
+		_check(sample != null and sample != gallery and sample.get_script() != gallery.get_script(),
+			"walk: the window of %s stands over the gallery" % key)
+		var close := _button_in(sample, "[close]") if sample != null else null
+		_check(close != null and await _tap(close), "walk: the sample's «Закрыть» takes a tap")
+		await _frames(3)
+		_check(_top_system(hud) == gallery, "walk: the gallery is on top again after %s" % key)
+	var close_gallery := _button_in(gallery, "[close]")
+	_check(close_gallery != null and await _tap(close_gallery), "walk: the gallery's «Закрыть» takes a tap")
+	await _frames(3)
+	_check(_top_system(hud) == hud.settings_window, "walk: «Тестирование» is back after the gallery")
+	_check(await _tap(_button_in(hud.settings_window, "[back]")), "walk: «Тестирование»'s «Назад» takes a tap")
+	await _frames(3)
+	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
+	_check(await _tap(hud._menu_buttons["resume"]), "walk: «Продолжить» takes a tap")
+	await _frames(2)
+	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
+	settings_script.testing_unlocked = was
+	root.size = was_size
+	await _frames(2)
+
+
+## The shown system window drawn last (Hud.SYSTEM_MENU), the one a tap reaches first.
+func _top_system(hud: Node) -> Control:
+	var top: Control = null
+	for c: Node in hud.get_children():
+		if c is Control and c.visible and c.is_in_group("system_menu"):
+			top = c
+	return top
+
+
+## The first shown button under `node` whose text (a key) is `key`, or a picture's whose tip is.
+func _button_in(node: Node, key: String) -> Button:
+	if node == null:
+		return null
+	for c: Node in node.find_children("*", "Button", true, false):
+		var b := c as Button
+		if (b.text == key or b.text == "" and b.tooltip_text == key) and b.is_visible_in_tree():
+			return b
+	return null
+
+
+## A tap on `b` as a finger makes it: the mouse pressed and lifted at its middle, through the
+## viewport; true when the button heard it (its `pressed`).
+func _tap(b: Control) -> bool:
+	if b == null:
+		return false
+	var heard := [false]
+	var on := func() -> void: heard[0] = true
+	if b is BaseButton:
+		(b as BaseButton).pressed.connect(on, CONNECT_ONE_SHOT)
+	var at: Vector2 = b.get_global_transform_with_canvas() * (b.size * 0.5)
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		b.get_viewport().push_input(e)
+		await process_frame
+	if is_instance_valid(b) and b is BaseButton and (b as BaseButton).pressed.is_connected(on):
+		(b as BaseButton).pressed.disconnect(on)
+	return heard[0]
+
+
 func _every_window(main: Node) -> void:
 	var hud = main.hud
 	hud.toggle_bag()
@@ -1511,6 +1619,7 @@ func _run_clear_data() -> void:
 	_check(DirAccess.get_files_at(wipe).is_empty() and Array(DirAccess.get_directories_at(wipe)) == ["logs"],
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
+	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)
 	_sleep_under_buttons(main)

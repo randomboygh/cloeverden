@@ -497,6 +497,9 @@ func _windows_page() -> void:
 ## `full` one (KitWindow.full) as large as the windows may stand.
 func open_sample(whole: bool) -> Control:
 	var w := SampleWindow.new(whole)
+	# A system window as the gallery is (Hud.SYSTEM_MENU): opened after it, it stands over it
+	# (Hud.keep_system_on_top lifts the system windows over the others).
+	w.add_to_group("system_menu")
 	_samples.append(w)
 	w.closed.connect(say.bind("[close]"))
 	get_parent().add_child(w)
@@ -791,6 +794,13 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 			box.get_child(box.get_child_count() - 1).size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(Kit.button("[close]", back))
 		show_fitted()
+
+	## The full one as large as the gallery that opens it (UiGallery.layout): as tall as the windows
+	## may stand, as wide as the settings' column.
+	func layout(_screen: Vector2) -> void:
+		if _whole:
+			panel.custom_minimum_size.x = 0.0
+			box.custom_minimum_size.x = ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR
 
 	func back() -> void:
 		closed.emit()
