@@ -417,6 +417,25 @@ func _test_tracks() -> void:
 	tr.elapsed += Trample.LIFE + 2.0
 	tr._expire()
 	_check(tr._living.is_empty() and tr.image.get_pixelv(centre).a == 0.0, "trodden grass stands up again")
+	# On the water a swimmer or a boat parts the lilies (Trample.part): pushed straight aside,
+	# hardest on the path, and a texel passed again keeps its strength.
+	var swim := Vector3(1.0, feet.y, 1.0)
+	tr.part(swim, Vector2(0, 1), 0.5)
+	var at_map := func(x: float, z: float) -> Color:
+		return tr.image.get_pixel(posmod(floori(x * Trample.TEXELS), Trample.MAP), posmod(floori(z * Trample.TEXELS), Trample.MAP))
+	var east: Color = at_map.call(1.3, 1.0)
+	var west: Color = at_map.call(0.7, 1.0)
+	var near: Color = at_map.call(1.05, 1.0)
+	var ge := roundi(east.g * 255.0)
+	var gw := roundi(west.g * 255.0)
+	_check(east.a > 0.5 and ge % Trample.DIRS == 0 and gw % Trample.DIRS == Trample.DIRS / 2,
+		"a lane on the water is pushed aside, east of the path east, west of it west (%d, %d)" % [ge, gw])
+	_check(roundi(near.g * 255.0) / Trample.DIRS == 3 and ge / Trample.DIRS < 3, "the lilies on the path are pushed hardest")
+	tr.part(Vector3(1.3, feet.y, 1.0), Vector2(0, 1), 0.5)
+	_check(roundi(at_map.call(1.05, 1.0).g * 255.0) / Trample.DIRS == 3, "a pad pushed hard a moment ago keeps its push when passed again")
+	tr.elapsed += Trample.LIFE + 2.0
+	tr._expire()
+	_check(tr._living.is_empty(), "parted lilies float back")
 	# A new print and its trodden grass go to the renderer within SOON, not with the next
 	# FLUSH: the print shows the moment the foot comes down.
 	w.set_cell(1, 3, 1, Mat.STONE)
