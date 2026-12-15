@@ -22,6 +22,10 @@ extends RefCounted
 ## Later, in the game (update): a mix the settings asked for that was not built yet (the
 ## sun's shadow or the fires' switched), a kind at a time so each stop is short; one the settings
 ## no longer ask for is left (a setting tried and put back).
+## The snowdrifts are left out while no snow lies or falls (drifts_held): none is drawn then, and
+## their kind was some 13 of a phone browser's 98 programs, 2-3 s of its 25 s warm-up, built at
+## every start in summer too (2026-12-15). The first snow builds them under each mix, a mix a step
+## (update; the user's pick: a few stops at the first snow, a shorter start the rest of the year).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
@@ -120,6 +124,14 @@ var rush := false
 var mix_later: Array = []
 var next_kind := 0
 var drawn_at := 0
+## The snowdrifts' kind (ChunkStreamer's part «drifts»: the low things' material on many mounds) is
+## left out while this is true: set by start while no snow lies or falls, put off for good once it
+## does (_snowy). The mixes it was drawn under; its copy in the hidden view (null while left out or
+## where no chunk has one); the mix update drew it under last, alone.
+var drifts_held := false
+var drifts_done := {}
+var drift_copy: GeometryInstance3D = null
+var drift_mix: Array = []
 
 
 func _init(g) -> void:
@@ -163,6 +175,7 @@ func start(software := false) -> void:
 	ahead = wanted()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
+	drifts_held = not _snowy()
 	_build()
 	_mix(ahead[0])
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -298,11 +311,14 @@ func _build() -> void:
 	var side := ceili(sqrt(kinds.size()))
 	var i := 0
 	copies.clear()
+	drift_copy = null
 	for copy: GeometryInstance3D in kinds.values():
 		copy.extra_cull_margin = 16384.0
 		viewport.add_child(copy)
 		copy.position = Vector3((i % side) * SPACING, 0.0, (i / side) * SPACING)
 		copies.append(copy)
+		if copy is MultiMeshInstance3D and _is_drift(copy.multimesh):
+			drift_copy = copy
 		i += 1
 	var middle := Vector3(side, 0.0, side) * SPACING * 0.5
 	var camera := Camera3D.new()
@@ -392,6 +408,8 @@ func _collect(node: Node, kinds: Dictionary) -> void:
 		elif child is MultiMeshInstance3D and child.multimesh != null and child.multimesh.mesh != null:
 			var mmi: MultiMeshInstance3D = child
 			var mm := mmi.multimesh
+			if drifts_held and _is_drift(mm):
+				continue
 			var key := ["multimesh", mmi.material_override, mm.mesh, mm.use_colors, mm.use_custom_data, mm.transform_format,
 				mmi.layers]
 			if not kinds.has(key):
@@ -533,7 +551,10 @@ func step() -> bool:
 	if shown < copies.size():
 		_show_more()
 		return false
-	done[ahead.pop_front()] = true
+	var built: Array = ahead.pop_front()
+	done[built] = true
+	if drift_copy != null:
+		drifts_done[built] = true
 	for copy in copies:
 		copy.visible = false
 	if not ahead.is_empty():
@@ -554,6 +575,9 @@ func step() -> bool:
 ## open, where a stop is not in the way): turning the sun's shadows off in the settings left
 ## some 20 stops of 100-450 ms to the game in a phone's browser (2026-12-05).
 func update(hurry := false) -> void:
+	if drifts_held and _snowy():
+		drifts_held = false
+		Journal.info("view", "warm-up: snow came, the snowdrifts' shaders are built now")
 	if not mix_later.is_empty() and not wanted().has(mix_later):
 		# The settings asked for it and went back since (a setting tried and put back, the benchmark's
 		# cases): it is not built on for nothing, a kind every PACE ms.
@@ -567,7 +591,7 @@ func update(hurry := false) -> void:
 				next_kind = 0
 				break
 		if mix_later.is_empty():
-			_free()
+			_drifts_step(hurry)
 			return
 	var now := Time.get_ticks_msec()
 	if not (hurry or rush) and now - drawn_at < PACE:
@@ -582,6 +606,8 @@ func update(hurry := false) -> void:
 		copies[next_kind - 1].visible = false
 	if next_kind >= copies.size():
 		done[mix_later] = true
+		if drift_copy != null:
+			drifts_done[mix_later] = true
 		mix_later = []
 		return
 	_mix(mix_later)
@@ -591,12 +617,77 @@ func update(hurry := false) -> void:
 	game.perf.mark("warm-up")
 
 
-## Whether a mix the settings need now is not built yet (update builds it).
+## Whether a mix the settings need now is not built yet, or the snowdrifts under it once snow came
+## (update builds them).
 func pending() -> bool:
+	var drifts := not drifts_held or _snowy()
 	for m: Array in wanted():
-		if not done.has(m):
+		if not done.has(m) or (drifts and not drifts_done.has(m)):
 			return true
 	return false
+
+
+## Each step of update once every mix is built: the snowdrifts' kind under the next mix built without it, once snow
+## came (drifts_held), a mix every PACE ms or every frame with `hurry`, alone in the hidden view; the view is let go
+## once none is left.
+func _drifts_step(hurry: bool) -> void:
+	if drift_mix.is_empty() and (drifts_held or _drift_mix().is_empty()):
+		_free()
+		return
+	var now := Time.get_ticks_msec()
+	if not (hurry or rush) and now - drawn_at < PACE:
+		return
+	drawn_at = now
+	if not drift_mix.is_empty():
+		drifts_done[drift_mix] = true
+		drift_mix = []
+		if drift_copy != null:
+			drift_copy.visible = false
+	var next := _drift_mix()
+	if next.is_empty():
+		_free()
+		return
+	if drift_copy == null:
+		# The view was built while the drifts were left out (or was let go): built again with them.
+		_free()
+		_build()
+		for copy in copies:
+			copy.visible = false
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if drift_copy == null:
+			# No chunk has its snowdrifts' node (tests, tools): nothing to build.
+			for m: Array in wanted():
+				drifts_done[m] = true
+			_free()
+			return
+	_mix(next)
+	drift_copy.visible = true
+	drift_mix = next
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	game.perf.mark("warm-up")
+
+
+## The first mix built without the snowdrifts that the settings need, [] when none (or while they are left out).
+func _drift_mix() -> Array:
+	if drifts_held:
+		return []
+	for m: Array in wanted():
+		if done.has(m) and not drifts_done.has(m):
+			return m
+	return []
+
+
+## Whether snow lies or falls, so the chunks build their snowdrifts (ChunkStreamer._drifts_wanted); always without
+## a clock (tests, tools).
+func _snowy() -> bool:
+	var clock = game.get("clock")
+	return clock == null or clock.snow > 0.0 or clock.snowing > 0.0
+
+
+## Whether `mm` draws the snowdrifts (their mound's mesh, Main.drift_mesh).
+func _is_drift(mm: MultiMesh) -> bool:
+	var mound = game.get("drift_mesh")
+	return mound != null and mm != null and mm.mesh == mound
 
 
 ## Prints the mix about to be drawn ahead: a phone app that crashes while the shaders are
@@ -649,6 +740,8 @@ func _free() -> void:
 		viewport.queue_free()
 		viewport = null
 	copies.clear()
+	drift_copy = null
+	drift_mix = []
 	if canvas.is_valid():
 		RenderingServer.free_rid(canvas)
 		canvas = RID()
