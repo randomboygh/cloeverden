@@ -6,7 +6,7 @@ The pause stands over every window of the game: while it is open, its shade (tak
 and the shown system windows (`Hud.SYSTEM_MENU`: the pause menu and what it opens — settings, «Testing», the
 editor, the book, the gallery) are the HUD's last children, put back on top whenever another window lifts itself
 (`move_to_front` on opening or a refit: the bag, the music window, the map; `Hud.keep_system_on_top`, on the HUD's
-`child_order_changed`). Under it the game's keys open nothing, and Esc closes the pause first, not the bag under it.
+`child_order_changed`). Under it the keys of the gestures and the chat open nothing (the statistics' F3 still works), and Esc closes the pause first, not the bag under it.
 
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the

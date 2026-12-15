@@ -385,9 +385,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_menu()
 		get_viewport().set_input_as_handled()
 		return
-	# Under the pause (and the windows it opens) the game's keys open nothing over it.
-	if _shade.visible:
-		return
 	match Keys.action_of(event.physical_keycode):
 		"stats":
 			toggle_stats()
@@ -397,11 +394,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			if _gesture_button.visible and not bag.visible:
+			# Under the pause (and the windows it opens) the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible:
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible:
 				chat.open()
 				get_viewport().set_input_as_handled()
 
