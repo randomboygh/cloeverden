@@ -57,6 +57,7 @@ func run() -> void:
 	_test_menu_glint()
 	_test_map_fit()
 	_test_map_crowns()
+	_test_minimap_release()
 	_test_compass_homes()
 	_test_bell_calls()
 	_test_vibration()
@@ -976,6 +977,33 @@ func _test_kept_test_switches() -> void:
 	Settings.testing_unlocked = unlocked
 	DirAccess.remove_absolute(Settings.path)
 	Settings.path = was
+
+
+## The minimap opens the map like a kit button: on release over it, not on press, and a press
+## let go outside opens nothing.
+func _test_minimap_release() -> void:
+	var mm := Minimap.new()
+	mm.size = Vector2(60, 60)
+	var opened := [0]
+	mm.open_map.connect(func() -> void: opened[0] += 1)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = Vector2(30, 30)
+	mm._gui_input(down)
+	_check(opened[0] == 0, "the minimap does not open the map on press")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = Vector2(30, 30)
+	mm._gui_input(up)
+	_check(opened[0] == 1, "the minimap opens the map on release over it")
+	mm._gui_input(down)
+	var off := up.duplicate() as InputEventMouseButton
+	off.position = Vector2(200, 30)
+	mm._gui_input(off)
+	_check(opened[0] == 1, "a press dragged off the minimap opens nothing")
+	mm.free()
 
 
 ## A chunk painted on the map takes the crowns grown into it later (`leaves_only`):
