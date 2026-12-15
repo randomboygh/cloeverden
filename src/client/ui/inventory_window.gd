@@ -74,8 +74,9 @@ const CHEST_GAP := 2
 const GLIDE_WAIT := 3000
 const SLOT := 40
 const SLOT_SMALL := 36
-## The width of the craft tab's column of the recipe and the queue beside the cells on
-## a wide screen, in UI pixels.
+## The least width of the craft tab's column of the recipe and the queue beside the cells on
+## a wide screen, in UI pixels; it takes what the page leaves of a window of two parts
+## (Kit.WIDTH_DOUBLE, `_side_width`).
 const CRAFT_SIDE := 300
 ## The width of the wide button of the panel at the bottom (as three small ones joined).
 const USE_WIDTH := TabRow.WIDE
@@ -118,7 +119,7 @@ var _bottom: PanelContainer
 ## side by side on a wide one; `_pages` holds the two pages.
 var _body: BoxContainer
 var _pages: VBoxContainer
-## The panel's width inside the window: the bag's on a tall screen, CRAFT_SIDE beside it.
+## The panel's width inside the window: the bag's on a tall screen, the side panel's beside it.
 var _details_width := 0
 ## On a wide screen it stands as tall as the page beside it: this room keeps its buttons
 ## at its foot.
@@ -828,22 +829,23 @@ func fit(screen: Vector2) -> void:
 	# window is not too tall for it, and the bag's and the character's panel of the chosen
 	# thing right of their pages the same way.
 	var whole := screen.x - 2 * EDGE - 2 * FRAME
-	var side := screen.x > screen.y and whole >= _width(slot) + 6 + CRAFT_SIDE
-	craft.custom_minimum_size.x = _width(slot) + (6 + CRAFT_SIDE if side else 0)
+	var side_w := _side_width(slot)
+	var side := screen.x > screen.y and whole >= _width(slot) + 6 + side_w
+	craft.custom_minimum_size.x = _width(slot) + (6 + side_w if side else 0)
 	# The window is as wide on every tab: the column is held at the craft tab's width,
 	# and every page fills it.
 	_box.custom_minimum_size.x = craft.custom_minimum_size.x
 	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	_body.vertical = not side
-	_details_width = CRAFT_SIDE if side else _width(slot)
-	_bottom.custom_minimum_size.x = CRAFT_SIDE if side else 0
+	_details_width = side_w if side else _width(slot)
+	_bottom.custom_minimum_size.x = side_w if side else 0
 	_bottom.size_flags_vertical = Control.SIZE_FILL
 	_details_gap.visible = side
 	# A wrapping label is measured at its least width: as wide as the panel it is in
 	# (less the buttons by it, see _fit_name).
 	_fit_name()
-	craft.set_side(side, CRAFT_SIDE if side else _width(slot))
+	craft.set_side(side, side_w if side else _width(slot))
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
 	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
 	# the cells if the window still does not fit.
@@ -886,6 +888,12 @@ func _fit_head() -> void:
 ## The width inside the window's frame with slots `side` across.
 static func _width(side: int) -> int:
 	return IconTabs.SIDE + 2 * GAP + COLUMNS * (side + 4) - 4 + UiStyle.SCROLL_BAR
+
+
+## The side panel's width on a wide screen for cells `side` large: the page and it make a
+## window of two parts (Kit.WIDTH_DOUBLE), CRAFT_SIDE at least.
+static func _side_width(side: int) -> int:
+	return maxi(CRAFT_SIDE, Kit.WIDTH_DOUBLE - 6 - _width(side))
 
 
 ## Sizes the window round what it shows, shortens the craft tab's cells or the bag's

@@ -23,8 +23,9 @@ const MARGIN := 8
 ## darkens twice (user 2026-12-01).
 var backdrop := BACKDROP
 ## A window that stands at one size whatever it shows (set before `show_fitted`): as tall as
-## the windows may stand (Kit.window_tall) and Kit.WINDOW_WIDE wide, or the screen less the
-## margins; its parts share that room (`full_size`). Every window of the content editor is
+## the windows may stand (Kit.window_tall) and as wide as a window of two parts
+## (Kit.window_width: Kit.WIDTH upright, Kit.WIDTH_DOUBLE on a landscape screen with room);
+## its parts share that room (`full_size`). Every window of the content editor is
 ## so, its voxel editor too (user 2026-12-05).
 var full := false
 ## The panel and the column of the window's parts in it.
@@ -115,8 +116,7 @@ func layout(_screen: Vector2) -> void:
 
 ## The panel of a `full` window on screen `screen` (as `layout` gets it): its padding in.
 static func full_size(screen: Vector2) -> Vector2:
-	return Vector2(minf(screen.x - 2 * MARGIN, Kit.WINDOW_WIDE + UiStyle.PAD.x + UiStyle.PAD.z),
-		screen.y - 2 * MARGIN)
+	return Vector2(Kit.window_width(screen, true, MARGIN) + UiStyle.PAD.x + UiStyle.PAD.z, screen.y - 2 * MARGIN)
 
 
 ## The width of a `full` window's column on screen `screen`, inside the panel's padding.

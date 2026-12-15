@@ -17,7 +17,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
-const WIDTH := 240
+const WIDTH := Kit.WIDTH
 const FIELD_H := 26
 const ROW_H := 30
 ## What the page does with the keys, kept once per page (strict, no `arguments`: CLAUDE.md).

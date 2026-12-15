@@ -30,7 +30,7 @@ const SHADE_STEP := 0.12
 ## A colour's square in the palette, in UI px.
 const SWATCH := 22
 ## The widest and tallest the grid grows.
-const GRID_MOST := Kit.WINDOW_WIDE
+const GRID_MOST := 480
 const GRID_LEAST := 128
 const PREVIEW_MOST := 200
 const PREVIEW_LEAST := 72

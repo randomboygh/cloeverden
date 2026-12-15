@@ -24,7 +24,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
 
 ## How wide the pages' rows are, as in «Создать сервер».
-const WIDTH := 300
+const WIDTH := Kit.ROW
 const ROW_H := 30
 ## A recent server's row and its square trash button.
 const FORGET := 40

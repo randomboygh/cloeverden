@@ -35,10 +35,10 @@ const LandMap := preload("res://src/client/ui/land_map.gd")
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
-const ROW_WIDTH := 226
 const ROW_H := 36
 ## The trash and star buttons are square.
 const DELETE_WIDTH := ROW_H
+const ROW_WIDTH := Kit.ROW - 2 * (DELETE_WIDTH + 4)
 ## Rows shown before the list scrolls.
 const VISIBLE_ROWS := 5
 ## Screen pixels a pixel of the figure, and the map's frame as large as its.
@@ -71,7 +71,7 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	build("[load_game]", 8)
+	build("[load_game]", 8, Kit.WIDTH)
 	_body = BoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
 	box.add_child(_body)

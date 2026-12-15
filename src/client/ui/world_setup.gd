@@ -30,11 +30,12 @@ const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 
-## The names of the rows, as wide on every page (the mods' are the longest), so the
-## panel keeps its size from page to page.
-const NAME_WIDTH := 168
 const VALUE_WIDTH := 84
 const ARROW := 32
+## The names of the rows, as wide on every page (the mods' are the longest), so the
+## panel keeps its size from page to page: what the value and arrows leave of a window's
+## row (Kit.ROW).
+const NAME_WIDTH := Kit.ROW - VALUE_WIDTH - 2 * ARROW - 3 * 2
 ## The map: cells per pixel of it (LandMap).
 const MAP_STEP := 32
 const LEVELS := ["[few]", "[medium_amount]", "[many]"]
