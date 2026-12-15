@@ -111,7 +111,8 @@ func _fake_servers() -> void:
 ## "person" (Вова's card, tapped), "chat" (Боря says a line, the player answers), "map" (Гена in the team
 ## too, far away, both on the map), "torches" (both hold a torch), "torches_near" (both with a torch among the things
 ## of the shadows' scene, Shots.others_torches: Боря east of the player, Вова by the birch), "looks" (six others in looks
-## of their own, the player in one too) or "" (the figures alone).
+## of their own, the player in one too), "band" (Боря on a drum, Вова on gusli, beside the player, the notes over
+## them, Player.tunes) or "" (the figures alone).
 func _fake_team(main: Node, what: String) -> void:
 	main.link.welcome["id"] = 1
 	main.link.welcome["name"] = "Аня"
@@ -141,6 +142,12 @@ func _fake_team(main: Node, what: String) -> void:
 		var mine := {"build": "stocky", "skin": 5, "hair": "bald", "hair_colour": 1, "eyes": 1, "face": "long_beard", "on_face": "dark_glasses"}
 		main.host.player.looks = mine
 		main.character.looks = mine
+		main.others.take_people(people)
+		return
+	if what == "band":
+		for p: Array in [[2, "Боря", Vector3(2.5, 0.0, 1.0), "play_drum"], [3, "Вова", Vector3(-2.5, 0.0, 1.0), "play_gusli"]]:
+			people.append([p[0], p[1], at + p[2], Vector2i(0, 1), ["", ""], 0, false, false, true, "", 0.0, 0,
+				Vector3.INF, {}, false, Vector3.INF, "", p[3]])
 		main.others.take_people(people)
 		return
 	if what == "torches_near":

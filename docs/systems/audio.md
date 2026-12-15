@@ -135,6 +135,11 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   here. A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
 - The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `PlayArt`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
+- Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
+  note heard (`Instruments._rise`, not for the editor's own notes), at most one each `TUNE_GAP` (0.25 s), and one each
+  `TUNE_EVERY` (0.6 s) while the figure holds a `play_` pose and none came (sound not yet unlocked). A ♪ or ♫ in turn,
+  in three inks, sways up over `TUNE_TIME` (1.8 s) and fades; a pool of 4 sprites a figure, the 6 pictures made once.
+  Over another player they start over the name (`Player.tune_high`, set by Others). Shot `music-notes`.
 - By a burning fire with music within `Music.FIRE_NEAR` (8 cells) of it, stamina comes back at rest
   `Music.FIRE_REST` (×1.5) faster (`Character.music_rest`).
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
