@@ -19,6 +19,8 @@ extends "res://tools/shot/shot_menus.gd"
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
 var _walk_way := Vector2.RIGHT
+## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
+var extra := {}
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
@@ -51,6 +53,12 @@ func _initialize() -> void:
 		SettingsScript.language_override = args[at + 1]
 		args.remove_at(at + 1)
 		args.remove_at(at)
+	# `--shots res://x.gd`: more shots from that script's `SHOTS` (a weekly video's, tools/promo/weekly/).
+	var more := args.find("--shots")
+	if more >= 0 and more + 1 < args.size():
+		extra = load(args[more + 1]).SHOTS
+		args.remove_at(more + 1)
+		args.remove_at(more)
 	if args.size() > 0:
 		out_dir = args[0]
 	names = args.slice(1) if args.size() > 1 else Shots.SHOTS.keys()
@@ -58,7 +66,7 @@ func _initialize() -> void:
 	var ground: bool = names.any(func(n: String) -> bool: return n.begins_with("ground-"))
 	if ground:
 		_test_world()
-	var own: Array = names.map(func(n: String) -> Variant: return Shots.SHOTS.get(n, {}).get("world")).filter(func(w: Variant) -> bool: return w is Array)
+	var own: Array = names.map(func(n: String) -> Variant: return extra.get(n, Shots.SHOTS.get(n, {})).get("world")).filter(func(w: Variant) -> bool: return w is Array)
 	if not ground and not own.is_empty():
 		_own_world(own[0])
 	main = load("res://scenes/main.tscn").instantiate()
@@ -108,7 +116,9 @@ func _run() -> void:
 		# A tree's variant and turn the last shot set (places.pictured, young_row...) are its column's own again.
 		Places.Growth.forced_variants.clear()
 		Places.Growth.forced_turns.clear()
-		var shot: Dictionary = Shots.SHOTS[shot_name] if Shots.SHOTS.has(shot_name) else Shots.pictured(shot_name)
+		var shot: Dictionary = extra.get(shot_name, {})
+		if shot.is_empty():
+			shot = Shots.SHOTS[shot_name] if Shots.SHOTS.has(shot_name) else Shots.pictured(shot_name)
 		if shot.is_empty():
 			shot = Shots.wood(shot_name)
 		if shot.is_empty():
@@ -292,6 +302,12 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if i == 0 and shot.get("beasts_hold", false):
 			# The "free" beasts go about their life from here (`beasts_hold`).
 			_let_pack_go(shot)
+		if shot.has("wind_turn"):
+			# The wind turns smoothly from `wind` to `wind_turn` [angle, first frame, last frame] (the vanes follow).
+			var wt: Array = shot.wind_turn
+			var k := smoothstep(float(wt[1]), float(wt[2]), float(i))
+			main.session.clock.wind_to = lerp_angle(float(shot.get("wind", 0.0)), float(wt[0]), k)
+			main.session.clock.wind_angle = main.session.clock.wind_to
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0

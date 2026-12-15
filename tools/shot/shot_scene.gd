@@ -54,6 +54,8 @@ func _set_sky(shot: Dictionary) -> void:
 
 ## The spot of a shot: the player taken there, the buildings and fires laid out there.
 func _go_to_place(shot: Dictionary) -> void:
+	if shot.has("lilies"):
+		_thick_lilies(float(shot.lilies))
 	if shot.get("shore", false):
 		main.player.position = places.shore(main.world, main.player.position)
 	if shot.get("slopes", false):
@@ -340,6 +342,15 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		var step: Vector3 = shot.step
 		main.player.position += Vector3(step.x, 0.0, step.z)
 		main.player.position.y = main.world.surface_y(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) * CELL
+	if shot.has("pave"):
+		# `pave` [[material, x0, z0, x1, z1], ...]: boxes of cells off the player laid with that material
+		# into the ground (paving, boardwalk, a trodden path), as places.lay_roads lays them.
+		main.chunks.build_around()
+		var c := Vector3i((main.player.position / CELL).floor())
+		for r: Array in shot.pave:
+			for x in range(int(r[1]), int(r[3]) + 1):
+				for z in range(int(r[2]), int(r[4]) + 1):
+					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
 	if shot.get("puddle", false):
 		main.player.position = _puddle_near(main.player.position)
 	if shot.get("gather", false):
@@ -595,6 +606,17 @@ func _settle(shot: Dictionary) -> void:
 ## No trees nor bushes in the box [west, north, east, south] cells off the player (shot key `clear_trees`: a glade to
 ## walk along, the trees beyond it in view, as the crowns of trees south of the player would cover them): each tree's
 ## trunk and the leaves nearer to it than to a tree kept.
+## `lilies` C: the plants of still water (water lilies, Grass.on_water) grow everywhere they may, without
+## their clumps, on a share C of the cells, in the chunks built from now on (and in the later shots of the run).
+func _thick_lilies(cover: float) -> void:
+	var grass := load("res://src/shared/world/grass.gd")
+	grass._compile_custom()
+	for r: Array in grass._rules:
+		if r[0] == grass.WATER:
+			r[2] = null
+			r[4] = cover
+
+
 func _clear_trees(box: Array) -> void:
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())

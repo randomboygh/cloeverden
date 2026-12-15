@@ -1,0 +1,84 @@
+{
+  "about": "The weekly video of 2026-12-15: what came into the game from 8 to 15 December (tools/promo/README.md, The weekly video). Shots in 2026-12-15.gd.",
+  "week": [
+    "2026-12-08",
+    "2026-12-15"
+  ],
+  "scenes": [
+    {
+      "shot": "week-music",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Play music together",
+      "prs": [
+        1337,
+        1365,
+        1344,
+        1350,
+        1357
+      ]
+    },
+    {
+      "shot": "week-fire",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Lightning starts wildfires",
+      "prs": [
+        1286
+      ]
+    },
+    {
+      "shot": "week-tent",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Shelter in a tent",
+      "prs": [
+        1342
+      ]
+    },
+    {
+      "shot": "week-roads",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Pave roads",
+      "prs": [
+        1345
+      ]
+    },
+    {
+      "shot": "week-vane",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Read weather signs",
+      "prs": [
+        1348
+      ]
+    },
+    {
+      "shot": "week-lilies",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Lilies part for boats",
+      "prs": [
+        1361
+      ]
+    },
+    {
+      "shot": "week-smoke",
+      "seconds": 8.0,
+      "kind": "new",
+      "title": "Smoke meat and fish",
+      "prs": [
+        1326
+      ]
+    }
+  ],
+  "music": {
+    "theme": "summer"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new this week",
+    "line": "Dec 8 - 15"
+  }
+}

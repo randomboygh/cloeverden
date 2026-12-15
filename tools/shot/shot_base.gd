@@ -43,6 +43,8 @@ var _collision: MeshInstance3D
 var _crowns: MeshInstance3D
 var out_dir := "user://shots"
 var names: Array = []
+## The band's two others (shot key `band`): [their clothes {slot: item}, their looks], each; none for bare figures.
+var band_dress: Array = []
 var phone := false
 var keys_only := false
 var magenta := false
@@ -145,9 +147,11 @@ func _fake_team(main: Node, what: String) -> void:
 		main.others.take_people(people)
 		return
 	if what == "band":
-		for p: Array in [[2, "Боря", Vector3(2.5, 0.0, 1.0), "play_drum"], [3, "Вова", Vector3(-2.5, 0.0, 1.0), "play_gusli"]]:
+		for i in 2:
+			var p: Array = [[2, "Боря", Vector3(2.5, 0.0, 1.0), "play_drum"], [3, "Вова", Vector3(-2.5, 0.0, 1.0), "play_gusli"]][i]
+			var dress: Array = band_dress[i] if i < band_dress.size() else [{}, {}]
 			people.append([p[0], p[1], at + p[2], Vector2i(0, 1), ["", ""], 0, false, false, true, "", 0.0, 0,
-				Vector3.INF, {}, false, Vector3.INF, "", p[3]])
+				Vector3.INF, dress[0], false, Vector3.INF, "", p[3], dress[1]])
 		main.others.take_people(people)
 		return
 	if what == "torches_near":

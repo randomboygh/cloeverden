@@ -61,3 +61,40 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `grove_of` | the densest grove of a plant (cacti) |
 | `find` + `find_margin` | a meadow, a lawn or a field of ears, the same cover that many cells round |
 | `wear` | the player dressed (the shot waits for the dressed figure to be drawn) |
+
+## The weekly video
+
+`make_weekly.py` makes the short video of a week's novelties: 9:16 (1080×1920), some 30-45 s, a scene a
+novelty with its caption in English, the game's own music (a piece of a theme of `tools/music_preview.gd`
+seeded by the date, so every week's tune is new) and the logo at the end, as in the teaser. A week is a pair of
+files in `weekly/`: `<date>.json` (the scenes, captions, music, end card) and `<date>.gd` (its shots, in the
+keys of `tools/shot/shots.gd`, taken by `tools/shot.gd --shots`). The videos live in the project library
+(`cloeverden-builds/video/weekly/<date>/`).
+
+```
+python3 tools/promo/make_weekly.py news 2026-12-08 2026-12-15            # the week's «What's new» lines of merged PRs
+python3 tools/promo/make_weekly.py shoot <date> <frames dir> [shot ...]  # a Godot run a shot, two at a time, ~5 min each
+python3 tools/promo/make_weekly.py board <date> <frames dir> <out.png>   # the storyboard: 3 frames a scene, the end card
+python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the video, ~2 min
+```
+
+The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
+pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
+final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn).
+
+| Key of `<date>.json` | What it is |
+|---|---|
+| `week` | the first and the last day the video covers |
+| `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from) |
+| `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's |
+| `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
+
+Shot keys the weekly shots added:
+
+| Key | What it does |
+|---|---|
+| `lilies` C | the plants of still water grow thick, on a share C of the cells, without their clumps |
+| `looks` {...} | the player in looks of their own (Looks: build, figure, skin, hair, hair_colour, eyes, face, on_face); with `wear`, every scene a figure of its own |
+| `band` [[gear, looks], [gear, looks]] | the two others of `team` "band" (drum, gusli) dressed ({slot: item}) and in looks of their own |
+| `wind_turn` [angle, from, to] | the wind turns smoothly from `wind` to that angle between those frames; the weather vanes follow |
+| `pave` [[material, x0, z0, x1, z1], ...] | boxes of cells off the player laid with paving, boardwalk or a path into the ground |
