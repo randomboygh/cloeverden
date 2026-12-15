@@ -105,9 +105,17 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   `MUSIC_STOP`), live keys held and let
   go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device).
 - A melody's notes are rows of white keys from C4 (`Melody.semi_of`), C3..C7 (`LOWEST_ROW`..`HIGHEST_ROW`). Shared
-  between players it is text (`Melody.to_text`, `from_text`): `title:`, `beat:` (seconds a step), `steps:`, then a
-  line a track (`main:`, `pipe:`, `gusli:`, `drum:`) of the presets' notes, overlapping notes in more lines of the
-  same track; read wherever the words stand, its line ends dropped or not, and cleaned.
+  between players (copied, shared, pasted) it is ABC notation, standard 2.1 (`src/shared/game/melody_abc.gd`, user
+  2026-12-15): `MelodyAbc.write` gives X, T (the name), M:4/4, L:1/8 (a step an eighth), Q:1/4= the pace, the voices
+  named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`; overlapping notes in more
+  voices, `main2` …), K:C, then each voice's bars after `[V:id]`, so the text still reads with its line ends lost (a
+  phone's paste field drops them). `MelodyAbc.read` takes the first tune of any ABC text (a message round it, lines
+  run together): fields, inline fields, voices (named as a track → that track, a percussion one → the drum, others →
+  the tune), the key's and the bar's accidentals, lengths, chords, rests, ties, broken rhythm, tuplets, repeats with
+  endings; it picks the step (an eighth, a sixteenth or a quarter) the notes fit best at a pace the editor keeps,
+  moves the tune by whole semitones onto white keys (by octaves into range), and tells what did not fit: semitones
+  moved, notes dropped (black, out of range, doubled), the length cut at `MOST_STEPS`, rhythm rounded. The game's own
+  music is not exported (user 2026-12-15: its themes are composed anew each time).
 - The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes: the item's sample at the
   row's pitch (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
   a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is

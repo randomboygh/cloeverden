@@ -70,6 +70,16 @@ func open_sign(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
+## The pictures of the music window's tracks: each instrument's, the first item playing it.
+static func instrument_pictures() -> Dictionary:
+	var pics := {}
+	for id: String in Items.IDS:
+		var t: String = Items.get_item(id).get("instrument", "")
+		if t != "" and not pics.has(t):
+			pics[t] = ItemIcons.of_item(id)
+	return pics
+
+
 ## Opens the music window of instrument `item` in the hand (decision 210): its keys and
 ## melodies go to the server (Protocol.PLAY_*, MELODY_*), what is heard is Main.instruments'.
 func open_music(item: String) -> void:
@@ -79,14 +89,10 @@ func open_music(item: String) -> void:
 		remove_child(old)
 		old.queue_free()
 	_music_item = item
-	var pics := {}
-	for id: String in Items.IDS:
-		var t: String = Items.get_item(id).get("instrument", "")
-		if t != "" and not pics.has(t):
-			pics[t] = ItemIcons.of_item(id)
 	var mine: Array = game.instruments.mine
 	var it := Items.get_item(item)
-	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), pics)
+	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), instrument_pictures())
+	music_window.heading = Items.title(item)
 	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
 	music_window.highest = int(it.get("note_highest", music_window.highest))
 	music_window.dock = bottom_bar_rect

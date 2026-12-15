@@ -14,7 +14,14 @@ func _open_screens(shot: Dictionary) -> void:
 		for c in main.hud.get_children():
 			if c.get_script() == script:
 				c.free()
-		var win = script.new(music.get("instrument", "pipe"), load("res://src/shared/game/music.gd").presets())
+		# Its tracks' pictures and its title as the HUD gives them (HudMenus.open_music).
+		var instrument: String = music.get("instrument", "pipe")
+		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), main.hud.instrument_pictures())
+		var items: Script = load("res://src/shared/content/items.gd")
+		for id: String in items.IDS:
+			if items.get_item(id).get("instrument", "") == instrument:
+				win.heading = items.title(id)
+				break
 		win.dock = main.hud.bottom_bar_rect
 		main.hud.add_child(win)
 		for i in 4:
@@ -35,6 +42,15 @@ func _open_screens(shot: Dictionary) -> void:
 			win._grid.queue_redraw()
 		if music.get("share", false):
 			win._share_button.visible = true
+		# `playing`: [melody, step] of the list shown playing (its pause | stop, its name in the
+		# line of what plays); `listen`: the step the editor's melody is shown heard at.
+		if music.has("playing"):
+			var at: Array = music.playing
+			win._play_row(at[0])
+			win.show_playing(win.melodies[at[0]].title, at[1], win.MINE)
+		if music.has("listen"):
+			win._listen_or_pause()
+			win.show_playing(win.draft.title, music.listen, win.LISTENED)
 		for i in 4:
 			await process_frame
 	if shot.has("skills"):

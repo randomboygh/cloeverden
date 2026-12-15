@@ -4,9 +4,11 @@ extends "res://tests/unit/test_case.gd"
 
 const Music := preload("res://src/shared/game/music.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
+const MelodyAbc := preload("res://src/shared/game/melody_abc.gd")
 const Character := preload("res://src/shared/game/character.gd")
 const NoteGrid := preload("res://src/client/ui/note_grid.gd")
 const PianoKeys := preload("res://src/client/ui/piano_keys.gd")
+const MusicWindow := preload("res://src/client/ui/music_window.gd")
 
 
 ## Someone holding a thing, as a rule asks of them.
@@ -54,8 +56,9 @@ func run() -> void:
 	_test_saved()
 	_test_grid()
 	_test_piano()
-	_test_text()
+	_test_abc()
 	_test_rows()
+	_test_window()
 
 
 func _test_presets() -> void:
@@ -218,32 +221,49 @@ func _test_piano() -> void:
 	p.free()
 
 
-## A melody as text: each preset written and read back is the same melody (its notes in
-## voices where they overlap), found in a message round it and with its lines run together
-## (a field that drops line ends); text with no notes is none.
-func _test_text() -> void:
+## A melody as ABC notation (MelodyAbc, user 2026-12-15): each preset written and read back is
+## the same melody (overlapping notes in voices of their own, the drum on a percussion staff),
+## also found in a message with its lines run together (a field drops line ends); a tune from
+## elsewhere is read with its key, repeats, chords, ties and broken rhythm, moved onto white
+## keys, and what does not fit is told; text with no notes is none.
+func _test_abc() -> void:
 	for m: Dictionary in Music.presets():
-		var text := Melody.to_text(m, "Tune", "A melody:")
-		var back: Variant = Melody.from_text(text)
-		var same: bool = back != null and back.steps == m.steps and is_equal_approx(back.beat, m.beat) and back.title == "Tune"
+		var text := MelodyAbc.write(m, "Tune")
+		var got := MelodyAbc.read(text)
+		var back: Variant = got.melody
+		var same: bool = back != null and back.steps == m.steps and absf(back.beat - m.beat) < 0.005 and back.title == "Tune"
 		for t: String in m.tracks:
 			same = same and _sorted(back.tracks.get(t, [])) == _sorted(m.tracks[t])
-		if not same:
-			_check(false, "a preset goes through its text: %s\n%s" % [m.title, text])
+		if not same or got.moved != 0 or got.dropped != 0 or got.rounded or got.cut != 0:
+			_check(false, "a preset goes through ABC: %s\n%s\n%s" % [m.title, text, got])
 			return
-	_check(true, "every preset goes through its text as it was")
-	var m := {"title": "Mine", "beat": 0.3, "steps": 20, "tracks": {"main": [[0, 2, 8], [2, 5, 1], [2, 6, 1], [4, -3, 2], [12, 20, 1]]}}
-	var text := Melody.to_text(Melody.clean(m), "Mine")
-	_check(text.count("main:") == 2, "overlapping notes in two voices: %s" % text)
-	var wrapped: Variant = Melody.from_text("Listen to this! " + text.replace("\n", "") + " ok?")
-	_check(wrapped != null and _sorted(wrapped.tracks.main) == _sorted(Melody.clean(m).tracks.main) and wrapped.steps == 20
-		and wrapped.title == "Mine", "found in a message, its lines run together: %s" % [wrapped])
-	_check(Melody.from_text("hello world") == null and Melody.from_text("title: x main: a:b") == null,
+	_check(true, "every preset goes through ABC as it was")
+	var m: Dictionary = Melody.clean({"title": "Mine", "beat": 0.3, "steps": 20, "tracks": {"main": [[0, 2, 8], [2, 5, 1],
+		[2, 6, 1], [4, -3, 2], [12, 20, 1]], "drum": [[0, 0, 1], [4, 2, 1]]}})
+	var text := MelodyAbc.write(m, "Mine 100%")
+	_check(text.begins_with("X:1\nT:Mine 100\\%\n") and text.contains("\nQ:1/4=100\n") and text.contains("\nV:main2\n")
+		and text.contains("\nV:drum clef=perc\n") and text.contains("[V:main2] z2 [AB] z G,2 z2 |"),
+		"overlapping notes in two voices, the drum on its staff, the pace in quarters: %s" % text)
+	for wrapped: String in ["Listen to this! " + text.replace("\n", "") + " nice tune?", text.replace("\n", " ")]:
+		var back: Variant = MelodyAbc.read(wrapped).melody
+		_check(back != null and back.title == "Mine 100%" and back.steps == 20 and _sorted(back.tracks.main) == _sorted(m.tracks.main)
+			and _sorted(back.tracks.drum) == _sorted(m.tracks.drum), "found in a message, its lines run together: %s" % [back])
+	# A tune in G (F sharp) with a repeat and two endings: moved up a fourth to C, played twice.
+	var g := MelodyAbc.read("X:1\nT:Elsewhere\nM:4/4\nL:1/8\nQ:1/4=100\nK:G\n|: GABc d2 B2 |1 A4 G4 :|2 A2 F2 G4 |]\n")
+	_check(g.moved == 5 and g.dropped == 0 and not g.rounded and g.melody.steps == 32 and absf(g.melody.beat - 0.3) < 0.001
+		and g.melody.tracks.main.slice(13) == [[22, 9, 2], [24, 8, 2], [26, 6, 2], [28, 7, 4]],
+		"a tune in G with a repeat and endings: %s" % [g])
+	# Chords, ties, broken rhythm; a percussion voice to the drum; words after it are not notes.
+	var c := MelodyAbc.read("X:1\nL:1/4\nK:C\nV:1\n[CEG] C-C G>A|]\nV:2 clef=perc\nC4|]\n\nNice, isn't it?")
+	_check(c.melody != null and _sorted(c.melody.tracks.main) == [[0, 0, 2], [0, 2, 2], [0, 4, 2], [2, 0, 4], [6, 4, 3], [9, 5, 1]]
+		and c.melody.tracks.drum == [[0, 0, 8]] and c.melody.steps == 10 and not c.rounded, "chords, ties, broken rhythm, a drum: %s" % [c])
+	var t := MelodyAbc.read("X:1\nK:C\n(3CDE F2 c'''' ^C |")
+	_check(t.rounded and t.dropped == 2 and t.moved == 0, "triplets rounded, notes out of range and black dropped: %s" % [t])
+	var long := MelodyAbc.read("X:1\nL:1/4\nK:C\n" + "C D E F | ".repeat(40))
+	_check(long.cut == Melody.MOST_STEPS and long.melody.steps == Melody.MOST_STEPS and long.melody.tracks.main.all(
+		func(n: Array) -> bool: return n[0] + n[2] <= Melody.MOST_STEPS), "a long tune cut: %s" % [long.cut])
+	_check(MelodyAbc.read("hello world").melody == null and MelodyAbc.read("X:1\nT:x\nK:C\n").melody == null,
 		"text with no notes is no melody")
-	var big: Variant = Melody.from_text("main: 99:1 -50:1 3:9999")
-	_check(big != null and big.tracks.main.all(func(n: Array) -> bool:
-		return n[1] >= Melody.LOWEST_ROW and n[1] <= Melody.HIGHEST_ROW and n[0] + n[2] <= Melody.MOST_STEPS),
-		"what is read is kept in bounds: %s" % [big])
 
 
 static func _sorted(notes: Array) -> Array:
@@ -259,7 +279,7 @@ func _test_rows() -> void:
 	_check(Melody.semi_of(0) == 0 and Melody.semi_of(7) == 12 and Melody.semi_of(-1) == -1 and Melody.semi_of(-7) == -12
 		and Melody.semi_of(Melody.HIGHEST_ROW) == Melody.HIGHEST_SEMI, "a row's semitones, below C4 too")
 	var g := NoteGrid.new()
-	g.fit(16 * 10 + NoteGrid.NAMES_W, 150)
+	g.size = Vector2(16 * 10 + NoteGrid.NAMES_W, 150)
 	var m := Melody.blank(16)
 	m.tracks.main = [[0, -5, 1]]
 	g.show_melody(m)
@@ -271,10 +291,27 @@ func _test_rows() -> void:
 	b.pressed = true
 	b.position = Vector2(5, 20)
 	g._gui_input(b)
-	g.names_drag(20 + 3 * 10)
+	g.drag_rows(20 + 3 * 10)
 	_check(g.low == 3, "led down the names, three rows higher come in: %d" % g.low)
-	g.names_drag(20 - 100)
+	g.drag_rows(20 - 100)
 	_check(g.low == Melody.LOWEST_ROW, "and back down, no lower than the lowest: %d" % g.low)
+	b.pressed = false
+	g._gui_input(b)
+	# A wide room: the table in its middle, square cells, as many rows as fit; a finger in
+	# the room beside the table scrolls too (user 2026-12-15).
+	g.size = Vector2(400, 200)
+	var t := g.table()
+	_check(g._cell == 22.0 and g.rows == 9 and t.position.x > NoteGrid.NAMES_W and t.end.x < 400.0,
+		"the grid fills its room: cells %s, rows %d, table %s" % [g._cell, g.rows, t])
+	g.low = 0
+	b.pressed = true
+	b.position = Vector2(398, 100)
+	g._gui_input(b)
+	g.drag_rows(100 + 2 * 22)
+	_check(g.low == 2 and m.tracks.main == [[0, -5, 1]], "led down the room right of the table: rows scrolled, nothing written")
+	b.pressed = false
+	g._gui_input(b)
+	_check(g.cell_at(t.position + Vector2(1, 1), false) == Vector2i(0, g.low + g.rows - 1), "the table's first cell found in the middle")
 	g.free()
 	var p := PianoKeys.new()
 	p.size = Vector2(320, 200)
@@ -301,4 +338,140 @@ func _test_rows() -> void:
 	_check(p.firsts[1] > -2 and told.size() >= 2 and told[0] < told[1],
 		"a finger slid onto the last key and kept there scrolls the row up, a scale: %s" % [told])
 	p.release_all()
+	# A finger put on the first key and led on past the keys' left end: it stays on the end
+	# key and the row scrolls down under it; led above the keys it plays the upper row.
+	p.follow([7, 7] as Array[int])
+	touch.position = Vector2(5, 190)
+	p._gui_input(touch)
+	drag.position = Vector2(-60, 190)
+	p._gui_input(drag)
+	_check(p._fingers[0] == p.white_semi(1, 0), "past the left end: the end key held")
+	for i in 20:
+		p.step_edges(0.05)
+	_check(p.firsts[1] < 7, "past the end the row scrolls on: %d" % p.firsts[1])
+	drag.position = Vector2(60, -40)
+	p._gui_input(drag)
+	_check(p._fingers[0] == p.key_at(Vector2(60, 50)), "above the keys: the upper row's key under the finger")
+	p.release_all()
 	p.free()
+
+
+## The window: one size on every tab, upright and on its side, the line of what plays in a
+## frame of its own under it; the editor's changes undone and redone; a melody heard, paused
+## and stopped back to its start by its play box, the line of what plays showing it with a
+## play box of its own; clearing and a new melody over changes asking a second tap; the
+## window opens folded.
+func _test_window() -> void:
+	# The tests run before the first frame, out of the tree: the window is made by hand.
+	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400)]:
+		var host := Control.new()
+		host.size = screen
+		var w = MusicWindow.new("pipe", Music.presets())
+		host.add_child(w)
+		w._ready()
+		_check(w.compact, "the window opens folded")
+		w.set_compact(false)
+		var sizes := []
+		for i in 3:
+			w.show_tab(i)
+			w.fit()
+			sizes.append(w.panel.size)
+		_check(sizes[0] == sizes[1] and sizes[1] == sizes[2], "one size on every tab at %s: %s" % [screen, sizes])
+		_check(w._foot.visible and w._foot.get_parent() == w._main.get_parent()
+			and w._foot.get_index() == w._main.get_index() + 1 and w._bottom_row.get_parent() == w._foot,
+			"the line of what plays in a frame of its own under the window's")
+		w.set_compact(true)
+		_check(not w._foot.visible, "folded: no line of what plays")
+		host.free()
+	var host := Control.new()
+	host.size = Vector2(400, 869)
+	var w = MusicWindow.new("pipe", Music.presets())
+	host.add_child(w)
+	w._ready()
+	w.edit(w.melodies.size())
+	_check(w._undo_button.disabled and w._redo_button.disabled, "a new melody: nothing to undo")
+	w._grid.press(0, 3)
+	w._grid.release()
+	w._grid.press(1, 4)
+	w._grid.release()
+	_check(w.draft.tracks.main.size() == 2 and not w._undo_button.disabled, "two notes written")
+	w.undo()
+	_check(w.draft.tracks.main == [[0, 3, 1]] and not w._redo_button.disabled, "undone: one note left")
+	w.undo()
+	_check(w.draft.tracks.main.is_empty() and w._undo_button.disabled, "undone again: none")
+	w.redo()
+	w.redo()
+	_check(w.draft.tracks.main.size() == 2 and w._redo_button.disabled, "redone twice: both back")
+	w._clear()
+	w.undo()
+	_check(w.draft.tracks.main.size() == 2, "clearing is undone too")
+	w._set_length(64)
+	w.undo()
+	_check(w.draft.steps == Melody.blank().steps, "a new length undone: %d" % w.draft.steps)
+	var heard := []
+	w.listen.connect(func(_m: Dictionary, from: int) -> void: heard.append(from))
+	w.hush.connect(func() -> void: heard.append(-1))
+	_check(w._listen_start.visible and not w._listen_pair.visible, "nothing heard: the wide ▶ alone")
+	_check(w._foot_start.visible and w._foot_start.disabled and w._playing.text == "[nothing_plays]",
+		"the line of what plays: nothing, its ▶ off")
+	w._grid.page = 1
+	w._listen_or_pause()
+	_check(heard == [Melody.PAGE] and w._listen_pair.visible and not w._listen_start.visible,
+		"played from the page shown, pause | stop in the ▶'s place: %s" % [heard])
+	_check(w._foot_pair.visible and w._playing.text == "[melody_untitled]", "the line shows it, its pause | stop")
+	w._listen_or_pause()
+	var first: Button = w._listen_pair.get_child(0)
+	var foot_first: Button = w._foot_pair.get_child(0)
+	_check(heard == [Melody.PAGE, -1] and w._listen_pair.visible and first.tooltip_text == "[listen]",
+		"paused: ▶ | stop")
+	_check(w._foot_pair.visible and foot_first.tooltip_text == "[play_melody]", "the line too: ▶ | stop")
+	w._foot_play()
+	_check(w._listening and heard.size() == 3, "the line's ▶ plays it on")
+	w._foot_stop()
+	_check(not w._listening and w._foot_start.visible and w._playing.text == "[nothing_plays]",
+		"the line's stop: back to nothing")
+	w._listen_or_pause()
+	w._stop_listening()
+	_check(w._grid.page == 0 and w._listen_start.visible and not w._listen_pair.visible,
+		"stopped: back to the start, the wide ▶ again")
+	heard.clear()
+	w._listen_or_pause()
+	_check(heard[0] == 0, "then played from the start: %s" % [heard])
+	w._stop_listening()
+	_check(heard.size() == 2 and heard[1] == -1, "stopped while heard: hushed")
+	w._play_row(1)
+	_check(w._row_pair[1].visible and not w._row_start[1].visible and w._row_start[0].visible,
+		"a melody of the list played: its pause | stop, the others' ▶")
+	_check(w._foot_pair.visible and w._playing.text == w.melodies[1].title, "the line shows it: %s" % w._playing.text)
+	w._play_row(1)
+	_check(w._row_pair[1].visible and not w._row_start[1].visible, "paused: ▶ | stop stay")
+	_check(w._foot_pair.visible and w._playing.text == w.melodies[1].title, "paused: the line keeps it")
+	w._stop_row(1)
+	_check(w._row_start[1].visible and not w._row_pair[1].visible, "stopped: the wide ▶ again")
+	_check(w._foot_start.visible and w._playing.text == "[nothing_plays]", "and the line shows nothing")
+	# Heard but not begun here (played along with another's): only stopped, then nothing.
+	w._let_ms = -100000
+	w.show_playing("Another's", 3, w.JOINED)
+	_check(w._foot_pair.visible and foot_first.disabled and w._playing.text == "Another's",
+		"heard from elsewhere: its pause off, its stop on")
+	w.show_playing("", -1, w.NONE)
+	_check(w._foot_start.visible and w._playing.text == "[nothing_plays]", "then nothing again")
+	w.edit(1)
+	w._grid.press(0, 0)
+	w._grid.release()
+	w.edit(2)
+	_check(w._undo_button.disabled, "another melody opened: nothing of the last to undo")
+	# Clearing, and a new melody over unsaved changes, ask a second tap on their buttons.
+	w._grid.press(0, 0)
+	w._grid.release()
+	var notes: int = w.draft.tracks.main.size()
+	w._clear_button.pressed.emit()
+	_check(notes > 0 and w.draft.tracks.main.size() == notes, "clearing waits for a second tap")
+	w._clear_button.pressed.emit()
+	_check(w.draft.tracks.main.is_empty(), "the second tap clears")
+	var count: int = w.melodies.size()
+	w._new_button.pressed.emit()
+	_check(w.slot == 2, "a new melody over unsaved changes waits for a second tap")
+	w._new_button.pressed.emit()
+	_check(w.slot == count and w.draft.tracks.main.is_empty(), "the second tap opens a new one: %d" % w.slot)
+	host.free()

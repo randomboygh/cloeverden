@@ -6,7 +6,10 @@ extends Control
 ## C4): up to MOST_FINGERS fingers at once, and a finger slid onto another key lets the first
 ## go and strikes the next (a glissando). A finger slid onto a row's first or last white key
 ## and kept there scrolls the row that way (EDGE_WAIT, then a key each EDGE_EVERY): the keys
-## pass under it, so it plays a scale. The mouse is one more finger; a touch's emulated mouse
+## pass under it, so it plays a scale. A finger led on past the keys' ends stays on the end
+## key and scrolls the row on, and one led above or below them stays on the nearest row (as a
+## list goes on scrolling under a finger past its edge, user 2026-12-15). The mouse is one
+## more finger; a touch's emulated mouse
 ## is not counted twice. Not `active` (playing along with another's melody), the keys are dim
 ## and play nothing.
 
@@ -249,11 +252,31 @@ func _put(f: int, p: Vector2) -> void:
 
 
 func _slide(f: int, p: Vector2) -> void:
-	_at[f] = p
-	var key := key_at(p)
+	# Past the ends: the end key, and the row scrolls on even under a finger put on it.
+	if p.x < 0.0 or p.x >= size.x:
+		_slid[f] = true
+	_at[f] = inside(p)
+	var key := key_at(_at[f])
 	if key != _fingers.get(f, -1):
 		_slid[f] = true
 		_move(f, key)
+
+
+## Point `p` brought onto the keys: past the ends onto the end keys, above, below or between
+## the rows onto the nearest row.
+func inside(p: Vector2) -> Vector2:
+	var q := Vector2(clampf(p.x, 0.0, maxf(0.0, size.x - 1.0)), p.y)
+	var best := 0
+	var best_d := INF
+	for i in firsts.size():
+		var r := _row_rect(i)
+		var d := 0.0 if q.y >= r.position.y and q.y < r.end.y else minf(absf(q.y - r.position.y), absf(q.y - r.end.y + 1.0))
+		if d < best_d:
+			best_d = d
+			best = i
+	var r := _row_rect(best)
+	q.y = clampf(q.y, r.position.y, maxf(r.position.y, r.end.y - 1.0))
+	return q
 
 
 func _lift(f: int) -> void:

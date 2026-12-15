@@ -588,9 +588,13 @@ func cycle_tool() -> void:
 	put_in_hand(ids[(at + 1) % ids.size()])
 
 
-## An instrument in the hand (decision 210): joins the melody someone near plays, else
+## An instrument in the hand (decision 210): ends the melody the player plays (their own
+## or one played along with, user 2026-12-15), else joins the melody someone near plays, else
 ## opens the music window.
 func _play() -> void:
+	if game.instruments != null and game.instruments.mine_playing():
+		game.net.request(Protocol.PLAY_STOP, [])
+		return
 	var lead: int = game.instruments.lead_near() if game.instruments != null else 0
 	if lead != 0:
 		game.net.request(Protocol.PLAY_JOIN, [lead])
@@ -635,6 +639,8 @@ func action_name() -> String:
 		"heal":
 			return "[bandage_up]"
 		"play":
+			if game.instruments != null and game.instruments.mine_playing():
+				return "[finish_playing]"
 			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
 	var item := Items.get_item(held()) if held() != "" else {}
 	var tool: String = item.get("tool", "none")

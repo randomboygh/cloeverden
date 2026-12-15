@@ -7,8 +7,8 @@ extends RefCounted
 ## `drum`) is that instrument's part when it plays along with someone who started the melody
 ## (Music.part). The player keeps up to MOST_MELODIES, the server checks every one it is sent
 ## (`clean`); a bundle's preset melodies are written as text (`parse`), "row:length" a note,
-## "row+row:length" a chord, "-:length" a rest; a melody shared between players is the same
-## text with its name and pace (`to_text`, `from_text`).
+## "row+row:length" a chord, "-:length" a rest; a melody shared between players is ABC
+## notation (MelodyAbc).
 
 ## The rows the editor shows at once: the white keys of two octaves and the top C.
 const ROWS := 15
@@ -148,114 +148,3 @@ static func seconds(m: Dictionary) -> float:
 ## The pitch at which a note of `row` plays a sample recorded at C4 (`octave` up or down).
 static func pitch(row: int, octave := 0) -> float:
 	return pow(2.0, float(semi_of(clampi(row, LOWEST_ROW, HIGHEST_ROW))) / 12.0 + octave)
-
-
-# --- A melody as text (shared between players) -----------------------------------
-
-## The words of the text: its name, its pace (seconds a step, as a bundle's melody has it),
-## its length in steps, then a line for each voice of each track.
-const TEXT_KEYS := ["title", "beat", "steps"]
-
-
-## Melody `m` as text a player copies or shares: `head` the first line (what it is, in the
-## player's words), `title` its name in words (a preset's key translated); each track a line
-## of `parse`'s notes, a track whose notes overlap in more lines (`voices`).
-static func to_text(m: Dictionary, title: String, head := "") -> String:
-	var lines := PackedStringArray()
-	if head != "":
-		lines.append(head)
-	lines.append("title: " + title)
-	lines.append("beat: " + str(snappedf(float(m.beat), 0.001)))
-	lines.append("steps: " + str(int(m.steps)))
-	for t: String in TRACKS:
-		for line: String in voices(m.tracks.get(t, [])):
-			lines.append(t + ": " + line)
-	return "\n".join(lines)
-
-
-## The notes of a track as `parse`'s lines, each a voice whose notes follow one another
-## (rests between them); notes of the same step and length go as one chord.
-static func voices(notes: Array) -> PackedStringArray:
-	var chords := {}
-	for n: Array in notes:
-		var k := Vector2i(int(n[0]), int(n[2]))
-		if not chords.has(k):
-			chords[k] = []
-		chords[k].append(int(n[1]))
-	var order: Array = chords.keys()
-	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or a.x == b.x and a.y > b.y)
-	var ends: Array[int] = []
-	var lines: Array[PackedStringArray] = []
-	for k: Vector2i in order:
-		var rows: Array = chords[k]
-		rows.sort()
-		var v := 0
-		while v < ends.size() and ends[v] > k.x:
-			v += 1
-		if v == ends.size():
-			ends.append(0)
-			lines.append(PackedStringArray())
-		if k.x > ends[v]:
-			lines[v].append("-:" + str(k.x - ends[v]))
-		lines[v].append("+".join(PackedStringArray(rows.map(func(r: int) -> String: return str(r)))) + ":" + str(k.y))
-		ends[v] = k.x + k.y
-	var out := PackedStringArray()
-	for line in lines:
-		out.append(" ".join(line))
-	return out
-
-
-## The melody written in `text` (to_text's, found anywhere in it: a message round it, its
-## lines run together), as `clean` keeps it; null when it holds no note.
-static func from_text(text: String) -> Variant:
-	var re := RegEx.new()
-	re.compile("(?i)(" + "|".join(TEXT_KEYS + TRACKS) + "):")
-	var found := re.search_all(text)
-	var m := {"title": "", "beat": 0.25, "steps": 0, "tracks": {}}
-	var any := false
-	var longest := 1
-	for i in found.size():
-		var key := found[i].get_string(1).to_lower()
-		var end := found[i + 1].get_start() if i + 1 < found.size() else text.length()
-		var value := text.substr(found[i].get_end(), end - found[i].get_end()).strip_edges()
-		match key:
-			"title":
-				m.title = " ".join(value.split(" ", false))
-			"beat":
-				var word := value.get_slice(" ", 0)
-				if word.is_valid_float():
-					m.beat = word.to_float()
-			"steps":
-				var word := value.get_slice(" ", 0)
-				if word.is_valid_int():
-					m.steps = word.to_int()
-			_:
-				var line := PackedStringArray()
-				for token in value.replace("\t", " ").split(" ", false):
-					if _note_token(token):
-						line.append(token)
-				if line.is_empty():
-					continue
-				var notes: Array = m.tracks.get(key, [])
-				notes.append_array(parse(" ".join(line)))
-				m.tracks[key] = notes
-				longest = maxi(longest, length_of(" ".join(line)))
-				any = true
-	if not any:
-		return null
-	if int(m.steps) <= 0:
-		m.steps = longest
-	return clean(m)
-
-
-## Whether `token` is one of `parse`'s: "row:length", "row+row:length" or "-:length".
-static func _note_token(token: String) -> bool:
-	var parts := token.split(":")
-	if parts.size() != 2 or not parts[1].is_valid_int() or parts[1].to_int() < 1:
-		return false
-	if parts[0] == "-":
-		return true
-	for row in parts[0].split("+"):
-		if not row.is_valid_int():
-			return false
-	return true
