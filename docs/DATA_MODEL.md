@@ -102,6 +102,7 @@ models), `animals` (18), `biomes` (28), `sounds` (nature, player, ui), `music` (
 | `sounds` | `content.gd`, `sound.gd` | a sound by name: variants, volume, loop | 60 |
 | `music` | `music.gd`, `music_score.gd` | a theme of the music, one a moment (by its bare id): scale, keys, beat, chords, the motif (`"degree:beats"`), the notes that play it (`voice`, `answer`, `bass`, `hold`, `sparkle`), choir and sparkle chances, echo, slowing; client only, adds nothing to a world | 17 |
 | `melodies` | `music.gd` (`Music.presets`), `melody.gd` | a melody every new character finds in its music window (decision 210): its pace (`beat`, seconds a step) and its tracks `main`, `pipe`, `gusli`, `drum` as `Melody.parse` reads them ("row:length", "row+row:length" a chord, "-:length" a rest); additive | 10 |
+| `illnesses` | `illnesses.gd` (`Illnesses`), `vitals.gd` (`fall_ill`, `cure`) | an illness (decision 210): the chance of it from food past `stale_below` of its freshness (`stale_chance`: at that freshness, at rotten), from a gulp of raw water by hand (`water_chance` a lake or a river, `marsh_chance` a swamp), how long it lasts (`time`, s), how many times faster satiety goes (`hunger`) and how much more stamina costs (`effort`), its picture (`icon`); never takes health; additive | 1 |
 
 ## Bundle dependencies
 

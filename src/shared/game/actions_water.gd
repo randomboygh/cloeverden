@@ -4,6 +4,7 @@ extends "res://src/shared/game/actions_fight.gd"
 ## in the ice, and the water and the biome ahead of the body.
 
 const Biomes := preload("res://src/shared/content/biomes.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 ## The fishing lines cast (Fishing): a rod casts and pulls them.
 var fishing
 ## The holes in the ice (Ice): a tool of class `ice` cuts them, a rod is cast into them.
@@ -36,6 +37,11 @@ func drink(who, water: Vector3) -> Dictionary:
 		who.nag("not_thirsty", "[not_thirsty]")
 		return {"swing": IDLE_SWING}
 	who.note("drunk")
+	# Raw water may make one ill (Illnesses), a swamp's more often.
+	if who.has_method("fall_ill"):
+		var ill := Illnesses.from_water(marsh_water(water), randf)
+		if ill != "":
+			who.fall_ill(ill)
 	return _work(DRINK_SWING, "", water, Mat.WATER)
 
 
@@ -47,6 +53,16 @@ func fresh_water(water: Vector3) -> bool:
 	var gen = wildlife.gen
 	var w: Dictionary = gen.lay_out(floori(water.x / CELL), floori(water.z / CELL), 1, 1)
 	return w.feature[0] == gen.LAKE or w.feature[0] == gen.RIVER or w.flags[0] & (gen.MARSH | gen.MIRE) != 0
+
+
+## Whether the fresh water at world point `water` is a swamp's pools (not a lake or a
+## river): raw water there makes one ill more often (Illnesses).
+func marsh_water(water: Vector3) -> bool:
+	if wildlife == null or wildlife.gen == null:
+		return false
+	var gen = wildlife.gen
+	var w: Dictionary = gen.lay_out(floori(water.x / CELL), floori(water.z / CELL), 1, 1)
+	return w.feature[0] != gen.LAKE and w.feature[0] != gen.RIVER and w.flags[0] & (gen.MARSH | gen.MIRE) != 0
 
 
 ## Whether the hand in use of `who` drinks or fills at water: empty, an empty vessel, or

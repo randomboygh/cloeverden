@@ -14,6 +14,7 @@
   weight: 0.3
   stack: 5
   drink: 12
+  cures: 0.5
   calm: 300
   fortify: 10
   fortify_time: 600

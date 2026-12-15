@@ -427,6 +427,16 @@ static func vigor_time(id: String) -> float:
 	return get_item(id).get("vigor_time", 0.0)
 
 
+## The share of an illness's time left that item `id` takes off drunk (a herbal tea).
+static func cures(id: String) -> float:
+	return get_item(id).get("cures", 0.0)
+
+
+## The chance eating item `id` makes one ill even fresh (Illnesses).
+static func sickens(id: String) -> float:
+	return get_item(id).get("sickens", 0.0)
+
+
 ## Seconds of calm one of item `id` gives when drunk or eaten (a tea), 0 for none.
 static func calm(id: String) -> float:
 	return get_item(id).get("calm", 0.0)

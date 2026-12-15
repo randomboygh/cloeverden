@@ -143,6 +143,7 @@ const PALETTE := {
 	"r": Color("#b8243a"), "U": Color("#6d7ad0"), "w": UiStyle.INK,
 	"h": UiStyle.DANGER, "a": UiStyle.ACCENT, "g": UiStyle.GOOD, "m": UiStyle.MUTED,
 	"j": Color("#54595f"), "z": Color("#9aaabb"), "Z": Color("#e0e8f0"),
+	"s": Color("#a6c26a"), "S": Color("#4e6e30"),
 }
 
 const PICTURES := {
@@ -252,6 +253,18 @@ const PICTURES := {
 		".UZZZUUU.",
 		"..UUUUU..",
 		".........",
+	],
+	## Ill (an illness, Vitals.sick): a queasy green face, eyes squeezed, mouth wavy.
+	"sick": [
+		"..SSSSS..",
+		".SsssssS.",
+		"SsSSsSSsS",
+		"SsssssssS",
+		"SsssssssS",
+		"SsSsSsSsS",
+		"SssSsSssS",
+		".SsssssS.",
+		"..SSSSS..",
 	],
 	"weight": [
 		"...mmm...",

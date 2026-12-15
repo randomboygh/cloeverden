@@ -196,6 +196,11 @@ func set_no_thirst(on: bool) -> void:
 	apply()
 
 
+func set_no_illness(on: bool) -> void:
+	no_illness = on
+	apply()
+
+
 func set_no_cold(on: bool) -> void:
 	no_cold = on
 	apply()

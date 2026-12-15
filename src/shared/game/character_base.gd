@@ -21,6 +21,7 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
 const CELL := WorldData.CELL
 ## A message for the same reason is not repeated sooner than this, in seconds.

@@ -75,6 +75,8 @@ const CALM_MAX := 600.0
 const TEA_MOST := 30.0
 const VIGOR_MOST := 0.9
 const TEA_TIME_MOST := 1800.0
+## The longest an illness can last (seconds): falling ill again adds its time up to this.
+const SICK_MOST := 1800.0
 ## Below this much stamina the body is tired and walks slower.
 const TIRED := 10.0
 const TIRED_PACE := 0.7
@@ -139,6 +141,15 @@ var tea_heat_time := 0.0
 ## seconds it still lasts.
 var vigor := 0.0
 var vigor_time := 0.0
+## An illness (Illnesses, decision 210): its id, the seconds it still lasts, and while it
+## does, how many times faster satiety goes (`sick_hunger`) and how many times more work,
+## jumps and swimming cost (`sick_effort`). It never takes health and passes by itself.
+var illness := ""
+var sick := 0.0
+var sick_hunger := 1.0
+var sick_effort := 1.0
+## Whether illnesses take (the test switch «Illness»).
+var illnesses := true
 ## Asleep: energy comes back at `sleep_rate` (Character sets it: a roof, bedding).
 var asleep := false
 var sleep_rate := 1.0
@@ -173,7 +184,7 @@ var busy := 0.0
 ## past the limit); `toil` 0..1: how hard the weather makes the walking (see TOIL_COST).
 func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil := 0.0) -> void:
 	if hunger:
-		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days)
+		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days * (sick_hunger if sick > 0.0 else 1.0))
 	if thirst:
 		water = maxf(0.0, water - THIRST_PER_DAY * days * (THIRST_HOT if warmth > HOT else 1.0))
 	if asleep:
@@ -198,6 +209,10 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		vigor_time = maxf(0.0, vigor_time - delta)
 		if vigor_time <= 0.0:
 			vigor = 0.0
+	if sick > 0.0:
+		sick = maxf(0.0, sick - delta)
+		if sick <= 0.0:
+			get_well()
 	if extra_time > 0.0:
 		extra_time = maxf(0.0, extra_time - delta)
 		if extra_time <= 0.0:
@@ -209,7 +224,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		if health >= most:
 			mending = 0.0
 	if swimming and fatigue:
-		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * (1.0 - vigor) * delta)
+		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * _effort() * delta)
 		if stamina <= 0.0:
 			_hurt(DROWN * delta, "water")
 	else:
@@ -298,7 +313,7 @@ func stamina_cap() -> float:
 func spend(action: String, share := 1.0) -> bool:
 	if not fatigue:
 		return true
-	var cost := cost_of(action, share) * (1.0 - vigor)
+	var cost := cost_of(action, share) * _effort()
 	if stamina < cost:
 		return false
 	stamina -= cost
@@ -313,7 +328,13 @@ static func cost_of(action: String, share := 1.0) -> float:
 
 
 func can(action: String, share := 1.0) -> bool:
-	return not fatigue or stamina >= cost_of(action, share) * (1.0 - vigor)
+	return not fatigue or stamina >= cost_of(action, share) * _effort()
+
+
+## What stamina costs now as a share of its price: less with a tea of strength (vigor),
+## more while ill (sick_effort).
+func _effort() -> float:
+	return (1.0 - vigor) * (sick_effort if sick > 0.0 else 1.0)
 
 
 ## Eats something worth `food` satiety; false when already full.
@@ -404,6 +425,38 @@ func invigorate(share: float, seconds: float) -> bool:
 	return not had
 
 
+## Falls ill with illness `id` (Illnesses) for `seconds`: satiety goes `hunger` times
+## faster and stamina costs `effort` times more until it passes. Ill again, the time adds
+## up (to SICK_MOST) and the stronger of the two illnesses holds; false with illnesses off.
+func fall_ill(id: String, seconds: float, hunger: float, effort: float) -> bool:
+	if not illnesses or seconds <= 0.0:
+		return false
+	if sick <= 0.0 or hunger + effort >= sick_hunger + sick_effort:
+		illness = id
+		sick_hunger = maxf(1.0, hunger)
+		sick_effort = maxf(1.0, effort)
+	sick = minf(SICK_MOST, sick + seconds)
+	return true
+
+
+## Takes `share` of the illness's time left off (a herbal tea); false when not ill.
+func cure(share: float) -> bool:
+	if sick <= 0.0 or share <= 0.0:
+		return false
+	sick *= 1.0 - clampf(share, 0.0, 1.0)
+	if sick < 1.0:
+		get_well()
+	return true
+
+
+## The illness is over.
+func get_well() -> void:
+	illness = ""
+	sick = 0.0
+	sick_hunger = 1.0
+	sick_effort = 1.0
+
+
 ## Adds `seconds` of calm (a tea drunk), up to CALM_MAX.
 func calm_down(seconds: float) -> void:
 	calm = clampf(calm + seconds, 0.0, CALM_MAX)
@@ -476,13 +529,15 @@ func revive(share: float) -> void:
 	tea_heat_time = 0.0
 	vigor = 0.0
 	vigor_time = 0.0
+	get_well()
 	hurt_by = ""
 
 
 func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
 		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
-		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time}
+		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
+		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -510,3 +565,9 @@ func from_dict(d: Dictionary) -> void:
 	extra_time = clampf(float(d.get("extra_time", 0.0)), 0.0, 1800.0)
 	if extra_time <= 0.0:
 		extra = 0.0
+	illness = str(d.get("illness", ""))
+	sick = clampf(float(d.get("sick", 0.0)), 0.0, SICK_MOST)
+	sick_hunger = clampf(float(d.get("sick_hunger", 1.0)), 1.0, 5.0)
+	sick_effort = clampf(float(d.get("sick_effort", 1.0)), 1.0, 5.0)
+	if sick <= 0.0:
+		get_well()

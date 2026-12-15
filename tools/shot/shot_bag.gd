@@ -5,6 +5,15 @@ extends "res://tools/shot/shot_screens.gd"
 
 ## The bag, the chests, the fires and vats, and the craft window.
 func _open_bag(shot_name: String, shot: Dictionary) -> void:
+	if shot.has("ill"):
+		# The server's character falls ill with illness `ill` (Illnesses), its satiety
+		# `satiety` if given; the client hears it within PlayerLink.EFFECTS_EVERY.
+		main.host.player.fall_ill(shot.ill)
+		if shot.has("satiety"):
+			main.host.player.vitals.satiety = float(shot.satiety)
+		var since := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since < 2200:
+			await process_frame
 	if shot.get("bag", false):
 		if shot.has("looks"):
 			# The character in looks of their own (as hello gives them).

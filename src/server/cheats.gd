@@ -4,7 +4,7 @@ extends RefCounted
 ## src/client/settings_apply.gd `send_cheats`); the game in one's own world sends them the
 ## same way to its server in the game (LocalHost), so this is the one place they take
 ## effect. Their own: the pace of walking and work, jumps in the
-## air, the walk through everything («noclip», Body.noclip), the rate of skills, overload, hunger, thirst, fatigue, cold, fall damage, harm
+## air, the walk through everything («noclip», Body.noclip), the rate of skills, overload, hunger, thirst, illness, fatigue, cold, fall damage, harm
 ## (invulnerability). The world's, for
 ## everyone on it: free building (turned on, the one asking gets a block of each kind
 ## their bag lacks, to take in the hand), tool wear, instant crafting, free items, animal
@@ -40,7 +40,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 
 ## Switches of the character (vitals and the bag) and of the world's rules.
-const VITALS := ["hunger", "thirst", "fatigue", "cold", "falls", "harm"]
+const VITALS := ["hunger", "thirst", "illnesses", "fatigue", "cold", "falls", "harm"]
 const RULES := ["free_build", "tool_wear", "instant_craft", "free_items", "animal_attacks"]
 
 

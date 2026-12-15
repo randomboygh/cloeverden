@@ -168,7 +168,8 @@ func eat(i: int) -> bool:
 		var gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
 		var warmed := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
 		var strong := Items.vigor(s[0]) > 0.0 and vitals.invigorate(Items.vigor(s[0]), Items.vigor_time(s[0]) * k)
-		if not vitals.drink(Items.drink(s[0]) * k) and calm <= 0.0 and not gold and not warmed and not strong:
+		var cured := vitals.cure(Items.cures(s[0]))
+		if not vitals.drink(Items.drink(s[0]) * k) and calm <= 0.0 and not gold and not warmed and not strong and not cured:
 			nag("not_thirsty", "[not_thirsty]")
 			return false
 		if calm > 0.0:
@@ -177,8 +178,11 @@ func eat(i: int) -> bool:
 			say("[warmth_spreads_through_the_body]")
 		if strong:
 			say("[strength_comes_back]")
+		if cured:
+			say("[the_illness_eases]" if vitals.sick > 0.0 else "[the_illness_is_gone]")
 		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
+		_catch_from_food(i)
 		inventory.take_slot(i, 1)
 		if empty != "":
 			Inventory.give_or_lay(self, empty, 1)
@@ -205,8 +209,28 @@ func eat(i: int) -> bool:
 	if fed_warm:
 		say("[warmth_spreads_through_the_body]")
 	_gave(s[0], fed_gold, fed_warm, false, false, visions > 0.0)
+	_catch_from_food(i)
 	inventory.take_slot(i, 1)
 	note("eaten")
+	return true
+
+
+## Food from bag slot `i` gone stale (or raw, its `sickens`) may make one ill as it is
+## eaten (Illnesses.from_food).
+func _catch_from_food(i: int) -> void:
+	var s = inventory.slots[i]
+	var id := Illnesses.from_food(inventory.freshness(i), Items.sickens(s[0]), randf)
+	if id != "":
+		fall_ill(id)
+
+
+## Falls ill with illness `id` (Illnesses, Vitals.fall_ill) and says so.
+func fall_ill(id: String) -> bool:
+	var r := Illnesses.get_record(id)
+	if r.is_empty() or not vitals.fall_ill(id, float(r.time), float(r.hunger), float(r.effort)):
+		return false
+	say(Lang.line("[you_fell_ill_s]", [r.title]))
+	note("ill")
 	return true
 
 
