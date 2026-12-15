@@ -505,6 +505,9 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken")
+		if shot.has("ice_from"):
+			# The player set off the thin ice found by `ice_from` [x, z] cells, on the same level (to walk onto it).
+			main.player.position += Vector3(float(shot.ice_from[0]), 0.0, float(shot.ice_from[1])) * CELL
 	if shot.has("shadow_zoo"):
 		await _place_shadow_zoo(shot.shadow_zoo)
 	if shot.get("trap", false):
@@ -535,6 +538,19 @@ func _settle(shot: Dictionary) -> void:
 				var a := TAU * k / (8 * r)
 				spot = main.session.placed.spot_near(main.player.position + Vector3(put[1][0] + roundi(cos(a) * r), 0.0,
 					put[1][1] + roundi(sin(a) * r)) * main.CELL)
+		if more.get("moths", false):
+			# {moths}: a fire on the nearest spot whose fire draws moths (EffectsFires.moths_like: one fire in three).
+			var off := Vector2(put[1][0], put[1][1])
+			for r in range(0, 4):
+				for k in maxi(1, 8 * r):
+					var a := TAU * k / maxf(1.0, 8.0 * r)
+					var s: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(off.x + roundi(cos(a) * r), 0.0,
+						off.y + roundi(sin(a) * r)) * main.CELL)
+					if s.y >= 0 and EffectsFires.moths_like(Vector3(s) * main.CELL + Vector3(0.5, 0.15, 0.5)):
+						spot = s
+						break
+				if EffectsFires.moths_like(Vector3(spot) * main.CELL + Vector3(0.5, 0.15, 0.5)):
+					break
 		if spot.y >= 0 and Placed.is_light_item(put[0]):
 			# A light (a lantern, an empty one) stands on a cell of its own, as one set down from the bag.
 			main.session.placed.put_light(put[0], spot)

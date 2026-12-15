@@ -143,23 +143,37 @@ def end_card(cfg: dict) -> list:
     return [logo, sub, line]
 
 
+def _open(p: str, scene: dict) -> Image.Image:
+    """A scene's frame at the video's size; with `zoom` N the middle 1/N of it (round `zoom_at`, shares of the
+    picture, the middle by default) N times as large, pixel for pixel: small things (moths) show on a phone."""
+    img = Image.open(p).convert("RGB")
+    z = float(scene.get("zoom", 1.0))
+    if z > 1.0:
+        cx, cy = scene.get("zoom_at", [0.5, 0.5])
+        w, h = img.width / z, img.height / z
+        x0 = min(max(0.0, img.width * cx - w / 2), img.width - w)
+        y0 = min(max(0.0, img.height * cy - h / 2), img.height - h)
+        img = img.crop((round(x0), round(y0), round(x0 + w), round(y0 + h)))
+    return img.resize((W, H), Image.NEAREST)
+
+
 def frame_at(cfg: dict, scenes: list, layers: dict, f: int, cache: dict) -> Image.Image:
     fps, fade = cfg["fps"], cfg["fade"]
     t = f / fps
     img = None
-    for s0, dur, paths, _ in scenes:
+    for s0, dur, paths, scene in scenes:
         f0 = int(round(s0 * fps))
         if f0 <= f < f0 + int(round(dur * fps)):
             p = paths[min(f - f0, len(paths) - 1)]
             if p not in cache:
                 if len(cache) > 8:
                     cache.clear()
-                cache[p] = Image.open(p).convert("RGB").resize((W, H), Image.NEAREST)
+                cache[p] = _open(p, scene)
             cur = cache[p]
             img = cur if img is None else Image.blend(img, cur, min(1.0, (t - s0) / fade))
     if img is None:
         # After the last scene's frames: its last frame stays under the end card.
-        img = cache.get(scenes[-1][2][-1]) or Image.open(scenes[-1][2][-1]).convert("RGB").resize((W, H), Image.NEAREST)
+        img = cache.get(scenes[-1][2][-1]) or _open(scenes[-1][2][-1], scenes[-1][3])
     img = img.convert("RGBA")
     last = scenes[-1]
     for s0, dur, _, scene in scenes:

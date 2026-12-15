@@ -1,0 +1,96 @@
+{
+  "about": "The weekly video of 2026-12-08: what came into the game from 1 to 8 December (tools/promo/README.md, The weekly video). Shots in 2026-12-08.gd.",
+  "week": [
+    "2026-12-01",
+    "2026-12-08"
+  ],
+  "scenes": [
+    {
+      "shot": "week-petals",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Blossom petals fall in spring",
+      "prs": [
+        1168
+      ]
+    },
+    {
+      "shot": "week-beach",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Storms wash up amber",
+      "prs": [
+        1112,
+        1006
+      ]
+    },
+    {
+      "shot": "week-moths",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Moths circle the fire",
+      "prs": [
+        1164,
+        1186,
+        1189
+      ],
+      "zoom": 2,
+      "zoom_at": [
+        0.5,
+        0.53
+      ]
+    },
+    {
+      "shot": "week-leaves",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Autumn leaves float downstream",
+      "prs": [
+        1162,
+        1067
+      ],
+      "zoom": 1.5,
+      "zoom_at": [
+        0.5,
+        0.4
+      ]
+    },
+    {
+      "shot": "week-snow",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Snow falls off the trees",
+      "prs": [
+        1166,
+        1135,
+        1095
+      ]
+    },
+    {
+      "shot": "week-ice",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Thin ice gives way",
+      "prs": [
+        1113
+      ]
+    },
+    {
+      "shot": "week-town",
+      "seconds": 8.0,
+      "kind": "new",
+      "title": "Visit the island town",
+      "prs": [
+        1065
+      ]
+    }
+  ],
+  "music": {
+    "theme": "day"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new this week",
+    "line": "Dec 1 - 8"
+  }
+}
