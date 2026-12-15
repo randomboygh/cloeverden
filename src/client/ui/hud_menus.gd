@@ -537,6 +537,10 @@ func keep_system_on_top() -> void:
 	for c: Node in get_children():
 		if c is Control and c.is_in_group(SYSTEM_MENU):
 			here[c.get_instance_id()] = true
+			# One shown again in place (the pause back from «Настройки», the book or the editor)
+			# moved nothing, and stood under the shade lifted while it was hidden: it took no tap.
+			if not c.visibility_changed.is_connected(_ask_system_on_top):
+				c.visibility_changed.connect(_ask_system_on_top)
 			if c.visible:
 				shown.append(c)
 				if not _shown_at.has(c.get_instance_id()):
