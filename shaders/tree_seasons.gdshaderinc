@@ -23,10 +23,9 @@ const float SEASON_SNOW_FULL = 0.6;
 // Blossom (the pictures' rule, spring23): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
-// A tree's fruit in summer (fruit_part): the crown's face on the screen in blocks this wide (px) from its foot, its
-// species' share of them holding one (as much as is ripe), in one of FRUIT_SHADES colours of its species
-// (TreeVolumes.FRUIT_AT).
-const float FRUIT_BLOCK = 9.0;
+// A tree's fruit in summer (TreeVolumes._fruits): a card of its own on a clump of its crown (FRUIT_BIT), as much as
+// is ripe of them drawn (fruit_ripe.y, berry_amount), each in one of FRUIT_SHADES colours of its species
+// (TreeVolumes.FRUIT_AT, fruit_card).
 const int FRUIT_SHADES = 4;
 // How far a fruit's ripening runs ahead of its tree's or behind it (fruit_ripe.x).
 const float FRUIT_SPREAD = 0.18;
@@ -69,13 +68,15 @@ const float BUSH_TUFT_REACH = 4.0;
 const float TUBE_SNOW = 0.45;
 // A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT;
 // a tube's 32 is a piece's wood, PIECE_BIT, and a clump's 8 a sprout's: p3d_wood.py). A clump's 32: a cushion of snow
-// on a stump's cut, 64 with it on a broken trunk's (TreeVolumes.CUSHION_BIT, BREAK_BIT).
+// on a stump's cut, 64 with it on a broken trunk's (TreeVolumes.CUSHION_BIT, BREAK_BIT); a clump's 64 without it: a
+// fruit (TreeVolumes.FRUIT_BIT, is_fruit).
 const float BALL_BIT = 16.0;
 const float WINTER_BIT = 128.0;
 const float RIBBON_BIT = 64.0;
 const float PIECE_BIT = 32.0;
 const float CUSHION_BIT = 32.0;
 const float BREAK_BIT = 64.0;
+const float FRUIT_BIT = 64.0;
 // A ribbon is as wide as the mockup draws a tube: sqrt(r^2 + this) px each side (export_p3d.TWIG_KEEP).
 const float TWIG_KEEP = 0.3;
 // A winter's twig this thick (px) or more shows its top lit and its bottom dark (bare23.twig_colours' wide twigs).
@@ -198,30 +199,26 @@ int fruit_pixel(vec2 d, float size) {
 	return s < 0.5 ? 1 : (s > size - 0.5 ? 3 : 2);
 }
 
-// Which part of a fruit screen pixel `q` (px from its tree's foot on the screen) is (fruit_pixel); `shade` which of its
-// species' colours it is in. The screen round the tree in FRUIT_BLOCK-wide blocks, `share` x `ripe` of them (by the
-// tree's own random `own`) holding a fruit `size` px square at a place of its own, with `pair` a second one beside it
-// (a pair of cherries, a shade of its own); `early` how far ahead of the tree's ripening it is (-1..1: FRUIT_SPREAD). Every leaf card under a pixel finds the same, so the nearest shows it: a
-// fruit lies whole on the crown's face, never deep in it.
-int fruit_part(vec2 q, float own, float size, float share, bool pair, float ripe, out int shade, out float early) {
-	shade = 0;
-	early = 0.0;
-	vec2 block = floor(q / FRUIT_BLOCK);
-	vec2 key = block + own * 53.0;
-	if (season_hash(key + 11.0) >= share * ripe) {
-		return 0;
-	}
-	// A pair's second fruit: size px to the right, a pixel up or down.
+// Whether a clump of `bits` (CUSTOM0.x over 8) is a fruit's card (FRUIT_BIT without CUSHION_BIT, under LEAF_BIT's
+// sapling leaves: TreeVolumes._fruits).
+bool is_fruit(float bits) {
+	return bits < 255.5 && mod(floor(bits / FRUIT_BIT), 2.0) > 0.5 && mod(floor(bits / CUSHION_BIT), 2.0) < 0.5;
+}
+
+// Which part of pixel `e` (px from its top left) of a fruit's card is (fruit_pixel): the fruit `size` px square, with
+// `pair` a second one beside it (a pair of cherries: size px to the right, a pixel up or down, in another shade), by
+// the fruit's own random `own`; `shade` which of its species' colours it is in, `early` how far ahead of the tree's
+// ripening it is (-1..1: FRUIT_SPREAD). Its card is as wide and high as they are (TreeVolumes._fruits, vertex()).
+int fruit_card(vec2 e, float own, float size, bool pair, out int shade, out float early) {
+	vec2 key = vec2(own * 977.0, own * 131.0);
 	vec2 next = vec2(size, season_hash(key + 23.0) < 0.5 ? -1.0 : 1.0);
-	vec2 room = pair ? vec2(size * 2.0, size + 1.0) : vec2(size);
-	vec2 at = block * FRUIT_BLOCK + floor(vec2(season_hash(key + 13.0), season_hash(key + 17.0))
-		* (FRUIT_BLOCK - room + 1.0)) + (pair && next.y < 0.0 ? vec2(0.0, 1.0) : vec2(0.0));
-	int p = fruit_pixel(q - at, size);
+	vec2 at = pair && next.y < 0.0 ? vec2(0.0, 1.0) : vec2(0.0);
+	int p = fruit_pixel(e - at, size);
 	shade = int(season_hash(key + 19.0) * float(FRUIT_SHADES));
 	early = season_hash(key + 31.0) * 2.0 - 1.0;
 	if (p == 0 && pair) {
 		// The second of a pair in another shade than the first.
-		p = fruit_pixel(q - at - next, size);
+		p = fruit_pixel(e - at - next, size);
 		shade = (shade + 1 + int(season_hash(key + 29.0) * float(FRUIT_SHADES - 1))) % FRUIT_SHADES;
 		early = season_hash(key + 37.0) * 2.0 - 1.0;
 	}

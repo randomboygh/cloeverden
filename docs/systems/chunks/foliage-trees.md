@@ -229,14 +229,19 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   (`TreeVolumes.falling_mesh`: `crown_now`, `winter_now`, as `build`). The hot zones' trees and the palms take no snow and keep their colours. In
   spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers) and goes by `Sky.BLOSSOM_END` of
   it. A fruit tree (look.yaml's `fruit` colours, up to `FRUIT_SHADES`, from `FRUIT_AT`; `fruit_size` 2–4 px, 4 a
-  ball with a lit rim and a shaded one; `fruit_share` of the crown; `fruit_pairs` for cherries) hangs its fruit on the
-  crown's face: the screen round its foot in `FRUIT_BLOCK` blocks, each holding one by the tree's own random
-  (`fruit_part`), drawn by whichever leaf card is nearest there, so a fruit is whole and never deep in the crown. One
-  with `fruit_unripe` colours (the apple) sets them green as the blossom goes and ripens them to its colours by the
+  ball with a lit rim and a shaded one; `fruit_share` how thick it hangs; `fruit_pairs` for cherries) hangs its fruit
+  on the crown's clumps: `TreeVolumes._fruits` lays a card for each (a pair: one) at places in the clumps' planes at
+  least `FRUIT_APART / sqrt(fruit_share)` px apart (tried `FRUIT_TRIES` times a clump in a random order, one layout a
+  look), its corners at its clump's root, so it sways, turns and falls with the clump; the shader draws it
+  `FRUIT_LIFT` px nearer the camera than the clump's leaves where its place (`fruit_off`) comes on the screen, whole
+  pixels off the clump card's middle, so it stays put on the crown as the camera turns, lies whole on the leaves round
+  it and goes behind them bit by bit as the crown turns it away (out past `FRUIT_HIDDEN`). Until 2026-12-15 fruit
+  was a pattern on the screen round the tree's foot, drawn on whichever leaf card was nearest: it slid over the
+  turning crown and flickered. One with `fruit_unripe` colours (the apple) sets them green as the blossom goes and ripens them to its colours by the
   end of summer (`Trees.fruit_ripeness`, `Sky.fruit_ripe`: x how ripe, each fruit `FRUIT_SPREAD` ahead or behind, in
   `FRUIT_STAGES`; y how much hangs); others show theirs as the berries (`berry_amount`). Once hands (or its own
   fall, `Storms`) have taken as many as its season gives (`TreeVolumes.fruit_picked`, the server's `tree_fruits`) it
-  is drawn with none (`FRUIT_PICKED` in the ramp row). On a PC a bare winter tree is
+  is drawn with none (`TreeVolumes._fruit_quads`: no fruit cards on a tree marked `PICKED`). On a PC a bare winter tree is
   1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
   Stumps, pieces of wood and the fall in 3D: `export_p3d.py` cuts each look's tubes where `look.yaml`'s stumps of its
   size stand (`p3d_wood.py`: `stump`, its top at the picture's `top`; a palm's trunk by `palm_stump`), so
