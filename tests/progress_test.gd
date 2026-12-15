@@ -44,8 +44,8 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
-## Trips to a biome of a tree species for it (see _fell), each farther out than the one before.
-const MAX_TREE_PLACES := 6
+## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place).
+const PLACE_ROUNDS := 4
 ## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
 ## looking for clay after it, so the whole way has room for a few more recipes that send it out.
 const ALL_TRIPS := 128
@@ -64,7 +64,8 @@ var trips := 0
 var _found := {}
 ## Where the stations stand; the player comes back here to make things.
 var camp := Vector3.ZERO
-## The index of the next of its places to go to for each plant or bush (see _trip_to_place).
+## [the index of the next of its places, the round] for each plant, bush or tree species
+## (see _to_next_place).
 var _place_trips := {}
 ## How many times each grass cell was cut for a plant: one cut UNCUT_TRIES times keeps it
 ## (out of the hands' reach: on a ledge, over water) and is not tried again.
@@ -1132,9 +1133,7 @@ func _berries(id: String) -> bool:
 			continue
 		if await _back_to("bush " + id):
 			continue
-		var next_place: int = await _trip_to_place(biomes, _place_trips.get(id, 0), SEARCH * 3)
-		if next_place >= 0:
-			_place_trips[id] = next_place
+		if await _to_next_place(id, biomes, SEARCH * 3):
 			continue
 		if not await _trip():
 			break
@@ -1255,11 +1254,8 @@ func _fell(seed := "") -> bool:
 		# farther out each time, before the spiral of trips: an apple, only in meadows, by the
 		# water at the camp dropped its apples into it and the spiral missed every meadow
 		# (main after #1373, 2026-12-15).
-		var tries: int = _place_trips.get("tree " + seed, 0)
-		if seed != "" and tries < MAX_TREE_PLACES:
-			_place_trips["tree " + seed] = tries + 1
-			if await _trip_to_place(_tree_biomes(seed), 0, SEARCH * (1 + 2 * tries)) >= 0:
-				continue
+		if seed != "" and await _to_next_place("tree " + seed, _tree_biomes(seed), SEARCH):
+			continue
 		if not await _trip():
 			break
 	return _fail("no tree found to fell")
@@ -1327,7 +1323,6 @@ func _mow(id: String, plant: String) -> bool:
 			return true
 		if await _back_to("grass " + id):
 			continue
-		var next_place: int = -1
 		if plant != "":
 			# A plant of the banks is looked for by a lake or a river too, after its biomes
 			# (cranberries grow on any bank: the spiral of _trip, far out late in the run,
@@ -1335,15 +1330,32 @@ func _mow(id: String, plant: String) -> bool:
 			var places: Array = rec.get("biomes", []).duplicate()
 			if rec.get("grows", "") == "bank":
 				places.append_array(["river", "lake"])
-			next_place = await _trip_to_place(places, _place_trips.get(plant, 0), reach)
-		if next_place >= 0:
-			# The next time, on to the next place: this one had none.
-			_place_trips[plant] = next_place
-			continue
+			if await _to_next_place(plant, places, reach):
+				continue
 		if not await _trip():
 			break
 	return _fail("no grass found that gives %s" % Items.title(id))
 
+
+
+## A trip to the next of `places` (biomes or LandLayout places, see _trip_to_place) for
+## `key`, the search round the spot having reached `reach` cells; when every place was gone
+## to, round again from the first, twice as far out each round, PLACE_ROUNDS rounds: a need
+## that comes again late in the run (cranberries for the dyes after the jam, apples after
+## an apple tree's fruit fell into water) found every place of its first round used up and
+## was left to the spiral of _trip, which missed them (#1373, #1377). False when none is left.
+func _to_next_place(key: String, places: Array, reach: int) -> bool:
+	var at: Array = _place_trips.get(key, [0, 0])
+	while at[1] < PLACE_ROUNDS:
+		var next: int = await _trip_to_place(places, at[0], reach * (1 + 2 * at[1]))
+		if next >= 0:
+			_place_trips[key] = [next, at[1]]
+			return true
+		at = [0, at[1] + 1]
+		_place_trips[key] = at
+		if at[0] >= places.size():
+			break
+	return false
 
 ## A trip to the nearest place of the `k`-th of `biomes` (a plant that grows only there,
 ## a sundew of the bogs: its first biome is where it grows most; or a place of
