@@ -1653,4 +1653,13 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
+	"vibration": [
+		"...wwwww...",
+		".w.wbbbw.w.",
+		"w..wbbbw..w",
+		".w.wbbbw.w.",
+		"w..wbbbw..w",
+		".w.wbbbw.w.",
+		"...wwwww...",
+	],
 }

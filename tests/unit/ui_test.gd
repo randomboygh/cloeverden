@@ -834,6 +834,12 @@ func _test_gallery() -> void:
 		_check(gallery.section == s[0], "the gallery shows tab %s" % s[0])
 		_check(gallery._list.get_child_count() > 1, "tab %s has elements" % s[0])
 		_check(gallery.panel.position.x >= 0.0 and gallery.panel.position.y >= 0.0, "tab %s sits on the screen" % s[0])
+	# The «Вибрация» page names every pattern of Vibration (a new one needs its name there).
+	var unnamed := Vibration.PATTERNS.keys().filter(func(id: String) -> bool: return not UiGallery.VIBRATIONS.has(id))
+	_check(unnamed.is_empty(), "the gallery's vibration tab names every pattern (%s)" % [unnamed])
+	gallery.show_section("vibration")
+	gallery.feel("bite")
+	_check(gallery._said.text.contains("[vib_bite]"), "a vibration button tells its name")
 	# The «Окна» page opens a sample window over the gallery, a full one too; both go with it.
 	gallery.show_section("windows")
 	var sample: Control = gallery.open_sample(true)

@@ -210,9 +210,26 @@ static func rumble_steps(s: Dictionary, pitch: float, scale: float, from := 0.0,
 	return [steps, strengths]
 
 
+## Plays pattern `id` of PATTERNS whatever the setting lets through (the «Вибрация» tab of
+## «Витрина интерфейса», where one taps a pattern to feel it).
+static func feel(game, id: String) -> void:
+	var p: Array = PATTERNS[id]
+	_pulses(game, p[0], p[1] if p[1] is Array else [p[1]])
+
+
+## One pulse of `ms` at `strength` (-1 the device's own) whatever the setting (see feel).
+static func feel_pulse(game, ms: int, strength := -1.0) -> void:
+	_pulses(game, [ms], [strength])
+
+
 ## The buzz of a hurt of `points`.
 static func hurt(game, points: int) -> void:
-	buzz(game, mini(HURT_MS + HURT_PER_POINT * points, HURT_MOST), 0.0, -1.0, IMPORTANT)
+	buzz(game, hurt_ms(points), 0.0, -1.0, IMPORTANT)
+
+
+## How long the buzz of a hurt of `points` is (ms).
+static func hurt_ms(points: int) -> int:
+	return mini(HURT_MS + HURT_PER_POINT * points, HURT_MOST)
 
 
 ## The tick of a swing that strikes, `delay` seconds from now.
