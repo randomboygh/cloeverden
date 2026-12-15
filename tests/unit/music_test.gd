@@ -358,8 +358,9 @@ func _test_rows() -> void:
 
 ## The window: one size on every tab, upright and on its side, the line of what plays in a
 ## frame of its own under it; the editor's changes undone and redone; a melody heard, paused
-## and stopped back to its start by its play box; clearing and a new melody over changes
-## asking a second tap; the window opens folded.
+## and stopped back to its start by its play box, the line of what plays showing it with a
+## play box of its own; clearing and a new melody over changes asking a second tap; the
+## window opens folded.
 func _test_window() -> void:
 	# The tests run before the first frame, out of the tree: the window is made by hand.
 	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400)]:
@@ -411,28 +412,50 @@ func _test_window() -> void:
 	w.listen.connect(func(_m: Dictionary, from: int) -> void: heard.append(from))
 	w.hush.connect(func() -> void: heard.append(-1))
 	_check(w._listen_start.visible and not w._listen_pair.visible, "nothing heard: the wide ▶ alone")
+	_check(w._foot_start.visible and w._foot_start.disabled and w._playing.text == "[nothing_plays]",
+		"the line of what plays: nothing, its ▶ off")
 	w._grid.page = 1
 	w._listen_or_pause()
 	_check(heard == [Melody.PAGE] and w._listen_pair.visible and not w._listen_start.visible,
 		"played from the page shown, pause | stop in the ▶'s place: %s" % [heard])
+	_check(w._foot_pair.visible and w._playing.text == "[melody_untitled]", "the line shows it, its pause | stop")
 	w._listen_or_pause()
 	var first: Button = w._listen_pair.get_child(0)
+	var foot_first: Button = w._foot_pair.get_child(0)
 	_check(heard == [Melody.PAGE, -1] and w._listen_pair.visible and first.tooltip_text == "[listen]",
 		"paused: ▶ | stop")
+	_check(w._foot_pair.visible and foot_first.tooltip_text == "[play_melody]", "the line too: ▶ | stop")
+	w._foot_play()
+	_check(w._listening and heard.size() == 3, "the line's ▶ plays it on")
+	w._foot_stop()
+	_check(not w._listening and w._foot_start.visible and w._playing.text == "[nothing_plays]",
+		"the line's stop: back to nothing")
+	w._listen_or_pause()
 	w._stop_listening()
 	_check(w._grid.page == 0 and w._listen_start.visible and not w._listen_pair.visible,
 		"stopped: back to the start, the wide ▶ again")
+	heard.clear()
 	w._listen_or_pause()
-	_check(heard[2] == 0, "then played from the start: %s" % [heard])
+	_check(heard[0] == 0, "then played from the start: %s" % [heard])
 	w._stop_listening()
-	_check(heard.size() == 4 and heard[3] == -1, "stopped while heard: hushed")
+	_check(heard.size() == 2 and heard[1] == -1, "stopped while heard: hushed")
 	w._play_row(1)
 	_check(w._row_pair[1].visible and not w._row_start[1].visible and w._row_start[0].visible,
 		"a melody of the list played: its pause | stop, the others' ▶")
+	_check(w._foot_pair.visible and w._playing.text == w.melodies[1].title, "the line shows it: %s" % w._playing.text)
 	w._play_row(1)
 	_check(w._row_pair[1].visible and not w._row_start[1].visible, "paused: ▶ | stop stay")
+	_check(w._foot_pair.visible and w._playing.text == w.melodies[1].title, "paused: the line keeps it")
 	w._stop_row(1)
 	_check(w._row_start[1].visible and not w._row_pair[1].visible, "stopped: the wide ▶ again")
+	_check(w._foot_start.visible and w._playing.text == "[nothing_plays]", "and the line shows nothing")
+	# Heard but not begun here (played along with another's): only stopped, then nothing.
+	w._let_ms = -100000
+	w.show_playing("Another's", 3, w.JOINED)
+	_check(w._foot_pair.visible and foot_first.disabled and w._playing.text == "Another's",
+		"heard from elsewhere: its pause off, its stop on")
+	w.show_playing("", -1, w.NONE)
+	_check(w._foot_start.visible and w._playing.text == "[nothing_plays]", "then nothing again")
 	w.edit(1)
 	w._grid.press(0, 0)
 	w._grid.release()

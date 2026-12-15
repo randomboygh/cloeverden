@@ -18,7 +18,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## `save`, `remove`, `listen`, `hush`.
 ## The head holds the window's title, the button folding the window, its cross and the tabs;
 ## under the window, in a frame of its own as if another window (user 2026-12-15), the line
-## telling what plays (and what the copying or pasting did) and stopping it. The window
+## telling what plays (and what the copying or pasting did), with the same play box before
+## the name pausing or stopping it. The window
 ## stands at one size on every tab (KitWindow.full). It opens folded (`compact`, user
 ## 2026-12-15): the strip of two rows of keys as tall as two hotbars laid over the bar at the
 ## bottom of the screen (`dock` gives its place), the world seen and played in round it; ▲
@@ -136,8 +137,21 @@ var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
 var _kept: Dictionary
 var _head_row: VBoxContainer
+## The line of what plays: its words and its play box (a melody's: the wide ▶, off while
+## nothing plays); what it drives (`_foot_on`: "" none, "row" the list's melody `_foot_slot`,
+## "listen" the editor's, "heard" one heard but not begun here: only stopped), the one played
+## or paused here last ("row", "listen" or ""), and what `show_playing` last told.
 var _playing: Label
-var _stop: Button
+var _foot_start: Button
+var _foot_pair: HBoxContainer
+var _foot_on := ""
+var _foot_last := ""
+var _foot_slot := -1
+var _heard_text := ""
+var _heard_kind := 0
+## When (ms) music was paused or stopped here: heard a moment longer (the server's answer on its
+## way), it is not shown as heard from elsewhere.
+var _let_ms := -100000
 var _wide := false
 var _asks := TwoTap.new(ASK_WAIT)
 ## The melody of the list the player plays (-1 none), when it was asked (ms), and the step
@@ -518,7 +532,7 @@ func _fill_list() -> void:
 		_row_start.append(play_box.get_child(0))
 		_row_pair.append(play_box.get_child(1))
 		row.add_child(play_box)
-		var name := UiStyle.label(m.title if m.title != "" else "[melody_untitled]")
+		var name := UiStyle.label(_name_of(m))
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.clip_text = true
 		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -561,7 +575,10 @@ func _edit_tab(i: int) -> void:
 
 ## Plays melody `i` from where it was paused (else from its start), or pauses it.
 func _play_row(i: int) -> void:
+	_foot_last = "row"
+	_foot_slot = i
 	if _playing_slot == i:
+		_let_ms = Time.get_ticks_msec()
 		_paused[i] = maxi(_mine_step, 0)
 		_playing_slot = -1
 		stop.emit()
@@ -575,10 +592,13 @@ func _play_row(i: int) -> void:
 
 ## Stops melody `i` if it plays, and forgets where it was paused: it starts from its start.
 func _stop_row(i: int) -> void:
+	_let_ms = Time.get_ticks_msec()
 	if _playing_slot == i:
 		_playing_slot = -1
 		stop.emit()
 	_paused.erase(i)
+	if _foot_last == "row" and _foot_slot == i:
+		_foot_last = ""
 	_show_buttons()
 
 
@@ -592,6 +612,12 @@ func _remove(i: int) -> void:
 		_playing_slot = -1
 	elif _playing_slot > i:
 		_playing_slot -= 1
+	if _foot_slot == i:
+		_foot_slot = -1
+		if _foot_last == "row":
+			_foot_last = ""
+	elif _foot_slot > i:
+		_foot_slot -= 1
 	if slot == i:
 		edit(melodies.size())
 	elif slot > i:
@@ -666,13 +692,17 @@ func _editor_page() -> Control:
 	_ed_body.add_child(_ed_side)
 	_nav = Kit.row(2)
 	_nav.add_child(Kit.icon_button("prev", "[page_back]", _turn.bind(-1), ROW_H))
+	# The page shown over the shade every stepper's value has (user 2026-12-15).
 	_page_label = UiStyle.label("")
 	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_page_label.custom_minimum_size.y = ROW_H
+	_page_label.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
 	_nav.add_child(_page_label)
 	_nav.add_child(Kit.icon_button("next", "[page_on]", _turn.bind(1), ROW_H))
 	_nav.get_child(0).custom_minimum_size.x = STEP_ARROW
 	_nav.get_child(2).custom_minimum_size.x = STEP_ARROW
-	# The pages, the pace and the length as steppers of a value with its unit (user 2026-12-15):
+	# The pages, the length and the pace as steppers of a value with its unit (user 2026-12-15):
 	# on one line under the grid when upright, one under another in the narrow side when wide.
 	_steps = BoxContainer.new()
 	_steps.add_child(_nav)
@@ -682,7 +712,7 @@ func _editor_page() -> Control:
 	_value_w = {"page": _widest(["%d/%d" % [Melody.MOST_STEPS / Melody.PAGE, Melody.MOST_STEPS / Melody.PAGE]]),
 		"tempo": _widest(tempos), "length": _widest(lengths)}
 	_choices = ChoiceRows.new(0.0, 0.0, ROW_H)
-	for kind: String in ["tempo", "length"]:
+	for kind: String in ["length", "tempo"]:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_step_gaps.append(gap)
@@ -1000,7 +1030,9 @@ func _show_page() -> void:
 ## The editor's melody heard from where it was paused (the same page still shown) or from
 ## the page shown; or paused.
 func _listen_or_pause() -> void:
+	_foot_last = "listen"
 	if _listening:
+		_let_ms = Time.get_ticks_msec()
 		_listen_paused = maxi(_grid.played, 0)
 		_listen_page = _grid.page
 		_listening = false
@@ -1015,9 +1047,12 @@ func _listen_or_pause() -> void:
 
 ## The editor's melody stopped, back to its start: the first page shown, played from there.
 func _stop_listening() -> void:
+	_let_ms = Time.get_ticks_msec()
 	if _listening:
 		_listening = false
 		hush.emit()
+	if _foot_last == "listen":
+		_foot_last = ""
 	_listen_paused = -1
 	_grid.played = -1
 	_grid.page = 0
@@ -1033,22 +1068,88 @@ func _show_buttons() -> void:
 		_show_box(_row_start[i], _row_pair[i], i == _playing_slot, _paused.has(i), "[play_melody]")
 	if _listen_start != null:
 		_show_box(_listen_start, _listen_pair, _listening, _listen_paused >= 0, "[listen]")
+	if _foot_start != null:
+		_show_foot()
 
 
 # --- The line of what plays, in its own frame under the window ---------------------
 
+## [the play box of what plays (user 2026-12-15: on the left, as a melody's)][its name, or
+## «Ничего не играет»].
 func _bottom() -> Control:
 	var row := Kit.row(4)
+	var foot_box := _play_box("[play_melody]", _foot_play, _foot_stop)
+	_foot_start = foot_box.get_child(0)
+	_foot_start.disabled = true
+	_foot_pair = foot_box.get_child(1)
+	row.add_child(foot_box)
 	_playing = UiStyle.label("[nothing_plays]", UiStyle.MUTED)
 	_playing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_playing.clip_text = true
 	_playing.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Kit.text_room(_playing)
 	row.add_child(_playing)
-	_stop = Kit.icon_button("stop", "[stop_playing]", _stop_all, ROW_H)
-	_stop.disabled = true
-	row.add_child(_stop)
 	return row
+
+
+## The line as what plays: the melody played here (the editor's or the list's; the one begun
+## last when both), else one heard but begun elsewhere (one's own from before the window
+## opened, one played along with: ❚❚ off, ■ stops it), else the one paused here last (▶ | ■);
+## else none (the wide ▶, off).
+func _show_foot() -> void:
+	var now := Time.get_ticks_msec()
+	var on := ""
+	var playing := true
+	if _listening and (_foot_last == "listen" or _playing_slot < 0):
+		on = "listen"
+	elif _playing_slot >= 0:
+		on = "row"
+		_foot_slot = _playing_slot
+	elif _heard_kind != NONE and now - _let_ms > ASKED * 1000.0:
+		on = "heard"
+	else:
+		playing = false
+		if _foot_last == "listen" and _listen_paused >= 0:
+			on = "listen"
+		elif _foot_last == "row" and _paused.has(_foot_slot) and _foot_slot < melodies.size():
+			on = "row"
+	_foot_on = on
+	_show_box(_foot_start, _foot_pair, playing and on != "", not playing and on != "", "[play_melody]")
+	(_foot_pair.get_child(0) as Button).disabled = on == "heard"
+	(_foot_pair.get_child(1) as Button).tooltip_text = "[stop_playing]" if on == "heard" else "[stop_to_start]"
+	if now < _said_until:
+		return
+	var text := "[nothing_plays]"
+	match on:
+		"listen":
+			text = _heard_text if _heard_kind == LISTENED else _name_of(draft)
+		"row":
+			text = _heard_text if playing and _heard_kind == MINE else _name_of(melodies[_foot_slot])
+		"heard":
+			text = _heard_text
+	_playing.text = text
+
+
+static func _name_of(m: Dictionary) -> String:
+	return m.title if m.title != "" else "[melody_untitled]"
+
+
+## The line's ▶ / ❚❚: the melody it shows played on or paused.
+func _foot_play() -> void:
+	if _foot_on == "row":
+		_play_row(_foot_slot)
+	elif _foot_on == "listen":
+		_listen_or_pause()
+
+
+## The line's ■: the melody it shows stopped back to its start (one heard but not begun here:
+## all the player's music stopped).
+func _foot_stop() -> void:
+	if _foot_on == "row":
+		_stop_row(_foot_slot)
+	elif _foot_on == "listen":
+		_stop_listening()
+	else:
+		_stop_all()
 
 
 func _stop_all() -> void:
@@ -1056,6 +1157,8 @@ func _stop_all() -> void:
 	_listening = false
 	_paused.clear()
 	_listen_paused = -1
+	_foot_last = ""
+	_let_ms = Time.get_ticks_msec()
 	stop.emit()
 	_show_buttons()
 
@@ -1077,9 +1180,8 @@ const JOINED := 3
 ## Tells what plays: `text` a key or a Lang.line ("" none), `kind` whose it is, the step it is at.
 func show_playing(text: String, step := -1, kind := NONE) -> void:
 	var now := Time.get_ticks_msec()
-	if now >= _said_until:
-		_playing.text = text if text != "" else "[nothing_plays]"
-	_stop.disabled = text == ""
+	_heard_text = text
+	_heard_kind = kind if text != "" else NONE
 	var was := [_playing_slot, _listening]
 	_mine_step = step if kind == MINE else -1
 	_join_keys(kind == JOINED)
@@ -1098,6 +1200,8 @@ func show_playing(text: String, step := -1, kind := NONE) -> void:
 	_grid.queue_redraw()
 	if was != [_playing_slot, _listening]:
 		_show_buttons()
+	else:
+		_show_foot()
 
 
 ## Melody `m` was saved into place `i` (a new one when `i` is past the last).
