@@ -745,7 +745,9 @@ func _safe_rect() -> Rect2:
 		if cut.size.x <= 100.0 or cut.size.y <= 100.0:
 			cut = full
 		var keys := float(DisplayServer.virtual_keyboard_get_height())
-		if keys > 0.0:
+		# Only while a text field has the keys: the engine hears the keyboard's height only as
+		# it slides, so one put away by the phone while the game was away kept its height.
+		if keys > 0.0 and _typing():
 			cut.size.y = minf(cut.size.y, full.size.y - keys - cut.position.y)
 		return cut if cut.size.y > 100.0 else full
 	var js: Variant = JavaScriptBridge.eval("""(function () {
@@ -765,6 +767,12 @@ func _safe_rect() -> Rect2:
 		return full
 	var r := full.intersection(Rect2(v[0], v[1], v[2], v[3]))
 	return r if r.size.x > 100.0 and r.size.y > 100.0 else full
+
+
+## Whether a text field has the keys (the phone's keyboard may be up for it).
+func _typing() -> bool:
+	var f: Control = game.get_viewport().gui_get_focus_owner()
+	return f is LineEdit or f is TextEdit
 
 
 ## Browsers do not always report toolbars appearing or hiding, so the visible part

@@ -79,7 +79,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	build("[ui_gallery]")
-	# One size whatever page it shows (KitWindow.full): the tabs never move the frame.
+	# One height whatever page it shows (KitWindow.full) and one width (layout): the tabs never
+	# move the frame.
 	full = true
 	var parts := []
 	for s: Array in SECTIONS:
@@ -761,9 +762,12 @@ func _add_weight(kg: float) -> void:
 # --- Window -----------------------------------------------------------------------
 
 
-## A `full` window: its column as wide as such a window's, the page takes the height left.
-func layout(screen: Vector2) -> void:
-	box.custom_minimum_size.x = maxf(full_width(screen), ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR)
+## A `full` window as tall (the page takes the height left), but only as wide as the
+## settings' one column of rows, as the windows it shows the parts of (user 2026-12-15: an
+## editor's width stood wider than «Настройки» and «Тестирование»).
+func layout(_screen: Vector2) -> void:
+	panel.custom_minimum_size.x = 0.0
+	box.custom_minimum_size.x = ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR
 	_scroll.custom_minimum_size = Vector2(0, 80)
 
 

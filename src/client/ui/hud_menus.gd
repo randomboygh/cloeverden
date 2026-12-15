@@ -239,6 +239,11 @@ func _process(delta: float) -> void:
 	var view = game.get("view") if game != null else null
 	if view == null:
 		return
+	# The pause stops Main's frame, which follows the visible part of the screen (a phone's
+	# keyboard coming up or going, browser toolbars): a window opened over the pause follows
+	# it from here.
+	if get_tree().paused:
+		view.poll_safe_rect(delta)
 	# Not under the main menu's painted landscape: nothing of the world shows there.
 	var menu = game.get("menu")
 	# With nothing blurred, the windows are looked for only every MENU_LOOK_EVERY seconds:

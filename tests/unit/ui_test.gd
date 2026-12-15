@@ -62,6 +62,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_touch_guard()
+	_test_field_on_lift()
 	_test_keys()
 	_test_atlas_reload()
 	_test_bench_work_change()
@@ -1535,6 +1536,35 @@ func _test_touch_guard() -> void:
 		"a click on a control removed under the mouse is kept from the GUI till it is up")
 	b2.free()
 	box.free()
+
+
+## A text field takes the keys as the press lifts over it, as a button acts (TextField's
+## cover, a Button acting at the lift, away while the field is edited); a lift on its cross
+## empties it. Built out of the tree: the engine's press and lift are the cover's own.
+func _test_field_on_lift() -> void:
+	var f := Kit.field("", 120.0)
+	f.clear_button_enabled = true
+	f.size = Vector2(120, 24)
+	var cover: Button = f.get_child(0, true)
+	_check(cover != null and cover.action_mode == BaseButton.ACTION_MODE_BUTTON_RELEASE
+		and cover.focus_mode == Control.FOCUS_NONE and cover.visible, "a field not edited is under a cover acting at the lift")
+	f.focus_entered.emit()
+	_check(not cover.visible, "the cover is away while the field is edited")
+	f.focus_exited.emit()
+	_check(cover.visible, "and back once it lets the keys go")
+	f.text = "axe"
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.pressed = true
+	m.position = Vector2(20, 12)
+	cover.gui_input.emit(m)
+	cover.pressed.emit()
+	_check(f.text == "axe", "a lift on the text keeps it")
+	m.position = Vector2(f.size.x - 3, 12)
+	cover.gui_input.emit(m)
+	cover.pressed.emit()
+	_check(f.text == "", "a lift on the cross empties the field")
+	f.free()
 
 
 ## The key table (Keys): the defaults, a rebinding taking the key from its other action, an

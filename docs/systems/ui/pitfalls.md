@@ -30,12 +30,18 @@ colours by the clock — `MainMenu.SKIES`.
 - An input field on a phone in the browser opens the keyboard only with `html/experimental_virtual_keyboard=true`
   in `export_presets.cfg` (a hidden `<input>` over the canvas).
 - Every input field of the interface (the sign, chat, joining a server, the server and its commands, the
-  world's seed) passes through `src/client/ui/text_field.gd` (`TextField.fit`): on focus the caret stands after
+  world's seed) passes through `src/client/ui/text_field.gd` (`TextField.fit`): a field not being edited takes
+  the keys as the finger (or the mouse button) lifts over it, as every button acts: a cover with nothing drawn
+  takes the press, so a drag begun on it scrolls its list (`DragScroll` lets the cover go) and a lift off it
+  takes nothing; a lift on the clear cross empties the field (user 2026-12-15); on focus the caret stands after
   the text and nothing is selected; the caret is drawn while the field is edited (`caret_force_displayed`: in
   the browser the page's focus is on the keyboard's hidden field, and without the window's focus `LineEdit`
   hides the caret); in the browser, when the tab is hidden or shown again, the field releases the keys and the
   keyboard closes, so that the next touch opens it anew (on Android after a tab switch letters did not reach
-  the field). While the keyboard is up (the visible area is lower than the tallest at this width,
+  the field); in the APK the game put away and back does the same. The keyboard's height counts in the safe
+  rect only while a field has the keys (`CameraRig._typing`): the engine hears it only as it slides, and one hidden
+  while the game was away kept its height; the safe rect is also followed while the pause stops `Main`'s frame
+  (`HudMenus._process`), else a window over the pause did not shrink for the keyboard (2026-12-15). While the keyboard is up (the visible area is lower than the tallest at this width,
   `window.cloeverden_tabs.up`), a touch does not give the canvas the page's focus (`tools/web_patch.py`): the
   keyboard does not close under a finger on a button or another field, does not blink on a touch of the field
   being written in, and the window does not shift under a finger. A touch begun beside the field being

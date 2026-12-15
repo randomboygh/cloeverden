@@ -26,7 +26,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   does too). «New world», «Load world», «Join», «Create a server», the sign and the gallery are made so.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.WINDOW_WIDE` (480) wide, or the screen less the margins (`full_size`, `full_width`); its parts share
-  that room. The content editor and its voxel editor are so (user 2026-12-05).
+  that room. The content editor and its voxel editor are so (user 2026-12-05). The gallery is `full` in height
+  only: it stands as wide as the settings' one column of rows (user 2026-12-15).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
@@ -43,7 +44,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button;
   focus by keys: up and down pick a row, left and right turn the values. A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
-  on; `"switch": false` keeps the arrows): every on/off setting is a switch. A row that stops at its ends
+  on; `"switch": false` keeps the arrows): every on/off setting is a switch. The value between the arrows
+  stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
 - `pull_search.gd` — `PullSearch`, the search field of a list (the user's plan, 2026-12-05). `mount()` wraps the list
