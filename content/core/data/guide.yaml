@@ -132,6 +132,12 @@
   order: 17
   opens: wildfire
   item: materials:charcoal
+- id: weather_signs
+  title: "[core.guide.weather_signs]"
+  description: "[core.guide.weather_signs.about]"
+  order: 18
+  opens: weather_signs
+  item: tools:weather_vane
 - id: skills
   title: "[core.guide.skills]"
   description: "[core.guide.skills.about]"

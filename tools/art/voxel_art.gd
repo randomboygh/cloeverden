@@ -80,6 +80,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return drying_rack()
 		"rain_catcher":
 			return rain_catcher()
+		"vane":
+			return vane()
 		"rain_barrel":
 			return rain_barrel()
 		"well":
@@ -137,6 +139,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 ## on it, by model name (an item's `model`), null for a name not drawn here.
 static func drop(model: String) -> VoxelModel:
 	match model:
+		"vane_arrow":
+			return vane_arrow()
 		"door_wreath":
 			return FurnitureArt.door_wreath()
 		"compost":
@@ -660,6 +664,62 @@ static func post() -> VoxelModel:
 	for i in 5:
 		m.set_voxel(Vector3i(9 + i, 22 - i / 2, 8), cloth if i % 2 == 0 else cloth * 0.85)
 		m.set_voxel(Vector3i(9 + i, 21 - i / 2, 8), cloth * 0.9)
+	return m
+
+
+## A weather vane on one cell (prop `vane`): a pole three cells high on a few stones, a
+## cross of arms a little under its top (the north arm's knob red, so the sides are told
+## apart), a cap the arrow (vane_arrow, drawn apart and turned by Props to the wind) turns on.
+static func vane() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.6, 0.44, 0.27)
+	var dark := Color(0.4, 0.28, 0.16)
+	var stone := Color(0.52, 0.53, 0.55)
+	var red := Color(0.72, 0.2, 0.16)
+	for p: Vector3i in [Vector3i(1, 0, 2), Vector3i(2, 0, 5), Vector3i(5, 0, 1), Vector3i(6, 0, 5), Vector3i(4, 0, 6),
+			Vector3i(2, 1, 3), Vector3i(5, 1, 5), Vector3i(1, 0, 4), Vector3i(6, 0, 2)]:
+		m.set_voxel(p, stone if (p.x + p.z) % 3 != 0 else stone * 0.85)
+	for y in range(0, 22):
+		for x in range(3, 5):
+			for z in range(3, 5):
+				m.set_voxel(Vector3i(x, y, z), wood if (x + z + y / 4) % 2 == 0 else dark)
+	# The arms of the four sides, a voxel thin, with a knob at each end.
+	for i in range(0, 8):
+		m.set_voxel(Vector3i(i, 18, 4), dark)
+		m.set_voxel(Vector3i(3, 18, i), dark)
+	for k: Vector3i in [Vector3i(0, 19, 4), Vector3i(7, 19, 4), Vector3i(3, 19, 7)]:
+		m.set_voxel(k, dark * 0.8)
+	m.set_voxel(Vector3i(3, 19, 0), red)
+	m.set_voxel(Vector3i(3, 20, 0), red)
+	# The cap the arrow turns on.
+	for x in range(3, 5):
+		for z in range(3, 5):
+			m.set_voxel(Vector3i(x, 22, z), dark * 0.8)
+	return m
+
+
+## The arrow of a weather vane, centred on its pivot (the origin, the shaft a voxel over it): along +x, the head
+## (+x) pointing where the wind comes from, a feather of boards upright at the tail.
+static func vane_arrow() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.66, 0.5, 0.31)
+	var dark := Color(0.38, 0.26, 0.15)
+	var red := Color(0.72, 0.2, 0.16)
+	for x in range(-7, 6):
+		m.set_voxel(Vector3i(x, 1, 0), dark)
+	# The head: a flat red point.
+	for p: Vector3i in [Vector3i(6, 1, 0), Vector3i(7, 1, 0), Vector3i(5, 1, -1), Vector3i(5, 1, 1), Vector3i(4, 1, -1),
+			Vector3i(4, 1, 1), Vector3i(4, 1, -2), Vector3i(4, 1, 2), Vector3i(6, 1, -1), Vector3i(6, 1, 1)]:
+		m.set_voxel(p, red if p.x > 4 or p.z == 0 else red * 0.8)
+	# The feather: a board standing up on the shaft and one lying across it.
+	for x in range(-8, -3):
+		for y in range(1, 5 - (x + 8) / 2):
+			m.set_voxel(Vector3i(x, y + 1, 0), wood if (x + y) % 3 != 0 else wood * 0.88)
+		for z in [-2, -1, 1, 2]:
+			if x <= -6:
+				m.set_voxel(Vector3i(x, 1, z), wood * 0.92)
+	# The pivot.
+	m.set_voxel(Vector3i(0, 0, 0), dark * 0.8)
 	return m
 
 

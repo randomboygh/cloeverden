@@ -272,7 +272,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	if slow:
-		fan_fires(dir, wind)
+		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
 	for i in range(_burst_wait.size() - 1, -1, -1):
 		var b: Array = _burst_wait[i]

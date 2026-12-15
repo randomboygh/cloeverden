@@ -40,6 +40,10 @@ func _init() -> void:
 			print("no drawing for %s" % path)
 			continue
 		_save(model, path, prop == "none")
+		# A part drawn apart and moved by the view (a vane's arrow): `<model>_arrow`.
+		var part := VoxelProps.model_path(item, name + "_arrow")
+		if not HandArt.kept(part) and VoxelArt.drop(name + "_arrow") != null:
+			_save(VoxelArt.drop(name + "_arrow"), part, true)
 		# A fertiliser's crumbs on a bed (Props.show_fed): `<model>_bed`.
 		if item.get("fertilises", 0.0) > 0.0:
 			var bed := VoxelProps.model_path(item, name + "_bed")

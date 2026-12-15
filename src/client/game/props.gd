@@ -109,6 +109,18 @@ var _gone := {}
 ## [sprite, view, stage] (sprite_look).
 var _sprite_things := {}
 var _sprite_up := Vector2.ZERO
+## The arrows of the weather vanes set down (Placed.is_vane) by cell: turned to the wind
+## each frame (_turn_vanes).
+var _vanes := {}
+## Where a vane's arrow turns, in its pole's voxels (VoxelArt.vane: the cap's middle).
+const VANE_PIVOT := Vector3(3.5, 23.0, 3.5)
+## How far a vane's arrow swings back and forth in a wind of 1 (radians), and how fast.
+const VANE_SWING := 0.12
+const VANE_SWING_SPEED := 5.0
+## The box a vane's arrow is culled by, in its own voxels round the pivot: wide, for any turn
+## and the view's shear (PixelView.sheared_box moves a thing's box far along z; a few
+## arrows drawn when just off the screen cost nothing).
+const VANE_BOX := AABB(Vector3(-320.0, -320.0, -320.0), Vector3(640.0, 640.0, 640.0))
 var _sprite_textures := {}
 var _sprite_materials := {}
 ## The model of a thing new from the bag held up in the build mode (hold_new), null for none.
@@ -302,6 +314,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
 	_add_top_lamps(e)
+	if Placed.is_vane(e):
+		_add_vane(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)
 	_cut_model(node, e, model)
@@ -586,6 +600,8 @@ func update() -> void:
 	if cut != _cut_at:
 		_recut(cut)
 	_follow_heat()
+	if not _vanes.is_empty():
+		_turn_vanes()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
@@ -594,6 +610,39 @@ func update() -> void:
 		if _nodes.has(cell):
 			var item := Items.get_item(e.item)
 			_nodes[cell].material_override = _sprite_look(item, _sprite_texture(item), sprite_view(e.get("turn", 0)), Placed.melt_stage(e))
+
+
+## Puts the arrow of weather vane `e` on its pole `node` (its model's `_arrow` form).
+func _add_vane(e: Dictionary, node: MeshInstance3D) -> void:
+	var m = VoxelProps.of_item(Items.get_item(e.item), true, "_arrow")
+	if m == null:
+		return
+	var arrow := MeshInstance3D.new()
+	arrow.mesh = meshes.of(m)
+	arrow.material_override = game.world_mat
+	arrow.layers = PixelView.LAYER_THINGS
+	arrow.position = VANE_PIVOT
+	# Turning, it keeps a box of its own wide enough for any turn and the view's shear.
+	arrow.set_meta("own_box", true)
+	arrow.custom_aabb = VANE_BOX
+	node.add_child(arrow)
+	_vanes[e.cell] = arrow
+	_turn_vanes()
+
+
+## Turns the vanes' arrows to where the wind comes from (the head, +x of the model, against
+## Clock.wind_angle), swinging a little about it the harder it blows.
+func _turn_vanes() -> void:
+	var clock = game.clock
+	var t := Time.get_ticks_msec() / 1000.0
+	var blow: float = clampf(clock.storm_wind, 0.0, 2.5)
+	for cell: Vector3i in _vanes.keys():
+		var arrow: MeshInstance3D = _vanes[cell]
+		if not is_instance_valid(arrow):
+			_vanes.erase(cell)
+			continue
+		var swing := sin(t * VANE_SWING_SPEED * (1.0 + 0.3 * blow) + cell.x * 1.7 + cell.z * 0.9) * VANE_SWING * blow
+		arrow.rotation.y = PI - float(clock.wind_angle) + swing
 
 
 func _water_step(e: Dictionary) -> int:
@@ -664,6 +713,7 @@ func _on_opened(e: Dictionary) -> void:
 
 func _on_removed(e: Dictionary) -> void:
 	_sprite_things.erase(e.cell)
+	_vanes.erase(e.cell)
 	var now := Time.get_ticks_msec()
 	if _gone.size() > 32:
 		for c: Vector3i in _gone.keys():
@@ -1348,7 +1398,7 @@ func fit(node: MeshInstance3D) -> void:
 	node.custom_aabb = to_world.affine_inverse() * box
 	# A window's glass lit from inside (WindowGlow) is culled with it.
 	for child in node.get_children():
-		if child is MeshInstance3D:
+		if child is MeshInstance3D and not child.has_meta("own_box"):
 			(child as MeshInstance3D).custom_aabb = node.custom_aabb
 
 

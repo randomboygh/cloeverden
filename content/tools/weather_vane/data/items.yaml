@@ -1,0 +1,13 @@
+# Weather vane (prop: vane): a pole on one cell, its arrow turned by the client to where the wind comes from
+# (Props, models/vane.png and vane_arrow.png). A tap tells the wind and, a while before it comes, a storm the world's
+# weather holds ahead (`vane`; Clock.storm_in, src/client/game/gathering.gd). Fields are as for the core items
+# (content/core/data/items.yaml).
+- id: weather_vane
+  title: "[tools.items.weather_vane]"
+  description: "[tools.items.weather_vane.about]"
+  weight: 3.0
+  stack: 1
+  icon: vane
+  model: vane
+  prop: vane
+  vane: true

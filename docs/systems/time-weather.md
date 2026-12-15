@@ -37,6 +37,20 @@ device's time, the season by the calendar and real weather.
   back: `unpack_chunk` by the chunk's saved `spring`, `put_light` by the light layer's; audit DATA-101, SIM-104); `warm_days` — how many days of non-winter have begun (nature grows by them,
   `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
+- Weather to come (ideas queue 2в, item 5): the weathers after this one are rolled `FORECAST_DAYS` ahead
+  (`ahead`: [index, days] each, by the season they will come in, `_season_in`; `_fill_ahead`, `_roll`) and the next
+  weather is the first of them (`_next_weather`; a season set by hand rolls them again); the save keeps them
+  (`ahead` by weather id). The world's clock works out from them (`_forecast`, each step, none while the weather is
+  pinned or real) `rain_in` (days to the next weather raining or snowing at least `SIGN_RAIN`), `storm_in` and
+  `storm_kind` (the next weather marked `warn`: a downpour, a thunderstorm, hail, a blizzard, a dry thunderstorm);
+  they go with the snapshots. `rain_coming()` (within `SIGN_DAYS`, nothing falling yet) and `storm_coming()`
+  (within `WARN_DAYS`) are read by the signs of nature: the smoke of campfires in the open lies low and drifts
+  downwind (`Effects.fan_fires` → `_lay_smoke`, `SMOKE_LOW_*`), flying animals keep under `Wildlife.CRUISE_LOW`,
+  frogs croak in a misty land or by much water (`Nature`, `FROGS_BEFORE_RAIN`), and the evening before a storm the
+  low sun, its rays, the light and the grade go red (`Sky.red_sky`, `RED_*`). A weather vane (an item's `vane`,
+  `content/tools/weather_vane`) turns its arrow (`Props._turn_vanes`, the model's `_arrow` form) to where the wind
+  comes from, and a tap tells the wind and a storm ahead in game hours (`Gathering.vane_reading`, a toast). The
+  first sign of rain or a vane had opens the book's article `weather_signs` (`Notice`).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day
   (`advance`) and shows the desert's own weather where its player stands (`biome` looked up every

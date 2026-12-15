@@ -7,7 +7,7 @@ extends RefCounted
 ## animals tell by their `met` and `bit` signals, which the session passes on here. The
 ## events of their lives that open the book's articles (Knowledge.EVENTS: the first night,
 ## hunger, thirst, cold, wet clothes, rain, snow, a wound, tiredness, a death, a campfire or a
-## station had, autumn, winter, a fossil had, a storm, thin ice cracking underfoot) are looked at in the same beat.
+## station had, autumn, winter, a fossil had, a storm, thin ice cracking underfoot, the signs of rain or a weather vane had) are looked at in the same beat.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -124,10 +124,13 @@ func _events(who, knows, clock) -> void:
 		ev["autumn"] = clock.season == clock.AUTUMN
 		ev["winter"] = clock.season == clock.WINTER
 		ev["storm"] = clock.storm_wind >= STORM
+		# The signs of rain to come (Clock.rain_coming: smoke lying low, birds flying low).
+		ev["weather_signs"] = clock.rain_coming()
 	for e: String in ev:
 		if ev[e] and not knows.events.has(e):
 			knows.note("events", e, "seen")
-	if not knows.events.has("campfire") or not knows.events.has("station") or not knows.events.has("fossil"):
+	if not knows.events.has("campfire") or not knows.events.has("station") or not knows.events.has("fossil") \
+			or not knows.events.has("weather_signs"):
 		var ids: Array = knows.seen.keys()
 		var was: Array = _looked.get(knows.get_instance_id(), [0, ""])
 		var from: int = was[0]
@@ -144,6 +147,8 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "campfire", "seen")
 			if item.get("fossil", false):
 				knows.note("events", "fossil", "seen")
+			if item.get("vane", false):
+				knows.note("events", "weather_signs", "seen")
 
 
 func _plants(who, knows, world) -> void:

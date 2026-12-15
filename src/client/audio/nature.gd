@@ -13,6 +13,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL
@@ -30,6 +31,10 @@ const BIRDS_OPEN := 0.08
 const DAWN_CHORUS := 2.0
 ## An owl, a second, at night in the woods.
 const OWL_RATE := 0.025
+## Before rain (Clock.rain_coming, a sign of nature) frogs croak in a misty wet land (a
+## swamp, a bog: Biomes.mist) or by much water, out of winter: calls a second, by day and
+## by night.
+const FROGS_BEFORE_RAIN := 0.35
 ## The most near crickets at once in summer (one in spring), often none; seconds between new counts.
 const CRICKETS_MOST := 2
 const CRICKETS_RECOUNT := Vector2(30.0, 90.0)
@@ -127,6 +132,10 @@ func update(delta: float) -> void:
 	_near_crickets(sound, crickets, clock.season != Clock.SPRING, delta)
 	if indoor or not calm:
 		return
+	var land = clock.get("biome")
+	if not winter and clock.rain_coming() and (land is int and Biomes.mist(land) > 0.0 or w >= 0.5) \
+			and rng.randf() < FROGS_BEFORE_RAIN * delta:
+		sound.play("frog", _around(5.0, 14.0, 1.0), rng.randf_range(0.5, 0.9), rng.randf_range(0.9, 1.1), "Nature")
 	# Birds by day, most at dawn and fewest in winter; an owl in the woods at night.
 	if daylight > 0.4:
 		var rate := lerpf(BIRDS_OPEN, BIRDS_WOODS, woods) * (0.3 if winter else 1.0)

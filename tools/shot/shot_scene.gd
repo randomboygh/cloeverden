@@ -17,6 +17,13 @@ func _set_sky(shot: Dictionary) -> void:
 	if shot.has("weather"):
 		main.session.clock.set_weather(_weather_index(shot.weather))
 	main.session.clock.wind_to = shot.get("wind", 0.0)
+	main.session.clock.wind_angle = main.session.clock.wind_to
+	# The weathers to come (`ahead`: [weather id, days] each, after `weather` lasting
+	# `weather_left` days): the weather vane and the signs of nature tell them.
+	if shot.has("ahead"):
+		main.session.clock.weather_auto = true
+		main.session.clock.weather_left = shot.get("weather_left", 0.2)
+		main.session.clock.ahead = shot.ahead.map(func(a: Array) -> Array: return [_weather_index(a[0]), a[1]])
 	# A wind of this strength at once (the weathers' `wind` scale), whatever the weather.
 	main.session.clock.real_wind = shot.get("gust", -1.0)
 	if shot.has("gust"):

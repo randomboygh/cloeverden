@@ -17,7 +17,8 @@ bucket in the bag (`draws_with`) a tap there drinks one's fill and tops up every
 sleeping bag: placed on the ground like stations, `prop: bed`, `bedroll`; a touch lies down in it and sleeps, and then
 `bedding` — in sleep one rests that many times faster). Tents (hide, canvas; `shelter`): set down and folded back like
 bedding; the body in one is under a roof (no rain or snow wets it, warmer, sleep faster on its hay), it hides the
-sleeper, and it is no place to come back at. Farming: a hoe (stone, copper, iron;
+sleeper, and it is no place to come back at. A weather vane (`vane`, one cell) turns its arrow to where the wind
+comes from; a touch tells the wind and warns of a downpour, thunderstorm, hail or blizzard about half a day ahead. Farming: a hoe (stone, copper, iron;
 `tool: hoe`, `area` cells per swing) digs grass and earth into a bed, a watering can (an empty one is filled at fresh
 water, a full one is `tool: can`, `durability` waterings, `empties_to`) waters a bed, a sickle (`tool: sickle`) reaps
 ripe crops from several beds per swing. Stone, wooden, copper, bronze, iron and steel axe, pickaxe, shovel, sword and scythe, torch and tar
@@ -35,6 +36,7 @@ content/tools/
   candle/ workbench/ kiln/ forge/ loom/ potters_wheel/ drying_rack/ bloomery/ anvil/ chest/ big_chest/
   bellows/                      set beside a forge or a bloomery: work there faster, its charcoal lasts longer (`blows`)
   compass/                      kept in the bag: own things and land stay at the minimap's edge, the north shown (`compass`)
+  weather_vane/                  a pole on one cell: its arrow turns to the wind, a touch tells the wind and a storm about half a day ahead (`vane`)
   bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/

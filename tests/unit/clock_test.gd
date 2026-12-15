@@ -7,6 +7,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 const Wildfire := preload("res://src/shared/game/wildfire.gd")
+const Gathering := preload("res://src/client/game/gathering.gd")
 
 
 func run() -> void:
@@ -23,6 +24,7 @@ func run() -> void:
 	_test_wash_up()
 	_test_wildfire()
 	_test_wildfire_held()
+	_test_forecast()
 
 
 ## The world's clock runs without the client: days and seasons pass, and the snow of
@@ -860,3 +862,63 @@ func _test_wildfire_held() -> void:
 		and trees.all(func(c: Vector2i) -> bool: return Growth.standing_look(w, c) >= 0)
 		and cols.all(func(c: Vector2i) -> bool: return w.get_cell(c.x, 1, c.y) == Mat.GRASS or w.trees.has(c)),
 		"put out, the clients are told and nothing is burnt")
+
+
+## The weathers to come are rolled ahead (Clock.ahead, ideas queue 2в item 5): the next
+## weather is the first of them, a storm ahead is told by a weather vane (storm_in) and
+## the rain ahead by the signs of nature (rain_in), the save keeps them, the client's copy
+## gets them, and a pinned weather tells nothing.
+func _test_forecast() -> void:
+	var ids: Array = Clock.WEATHERS.map(func(w: Dictionary) -> String: return w.id)
+	var c := Clock.new()
+	c.world = WorldData.new(8, Vector2i(16, 16))
+	c.step(0.1)
+	var reach := c.weather_left
+	for a: Array in c.ahead:
+		reach += float(a[1])
+	_check(reach >= Clock.FORECAST_DAYS, "the weathers to come reach a day ahead: %s" % [c.ahead])
+	var next: int = int(c.ahead[0][0])
+	var next_days: float = c.ahead[0][1]
+	c.weather_left = 0.0
+	c.step(0.01)
+	_check(c.weather == next and is_equal_approx(c.weather_left, next_days), "the next weather is the first rolled ahead")
+	var storm: int = ids.find("storm")
+	c.weather = ids.find("clear")
+	c.weather_left = 0.2
+	c.ahead = [[storm, 0.3]]
+	c.step(0.001)
+	_check(c.storm_kind == storm and absf(c.storm_in - 0.2) < 0.01 and c.storm_coming(), "a thunderstorm ahead is told: %s in %.2f" % [c.storm_kind, c.storm_in])
+	_check(absf(c.rain_in - 0.2) < 0.01 and c.rain_coming(), "its rain is told by the signs of nature")
+	c.weather_left = 0.4
+	c.step(0.001)
+	_check(c.storm_coming() and not c.rain_coming(), "nature shows its signs nearer to the rain than the vane warns")
+	var shown := RemoteClock.new()
+	shown.from_snapshot(c.snapshot())
+	_check(shown.storm_kind == storm and absf(shown.storm_in - c.storm_in) < 0.001 and is_equal_approx(shown.rain_in, c.rain_in),
+		"the client's copy gets the forecast")
+	Lang.use("en")
+	c.storm_wind = 0.8
+	c.wind_angle = 0.0
+	c.weather_left = 0.2
+	c.step(0.001)
+	var told := Gathering.vane_reading(c)
+	_check(told == "Wind: westerly, moderate\nThunderstorm expected in ~5 h", "a vane tells the wind and the storm: %s" % told)
+	var back := Clock.new()
+	back.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	_check(back.ahead.size() == c.ahead.size() and int(back.ahead[0][0]) == storm and is_equal_approx(back.ahead[0][1], 0.3),
+		"the save keeps the weathers to come: %s" % [back.ahead])
+	var odd := Clock.new()
+	odd.from_dict({"weather": "clear", "ahead": [["storm", 0.2], ["nonsense", 0.1], "x", ["rain", "y"], ["rain", 9.0]]})
+	_check(odd.ahead.size() == 2 and odd.ahead[1][1] <= Clock.WEATHER_DAYS.y, "a save's odd weathers to come are read safely: %s" % [odd.ahead])
+	c.set_weather(ids.find("rain"))
+	c.step(0.001)
+	_check(c.storm_in < 0.0 and c.rain_in < 0.0 and c.storm_kind == -1 and not c.storm_coming(), "a pinned weather tells nothing ahead")
+	_check(Gathering.vane_reading(c) == "Wind: westerly, moderate", "then a vane tells only the wind")
+	# The weathers rolled into the next season are that season's: no rain at all into winter.
+	var late := Clock.new()
+	late.season = Clock.AUTUMN
+	late.season_clock = late.season_days - 0.01
+	late.weather_left = 0.01
+	late._fill_ahead()
+	_check(late.ahead.all(func(a: Array) -> bool: return Clock.WEATHERS[int(a[0])].chance[Clock.WINTER] > 0.0),
+		"the weathers rolled past autumn's end are winter's: %s" % [late.ahead])
