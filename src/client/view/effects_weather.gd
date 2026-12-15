@@ -56,16 +56,16 @@ const PETALS_LIE := 0.12
 ## The falling petals: a few while the trees blossom, more as the blossom goes (set as the
 ## emitter's amount, which starts it anew, so only when the stage changes), of them the wind's
 ## share (wind_share, PETALS_WIND) shown.
-const PETALS_FEW := 60
-const PETALS_MANY := 220
+const PETALS_FEW := 30
+const PETALS_MANY := 110
 ## How many of the leaves, petals and torn leaves fly is the wind's (the user's ask, 2026-12-15:
-## «пропорционально скорости ветра»): each emitter is made for the strongest wind and shows
+## «пропорционально скорости ветра», then half as many at every wind): each emitter is made for the strongest wind and shows
 ## the share wind_share gives (particle.gdshader `share`; its amount is never changed, which
 ## would start it anew). [the wind where its share starts to grow (Clock.storm_wind), where it
 ## is all of them, the share in a calm].
 ## The autumn's falling leaves: a few in a calm, a flurry in a storm.
 const LEAVES_WIND := [0.0, 2.0, 0.08]
-const LEAVES_MOST := 120
+const LEAVES_MOST := 60
 ## The autumn gale's leaves (from a wind of 0.8).
 const GALE_WIND := [0.8, 2.5, 0.3]
 ## The leaves torn off the crowns (from TORN_WIND).

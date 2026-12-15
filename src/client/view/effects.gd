@@ -119,7 +119,7 @@ func _ready() -> void:
 	leaves.scale_amount_min = 1.0
 	leaves.scale_amount_max = 2.0
 
-	gale = _emitter(160, 3.0, Vector2(PX, PX), 1.0)
+	gale = _emitter(80, 3.0, Vector2(PX, PX), 1.0)
 	gale.direction = Vector3(1.0, -0.1, 0.1)
 	gale.spread = 15.0
 	gale.initial_velocity_min = 4.0
@@ -138,7 +138,7 @@ func _ready() -> void:
 	pollen.gravity = Vector3.ZERO
 	pollen.emission_box_extents = Vector3(18.0, 1.5, 12.0)
 	pollen.color_ramp = _ramp([Color(1, 1, 0.85, 0.0), Color(1, 1, 0.85, 0.7), Color(1, 1, 0.85, 0.0)])
-	torn = _emitter(240, 3.5, Vector2(3.0 * PX, 3.0 * PX), 1.0)
+	torn = _emitter(120, 3.5, Vector2(3.0 * PX, 3.0 * PX), 1.0)
 	torn.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	torn.spread = 25.0
 	torn.initial_velocity_min = 2.0
