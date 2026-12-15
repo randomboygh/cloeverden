@@ -1,5 +1,5 @@
 extends MeshInstance3D
-## The cursor frame: one-pixel lines round one square of each cell a tap, a click or
+## The cursor frame: one-pixel strips round one square of each cell a tap, a click or
 ## the action button would work on (plan/design/ui.md, "рамка-курсор"), light when it
 ## can be done, red when not (too far, the wrong tool). The square is the face that
 ## shows: the top of a solid cell open above, else its side toward the camera; for an
@@ -17,8 +17,9 @@ const CELL := WorldData.CELL
 ## Lines run half a pixel inside the cell's edges, through the middle of its border
 ## pixels (16 pixels per world unit).
 const INSET := 0.5 / 16.0
-## Each line runs this many pixels past its corners (see _past).
-const PAST := 0.4
+## A side's strip: two triangles, (end, edge) of each vertex, -1 the start or one edge,
+## 1 the other.
+const STRIP: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 ## The faces a frame goes round.
 enum { TOP, SIDE, FLOOR }
 
@@ -42,6 +43,7 @@ const BOX_TINT := Color(1.0, 0.3, 0.25, 0.22)
 func _init() -> void:
 	mesh = _lines
 	_material.shader = CursorShader
+	_material.set_shader_parameter("strips", true)
 	# Over the blueprint's ghost (PlanView).
 	_material.render_priority = 1
 	material_override = _material
@@ -75,7 +77,12 @@ func show_cells(cells: Array, ok: bool) -> void:
 	if cells.is_empty():
 		return
 	_material.set_shader_parameter("color", Color(1, 1, 1, 0.9))
-	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	# Each side a strip of two triangles from corner to corner, laid on whole pixels by the
+	# shader (cursor.gdshader `strips`): UV says which end (x) and edge (y) a vertex is, the
+	# normal the side's way. GL lines ran a corner's pixel past it on a phone's GPU (#1307
+	# overshot them by 0.4 px so none went missing: the frame grew a pixel at its bottom-left
+	# corner, 2026-12-15); a triangle covers a pixel by its middle on every GPU.
+	_lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	_lines.surface_set_color(UiStyle.INK if ok else UiStyle.DANGER)
 	for f: Array in faces:
 		var c: Vector3i = f[0]
@@ -96,9 +103,10 @@ func show_cells(cells: Array, ok: bool) -> void:
 		for i in 4:
 			var from: Vector3 = corners[i]
 			var to: Vector3 = corners[(i + 1) % 4]
-			var run := (to - from).normalized() * _past(to - from)
-			_lines.surface_add_vertex(from - run)
-			_lines.surface_add_vertex(to + run)
+			_lines.surface_set_normal((to - from).normalized())
+			for v: Vector2 in STRIP:
+				_lines.surface_set_uv(v)
+				_lines.surface_add_vertex(from if v.x < 0.0 else to)
 	_lines.surface_end()
 	# The shaders draw the frame its height times PixelView.slope north: the margin covers
 	# that, or high up in a low view the frame went.
@@ -106,15 +114,6 @@ func show_cells(cells: Array, ok: bool) -> void:
 	for f: Array in faces:
 		top = maxf(top, absf(f[0].y + 1) * CELL)
 	extra_cull_margin = 16.0 + top * maxf(PixelView.slope, 1.0)
-
-
-## How far a line along `d` runs on past its corners, in world units: PAST pixels of
-## the picture (a unit across is 16 of them, upright PixelView.slope times that). GL
-## leaves out a line's last pixel, and a corner whose end fell a hair off a pixel's
-## middle (the phone's GPU) lost its first too: overlapping, every corner shows.
-static func _past(d: Vector3) -> float:
-	var upright := absf(d.y) > absf(d.x) + absf(d.z)
-	return PAST / (16.0 * (maxf(PixelView.slope, 0.25) if upright else 1.0))
 
 
 ## Which face of `c` the frame goes round: one square on the screen, the one that shows.
