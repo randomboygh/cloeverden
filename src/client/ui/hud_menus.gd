@@ -80,6 +80,7 @@ func open_music(item: String) -> void:
 	var mine: Array = game.instruments.mine
 	var it := Items.get_item(item)
 	music_window = MusicWindow.new(it.get("instrument", "pipe"), mine.duplicate(true), pics)
+	music_window.heading = Items.title(item)
 	music_window.lowest = int(it.get("note_lowest", music_window.lowest))
 	music_window.highest = int(it.get("note_highest", music_window.highest))
 	music_window.dock = bottom_bar_rect

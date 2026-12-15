@@ -1235,6 +1235,12 @@ const SHOTS := {
 		"music": {"tab": 2, "low": -4, "share": true, "tools": 1}},
 	"music-editor-menu": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
 		"music": {"tab": 2, "low": -4, "share": true, "tools": 2, "menu": true}},
+	"music-editor-corner": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
+		"music": {"tab": 2, "low": -4, "share": true, "tools": 3, "menu": true}},
+	"music-editor-list": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
+		"music": {"tab": 2, "low": -4, "share": true, "tools": 4}},
+	"music-melodies-list": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
+		"music": {"tab": 1, "tools": 4}},
 	"bag": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true},
 	# The bag's tab on the hotbar with a canvas backpack worn: 40 divisions of the same
 	# width as the 16 of the bag alone («gather»), a longer tab.

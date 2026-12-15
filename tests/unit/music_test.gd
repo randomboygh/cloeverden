@@ -374,7 +374,7 @@ func _test_window() -> void:
 			w.fit()
 			sizes.append(w.panel.size)
 		_check(sizes[0] == sizes[1] and sizes[1] == sizes[2], "one size on every tab at %s: %s" % [screen, sizes])
-		for kind in [MusicWindow.Tools.TOP, MusicWindow.Tools.MENU, MusicWindow.Tools.BOTTOM]:
+		for kind: int in MusicWindow.Tools.values():
 			w.tools = kind
 			w._arrange()
 			w.fit()
@@ -421,4 +421,21 @@ func _test_window() -> void:
 	w._grid.release()
 	w.edit(2)
 	_check(w._undo_button.disabled, "another melody opened: nothing of the last to undo")
+	# The menu «⋮»: clearing, and a new melody over unsaved changes, ask a second tap on the word.
+	w.tools = MusicWindow.Tools.MENU
+	w._arrange()
+	w._grid.press(0, 0)
+	w._grid.release()
+	var notes: int = w.draft.tracks.main.size()
+	var b := Button.new()
+	w._menu_pick("clear", b)
+	_check(notes > 0 and w.draft.tracks.main.size() == notes, "clear from the menu waits for a second tap")
+	w._menu_pick("clear", b)
+	_check(w.draft.tracks.main.is_empty(), "the second tap clears")
+	var count: int = w.melodies.size()
+	w._menu_pick("new", b)
+	_check(w.slot == 2, "a new melody over unsaved changes waits for a second tap")
+	w._menu_pick("new", b)
+	_check(w.slot == count and w.draft.tracks.main.is_empty(), "the second tap opens a new one: %d" % w.slot)
+	b.free()
 	host.free()

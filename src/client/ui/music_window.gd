@@ -44,9 +44,11 @@ const ROW_H := 30
 const GAP := 6
 ## Changes of the editor's melody that can be undone.
 const MOST_UNDO := 100
-## Where the editor's tools stand (a proposal shown to the user, 2026-12-15): A by the «Сохранить»
-## at the bottom, B in a bar under the name, C in a menu «…» beside the name.
-enum Tools { BOTTOM, TOP, MENU }
+## Where the editor's tools stand (proposals shown to the user, 2026-12-15): BOTTOM by the
+## «Сохранить» at the bottom, TOP in a bar under the name, MENU in a menu «⋮» beside the name,
+## CORNER in that menu from the window's title row, LIST a new or pasted melody in «Мелодии»
+## and the rest by the «Сохранить».
+enum Tools { BOTTOM, TOP, MENU, CORNER, LIST }
 ## Seconds a button asking a second tap (delete, clear, a new melody over changes) waits.
 const ASK_WAIT := 3.0
 ## Seconds a melody asked to play is shown playing before the server tells it is.
@@ -113,6 +115,12 @@ var tools := Tools.BOTTOM
 var _title_row: HBoxContainer
 var _bar: HBoxContainer
 var _nav: HBoxContainer
+## The pages', the pace's and the length's steppers, their values' widths of their own (one
+## width when they stand one under another) and the room between them on one line.
+var _tempo_value: Label
+var _length_value: Label
+var _value_w := {}
+var _step_gaps: Array[Control] = []
 var _history: HBoxContainer
 var _undo_button: Button
 var _redo_button: Button
@@ -122,12 +130,21 @@ var _steps: BoxContainer
 var _keep: Button
 var _more: Button
 var _menu: Control
+## The window's title (the instrument's name; its owner sets it before showing it), the menu's
+## button in the title row's corner (Tools.CORNER), the list's «Вставить» (Tools.LIST), the
+## editor's clear alone and copy | share (Tools.LIST).
+var heading := ""
+var _corner: Button
+var _list_paste: Button
+var _clear_alone: Button
+var _copy_pair: HBoxContainer
+var _copy_buttons: Array[Button] = []
 ## The editor's melody as it was after each change (notes, pace, length): back (`undo`) and
 ## forth (`redo`); `_kept` the state now.
 var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
 var _kept: Dictionary
-var _head_row: HBoxContainer
+var _head_row: VBoxContainer
 var _playing: Label
 var _stop: Button
 var _wide := false
@@ -206,26 +223,41 @@ func show_tab(i: int) -> void:
 		TabRow.light(_tabs.get_child(j), j == i)
 	_show_menu(false)
 	_asks.disarm()
+	if _corner != null:
+		_corner.visible = tools == Tools.CORNER and i == 2
 
 
-## The head: the tabs joined, then the buttons folding the window into its strip of keys and
-## closing it (the cross in the corner, as the inventory's).
-func _head() -> HBoxContainer:
-	var head := Kit.row(4)
+## The head: the window's title (its instrument) in the middle of a row with the buttons
+## folding the window into its strip of keys and closing it on the right (the cross in the
+## corner, as the inventory's) and as much room on the left (the editor's menu, Tools.CORNER);
+## the tabs joined under it.
+func _head() -> VBoxContainer:
+	var head := Kit.column(GAP)
+	var top := Kit.row(4)
+	var corner := Kit.row(4)
+	corner.custom_minimum_size = Vector2(2 * ROW_H + 4, ROW_H)
+	_corner = Kit.icon_button("more", "[melody_more]", _toggle_menu, ROW_H)
+	corner.add_child(_corner)
+	top.add_child(corner)
+	var title := Kit.title(heading if heading != "" else str(TRACK_NAMES.get(instrument, "")))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(title)
+	_shrink = TabRow.icon_button(UiStyle.icon("down"), "[play_compact]", set_compact.bind(true))
+	_shrink.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(_shrink)
+	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
+	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(cross)
+	head.add_child(top)
 	var parts := []
 	for i in TABS.size():
 		parts.append([TABS[i], "", show_tab.bind(i)])
 	_tabs = TabRow.tabs(parts, ROW_H)
-	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for b: Button in _tabs.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_tabs)
-	_shrink = TabRow.icon_button(UiStyle.icon("down"), "[play_compact]", set_compact.bind(true))
-	_shrink.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	head.add_child(_shrink)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	head.add_child(cross)
 	return head
 
 
@@ -468,10 +500,20 @@ func _fill_list() -> void:
 		row.add_child(Kit.icon_button("build_draw", "[edit_melody]", _edit_tab.bind(i), ROW_H))
 		row.add_child(_asks.guard(Kit.icon_button("trash", "[delete_melody]", Callable(), ROW_H), _remove.bind(i)))
 		_list.add_child(row)
+	var add_row := Kit.row(GAP)
 	_add = Kit.button("[melody_new]", _new_melody.bind(null))
 	_add.icon = UiStyle.icon("plus")
 	_add.disabled = melodies.size() >= Melody.MOST_MELODIES
-	_list.add_child(_add)
+	_add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_row.add_child(_add)
+	_list_paste = Kit.button("[melody_paste_short]", Callable())
+	_list_paste.icon = UiStyle.icon("paste")
+	_list_paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_paste.pressed.connect(_paste.bind(null))
+	_list_paste.disabled = _add.disabled
+	_list_paste.visible = tools == Tools.LIST
+	add_row.add_child(_list_paste)
+	_list.add_child(add_row)
 	_show_buttons()
 
 
@@ -582,11 +624,10 @@ func _editor_page() -> Control:
 	_ed_side = Kit.column(GAP)
 	_ed_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ed_body.add_child(_ed_side)
-	_nav = Kit.row(4)
+	_nav = Kit.row(2)
 	_nav.add_child(Kit.icon_button("prev", "[page_back]", _turn.bind(-1), ROW_H))
 	_page_label = UiStyle.label("")
 	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_page_label.custom_minimum_size.x = 40
 	_nav.add_child(_page_label)
 	_nav.add_child(Kit.icon_button("next", "[page_on]", _turn.bind(1), ROW_H))
 	_history = _pair_of([["undo", "[undo_ctrl_z]", undo], ["redo", "[redo_ctrl_y]", redo]])
@@ -600,32 +641,62 @@ func _editor_page() -> Control:
 	_copy_button = _text_trio.get_child(0)
 	_share_button = _text_trio.get_child(1)
 	_share_button.visible = Share.available()
+	_clear_alone = _asks.guard(Kit.icon_button("build_erase", "[melody_clear]", Callable(), ROW_H), _clear)
+	_copy_pair = _pair_of([["copy", "[copy]", _copy], ["share", "[share]", _share]])
+	_copy_buttons = [_copy_button, _copy_pair.get_child(0)]
 	_paste_button = _text_trio.get_child(2)
 	_paste_button.pressed.connect(func() -> void: _paste(_paste_button))
-	# The pace and the length, their names as narrow as their words: on one line under the grid
-	# when upright, one under the other in the narrow side by the grid when wide.
+	# The pages, the pace and the length as steppers of a value with its unit (user 2026-12-15):
+	# on one line under the grid when upright, one under another in the narrow side when wide.
 	_steps = BoxContainer.new()
-	var name_w := ceilf(maxf(UiStyle.text_width(Lang.t("[tempo]")), UiStyle.text_width(Lang.t("[melody_length]")))) + 4.0
-	_choices = ChoiceRows.new(name_w, 34, ROW_H)
-	_choices.add(_steps, "[tempo]", TEMPOS.map(func(v: int) -> String: return str(v)),
-		func() -> int: return _nearest(TEMPOS, roundi(30.0 / draft.beat)),
-		func(i: int) -> void:
-			draft.beat = 30.0 / TEMPOS[i]
-			_edited(), {"stop": true})
-	_choices.add(_steps, "[melody_length]", LENGTHS.map(func(v: int) -> String: return str(v)),
-		func() -> int: return _nearest(LENGTHS, draft.steps),
-		func(i: int) -> void: _set_length(LENGTHS[i]), {"stop": true})
+	_steps.add_theme_constant_override("separation", GAP)
+	_steps.add_child(_nav)
+	var tempos: Array = TEMPOS.map(func(v: int) -> String: return Lang.f("[bpm_n]", [v]))
+	var lengths: Array = LENGTHS.map(func(v: int) -> String: return Lang.f("[pages_n]", [v / Melody.PAGE]))
+	_value_w = {"page": _widest(["%d/%d" % [Melody.MOST_STEPS / Melody.PAGE, Melody.MOST_STEPS / Melody.PAGE]]),
+		"tempo": _widest(tempos), "length": _widest(lengths)}
+	_choices = ChoiceRows.new(0.0, 0.0, ROW_H)
+	for kind: String in ["tempo", "length"]:
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_step_gaps.append(gap)
+		_steps.add_child(gap)
+		var row: HBoxContainer
+		if kind == "tempo":
+			row = _choices.add(_steps, "", tempos, func() -> int: return _nearest(TEMPOS, roundi(30.0 / draft.beat)),
+				_set_tempo, {"stop": true})
+			_tempo_value = row.get_child(2)
+		else:
+			row = _choices.add(_steps, "", lengths, func() -> int: return _nearest(LENGTHS, draft.steps),
+				func(i: int) -> void: _set_length(LENGTHS[i]), {"stop": true})
+			_length_value = row.get_child(2)
+		# The stepper alone: no name (its unit says what it is), as wide as its parts.
+		row.get_child(0).visible = false
+		row.size_flags_horizontal = Control.SIZE_FILL
 	_keep = Kit.accent_button("[save]", _save)
 	_keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_more = Kit.icon_button("more", "[melody_more]", func() -> void: _show_menu(_menu == null or not _menu.visible), ROW_H)
+	_more = Kit.icon_button("more", "[melody_more]", _toggle_menu, ROW_H)
 	_arrange()
 	return page
+
+
+func _set_tempo(i: int) -> void:
+	draft.beat = 30.0 / TEMPOS[i]
+	_edited()
+
+
+## The width of the widest of `texts` as shown, with a little room.
+static func _widest(texts: Array) -> float:
+	var w := 0.0
+	for t: String in texts:
+		w = maxf(w, UiStyle.text_width(t))
+	return ceilf(w) + 6.0
 
 
 ## Puts the editor's parts in their places for `tools` and the screen's shape (`_wide`: the
 ## grid on the left, the rest beside it).
 func _arrange() -> void:
-	for part: Control in [_nav, _history, _melody_pair, _text_trio, _steps, _keep, _more]:
+	for part: Control in [_history, _melody_pair, _text_trio, _steps, _keep, _more, _clear_alone, _copy_pair]:
 		if part.get_parent() != null:
 			part.get_parent().remove_child(part)
 	for holder: Control in [_ed_side, _bar]:
@@ -633,16 +704,18 @@ func _arrange() -> void:
 			holder.remove_child(c)
 			c.free()
 	_steps.vertical = _wide
-	_steps.add_theme_constant_override("separation", GAP if _wide else 3 * GAP)
+	for gap in _step_gaps:
+		gap.visible = not _wide
+	var most: float = _value_w.values().max()
+	_page_label.custom_minimum_size.x = most if _wide else _value_w.page
+	_tempo_value.custom_minimum_size.x = most if _wide else _value_w.tempo
+	_length_value.custom_minimum_size.x = most if _wide else _value_w.length
 	_keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_keep.custom_minimum_size.x = 0
-	var nav := _line(_ed_side)
-	nav.add_child(_nav)
-	nav.add_child(_room())
+	_ed_side.add_child(_steps)
 	match tools:
 		Tools.BOTTOM:
-			nav.add_child(_history)
-			_ed_side.add_child(_steps)
+			_title_row.add_child(_history)
 			var line := _line(_ed_side)
 			line.add_child(_melody_pair)
 			line.add_child(_text_trio)
@@ -653,26 +726,34 @@ func _arrange() -> void:
 			_bar.add_child(_history)
 			_bar.add_child(_melody_pair)
 			_bar.add_child(_text_trio)
-			if not _wide:
-				nav.add_child(_keep)
-				_keep.size_flags_horizontal = Control.SIZE_FILL
-				_keep.custom_minimum_size.x = 110
-			_ed_side.add_child(_steps)
-			if _wide:
-				_line(_ed_side).add_child(_keep)
+			_line(_ed_side).add_child(_keep)
 		Tools.MENU:
 			_title_row.add_child(_more)
-			nav.add_child(_history)
-			_ed_side.add_child(_steps)
+			var line := _line(_ed_side)
+			line.add_child(_history)
+			line.add_child(_keep)
+		Tools.CORNER:
+			_title_row.add_child(_history)
 			_line(_ed_side).add_child(_keep)
+		Tools.LIST:
+			_title_row.add_child(_history)
+			var line := _line(_ed_side)
+			line.add_child(_clear_alone)
+			line.add_child(_copy_pair)
+			line.add_child(_keep)
 	_bar.visible = _bar.get_child_count() > 0
+	_copy_pair.get_child(1).visible = _share_button.visible
+	if _corner != null:
+		_corner.visible = tools == Tools.CORNER and tab == 2
+	if _list_paste != null:
+		_list_paste.visible = tools == Tools.LIST
 
 
 ## The editor's parts the arrangement leaves out are in no tree: they go with the window.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for part: Variant in [_nav, _history, _melody_pair, _text_trio, _steps, _keep, _more]:
+	for part: Variant in [_history, _melody_pair, _text_trio, _steps, _keep, _more, _clear_alone, _copy_pair]:
 		if part is Node and is_instance_valid(part) and (part as Node).get_parent() == null:
 			(part as Node).free()
 
@@ -693,42 +774,69 @@ static func _room() -> Control:
 ## The menu «…» (Tools.MENU): the melody's tools as words, under its button, shown or hidden.
 func _show_menu(on: bool) -> void:
 	if not on:
-		if _menu != null:
+		if _menu != null and _menu.visible:
 			_menu.visible = false
+			_asks.disarm()
 		return
 	if _menu == null:
 		_menu = Control.new()
 		_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_menu.mouse_filter = Control.MOUSE_FILTER_STOP
-		_menu.gui_input.connect(func(e: InputEvent) -> void:
-			if e is InputEventMouseButton and e.pressed:
-				_show_menu(false))
+		_menu.gui_input.connect(_menu_input)
 		add_child(_menu)
 		var frame := PanelContainer.new()
 		frame.name = "frame"
 		_menu.add_child(frame)
 		var list := Kit.column(4)
 		frame.add_child(list)
-		for item: Array in [["plus", "[melody_new]", func() -> void: _new_melody(null)],
-				["build_erase", "[melody_clear_all]", _clear],
-				["copy", "[copy]", _copy], ["share", "[share]", _share],
-				["paste", "[melody_paste_short]", func() -> void: _paste(null)]]:
-			if item[0] == "share" and not _share_button.visible:
+		for item: Array in [["plus", "[melody_new]", "new"], ["build_erase", "[melody_clear_all]", "clear"],
+				["copy", "[copy]", "copy"], ["share", "[share]", "share"], ["paste", "[melody_paste_short]", "paste"]]:
+			if item[2] == "share" and not _share_button.visible:
 				continue
 			var b := Kit.button(item[1], Callable(), 0.0, ROW_H)
 			b.icon = UiStyle.icon(item[0])
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.pressed.connect(func() -> void:
-				_show_menu(false)
-				item[2].call())
+			b.pressed.connect(_menu_pick.bind(item[2], b))
 			list.add_child(b)
 	_menu.visible = true
 	_menu.move_to_front()
 	var frame: PanelContainer = _menu.get_node("frame")
 	frame.reset_size()
 	# Under the button's right end, in the menu's own pixels (the HUD may be scaled).
-	var end: Vector2 = _menu.get_global_transform().affine_inverse() * _more.get_global_rect().end
-	frame.position = Vector2(clampf(end.x - frame.size.x, 0.0, maxf(0.0, size.x - frame.size.x)), end.y + 2.0)
+	var from: Control = _corner if tools == Tools.CORNER else _more
+	var rect: Rect2 = _menu.get_global_transform().affine_inverse() * from.get_global_rect()
+	var x := rect.position.x if tools == Tools.CORNER else rect.end.x - frame.size.x
+	frame.position = Vector2(clampf(x, 0.0, maxf(0.0, size.x - frame.size.x)), rect.end.y + 2.0)
+
+
+func _toggle_menu() -> void:
+	_show_menu(_menu == null or not _menu.visible)
+
+
+## A tap beside the menu closes it.
+func _menu_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		_show_menu(false)
+
+
+## A word of the menu tapped: one that would lose the notes or unsaved changes (clear; a new
+## or pasted melody over changes) asks a second tap on it, the menu staying open; then the
+## menu closes and it is done.
+func _menu_pick(kind: String, b: Button) -> void:
+	if (kind == "clear" or kind != "copy" and kind != "share" and changed()) and not _asks.ask(b):
+		return
+	_show_menu(false)
+	match kind:
+		"new":
+			_new_melody(null)
+		"clear":
+			_clear()
+		"copy":
+			_copy()
+		"share":
+			_share()
+		"paste":
+			_paste(null)
 
 
 ## The melody in the editor changed (a stroke, cleared, its pace or length): the state before
@@ -875,13 +983,15 @@ func _wait_copied(left: float) -> void:
 
 func _copied() -> void:
 	_say("[melody_copied]")
-	UiStyle.succeed(_copy_button, true)
+	for b in _copy_buttons:
+		UiStyle.succeed(b, true)
 	get_tree().create_timer(SAID).timeout.connect(_unlit_copy)
 
 
 func _unlit_copy() -> void:
-	if is_instance_valid(_copy_button):
-		UiStyle.succeed(_copy_button, false)
+	for b in _copy_buttons:
+		if is_instance_valid(b):
+			UiStyle.succeed(b, false)
 
 
 ## «Поделиться»: the melody's text to the device's sharing (Share).
@@ -904,6 +1014,7 @@ func _paste(b: Variant) -> void:
 func _pasted(got: bool, text: String) -> void:
 	_paste_left = 0.0
 	if not got:
+		show_tab(2)
 		_paste_row.visible = true
 		_paste_field.grab_focus()
 		_say("[melody_paste_by_hand]")
@@ -921,6 +1032,7 @@ func _take_text(text: String) -> bool:
 	slot = melodies.size()
 	_open(got.melody)
 	_close_paste()
+	show_tab(2)
 	var changes := PackedStringArray()
 	if int(got.moved) != 0:
 		changes.append(Lang.t("[abc_moved]"))
