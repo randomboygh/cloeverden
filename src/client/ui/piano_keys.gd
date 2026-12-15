@@ -58,7 +58,9 @@ var row_gap := 4.0
 var names := true
 ## Whether the keys play (false: dim, every key let go).
 var active := true
-## The key each finger holds: finger index → semitone (-1: none, off the keys); where the
+## No key (off the keys): never a semitone, as B3's is -1 (user 2026-12-15: Си3 was silent).
+const OFF := -1000
+## The key each finger holds: finger index → semitone (OFF: none, off the keys); where the
 ## finger is, and whether it slid from the key it was put on.
 var _fingers := {}
 var _at := {}
@@ -148,7 +150,7 @@ func held() -> Array:
 ## Lets every key go (the window folded, hidden or closed).
 func release_all() -> void:
 	for f in _fingers.keys():
-		_move(f, -1)
+		_move(f, OFF)
 	_fingers.clear()
 	_at.clear()
 	_slid.clear()
@@ -203,11 +205,11 @@ static func has_black(w: int) -> bool:
 	return BLACK_AFTER.has(posmod(w, 7))
 
 
-## The semitone of the key at `p` (this control's pixels), -1 off the keys.
+## The semitone of the key at `p` (this control's pixels), OFF off the keys.
 func key_at(p: Vector2) -> int:
 	var i := _row_at(p)
 	if i < 0:
-		return -1
+		return OFF
 	var rect := _row_rect(i)
 	var first: int = firsts[i]
 	for k in KEYS - 1:
@@ -257,7 +259,7 @@ func _slide(f: int, p: Vector2) -> void:
 		_slid[f] = true
 	_at[f] = inside(p)
 	var key := key_at(_at[f])
-	if key != _fingers.get(f, -1):
+	if key != _fingers.get(f, OFF):
 		_slid[f] = true
 		_move(f, key)
 
@@ -280,7 +282,7 @@ func inside(p: Vector2) -> Vector2:
 
 
 func _lift(f: int) -> void:
-	_move(f, -1)
+	_move(f, OFF)
 	_fingers.erase(f)
 	_at.erase(f)
 	_slid.erase(f)
@@ -288,18 +290,18 @@ func _lift(f: int) -> void:
 		set_process(false)
 
 
-## Finger `f` is now on key `semi` (-1: off the keys): the key it held lets go, the new one sounds.
+## Finger `f` is now on key `semi` (OFF: off the keys): the key it held lets go, the new one sounds.
 func _move(f: int, semi: int) -> void:
-	var was: int = _fingers.get(f, -1)
+	var was: int = _fingers.get(f, OFF)
 	_fingers[f] = semi
 	if was == semi:
 		return
-	if was != -1:
+	if was != OFF:
 		_held[was] = int(_held.get(was, 1)) - 1
 		if _held[was] <= 0:
 			_held.erase(was)
 			up.emit(was)
-	if semi != -1:
+	if semi != OFF:
 		_held[semi] = int(_held.get(semi, 0)) + 1
 		if _held[semi] == 1:
 			down.emit(semi)

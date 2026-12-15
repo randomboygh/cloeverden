@@ -100,13 +100,20 @@ static func instrument_of(who) -> Dictionary:
 
 
 ## `who` writes melody `m` into their place `slot`, or as a new one past the last (up to
-## Melody.MOST_MELODIES). False for a place out of bounds or no melody.
+## Melody.MOST_MELODIES), while all their melodies keep within Melody.MOST_KEPT_NOTES notes.
+## False for a place out of bounds, no melody or one too many notes.
 func save(who, slot: int, m: Variant) -> bool:
 	var list := mine(who)
 	if slot < 0 or slot > list.size() or slot >= Melody.MOST_MELODIES:
 		return false
 	var c: Variant = Melody.clean(m)
 	if c == null:
+		return false
+	var notes := Melody.count(c)
+	for i in list.size():
+		if i != slot:
+			notes += Melody.count(list[i])
+	if notes > Melody.MOST_KEPT_NOTES:
 		return false
 	if slot == list.size():
 		list.append(c)

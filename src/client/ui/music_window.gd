@@ -11,7 +11,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## name (from the page shown; played to its end, back on its first page), a new melody, its
 ## changes undone and redone and its notes
 ## cleared by the buttons after the name, its tracks (the tune and a part for each
-## instrument), its pages, pace and length on one line, copied, pasted or shared as ABC
+## instrument) and after them the square button of the sign the notes written get (none,
+## sharp, flat: `show_sign`, user 2026-12-15), its pages, pace and length on one line, copied, pasted or shared as ABC
 ## notation (MelodyAbc: a pasted tune opens as a new one, from the clipboard or a field when
 ## the device does not give it, with what did not fit told) and saved into its place or as a
 ## new one. The window asks, its owner does it: `key_down`, `key_up` (a live key), `try_down`,
@@ -44,7 +45,8 @@ const TABS := ["[play_live]", "[play_melodies]", "[play_editor]"]
 const TRACK_NAMES := {"main": "[track_tune]", "pipe": "[track_pipe]", "gusli": "[track_gusli]", "drum": "[track_drum]"}
 ## The paces offered, in beats (two steps) a minute.
 const TEMPOS := [60, 70, 80, 90, 100, 110, 120, 130, 140, 160, 180, 200]
-const LENGTHS := [16, 32, 48, 64, 80, 96, 112, 128]
+## The lengths offered, in steps (Melody.PAGE a page), up to Melody.MOST_STEPS.
+const LENGTHS := [16, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640, 768, 896, 1024]
 const ROW_H := 30
 const GAP := 6
 ## The steppers' arrows (pages, pace, length) are narrower than a row is tall, and the
@@ -101,6 +103,8 @@ var _paste_row: HBoxContainer
 var _paste_field: LineEdit
 var _title: LineEdit
 var _track_tabs: HBoxContainer
+## The square button of the sign the notes written on the grid get (NoteGrid.sign).
+var _sign_button: Button
 var _grid: NoteGrid
 var _page_label: Label
 ## The editor's play box: its wide ▶ and its pause | stop.
@@ -692,15 +696,22 @@ func _editor_page() -> Control:
 	for t: String in Melody.TRACKS:
 		parts.append([TRACK_NAMES[t], "", _show_track.bind(t)])
 	_track_tabs = TabRow.tabs(parts, ROW_H)
-	page.add_child(_track_tabs)
+	_track_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# After the tracks, a square button of the sign the notes written get: none, sharp, flat
+	# in turn, lit while it is a sharp or a flat (user 2026-12-15).
+	var track_row := Kit.row(4)
+	track_row.add_child(_track_tabs)
+	_sign_button = Kit.icon_button("natural", "[melody_sign_none]", _next_sign, ROW_H)
+	track_row.add_child(_sign_button)
+	page.add_child(track_row)
 	_ed_body = VBoxContainer.new()
 	_ed_body.add_theme_constant_override("separation", GAP)
 	_ed_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(_ed_body)
 	_grid = NoteGrid.new()
 	_grid.tooltip_text = "[melody_notes_about]"
-	_grid.held.connect(func(row: int) -> void: try_down.emit(Melody.semi_of(row)))
-	_grid.let_go.connect(func(row: int) -> void: try_up.emit(Melody.semi_of(row)))
+	_grid.held.connect(func(semi: int) -> void: try_down.emit(semi))
+	_grid.let_go.connect(func(semi: int) -> void: try_up.emit(semi))
 	_grid.changed.connect(_edited)
 	_ed_body.add_child(_grid)
 	_ed_side = Kit.column(GAP)
@@ -913,6 +924,14 @@ func _save() -> void:
 	if slot >= Melody.MOST_MELODIES:
 		return
 	var m: Dictionary = draft.duplicate(true)
+	# The server keeps no more than Melody.MOST_KEPT_NOTES notes of a player's melodies.
+	var notes := Melody.count(Melody.clean(m))
+	for i in melodies.size():
+		if i != slot:
+			notes += Melody.count(melodies[i])
+	if notes > Melody.MOST_KEPT_NOTES:
+		_say("[melody_too_many_notes]")
+		return
 	_saving = [slot, Melody.clean(m)]
 	save.emit(slot, m)
 	saved(slot, m)
@@ -1043,6 +1062,22 @@ func _paste_typed(text: String) -> void:
 func _close_paste() -> void:
 	_paste_field.text = ""
 	_paste_row.visible = false
+
+
+## The sign the grid's notes are written with goes on to the next: none, sharp, flat.
+func _next_sign() -> void:
+	show_sign([1, -1, 0][[0, 1, -1].find(_grid.sign)])
+
+
+## The grid writes notes with sign `which` (1 sharp, -1 flat, 0 none); its button shows it.
+func show_sign(which: int) -> void:
+	_grid.sign = which
+	_sign_button.icon = UiStyle.icon(["flat_dark", "natural", "sharp_dark"][which + 1])
+	_sign_button.tooltip_text = ["[melody_sign_flat]", "[melody_sign_none]", "[melody_sign_sharp]"][which + 1]
+	if which == 0:
+		UiStyle.plain(_sign_button)
+	else:
+		UiStyle.accent(_sign_button)
 
 
 func _show_track(t: String) -> void:

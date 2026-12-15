@@ -162,14 +162,14 @@ func _test_grid() -> void:
 	var m := Melody.blank(32)
 	g.show_melody(m)
 	var heard := []
-	g.held.connect(func(row: int) -> void: heard.append(row))
-	g.let_go.connect(func(row: int) -> void: heard.append(-1 - row))
+	g.held.connect(func(semi: int) -> void: heard.append(semi))
+	g.let_go.connect(func(semi: int) -> void: heard.append(["up", semi]))
 	g.press(2, 5)
 	g.drag(3, 5)
 	g.drag(6, 7)
 	g.release()
 	_check(m.tracks.main == [[2, 5, 5]], "led along a row: one note from the first cell to the finger: %s" % [m.tracks.main])
-	_check(heard == [5, -6], "its row heard while held: %s" % [heard])
+	_check(heard == [9, ["up", 9]], "its note (A4) heard while held: %s" % [heard])
 	g.press(10, 1)
 	g.drag(10, 3)
 	g.release()
@@ -186,6 +186,30 @@ func _test_grid() -> void:
 	g.press(2, 5)
 	g.release()
 	_check(m.tracks.main == [[6, 5, 1]], "down a column from a note it erases, a tap takes a whole note: %s" % [m.tracks.main])
+	# B3 (row -1, semitone -1) sounds like any other (user 2026-12-15: it was taken for none).
+	heard.clear()
+	g.press(0, -1)
+	g.release()
+	_check(heard == [-1, ["up", -1]] and m.tracks.main.has([0, -1, 1]), "B3 written and heard: %s" % [heard])
+	# Signs (user 2026-12-15): notes written sharp, heard a semitone up; a tap on a note of
+	# another sign gives it this one, of the same sign takes it away; a note cut keeps its sign.
+	heard.clear()
+	g.sign = 1
+	g.press(8, 3)
+	g.drag(11, 3)
+	g.release()
+	_check(m.tracks.main.has([8, 3, 4, 1]) and heard == [6, ["up", 6]], "a sharp written (F#4) and heard: %s %s" % [m.tracks.main, heard])
+	g.sign = -1
+	g.press(8, 3)
+	g.release()
+	_check(m.tracks.main.has([8, 3, 4, -1]), "a tap with the flat makes the sharp a flat: %s" % [m.tracks.main])
+	g.press(9, 3)
+	g.drag(10, 3)
+	g.release()
+	_check(m.tracks.main.has([8, 3, 1, -1]) and m.tracks.main.has([11, 3, 1, -1]), "a flat note cut keeps its sign: %s" % [m.tracks.main])
+	g.press(8, 3)
+	g.release()
+	_check(not m.tracks.main.any(func(n: Array) -> bool: return n[0] == 8), "a tap of the same sign takes it away: %s" % [m.tracks.main])
 	g.free()
 
 
@@ -197,6 +221,10 @@ func _test_piano() -> void:
 	var told := []
 	p.down.connect(func(semi: int) -> void: told.append(semi))
 	p.up.connect(func(semi: int) -> void: told.append(-1 - semi))
+	p._move(7, -1)
+	p._move(7, PianoKeys.OFF)
+	_check(told == [-1, 0], "B3 (semitone -1) struck and let go like any key: %s" % [told])
+	told.clear()
 	_check(p.key_at(Vector2(5, 190)) == 0 and p.key_at(Vector2(40, 10)) == 13 and p.key_at(Vector2(315, 190)) == 12
 		and p.key_at(Vector2(5, 10)) == 12, "the keys found: the lower octave's C, the upper's C sharp and Cs")
 	var touch := InputEventScreenTouch.new()
@@ -225,7 +253,8 @@ func _test_piano() -> void:
 ## the same melody (overlapping notes in voices of their own, the drum on a percussion staff),
 ## also found in a message with its lines run together (a field drops line ends); a tune from
 ## elsewhere is read with its key, repeats, chords, ties and broken rhythm, moved onto white
-## keys, and what does not fit is told; text with no notes is none.
+## keys, and what does not fit is told; text with no notes is none. Any tune plays in full (user
+## 2026-12-15): sharps and flats kept, four voices, the jump to the coda, dynamics, fermatas.
 func _test_abc() -> void:
 	for m: Dictionary in Music.presets():
 		var text := MelodyAbc.write(m, "Tune")
@@ -248,22 +277,69 @@ func _test_abc() -> void:
 		var back: Variant = MelodyAbc.read(wrapped).melody
 		_check(back != null and back.title == "Mine 100%" and back.steps == 20 and _sorted(back.tracks.main) == _sorted(m.tracks.main)
 			and _sorted(back.tracks.drum) == _sorted(m.tracks.drum), "found in a message, its lines run together: %s" % [back])
-	# A tune in G (F sharp) with a repeat and two endings: moved up a fourth to C, played twice.
+	# A tune in G (F sharp) with a repeat and two endings: played twice, its F sharp kept.
 	var g := MelodyAbc.read("X:1\nT:Elsewhere\nM:4/4\nL:1/8\nQ:1/4=100\nK:G\n|: GABc d2 B2 |1 A4 G4 :|2 A2 F2 G4 |]\n")
-	_check(g.moved == 5 and g.dropped == 0 and not g.rounded and g.melody.steps == 32 and absf(g.melody.beat - 0.3) < 0.001
-		and g.melody.tracks.main.slice(13) == [[22, 9, 2], [24, 8, 2], [26, 6, 2], [28, 7, 4]],
+	_check(g.moved == 0 and g.dropped == 0 and not g.rounded and g.melody.steps == 32 and absf(g.melody.beat - 0.3) < 0.001
+		and g.melody.tracks.main.slice(13) == [[22, 6, 2], [24, 5, 2], [26, 3, 2, 1], [28, 4, 4]],
 		"a tune in G with a repeat and endings: %s" % [g])
 	# Chords, ties, broken rhythm; a percussion voice to the drum; words after it are not notes.
 	var c := MelodyAbc.read("X:1\nL:1/4\nK:C\nV:1\n[CEG] C-C G>A|]\nV:2 clef=perc\nC4|]\n\nNice, isn't it?")
 	_check(c.melody != null and _sorted(c.melody.tracks.main) == [[0, 0, 2], [0, 2, 2], [0, 4, 2], [2, 0, 4], [6, 4, 3], [9, 5, 1]]
 		and c.melody.tracks.drum == [[0, 0, 8]] and c.melody.steps == 10 and not c.rounded, "chords, ties, broken rhythm, a drum: %s" % [c])
 	var t := MelodyAbc.read("X:1\nK:C\n(3CDE F2 c'''' ^C |")
-	_check(t.rounded and t.dropped == 2 and t.moved == 0, "triplets rounded, notes out of range and black dropped: %s" % [t])
-	var long := MelodyAbc.read("X:1\nL:1/4\nK:C\n" + "C D E F | ".repeat(40))
+	_check(t.rounded and t.dropped == 1 and t.moved == 0 and t.melody.tracks.main[-1] == [5, 0, 1, 1],
+		"triplets rounded, a note out of range dropped, a black key a sharp: %s" % [t])
+	var long := MelodyAbc.read("X:1\nL:1/4\nK:C\n" + "C D E F | ".repeat(300))
 	_check(long.cut == Melody.MOST_STEPS and long.melody.steps == Melody.MOST_STEPS and long.melody.tracks.main.all(
 		func(n: Array) -> bool: return n[0] + n[2] <= Melody.MOST_STEPS), "a long tune cut: %s" % [long.cut])
 	_check(MelodyAbc.read("hello world").melody == null and MelodyAbc.read("X:1\nT:x\nK:C\n").melody == null,
 		"text with no notes is no melody")
+	_test_abc_carol()
+	# Signs and loudness written back as they were: a natural after a sharp in the bar, a flat
+	# over a bar line, a chord of a sharp and a flat.
+	var signs: Dictionary = Melody.clean({"title": "", "beat": 0.25, "steps": 16, "tracks": {"main": [[0, 3, 1, 1],
+		[1, 3, 1], [2, 6, 8, -1, 3], [10, 0, 2, 1, 7], [10, 2, 2, -1, 7], [12, 3, 1]]}})
+	var signed := MelodyAbc.write(signs, "")
+	var again: Variant = MelodyAbc.read(signed).melody
+	_check(signed.contains("^F =F !p! _B6- | _B2 !ff! [^C_E]2 !mf! F") and again != null
+		and _sorted(again.tracks.main) == _sorted(signs.tracks.main), "signs and loudness through ABC: %s\n%s" % [signed, again])
+
+
+## The user's test piece (tests/unit/carol_of_the_bells.abc, user 2026-12-15): four voices in
+## G minor on the tune's track, a repeat whose last time goes to the coda, sharps and flats,
+## !p! and !f!, chords of notes of their own lengths, fermatas held by every voice, lyrics,
+## annotations, spacers and a stray line of dashes; nothing dropped, rounded or cut, and it
+## goes through ABC again unchanged.
+func _test_abc_carol() -> void:
+	var text := FileAccess.get_file_as_string("res://tests/unit/carol_of_the_bells.abc")
+	var got := MelodyAbc.read(text)
+	var m: Variant = got.melody
+	_check(m != null and got.dropped == 0 and got.cut == 0 and not got.rounded and got.moved == 0 and m.steps == 468
+		and absf(m.beat - 0.25) < 0.001 and m.title == "Carol of the Bells" and m.tracks.keys() == ["main"],
+		"the carol is read whole: %s" % [got.duplicate().merged({"melody": null}, true)])
+	if m == null:
+		return
+	var at := func(step: int, row: int) -> Array:
+		for n: Array in m.tracks.main:
+			if n[0] == step and n[1] == row:
+				return n
+		return []
+	# «Merry, merry»: D =E ^F G A B(flat by the key), loud (!f! two lines before), then !p!.
+	_check(at.call(168, 1) == [168, 1, 1, 0, 6] and at.call(169, 2) == [169, 2, 1, 0, 6] and at.call(170, 3) == [170, 3, 1, 1, 6]
+		and at.call(173, 6) == [173, 6, 1, -1, 6] and at.call(180, 1) == [180, 1, 1, 0, 3], "sharps, flats, dynamics: %s %s %s"
+		% [at.call(168, 1), at.call(170, 3), at.call(180, 1)])
+	# The alto's chord [f6g2]: its F held six steps, its G two.
+	_check(at.call(204, 10) == [204, 10, 6] and at.call(204, 11) == [204, 11, 2],
+		"a chord's notes of their own lengths: %s %s" % [at.call(204, 10), at.call(204, 11)])
+	# Played again from «|:» (step 48) up to «to Coda», then the coda: no «Hark how the bells» line.
+	_check(at.call(360, 1) == [360, 1, 1, 0, 6] and at.call(408, 4) == [408, 4, 6, 0, 3],
+		"the repeat goes to the coda: %s %s" % [at.call(360, 1), at.call(408, 4)])
+	# Fermatas: the soprano's d held twice as long, its tied B flat to the end with the others'.
+	_check(at.call(432, 8) == [432, 8, 6, 0, 3] and at.call(444, 6) == [444, 6, 24, -1, 3] and at.call(456, 4) == [456, 4, 12],
+		"fermatas held by every voice: %s %s %s" % [at.call(432, 8), at.call(444, 6), at.call(456, 4)])
+	var back: Variant = MelodyAbc.read(MelodyAbc.write(m, m.title)).melody
+	_check(back != null and back.steps == m.steps and _sorted(back.tracks.main) == _sorted(m.tracks.main),
+		"the carol goes through ABC again unchanged")
 
 
 static func _sorted(notes: Array) -> Array:

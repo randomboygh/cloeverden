@@ -76,7 +76,14 @@ func heard(id: int, item: String, melody: Variant, part: String, elapsed: float,
 		part = "main"
 	var beat: float = m.beat
 	var step := maxi(0, ceili(elapsed / beat - 0.001))
-	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step, "lead": lead}
+	# The track's notes by the step they start at: a long melody's step finds its own at once.
+	var at_step := {}
+	for n: Array in m.tracks[part]:
+		if not at_step.has(n[0]):
+			at_step[n[0]] = []
+		at_step[n[0]].append(n)
+	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step, "lead": lead,
+		"at_step": at_step}
 	changed.emit()
 
 
@@ -188,9 +195,8 @@ func update(delta: float) -> void:
 		var at := _where(id)
 		while int(s.step) < int(m.steps) and float(s.start) + float(s.step) * beat <= _time:
 			if _time - (float(s.start) + float(s.step) * beat) < 0.25:
-				for n: Array in m.tracks.get(s.part, []):
-					if n[0] == s.step:
-						note(s.item, n[1], n[2], beat, at)
+				for n: Array in s.at_step.get(s.step, []):
+					note(s.item, n, beat, at)
 			s.step = int(s.step) + 1
 		if int(s.step) >= int(m.steps) and _time > float(s.start) + float(m.steps) * beat:
 			shows.erase(id)
@@ -230,16 +236,19 @@ func _pose_own() -> void:
 		p.set_gesture("")
 
 
-## Plays a note of `row`, `length` steps of `beat` seconds, on item `item` at `at`.
-func note(item: String, row: int, length: int, beat: float, at: Vector3) -> void:
-	var v: Variant = _strike(item, Melody.semi_of(clampi(row, Melody.LOWEST_ROW, Melody.HIGHEST_ROW)), at)
+## Plays note `n` (Melody: its row and sign, its length in steps of `beat` seconds, how loud)
+## on item `item` at `at`.
+func note(item: String, n: Array, beat: float, at: Vector3) -> void:
+	var length: int = n[2]
+	var v: Variant = _strike(item, clampi(Melody.semi(n), Melody.LOWEST_SEMI, Melody.HIGHEST_SEMI), at,
+		float(Melody.LOUD[Melody.loud_of(n)]))
 	if v != null and Items.get_item(item).get("note_hold", false):
 		_held.append([v[0], _time + float(length) * beat * CUT, v[1]])
 
 
-## Strikes a note `semis` semitones above C4 on item `item` at `at`: [the voice, its
-## volume], null when nothing sounds.
-func _strike(item: String, semis: int, at: Vector3) -> Variant:
+## Strikes a note `semis` semitones above C4 on item `item` at `at`, `loud` times its
+## instrument's volume: [the voice, its volume], null when nothing sounds.
+func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 	var sound = game.sound
 	if not sound.unlocked or sound.mute or not at.is_finite():
 		return null
@@ -261,7 +270,7 @@ func _strike(item: String, semis: int, at: Vector3) -> Variant:
 	for k: String in _keys.keys():
 		if _keys[k][0] == v:
 			_keys.erase(k)
-	var volume: float = sound.records[id].volume
+	var volume: float = sound.records[id].volume * loud
 	v.stream = list[0]
 	v.pitch_scale = pow(2.0, float(semis) * float(it.get("note_bend", 1.0)) / 12.0 + float(it.get("note_octave", 0)))
 	v.volume_db = linear_to_db(volume)

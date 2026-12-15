@@ -9,8 +9,11 @@ extends Control
 ## on an empty cell writes: a tap puts a note one step long, led along the row it draws one
 ## note from the cell it began at to the finger, led up or down the column it puts a note of
 ## each row it crosses. A finger put on a note takes away the same way: a tap the whole
-## note, led along the row or the column the cells it crosses. The note under the finger
-## sounds while it is held (`held`, `let_go`: heard only here).
+## note, led along the row or the column the cells it crosses. The notes written get the
+## sign `sign` (a sharp or a flat of the row's white key, drawn on the note's head; user
+## 2026-12-15): a tap on a note of another sign gives it this one instead of taking it
+## away. The note under the finger sounds while it is held (`held`, `let_go` with its
+## semitones above C4: heard only here).
 ## The track being written is lit amber; the tune (track `main`) shows dim under another
 ## track, so a part is written against it. `played` is the step the playing melody is at,
 ## lit as a column (-1: none).
@@ -31,14 +34,16 @@ const BAR_LINE := Color(1, 1, 1, 0.16)
 const OCTAVE := Color(1, 1, 1, 0.04)
 
 signal changed
-## A row's note is heard while a finger holds it (`held`), and let go.
-signal held(row: int)
-signal let_go(row: int)
+## A note of `semi` semitones above C4 is heard while a finger holds it (`held`), and let go.
+signal held(semi: int)
+signal let_go(semi: int)
 
 var melody: Dictionary
 var track := "main"
 var page := 0
 var played := -1
+## The sign the notes written get: 1 sharp, -1 flat, 0 none.
+var sign := 0
 ## The lowest row shown, and how many are.
 var low := 0
 var rows := Melody.ROWS
@@ -58,7 +63,8 @@ var _from := Vector2i.ZERO
 var _erase := false
 var _way := NONE
 var _before: Array = []
-var _sounding := -1
+## The semitones heard under the finger, null for none.
+var _sounding: Variant = null
 
 
 func _init() -> void:
@@ -159,12 +165,13 @@ func _draw() -> void:
 	if played >= first and played < first + Melody.PAGE:
 		draw_rect(Rect2(grid.position.x + (played - first) * _cell, grid.position.y, _cell, grid.size.y), Color(1, 1, 1, 0.12))
 	if track != "main":
-		_notes(melody.tracks.get("main", []), UiStyle.ACCENT_DIM_SHADE, UiStyle.ACCENT_DIM_SHADE)
-	_notes(melody.tracks.get(track, []), UiStyle.ACCENT, UiStyle.ACCENT_DARK)
+		_notes(melody.tracks.get("main", []), UiStyle.ACCENT_DIM_SHADE, UiStyle.ACCENT_DIM_SHADE, UiStyle.MUTED)
+	_notes(melody.tracks.get(track, []), UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
 
 
-## Draws `notes` on this page: the step it starts at in `head`, the steps it holds in `tail`.
-func _notes(notes: Array, head: Color, tail: Color) -> void:
+## Draws `notes` on this page: the step it starts at in `head`, the steps it holds in `tail`,
+## a sharp's or a flat's sign on its head in `ink`.
+func _notes(notes: Array, head: Color, tail: Color, ink: Color) -> void:
 	var first := page * Melody.PAGE
 	var x0 := _left + NAMES_W
 	for n: Array in notes:
@@ -175,6 +182,22 @@ func _notes(notes: Array, head: Color, tail: Color) -> void:
 			if s != n[0]:
 				r = r.grow_side(SIDE_LEFT, 1.0)
 			draw_rect(r, head if s == n[0] else tail)
+			if s == n[0] and Melody.sign_of(n) != 0:
+				_sign(Melody.sign_of(n), r.position + ((r.size - Vector2(5, 7)) * 0.5).floor(), ink)
+
+
+## The pixels of a sharp (`which` 1) or a flat (-1), 5 by 7, from `at`.
+const SHARP := [".#.#.", ".#.#.", "#####", ".#.#.", "#####", ".#.#.", ".#.#."]
+const FLAT := ["#....", "#....", "###..", "#..#.", "#..#.", "#.#..", "##..."]
+
+
+func _sign(which: int, at: Vector2, ink: Color) -> void:
+	var rows_of: Array = SHARP if which > 0 else FLAT
+	for y in rows_of.size():
+		var line: String = rows_of[y]
+		for x in line.length():
+			if line[x] == "#":
+				draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), ink)
 
 
 ## A small amber wedge at the top (bottom) of the names: the track has notes on this page
@@ -269,7 +292,8 @@ func press(step: int, row: int) -> void:
 		melody.tracks[track] = []
 	_down = true
 	_from = Vector2i(step, row)
-	_erase = not Melody.note_at(melody, track, step, row).is_empty()
+	var under := Melody.note_at(melody, track, step, row)
+	_erase = not under.is_empty() and Melody.sign_of(under) == sign
 	_way = NONE
 	_before = (melody.tracks[track] as Array).duplicate(true)
 	_apply(step, row)
@@ -294,7 +318,7 @@ func drag(step: int, row: int) -> void:
 ## The finger lifted.
 func release() -> void:
 	_down = false
-	_sound(-1)
+	_sound(null)
 	changed.emit()
 
 
@@ -305,29 +329,36 @@ func _apply(step: int, row: int) -> void:
 	melody.tracks[track] = notes
 	match _way:
 		NONE:
-			if _erase:
-				for n: Array in notes:
-					if n[1] == _from.y and n[0] <= _from.x and _from.x < n[0] + n[2]:
-						notes.erase(n)
-						break
+			var at := -1
+			for i in notes.size():
+				var n: Array = notes[i]
+				if n[1] == _from.y and n[0] <= _from.x and _from.x < n[0] + n[2]:
+					at = i
+					break
+			if at >= 0 and _erase:
+				notes.remove_at(at)
+			elif at >= 0:
+				# A note of another sign: this one's sign instead.
+				var n: Array = notes[at]
+				notes[at] = Melody.make(n[0], n[1], n[2], sign, Melody.loud_of(n))
 			else:
-				notes.append([_from.x, _from.y, 1])
+				notes.append(Melody.make(_from.x, _from.y, 1, sign))
 		ALONG:
 			var lo := mini(_from.x, step)
 			var hi := maxi(_from.x, step)
 			carve(notes, _from.y, lo, hi)
 			if not _erase:
-				notes.append([lo, _from.y, hi - lo + 1])
+				notes.append(Melody.make(lo, _from.y, hi - lo + 1, sign))
 		ACROSS:
 			for r in range(mini(_from.y, row), maxi(_from.y, row) + 1):
 				carve(notes, r, _from.x, _from.x)
 				if not _erase:
-					notes.append([_from.x, r, 1])
+					notes.append(Melody.make(_from.x, r, 1, sign))
 	queue_redraw()
 
 
 ## Takes the steps `lo`..`hi` of row `row` out of `notes`: a note across them keeps its
-## parts before and after.
+## parts before and after (with its sign and loudness).
 static func carve(notes: Array, row: int, lo: int, hi: int) -> void:
 	for i in range(notes.size() - 1, -1, -1):
 		var n: Array = notes[i]
@@ -336,20 +367,19 @@ static func carve(notes: Array, row: int, lo: int, hi: int) -> void:
 			continue
 		notes.remove_at(i)
 		if n[0] < lo:
-			notes.append([n[0], row, lo - n[0]])
+			notes.append(Melody.make(n[0], row, lo - n[0], Melody.sign_of(n), Melody.loud_of(n)))
 		if end > hi:
-			notes.append([hi + 1, row, end - hi])
+			notes.append(Melody.make(hi + 1, row, end - hi, Melody.sign_of(n), Melody.loud_of(n)))
 
 
-## The row heard under the finger now (-1: none).
-func _sound(row: int) -> void:
-	if row == _sounding:
+## The note of row `row` (with the stroke's sign) heard under the finger now; null: none.
+func _sound(row: Variant) -> void:
+	var semi: Variant = null if row == null or _erase else Melody.semi_of(row) + sign
+	if semi == _sounding:
 		return
-	if _sounding >= 0:
+	if _sounding != null:
 		let_go.emit(_sounding)
-	_sounding = row
-	if row >= 0 and not _erase:
-		held.emit(row)
-	elif row >= 0:
-		_sounding = -1
+	_sounding = semi
+	if semi != null:
+		held.emit(semi)
 
