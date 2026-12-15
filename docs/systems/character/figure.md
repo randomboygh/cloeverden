@@ -127,7 +127,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the body, from behind it is at the picture's right, behind the body. The frames turn nothing (`a` -1):
   what the hand holds is drawn as carried, at the hand's mark.
   The rowing's four frames are drawn whole too (`tools/art/player_row_art.gd`, reviewed with the user
-  2026-11-20), played in time with the oars (`Boats.stroke`): a push stroke for a body facing the bow,
+  2026-11-20), played in time with the oars (`Boats.stroke` of `row_phase`, the vessel's strokes, faster as it goes faster): a push stroke for a body facing the bow,
   the catch (the fists near the body), pushed (the body leaning a row down), the blades lifted (the fists
   low), back. The legs are the sit's (`PlayerArt._seated`), so sitting and rowing follow each other
   without a jump in every build. The fists stay on the handles' ends, where the oars have no grip of

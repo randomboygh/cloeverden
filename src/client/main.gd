@@ -281,6 +281,7 @@ func _process(delta: float) -> void:
 		player.body.flow = character.flow
 		player.riding = character.riding
 		player.rowing = character.seat == 0
+		player.row_phase = boats.phase_of(character.vessel)
 		_set_off()
 		player.asleep = character.vitals.asleep and not character.is_dead()
 		player.dead = character.is_dead()

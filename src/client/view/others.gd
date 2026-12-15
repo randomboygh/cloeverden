@@ -351,6 +351,7 @@ func _process(delta: float) -> void:
 		# The vessel they sit in, afloat.
 		f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
 		f.rowing = f.riding != "" and game.boats.rower_at(at)
+		f.row_phase = game.boats.phase_at(at) if f.rowing else 0.0
 		# The gesture they make, its icon over them.
 		f.set_gesture(str(e[17]) if e.size() > 17 and e[17] is String else "")
 		# Afloat they sit on the bench of their vessel (Player.sit_high).
