@@ -10,6 +10,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const EffectsFires := preload("res://src/client/view/effects_fires.gd")
 const Shots := preload("res://tools/shot/shots.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -387,7 +388,7 @@ func _place_ice_holes() -> Array:
 ## The player put on the nearest column of thin ice (WorldCells.thin_ice) within 40 cells,
 ## facing the camera; `break_it` breaks it under the feet (Ice.break_at), as standing on it
 ## too long does.
-func _to_thin_ice(break_it: bool) -> void:
+func _to_thin_ice(break_it: bool, deep := 0) -> void:
 	var w = main.world
 	var p: Vector3 = main.player.position / CELL
 	var best := Vector2i.ZERO
@@ -396,7 +397,9 @@ func _to_thin_ice(break_it: bool) -> void:
 		for dx in range(-40, 41):
 			var c := Vector2i(floori(p.x) + dx, floori(p.z) + dz)
 			# Thin ice with thin ice round it, so the hole is a few cells wide.
-			if w.thin_ice(c.x, c.y) and w.thin_ice(c.x + 1, c.y) and w.thin_ice(c.x, c.y + 1) and Vector2(dx, dz).length() < near:
+			# `deep`: at least that many levels of water under the ice (one falling through swims, not wades).
+			if w.thin_ice(c.x, c.y) and w.thin_ice(c.x + 1, c.y) and w.thin_ice(c.x, c.y + 1) and Vector2(dx, dz).length() < near \
+					and _water_depth(c) >= deep:
 				near = Vector2(dx, dz).length()
 				best = c
 	if near == INF:
@@ -406,6 +409,16 @@ func _to_thin_ice(break_it: bool) -> void:
 	main.player.position = Vector3(best.x + 0.5, top + 1, best.y + 0.5) * CELL
 	if break_it:
 		main.session.ice.break_at(best)
+
+
+## The levels of water from the top down at column `c`, none under it counted after a gap.
+func _water_depth(c: Vector2i) -> int:
+	var bits: int = main.world.water_col(c.x, c.y)
+	var top: int = main.world.top_level(bits)
+	var n := 0
+	while top - n >= 0 and (bits >> (top - n)) & 1 == 1:
+		n += 1
+	return n
 
 
 ## Animals `kinds` ([species, frame, height above the ground, view]) in a row before

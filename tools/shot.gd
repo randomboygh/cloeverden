@@ -296,6 +296,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				* float(shot.get("walk_rate", shot.walk))
 		if walker != null and i == 0:
 			print("walk gait ", main.player.gait, " at ", main.player.position)
+		if walker != null and shot.has("walk_ease"):
+			# The walker slows from its pace to a stop between the frames `walk_ease` [first, last].
+			var we: Array = shot.walk_ease
+			walker.way = _walk_way * float(shot.walk) * (1.0 - smoothstep(float(we[0]), float(we[1]), float(i)))
 		if walker != null and i == int(shot.get("walk_stop", -1)):
 			# The walker stops at this frame and stands for the rest (`walk_stop`).
 			walker.way = Vector2.ZERO
@@ -308,6 +312,15 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			var k := smoothstep(float(wt[1]), float(wt[2]), float(i))
 			main.session.clock.wind_to = lerp_angle(float(shot.get("wind", 0.0)), float(wt[0]), k)
 			main.session.clock.wind_angle = main.session.clock.wind_to
+		if i == int(shot.get("ice_break", -1)):
+			# The thin ice under the player gives way at this frame (Ice.break_at, as Ice.step_thin does), and the
+			# columns round the feet too: thick ice beside a thin hole held up the feet that reached over it.
+			var col := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+			main.session.ice.break_at(col)
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					main.world.ice_holes[col + Vector2i(dx, dz)] = main.session.clock.now()
+			main.session.ice.changed.emit()
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
