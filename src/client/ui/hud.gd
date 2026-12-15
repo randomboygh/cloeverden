@@ -377,13 +377,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Esc is fixed (Keys.FIXED); the rest as bound in «Клавиши» (Keys).
 	if event.physical_keycode == KEY_ESCAPE:
-		if bag.visible:
+		if bag.visible and not _shade.visible:
 			toggle_bag()
 		elif _back_waits(event):
 			toast("[back_again_for_the_menu]")
 		else:
 			toggle_menu()
 		get_viewport().set_input_as_handled()
+		return
+	# Under the pause (and the windows it opens) the game's keys open nothing over it.
+	if _shade.visible:
 		return
 	match Keys.action_of(event.physical_keycode):
 		"stats":

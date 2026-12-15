@@ -32,6 +32,8 @@ var keep_book := true
 var _book_script: GDScript = null
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
 var _ahead_done := false
+## keep_system_on_top is already asked for this frame.
+var _on_top_asked := false
 
 
 ## Opens the bag with the chest by the spawn beside it.
@@ -463,6 +465,9 @@ func _build_menu() -> void:
 	menu_panel = _panel(self)
 	menu_panel.visible = false
 	menu_panel.add_to_group(SYSTEM_MENU)
+	# A game window lifts itself when it opens or refits (KitWindow.fit, the music window's
+	# dock): the pause and what it opens are lifted back over it (keep_system_on_top).
+	child_order_changed.connect(_ask_system_on_top)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	menu_panel.add_child(box)
@@ -474,6 +479,43 @@ func _build_menu() -> void:
 	_menu_buttons["book"] = _add_menu_button(box, "[knowledge_book]", open_book)
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
+
+
+## A child of the HUD moved: the system windows are put back on top, once the move is over.
+func _ask_system_on_top() -> void:
+	if _on_top_asked:
+		return
+	_on_top_asked = true
+	keep_system_on_top.call_deferred()
+
+
+## Puts the pause's tap-stopping shade, then the shown system windows (the pause menu and the
+## windows it opens: settings, editor, book, gallery) over every other window of the HUD
+## (the bag, the music window, the map, the gestures, a sign): while the pause stands, nothing
+## of the game is drawn over it or takes a tap.
+func keep_system_on_top() -> void:
+	_on_top_asked = false
+	if not is_inside_tree():
+		return
+	var lift: Array[Control] = []
+	if _shade.visible:
+		lift.append(_shade)
+	for c: Node in get_children():
+		if c is Control and c.visible and c.is_in_group(SYSTEM_MENU):
+			lift.append(c)
+	if lift.is_empty():
+		return
+	var n := get_child_count()
+	var on_top := true
+	for i in lift.size():
+		if lift[i].get_index() != n - lift.size() + i:
+			on_top = false
+			break
+	if on_top:
+		return
+	# These moves ask once more; that look finds them on top.
+	for c: Control in lift:
+		move_child(c, -1)
 
 
 ## The settings and the playtest page, made the first time they are opened.
