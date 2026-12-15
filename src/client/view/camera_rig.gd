@@ -90,6 +90,9 @@ var graded: TextureRect
 var grade_whole := false
 ## Kept on the container whatever is on (the benchmark's case, as before row 20).
 var force_whole := false
+## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body
+## is: "sway", "dream", "trip" (0..1, eased to as the body's own) and "menu_blur" (true).
+var held := {}
 var world_root: Node3D
 var camera: Camera3D
 var grade_mat: ShaderMaterial
@@ -529,24 +532,24 @@ func _tire(delta: float) -> void:
 	var at: Vector3 = game.player.position
 	var carried: bool = game.character != null and (game.character.vessel != 0 or game.character.riding != "")
 	var walked := Vector2(at.x - _idle_at.x, at.z - _idle_at.z).length() > IDLE_SLACK
-	var held: bool = game.get("controls") != null and game.get("hud") != null and game.controls.read_move() != Vector2.ZERO
-	if held or (walked and not carried) or not _idle_at.is_finite():
+	var moving: bool = game.get("controls") != null and game.get("hud") != null and game.controls.read_move() != Vector2.ZERO
+	if moving or (walked and not carried) or not _idle_at.is_finite():
 		idle = 0.0
 		_idle_at = at
 	else:
 		idle += delta
 		if carried:
 			_idle_at = at
-	sway = move_toward(sway, drowsiness(), delta * SWAY_RATE)
+	sway = move_toward(sway, maxf(drowsiness(), held.get("sway", 0.0)), delta * SWAY_RATE)
 	if grade_mat != null and (absf(sway - _sway_set) > 0.002 or (sway == 0.0 and _sway_set > 0.0)):
 		_sway_set = sway
 		grade_mat.set_shader_parameter("sway", sway)
-	var asleep: bool = game.character != null and game.character.asleep() and not game.character.is_dead()
+	var asleep: bool = held.has("dream") or (game.character != null and game.character.asleep() and not game.character.is_dead())
 	dream = move_toward(dream, 1.0 if asleep else 0.0, delta / (DREAM_IN if asleep else DREAM_OUT))
 	if grade_mat != null and (absf(dream - _dream_set) > 0.002 or (dream == 0.0 and _dream_set > 0.0)):
 		_dream_set = dream
 		grade_mat.set_shader_parameter("dream", smoothstep(0.0, 1.0, dream))
-	trip = move_toward(trip, visions(), delta * TRIP_RATE)
+	trip = move_toward(trip, maxf(visions(), held.get("trip", 0.0)), delta * TRIP_RATE)
 	if grade_mat != null and (absf(trip - _trip_set) > 0.002 or (trip == 0.0 and _trip_set > 0.0)):
 		_trip_set = trip
 		grade_mat.set_shader_parameter("trip", trip)
@@ -894,6 +897,7 @@ func _first_person_frame(player) -> void:
 ## `delta` seconds; returns how far it is, eased (0..1). Called by the HUD, which keeps
 ## running while the game is paused.
 func ease_menu_blur(open: bool, delta: float) -> float:
+	open = open or held.has("menu_blur")
 	menu_blur = move_toward(menu_blur, 1.0 if open else 0.0, delta / (MENU_BLUR_IN if open else MENU_BLUR_OUT))
 	# Eased, so it starts and ends softly.
 	var k := smoothstep(0.0, 1.0, menu_blur)

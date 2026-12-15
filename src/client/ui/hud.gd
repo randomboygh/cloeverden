@@ -585,6 +585,12 @@ func glow(color: Color, fade: float) -> void:
 	feedback.glow(color, fade)
 
 
+## Shows a change of `n` points of `kind` ("hurt", "heal", "food") as one of the body
+## would (BodyFeedback.preview; «Эффекты экрана»).
+func show_body(kind: String, n: int) -> void:
+	feedback.preview(kind, n)
+
+
 ## Whether the bag's window is open.
 func bag_open() -> bool:
 	return bag != null and bag.visible

@@ -233,6 +233,22 @@ func _open_screens(shot: Dictionary) -> void:
 			# Buttons of the window tapped once, by their vars (a two-tap one turns red).
 			for b: String in shot.get("press", []):
 				(main.hud.settings_menu().get(b) as Button).pressed.emit()
+	# «Эффекты экрана» (ScreenEffects) open from «Отладка»: `screen_fx` {"hold": [[owner, key,
+	# value]...], "look": a death look, "once": a method played once, "scroll": UI px, "wait": s}.
+	if shot.has("screen_fx"):
+		var fx: Dictionary = shot.screen_fx
+		var w: Control = main.hud.settings_menu().open_screen_effects()
+		await process_frame
+		for h: Array in fx.get("hold", []):
+			w.hold(h, true)
+		if fx.has("look"):
+			w.show_death(fx.look)
+		await create_timer(fx.get("wait", 0.0)).timeout
+		if fx.has("once"):
+			w.call(fx.once)
+		await process_frame
+		w._scroll.scroll_vertical = fx.get("scroll", 0)
+		await process_frame
 	if shot.get("kit", false):
 		main.settings.give_tools()
 		await process_frame
