@@ -28,11 +28,14 @@ static var SHOTS := {
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"],
 		"clear_trees": [-16, 2, 16, 30], "wildfire_set": {"trees": 5, "at": [0, -4]},
 		"strikes": [12, 110], "frames_every": 170}),
-	# Tents (#1342) in the rain at dusk, a campfire before them (a downpour would put it out), lightning striking near and the lightning striking near.
+	# Tents (#1342) in the rain at dusk, the player between them, a campfire before them casting the tents' and the
+	# player's real shadows («very high» shadows; a downpour would put the fire out), lightning striking near and the lightning striking near.
 	"week-tent": CLIP.merged({"time": 0.75, "season": 1, "moon": 1.0, "weather": "rain", "find": "lawn", "find_margin": 6,
 		"warm": true, "looks": {"figure": "bust", "skin": 9, "hair": "bun", "hair_colour": 0, "eyes": 2, "on_face": "earrings"},
 		"wear": ["tools:tarred_cloak", "tools:linen_trousers", "tools:high_boots"],
-		"put": [["tools:tent", [2.0, -4.0]], ["tools:hide_tent", [-3.0, -4.0]]], "fuel": 1.0, "strikes": [15, 70, 125], "frames_every": 155}),
+		"step": Vector3(0.0, 0.0, -2.5),
+		"put": [["tools:tent", [3.0, -2.0]], ["tools:hide_tent", [-3.0, -2.0]], ["core:campfire", [0.0, 3.0], {"fuel": 2000.0}]],
+		"shadow_quality": 4, "strikes": [15, 70, 125], "frames_every": 155}),
 	# Paved roads (#1345): the setts from a log cabin's door down to the yard with a bell and a smokehouse, the player walking it.
 	"week-roads": CLIP.merged({"time": 0.42, "season": 1, "forest": true, "cabin": true, "warm": true,
 		"looks": {"build": "thin", "skin": 3, "hair": "ponytail", "hair_colour": 4, "eyes": 3, "face": "scar"},
