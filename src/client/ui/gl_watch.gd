@@ -209,6 +209,12 @@ const SCRIPT := """
 		var stubs = window.cloeverden_stubs || {programs: 0, drawn: 0};
 		return programs + ',' + build_ms.toFixed(1) + ',' + Math.max(parallel, 0) + ',' + stubs.programs + ',' + stubs.drawn;
 	};
+	// The page's heap in use and held, and the engine's memory (the WebAssembly memory, which
+	// only grows; tools/web_patch.py hands it to the page), bytes: "used,held,engine".
+	s.memory = function () {
+		var m = performance.memory, w = window.cloeverden_wasm;
+		return (m ? m.usedJSHeapSize : 0) + ',' + (m ? m.totalJSHeapSize : 0) + ',' + (w ? w.buffer.byteLength : 0);
+	};
 	// Everything since the last call, as one string (one call a frame, little garbage):
 	// "programs,build ms,bytes sent,send ms,collections,now,callback began,last
 	// callback ended,last collection told at,heap peak before it,heap after it|long
@@ -254,6 +260,17 @@ func _init() -> void:
 func started() -> void:
 	if _js != null:
 		_js.started()
+
+
+## The page's heap in use and held and the engine's memory, MB (0 where the page does not
+## tell: the heap only in Chrome's kin), or [] off the web.
+func memory() -> PackedFloat64Array:
+	if _js == null:
+		return PackedFloat64Array()
+	var nums := str(_js.memory()).split_floats(",")
+	if nums.size() < 3:
+		return PackedFloat64Array()
+	return PackedFloat64Array([nums[0] / 1048576.0, nums[1] / 1048576.0, nums[2] / 1048576.0])
 
 
 ## What happened since the last call, or {} off the web: "programs" built and

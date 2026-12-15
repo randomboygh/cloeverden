@@ -132,6 +132,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
 	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
+	["camera", "Camera", "{at}, by day, a step every quarter of a second, as the buttons are tapped: the world turned a step one way (pressed, let go), back, the other way, back, and the camera put back as it was. With what each step cost (a phone's browser stood 50-90 ms after the turn buttons let go, 2026-12-15)."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
 	["code", "Game code", "{at}, by day: the server inside the game (single player) stepped every frame and its animals put where each snapshot says, as before optimization row 22 (now 20 steps a second, the animals gliding between): compare the parts server players, animals, sky, wind and tracks with the base's. In the weather's run the sky's slow part (its light, grade, the season's tints, the weather's wants) worked out every frame, as before optimization row 21 (now 10 times a second): compare the part sky."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
@@ -248,6 +249,9 @@ var _window_at := 0
 var _window_last := 0
 var _window_grew := false
 var _window_section := ""
+## The camera's case: the next step (TURN_STEPS) and when the last was made (msec).
+var _turn_at := 0
+var _turn_last := 0
 ## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
 var _drawn: Array = []
 ## When the last frame of a case timed over the paused game began (µs, Time.get_ticks_usec), 0 when none: the
@@ -535,6 +539,13 @@ func _run() -> void:
 			r = await _measure("", false, WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS, _window_step)
 			if not r.get("switches", {}).is_empty():
 				r.switches.what = "window steps"
+		elif c.get("turning", false):
+			_turn_at = 0
+			_turn_last = 0
+			r = await _measure("", false, -1, _turn_step)
+			game.view.reset_turn()
+			if not r.get("switches", {}).is_empty():
+				r.switches.what = "camera steps"
 		elif c.get("dig", false):
 			game.chunks.plants_all_round = c.get("old", false)
 			_to_dig = _tops_to_dig()
@@ -1160,6 +1171,28 @@ func _window_step() -> bool:
 			hud.book_window.go_tab("creatures")
 		12:
 			hud.book_window.close()
+	return true
+
+
+## Each frame of the camera's case: the next of its steps (the turn buttons pressed and let go, a step to the right,
+## back, to the left, back, the camera put back, HUD's buttons) once SWITCH_MS / 2 went by since the last; true when
+## one was made (its frames are timed after it, _after).
+func _turn_step() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _turn_last < SWITCH_MS / 2:
+		return false
+	_turn_last = now
+	var view = game.view
+	var step := _turn_at % 9
+	_turn_at += 1
+	# Right, left, left, right: back where it began after each four taps.
+	var dir: int = [1, -1, -1, 1][mini(step / 2, 3)]
+	if step == 8:
+		view.reset_turn()
+	elif step % 2 == 0:
+		view.hold_turn(dir)
+	else:
+		view.release_turn(dir)
 	return true
 
 
