@@ -439,6 +439,25 @@ func _test_window() -> void:
 	_check(heard[0] == 0, "then played from the start: %s" % [heard])
 	w._stop_listening()
 	_check(heard.size() == 2 and heard[1] == -1, "stopped while heard: hushed")
+	# Played to its end (heard no more, not paused here): back on the first page, ▶ from there.
+	w._grid.page = 1
+	w._listen_or_pause()
+	w.show_playing("[melody_untitled]", Melody.PAGE + 2, w.LISTENED)
+	_check(w._grid.page == 1 and w._grid.played == Melody.PAGE + 2, "heard: the grid follows it")
+	w._listen_ms = Time.get_ticks_msec() - 2000
+	w.show_playing("", -1, w.NONE)
+	_check(not w._listening and w._grid.page == 0 and w._grid.played == -1 and w._listen_start.visible,
+		"played to its end: back to the start, the wide ▶ again")
+	heard.clear()
+	w._listen_or_pause()
+	_check(heard == [0], "then played from the start: %s" % [heard])
+	w._stop_listening()
+	w._grid.page = 1
+	w._listen_or_pause()
+	w._listen_or_pause()
+	w.show_playing("", -1, w.NONE)
+	_check(w._grid.page == 1 and w._listen_paused >= 0, "paused: the page stays")
+	w._stop_listening()
 	w._play_row(1)
 	_check(w._row_pair[1].visible and not w._row_start[1].visible and w._row_start[0].visible,
 		"a melody of the list played: its pause | stop, the others' ▶")
@@ -456,6 +475,14 @@ func _test_window() -> void:
 		"heard from elsewhere: its pause off, its stop on")
 	w.show_playing("", -1, w.NONE)
 	_check(w._foot_start.visible and w._playing.text == "[nothing_plays]", "then nothing again")
+	# The list's melody open in the editor, played to its end: the editor back at its start too.
+	w.edit(1)
+	w._play_row(1)
+	w.show_playing(w.melodies[1].title, Melody.PAGE + 1, w.MINE)
+	_check(w._grid.page == 1, "the list's melody open in the editor: the grid follows it")
+	w._asked_ms = Time.get_ticks_msec() - 2000
+	w.show_playing("", -1, w.NONE)
+	_check(w._playing_slot == -1 and w._grid.page == 0, "played to its end: back to the start")
 	w.edit(1)
 	w._grid.press(0, 0)
 	w._grid.release()
@@ -474,4 +501,18 @@ func _test_window() -> void:
 	_check(w.slot == 2, "a new melody over unsaved changes waits for a second tap")
 	w._new_button.pressed.emit()
 	_check(w.slot == count and w.draft.tracks.main.is_empty(), "the second tap opens a new one: %d" % w.slot)
+	# Saved and told kept by the server: «Сохранить» green until the melody changes.
+	w.edit(1)
+	w._save()
+	w.kept([])
+	_check(not w._kept_lit, "saved, not yet among the server's melodies: not green")
+	w.kept(w.melodies.duplicate(true))
+	_check(w._kept_lit, "kept by the server: «Сохранить» green")
+	w._grid.press(0, 5)
+	w._grid.release()
+	_check(not w._kept_lit, "changed again: amber")
+	w._save()
+	w.kept(w.melodies.duplicate(true))
+	w.edit(2)
+	_check(not w._kept_lit, "another melody opened: amber")
 	host.free()

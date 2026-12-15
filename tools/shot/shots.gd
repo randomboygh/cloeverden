@@ -1236,6 +1236,8 @@ const SHOTS := {
 		"music": {"tab": 1, "playing": [1, 20]}},
 	"music-editor-playing": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
 		"music": {"tab": 2, "low": -4, "share": true, "listen": 5}},
+	"music-editor-saved": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "warm": true,
+		"music": {"tab": 2, "low": -4, "share": true, "kept": true}},
 	"bag": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true},
 	# The bag's tab on the hotbar with a canvas backpack worn: 40 divisions of the same
 	# width as the 16 of the bag alone («gather»), a longer tab.

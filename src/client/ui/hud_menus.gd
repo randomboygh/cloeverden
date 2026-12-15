@@ -110,7 +110,15 @@ func open_music(item: String) -> void:
 	# Bound to this window: one replaced by a newer (Играть tapped again) leaves only after the
 	# newer is kept, and must not forget it (two strips of keys stood one over the other).
 	music_window.tree_exited.connect(_music_closed.bind(music_window))
+	if not game.instruments.mine_changed.is_connected(_music_kept):
+		game.instruments.mine_changed.connect(_music_kept)
 	add_child(music_window)
+
+
+## The server's melodies of the player came: the window tells a save it kept (green «Сохранить»).
+func _music_kept() -> void:
+	if music_window != null:
+		music_window.kept(game.instruments.mine)
 
 
 ## A live key held (`on`) or let go: heard here at once, the server tells the others (Music.note).
