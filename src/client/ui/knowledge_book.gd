@@ -37,6 +37,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
@@ -301,13 +302,9 @@ func back() -> void:
 		_fill_card()
 	_show_sides()
 	fit()
-	_scroll_to.call_deferred(was[2], was[3])
-
-
-## The lists scrolled to `list` and `card_at` (once laid out again).
-func _scroll_to(list: int, card_at: int) -> void:
-	_list.scroll_vertical = list
-	_card_scroll.scroll_vertical = card_at
+	# Where each was scrolled, once laid out again (the kit's ScrollKeep).
+	ScrollKeep.put(_list, was[2])
+	ScrollKeep.put(_card_scroll, was[3])
 
 
 ## Keeps the screen shown, for «Назад».

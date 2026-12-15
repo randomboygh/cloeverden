@@ -40,6 +40,14 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `two_tap.gd` — two-touch buttons: the first paints red, the second does; with `wait` the redness fades by
   itself; `paint` — its own look of waiting (the build and farm palettes light like tabs, «Stop the server»
   changes its label).
+- `scroll_keep.gd` — `ScrollKeep`, where a window's lists were scrolled while another page or window stands in
+  their place (user 2026-12-15: every window, as the knowledge book did). `keep(key, lists)` when leaving a page,
+  `restore(key, lists)` on return (once; nothing kept, nothing moves), `forget()` when the window closes; the static
+  `put(list, y)` scrolls a list to `y` now and over the next frames, while its rows made anew are laid out (a
+  shorter list for a frame would pull it up). The settings' pages under their own (`SUB_PAGES`, «Назад»), the
+  editor's list of records under a record, the book's screens before «Назад», «New world»'s mods page made anew.
+  A window that only hides while another stands over it (the settings under «Витрина интерфейса», the editor under
+  the voxel editor) keeps its scroll by itself; a window opened anew starts from its top.
 - `choice_rows.gd` — rows «name ‹ value ›»: values, reading and writing, in a circle or to the edges (`stop`),
   straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button;
   focus by keys: up and down pick a row, left and right turn the values. A row whose values are only «off | on»
