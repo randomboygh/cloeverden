@@ -193,6 +193,9 @@ const DEFAULTS := {
 	"pickup_heavy": false,
 	# The camera shakes when the body is hurt (see BodyFeedback).
 	"shake": true,
+	# A game on this device stops under its pause menu when it goes to the background (Away;
+	# the user's ask, 2026-12-15: on by default).
+	"pause_away": true,
 	# How much the phone buzzes (Vibration): off, only the important, the usual, all.
 	"vibration": 3,
 	# What the build mode does with a thing new from the bag let go or tapped (BuildMode,

@@ -2557,6 +2557,7 @@
 "[take]": "take"
 "[feel]": "Feel"
 "[screen_shake]": "Screen shake"
+"[pause_when_away]": "Pause when the game loses focus"
 "[vibration]": "Vibration"
 "[vibration_important]": "important only"
 "[vibration_usual]": "usual"

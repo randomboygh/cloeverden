@@ -4,7 +4,7 @@ extends RefCounted
 ## another. Away, nothing of the game is heard (the Master bus muted: the browser plays its
 ## loops itself, without the engine's frames), and a game on this device stops under its
 ## pause menu, which waits for the player when they come back (not over the death screen,
-## which waits itself). A server game goes on
+## which waits itself; not when «Пауза при потере фокуса» is off). A server game goes on
 ## without the player: only its sound goes, the connection stays.
 ##
 ## What tells: the browser's `visibilitychange` (PAGE; the canvas losing focus is no
@@ -83,6 +83,9 @@ func set_away(on: bool) -> void:
 ## saves); not over another window that already stopped it, nor in a server game.
 func _pause() -> void:
 	if game.host == null or not game.ready_to_play or game.hud == null or game.get_tree() == null:
+		return
+	# Turned off in «Настройки → Игра» (the sound still goes).
+	if game.settings != null and not game.settings.value("pause_away", true):
 		return
 	if game.get_tree().paused:
 		return

@@ -34,6 +34,8 @@ extends Node
 ## This node, a child of the field, watches the page's count of tab switches while the field
 ## has the keys, and the touches.
 
+const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+
 ## Counts the page's tab switches and tells whether the keyboard is up: the visible area
 ## lower than the tallest seen at this width (strict, no `arguments`: CLAUDE.md).
 const TABS := """
@@ -84,11 +86,21 @@ var _armed := false
 ## The cover over the field while it is not edited, and where its press was, in the field.
 var _cover: Button
 var _press_at := Vector2.ZERO
+## A press on the field being edited inside a list that scrolls by finger (DragScroll): where
+## it was on the screen, the caret and the selection before it, and whether it went on to
+## scroll the list (then the field keeps them and takes none of the finger's moves).
+var _scroll_press := false
+var _scroll_from := Vector2.ZERO
+var _scroll_caret := 0
+var _scroll_sel := Vector2i(-1, -1)
+var _scrolling := false
 
 
 ## Makes `f` behave as every text field of the game does (see the top); returns it.
 static func fit(f: LineEdit) -> LineEdit:
 	f.select_all_on_focus = false
+	# A finger dragging the selected text scrolls the list instead (_on_field_input).
+	f.drag_and_drop_selection_enabled = false
 	f.focus_entered.connect(_to_end.bind(f))
 	f.editing_toggled.connect(_force_caret.bind(f))
 	if OS.has_feature("web"):
@@ -100,6 +112,7 @@ static func fit(f: LineEdit) -> LineEdit:
 	watch._cover = _cover_of(f)
 	watch._cover.gui_input.connect(watch._on_cover_input)
 	watch._cover.pressed.connect(watch._take)
+	f.gui_input.connect(watch._on_field_input)
 	f.focus_entered.connect(watch._watch.bind(true))
 	f.focus_exited.connect(watch._watch.bind(false))
 	f.add_child(watch)
@@ -135,6 +148,58 @@ func _ready() -> void:
 func _on_cover_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		_press_at = event.position
+
+
+## The field being edited: a finger that drags from it past DragScroll's deadzone scrolls the list
+## (DragScroll takes a touch that begins on a field) and the field keeps the keys, its caret and
+## its selection as they were before the press (user 2026-12-15); a tap still moves the caret.
+## The press, the moves and the lift reach this before the field itself (gui_input).
+func _on_field_input(event: InputEvent) -> void:
+	var b := event as InputEventMouseButton
+	if b != null and b.button_index == MOUSE_BUTTON_LEFT:
+		if b.pressed:
+			_scroll_press = _in_scrolled_list()
+			_scrolling = false
+			_scroll_from = b.global_position
+			_scroll_caret = _field.caret_column
+			_scroll_sel = Vector2i(_field.get_selection_from_column(), _field.get_selection_to_column()) \
+				if _field.has_selection() else Vector2i(-1, -1)
+		elif _scrolling:
+			_scroll_press = false
+			_scrolling = false
+			_field.accept_event()
+			_keep_caret()
+		else:
+			_scroll_press = false
+		return
+	var m := event as InputEventMouseMotion
+	if m == null or not _scroll_press or not (m.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		return
+	if not _scrolling:
+		var scale := _field.get_global_transform_with_canvas().get_scale().x
+		if m.global_position.distance_to(_scroll_from) <= DragScroll.DEADZONE * maxf(scale, 1.0):
+			return
+		_scrolling = true
+	_field.accept_event()
+	_keep_caret()
+
+
+## Puts the caret and the selection back as they were before the press that scrolled.
+func _keep_caret() -> void:
+	_field.deselect()
+	_field.caret_column = _scroll_caret
+	if _scroll_sel.x >= 0:
+		_field.select(_scroll_sel.x, _scroll_sel.y)
+
+
+## Whether the field stands in a list that scrolls by finger (Kit.scroll, DragScroll).
+func _in_scrolled_list() -> bool:
+	var n := _field.get_parent()
+	while n != null:
+		if n is ScrollContainer and DragScroll.of(n) != null:
+			return true
+		n = n.get_parent()
+	return false
 
 
 ## The lift of a tap on the cover: the field takes the keys (its FOCUS_ENTER shows the
