@@ -62,8 +62,8 @@ var trips := 0
 var _found := {}
 ## Where the stations stand; the player comes back here to make things.
 var camp := Vector3.ZERO
-## How many places of its biomes were tried for each plant (see _trip_to_biome).
-var _biome_trips := {}
+## The index of the next of its places to go to for each plant or bush (see _trip_to_place).
+var _place_trips := {}
 ## How many times each grass cell was cut for a plant: one cut UNCUT_TRIES times keeps it
 ## (out of the hands' reach: on a ledge, over water) and is not tried again.
 var _uncut := {}
@@ -1130,8 +1130,9 @@ func _berries(id: String) -> bool:
 			continue
 		if await _back_to("bush " + id):
 			continue
-		if await _trip_to_biome(biomes, _biome_trips.get(id, 0)):
-			_biome_trips[id] = _biome_trips.get(id, 0) + 1
+		var next_place: int = await _trip_to_place(biomes, _place_trips.get(id, 0), SEARCH * 3)
+		if next_place >= 0:
+			_place_trips[id] = next_place
 			continue
 		if not await _trip():
 			break
@@ -1304,9 +1305,18 @@ func _mow(id: String, plant: String) -> bool:
 			return true
 		if await _back_to("grass " + id):
 			continue
-		if plant != "" and await _trip_to_biome(Plants.BY_ID.get(plant, {}).get("biomes", []), _biome_trips.get(plant, 0)):
+		var next_place: int = -1
+		if plant != "":
+			# A plant of the banks is looked for by a lake or a river too, after its biomes
+			# (cranberries grow on any bank: the spiral of _trip, far out late in the run,
+			# can miss the water 16 times, CI 2026-12-13).
+			var places: Array = rec.get("biomes", []).duplicate()
+			if rec.get("grows", "") == "bank":
+				places.append_array(["river", "lake"])
+			next_place = await _trip_to_place(places, _place_trips.get(plant, 0), reach)
+		if next_place >= 0:
 			# The next time, on to the next place: this one had none.
-			_biome_trips[plant] = _biome_trips.get(plant, 0) + 1
+			_place_trips[plant] = next_place
 			continue
 		if not await _trip():
 			break
@@ -1314,15 +1324,26 @@ func _mow(id: String, plant: String) -> bool:
 
 
 ## A trip to the nearest place of the `k`-th of `biomes` (a plant that grows only there,
-## a sundew of the bogs: its first biome is where it grows most); false when there are
-## not that many or none is found.
-func _trip_to_biome(biomes: Array, k: int) -> bool:
+## a sundew of the bogs: its first biome is where it grows most; or a place of
+## LandLayout.find_place without a mod's prefix, "river") twice as far from the
+## camp as the search round it reached (`searched` cells), on fresh ground; a biome with no
+## such place is passed over for the next. The index after the place gone to, -1 when none is left.
+## (It used to stop at the first biome when the camp stood in it: find_place gave the camp
+## itself, the trip was refused and its count never moved on, so mint of the meadows, the
+## camp's biome, was sought only on the spiral of _trip, CI 2026-12-13 and 2026-12-15.)
+func _trip_to_place(biomes: Array, k: int, searched: int) -> int:
 	var from := Vector2i(floori(camp.x / CELL), floori(camp.z / CELL))
-	if k >= biomes.size():
-		return false
-	var best: Vector2i = main.gen.find_place((biomes[k] as String).get_slice(":", 1), from, 3000)
-	if best == from:
-		return false
+	var best := Vector2i.MAX
+	while k < biomes.size() and best == Vector2i.MAX:
+		var what: String = biomes[k].get_slice(":", 1) if ":" in biomes[k] else biomes[k]
+		for r in range(ceili(searched * 2 / 16.0), 3000 / 16):
+			var found: Array = main.gen.find_on_ring(what, from, r)
+			if not found.is_empty():
+				best = found[0]
+				break
+		k += 1
+	if best == Vector2i.MAX:
+		return -1
 	await _go(Vector3(best.x + 0.5, main.world.size_y - 2, best.y + 0.5) * CELL)
 	var frames := 0
 	while frames < 4000:
@@ -1331,8 +1352,8 @@ func _trip_to_biome(biomes: Array, k: int) -> bool:
 		if frames > 5 and main.gen.stages.get(WorldData.chunk_key(best.x, best.y), 0) >= WorldGen.SHAPED and main.chunks.map_done:
 			break
 	await _go(Vector3(best.x + 0.5, maxi(main.world.surface_y(best.x, best.y), 1), best.y + 0.5) * CELL)
-	print("trip to %s at %s" % [biomes, best])
-	return true
+	print("trip to %s at %s" % [biomes[k - 1], best])
+	return k
 
 
 ## Digs for `id` in the cells of materials `mats` (their item or their bonus), with the
