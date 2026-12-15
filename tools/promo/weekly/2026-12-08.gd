@@ -18,9 +18,9 @@ static var SHOTS := {
 	# The sea's shore after a storm (#1112): driftwood, seaweed, shells and amber at the water's line, the surf coming in
 	# (#1006); willows, oaks and shrubs at the back of the beach, as in the swamp behind it.
 	"week-beach": CLIP.merged({"time": 0.4, "season": 1, "weather": "partly_cloudy", "place": "beach", "wash_up": 1.0, "walk_way": [1, -1],
-		"plant": [["plants:willow", -4, -3], ["plants:oak", -1, -7], ["plants:willow", 3, -8], ["plants:willow", -7, 0],
-			["plants:oak", 7, -11], ["plants:willow", 10, -12]],
-		"bushes": [["plants:shrub", -2, -2], ["plants:shrub", 1, -4], ["plants:shrub", 5, -6], ["plants:shrub", 8, -8]],
+		# Along the whole shore the walk passes (north-east), not only round the start.
+		"plant": [["plants:willow", -24, 17], ["plants:oak", -24, 12], ["plants:willow", -18, 11], ["plants:bird_cherry", -18, 6], ["plants:willow", -12, 5], ["plants:oak", -12, 0], ["plants:willow", -6, -1], ["plants:oak", -6, -6], ["plants:willow", 0, -7], ["plants:bird_cherry", 0, -12], ["plants:willow", 6, -13], ["plants:oak", 6, -18], ["plants:willow", 12, -19], ["plants:oak", 12, -24], ["plants:willow", 18, -25], ["plants:bird_cherry", 18, -30]],
+		"bushes": [["plants:shrub", -21, 19], ["plants:shrub", -15, 13], ["plants:shrub", -9, 7], ["plants:shrub", -3, 1], ["plants:shrub", 3, -5], ["plants:shrub", 9, -11], ["plants:shrub", 15, -17], ["plants:shrub", 21, -23]],
 		"looks": {"build": "stocky", "skin": 6, "hair": "short", "hair_colour": 10, "eyes": 1, "face": "beard"},
 		"wear": ["tools:bandana", "tools:fiber_tunic", "tools:leg_wraps", "tools:bast_shoes", "tools:shell_beads"],
 		"walk": 0.25, "track": 2, "frames_every": 155}),
