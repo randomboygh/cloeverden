@@ -100,6 +100,8 @@ static func fit(f: LineEdit) -> LineEdit:
 	watch._cover = _cover_of(f)
 	watch._cover.gui_input.connect(watch._on_cover_input)
 	watch._cover.pressed.connect(watch._take)
+	f.focus_entered.connect(watch._watch.bind(true))
+	f.focus_exited.connect(watch._watch.bind(false))
 	f.add_child(watch)
 	return f
 
@@ -127,8 +129,6 @@ static func _force_caret(on: bool, f: LineEdit) -> void:
 
 
 func _ready() -> void:
-	_field.focus_entered.connect(_watch.bind(true))
-	_field.focus_exited.connect(_watch.bind(false))
 	_watch(_field.has_focus())
 
 
@@ -142,7 +142,8 @@ func _on_cover_input(event: InputEvent) -> void:
 func _take() -> void:
 	if _field.clear_button_enabled and _field.text != "" and _field.editable and _on_clear(_press_at):
 		_field.clear()
-	_field.grab_focus()
+	if _field.is_inside_tree():
+		_field.grab_focus()
 
 
 ## Whether `at` (in the field) is over its clear button, as LineEdit tells it.
