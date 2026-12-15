@@ -899,6 +899,10 @@ func _test_gallery() -> void:
 	gallery.show_section("vibration")
 	gallery.feel("bite")
 	_check(gallery._said.text.contains("[vib_bite]"), "a vibration button tells its name")
+	# Its buttons buzz no click over their pattern (a phone's new buzz cuts the one going on).
+	var clicking: Array = gallery._list.find_children("*", "Button", true, false).filter(
+		func(b: Button) -> bool: return not b.has_meta(UiGallery.Sound.OWN_BUZZ))
+	_check(clicking.is_empty(), "the vibration tab's buttons buzz no click")
 	# The «Окна» page opens a sample window over the gallery, a full one too; both go with it.
 	gallery.show_section("windows")
 	var sample: Control = gallery.open_sample(true)

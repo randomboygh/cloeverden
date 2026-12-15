@@ -533,7 +533,14 @@ func _on_node_added(node: Node) -> void:
 
 func _on_button(b: BaseButton) -> void:
 	play("tab" if b.toggle_mode else "click")
-	Vibration.play(game, "click")
+	# A button that buzzes its own pattern (OWN_BUZZ, the gallery's «Вибрация» tab) gives no
+	# click: a phone's new buzz cuts the one going on.
+	if not b.has_meta(OWN_BUZZ):
+		Vibration.play(game, "click")
+
+
+## The meta of a button that buzzes on its own (no click buzz, _on_button).
+const OWN_BUZZ := &"own_buzz"
 
 
 ## The ear's place and turn last given to the listener (_process).
