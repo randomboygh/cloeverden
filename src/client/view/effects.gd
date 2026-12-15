@@ -107,14 +107,15 @@ func _ready() -> void:
 	fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	fireflies.color_ramp = _ramp([Color(0.8, 1.0, 0.45, 0.0), Color(0.85, 1.0, 0.5, 1.0), Color(0.85, 1.0, 0.5, 1.0), Color(0.8, 1.0, 0.45, 0.0)])
 
-	leaves = _emitter(30, 7.0, Vector2(PX, PX), 1.0)
+	leaves = _emitter(LEAVES_MOST, 7.0, Vector2(PX, PX), 1.0)
 	leaves.direction = Vector3(1.0, -0.4, 0.2)
 	leaves.spread = 30.0
 	leaves.initial_velocity_min = 0.4
 	leaves.initial_velocity_max = 0.9
 	leaves.gravity = Vector3(0.0, -0.25, 0.0)
-	leaves.emission_box_extents = Vector3(22.0, 1.0, 26.0)
-	leaves.color_initial_ramp = _ramp([Color(0.85, 0.55, 0.2), Color(0.8, 0.35, 0.15), Color(0.9, 0.75, 0.3)])
+	# Off the crowns of the trees losing their leaves, in their own colours (_place_torn).
+	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	leaves.lifetime_randomness = 0.3
 	leaves.scale_amount_min = 1.0
 	leaves.scale_amount_max = 2.0
 
@@ -125,7 +126,7 @@ func _ready() -> void:
 	gale.initial_velocity_max = 7.0
 	gale.gravity = Vector3(0.0, -0.4, 0.0)
 	gale.emission_box_extents = Vector3(26.0, 2.5, 28.0)
-	gale.color_initial_ramp = leaves.color_initial_ramp
+	gale.color_initial_ramp = _ramp([Color(0.85, 0.55, 0.2), Color(0.8, 0.35, 0.15), Color(0.9, 0.75, 0.3)])
 	gale.scale_amount_min = 1.0
 	gale.scale_amount_max = 2.0
 
@@ -152,7 +153,7 @@ func _ready() -> void:
 	torn.scale_amount_max = 1.0
 	_make_petals()
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
-	for p: CPUParticles3D in [torn, petals]:
+	for p: CPUParticles3D in [torn, petals, leaves]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
 	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, leaves, gale, torn, petals]
 
@@ -243,7 +244,6 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	blizzard.position = Vector3(view.x - dir.x * 10.0, low, view.y + low - dir.y * 10.0)
 	sand.position = blizzard.position
 	gale.position = blizzard.position
-	leaves.position = Vector3(view.x, ground + 5.0, view.y + ground + 5.0)
 	# A strong wind drives the rain far sideways, the streaks leaning with it; the
 	# drops start upwind so they still fall over the view.
 	var gust := rain_lean(wind)
@@ -266,8 +266,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(blizzard, dir, 1.0, -0.25)
 		_blow(sand, dir, 1.0, 0.05)
 		_blow(gale, dir, 1.0, -0.1)
-		_blow(torn, dir, 1.0, -0.15)
-		_blow(leaves, dir, 1.0, -0.4)
+		# Pushed down enough that none flies up over the crown it left (spread 25 and 30 degrees).
+		_blow(torn, dir, 1.0, -0.5)
+		_blow(leaves, dir, 1.0, -0.6)
 		_blow(pollen, dir, 1.0, 0.2)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
@@ -294,17 +295,22 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		snowfall.emitting = outside and clock.snowing > 0.15
 		blizzard.emitting = outside and clock.snowing > 0.8
 		sand.emitting = outside and clock.sand > 0.3
-		leaves.emitting = outside and season == 2
 		gale.emitting = outside and season == 2 and wind > 0.8 and sky.leaf_amount > 0.57
 		fireflies.emitting = enabled and daylight < 0.3 and (season == 0 or season == 1) and calm \
 			and not fireflies.emission_points.is_empty()
 		pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
 		_slow_light(sky)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
-	if tearing:
+	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
+	if tearing or shedding:
 		_place_torn(view, sky)
+	if tearing:
 		torn.speed_scale = 0.6 + 0.4 * clampf((wind - TORN_WIND) / (TORN_FULL - TORN_WIND), 0.0, 1.0)
+	_show_share(torn, wind_share(wind, TORN_SHARE))
+	_show_share(leaves, wind_share(wind, LEAVES_WIND))
+	_show_share(gale, wind_share(wind, GALE_WIND))
 	torn.emitting = tearing and not torn.emission_points.is_empty()
+	leaves.emitting = shedding and not leaves.emission_points.is_empty()
 	_update_petals(view, sky, clock, outside)
 	step_moths(delta, view, sky, clock, enabled and calm)
 	bolt_time -= delta
@@ -379,6 +385,7 @@ func _update_petals(view: Vector2, sky, clock, outside: bool) -> void:
 	var amount := PETALS_MANY if many else PETALS_FEW
 	if petals.amount != amount:
 		petals.amount = amount
+	_show_share(petals, wind_share(clock.storm_wind, PETALS_WIND))
 	petals.emitting = falling and not petals.emission_points.is_empty()
 
 

@@ -59,14 +59,17 @@ const FRONT := 3.0
 const FLAKE_TIME := 2.0
 const FLAKE_FALL := 5.0
 const FLAKE_HOLD := Vector2(0.5, 4.0)
-const BURSTS := 6
+const BURSTS := 10
 ## How wide a burst flies apart (degrees round its push).
 const SPREAD := 25.0
 ## A gust this strong (Sky.wind_now's length) shakes snow off the crowns round the player: one
-## crown every GUST_EVERY.x seconds at GUST_FULL and over, every GUST_EVERY.y at GUST_WIND.
+## crown every GUST_EVERY.x seconds at GUST_FULL and over, every GUST_EVERY.y at GUST_WIND, the
+## more snow off it the stronger (GUST_MORE: times GUST_FLAKES at GUST_WIND and at GUST_FULL), so a
+## calm takes none and a blizzard a lot (the user's ask, 2026-12-15).
 const GUST_WIND := 1.0
-const GUST_FULL := 2.0
-const GUST_EVERY := Vector2(0.5, 2.5)
+const GUST_FULL := 3.5
+const GUST_EVERY := Vector2(0.25, 2.5)
+const GUST_MORE := Vector2(0.5, 1.6)
 ## The trees round the player the gusts take snow off: looked for SCAN_REACH cells round it
 ## the player (about the screen's half, wider than high), again when they have moved SCAN_MOVE
 ## world units.
@@ -169,7 +172,7 @@ func _process(delta: float) -> void:
 	if box.is_empty():
 		return
 	var along := wind.normalized() * (1.5 + 1.5 * k)
-	_burst(box, roundi(GUST_FLAKES * snow * (0.6 + 0.4 * k)), Vector3(along.x, -0.4, along.y), 0.6, _foot(col))
+	_burst(box, roundi(GUST_FLAKES * snow * lerpf(GUST_MORE.x, GUST_MORE.y, k)), Vector3(along.x, -0.4, along.y), 0.6, _foot(col))
 
 
 ## Whether the snow comes off now: the effects on, and for the gusts and the brushing

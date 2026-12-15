@@ -5,6 +5,7 @@ extends "res://src/client/view/effects_base.gd"
 ## under them, fireflies and pollen, and lightning.
 
 const Clock := preload("res://src/shared/game/clock.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 ## How far round it a lightning bolt lights, world units.
 const BOLT_RANGE := 10.0
@@ -27,6 +28,10 @@ const TORN_ROWS := 8
 ## as keeps them where the crown is on the screen (world units), so the trees' pictures in
 ## front of it do not hide them (see _place_torn).
 const TORN_FRONT := 5.0
+## How far sideways of its trunk (world units, along the screen) and how high in its crown (share
+## of its levels, from the lowest to the top of the highest) a crown's leaves start.
+const TORN_SIDE := 1.0
+const TORN_HIGH := Vector2(0.25, 0.85)
 ## The blossoming trees whose petals fall and lie round the view: up to PETAL_TREES of them,
 ## the nearest, from columns PETAL_REACH cells round it, looked for again when the view has moved
 ## PETAL_MOVE (see _place_petals). Each drops its petals from PETALS_FALLING points on its crown's
@@ -49,9 +54,24 @@ const PETAL_FLOATS := 20
 ## How long into spring, past the blossom's end (Sky.BLOSSOM_END), the fallen petals lie.
 const PETALS_LIE := 0.12
 ## The falling petals: a few while the trees blossom, more as the blossom goes (set as the
-## emitter's amount, which starts it anew, so only when the stage changes).
-const PETALS_FEW := 40
-const PETALS_MANY := 140
+## emitter's amount, which starts it anew, so only when the stage changes), of them the wind's
+## share (wind_share, PETALS_WIND) shown.
+const PETALS_FEW := 60
+const PETALS_MANY := 220
+## How many of the leaves, petals and torn leaves fly is the wind's (the user's ask, 2026-12-15:
+## «пропорционально скорости ветра»): each emitter is made for the strongest wind and shows
+## the share wind_share gives (particle.gdshader `share`; its amount is never changed, which
+## would start it anew). [the wind where its share starts to grow (Clock.storm_wind), where it
+## is all of them, the share in a calm].
+## The autumn's falling leaves: a few in a calm, a flurry in a storm.
+const LEAVES_WIND := [0.0, 2.0, 0.08]
+const LEAVES_MOST := 120
+## The autumn gale's leaves (from a wind of 0.8).
+const GALE_WIND := [0.8, 2.5, 0.3]
+## The leaves torn off the crowns (from TORN_WIND).
+const TORN_SHARE := [TORN_WIND, 2.5, 0.25]
+## The petals falling off the blossoming crowns.
+const PETALS_WIND := [0.0, 2.0, 0.12]
 
 var rain: CPUParticles3D
 ## More rain on top of `rain` in a downpour or a storm.
@@ -98,6 +118,8 @@ var _petal_strewn := {}
 var _petal_next := {}
 ## The share of the lying petals shown last (set again only when it changes by a step).
 var _petals_shown := -1.0
+## The wind's share each emitter shows (wind_share), as given last: emitter -> share.
+var _shares := {}
 
 
 ## How far sideways rain falls in a wind of `wind` (Clock.storm_wind), in world units
@@ -108,6 +130,27 @@ static func rain_lean(wind: float) -> float:
 
 
 const RAIN_LEAN_MAX := 1.4
+
+
+## The share of an emitter's particles the wind `wind` (Clock.storm_wind) shows, by `curve`
+## [from, full, least] (LEAVES_WIND...): `least` up to `from`, growing in a line to all of them at
+## `full`.
+static func wind_share(wind: float, curve: Array) -> float:
+	var k := clampf((wind - float(curve[0])) / (float(curve[1]) - float(curve[0])), 0.0, 1.0)
+	return lerpf(float(curve[2]), 1.0, k)
+
+
+## Shows `share` of emitter `p`'s particles (particle.gdshader `share`, by each particle's own
+## random: its animation offset, so `p` gets anim_offset 0..1 and must not draw frames), set
+## only when it changes by a step.
+func _show_share(p: CPUParticles3D, share: float) -> void:
+	share = snappedf(share, 0.02)
+	if _shares.get(p, -1.0) == share:
+		return
+	_shares[p] = share
+	p.anim_offset_min = 0.0
+	p.anim_offset_max = 1.0
+	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("share", share)
 
 
 ## Points emitter `p` `down` (negative falls) and `side` along the wind `dir` (x east,
@@ -189,7 +232,9 @@ func _place_fireflies(view: Vector2, ground: float) -> void:
 
 
 ## The crowns the wind tears leaves off (torn): up to TORN_TREES trees in leaf near the view,
-## two points on each crown's front and its leaves' colour. They are looked for again when
+## two points on each crown's front and its leaves' colour; the autumn's falling leaves (`leaves`)
+## start at the same points of the trees that lose their leaves (YEAR_BARE, YEAR_DRY), so they
+## come off the crowns, not out of the air over them (the user's ask, 2026-12-15). They are looked for again when
 ## the view has moved TORN_MOVE world units, the camera has turned or the season's tint has
 ## changed, TORN_ROWS rows of columns a frame (the phone is slow), the old points kept meanwhile.
 func _place_torn(view: Vector2, sky) -> void:
@@ -209,8 +254,11 @@ func _place_torn(view: Vector2, sky) -> void:
 	found.shuffle()
 	var points := PackedVector3Array()
 	var colours := PackedColorArray()
+	var falls := PackedVector3Array()
+	var fall_colours := PackedColorArray()
 	var at := Vector3(_torn_search.home.x, 0.0, _torn_search.home.y)
 	torn.position = at
+	leaves.position = at
 	var toward: Vector2 = _torn_up * TORN_FRONT
 	var rise := TORN_FRONT * PixelView.squash / maxf(PixelView.slope, 0.1)
 	for col: Vector2i in found:
@@ -222,21 +270,30 @@ func _place_torn(view: Vector2, sky) -> void:
 		if span.y < 0:
 			continue
 		var leaf: Color = _leaf_colour(sp, col)
+		var year: int = TreeVolumes.year_of(sp, col)
+		var sheds := year == TreeVolumes.YEAR_BARE or year == TreeVolumes.YEAR_DRY
 		for i in 2:
 			# Where the crown shows on the screen, but nearer the camera, as high over the crowns
 			# in front of it as the shear lifts that (toward the camera by TORN_FRONT, up by
 			# `rise`): the depth test takes the trees' upright pictures as standing at their
 			# trunks, so leaves at the crown's own place would be hidden by the trees in front.
-			var side: Vector2 = PixelView.right * rng.randf_range(-2.0, 2.0) - toward
+			# Inside the crown's outline on the screen (TORN_SIDE, TORN_HIGH), never over its top.
+			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - toward
 			var p := Vector3((col.x + 0.5) * CELL + side.x,
-				(span.x + rng.randf_range(0.3, 1.0) * (span.y + 1 - span.x)) * CELL + rise, (col.y + 0.5) * CELL + side.y)
+				(span.x + rng.randf_range(TORN_HIGH.x, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL + rise, (col.y + 0.5) * CELL + side.y)
+			var c := Color(leaf.r * tint.x, leaf.g * tint.y, leaf.b * tint.z).lightened(rng.randf_range(0.0, 0.2))
 			points.append(p - at)
-			colours.append(Color(leaf.r * tint.x, leaf.g * tint.y, leaf.b * tint.z).lightened(rng.randf_range(0.0, 0.2)))
+			colours.append(c)
+			if sheds:
+				falls.append(p - at)
+				fall_colours.append(c)
 		if points.size() >= 2 * TORN_TREES:
 			break
 	_torn_search.found = []
 	torn.emission_points = points
 	torn.emission_colors = colours
+	leaves.emission_points = falls
+	leaves.emission_colors = fall_colours
 
 
 ## The lowest and highest level of the crown round the trunk at column `col` (a grown tree's
@@ -305,9 +362,10 @@ func _place_petals(view: Vector2) -> void:
 			continue
 		var bloom: Color = Trees.SPECIES[world.trees[col]].blossom
 		for i in PETALS_FALLING:
-			var side: Vector2 = PixelView.right * rng.randf_range(-PETAL_SPREAD, PETAL_SPREAD) - toward
+			# Inside the crown's outline on the screen, as the torn leaves (TORN_SIDE, TORN_HIGH).
+			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - toward
 			var p := Vector3((col.x + 0.5) * CELL + side.x,
-				(span.x + rng.randf_range(0.2, 0.9) * (span.y + 1 - span.x)) * CELL + rise, (col.y + 0.5) * CELL + side.y)
+				(span.x + rng.randf_range(0.2, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL + rise, (col.y + 0.5) * CELL + side.y)
 			points.append(p - at)
 			colours.append(bloom.lightened(rng.randf_range(0.0, 0.25)))
 	petals.emission_points = points
