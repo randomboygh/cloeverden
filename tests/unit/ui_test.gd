@@ -24,6 +24,8 @@ const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const ScreenEffects := preload("res://src/client/ui/screen_effects.gd")
+const DeathFx := preload("res://src/client/view/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
@@ -48,6 +50,7 @@ func run() -> void:
 	_test_cell_strips()
 	_test_vitals()
 	_test_gallery()
+	_test_screen_effects()
 	_test_fading_list()
 	_test_chat_lines()
 	_test_pc_scales()
@@ -57,6 +60,7 @@ func run() -> void:
 	_test_menu_glint()
 	_test_map_fit()
 	_test_map_crowns()
+	_test_minimap_release()
 	_test_compass_homes()
 	_test_bell_calls()
 	_test_vibration()
@@ -821,6 +825,61 @@ func _test_vitals() -> void:
 	panel.free()
 
 
+## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets
+## it go; a death look is shown and let go; closing lets everything go.
+func _test_screen_effects() -> void:
+	var fake := FakeGame.new()
+	var host := Control.new()
+	host.size = Vector2(400, 860)
+	var w = ScreenEffects.new(fake)
+	host.add_child(w)
+	w._ready()
+	var unnamed := DeathFx.LOOKS.filter(func(l: String) -> bool: return not ScreenEffects.LOOK_NAMES.has(l))
+	_check(unnamed.is_empty(), "every death look has a name in the effects window (%s)" % [unnamed])
+	var plays := []
+	for g: Array in ScreenEffects.GROUPS:
+		for e: Array in g[2]:
+			if e[0] == "once":
+				plays.append(e[2])
+				_check(w.has_method(e[2]), "the effects window plays %s" % e[2])
+			elif e[0] == "hold":
+				w.hold(e[2], true)
+				var owner = w._owner(e[2][0])
+				_check(owner != null and owner.held.get(e[2][1]) == e[2][2], "the effects window holds %s" % [e[2]])
+	_check(not plays.is_empty() and w._switches.size() > 10, "the effects window has buttons and switches")
+	w.show_death("snow")
+	_check(fake.death_fx.preview and fake.death_fx.force == "snow", "a death look is shown while alive")
+	w.close()
+	_check(fake.view.held.is_empty() and fake.sky.held.is_empty() and fake.effects.air.held.is_empty()
+		and fake.hud.feedback.held.is_empty() and not fake.death_fx.preview, "closing the effects window lets every effect go")
+	host.free()
+
+
+## What the effects window reaches of the game: each owner's `held`, DeathFx's preview.
+class FakeHeld:
+	var held := {}
+	var preview := false
+	var force := ""
+	var look := ""
+	var air: FakeHeld
+	var feedback: FakeHeld
+
+	func stop() -> void:
+		look = ""
+
+
+class FakeGame:
+	var view := FakeHeld.new()
+	var sky := FakeHeld.new()
+	var effects := FakeHeld.new()
+	var hud := FakeHeld.new()
+	var death_fx := FakeHeld.new()
+
+	func _init() -> void:
+		effects.air = FakeHeld.new()
+		hud.feedback = FakeHeld.new()
+
+
 func _test_gallery() -> void:
 	# The tests run before the tree's first frame: the window is built out of it, its
 	# _ready called by hand.
@@ -976,6 +1035,33 @@ func _test_kept_test_switches() -> void:
 	Settings.testing_unlocked = unlocked
 	DirAccess.remove_absolute(Settings.path)
 	Settings.path = was
+
+
+## The minimap opens the map like a kit button: on release over it, not on press, and a press
+## let go outside opens nothing.
+func _test_minimap_release() -> void:
+	var mm := Minimap.new()
+	mm.size = Vector2(60, 60)
+	var opened := [0]
+	mm.open_map.connect(func() -> void: opened[0] += 1)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = Vector2(30, 30)
+	mm._gui_input(down)
+	_check(opened[0] == 0, "the minimap does not open the map on press")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = Vector2(30, 30)
+	mm._gui_input(up)
+	_check(opened[0] == 1, "the minimap opens the map on release over it")
+	mm._gui_input(down)
+	var off := up.duplicate() as InputEventMouseButton
+	off.position = Vector2(200, 30)
+	mm._gui_input(off)
+	_check(opened[0] == 1, "a press dragged off the minimap opens nothing")
+	mm.free()
 
 
 ## A chunk painted on the map takes the crowns grown into it later (`leaves_only`):

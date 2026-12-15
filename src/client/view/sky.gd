@@ -215,6 +215,9 @@ var fog_drift := Vector2.ZERO
 var haze_drift := Vector2.ZERO
 ## 1 while it rains, fading to 0 over AFTER_RAIN_DAYS once it stops.
 var after_rain := 0.0
+## The haze held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the
+## weather: "fog", "blizzard" or "sand" (each 0..1).
+var held := {}
 ## How far the ice has grown over the puddles round the player, 0 none .. 1 frozen
 ## through (see PUDDLE_FREEZE); a value pinned >= 0 by `ice_pin` (shots, tests) wins.
 var puddle_ice := 0.0
@@ -834,7 +837,7 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var clock = game.clock
 	var rain: float = clock.rain
 	var snowing: float = clock.snowing
-	var sand: float = clock.sand
+	var sand: float = maxf(clock.sand, held.get("sand", 0.0))
 	var winter: bool = clock.season == Clock.WINTER
 	# The twilight's glow holds the night's blue off a while (see TWILIGHT_GLOW).
 	var blue := night * (1.0 - 0.6 * twilight)
@@ -854,12 +857,14 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var indoor_k := 0.25 if game.chunks.indoor else 1.0
 	# Haze: grey fog, white blizzard, ochre sand; as dark as the sky around it.
 	var haze_col := Vector3(0.62, 0.66, 0.7)
-	var white := clampf(snowing * 2.0 - 1.0, 0.0, 1.0)
+	var white := maxf(clampf(snowing * 2.0 - 1.0, 0.0, 1.0), held.get("blizzard", 0.0))
 	haze_col = haze_col.lerp(Vector3(0.88, 0.9, 0.94), white).lerp(Vector3(0.78, 0.6, 0.38), sand)
 	haze_col *= lerpf(0.12, 1.0, sky_light)
 	# Fog without the «Туман» setting is a plain haze too.
 	var fog_haze: float = 0.0 if fog_on else clock.ground_fog().x * 0.6
 	var haze_amount := clampf(clock.haze + fog_haze + sand * 0.2, 0.0, 0.85) * indoor_k
+	for k: String in held:
+		haze_amount = maxf(haze_amount, 0.6 * held[k])
 	var grade_mat: ShaderMaterial = game.view.grade_mat
 	grade_mat.set_shader_parameter("tint", Color(tint.x, tint.y, tint.z))
 	grade_mat.set_shader_parameter("saturation", saturation * (1.0 - 0.3 * sand))

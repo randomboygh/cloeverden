@@ -108,8 +108,11 @@ var _frame := UiStyle.panel()
 var _ground: Layer
 var _land: Layer
 var _top: Layer
+## A press began on the minimap and has not come up yet.
+var _held := false
 ## Asks for the whole map (see Hud).
 signal open_map
+
 ## New ground was painted in (the whole map redraws).
 signal painted
 
@@ -838,9 +841,20 @@ func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, n
 		canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.TEAM)
 
 
+## Like a kit button: the map opens when the finger comes up over the minimap; a press
+## that is dragged off it and released outside opens nothing.
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed or event is InputEventScreenTouch and event.pressed:
-		open_map.emit()
+	var is_press: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+			or event is InputEventScreenTouch
+	if not is_press:
+		return
+	if event.pressed:
+		_held = true
+		accept_event()
+	elif _held:
+		_held = false
+		if Rect2(Vector2.ZERO, size).has_point(event.position):
+			open_map.emit()
 		accept_event()
 
 

@@ -114,6 +114,18 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
   element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
+  «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
+  laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown
+  over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
+  heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops, snowflakes and frost
+  on the glass, rainbow, fog, blizzard and sand haze, heat haze over sand, hot air over a fire), states (drowsiness,
+  dream, visions) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
+  and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
+  the game. A switch holds an effect on through its owner's `held` dictionary (`CameraRig`, `AirEffects`, `Sky`,
+  `BodyFeedback`), which the owner takes as the least its effect is, whatever the body or the weather; a button
+  plays one once. «All off» and closing let every effect go; nothing is changed in the game. A new full-screen
+  effect gets a row there (and `held` on its owner if it follows a state). The shots `screen-fx`, `screen-fx-<name>`
+  (key `screen_fx`) in `tools/shot/shots.gd`.
 - Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
