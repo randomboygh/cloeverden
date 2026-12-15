@@ -1,7 +1,7 @@
 extends Control
-## Snow settling on the hotbar while it snows outside (AirEffects.hotbar_snow, 0..1): a
+## Snow settling on the hotbar and the weight panel while it snows outside (AirEffects.hotbar_snow, 0..1): a
 ## cap of drifts along its top edge, lumpy, higher the deeper, melting away in the warm.
-## A child of the hotbar's panel, drawn over it; touches pass through. `game` is the
+## A child of the hotbar's panel and of the weight button, drawn over it; touches pass through. `game` is the
 ## Main node.
 
 ## The highest a drift grows over the panel's top edge, UI px, and the width of a

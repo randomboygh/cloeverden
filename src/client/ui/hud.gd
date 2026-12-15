@@ -279,6 +279,8 @@ func _build_hotbar() -> void:
 		_bag_meter.add_theme_stylebox_override(state, UiStyle.panel(Vector4(5, 4, 5, 4)))
 	_bag_meter.draw.connect(_draw_bag_meter)
 	_bag_meter.pressed.connect(toggle_bag)
+	# Snow settles on the weight panel too, as on the hotbar.
+	_bag_meter.add_child(HotbarSnow.new(game))
 	add_child(_bag_meter)
 	build_bar = BuildBar.new(game)
 	build_bar.visible = false
