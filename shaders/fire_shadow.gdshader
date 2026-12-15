@@ -11,7 +11,7 @@
 // edge of the light (a caster taller than the light): it does not fade out before it.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled;
-// Not over what is drawn low (stencil 2: the snowdrifts, the grass, the low things): the next pass, its copy that
+// Not over what is drawn low (stencil 2: the snowdrifts, the grass, the boats): the next pass, its copy that
 // reads only that (FireShadows.over_low), lies over them (`lift`).
 stencil_mode read, compare_not_equal, 2;
 

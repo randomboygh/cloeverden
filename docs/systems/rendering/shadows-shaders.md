@@ -3,7 +3,7 @@
 Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, voxel models, shaders, shader globals.
 
 - `src/client/view/fire_shadows.gd` — the shadows from fire drawn on the ground (in two passes: on what is not drawn
-  low, and over what is, stencil 2, as high in depth as the snowdrifts stand, `DRIFT_OVER` x `drift_size`, so a trunk's
+  low, and over what is, stencil 2: the grass, bushes, boats, a fish trap and the snowdrifts, as high in depth as the snowdrifts stand, `DRIFT_OVER` x `drift_size`, so a trunk's
   collar of snow takes its shadow instead of hiding it, and at least `GRASS_OVER`, so the grass standing in it goes
   dark too, the tall blades' tips lit, as in a real shadow: on the ground alone a meadow all but hid it; `over_low`;
   an animal's is thrown by `ANIMAL_TALL` of its picture's height and widens `ANIMAL_SPREAD` times at most, as its

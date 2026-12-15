@@ -10,8 +10,13 @@ var world_root: Node3D
 var drifts_root: Node3D
 var atlas: Texture2D
 var world_mat: ShaderMaterial
-## The world shader for low things (chests, workbenches, campfires, things on the
-## ground, snow drifts): the player's silhouette does not show behind them.
+## The world shader marked low (2) in the stencil, for what stands in water or snow: the
+## boats and their oars, a thing set down in water (a fish trap), the snowdrifts. The
+## player's reflection (drawn with no depth test) and silhouette keep off them by that mark,
+## and a fire's drawn shadow lies over them lifted (FireShadows.over_low). The other low
+## things (chests, campfires, lamps, drops) are drawn with world_mat since 2026-12-15: this
+## copy is a Shader of its own, so the browser built its programs apart (some 11 at a
+## phone's start), for a silhouette on a chest's lid right in front of the player.
 var low_mat: ShaderMaterial
 var water_mat: ShaderMaterial
 var grass_mat: ShaderMaterial
