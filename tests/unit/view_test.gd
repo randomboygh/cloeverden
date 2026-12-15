@@ -99,6 +99,18 @@ class FakeWarmGame:
 	var effects := {"shadows": true}
 
 
+class FakeSnowClock:
+	var snow := 0.0
+	var snowing := 0.0
+
+
+class FakeDriftGame:
+	var sky := FakeWarmSky.new()
+	var effects := {"shadows": true}
+	var clock := FakeSnowClock.new()
+	var drift_mesh := ArrayMesh.new()
+
+
 class FakeHazeGame:
 	var world := FakeLand.new()
 	var world_root := Node3D.new()
@@ -124,6 +136,7 @@ func run() -> void:
 	_test_global_textures()
 	_test_shadow_decoy()
 	_test_dark_sun()
+	_test_drift_warmup()
 	_test_moon_yields()
 	_test_plant_shadow_twins()
 	_test_moon_casters()
@@ -952,6 +965,45 @@ func _test_dark_sun() -> void:
 	g.sky.moon_gives = true
 	g.sky.moon_yields = false
 	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "the moon keeps its shadow where it does not give it up")
+
+
+## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone
+## browser's start in summer), and wanted under every mix built without them once it does.
+func _test_drift_warmup() -> void:
+	var g := FakeDriftGame.new()
+	var warm = ShaderWarmup.new(g)
+	var root := Node3D.new()
+	var drifts := MultiMeshInstance3D.new()
+	drifts.multimesh = MultiMesh.new()
+	drifts.multimesh.mesh = g.drift_mesh
+	root.add_child(drifts)
+	var tufts := MultiMeshInstance3D.new()
+	tufts.multimesh = MultiMesh.new()
+	tufts.multimesh.mesh = BoxMesh.new()
+	root.add_child(tufts)
+	warm.drifts_held = not warm._snowy()
+	var kinds := {}
+	warm._collect(root, kinds)
+	_check(warm.drifts_held and kinds.size() == 1 and not warm._is_drift(kinds.values()[0].multimesh),
+		"no snow: the snowdrifts are left out of the warm-up, the other instances kept")
+	for copy: Node in kinds.values():
+		copy.free()
+	for m: Array in warm.wanted():
+		warm.done[m] = true
+	_check(not warm.pending() and warm._drift_mix().is_empty(), "no snow: every mix built is all there is to build")
+	g.clock.snowing = 0.3
+	_check(warm.pending(), "snow falling: the snowdrifts are wanted under the mixes built without them")
+	warm.drifts_held = false
+	kinds = {}
+	warm._collect(root, kinds)
+	_check(kinds.size() == 2 and warm._drift_mix() == warm.wanted()[0], "then collected, under the first mix first")
+	for copy: Node in kinds.values():
+		copy.free()
+	for m: Array in warm.wanted():
+		warm.drifts_done[m] = true
+	g.clock.snowing = 0.0
+	_check(not warm.pending(), "built under every mix, nothing is left")
+	root.free()
 
 
 ## On Compatibility, under «высокое», the moon gives up its shadow while a light casts a real one (Sky.moon_yields,
