@@ -504,10 +504,21 @@ func _settle(shot: Dictionary) -> void:
 	if shot.get("ice_holes", false):
 		added_fires.append_array(_place_ice_holes())
 	if shot.has("thin_ice"):
-		_to_thin_ice(shot.thin_ice == "broken")
-		if shot.has("ice_from"):
+		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
+		if shot.get("ice_from") is Array:
 			# The player set off the thin ice found by `ice_from` [x, z] cells, on the same level (to walk onto it).
 			main.player.position += Vector3(float(shot.ice_from[0]), 0.0, float(shot.ice_from[1])) * CELL
+		elif shot.has("ice_from"):
+			# `ice_from` N: the player set N cells off on thick ice (frozen, not thin) the first of 16 ways found, and
+			# the walk (`walk_way`) turned back toward the thin ice.
+			var at: Vector3 = main.player.position
+			for k in 16:
+				var way := Vector2.from_angle(TAU * k / 16.0)
+				var c := Vector2i(floori(at.x / CELL + way.x * float(shot.ice_from)), floori(at.z / CELL + way.y * float(shot.ice_from)))
+				if main.world.frozen_at(c.x, c.y) and not main.world.thin_ice(c.x, c.y) and main.world.water_col(c.x, c.y) != 0:
+					main.player.position = Vector3(c.x + 0.5, at.y / CELL, c.y + 0.5) * CELL
+					shot["walk_way"] = [-way.x, -way.y]
+					break
 	if shot.has("shadow_zoo"):
 		await _place_shadow_zoo(shot.shadow_zoo)
 	if shot.get("trap", false):

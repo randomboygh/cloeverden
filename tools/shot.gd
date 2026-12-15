@@ -313,8 +313,14 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.session.clock.wind_to = lerp_angle(float(shot.get("wind", 0.0)), float(wt[0]), k)
 			main.session.clock.wind_angle = main.session.clock.wind_to
 		if i == int(shot.get("ice_break", -1)):
-			# The thin ice under the player gives way at this frame (Ice.break_at, as Ice.step_thin does).
-			main.session.ice.break_at(Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)))
+			# The thin ice under the player gives way at this frame (Ice.break_at, as Ice.step_thin does), and the
+			# columns round the feet too: thick ice beside a thin hole held up the feet that reached over it.
+			var col := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+			main.session.ice.break_at(col)
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					main.world.ice_holes[col + Vector2i(dx, dz)] = main.session.clock.now()
+			main.session.ice.changed.emit()
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
