@@ -44,6 +44,8 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
+## Trips to a biome of a tree species for it (see _fell), each farther out than the one before.
+const MAX_TREE_PLACES := 6
 ## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
 ## looking for clay after it, so the whole way has room for a few more recipes that send it out.
 const ALL_TRIPS := 128
@@ -1249,9 +1251,29 @@ func _fell(seed := "") -> bool:
 			return true
 		if await _back_to("tree " + seed):
 			continue
+		# A tree of one species (an apple for its apples) is looked for in a biome it grows in,
+		# farther out each time, before the spiral of trips: an apple, only in meadows, by the
+		# water at the camp dropped its apples into it and the spiral missed every meadow
+		# (main after #1373, 2026-12-15).
+		var tries: int = _place_trips.get("tree " + seed, 0)
+		if seed != "" and tries < MAX_TREE_PLACES:
+			_place_trips["tree " + seed] = tries + 1
+			if await _trip_to_place(_tree_biomes(seed), 0, SEARCH * (1 + 2 * tries)) >= 0:
+				continue
 		if not await _trip():
 			break
 	return _fail("no tree found to fell")
+
+
+## The biomes whose trees count the species with seed `seed`, ids.
+func _tree_biomes(seed: String) -> Array:
+	var out := []
+	for b: Dictionary in Biomes.RECORDS:
+		for t: String in b.get("trees", {}):
+			var i: int = Trees.index(t)
+			if i >= 0 and Trees.SPECIES[i].seed == seed and not b.id in out:
+				out.append(b.id)
+	return out
 
 
 ## Cuts grass by hand where it gives `id`: on grass with plant `plant` on it when given.
