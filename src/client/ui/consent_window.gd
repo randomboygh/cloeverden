@@ -9,7 +9,7 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Lang := preload("res://src/shared/content/lang.gd")
 
-const WIDTH := 332
+const WIDTH := Kit.WIDTH
 const ROW_H := 30
 
 signal answered(yes: bool)

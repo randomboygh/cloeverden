@@ -63,7 +63,8 @@ pause and refitting after it (back from the background) stays under it. A system
   `team_page.gd`), see `docs/systems/territory.md`. More than three tabs shown are pictures (`InventoryWindow.TAB_NAMES`,
   `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as wide
   on every tab (its column held at the craft tab's width, `fit`; on a wide screen the bag's and the character's
-  panel of the chosen thing stands right of the page, `CRAFT_SIDE` wide, as the craft tab's recipe, `_body`, and
+  panel of the chosen thing stands right of the page, as the craft tab's recipe, the two as wide as a window of two
+  parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and
   «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
   to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
   double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one

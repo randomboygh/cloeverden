@@ -27,9 +27,35 @@ const SQUARE := 32
 ## windows do not jump in height from one to the next. A landscape screen gives its whole
 ## height.
 const WINDOW_SHARE := 2.0 / 3.0
-## The width of a full window's column (KitWindow.full: the content editor and the windows
-## it opens), in UI pixels; a narrower screen gives less.
-const WINDOW_WIDE := 480
+## The windows' two widths (user 2026-12-15, «Две ширины, меню узкие»): every window is
+## `WIDTH` wide, and a window of two parts (two columns of settings, the book's list and
+## card, the bag's page and its side panel, the editors, the music window) `WIDTH_DOUBLE`
+## on a landscape screen with room for it (`double_fits`). The pause menu and the main
+## menu stay narrow columns of buttons.
+## A row across a window: the settings' row (name 150, value 112, two arrows, gaps).
+const ROW := 332
+## The room between two columns of rows.
+const COLUMN_GAP := 16
+## A list's room beside its rows: BAR_GAP on each side and the scroll bar.
+const BAR_ROOM := UiStyle.SCROLL_BAR + 2 * UiStyle.BAR_GAP
+## A window's column, inside the panel's padding: one column of rows and a list's room.
+const WIDTH := ROW + BAR_ROOM
+## A window of two parts on a landscape screen: two columns of rows, the gap between them
+## and a list's room.
+const WIDTH_DOUBLE := 2 * ROW + COLUMN_GAP + BAR_ROOM
+
+
+## Whether a window of two parts stands `WIDTH_DOUBLE` wide on a screen `screen` UI pixels
+## large: on a landscape screen with room for it and the window's `margin` on each side.
+static func double_fits(screen: Vector2, margin := 8.0) -> bool:
+	return screen.x > screen.y and screen.x - 2 * margin - UiStyle.PAD.x - UiStyle.PAD.z >= WIDTH_DOUBLE
+
+
+## A window's column on screen `screen`: `WIDTH_DOUBLE` for a window of two parts
+## (`double`) where it fits, else `WIDTH`; never wider than the screen less the margins.
+static func window_width(screen: Vector2, double := false, margin := 8.0) -> float:
+	var w := float(WIDTH_DOUBLE if double and double_fits(screen, margin) else WIDTH)
+	return minf(w, screen.x - 2 * margin - UiStyle.PAD.x - UiStyle.PAD.z)
 
 
 ## The tallest any window's panel stands on a screen `screen` UI pixels large (the room

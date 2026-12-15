@@ -61,8 +61,8 @@ const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const NAME_WIDTH := 150
 ## Room for the longest value («песчаная буря»); anything longer is cut, so a value
 ## never widens its row and moves the window.
-const VALUE_WIDTH := 112
 const ARROW := 32
+const VALUE_WIDTH := Kit.ROW - NAME_WIDTH - 2 * ARROW - 3 * 2
 ## How long a button that asks first (TwoTap) waits for the second tap, in seconds.
 const CONFIRM_WAIT := 4.0
 ## Seconds a browser's copy is waited for after a copy button asked for another tap.
@@ -79,12 +79,12 @@ const CHANGE_KINDS := {
 ## next when it is scrolled near their end (the build holds 500, tools/build_info.py).
 const CHANGES_STEP := 40
 ## A row across, and the room between two columns of rows (see fit).
-const ROW_WIDTH := NAME_WIDTH + VALUE_WIDTH + 2 * ARROW + 3 * 2
-const COLUMN_GAP := 16
+const ROW_WIDTH := Kit.ROW
+const COLUMN_GAP := Kit.COLUMN_GAP
 ## Room kept for the scroll bar on every page, so all of them are as wide: the bar and
 ## a gap on each side of the rows, so the bar never touches the arrows.
 const BAR_GAP := UiStyle.BAR_GAP
-const BAR_ROOM := UiStyle.SCROLL_BAR + 2 * BAR_GAP
+const BAR_ROOM := Kit.BAR_ROOM
 const HOURS := ["[night]", "[morning]", "[day_n5]", "[evening]"]
 const HOUR_OF := [0.0, 7.0, 12.0, 19.0]
 ## Moonlight picks of the playtest page: name and light (see Settings.set_moon).
@@ -1535,8 +1535,7 @@ func fit(screen: Vector2) -> void:
 	# No taller than every other window (Kit.window_tall).
 	var room := Kit.window_screen(screen, 8).y - 2 * 8 - rest - TAB_HEIGHT - 6
 	# Every page takes the columns the settings need, so all are as wide.
-	var n := 2 if _page_height("settings", 1) > room \
-			and screen.x - 2 * 8 - 2 * UiStyle.PAD.x - BAR_ROOM >= 2 * ROW_WIDTH + COLUMN_GAP else 1
+	var n := 2 if _page_height("settings", 1) > room and Kit.double_fits(screen) else 1
 	if n != _columns and page in SUB_PAGES:
 		_columns = n
 		_fill()

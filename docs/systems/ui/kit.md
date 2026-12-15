@@ -24,8 +24,16 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   thirds of a portrait screen, the whole height of a landscape one), so long windows all stand as tall and scroll
   inside it; the settings and the inventory take the same limit, and the settings' pages cut by it measure their panel, so «Settings», «What's new», «Analytics» and «Detailed data» stand exactly as tall. A window with tabs stands as tall as its longest tab on each («Create a server»). A window sets `layout(screen)` (the heights of lists) and `back()` (what Escape
   does too). «New world», «Load world», «Join», «Create a server», the sign and the gallery are made so.
+  **Two widths** (user 2026-12-15): every window's column is `Kit.WIDTH` (347: one settings row `Kit.ROW` 332
+  and a list's room `Kit.BAR_ROOM`), in portrait and landscape; a window of two parts (settings in two columns,
+  the knowledge book's list and card, the bag's page and its side panel, the content and voxel editors, the music
+  window) takes `Kit.WIDTH_DOUBLE` (695: two rows, `Kit.COLUMN_GAP` and a list's room) on a landscape screen with
+  room for it (`Kit.double_fits`, `Kit.window_width`). Rows of a window are `Kit.ROW` wide (less a list's
+  insets where it adds more). On a screen narrower than a window (a small phone with a large interface) `fit` draws
+  the panel a little smaller (`panel.scale`) rather than past the edges. The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
+  (chat, perf) are not windows.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
-  `Kit.WINDOW_WIDE` (480) wide, or the screen less the margins (`full_size`, `full_width`); its parts share
+  `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
   that room. The content editor and its voxel editor are so (user 2026-12-05). The gallery is `full` in height
   only: it stands as wide as the settings' one column of rows (user 2026-12-15).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill

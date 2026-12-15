@@ -47,7 +47,7 @@ const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
-const WIDTH := 300
+const WIDTH := Kit.ROW
 const NAME_WIDTH := 80
 const ROW_H := 30
 const ARROW := 30

@@ -81,8 +81,9 @@ const STRIP_ICON := 12
 ## A creature's picture: as big as a row's icon in a list, larger on its card (within
 ## the head's square).
 const PICTURE := 76
-## The width of the list and of the card (side by side on a wide screen).
-const WIDTH := 300
+## The width of the list and of the card: a window's (Kit.WIDTH) upright; side by side on a
+## landscape screen they share a window of two parts (Kit.WIDTH_DOUBLE, see layout).
+const WIDTH := Kit.WIDTH
 const ROW_H := 30
 ## The picture of a row: an item's icon at twice its size.
 const ICON := 24
@@ -122,6 +123,8 @@ var card_box: VBoxContainer
 var _card_scroll: ScrollContainer
 var _back: Button
 var _portrait := true
+## The width of the list and of the card now (layout).
+var _side := float(WIDTH)
 ## The height the lists may take (layout).
 var _tall := 120.0
 ## The words the list was last filtered by.
@@ -275,7 +278,11 @@ func _build_head() -> void:
 
 
 func layout(screen: Vector2) -> void:
-	_portrait = screen.x < 2 * WIDTH + 8 + 2 * 16
+	_portrait = not Kit.double_fits(screen)
+	_side = float(WIDTH) if _portrait else floorf((Kit.WIDTH_DOUBLE - 8) / 2.0)
+	_list_side.custom_minimum_size.x = _side
+	_card_side.custom_minimum_size.x = _side
+	_body.add_theme_constant_override("separation", 8 if _portrait else int(Kit.WIDTH_DOUBLE - 2 * _side))
 	_tall = maxf(120.0, screen.y - 3 * ROW_H - HEAD_H - 4 * 6 - 2 * 8 - 24)
 	_list.custom_minimum_size.y = _tall
 	_card_scroll.custom_minimum_size.y = _tall
@@ -1078,7 +1085,7 @@ func _facts(groups: Array) -> void:
 func _note(text: String, color := UiStyle.MUTED) -> void:
 	var l := Kit.note(text, 0.0, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = WIDTH - 2 * UiStyle.BAR_GAP
+	l.custom_minimum_size.x = _side - 2 * UiStyle.BAR_GAP
 	Kit.text_room(l)
 	card_box.add_child(l)
 
