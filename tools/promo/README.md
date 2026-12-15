@@ -85,7 +85,7 @@ final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (l
 | Key of `<date>.json` | What it is |
 |---|---|
 | `week` | the first and the last day the video covers |
-| `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from), `zoom` N (the middle 1/N of the shot, round `zoom_at` [x, y] shares of the picture, N times as large: small things show on a phone) |
+| `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from) |
 | `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
 
@@ -98,3 +98,8 @@ Shot keys the weekly shots added:
 | `band` [[gear, looks], [gear, looks]] | the two others of `team` "band" (drum, gusli) dressed ({slot: item}) and in looks of their own |
 | `wind_turn` [angle, from, to] | the wind turns smoothly from `wind` to that angle between those frames; the weather vanes follow |
 | `pave` [[material, x0, z0, x1, z1], ...] | boxes of cells off the player laid with paving, boardwalk or a path into the ground |
+| `walk_ease` [first, last] | the walker slows from its pace to a stop between those frames |
+| `ice_deep` N | with `thin_ice`, thin ice with at least N levels of water under it (one falling through swims, not wades) |
+| `ice_from` [x, z] or N | with `thin_ice`, the player set that many cells off the thin ice; N: on thick ice N cells off, the walk turned back toward the thin ice |
+| `ice_break` F | at frame F the ice under the player gives way, the columns round the feet too |
+| `put` [..., {"moths": true}] | a fire on the nearest spot whose fire draws moths (one fire in three does) |

@@ -264,23 +264,6 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for dz in range(-2, 3):
 			for dx in range(-2, 3):
 				main.session.storms.wash_up(c + Vector2i(dx, dz), float(shot.wash_up))
-		if shot.has("wash_most"):
-			# More than a chunk's Storms.WASH_MOST: every dry column by the sea within 24 cells of the player (any
-			# sand or ground, not only Storms.shore's) gets its things by their `washes_up` chances `wash_most` times over.
-			var storms = main.session.storms
-			var things := Items.washed_up()
-			var feet := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
-			for dz in range(-24, 25):
-				for dx in range(-24, 25):
-					var x := feet.x + dx
-					var z := feet.y + dz
-					if not _sea_side(x, z):
-						continue
-					for id: String in things:
-						if storms.rng.randf() < float(Items.get_item(id).washes_up) * float(shot.wash_most):
-							var at := Vector3(x + storms.rng.randf_range(0.15, 0.85), main.world.surface_y(x, z),
-								z + storms.rng.randf_range(0.15, 0.85)) * CELL
-							storms.actions.wash_up(id, at, storms.rng.randf() * TAU, 1000)
 		for i in 5:
 			await process_frame
 	if shot.has("wildfire"):
@@ -559,17 +542,3 @@ func _blow_seeds(days: float) -> void:
 	clock.storm_wind = 0.0
 	for i in 60:
 		await process_frame
-
-
-## Whether column x, z is dry land no higher than a level over the sea, with the sea's open water within 3 columns
-## (the shot key `wash_most`).
-func _sea_side(x: int, z: int) -> bool:
-	var w = main.world
-	var y: int = w.surface_y(x, z)
-	if y <= 0 or y - 1 > w.sea_level + 1:
-		return false
-	for dz in range(-3, 4):
-		for dx in range(-3, 4):
-			if w.surface_y(x + dx, z + dz) == -1 and (w.sea(x + dx, w.sea_level, z + dz) or w.sea(x + dx, w.sea_level - 1, z + dz)):
-				return true
-	return false
