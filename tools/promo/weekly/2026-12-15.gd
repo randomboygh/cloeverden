@@ -28,12 +28,11 @@ static var SHOTS := {
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"],
 		"clear_trees": [-16, 2, 16, 30], "wildfire_set": {"trees": 5, "at": [0, -4]},
 		"strikes": [12, 110], "frames_every": 170}),
-	# Tents (#1342) in a thunderstorm's downpour at dusk, lit by a lantern set down between them, one in hand and the lightning striking near.
-	"week-tent": CLIP.merged({"time": 0.75, "season": 1, "moon": 1.0, "weather": "storm", "find": "lawn", "find_margin": 6,
+	# Tents (#1342) in the rain at dusk, a campfire before them (a downpour would put it out), lightning striking near and the lightning striking near.
+	"week-tent": CLIP.merged({"time": 0.75, "season": 1, "moon": 1.0, "weather": "rain", "find": "lawn", "find_margin": 6,
 		"warm": true, "looks": {"figure": "bust", "skin": 9, "hair": "bun", "hair_colour": 0, "eyes": 2, "on_face": "earrings"},
 		"wear": ["tools:tarred_cloak", "tools:linen_trousers", "tools:high_boots"],
-		"put": [["tools:tent", [2.0, -4.0]], ["tools:hide_tent", [-3.0, -4.0]], ["tools:lantern", [0.0, -3.0]]],
-		"hands": {"tool": "tools:lantern", "facing": "s", "stay": true}, "strikes": [15, 70, 125], "frames_every": 155}),
+		"put": [["tools:tent", [2.0, -4.0]], ["tools:hide_tent", [-3.0, -4.0]]], "fuel": 1.0, "strikes": [15, 70, 125], "frames_every": 155}),
 	# Paved roads (#1345): the setts from a log cabin's door down to the yard with a bell and a smokehouse, the player walking it.
 	"week-roads": CLIP.merged({"time": 0.42, "season": 1, "forest": true, "cabin": true, "warm": true,
 		"looks": {"build": "thin", "skin": 3, "hair": "ponytail", "hair_colour": 4, "eyes": 3, "face": "scar"},
@@ -49,7 +48,7 @@ static var SHOTS := {
 		"clear_trees": [-6, -8, 6, 2], "put": [["tools:weather_vane", [2.0, -2.0]], ["tools:weather_vane", [-2.0, -3.0]]],
 		"frames_every": 155}),
 	# Water lilies drift apart before a boat (#1361), grown thick for the shot.
-	"week-lilies": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "place": "lake", "water": 2, "nudge": [0, 9],
+	"week-lilies": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "place": "lake", "water": 2, "nudge": [0, 13],
 		"looks": {"build": "normal", "figure": "curvy", "skin": 0, "hair": "bob", "hair_colour": 6, "eyes": 4, "on_face": "dark_glasses"},
 		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals", "tools:amber_pendant"],
 		"lilies": 0.8, "ride": "tools:boat", "walk": 0.4, "walk_way": [0, 1], "track": 2, "frames_every": 155}),
