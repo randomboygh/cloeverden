@@ -320,12 +320,12 @@ func refresh() -> void:
 			# grey and faint.
 			c.texture = ItemIcons.picture("slot_" + k)
 			c.fade = 0.6
-	# Under the bag, a strip of its load, as a light's in a slot: green, amber near the
-	# limit, red past it.
+	# Under the bag, a strip of its load, as a bag's in a slot; red past the limit.
 	var share: float = inv.load_share()
 	var back = _cells.back
 	back.fill = clampf(share, 0.0, 1.0)
-	back.fill_color = UiStyle.DANGER if share > 1.0 else (UiStyle.ACCENT if share > 0.9 else UiStyle.GOOD)
+	back.strip = HotbarSlot.STRIP_BAG
+	back.fill_color = UiStyle.DANGER if share > 1.0 else Color(0, 0, 0, 0)
 	var taken := 0
 	for s in inv.slots:
 		if s != null:

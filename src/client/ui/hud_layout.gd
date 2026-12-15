@@ -268,11 +268,7 @@ func refresh_counts() -> void:
 		var s = slots[i]
 		hotbar_slots[i].texture = ItemIcons.of_stack(s)
 		hotbar_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
-		hotbar_slots[i].fill = own.freshness(i)
-		var water: float = own.water_share(i)
-		hotbar_slots[i].fill_color = HotbarSlot.WATER if water >= 0.0 else Color(0, 0, 0, 0)
-		if water >= 0.0:
-			hotbar_slots[i].fill = water
+		hotbar_slots[i].strip_of(own, i)
 		hotbar_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
 		# A weapon with nothing in the bag to shoot shows inactive.
 		hotbar_slots[i].inactive = s != null and FactChips.unarmed(own, s[0])
@@ -411,6 +407,7 @@ func show_farm(on: bool) -> void:
 func _update_hands(name_now := true) -> void:
 	var c = game.controls
 	var free: bool = game.rules.free_build
+	var own = game.character.inventory
 	for h in 2:
 		var slot = _hand_left if h == 0 else _hand_right
 		var id: String = c.hands[h]
@@ -421,8 +418,14 @@ func _update_hands(name_now := true) -> void:
 		slot.number = "×%d" % n if n > 1 else ""
 		# A light burns down in the hand: the second hand holds the second one lit.
 		var k := 1 if h == 1 and c.hands[0] == id and n > 1 else 0
-		slot.inactive = FactChips.unarmed(game.character.inventory, id)
-		slot.fill = game.character.burn_left(id, k) if id != "" and n > 0 and Items.burns(id) > 0.0 else -1.0
+		slot.inactive = FactChips.unarmed(own, id)
+		# A light held: how much of it is left to burn; a worn tool: of the one that wears next.
+		var left: float = own.durability_left_of(id) if id != "" and n > 0 else -1.0
+		slot.strip = HotbarSlot.STRIP_TOOL
+		if id != "" and n > 0 and Items.burns(id) > 0.0:
+			left = game.character.burn_left(id, k)
+			slot.strip = HotbarSlot.STRIP_LIGHT
+		slot.fill = left
 	var slots: Array = game.character.slots()
 	for i in hotbar_slots.size():
 		var item: String = slots[i][0] if slots[i] != null else ""

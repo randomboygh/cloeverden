@@ -2,7 +2,8 @@ extends Control
 ## One item cell of the hotbar, a hand or the bag: a sunken well with an icon, a tag in
 ## the top left corner (which hand holds it: Л, П or Л+П), its key in the top right and
 ## a number (how many) in the bottom right, and a strip along the bottom for how much
-## of a light held is left to burn, how fresh food is, or how loaded the bag on the back is;
+## is left of a worn tool, of food going off, of water in a vessel or of a light held
+## burning, or how full a bag is, its colour running by how much (strip_color);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
 ## the better the thing (Quality);
 ## the picture faint when the thing cannot be used now (`inactive`).
@@ -49,16 +50,37 @@ var key := "":
 		if v != key:
 			key = v
 			queue_redraw()
-## How much is left of what burns in the slot, or how fresh its food is, 0..1, drawn
-## as a strip; below 0 none.
+## How much is left of what the slot holds (strip_of, `strip` says of what), 0..1, drawn
+## as a strip under the picture; below 0 none.
 var fill := -1.0:
 	set(v):
 		if v != fill:
 			fill = v
 			queue_redraw()
-## The strip's colour of the water in a vessel (set_water).
-const WATER := Color(0.36, 0.62, 0.95)
-## The strip's colour; transparent for a light's (amber, red when nearly out).
+## What the strip shows, which picks its colours (STRIPS): what is left of a worn tool, how
+## fresh food is, how full a bag or chest is, the water in a vessel, the fire of a light.
+const STRIP_TOOL := 0
+const STRIP_FOOD := 1
+const STRIP_BAG := 2
+const STRIP_WATER := 3
+const STRIP_LIGHT := 4
+var strip := STRIP_FOOD:
+	set(v):
+		if v != strip:
+			strip = v
+			queue_redraw()
+## Each strip's colours at a full strip, a half and an empty one, blended between
+## (strip_color): each kind its own range, red only where it matters (a tool about to
+## break, a light going out). A bag's strip is how full it is: its full end is lilac.
+const STRIPS := [
+	[Color("#8fcf6a"), Color("#e9b44c"), Color("#e0613f")],
+	[Color("#f0d050"), Color("#d0913a"), Color("#a0603a")],
+	[Color("#c070d0"), Color("#9a8ae8"), Color("#6ad1c0")],
+	[Color("#9ad8f8"), Color("#5c9ef2"), Color("#4a6ee0")],
+	[Color("#f8e07a"), Color("#f0a040"), Color("#e0613f")],
+]
+## The strip's colour when it is not its kind's (a bag over its load: UiStyle.DANGER);
+## transparent for its kind's (strip_color).
 var fill_color := Color(0, 0, 0, 0):
 	set(v):
 		if v != fill_color:
@@ -145,6 +167,33 @@ func _init(side := 40) -> void:
 	_box = _boxes[0]
 	_box_selected = _boxes[1]
 	set_notify_local_transform(true)
+
+
+## The colour of a strip of kind `kind` (STRIP_TOOL...) filled to `share`, 0..1.
+static func strip_color(kind: int, share: float) -> Color:
+	var c: Array = STRIPS[clampi(kind, 0, STRIP_LIGHT)]
+	share = clampf(share, 0.0, 1.0)
+	return c[1].lerp(c[0], share * 2.0 - 1.0) if share >= 0.5 else c[2].lerp(c[1], share * 2.0)
+
+
+## Shows the strip of what lies in slot `i` of bag `inv` (an Inventory): the water in a
+## vessel, what is left of a worn tool, how full a bag or chest is, how fresh food is;
+## none for the rest.
+func strip_of(inv, i: int) -> void:
+	var kind := STRIP_WATER
+	var share: float = inv.water_share(i)
+	if share < 0.0:
+		kind = STRIP_TOOL
+		share = inv.durability_left(i)
+	if share < 0.0:
+		kind = STRIP_BAG
+		share = inv.fullness(i)
+	if share < 0.0:
+		kind = STRIP_FOOD
+		share = inv.freshness(i)
+	fill = share
+	strip = kind
+	fill_color = Color(0, 0, 0, 0)
 
 
 func _notification(what: int) -> void:
@@ -270,7 +319,7 @@ func _draw() -> void:
 		var white := UiAtlas.white()
 		draw_texture_rect(white, r.grow(1.0), false, UiStyle.EDGE * faded)
 		draw_texture_rect(white, Rect2(r.position, Vector2(maxf(1.0, roundf(w * fill)), r.size.y)),
-			false, (fill_color if fill_color.a > 0.0 else (UiStyle.DANGER if fill < 0.25 else UiStyle.ACCENT)) * faded)
+			false, (fill_color if fill_color.a > 0.0 else strip_color(strip, fill)) * faded)
 	# The words, on the ink when the cell has one (see _ink), else on the cell itself.
 	var on := ci
 	if _ink.is_valid():

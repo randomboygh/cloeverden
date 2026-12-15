@@ -938,7 +938,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 4 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 80)
+## Sounds (`sounds`, 81)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -989,6 +989,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:land` | Landing |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:land_snow` | Landing in snow |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:ice_crack` | Ice cracking |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:tool_break` | Tool breaking |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:splash` | Splash |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:dig` | Digging |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:hit_stone` | Hit on stone |  |  | `sounds/player` | 0 / 0 | ok |

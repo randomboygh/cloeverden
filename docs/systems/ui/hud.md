@@ -45,8 +45,8 @@ pause and refitting after it (back from the background) stays under it. A system
   eight directions by a drag across it, a tap on a half or the arrows in the stage's bottom corners (no thing
   held reaches there); the slots of what is worn down the left — head, body, legs, feet, as high as on
   the figure — and the bag on the back and the two hands down the right; at the bottom of the bag's slot a
-  loading bar by weight, like the torch's (`HotbarSlot.fill`, `fill_color`: green, amber at the limit, red
-  when overloaded); under the figure (beside it in landscape, `PersonPanel.set_wide`) the skills in a
+  loading bar by weight in a bag's colours (`HotbarSlot.STRIP_BAG`; `fill_color` red when
+  overloaded); under the figure (beside it in landscape, `PersonPanel.set_wide`) the skills in a
   separate subpanel, three columns (two beside): the name inside a scale of divisions by level (the skill
   only: a tool's strength is in the item's chips, `FactChips.power_hint` explains it by an example), with no
   heading; a thin line is the way to the next level; the hint — what the level gives and which tool in the
@@ -84,7 +84,7 @@ pause and refitting after it (back from the background) stays under it. A system
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
   grid after a pale strip (the colour of the death screen's headings) with a schematic chest
-  `UiStyle.icon("chest")` (`_chest_line`, insets `CHEST_GAP`); a bag or chest in a cell has an amber strip of
+  `UiStyle.icon("chest")` (`_chest_line`, insets `CHEST_GAP`); a bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
   the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without: a picture and the name (the amount only if more than one), at the
@@ -97,7 +97,14 @@ pause and refitting after it (back from the background) stays under it. A system
   stays on the thing where it went), «all into the chest» and, if the chest holds something, «take all», a
   wrench «Repair» for a worn tool (at a repair station, for materials), «drop | drop all» and a trash can. A
   weapon with nothing to shoot (`ammo` not in the bag, `FactChips.unarmed`) is pale in the cells of the bag,
-  hotbar and hands (`HotbarSlot.inactive`), in the panel — in the group «Charges» a red «none». A recipe in
+  hotbar and hands (`HotbarSlot.inactive`), in the panel — in the group «Charges» a red «none». A cell of the bag,
+  a chest or the hotbar has a thin strip at its foot (`HotbarSlot.strip_of`): the water in a vessel
+  (`water_share`), what is left of a worn tool (`Inventory.durability_left`: only once it has been used; in a hand
+  the one that wears next, `durability_left_of`), how full a bag or chest is (`fullness`), how fresh food is
+  (`freshness`); a hand's light, how long it burns yet (`burn_left`). Its colour runs with the share by the kind's
+  three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
+  amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →
+  deep blue, a light pale yellow → orange → red. A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
   free things), otherwise the crafting window is wider than the bag; then one line: on the left a yellow «make»

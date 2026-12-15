@@ -367,11 +367,12 @@ func _slots_page() -> void:
 	_add_strip(things)
 	_caption("[strip_light_burning_food_fresh]")
 	row = _flow()
-	var strips := [[0.8, Color(0, 0, 0, 0)], [0.15, Color(0, 0, 0, 0)], [0.6, UiStyle.GOOD], [1.0, UiStyle.DANGER]]
-	for i in strips.size():
-		var s := _slot(row, things[i % things.size()] if not things.is_empty() else "")
-		s.fill = strips[i][0]
-		s.fill_color = strips[i][1]
+	# Each kind of strip full, at half and nearly gone (a bag's: nearly empty, half, full).
+	for kind in HotbarSlot.STRIP_LIGHT + 1:
+		for share: float in [1.0, 0.5, 0.1]:
+			var s := _slot(row, things[kind % things.size()] if not things.is_empty() else "")
+			s.fill = share
+			s.strip = kind
 	_caption("[quality_poor_plain_normal_good]")
 	row = _flow()
 	for g in HotbarSlot.GRADE_TINTS.size():
