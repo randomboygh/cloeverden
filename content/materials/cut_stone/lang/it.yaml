@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Pietra squadrata"
 "[materials.items.cut_stone.about]": "Blocchi di pietra regolari per muri e pavimenti solidi."
+"[materials.items.paving]": "Cubetti di pietra"
+"[materials.items.paving.about]": "Piccoli blocchi di pietra squadrata. Posati nel terreno formano una strada lastricata: ci si cammina un quarto più veloce e l'erba non la ricopre mai."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Pietra squadrata"
+"[materials.materials.paving]": "Strada lastricata"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Pietra squadrata"
+"[materials.recipes.paving]": "Cubetti di pietra"

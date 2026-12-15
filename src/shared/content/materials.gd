@@ -85,6 +85,9 @@ static var burn_stage := PackedByteArray()
 ## How fast a body walks on top of each material (its `pace`, 1 for most: a path is
 ## quicker; Body.speed_at).
 static var paces: PackedFloat32Array = []
+## 1 for each material laid into the top of natural ground in place of it, a road (its
+## `laid`: paving, a boardwalk; ActionsBuild.lay_spot), 0 for the others.
+static var laid := PackedByteArray()
 ## role -> the last material of that role (of_role), filled by refresh.
 static var BY_ROLE := {}
 ## Every material of role ore, and the running sum of their `veins` (see vein_at).
@@ -169,12 +172,14 @@ static func refresh() -> void:
 	scorch_to = PackedInt32Array()
 	regrow_to = PackedInt32Array()
 	paces = PackedFloat32Array()
+	laid = PackedByteArray()
 	for r: Dictionary in RECORDS:
 		mow_to.append(index(r.mow) if r.mow != "" else -1)
 		tread_to.append(index(r.tread) if r.tread != "" else -1)
 		scorch_to.append(index(r.scorch) if r.scorch != "" else -1)
 		regrow_to.append(index(r.regrow) if r.regrow != "" else -1)
 		paces.append(r.pace)
+		laid.append(1 if r.laid else 0)
 	burn_stage = PackedByteArray()
 	burn_stage.resize(RECORDS.size())
 	for first in scorch_to:
@@ -313,6 +318,11 @@ static func is_roof(m: int) -> bool:
 ## Whether `m` is a bed, dry or wet (see BED).
 static func is_bed(m: int) -> bool:
 	return m >= 0 and (m == BED or m == BED_WET)
+
+
+## Whether `m` is laid into the top of natural ground, a road (see laid).
+static func is_laid(m: int) -> bool:
+	return m >= 0 and m < laid.size() and laid[m] != 0
 
 
 ## Loose ground that lies as a slope where it steps down one level (see WorldData.slope_mask).

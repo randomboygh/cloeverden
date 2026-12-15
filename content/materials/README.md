@@ -21,11 +21,15 @@ content/materials/
   charcoal/                "Charcoal": wood charcoal, an item with a model, used to smelt and to light a campfire (fuel);
                            the recipe (a log in the kiln) is in "Tools", at the kiln
   cord/                    "Cord": an item and a recipe (from the fibre of "Resources", by hand)
-  planks/                  "Planks": an item and a cell with a texture; the recipe (from a log at the workbench) is in "Tools"
+  planks/                  "Planks": an item and a cell with a texture; the recipe (from a log at the workbench) is in "Tools";
+                           deck boards and the boardwalk laid of them into the ground (a road, pace 1.2, rots slowly;
+                           their recipe, from a plank, is in "Tools" too)
   brick/                   "Brick": an item and a cell with a texture; the recipe (from clay in the kiln) is in "Tools"
   log_wall/                "Log wall": a wall and floor block, an item and a cell with a texture; the recipe: a log with an axe, no station
   wattle/                  "Wattle": an early wall block made of branches by hand, taken apart by hand
-  cut_stone/               "Cut stone": a wall and floor block, two stones with a pickaxe at the workbench of "Tools"
+  cut_stone/               "Cut stone": a wall and floor block, two stones with a pickaxe at the workbench of "Tools";
+                           setts (two from a block, building level 2) and the paved road laid of them into the ground
+                           (a road, pace 1.25, never decays)
   roof_tiles/              "Roof tiles": three roof blocks, items and cells with textures, laid best as the build mode's
                            slopes: red tiles (clay in the kiln), slate (a stone with a pickaxe at the workbench), green glazed
                            tiles (red tiles with green dye in the kiln); all three recipes are here, so the kiln and the

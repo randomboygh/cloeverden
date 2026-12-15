@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Planches"
+"[materials.items.boardwalk]": "Lattes de caillebotis"
+"[materials.items.boardwalk.about]": "Planches courtes. Posées dans le sol, elles forment un caillebotis : on y marche un cinquième plus vite. Là où personne ne passe, il pourrit lentement."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Planches"
+"[materials.materials.boardwalk]": "Caillebotis"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Coup sur des planches"

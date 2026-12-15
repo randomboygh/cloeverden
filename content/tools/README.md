@@ -56,7 +56,7 @@ content/tools/
                                 a bundle per item:
     bundle.yaml                 title
     data/items.yaml             the item(s): a tool (tool, power, swing, reach, durability, repair) or a station (prop)
-    data/recipes.yaml           its recipes; the axe also has the planks of "Materials", the kiln has brick and charcoal, the forge a copper ingot,
+    data/recipes.yaml           its recipes; the axe also has the planks and deck boards of "Materials", the kiln has brick and charcoal, the forge a copper ingot,
                                 the potter's wheel a raw pot and its firing in the kiln, the tar torch its own bundle (the plain torch
                                 does not depend on cloth and tar)
     data/sounds.yaml            the sword has a swing (swish), the scythe has mowing (mow)

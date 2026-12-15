@@ -9,7 +9,8 @@ extends RefCounted
 ## and ores never) goes a stage further for every Rules.building_decay_days / decay game
 ## days of neglect: first it cracks (WorldData.cracks), then it falls to a ruin (`crumble`, a
 ## later step of the work). A player coming back stops the clock but leaves the cracks:
-## those are mended by hand. The cells are worked through a chunk at a time, a few
+## those are mended by hand. A road laid into the natural ground that decays (a boardwalk,
+## decision 210) cracks the same way and then rots into earth (_rot_road). The cells are worked through a chunk at a time, a few
 ## columns a step (SCAN_COLUMNS), only the edited chunks (WorldData's `edited`, kept in
 ## memory however far), so nothing chunk-sized runs in one step. Time is the world's
 ## running (game days of the clock, `step`): a stopped server decays nothing. The world's
@@ -202,7 +203,9 @@ func _scan() -> void:
 	var cracks: Array[Vector3i] = []
 	var falls: Array[Vector3i] = []
 	var fell := PackedInt32Array()
+	var rotted: Array[Vector3i] = []
 	for col in range(from, to):
+		_rot_road(c, key, col, all_levels, age, prev, cracks, rotted)
 		# Built: not air, not water, not left by the generator.
 		var bits: int = ~(c.air[col] | c.water[col] | c.wild[col]) & all_levels
 		# From the top down: a cell under one falling now may fall too with a stage more
@@ -244,6 +247,13 @@ func _scan() -> void:
 				run = 0
 	if not cracks.is_empty():
 		cracks_changed.emit(cracks, true)
+	for cell in rotted:
+		world.set_material(cell.x, cell.y, cell.z, Mat.DIRT)
+		world.mend(cell)
+		if actions != null:
+			actions.cell_changed.emit(cell)
+	if not rotted.is_empty():
+		cracks_changed.emit(rotted, false)
 	for cell in falls:
 		world.set_cell(cell.x, cell.y, cell.z, Mat.AIR)
 		if actions != null:
@@ -262,6 +272,32 @@ func _scan() -> void:
 
 
 ## Whether what is under the built cell at level `y` of column `col` of chunk `c` lets it
+## A road that decays (a boardwalk: Mat.is_laid with `decay`) on the top of the natural
+## ground of column `col` of chunk `c` goes its stages from neglect `prev` to `age`: an
+## intact one cracks (into `cracks`), a cracked one rots into earth (into `rotted`, in its
+## slope). Roads are natural cells (they keep the ground's slope), which the built cells'
+## scan passes by.
+func _rot_road(c, key: Vector2i, col: int, all_levels: int, age: float, prev: float,
+		cracks: Array[Vector3i], rotted: Array[Vector3i]) -> void:
+	var y := WorldData.top_level(c.wild[col] & ~(c.air[col] | c.water[col] | c.leaf[col] | c.logs[col]) & all_levels)
+	if y < 0:
+		return
+	var m: int = c.cells[(y << WorldData.LAYER_SHIFT) | col]
+	if not Mat.is_laid(m) or m >= Mat.decays.size() or Mat.decays[m] <= 0.0:
+		return
+	_job.some = true
+	var n := stages(Mat.decays[m], age, prev)
+	var cell := Vector3i(key.x * CHUNK + (col & (CHUNK - 1)), y, key.y * CHUNK + (col >> WorldData.SHIFT))
+	if n <= 0 or territory != null and not territory.claim_at(cell).is_empty():
+		return
+	if world.cracks.get(key, {}).get(cell, -2) != m:
+		world.crack(cell, m)
+		cracks.append(cell)
+		n -= 1
+	if n > 0:
+		rotted.append(cell)
+
+
 ## fall: air, water, something not solid, or built that decays (not the ground, nor
 ## what does not decay: the lowest row of a wall is left, the ruin).
 func _below_lets_fall(c, col: int, y: int) -> bool:

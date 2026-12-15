@@ -796,7 +796,7 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
 	var swapped: bool = pick.swap.has(c) and _replaced(actions, c, item)
 	if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
 		return {}
-	if not ground and not swapped and not actions.can_place(who, c, w.size_y):
+	if not ground and not swapped and not actions.can_put(who, c, w.size_y):
 		return {}
 	# The old block of one replaced is knocked out with the bag's best tool for it.
 	var tool: Variant = best_tool(who, m) if swapped else null

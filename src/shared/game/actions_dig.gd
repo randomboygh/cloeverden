@@ -137,7 +137,12 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 				roots[item] = roots.get(item, 0) + root[item]
 		# Read before the cell is cleared: the world grew it (WorldData.is_natural, kept in the save).
 		var wild: bool = world.is_natural(c.x, c.y, c.z)
-		world.set_cell(c.x, c.y, c.z, Mat.AIR)
+		if wild and Mat.is_laid(was):
+			# A road taken up leaves the earth it was laid into, in its slope.
+			world.set_material(c.x, c.y, c.z, Mat.DIRT)
+			world.mend(c)
+		else:
+			world.set_cell(c.x, c.y, c.z, Mat.AIR)
 		_changed(c)
 		var at := floor_under(c)
 		for id: String in roots:

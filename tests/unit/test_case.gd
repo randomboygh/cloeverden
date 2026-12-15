@@ -206,6 +206,8 @@ class Who extends RefCounted:
 	var riding := ""
 	var vessel := 0
 	var seat := 0
+	## The brush it places with (Tools.BRUSHES).
+	var brush_index := 0
 
 	func feet() -> Vector3i:
 		return Vector3i((position / WorldData.CELL).floor())
@@ -226,7 +228,7 @@ class Who extends RefCounted:
 		return Tools.of(item)
 
 	func brush() -> Dictionary:
-		return Tools.BRUSHES[0]
+		return Tools.BRUSHES[brush_index]
 
 	func act(_action: String, _role := "") -> bool:
 		return true

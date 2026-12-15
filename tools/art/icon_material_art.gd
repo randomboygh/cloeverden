@@ -2,6 +2,36 @@ extends RefCounted
 ## The pictures of materials: ores and metals, cloth, cord, leather, glass, the finds in stone and the blocks, drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 
 const ART := {
+	# Setts for a paved road (decision 210): three small blocks of stone in a pile.
+	"paving": [["stone"], [
+		"............",
+		"............",
+		"............",
+		"...dcccb....",
+		"...cbbba....",
+		"...bbbaa....",
+		".dcccbdcccb.",
+		".cbbbacbbba.",
+		".bbbaabbbaa.",
+		"............",
+		"............",
+		"............",
+	]],
+	# Deck boards for a boardwalk (decision 210): three short boards stacked.
+	"boardwalk": [["planks"], [
+		"............",
+		"............",
+		"............",
+		"..dcccccccb.",
+		"..bbbbbbbba.",
+		".dcccccccb..",
+		".bbbbbbbba..",
+		"..dcccccccb.",
+		"..bbbbbbbba.",
+		"............",
+		"............",
+		"............",
+	]],
 	"copper_ore": [["rock", "copper"], [
 		"............",
 		"............",

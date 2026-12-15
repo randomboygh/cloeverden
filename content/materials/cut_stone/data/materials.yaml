@@ -10,3 +10,19 @@
   hit: hit_stone
   # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
   decay: 0.5
+# A paved road (мостовая, decision 210): setts of cut stone laid into the top of natural ground in
+# place of the grass or earth (`laid`), so it keeps the ground's slope; walked on quicker than a
+# trodden path (pace), never grows over and does not decay. Broken with a pickaxe it gives its setts
+# back and leaves earth.
+- id: paving
+  title: "[materials.materials.paving]"
+  slope: true
+  corners: soft
+  priority: 8
+  laid: true
+  item: paving
+  hardness: 1
+  toughness: 2
+  pace: 1.25
+  step: step_stone
+  hit: hit_stone

@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 367)
+## Items (`items`, 369)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -38,7 +38,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:cloth` | Cloth | Materials | Fabric from the loom. Goes into bandages and torches, later into clothes. | `materials/cloth` | 2. Wood, bone and leather | 1 / 17 | ok |
 | `materials:copper_ore` | Copper ore | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `materials:copper_bar` | Copper ingot | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 0 / 25 | ok |
-| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 81 | ok |
+| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 82 | ok |
+| `materials:boardwalk` | Deck boards | Blocks | Short planks. Laid into the ground they make a boardwalk: walking on it is a fifth faster. Where nobody comes, it slowly rots. | `materials/planks` | 1. Primitive tools | 1 / 2 | ok |
 | `plants:blueberry` | Blueberry | Food |  | `plants/blueberry` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:blueberry_bush` | Blueberry bush | Planting |  | `plants/blueberry` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:cactus_fruit` | Prickly pear fruit | Food | Sweet and juicy under its prickly skin: a little food in the desert. | `plants/cactus` | 0. Survival without tools | 1 / 1 | ok |
@@ -131,8 +132,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:trap` | Live trap | Stations | A cage of branches with a trigger door. Put a carrot or a turnip inside, and a hare will come into it by itself. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:live_rabbit` | Caught hare | Materials | A live hare from a live trap. Take it in hand and press the action to release it: it's already tame and will follow you. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 110 | ok |
-| `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 6 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 112 | ok |
+| `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 7 | ok |
+| `materials:paving` | Setts | Blocks | Small blocks of cut stone. Laid into the ground they make a paved road: walking on it is a quarter faster, and it never grows over. | `materials/cut_stone` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:big_chest` | Big chest | Furniture |  | `tools/big_chest` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bloomery` | Bloomery | Stations |  | `tools/bloomery` | 5. Iron | 1 / 4 | ok |
 | `tools:wooden_bow` | Wooden bow | Tools | Shoots arrows farthest of all. | `tools/bow` | 1. Primitive tools | 2 / 3 | ok |
@@ -395,7 +397,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction | A big glass window, two cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction | A window the whole wall wide, three cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 
-## Recipes (`recipes`, 312)
+## Recipes (`recipes`, 314)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -434,6 +436,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:wicker_bag` | Woven pouch | Clothes and bags |  | `tools/wicker_bag` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 3 / 0 | ok |
 | `materials:cut_stone` | Cut stone | Blocks |  | `materials/cut_stone` | 1. Primitive tools | 3 / 0 | ok |
+| `materials:paving` | Setts | Blocks |  | `materials/cut_stone` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:big_chest` | Big chest | Furniture |  | `tools/big_chest` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:bloomery` | Bloomery | Stations |  | `tools/bloomery` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:wooden_bow` | Wooden bow | Tools |  | `tools/bow` | 1. Primitive tools | 4 / 0 | ok |
@@ -585,6 +588,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bone_glue_from_sundew` | Sundew glue | Materials |  | `plants/sundew` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:planks` | Planks | Blocks |  | `tools/axe` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:boardwalk` | Deck boards | Blocks |  | `tools/axe` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 4 / 0 | ok |
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 4 / 0 | ok |
@@ -712,7 +716,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |
 
-## Cell materials (`materials`, 45)
+## Cell materials (`materials`, 47)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -724,6 +728,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:brick` | Brick |  |  | `materials/brick` | 1 / 1 | ok |
 | `materials:copper_ore` | Copper ore | ore |  | `materials/copper` | 1 / 0 | ok |
 | `materials:planks` | Planks |  |  | `materials/planks` | 1 / 1 | ok |
+| `materials:boardwalk` | Boardwalk |  |  | `materials/planks` | 1 / 1 | ok |
 | `resources:mycelium` | Mycelium | mycelium |  | `resources/caves` | 2 / 1 | ok |
 | `resources:crystal` | Crystal |  |  | `resources/caves` | 1 / 3 | ok |
 | `resources:deepstone` | Deep rock |  |  | `resources/caves` | 1 / 2 | ok |
@@ -750,6 +755,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:log` | Log | trunk |  | `plants/wood` | 1 / 1 | ok |
 | `plants:leaves` | Leaves | crown |  | `plants/wood` | 0 / 0 | ok |
 | `materials:cut_stone` | Cut stone |  |  | `materials/cut_stone` | 1 / 1 | ok |
+| `materials:paving` | Paved road |  |  | `materials/cut_stone` | 1 / 1 | ok |
 | `materials:iron_ore` | Iron ore | ore |  | `materials/iron` | 1 / 0 | ok |
 | `materials:tin_ore` | Tin ore | ore |  | `materials/tin` | 1 / 0 | ok |
 | `materials:gold_ore` | Gold ore | ore |  | `materials/gold` | 1 / 0 | ok |
@@ -1051,7 +1057,7 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 | `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
 | `core:winter` | Winter |  | Winter is cold and its days are short. Herbs and berries do not grow, many birds fly south. Warm clothes and fire matter most. | `core` | 0 / 0 | ok |
 | `core:thin_ice` | Thin ice |  | While the water is still freezing, the ice by its edge is thin: dark, with a web of cracks. It cracks underfoot and gives way if you linger. Icy water chills you fast: get out and warm up by a fire. Once all the water is frozen, the ice holds. | `core` | 1 / 0 | ok |
-| `core:path` | Trodden paths |  | Where people walk often, the grass is trampled short, then worn into a bare path. Walking along a path is a little quicker. A path nobody walks for several days grows over again. | `core` | 1 / 0 | ok |
+| `core:path` | Trodden paths |  | Where people walk often, the grass is trampled short, then worn into a bare path. Walking along a path is a little quicker. A path nobody walks for several days grows over again. A road laid of setts or deck boards is quicker still and never grows over. | `core` | 1 / 0 | ok |
 | `core:wildfire` | Forest fire |  | In a dry summer thunderstorm lightning can set a tree alight. The fire creeps downwind through the trees and dry grass; rain and water put it out, and it keeps away from claimed land and from what people built. Burnt trees leave charcoal and ash by their stumps, and the burn comes back to life: in a couple of days morels come up on it, a week on fireweed blooms there and young trees take root, and in about three weeks it is grass again. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made. Each level makes the work faster, and some recipes open only at a certain level — the book shows it on such a recipe. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. The levels are on the «Character» tab. | `core` | 0 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |

@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Planks"
+"[materials.items.boardwalk]": "Deck boards"
+"[materials.items.boardwalk.about]": "Short planks. Laid into the ground they make a boardwalk: walking on it is a fifth faster. Where nobody comes, it slowly rots."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Planks"
+"[materials.materials.boardwalk]": "Boardwalk"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Knock on planks"

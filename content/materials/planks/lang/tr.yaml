@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Tahtalar"
+"[materials.items.boardwalk]": "Tahta yol tahtası"
+"[materials.items.boardwalk.about]": "Kısa tahtalar. Toprağa döşenince tahta bir yol olur: üzerinde beşte bir daha hızlı yürünür. Kimsenin gelmediği yerde yavaşça çürür."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Tahtalar"
+"[materials.materials.boardwalk]": "Tahta yol"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Tahtaya vuruş"

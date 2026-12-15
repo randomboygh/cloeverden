@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Deski"
+"[materials.items.boardwalk]": "Deski pomostu"
+"[materials.items.boardwalk.about]": "Krótkie deski. Ułożone w ziemi tworzą pomost: chodzi się po nim o jedną piątą szybciej. Tam, gdzie nikt nie bywa, powoli gnije."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Deski"
+"[materials.materials.boardwalk]": "Pomost z desek"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Stukanie w deski"

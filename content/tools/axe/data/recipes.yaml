@@ -17,6 +17,18 @@
   tools: [axe]
   process: refine
   time: 3
+# Deck boards for a boardwalk (decision 210): a plank cut in two with an axe, building level 1.
+- id: boardwalk
+  title: "[tools.recipes.boardwalk]"
+  makes: materials:boardwalk
+  count: 2
+  needs: {materials:planks: 1}
+  at: workbench
+  tools: [axe]
+  process: refine
+  skill: build
+  level: 1
+  time: 2
 - id: copper_axe
   title: "[tools.recipes.copper_axe]"
   makes: copper_axe

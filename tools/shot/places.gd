@@ -616,6 +616,62 @@ func hills(w, at: Vector3) -> Vector3:
 	return best * CELL
 
 
+## Roads on the hills near `at` (decision 210, the paved road): a paved road three cells wide
+## running east-west through the spot, a boardwalk two wide running north-south across it and a
+## trodden path beside the paving, each laid into the top of natural ground as a hand lays it
+## (WorldData.set_material keeps the slope): the spot of them (open hills, few trees).
+func roads_spot(w, at: Vector3) -> Vector3:
+	var from := at / CELL
+	var spot := from
+	var best_n := -1000000
+	for z in range(int(from.z) - 96, int(from.z) + 97, 6):
+		for x in range(int(from.x) - 96, int(from.x) + 97, 6):
+			var y: int = w.surface_y(x, z)
+			if y <= w.sea_level or w.get_cell(x, y, z) != Mat.AIR:
+				continue
+			var n := 0
+			for dz in range(-14, 15, 2):
+				for dx in range(-18, 19, 2):
+					var top: int = w.surface_y(x + dx, z + dz) - 1
+					if top <= w.sea_level:
+						n -= 20
+					elif w.slope_mask(x + dx, top, z + dz) != w.FULL:
+						n += 1
+			for col: Vector2i in w.trees:
+				if absi(col.x - x) <= 18 and absi(col.y - z) <= 16:
+					n -= 30
+			if n > best_n:
+				best_n = n
+				spot = Vector3(x + 0.5, y, z + 0.5)
+	return spot * CELL
+
+
+## Lays the roads of `roads_spot` round `spot` (once the chunks there are built: the
+## generator would lay them anew).
+func lay_roads(w, spot: Vector3) -> void:
+	var c := Vector3i((spot / CELL).floor())
+	var paving := Mat.index("materials:paving")
+	var deck := Mat.index("materials:boardwalk")
+	var trail := Mat.index("resources:path")
+	for dx in range(-14, 15):
+		for dz in range(-1, 2):
+			_lay(w, c.x + dx, c.z + 3 + dz, paving)
+		_lay(w, c.x + dx, c.z + 7, trail)
+	for dz in range(-12, 13):
+		for dx in range(0, 2):
+			_lay(w, c.x - 6 + dx, c.z + dz, deck)
+
+
+func _lay(w, x: int, z: int, m: int) -> void:
+	var y: int = w.surface_y(x, z) - 1
+	if m < 0 or y < 0 or not w.is_natural(x, y, z) or not Mat.can_slope(w.get_cell(x, y, z)):
+		return
+	w.bushes.erase(Vector3i(x, y + 1, z))
+	w.set_turf(Vector3i(x, y, z), null)
+	w.set_material(x, y, z, m)
+	main.actions.cell_changed.emit(Vector3i(x, y, z))
+
+
 ## The dry spot near `at` with the most cut or filled corners on the cliffs around it.
 func corners(w, at: Vector3) -> Vector3:
 	var from := at / CELL

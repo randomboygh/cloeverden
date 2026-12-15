@@ -112,6 +112,12 @@ static func use_of(id: String) -> String:
 	return "hand"
 
 
+## Whether item `id` is a road laid into the ground (its `place` a material Mat.is_laid):
+## laid by hand and the action button, not drawn in the build mode's blueprint.
+static func lays(id: String) -> bool:
+	return id != "" and Mat.is_laid(Mat.index(Items.get_item(id).get("place", "")))
+
+
 ## The material a cell of `m` becomes when its top is cut, -1 when it has no top to cut.
 static func mown(m: int) -> int:
 	return Mat.mow_to[m]

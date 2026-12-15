@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Yontma taş"
 "[materials.items.cut_stone.about]": "Sağlam duvar ve zeminler için düzgün taş bloklar."
+"[materials.items.paving]": "Parke taşı"
+"[materials.items.paving.about]": "Yontma taştan küçük bloklar. Toprağa döşenince parke taşlı bir yol olur: üzerinde dörtte bir daha hızlı yürünür ve asla otla kaplanmaz."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Yontma taş"
+"[materials.materials.paving]": "Parke taşlı yol"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Yontma taş"
+"[materials.recipes.paving]": "Parke taşı"

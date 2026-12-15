@@ -131,15 +131,16 @@ func from_dict(d: Dictionary) -> void:
 	form = clampi(int(d.get("form", 0)), 0, 3)
 	band = form != 0 and bool(d.get("band", false))
 
-## Whether item `id` is built with in the build mode: a block, or a part of a house.
+## Whether item `id` is built with in the build mode: a block (not a road, laid by hand:
+## Tools.lays), or a part of a house.
 static func builds_with(id: String) -> bool:
-	return id != "" and (Tools.use_of(id) == "place" or Items.is_interior(id))
+	return id != "" and (Tools.use_of(id) == "place" and not Tools.lays(id) or Items.is_interior(id))
 
 ## Whether item `id` passes palette filter `f`.
 static func passes(id: String, f: String) -> bool:
 	match f:
 		"blocks":
-			return Tools.use_of(id) == "place"
+			return Tools.use_of(id) == "place" and not Tools.lays(id)
 		"interior":
 			return Items.is_interior(id)
 	return builds_with(id)

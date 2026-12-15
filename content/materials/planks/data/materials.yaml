@@ -11,3 +11,21 @@
   hit: knock
   # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
   decay: 1.0
+# A boardwalk (настил, decision 210): boards laid into the top of natural ground in place of the
+# grass or earth (`laid`), so it keeps the ground's slope; walked on quicker than a trodden path
+# (pace), never grows over; where nobody tends it, it rots slowly (decay, half as fast as planks)
+# into earth. Chopped with an axe it gives its boards back and leaves earth.
+- id: boardwalk
+  title: "[materials.materials.boardwalk]"
+  slope: true
+  corners: soft
+  priority: 8
+  laid: true
+  item: boardwalk
+  dig: axe
+  toughness: 2
+  pace: 1.2
+  step: step_wood
+  hit: knock
+  # Stages of decay per Rules.building_decay_days nobody tends it (Decay): it rots into earth.
+  decay: 0.5
