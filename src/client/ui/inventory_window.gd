@@ -1247,18 +1247,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.texture = ItemIcons.of_stack(s)
 		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
-		cell.fill = bag.freshness(i)
-		cell.grade = Quality.grade(Inventory.quality(s)) if s != null else -1
-		# A bag or a chest: how full it is, as the bag's strip on the figure.
-		var full: float = bag.fullness(i)
-		cell.fill_color = UiStyle.ACCENT if full >= 0.0 else Color(0, 0, 0, 0)
-		if full >= 0.0:
-			cell.fill = full
-		# A vessel: how much water it holds, a blue strip.
-		var water: float = bag.water_share(i)
-		if water >= 0.0:
-			cell.fill = water
-			cell.fill_color = HotbarSlot.WATER
+		cell.strip_of(bag, i)
 		cell.inactive = unarmed
 		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3

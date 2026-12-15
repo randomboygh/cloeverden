@@ -44,6 +44,7 @@ const SOUNDS := {
 	"land_snow": ["sounds/player", 2, false],
 	"splash": ["sounds/player", 2, false],
 	"ice_crack": ["sounds/player", 3, false],
+	"tool_break": ["sounds/player", 2, false],
 	# Work.
 	"chop": ["plants/wood", 3, false],
 	"dig": ["sounds/player", 3, false],
@@ -483,6 +484,29 @@ func _ice_crack(_v: int) -> PackedFloat32Array:
 	twang = Synth.env(twang, 0.002, 0.14)
 	b = Synth.mix(b, Synth.normalize(twang, 1.0), 0.35, at)
 	return Synth.normalize(Synth.lowpass(b, 6000.0), 0.55)
+
+
+## A tool breaking in the hand (Character.say on «[broke]»): the haft snapping with a dry
+## crack and splinters after it, and the head dropping with a short dull clink.
+func _tool_break(_v: int) -> PackedFloat32Array:
+	var length := 0.6
+	var b := Synth.silence(length)
+	var crack := Synth.env(Synth.bandpass(Synth.white(0.08, rng), rng.randf_range(1100.0, 1500.0), 1.2), 0.0005, 0.018)
+	b = Synth.mix(b, Synth.normalize(crack, 1.0), 1.0)
+	var thump := Synth.env(Synth.lowpass(Synth.white(0.12, rng), 260.0), 0.001, 0.03)
+	b = Synth.mix(b, Synth.normalize(thump, 1.0), 0.6)
+	var at := 0.02
+	for i in rng.randi_range(4, 7):
+		var splinter := Synth.env(Synth.bandpass(Synth.white(0.03, rng), rng.randf_range(2200.0, 4200.0), 3.0), 0.0003, 0.006)
+		b = Synth.mix(b, splinter, rng.randf_range(0.25, 0.6) * (1.0 - i * 0.1), at)
+		at += rng.randf_range(0.012, 0.04)
+	var f := rng.randf_range(900.0, 1200.0)
+	var clink := Synth.tone(0.3, f, [[1.0, 1.0, 0.05], [2.4, 0.5, 0.03], [3.9, 0.25, 0.02]])
+	var drop := rng.randf_range(0.26, 0.32)
+	b = Synth.mix(b, Synth.normalize(Synth.env(clink, 0.001, 0.06), 1.0), 0.3, drop)
+	var knock := Synth.env(Synth.lowpass(Synth.white(0.08, rng), 400.0), 0.001, 0.02)
+	b = Synth.mix(b, Synth.normalize(knock, 1.0), 0.35, drop)
+	return Synth.normalize(Synth.lowpass(b, 7000.0), 0.7)
 
 
 # --- Work ------------------------------------------------------------------

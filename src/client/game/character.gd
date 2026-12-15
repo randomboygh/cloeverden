@@ -44,6 +44,9 @@ func say(text: String) -> void:
 		key = str(parts[0]) if parts is Array and not parts.is_empty() else ""
 	if FELT.has(key):
 		Vibration.play(game, FELT[key])
+	# A tool broken in the hand is heard too.
+	if key == "[broke]" and game.sound != null:
+		game.sound.play("tool_break")
 
 
 ## Takes the state a YOU event gives (see PlayerLink.flush): the bag, the body's state,

@@ -3,7 +3,9 @@
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The bag, health and the other vitals, warmth.
 
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
-  stacks, weight (40 kg with no slowing, more with strength), sorting, moving into a chest, wear (`wear_tool`, `mend`); the signal
+  stacks, weight (40 kg with no slowing, more with strength), sorting, moving into a chest, wear (`wear_tool`, `mend`;
+  `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
+  that wears next, the hand's strip); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
   an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,
   seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —

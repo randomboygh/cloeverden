@@ -12,6 +12,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
@@ -42,6 +43,7 @@ func run() -> void:
 	_test_choice_rows()
 	_test_window()
 	_test_strip()
+	_test_cell_strips()
 	_test_vitals()
 	_test_gallery()
 	_test_fading_list()
@@ -710,6 +712,38 @@ func _test_strip() -> void:
 	_check(SlotStrip.fitting(8 * 44.0, 8, 8) == 8 and SlotStrip.fitting(200.0, 8, 4) == 3,
 		"as many cells as fit: all of them, or between the arrows")
 	strip.free()
+
+
+## The strip at a cell's foot: of what it shows (water, a used tool, how full a bag is, food),
+## none for the rest, coloured by its kind's three colours as it runs down.
+func _test_cell_strips() -> void:
+	var inv := Inventory.new()
+	var axe := "tools:stone_axe"
+	var lasts: int = Items.get_item(axe).get("durability", 0)
+	inv.slots[0] = Inventory.stack(axe, 1)
+	inv.slots[1] = Inventory.stack(axe, 1, roundi(lasts * 0.25))
+	inv.slots[2] = Inventory.stack("animals:roasted_meat", 2, roundi(Inventory.ROTTEN * 0.5))
+	inv.slots[3] = Inventory.stack("tools:waterskin_full", 1, 15)
+	inv.slots[4] = Inventory.stack("tools:wicker_bag", 1, 0, {"slots": [["resources:stone", 1], null, null, null]})
+	inv.slots[5] = Inventory.stack("resources:stone", 3)
+	_check(inv.durability_left(0) < 0.0 and is_equal_approx(inv.durability_left(1), 0.75),
+		"a tool not used yet shows no strip, a used one what is left: %.2f" % inv.durability_left(1))
+	_check(is_equal_approx(inv.durability_left_of(axe), 0.75), "in the hand, the one that wears next")
+	var cell := HotbarSlot.new()
+	var kinds := [HotbarSlot.STRIP_TOOL, HotbarSlot.STRIP_FOOD, HotbarSlot.STRIP_WATER, HotbarSlot.STRIP_BAG]
+	for i in kinds.size():
+		cell.strip_of(inv, i + 1)
+		_check(cell.strip == kinds[i] and cell.fill > 0.0 and cell.fill < 1.0, "cell %d shows a strip of kind %d: %d, %.2f"
+			% [i + 1, kinds[i], cell.strip, cell.fill])
+	cell.strip_of(inv, 5)
+	_check(cell.fill < 0.0, "a stone has no strip")
+	cell.strip_of(inv, 0)
+	_check(cell.fill < 0.0, "nor does a new tool")
+	for k in HotbarSlot.STRIPS.size():
+		var c: Array = HotbarSlot.STRIPS[k]
+		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
+			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
+	cell.free()
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.

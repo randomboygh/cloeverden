@@ -25,6 +25,58 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				inv.slots[i] = [ages[i][0], ages[i][1], ages[i][2]] if ages[i][2] > 0 else [ages[i][0], ages[i][1]]
 			inv.changed.emit()
 			slot = 1
+		if shot.get("strips", false):
+			# The strips under the cells, a row of each kind at eight levels (tools worn, food
+			# going off, bags and chests filled, water drunk) in a backpack's bag, a torch and a
+			# lantern burning in the hands.
+			var inv = main.host.player.inventory
+			inv.take_all()
+			inv.gear["back"] = "tools:canvas_backpack"
+			inv._unpack_back(null)
+			var levels := [0.97, 0.85, 0.7, 0.55, 0.4, 0.25, 0.12, 0.04]
+			var rows := [["tools:stone_axe", "tools:stone_pickaxe", "tools:flint_knife", "tools:copper_axe",
+				"tools:stone_hoe", "tools:fishing_rod", "tools:copper_pickaxe", "tools:wooden_pickaxe"],
+				["animals:roasted_meat", "plants:raspberry", "plants:apple", "animals:raw_meat", "plants:carrot",
+				"plants:blueberry", "plants:mushroom", "plants:mushroom_stew"],
+				["tools:wicker_bag", "tools:chest", "tools:leather_bag", "tools:fish_trap", "tools:canvas_backpack",
+				"tools:chest", "tools:wicker_bag", "tools:big_chest"],
+				["tools:waterskin_full", "tools:bucket_full", "tools:waterskin_sea", "tools:waterskin_full",
+				"tools:bucket_full", "tools:waterskin_sea", "tools:waterskin_full", "tools:bucket_full"]]
+			for r in rows.size():
+				for k in 8:
+					var id: String = rows[r][k]
+					var left: float = levels[k]
+					var st := []
+					match r:
+						0:
+							st = Inventory.stack(id, 1, maxi(1, roundi((1.0 - left) * Items.get_item(id).get("durability", 0))))
+						1:
+							st = Inventory.stack(id, 3, roundi((1.0 - left) * Inventory.ROTTEN))
+						2:
+							var room := Inventory.room_of(id)
+							var inside := []
+							inside.resize(room)
+							for j in roundi(left * room):
+								inside[j] = ["resources:stone", 1]
+							st = Inventory.stack(id, 1, 0, {"slots": inside})
+						3:
+							st = Inventory.stack(id, 1, roundi((1.0 - left) * Items.holds(id)))
+					inv.slots[r * 8 + k] = st
+			inv.slots[32] = Inventory.stack("tools:torch", 1)
+			inv.slots[33] = Inventory.stack("tools:lantern", 1)
+			inv.changed.emit()
+			slot = -1
+			await process_frame
+			await process_frame
+			main.controls.put_in_hand("tools:torch", 0)
+			main.controls.put_in_hand("tools:lantern", 1)
+			main.host.player.burning["tools:torch"] = [Items.burns("tools:torch") * 0.6]
+			main.host.player.burning["tools:lantern"] = [Items.burns("tools:lantern") * 0.15]
+			for i in 4:
+				await process_frame
+			main.character.burning["tools:torch"] = [Items.burns("tools:torch") * 0.6]
+			main.character.burning["tools:lantern"] = [Items.burns("tools:lantern") * 0.15]
+			main.hud._update_hands()
 		if shot.get("quality", false):
 			# Things of each grade of quality, the best axe chosen.
 			var inv = main.host.player.inventory
