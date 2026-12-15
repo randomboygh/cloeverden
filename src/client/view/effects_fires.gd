@@ -285,14 +285,23 @@ const FAN_BRIGHT := 0.3
 ## How far a full wind bends a campfire's flames, sparks and smoke downwind, as a pull
 ## sideways (the particles' gravity) in world units a second squared.
 const FAN_LEAN := Vector3(5.0, 4.0, 2.5)
+## Before rain (Clock.rain_coming, a sign of nature) a campfire's smoke lies low: it rises
+## slower, sinks back (the pull down, world units a second squared) and drifts off along
+## the ground downwind (the pull sideways in still air).
+const SMOKE_LOW_RISE := 0.6
+const SMOKE_LOW_SINK := 0.16
+const SMOKE_LOW_DRIFT := 0.35
+const SMOKE_LOW_PUFF := 1.8
+const SMOKE_LOW_SPREAD := 35.0
+const SMOKE_LOW_MORE := 2
 
 
 ## Campfires under the open sky in a wind of `wind` (Clock.storm_wind) blowing to `dir`
 ## (Clock.wind_dir): from Body.WIND_FELT on their flames, sparks and smoke lean downwind
 ## and they burn brighter (fire_energy), fully at Body.WIND_FULL; a hearth's (a
 ## fireplace, a furnace) and one under a roof stand still. The server burns them faster
-## then (Placed.step).
-func fan_fires(dir: Vector2, wind: float) -> void:
+## then (Placed.step). `low`: rain is coming, their smoke lies low (SMOKE_LOW_RISE).
+func fan_fires(dir: Vector2, wind: float, low := false) -> void:
 	var k := clampf((wind - Body.WIND_FELT) / (Body.WIND_FULL - Body.WIND_FELT), 0.0, 1.0)
 	for f: Dictionary in fires:
 		var blown: Dictionary = f.get("blown", {})
@@ -300,15 +309,54 @@ func fan_fires(dir: Vector2, wind: float) -> void:
 			continue
 		# (No wind fans none, under a roof or not: the roof is looked at only in a wind.)
 		var fan := 0.0 if k <= 0.0 or roofed(f.at) else k
-		if fan == f.fan:
+		var lies := low and (k <= 0.0 or not roofed(f.at))
+		if fan == f.fan and lies == f.get("low", false):
 			continue
 		f.fan = fan
+		f["low"] = lies
 		var lean := [FAN_LEAN.x, FAN_LEAN.y, FAN_LEAN.z]
 		var i := 0
 		for p: CPUParticles3D in blown:
 			if is_instance_valid(p):
 				p.gravity = blown[p] + Vector3(dir.x, 0.0, dir.y) * lean[i] * fan
+				if i == 2:
+					_lay_smoke(p, dir, lies)
 			i += 1
+
+
+## Smoke `smoke` (a campfire's, rising by its own gravity) lying low before rain
+## (`low`, see SMOKE_LOW_RISE) or rising as it does.
+func _lay_smoke(smoke: CPUParticles3D, dir: Vector2, low: bool) -> void:
+	if not smoke.has_meta("rise"):
+		smoke.set_meta("rise", Vector2(smoke.initial_velocity_min, smoke.initial_velocity_max))
+		smoke.set_meta("puff", (smoke.mesh as QuadMesh).size)
+		smoke.set_meta("ramp", smoke.color_ramp)
+		smoke.set_meta("way", [smoke.direction, smoke.spread, smoke.amount])
+	var rise: Vector2 = smoke.get_meta("rise")
+	var way: Array = smoke.get_meta("way")
+	smoke.initial_velocity_min = rise.x * (SMOKE_LOW_RISE if low else 1.0)
+	smoke.initial_velocity_max = rise.y * (SMOKE_LOW_RISE if low else 1.0)
+	# Lying low it spreads out along the ground downwind into a thicker, wider haze, so the
+	# sign is seen (rising, a campfire's smoke is a few faint specks).
+	smoke.direction = Vector3(dir.x, 0.25, dir.y) if low else way[0]
+	smoke.spread = SMOKE_LOW_SPREAD if low else way[1]
+	var amount: int = way[2] * SMOKE_LOW_MORE if low else way[2]
+	if smoke.amount != amount:
+		smoke.amount = amount
+	(smoke.mesh as QuadMesh).size = smoke.get_meta("puff") * (SMOKE_LOW_PUFF if low else 1.0)
+	smoke.color_ramp = _low_smoke_ramp() if low else smoke.get_meta("ramp")
+	if low:
+		smoke.gravity += Vector3(dir.x * SMOKE_LOW_DRIFT, -SMOKE_LOW_SINK - maxf(smoke.gravity.y, 0.0), dir.y * SMOKE_LOW_DRIFT)
+
+
+var _low_ramp: Gradient = null
+
+
+## The colours of smoke lying low: greyer and thicker than a campfire's rising smoke.
+func _low_smoke_ramp() -> Gradient:
+	if _low_ramp == null:
+		_low_ramp = _ramp([Color(0.6, 0.6, 0.63, 0.0), Color(0.7, 0.7, 0.74, 0.85), Color(0.7, 0.7, 0.73, 0.0)])
+	return _low_ramp
 
 
 ## How strongly campfire `rec` (see add_campfire) burns, from what it has left to burn

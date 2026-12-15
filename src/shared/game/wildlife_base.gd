@@ -97,6 +97,9 @@ const MOST_RADIUS := 0.6
 const FLIGHT := 14.0
 const FLIGHT_AWAY := 12.0
 const CRUISE := 2.5
+## Before rain (Clock.rain_coming, a sign of nature) birds fly low: no higher than this
+## over the ground and the crowns.
+const CRUISE_LOW := 0.6
 const DESCENT := 4.0
 ## Chance a resting flyer flies over to another place each time it thinks.
 const FLY_CHANCE := 0.05

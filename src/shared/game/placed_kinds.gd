@@ -650,6 +650,11 @@ static func is_catcher(e: Dictionary) -> bool:
 	return e.has("water")
 
 
+## Whether `e` is a weather vane (its item's `vane`).
+static func is_vane(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("vane", false)
+
+
 ## Whether `e` is a well (its item's `draws_with`).
 static func is_well(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("draws_with", "") != ""

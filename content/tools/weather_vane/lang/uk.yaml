@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/weather_vane/bundle.yaml
+"[tools.weather_vane.bundle]": "Флюгер"
+
+# content/tools/weather_vane/data/items.yaml
+"[tools.items.weather_vane]": "Флюгер"
+"[tools.items.weather_vane.about]": "Жердина зі стрілкою, що повертається назустріч вітру. Торкніться, щоб дізнатися, звідки дме вітер і чи не йде буря: флюгер попереджає приблизно за пів дня."
+
+# content/tools/weather_vane/data/recipes.yaml
+"[tools.recipes.weather_vane]": "Флюгер"

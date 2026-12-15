@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/weather_vane/bundle.yaml
+"[tools.weather_vane.bundle]": "Girouette"
+
+# content/tools/weather_vane/data/items.yaml
+"[tools.items.weather_vane]": "Girouette"
+"[tools.items.weather_vane.about]": "Un mât muni d'une flèche qui se tourne face au vent. Touchez-la pour savoir d'où vient le vent et si une tempête approche : elle prévient environ une demi-journée à l'avance."
+
+# content/tools/weather_vane/data/recipes.yaml
+"[tools.recipes.weather_vane]": "Girouette"

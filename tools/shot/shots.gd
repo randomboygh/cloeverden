@@ -1377,6 +1377,20 @@ const SHOTS := {
 		"put": [["tools:tent", [3.0, -4.0]], ["tools:hide_tent", [7.0, -4.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
 	"tent-sleep": {"time": 0.42, "season": 1, "weather": "rain", "clearing": true, "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:tent"]},
 	"tent-sleep-hide": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:hide_tent"]},
+	# Weather vanes on a meadow, grass hidden; a westerly wind (the arrows point west), a storm ahead; what a vane tapped tells.
+	"vane": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"wind": 0.0, "gust": 0.8, "ahead": [["storm", 0.3]], "weather_left": 0.2, "vane_toast": true,
+		"put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
+	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
+		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
+	# The evening before a storm: a red sunset; beside it an ordinary one.
+	"sunset-red": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true, "ahead": [["storm", 0.3]], "weather_left": 0.2},
+	"sunset-plain": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true},
+	# A campfire before rain: its smoke lies low; beside it one in fair weather.
+	"smoke-low": {"warm": true, "time": 0.42, "season": 1, "weather": "cloudy", "by_fire": Vector3(1.2, 0.0, 1.6), "fuel": 1.0, "gust": 0.0,
+		"hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "ahead": [["rain", 0.3]], "weather_left": 0.1},
+	"smoke-plain": {"warm": true, "time": 0.42, "season": 1, "weather": "cloudy", "by_fire": Vector3(1.2, 0.0, 1.6), "fuel": 1.0, "gust": 0.0,
+		"hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	# Thirsty, a full waterskin chosen in the bag (its water).
 	"bag-water": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "thirst": 15.0,
 		"give": "tools:waterskin_full"},

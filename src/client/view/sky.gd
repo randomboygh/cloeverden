@@ -37,6 +37,14 @@ const SUN_SETS := 0.1
 const TWILIGHT_SPAN := 0.15
 ## How much of that glow there is now, 0 with the sun or the moon high, 1 as they cross the horizon.
 var twilight := 0.0
+## A sign of nature (ideas queue 2в, item 5): the evening before a storm (Clock.storm_coming)
+## the low sun, its rays, the light and the grade go red. How red now, 0..1, easing over
+## RED_SKY_EASE seconds; at most `golden` (only while the sun is low).
+var red_sky := 0.0
+const RED_SKY_EASE := 6.0
+const RED_SUN := Color(1.0, 0.36, 0.2)
+const RED_AMBIENT := Color(0.76, 0.42, 0.5)
+const RED_TINT := Vector3(1.16, 0.88, 0.9)
 ## How withered the grass is at the end of autumn; the share of winter it takes to wither
 ## all the way; the share of spring it takes to green again (wither_target).
 const WITHER_AUTUMN := 0.45
@@ -482,6 +490,9 @@ func _update_light(delta: float, slow := true) -> void:
 	var moonlight := moon * (1.0 - 0.75 * overcast) * (1.0 + 0.5 * snow)
 	# Low warm light near sunrise and sunset, full light at midday.
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0
+	var storm_eve: bool = time_of_day > 0.5 and clock.storm_coming()
+	red_sky = move_toward(red_sky, 1.0 if storm_eve else 0.0, delta / RED_SKY_EASE)
+	var red := red_sky * golden
 	# The sun and the moon fade out towards the horizon, so the light swaps from one
 	# to the other while neither shines and the shadows never jump; the long shadows
 	# of a low sun come in faint and grow with the light.
@@ -494,10 +505,10 @@ func _update_light(delta: float, slow := true) -> void:
 		# The sun crosses the southern sky from east to west, a little off south at
 		# noon so shadows fall to the side and stay visible.
 		_aim_sun((sun_time - 0.5) * 180.0 - 25.0, lerpf(14.0, 55.0, -cos(sun_time * TAU)))
-		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden)
+		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, red)
 		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
 		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
-		_update_rays(rise, golden)
+		_update_rays(rise, golden, red)
 	else:
 		_update_rays(0.0, 0.0)
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
@@ -523,7 +534,7 @@ func _update_light(delta: float, slow := true) -> void:
 	twilight = (1.0 - smoothstep(0.0, TWILIGHT_SPAN, absf(h))) * clampf(1.0 - 0.75 * overcast, 0.0, 1.0)
 	# The environment's colours and light are written only when they change: each write goes to
 	# the renderer, and by day and by night they stay as they are.
-	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6)
+	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, red * 0.5)
 	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
 	if env.ambient_light_color != ambient_color:
 		env.ambient_light_color = ambient_color
@@ -753,7 +764,7 @@ func _light_side(azimuth: float) -> void:
 ## Sunlight among the trees (SunRays): shafts, flecks and dust only in clear weather
 ## with the sun at a slant (see RAYS_CLEAR, RAYS_SUN), fading in and out smoothly; none
 ## while anything falls, in fog and under a roof. `rise` is how far the sun is up (0..1).
-func _update_rays(rise: float, golden: float) -> void:
+func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	var rays = game.sun_rays
 	if rays == null:
 		return
@@ -770,7 +781,7 @@ func _update_rays(rise: float, golden: float) -> void:
 	if not rays_on or game.chunks.indoor:
 		amount = 0.0
 	rays.amount = amount * RAYS_BRIGHTNESS
-	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden)
+	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red)
 	rays.to_sun = to_sun
 
 
@@ -827,7 +838,8 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var winter: bool = clock.season == Clock.WINTER
 	# The twilight's glow holds the night's blue off a while (see TWILIGHT_GLOW).
 	var blue := night * (1.0 - 0.6 * twilight)
-	var tint := Vector3(1.02, 1.0, 0.97).lerp(Vector3(1.08, 0.97, 0.88), golden).lerp(Vector3(0.82, 0.92, 1.15), blue)
+	var tint := Vector3(1.02, 1.0, 0.97).lerp(Vector3(1.08, 0.97, 0.88), golden).lerp(RED_TINT, red_sky * golden * 0.8) \
+		.lerp(Vector3(0.82, 0.92, 1.15), blue)
 	var saturation := lerpf(lerpf(0.92, 1.05, golden), lerpf(0.65, 0.6, moonlight), blue)
 	var exposure := lerpf(1.0, lerpf(1.0, 1.15, moonlight), night)
 	var contrast := 1.06

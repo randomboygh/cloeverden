@@ -458,7 +458,7 @@ func _leap(a: Animal, spec: Dictionary, want: Vector2, delta: float) -> void:
 
 
 ## Flyer `a` flies toward its target: up over the ground and crowns on the way (no
-## higher than a quarter of its `flight` above them, up to CRUISE, and climbing away
+## higher than a quarter of its `flight` above them, up to CRUISE, CRUISE_LOW before rain, and climbing away
 ## from where it took off by CLIMB a unit), down onto the target over the last DESCENT
 ## units; it picks up speed and slows down to land (a hunter does not), and sits there
 ## once it gets there, in a crown, on the ground or on the water.
@@ -488,7 +488,8 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 		a.over = cell
 		a.below = _canopy(a.pos.x, a.pos.z)
 	var below := a.below
-	var high := maxf(below, a.target.y) + minf(CRUISE, spec.flight * CELL * 0.25)
+	var cruise := CRUISE_LOW if clock != null and clock.rain_coming() else CRUISE
+	var high := maxf(below, a.target.y) + minf(cruise, spec.flight * CELL * 0.25)
 	var height := lerpf(a.target.y, high, clampf(d / DESCENT, 0.0, 1.0))
 	# Up from where it took off a little at a time, not straight up.
 	height = minf(height, maxf(a.from.y, a.target.y) + 0.3 + Vector2(a.pos.x - a.from.x, a.pos.z - a.from.z).length() * CLIMB)

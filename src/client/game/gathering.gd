@@ -176,6 +176,8 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb]", [title, "[ring_n2]"])
 		if e.items != null:
 			return Lang.f("[lmb_open]", [title])
+		if Placed.is_vane(e):
+			return Lang.f("[lmb]", [title, "[read_the_weather_n2]"])
 		if Placed.is_well(e):
 			return Lang.f("[lmb]", [title, "[draw_water_n2]"])
 		if Placed.is_catcher(e):
@@ -243,6 +245,9 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_light(target.prop):
 		# A light set down is taken, moved and turned only in the build mode, like furniture.
 		return false
+	if target.has("prop") and Placed.is_vane(target.prop):
+		game.hud.toast(vane_reading(game.clock))
+		return true
 	if target.has("prop") and Placed.is_well(target.prop):
 		var up = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
 		if up.done and up.value is bool and up.value:
@@ -260,6 +265,44 @@ func gather(target: Dictionary) -> bool:
 		return lifted.done and lifted.value is bool and lifted.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## The wind's sides as a vane tells them, where it comes from, by eighths from the north
+## clockwise.
+const WIND_FROM := ["[wind_from_n]", "[wind_from_ne]", "[wind_from_e]", "[wind_from_se]", "[wind_from_s]",
+	"[wind_from_sw]", "[wind_from_w]", "[wind_from_nw]"]
+## How hard it blows as a vane tells it: the names, and the strength (Clock.storm_wind)
+## each begins at.
+const WIND_FORCE := ["[wind_still]", "[wind_light]", "[wind_moderate]", "[wind_strong]", "[wind_stormy]"]
+const WIND_FORCE_FROM := [0.0, 0.1, 0.5, 1.0, 1.6]
+
+
+## What a weather vane tells (`clock`: the client's copy): where the wind comes from and
+## how hard it blows, and a storm the weather holds within Clock.WARN_DAYS, in game hours
+## (none told when the weather does not change by itself: a pin, the real weather).
+static func vane_reading(clock) -> String:
+	var force := 0
+	for i in WIND_FORCE_FROM.size():
+		if clock.storm_wind >= WIND_FORCE_FROM[i]:
+			force = i
+	var lines: Array[String] = []
+	if force == 0:
+		lines.append(Lang.f("[vane_calm]", [WIND_FORCE[0]]))
+	else:
+		# Where it comes from: against where it blows (x east, y south), north up.
+		var from: Vector2 = -clock.wind_dir()
+		var eighth := posmod(roundi((atan2(from.x, -from.y)) / (PI / 4.0)), 8)
+		lines.append(Lang.f("[vane_wind]", [WIND_FROM[eighth], WIND_FORCE[force]]))
+	if clock.storm_coming():
+		var kind: Dictionary = clock.WEATHERS[clock.storm_kind]
+		var hours := roundi(clock.storm_in * 24.0)
+		if hours < 1:
+			lines.append(Lang.f("[vane_storm_soon]", [kind.name]))
+		else:
+			lines.append(Lang.f("[vane_storm_in]", [kind.name, hours]))
+	elif clock.weather_auto and clock.real_wind < 0.0:
+		lines.append(Lang.t("[vane_no_storm]"))
+	return "\n".join(lines)
 
 
 ## Takes by themselves the things lying near the player's feet, unless the setting is

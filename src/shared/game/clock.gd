@@ -58,18 +58,18 @@ const WEATHERS := [
 	{"id": "fog", "name": "[fog]", "icon": "fog", "clouds": 0.5, "fog": 0.7, "fog_depth": 1.2, "chance": [2, 0.5, 3, 1], "desert": "clear"},
 	{"id": "dense_fog", "name": "[thick_fog]", "icon": "fog", "clouds": 0.6, "fog": 0.95, "fog_depth": 5.0, "chance": [0.25, 0.05, 0.5, 0.15], "desert": "clear"},
 	{"id": "rain", "name": "[rain]", "icon": "rain", "clouds": 0.8, "rain": 0.5, "wind": 0.8, "chance": [3, 2, 3, 0], "desert": "cloudy"},
-	{"id": "downpour", "name": "[downpour]", "icon": "rain", "clouds": 0.95, "rain": 1.0, "wind": 1.2, "haze": 0.3, "chance": [1, 1, 1.5, 0], "desert": "sandstorm"},
-	{"id": "storm", "name": "[thunderstorm]", "icon": "storm", "clouds": 0.95, "rain": 0.9, "wind": 1.8, "haze": 0.2, "lightning": 1.0, "chance": [1, 1.5, 0.5, 0], "desert": "sandstorm"},
-	{"id": "hail", "name": "[hail]", "icon": "hail", "clouds": 0.85, "rain": 0.3, "hail": 1.0, "wind": 1.0, "chance": [0.5, 0.5, 0.3, 0], "desert": "sandstorm"},
+	{"id": "downpour", "warn": true, "name": "[downpour]", "icon": "rain", "clouds": 0.95, "rain": 1.0, "wind": 1.2, "haze": 0.3, "chance": [1, 1, 1.5, 0], "desert": "sandstorm"},
+	{"id": "storm", "warn": true, "name": "[thunderstorm]", "icon": "storm", "clouds": 0.95, "rain": 0.9, "wind": 1.8, "haze": 0.2, "lightning": 1.0, "chance": [1, 1.5, 0.5, 0], "desert": "sandstorm"},
+	{"id": "hail", "warn": true, "name": "[hail]", "icon": "hail", "clouds": 0.85, "rain": 0.3, "hail": 1.0, "wind": 1.0, "chance": [0.5, 0.5, 0.3, 0], "desert": "sandstorm"},
 	{"id": "snow", "name": "[snowfall]", "icon": "snow", "clouds": 0.8, "snow": 0.6, "wind": 0.4, "chance": [0, 0, 0, 4], "desert": "cloudy"},
-	{"id": "blizzard", "name": "[blizzard]", "icon": "snow", "clouds": 0.95, "snow": 1.0, "wind": 2.5, "haze": 0.55, "chance": [0, 0, 0, 1.5], "desert": "sandstorm"},
+	{"id": "blizzard", "warn": true, "name": "[blizzard]", "icon": "snow", "clouds": 0.95, "snow": 1.0, "wind": 2.5, "haze": 0.55, "chance": [0, 0, 0, 1.5], "desert": "sandstorm"},
 	{"id": "sandstorm", "name": "[sandstorm]", "icon": "sand", "clouds": 0.4, "sand": 1.0, "wind": 2.5, "haze": 0.5, "chance": [0, 0, 0, 0]},
 	# Added later, so last: a weather's index is what saves and the server keep.
 	{"id": "partly_cloudy", "name": "[partly_cloudy]", "icon": "sun_cloud", "clouds": 0.5, "wind": 0.15, "chance": [3, 3, 3, 2]},
 	{"id": "drizzle", "name": "[drizzle]", "icon": "drizzle", "clouds": 0.85, "rain": 0.15, "fog": 0.3, "fog_depth": 0.8, "wind": 0.3, "chance": [2, 1, 2.5, 0], "desert": "partly_cloudy"},
 	# A dry thunderstorm of the summer heat: lightning and wind, hardly any rain, so a tree
 	# it strikes may set the woods alight (Wildfire).
-	{"id": "dry_storm", "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
+	{"id": "dry_storm", "warn": true, "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
 ]
 const CLEAR := 0
 const RAIN := 4
@@ -96,6 +96,16 @@ const SHROOM_SPREAD := 0.7
 const SHROOM_FIRST := 0.15
 ## How long one weather lasts, in days of the game.
 const WEATHER_DAYS := Vector2(0.15, 0.5)
+## The weathers to come are rolled this many days ahead (`ahead`), so a weather vane and
+## the signs of nature can tell what is coming (ideas queue 2в, item 5).
+const FORECAST_DAYS := 1.0
+## A weather vane warns of a weather marked `warn` (a downpour, a thunderstorm, hail, a
+## blizzard) at most this many days before it comes (`storm_in`).
+const WARN_DAYS := 0.5
+## Nature shows the signs of rain (smoke lying low, birds flying low) at most this many
+## days before a weather that rains or snows this hard comes (`rain_in`).
+const SIGN_DAYS := 0.25
+const SIGN_RAIN := 0.3
 ## The wind mostly blows east (angle 0, x east, y south): a new weather turns it by a
 ## random angle about that, this spread (radians), and it turns towards it this fast
 ## (radians a second).
@@ -173,6 +183,16 @@ var wind_dir_pin := FREE_WIND_DIR
 var real_wind := -1.0
 ## Days of the game until the weather changes.
 var weather_left := 0.3
+## The weathers to come after this one, in their order: [index in WEATHERS, days it
+## lasts], rolled FORECAST_DAYS ahead by the season they come in (see _fill_ahead).
+var ahead: Array = []
+## Days until the next weather that rains or snows (SIGN_RAIN) and until the next one
+## marked `warn`, and that one's index, or -1 when none comes within FORECAST_DAYS or
+## the weather does not change by itself (a pin, the real weather). Worked out on the
+## world's clock (_forecast) and sent with the snapshots: the vane and the signs read them.
+var rain_in := -1.0
+var storm_in := -1.0
+var storm_kind := -1
 ## Strengths of the weather now, moving smoothly towards what `weather` brings.
 var rain := 0.0
 var snowing := 0.0
@@ -401,6 +421,10 @@ func set_season(s: int) -> void:
 
 
 func _begin_season(s: int) -> void:
+	# A season set by hand rolls its weathers to come again; one come by itself had them
+	# rolled for it already (_season_in).
+	if season_clock < season_days or real_season:
+		ahead.clear()
 	season = s
 	season_clock = 0.0
 	if season == SPRING:
@@ -473,22 +497,78 @@ func settle_weather() -> void:
 	clouds = w.clouds
 
 
-## Picks the next weather of the world by the season.
-func _next_weather() -> void:
-	var weights := PackedFloat32Array()
+## Rolls a weather for season `s`: [index in WEATHERS, days it lasts].
+func _roll(s: int) -> Array:
 	var total := 0.0
 	for w: Dictionary in WEATHERS:
-		var c: float = w.chance[season]
-		weights.append(c)
-		total += c
+		total += float(w.chance[s])
 	var r := rng.randf() * total
-	for i in weights.size():
-		r -= weights[i]
+	var pick := 0
+	for i in WEATHERS.size():
+		r -= float(WEATHERS[i].chance[s])
 		if r <= 0.0:
-			weather = i
+			pick = i
 			break
-	weather_left = rng.randf_range(WEATHER_DAYS.x, WEATHER_DAYS.y)
+	return [pick, rng.randf_range(WEATHER_DAYS.x, WEATHER_DAYS.y)]
+
+
+## The season `d` days from now (the calendar's own stays as it is).
+func _season_in(d: float) -> int:
+	if real_season:
+		return season
+	return posmod(season + int(floorf((season_clock + d) / maxf(season_days, 0.01))), 4)
+
+
+## Rolls the weathers to come till they reach FORECAST_DAYS past now.
+func _fill_ahead() -> void:
+	var reach := weather_left
+	for a: Array in ahead:
+		reach += float(a[1])
+	while reach < FORECAST_DAYS:
+		var next := _roll(_season_in(reach))
+		ahead.append(next)
+		reach += float(next[1])
+
+
+## The next weather of the world: the first of those rolled ahead.
+func _next_weather() -> void:
+	if ahead.is_empty():
+		_fill_ahead()
+	var next: Array = ahead.pop_front() if not ahead.is_empty() else _roll(season)
+	weather = int(next[0])
+	weather_left = float(next[1])
 	wind_to = clampf(rng.randfn(0.0, WIND_SPREAD), -PI, PI)
+	_fill_ahead()
+
+
+## Works out rain_in, storm_in and storm_kind from the weathers to come.
+func _forecast() -> void:
+	rain_in = -1.0
+	storm_in = -1.0
+	storm_kind = -1
+	if not weather_auto:
+		return
+	_fill_ahead()
+	var at := weather_left
+	for a: Array in ahead:
+		var w: Dictionary = WEATHERS[int(a[0])]
+		if rain_in < 0.0 and maxf(w.get("rain", 0.0), w.get("snow", 0.0)) >= SIGN_RAIN:
+			rain_in = at
+		if storm_in < 0.0 and w.get("warn", false):
+			storm_in = at
+			storm_kind = int(a[0])
+		at += float(a[1])
+
+
+## Whether nature shows the signs of rain now: a rain or snow comes within SIGN_DAYS and
+## it does not fall yet.
+func rain_coming() -> bool:
+	return rain_in >= 0.0 and rain_in <= SIGN_DAYS and maxf(rain, snowing) < SIGN_RAIN * 0.5
+
+
+## Whether a storm (a weather marked `warn`) comes within WARN_DAYS.
+func storm_coming() -> bool:
+	return storm_in >= 0.0 and storm_in <= WARN_DAYS
 
 
 func _change_weather(delta: float) -> void:
@@ -497,6 +577,7 @@ func _change_weather(delta: float) -> void:
 		weather_left -= days(delta)
 		if weather_left <= 0.0:
 			_next_weather()
+	_forecast()
 	var w: Dictionary = WEATHERS[weather]
 	var falls: float = w.get("rain", 0.0)
 	var flakes: float = w.get("snow", 0.0)
@@ -598,7 +679,8 @@ func to_dict() -> Dictionary:
 	return {"day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
 		"warm_days": warm_days, "springs": springs, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
 		"weather_left": weather_left, "rain": rain, "snowing": snowing, "hail": hail, "sand": sand, "fog": fog,
-		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles}
+		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles,
+		"ahead": ahead.map(func(a: Array) -> Array: return [WEATHERS[int(a[0])].id, a[1]])}
 
 
 ## Puts back the time of a save (see to_dict).
@@ -617,6 +699,15 @@ func from_dict(d: Dictionary) -> void:
 		weather_left = clampf(float(d.get("weather_left", weather_left)), 0.01, WEATHER_DAYS.y)
 		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles"]:
 			set(k, clampf(float(d.get(k, get(k))), 0.0, 1.0))
+	ahead.clear()
+	var ids: Array = WEATHERS.map(func(w: Dictionary) -> String: return w.id)
+	var saved = d.get("ahead", [])
+	if saved is Array:
+		for a in saved:
+			if a is Array and a.size() == 2 and ids.has(str(a[0])) and (a[1] is float or a[1] is int):
+				ahead.append([ids.find(str(a[0])), clampf(float(a[1]), 0.01, WEATHER_DAYS.y)])
+				if ahead.size() >= 16:
+					break
 
 
 ## The names of the fields a snapshot carries, in its order (see snapshot).
@@ -624,7 +715,7 @@ const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"re
 	&"season", &"season_clock", &"season_days", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
 	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
-	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin"]
+	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind"]
 
 
 ## All the clock shows (the time, the season, the weather and what it leaves on the

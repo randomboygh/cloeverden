@@ -1,0 +1,8 @@
+# Recipe of the "Weather vane" bundle: a pole of a log, an arrow of planks ("Materials"), tied with cord, by hand
+# (no workbench), crafting level 1 (decision 202). Fields are in docs/DATA_MODEL.md.
+- id: weather_vane
+  title: "[tools.recipes.weather_vane]"
+  makes: weather_vane
+  level: 1
+  needs: {resources:log: 1, materials:planks: 1, materials:cord: 1}
+  time: 6

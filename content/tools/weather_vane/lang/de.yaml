@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/weather_vane/bundle.yaml
+"[tools.weather_vane.bundle]": "Wetterfahne"
+
+# content/tools/weather_vane/data/items.yaml
+"[tools.items.weather_vane]": "Wetterfahne"
+"[tools.items.weather_vane.about]": "Ein Mast mit einem Pfeil, der sich in den Wind dreht. Berühre ihn, um zu erfahren, woher der Wind weht und ob ein Sturm kommt: Er warnt etwa einen halben Tag vorher."
+
+# content/tools/weather_vane/data/recipes.yaml
+"[tools.recipes.weather_vane]": "Wetterfahne"

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/weather_vane/bundle.yaml
+"[tools.weather_vane.bundle]": "Cata-vento"
+
+# content/tools/weather_vane/data/items.yaml
+"[tools.items.weather_vane]": "Cata-vento"
+"[tools.items.weather_vane.about]": "Um mastro com uma seta que vira para o vento. Toque para saber de onde sopra o vento e se vem uma tempestade: avisa cerca de meio dia antes."
+
+# content/tools/weather_vane/data/recipes.yaml
+"[tools.recipes.weather_vane]": "Cata-vento"

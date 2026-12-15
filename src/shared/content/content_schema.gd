@@ -424,6 +424,9 @@ const SCHEMAS := {
 		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
 		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
 		"shelter": {"type": "bool", "default": false},
+		# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
+		# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
+		"vane": {"type": "bool", "default": false},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",
@@ -922,7 +925,8 @@ const SCHEMAS := {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
-			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill"]},
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
+			"weather_signs"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/weather_vane/bundle.yaml
+"[tools.weather_vane.bundle]": "Weather vane"
+
+# content/tools/weather_vane/data/items.yaml
+"[tools.items.weather_vane]": "Weather vane"
+"[tools.items.weather_vane.about]": "A pole with an arrow that turns to the wind. Touch it to learn where the wind comes from and whether a storm is coming: it warns about half a day ahead."
+
+# content/tools/weather_vane/data/recipes.yaml
+"[tools.recipes.weather_vane]": "Weather vane"

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/weather_vane/bundle.yaml
+"[tools.weather_vane.bundle]": "Banderuola"
+
+# content/tools/weather_vane/data/items.yaml
+"[tools.items.weather_vane]": "Banderuola"
+"[tools.items.weather_vane.about]": "Un palo con una freccia che si gira verso il vento. Toccala per sapere da dove soffia il vento e se arriva una tempesta: avvisa circa mezza giornata prima."
+
+# content/tools/weather_vane/data/recipes.yaml
+"[tools.recipes.weather_vane]": "Banderuola"

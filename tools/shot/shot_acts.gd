@@ -400,6 +400,10 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				e.fuel = Items.get_item(e.item).fuel_max * float(shot.fuel)
 				main.session.placed.fuel_changed.emit(e)
 		await create_timer(1.5).timeout
+	if shot.get("vane_toast", false):
+		# What a weather vane tapped tells (Gathering.vane_reading).
+		main.hud.toast(main.gathering.vane_reading(main.clock))
+		await create_timer(0.8).timeout
 	if shot.get("toast", false):
 		main.hud.toast("[summer_has_come]")
 		await process_frame
