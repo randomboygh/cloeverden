@@ -38,6 +38,9 @@ var game
 ## The look shown ("" none), forced by the shots and tests (`force`), and the one before.
 var look := ""
 var force := ""
+## Shown while the character lives (the developer's «Эффекты экрана» window, ScreenEffects):
+## the look starts at once with `force` and fades out when this is false again.
+var preview := false
 ## Seconds each frame takes the look on when above 0 (the shots, which draw slowly),
 ## instead of the real clock's.
 var fixed_step := 0.0
@@ -77,10 +80,10 @@ func update(_delta: float) -> void:
 	if fixed_step > 0.0:
 		step = fixed_step
 	_clock = now
-	var dead: bool = game.character.is_dead()
+	var dead: bool = game.character.is_dead() or preview
 	if dead and look == "":
 		# Once the body lies or falls (Player.animate), so the look knows how it will lie.
-		if game.player.anim != "sleep" and not game.player.anim in game.player.DEATHS:
+		if not preview and game.player.anim != "sleep" and not game.player.anim in game.player.DEATHS:
 			return
 		start()
 	elif dead and _since >= 0.0:

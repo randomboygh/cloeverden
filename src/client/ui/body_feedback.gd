@@ -80,6 +80,9 @@ var _chill := 0.0
 var _freezing := false
 ## The numbers rising: {"node": HBoxContainer, "age": seconds}.
 var floats := []
+## Held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body is:
+## "heart" (the low health's beat) and "cold" (the icy frame), each 0..1.
+var held := {}
 
 
 func _init(g) -> void:
@@ -116,6 +119,7 @@ func _process(delta: float) -> void:
 		frame = maxf(0.0, frame - delta / _fade)
 		queue_redraw()
 	_weak = 0.0 if c.is_dead() else clampf((LOW_HEALTH - v.health) / LOW_HEALTH, 0.0, 1.0)
+	_weak = maxf(_weak, held.get("heart", 0.0))
 	if _weak > 0.0:
 		_beat = fmod(_beat + delta * lerpf(HEART_BPM.x, HEART_BPM.y, _weak) / 60.0, 1.0)
 		queue_redraw()
@@ -124,8 +128,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	_dark_picture()
 	var warmth: float = v.warmth if not c.is_dead() else Vitals.COMFORT
-	var want := clampf((Vitals.COLD - warmth) / (Vitals.COLD - Vitals.FREEZING + CHILL_FULL), 0.0, 1.0)
-	_freezing = warmth < Vitals.FREEZING
+	var want := maxf(clampf((Vitals.COLD - warmth) / (Vitals.COLD - Vitals.FREEZING + CHILL_FULL), 0.0, 1.0),
+		held.get("cold", 0.0))
+	_freezing = warmth < Vitals.FREEZING or held.get("cold", 0.0) >= 1.0
 	if want != _chill or _chill > 0.0:
 		_chill = move_toward(_chill, want, delta * CHILL_EASE)
 		queue_redraw()
@@ -141,6 +146,12 @@ func glow(color: Color, fade: float) -> void:
 	frame = 1.0
 	_fade = fade
 	queue_redraw()
+
+
+## Shows a change of `n` points of `kind` ("hurt", "heal", "food") as one of the body
+## would: the developer's «Эффекты экрана» window (ScreenEffects).
+func preview(kind: String, n: int) -> void:
+	_show(kind, n)
 
 
 ## Gathers `amount` of change of `kind`; a gain smaller than `least` in one frame is

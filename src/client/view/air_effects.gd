@@ -108,6 +108,9 @@ const BREATH := "effects: breath steam"
 const SUN_PATH := "effects: sun path on water"
 const RAINBOW := "effects: rainbow"
 var hidden := {}
+## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the
+## weather: "drops", "flakes", "frost", "rainbow", "heat" (each 0..1).
+var held := {}
 ## The settings of each (see Settings.apply).
 var heat_on := true
 var drops_on := true
@@ -212,6 +215,12 @@ func _rainbow(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 		want *= smoothstep(RAINBOW_CLOUDS.y, RAINBOW_CLOUDS.x, clock.clouds)
 		want *= smoothstep(0.02, 0.12, h) * (1.0 - RAINBOW_NOON_DIM * smoothstep(0.4, 1.0, h))
 		want *= clampf(1.0 - clock.fog * 1.5, 0.0, 1.0)
+	if held.has("rainbow"):
+		# Held on: at once, and across the view when the sun gives it no side.
+		want = held.rainbow
+		rainbow = want
+		if flat.length() <= 0.01:
+			flat = Vector2(0.0, 1.0)
 	rainbow = move_toward(rainbow, want, delta * RAINBOW_EASE)
 	var view = game.view
 	if view == null:
@@ -300,6 +309,15 @@ func _heat(on: bool, sky, clock, indoor: bool) -> void:
 			power[spots.size()] = snappedf(lerpf(0.15, 1.0, fuel), 0.05)
 			spots.append(Vector4(roundf(base.x), roundf(base.y), roundf(HEAT_HALF * lerpf(0.6, 1.2, fuel) * PixelView.PIXELS_PER_UNIT),
 				roundf(maxf(3.0, base.y - top.y))))
+	if held.has("fire") and spots.size() < HEAT_FIRES:
+		# Held on: the air trembles over the player as over a full fire.
+		var cam: Camera3D = view.camera
+		var at: Vector3 = game.player.position
+		var base: Vector2 = cam.unproject_position(PixelView.shear(at + Vector3(0.0, 0.25, 0.0)))
+		var top: Vector2 = cam.unproject_position(PixelView.shear(at + Vector3(0.0, 0.25 + HEAT_HIGH * 1.3, 0.0)))
+		power[spots.size()] = 1.0
+		spots.append(Vector4(roundf(base.x), roundf(base.y), roundf(HEAT_HALF * 1.2 * PixelView.PIXELS_PER_UNIT),
+			roundf(maxf(3.0, base.y - top.y))))
 	# No fire near: the spots are cleared once.
 	if not spots.is_empty() or _heat_shown:
 		_heat_shown = not spots.is_empty()
@@ -313,7 +331,7 @@ func _heat(on: bool, sky, clock, indoor: bool) -> void:
 	if on and not indoor:
 		heat = clampf((_air - HAZE_FROM) / (HAZE_FULL - HAZE_FROM), 0.0, 1.0) * clampf(_hot / HOT_GROUND, 0.0, 1.0) \
 			* smoothstep(0.6, 0.95, sky.sun_light) * (1.0 - clampf(clock.clouds, 0.0, 1.0)) * (1.0 - clock.rain)
-	heat = snappedf(heat, 0.02)
+	heat = snappedf(maxf(heat, held.get("heat", 0.0)), 0.02)
 	if heat != haze:
 		haze = heat
 		RenderingServer.global_shader_parameter_set("heat_ground", heat)
@@ -355,6 +373,7 @@ func _rain_drops(delta: float, on: bool, clock, indoor: bool) -> void:
 			want = clampf((clock.rain - DROPS_RAIN) / (1.0 - DROPS_RAIN) + 0.4, 0.0, 1.0)
 		if _wet > 0.0:
 			want = maxf(want, 0.8)
+	want = maxf(want, held.get("drops", 0.0))
 	if want <= 0.0 and _drops > 0.0:
 		# The rain has stopped (or one went under a roof, into the water): no more drops
 		# come, the ones there run off. Those still running off from before keep running.
@@ -428,10 +447,12 @@ func _screen_snow(delta: float, on: bool, clock, indoor: bool) -> void:
 		return
 	var outside: bool = on and not indoor
 	var snowing: float = clock.snowing if outside and clock.snowing > 0.15 else 0.0
+	snowing = maxf(snowing, held.get("flakes", 0.0))
 	_flakes = move_toward(_flakes, clampf(snowing, 0.3, 1.0) if snowing > 0.0 else 0.0, delta * SNOW_RATE)
 	var cold := clampf((FROST_FROM - _air) / (FROST_FROM - FROST_FULL), 0.0, 1.0) if on else 0.0
 	if indoor:
 		cold *= 0.4
+	cold = maxf(cold, held.get("frost", 0.0))
 	_frost = move_toward(_frost, cold, delta * (FROST_GROW if cold > _frost else FROST_THAW))
 	if not on:
 		hotbar_snow = 0.0

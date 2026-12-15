@@ -276,7 +276,8 @@ func _process(delta: float) -> void:
 	_menu_look_left -= delta
 	if view.menu_blur > 0.0 or _menu_look_left <= 0.0:
 		_menu_look_left = MENU_LOOK_EVERY
-		_menu_seen = system_menu_open() and not (menu != null and menu.hides_world())
+		# Or held on by «Эффекты экрана» (CameraRig.held).
+		_menu_seen = (system_menu_open() and not (menu != null and menu.hides_world())) or view.held.has("menu_blur")
 	if view.menu_blur == 0.0 and not _menu_seen:
 		return
 	# The shades over the world (the pause's, a window's) follow it.

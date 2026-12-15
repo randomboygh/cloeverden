@@ -54,6 +54,7 @@ const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/ui_gallery.gd"
+const SCREEN_EFFECTS := "res://src/client/ui/screen_effects.gd"
 const KeysPage := preload("res://src/client/ui/keys_page.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 
@@ -323,6 +324,22 @@ func open_gallery() -> Control:
 	visible = false
 	get_parent().add_child(gallery)
 	return gallery
+
+
+## Opens «Эффекты экрана» (screen_effects.gd, made when asked) with the game running:
+## this window and the pause menu close, as for the draw calls' count, so each effect is
+## seen over the world as it plays. Returns the window.
+func open_screen_effects() -> Control:
+	close()
+	if get_tree().paused:
+		game.hud.toggle_menu()
+	# One at a time: the one open goes, letting its effects go.
+	for c in get_parent().get_children():
+		if c.get_script() != null and (c.get_script() as Script).resource_path == SCREEN_EFFECTS:
+			c.close()
+	var w: Control = load(SCREEN_EFFECTS).new(game)
+	get_parent().add_child(w)
+	return w
 
 
 ## Opens page `which`; from the changes, freezes and report pages «Назад» goes to page
@@ -873,6 +890,7 @@ func _debug_rows() -> Array:
 		{"action": "[what_is_drawn]", "do": func() -> void: open("parts")},
 		{"action": "[shader_probe]", "do": _run_probe},
 		{"action": "[ui_gallery]", "do": func() -> void: open_gallery()},
+		{"action": "[screen_effects]", "do": func() -> void: open_screen_effects()},
 		{"action": "[reload_mod_data]", "do": func() -> void: s.reload_mods()},
 		_section("trash", "[danger]"),
 		{"action": "[shader_probe_again]", "do": func() -> void:
