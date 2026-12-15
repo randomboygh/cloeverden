@@ -4,23 +4,26 @@ extends "res://src/client/ui/kit/window.gd"
 ## ten at once, a finger slid along them striking each; each row scrolls over the
 ## instrument's keys by its arrows or by a finger kept on its edge key (on a PC also the
 ## keys 1–8 the lower row's, Shift the upper row's); «Мелодии» — the player's melodies (as
-## many as Melody.MOST_MELODIES), each played, paused or stopped back to its start by the
-## joined pair before its name, changed or deleted, and a new one; «Редактор» — the melody
-## chosen on the note grid (NoteGrid, its rows scrolled by a finger outside the table): heard
-## by the pair before its name (from the page shown, paused, stopped back to the start), its
-## name, its tracks (the tune and a part for each instrument), its pace and length on one
-## line, its changes undone and redone, cleared, saved into its place or as a new one, copied
-## or shared as ABC notation (MelodyAbc) and a tune in ABC pasted in as a new one (from the
-## clipboard, or into a field when the device does not give it), with what did not fit told. The window asks, its owner
-## does it: `key_down`, `key_up` (a live key), `try_down`, `try_up` (a cell of the grid held:
-## heard only here), `play` (a melody from a step), `stop`, `save`, `remove`, `listen`, `hush`.
-## The head holds the tabs, the button folding the window and its cross (user 2026-12-15); a
-## line at the bottom tells what is playing (and what the copying or pasting did) and stops
-## it. The window stands at one size on every tab (KitWindow.full). It opens folded
-## (`compact`, user 2026-12-15): the strip of two rows of keys as tall as two hotbars laid over
-## the bar at the bottom of the screen (`dock` gives its place), the world seen and played in
-## round it; ▲ opens it whole on the tab it was on. While the player plays along with
-## another's melody the keys are dim and play nothing.
+## many as Melody.MOST_MELODIES), each played by the wide ▶ before its name (paused or
+## stopped back to its start by the pause | stop it turns into, user 2026-12-15), changed or
+## deleted, and a new one or one pasted; «Редактор» — the melody chosen on the note grid
+## (NoteGrid, its rows scrolled by a finger outside the table): heard by the same ▶ before its
+## name (from the page shown), a new melody, its changes undone and redone and its notes
+## cleared by the buttons after the name, its tracks (the tune and a part for each
+## instrument), its pages, pace and length on one line, copied, pasted or shared as ABC
+## notation (MelodyAbc: a pasted tune opens as a new one, from the clipboard or a field when
+## the device does not give it, with what did not fit told) and saved into its place or as a
+## new one. The window asks, its owner does it: `key_down`, `key_up` (a live key), `try_down`,
+## `try_up` (a cell of the grid held: heard only here), `play` (a melody from a step), `stop`,
+## `save`, `remove`, `listen`, `hush`.
+## The head holds the window's title, the button folding the window, its cross and the tabs;
+## under the window, in a frame of its own as if another window (user 2026-12-15), the line
+## telling what plays (and what the copying or pasting did) and stopping it. The window
+## stands at one size on every tab (KitWindow.full). It opens folded (`compact`, user
+## 2026-12-15): the strip of two rows of keys as tall as two hotbars laid over the bar at the
+## bottom of the screen (`dock` gives its place), the world seen and played in round it; ▲
+## opens it whole on the tab it was on. While the player plays along with another's melody
+## the keys are dim and play nothing.
 
 const Melody := preload("res://src/shared/game/melody.gd")
 const MelodyAbc := preload("res://src/shared/game/melody_abc.gd")
@@ -42,18 +45,17 @@ const TEMPOS := [60, 70, 80, 90, 100, 110, 120, 130, 140, 160, 180, 200]
 const LENGTHS := [16, 32, 48, 64, 80, 96, 112, 128]
 const ROW_H := 30
 const GAP := 6
+## The steppers' arrows (pages, pace, length) are narrower than a row is tall, and the
+## steppers stand STEP_GAP apart on one line: the three fit an upright phone's 400 UI px.
+const STEP_ARROW := 26
+const STEP_GAP := 4
 ## Changes of the editor's melody that can be undone.
 const MOST_UNDO := 100
-## Where the editor's tools stand (proposals shown to the user, 2026-12-15): BOTTOM by the
-## «Сохранить» at the bottom, TOP in a bar under the name, MENU in a menu «⋮» beside the name,
-## CORNER in that menu from the window's title row, LIST a new or pasted melody in «Мелодии»
-## and the rest by the «Сохранить».
-enum Tools { BOTTOM, TOP, MENU, CORNER, LIST }
 ## Seconds a button asking a second tap (delete, clear, a new melody over changes) waits.
 const ASK_WAIT := 3.0
 ## Seconds a melody asked to play is shown playing before the server tells it is.
 const ASKED := 1.5
-## Seconds a word of the copying or the pasting stays on the line under the tabs; the most
+## Seconds a word of the copying or the pasting stays on the line of what plays; the most
 ## a copy waits for the next tap and a paste for the clipboard (a browser may ask first).
 const SAID := 3.0
 const COPY_WAIT := 30.0
@@ -89,8 +91,9 @@ var _pages: Array[Control] = []
 var _piano: PianoKeys
 var _list: VBoxContainer
 var _list_scroll: ScrollContainer
-var _row_play: Array[Button] = []
-var _row_stop: Array[Button] = []
+## Each melody's play box (`_play_box`): its wide ▶ and its pause | stop.
+var _row_start: Array[Button] = []
+var _row_pair: Array[Control] = []
 var _add: Button
 var _paste_row: HBoxContainer
 var _paste_field: LineEdit
@@ -98,8 +101,9 @@ var _title: LineEdit
 var _track_tabs: HBoxContainer
 var _grid: NoteGrid
 var _page_label: Label
-var _listen_button: Button
-var _listen_stop: Button
+## The editor's play box: its wide ▶ and its pause | stop.
+var _listen_start: Button
+var _listen_pair: HBoxContainer
 var _new_button: Button
 var _clear_button: Button
 var _copy_button: Button
@@ -108,12 +112,7 @@ var _paste_button: Button
 var _choices: ChoiceRows
 var _ed_body: BoxContainer
 var _ed_side: VBoxContainer
-## The editor's parts, put in their places by `_arrange` (`tools`, upright or wide): the
-## pages' arrows, undo | redo, new | clear, copy | share | paste, pace and length, «Сохранить»,
-## and the menu «…» with the bar under the name.
-var tools := Tools.BOTTOM
 var _title_row: HBoxContainer
-var _bar: HBoxContainer
 var _nav: HBoxContainer
 ## The pages', the pace's and the length's steppers, their values' widths of their own (one
 ## width when they stand one under another) and the room between them on one line.
@@ -121,24 +120,16 @@ var _tempo_value: Label
 var _length_value: Label
 var _value_w := {}
 var _step_gaps: Array[Control] = []
-var _history: HBoxContainer
 var _undo_button: Button
 var _redo_button: Button
-var _melody_pair: HBoxContainer
-var _text_trio: HBoxContainer
 var _steps: BoxContainer
+## The line under the steppers: copy | paste, share, «Сохранить» (user 2026-12-15).
+var _copy_line: HBoxContainer
 var _keep: Button
-var _more: Button
-var _menu: Control
-## The window's title (the instrument's name; its owner sets it before showing it), the menu's
-## button in the title row's corner (Tools.CORNER), the list's «Вставить» (Tools.LIST), the
-## editor's clear alone and copy | share (Tools.LIST).
+## The window's title (the instrument's name; its owner sets it before showing it) and the
+## list's «Вставить».
 var heading := ""
-var _corner: Button
 var _list_paste: Button
-var _clear_alone: Button
-var _copy_pair: HBoxContainer
-var _copy_buttons: Array[Button] = []
 ## The editor's melody as it was after each change (notes, pace, length): back (`undo`) and
 ## forth (`redo`); `_kept` the state now.
 var _undo: Array[Dictionary] = []
@@ -164,7 +155,7 @@ var _listen_page := 0
 var _mine_step := -1
 ## Whether the player plays along with another's melody (the keys dim).
 var _joined := false
-## Until when (ms) the line under the tabs keeps a word of the copying or pasting.
+## Until when (ms) the line of what plays keeps a word of the copying or pasting.
 var _said_until := 0
 ## The clipboard asked for a melody's text: the seconds it may still take (<= 0: not asked).
 var _paste_left := 0.0
@@ -182,6 +173,10 @@ var _strip_side: Array[Button] = []
 ## The keys' arrows: [button, its piano, the row, the way it scrolls].
 var _arrows: Array = []
 var _shrink: Button
+## The window's parts in a frame of their own, and under it the frame of the line telling
+## what plays (`_bottom_row`), as two windows (`_split`).
+var _main: PanelContainer
+var _foot: PanelContainer
 var _bottom_row: HBoxContainer
 
 
@@ -194,6 +189,7 @@ func _init(instr: String, mine: Array, pics := {}) -> void:
 
 func _ready() -> void:
 	build("", GAP)
+	_split()
 	_head_row = _head()
 	box.add_child(_head_row)
 	_pages.append(_live_page())
@@ -203,7 +199,7 @@ func _ready() -> void:
 		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(p)
 	_bottom_row = _bottom()
-	box.add_child(_bottom_row)
+	_foot.add_child(_bottom_row)
 	_strip = _compact_strip()
 	_strip.visible = false
 	box.add_child(_strip)
@@ -216,29 +212,39 @@ func _ready() -> void:
 	set_compact(true)
 
 
+## One window drawn as two (user 2026-12-15): the window's own frame comes off; its parts
+## stand in a frame of their own (`_main`, the column `box` in it) and, GAP under it, the line
+## of what plays in another (`_foot`), as if the window ended over it.
+func _split() -> void:
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.remove_child(box)
+	var stack := Kit.column(GAP)
+	panel.add_child(stack)
+	_main = PanelContainer.new()
+	_main.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_main.add_child(box)
+	stack.add_child(_main)
+	_foot = PanelContainer.new()
+	stack.add_child(_foot)
+
+
 func show_tab(i: int) -> void:
 	tab = i
 	for j in _pages.size():
 		_pages[j].visible = j == i and not compact
 		TabRow.light(_tabs.get_child(j), j == i)
-	_show_menu(false)
 	_asks.disarm()
-	if _corner != null:
-		_corner.visible = tools == Tools.CORNER and i == 2
 
 
 ## The head: the window's title (its instrument) in the middle of a row with the buttons
 ## folding the window into its strip of keys and closing it on the right (the cross in the
-## corner, as the inventory's) and as much room on the left (the editor's menu, Tools.CORNER);
-## the tabs joined under it.
+## corner, as the inventory's) and as much room on the left; the tabs joined under it.
 func _head() -> VBoxContainer:
 	var head := Kit.column(GAP)
 	var top := Kit.row(4)
-	var corner := Kit.row(4)
-	corner.custom_minimum_size = Vector2(2 * ROW_H + 4, ROW_H)
-	_corner = Kit.icon_button("more", "[melody_more]", _toggle_menu, ROW_H)
-	corner.add_child(_corner)
-	top.add_child(corner)
+	var room := Control.new()
+	room.custom_minimum_size = Vector2(2 * ROW_H + 4, ROW_H)
+	top.add_child(room)
 	var title := Kit.title(heading if heading != "" else str(TRACK_NAMES.get(instrument, "")))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
@@ -268,6 +274,29 @@ static func _pair_of(parts: Array) -> HBoxContainer:
 	for part: Array in parts:
 		pair.add_child(Kit.icon_button(part[0], part[1], part[2], ROW_H))
 	return pair
+
+
+## A melody's play box (user 2026-12-15): a ▶ as wide as two buttons while it is still
+## (`on_play`); played, pause | stop joined in its place (`on_play` again, `on_stop`), paused
+## ▶ | stop (`_show_box`). Its children: the wide ▶, the pair.
+static func _play_box(tip: String, on_play: Callable, on_stop: Callable) -> HBoxContainer:
+	var holder := HBoxContainer.new()
+	var start := Kit.icon_button("play", tip, on_play, ROW_H)
+	start.custom_minimum_size.x = 2 * ROW_H - 2
+	holder.add_child(start)
+	var pair := _pair_of([["pause", "[pause]", on_play], ["stop", "[stop_to_start]", on_stop]])
+	pair.visible = false
+	holder.add_child(pair)
+	return holder
+
+
+## A play box shown as its melody is: playing (`on`), paused, or still (the wide ▶ alone).
+static func _show_box(start: Button, pair: Control, on: bool, paused: bool, tip: String) -> void:
+	start.visible = not on and not paused
+	pair.visible = not start.visible
+	var b: Button = pair.get_child(0)
+	b.icon = UiStyle.icon("pause" if on else "play")
+	b.tooltip_text = "[pause]" if on else tip
 
 
 # --- The keys ------------------------------------------------------------------
@@ -340,11 +369,10 @@ func _compact_strip() -> HBoxContainer:
 ## Folded, it darkens nothing and lets every touch outside the strip through to the game.
 func set_compact(on: bool) -> void:
 	compact = on
-	_show_menu(false)
 	_head_row.visible = not on
 	for j in _pages.size():
 		_pages[j].visible = j == tab and not on
-	_bottom_row.visible = not on
+	_foot.visible = not on
 	_strip.visible = on
 	for c in get_children():
 		if c.get_script() == Shade:
@@ -477,19 +505,19 @@ func _fill_list() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	_row_play.clear()
-	_row_stop.clear()
+	_row_start.clear()
+	_row_pair.clear()
 	for i in melodies.size():
 		var m: Dictionary = melodies[i]
 		var row := Kit.row(4)
 		var num := UiStyle.label(str(i + 1), UiStyle.MUTED)
 		num.custom_minimum_size.x = 20
 		row.add_child(num)
-		# Play | pause and stop (back to the start) joined, before the name.
-		var pair := _pair_of([["play", "[play_melody]", _play_row.bind(i)], ["stop", "[stop_to_start]", _stop_row.bind(i)]])
-		_row_play.append(pair.get_child(0))
-		_row_stop.append(pair.get_child(1))
-		row.add_child(pair)
+		# Before the name: ▶, pause | stop while it plays (back to the start).
+		var play_box := _play_box("[play_melody]", _play_row.bind(i), _stop_row.bind(i))
+		_row_start.append(play_box.get_child(0))
+		_row_pair.append(play_box.get_child(1))
+		row.add_child(play_box)
 		var name := UiStyle.label(m.title if m.title != "" else "[melody_untitled]")
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.clip_text = true
@@ -500,18 +528,22 @@ func _fill_list() -> void:
 		row.add_child(Kit.icon_button("build_draw", "[edit_melody]", _edit_tab.bind(i), ROW_H))
 		row.add_child(_asks.guard(Kit.icon_button("trash", "[delete_melody]", Callable(), ROW_H), _remove.bind(i)))
 		_list.add_child(row)
+	# A new melody and one pasted, opened in the editor (over its unsaved changes after a
+	# second tap); none past the most.
 	var add_row := Kit.row(GAP)
-	_add = Kit.button("[melody_new]", _new_melody.bind(null))
+	var full_list := melodies.size() >= Melody.MOST_MELODIES
+	_add = Kit.button("[melody_new]")
 	_add.icon = UiStyle.icon("plus")
-	_add.disabled = melodies.size() >= Melody.MOST_MELODIES
+	_add.pressed.connect(_new_melody.bind(_add))
 	_add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_row.add_child(_add)
-	_list_paste = Kit.button("[melody_paste_short]", Callable())
+	_list_paste = Kit.button("[melody_paste_short]")
 	_list_paste.icon = UiStyle.icon("paste")
+	_list_paste.pressed.connect(_paste.bind(_list_paste))
 	_list_paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_paste.pressed.connect(_paste.bind(null))
-	_list_paste.disabled = _add.disabled
-	_list_paste.visible = tools == Tools.LIST
+	for b: Button in [_add, _list_paste, _new_button, _paste_button]:
+		if b != null:
+			b.disabled = full_list
+	add_row.add_child(_add)
 	add_row.add_child(_list_paste)
 	_list.add_child(add_row)
 	_show_buttons()
@@ -594,18 +626,26 @@ func _editor_page() -> Control:
 	_paste_row.add_child(Kit.icon_button("close", "[close]", _close_paste, Kit.FIELD_H))
 	_paste_row.visible = false
 	page.add_child(_paste_row)
-	# The name, with the melody heard (play | pause) and stopped back to its start before it.
+	# The name: before it the melody heard (▶, pause | stop while heard), after it a new
+	# melody, undo | redo and clearing (user 2026-12-15).
 	_title_row = Kit.row(4)
-	var pair := _pair_of([["play", "[listen]", _listen_or_pause], ["stop", "[stop_to_start]", _stop_listening]])
-	_listen_button = pair.get_child(0)
-	_listen_stop = pair.get_child(1)
-	_title_row.add_child(pair)
+	var listen_box := _play_box("[listen]", _listen_or_pause, _stop_listening)
+	_listen_start = listen_box.get_child(0)
+	_listen_pair = listen_box.get_child(1)
+	_title_row.add_child(listen_box)
 	_title = Kit.field("[melody_name]", 0, Melody.MOST_TITLE, ROW_H)
 	_title.text_changed.connect(_title_typed)
 	_title_row.add_child(_title)
+	_new_button = Kit.icon_button("plus", "[melody_new]", Callable(), ROW_H)
+	_new_button.pressed.connect(_new_melody.bind(_new_button))
+	_title_row.add_child(_new_button)
+	var history := _pair_of([["undo", "[undo_ctrl_z]", undo], ["redo", "[redo_ctrl_y]", redo]])
+	_undo_button = history.get_child(0)
+	_redo_button = history.get_child(1)
+	_title_row.add_child(history)
+	_clear_button = _asks.guard(Kit.icon_button("build_erase", "[melody_clear]", Callable(), ROW_H), _clear)
+	_title_row.add_child(_clear_button)
 	page.add_child(_title_row)
-	_bar = Kit.row(GAP)
-	page.add_child(_bar)
 	var parts := []
 	for t: String in Melody.TRACKS:
 		parts.append([TRACK_NAMES[t], "", _show_track.bind(t)])
@@ -630,27 +670,13 @@ func _editor_page() -> Control:
 	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_nav.add_child(_page_label)
 	_nav.add_child(Kit.icon_button("next", "[page_on]", _turn.bind(1), ROW_H))
-	_history = _pair_of([["undo", "[undo_ctrl_z]", undo], ["redo", "[redo_ctrl_y]", redo]])
-	_undo_button = _history.get_child(0)
-	_redo_button = _history.get_child(1)
-	_melody_pair = _pair_of([["plus", "[melody_new]", Callable()], ["build_erase", "[melody_clear]", Callable()]])
-	_new_button = _melody_pair.get_child(0)
-	_new_button.pressed.connect(func() -> void: _new_melody(_new_button))
-	_clear_button = _asks.guard(_melody_pair.get_child(1), _clear)
-	_text_trio = _pair_of([["copy", "[copy]", _copy], ["share", "[share]", _share], ["paste", "[melody_paste]", Callable()]])
-	_copy_button = _text_trio.get_child(0)
-	_share_button = _text_trio.get_child(1)
-	_share_button.visible = Share.available()
-	_clear_alone = _asks.guard(Kit.icon_button("build_erase", "[melody_clear]", Callable(), ROW_H), _clear)
-	_copy_pair = _pair_of([["copy", "[copy]", _copy], ["share", "[share]", _share]])
-	_copy_buttons = [_copy_button, _copy_pair.get_child(0)]
-	_paste_button = _text_trio.get_child(2)
-	_paste_button.pressed.connect(func() -> void: _paste(_paste_button))
+	_nav.get_child(0).custom_minimum_size.x = STEP_ARROW
+	_nav.get_child(2).custom_minimum_size.x = STEP_ARROW
 	# The pages, the pace and the length as steppers of a value with its unit (user 2026-12-15):
 	# on one line under the grid when upright, one under another in the narrow side when wide.
 	_steps = BoxContainer.new()
-	_steps.add_theme_constant_override("separation", GAP)
 	_steps.add_child(_nav)
+	_ed_side.add_child(_steps)
 	var tempos: Array = TEMPOS.map(func(v: int) -> String: return Lang.f("[bpm_n]", [v]))
 	var lengths: Array = LENGTHS.map(func(v: int) -> String: return Lang.f("[pages_n]", [v / Melody.PAGE]))
 	_value_w = {"page": _widest(["%d/%d" % [Melody.MOST_STEPS / Melody.PAGE, Melody.MOST_STEPS / Melody.PAGE]]),
@@ -673,9 +699,24 @@ func _editor_page() -> Control:
 		# The stepper alone: no name (its unit says what it is), as wide as its parts.
 		row.get_child(0).visible = false
 		row.size_flags_horizontal = Control.SIZE_FILL
+		for arrow: int in [1, 3]:
+			(row.get_child(arrow) as Control).custom_minimum_size.x = STEP_ARROW
+	# Under them, before «Сохранить» (user 2026-12-15): copy | paste joined, share (a phone's).
+	_copy_line = Kit.row(GAP)
+	var text_pair := _pair_of([["copy", "[copy]", _copy], ["paste", "[melody_paste]", Callable()]])
+	_copy_button = text_pair.get_child(0)
+	_paste_button = text_pair.get_child(1)
+	_paste_button.pressed.connect(_paste.bind(_paste_button))
+	_paste_button.disabled = melodies.size() >= Melody.MOST_MELODIES
+	_new_button.disabled = _paste_button.disabled
+	_copy_line.add_child(text_pair)
+	_share_button = Kit.icon_button("share", "[share]", _share, ROW_H)
+	_share_button.visible = Share.available()
+	_copy_line.add_child(_share_button)
 	_keep = Kit.accent_button("[save]", _save)
 	_keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_more = Kit.icon_button("more", "[melody_more]", _toggle_menu, ROW_H)
+	_copy_line.add_child(_keep)
+	_ed_side.add_child(_copy_line)
 	_arrange()
 	return page
 
@@ -690,153 +731,23 @@ static func _widest(texts: Array) -> float:
 	var w := 0.0
 	for t: String in texts:
 		w = maxf(w, UiStyle.text_width(t))
-	return ceilf(w) + 6.0
+	return ceilf(w) + 4.0
 
 
-## Puts the editor's parts in their places for `tools` and the screen's shape (`_wide`: the
-## grid on the left, the rest beside it).
+## The steppers for the screen's shape (`_wide`: the grid on the left, the rest beside it): on
+## one line, each value as wide as its own, or one under another across the side.
 func _arrange() -> void:
-	for part: Control in [_history, _melody_pair, _text_trio, _steps, _keep, _more, _clear_alone, _copy_pair]:
-		if part.get_parent() != null:
-			part.get_parent().remove_child(part)
-	for holder: Control in [_ed_side, _bar]:
-		for c in holder.get_children():
-			holder.remove_child(c)
-			c.free()
 	_steps.vertical = _wide
+	_steps.add_theme_constant_override("separation", GAP if _wide else STEP_GAP)
 	for gap in _step_gaps:
 		gap.visible = not _wide
 	var most: float = _value_w.values().max()
 	_page_label.custom_minimum_size.x = most if _wide else _value_w.page
 	_tempo_value.custom_minimum_size.x = most if _wide else _value_w.tempo
 	_length_value.custom_minimum_size.x = most if _wide else _value_w.length
-	_keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_keep.custom_minimum_size.x = 0
-	_ed_side.add_child(_steps)
-	match tools:
-		Tools.BOTTOM:
-			_title_row.add_child(_history)
-			var line := _line(_ed_side)
-			line.add_child(_melody_pair)
-			line.add_child(_text_trio)
-			if _wide:
-				line = _line(_ed_side)
-			line.add_child(_keep)
-		Tools.TOP:
-			_bar.add_child(_history)
-			_bar.add_child(_melody_pair)
-			_bar.add_child(_text_trio)
-			_line(_ed_side).add_child(_keep)
-		Tools.MENU:
-			_title_row.add_child(_more)
-			var line := _line(_ed_side)
-			line.add_child(_history)
-			line.add_child(_keep)
-		Tools.CORNER:
-			_title_row.add_child(_history)
-			_line(_ed_side).add_child(_keep)
-		Tools.LIST:
-			_title_row.add_child(_history)
-			var line := _line(_ed_side)
-			line.add_child(_clear_alone)
-			line.add_child(_copy_pair)
-			line.add_child(_keep)
-	_bar.visible = _bar.get_child_count() > 0
-	_copy_pair.get_child(1).visible = _share_button.visible
-	if _corner != null:
-		_corner.visible = tools == Tools.CORNER and tab == 2
-	if _list_paste != null:
-		_list_paste.visible = tools == Tools.LIST
-
-
-## The editor's parts the arrangement leaves out are in no tree: they go with the window.
-func _notification(what: int) -> void:
-	if what != NOTIFICATION_PREDELETE:
-		return
-	for part: Variant in [_history, _melody_pair, _text_trio, _steps, _keep, _more, _clear_alone, _copy_pair]:
-		if part is Node and is_instance_valid(part) and (part as Node).get_parent() == null:
-			(part as Node).free()
-
-
-## A row of the editor's parts, `GAP` apart, added to `holder`.
-static func _line(holder: Control) -> HBoxContainer:
-	var line := Kit.row(GAP)
-	holder.add_child(line)
-	return line
-
-
-static func _room() -> Control:
-	var room := Control.new()
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return room
-
-
-## The menu «…» (Tools.MENU): the melody's tools as words, under its button, shown or hidden.
-func _show_menu(on: bool) -> void:
-	if not on:
-		if _menu != null and _menu.visible:
-			_menu.visible = false
-			_asks.disarm()
-		return
-	if _menu == null:
-		_menu = Control.new()
-		_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_menu.mouse_filter = Control.MOUSE_FILTER_STOP
-		_menu.gui_input.connect(_menu_input)
-		add_child(_menu)
-		var frame := PanelContainer.new()
-		frame.name = "frame"
-		_menu.add_child(frame)
-		var list := Kit.column(4)
-		frame.add_child(list)
-		for item: Array in [["plus", "[melody_new]", "new"], ["build_erase", "[melody_clear_all]", "clear"],
-				["copy", "[copy]", "copy"], ["share", "[share]", "share"], ["paste", "[melody_paste_short]", "paste"]]:
-			if item[2] == "share" and not _share_button.visible:
-				continue
-			var b := Kit.button(item[1], Callable(), 0.0, ROW_H)
-			b.icon = UiStyle.icon(item[0])
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.pressed.connect(_menu_pick.bind(item[2], b))
-			list.add_child(b)
-	_menu.visible = true
-	_menu.move_to_front()
-	var frame: PanelContainer = _menu.get_node("frame")
-	frame.reset_size()
-	# Under the button's right end, in the menu's own pixels (the HUD may be scaled).
-	var from: Control = _corner if tools == Tools.CORNER else _more
-	var rect: Rect2 = _menu.get_global_transform().affine_inverse() * from.get_global_rect()
-	var x := rect.position.x if tools == Tools.CORNER else rect.end.x - frame.size.x
-	frame.position = Vector2(clampf(x, 0.0, maxf(0.0, size.x - frame.size.x)), rect.end.y + 2.0)
-
-
-func _toggle_menu() -> void:
-	_show_menu(_menu == null or not _menu.visible)
-
-
-## A tap beside the menu closes it.
-func _menu_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed:
-		_show_menu(false)
-
-
-## A word of the menu tapped: one that would lose the notes or unsaved changes (clear; a new
-## or pasted melody over changes) asks a second tap on it, the menu staying open; then the
-## menu closes and it is done.
-func _menu_pick(kind: String, b: Button) -> void:
-	if (kind == "clear" or kind != "copy" and kind != "share" and changed()) and not _asks.ask(b):
-		return
-	_show_menu(false)
-	match kind:
-		"new":
-			_new_melody(null)
-		"clear":
-			_clear()
-		"copy":
-			_copy()
-		"share":
-			_share()
-		"paste":
-			_paste(null)
+	# One under another, they reach across the side as the line under them does.
+	for value: Label in [_page_label, _tempo_value, _length_value]:
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _wide else Control.SIZE_FILL
 
 
 ## The melody in the editor changed (a stroke, cleared, its pace or length): the state before
@@ -983,15 +894,13 @@ func _wait_copied(left: float) -> void:
 
 func _copied() -> void:
 	_say("[melody_copied]")
-	for b in _copy_buttons:
-		UiStyle.succeed(b, true)
+	UiStyle.succeed(_copy_button, true)
 	get_tree().create_timer(SAID).timeout.connect(_unlit_copy)
 
 
 func _unlit_copy() -> void:
-	for b in _copy_buttons:
-		if is_instance_valid(b):
-			UiStyle.succeed(b, false)
+	if is_instance_valid(_copy_button):
+		UiStyle.succeed(_copy_button, false)
 
 
 ## «Поделиться»: the melody's text to the device's sharing (Share).
@@ -1117,20 +1026,16 @@ func _stop_listening() -> void:
 	_show_buttons()
 
 
-## The play buttons as what plays: a pause on the one playing.
+## The play boxes as what plays: pause | stop on the melody playing, ▶ | stop on one paused,
+## the wide ▶ on the rest.
 func _show_buttons() -> void:
-	for i in _row_play.size():
-		var on := i == _playing_slot
-		_row_play[i].icon = UiStyle.icon("pause" if on else "play")
-		_row_play[i].tooltip_text = "[pause]" if on else "[play_melody]"
-		_row_stop[i].disabled = not on and not _paused.has(i)
-	if _listen_button != null:
-		_listen_button.icon = UiStyle.icon("pause" if _listening else "play")
-		_listen_button.tooltip_text = "[pause]" if _listening else "[listen]"
-		_listen_stop.disabled = not _listening and _listen_paused < 0
+	for i in _row_start.size():
+		_show_box(_row_start[i], _row_pair[i], i == _playing_slot, _paused.has(i), "[play_melody]")
+	if _listen_start != null:
+		_show_box(_listen_start, _listen_pair, _listening, _listen_paused >= 0, "[listen]")
 
 
-# --- The line under the tabs ---------------------------------------------------
+# --- The line of what plays, in its own frame under the window ---------------------
 
 func _bottom() -> Control:
 	var row := Kit.row(4)
@@ -1155,7 +1060,7 @@ func _stop_all() -> void:
 	_show_buttons()
 
 
-## The line under the tabs says `text` for `seconds` (what plays shows again after it).
+## The line of what plays says `text` for `seconds` (what plays shows again after it).
 func _say(text: String, seconds := SAID) -> void:
 	_playing.text = text
 	_said_until = Time.get_ticks_msec() + int(seconds * 1000.0)

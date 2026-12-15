@@ -356,8 +356,10 @@ func _test_rows() -> void:
 	p.free()
 
 
-## The window: one size on every tab, upright and on its side; the editor's changes undone
-## and redone; its melody heard and stopped back to its start; the window opens folded.
+## The window: one size on every tab, upright and on its side, the line of what plays in a
+## frame of its own under it; the editor's changes undone and redone; a melody heard, paused
+## and stopped back to its start by its play box; clearing and a new melody over changes
+## asking a second tap; the window opens folded.
 func _test_window() -> void:
 	# The tests run before the first frame, out of the tree: the window is made by hand.
 	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400)]:
@@ -374,11 +376,11 @@ func _test_window() -> void:
 			w.fit()
 			sizes.append(w.panel.size)
 		_check(sizes[0] == sizes[1] and sizes[1] == sizes[2], "one size on every tab at %s: %s" % [screen, sizes])
-		for kind: int in MusicWindow.Tools.values():
-			w.tools = kind
-			w._arrange()
-			w.fit()
-			_check(w.panel.size == sizes[0], "the tools placed so (%d) keep the size: %s" % [kind, w.panel.size])
+		_check(w._foot.visible and w._foot.get_parent() == w._main.get_parent()
+			and w._foot.get_index() == w._main.get_index() + 1 and w._bottom_row.get_parent() == w._foot,
+			"the line of what plays in a frame of its own under the window's")
+		w.set_compact(true)
+		_check(not w._foot.visible, "folded: no line of what plays")
 		host.free()
 	var host := Control.new()
 	host.size = Vector2(400, 869)
@@ -408,34 +410,45 @@ func _test_window() -> void:
 	var heard := []
 	w.listen.connect(func(_m: Dictionary, from: int) -> void: heard.append(from))
 	w.hush.connect(func() -> void: heard.append(-1))
+	_check(w._listen_start.visible and not w._listen_pair.visible, "nothing heard: the wide ▶ alone")
 	w._grid.page = 1
 	w._listen_or_pause()
-	_check(heard == [Melody.PAGE] and not w._listen_stop.disabled, "played from the page shown: %s" % [heard])
+	_check(heard == [Melody.PAGE] and w._listen_pair.visible and not w._listen_start.visible,
+		"played from the page shown, pause | stop in the ▶'s place: %s" % [heard])
+	w._listen_or_pause()
+	var first: Button = w._listen_pair.get_child(0)
+	_check(heard == [Melody.PAGE, -1] and w._listen_pair.visible and first.tooltip_text == "[listen]",
+		"paused: ▶ | stop")
 	w._stop_listening()
-	_check(heard == [Melody.PAGE, -1] and w._grid.page == 0 and w._listen_stop.disabled, "stopped: back to the start")
+	_check(w._grid.page == 0 and w._listen_start.visible and not w._listen_pair.visible,
+		"stopped: back to the start, the wide ▶ again")
 	w._listen_or_pause()
 	_check(heard[2] == 0, "then played from the start: %s" % [heard])
 	w._stop_listening()
+	_check(heard.size() == 4 and heard[3] == -1, "stopped while heard: hushed")
+	w._play_row(1)
+	_check(w._row_pair[1].visible and not w._row_start[1].visible and w._row_start[0].visible,
+		"a melody of the list played: its pause | stop, the others' ▶")
+	w._play_row(1)
+	_check(w._row_pair[1].visible and not w._row_start[1].visible, "paused: ▶ | stop stay")
+	w._stop_row(1)
+	_check(w._row_start[1].visible and not w._row_pair[1].visible, "stopped: the wide ▶ again")
 	w.edit(1)
 	w._grid.press(0, 0)
 	w._grid.release()
 	w.edit(2)
 	_check(w._undo_button.disabled, "another melody opened: nothing of the last to undo")
-	# The menu «⋮»: clearing, and a new melody over unsaved changes, ask a second tap on the word.
-	w.tools = MusicWindow.Tools.MENU
-	w._arrange()
+	# Clearing, and a new melody over unsaved changes, ask a second tap on their buttons.
 	w._grid.press(0, 0)
 	w._grid.release()
 	var notes: int = w.draft.tracks.main.size()
-	var b := Button.new()
-	w._menu_pick("clear", b)
-	_check(notes > 0 and w.draft.tracks.main.size() == notes, "clear from the menu waits for a second tap")
-	w._menu_pick("clear", b)
+	w._clear_button.pressed.emit()
+	_check(notes > 0 and w.draft.tracks.main.size() == notes, "clearing waits for a second tap")
+	w._clear_button.pressed.emit()
 	_check(w.draft.tracks.main.is_empty(), "the second tap clears")
 	var count: int = w.melodies.size()
-	w._menu_pick("new", b)
+	w._new_button.pressed.emit()
 	_check(w.slot == 2, "a new melody over unsaved changes waits for a second tap")
-	w._menu_pick("new", b)
+	w._new_button.pressed.emit()
 	_check(w.slot == count and w.draft.tracks.main.is_empty(), "the second tap opens a new one: %d" % w.slot)
-	b.free()
 	host.free()

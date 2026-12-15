@@ -667,19 +667,6 @@ const ICONS := {
 		"wwwwww",
 		"wwwwww",
 	],
-	# More actions in a menu (as a phone's ⋮).
-	"more": [
-		"ww",
-		"ww",
-		"..",
-		"..",
-		"ww",
-		"ww",
-		"..",
-		"..",
-		"ww",
-		"ww",
-	],
 	# Even both ways with 45° edges (user 2026-12-14): an odd one gets its middle doubled (UiStyle._even).
 	"play": [
 		"w...",
