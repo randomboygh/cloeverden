@@ -2798,7 +2798,7 @@
 "[marker_x_y]": "Marker %d · X %d, Y %d"
 "[slots_empty_with_a_thing]": "Slots: empty, with a thing, a count, a hand, a key"
 "[a_strip_of_cells_between]": "A strip of cells between arrows, like the hotbar and the build and farming palettes"
-"[strip_light_burning_food_fresh]": "Strip: light burning, food fresh, bag full"
+"[strip_light_burning_food_fresh]": "Strips: a tool, food, a bag, water, a light burning"
 "[quality_poor_plain_normal_good]": "Quality: poor, plain, normal, good, excellent"
 "[faded_the_thing_cant_be]": "Faded: the thing can't be used (nothing to shoot)"
 "[what_it_is_chips_of]": "What it is: chips of the chosen slot"

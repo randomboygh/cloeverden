@@ -43,7 +43,8 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 
 - `Sound.hush(level)` turns the buses Sounds and Music down (a death, `DeathFx`) in steps of `HUSH_STEP_DB`;
   UI, which is under Sounds, is lifted by as much, so the interface's own sounds stay as loud. A death's
-  sounds (`death`, `death_<look>`, bundle `sounds/player`) are the interface's.
+  sounds (`death`, `death_<look>`, bundle `sounds/player`) are the interface's. So is a tool breaking in the hand (`tool_break`, the server's
+  «[broke]» line, `Character.say`), heard with the buzz.
 
 **Rules**
 - Nothing sounds before the first tap or key (`Sound.unlocked`, the browser's autoplay rule); the files load

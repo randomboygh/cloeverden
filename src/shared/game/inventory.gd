@@ -700,6 +700,26 @@ func freshness(i: int) -> float:
 	return clampf(1.0 - float(_worn(s)) / ROTTEN, 0.0, 1.0)
 
 
+## How much is left of the tool in slot `i` before it breaks, 1 (whole) .. 0 (about to
+## break), by its swings at its own quality (Quality.durability); -1 for what does not wear,
+## and for a tool not used yet (only a worn one shows a strip).
+func durability_left(i: int) -> float:
+	var s = slots[i] if i >= 0 and i < slots.size() else null
+	if s == null or _worn(s) <= 0:
+		return -1.0
+	var lasts := Quality.durability(Items.get_item(s[0]).get("durability", 0), quality(s))
+	if lasts <= 0:
+		return -1.0
+	return clampf(1.0 - float(_worn(s)) / lasts, 0.0, 1.0)
+
+
+## How much is left of the most worn tool `id` in the bag, the one wear_tool wears next
+## (durability_left); -1 for none worn.
+func durability_left_of(id: String) -> float:
+	var order := _wear_order(id)
+	return durability_left(order[0]) if not order.is_empty() else -1.0
+
+
 ## How fast food spoils in winter, and under a roof (a cellar, a cave, a house), as a
 ## share of the full pace; both together multiply.
 const WINTER_RATE := 0.25

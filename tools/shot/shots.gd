@@ -1263,6 +1263,9 @@ const SHOTS := {
 	# the wear chip, "сделано умелой рукой: прочнее на N%" in its tip.
 	"bag-skilled": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
 		"give": "tools:stone_axe", "worn": -30},
+	# The strips under the cells (what is left of tools, food, water, a light's fire; how full
+	# bags are), a row of each kind at eight levels.
+	"strips": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "strips": true},
 	"bag-pc": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "bag": true},
 	# Items of each kind in the bag (the drawing of their pictures, 2026-11 icon style).
 	"bag-icons": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": 0,
