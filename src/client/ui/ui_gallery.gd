@@ -28,6 +28,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const Sound := preload("res://src/client/audio/sound.gd")
 
 ## The tabs: key, name and picture (UiStyle.ICONS). More than three, so they are icon tabs
 ## as every such row: the one shown with its picture and name, the others their picture.
@@ -584,12 +585,19 @@ func _vibration_page() -> void:
 		var row := _flow()
 		for id: String in Vibration.PATTERNS:
 			if Vibration.PATTERNS[id][2] == step[0]:
-				row.add_child(Kit.button(VIBRATIONS[id], feel.bind(id)))
+				row.add_child(_own_buzz(Kit.button(VIBRATIONS[id], feel.bind(id))))
 		if step[0] == Vibration.IMPORTANT:
 			for h: Array in VIBRATION_HURTS:
-				row.add_child(Kit.button(h[1], feel_hurt.bind(h[0], h[1])))
+				row.add_child(_own_buzz(Kit.button(h[1], feel_hurt.bind(h[0], h[1]))))
 		elif step[0] == Vibration.USUAL:
-			row.add_child(Kit.button("[vib_hit]", feel_hit))
+			row.add_child(_own_buzz(Kit.button("[vib_hit]", feel_hit)))
+
+
+## Button `b` buzzing its own pattern, without the click every button buzzes (Sound.OWN_BUZZ:
+## the phone's new buzz would cut it).
+static func _own_buzz(b: Button) -> Button:
+	b.set_meta(Sound.OWN_BUZZ, true)
+	return b
 
 
 ## Buzzes pattern `id` of Vibration.PATTERNS whatever the setting, and tells its name.
