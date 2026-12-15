@@ -302,6 +302,12 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if i == 0 and shot.get("beasts_hold", false):
 			# The "free" beasts go about their life from here (`beasts_hold`).
 			_let_pack_go(shot)
+		if shot.has("wind_turn"):
+			# The wind turns smoothly from `wind` to `wind_turn` [angle, first frame, last frame] (the vanes follow).
+			var wt: Array = shot.wind_turn
+			var k := smoothstep(float(wt[1]), float(wt[2]), float(i))
+			main.session.clock.wind_to = lerp_angle(float(shot.get("wind", 0.0)), float(wt[0]), k)
+			main.session.clock.wind_angle = main.session.clock.wind_to
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0

@@ -253,6 +253,10 @@ func _open_screens(shot: Dictionary) -> void:
 		main.settings.give_tools()
 		await process_frame
 		await process_frame
+	if shot.has("looks") and not shot.get("bag", false):
+		# The player in looks of their own (as hello gives them; the `bag` shots set theirs apart).
+		main.host.player.looks = shot.looks
+		main.character.looks = shot.looks
 	if shot.has("wear"):
 		for worn: String in (shot.wear if shot.wear is Array else [shot.wear]):
 			main.host.player.give(worn, 1)
@@ -457,11 +461,12 @@ func _open_screens(shot: Dictionary) -> void:
 		for i in 30:
 			await process_frame
 	if shot.has("team"):
+		band_dress = shot.get("band", [])
 		_fake_team(main, shot.team)
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame
-		if shot.team == "looks":
+		if shot.team == "looks" or shot.has("band"):
 			# Their sheets in their looks are built a part a frame.
 			for i in 80:
 				await process_frame

@@ -342,6 +342,15 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		var step: Vector3 = shot.step
 		main.player.position += Vector3(step.x, 0.0, step.z)
 		main.player.position.y = main.world.surface_y(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) * CELL
+	if shot.has("pave"):
+		# `pave` [[material, x0, z0, x1, z1], ...]: boxes of cells off the player laid with that material
+		# into the ground (paving, boardwalk, a trodden path), as places.lay_roads lays them.
+		main.chunks.build_around()
+		var c := Vector3i((main.player.position / CELL).floor())
+		for r: Array in shot.pave:
+			for x in range(int(r[1]), int(r[3]) + 1):
+				for z in range(int(r[2]), int(r[4]) + 1):
+					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
 	if shot.get("puddle", false):
 		main.player.position = _puddle_near(main.player.position)
 	if shot.get("gather", false):
