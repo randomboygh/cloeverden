@@ -26,6 +26,8 @@ const Switch := preload("res://src/client/ui/kit/switch.gd")
 ## How far a finger may move between the press and the lift of a tap on a switch's
 ## name, in UI pixels (DragScroll's deadzone: further, the list scrolls).
 const TAP_WOBBLE := 6.0
+## The shade under a row's value, between its arrows.
+const VALUE_SHADE := Color(0, 0, 0, 0.22)
 ## The pairs of values that make a row a switch: [off, on].
 const SWITCHES := [["[off]", "[on]"], ["[hidden]", "[shown]"]]
 
@@ -91,11 +93,12 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 		return row
 	var left := _arrow(row, "prev", index, -1)
 	var value := UiStyle.label()
-	value.custom_minimum_size = Vector2(value_width, 0)
+	value.custom_minimum_size = Vector2(value_width, arrow)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value.clip_text = true
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	value.add_theme_stylebox_override("normal", _value_shade())
 	row.add_child(value)
 	var right := _arrow(row, "next", index, 1)
 	if opts.has("open"):
@@ -105,6 +108,18 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 	r.merge(opts)
 	rows.append(r)
 	return row
+
+
+## The light shade under a row's value, between its arrows (user 2026-12-15): square, as
+## the pixel art's frames are; made once and shared.
+static func _value_shade() -> StyleBoxFlat:
+	if _shade == null:
+		_shade = StyleBoxFlat.new()
+		_shade.bg_color = VALUE_SHADE
+	return _shade
+
+
+static var _shade: StyleBoxFlat
 
 
 ## A row of the owner's own making (a field, a count with a button) that takes the

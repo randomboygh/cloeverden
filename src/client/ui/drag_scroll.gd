@@ -10,7 +10,7 @@ extends Node
 ## (HotbarSlot.on_release) and ask `dragged` first (see take_tap): a touch that scrolled
 ## picks nothing. Buttons in the list need nothing: once the finger drags, the press of
 ## every button in it is let go (_let_go), so the lift presses none. A touch that begins
-## on a slider, a scroll bar or a text field is theirs and scrolls nothing.
+## on a slider, a scroll bar or a text field being edited is theirs and scrolls nothing.
 ##
 ## A finger (or the mouse) that pulls a list down past its top by REVEAL and lets go
 ## sends `pulled` (PullSearch shows its search field then); with `short_pull` a list
@@ -478,7 +478,8 @@ func _now() -> int:
 ## Lets go the press of every button under `node`, so the finger lifting off one after a
 ## drag presses nothing: turning a button off and on again drops its press.
 static func _let_go(node: Node) -> void:
-	for c in node.get_children():
+	# Internal children too: a text field's cover (TextField).
+	for c in node.get_children(true):
 		var b := c as BaseButton
 		if b != null and not b.disabled:
 			b.disabled = true
@@ -494,7 +495,10 @@ static func _held_by_control(node: Node, pos: Vector2) -> bool:
 		var control := c as Control
 		if control == null or not control.is_visible_in_tree():
 			continue
-		if control is Slider or control is ScrollBar or control is SpinBox or control is LineEdit or control is TextEdit:
+		# A text field only while it is edited: one not edited takes the keys at a lift, as
+		# a button acts (TextField), so a drag begun on it scrolls the list.
+		var typing := (control is LineEdit or control is TextEdit) and control.has_focus()
+		if control is Slider or control is ScrollBar or control is SpinBox or typing:
 			if control.get_global_rect().has_point(_local_to_canvas(control, pos)):
 				return true
 		elif _held_by_control(c, pos):

@@ -1,6 +1,13 @@
 extends Node
 ## What every text field of the game's interface gets (TextField.fit), as the sign's lines
 ## first did on the phone (2026-11-09/11):
+## - a field not being edited takes the keys (and the phone's keyboard comes up) as the finger
+##   or the mouse button lifts over it, as every button acts (user 2026-12-15): a cover over it
+##   (a Button with nothing drawn) takes the press, so a touch that began on it and went on to
+##   scroll its list takes nothing (DragScroll lets the cover's press go), and a lift off it
+##   takes nothing either; the caret goes after the text then, and a lift on the clear button
+##   (PullSearch's cross) empties the field as it takes the keys. While the field is edited the
+##   cover is away: a tap moves the caret, a drag selects;
 ## - the caret goes after the text written when the field takes the keys (a phone's keyboard
 ##   is shown it before the tap's own place), and nothing is selected then;
 ## - the caret is drawn while the field is edited even when the window has no focus: on the
@@ -8,7 +15,9 @@ extends Node
 ##   hides its caret without it;
 ## - on the web, the browser's tab hidden or shown again takes the keys from the field and
 ##   closes the keyboard, so the next tap opens it as the first time did (on Android a tab
-##   switched and back left the keyboard up with no letter reaching the field);
+##   switched and back left the keyboard up with no letter reaching the field); in the APK the
+##   game put away (another app, the phone locked) and back does the same, since the phone hides
+##   its keyboard then without the engine seeing it go (its height stayed, CameraRig._safe_rect);
 ## - on a touch screen a touch that begins off the field being edited (on the world, on a
 ##   button, on the window's empty place) lets the field go as the finger lifts, after a
 ##   button's action, and so the keyboard closes; one that begins on the field never does,
@@ -72,6 +81,9 @@ var _was_up := false
 var _in := 0.0
 ## The touch began off the field while it had the keys: it lets it go as it lifts.
 var _armed := false
+## The cover over the field while it is not edited, and where its press was, in the field.
+var _cover: Button
+var _press_at := Vector2.ZERO
 
 
 ## Makes `f` behave as every text field of the game does (see the top); returns it.
@@ -85,8 +97,25 @@ static func fit(f: LineEdit) -> LineEdit:
 			_tabs = JavaScriptBridge.get_interface("cloeverden_tabs")
 	var watch = (load("res://src/client/ui/text_field.gd") as GDScript).new()
 	watch._field = f
+	watch._cover = _cover_of(f)
+	watch._cover.gui_input.connect(watch._on_cover_input)
+	watch._cover.pressed.connect(watch._take)
 	f.add_child(watch)
 	return f
+
+
+## A button over all of `f` with nothing drawn, acting as the press lifts (see the top).
+static func _cover_of(f: LineEdit) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_IBEAM
+	var none := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(state, none)
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	f.add_child(b, false, Node.INTERNAL_MODE_FRONT)
+	return b
 
 
 static func _to_end(f: LineEdit) -> void:
@@ -103,8 +132,38 @@ func _ready() -> void:
 	_watch(_field.has_focus())
 
 
+func _on_cover_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		_press_at = event.position
+
+
+## The lift of a tap on the cover: the field takes the keys (its FOCUS_ENTER shows the
+## keyboard, inside the touch's own handler on the web); one on the clear button empties it.
+func _take() -> void:
+	if _field.clear_button_enabled and _field.text != "" and _field.editable and _on_clear(_press_at):
+		_field.clear()
+	_field.grab_focus()
+
+
+## Whether `at` (in the field) is over its clear button, as LineEdit tells it.
+func _on_clear(at: Vector2) -> bool:
+	var icon := _field.get_theme_icon("clear")
+	var room := _field.get_theme_stylebox("normal").get_margin(SIDE_RIGHT)
+	return icon != null and at.x > _field.size.x - icon.get_width() - room
+
+
+## The phone app put away or back: the field lets the keys go (see the top).
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED) \
+			and _field != null and _field.has_focus():
+		_field.release_focus()
+		DisplayServer.virtual_keyboard_hide()
+
+
 ## Reads the count and the touches only while the field has the keys.
 func _watch(on: bool) -> void:
+	if _cover != null:
+		_cover.visible = not on
 	set_process(on and _tabs != null)
 	set_process_input(on)
 	_armed = false
