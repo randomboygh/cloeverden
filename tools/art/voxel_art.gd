@@ -120,6 +120,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return barrel()
 		"trap":
 			return trap()
+		"snare":
+			return snare()
 		"fish_trap":
 			return fish_trap()
 		"rug":
@@ -1437,6 +1439,46 @@ static func trap() -> VoxelModel:
 	m.set_voxel(Vector3i(3, 1, 3), Color(0.92, 0.5, 0.16))
 	m.set_voxel(Vector3i(4, 1, 3), Color(0.92, 0.5, 0.16))
 	m.set_voxel(Vector3i(5, 1, 3), Color(0.35, 0.62, 0.25))
+	return m
+
+
+## A bird snare on one cell: a low pen of twigs stuck in the ground, open to the south, two
+## forked stakes across its mouth holding a crossbar, a noose of pale cord hanging from the bar
+## in the mouth, and red berries for bait lying inside behind it.
+static func snare() -> VoxelModel:
+	var m := VoxelModel.new()
+	var pole := Color(0.4, 0.28, 0.17)
+	var pole_lit := Color(0.52, 0.37, 0.22)
+	var twig := Color(0.6, 0.47, 0.3)
+	var twig_lit := Color(0.7, 0.56, 0.36)
+	var cord := Color(0.86, 0.82, 0.7)
+	var berry := Color(0.78, 0.13, 0.15)
+	var berry_lit := Color(0.94, 0.3, 0.26)
+	# The pen: twigs two or three high round the west, north and east, every other voxel.
+	for z in range(1, 5):
+		var h := 3 if z % 2 == 1 else 2
+		for y in h:
+			m.set_voxel(Vector3i(1, y, z), twig_lit)
+			m.set_voxel(Vector3i(6, y, z), twig)
+	for x in range(2, 6):
+		for y in (3 if x % 2 == 0 else 2):
+			m.set_voxel(Vector3i(x, y, 1), twig if x % 2 == 0 else twig_lit)
+	# The stakes at the mouth, forked at the top, the crossbar laid in the forks.
+	for y in 5:
+		m.set_voxel(Vector3i(1, y, 5), pole_lit)
+		m.set_voxel(Vector3i(6, y, 5), pole)
+	m.set_voxel(Vector3i(0, 5, 5), pole_lit)
+	m.set_voxel(Vector3i(7, 5, 5), pole)
+	for x in range(1, 7):
+		m.set_voxel(Vector3i(x, 5, 5), pole_lit if x < 4 else pole)
+	# The noose hanging from the bar, a ring over the ground in the mouth.
+	for p: Vector3i in [Vector3i(3, 4, 5), Vector3i(4, 4, 5), Vector3i(2, 3, 5), Vector3i(5, 3, 5),
+			Vector3i(2, 2, 5), Vector3i(5, 2, 5), Vector3i(3, 1, 5), Vector3i(4, 1, 5)]:
+		m.set_voxel(p, cord)
+	# The bait inside behind the noose.
+	for p: Vector3i in [Vector3i(3, 0, 3), Vector3i(4, 0, 3), Vector3i(3, 0, 2)]:
+		m.set_voxel(p, berry)
+	m.set_voxel(Vector3i(4, 0, 2), berry_lit)
 	return m
 
 

@@ -78,7 +78,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `fish_trap` cells; one that gets within `TRAP_NEAR` stays in it as its `catch`, eating one bait (`_fish_put_in`),
   up to `fish_holds` fish (`fish_in`); frozen over it calls none. Far from players `step_far_fish` catches a fish of
   the water's biome (`far_fish_kinds`, picked by school size `count`) with the chance `1 − exp(−days × present /
-  mean)`, the mean `fish_days` with bait, `FISH_BARE_DAYS` times it without; `keeps` 0 keeps its fish fresh)
+  mean)`, the mean `fish_days` with bait, `FISH_BARE_DAYS` times it without; `keeps` 0 keeps its fish fresh.
+  Which kinds a trap takes is `trap_takes`: a creature's `trap_in` names its trap ("" any plain one), its
+  `trap_bait` lures it (else its `tame_food`, `trap_bait`). A bird snare (backlog 2в.8, item `trap_picky`) takes
+  only the kinds naming it; one caught dies in the noose (`_snare_body`): its carcass lies at the snare's middle
+  as a hunt's body (`body`, `tint`, `Wildlife.note_body`, `drops_changed`), and the snare is full while a body
+  lies within `TRAP_NEAR` (`snared`). Far from players a swimmer (the duck) is caught only with water within the
+  snare's reach, looked at while its chunk is kept and remembered by cell (`trap_by_water`))
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the water column ahead within `LAUNCH_REACH`, the whole
   hull `Body.HULL` on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on

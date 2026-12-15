@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snare/bundle.yaml
+"[tools.snare.bundle]": "Bird snare"
+
+# content/tools/snare/data/items.yaml
+"[tools.items.snare]": "Bird snare"
+"[tools.items.snare.about]": "A cord noose between two stakes before a little pen of twigs. Put berries inside for a black grouse, grain or flatbread for a duck: the bird comes for the bait and is caught in the noose."
+
+# content/tools/snare/data/recipes.yaml
+"[tools.recipes.snare]": "Bird snare"

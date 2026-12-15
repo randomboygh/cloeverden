@@ -963,6 +963,14 @@ const SHOTS := {
 		"put": [["animals:smokehouse", [-2.0, -3.0], {"fuel": 2000.0}], ["animals:smokehouse", [2.0, -3.0]]]},
 	"smokehouse-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put": [["animals:smokehouse", [-2.0, -3.0], {"fuel": 2000.0}], ["animals:smokehouse", [2.0, -3.0]]]},
+	# Bird snares at a forest edge, a live trap beside them for size; a black grouse caught in the west one, a duck
+	# in the east one; grass hidden.
+	"snare": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true,
+		"put": [["tools:snare", [-2.0, -3.0], {"snared": "animals:grouse"}], ["tools:trap", [0.0, -3.0]], ["tools:snare", [2.0, -3.0], {"snared": "animals:duck"}],
+			["tools:snare", [4.0, -3.0]]]},
+	"snare-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "turn": 6,
+		"put": [["tools:snare", [-2.0, -3.0], {"snared": "animals:grouse"}], ["tools:trap", [0.0, -3.0]], ["tools:snare", [2.0, -3.0], {"snared": "animals:duck"}],
+			["tools:snare", [4.0, -3.0]]]},
 	# Fish traps on the bottom of shallow water by the shore, turned different ways; grass hidden.
 	"fish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},

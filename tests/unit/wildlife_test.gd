@@ -129,6 +129,7 @@ func _test_wildlife() -> void:
 	_test_fire(w)
 	_test_taming(w)
 	_test_trap(w)
+	_test_snare(w)
 	_test_fish_trap(w)
 	_test_attacks(w)
 	_test_clover()
@@ -1438,6 +1439,82 @@ func _test_trap(w: WorldData) -> void:
 	_check(life.animals.size() == before + 1 and out.kind == kind and out.owner == 5 and not out.stay.is_finite()
 		and who.inventory.count("tools:live_rabbit") == 0, "let out, it is tame and follows its owner")
 
+
+
+## A bird snare (a `trap_picky` trap, backlog 2в.8): only the birds naming it come, for their
+## own bait (berries call the black grouse, a carrot nobody); one caught dies in the noose and
+## lies in the snare as a body, a berry eaten; with a body in it the snare calls no other; a
+## live trap does not call the birds, the snare not the hare; far from players a duck is
+## caught only with water within the snare's reach.
+func _test_snare(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	_alone(life)
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	var placed := Placed.new()
+	placed.world = w
+	life.placed = placed
+	var who := Owner.new()
+	who.position = Vector3(60.0, 6.0, 40.0) * WorldData.CELL
+	who.position.y = life.ground(who.position.x, who.position.z)
+	life.people = []
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	var kind := "animals:grouse"
+	_check(AiRules.SPECIES[kind].get("trap_in", "") == "tools:snare" and AiRules.SPECIES["animals:duck"].get("trap_in", "") == "tools:snare",
+		"the snare's bundle names it the trap of the black grouse and the duck")
+	var cell := Vector3i(floori(who.position.x / WorldData.CELL) + 2, floori(who.position.y / WorldData.CELL + 0.01), floori(who.position.z / WorldData.CELL))
+	var snare := placed.put("tools:snare", cell)
+	_check(not snare.is_empty() and snare in placed.traps, "a snare is set down as a trap")
+	var mid := Placed.center(snare)
+	var at := mid + Vector3(4.0, 0.0, 0.0) * WorldData.CELL
+	at.y = life.ground(at.x, at.z)
+	var bird := _animal(life, kind, at)
+	var hare := _animal(life, "animals:rabbit", at + Vector3(0.0, 0.0, 1.0))
+	snare.items.add("plants:carrot", 1)
+	for i in 40:
+		actions.step_traps(WorldActions.TRAP_EVERY)
+	_check(not bird.bait.is_finite() and not hare.bait.is_finite(), "a carrot in a snare lures neither the grouse nor the hare")
+	snare.items.remove("plants:carrot", 1)
+	life.animals.erase(hare)
+	life._kin_of = -1
+	var trap := {"item": "tools:trap", "items": snare.items}
+	snare.items.add("plants:cranberry", 2)
+	_check(not WorldActions._trap_baits(trap).has(kind) and WorldActions._trap_baits(snare).keys() == [kind],
+		"berries in a live trap call no grouse, in a snare they do")
+	var lured := false
+	for i in 40:
+		actions.step_traps(WorldActions.TRAP_EVERY)
+		if bird.bait.is_finite():
+			lured = true
+			break
+	_check(lured, "berries in the snare lure a wild grouse within its reach")
+	for i in 1200:
+		life.update(0.05)
+		if i % 40 == 39:
+			actions.step_traps(WorldActions.TRAP_EVERY)
+		if bird.gone:
+			break
+	var body := actions.snared(snare)
+	_check(bird.gone and snare.items.count("plants:cranberry") == 1 and not body.is_empty() and body[0] == AiRules.SPECIES[kind].carcass
+		and body[3].get("body", "") == kind and life.bodies.any(func(b: Array) -> bool: return is_same(b[1], body)),
+		"the grouse walks in, eats a berry and dies in the noose: its body lies in the snare (gone %s, %d berries, body %s)"
+			% [bird.gone, snare.items.count("plants:cranberry"), body])
+	var other := _animal(life, kind, at)
+	for i in 40:
+		actions.step_traps(WorldActions.TRAP_EVERY)
+	_check(not other.bait.is_finite(), "a snare with a body in it lures no other")
+	life.animals.erase(other)
+	life._kin_of = -1
+	var drops: Array = w.drops_at(WorldData.chunk_key(cell.x, cell.z))
+	drops.erase(body)
+	_check(actions.snared(snare).is_empty(), "the body taken, the snare is empty again")
+	var duck := "animals:duck"
+	var dry: bool = not actions.trap_by_water(snare)
+	if dry:
+		_check(actions.far_catch_chance(duck, snare, 30.0) == 0.0, "a far snare with no water near catches no duck")
+	_check(actions.far_catch_chance(kind, snare, 30.0) >= 0.0, "a far snare has a chance for the grouse")
 
 
 ## A fish trap (ActionsTame.step_fish_traps, backlog 2b.13) on the bottom of a pond's shallow

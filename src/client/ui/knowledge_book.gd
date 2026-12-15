@@ -1270,6 +1270,15 @@ func _creature_card(id: String) -> void:
 			if Items.has(item):
 				food.append(item)
 		_item_rows("[book_eats_from_a_hand]", food)
+	# A bird snare (a `trap_picky` trap) that catches it, once the snare has been in the bag: its bait.
+	var snare := str(spec.get("trap_in", ""))
+	if snare != "" and Items.has(snare) and Items.get_item(snare).get("trap_picky", false) and _knows.seen.has(Items.canon(snare)):
+		_note("[book_caught_in_a_snare]")
+		var bait := []
+		for item: String in spec.get("trap_bait", []):
+			if Items.has(item):
+				bait.append(item)
+		_item_rows("[book_snare_bait]", bait)
 	if facts.size() < 3:
 		_note("[book_meet_it_more]")
 

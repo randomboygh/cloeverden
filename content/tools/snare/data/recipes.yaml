@@ -1,0 +1,9 @@
+# Recipe of the "Bird snare" bundle: two "Resources" branches for the stakes and the pen, "Materials" rope for the
+# noose; hunting level 2 opens it (decision 202). All the recipe fields are in docs/DATA_MODEL.md.
+- id: snare
+  title: "[tools.recipes.snare]"
+  makes: snare
+  skill: hunt
+  level: 2
+  needs: {resources:branch: 2, materials:cord: 2}
+  time: 4

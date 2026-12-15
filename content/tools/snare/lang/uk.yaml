@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snare/bundle.yaml
+"[tools.snare.bundle]": "Сильце на птахів"
+
+# content/tools/snare/data/items.yaml
+"[tools.items.snare]": "Сильце на птахів"
+"[tools.items.snare.about]": "Петля з мотузки між двома кілками перед загородкою з прутів. Покладіть усередину ягоди для тетерука, зерно або коржик для качки: птах прийде по принаду й потрапить у петлю."
+
+# content/tools/snare/data/recipes.yaml
+"[tools.recipes.snare]": "Сильце на птахів"

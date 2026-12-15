@@ -458,6 +458,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A bird snare: two forked stakes and a crossbar, a noose of cord hanging between them, berries under it.
+	"snare": [["wood", "cord", "red"], [
+		"............",
+		".c........c.",
+		".bccccccccb.",
+		".cb..gg..cb.",
+		".cb.g..f.cb.",
+		".cb.g..f.cb.",
+		".cb.g..f.cb.",
+		".cb..ff..cb.",
+		".cb......cb.",
+		".cb.jkji.cb.",
+		".aa.iiii.aa.",
+		"............",
+	]],
 	# A fish trap: a basket of rods round darker hoops, its tail tied with cord, its mouth open to the east.
 	"fish_trap": [["straw", "wood", "cord"], [
 		"............",

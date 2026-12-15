@@ -321,6 +321,9 @@ const SCHEMAS := {
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},
+		# A snare: the trap calls only the creatures whose `trap_in` names it, and one caught
+		# dies in it (its body lies there).
+		"trap_picky": {"type": "bool", "default": false},
 		# A live animal caught in a trap (a creature's `trapped`): let out by the action
 		# button, tame.
 		"alive": {"type": "bool", "default": false},
@@ -544,6 +547,11 @@ const SCHEMAS := {
 		# one on average once in this many days of the game (ActionsTame.step_far_traps);
 		# 0 catches none there.
 		"trap_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# The trap item that catches it ("" any trap that is not `trap_picky`, with a
+		# `trapped` item) and what lures it there ([] its `tame_food`); a picky one (a snare)
+		# leaves its body lying in it (ActionsTame._put_in).
+		"trap_in": {"type": "ref:items", "soft": true, "default": "", "rel": "caught_in"},
+		"trap_bait": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "feeds_on"},
 		# Fishing: what a swimmer becomes in the bag when it is pulled out on a rod's line
 		# (WorldActions.fish, Fishing); "" none bites.
 		"catch": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "fish"},
@@ -1097,6 +1105,7 @@ const RELATIONS := {
 	"grows_into": "planted or sown, grows into the named record",
 	"repaired_with": "is mended with the named items",
 	"feeds_on": "eats or seeks out the named records",
+	"caught_in": "is caught in the named trap",
 	"lives_in": "appears in the named biomes",
 	"spawns": "grows the named records over its land",
 	"produces": "makes the named item",

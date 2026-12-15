@@ -548,6 +548,9 @@ func _settle(shot: Dictionary) -> void:
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):
 				e.melt = float(put[2])
 				main.session.placed.melt_changed.emit(e)
+			# {snared: kind}: a bird snare with that bird caught in it (ActionsTame._snare_body).
+			if more.has("snared") and not e.is_empty():
+				main.session.actions._snare_body(e, more.snared, 0)
 	# Things set down on the bottom of shallow water (fish traps): [item, turn] each, at the water cells a
 	# cell deep (air over them, the bottom under them) nearest the player, 3 cells apart at least.
 	if shot.has("put_wet"):

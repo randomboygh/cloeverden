@@ -7,6 +7,9 @@
 # the frames a flyer plays in the air), the idle's other frames (one animation), the walk (and the swim) on the ground
 # (hop with walks: steps, not hops), four frames each, and one frame of death (no hurt frames: a struck one flashes red); killed,
 # it lies on its death frame till its carcass is taken.
+# The bird snare of "Tools" catches it (trap_in): it comes ashore to one set by water (trap_bait) and dies in the noose; far from
+# every player a baited snare catches one on average once in trap_days days (soft references: without the snare
+# or the bait's bundle they are dropped).
 - id: duck
   title: "[animals.creatures.duck]"
   mass: 1.2
@@ -36,3 +39,6 @@
   health: 3
   coat: feathers
   carcass: small_carcass
+  trap_in: tools:snare
+  trap_bait: [plants:grain, plants:flatbread]
+  trap_days: 3
