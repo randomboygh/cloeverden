@@ -47,8 +47,8 @@ const TURN_HIGH := BARKS
 ## its bark's 4 from 7, the colour its leaves' middle step turns in autumn (AUTUMN_AT: alpha 0 for the season's shared
 ## tint), then (from DRY_AT) the 7 steps of the dry leaves kept in winter and (BLOSSOM_AT) of the
 ## blossom (alpha 0 where it has none), then (WOOD_AT) the colours of its stumps' cut wood, 6 steps and the resin's,
-## then (FRUIT_AT) its fruit's colour in summer (alpha 0: none), how many px across (red x 255), the share of the
-## crown holding one (green) and whether in pairs (blue), its other shades (up to 3 more: look.yaml's `fruit` list),
+## then (FRUIT_AT) its fruit's colour in summer (alpha 0: none), a texel left empty (a fruit's size and pairs come
+## with its card: _fruits), its other shades (up to 3 more: look.yaml's `fruit` list),
 ## then (FRUIT_UNRIPE_AT) its green and turning colours while it ripens (alpha 0: it hangs ripe)
 ## (look.yaml's leaves, bark, dry, blossom, wood; tree_volume.gdshader's ramp, tree_seasons.gdshaderinc's SEASON_*).
 const RAMP_W := 40
@@ -447,6 +447,10 @@ static func setup() -> bool:
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
 			_shaded(lk, one)
+		# Its fruit on the grown trees' crowns and the young ones' (the saplings have none).
+		if not (p.get("fruit", []) as Array).is_empty():
+			for li in mine.size() + little.size():
+				_fruits(mine[li] if li < mine.size() else little[li - mine.size()], p, i * 64 + li)
 	var bush_ramps := _bushes(pics, modules, fronds, barks, maps)
 	if pics.is_empty():
 		return false
@@ -823,6 +827,130 @@ static func _winter_of(l: Dictionary) -> Array:
 const CUSHION_BIT := 32
 const BREAK_BIT := 64
 const CUSHION_UP := 0.5
+## A clump's bits for a fruit on a crown's clump (tree_seasons.gdshaderinc's FRUIT_BIT: BREAK_BIT's 64 without
+## CUSHION_BIT). A look's fruit hangs FRUIT_APART / sqrt(look.yaml's `fruit_share`) px apart at least (the apples'
+## 0.32: 11.5 px, as thick as their pictures' fruit hung, about one in three of the crown's 9-px squares), at places
+## tried FRUIT_TRIES times on each clump of leaves, each within FRUIT_REACH px of the clump's place, in the plane across
+## its normal (the leaves round its middle lie there).
+const FRUIT_BIT := 64
+const FRUIT_APART := 6.5
+const FRUIT_TRIES := 4
+const FRUIT_REACH := 5.0
+
+
+## Look `lk`'s fruit (species pictures `p`: Trees.SPECIES' look.yaml `fruit`, `fruit_size`, `fruit_share`,
+## `fruit_pairs`, `fruit_unripe`), kept as its `fruit` part (as its crown's, which _lay draws with the crown, never in
+## its shadows): a card for each fruit (a pair of cherries: one for both) at places on its crown's clumps no nearer
+## each other than FRUIT_APART says (the places tried in a random order by `seed`, each kept where none kept before is
+## that near: one look, one layout; the trees of a look differ by their turn and by their own random in the shader),
+## so it hangs evenly all round the crown, in no clusters where clumps crowd. Its corners at its clump's place, with
+## its normal, its quarter and its own random: the shader lays the card on the clump's, sways it with it and lets it
+## fall with it; CUSTOM0.y its word (tree_volume.gdshader's vertex()): its place off the clump's (fruit_off's px, + 8,
+## 4 bits each), its size less 2 (2 bits), whether in pairs and whether it ripens on the tree (a bit each) and its own
+## random (10 bits).
+static func _fruits(lk: Dictionary, p: Dictionary, seed: int) -> void:
+	var share := float(p.get("fruit_share", 0.0))
+	if share <= 0.0:
+		return
+	var apart := FRUIT_APART / sqrt(share)
+	var crown: Dictionary = lk.parts[0]
+	var pos: PackedVector3Array = crown.pos
+	var nrm: PackedVector3Array = crown.nrm
+	var custom: PackedFloat32Array = crown.custom
+	var rank: PackedFloat32Array = crown.spheroid
+	var kind := clampi(int(p.get("fruit_size", 2)) - 2, 0, 2) * 256 + (1024 if p.get("fruit_pairs", false) else 0) \
+		+ (0 if (p.get("fruit_unripe", []) as Array).is_empty() else 2048)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	# The places tried (px, in the look's frame): FRUIT_TRIES on each clump of leaves (kind 0, its module's bits alone:
+	# not a sprout's, a ball of snow, a cushion).
+	var quad := PackedInt32Array()
+	var word := PackedInt32Array()
+	var at := PackedVector3Array()
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for q: int in crown.quads:
+		var kb := roundi(custom[q * 16])
+		if kb % 8 != 0 or kb >> 3 >= 8:
+			continue
+		var mid := pos[q * 4] * TEXELS
+		var e1 := fruit_off(nrm[q * 4], Vector2(1.0, 0.0))
+		var e2 := fruit_off(nrm[q * 4], Vector2(0.0, 1.0))
+		for t in FRUIT_TRIES:
+			var r := FRUIT_REACH * sqrt(rng.randf())
+			var w := rng.randf() * TAU
+			var ab := Vector2i(roundi(r * cos(w)), roundi(r * sin(w)))
+			var a3 := mid + e1 * ab.x + e2 * ab.y
+			quad.append(q)
+			word.append((ab.x + 8) + 16 * (ab.y + 8) + kind + 4096 * rng.randi_range(0, 1023))
+			at.append(a3)
+			lo = lo.min(a3)
+			hi = hi.max(a3)
+	if at.is_empty():
+		return
+	# Kept in a grid of cells 2 x apart wide: a place's near ones lie in its cell or the next ones on its near side,
+	# eight cells (each a list: head, then next).
+	var cell := 2.0 * apart
+	var n := Vector3i(((hi - lo) / cell).floor()) + Vector3i.ONE
+	var head := PackedInt32Array()
+	head.resize(n.x * n.y * n.z)
+	head.fill(-1)
+	var next := PackedInt32Array()
+	var kept := PackedVector3Array()
+	var near2 := apart * apart
+	var f_pos := PackedVector3Array()
+	var f_nrm := PackedVector3Array()
+	var f_uv := PackedVector2Array()
+	var f_custom := PackedFloat32Array()
+	var f_spheroid := PackedFloat32Array()
+	var order := range(at.size())
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var o: int = order[i]
+		order[i] = order[j]
+		order[j] = o
+	for j: int in order:
+		var g := (at[j] - lo) / cell
+		var c := Vector3i(g.floor())
+		var side := Vector3i(-1 if g.x - c.x < 0.5 else 1, -1 if g.y - c.y < 0.5 else 1, -1 if g.z - c.z < 0.5 else 1)
+		var near := false
+		for k in 8:
+			var e := c + Vector3i(side.x if k & 1 else 0, side.y if k & 2 else 0, side.z if k & 4 else 0)
+			if e.x < 0 or e.y < 0 or e.z < 0 or e.x >= n.x or e.y >= n.y or e.z >= n.z:
+				continue
+			var m := head[(e.z * n.y + e.y) * n.x + e.x]
+			while m >= 0 and not near:
+				near = kept[m].distance_squared_to(at[j]) < near2
+				m = next[m]
+			if near:
+				break
+		if near:
+			continue
+		var ci := (c.z * n.y + c.y) * n.x + c.x
+		next.append(head[ci])
+		head[ci] = kept.size()
+		kept.append(at[j])
+		var q := quad[j]
+		var corner := PackedFloat32Array([8.0 * FRUIT_BIT, word[j], custom[q * 16 + 2], custom[q * 16 + 3]])
+		var sph := rank.slice(q * 16, q * 16 + 4)
+		for uv: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			f_pos.append(pos[q * 4])
+			f_nrm.append(nrm[q * 4])
+			f_uv.append(uv)
+			f_custom.append_array(corner)
+			f_spheroid.append_array(sph)
+	if not kept.is_empty():
+		lk.fruit = {"quads": kept.size(), "tone": crown.tone, "pos": f_pos, "nrm": f_nrm, "uv": f_uv,
+			"custom": f_custom, "spheroid": f_spheroid}
+
+
+## Where a fruit lies off its clump's place (_fruits; px): `ab` across the clump's normal `n`, x along the level line
+## across it, y down its slope (a normal straight up: x the look's own x), as tree_volume.gdshader's fruit_off.
+static func fruit_off(n: Vector3, ab: Vector2) -> Vector3:
+	var u := n.normalized()
+	var e1 := u.cross(Vector3.UP)
+	e1 = e1.normalized() if e1.length() > 1e-3 else Vector3.RIGHT
+	return e1 * ab.x + u.cross(e1) * ab.y
 
 
 ## A stump's cushions of snow (or a broken trunk's: `on_break`; stump23.snow_layer, drawn by the shader in winter):
@@ -1100,12 +1228,13 @@ static func _lay_item(job: PairJob, it) -> bool:
 		var year := year_of(w.trees.get(c, -1), c)
 		var winter := winter_now(lk, year)
 		var crown := crown_now(year)
-		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0)
+		var marked := year + (PICKED if fruit_picked(w, c) else 0)
+		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0) \
+			+ _fruit_quads(lk, crown, marked)
 		if job.quads + more > MAX_QUADS:
 			return false
 		_lay(job.surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
-			own_step_at(c) if foot[1] else Growth.OWN_LOOK, year + (PICKED if fruit_picked(w, c) else 0), crown,
-			winter, job.bounds)
+			own_step_at(c) if foot[1] else Growth.OWN_LOOK, marked, crown, winter, job.bounds)
 		job.quads += more
 	elif job.list == 1:
 		# The saplings on its beds (WorldData.fields) standing on a bed's top, through the year as their trees.
@@ -1195,6 +1324,9 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 			# Its shadow (the third surface) from its lighter copy, the lights' (the fourth) from its low part.
 			surfaces[2].add(lk.shade[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 			surfaces[3].add(lk.low[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+	# Its fruit with its crown (_fruits; none once picked: PICKED), casting no shadow of its own.
+	if _fruit_quads(lk, crown, year) > 0:
+		surfaces[0].add(lk.fruit, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 	# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
 	for part: Dictionary in winter:
 		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
@@ -1204,6 +1336,12 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 	var b: Vector3 = lk.box * grown
 	bounds[0] = (bounds[0] as Vector3).min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))
 	bounds[1] = (bounds[1] as Vector3).max(p + Vector3(maxf(r.z, b.x), maxf(r.x + r.y, b.z), maxf(r.z, b.x)))
+
+
+## How many quads look `lk`'s fruit (_fruits) adds to a tree of `year` (YEAR_*, + PICKED once picked) drawn with its
+## crown or not (`crown`): none without its crown or once picked.
+static func _fruit_quads(lk: Dictionary, crown: bool, year: int) -> int:
+	return lk.fruit.quads if crown and lk.has("fruit") and (year & PICKED) == 0 else 0
 
 
 ## The look of sapling record `f` (WorldData.fields) in column `col` drawn in 3D, {} for none: a sapling not grown a
@@ -1385,8 +1523,6 @@ static func _ramp(p: Dictionary) -> Array:
 				out[int(d[0]) + j] = cs[mini(j, cs.size() - 1)]
 	var fruit: Array = p.get("fruit", [])
 	if not fruit.is_empty():
-		out[FRUIT_AT + 1] = Color(int(p.get("fruit_size", 2)) / 255.0, float(p.get("fruit_share", 0.4)),
-			1.0 if p.get("fruit_pairs", false) else 0.0, 1.0)
 		for j in mini(fruit.size() - 1, FRUIT_SHADES - 1):
 			out[FRUIT_AT + 2 + j] = fruit[j + 1]
 		var unripe: Array = p.get("fruit_unripe", [])

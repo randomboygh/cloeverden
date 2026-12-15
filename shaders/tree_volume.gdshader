@@ -238,6 +238,12 @@ const vec4 CORE_BANDS = vec4(0.62, 0.30, 0.0, -0.35);
 // How much nearer the camera a clump stands than its place, along the view's ray (px; p3d_ball.LIFT is 13 of
 // height + depth at the default view).
 const float LIFT = 9.19;
+// How much nearer the camera than its clump's leaves a fruit stands (px, along the view's ray: the same place on the
+// screen): enough to lie whole on the leaves of the clumps round it (TreeVolumes._fruits) while its clump faces the
+// camera, so that it goes behind them bit by bit only as the crown turns it away; and how far its clump may turn from
+// the camera (its normal . toward_camera) before it is left out (well behind the crown's rim, hidden there anyway).
+const float FRUIT_LIFT = 16.0;
+const float FRUIT_HIDDEN = -0.5;
 // A sprout's clump (bit 8): only its drawing's middle, this many px round its hang point, the edge ragged (a whole
 // module is a crown lump's part, larger than a sprout on a broken trunk).
 const float SPROUT_R = 3.5;
@@ -370,8 +376,6 @@ varying vec3 nrm;
 // none); a frond's band, facing and its side axis' facing to the sun, 1 for the leader.
 varying flat vec4 lit_data;
 varying flat float ramp_row;
-// Added to a tree's ramp_row whose ripe fruit has all been picked (TreeVolumes.PICKED in its COLOR.g): none drawn.
-const float FRUIT_PICKED = 32768.0;
 // A falling tree's turn now (a quaternion) x (1 + its fade): its clumps' maps and its faces' facings are in its own frame.
 varying flat vec4 fall_q;
 varying vec4 lamp_gain;
@@ -430,6 +434,16 @@ vec3 untwist(vec3 v, float turn) {
 // A direction in a tree's own frame back in the world's (untwist's way back).
 vec3 twist(vec3 v, float turn) {
 	return untwist(v, -turn);
+}
+
+// Where a fruit lies off its clump's place (TreeVolumes.fruit_off; world units): `ab` px across the clump's normal
+// `n`, x along the level line across it, y down its slope (a normal straight up: x its tree's own x, turned `turn`):
+// it turns with the tree as the clump does.
+vec3 fruit_off(vec3 n, vec2 ab, float turn) {
+	vec3 u = normalize(n);
+	vec3 e1 = cross(u, vec3(0.0, 1.0, 0.0));
+	e1 = length(e1) > 1e-3 ? normalize(e1) : twist(vec3(1.0, 0.0, 0.0), turn);
+	return (e1 * ab.x + cross(u, e1) * ab.y) / TEXELS;
 }
 
 // A tube's outline reaches down to this radius (px): the dead tree's twigs too (its bits 4), a bare bush's (`bare`)
@@ -573,6 +587,10 @@ void vertex() {
 	bool snowball = k == KIND_CLUMP && mod(floor(bits / BALL_BIT), 2.0) > 0.5;
 	// A cushion of snow on a stump's cut (CUSHION_BIT, TreeVolumes._cushions): from the stumps' winter on.
 	bool cushion = k == KIND_CLUMP && mod(floor(bits / CUSHION_BIT), 2.0) > 0.5;
+	// A fruit on a clump of the crown (TreeVolumes._fruits: its corners at the clump's place, its rank in autumn and
+	// own random the clump's, so it sways and falls with it).
+	bool fruit = k == KIND_CLUMP && !bush && is_fruit(bits);
+	bool fruit_gone = false;
 	if ((k == KIND_CLUMP && !snowball && !cushion) || k == KIND_FROND || k == KIND_BUNCH) {
 		// Its own random: a clump's, a frond's or a willow's bunch's by its place (all its corners at its root or anchor).
 		float rnd = k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7 + NORMAL.xz * 7.3);
@@ -827,6 +845,38 @@ void vertex() {
 		lit_data = vec4(g, t0, 0.0);
 #endif
 #ifndef TUBES
+	} else if (fruit) {
+#ifdef CASTER
+		at = p;
+#else
+		// A fruit (TreeVolumes._fruits): its word (cu.y) its place off its clump's (fruit_off's px + 8, 4 bits each),
+		// its size less 2 (2 bits), whether in pairs and whether it ripens on the tree (a bit each), its own random (10
+		// bits). A card as wide and high as the fruit (a pair: both) on its clump's card where that place comes on the
+		// screen, whole pixels off the card's middle (on a pixel's middle: they move together by whole pixels as the
+		// camera turns), as much nearer the camera as the place is, and FRUIT_LIFT more, so that it lies whole on
+		// the leaves of the clumps round it; drawn as much as is ripe (fruit_ripe.y; berry_amount for one that hangs
+		// ripe), by its own random and its tree's, not on a picked tree, nor on a falling one, nor while its clump
+		// turns far from the camera (FRUIT_HIDDEN: the crown hides it).
+		int fw = int(round(cu.y));
+		float fsize = float(((fw >> 8) & 3) + 2);
+		bool fpair = ((fw >> 10) & 1) != 0;
+		bool fripens = ((fw >> 11) & 1) != 0;
+		float fown = fract(float(fw >> 12) / 1024.0 + hash12(foot.xz * 1.37 + 3.0));
+		float hangs = fripens ? fruit_ripe.y : berry_amount;
+		fruit_gone = season_hash(vec2(fown * 97.0, 11.0)) >= hangs || (gw & 128) != 0 || mine || falling
+			|| dot(normalize(dir_n), toward) < FRUIT_HIDDEN;
+		vec3 c = p + toward * (LIFT * leaf_lift(CUSTOM1.w) / TEXELS);
+		vec2 cs = grid_plane(c) * TEXELS;
+		vec2 cf = floor(cs) + 0.5 - cs;
+		c += (right * cf.x + down * cf.y) / TEXELS;
+		vec3 o = fruit_off(dir_n, vec2(float(fw & 15), float((fw >> 4) & 15)) - 8.0, turn);
+		vec2 room = fpair ? vec2(fsize * 2.0, fsize + 1.0) : vec2(fsize);
+		vec2 off = round(screen_plane(o) * TEXELS) - floor(room * 0.5) - 0.5 + UV * room;
+		at = c + toward * (FRUIT_LIFT / TEXELS + dot(o, toward)) + (right * off.x + down * off.y) / TEXELS;
+		card = UV * room;
+		kind.w = fsize + (fpair ? 16.0 : 0.0) + (fripens ? 32.0 : 0.0);
+		lit_data = vec4(fown, dot(normalize(dir_n), L), -1.0, 0.0);
+#endif
 	} else if (k == KIND_CLUMP || k == KIND_BUNCH) {
 		// A clump's module: its style's (a sprout's: bit 8, on no crown lump), a sapling leaf's its own (8 + 8 x its
 		// leaf row + its place: LEAF_BIT), a bush's clump its drawing in its bush's set (8 x its row + its place, the
@@ -1001,20 +1051,19 @@ void vertex() {
 	// Gone to the foot: the crown of a falling tree's chunk's copy (its own copy falls), a standing tree's cut (bit 1)
 	// but while it falls, and what the season leaves out (a card fallen, a ball of snow before the snow, the winter's
 	// wood in summer, a stump's cushion of snow out of its winter).
-	bool gone = season_gone || (falling && !mine && k != KIND_TUBE && k != KIND_FACE)
+	bool gone = season_gone || fruit_gone || (falling && !mine && k != KIND_TUBE && k != KIND_FACE)
 		|| (!falling && k == KIND_FACE && mod(bits, 2.0) > 0.5);
 #ifdef CASTER
 	// A felled tree's shadow goes as it fades out lying (halfway through its fade); a cushion of snow casts none (as
 	// the pictures' stumps: their shadow is the wood's).
-	gone = gone || (mine && falling && fall_ways[fi].w > 0.5) || cushion;
+	gone = gone || (mine && falling && fall_ways[fi].w > 0.5) || cushion || fruit;
 	VERTEX = gone ? foot : shear(at);
 #else
 	world_pos = at;
 	foot_pos = foot + shift;
 	// The species' ramp row + 256 x the year (the fragment's seasons) + 2048 x its drawing (a broadleaf's clump
 	// keeps its species in kind.z: a dry crown's cap reads its modules' tops by the drawing).
-	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di)
-		+ (!bush && (gw & 128) != 0 ? FRUIT_PICKED : 0.0);
+	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di);
 	VERTEX = gone ? foot : shear(at);
 	if (mine && falling) {
 		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
@@ -1059,9 +1108,8 @@ const float BUSH_RAMP_BERRY = 11.0;
 const int AUTUMN_AT = 11;
 const int BUSH_AUTUMN_AT = 12;
 const float AUTUMN_RED = 2.2;
-// Where a species' ramp row keeps its fruit's colour (TreeVolumes.FRUIT_AT: alpha 0 none), the next texel how many px
-// across a fruit is (red x 255), the share of the crown's blocks holding one (green) and whether they come in pairs
-// (blue), then its other shades (alpha 0: the first).
+// Where a species' ramp row keeps its fruit's colour (TreeVolumes.FRUIT_AT: alpha 0 none), past the next texel its
+// other shades (alpha 0: the first); a fruit's size and whether in pairs come with its card (vertex()).
 const int FRUIT_AT = 33;
 // Where a ripening fruit's colours are (TreeVolumes.FRUIT_UNRIPE_AT: alpha 0 none, ripe all the time it hangs): green,
 // then turning; how many steps it ripens in.
@@ -1070,9 +1118,8 @@ const float FRUIT_STAGES = 4.0;
 // A ball fruit's lit rim (fruit_pixel's 4), between its middle and its shine.
 const float FRUIT_LIT_SIDE = 1.2;
 
-// A tree's fruit's pixel (fruit_part's 1 shine, 4 lit rim, 2 middle, 3 shade: BERRY_LIT, as a bush's berry) in its `shade` of the
-// species' colours, a step darker on the
-// crown's side turned from the sun (`facing` past BERRY_SIDE).
+// A tree's fruit's pixel (fruit_card's 1 shine, 4 lit rim, 2 middle, 3 shade: BERRY_LIT, as a bush's berry) in its
+// `shade` of the species' colours, a step darker on the crown's side turned from the sun (`facing` past BERRY_SIDE).
 vec3 fruit_colour(float k, int part, int shade, float ripe, float facing) {
 	float lit = part == 1 ? BERRY_LIT.x : (part == 3 ? BERRY_LIT.z : (part == 4 ? FRUIT_LIT_SIDE : BERRY_LIT.y));
 	vec4 c = texelFetch(codes, ivec2(shade == 0 ? FRUIT_AT : FRUIT_AT + 1 + shade, ramps_y + int(k)), 0);
@@ -1311,7 +1358,8 @@ void fragment() {
 	// The benchmark's case «trees' alpha late» (BenchShaders: ALPHA_LATE) leaves this out, to time what it saves.
 	float snow_first = snow_grown();
 	if (k == KIND_CLUMP) {
-		if (mod(floor(kind.y / BALL_BIT), 2.0) < 0.5 && mod(floor(kind.y / CUSHION_BIT), 2.0) < 0.5) {
+		if (mod(floor(kind.y / BALL_BIT), 2.0) < 0.5 && mod(floor(kind.y / CUSHION_BIT), 2.0) < 0.5
+				&& !is_fruit(kind.y)) {
 			int a_first = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
 			bool capped = int(mod(floor(ramp_row / 256.0), 8.0)) == YEAR_DRY && tops_at >= 0 && kind.y < LEAF_BIT - 0.5
 				&& snow_first > 0.0;
@@ -1689,6 +1737,30 @@ void fragment() {
 			shade = ramp(row, WOOD_AT + max(w + fb - 1.0, 0.0));
 		}
 #endif
+	} else if (k == KIND_CLUMP && is_fruit(kind.y)) {
+#ifdef TUBES
+		discard;
+#else
+		// A fruit (vertex(): its card, kind.w its size + 16 when in pairs + 32 when it ripens on the tree, lit_data its
+		// own random and its clump's facing to the sun): its pixel's part (fruit_card), as ripe as it is in FRUIT_STAGES
+		// (fruit_ripe.x, each by its own `early`; ripe all the time it hangs if it does not ripen on the tree), a step
+		// darker on the crown's side turned from the sun, not tinted by the season.
+		if (bayer4(texel) < see_through(texel, world_pos)) {
+			discard;
+		}
+		float fsize = mod(kind.w, 16.0);
+		int fshade;
+		float early;
+		int fp = fruit_card(floor(card), lit_data.x, fsize, mod(floor(kind.w / 16.0), 2.0) > 0.5, fshade, early);
+		if (fp == 0) {
+			discard;
+		}
+		float fripe = kind.w > 31.5 ? round(clamp(fruit_ripe.x + early * FRUIT_SPREAD, 0.0, 1.0) * FRUIT_STAGES)
+			/ FRUIT_STAGES : 1.0;
+		vec3 wet = vec3(1.0 - 0.25 * wetness);
+		col = fruit_colour(row, fp, fshade, fripe, lit_data.y) * wet;
+		shade = col * BERRY_SHADED;
+#endif
 	} else {
 #ifdef TUBES
 		discard;
@@ -1733,25 +1805,6 @@ void fragment() {
 					}
 					under_cap = dd >= 1.0 && abs(c.y - (t0 + dd)) < 0.5 ? 1.0 : 0.0;
 				}
-			}
-			// A species with fruit (FRUIT_AT): as much as is ripe (berry_amount) on the crown's face, placed on the screen
-			// round the tree's foot (fruit_part): a card's gap shows the same fruit on the card behind; none on a falling
-			// tree.
-			int fp = 0;
-			int fshade = 0;
-			float fripe = 1.0;
-			bool ripens = row < 127.5 && texelFetch(codes, ivec2(FRUIT_UNRIPE_AT, ramps_y + int(row)), 0).a > 0.5;
-			float hangs = ripens ? fruit_ripe.y : berry_amount;
-			if (row < 127.5 && hangs > 0.0 && ramp_row < FRUIT_PICKED && kind.y < 7.5 && dot(fq.xyz, fq.xyz) < 1e-6
-					&& texelFetch(codes, ivec2(FRUIT_AT, ramps_y + int(row)), 0).a > 0.5) {
-				vec2 q = light_texel(light_xz) - light_texel(shear(foot_pos).xz);
-				vec4 fs = texelFetch(codes, ivec2(FRUIT_AT + 1, ramps_y + int(row)), 0);
-				float early;
-				fp = fruit_part(q, hash12(foot_pos.xz * 1.37 + 3.0), round(fs.r * 255.0), fs.g, fs.b > 0.5, hangs,
-					fshade, early);
-				// How ripe this one is, in FRUIT_STAGES (a fruit that does not ripen on the tree: ripe).
-				fripe = ripens ? round(clamp(fruit_ripe.x + early * FRUIT_SPREAD, 0.0, 1.0) * FRUIT_STAGES) / FRUIT_STAGES
-					: 1.0;
 			}
 			if (((a & 48) == 0 && cap < 0.0) || sprout_cut(kind.y, di, src)) {
 				discard;
@@ -1833,11 +1886,6 @@ void fragment() {
 				// Its berry (p3d_bush.berry_dots: shine, middle, shade) by the side of the bush its clump is on (its
 				// lump's normal at its middle), a step darker in a shadow, not tinted by the season.
 				col = berry_colour(row, (a & 4) != 0 ? BERRY_LIT.x : ((a & 8) != 0 ? BERRY_LIT.z : BERRY_LIT.y), dm);
-				shade = col * BERRY_SHADED;
-				tint_k = wet;
-			} else if (fp > 0) {
-				// Its fruit in summer (a cherry's, an apple's), not tinted by the season.
-				col = fruit_colour(row, fp, fshade, fripe, dm);
 				shade = col * BERRY_SHADED;
 				tint_k = wet;
 			} else if (cap >= 0.0) {

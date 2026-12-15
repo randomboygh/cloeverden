@@ -2538,7 +2538,7 @@ const SHOTS := {
 ## A shot of a species drawn as pictures (places.pictured) named
 ## `pics-<tree>[-v<variant>][-t<its own turn, eighths>][-y<its own turn, TreeLooks.TURNS-ths>][-z<one size alone: 0
 ## thick, 1 middle, 2 thin>][-c<camera turn>][-h<time x 100>][-s<season>]
-## [-f<autumn's leaf fall x 100>][-n<cells the player stands further north>][-a<eighths round from the
+## [-P<how far through the season x 100>][-f<autumn's leaf fall x 100>][-n<cells the player stands further north>][-a<eighths round from the
 ## south the player comes to the thick trunk from, walking up to it, stopped where it stops them or turns them aside>]
 ## [-b<eighths of a cell north of its axis they come from>][-p<walking past it instead, across that way,
 ## eighths of a cell off its axis>][-u (felled: their stumps)][-j (dropped onto the thick one's top)]
@@ -2575,6 +2575,9 @@ static func pictured(name: String) -> Dictionary:
 				shot.time = n / 100.0
 			"s":
 				shot.season = n
+			"P":
+				# How far through its season, x 100 (`season_part`: -P95 the apples ripe at the end of summer).
+				shot.season_part = n / 100.0
 			"f":
 				shot.leaf_fall = n / 100.0
 			"n":

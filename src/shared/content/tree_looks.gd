@@ -51,7 +51,8 @@ static var lying_most := 0.0
 ## dry leaves a tree that keeps them shows in winter, `blossom` the 7 of its spring blossom ([] none) and `autumn` the
 ## colour its leaves' middle step turns in autumn ([] the season's shared tint), `fruit` the colour of its fruit in
 ## summer ([] none; more than one: its shades, up to TreeVolumes.FRUIT_SHADES), `fruit_size` how many px across (2 to
-## 4; 4 a ball), `fruit_share` the share of the crown's blocks holding one, `fruit_pairs` true for fruit in pairs
+## 4; 4 a ball), `fruit_share` how thick it hangs (TreeVolumes._fruits: about the share of the crown's 9-px squares
+## holding one), `fruit_pairs` true for fruit in pairs
 ## (cherries), `fruit_unripe` its green and turning colours while it ripens on the tree (Sky.fruit_ripe; [] it hangs
 ## ripe), `evergreen` true for a tree that
 ## keeps its summer leaves all year (the hot zones', the palms), `volume` the file of its looks in 3D (the client's

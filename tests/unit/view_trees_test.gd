@@ -20,6 +20,7 @@ func run() -> void:
 	_test_young_volumes()
 	_test_sapling_volumes()
 	_test_volume_seasons()
+	_test_fruit_cards()
 	_test_volume_regrow()
 	_test_tree_fit()
 	_test_crown_snow()
@@ -879,6 +880,81 @@ func _test_volume_seasons() -> void:
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 
 
+## A fruit tree's fruit (TreeVolumes._fruits): a card for each (a cherries' pair: one) on its crown's clumps of leaves,
+## its corners at its clump's root with its normal, its places FRUIT_APART / sqrt(fruit_share) px apart at least, so it
+## hangs evenly and stays put on the crown as the camera turns (a pattern on the screen round the tree's foot slid over
+## the turning crown and flickered, 2026-12-15); none on the oak; a chunk's apple tree lays its fruit with its crown,
+## none once it is picked.
+func _test_fruit_cards() -> void:
+	var by_id := {}
+	for i in Trees.SPECIES.size():
+		by_id[Trees.SPECIES[i].id] = i
+	var apple: int = by_id.get("plants:apple", -1)
+	_check(TreeVolumes.takes(apple), "the apple tree is drawn in 3D")
+	if not TreeVolumes.takes(apple):
+		return
+	for id: String in ["plants:apple", "plants:cherry"]:
+		var sp: int = by_id.get(id, -1)
+		if not TreeVolumes.takes(sp):
+			continue
+		var p: Dictionary = Trees.SPECIES[sp].pictures
+		var apart := TreeVolumes.FRUIT_APART / sqrt(float(p.fruit_share))
+		var kind := (int(p.fruit_size) - 2) * 256 + (1024 if p.fruit_pairs else 0)
+		var hung := true
+		var fine := true
+		for lk: Dictionary in TreeVolumes.looks[sp] + (TreeVolumes.young.get(sp, []) as Array):
+			hung = hung and lk.has("fruit") and int(lk.fruit.quads) > 0
+			if not lk.has("fruit"):
+				continue
+			var crown: Dictionary = lk.parts[0]
+			var clumps := {}
+			for q: int in crown.quads:
+				var kb := roundi(crown.custom[q * 16])
+				if kb % 8 == 0 and kb >> 3 < 8:
+					clumps[crown.pos[q * 4]] = (clumps.get(crown.pos[q * 4], []) as Array) + [crown.nrm[q * 4]]
+			var f: Dictionary = lk.fruit
+			var fcu: PackedFloat32Array = f.custom
+			var places := PackedVector3Array()
+			for q: int in f.quads:
+				var root: Vector3 = f.pos[q * 4]
+				var n: Vector3 = f.nrm[q * 4]
+				var word := int(fcu[q * 16 + 1])
+				var ab := Vector2(word & 15, (word >> 4) & 15) - Vector2(8, 8)
+				fine = fine and int(fcu[q * 16]) == 8 * TreeVolumes.FRUIT_BIT and word & (3 * 256 + 1024) == kind
+				fine = fine and (clumps.get(root, []) as Array).has(n) and ab.length() <= TreeVolumes.FRUIT_REACH + 0.75
+				for k in 4:
+					fine = fine and f.pos[q * 4 + k] == root and f.nrm[q * 4 + k] == n
+				places.append(root * TreeVolumes.TEXELS + TreeVolumes.fruit_off(n, ab))
+			for a in places.size():
+				for b in a:
+					fine = fine and places[a].distance_to(places[b]) > apart - 0.001
+		_check(hung and fine, "each look of %s hangs fruit on its crown's clumps, %.1f px apart at least" % [id, apart])
+	var oak: int = by_id.get("plants:oak", -1)
+	var none := TreeVolumes.takes(oak)
+	for lk: Dictionary in TreeVolumes.looks.get(oak, []):
+		none = none and not lk.has("fruit")
+	_check(none, "the oak hangs no fruit")
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	Growth.place(w, 8, 1, 8, apple, 1.0)
+	var col := Vector2i(8, 8)
+	var i := Growth.standing_look(w, col)
+	var was := TreeVolumes.fruit_share
+	TreeVolumes.set_fruit(1.0)
+	var hanging := TreeVolumes.build(w, 0, 0)
+	w.tree_fruits[col] = 1000
+	var picked := TreeVolumes.build(w, 0, 0)
+	w.tree_fruits.erase(col)
+	TreeVolumes.set_fruit(was)
+	var lk: Dictionary = TreeVolumes.looks[apple][maxi(i, 0)]
+	_check(i >= 0 and hanging != null and picked != null and lk.has("fruit")
+		and hanging.surface_get_array_len(0) == (lk.parts[0].quads + lk.fruit.quads) * 4
+		and picked.surface_get_array_len(0) == lk.parts[0].quads * 4,
+		"a chunk's apple tree lays its fruit with its crown, none once it is picked")
+
+
 func _test_volume_seasons_bare() -> void:
 	ids = {}
 	for i in Trees.SPECIES.size():
@@ -1201,7 +1277,10 @@ func _test_volume_regrow() -> void:
 			for k in mesh.get_surface_count():
 				quads += mesh.surface_get_array_len(k) / 4
 		var since: int = s.pictures.since
-		if i < 0 or Growth.outgrown([[col, sp]], since - 1).size() != 1 or quads != TreeVolumes.looks[sp][i].quads:
+		# (Its look's quads and its fruit's: TreeVolumes._fruits.)
+		var laid: int = TreeVolumes.looks[sp][i].quads + int(TreeVolumes.looks[sp][i].get("fruit", {}).get("quads", 0)) \
+			if i >= 0 else 0
+		if i < 0 or Growth.outgrown([[col, sp]], since - 1).size() != 1 or quads != laid:
 			bad.append("%s (look %d, %d quads)" % [s.id, i, quads])
 			continue
 		# Its sun's shafts start where they come out of its crown drawn in 3D (its rings), not inside it.

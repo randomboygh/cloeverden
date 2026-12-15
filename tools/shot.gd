@@ -200,10 +200,6 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		for f: Array in places.row_feet if shot.has("young_row") or shot.has("bush_row") else []:
 			var px: Vector2 = main.view.image_of(f[1]) * main.view.view_scale + main.view.container.global_position
 			print("FOOT %s %s %d %d v%d t%s" % [shot_name, f[0], roundi(px.x), roundi(px.y), f[2], f[3]])
-	if RenderingServer.frame_pre_draw.is_connected(no_xray):
-		RenderingServer.frame_pre_draw.disconnect(no_xray)
-		# The camera gives the player's place again, though it has not moved (CameraRig.send_player_pos).
-		main.view.player_pos_sent = Vector3.INF
 	if _finger_down:
 		await _lift_finger()
 	main.hud.visible = true
@@ -303,6 +299,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		taken.append(root.get_texture().get_image())
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 	main.hud.visible = true
+	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
+	if RenderingServer.frame_pre_draw.is_connected(no_xray):
+		RenderingServer.frame_pre_draw.disconnect(no_xray)
+		# The camera gives the player's place again, though it has not moved (CameraRig.send_player_pos).
+		main.view.player_pos_sent = Vector3.INF
 	if walker != null:
 		print("player end at ", main.player.position)
 	if shot.has("walk"):
