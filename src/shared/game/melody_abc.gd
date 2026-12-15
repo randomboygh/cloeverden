@@ -5,15 +5,19 @@ extends RefCounted
 ## a track named in the head (V:main, V:pipe, V:gusli, V:drum on a percussion staff; more voices
 ## of a track where its notes overlap: V:main2 …), K:C, then each voice's music after its name in
 ## brackets ([V:main]), so the text still reads when a field drops its line ends: bars of eight
-## steps, notes struck and held alike as one chord in brackets, a note over a bar line tied.
-## Read (`read`): the first tune of any ABC text: its fields, voices, inline fields, notes with
-## their own accidentals and the key's, lengths, chords, rests, ties, broken rhythm, tuplets,
-## repeats played twice (with first and second endings); a message round it and lines run
-## together too. A voice named as a track goes to it, a percussion voice to the drum, any other
-## to the tune. The editor writes white keys only: the tune is moved by whole semitones to where
-## the fewest of its notes are black (and by octaves into C3..C7); notes still black or out of
-## range are dropped, the length cut at Melody.MOST_STEPS, lengths between steps rounded: `read`
-## tells of each.
+## steps, notes struck and held alike as one chord in brackets, a note over a bar line tied, a
+## note's sharp or flat where the bar does not give it yet, its loudness (!p!, !f!) where it
+## changes.
+## Read (`read`): the first tune of any ABC text (user 2026-12-15: any tune plays in full): its
+## fields, voices, inline fields, notes with their own accidentals and the key's, kept as
+## sharps and flats as written, lengths, chords (each note its own length), rests, ties, broken
+## rhythm, tuplets, repeats played twice (with first and second endings), the jumps (to the coda
+## of a repeat's last time, D.C. and D.S. al Fine or al Coda, in decorations or words),
+## dynamics, fermatas (every voice waits, FERMATA); a message round it, lines run together,
+## lyrics, annotations and stray marks too. A voice named as a track goes to it, a percussion
+## voice to the drum, any other to the tune. The tune is moved by octaves into C3..C7 where
+## that brings notes in; notes still out of range are dropped, the length cut at
+## Melody.MOST_STEPS, lengths between steps rounded: `read` tells of each.
 
 const Melody := preload("res://src/shared/game/melody.gd")
 
@@ -42,6 +46,11 @@ const MUSIC_CHARS := "ABCDEFGabcdefgzxZXyTHLMOPSuv^_=,'/0123456789|:[]()<>-~.!+\
 ## The step lengths a read tune may take (whole notes), the editor's eighth first.
 const STEP_KINDS := [0.125, 0.0625, 0.25]
 const EPS := 0.001
+## How many times as long a note under a fermata is held (every voice waits for it).
+const FERMATA := 2.0
+## The dynamics' levels (Melody.LOUD) by their marks.
+const DYNAMICS := {"ppp": 1, "pp": 2, "p": 3, "mp": 4, "mf": 5, "f": 6, "ff": 7, "fff": 8, "pppp": 1, "ffff": 8,
+	"sfz": 7, "sf": 7, "fp": 6}
 
 
 # --- Writing ---------------------------------------------------------------------
@@ -72,22 +81,22 @@ static func write(m: Dictionary, title: String) -> String:
 	return "\n".join(head)
 
 
-## The notes of a track in voices, each a list of chords [step, rows, length] one after
-## another; notes of the same step and length are one chord.
+## The notes of a track in voices, each a list of chords [step, notes, length] one after
+## another; notes of the same step, length and loudness are one chord, low to high.
 static func voices_of(notes: Array) -> Array:
 	var chords := {}
 	for n: Array in notes:
-		var k := Vector2i(int(n[0]), int(n[2]))
+		var k := Vector3i(int(n[0]), int(n[2]), Melody.loud_of(n))
 		if not chords.has(k):
 			chords[k] = []
-		chords[k].append(int(n[1]))
+		chords[k].append(n)
 	var order: Array = chords.keys()
-	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or a.x == b.x and a.y > b.y)
+	order.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return a.x < b.x or a.x == b.x and a.y > b.y)
 	var ends: Array[int] = []
 	var voices: Array = []
-	for k: Vector2i in order:
+	for k: Vector3i in order:
 		var rows: Array = chords[k]
-		rows.sort()
+		rows.sort_custom(func(a: Array, b: Array) -> bool: return Melody.semi(a) < Melody.semi(b))
 		var v := 0
 		while v < ends.size() and ends[v] > k.x:
 			v += 1
@@ -99,7 +108,8 @@ static func voices_of(notes: Array) -> Array:
 	return voices
 
 
-## A voice's chords as lines of bars, rests between them, a note over a bar line tied.
+## A voice's chords as lines of bars, rests between them, a note over a bar line tied; a sign
+## written where the bar's own does not already give it, the loudness where it changes.
 static func _body(chords: Array, steps: int) -> PackedStringArray:
 	var parts := []
 	var at := 0
@@ -113,14 +123,21 @@ static func _body(chords: Array, steps: int) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := PackedStringArray()
 	var bars := 0
+	var bar := {}
+	var loud := Melody.MF
 	for p: Array in parts:
 		var s: int = p[0]
 		var left: int = p[1]
+		if not p[2].is_empty() and Melody.loud_of(p[2][0]) != loud:
+			loud = Melody.loud_of(p[2][0])
+			line.append("!" + DYNAMICS.find_key(loud) + "!")
 		while left > 0:
 			var take := mini(left, BAR - s % BAR)
-			line.append(_token(p[2], take) + ("-" if left > take and not p[2].is_empty() else ""))
+			line.append(_token(p[2], take, bar) + ("-" if left > take and not p[2].is_empty() else ""))
 			s += take
 			left -= take
+			if s % BAR == 0:
+				bar = {}
 			if s % BAR == 0 and s < steps:
 				line.append("|")
 				bars += 1
@@ -132,17 +149,21 @@ static func _body(chords: Array, steps: int) -> PackedStringArray:
 	return lines
 
 
-## A rest (no rows), a note or a chord `length` steps long.
-static func _token(rows: Array, length: int) -> String:
+## A rest (no notes), a note or a chord `length` steps long; `bar` the signs the bar has
+## given its rows so far (row → sign), the new ones written into it.
+static func _token(notes: Array, length: int, bar: Dictionary) -> String:
 	var tail := str(length) if length != 1 else ""
-	if rows.is_empty():
+	if notes.is_empty():
 		return "z" + tail
-	if rows.size() == 1:
-		return name_of(rows[0]) + tail
 	var names := ""
-	for r: int in rows:
-		names += name_of(r)
-	return "[" + names + "]" + tail
+	for n: Array in notes:
+		var row: int = n[1]
+		var sign := Melody.sign_of(n)
+		if int(bar.get(row, 0)) != sign:
+			names += "^" if sign > 0 else ("_" if sign < 0 else "=")
+		bar[row] = sign
+		names += name_of(row)
+	return names + tail if notes.size() == 1 else "[" + names + "]" + tail
 
 
 ## The ABC name of a white key's row (0: C4 "C", 7: C5 "c", -7: C3 "C,").
@@ -157,8 +178,8 @@ static func name_of(row: int) -> String:
 # --- Reading ---------------------------------------------------------------------
 
 ## The melody in ABC text `text` and what did not fit: {"melody": the melody as Melody.clean
-## keeps it, or null when the text holds no note; "moved": semitones it was moved by; "dropped":
-## notes left out (black, out of range or doubled); "cut": the steps it was cut to (0: none);
+## keeps it, or null when the text holds no note; "moved": semitones (octaves) it was moved by;
+## "dropped": notes left out (out of range or doubled); "cut": the steps it was cut to (0: none);
 ## "rounded": whether starts or lengths were rounded to the steps}.
 static func read(text: String) -> Dictionary:
 	# A message round the tune: its words before X: are not the tune's.
@@ -168,13 +189,22 @@ static func read(text: String) -> Dictionary:
 	var tune := _parse(_lines(body, flat), flat)
 	var out := {"melody": null, "moved": 0, "dropped": 0, "cut": 0, "rounded": false}
 	var notes: Array = []
+	# The fermatas hold the time of every voice (FERMATA times as long).
+	var holds := []
+	for v: Dictionary in tune.voices.values():
+		for e: Array in v.events:
+			if float(e[4]) > 0.0:
+				holds.append([float(e[0]), float(e[0]) + float(e[4])])
+	holds = _merged(holds)
 	# The tune ends where its last note or rest does.
 	var end := 0.0
 	for v: Dictionary in tune.voices.values():
 		for e: Array in v.events:
-			end = maxf(end, float(e[0]) + float(e[1]))
+			var a := _held_at(holds, float(e[0]))
+			var b := _held_at(holds, float(e[0]) + float(e[1]))
+			end = maxf(end, b)
 			if e[2] != null:
-				notes.append([e[0], e[1], e[2], v.track])
+				notes.append([a, b - a, e[2], v.track, e[3]])
 	if notes.is_empty():
 		return out
 	var step := _step_of(notes, end, tune.tempo)
@@ -188,21 +218,32 @@ static func read(text: String) -> Dictionary:
 	out.moved = shift
 	var tracks := {"main": []}
 	var placed := 0
+	# A note two voices both play (in unison) is one note, held as long as the longer.
+	var struck := {}
 	for n: Array in kept:
 		var start := roundi(float(n[0]) / step)
 		var length := maxi(1, roundi(float(n[1]) / step))
 		if absf(float(n[0]) / step - start) > EPS or absf(float(n[1]) / step - length) > EPS:
 			out.rounded = true
-		var semi: int = int(n[2]) + (0 if n[3] == "drum" else shift)
+		var head: Vector2i = n[2]
+		var semi: int = head.x + (0 if n[3] == "drum" else shift)
 		if n[3] == "drum" and not posmod(semi, 12) in SEMIS:
 			semi -= 1
-		var row: Variant = _row_of(semi)
-		if row == null:
+		var spelled: Variant = _spelled(semi, head.y)
+		if spelled == null:
 			out.dropped += 1
 			continue
 		if not tracks.has(n[3]):
 			tracks[n[3]] = []
-		tracks[n[3]].append([start, row, mini(length, steps - start)])
+		var length_in := mini(length, steps - start)
+		var key := "%s %d %d" % [n[3], start, spelled.x]
+		if struck.has(key):
+			var same: Array = struck[key]
+			same[2] = maxi(int(same[2]), length_in)
+			continue
+		var note := Melody.make(start, spelled.x, length_in, spelled.y, int(n[4]))
+		struck[key] = note
+		tracks[n[3]].append(note)
 		placed += 1
 	var m: Dictionary = Melody.clean({"title": tune.title, "beat": beat, "steps": steps, "tracks": tracks})
 	var count := 0
@@ -214,38 +255,59 @@ static func read(text: String) -> Dictionary:
 	return out
 
 
-## The row of semitone `semi` (0: C4) when it is a white key in C3..C7, else null.
-static func _row_of(semi: int) -> Variant:
+## Semitone `semi` (0: C4) in C3..C7 as the editor writes it, Vector2i(row, sign): a white
+## key on its row, a black one as a sharp of the row under it or, `flat` < 0, a flat of the
+## row over it; null out of range.
+static func _spelled(semi: int, flat: int) -> Variant:
 	if semi < Melody.LOWEST_SEMI or semi > Melody.HIGHEST_SEMI:
 		return null
 	var at := SEMIS.find(posmod(semi, 12))
-	if at < 0:
-		return null
-	return 7 * floori(semi / 12.0) + at
+	if at >= 0:
+		return Vector2i(7 * floori(semi / 12.0) + at, 0)
+	if flat < 0:
+		return Vector2i(7 * floori((semi + 1) / 12.0) + SEMIS.find(posmod(semi + 1, 12)), -1)
+	return Vector2i(7 * floori((semi - 1) / 12.0) + SEMIS.find(posmod(semi - 1, 12)), 1)
 
 
-## The semitones to move the tune's notes (not the drum's) by: the fewest black, then the
-## fewest out of C3..C7, then the least move; octaves only where they bring notes in range.
+## The octaves to move the tune's notes (not the drum's) by: the fewest out of C3..C7, then the
+## least move.
 static func _shift_of(notes: Array) -> int:
 	var best := 0
-	var best_score := Vector3i(1 << 30, 1 << 30, 1 << 30)
+	var best_score := Vector2i(1 << 30, 1 << 30)
 	for octave in [0, -12, 12, -24, 24]:
-		for t in range(-5, 7):
-			var black := 0
-			var outside := 0
-			for n: Array in notes:
-				if n[3] == "drum":
-					continue
-				var s: int = n[2] + t + octave
-				if not posmod(s, 12) in SEMIS:
-					black += 1
-				elif s < Melody.LOWEST_SEMI or s > Melody.HIGHEST_SEMI:
-					outside += 1
-			var score := Vector3i(black + outside, absi(octave), absi(t))
-			if score < best_score:
-				best_score = score
-				best = t + octave
+		var outside := 0
+		for n: Array in notes:
+			var s: int = (n[2] as Vector2i).x + octave
+			if n[3] != "drum" and (s < Melody.LOWEST_SEMI or s > Melody.HIGHEST_SEMI):
+				outside += 1
+		var score := Vector2i(outside, absi(octave))
+		if score < best_score:
+			best_score = score
+			best = octave
 	return best
+
+
+## Spans [from, to] (whole notes) joined where they overlap, in order.
+static func _merged(spans: Array) -> Array:
+	spans.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out := []
+	for sp: Array in spans:
+		if not out.is_empty() and sp[0] <= out[-1][1] + EPS:
+			out[-1][1] = maxf(out[-1][1], sp[1])
+		else:
+			out.append([sp[0], sp[1]])
+	return out
+
+
+## Time `t` of the music once the fermatas' spans `holds` (merged) are held FERMATA times
+## as long.
+static func _held_at(holds: Array, t: float) -> float:
+	var out := t
+	for h: Array in holds:
+		if t <= h[0]:
+			break
+		out += (minf(t, h[1]) - h[0]) * (FERMATA - 1.0)
+	return out
 
 
 ## The step's length (whole notes) for the tune's notes: of the steps at a pace the editor
@@ -483,7 +545,8 @@ static func _voice(id: String, value: String) -> Dictionary:
 	if value.contains("perc"):
 		track = "drum"
 	return {"track": track, "events": [], "at": 0.0, "bar": {}, "from": [0, 0.0], "ending": [-1, 0.0],
-		"tuplet": [0, 1.0], "broken": 0.0, "last": [], "ties": {}}
+		"tuplet": [0, 1.0], "broken": 0.0, "last": [], "ties": {}, "loud": Melody.MF, "fermata": false,
+		"segno": [0, 0.0], "fine": null, "coda": null, "skip": false, "ended": false, "jumped": false}
 
 
 ## The key signature of K: `value`: letter → semitones (+1 sharp, -1 flat).
@@ -539,10 +602,26 @@ static func _music(tune: Dictionary, line: String) -> void:
 		var c := line[i]
 		if c == "\"":
 			var close := line.find("\"", i + 1)
+			_annotation(v, line.substr(i + 1, (n if close < 0 else close) - i - 1))
 			i = n if close < 0 else close + 1
 		elif c == "!" or c == "+":
 			var close := line.find(c, i + 1)
+			if close < 0:
+				i = n
+			else:
+				_decoration(v, line.substr(i + 1, close - i - 1))
+				i = close + 1
+		elif c == "[" and i + 2 < n and line[i + 2] == ":" and line[i + 1] == "V":
+			var close := line.find("]", i)
+			var inner := line.substr(i + 3, (n if close < 0 else close) - i - 3)
+			_field(tune, line[i + 1], inner.strip_edges())
 			i = n if close < 0 else close + 1
+		elif v.skip or v.ended:
+			# Music jumped over (to the coda) or after the end (Fine) is not played.
+			i += 1
+		elif c == "H":
+			v.fermata = true
+			i += 1
 		elif c == "{":
 			var close := line.find("}", i + 1)
 			i = n if close < 0 else close + 1
@@ -565,7 +644,10 @@ static func _music(tune: Dictionary, line: String) -> void:
 			i = close + 1
 			var len_at := _length(line, i, tune)
 			i = len_at[0]
-			_place(v, inner[0], float(len_at[1]) * float(inner[1]))
+			# The chord lasts as its first note does; each of its notes sounds its own length.
+			var times := float(len_at[1]) / _unit(tune)
+			var own: Array = inner[2].map(func(x: float) -> float: return x * times)
+			_place(v, inner[0], float(len_at[1]) * float(inner[1]), own)
 			i = _tie(v, line, i)
 		elif c == "|" or c == ":":
 			var j := i
@@ -633,25 +715,31 @@ static func _music_word(s: String, i: int) -> bool:
 	return true
 
 
-## The notes of a chord's inside `s` and the length its first note gives (in units, the
-## chord's own after it multiplies it): [heads, units].
+## The notes of a chord's inside `s`, the length its first note gives (in units, the chord's
+## own after it multiplies it) and each note's own length (whole notes, before the chord's):
+## [heads, units, lengths].
 static func _notes(s: String, v: Dictionary, tune: Dictionary) -> Array:
 	var heads := []
+	var lengths := []
 	var units := -1.0
 	var i := 0
 	while i < s.length():
 		if s[i] in "^_=" or s[i].to_upper() in LETTERS and s[i] != "":
+			var had := heads.size()
 			i = _one(s, i, v, tune, heads)
 			var len_at := _length(s, i, tune)
 			if units < 0.0:
 				units = float(len_at[1]) / _unit(tune)
+			if heads.size() > had:
+				lengths.append(float(len_at[1]))
 			i = len_at[0]
 		else:
 			i += 1
-	return [heads, maxf(units, 0.0) if units >= 0.0 else 1.0]
+	return [heads, maxf(units, 0.0) if units >= 0.0 else 1.0, lengths]
 
 
-## Reads the note or rest at `i` of `s` into `heads` (its semitone, null a rest); where it ends.
+## Reads the note or rest at `i` of `s` into `heads` (Vector2i(its semitone, -1 when written
+## as a flat else 1), null a rest); where it ends.
 static func _one(s: String, i: int, v: Dictionary, tune: Dictionary, heads: Array) -> int:
 	var acc := 0
 	var given := false
@@ -677,7 +765,7 @@ static func _one(s: String, i: int, v: Dictionary, tune: Dictionary, heads: Arra
 	if given:
 		v.bar[key] = acc
 	var shift: int = v.bar.get(key, tune.key.get(c.to_upper(), 0))
-	heads.append(SEMIS[at] + octave + shift)
+	heads.append(Vector2i(SEMIS[at] + octave + shift, -1 if shift < 0 else 1))
 	return i
 
 
@@ -699,28 +787,36 @@ static func _length(s: String, i: int, tune: Dictionary) -> Array:
 	return [i, _unit(tune) * top / bottom]
 
 
-## A note, chord or rest of `length` placed where voice `v` is: tied on to the same note held
-## before, in a tuplet shortened, after a broken rhythm's mark changed.
-static func _place(v: Dictionary, heads: Array, length: float) -> void:
+## A note, chord or rest of `length` placed where voice `v` is (a chord's notes each `own`
+## long when given): tied on to the same note held before, in a tuplet shortened, after a
+## broken rhythm's mark changed; as loud as the voice's last dynamics, held by a fermata
+## before it. An event is [start, length, head (null: a rest), loudness, fermata's length].
+static func _place(v: Dictionary, heads: Array, length: float, own := []) -> void:
 	if heads.is_empty():
 		return
+	var times := 1.0
 	if v.tuplet[0] > 0:
-		length *= v.tuplet[1]
+		times *= v.tuplet[1]
 		v.tuplet[0] -= 1
 	if v.broken != 0.0:
-		length *= v.broken
+		times *= v.broken
 		v.broken = 0.0
+	length *= times
+	var held := length if v.fermata else 0.0
+	v.fermata = false
 	var placed := []
 	var ties: Dictionary = v.ties
 	v.ties = {}
-	for h: Variant in heads:
-		if h != null and ties.has(h):
-			var e: Array = v.events[ties[h]]
+	for k in heads.size():
+		var h: Variant = heads[k]
+		var l: float = float(own[k]) * times if k < own.size() else length
+		if h != null and ties.has(h.x):
+			var e: Array = v.events[ties[h.x]]
 			if absf(float(e[0]) + float(e[1]) - float(v.at)) < EPS:
-				e[1] = float(e[1]) + length
-				placed.append(ties[h])
+				e[1] = float(e[1]) + l
+				placed.append(ties[h.x])
 				continue
-		v.events.append([v.at, length, h])
+		v.events.append([v.at, l, h, v.loud, held])
 		placed.append(v.events.size() - 1)
 	v.last = placed
 	v.at = float(v.at) + length
@@ -732,7 +828,7 @@ static func _tie(v: Dictionary, s: String, i: int) -> int:
 		for k: int in v.last:
 			var e: Array = v.events[k]
 			if e[2] != null:
-				v.ties[e[2]] = k
+				v.ties[e[2].x] = k
 		return i + 1
 	return i
 
@@ -752,23 +848,121 @@ static func _broken(v: Dictionary, c: String, k: int) -> void:
 
 
 ## A bar line `mark` in voice `v`: the bar's own accidentals end; ":|" plays the part since
-## the last "|:" (or the start) again, without its first ending; "|:" starts a part.
+## the last "|:" (or the start) again, without its first ending, and to the coda from its «to
+## coda» on the way; "|:" starts a part.
 static func _bar(v: Dictionary, mark: String) -> void:
 	v.bar = {}
+	if v.skip or v.ended:
+		return
 	if mark.begins_with(":"):
 		var from: Array = v.from
-		var stop: int = v.events.size() if v.ending[0] < 0 else v.ending[0]
-		var span: float = (float(v.at) if v.ending[0] < 0 else float(v.ending[1])) - float(from[1])
-		var offset: float = float(v.at) - float(from[1])
-		for k in range(int(from[0]), stop):
-			var e: Array = v.events[k]
-			v.events.append([float(e[0]) + offset, e[1], e[2]])
-		v.at = float(v.at) + span
+		var stop: Array = [v.events.size(), float(v.at)] if v.ending[0] < 0 else v.ending
+		# A «to coda» in the part: played again only up to it, then on from the coda.
+		var coda: Variant = v.coda
+		var to_coda: bool = coda != null and int(coda[0]) >= int(from[0]) and float(coda[1]) <= float(stop[1]) + EPS \
+			and float(coda[1]) > float(from[1]) + EPS
+		if to_coda:
+			stop = coda
+		_again(v, from, stop)
 		v.ending = [-1, 0.0]
 		v.from = [v.events.size(), v.at]
+		if to_coda:
+			v.skip = true
+			v.coda = null
 	if mark.ends_with(":"):
 		v.from = [v.events.size(), v.at]
 		v.ending = [-1, 0.0]
+
+
+## Voice `v` plays its events from `from` to `stop` ([event, time] each) again where it is.
+static func _again(v: Dictionary, from: Array, stop: Array) -> void:
+	var offset: float = float(v.at) - float(from[1])
+	for k in range(int(from[0]), int(stop[0])):
+		var e: Array = (v.events[k] as Array).duplicate()
+		e[0] = float(e[0]) + offset
+		v.events.append(e)
+	v.at = float(v.at) + float(stop[1]) - float(from[1])
+	v.ties = {}
+
+
+## A decoration `name` ("!p!", "!fermata!", "!coda!", "!D.C.!") in voice `v`: the loudness
+## of the notes after it, a fermata on the next, the places the music jumps from and to.
+static func _decoration(v: Dictionary, name: String) -> void:
+	var low := name.strip_edges().to_lower()
+	if DYNAMICS.has(low):
+		if not v.skip:
+			v.loud = DYNAMICS[low]
+	elif low == "fermata" or low == "invertedfermata" or low == "h":
+		v.fermata = not v.skip
+	elif low == "coda" or low == "o":
+		_coda(v)
+	elif low == "dacoda":
+		_jump_mark(v, "coda")
+	elif low == "segno" or low == "s":
+		if not v.skip and not v.ended:
+			v.segno = [v.events.size(), float(v.at)]
+	elif low == "fine":
+		_jump_mark(v, "fine")
+	elif low.begins_with("d.c.") or low == "dacapo":
+		_jump(v, [0, 0.0])
+	elif low.begins_with("d.s.") or low == "dalsegno":
+		_jump(v, v.segno)
+
+
+## An annotation's `text` ("^to Coda", "D.S. al Coda", "Fine") in voice `v`: a jump written
+## in words.
+static func _annotation(v: Dictionary, text: String) -> void:
+	if text != "" and "^_<>@".contains(text[0]):
+		text = text.substr(1)
+	var low := " ".join(text.strip_edges().to_lower().split(" ", false))
+	if low.begins_with("to coda") or low == "al coda":
+		_jump_mark(v, "coda")
+	elif low == "coda":
+		_coda(v)
+	elif low == "fine":
+		_jump_mark(v, "fine")
+	elif low == "segno":
+		_decoration(v, "segno")
+	elif low.begins_with("d.c.") or low.begins_with("da capo"):
+		_jump(v, [0, 0.0])
+	elif low.begins_with("d.s.") or low.begins_with("dal segno"):
+		_jump(v, v.segno)
+
+
+## Where voice `v` is, marked as where it goes to the coda (`which` "coda") or ends after a
+## jump back (`which` "fine"); the first marks count.
+static func _jump_mark(v: Dictionary, which: String) -> void:
+	if not v.skip and not v.ended and v[which] == null:
+		v[which] = [v.events.size(), float(v.at)]
+
+
+## The coda's sign in voice `v`: the music jumped to the coda goes on here; met before any
+## «to coda», it is where the music will go to the coda from.
+static func _coda(v: Dictionary) -> void:
+	if v.skip:
+		v.skip = false
+	else:
+		_jump_mark(v, "coda")
+
+
+## A jump back (D.C., D.S.) in voice `v`, once: the music from `from` ([event, time]) is
+## played again to its Fine (and ends there) or its «to coda» (and goes on from the coda), or
+## to here.
+static func _jump(v: Dictionary, from: Array) -> void:
+	if v.skip or v.ended or v.jumped:
+		return
+	v.jumped = true
+	var stop: Array = [v.events.size(), float(v.at)]
+	var fine: Variant = v.fine
+	var coda: Variant = v.coda
+	if fine != null and int(fine[0]) >= int(from[0]):
+		stop = fine
+		v.ended = true
+	elif coda != null and int(coda[0]) >= int(from[0]):
+		stop = coda
+		v.skip = true
+		v.coda = null
+	_again(v, from, stop)
 
 
 ## Ending `which` begins: the first is left out when the part is played again, the second

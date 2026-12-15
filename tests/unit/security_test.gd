@@ -609,7 +609,7 @@ func _test_requests_music() -> void:
 		and req._rule(Protocol.MELODY_SAVE, ["x", {}]) == null and req._rule(Protocol.MELODY_SAVE, [0, "x"]) == null,
 		"no melody saved into a place that is none or of no melody")
 	var junk := {"title": "a".repeat(400), "beat": 99.0, "steps": 100000, "tracks": {"main": [[0, 3, 2], [0, 3, 2], [-4, 1, 1],
-		[200, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 1000]], "flute": [[0, 1, 1]], "drum": "boom"}}
+		[2000, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 100000], [7, 4, 1, 1, 2, 9], [8, 5, 1, "x"]], "flute": [[0, 1, 1]], "drum": "boom"}}
 	_check(req._rule(Protocol.MELODY_SAVE, [count, junk]) == true and a.melodies.size() == count + 1,
 		"a melody saved past the last is a new one")
 	var kept: Dictionary = a.melodies[count]
@@ -622,6 +622,23 @@ func _test_requests_music() -> void:
 		a.melodies.append(kept)
 	_check(music.save(a, Melody.MOST_MELODIES, kept) == false, "no more than %d melodies" % Melody.MOST_MELODIES)
 	a.melodies = full
+	# Notes: a melody cut at MOST_MELODY_NOTES in all its tracks, a player's at MOST_KEPT_NOTES in all.
+	var big := {"title": "", "beat": 0.25, "steps": Melody.MOST_STEPS, "tracks": {}}
+	for t: String in Melody.TRACKS:
+		var notes := []
+		for i in Melody.MOST_NOTES:
+			notes.append([i % Melody.MOST_STEPS, i / Melody.MOST_STEPS, 1])
+		big.tracks[t] = notes
+	_check(Melody.count(Melody.clean(big)) == Melody.MOST_MELODY_NOTES, "a melody keeps %d notes at most" % Melody.MOST_MELODY_NOTES)
+	var before: Array = a.melodies.duplicate()
+	var saved := 0
+	while saved < 10 and music.save(a, a.melodies.size(), big):
+		saved += 1
+	var all := 0
+	for m: Dictionary in a.melodies:
+		all += Melody.count(m)
+	_check(saved < 10 and all <= Melody.MOST_KEPT_NOTES, "a player keeps %d notes at most: %d" % [Melody.MOST_KEPT_NOTES, all])
+	a.melodies = before
 	_check(req._rule(Protocol.MELODY_DELETE, [count + 1]) == false and req._rule(Protocol.MELODY_DELETE, [-1]) == false
 		and req._rule(Protocol.MELODY_DELETE, ["x"]) == null, "no melody deleted that is none")
 	req._sparing_times.clear()

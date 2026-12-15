@@ -105,20 +105,31 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began and whose melody it plays along with,
   `MUSIC_STOP`), live keys held and let
   go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device).
-- A melody's notes are rows of white keys from C4 (`Melody.semi_of`), C3..C7 (`LOWEST_ROW`..`HIGHEST_ROW`). Shared
-  between players (copied, shared, pasted) it is ABC notation, standard 2.1 (`src/shared/game/melody_abc.gd`, user
+- A melody's note is [step, row, length, sign, loudness]: a row of a white key from C4 (`Melody.semi_of`), C3..C7
+  (`LOWEST_ROW`..`HIGHEST_ROW`), a sharp or a flat of it (user 2026-12-15: a black key is a white row's sign, drawn on
+  the note's head in the editor) and a level of `Melody.LOUD` (ppp..fff, `MF` when not given); the last two are left
+  out while plain (`Melody.make`), so old saves and the presets' text keep their [step, row, length]. A melody is up
+  to `MOST_STEPS` (1024) steps, `MOST_NOTES` a track, `MOST_MELODY_NOTES` in all (under the server socket's inbound
+  buffer); a player keeps `MOST_KEPT_NOTES` in all their melodies (`Music.save` refuses more, the window says so).
+  Shared between players (copied, shared, pasted) it is ABC notation, standard 2.1 (`src/shared/game/melody_abc.gd`, user
   2026-12-15): `MelodyAbc.write` gives X, T (the name), M:4/4, L:1/8 (a step an eighth), Q:1/4= the pace, the voices
-  named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`; overlapping notes in more
-  voices, `main2` …), K:C, then each voice's bars after `[V:id]`, so the text still reads with its line ends lost (a
-  phone's paste field drops them). `MelodyAbc.read` takes the first tune of any ABC text (a message round it, lines
-  run together): fields, inline fields, voices (named as a track → that track, a percussion one → the drum, others →
-  the tune), the key's and the bar's accidentals, lengths, chords, rests, ties, broken rhythm, tuplets, repeats with
-  endings; it picks the step (an eighth, a sixteenth or a quarter) the notes fit best at a pace the editor keeps,
-  moves the tune by whole semitones onto white keys (by octaves into range), and tells what did not fit: semitones
-  moved, notes dropped (black, out of range, doubled), the length cut at `MOST_STEPS`, rhythm rounded. The game's own
+  named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`; overlapping notes, or notes of
+  another loudness, in more voices, `main2` …), K:C, then each voice's bars after `[V:id]`, so the text still reads
+  with its line ends lost (a phone's paste field drops them); a sign where the bar does not give it yet, `!p!`, `!f!`
+  where the loudness changes. `MelodyAbc.read` takes the first tune of any ABC text (a message round it, lines run
+  together) and plays all of it (user 2026-12-15, the test piece `tests/unit/carol_of_the_bells.abc`): fields, inline
+  fields, voices (named as a track → that track, a percussion one → the drum, others → the tune, a note two voices
+  play in unison kept once), the key's and the bar's accidentals (kept as the sharps and flats written), lengths,
+  chords (each note its own length, the chord as long as its first), rests, ties, broken rhythm, tuplets, repeats with
+  endings, the jumps (a «to coda» in words or `!dacoda!`/`!coda!` taken the repeat's last time, `!D.C.!`/`!D.S.!` and
+  their words al Fine or al Coda, once), dynamics, fermatas (`H`, `!fermata!`: every voice waits, `FERMATA` times as
+  long); lyrics, annotations, spacers and stray marks are passed over. It picks the step (an eighth, a sixteenth or a
+  quarter) the notes fit best at a pace the editor keeps, moves the tune by octaves into range, and tells what did not
+  fit: moved, notes dropped (out of range, doubled), the length cut at `MOST_STEPS`, rhythm rounded. The game's own
   music is not exported (user 2026-12-15: its themes are composed anew each time).
-- The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes: the item's sample at the
-  row's pitch (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
+- The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes (a track's notes indexed by
+  their step once a melody starts, so a long one costs a lookup a step): the item's sample at the
+  note's pitch (`Melody.semi`), its loudness times the sample's volume (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
   a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
   here. A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
