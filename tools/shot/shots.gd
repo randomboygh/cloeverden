@@ -2074,6 +2074,9 @@ const SHOTS := {
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",
 		"gallery_scroll": 9999},
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
+	"ui-gallery-vibration": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "vibration"},
+	"ui-gallery-vibration-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "vibration",
+		"gallery_scroll": 9999},
 	"ui-gallery-lists": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "lists"},
 	"ui-gallery-look": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "look"},
 	# «Конфиденциальность» in the settings' «Другое», the consent asked for «Помощь в улучшении»

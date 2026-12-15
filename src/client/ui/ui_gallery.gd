@@ -27,12 +27,13 @@ const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 
 ## The tabs: key, name and picture (UiStyle.ICONS). More than three, so they are icon tabs
 ## as every such row: the one shown with its picture and name, the others their picture.
 const SECTIONS := [["buttons", "[buttons]", "go"], ["tabs", "[tabs]", "menu"], ["rows", "[rows]", "sliders"],
 	["slots", "[slots]", "cells"], ["fields", "[fields]", "keyboard"], ["lists", "[lists]", "log"],
-	["windows", "[windows]", "device"], ["look", "[look]", "star"]]
+	["windows", "[windows]", "device"], ["look", "[look]", "star"], ["vibration", "[vibration]", "vibration"]]
 ## The sample tabs of the «Вкладки» page: key, name, picture.
 const SAMPLE_TABS := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
 	["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
@@ -48,6 +49,23 @@ const CONFIRM_WAIT := 4.0
 const GREEN_TIME := 1.5
 ## The bag's limit the weight meter shows, in kg.
 const LIMIT := 40
+
+## The «Вибрация» tab: each pattern of Vibration.PATTERNS by its name, under the step of the
+## setting «Вибрация» it needs (a new pattern gets a name here; ui_test checks it).
+const VIBRATIONS := {
+	"bite": "[vib_bite]", "tree": "[vib_tree]", "thunder": "[vib_thunder]", "level": "[vib_level]",
+	"made": "[vib_made]", "warn": "[vib_warn]", "death": "[vib_death]", "heart": "[vib_heart]",
+	"thud": "[vib_thud]", "lift": "[vib_lift]", "pickup": "[vib_pickup]", "full": "[vib_full]",
+	"land": "[vib_land]", "click": "[vib_click]", "broke": "[vib_broke]", "fire": "[vib_fire]",
+	"splash": "[vib_splash]", "shot": "[vib_shot]", "call": "[vib_call]", "wake": "[vib_wake]",
+	"season": "[vib_season]", "strike": "[vib_strike]", "catch": "[vib_catch]", "lay": "[vib_lay]",
+	"block": "[vib_block]",
+}
+## The steps of the setting a pattern needs, as the tab's captions.
+const VIBRATION_STEPS := [[Vibration.IMPORTANT, "[vib_step_important]"], [Vibration.USUAL, "[vib_step_usual]"],
+	[Vibration.ALL, "[vib_step_all]"]]
+## The hurts the tab buzzes: points, name.
+const VIBRATION_HURTS := [[2, "[vib_hurt_light]"], [8, "[vib_hurt_mid]"], [25, "[vib_hurt_hard]"]]
 
 signal closed
 
@@ -134,6 +152,8 @@ func show_section(key: String) -> void:
 			_windows_page()
 		"look":
 			_look_page()
+		"vibration":
+			_vibration_page()
 	_scroll.scroll_vertical = 0
 	fit()
 
@@ -557,6 +577,39 @@ func _look_page() -> void:
 
 
 ## A muted line naming what follows.
+func _vibration_page() -> void:
+	_caption("[vib_tap_to_feel]" if Vibration.supported() else "[vib_not_here]")
+	for step: Array in VIBRATION_STEPS:
+		_caption(step[1])
+		var row := _flow()
+		for id: String in Vibration.PATTERNS:
+			if Vibration.PATTERNS[id][2] == step[0]:
+				row.add_child(Kit.button(VIBRATIONS[id], feel.bind(id)))
+		if step[0] == Vibration.IMPORTANT:
+			for h: Array in VIBRATION_HURTS:
+				row.add_child(Kit.button(h[1], feel_hurt.bind(h[0], h[1])))
+		elif step[0] == Vibration.USUAL:
+			row.add_child(Kit.button("[vib_hit]", feel_hit))
+
+
+## Buzzes pattern `id` of Vibration.PATTERNS whatever the setting, and tells its name.
+func feel(id: String) -> void:
+	Vibration.feel(game, id)
+	say(VIBRATIONS[id])
+
+
+## Buzzes a hurt of `points` (`title` its name) whatever the setting.
+func feel_hurt(points: int, title: String) -> void:
+	Vibration.feel_pulse(game, Vibration.hurt_ms(points))
+	say(title)
+
+
+## Buzzes the tick of a strike that hits whatever the setting.
+func feel_hit() -> void:
+	Vibration.feel_pulse(game, Vibration.HIT_MS)
+	say("[vib_hit]")
+
+
 func _caption(text: String) -> void:
 	var l := UiStyle.label(text, UiStyle.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
