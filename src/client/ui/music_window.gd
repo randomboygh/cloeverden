@@ -8,7 +8,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## stopped back to its start by the pause | stop it turns into, user 2026-12-15), changed or
 ## deleted, and a new one or one pasted; «Редактор» — the melody chosen on the note grid
 ## (NoteGrid, its rows scrolled by a finger outside the table): heard by the same ▶ before its
-## name (from the page shown), a new melody, its changes undone and redone and its notes
+## name (from the page shown; played to its end, back on its first page), a new melody, its
+## changes undone and redone and its notes
 ## cleared by the buttons after the name, its tracks (the tune and a part for each
 ## instrument), its pages, pace and length on one line, copied, pasted or shared as ABC
 ## notation (MelodyAbc: a pasted tune opens as a new one, from the clipboard or a field when
@@ -127,6 +128,11 @@ var _steps: BoxContainer
 ## The line under the steppers: copy | paste, share, «Сохранить» (user 2026-12-15).
 var _copy_line: HBoxContainer
 var _keep: Button
+## The save asked of the server and not yet told kept: [the place, the melody sent] ([] none).
+## Kept (`kept`), «Сохранить» stands green until the melody in the editor changes (user
+## 2026-12-15), `_kept_lit`.
+var _saving: Array = []
+var _kept_lit := false
 ## The window's title (the instrument's name; its owner sets it before showing it) and the
 ## list's «Вставить».
 var heading := ""
@@ -649,6 +655,7 @@ func _new_melody(b: Variant) -> void:
 
 func _title_typed(t: String) -> void:
 	draft.title = t
+	_unsaved()
 
 
 func _editor_page() -> Control:
@@ -801,6 +808,7 @@ func _edited() -> void:
 	_redo.clear()
 	_kept = now
 	_show_history()
+	_unsaved()
 
 
 func _state() -> Dictionary:
@@ -832,6 +840,7 @@ func _restore(state: Dictionary) -> void:
 	_show_page()
 	_choices.refresh()
 	_show_history()
+	_unsaved()
 
 
 func _show_history() -> void:
@@ -865,6 +874,7 @@ func edit(i: int) -> void:
 ## Melody `m` in the editor (a copy).
 func _open(m: Dictionary) -> void:
 	draft = m.duplicate(true)
+	_unsaved()
 	# A preset's name is a translation key: a field shows its words, not the key.
 	var named: String = draft.title
 	_title.text = atr(named) if named.begins_with("[") and named.ends_with("]") else named
@@ -903,8 +913,36 @@ func _save() -> void:
 	if slot >= Melody.MOST_MELODIES:
 		return
 	var m: Dictionary = draft.duplicate(true)
+	_saving = [slot, Melody.clean(m)]
 	save.emit(slot, m)
 	saved(slot, m)
+
+
+## The server's melodies of the player came (Protocol.MELODIES, after a save or a deletion):
+## the melody saved last is among them as it was sent, so «Сохранить» turns green
+## (UiStyle.succeed) until the melody in the editor changes.
+func kept(list: Array) -> void:
+	if _saving.is_empty():
+		return
+	var at: int = _saving[0]
+	var sent: Variant = _saving[1]
+	if not sent is Dictionary or at >= list.size() or not list[at] is Dictionary:
+		return
+	var got: Dictionary = list[at]
+	if got.get("tracks") == sent.tracks and is_equal_approx(float(got.get("beat", 0.0)), sent.beat) \
+			and got.get("steps") == sent.steps:
+		_saving = []
+		_kept_lit = true
+		UiStyle.succeed(_keep, true)
+
+
+## The melody in the editor changed (or another opened): what was saved is not what it shows,
+## «Сохранить» amber again.
+func _unsaved() -> void:
+	_saving = []
+	if _kept_lit:
+		_kept_lit = false
+		UiStyle.accent(_keep)
 
 
 ## The melody in the editor as ABC notation, its name in words.
@@ -1194,16 +1232,24 @@ func show_playing(text: String, step := -1, kind := NONE) -> void:
 	var was := [_playing_slot, _listening]
 	_mine_step = step if kind == MINE else -1
 	_join_keys(kind == JOINED)
+	# A melody the grid followed and no longer heard (played to its end, not paused here).
+	var ended := false
 	if kind != MINE and _playing_slot >= 0 and now - _asked_ms > ASKED * 1000.0:
+		ended = _playing_slot == slot
 		_playing_slot = -1
 	if kind != LISTENED and _listening and now - _listen_ms > ASKED * 1000.0:
 		_listening = false
 		_listen_paused = -1
+		ended = true
 	var shown := -1
 	if kind == LISTENED or kind == MINE and _playing_slot == slot:
 		shown = step
 	_grid.played = shown
-	if shown >= 0 and _grid.page != shown / Melody.PAGE:
+	if ended and shown < 0 and _grid.page != 0:
+		# Back to the melody's start, as its ■ does (user 2026-12-15): ▶ plays it from there.
+		_grid.page = 0
+		_show_page()
+	elif shown >= 0 and _grid.page != shown / Melody.PAGE:
 		_grid.page = shown / Melody.PAGE
 		_show_page()
 	_grid.queue_redraw()

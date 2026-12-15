@@ -51,6 +51,10 @@ func _open_screens(shot: Dictionary) -> void:
 		if music.has("listen"):
 			win._listen_or_pause()
 			win.show_playing(win.draft.title, music.listen, win.LISTENED)
+		# `kept`: the editor's melody saved and kept by the server («Сохранить» green).
+		if music.get("kept", false):
+			win._save()
+			win.kept(win.melodies)
 		for i in 4:
 			await process_frame
 	if shot.has("skills"):
