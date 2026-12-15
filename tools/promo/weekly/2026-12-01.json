@@ -1,0 +1,95 @@
+{
+  "about": "The weekly video of 2026-12-01: what came into the game from 24 November to 1 December (tools/promo/README.md, The weekly video). Shots in 2026-12-01.gd.",
+  "week": [
+    "2026-11-24",
+    "2026-12-01"
+  ],
+  "scenes": [
+    {
+      "shot": "week-fell",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Trees fall whole",
+      "prs": [
+        975,
+        912,
+        916
+      ]
+    },
+    {
+      "shot": "week-wind",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Wind waves over the grass",
+      "prs": [
+        909,
+        915,
+        906
+      ]
+    },
+    {
+      "shot": "week-build",
+      "seconds": 6.0,
+      "kind": "new",
+      "title": "Blueprints level the ground",
+      "prs": [
+        901,
+        920
+      ]
+    },
+    {
+      "shot": "week-death",
+      "seconds": 4.0,
+      "kind": "new",
+      "title": "Three ways to fall",
+      "prs": [
+        1010
+      ]
+    },
+    {
+      "shot": "week-grave",
+      "seconds": 4.0,
+      "kind": "new",
+      "title": "Graves mark where you fell",
+      "prs": [
+        1008
+      ]
+    },
+    {
+      "shot": "week-fog",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Fires glow through the fog",
+      "prs": [
+        934,
+        930
+      ]
+    },
+    {
+      "shot": "week-well",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Draw water from a well",
+      "prs": [
+        981
+      ]
+    },
+    {
+      "shot": "week-surf",
+      "seconds": 7.5,
+      "kind": "improved",
+      "title": "Waves roll up the sand",
+      "prs": [
+        1006
+      ]
+    }
+  ],
+  "music": {
+    "theme": "day"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new this week",
+    "line": "Nov 24 - Dec 1"
+  }
+}
