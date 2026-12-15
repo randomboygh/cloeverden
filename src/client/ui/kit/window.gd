@@ -103,6 +103,12 @@ func fit() -> void:
 	panel.reset_size()
 	var s := panel.size
 	_fitted = s
+	# A screen narrower than a window (a small phone with a large interface, under 367 UI
+	# px across): the window is drawn a little smaller rather than past the screen's edges,
+	# its rows keeping the kit's widths (Kit.WIDTH).
+	var most := screen.x - 2 * MARGIN
+	panel.scale = Vector2.ONE * (minf(1.0, most / s.x) if s.x > 0.0 else 1.0)
+	s *= panel.scale
 	panel.position = Vector2(floorf((screen.x - s.x) * 0.5),
 		floorf((screen.y - s.y) * 0.5) if s.y + 2 * MARGIN <= screen.y else float(MARGIN))
 	move_to_front()

@@ -29,7 +29,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the knowledge book's list and card, the bag's page and its side panel, the content and voxel editors, the music
   window) takes `Kit.WIDTH_DOUBLE` (695: two rows, `Kit.COLUMN_GAP` and a list's room) on a landscape screen with
   room for it (`Kit.double_fits`, `Kit.window_width`). Rows of a window are `Kit.ROW` wide (less a list's
-  insets where it adds more). The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
+  insets where it adds more). On a screen narrower than a window (a small phone with a large interface) `fit` draws
+  the panel a little smaller (`panel.scale`) rather than past the edges. The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
   (chat, perf) are not windows.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
