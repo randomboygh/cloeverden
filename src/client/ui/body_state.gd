@@ -1,7 +1,7 @@
 extends RefCounted
 ## What acts on the character now, for the «Состояние» strip of the person tab
 ## (person_effects.gd): the timed effects of food and drink (golden health, a poultice, a
-## warming tea or stew, a tea of strength, calm, visions, an illness), the body's own state (fed,
+## warming tea or stew, a tea of strength, calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
 ## it feels, cold or hot, the clothes, a campfire, a roof, wet, walking into the weather).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
@@ -24,7 +24,7 @@ const SHOWN_DEGREES := 1
 ## Wetter than this is shown (as VitalsPanel.WET_SHOWN).
 const WET_SHOWN := 0.05
 ## The item field each timed effect comes from, for a picture when its thing is not known.
-const FIELDS := {"gold": "fortify", "warm": "warms", "vigor": "vigor", "calm": "calm", "visions": "visions", "mend": "heal_time"}
+const FIELDS := {"gold": "fortify", "warm": "warms", "vigor": "vigor", "calm": "calm", "visions": "visions", "mend": "heal_time", "drunk": "strong"}
 
 
 ## The entries for character `who` (the client's copy), in a fixed order: timed effects,
@@ -63,6 +63,9 @@ static func _timed(who, v, out: Array) -> void:
 	if v.visions > 0.0:
 		var left := _clock(v.visions)
 		out.append([_picture(who, "visions", "sleep"), left, PLAIN, Lang.f("[fx_visions]", [left])])
+	if v.sway > 0.0:
+		var left := _clock(v.sway)
+		out.append([_picture(who, "drunk", "sleep"), left, PLAIN, Lang.f("[fx_drunk]", [left])])
 	if v.sick > 0.0:
 		var left := _clock(v.sick)
 		var ill := Illnesses.get_record(v.illness)

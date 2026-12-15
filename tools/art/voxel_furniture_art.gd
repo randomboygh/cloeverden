@@ -31,6 +31,8 @@ static func prop(model: String):
 			return hide_rug()
 		"brine_tub":
 			return brine_tub()
+		"fermenting_barrel":
+			return fermenting_barrel()
 		"quern":
 			return quern()
 		"compost_bin":
@@ -163,6 +165,32 @@ static func brine_tub() -> VoxelModel:
 			m.set_voxel(Vector3i(x, 5, z), STONE)
 	m.set_voxel(Vector3i(3, 6, 3), STONE * 1.1)
 	m.set_voxel(Vector3i(4, 6, 4), STONE * 1.1)
+	return m
+
+
+## A fermenting barrel on one cell (the "Fermenting" bundle of "Plants"): a tall barrel of staves, wider in the
+## middle, on three pale willow hoops; a lid of planks with a grey stone on it, a wooden tap at the front low down.
+static func fermenting_barrel() -> VoxelModel:
+	var m := VoxelModel.new()
+	var hoop := Color(0.4, 0.33, 0.22)
+	for y in 10:
+		var r := 3.7 if y >= 3 and y <= 6 else (3.4 if y >= 1 and y <= 8 else 3.1)
+		for z in 8:
+			for x in 8:
+				var d := Vector2(x + 0.5 - 4.0, z + 0.5 - 4.0).length()
+				if d > r:
+					continue
+				var c := WOOD * (0.84 if (x + z * 3) % 4 == 0 else 0.94)
+				if y == 1 or y == 5 or y == 8:
+					c = hoop
+				if y == 9:
+					c = WOOD * (1.12 if x % 3 != 0 else 0.86)
+				m.set_voxel(Vector3i(x, y, z), c)
+	for z in range(3, 6):
+		for x in range(2, 5):
+			m.set_voxel(Vector3i(x, 10, z), STONE * (0.9 if (x + z) % 2 == 0 else 1.0))
+	m.set_voxel(Vector3i(3, 11, 4), STONE * 1.1)
+	m.set_voxel(Vector3i(4, 2, 7), WOOD_DARK)
 	return m
 
 

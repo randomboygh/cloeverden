@@ -22,6 +22,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   slow step (every `SLOW_THINGS` s): the chests within `SPOIL_NEAR` cells of a player each time, the others a
   share at a time (`Sweep`, all once in `SPOIL_FAR` s), catching up the days since their last time (GAME-10);
   `Placed.spoil` spoils every chest at once.
+  Fermenting (the fermenting barrel of `plants/fermenting`, an item with `brews`, `Placed` sets `Inventory.brews`
+  on its chest): there what has `ferments` and `ferments_to` does not spoil, its age (the same third field) grows
+  by `ferment(days)` at the full pace whatever the season and roof, and at `ROTTEN` the slot turns into as many
+  `ferments_to` of its quality, fresh (`_turned`: the step's spoiling passes it over); out of the barrel the same
+  age counts as spoiling. `brewing(i)` — the amber strip on the barrel's cells (`HotbarSlot.STRIP_BREW`).
   `freshness(i)` — the strip on a cell and «Freshness» in the description; `worn(i)` of food is 0 (it is not
   repaired). What is worn (`gear`: a body slot → an item, `WEAR_SLOTS` head, body, legs, feet, back, and for looks only neck, wrists and
   ornament: a feather in the hair; `gear_dye` its dye, `gear_q` its quality when not normal) has left the bag's cells
@@ -88,7 +93,13 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`FactChips._risk`); the book's article opens with the event `ill`. Visions (`visions` of an item, the glowing mushroom of `plants/mushrooms`): `Vitals.see_visions` adds
   its seconds (`visions`, up to `VISIONS_MAX`, in the save; eaten even when full), they run out in real
   seconds and end with death; the client gets their whole seconds as the 11th field of `VITALS` and the
-  picture swims and shifts colour (`CameraRig.visions` → `trip` of `grade.gdshader`). Calm (`calm` of an item, the
+  picture swims and shifts colour (`CameraRig.visions` → `trip` of `grade.gdshader`). Strong drink (`strong` of an item, cider and beer of `plants/fermenting`, drunk thirsty or not; a drink is what has
+  more `drink` than `food`, its food eaten with it): `Vitals.drink_strong` adds mugs to `drunk` (up to
+  `DRUNK_MOST`, in the save), wearing off at `DRUNK_FADE` a second; past `DRUNK_SWAY` one reels for `sway`
+  seconds: the client gets the whole seconds as the 14th field of `VITALS`, the figure is drawn aside across the
+  way it goes, on the ground, and the camera the other way in time with it (`CameraRig._reel` → `Player.reel`; the walk itself and the
+  facing stay straight); standing still only the camera swings, narrower; the person tab shows the time (`BodyState`,
+  `[fx_drunk]`). Calm (`calm` of an item, the
   primrose tea of `plants/evening_primrose`, drunk thirsty or not): `Vitals.calm_down` adds its seconds (up to
   `CALM_MAX`, in the save); asleep in it, sleep rests `CALM_SLEEP` times faster. The herbal teas of
   `plants/herbal_tea`, drunk thirsty or not: thyme tea (`warms`, `warms_time`) → `Vitals.tea_warm`: while

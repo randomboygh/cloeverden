@@ -70,6 +70,9 @@ var anim_time := 0.0
 ## remote player's steps between updates), smoothed over GAIT_EASE so a jolt of the
 ## network or of one long frame does not jerk the legs.
 var gait := 0.0
+## How far the figure is drawn aside along the ground now (world units, across the way it
+## goes, CameraRig._reel: reeling after strong drink); the body stays where it is.
+var reel := Vector3.ZERO
 ## Layers of the look, bottom up (see Figure): naked in a loincloth, then what is worn
 ## (dress).
 var look: Array = Figure.dressed({})
@@ -671,6 +674,8 @@ func place_sprite() -> void:
 		var px: int = sheet.shifts.get(Vector2i(f.x, f.y), 0) * (-1 if f.z == 1 else 1)
 		if px != 0:
 			drawn_at += Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px / PixelView.PIXELS_PER_UNIT
+	if reel != Vector3.ZERO and anim != "sleep" and not anim in DEATHS:
+		drawn_at += reel
 	sprite.global_position = PixelView.snap(drawn_at)
 	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the

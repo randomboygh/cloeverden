@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Брожение"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Бочка для брожения"
+"[plants.items.fermenting_barrel.about]": "Высокая бочка с крышкой и гнётом. Что положено в неё, за несколько дней бродит: сусло становится квасом или пивом, сок сидром, овощи в рассоле квасятся. Сидр, забытый в ней, скисает в уксус."
+"[plants.items.kvass_wort]": "Квасное сусло"
+"[plants.items.kvass_wort.about]": "Хлеб, замоченный в воде. В бочке для брожения за день становится квасом, вне её портится за два."
+"[plants.items.apple_juice]": "Яблочный сок"
+"[plants.items.apple_juice.about]": "Отжат из яблок. Утоляет жажду; в бочке для брожения за три дня становится сидром."
+"[plants.items.beer_wort]": "Пивное сусло"
+"[plants.items.beer_wort.about]": "Зерно, сваренное в воде. В бочке для брожения за четыре дня становится пивом."
+"[plants.items.brined_turnip]": "Репа в рассоле"
+"[plants.items.brined_turnip.about]": "Нарезанная репа с солью. В бочке для брожения за три дня квасится и потом хранится месяцами."
+"[plants.items.brined_carrot]": "Морковь в рассоле"
+"[plants.items.brined_carrot.about]": "Нарезанная морковь с солью. В бочке для брожения за три дня квасится и потом хранится месяцами."
+"[plants.items.kvass]": "Квас"
+"[plants.items.kvass.about]": "Кружка кислого хлебного кваса. Утоляет жажду и немного насыщает; хранится шесть дней."
+"[plants.items.cider]": "Сидр"
+"[plants.items.cider.about]": "Кружка яблочного сидра. Утоляет жажду и долго хранится; больше трёх кружек подряд, и походка качается. Забытый в бочке на неделю, скисает в уксус."
+"[plants.items.beer]": "Пиво"
+"[plants.items.beer.about]": "Кружка пива из зерна. Утоляет жажду и немного насыщает; больше трёх кружек подряд, и походка качается."
+"[plants.items.sour_turnip]": "Квашеная репа"
+"[plants.items.sour_turnip.about]": "Репа, заквашенная в рассоле. Хранится четыре месяца: еда на зиму."
+"[plants.items.sour_carrot]": "Квашеная морковь"
+"[plants.items.sour_carrot.about]": "Морковь, заквашенная в рассоле. Хранится четыре месяца: еда на зиму."
+"[plants.items.vinegar]": "Уксус"
+"[plants.items.vinegar.about]": "Сидр, скисший в бочке. Для маринада грибов, а мясо и рыбу сохраняет вместо соли."
+"[plants.items.pickled_mushrooms]": "Маринованные грибы"
+"[plants.items.pickled_mushrooms.about]": "Грибы в уксусе. Хранятся два месяца."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Бочка для брожения"
+"[plants.recipes.kvass_wort]": "Квасное сусло"
+"[plants.recipes.brined_turnip]": "Репа в рассоле"
+"[plants.recipes.brined_carrot]": "Морковь в рассоле"
+"[plants.recipes.apple_juice]": "Яблочный сок"
+"[plants.recipes.beer_wort]": "Пивное сусло"
+"[plants.recipes.pickled_mushrooms]": "Маринованные грибы"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Брожение"
+"[plants.guide.fermenting.about]": "Бочка для брожения делает из запасов еду, которая долго хранится. Положите в неё сусло, сок или овощи в рассоле: за несколько дней они станут квасом, пивом, сидром или квашеными овощами, а полоска на ячейке показывает, сколько осталось. Вынутые раньше, они ждут и портятся как еда. Сидр, оставленный в бочке на неделю, скисает в уксус для маринадов."

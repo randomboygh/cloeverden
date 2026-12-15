@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Fermentation"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Tonneau de fermentation"
+"[plants.items.fermenting_barrel.about]": "Un grand tonneau avec un couvercle et une pierre dessus. Ce qu'on y met fermente en quelques jours. Le cidre oublié tourne en vinaigre."
+"[plants.items.kvass_wort]": "Moût de kvas"
+"[plants.items.kvass_wort.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.apple_juice]": "Jus de pomme"
+"[plants.items.apple_juice.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.beer_wort]": "Moût de bière"
+"[plants.items.beer_wort.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.brined_turnip]": "Navet en saumure"
+"[plants.items.brined_turnip.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.brined_carrot]": "Carotte en saumure"
+"[plants.items.brined_carrot.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.kvass]": "Kvas"
+"[plants.items.kvass.about]": "Désaltère et nourrit un peu."
+"[plants.items.cider]": "Cidre"
+"[plants.items.cider.about]": "Plus de trois chopes de suite, et la démarche titube."
+"[plants.items.beer]": "Bière"
+"[plants.items.beer.about]": "Plus de trois chopes de suite, et la démarche titube."
+"[plants.items.sour_turnip]": "Navet lacto-fermenté"
+"[plants.items.sour_turnip.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.sour_carrot]": "Carotte lacto-fermentée"
+"[plants.items.sour_carrot.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+"[plants.items.vinegar]": "Vinaigre"
+"[plants.items.vinegar.about]": "Pour mariner les champignons ; conserve viande et poisson à la place du sel."
+"[plants.items.pickled_mushrooms]": "Champignons au vinaigre"
+"[plants.items.pickled_mushrooms.about]": "À mettre dans le tonneau de fermentation : prêt en quelques jours."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Tonneau de fermentation"
+"[plants.recipes.kvass_wort]": "Moût de kvas"
+"[plants.recipes.brined_turnip]": "Navet en saumure"
+"[plants.recipes.brined_carrot]": "Carotte en saumure"
+"[plants.recipes.apple_juice]": "Jus de pomme"
+"[plants.recipes.beer_wort]": "Moût de bière"
+"[plants.recipes.pickled_mushrooms]": "Champignons au vinaigre"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Fermentation"
+"[plants.guide.fermenting.about]": "Un tonneau de fermentation change les provisions en nourriture qui se garde : le moût devient kvas ou bière, le jus cidre, les légumes en saumure surissent. La barre de la case montre où on en est. Le cidre oublié une semaine tourne en vinaigre."

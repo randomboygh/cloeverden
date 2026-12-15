@@ -295,6 +295,27 @@ func _open_screens(shot: Dictionary) -> void:
 		var since := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - since < 3500:
 			await process_frame
+	if shot.has("drunk"):
+		# That many mugs of strong drink in the body: past three the figure and the camera reel (CameraRig._reel).
+		main.host.player.vitals.drink_strong(float(shot.drunk))
+		for i in 10:
+			await process_frame
+	if shot.has("brew"):
+		# A fermenting barrel set down by the player opened, holding what `brew` names: [item, count, share fermented].
+		for e: Dictionary in main.session.placed.things:
+			if e.items != null and e.items.brews:
+				for k in shot.brew.size():
+					var b: Array = shot.brew[k]
+					e.items.slots[k] = e.items.stack(b[0], b[1], roundi(float(b[2]) * e.items.ROTTEN))
+				e.items.changed.emit()
+				for i in 20:
+					await process_frame
+				for c: Dictionary in main.placed.things:
+					if c.cell == e.cell:
+						main.hud.open_prop(c)
+				break
+		for i in 20:
+			await process_frame
 	if shot.has("tap_prop"):
 		# A thing of the furniture tapped out of the build mode (a stool sat on, a bed
 		# lain in, sleepy).

@@ -252,6 +252,12 @@ func _raw() -> Dictionary:
 		var rots: String = Items.get_item(it).get("rots_to", "")
 		if rots != "":
 			given[Items.get_item(rots).get("id", rots)] = "what spoiled food turns into"
+	# What ferments in a fermenting barrel turns into it in game days (`ferments_to`, character_test
+	# plays it): given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		var into := Items.ferments_to(it)
+		if into != "":
+			given[Items.get_item(into).get("id", into)] = "what %s ferments into" % Items.title(it)
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"

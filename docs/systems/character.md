@@ -17,7 +17,7 @@ only the page the change reaches.
 | The sheet of the player's frames from PNG layers. | [character/figure.md](character/figure.md) |
 | The «Character» tab, skills, light in the hand. | [character/skills.md](character/skills.md) |
 
-**Data.** Items (`food`, `spoils`, `rots_to`, `drink`, `empties_to`, `fills_to`, `fills_salty_to`, `holds`, `bedding`, `warmth`, `snow_walk`, `rain_guard`, `worn_light`, `heal`,
+**Data.** Items (`food`, `spoils`, `rots_to`, `ferments`, `ferments_to`, `brews`, `strong`, `drink`, `empties_to`, `fills_to`, `fills_salty_to`, `holds`, `bedding`, `warmth`, `snow_walk`, `rain_guard`, `worn_light`, `heal`,
 `heal_time`, `weight`, `stack`, `light`, `burns`, `sprite`, `anim`, `hands`, `trail`; for food `heal` and `drink` are on
 top of satiety: roast heals and quenches a little, `Character.eat`); the creature `core:human`; clothes on the
 figure — `Figure.dressed(gear)`: the bare layers of `player.yaml` `naked` (body, loincloth, hair), between
@@ -63,7 +63,7 @@ expr if c else []` is a runtime error that silently cuts off the function.
 
 **Tests.** `tests/unit/skills_test.gd` (levels, experience for work, crafting, land),
 `tests/unit/character_test.gd` (`inventory`, `wear`, `gear` (bags on the back), `torch`, `spoil`, `vitals`,
-`warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`),
+`warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`, `fermenting`),
 `actions_water_test.gd` (`drinking`), `tests/unit/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
 `ground`), `tests/save_test.gd`, `tools/sheet.gd` (the sheet of frames to PNG).
 

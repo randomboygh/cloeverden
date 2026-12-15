@@ -167,6 +167,30 @@ var _dream_set := -1.0
 ## Seconds the dream takes to come on falling asleep, and to go waking.
 const DREAM_IN := 3.0
 const DREAM_OUT := 2.0
+## After strong drink (Vitals.sway): the figure reels from side to side across the way it
+## goes (on the ground: going north it leans west and east) and the camera the other way, in
+## time with it (_reel); the picture blurs harder than in a dream (grade.gdshader `drunk`). `reel` 0..1 how strong it is now,
+## eased in and out over REEL_EASE seconds; `_reel_phase` where in the swing they are: one
+## swing in REEL_WALK seconds walking, REEL_STAND standing (the phase runs on, so the two
+## join smoothly); standing only the camera swings, REEL_STILL as wide. The figure swings REEL_FIGURE
+## pixels' worth to each side at most, the camera REEL_CAMERA; Vitals.sway seconds left under
+## REEL_FADE fade it out.
+const REEL_EASE := 2.0
+const REEL_WALK := 1.6
+const REEL_STAND := 2.6
+const REEL_STILL := 0.6
+const REEL_FIGURE := 3.0
+const REEL_CAMERA := 2.0
+const REEL_FADE := 20.0
+var reel := 0.0
+var _reel_set := -1.0
+var _reel_phase := 0.0
+var _reel_wide := 0.0
+## How much of the swing the figure takes: all of it walking, none standing (eased).
+var _reel_body := 0.0
+## The way the body last went along the ground (x, z), eased: the swing is across it.
+var _reel_way := Vector2.ZERO
+var _reel_at := Vector3.INF
 ## How strong the visions are now, 0..1 (see visions), and the value the shader has.
 var trip := 0.0
 var _trip_set := -1.0
@@ -552,6 +576,40 @@ func _tire(delta: float) -> void:
 		grade_mat.set_shader_parameter("trip", trip)
 
 
+## Swings the figure and the camera after strong drink (see `reel`): the figure by
+## Player.reel; returns how far the camera's target goes aside, the other way.
+func _reel(delta: float, player) -> Vector2:
+	var v = game.character.vitals if game.character != null else null
+	var want := 0.0
+	if v != null and not v.asleep and v.sway > 0.0 and game.character.vessel == 0 and game.character.riding == "":
+		want = clampf(v.sway / REEL_FADE, 0.0, 1.0)
+	reel = move_toward(reel, want, delta / REEL_EASE)
+	if grade_mat != null and (absf(reel - _reel_set) > 0.002 or (reel == 0.0 and _reel_set > 0.0)):
+		_reel_set = reel
+		grade_mat.set_shader_parameter("drunk", smoothstep(0.0, 1.0, reel))
+	if reel <= 0.0:
+		player.reel = Vector3.ZERO
+		_reel_phase = 0.0
+		_reel_way = Vector2.ZERO
+		_reel_at = Vector3.INF
+		return Vector2.ZERO
+	var walking := clampf(player.gait, 0.0, 1.0)
+	_reel_phase = fmod(_reel_phase + delta * TAU / lerpf(REEL_STAND, REEL_WALK, walking), TAU)
+	_reel_wide = move_toward(_reel_wide, lerpf(REEL_STILL, 1.0, walking), delta)
+	_reel_body = move_toward(_reel_body, walking, delta * 2.0)
+	var at: Vector3 = player.position
+	var went := Vector2(at.x - _reel_at.x, at.z - _reel_at.z) if _reel_at.is_finite() else Vector2.ZERO
+	_reel_at = at
+	if went.length() > 0.001 * CELL:
+		_reel_way = went.normalized() if _reel_way == Vector2.ZERO else _reel_way.slerp(went.normalized(), minf(1.0, delta * 4.0))
+	elif _reel_way == Vector2.ZERO:
+		_reel_way = {"n": Vector2(0, -1), "s": Vector2(0, 1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}.get(player.facing, Vector2(0, 1))
+	var side := Vector3(-_reel_way.y, 0.0, _reel_way.x)
+	var swing := sin(_reel_phase) * smoothstep(0.0, 1.0, reel) * _reel_wide
+	player.reel = side * swing * _reel_body * REEL_FIGURE / PixelView.PIXELS_PER_UNIT
+	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * -swing * REEL_CAMERA / PixelView.PIXELS_PER_UNIT
+
+
 ## Starts or stops the drift of a view left alone: the culling boxes then hold the views
 ## all round, as for a smooth turn; on any input the view glides to the nearest step.
 func _drowse(_delta: float) -> void:
@@ -845,7 +903,7 @@ func update(delta: float) -> void:
 		return
 	_glide(delta)
 	ease_eye(delta)
-	var target: Vector2 = PixelView.screen_plane(_eye())
+	var target: Vector2 = PixelView.screen_plane(_eye()) + _reel(delta, player)
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
 	var snapped := PixelView.snap_grid(cam_target)
 	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT
@@ -865,7 +923,7 @@ func update(delta: float) -> void:
 		container.position = shift
 	# The drops and snow on the screen keep to the screen, not to the gliding picture.
 	PixelView.give(grade_mat, &"screen_shift", shift / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
+	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -883,7 +941,7 @@ func _first_person_frame(player) -> void:
 		crosshair.size = game.get_viewport().get_visible_rect().size
 		crosshair.queue_redraw()
 	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
+	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()

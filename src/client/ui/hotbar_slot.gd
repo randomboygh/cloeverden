@@ -64,6 +64,7 @@ const STRIP_FOOD := 1
 const STRIP_BAG := 2
 const STRIP_WATER := 3
 const STRIP_LIGHT := 4
+const STRIP_BREW := 5
 var strip := STRIP_FOOD:
 	set(v):
 		if v != strip:
@@ -78,6 +79,8 @@ const STRIPS := [
 	[Color("#c070d0"), Color("#9a8ae8"), Color("#6ad1c0")],
 	[Color("#9ad8f8"), Color("#5c9ef2"), Color("#4a6ee0")],
 	[Color("#f8e07a"), Color("#f0a040"), Color("#e0613f")],
+	# What ferments in a barrel: amber filling up as it gets ready.
+	[Color("#f0b040"), Color("#c88a3a"), Color("#a06a3a")],
 ]
 ## The strip's colour when it is not its kind's (a bag over its load: UiStyle.DANGER);
 ## transparent for its kind's (strip_color).
@@ -171,13 +174,14 @@ func _init(side := 40) -> void:
 
 ## The colour of a strip of kind `kind` (STRIP_TOOL...) filled to `share`, 0..1.
 static func strip_color(kind: int, share: float) -> Color:
-	var c: Array = STRIPS[clampi(kind, 0, STRIP_LIGHT)]
+	var c: Array = STRIPS[clampi(kind, 0, STRIP_BREW)]
 	share = clampf(share, 0.0, 1.0)
 	return c[1].lerp(c[0], share * 2.0 - 1.0) if share >= 0.5 else c[2].lerp(c[1], share * 2.0)
 
 
 ## Shows the strip of what lies in slot `i` of bag `inv` (an Inventory): the water in a
-## vessel, what is left of a worn tool, how full a bag or chest is, how fresh food is;
+## vessel, what is left of a worn tool, how full a bag or chest is, how far a thing has
+## fermented in a barrel, how fresh food is;
 ## none for the rest.
 func strip_of(inv, i: int) -> void:
 	var kind := STRIP_WATER
@@ -188,6 +192,9 @@ func strip_of(inv, i: int) -> void:
 	if share < 0.0:
 		kind = STRIP_BAG
 		share = inv.fullness(i)
+	if share < 0.0:
+		kind = STRIP_BREW
+		share = inv.brewing(i)
 	if share < 0.0:
 		kind = STRIP_FOOD
 		share = inv.freshness(i)

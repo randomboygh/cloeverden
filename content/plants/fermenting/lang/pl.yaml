@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Fermentacja"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Beczka do fermentacji"
+"[plants.items.fermenting_barrel.about]": "Wysoka beczka z pokrywą i kamieniem. To, co w niej leży, fermentuje w kilka dni. Zapomniany cydr kwaśnieje w ocet."
+"[plants.items.kvass_wort]": "Brzeczka kwasu"
+"[plants.items.kvass_wort.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.apple_juice]": "Sok jabłkowy"
+"[plants.items.apple_juice.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.beer_wort]": "Brzeczka piwna"
+"[plants.items.beer_wort.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.brined_turnip]": "Rzepa w solance"
+"[plants.items.brined_turnip.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.brined_carrot]": "Marchew w solance"
+"[plants.items.brined_carrot.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.kvass]": "Kwas chlebowy"
+"[plants.items.kvass.about]": "Gasi pragnienie i trochę syci."
+"[plants.items.cider]": "Cydr"
+"[plants.items.cider.about]": "Więcej niż trzy kufle z rzędu i chód się chwieje."
+"[plants.items.beer]": "Piwo"
+"[plants.items.beer.about]": "Więcej niż trzy kufle z rzędu i chód się chwieje."
+"[plants.items.sour_turnip]": "Kiszona rzepa"
+"[plants.items.sour_turnip.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.sour_carrot]": "Kiszona marchew"
+"[plants.items.sour_carrot.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+"[plants.items.vinegar]": "Ocet"
+"[plants.items.vinegar.about]": "Do marynowania grzybów; zachowuje mięso i ryby zamiast soli."
+"[plants.items.pickled_mushrooms]": "Grzyby marynowane"
+"[plants.items.pickled_mushrooms.about]": "Włóż do beczki do fermentacji: za kilka dni będzie gotowe."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Beczka do fermentacji"
+"[plants.recipes.kvass_wort]": "Brzeczka kwasu"
+"[plants.recipes.brined_turnip]": "Rzepa w solance"
+"[plants.recipes.brined_carrot]": "Marchew w solance"
+"[plants.recipes.apple_juice]": "Sok jabłkowy"
+"[plants.recipes.beer_wort]": "Brzeczka piwna"
+"[plants.recipes.pickled_mushrooms]": "Grzyby marynowane"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Fermentacja"
+"[plants.guide.fermenting.about]": "Beczka do fermentacji zmienia zapasy w trwałe jedzenie: brzeczka staje się kwasem lub piwem, sok cydrem, warzywa w solance się kiszą. Pasek na polu pokazuje, ile zostało. Cydr zapomniany na tydzień kwaśnieje w ocet."

@@ -73,6 +73,14 @@ var grown := 0
 var heavy := true
 ## Game days of spoiling not yet put on the food (see spoil).
 var _spoil_carry := 0.0
+## Whether this is a store things ferment in (a fermenting barrel, Items `brews`): what
+## has Items.ferments in it does not spoil but goes on to its Items.ferments_to, its slot's
+## age counting the way there (ferment); out of it the same age counts as spoiling.
+var brews := false
+## Game days of fermenting not yet put on what ferments (see ferment), and the slots
+## that turned in the last of it (they start fresh: spoil passes them over once).
+var _brew_carry := 0.0
+var _turned := {}
 ## Grows with every change of what to_dict saves: each `changed`, and food going off in
 ## spoil, which does not tell `changed` each step. A save compares it to see a chest
 ## unchanged without reading its slots (WorldText._thing_key, audit NET-4): a new
@@ -570,7 +578,8 @@ func worn(i: int) -> int:
 ## True for item `id` whose slot keeps a number of its own: a tool that wears, food that
 ## spoils.
 static func keeps_wear(id: String) -> bool:
-	return Items.get_item(id).get("durability", 0) > 0 or Items.spoils(id) > 0.0 or Items.holds(id) > 0
+	return Items.get_item(id).get("durability", 0) > 0 or Items.spoils(id) > 0.0 or Items.holds(id) > 0 \
+			or Items.ferments(id) > 0.0
 
 
 ## The water stack `s` (a slot's array) of a vessel holds (Items.holds less what its slot
@@ -736,16 +745,18 @@ static func spoil_rate(winter: bool, roofed: bool) -> float:
 ## turns into its Items.rots_to (or is gone). What a chest in the bag holds keeps. True
 ## when anything was told (changed).
 func spoil(days: float, rate := 1.0) -> bool:
+	var turned := ferment(days) if brews else false
 	_spoil_carry += days * rate
 	if _spoil_carry < SPOIL_STEP:
-		return false
+		_turned.clear()
+		return turned
 	var step := _spoil_carry
 	_spoil_carry = 0.0
 	var told := false
 	var rotten := []
 	for i in slots.size():
 		var s = slots[i]
-		if s == null or held(s) != null:
+		if s == null or held(s) != null or (brews and Items.ferments(s[0]) > 0.0) or _turned.has(i):
 			continue
 		var lasts := Items.spoils(s[0])
 		if lasts <= 0.0:
@@ -759,6 +770,7 @@ func spoil(days: float, rate := 1.0) -> bool:
 			if age != was:
 				stamp += 1
 		told = told or age / TELL_AGE != was / TELL_AGE
+	_turned.clear()
 	for r: Array in rotten:
 		slots[r[0]] = null
 	for r: Array in rotten:
@@ -768,7 +780,51 @@ func spoil(days: float, rate := 1.0) -> bool:
 	if told or not rotten.is_empty():
 		changed.emit()
 		return true
-	return false
+	return turned
+
+
+## Lets `days` of game time go by on what ferments in this store (brews), at the same pace
+## whatever the season: each slot of an item with Items.ferments ages by its share of those
+## days, and one at the end turns, as many of it and of its quality, into its
+## Items.ferments_to, fresh (a wort into kvass; cider left on into vinegar). True when
+## anything was told (changed).
+func ferment(days: float) -> bool:
+	_brew_carry += days
+	if _brew_carry < SPOIL_STEP:
+		return false
+	var step := _brew_carry
+	_brew_carry = 0.0
+	var told := false
+	var done := false
+	for i in slots.size():
+		var s = slots[i]
+		if s == null or held(s) != null:
+			continue
+		var takes := Items.ferments(s[0])
+		if takes <= 0.0:
+			continue
+		var was := _worn(s)
+		var age := mini(ROTTEN, was + maxi(1, roundi(step / takes * ROTTEN)))
+		if age >= ROTTEN:
+			slots[i] = stack(Items.ferments_to(s[0]), s[1], 0, null, quality(s))
+			_turned[i] = true
+			done = true
+		else:
+			slots[i] = stack(s[0], s[1], age, null, quality(s))
+			told = told or age / TELL_AGE != was / TELL_AGE
+		stamp += 1
+	if told or done:
+		changed.emit()
+	return told or done
+
+
+## How far what lies in slot `i` has fermented, 0 (just set) .. 1 (ready), in a store
+## that brews; -1 for what does not ferment there.
+func brewing(i: int) -> float:
+	var s = slots[i] if brews and i >= 0 and i < slots.size() else null
+	if s == null or Items.ferments(s[0]) <= 0.0:
+		return -1.0
+	return clampf(float(_worn(s)) / ROTTEN, 0.0, 1.0)
 
 
 func _bump() -> void:

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/marinade/bundle.yaml
+"[plants.marinade.bundle]": "Маринад"
+
+# content/plants/marinade/data/recipes.yaml
+"[plants.recipes.salted_meat_from_raw_meat]": "М'ясо в оцті"
+"[plants.recipes.salted_fish_from_roach]": "Риба в оцті"
+"[plants.recipes.salted_fish_from_pike]": "Риба в оцті"
+"[plants.recipes.salted_fish_from_salmon]": "Риба в оцті"
+"[plants.recipes.salted_fish_from_cod]": "Риба в оцті"
+"[plants.recipes.salted_fish_from_parrotfish]": "Риба в оцті"
+"[plants.recipes.salted_fish_from_catfish]": "Риба в оцті"
+"[plants.recipes.salted_fish_from_perch]": "Риба в оцті"

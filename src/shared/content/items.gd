@@ -330,6 +330,21 @@ static func rots_to(id: String) -> String:
 	return get_item(id).get("rots_to", "")
 
 
+## Mugs of strong drink one of item `id` adds when drunk (Vitals.drink_strong), 0 for none.
+static func strong(id: String) -> float:
+	return get_item(id).get("strong", 0.0)
+
+
+## Game days item `id` takes to ferment in a store that `brews` (Inventory.ferment), 0 for
+## what does not ferment; what it turns into then.
+static func ferments(id: String) -> float:
+	return get_item(id).get("ferments", 0.0) if get_item(id).get("ferments_to", "") != "" else 0.0
+
+
+static func ferments_to(id: String) -> String:
+	return get_item(id).get("ferments_to", "")
+
+
 ## Seconds one of fuel `id` keeps a fire burning, 0 for what is no fuel.
 static func fuel_time(id: String) -> float:
 	var item := get_item(id)

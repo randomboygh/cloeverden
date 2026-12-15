@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Gären"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Gärfass"
+"[plants.items.fermenting_barrel.about]": "Ein hohes Fass mit Deckel und Stein. Was darin liegt, gärt in wenigen Tagen. Vergessener Cidre wird zu Essig."
+"[plants.items.kvass_wort]": "Kwass-Würze"
+"[plants.items.kvass_wort.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.apple_juice]": "Apfelsaft"
+"[plants.items.apple_juice.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.beer_wort]": "Bierwürze"
+"[plants.items.beer_wort.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.brined_turnip]": "Rübe in Lake"
+"[plants.items.brined_turnip.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.brined_carrot]": "Möhre in Lake"
+"[plants.items.brined_carrot.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.kvass]": "Kwass"
+"[plants.items.kvass.about]": "Stillt den Durst und sättigt ein wenig."
+"[plants.items.cider]": "Cidre"
+"[plants.items.cider.about]": "Mehr als drei Krüge hintereinander, und der Gang schwankt."
+"[plants.items.beer]": "Bier"
+"[plants.items.beer.about]": "Mehr als drei Krüge hintereinander, und der Gang schwankt."
+"[plants.items.sour_turnip]": "Saure Rübe"
+"[plants.items.sour_turnip.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.sour_carrot]": "Saure Möhre"
+"[plants.items.sour_carrot.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+"[plants.items.vinegar]": "Essig"
+"[plants.items.vinegar.about]": "Zum Einlegen von Pilzen; hält Fleisch und Fisch statt Salz."
+"[plants.items.pickled_mushrooms]": "Eingelegte Pilze"
+"[plants.items.pickled_mushrooms.about]": "Ins Gärfass legen: in wenigen Tagen ist es fertig."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Gärfass"
+"[plants.recipes.kvass_wort]": "Kwass-Würze"
+"[plants.recipes.brined_turnip]": "Rübe in Lake"
+"[plants.recipes.brined_carrot]": "Möhre in Lake"
+"[plants.recipes.apple_juice]": "Apfelsaft"
+"[plants.recipes.beer_wort]": "Bierwürze"
+"[plants.recipes.pickled_mushrooms]": "Eingelegte Pilze"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Gären"
+"[plants.guide.fermenting.about]": "Ein Gärfass macht aus Vorräten haltbare Speisen: Würze wird zu Kwass oder Bier, Saft zu Cidre, Gemüse in Lake wird sauer. Der Streifen auf dem Feld zeigt, wie weit es ist. Eine Woche im Fass vergessener Cidre wird zu Essig."

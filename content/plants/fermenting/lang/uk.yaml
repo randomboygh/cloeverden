@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Бродіння"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Бочка для бродіння"
+"[plants.items.fermenting_barrel.about]": "Висока бочка з кришкою і гнітом. Що покладено в неї, за кілька днів бродить. Сидр, забутий у ній, скисає в оцет."
+"[plants.items.kvass_wort]": "Квасне сусло"
+"[plants.items.kvass_wort.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.apple_juice]": "Яблучний сік"
+"[plants.items.apple_juice.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.beer_wort]": "Пивне сусло"
+"[plants.items.beer_wort.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.brined_turnip]": "Ріпа в розсолі"
+"[plants.items.brined_turnip.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.brined_carrot]": "Морква в розсолі"
+"[plants.items.brined_carrot.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.kvass]": "Квас"
+"[plants.items.kvass.about]": "Утамовує спрагу й трохи насичує."
+"[plants.items.cider]": "Сидр"
+"[plants.items.cider.about]": "Більше трьох кухлів поспіль, і хода хитається."
+"[plants.items.beer]": "Пиво"
+"[plants.items.beer.about]": "Більше трьох кухлів поспіль, і хода хитається."
+"[plants.items.sour_turnip]": "Квашена ріпа"
+"[plants.items.sour_turnip.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.sour_carrot]": "Квашена морква"
+"[plants.items.sour_carrot.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+"[plants.items.vinegar]": "Оцет"
+"[plants.items.vinegar.about]": "Для маринаду грибів; зберігає м'ясо й рибу замість солі."
+"[plants.items.pickled_mushrooms]": "Мариновані гриби"
+"[plants.items.pickled_mushrooms.about]": "Покладіть у бочку для бродіння: за кілька днів буде готово."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Бочка для бродіння"
+"[plants.recipes.kvass_wort]": "Квасне сусло"
+"[plants.recipes.brined_turnip]": "Ріпа в розсолі"
+"[plants.recipes.brined_carrot]": "Морква в розсолі"
+"[plants.recipes.apple_juice]": "Яблучний сік"
+"[plants.recipes.beer_wort]": "Пивне сусло"
+"[plants.recipes.pickled_mushrooms]": "Мариновані гриби"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Бродіння"
+"[plants.guide.fermenting.about]": "Бочка для бродіння робить із запасів їжу, що довго зберігається: сусло стає квасом або пивом, сік сидром, овочі в розсолі квасяться. Смужка на комірці показує, скільки лишилося. Сидр, залишений у бочці на тиждень, скисає в оцет."
