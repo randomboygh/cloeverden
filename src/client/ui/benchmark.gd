@@ -148,7 +148,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."]]
 ## The playtest switches the run sets, as the settings' fields name them (Settings.CHEAT_SWITCHES): nothing harms the
 ## player meanwhile, and the walk through everything is off but in the walks (_apply); put back after.
-const SAFE := {"no_hunger": true, "no_thirst": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
+const SAFE := {"no_hunger": true, "no_thirst": true, "no_illness": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
 	"invulnerable": true, "animal_attacks": false, "noclip": false}
 ## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
 const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",

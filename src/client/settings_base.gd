@@ -34,12 +34,12 @@ const PATH := "user://settings.cfg"
 ## «По умолчанию» there puts them back as they come and forgets them (reset_test). The
 ## rest (the clock, the weather, «Читы на сервере») is the world's or the moment's.
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
-	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_fatigue", "no_cold",
+	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
 	"free_view", "first_person", "air_temp", "wind_strength", "wind_dir", "decay_days"]
 ## The switches of the survival section, each with its value that means «survival on»
 ## (set_survival turns them all at once).
-const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_fatigue": false, "no_cold": false,
+const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_illness": false, "no_fatigue": false, "no_cold": false,
 	"no_fall_damage": false, "invulnerable": false, "animal_attacks": true}
 ## The language the tools and the scene tests play in, whatever the settings say ("" none):
 ## the tests read the Russian they are written in, the screenshots ask for one.
@@ -322,7 +322,7 @@ const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 
 ## sends each key back as the game comes. A new switch: its field, a row here, its key in
 ## Cheats.apply.
 const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["noclip", "noclip"], ["skill", "skill_rate"],
-	["heavy", "no_overload", true], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true],
+	["heavy", "no_overload", true], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true], ["illnesses", "no_illness", true],
 	["fatigue", "no_fatigue", true], ["cold", "no_cold", true], ["falls", "no_fall_damage", true],
 	["harm", "invulnerable", true], ["free_build", "free_build"], ["tool_wear", "tool_wear"],
 	["instant_craft", "instant_craft"], ["free_items", "free_items"], ["animal_attacks", "animal_attacks"],
@@ -412,6 +412,8 @@ var no_hunger := false
 var no_fatigue := false
 ## Playtest switch: water does not fall (Vitals.thirst off). Not saved.
 var no_thirst := false
+## Playtest switch: nothing makes one ill (Vitals.illnesses off). Not saved.
+var no_illness := false
 ## Playtest switch: the body feels no cold or heat (Vitals.cold off). Not saved.
 var no_cold := false
 ## Playtest switch: falls do not hurt (Vitals.falls off). Not saved.

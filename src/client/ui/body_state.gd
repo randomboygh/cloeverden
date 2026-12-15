@@ -1,7 +1,7 @@
 extends RefCounted
 ## What acts on the character now, for the «Состояние» strip of the person tab
 ## (person_effects.gd): the timed effects of food and drink (golden health, a poultice, a
-## warming tea or stew, a tea of strength, calm, visions), the body's own state (fed,
+## warming tea or stew, a tea of strength, calm, visions, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
 ## it feels, cold or hot, the clothes, a campfire, a roof, wet, walking into the weather).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
@@ -14,6 +14,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
 const GOOD := 1
 const BAD := -1
@@ -62,6 +63,12 @@ static func _timed(who, v, out: Array) -> void:
 	if v.visions > 0.0:
 		var left := _clock(v.visions)
 		out.append([_picture(who, "visions", "sleep"), left, PLAIN, Lang.f("[fx_visions]", [left])])
+	if v.sick > 0.0:
+		var left := _clock(v.sick)
+		var ill := Illnesses.get_record(v.illness)
+		var name: String = Lang.t(ill.get("title", "[fx_ill_word]"))
+		var tip := Lang.f("[fx_ill]", [name, roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0), left])
+		out.append([ItemIcons.picture(ill.get("icon", "sick") if ill.get("icon", "") != "" else "sick"), left, BAD, tip])
 
 
 static func _body(who, v, out: Array) -> void:

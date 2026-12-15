@@ -37,6 +37,13 @@
   opens: start
   icon: thermo
   section: body
+- id: illness
+  title: "[core.guide.illness]"
+  description: "[core.guide.illness.about]"
+  order: 8
+  opens: ill
+  icon: sick
+  section: body
 - id: wet
   title: "[core.guide.wet]"
   description: "[core.guide.wet.about]"

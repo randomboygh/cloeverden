@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
 
 func run() -> void:
@@ -31,6 +32,7 @@ func run() -> void:
 	_test_visions()
 	_test_calm()
 	_test_herbal_tea()
+	_test_illness()
 	_test_effects()
 	_test_looks()
 	_test_dyed()
@@ -1294,6 +1296,90 @@ func _test_herbal_tea() -> void:
 	_check(strong.vigor == 0.0 and warm.tea_heat == 0.0, "and both pass")
 	ch.vitals.revive(1.0)
 	_check(ch.vitals.vigor == 0.0 and ch.vitals.tea_heat == 0.0, "death ends them")
+
+
+## Illnesses (decision 210): stale food and raw water may make one ill; ill, satiety goes
+## faster and work costs more stamina; a herbal tea takes half the time off; it passes by
+## itself, never takes health, is kept in the save and told to the client; off by the
+## test switch.
+func _test_illness() -> void:
+	var r := Illnesses.get_record("core:upset_stomach")
+	_check(not r.is_empty(), "the core has an upset stomach")
+	_check(Illnesses.food_chance(r, 1.0) == 0.0 and Illnesses.food_chance(r, 0.6) == 0.0 and Illnesses.food_chance(r, -1.0) == 0.0,
+		"fresh food and what does not spoil are safe")
+	_check(is_equal_approx(Illnesses.food_chance(r, 0.0), r.stale_chance[1]) and Illnesses.food_chance(r, 0.25) > Illnesses.food_chance(r, 0.49),
+		"the staler, the likelier")
+	_check(Illnesses.stale(0.3) and not Illnesses.stale(0.9), "stale below half")
+	var always := func() -> float: return 0.0
+	var never := func() -> float: return 0.999
+	_check(Illnesses.from_food(0.2, 0.0, always) == "core:upset_stomach" and Illnesses.from_food(0.2, 0.0, never) == "", "rolled from food")
+	_check(Illnesses.from_food(1.0, 0.3, always) == "core:upset_stomach", "raw food (sickens) even fresh")
+	var low := func() -> float: return 0.1
+	_check(Illnesses.from_water(true, low) != "" and Illnesses.from_water(false, low) == "", "a swamp's water more often than a lake's")
+	# A body ill: satiety goes faster, work costs more, health is never taken.
+	var plain := Vitals.new()
+	var ill := Vitals.new()
+	_check(ill.fall_ill(r.id, r.time, r.hunger, r.effort) and ill.sick > 0.0, "falls ill")
+	plain.step(0.0, 0.5, false)
+	ill.step(0.0, 0.5, false)
+	_check(is_equal_approx(80.0 - ill.satiety, (80.0 - plain.satiety) * r.hunger), "satiety goes faster: %s %s" % [ill.satiety, plain.satiety])
+	_check(is_equal_approx(ill.health, plain.health), "no health taken")
+	plain.stamina = Vitals.MAX
+	ill.stamina = Vitals.MAX
+	plain.spend("chop")
+	ill.spend("chop")
+	_check(is_equal_approx(Vitals.MAX - ill.stamina, (Vitals.MAX - plain.stamina) * r.effort), "work costs more stamina")
+	var copy := Vitals.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(ill.to_dict())))
+	_check(copy.illness == ill.illness and is_equal_approx(copy.sick, ill.sick) and is_equal_approx(copy.sick_effort, ill.sick_effort), "kept in the save")
+	var again := ill.sick
+	ill.fall_ill(r.id, r.time, r.hunger, r.effort)
+	_check(ill.sick > again and ill.sick <= Vitals.SICK_MOST and is_equal_approx(ill.sick_effort, r.effort), "ill again: longer, not stronger")
+	ill.step(Vitals.SICK_MOST, 0.0, false)
+	_check(ill.sick == 0.0 and ill.illness == "" and ill.sick_effort == 1.0, "passes by itself")
+	var off := Vitals.new()
+	off.illnesses = false
+	_check(not off.fall_ill(r.id, r.time, r.hunger, r.effort) and off.sick == 0.0, "the test switch keeps one well")
+	# Stale food eaten: ill sooner or later; a herbal tea drunk not thirsty halves the time.
+	var ch := Survivor.new()
+	ch.clock = Clock.new()
+	ch.body = Body.new()
+	var food := ""
+	for id: String in Items.IDS:
+		if Items.food(id) > 0.0 and Items.spoils(id) > 0.0 and Items.sickens(id) <= 0.0 and Items.visions(id) <= 0.0:
+			food = id
+			break
+	for n in 30:
+		if ch.vitals.sick > 0.0:
+			break
+		ch.vitals.satiety = 0.0
+		ch.inventory.slots[0] = Inventory.stack(food, 1, Inventory.ROTTEN - 1)
+		ch.eat(0)
+	_check(ch.vitals.sick > 0.0 and ch.vitals.illness == r.id, "stale %s made one ill" % food)
+	var fresh := Survivor.new()
+	fresh.clock = Clock.new()
+	fresh.body = Body.new()
+	for n in 30:
+		fresh.vitals.satiety = 0.0
+		fresh.inventory.slots[0] = Inventory.stack(food, 1, 0)
+		fresh.eat(0)
+	_check(fresh.vitals.sick == 0.0, "fresh food never does")
+	_check(Items.cures("plants:thyme_tea") > 0.0, "a herbal tea cures")
+	ch.vitals.water = Vitals.MAX
+	var left := ch.vitals.sick
+	ch.inventory.slots[1] = Inventory.stack("plants:thyme_tea", 1, 0)
+	_check(ch.eat(1) and is_equal_approx(ch.vitals.sick, left * (1.0 - Items.cures("plants:thyme_tea"))), "the tea takes half the time off")
+	# The client hears of it (Protocol.EFFECTS) and the person tab shows it as hindering.
+	var seen := Survivor.new()
+	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
+	_check(seen.vitals.illness == r.id and absf(seen.vitals.sick - ch.vitals.sick) <= 1.0 and is_equal_approx(seen.vitals.sick_hunger, r.hunger),
+		"the client's copy knows the illness")
+	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[2] == BodyState.BAD and e[1] == BodyState._clock(seen.vitals.sick)),
+		"the person tab shows it")
+	ch.vitals.revive(1.0)
+	_check(ch.vitals.sick == 0.0, "death ends it")
+	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
+	_check(seen.vitals.sick == 0.0, "and the client hears it is over")
 
 
 ## The looks go with the character's save, through JSON, made sound on the way back; a

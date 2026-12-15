@@ -1,0 +1,17 @@
+# The illnesses (decision 210; fields in content_schema.gd, `illnesses`; the engine: Illnesses, Vitals.fall_ill).
+# An upset stomach: from food eaten past half its freshness (the chance grows from stale_chance[0] at half to
+# stale_chance[1] at rotten) and from a gulp of raw water drunk by hand: a lake or a river water_chance, the pools
+# of a swamp marsh_chance (a waterskin, a well's bucket, rain and boiled water are safe). For `time` seconds
+# satiety goes `hunger` times faster and work, jumps and swimming cost `effort` times more stamina; it never
+# takes health and passes by itself, a herbal tea (an item's `cures`) takes a share of the time left off.
+- id: upset_stomach
+  title: "[core.illnesses.upset_stomach]"
+  description: "[core.illnesses.upset_stomach.about]"
+  icon: sick
+  stale_below: 0.5
+  stale_chance: [0.1, 0.6]
+  water_chance: 0.05
+  marsh_chance: 0.2
+  time: 480
+  hunger: 1.5
+  effort: 1.5

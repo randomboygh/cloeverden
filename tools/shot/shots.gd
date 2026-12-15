@@ -1421,6 +1421,15 @@ const SHOTS := {
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
 		"effects": {"eat": ["animals:roasted_meat", "plants:thyme_tea", "plants:mint_tea"], "wet": 0.6, "satiety": 15.0, "fire": true},
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
+	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
+	# and a stale apple's card warning of it beside the herbal tea that eases it.
+	"bag-person-ill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"ill": "core:upset_stomach", "satiety": 40.0},
+	"ill-hud": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "ill": "core:upset_stomach", "satiety": 40.0},
+	"bag-stale": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["plants:apple", 5], ["plants:thyme_tea", 2], ["plants:mint_tea", 1]], "slot": 0, "worn": 7000},
+	"bag-tea-cures": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["plants:apple", 5], ["plants:thyme_tea", 2], ["plants:mint_tea", 1]], "slot": 1},
 	# The same in winter, cold, thirsty, sleepy and overloaded, nothing eaten.
 	"bag-person-cold": {"time": 0.8, "season": 3, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
 		"effects": {"load": ["resources:stone", 40], "water": 10.0, "energy": 10.0, "warmth": 20.0, "stamina": 5.0}},

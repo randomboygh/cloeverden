@@ -2,7 +2,8 @@
 # brewed of them. Fields as for the core's items; `warms` and `warms_time`: the air feels this many degrees warmer
 # for so many seconds (Vitals.tea_warm, never past comfortable); `vigor` and `vigor_time`: work, swimming and jumps
 # cost this share less stamina and hunger, thirst or sleepiness do not lower its most, for so many seconds
-# (Vitals.invigorate; drinking one also fills stamina to its most).
+# (Vitals.invigorate; drinking one also fills stamina to its most); `cures`: drunk ill, half the illness's time left
+# is gone (Vitals.cure).
 - id: thyme
   title: "[plants.items.thyme]"
   weight: 0.02
@@ -35,6 +36,7 @@
   weight: 0.3
   stack: 5
   drink: 15
+  cures: 0.5
   warms: 10
   warms_time: 600
   spoils: 2
@@ -48,6 +50,7 @@
   weight: 0.3
   stack: 5
   drink: 15
+  cures: 0.5
   vigor: 0.4
   vigor_time: 600
   spoils: 2
@@ -75,6 +78,7 @@
   weight: 0.3
   stack: 5
   drink: 15
+  cures: 0.5
   heal: 4
   spoils: 2
   rots_to: core:rot

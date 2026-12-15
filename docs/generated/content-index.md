@@ -1024,7 +1024,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 25)
+## Knowledge book articles (`guide`, 26)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1039,6 +1039,9 @@ Drink at a river or a lake, or carry water in a waterskin or a bucket. | `core` 
 | `core:cold` | Warmth |  | Warmth is the bar under the thermometer: 50 is comfortable. It moves towards what the air feels like: from 12 to 26 °C is comfortable, night, winter and wet clothes make it colder.
 Below 30 you are cold: stamina fills only to 60 and wounds do not heal. Below 12 you freeze and lose 50 health a game day. Over 80 you are hot: stamina fills only to 75 and thirst comes half as fast again.
 Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. | `core` | 0 / 0 | ok |
+| `core:illness` | Illness |  | Food past half its freshness may upset your stomach, the staler the likelier; so may a gulp of raw water from a lake or a river, and more often from a swamp. A waterskin, a well, rain and boiled water are safe.
+While ill, satiety goes half as fast again and work, jumps and swimming cost half as much stamina again. It never takes health and passes by itself in two game days.
+A cup of herbal tea takes half the time left off. | `core` | 0 / 0 | ok |
 | `core:wet` | Wet clothes |  | Rain under the open sky soaks you in a few minutes, snow four times slower; in water you are wet through at once. A drop beside the bars shows it.
 Wet clothes keep only half their warmth. They dry by themselves in about a quarter of a game day, twice as fast under a roof and much faster by a fire. | `core` | 0 / 0 | ok |
 | `core:rain` | Rain |  | Rain soaks your clothes and falls on the fires under the open sky. Beds in the rain are watered by it. | `core` | 0 / 0 | ok |
@@ -1104,6 +1107,12 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 | `tools:road_home` | The Road Home |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:rain` | Rain |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:round_dance` | Round Dance |  |  | `tools/instruments` | 0 / 0 | ok |
+
+## illnesses (`illnesses`, 1)
+
+| Id | Title | Category | Description | Bundle | Links out / in | Check |
+|---|---|---|---|---|---|---|
+| `core:upset_stomach` | Upset stomach |  | From stale food or raw water: satiety goes faster and work tires more for a while | `core` | 0 / 0 | ok |
 
 ## terrain (`terrain`, 1)
 

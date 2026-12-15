@@ -141,6 +141,7 @@ func apply() -> void:
 		who.vitals.falls = not no_fall_damage
 		who.vitals.harm = not invulnerable
 		who.vitals.thirst = not no_thirst
+		who.vitals.illnesses = not no_illness
 		who.vitals.fatigue = not no_fatigue
 		who.skills.rate = skill_rate
 		who.haste = player_speed

@@ -74,7 +74,18 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
   frozen too; a second is not laid while the first is healing. A bandage (`heal` without `heal_time`) heals at
-  once. Visions (`visions` of an item, the glowing mushroom of `plants/mushrooms`): `Vitals.see_visions` adds
+  once. Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
+  past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
+  hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a
+  well, rain and boiled water are safe) may make one ill (`Character.fall_ill` → `Vitals.fall_ill`: `illness`,
+  `sick` seconds, `sick_hunger`, `sick_effort`, in the save). Ill, satiety goes `sick_hunger` times faster and
+  work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; it passes by itself,
+  ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas)
+  takes that share of the time off (`Vitals.cure`), drunk thirsty or not; death ends it; the test switch
+  «Illness» (`illnesses`, cheat `illnesses`) keeps one well. The client gets it as the 13th field of `EFFECTS`
+  ([id, seconds, hunger and effort in hundredths]); the bars show the picture `sick` (`VitalsPanel.DEBUFFS`), the
+  person tab's state its time (`BodyState`), an item card a stale or raw food's risk and a tea's cure
+  (`FactChips._risk`); the book's article opens with the event `ill`. Visions (`visions` of an item, the glowing mushroom of `plants/mushrooms`): `Vitals.see_visions` adds
   its seconds (`visions`, up to `VISIONS_MAX`, in the save; eaten even when full), they run out in real
   seconds and end with death; the client gets their whole seconds as the 11th field of `VITALS` and the
   picture swims and shifts colour (`CameraRig.visions` → `trip` of `grade.gdshader`). Calm (`calm` of an item, the

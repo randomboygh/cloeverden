@@ -130,6 +130,10 @@ const SCHEMAS := {
 		# seconds; drunk, it fills stamina to its most (Vitals.invigorate).
 		"vigor": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
 		"vigor_time": {"type": "float", "min": 0.0, "max": 1800.0, "default": 0.0},
+		# A herbal tea that cures: drunk ill, it takes this share of the illness's time left off
+		# (Vitals.cure). `sickens`: the chance eating it makes one ill even fresh (Illnesses).
+		"cures": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"sickens": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"place": {"type": "ref:materials", "default": "", "rel": "builds", "via": "place"},
 		"model": {"type": "string", "default": ""},
 		"icon": {"type": "string", "default": ""},
@@ -761,6 +765,24 @@ const SCHEMAS := {
 		"echo": {"type": "list", "of": "float", "min": 0.0, "max": 2.0, "default": []},
 		"ritard": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
 	},
+	# The illnesses (Illnesses, decision 210): what a character catches from food gone stale and from raw
+	# water. Food below `stale_below` of its freshness makes one ill with a chance growing from
+	# `stale_chance`[0] there to `stale_chance`[1] at rotten; a gulp drunk by hand from a lake or a river with
+	# `water_chance`, from the pools of a swamp with `marsh_chance`. Ill, for `time` seconds satiety goes
+	# `hunger` times faster and work, jumps and swimming cost `effort` times more stamina; it never takes
+	# health and passes by itself (an item's `cures` takes a share of the time off). Additive: each record
+	# is rolled in turn, the first that takes is caught.
+	"illnesses": {
+		"order": {"type": "int", "min": 0, "default": 0},
+		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"stale_chance": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.0, 0.0]},
+		"water_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"marsh_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"time": {"type": "float", "min": 1.0, "max": 1800.0, "default": 480.0},
+		"hunger": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
+		"effort": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
+		"icon": {"type": "string", "default": ""},
+	},
 	# A melody every new character finds in its music window's slots (Music.presets, decision 210), in the
 	# order loaded, at most Melody.MOST_MELODIES of them: its pace (seconds a step) and its tracks written as
 	# Melody.parse reads them ("row:length", "row+row:length" a chord, "-:length" a rest). The
@@ -926,7 +948,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs"]},
+			"weather_signs", "ill"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

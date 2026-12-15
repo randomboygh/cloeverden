@@ -16,6 +16,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const GAP := 4
@@ -163,6 +164,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			var days := Lang.f("[d]", [str(snappedf(keeps, 0.1))])
 			food.append([UiStyle.icon("clock"), "%d%%" % roundi(fresh * 100.0) if fresh >= 0.0 else days, fresh >= 0.0 and fresh < 0.25,
 				Lang.f("[freshness_spoils_in_longer_in]", [days])])
+		_risk(id, fresh, food)
 		if Items.heal(id) > 0.0:
 			food.append([ItemIcons.picture("heart"), "+%d" % roundi(Items.heal(id) * k), false, "[health_n2]"])
 		if Items.fortify(id) > 0.0:
@@ -178,6 +180,11 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.vigor(id) > 0.0:
 			drink.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(Items.vigor(id) * 100.0), false,
 				Lang.f("[work_tires_less_for_min]", [roundi(Items.vigor_time(id) * k / 60.0)])])
+		# A herbal tea that eases an illness (Vitals.cure).
+		if Items.cures(id) > 0.0:
+			drink.append([ItemIcons.picture("sick"), "-%d%%" % roundi(Items.cures(id) * 100.0), false, "[eases_an_illness]"])
+		if Items.food(id) <= 0.0:
+			_risk(id, fresh, drink)
 		groups.append(["[drinking]", drink])
 	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0 or it.get("rain_guard", 0.0) > 0.0:
 		var clothing := []
@@ -287,3 +294,10 @@ static func unarmed(inv, id: String) -> bool:
 static func _minutes(t: float) -> String:
 	var s := ceili(t)
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## Warns in `chips` that food `id` at `fresh` of its freshness may make one ill: gone
+## stale (Illnesses.stale) or raw (its `sickens`).
+static func _risk(id: String, fresh: float, chips: Array) -> void:
+	if (fresh >= 0.0 and Illnesses.stale(fresh)) or Items.sickens(id) > 0.0:
+		chips.append([ItemIcons.picture("sick"), "", true, "[may_make_you_ill]"])
