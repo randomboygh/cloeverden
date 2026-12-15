@@ -792,6 +792,8 @@
 "[field.materials.overgrow_days.about]": "Сколько дней без прохожих, пока тропа не станет тем, чем была (0 — никогда)"
 "[field.materials.pace]": "Скорость шага"
 "[field.materials.pace.about]": "Насколько быстро по нему идти (1 — как обычно)"
+"[field.materials.laid]": "Дорога"
+"[field.materials.laid.about]": "Кладётся в верх природной земли вместо неё и повторяет склон (мостовая, настил)"
 "[field.materials.step]": "Звук шагов"
 "[field.materials.step.about]": "Звук шагов по нему"
 "[field.materials.hit]": "Звук удара"

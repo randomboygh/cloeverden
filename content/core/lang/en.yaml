@@ -792,6 +792,8 @@
 "[field.materials.overgrow_days.about]": "Days without walkers until a path turns back into what it was (0 never)"
 "[field.materials.pace]": "Walking pace"
 "[field.materials.pace.about]": "How fast one walks on top of it (1 as usual)"
+"[field.materials.laid]": "Road"
+"[field.materials.laid.about]": "Laid into the top of natural ground in place of it, keeping its slope (paving, a boardwalk)"
 "[field.materials.step]": "Step sound"
 "[field.materials.step.about]": "The sound of steps on it"
 "[field.materials.hit]": "Hit sound"
