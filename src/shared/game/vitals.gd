@@ -77,6 +77,13 @@ const VIGOR_MOST := 0.9
 const TEA_TIME_MOST := 1800.0
 ## The longest an illness can last (seconds): falling ill again adds its time up to this.
 const SICK_MOST := 1800.0
+## Drink that makes one drunk (an item's `strong`: cider, beer): what is drunk wears off at
+## DRUNK_FADE a second (a mug in four minutes); past DRUNK_SWAY of it (more than three mugs
+## in a row) the figure reels, and the camera with it (the client's CameraRig._reel), for as
+## long as it takes to wear down to it again. DRUNK_MOST caps what is drunk.
+const DRUNK_FADE := 1.0 / 240.0
+const DRUNK_SWAY := 3.0
+const DRUNK_MOST := 8.0
 ## Below this much stamina the body is tired and walks slower.
 const TIRED := 10.0
 const TIRED_PACE := 0.7
@@ -148,6 +155,10 @@ var illness := ""
 var sick := 0.0
 var sick_hunger := 1.0
 var sick_effort := 1.0
+## How much strong drink is in the body, in mugs (see drink_strong), and the seconds of
+## swaying walk still to come (the client's copy has only this, told by Protocol VITALS).
+var drunk := 0.0
+var sway := 0.0
 ## Whether illnesses take (the test switch «Illness»).
 var illnesses := true
 ## Asleep: energy comes back at `sleep_rate` (Character sets it: a roof, bedding).
@@ -213,6 +224,9 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		sick = maxf(0.0, sick - delta)
 		if sick <= 0.0:
 			get_well()
+	if drunk > 0.0:
+		drunk = maxf(0.0, drunk - DRUNK_FADE * delta)
+		sway = maxf(0.0, (drunk - DRUNK_SWAY) / DRUNK_FADE)
 	if extra_time > 0.0:
 		extra_time = maxf(0.0, extra_time - delta)
 		if extra_time <= 0.0:
@@ -425,6 +439,17 @@ func invigorate(share: float, seconds: float) -> bool:
 	return not had
 
 
+## A strong drink (an item's `strong`) adds `strength` mugs to what is drunk, up to
+## DRUNK_MOST; true when that makes the walk sway (past DRUNK_SWAY) and it did not before.
+func drink_strong(strength: float) -> bool:
+	if strength <= 0.0:
+		return false
+	var was := sway > 0.0
+	drunk = minf(DRUNK_MOST, drunk + strength)
+	sway = maxf(0.0, (drunk - DRUNK_SWAY) / DRUNK_FADE)
+	return sway > 0.0 and not was
+
+
 ## Falls ill with illness `id` (Illnesses) for `seconds`: satiety goes `hunger` times
 ## faster and stamina costs `effort` times more until it passes. Ill again, the time adds
 ## up (to SICK_MOST) and the stronger of the two illnesses holds; false with illnesses off.
@@ -529,6 +554,8 @@ func revive(share: float) -> void:
 	tea_heat_time = 0.0
 	vigor = 0.0
 	vigor_time = 0.0
+	drunk = 0.0
+	sway = 0.0
 	get_well()
 	hurt_by = ""
 
@@ -537,7 +564,7 @@ func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
 		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
 		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
-		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort}
+		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "drunk": drunk}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -571,3 +598,6 @@ func from_dict(d: Dictionary) -> void:
 	sick_effort = clampf(float(d.get("sick_effort", 1.0)), 1.0, 5.0)
 	if sick <= 0.0:
 		get_well()
+	var was_drunk: Variant = d.get("drunk", 0.0)
+	drunk = clampf(float(was_drunk), 0.0, DRUNK_MOST) if (was_drunk is float or was_drunk is int) and is_finite(float(was_drunk)) else 0.0
+	sway = maxf(0.0, (drunk - DRUNK_SWAY) / DRUNK_FADE)

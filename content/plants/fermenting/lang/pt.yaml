@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Fermentação"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Barril de fermentação"
+"[plants.items.fermenting_barrel.about]": "Um barril alto com tampa e uma pedra em cima. O que se põe nele fermenta em poucos dias. A sidra esquecida vira vinagre."
+"[plants.items.kvass_wort]": "Mosto de kvass"
+"[plants.items.kvass_wort.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.apple_juice]": "Suco de maçã"
+"[plants.items.apple_juice.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.beer_wort]": "Mosto de cerveja"
+"[plants.items.beer_wort.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.brined_turnip]": "Nabo em salmoura"
+"[plants.items.brined_turnip.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.brined_carrot]": "Cenoura em salmoura"
+"[plants.items.brined_carrot.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.kvass]": "Kvass"
+"[plants.items.kvass.about]": "Mata a sede e alimenta um pouco."
+"[plants.items.cider]": "Sidra"
+"[plants.items.cider.about]": "Mais de três canecas seguidas e o andar cambaleia."
+"[plants.items.beer]": "Cerveja"
+"[plants.items.beer.about]": "Mais de três canecas seguidas e o andar cambaleia."
+"[plants.items.sour_turnip]": "Nabo fermentado"
+"[plants.items.sour_turnip.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.sour_carrot]": "Cenoura fermentada"
+"[plants.items.sour_carrot.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+"[plants.items.vinegar]": "Vinagre"
+"[plants.items.vinegar.about]": "Para conservar cogumelos; guarda carne e peixe no lugar do sal."
+"[plants.items.pickled_mushrooms]": "Cogumelos em conserva"
+"[plants.items.pickled_mushrooms.about]": "Ponha no barril de fermentação: em poucos dias fica pronto."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Barril de fermentação"
+"[plants.recipes.kvass_wort]": "Mosto de kvass"
+"[plants.recipes.brined_turnip]": "Nabo em salmoura"
+"[plants.recipes.brined_carrot]": "Cenoura em salmoura"
+"[plants.recipes.apple_juice]": "Suco de maçã"
+"[plants.recipes.beer_wort]": "Mosto de cerveja"
+"[plants.recipes.pickled_mushrooms]": "Cogumelos em conserva"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Fermentação"
+"[plants.guide.fermenting.about]": "Um barril de fermentação transforma provisões em comida que dura: o mosto vira kvass ou cerveja, o suco sidra, os legumes em salmoura azedam. A barra na casa mostra quanto falta. A sidra esquecida por uma semana vira vinagre."

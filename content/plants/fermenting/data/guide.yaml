@@ -1,0 +1,8 @@
+# The knowledge book's article on fermenting: it opens with the first autumn, the time of laying in stores (fields as
+# for the core's guide.yaml).
+- id: fermenting
+  title: "[plants.guide.fermenting]"
+  description: "[plants.guide.fermenting.about]"
+  order: 41
+  opens: autumn
+  item: fermenting_barrel

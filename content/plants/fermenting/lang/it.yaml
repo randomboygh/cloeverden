@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Fermentazione"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Botte da fermentazione"
+"[plants.items.fermenting_barrel.about]": "Una botte alta con coperchio e una pietra sopra. Ciò che vi si mette fermenta in pochi giorni. Il sidro dimenticato diventa aceto."
+"[plants.items.kvass_wort]": "Mosto di kvas"
+"[plants.items.kvass_wort.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.apple_juice]": "Succo di mela"
+"[plants.items.apple_juice.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.beer_wort]": "Mosto di birra"
+"[plants.items.beer_wort.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.brined_turnip]": "Rapa in salamoia"
+"[plants.items.brined_turnip.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.brined_carrot]": "Carota in salamoia"
+"[plants.items.brined_carrot.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.kvass]": "Kvas"
+"[plants.items.kvass.about]": "Disseta e nutre un poco."
+"[plants.items.cider]": "Sidro"
+"[plants.items.cider.about]": "Più di tre boccali di fila e il passo vacilla."
+"[plants.items.beer]": "Birra"
+"[plants.items.beer.about]": "Più di tre boccali di fila e il passo vacilla."
+"[plants.items.sour_turnip]": "Rapa fermentata"
+"[plants.items.sour_turnip.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.sour_carrot]": "Carota fermentata"
+"[plants.items.sour_carrot.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+"[plants.items.vinegar]": "Aceto"
+"[plants.items.vinegar.about]": "Per i funghi sott'aceto; conserva carne e pesce al posto del sale."
+"[plants.items.pickled_mushrooms]": "Funghi sott'aceto"
+"[plants.items.pickled_mushrooms.about]": "Mettilo nella botte da fermentazione: in pochi giorni è pronto."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Botte da fermentazione"
+"[plants.recipes.kvass_wort]": "Mosto di kvas"
+"[plants.recipes.brined_turnip]": "Rapa in salamoia"
+"[plants.recipes.brined_carrot]": "Carota in salamoia"
+"[plants.recipes.apple_juice]": "Succo di mela"
+"[plants.recipes.beer_wort]": "Mosto di birra"
+"[plants.recipes.pickled_mushrooms]": "Funghi sott'aceto"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Fermentazione"
+"[plants.guide.fermenting.about]": "Una botte da fermentazione trasforma le scorte in cibo che dura: il mosto diventa kvas o birra, il succo sidro, le verdure in salamoia inacidiscono. La barra sulla casella mostra quanto manca. Il sidro dimenticato una settimana diventa aceto."

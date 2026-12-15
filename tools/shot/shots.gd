@@ -1720,6 +1720,22 @@ const SHOTS := {
 	# flax, tar, pottery and glass lying in front; and the loom open, linen cloth being woven.
 	"weave": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "craft": true, "closed": true, "weave": true,
 		"drops": ["plants:flax_stalks", "plants:linen_thread", "materials:cloth", "materials:tar", "materials:glass", "tools:raw_pot", "tools:pot", "tools:lantern", "tools:tar_torch", "plants:roasted_acorns"]},
+	# The fermenting barrel beside a barrel and a brine tub, what is set to ferment and what comes of it lying in front.
+	"ferment": {"time": 0.42, "season": 1, "clearing": true, "warm": true, "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass"],
+		"put": [["plants:fermenting_barrel", [4.0, -1.0]], ["tools:barrel", [2.0, -1.0]], ["tools:brine_tub", [6.0, -1.0]]],
+		"drops": ["plants:kvass_wort", "plants:apple_juice", "plants:beer_wort", "plants:brined_turnip", "plants:brined_carrot",
+			"plants:kvass", "plants:cider", "plants:beer", "plants:sour_turnip", "plants:sour_carrot", "plants:vinegar",
+			"plants:pickled_mushrooms"]},
+	# The fermenting barrel opened: worts and roots part way, kvass and vinegar done (the amber strips).
+	"ferment-open": {"time": 0.42, "season": 1, "clearing": true, "put": [["plants:fermenting_barrel", [1.0, -1.0]]],
+		"brew": [["plants:kvass_wort", 2, 0.8], ["plants:beer_wort", 2, 0.25], ["plants:apple_juice", 2, 0.5], ["plants:brined_turnip", 3, 0.1],
+			["plants:kvass", 2, 0.0], ["plants:cider", 1, 0.6], ["plants:vinegar", 1, 0.0], ["plants:brined_carrot", 3, 0.95]]},
+	# After six mugs of beer: the figure reels across the screen and the camera the other way, walking and then
+	# standing (frames for a GIF, run with --fixed-fps 30).
+	"ferment-drunk": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "hud": false,
+		"drunk": 6, "walk": 1.0, "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
+	"ferment-drunk-north": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "hud": false,
+		"drunk": 6, "walk": 1.0, "walk_way": [0, -1], "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
 	"craft-loom": {"time": 0.42, "season": 1, "touch": true, "craft": true, "weave": true, "recipe": "plants:cloth"},
 	# Logs and branches lying on the ground, as a felled tree leaves them.
 	# Fruit fallen off a felled apple and cherry, beside an acorn and a branch for their size.

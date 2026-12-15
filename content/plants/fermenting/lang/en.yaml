@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Fermenting"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Fermenting barrel"
+"[plants.items.fermenting_barrel.about]": "A tall barrel with a lid and a stone on it. What is set in it ferments in a few days: wort into kvass or beer, juice into cider, roots in brine go sour. Cider left in it turns to vinegar."
+"[plants.items.kvass_wort]": "Kvass wort"
+"[plants.items.kvass_wort.about]": "Bread soaked in water. In the fermenting barrel it becomes kvass in a day; out of it it goes off in two."
+"[plants.items.apple_juice]": "Apple juice"
+"[plants.items.apple_juice.about]": "Pressed from apples. Quenches thirst; in the fermenting barrel it becomes cider in three days."
+"[plants.items.beer_wort]": "Beer wort"
+"[plants.items.beer_wort.about]": "Grain boiled in water. In the fermenting barrel it becomes beer in four days."
+"[plants.items.brined_turnip]": "Turnip in brine"
+"[plants.items.brined_turnip.about]": "Cut turnips with salt. In the fermenting barrel they turn sour in three days and then keep for months."
+"[plants.items.brined_carrot]": "Carrot in brine"
+"[plants.items.brined_carrot.about]": "Cut carrots with salt. In the fermenting barrel they turn sour in three days and then keep for months."
+"[plants.items.kvass]": "Kvass"
+"[plants.items.kvass.about]": "A mug of sour bread kvass. Quenches thirst and feeds a little; keeps for six days."
+"[plants.items.cider]": "Cider"
+"[plants.items.cider.about]": "A mug of apple cider. Quenches thirst and keeps long; more than three mugs in a row and the walk sways. Left in the barrel a week, it turns to vinegar."
+"[plants.items.beer]": "Beer"
+"[plants.items.beer.about]": "A mug of grain beer. Quenches thirst and feeds a little; more than three mugs in a row and the walk sways."
+"[plants.items.sour_turnip]": "Sour turnip"
+"[plants.items.sour_turnip.about]": "Turnip fermented in brine. Keeps for four months: food for the winter."
+"[plants.items.sour_carrot]": "Sour carrot"
+"[plants.items.sour_carrot.about]": "Carrot fermented in brine. Keeps for four months: food for the winter."
+"[plants.items.vinegar]": "Vinegar"
+"[plants.items.vinegar.about]": "Cider soured in the barrel. Pickles mushrooms and keeps meat and fish instead of salt."
+"[plants.items.pickled_mushrooms]": "Pickled mushrooms"
+"[plants.items.pickled_mushrooms.about]": "Mushrooms in vinegar. Keep for two months."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Fermenting barrel"
+"[plants.recipes.kvass_wort]": "Kvass wort"
+"[plants.recipes.brined_turnip]": "Turnip in brine"
+"[plants.recipes.brined_carrot]": "Carrot in brine"
+"[plants.recipes.apple_juice]": "Apple juice"
+"[plants.recipes.beer_wort]": "Beer wort"
+"[plants.recipes.pickled_mushrooms]": "Pickled mushrooms"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Fermenting"
+"[plants.guide.fermenting.about]": "A fermenting barrel turns stores into food that keeps. Put wort, juice or roots in brine in it: in a few days they become kvass, beer, cider or sour roots, and the strip on the cell shows how far they have got. Taken out early, they wait and go off as food. Cider left in the barrel a week sours into vinegar for pickles."

@@ -829,6 +829,22 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# The fermenting barrel (plants/fermenting): a tall barrel on willow hoops, a lid of planks with a stone
+	# on it, a wooden tap at the front.
+	"fermenting_barrel": [["wood", "cord", "stone"], [
+		"....kllk....",
+		"...jkkkji...",
+		"..cddddcbb..",
+		".cdcccbbbba.",
+		".gggggffffe.",
+		".ccdacbabba.",
+		".ccdacbabba.",
+		".ccdagfabba.",
+		".ccdacbabba.",
+		".gggggffffe.",
+		"..cdacbaba..",
+		"...bbabaa...",
+	]],
 	"brine_tub": [["wood", "iron", "chalk"], [
 		"............",
 		"............",

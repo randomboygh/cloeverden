@@ -33,6 +33,7 @@ func run() -> void:
 	_test_calm()
 	_test_herbal_tea()
 	_test_illness()
+	_test_fermenting()
 	_test_effects()
 	_test_looks()
 	_test_dyed()
@@ -1302,6 +1303,63 @@ func _test_herbal_tea() -> void:
 ## faster and work costs more stamina; a herbal tea takes half the time off; it passes by
 ## itself, never takes health, is kept in the save and told to the client; off by the
 ## test switch.
+## The fermenting barrel (plants/fermenting): what ferments in a store that brews ages
+## there instead of spoiling and turns into what it ferments into, as many and of its
+## quality; out of it the same age spoils it; strong drink makes one reel past three mugs.
+func _test_fermenting() -> void:
+	var wort := "plants:kvass_wort"
+	var kvass := Items.ferments_to(wort)
+	var days := Items.ferments(wort)
+	_check(days > 0.0 and kvass == "plants:kvass" and Items.get_item("plants:fermenting_barrel").get("brews", false), "a wort ferments into kvass in a barrel")
+	var barrel := Inventory.new(8)
+	barrel.brews = true
+	barrel.slots[0] = Inventory.stack(wort, 2, 0, null, 70)
+	barrel.spoil(days * 0.5, 0.3)
+	_check(barrel.slots[0][0] == wort and is_equal_approx(barrel.brewing(0), 0.5) and barrel.freshness(0) > 0.49,
+		"half way it is half fermented: %s" % [barrel.brewing(0)])
+	barrel.spoil(days * 0.6, 0.3)
+	_check(barrel.slots[0][0] == kvass and barrel.slots[0][1] == 2 and Inventory.quality(barrel.slots[0]) == 70 and barrel.freshness(0) == 1.0,
+		"done, it turned into as many kvass of its quality, fresh: %s" % [barrel.slots[0]])
+	var chest := Inventory.new(8)
+	chest.slots[0] = Inventory.stack(wort, 1)
+	chest.spoil(Items.spoils(wort) * 1.1)
+	_check(chest.slots[0] == null or chest.slots[0][0] != wort, "out of a barrel a wort spoils")
+	_check(chest.brewing(0) < 0.0 and barrel.brewing(0) < 0.0, "only what ferments in a barrel shows the brewing strip")
+	# Cider left on in the barrel sours into vinegar.
+	barrel.slots[1] = Inventory.stack("plants:cider", 1)
+	barrel.spoil(Items.ferments("plants:cider") * 1.01)
+	_check(barrel.slots[1][0] == "plants:vinegar", "cider left on turns into vinegar")
+	# Kept in the save: the age stays.
+	var copy := Inventory.new(8)
+	barrel.slots[2] = Inventory.stack(wort, 1, 3000)
+	copy.from_dict(JSON.parse_string(JSON.stringify(barrel.to_dict())))
+	_check(copy.slots[2] != null and int(copy.slots[2][2]) == 3000, "a wort keeps its age in the save")
+	# Strong drink: past three mugs the walk sways for a while, then it wears off.
+	var v := Vitals.new()
+	for n in 3:
+		v.drink_strong(Items.strong("plants:beer"))
+	_check(v.sway == 0.0, "three mugs: no reeling")
+	_check(v.drink_strong(Items.strong("plants:beer")) and is_equal_approx(v.sway, 1.0 / Vitals.DRUNK_FADE), "a fourth: four minutes of reeling")
+	var d := Vitals.new()
+	d.from_dict(JSON.parse_string(JSON.stringify(v.to_dict())))
+	_check(is_equal_approx(d.drunk, v.drunk) and d.sway > 0.0, "kept in the save")
+	v.step(v.sway + 1.0, 0.0, false)
+	_check(v.sway == 0.0, "it wears off")
+	v.revive(1.0)
+	_check(v.drunk == 0.0, "gone on revival")
+	# Drunk from the bag: a mug quenches and feeds, thirsty or not.
+	var ch := Survivor.new()
+	ch.clock = Clock.new()
+	ch.body = Body.new()
+	ch.vitals.water = Vitals.MAX
+	ch.vitals.satiety = 10.0
+	ch.inventory.slots[0] = Inventory.stack("plants:beer", 4)
+	for n in 4:
+		ch.eat(0)
+	_check(ch.inventory.slots[0] == null and ch.vitals.satiety > 10.0 and ch.vitals.sway > 0.0 and ch.sources.get("drunk", "") == "plants:beer",
+		"four beers drunk not thirsty: fed a little, the walk sways")
+
+
 func _test_illness() -> void:
 	var r := Illnesses.get_record("core:upset_stomach")
 	_check(not r.is_empty(), "the core has an upset stomach")

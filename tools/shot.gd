@@ -286,6 +286,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				* float(shot.get("walk_rate", shot.walk))
 		if walker != null and i == 0:
 			print("walk gait ", main.player.gait, " at ", main.player.position)
+		if walker != null and i == int(shot.get("walk_stop", -1)):
+			# The walker stops at this frame and stands for the rest (`walk_stop`).
+			walker.way = Vector2.ZERO
 		if i == 0 and shot.get("beasts_hold", false):
 			# The "free" beasts go about their life from here (`beasts_hold`).
 			_let_pack_go(shot)

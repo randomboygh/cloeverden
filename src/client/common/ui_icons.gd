@@ -761,6 +761,21 @@ const ICONS := {
 		".mmmmmmm.",
 		"..mmmmm..",
 	],
+	# A tall barrel with a stone on its lid and a tap low at the front (the fermenting barrel).
+	"fermenting_barrel": [
+		"...mmm...",
+		"..mmmmm..",
+		".........",
+		".mmmmmmm.",
+		".........",
+		"mmm.m.mmm",
+		"mmm.m.mmm",
+		".........",
+		"mmm.m.mmm",
+		"mmmm.mmmm",
+		".........",
+		".mmmmmmm.",
+	],
 	# A low tub of staves, two of them standing up as handles, hoops round it.
 	"brine_tub": [
 		"m.........m",

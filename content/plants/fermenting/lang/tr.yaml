@@ -1,0 +1,46 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/fermenting/bundle.yaml
+"[plants.fermenting.bundle]": "Mayalama"
+
+# content/plants/fermenting/data/items.yaml
+"[plants.items.fermenting_barrel]": "Mayalama fıçısı"
+"[plants.items.fermenting_barrel.about]": "Kapaklı, üstünde taş olan uzun bir fıçı. İçine konan birkaç günde mayalanır. Unutulan elma şarabı sirkeye döner."
+"[plants.items.kvass_wort]": "Kvas şırası"
+"[plants.items.kvass_wort.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.apple_juice]": "Elma suyu"
+"[plants.items.apple_juice.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.beer_wort]": "Bira şırası"
+"[plants.items.beer_wort.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.brined_turnip]": "Salamura şalgam"
+"[plants.items.brined_turnip.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.brined_carrot]": "Salamura havuç"
+"[plants.items.brined_carrot.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.kvass]": "Kvas"
+"[plants.items.kvass.about]": "Susuzluğu giderir ve biraz doyurur."
+"[plants.items.cider]": "Elma şarabı"
+"[plants.items.cider.about]": "Arka arkaya üç kupadan fazlası, adımlar sendeler."
+"[plants.items.beer]": "Bira"
+"[plants.items.beer.about]": "Arka arkaya üç kupadan fazlası, adımlar sendeler."
+"[plants.items.sour_turnip]": "Şalgam turşusu"
+"[plants.items.sour_turnip.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.sour_carrot]": "Havuç turşusu"
+"[plants.items.sour_carrot.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+"[plants.items.vinegar]": "Sirke"
+"[plants.items.vinegar.about]": "Mantar turşusu için; tuz yerine eti ve balığı saklar."
+"[plants.items.pickled_mushrooms]": "Mantar turşusu"
+"[plants.items.pickled_mushrooms.about]": "Mayalama fıçısına koyun: birkaç günde hazır olur."
+
+# content/plants/fermenting/data/recipes.yaml
+"[plants.recipes.fermenting_barrel]": "Mayalama fıçısı"
+"[plants.recipes.kvass_wort]": "Kvas şırası"
+"[plants.recipes.brined_turnip]": "Salamura şalgam"
+"[plants.recipes.brined_carrot]": "Salamura havuç"
+"[plants.recipes.apple_juice]": "Elma suyu"
+"[plants.recipes.beer_wort]": "Bira şırası"
+"[plants.recipes.pickled_mushrooms]": "Mantar turşusu"
+
+# content/plants/fermenting/data/guide.yaml
+"[plants.guide.fermenting]": "Mayalama"
+"[plants.guide.fermenting.about]": "Mayalama fıçısı erzakı uzun süre dayanan yiyeceğe çevirir: şıra kvas ya da bira, meyve suyu elma şarabı olur, salamuradaki sebzeler ekşir. Hücredeki şerit ne kadar kaldığını gösterir. Bir hafta unutulan elma şarabı sirkeye döner."

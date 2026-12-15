@@ -355,6 +355,30 @@ static func drop(model: String) -> VoxelModel:
 			return _stew(Color(0.66, 0.4, 0.2), Color(0.44, 0.24, 0.14), Color(0.9, 0.5, 0.2))
 		"fish_soup":
 			return _stew(Color(0.86, 0.72, 0.36), Color(0.9, 0.86, 0.74), Color(0.9, 0.5, 0.2))
+		"kvass":
+			return _mug(Color(0.42, 0.24, 0.14), false)
+		"cider":
+			return _mug(Color(0.86, 0.68, 0.3), false)
+		"beer":
+			return _mug(Color(0.78, 0.5, 0.2), true)
+		"kvass_wort":
+			return _jug(Color(0.42, 0.24, 0.14))
+		"apple_juice":
+			return _jug(Color(0.86, 0.68, 0.3))
+		"beer_wort":
+			return _jug(Color(0.8, 0.62, 0.3))
+		"brined_turnip":
+			return _stew(Color(0.4, 0.56, 0.7), Color(0.9, 0.88, 0.84), Color(0.56, 0.3, 0.56))
+		"brined_carrot":
+			return _stew(Color(0.4, 0.56, 0.7), Color(0.9, 0.5, 0.2), Color(0.42, 0.66, 0.24))
+		"sour_turnip":
+			return _stew(Color(0.86, 0.84, 0.74), Color(0.96, 0.94, 0.88), Color(0.6, 0.36, 0.58))
+		"sour_carrot":
+			return _stew(Color(0.9, 0.56, 0.26), Color(0.96, 0.7, 0.36), Color(0.8, 0.42, 0.18))
+		"vinegar":
+			return _bottle(Color(0.36, 0.66, 0.62), Color(0.8, 0.56, 0.24))
+		"pickled_mushrooms":
+			return _bottle(Color(0.36, 0.66, 0.62), Color(0.6, 0.4, 0.22), true)
 		"lantern":
 			return _lantern()
 		"lantern_empty":
@@ -2733,6 +2757,57 @@ static func _pot(c: Color) -> VoxelModel:
 				if y == 4 and d < 1.0:
 					continue
 				m.set_voxel(Vector3i(x, y, z), c * (0.85 if x == -3 or z == 2 else 1.0))
+	return m
+
+
+## A mug of staves standing on the ground, full of `drink`, with foam over it for beer.
+static func _mug(drink: Color, foam: bool) -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.72, 0.52, 0.32)
+	for y in range(0, 4):
+		for z in range(-2, 2):
+			for x in range(-2, 2):
+				var top := y == 3 and x > -2 and x < 1 and z > -2 and z < 1
+				var c := drink if top else wood * (0.85 if x == -2 or z == 1 else (0.92 if (x + z) % 2 == 0 else 1.0))
+				m.set_voxel(Vector3i(x, y, z), c)
+	m.set_voxel(Vector3i(2, 1, -1), wood * 0.85)
+	m.set_voxel(Vector3i(2, 2, -1), wood * 0.85)
+	if foam:
+		for z in range(-1, 1):
+			for x in range(-2, 1):
+				m.set_voxel(Vector3i(x, 4, z), Color(0.94, 0.92, 0.86) * (0.92 if x == -2 else 1.0))
+	return m
+
+
+## A clay jug: a round belly, a narrow neck with `drink` showing in its mouth.
+static func _jug(drink: Color) -> VoxelModel:
+	var m := _pot(Color(0.7, 0.4, 0.24))
+	for y in range(5, 7):
+		for z in range(-1, 1):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(x, y, z), drink if y == 6 and x == -1 and z == -1 else Color(0.7, 0.4, 0.24))
+	return m
+
+
+## A glass bottle (or a wide jar, `jar`) holding `inside`, stoppered with a cork.
+static func _bottle(glass: Color, inside: Color, jar := false) -> VoxelModel:
+	var m := VoxelModel.new()
+	var w := 2 if jar else 1
+	for y in range(0, 5 if jar else 4):
+		for z in range(-w, w):
+			for x in range(-w, w):
+				var edge := x == -w or z == w - 1
+				m.set_voxel(Vector3i(x, y, z), glass if edge or y == 0 else inside)
+	if not jar:
+		for y in range(4, 6):
+			m.set_voxel(Vector3i(-1, y, 0), glass)
+	var cork := Color(0.66, 0.5, 0.3)
+	if jar:
+		for z in range(-w, w):
+			for x in range(-w, w):
+				m.set_voxel(Vector3i(x, 5, z), cork)
+	else:
+		m.set_voxel(Vector3i(-1, 6, 0), cork)
 	return m
 
 

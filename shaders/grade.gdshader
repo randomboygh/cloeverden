@@ -42,6 +42,9 @@ uniform vec3 death_light = vec3(0.0);
 // sink halfway into a pale blue of one hue, the picture darkens only a little towards a deep blue, and
 // the edges blur strongly and darken a little, the middle (the sleeper) staying sharp.
 uniform float dream = 0.0;
+// Reeling after strong drink (CameraRig.reel), 0..1: the picture blurs as in a dream but harder and
+// nearer the middle, with no colour of its own.
+uniform float drunk = 0.0;
 // The air trembling over the fires nearest the view (AirEffects): each spot is the
 // flames' base in pixels of the picture, how far the trembling reaches to each side and
 // how high over them, in pixels; heat_power how strongly each fire burns (0 none).
@@ -711,6 +714,18 @@ void fragment() {
 		// The whole picture sinks towards a deep night blue.
 		c = mix(c, vec3(0.02, 0.04, 0.12), 0.12 * dream);
 		c *= 1.0 - dream * 0.15 * smoothstep(0.25, 1.05, d);
+	}
+	if (drunk > 0.0) {
+		vec2 shape = vec2(crt_screen.x / crt_screen.y, 1.0);
+		float d = length((sp - 0.5) * shape) / length(shape * 0.5);
+		float soft = drunk * smoothstep(0.02, 0.7, d);
+		vec3 blur = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
+			vec2 way = vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE;
+			blur += texture(TEXTURE, uv + way * (i >= 4 ? 4.0 : 2.0) * (0.75 + 3.0 * soft)).rgb;
+		}
+		c += (blur / 8.0 - src) * exposure * min(1.0, 0.35 * drunk + soft * 1.6);
 	}
 	if (death_look > 0) {
 		c = death_grade(c, px, dither);
