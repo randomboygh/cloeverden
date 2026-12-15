@@ -113,6 +113,7 @@ func hold(id: int, item: String, semi: int) -> void:
 	if not Items.has(item) or semi < Melody.LOWEST_SEMI or semi > Melody.HIGHEST_SEMI:
 		return
 	release(id, semi)
+	_rise(id)
 	var v: Variant = _strike(item, semi, _where(id))
 	if v != null:
 		_keys[_key(id, semi)] = [v[0], v[1], _time]
@@ -196,7 +197,7 @@ func update(delta: float) -> void:
 		while int(s.step) < int(m.steps) and float(s.start) + float(s.step) * beat <= _time:
 			if _time - (float(s.start) + float(s.step) * beat) < 0.25:
 				for n: Array in s.at_step.get(s.step, []):
-					note(s.item, n, beat, at)
+					note(s.item, n, beat, at, id)
 			s.step = int(s.step) + 1
 		if int(s.step) >= int(m.steps) and _time > float(s.start) + float(m.steps) * beat:
 			shows.erase(id)
@@ -238,7 +239,8 @@ func _pose_own() -> void:
 
 ## Plays note `n` (Melody: its row and sign, its length in steps of `beat` seconds, how loud)
 ## on item `item` at `at`.
-func note(item: String, n: Array, beat: float, at: Vector3) -> void:
+func note(item: String, n: Array, beat: float, at: Vector3, id := LISTEN) -> void:
+	_rise(id)
 	var length: int = n[2]
 	var v: Variant = _strike(item, clampi(Melody.semi(n), Melody.LOWEST_SEMI, Melody.HIGHEST_SEMI), at,
 		float(Melody.LOUD[Melody.loud_of(n)]))
@@ -278,6 +280,20 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 		v.global_position = at
 		v.play()
 	return [v, volume]
+
+
+## A little note rises over player `id`'s figure (Player.tune_up): one of their notes was
+## heard. Not for the editor's own notes (LISTEN), heard by this player alone.
+func _rise(id: int) -> void:
+	if id == LISTEN:
+		return
+	var f = null
+	if id == game.link.my_id(0):
+		f = game.player
+	elif game.others != null:
+		f = game.others.figure_of(id)
+	if f != null:
+		f.tune_up()
 
 
 ## Where player `id` stands (world units): the player themself, another, INF unknown.

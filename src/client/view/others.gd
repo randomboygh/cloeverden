@@ -203,6 +203,8 @@ func _make(at: Vector3) -> Dictionary:
 	f.xray.visible = false
 	# The icon of a gesture over the name.
 	f.gesture_icon_high = NAME_OVER + float(NAME_SIZE + 4) / PixelView.PIXELS_PER_UNIT
+	# The notes of their music rise from over the name, not through it.
+	f.tune_high = NAME_OVER + float(NAME_SIZE) / PixelView.PIXELS_PER_UNIT
 	# Not the player's layer (Effects.PLAYER_CASTERS, Player.TORCH_CASTERS take that one for the player's own): a layer
 	# of the others, which their lights' real shadows leave out (Effects.OTHERS_TORCH_CASTERS).
 	f.sprite.layers = PixelView.LAYER_OTHERS
@@ -513,6 +515,11 @@ func anyone() -> bool:
 ## The name shown over player `id`, "" when they are not shown.
 func name_of(id: int) -> String:
 	return people[id].label.text if people.has(id) else ""
+
+
+## The figure of player `id` (a Player), null when not here.
+func figure_of(id: int):
+	return people[id].figure if people.has(id) else null
 
 
 ## Where player `id`'s figure stands (world units), INF when they are not shown.

@@ -1385,6 +1385,9 @@ const SHOTS := {
 		"put": [["tools:tent", [3.0, -4.0]], ["tools:hide_tent", [7.0, -4.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
 	"tent-turn": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"put": [["tools:tent", [3.0, -4.0]], ["tools:hide_tent", [7.0, -4.0]], ["tools:grass_mat", [-3.0, 1.0]], ["tools:fur_bedroll", [-3.0, -2.0]]]},
+	# Three players play a pipe, a drum and gusli on a meadow, little notes rising over each (Player.tunes); grass hidden.
+	"music-notes": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"team": "band", "melody": "tools:pipe", "frames_every": 90, "frames_ms": 0},
 	"tent-sleep": {"time": 0.42, "season": 1, "weather": "rain", "clearing": true, "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:tent"]},
 	"tent-sleep-hide": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "settings": {"pixel_scale": 4}, "touch": true, "bed": ["tools:hide_tent"]},
 	# Weather vanes on a meadow, grass hidden; a westerly wind (the arrows point west), a storm ahead; what a vane tapped tells.

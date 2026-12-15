@@ -345,6 +345,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 
 ## Gestures, the windows of signs and the death screen.
 func _gesture_and_death(shot: Dictionary) -> void:
+	if shot.has("melody"):
+		# The player plays the first of the melodies made beforehand on instrument `melody`
+		# (an item id), as if the server said so (Instruments.heard): its pose, its notes.
+		var tune: Dictionary = load("res://src/shared/game/music.gd").presets()[0]
+		main.instruments.heard(main.link.my_id(0), shot.melody, tune, "main", 0.0)
+		for i in 6:
+			await process_frame
 	if shot.has("gesture"):
 		main.hud.make_gesture(shot.gesture)
 		for i in 6:

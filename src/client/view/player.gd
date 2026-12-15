@@ -191,6 +191,35 @@ const SNORE_SHAPES := [
 const SNORE_INK := Color(0.72, 0.84, 1.0)
 const SNORE_EDGE := Color(0.13, 0.14, 0.24)
 static var _snore_textures: Array[Texture2D] = []
+## The little notes over a player who plays an instrument (Music, seen by everyone near):
+## one rises from beside the head at each note heard (`tune_up`, Instruments), or every
+## TUNE_EVERY seconds while the figure plays (a `play_` gesture) and none came (sound off
+## or not yet tapped). Each rises and sways over TUNE_TIME, fading; a pool of TUNES.
+var tunes: Array[Sprite3D] = []
+## How much higher than the head the notes start, world units: over the name of another
+## player (Others).
+var tune_high := 0.0
+## When each of `tunes` rose (_tune_clock seconds, -1 at rest) and the side it sways to.
+var _tune_from: Array[float] = []
+var _tune_side: Array[float] = []
+var _tune_last := -100.0
+var _tune_next := 0
+var _tune_count := 0
+## The figure's own clock the notes go by (seconds animated, `animate`).
+var _tune_clock := 0.0
+const TUNES := 4
+const TUNE_TIME := 1.8
+const TUNE_EVERY := 0.6
+## The fewest seconds between two notes rising: a quick melody does not pour them out.
+const TUNE_GAP := 0.25
+## A note ♪ and two joined ♫: "o" the ink, a dark outline round it.
+const TUNE_SHAPES := [
+	["..o..", "..oo.", "..o.o", "..o.o", "..o..", ".oo..", "ooo..", ".o..."],
+	["..oooooo", "..oooooo", "..o....o", "..o....o", ".oo...oo", "ooo..ooo", ".o....o."],
+]
+## The inks the notes come in, one after another: warm yellow, pink, pale green.
+const TUNE_INKS := [Color(1.0, 0.86, 0.42), Color(1.0, 0.66, 0.78), Color(0.66, 0.94, 0.62)]
+static var _tune_textures: Array[Texture2D] = []
 ## The gesture the figure makes (Gestures.LIST name, "" none; set_gesture): it plays its
 ## animation standing still, its icon over the head for Gestures.ICON_TIME seconds.
 var gesture := ""
@@ -293,6 +322,13 @@ func _ready() -> void:
 		z.visible = false
 		snore.append(z)
 		add_child(z)
+	for i in TUNES:
+		var n := snore_letter()
+		n.visible = false
+		tunes.append(n)
+		_tune_from.append(-1.0)
+		_tune_side.append(1.0)
+		add_child(n)
 
 
 static func sprite_material(shader: Shader, tex: Texture2D) -> ShaderMaterial:
@@ -401,6 +437,7 @@ func work_kind_for(kind: String) -> String:
 ## swim go as fast as the body really went, `speed` cells a second (see gait).
 func animate(dir: Vector2, speed: float, delta: float) -> void:
 	_torch_dt += delta
+	_tune_clock += delta
 	if dir.length() > 0.1:
 		speed = clampf(speed, GAIT_LEAST * Body.SPEED, GAIT_MOST * Body.SPEED)
 	gait = lerpf(gait, speed, 1.0 - exp(-delta / GAIT_EASE))
@@ -682,6 +719,7 @@ func place_sprite() -> void:
 	_hold_torch(side_to)
 	torch.global_position = PixelView.shear(position + torch_offset())
 	_snore(drawn_at)
+	_show_tunes(drawn_at)
 	_show_gesture(drawn_at)
 	_show_line()
 
@@ -864,6 +902,64 @@ func _snore(at: Vector3) -> void:
 		var aside := 0.4 + 2.0 * t + 0.2 * sin(t * TAU * 1.5)
 		z.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, (1.2 + 3.2 * t) * CELL, 0.0))
 		z.modulate.a = clampf(t / 0.15, 0.0, 1.0) * clampf((1.0 - t) / 0.3, 0.0, 1.0)
+
+
+## A note rises over the figure (see tunes): a note of its instrument was heard. At most
+## one each TUNE_GAP seconds; the sides it sways to take turns.
+func tune_up() -> void:
+	var now := _tune_clock
+	if now - _tune_last < TUNE_GAP or tunes.is_empty():
+		return
+	_tune_last = now
+	var i := _tune_next
+	_tune_next = (_tune_next + 1) % tunes.size()
+	_tune_from[i] = now
+	_tune_side[i] = -_tune_side[(i + tunes.size() - 1) % tunes.size()]
+	var shapes := tune_textures()
+	# The inks in turn, the two shapes in turn: six looks before one comes again.
+	_tune_count += 1
+	tunes[i].texture = shapes[(_tune_count % TUNE_INKS.size()) * TUNE_SHAPES.size() + _tune_count % TUNE_SHAPES.size()]
+
+
+## The pictures of TUNE_SHAPES in each of TUNE_INKS, made once.
+static func tune_textures() -> Array[Texture2D]:
+	if _tune_textures.is_empty():
+		for ink: Color in TUNE_INKS:
+			for shape: Array in TUNE_SHAPES:
+				var h: int = shape.size()
+				var w: int = shape[0].length()
+				var img := Image.create_empty(w + 2, h + 2, false, Image.FORMAT_RGBA8)
+				img.fill(Color(0, 0, 0, 0))
+				for y in h:
+					for x in w:
+						if shape[y][x] != "o":
+							continue
+						for d: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+							img.set_pixel(x + 1 + d.x, y + 1 + d.y, SNORE_EDGE)
+				for y in h:
+					for x in w:
+						if shape[y][x] == "o":
+							img.set_pixel(x + 1, y + 1, ink)
+				_tune_textures.append(ImageTexture.create_from_image(img))
+	return _tune_textures
+
+
+## The notes over the body drawn at `at` (see tunes): a new one while it plays and none
+## rose for TUNE_EVERY seconds; each one up and aside over TUNE_TIME, fading in and out.
+func _show_tunes(at: Vector3) -> void:
+	var now := _tune_clock
+	if gesture.begins_with("play_") and not dead and not asleep and now - _tune_last >= TUNE_EVERY:
+		tune_up()
+	var side := Vector3(PixelView.right.x, 0.0, PixelView.right.y)
+	for i in tunes.size():
+		var n: Sprite3D = tunes[i]
+		var t := (now - _tune_from[i]) / TUNE_TIME if _tune_from[i] >= 0.0 else 1.0
+		n.visible = t < 1.0 and drawn and not dead
+		if not n.visible:
+			continue
+		var aside := _tune_side[i] * (0.5 + 1.2 * t) + 0.3 * sin(t * TAU * 1.3)
+		n.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, HEIGHT * CELL + tune_high + (0.2 + 2.6 * t) * CELL, 0.0))
+		n.modulate.a = clampf(t / 0.12, 0.0, 1.0) * clampf((1.0 - t) / 0.35, 0.0, 1.0)
 
 
 # --- The body, for the other modules (UI-4: they ask the player, not its body) ---------
