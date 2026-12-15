@@ -377,7 +377,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Esc is fixed (Keys.FIXED); the rest as bound in «Клавиши» (Keys).
 	if event.physical_keycode == KEY_ESCAPE:
-		if bag.visible:
+		if bag.visible and not _shade.visible:
 			toggle_bag()
 		elif _back_waits(event):
 			toast("[back_again_for_the_menu]")
@@ -394,11 +394,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			if _gesture_button.visible and not bag.visible:
+			# Under the pause (and the windows it opens) the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible:
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible:
 				chat.open()
 				get_viewport().set_input_as_handled()
 

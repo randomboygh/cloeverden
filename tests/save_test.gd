@@ -670,6 +670,21 @@ func _every_window(main: Node) -> void:
 	await _frames(2)
 	_check(view_port.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE,
 		"the world is drawn again once the menu is closed: mode %d" % view_port.render_target_update_mode)
+	# The pause stands over every game window, also one lifting itself after it (a refit, the music window's dock):
+	# its tap-stopping shade and its menu stay the HUD's last children, and the game's keys open nothing over it.
+	hud.toggle_bag()
+	hud.toggle_menu()
+	hud.bag.move_to_front()
+	await _frames(1)
+	var last: int = hud.get_child_count() - 1
+	_check(hud.menu_panel.get_index() == last and hud._shade.get_index() == last - 1,
+		"the pause menu stays over the bag lifted after it: %d %d of %d" % [hud._shade.get_index(), hud.menu_panel.get_index(), last])
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	hud._unhandled_input(esc)
+	_check(not hud.menu_panel.visible and hud.bag.visible, "Esc under the pause closes the pause, not the bag under it")
+	hud.toggle_bag()
 	hud.toggle_menu()
 	# «Книга знаний» from the pause menu: each tab, a recipe's card, an animal's and a
 	# plant's, back, closed.
