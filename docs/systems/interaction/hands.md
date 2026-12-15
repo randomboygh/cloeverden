@@ -106,7 +106,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   shore; on screen one sitting in a vessel is the frame `sit`, a rower on the move — `row` (`player.gd`; its
   frames drawn whole, the fists on the oars' handles: `tools/art/player_row_art.gd`), the
   boat's oars (`oars` 2 of the item: they come with the boat, no item of their own) swing in time in
-  `boats.gd` (`stroke`, `ROW_PERIOD`), at each stroke rings and a few drops at the blades (`WaterEffects.splash` `DROPS`) and a plash (`_dip`); a raft
+  `boats.gd` (`stroke`, `ROW_PERIOD`; each vessel's `phase` runs as fast as the vessel really goes against its item's
+  `vessel` pace, `stroke_pace` between `STROKE_LEAST` and `STROKE_MOST`, as the walk follows `Player.gait`; the rower's
+  frames read the same phase, `Player.row_phase`), at each stroke rings and a few drops at the blades (`WaterEffects.splash` `DROPS`) and a plash (`_dip`); a raft
   (`oars` 1) is paddled with one short oar drawn in the figure's frames (`paddle`, a stroke on each side by
   turns, `Boats.paddle_stroke`, splashes at the side `_dip_paddle`), from the bow of a moving vessel
   waves spread in a wedge along the way it went (`Boats._trail`, `WaterEffects.boat_wakes`, `water.gdshader`

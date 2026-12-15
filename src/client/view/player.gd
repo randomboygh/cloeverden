@@ -255,6 +255,9 @@ var flames_behind: Array = []
 var riding := ""
 ## Whether it sits at the oars (the rower, ActionsBoat seat 0), not carried behind.
 var rowing := true
+## The strokes its vessel has rowed (Boats.phase_of): the `row` and `paddle` frames go by
+## it, as fast as the vessel goes.
+var row_phase := 0.0
 ## A leap off a vessel (leap_from): the figure is drawn flying from where it sat to where
 ## the body is now in LEAP_TIME seconds, LEAP_HIGH cells over the straight way at its
 ## middle, in the jump's frames; the body is there already.
@@ -511,13 +514,13 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 	var next := "idle"
 	if riding != "" and sheet.animations.has("row"):
 		# Afloat the body sits in its vessel; its rower rows while it goes, in time with
-		# the oars (Boats.stroke) or paddles with its one oar, the one carried sits still.
+		# the oars (Boats.stroke of row_phase) or paddles with its one oar, the one carried sits still.
 		anim = "sit"
 		anim_time = 0.0
 		if rowing and dir.length() > 0.1:
 			# One oar (a raft's) is dipped on each side by turns, a stroke a side.
 			anim = "paddle" if Boats.oars_of(riding) == 1 and sheet.animations.has("paddle") else "row"
-			var t := Boats.paddle_stroke() if anim == "paddle" else Boats.stroke()
+			var t := Boats.paddle_stroke(row_phase) if anim == "paddle" else Boats.stroke(row_phase)
 			anim_time = t * sheet.animations[anim].frames.size() / sheet.animations[anim].fps
 		return
 	if body.swimming:

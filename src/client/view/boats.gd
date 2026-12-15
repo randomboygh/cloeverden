@@ -6,7 +6,7 @@ extends Node3D
 ## ActionsBoat.seat_at), so it never lags behind them. One going leaves waves spreading
 ## in a wedge from its bow (water.gdshader `boat_wake`, WaterEffects.boat_wakes) along
 ## the way it went. A vessel of `oars` 2 has two at its
-## oarlocks, swung in time with its rower's strokes (the `row` animation, see stroke)
+## oarlocks, swung in time with its rower's strokes (the `row` animation, see stroke), as fast as it goes (ROW_PERIOD)
 ## while it goes; one of `oars` 1 (a raft) is paddled with one short oar the rower holds
 ## (drawn in the figure's `paddle` frames, see paddle_stroke), its blade splashing on one
 ## side and then the other, each blade going in with rings and a few drops
@@ -20,6 +20,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
+const Body := preload("res://src/shared/game/body.gd")
 
 const CELL := WorldData.CELL
 ## The model of a vessel sits this far under the feet of those in it (world units): its
@@ -29,9 +30,18 @@ const SINK := 1.0 / 16.0
 const SLIDE := 12.0
 ## How much larger than the sheared box of a model its cull box is (world units).
 const FIT_MARGIN := 0.25
-## How long one stroke of the oars takes, in seconds: the rower's `row` animation and the
-## oars go by the same clock (stroke).
+## How long one stroke of the oars takes, in seconds, while the vessel goes at its own
+## pace (its item's `vessel` times Body.SPEED): the rower's `row` animation and the oars
+## go by the same clock, the vessel's `phase`, which runs as fast as the vessel really
+## goes (a tail wind, the swimming skill and a load quicken or slow the strokes), as the
+## walk goes as fast as the body (Player.gait).
 const ROW_PERIOD := 1.0
+## Seconds the strokes' pace takes to follow the speed the vessel really goes at; the
+## slowest and fastest it strokes, shares of ROW_PERIOD's pace (a vessel held against
+## the wind still rows slowly; a jump of its position does not spin the oars).
+const STROKE_EASE := 0.25
+const STROKE_LEAST := 0.4
+const STROKE_MOST := 2.0
 ## How far the oars swing forward and back from across, and how far their blades dip
 ## pulling and stay up coming back (radians), and lie on the water at rest.
 const OAR_SWEEP := 0.55
@@ -77,18 +87,47 @@ func _init(g = null) -> void:
 	game = g
 
 
-## Where the stroke of the oars is now, 0 to 1: caught forward at 0, pulled through the
-## water to 0.5, carried forward over it to 1 (the `row` frames, drawn in
-## tools/art/player_row_art.gd: the catch, pushed, the blades lifted, back).
-static func stroke() -> float:
-	return fmod(Time.get_ticks_msec() / 1000.0, ROW_PERIOD) / ROW_PERIOD
+## Where the stroke of the oars is at `phase` (strokes rowed, a vessel's `phase`), 0 to 1:
+## caught forward at 0, pulled through the water to 0.5, carried forward over it to 1
+## (the `row` frames, drawn in tools/art/player_row_art.gd: the catch, pushed, the
+## blades lifted, back).
+static func stroke(phase: float) -> float:
+	return fmod(phase, 1.0)
 
 
-## Where the strokes of one oar paddled are now, 0 to 1: the first half a stroke on the
-## rower's right side, the second on the left (the `paddle` frames,
+## Where the strokes of one oar paddled are at `phase`, 0 to 1: the first half a stroke
+## on the rower's right side, the second on the left (the `paddle` frames,
 ## tools/art/player_paddle_art.gd), each as long as a stroke of a pair of oars.
-static func paddle_stroke() -> float:
-	return fmod(Time.get_ticks_msec() / 1000.0, 2.0 * ROW_PERIOD) / (2.0 * ROW_PERIOD)
+static func paddle_stroke(phase: float) -> float:
+	return fmod(phase, 2.0) / 2.0
+
+
+## The strokes rowed by the vessel whose rower sits at `at` (world units), its `phase`;
+## 0 when none is there.
+func phase_at(at: Vector3) -> float:
+	for id in vessels:
+		var p: Vector3 = vessels[id].node.position
+		if Vector2(p.x - at.x, p.z - at.z).length() < AT_OARS * CELL:
+			return vessels[id].phase
+	return 0.0
+
+
+## The strokes rowed by vessel `id`, its `phase`; 0 for none.
+func phase_of(id: int) -> float:
+	return vessels[id].phase if vessels.has(id) else 0.0
+
+
+## How fast the strokes of vessel `one` go on, a share of ROW_PERIOD's pace: as fast as
+## the vessel `item` goes, `speed` cells a second, against its own pace, smoothed over
+## STROKE_EASE; setting off, they start at once at that pace.
+static func stroke_pace(one: Dictionary, item: String, speed: float, rowed: bool, delta: float) -> float:
+	var own := Body.SPEED * float(Items.get_item(item).get("vessel", 0.0)) if Items.has(item) else 0.0
+	var want := clampf(speed / own, STROKE_LEAST, STROKE_MOST) if own > 0.0 else 1.0
+	if not one.rowed:
+		one.pace = want
+	one.pace = lerpf(one.pace, want, 1.0 - exp(-delta / STROKE_EASE))
+	one.rowed = rowed
+	return one.pace
 
 
 ## How a vessel of item `item` is rowed (its `oars`): 2 a pair at its oarlocks, 1 one oar
@@ -131,7 +170,8 @@ func take(r: Array) -> void:
 		_fit(node)
 		add_child(node)
 		var trail: Array[Vector4] = []
-		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "paddle": oars_of(r[1]) == 1,
+		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "phase": 0.0, "pace": 1.0, "rowed": false,
+			"paddle": oars_of(r[1]) == 1,
 			"trail": trail, "going": 0.0}
 		vessels[r[0]] = one
 		set_process(true)
@@ -213,15 +253,20 @@ func _process(delta: float) -> void:
 			if id == mine:
 				# The player rows while pushing the stick, not while it coasts on.
 				rowed = game.character.seat == 0 and game.player.steering()
+			if rowed:
+				var speed := Vector2(node.position.x - was.x, node.position.z - was.z).length() / CELL / maxf(delta, 0.001)
+				one.phase += delta * stroke_pace(one, one.item, speed, rowed, delta) / ROW_PERIOD
+			else:
+				one.rowed = false
 			if one.paddle:
 				# A stroke a side: the blade goes in at each half's start.
-				var h := fmod(paddle_stroke() * 2.0, 1.0)
+				var h := fmod(paddle_stroke(one.phase) * 2.0, 1.0)
 				if rowed and h < one.stroke:
-					_dip_paddle(node, paddle_stroke() < 0.5)
+					_dip_paddle(node, paddle_stroke(one.phase) < 0.5)
 				one.stroke = h
 				continue
-			_swing(one.oars, rowed)
-			var t := stroke()
+			_swing(one.oars, rowed, one.phase)
+			var t := stroke(one.phase)
 			if rowed and t < one.stroke:
 				_dip(one, node)
 			one.stroke = t
@@ -339,18 +384,18 @@ func _oars(node: MeshInstance3D, item: String) -> Array:
 		pivot.add_child(oar)
 		node.add_child(pivot)
 		out.append(pivot)
-	_swing(out, false)
+	_swing(out, false, 0.0)
 	return out
 
 
 ## Swings the oars to where the stroke is now (stroke) while the vessel is rowed, else lets
 ## them lie across on the water.
-func _swing(oars: Array, going: bool) -> void:
+func _swing(oars: Array, going: bool, phase: float) -> void:
 	var yaw := 0.0
 	var dip := OAR_REST
 	if going:
 		# Caught forward, pulled back through the water, then carried forward over it.
-		var t := stroke()
+		var t := stroke(phase)
 		yaw = OAR_SWEEP * (4.0 * t - 1.0) if t < 0.5 else OAR_SWEEP * (3.0 - 4.0 * t)
 		dip = OAR_DIP if t < 0.5 else OAR_LIFT
 	for side in oars.size():

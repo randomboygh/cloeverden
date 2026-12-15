@@ -11,6 +11,7 @@ const BOAT := "tools:boat"
 const OLD_OARS := "tools:oars"
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
+const Boats := preload("res://src/client/view/boats.gd")
 
 
 func run() -> void:
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_launch_from_bag()
 	_test_sea_level()
 	_test_rowing_feel()
+	_test_stroke_pace()
 	_test_wind_and_bump()
 	_test_two_aboard()
 	_test_oars_and_save()
@@ -198,6 +200,29 @@ func _test_sea_level() -> void:
 	ch.at = p
 	actions.step_boats(0.6, [ch])
 	_check(ch.riding == BOAT and actions.vessels.list.size() == 1, "it stays afloat")
+
+
+## The strokes go as fast as the vessel (Boats.stroke_pace): its own pace strokes once a
+## ROW_PERIOD, half its pace half as fast, a standstill and a jump kept within bounds, and
+## setting off the strokes start at once at the pace it goes.
+func _test_stroke_pace() -> void:
+	var own := Body.SPEED * float(Items.get_item(BOAT).vessel)
+	var one := {"pace": 1.0, "rowed": false}
+	_check(is_equal_approx(Boats.stroke_pace(one, BOAT, own * 0.5, true, 0.016), 0.5), "setting off at half the pace strokes half as fast")
+	for i in 120:
+		Boats.stroke_pace(one, BOAT, own, true, 1.0 / 60.0)
+	_check(absf(one.pace - 1.0) < 0.01, "at the vessel's own pace a stroke takes ROW_PERIOD")
+	for i in 120:
+		Boats.stroke_pace(one, BOAT, own * 10.0, true, 1.0 / 60.0)
+	_check(absf(one.pace - Boats.STROKE_MOST) < 0.01, "a jump of the vessel does not spin the oars")
+	for i in 120:
+		Boats.stroke_pace(one, BOAT, 0.0, true, 1.0 / 60.0)
+	_check(absf(one.pace - Boats.STROKE_LEAST) < 0.01, "held still it still rows, slowly")
+	var raft := {"pace": 1.0, "rowed": false}
+	var raft_own := Body.SPEED * float(Items.get_item(RAFT).vessel)
+	_check(is_equal_approx(Boats.stroke_pace(raft, RAFT, raft_own, true, 0.016), 1.0), "a raft's own pace is its own")
+	_check(is_equal_approx(Boats.stroke(1.25), 0.25) and is_equal_approx(Boats.paddle_stroke(3.0), 0.5),
+		"the stroke and the paddle's two strokes read the phase")
 
 
 ## A vessel speeds up rowed, coasts on let go, turns gradually and carves its turn; an
