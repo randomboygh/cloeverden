@@ -223,6 +223,10 @@ func _ready() -> void:
 	edit(0 if not melodies.is_empty() else melodies.size())
 	show_tab(0)
 	show_fitted()
+	# Once more after the HUD has placed its bar: the HUD takes its new size (and tells it) before
+	# it moves the hotbar, so the strip fitted at once lay over where the bar stood before (back
+	# from the background, the strip stayed a bar's height up, user 2026-12-15).
+	get_parent().resized.connect(_fit_docked, CONNECT_DEFERRED)
 	set_compact(true)
 
 
@@ -396,6 +400,11 @@ func set_compact(on: bool) -> void:
 		panel.custom_minimum_size = Vector2.ZERO
 		show_tab(tab)
 	fit()
+
+
+func _fit_docked() -> void:
+	if compact and is_inside_tree():
+		fit()
 
 
 ## The hotbar's room when the owner tells none: a bar of hotbar cells at the bottom.
