@@ -80,7 +80,7 @@ python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the v
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
-final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn).
+final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
 
 | Key of `<date>.json` | What it is |
 |---|---|
@@ -102,4 +102,7 @@ Shot keys the weekly shots added:
 | `ice_deep` N | with `thin_ice`, thin ice with at least N levels of water under it (one falling through swims, not wades) |
 | `ice_from` [x, z] or N | with `thin_ice`, the player set that many cells off the thin ice; N: on thick ice N cells off, the walk turned back toward the thin ice |
 | `ice_break` F | at frame F the ice under the player gives way, the columns round the feet too |
+| `acts` [[first, last, what, ...], ...] | the player does something through those frames: "chop" [dx, dz] strikes the tree there until it falls, "build" holds the build mode's button (a blueprint built at the hands' pace), "haste" [x] makes the hands' work x times faster (the playtest pace), "die" [fall] dies falling that way (the death window kept off) |
+| `stock` [[item, count], ...] | things put in the bag (the materials a blueprint takes) |
+| `trodden` [half, sway, south] | the trodden path's third number: how many cells south of the player it runs (2; 0 under their feet) |
 | `put` [..., {"moths": true}] | a fire on the nearest spot whose fire draws moths (one fire in three does) |

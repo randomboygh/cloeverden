@@ -100,6 +100,9 @@ func _go_to_place(shot: Dictionary) -> void:
 	if shot.has("uneven"):
 		main.settings.values.build_level = 0 if shot.uneven else 1
 		main.player.position = places.uneven(main.world, main.player.position, shot.uneven, shot.get("built", false))
+	for st: Array in shot.get("stock", []):
+		# Things put in the bag: [item, count] (the materials a blueprint's build takes).
+		main.host.player.inventory.add(str(st[0]), int(st[1]))
 	if shot.get("forms", false):
 		main.player.position = places.forms(main.world, main.player.position, shot.get("only", 0))
 	if shot.get("underground", false):
@@ -668,15 +671,15 @@ func _clear_trees(box: Array) -> void:
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
 
 
-## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway]
-## cells): two cells wide, winding north and south by `sway` cells, walked to a path; a cell each side of it walked
+## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
+## cells south of the player (2; 0 under their feet)] cells): two cells wide, winding north and south by `sway` cells, walked to a path; a cell each side of it walked
 ## half as much (grass cut short).
 func _tread_path(spec: Array) -> void:
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	for i in range(-int(spec[0]), int(spec[0]) + 1):
 		var x := at.x + i
-		var mid := at.z + 2 + roundi(float(spec[1]) * sin(i * 0.17))
+		var mid := at.z + (int(spec[2]) if spec.size() > 2 else 2) + roundi(float(spec[1]) * sin(i * 0.17))
 		for dz in range(-1, 3):
 			var z := mid + dz
 			var cell := Vector3i(x, w.surface_y(x, z) - 1, z)

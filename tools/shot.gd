@@ -18,6 +18,7 @@ extends "res://tools/shot/shot_menus.gd"
 
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
+var _chop_from := Vector2i.ZERO
 var _walk_way := Vector2.RIGHT
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
@@ -272,6 +273,16 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	elif walker != null:
 		walker.way = _walk_way * float(shot.walk)
+	for act: Array in shot.get("acts", []):
+		if str(act[2]) == "die" and not keys_only:
+			# The falls' sheet built before the frames (Player._redraw builds it only once the body is dead, over
+			# frames in which it stands), so the body falls the moment it dies.
+			var pl = main.player
+			var fig = pl.Figure.new(pl.look, pl.held)
+			fig.falls = true
+			while not fig.step():
+				pass
+			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
@@ -321,6 +332,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				for dx in range(-1, 2):
 					main.world.ice_holes[col + Vector2i(dx, dz)] = main.session.clock.now()
 			main.session.ice.changed.emit()
+		for act: Array in shot.get("acts", []):
+			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
+			if i >= int(act[0]) and i <= int(act[1]):
+				_clip_act(act, i == int(act[0]), shot.get("hud", true))
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -440,6 +455,47 @@ func _clear_after(shot: Dictionary) -> void:
 ## [x, z] cells (x east, z south) over the frames, or a number of cells that way, at an even pace (see _pace), the
 ## camera `track` off the player halfway. The camera's target is set off the player so that this frame's glide
 ## toward the player (CameraRig.update, a lerp by delta × 6) lands it there.
+## A thing the player does at a frame of the clip (`acts` [first, last, what, ...], every frame between):
+## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
+## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
+## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
+## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building).
+func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
+	match str(act[2]):
+		"build":
+			main.controls.build_step()
+		"haste":
+			# The hands' work that much faster from here, as the playtest pace of work does (Character.haste).
+			main.host.player.haste = float(act[3])
+		"chop":
+			if first:
+				_chop_from = Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+			if main.controls.cooldown > 0.0:
+				return
+			var aim := _chop_from + Vector2i(int(act[3]), int(act[4]))
+			var best := Vector2i.ZERO
+			var best_d := 1 << 30
+			for col: Vector2i in main.world.trees:
+				var d := (col - aim).length_squared()
+				if d < best_d and main.world.log_col(col.x, col.y) != 0:
+					best_d = d
+					best = col
+			if best_d > 16:
+				return
+			var logs: int = main.world.log_col(best.x, best.y)
+			var foot := WorldData.level_of(logs & -logs)
+			var side := Vector2(_chop_from - best).normalized()
+			main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(roundi(side.x), 0, roundi(side.y)))
+		"die":
+			if first:
+				main.player.death_force = str(act[3]) if act.size() > 3 else ""
+				# A death's look named (DeathFx.LOOKS), else one at random.
+				main.death_fx.force = str(act[4]) if act.size() > 4 else ""
+				main.host.player.vitals.health = 0.0
+			# The death window kept off a clip without the interface (the world's own dimming stays).
+			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
+
+
 func _aim_pan(shot: Dictionary, i: int) -> void:
 	var cells := _walk_way * float(shot.get("track", 0.0))
 	if shot.has("drift"):
