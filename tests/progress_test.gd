@@ -1195,7 +1195,11 @@ func _fell(seed := "") -> bool:
 		return false
 	main.controls.put_in_hand(_tool_of_kind("axe"), -1, false)
 	var w = main.world
-	for attempt in MAX_TRIPS:
+	# A tree of one species is rarer than any tree: it is looked for in the chunks held
+	# (3x the reach) and with twice the trips, a felled one that left nothing (by the water)
+	# spending one (main eecb5e4, 2026-12-16: 16 trips ran out, no other apple within SEARCH).
+	var reach := SEARCH * (3 if seed != "" else 1)
+	for attempt in MAX_TRIPS * (2 if seed != "" else 1):
 		var feet: Vector3i = main.controls.feet()
 		var best := Vector2i.MAX
 		var best_d := INF
@@ -1203,7 +1207,7 @@ func _fell(seed := "") -> bool:
 			if seed != "" and Trees.SPECIES[w.trees[col]].seed != seed:
 				continue
 			var d := Vector2(col.x - feet.x, col.y - feet.z).length()
-			if d < best_d and d < SEARCH and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
+			if d < best_d and d < reach and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
 					Vector2(camp.x, camp.z) / CELL) > 6:
 				best = col
 				best_d = d
