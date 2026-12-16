@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/bouquets/bundle.yaml
+"[plants.bouquets.bundle]": "Bouquets"
+
+# content/plants/bouquets/data/items.yaml
+"[plants.items.wild_flowers]": "Wild flowers"
+"[plants.items.wild_flowers.about]": "Picked on a flower patch. Tie them into a bouquet or a wreath before they wilt."
+"[plants.items.bouquet]": "Bouquet"
+"[plants.items.bouquet.about]": "Wild flowers tied with fibre. Put it in a pot for a vase on a table; it wilts in a few days."
+
+# content/plants/bouquets/data/recipes.yaml
+"[plants.recipes.bouquet]": "Bouquet"
+"[plants.recipes.flower_wreath_from_wild_flowers]": "Wreath of wild flowers"
+"[plants.recipes.table_vase_from_bouquet]": "Vase with a bouquet"
+"[plants.recipes.pot_from_wilted_vase]": "Empty the vase"

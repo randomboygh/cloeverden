@@ -13,6 +13,8 @@
 "[tools.items.table_bread.about]": "A round loaf in a wooden bowl. Set it on a table."
 "[tools.items.table_vase]": "Vase of flowers"
 "[tools.items.table_vase.about]": "A blue vase with field flowers. Set it on a table."
+"[tools.items.wilted_vase]": "Wilted flowers"
+"[tools.items.wilted_vase.about]": "A vase whose flowers have wilted. Empty it to get the pot back."
 "[tools.items.table_candle]": "Candlestick"
 "[tools.items.table_candle.about]": "An iron candlestick with a candle. Set it on a table; a tap lights it or puts it out."
 

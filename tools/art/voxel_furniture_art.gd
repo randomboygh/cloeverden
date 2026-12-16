@@ -537,6 +537,8 @@ static func _table_thing(model: String) -> VoxelModel:
 			return table_bread()
 		"table_vase":
 			return table_vase()
+		"wilted_vase":
+			return wilted_vase()
 		"table_candle":
 			return table_candle()
 		"gold_goblet":
@@ -631,6 +633,26 @@ static func table_vase() -> VoxelModel:
 	m.set_voxel(Vector3i(4, 6, 4), Color(0.95, 0.85, 0.3))
 	m.set_voxel(Vector3i(5, 5, 2), Color(0.95, 0.95, 0.92))
 	m.set_voxel(Vector3i(3, 6, 5), Color(0.62, 0.42, 0.8))
+	return m
+
+
+## The vase of flowers gone over (its `wilts_to`): the stems bent out over the rim, the heads hanging dull and
+## brown, two petals fallen on the table at its foot.
+static func wilted_vase() -> VoxelModel:
+	var m := VoxelModel.new()
+	var radii := [1.2, 1.6, 1.6, 1.0]
+	for y in radii.size():
+		_ring(m, y, 4.0, 4.0, radii[y], GLAZE_BLUE, 0.0)
+	var stem := Color(0.42, 0.4, 0.22)
+	for p: Vector3i in [Vector3i(4, 4, 4), Vector3i(3, 4, 3), Vector3i(2, 4, 3), Vector3i(5, 4, 4), Vector3i(6, 4, 4),
+			Vector3i(4, 5, 4), Vector3i(4, 5, 5)]:
+		m.set_voxel(p, stem, true)
+	m.set_voxel(Vector3i(1, 3, 3), Color(0.55, 0.3, 0.24))
+	m.set_voxel(Vector3i(7, 3, 4), Color(0.66, 0.56, 0.32))
+	m.set_voxel(Vector3i(4, 6, 5), Color(0.5, 0.4, 0.5))
+	m.set_voxel(Vector3i(4, 4, 6), Color(0.7, 0.66, 0.56))
+	m.set_voxel(Vector3i(6, 0, 6), Color(0.6, 0.34, 0.26))
+	m.set_voxel(Vector3i(1, 0, 6), Color(0.72, 0.62, 0.36))
 	return m
 
 
