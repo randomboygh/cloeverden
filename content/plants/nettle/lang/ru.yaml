@@ -6,6 +6,8 @@
 
 # content/plants/nettle/data/items.yaml
 "[plants.items.nettle_leaves]": "Листья крапивы"
+"[plants.items.nettle_seeds]": "Семена крапивы"
+"[plants.items.nettle_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 "[plants.items.nettle_salve]": "Крапивная мазь"
 "[plants.items.nettle_salve.about]": "Крапива, уваренная в жиру. Намазанная на раны, за минуту лечит очень много."
 

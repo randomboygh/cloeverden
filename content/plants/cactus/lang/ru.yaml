@@ -7,6 +7,8 @@
 # content/plants/cactus/data/items.yaml
 "[plants.items.cactus_fruit]": "Плод опунции"
 "[plants.items.cactus_fruit.about]": "Сладкий и сочный под колючей кожурой: немного еды в пустыне."
+"[plants.items.cactus_seeds]": "Семена кактуса"
+"[plants.items.cactus_seeds.about]": "Твёрдые чёрные семена. Посейте их на песок или камень, поливать не нужно."
 
 # content/plants/cactus/data/plants.yaml
 "[plants.plants.cactus]": "Кактус"

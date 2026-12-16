@@ -9,6 +9,8 @@
 "[plants.items.bandage]": "Bandage"
 "[plants.items.poultice]": "Poultice"
 "[plants.items.poultice.about]": "Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen."
+"[plants.items.moss_seeds]": "Moss spores"
+"[plants.items.moss_seeds.about]": "Fine dust. Sow it on a bed or on the ground in the shade of trees."
 
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Moss"

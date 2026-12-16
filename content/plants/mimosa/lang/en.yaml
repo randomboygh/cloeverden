@@ -4,5 +4,9 @@
 # content/plants/mimosa/bundle.yaml
 "[plants.mimosa.bundle]": "Shy mimosa"
 
+# content/plants/mimosa/data/items.yaml
+"[plants.items.mimosa_seeds]": "Mimosa seeds"
+"[plants.items.mimosa_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+
 # content/plants/mimosa/data/plants.yaml
 "[plants.plants.mimosa]": "Shy mimosa"

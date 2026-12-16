@@ -7,6 +7,8 @@
 # content/plants/cactus/data/items.yaml
 "[plants.items.cactus_fruit]": "Prickly pear fruit"
 "[plants.items.cactus_fruit.about]": "Sweet and juicy under its prickly skin: a little food in the desert."
+"[plants.items.cactus_seeds]": "Cactus seeds"
+"[plants.items.cactus_seeds.about]": "Hard black seeds. Sow them on sand or stone; they need no watering."
 
 # content/plants/cactus/data/plants.yaml
 "[plants.plants.cactus]": "Cactus"

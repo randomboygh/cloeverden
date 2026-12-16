@@ -1,0 +1,9 @@
+# Items of the "Monstera" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: monstera_seeds
+  title: "[plants.items.monstera_seeds]"
+  description: "[plants.items.monstera_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: monstera_seeds
+  icon: monstera_seeds
+  crop: sown_monstera

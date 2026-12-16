@@ -44,3 +44,11 @@
   prop: flower_frame
   furniture: true
   wall: true
+- id: evening_primrose_seeds
+  title: "[plants.items.evening_primrose_seeds]"
+  description: "[plants.items.evening_primrose_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: evening_primrose_seeds
+  icon: evening_primrose_seeds
+  crop: sown_evening_primrose

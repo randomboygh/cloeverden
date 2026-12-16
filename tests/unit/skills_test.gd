@@ -388,6 +388,16 @@ func _test_herbalism() -> void:
 	_check(is_equal_approx(s.mend_boost(), 1.0 + herb.mend) and is_equal_approx(s.cure_bonus(), herb.cure),
 		"the last level: medicines heal more and cure sooner")
 	_check(is_equal_approx(s.guard(), herb.guard) and SkillSet.new().guard() == 0.0, "and one falls ill less")
+	_check(is_equal_approx(s.seed_luck(), 1.0 + herb.seeds) and herb.seeds > 0.0 and SkillSet.new().seed_luck() == 1.0,
+		"and finds seeds on wild plants more often")
+	var luck_rng := RandomNumberGenerator.new()
+	var seeds := [0, 0]
+	for k in 2:
+		luck_rng.seed = 5
+		for i in 400:
+			seeds[k] += Plants.harvest(["plants:clover"], luck_rng, [1.0, s.seed_luck()][k]).get("plants:clover_seeds", 0)
+	_check(seeds[1] > seeds[0] * 1.5 and Plants.SEED_ITEMS.has("plants:clover_seeds") and not Plants.SEED_ITEMS.has("plants:cactus_fruit"),
+		"a herbalist finds about twice the clover seeds: %s" % [seeds])
 	_check(Illnesses.from_water(true, func() -> float: return 0.15) != ""
 		and Illnesses.from_water(true, func() -> float: return 0.15, 0.5) == "",
 		"the guard takes its share off the chance of raw water")

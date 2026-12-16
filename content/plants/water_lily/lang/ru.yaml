@@ -4,5 +4,9 @@
 # content/plants/water_lily/bundle.yaml
 "[plants.water_lily.bundle]": "Кувшинка"
 
+# content/plants/water_lily/data/items.yaml
+"[plants.items.water_lily_seeds]": "Семена кувшинки"
+"[plants.items.water_lily_seeds.about]": "Посейте их на мелкую стоячую воду, в пруд или озеро. Поливать не нужно."
+
 # content/plants/water_lily/data/plants.yaml
 "[plants.plants.water_lily]": "Кувшинка"

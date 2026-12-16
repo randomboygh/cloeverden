@@ -6,6 +6,8 @@
 
 # content/plants/madder/data/items.yaml
 "[plants.items.madder_root]": "Madder root"
+"[plants.items.madder_seeds]": "Madder seeds"
+"[plants.items.madder_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/plants/madder/data/plants.yaml
 "[plants.plants.madder]": "Madder"

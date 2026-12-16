@@ -1766,6 +1766,51 @@ func orchard(w, at: Vector3i) -> void:
 	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## The crops sown from the wild plants' seeds (tools/make_sown_art.gd: `plants:sown_*`) on
+## flat bare earth at `at` (nothing wild grows on it), a column 2 cells apart west to east
+## for each, its four stages in rows 2 cells apart north of the player: on a wet bed, a
+## water lily's on a pool of water, a cactus's on sand.
+func sown_beds(w, at: Vector3i) -> void:
+	var h: int = w.surface_y(at.x, at.z)
+	var crops := []
+	for c: Dictionary in Plants.CUSTOM:
+		if c.kind == Plants.KINDS.CROP and c.id.begins_with("plants:sown_") and c.id != "plants:sown_flax":
+			crops.append(c)
+	var half := crops.size() + 6
+	var sand := Mat.index("resources:sand")
+	for z in range(at.z - 16, at.z + 8):
+		for x in range(at.x - half, at.x + half):
+			for y in w.size_y:
+				var m := Mat.AIR
+				if y < h:
+					m = Mat.DIRT
+				w.set_cell(x, y, z, m)
+				w.set_natural(x, y, z, true)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - at.x) < half + 10 and key.y - at.z > -30 and key.y - at.z < 20:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if absi(b.x - at.x) <= half and b.z - at.z >= -16 and b.z - at.z <= 8:
+			w.remove_bush(b)
+	for i in crops.size():
+		var c: Dictionary = crops[i]
+		var x: int = at.x + (i - crops.size() / 2) * 2
+		for stage in 4:
+			var cell := Vector3i(x, h - 1, at.z - 4 - stage * 2)
+			match c.get("grows", "field"):
+				"water":
+					w.set_cell(cell.x, cell.y, cell.z, Mat.WATER)
+				"bare":
+					w.set_cell(cell.x, cell.y, cell.z, sand if sand >= 0 else Mat.STONE)
+				_:
+					w.set_cell(cell.x, cell.y, cell.z, Mat.BED_WET)
+			w.set_field(cell, [c.id, c.grow_days * (stage + 0.01) / 3.0, 1.0e9])
+	for z in range(at.z - 24, at.z + 16, 8):
+		for x in range(at.x - half - 8, at.x + half + 8, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A flat bare plate of sand at `at`, wider than a crown, with nothing on it but a row
 ## of trees of `species` (ids of trees.yaml) 22 cells apart, north of the player, at
 ## their full size: for looking at trees' shapes and light alone. The air over it is cleared up to the world's top.

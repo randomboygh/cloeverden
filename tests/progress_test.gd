@@ -876,6 +876,10 @@ func _hunt(id: String) -> bool:
 			prey = null
 			continue
 		if prey.gone:
+			# Room in the bag for it first: the wild plants' seeds and spores picked up with
+			# what was mown take a slot a kind until the next tidy (CI 2026-12-16: a wolf's
+			# carcass left on the ground with one slot free).
+			_tidy()
 			# What it leaves lies where it fell, which a running animal may have
 			# reached past the player in the frames of the blow.
 			# The client's world gets the drop from the host a few frames later: wait

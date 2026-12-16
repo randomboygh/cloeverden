@@ -1025,6 +1025,9 @@ const SCHEMAS := {
 		"cure": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# The share taken off the chance to fall ill from stale or raw food and raw water (`guard`).
 		"guard": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
+		# How many times more often seeds are found on wild plants at the last level, on top
+		# of once (`seeds`: herbalism 1.0 doubles them; SkillSet.seed_luck).
+		"seeds": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
 		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
 		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},

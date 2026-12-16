@@ -10,5 +10,16 @@
   kind: moss
   title: "[plants.plants.moss]"
   gives: {moss: 1}
+  finds: {moss_seeds: 0.1}
   chance: 0.9
+  pick: true
+# Moss sown from its seeds (moss_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+- id: sown_moss
+  kind: crop
+  title: "[plants.plants.moss]"
+  sprite: sown_moss
+  frames: 4
+  grows: shade
+  grow_days: 3
+  gives: {moss: 1, moss_seeds: 2}
   pick: true

@@ -228,6 +228,9 @@ func can_mow(cell: Vector3i, t := {}) -> bool:
 		return false
 	if snow_gathered(cell, t) != "":
 		return true
+	if m == Mat.WATER:
+		# A water lily is picked off the still water it floats on (Grass.floating).
+		return not Grass.floating(world, cell.x, cell.y, cell.z).is_empty()
 	if Tools.mown(m) < 0 and not Grass.stone_moss(world, cell.x, cell.y, cell.z) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
 			or world.bushes.has(up) or world.blocker_top(up.x, up.y, up.z) > 0.0:
 		return false
@@ -344,7 +347,7 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 			continue
 		var m: int = world.get_cell(c.x, c.y, c.z)
 		var to := Tools.mown(m)
-		if to < 0 and not Grass.stone_moss(world, c.x, c.y, c.z):
+		if to < 0 and not Grass.stone_moss(world, c.x, c.y, c.z) and m != Mat.WATER:
 			continue
 		var plants := in_season(Grass.plants_on(world, c.x, c.y, c.z), c)
 		var tall := plants.filter(func(id: String) -> bool: return id != Plants.TUFT)
@@ -353,11 +356,13 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 		var gives := {}
 		for id: String in tall:
 			met.emit(who, "plants", id, "gathered")
+		# Seeds are found more often by a herbalist (SkillSet.seed_luck).
+		var luck: float = who.skills.seed_luck() if who.get("skills") != null else 1.0
 		if not tall.is_empty():
-			gives = Plants.harvest(tall, rng)
+			gives = Plants.harvest(tall, rng, luck)
 			_pull_plants(c, tall)
 		else:
-			gives = Plants.harvest(plants, rng)
+			gives = Plants.harvest(plants, rng, luck)
 			var own: Dictionary = Mat.RECORDS[m].mow_gives
 			for id in own:
 				gives[id] = gives.get(id, 0) + own[id]

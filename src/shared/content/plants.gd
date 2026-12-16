@@ -58,6 +58,9 @@ static var TRUNK_SHARE := 0.0
 ## ground (then none stands on grass).
 static var SOLID := {}
 static var SOLID_BARE := true
+## The items a crop or a sapling gives (its seeds among them): a plant's `finds` of one of
+## them is a seed, found `luck` times as often (harvest).
+static var SEED_ITEMS := {}
 
 
 static func _static_init() -> void:
@@ -74,6 +77,7 @@ static func refresh() -> void:
 	RING_SHARE = 0.0
 	SOLID = {}
 	SOLID_BARE = true
+	SEED_ITEMS = {}
 	var frames := 0
 	for r in Content.records("plants"):
 		if r.get("rings", 0.0) > 0.0:
@@ -82,6 +86,9 @@ static func refresh() -> void:
 			RING_SHARE = r.rings
 		BY_ID[r.id] = r
 		BY_KIND[r.kind] = r.id
+		if r.kind in [KINDS.CROP, KINDS.SAPLING]:
+			for item: String in r.get("gives", {}):
+				SEED_ITEMS[item] = true
 		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING]:
 			var c: Dictionary = r.duplicate()
 			c.first = frames
@@ -211,8 +218,9 @@ static func check() -> PackedStringArray:
 
 
 ## What cutting plants `ids` (one id per plant) gives, item id -> how many, rolled with
-## `rng`: its `gives` by its `chance`, and one of each item it `finds` by that item's own.
-static func harvest(ids: Array, rng: RandomNumberGenerator) -> Dictionary:
+## `rng`: its `gives` by its `chance`, and one of each item it `finds` by that item's own,
+## `luck` times as often for seeds (SEED_ITEMS; SkillSet.seed_luck, the herbalism skill).
+static func harvest(ids: Array, rng: RandomNumberGenerator, luck := 1.0) -> Dictionary:
 	var out := {}
 	for id in ids:
 		var p: Dictionary = BY_ID.get(id, {})
@@ -222,6 +230,6 @@ static func harvest(ids: Array, rng: RandomNumberGenerator) -> Dictionary:
 			for item in p.gives:
 				out[item] = out.get(item, 0) + p.gives[item]
 		for item in p.get("finds", {}):
-			if rng.randf() < p.finds[item]:
+			if rng.randf() < p.finds[item] * (luck if SEED_ITEMS.has(item) else 1.0):
 				out[item] = out.get(item, 0) + 1
 	return out

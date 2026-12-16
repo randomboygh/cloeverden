@@ -4,5 +4,9 @@
 # content/plants/reeds/bundle.yaml
 "[plants.reeds.bundle]": "Reed"
 
+# content/plants/reeds/data/items.yaml
+"[plants.items.reeds_seeds]": "Reed seeds"
+"[plants.items.reeds_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+
 # content/plants/reeds/data/plants.yaml
 "[plants.plants.reeds]": "Reed"

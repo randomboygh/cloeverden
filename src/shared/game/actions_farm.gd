@@ -15,7 +15,12 @@ extends "res://src/shared/game/actions_build.gd"
 ## и кнопку в земледелии», 2026-11-25): it is watered and grows like one on a bed, but
 ## only WILD_SPROUTS of them come up and its crop is of WILD_QUALITY of its seed's. A
 ## fertiliser (an item with `fertilises`, compost) is put on a bed like seeds: the bed's
-## crop grows that many times faster until it is reaped (fertilise, fed_of).
+## crop grows that many times faster until it is reaped (fertilise, fed_of). A crop's
+## `grows` says where its seeds go (sown_on, thread «Сделать, чтобы все растения давали
+## семена», 2026-12-16): `water` on the surface of still water (a water lily), `bare` on open
+## ground other than grass (a cactus on sand or stone), both growing without watering;
+## `shade` on a bed or untilled ground under the crowns or by them (mushrooms, moss); else
+## on a bed or untilled ground anywhere.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -235,18 +240,94 @@ func crop_on(cell: Vector3i) -> String:
 	return f[0] if f != null else ""
 
 
-## Whether a crop sown without tilling grows on `cell` (on grass or bare ground, not a
-## bed; not a sapling).
+## Whether a crop sown without tilling grows on `cell` (on grass or bare ground, on water,
+## not a bed; not a sapling).
 func wild_crop(cell: Vector3i) -> bool:
 	var f: Variant = world.field_at(cell)
 	return f != null and f[0] != "" and not Plants.is_sapling(f[0]) \
 		and not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z))
 
 
-## Whether the bed or wild crop on `cell` is wet now.
+## Whether the bed or wild crop on `cell` is wet now (always, for a crop that grows
+## without watering: dry_crop).
 func wet_at(cell: Vector3i) -> bool:
 	var f: Variant = world.field_at(cell)
-	return f != null and f[2] > clock.now()
+	return f != null and (f[2] > clock.now() or dry_crop(f[0]))
+
+
+## Where the seeds of crop `id` are sown (its `grows`, see the head of this part): "water",
+## "bare", "shade", or "field" (a bed or untilled ground anywhere).
+static func sown_on(id: String) -> String:
+	var grows: String = Plants.BY_ID.get(id, {}).get("grows", "field")
+	return grows if grows in ["water", "bare", "shade"] else "field"
+
+
+## Whether crop `id` grows without watering (sown on water or bare ground).
+static func dry_crop(id: String) -> bool:
+	return id != "" and sown_on(id) in ["water", "bare"]
+
+
+## Whether the seeds of crop `id` can be sown on `cell` whatever the season (see can_sow):
+## by its sown_on, on water still and shallow enough (float_spot), on bare ground
+## (bare_spot), under the crowns (Grass.shaded) or anywhere, on an empty bed or ground a
+## hoe tills.
+func _sow_fits(id: String, cell: Vector3i) -> bool:
+	match sown_on(id):
+		"water":
+			return float_spot(cell, Plants.BY_ID[id].get("water_depth", 4))
+		"bare":
+			return bare_spot(cell)
+		"shade":
+			if not Grass.shaded(world, cell.x, cell.z):
+				return false
+	if not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
+		return can_till(cell)
+	var up := cell + Vector3i.UP
+	return crop_on(cell) == "" and world.field_at(cell) != null and world.get_cell(up.x, up.y, up.z) == Mat.AIR
+
+
+## Whether water cell `cell` is the surface of still water (a lake's, a pond's: not the
+## sea's or a river's, as Grass.on_water) at most `depth` cells deep, with nothing sown on it.
+func float_spot(cell: Vector3i, depth: int) -> bool:
+	if not world.in_bounds(cell.x, cell.y + 1, cell.z) or world.get_cell(cell.x, cell.y, cell.z) != Mat.WATER \
+			or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR or world.field_at(cell) != null:
+		return false
+	var ch = world.chunk_at(cell.x, cell.z)
+	if ch == null or ch.natural[cell.y * WorldData.LAYER + WorldData.col_of(cell.x, cell.z)] \
+			& (WorldData.SEA_WATER | WorldData.RIVER_WATER):
+		return false
+	var deep := 1
+	while deep <= depth and cell.y - deep >= 0 and world.get_cell(cell.x, cell.y - deep, cell.z) == Mat.WATER:
+		deep += 1
+	return deep <= depth
+
+
+## Whether `cell` is open ground other than grass and a bed (sand, stone, bare earth) with
+## air over it and nothing on it: where a crop that grows `bare` is sown.
+func bare_spot(cell: Vector3i) -> bool:
+	if not world.in_bounds(cell.x, cell.y + 1, cell.z):
+		return false
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	var up := cell + Vector3i.UP
+	return _bare_ground(m) and world.get_cell(up.x, up.y, up.z) == Mat.AIR \
+		and not world.bushes.has(up) and world.blocker_top(up.x, up.y, up.z) <= 0.0 \
+		and world.blocker_top(cell.x, cell.y, cell.z) <= 0.0 and tree_of(cell) == null and world.field_at(cell) == null
+
+
+## Whether material `m` is bare ground a `bare` crop grows on (bare_spot).
+static func _bare_ground(m: int) -> bool:
+	return m >= 0 and m != Mat.GRASS and not Mat.is_bed(m) and (Mat.can_slope(m) or m == Mat.STONE)
+
+
+## Whether a crop sown on `cell` (a wild sowing, not on a bed) still has its ground there:
+## the water, the bare ground or the grass and earth it was sown on.
+func _holds_crop(id: String, m: int) -> bool:
+	match sown_on(id):
+		"water":
+			return m == Mat.WATER
+		"bare":
+			return _bare_ground(m)
+	return m == Mat.GRASS or m == Mat.DIRT
 
 
 ## How far the crop on bed `cell` has grown, 0..1 (1 ripe).
@@ -273,11 +354,7 @@ func can_sow(item: Dictionary, cell: Vector3i) -> bool:
 		return can_root(cell) and clock.season != WINTER
 	if not Plants.is_crop(item.get("crop", "")):
 		return false
-	if not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
-		return can_till(cell) and clock.season != WINTER
-	var up := cell + Vector3i.UP
-	return crop_on(cell) == "" and world.field_at(cell) != null and world.get_cell(up.x, up.y, up.z) == Mat.AIR \
-		and clock.season != WINTER
+	return clock.season != WINTER and _sow_fits(item.crop, cell)
 
 
 ## Plants item `id` on `cell` (see ActionsBuild.plant_at): a crop's seeds go on a bed (sow).
@@ -317,7 +394,8 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 	var took := []
 	who.inventory.remove(item.id, 1, took)
 	var q := Quality.of_materials(took)
-	if not Plants.is_sapling(item.crop) and not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
+	if not Plants.is_sapling(item.crop) and not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) \
+			and not dry_crop(item.crop):
 		q = maxi(Quality.MIN, roundi(q * WILD_QUALITY))
 	var f: Variant = world.field_at(cell)
 	var record := [item.crop, 0.0, f[2] if f != null else 0.0]
@@ -376,10 +454,7 @@ func plantable(id: String, cell: Vector3i) -> bool:
 	if Plants.is_sapling(item.get("crop", "")):
 		return cell.x & 1 == 1 and cell.z & 1 == 1 and can_root(cell)
 	if Plants.is_crop(item.get("crop", "")):
-		if can_till(cell):
-			return true
-		return Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) and crop_on(cell) == "" \
-			and world.get_cell(up.x, up.y, up.z) == Mat.AIR
+		return _sow_fits(item.crop, cell)
 	if item.get("plant", "") != "":
 		return Bushes.index(item.plant) >= 0 and Growth.bush_fits(world, up.x, up.y, up.z) and not world.bushes.has(up)
 	if item.get("sow", "") == "":
@@ -611,7 +686,7 @@ func felled_young(cell: Vector3i) -> void:
 ## no water, and the third field of its record is the young tree's flag, not wetness).
 func can_water(cell: Vector3i) -> bool:
 	return Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) and not Plants.is_sapling(crop_on(cell)) \
-		or wild_crop(cell)
+		or wild_crop(cell) and not dry_crop(crop_on(cell))
 
 
 ## Waters beds `cells` with the can in hand (or can item `with` of the bag): each stays
@@ -834,8 +909,8 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			continue
 		var m: int = world.get_cell(cell.x, cell.y, cell.z)
 		var bed := Mat.is_bed(m)
-		# A wild sowing lives on grass or bare ground; a bed's record goes with the bed.
-		if not bed and (f[0] == "" or not (m == Mat.GRASS or m == Mat.DIRT)):
+		# A wild sowing lives on its ground (_holds_crop); a bed's record goes with the bed.
+		if not bed and (f[0] == "" or not _holds_crop(f[0], m)):
 			world.set_field(cell, null)
 			looks = looks or f[0] != ""
 			changed = true
@@ -843,7 +918,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if rained >= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
 			f[2] = rained + WET_DAYS
 			changed = true
-		var is_wet: bool = f[2] > now
+		var is_wet: bool = f[2] > now or dry_crop(f[0])
 		if bed:
 			_look_wet(cell, is_wet)
 		if f[0] == "":
@@ -866,7 +941,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if Plants.stage(f[0], f[1]) != before:
 			looks = true
 			# A wild sowing comes up or is lost when its sprout first grows on.
-			if not bed and before == 0 and not wild_sprouts(cell, f[0]):
+			if not bed and before == 0 and not dry_crop(f[0]) and not wild_sprouts(cell, f[0]):
 				world.set_field(cell, null)
 	if changed:
 		world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)

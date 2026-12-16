@@ -4,5 +4,9 @@
 # content/plants/fern/bundle.yaml
 "[plants.fern.bundle]": "Fern"
 
+# content/plants/fern/data/items.yaml
+"[plants.items.fern_seeds]": "Fern spores"
+"[plants.items.fern_seeds.about]": "Fine brown dust from under the fronds. Sow it on a bed or right on the grass in spring."
+
 # content/plants/fern/data/plants.yaml
 "[plants.plants.fern]": "Fern"

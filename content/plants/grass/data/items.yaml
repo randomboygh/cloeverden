@@ -9,3 +9,35 @@
   model: seeds
   icon: seeds
   sow: core:grass
+- id: sedge_seeds
+  title: "[plants.items.sedge_seeds]"
+  description: "[plants.items.sedge_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: sedge_seeds
+  icon: sedge_seeds
+  crop: sown_sedge
+- id: tall_grass_seeds
+  title: "[plants.items.tall_grass_seeds]"
+  description: "[plants.items.tall_grass_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: tall_grass_seeds
+  icon: tall_grass_seeds
+  crop: sown_tall_grass
+- id: herbs_seeds
+  title: "[plants.items.herbs_seeds]"
+  description: "[plants.items.herbs_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: herbs_seeds
+  icon: herbs_seeds
+  crop: sown_herbs
+- id: flowers_seeds
+  title: "[plants.items.flowers_seeds]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds
+  icon: flowers_seeds
+  crop: sown_flowers

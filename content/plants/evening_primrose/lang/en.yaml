@@ -12,6 +12,8 @@
 "[plants.items.flower_wreath.about]": "A wreath of evening primrose flowers. Only for beauty."
 "[plants.items.flower_frame]": "Framed flower"
 "[plants.items.flower_frame.about]": "A dried evening primrose under a plank frame. Set it by a wall: it hangs flat."
+"[plants.items.evening_primrose_seeds]": "Evening primrose seeds"
+"[plants.items.evening_primrose_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/plants/evening_primrose/data/plants.yaml
 "[plants.plants.evening_primrose]": "Evening primrose"

@@ -6,6 +6,14 @@
   spoils: 4
   rots_to: core:rot
   icon: nettle_leaves
+- id: nettle_seeds
+  title: "[plants.items.nettle_seeds]"
+  description: "[plants.items.nettle_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: nettle_seeds
+  icon: nettle_seeds
+  crop: sown_nettle
 # Nettle salve (herbalism 6): nettle boiled down in fat, a jar of it on the wounds heals much over a minute (as a
 # poultice).
 - id: nettle_salve

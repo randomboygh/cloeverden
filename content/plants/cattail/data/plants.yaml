@@ -11,4 +11,15 @@
   clump_size: 8.0
   cover: 0.6
   gives: {resources:fiber: 2}
+  finds: {cattail_seeds: 0.1}
   biomes: [biomes:swamp, biomes:peat_bog, biomes:mangrove, biomes:floodplain, biomes:oasis]
+# Cattail sown from its seeds (cattail_seeds, found now and then on the wild one): a crop on a bed or untilled ground; its picture by tools/make_sown_art.gd.
+- id: sown_cattail
+  kind: crop
+  title: "[plants.plants.cattail]"
+  sprite: sown_cattail
+  frames: 4
+  across: 2
+  grows: field
+  grow_days: 4
+  gives: {resources:fiber: 2, cattail_seeds: 2}

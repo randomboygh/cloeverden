@@ -1,0 +1,9 @@
+# Items of the "Clover" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: clover_seeds
+  title: "[plants.items.clover_seeds]"
+  description: "[plants.items.clover_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: clover_seeds
+  icon: clover_seeds
+  crop: sown_clover

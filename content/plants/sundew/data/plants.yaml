@@ -12,5 +12,16 @@
   cover: 0.45
   pick: true
   gives: {sundew: 1}
+  finds: {sundew_seeds: 0.2}
   winter: false
   biomes: [biomes:peat_bog, biomes:swamp, biomes:taiga, biomes:tundra, biomes:pine_wood]
+# Sundew sown from its seeds (sundew_seeds, found now and then on the wild one): a crop on a bed or untilled ground; its picture by tools/make_sown_art.gd.
+- id: sown_sundew
+  kind: crop
+  title: "[plants.plants.sundew]"
+  sprite: sown_sundew
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {sundew: 1, sundew_seeds: 2}
+  pick: true

@@ -5,7 +5,9 @@ extends "res://tests/unit/test_case.gd"
 ## records survive a chunk's save; grain sown on grass without tilling (a wild sowing)
 ## comes up less often and gives a worse crop; compost put on a bed makes its crop grow
 ## faster until it is reaped; the farming mode's marks (Plans.mark, Plans.farm) are
-## drawn on the ground and worked with the tools of the bag.
+## drawn on the ground and worked with the tools of the bag; every wild plant now and then
+## gives seeds sown into a crop of it, a water lily's on still water, a cactus's on bare
+## ground (both unwatered), spores in the shade of the crowns.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -29,6 +31,7 @@ func run() -> void:
 	_test_wild()
 	_test_far_beds()
 	_test_fertilise()
+	_test_sown_wild()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -762,3 +765,59 @@ func _test_fertilise() -> void:
 	who.item = ""
 	_check(actions.ripe_at(bed) and actions.dig_at(who, bed, Vector3i.UP).has("swing") and not actions.fed_at(bed)
 		and actions.crop_on(bed) == "", "reaping the crop uses the fertiliser up")
+
+
+## Every wild plant but the low grass, the ears and wild flax (sown already) now and then
+## gives seeds or spores, sown into a crop of four stages that gives them back; a water
+## lily's go on still water and a cactus's on bare ground, both growing unwatered, spores
+## only in the shade of the crowns (ActionsFarm.sown_on).
+func _test_sown_wild() -> void:
+	for id: String in Plants.BY_ID:
+		var p: Dictionary = Plants.BY_ID[id]
+		if p.kind in [Plants.KINDS.CROP, Plants.KINDS.SAPLING, Plants.KINDS.TUFT, Plants.KINDS.EARS] or id == "plants:flax":
+			continue
+		var seeds := ""
+		for item: String in p.get("finds", {}):
+			var crop: String = Items.get_item(item).get("crop", "")
+			if Plants.is_crop(crop) and Plants.BY_ID[crop].gives.has(item) and Plants.custom(crop).frames == 4:
+				seeds = item
+		_check(seeds != "" and p.finds[seeds] <= 0.25, "%s now and then gives seeds sown into a crop of it" % id)
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	for z in range(10, 13):
+		for x in range(12, 15):
+			w.set_cell(x, 1, z, Mat.WATER)
+	var pond := Vector3i(12, 1, 10)
+	var lily := "plants:water_lily_seeds"
+	var lilies := "plants:sown_water_lily"
+	who.inventory.add(lily, 3)
+	_check(not actions.plant_at(who, lily, Vector3i(10, 1, 8)), "a water lily's seeds are not sown on grass")
+	_check(actions.plant_at(who, lily, pond) and actions.crop_on(pond) == lilies and w.get_cell(pond.x, pond.y, pond.z) == Mat.WATER,
+		"a water lily's seeds are sown on still water")
+	_check(actions.wet_at(pond) and not actions.can_water(pond), "what is sown on water needs no watering")
+	actions.grow_fields(Plants.BY_ID[lilies].grow_days, 0.0)
+	_check(actions.ripe_at(pond), "a water lily grows on the water unwatered and ripens")
+	var rng := RandomNumberGenerator.new()
+	var cards := PackedFloat32Array()
+	_check(Foliage._crop_kind(w.field_at(pond)) >= Grass.CUSTOM and Foliage._crop(cards, 0, 1, 0, w.field_at(pond), rng) == 2,
+		"a crop two cards wide is drawn as one plant of two cards")
+	actions.reap(who, [pond], "")
+	_check(w.field_at(pond) == null and w.get_cell(pond.x, pond.y, pond.z) == Mat.WATER, "reaped, the water is left with no record")
+	_check(not actions.can_mow(Vector3i(13, 1, 11)), "no water lily floats here to pick")
+	var cactus := "plants:cactus_seeds"
+	var stone := Vector3i(9, 1, 9)
+	w.set_cell(stone.x, stone.y, stone.z, Mat.STONE)
+	who.inventory.add(cactus, 3)
+	_check(not actions.plant_at(who, cactus, Vector3i(10, 1, 9)), "a cactus's seeds are not sown on grass")
+	_check(actions.plant_at(who, cactus, stone) and actions.crop_on(stone) == "plants:sown_cactus", "a cactus's seeds are sown on bare stone")
+	actions.grow_fields(Plants.BY_ID["plants:sown_cactus"].grow_days, 0.0)
+	_check(actions.ripe_at(stone), "a cactus grows on bare ground unwatered and ripens")
+	var spores := "plants:mushrooms_seeds"
+	var floor := Vector3i(11, 1, 9)
+	who.inventory.add(spores, 3)
+	_check(not actions.plant_at(who, spores, floor), "spores are not sown in the open")
+	w.set_cell(floor.x, 6, floor.z, Mat.LEAVES)
+	_check(actions.plant_at(who, spores, floor) and actions.crop_on(floor) == "plants:sown_mushrooms",
+		"spores are sown under the crowns")

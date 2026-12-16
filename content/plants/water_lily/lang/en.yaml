@@ -4,5 +4,9 @@
 # content/plants/water_lily/bundle.yaml
 "[plants.water_lily.bundle]": "Water lily"
 
+# content/plants/water_lily/data/items.yaml
+"[plants.items.water_lily_seeds]": "Water lily seeds"
+"[plants.items.water_lily_seeds.about]": "Sow them on shallow still water, a pond or a lake; they need no watering."
+
 # content/plants/water_lily/data/plants.yaml
 "[plants.plants.water_lily]": "Water lily"

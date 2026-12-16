@@ -4,5 +4,9 @@
 # content/plants/fern/bundle.yaml
 "[plants.fern.bundle]": "Папоротник"
 
+# content/plants/fern/data/items.yaml
+"[plants.items.fern_seeds]": "Споры папоротника"
+"[plants.items.fern_seeds.about]": "Мелкая бурая пыль с изнанки листьев. Посейте её на грядку или прямо на траву весной."
+
 # content/plants/fern/data/plants.yaml
 "[plants.plants.fern]": "Папоротник"

@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 396)
+## Items (`items`, 422)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -43,31 +43,50 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:blueberry` | Blueberry | Food |  | `plants/blueberry` | 0. Survival without tools | 1 / 5 | ok |
 | `plants:blueberry_bush` | Blueberry bush | Planting |  | `plants/blueberry` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:cactus_fruit` | Prickly pear fruit | Food | Sweet and juicy under its prickly skin: a little food in the desert. | `plants/cactus` | 0. Survival without tools | 1 / 1 | ok |
-| `plants:cranberry` | Cranberry | Food |  | `plants/cranberry` | 0. Survival without tools | 1 / 5 | ok |
+| `plants:cactus_seeds` | Cactus seeds | Planting | Hard black seeds. Sow them on sand or stone; they need no watering. | `plants/cactus` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:cattail_seeds` | Cattail seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/cattail` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:clover_seeds` | Clover seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/clover` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:cranberry` | Cranberry | Food |  | `plants/cranberry` | 0. Survival without tools | 1 / 6 | ok |
+| `plants:cranberry_seeds` | Cranberry seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/cranberry` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:currant` | Currant | Food |  | `plants/currant` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:currant_bush` | Currant bush | Planting |  | `plants/currant` | 1. Primitive tools | 1 / 1 | ok |
-| `plants:grass_seeds` | Herb seeds | Planting |  | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:fern_seeds` | Fern spores | Planting | Fine brown dust from under the fronds. Sow it on a bed or right on the grass in spring. | `plants/fern` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:grass_seeds` | Herb seeds | Planting |  | `plants/grass` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:sedge_seeds` | Sedge seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:tall_grass_seeds` | Tall grass seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:herbs_seeds` | Meadow herb seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:flowers_seeds` | Flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:carrot_seeds` | Carrot seeds | Planting | Small ribbed seeds. Sow them on a bed in spring. | `plants/carrot` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:carrot` | Carrot | Food | A sweet orange root. | `plants/carrot` | 0. Survival without tools | 1 / 14 | ok |
 | `plants:juniper_bush` | Juniper bush | Planting |  | `plants/juniper` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:madder_root` | Madder root | Materials |  | `plants/madder` | 1. Primitive tools | 0 / 2 | ok |
-| `plants:mushroom` | Mushroom | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 5 | ok |
-| `plants:glow_mushroom` | Glowing mushroom | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:madder_seeds` | Madder seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/madder` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:mimosa_seeds` | Mimosa seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/mimosa` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:monstera_seeds` | Monstera seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/monstera` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:mushroom` | Mushroom | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 6 | ok |
+| `plants:glow_mushroom` | Glowing mushroom | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:fried_mushrooms` | Roast mushrooms | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 1 | ok |
-| `plants:morel` | Morels | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:morel` | Morels | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:mushrooms_seeds` | Mushroom spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:glow_mushrooms_seeds` | Glowing mushroom spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:morel_seeds` | Morel spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:peas` | Peas | Food | Dry peas. Eaten, or sown on a bed in spring. | `plants/peas` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:raspberry` | Raspberry | Food |  | `plants/raspberry` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:raspberry_bush` | Raspberry bush | Planting |  | `plants/raspberry` | 1. Primitive tools | 1 / 1 | ok |
+| `plants:reeds_seeds` | Reed seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/reeds` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:shrub_bush` | Bush | Planting |  | `plants/shrub` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:turnip_seeds` | Turnip seeds | Planting | Small dark seeds. Sow them on a bed in spring. | `plants/turnip` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:turnip` | Turnip | Food | A round sweetish root. Keeps for a long time. | `plants/turnip` | 0. Survival without tools | 1 / 6 | ok |
-| `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:water_lily_seeds` | Water lily seeds | Planting | Sow them on shallow still water, a pond or a lake; they need no watering. | `plants/water_lily` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 3 | ok |
-| `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 31 | ok |
+| `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 43 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 97 | ok |
-| `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 4 | ok |
+| `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 5 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
+| `plants:moss_seeds` | Moss spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/moss` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 12 | ok |
 | `resources:snow` | Snow | Blocks |  | `resources/snow` | 0. Survival without tools | 1 / 2 | ok |
@@ -163,7 +182,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:smoked_meat` | Smoked meat | Food | Meat smoked in a smokehouse. It never spoils and feeds better than jerky. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:smoked_fish` | Smoked fish | Food | Fish smoked in a smokehouse. It never spoils: a store for winter. | `animals/smoking` | 1. Primitive tools | 0 / 7 | ok |
 | `materials:leather` | Leather | Materials | Tanned hide. It's sewn with a needle. | `materials/leather` | 2. Wood, bone and leather | 1 / 18 | ok |
-| `plants:puffball` | Puffball | Food |  | `plants/puffball` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:puffball` | Puffball | Food |  | `plants/puffball` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:puffball_seeds` | Puffball spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/puffball` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:puffball_powder` | Puffball powder | Healing | The dried puffball crumbled to brown dust. Sprinkled on a wound it stops the blood: heals at once, more than a bandage. | `plants/puffball` | 2. Wood, bone and leather | 0 / 1 | ok |
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 2 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 2 | ok |
@@ -271,10 +291,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:bronze_bar` | Bronze ingot | Materials | Copper with tin: harder than copper. Bronze makes tools that can mine iron ore. | `materials/bronze` | 4. Bronze | 1 / 18 | ok |
 | `materials:steel_bar` | Steel ingot | Materials | Iron soaked with carbon: harder and springier. Steel makes the best tools. | `materials/steel` | 6. Steel | 1 / 15 | ok |
 | `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 5 | ok |
-| `plants:nettle_leaves` | Nettle leaves | Materials |  | `plants/nettle` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:nettle_leaves` | Nettle leaves | Materials |  | `plants/nettle` | 0. Survival without tools | 1 / 4 | ok |
+| `plants:nettle_seeds` | Nettle seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/nettle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:nettle_salve` | Nettle salve | Healing | Nettle boiled down in fat. Spread on wounds, it heals a great deal over a minute. | `plants/nettle` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `plants:roasted_acorns` | Roasted acorns | Food | Acorns roasted in a pot over a campfire. Filling, but a little bitter. | `plants/roasted_acorns` | 3. Pottery and early metalworking | 0 / 2 | ok |
-| `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 2 | ok |
+| `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 3 | ok |
+| `plants:sundew_seeds` | Sundew seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/sundew` | 0. Survival without tools | 1 / 2 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 3 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 1 / 1 | ok |
@@ -350,10 +372,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:grain` | Seed | Planting |  | `plants/ears` | 0. Survival without tools | 1 / 6 | ok |
 | `plants:flour` | Flour | Materials |  | `plants/ears` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:flatbread` | Flatbread | Food |  | `plants/ears` | 3. Pottery and early metalworking | 0 / 4 | ok |
-| `plants:evening_primrose` | Evening primrose flowers | Materials |  | `plants/evening_primrose` | 0. Survival without tools | 1 / 6 | ok |
+| `plants:evening_primrose` | Evening primrose flowers | Materials |  | `plants/evening_primrose` | 0. Survival without tools | 1 / 7 | ok |
 | `plants:primrose_tea` | Primrose tea | Materials | A calming brew: drunk before bed, sleep comes deeper and rests faster. | `plants/evening_primrose` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `plants:flower_wreath` | Flower wreath | Clothes and bags | A wreath of evening primrose flowers. Only for beauty. | `plants/evening_primrose` | 0. Survival without tools | 0 / 1 | ok |
 | `plants:flower_frame` | Framed flower | Decor | A dried evening primrose under a plank frame. Set it by a wall: it hangs flat. | `plants/evening_primrose` | 1. Primitive tools | 0 / 1 | ok |
+| `plants:evening_primrose_seeds` | Evening primrose seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/evening_primrose` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:quern` | Hand quern | Stations | Two round millstones on a board: grain poured into the eye of the upper one is ground as its handle turns it. Flour comes faster and twice as much as from grinding by hand. | `plants/quern` | 1. Primitive tools | 0 / 3 | ok |
 | `tools:tar_torch` | Tar torch | Light | A branch wrapped in tarred cloth. Burns three times longer than a plain torch and shines farther. | `tools/tar_torch` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:tarred_cloak` | Tarred cloak | Clothes and bags | A long cloak of cloth soaked in hot tar, clasped at the neck. Rain and snow hardly soak through it, but it warms less than a coat. | `tools/tarred_cloak` | 3. Pottery and early metalworking | 1 / 1 | ok |
@@ -396,15 +419,18 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sour_carrot` | Sour carrot | Food | Carrot fermented in brine. Keeps for four months: food for the winter. | `plants/fermenting` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:vinegar` | Vinegar | Materials | Cider soured in the barrel. Pickles mushrooms and keeps meat and fish instead of salt. | `plants/fermenting` | 1. Primitive tools | 0 / 10 | ok |
 | `plants:pickled_mushrooms` | Pickled mushrooms | Food | Mushrooms in vinegar. Keep for two months. | `plants/fermenting` | 1. Primitive tools | 1 / 1 | ok |
-| `plants:thyme` | Thyme sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:mint` | Mint sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:thyme` | Thyme sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:mint` | Mint sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:dried_thyme` | Dried thyme | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a warming tea. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 4 | ok |
 | `plants:dried_mint` | Dried mint | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a tea that gives strength. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 3 | ok |
 | `plants:thyme_tea` | Thyme tea | Materials | A hot cup that warms from inside: for a while the cold bites less. Good before a long road in winter. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 2 | warnings: 1 |
 | `plants:mint_tea` | Mint tea | Materials | A fresh brew that brings strength back: stamina fills up, and for a while work tires less. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | warnings: 1 |
-| `plants:fireweed` | Fireweed leaves | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:fireweed` | Fireweed leaves | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:dried_fireweed` | Dried fireweed | Materials | Leaves dried on the rack. They keep long; brewed with water they make a tea that heals. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 3 | ok |
 | `plants:fireweed_tea` | Fireweed tea | Healing | A dark amber brew from the burns: it quenches thirst and slowly mends wounds. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `plants:thyme_seeds` | Thyme seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:mint_seeds` | Mint seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:fireweed_seeds` | Fireweed seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:herbal_blend` | Herbal blend | Healing | Thyme, mint and fireweed brewed together: it drives an illness out at once, warms, gives strength and mends a little. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `plants:healing_balm` | Healing balm | Healing | The herbalist's best: nettle salve with thyme and moss. Heals the most and drives out an illness. | `plants/herbal_tea` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `plants:rosehip` | Rose hip | Food |  | `plants/rosehip` | 0. Survival without tools | 1 / 3 | ok |
@@ -862,46 +888,72 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:banana` | Banana |  |  | `plants/banana` | 3 / 2 | ok |
 | `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 5 | ok |
 
-## Plants (`plants`, 36)
+## Plants (`plants`, 62)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `plants:cactus` | Cactus | custom |  | `plants/cactus` | 6 / 0 | ok |
-| `plants:cattail` | Cattail | custom |  | `plants/cattail` | 6 / 0 | ok |
-| `plants:clover` | Clover | custom |  | `plants/clover` | 8 / 3 | ok |
-| `plants:cranberry` | Cranberry | custom |  | `plants/cranberry` | 1 / 1 | ok |
-| `plants:fern` | Fern | custom |  | `plants/fern` | 9 / 0 | ok |
+| `plants:cactus` | Cactus | custom |  | `plants/cactus` | 7 / 0 | ok |
+| `plants:sown_cactus` | Cactus | crop |  | `plants/cactus` | 2 / 1 | ok |
+| `plants:cattail` | Cattail | custom |  | `plants/cattail` | 7 / 0 | ok |
+| `plants:sown_cattail` | Cattail | crop |  | `plants/cattail` | 2 / 1 | ok |
+| `plants:clover` | Clover | custom |  | `plants/clover` | 9 / 3 | ok |
+| `plants:sown_clover` | Clover | crop |  | `plants/clover` | 2 / 1 | ok |
+| `plants:cranberry` | Cranberry | custom |  | `plants/cranberry` | 2 / 1 | ok |
+| `plants:sown_cranberry` | Cranberry | crop |  | `plants/cranberry` | 2 / 1 | ok |
+| `plants:fern` | Fern | custom |  | `plants/fern` | 10 / 0 | ok |
+| `plants:sown_fern` | Fern | crop |  | `plants/fern` | 2 / 1 | ok |
 | `plants:tuft` | Grass | tuft |  | `plants/grass` | 1 / 2 | ok |
-| `plants:tall_grass` | Tall grass | tall_grass |  | `plants/grass`; patches: `plants/turnip` | 2 / 1 | ok |
-| `plants:flowers` | Flowers | flowers |  | `plants/grass`; patches: `plants/peas` | 2 / 2 | ok |
-| `plants:herbs` | Herbs | herbs |  | `plants/grass`; patches: `plants/carrot` | 2 / 0 | ok |
-| `plants:sedge` | Sedge | custom |  | `plants/grass` | 1 / 0 | ok |
+| `plants:tall_grass` | Tall grass | tall_grass |  | `plants/grass`; patches: `plants/turnip` | 3 / 1 | ok |
+| `plants:flowers` | Flowers | flowers |  | `plants/grass`; patches: `plants/peas` | 3 / 2 | ok |
+| `plants:herbs` | Herbs | herbs |  | `plants/grass`; patches: `plants/carrot` | 3 / 0 | ok |
+| `plants:sedge` | Sedge | custom |  | `plants/grass` | 2 / 0 | ok |
+| `plants:sown_sedge` | Sedge | crop |  | `plants/grass` | 2 / 1 | ok |
+| `plants:sown_tall_grass` | Tall grass | crop |  | `plants/grass` | 2 / 1 | ok |
+| `plants:sown_herbs` | Herbs | crop |  | `plants/grass` | 2 / 1 | ok |
+| `plants:sown_flowers` | Flowers | crop |  | `plants/grass` | 2 / 1 | ok |
 | `plants:carrot` | Carrot | crop |  | `plants/carrot` | 2 / 1 | ok |
-| `plants:madder` | Madder | custom |  | `plants/madder` | 4 / 0 | ok |
-| `plants:mimosa` | Shy mimosa | custom |  | `plants/mimosa` | 4 / 0 | ok |
-| `plants:monstera` | Monstera | custom |  | `plants/monstera` | 3 / 0 | ok |
-| `plants:mushrooms` | Mushrooms | mushrooms |  | `plants/mushrooms` | 1 / 2 | ok |
-| `plants:glow_mushrooms` | Glowing mushrooms | glow_mushrooms |  | `plants/mushrooms` | 1 / 0 | ok |
-| `plants:morel` | Morels | custom |  | `plants/mushrooms` | 2 / 0 | ok |
+| `plants:madder` | Madder | custom |  | `plants/madder` | 5 / 0 | ok |
+| `plants:sown_madder` | Madder | crop |  | `plants/madder` | 2 / 1 | ok |
+| `plants:mimosa` | Shy mimosa | custom |  | `plants/mimosa` | 5 / 0 | ok |
+| `plants:sown_mimosa` | Shy mimosa | crop |  | `plants/mimosa` | 2 / 1 | ok |
+| `plants:monstera` | Monstera | custom |  | `plants/monstera` | 4 / 0 | ok |
+| `plants:sown_monstera` | Monstera | crop |  | `plants/monstera` | 2 / 1 | ok |
+| `plants:mushrooms` | Mushrooms | mushrooms |  | `plants/mushrooms` | 2 / 2 | ok |
+| `plants:glow_mushrooms` | Glowing mushrooms | glow_mushrooms |  | `plants/mushrooms` | 2 / 0 | ok |
+| `plants:morel` | Morels | custom |  | `plants/mushrooms` | 3 / 0 | ok |
+| `plants:sown_mushrooms` | Mushrooms | crop |  | `plants/mushrooms` | 2 / 1 | ok |
+| `plants:sown_glow_mushrooms` | Glowing mushrooms | crop |  | `plants/mushrooms` | 2 / 1 | ok |
+| `plants:sown_morel` | Morels | crop |  | `plants/mushrooms` | 2 / 1 | ok |
 | `plants:peas` | Peas | crop |  | `plants/peas` | 1 / 1 | ok |
-| `plants:reeds` | Reed | reeds |  | `plants/reeds` | 1 / 0 | ok |
+| `plants:reeds` | Reed | reeds |  | `plants/reeds` | 2 / 0 | ok |
+| `plants:sown_reeds` | Reed | crop |  | `plants/reeds` | 2 / 1 | ok |
 | `plants:turnip` | Turnip | crop |  | `plants/turnip` | 2 / 1 | ok |
-| `plants:water_lily` | Water lily | custom |  | `plants/water_lily` | 13 / 0 | ok |
-| `plants:woad` | Woad | custom |  | `plants/woad` | 3 / 0 | ok |
-| `plants:moss` | Moss | moss |  | `plants/moss` | 1 / 0 | ok |
+| `plants:water_lily` | Water lily | custom |  | `plants/water_lily` | 14 / 0 | ok |
+| `plants:sown_water_lily` | Water lily | crop |  | `plants/water_lily` | 1 / 1 | ok |
+| `plants:woad` | Woad | custom |  | `plants/woad` | 4 / 0 | ok |
+| `plants:sown_woad` | Woad | crop |  | `plants/woad` | 2 / 1 | ok |
+| `plants:moss` | Moss | moss |  | `plants/moss` | 2 / 0 | ok |
+| `plants:sown_moss` | Moss | crop |  | `plants/moss` | 2 / 1 | ok |
 | `plants:oak_sapling` | Oak sapling | sapling |  | `plants/oak` | 2 / 1 | ok |
 | `plants:spruce_sapling` | Spruce sapling | sapling |  | `plants/spruce` | 2 / 1 | ok |
-| `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 6 / 0 | ok |
+| `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 7 / 0 | ok |
+| `plants:sown_puffball` | Giant puffball | crop |  | `plants/puffball` | 2 / 1 | ok |
 | `plants:flax` | Flax | custom |  | `plants/flax` | 5 / 0 | ok |
 | `plants:sown_flax` | Flax | crop |  | `plants/flax` | 2 / 1 | ok |
-| `plants:nettle` | Nettle | custom |  | `plants/nettle` | 2 / 0 | ok |
-| `plants:sundew` | Sundew | custom |  | `plants/sundew` | 6 / 0 | ok |
+| `plants:nettle` | Nettle | custom |  | `plants/nettle` | 3 / 0 | ok |
+| `plants:sown_nettle` | Nettle | crop |  | `plants/nettle` | 3 / 1 | ok |
+| `plants:sundew` | Sundew | custom |  | `plants/sundew` | 7 / 0 | ok |
+| `plants:sown_sundew` | Sundew | crop |  | `plants/sundew` | 2 / 1 | ok |
 | `plants:ears` | Ears | ears |  | `plants/ears` | 1 / 2 | ok |
 | `plants:wheat` | Wheat | crop |  | `plants/ears` | 1 / 1 | ok |
-| `plants:evening_primrose` | Evening primrose | custom |  | `plants/evening_primrose` | 6 / 0 | ok |
-| `plants:thyme` | Wild thyme | custom |  | `plants/herbal_tea` | 7 / 0 | ok |
-| `plants:mint` | Mint | custom |  | `plants/herbal_tea` | 12 / 0 | ok |
-| `plants:fireweed` | Fireweed | custom |  | `plants/herbal_tea` | 2 / 0 | ok |
+| `plants:evening_primrose` | Evening primrose | custom |  | `plants/evening_primrose` | 7 / 0 | ok |
+| `plants:sown_evening_primrose` | Evening primrose | crop |  | `plants/evening_primrose` | 2 / 1 | ok |
+| `plants:thyme` | Wild thyme | custom |  | `plants/herbal_tea` | 8 / 0 | ok |
+| `plants:mint` | Mint | custom |  | `plants/herbal_tea` | 13 / 0 | ok |
+| `plants:fireweed` | Fireweed | custom |  | `plants/herbal_tea` | 3 / 0 | ok |
+| `plants:sown_thyme` | Wild thyme | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
+| `plants:sown_mint` | Mint | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
+| `plants:sown_fireweed` | Fireweed | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 
 ## Creatures (`creatures`, 24)
 

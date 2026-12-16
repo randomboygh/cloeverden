@@ -15,16 +15,19 @@
   kind: tall_grass
   title: "[plants.plants.tall_grass]"
   gives: {resources:fiber: 1}
+  finds: {tall_grass_seeds: 0.05}
   chance: 0.5
 - id: flowers
   kind: flowers
   title: "[plants.plants.flowers]"
   gives: {grass_seeds: 1}
+  finds: {flowers_seeds: 0.1}
   chance: 0.6
 - id: herbs
   kind: herbs
   title: "[plants.plants.herbs]"
   gives: {resources:fiber: 1}
+  finds: {herbs_seeds: 0.08}
   chance: 0.5
 # Sedge: tussocks of long blades fanning out from one root and arching over, tinted like
 # the grass round them (`tint: grass`); in small groups, few on the meadows, thick on the
@@ -43,4 +46,43 @@
   near_water: 5
   water_cover: 0.75
   gives: {resources:fiber: 2}
+  finds: {sedge_seeds: 0.06}
   chance: 0.5
+# Sedge sown from its seeds (sedge_seeds, found now and then on the wild one): a crop on a bed or untilled ground; its picture by tools/make_sown_art.gd.
+- id: sown_sedge
+  kind: crop
+  title: "[plants.plants.sedge]"
+  sprite: sown_sedge
+  frames: 4
+  across: 2
+  grows: field
+  grow_days: 3
+  gives: {resources:fiber: 2, sedge_seeds: 2}
+  tint: grass
+# Tall grass sown from its seeds (tall_grass_seeds, found now and then on the wild one): a crop on a bed or untilled ground; its picture by tools/make_sown_art.gd.
+- id: sown_tall_grass
+  kind: crop
+  title: "[plants.plants.tall_grass]"
+  sprite: sown_tall_grass
+  frames: 4
+  grows: field
+  grow_days: 3
+  gives: {resources:fiber: 1, tall_grass_seeds: 2}
+# Herbs sown from its seeds (herbs_seeds, found now and then on the wild one): a crop on a bed or untilled ground; its picture by tools/make_sown_art.gd.
+- id: sown_herbs
+  kind: crop
+  title: "[plants.plants.herbs]"
+  sprite: sown_herbs
+  frames: 4
+  grows: field
+  grow_days: 3
+  gives: {resources:fiber: 1, herbs_seeds: 2}
+# Flowers sown from its seeds (flowers_seeds, found now and then on the wild one): a crop on a bed or untilled ground; its picture by tools/make_sown_art.gd.
+- id: sown_flowers
+  kind: crop
+  title: "[plants.plants.flowers]"
+  sprite: sown_flowers
+  frames: 4
+  grows: field
+  grow_days: 4
+  gives: {grass_seeds: 1, flowers_seeds: 2}

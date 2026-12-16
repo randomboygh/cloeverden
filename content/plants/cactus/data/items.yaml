@@ -10,3 +10,11 @@
   model: cactus_fruit
   icon: cactus_fruit
   anim: eat
+- id: cactus_seeds
+  title: "[plants.items.cactus_seeds]"
+  description: "[plants.items.cactus_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: cactus_seeds
+  icon: cactus_seeds
+  crop: sown_cactus

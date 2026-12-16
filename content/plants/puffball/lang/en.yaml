@@ -6,6 +6,8 @@
 
 # content/plants/puffball/data/items.yaml
 "[plants.items.puffball]": "Puffball"
+"[plants.items.puffball_seeds]": "Puffball spores"
+"[plants.items.puffball_seeds.about]": "Fine dust. Sow it on a bed or on the ground in the shade of trees."
 "[plants.items.puffball_powder]": "Puffball powder"
 "[plants.items.puffball_powder.about]": "The dried puffball crumbled to brown dust. Sprinkled on a wound it stops the blood: heals at once, more than a bandage."
 
