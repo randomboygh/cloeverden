@@ -1,13 +1,17 @@
 # Recipes of the "Plants" mod: what is made of grain, moss and mushrooms. Recipe fields — docs/DATA_MODEL.md;
+# the bandage and the poultice are herbalism's (`skill: heal`), the bandage open at once;
 # fiber — "Resources", the oven — "Tools", the campfire — the core.
 - id: bandage
   title: "[plants.recipes.bandage]"
   makes: bandage
+  skill: heal
   needs: {moss: 2, resources:fiber: 2}
   time: 3
 - id: poultice
   title: "[plants.recipes.poultice]"
   makes: poultice
+  skill: heal
+  level: 1
   needs: {moss: 3, bandage: 1}
   at: core:campfire
   time: 4

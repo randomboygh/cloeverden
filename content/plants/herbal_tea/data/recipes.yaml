@@ -4,6 +4,7 @@
 - id: dried_thyme
   title: "[plants.recipes.dried_thyme]"
   makes: dried_thyme
+  skill: heal
   level: 1
   needs: {thyme: 3}
   at: tools:drying_rack
@@ -12,6 +13,7 @@
 - id: dried_mint
   title: "[plants.recipes.dried_mint]"
   makes: dried_mint
+  skill: heal
   level: 1
   needs: {mint: 3}
   at: tools:drying_rack
@@ -20,6 +22,7 @@
 - id: thyme_tea
   title: "[plants.recipes.thyme_tea]"
   makes: thyme_tea
+  skill: heal
   level: 2
   count: 2
   needs: {dried_thyme: 1, tools:waterskin_full: 1}
@@ -31,6 +34,7 @@
 - id: mint_tea
   title: "[plants.recipes.mint_tea]"
   makes: mint_tea
+  skill: heal
   level: 2
   count: 2
   needs: {dried_mint: 1, tools:waterskin_full: 1}
@@ -43,6 +47,7 @@
 - id: dried_fireweed
   title: "[plants.recipes.dried_fireweed]"
   makes: dried_fireweed
+  skill: heal
   level: 1
   needs: {fireweed: 3}
   at: tools:drying_rack
@@ -51,6 +56,7 @@
 - id: fireweed_tea
   title: "[plants.recipes.fireweed_tea]"
   makes: fireweed_tea
+  skill: heal
   level: 2
   count: 2
   needs: {dried_fireweed: 1, tools:waterskin_full: 1}
@@ -59,3 +65,27 @@
   at: core:campfire
   process: cook
   time: 4
+# The herbal blend: the three dried herbs together, as the others.
+- id: herbal_blend
+  title: "[plants.recipes.herbal_blend]"
+  makes: herbal_blend
+  skill: heal
+  level: 8
+  count: 2
+  needs: {dried_thyme: 1, dried_mint: 1, dried_fireweed: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+# The healing balm: nettle salve ("Nettle") with dried thyme and moss, in the pot on the campfire.
+- id: healing_balm
+  title: "[plants.recipes.healing_balm]"
+  makes: healing_balm
+  skill: heal
+  level: 10
+  needs: {nettle_salve: 1, dried_thyme: 2, moss: 2}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 8

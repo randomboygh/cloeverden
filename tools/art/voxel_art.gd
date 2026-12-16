@@ -290,6 +290,12 @@ static func drop(model: String) -> VoxelModel:
 			return _bandage()
 		"poultice":
 			return _poultice()
+		"puffball_powder":
+			return _heap(Color(0.5, 0.36, 0.22))
+		"nettle_salve":
+			return _salve(Color(0.62, 0.4, 0.24), Color(0.36, 0.56, 0.24))
+		"healing_balm":
+			return _salve(Color(0.55, 0.66, 0.68), Color(0.8, 0.56, 0.26))
 		"coconut":
 			return _coconut()
 		"roach":
@@ -2361,6 +2367,20 @@ static func _poultice() -> VoxelModel:
 			m.set_voxel(Vector3i(x, 0, z), cloth * (0.85 if (x + z) % 2 == 0 else 1.0))
 			var edge := x == -2 or x == 1 or z == -2 or z == 1
 			m.set_voxel(Vector3i(x, 1, z), cloth * 0.92 if edge else moss * (1.2 if (x * 3 + z) % 2 == 0 else 1.0))
+	return m
+
+
+## A salve or a balm: a small squat jar of `jar` filled to the brim with `fill`.
+static func _salve(jar: Color, fill: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in range(0, 3):
+		for z in range(-2, 2):
+			for x in range(-2, 2):
+				var inside := x >= -1 and x <= 0 and z >= -1 and z <= 0
+				if y == 2 and inside:
+					m.set_voxel(Vector3i(x, y, z), fill * (1.12 if x == -1 and z == -1 else 1.0))
+				else:
+					m.set_voxel(Vector3i(x, y, z), jar * (0.82 if x == -2 or z == 1 else 1.0))
 	return m
 
 

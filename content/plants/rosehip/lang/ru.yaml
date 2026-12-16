@@ -10,3 +10,8 @@
 # content/plants/rosehip/data/items.yaml
 "[plants.items.rosehip]": "Шиповник"
 "[plants.items.rosehip_bush]": "Куст шиповника"
+"[plants.items.rosehip_tea]": "Отвар шиповника"
+"[plants.items.rosehip_tea.about]": "Кисловатый красный отвар: облегчает болезнь и за минуту понемногу залечивает раны."
+
+# content/plants/rosehip/data/recipes.yaml
+"[plants.recipes.rosehip_tea]": "Отвар шиповника"

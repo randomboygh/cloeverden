@@ -9,3 +9,13 @@
   model: puffball
   icon: puffball
   anim: eat
+# Puffball powder (herbalism 4): the dried ripe puffball crumbled to dust, put on a wound it stops the blood: heals
+# at once, more than a bandage.
+- id: puffball_powder
+  title: "[plants.items.puffball_powder]"
+  description: "[plants.items.puffball_powder.about]"
+  weight: 0.05
+  stack: 20
+  heal: 45
+  model: puffball_powder
+  icon: puffball_powder

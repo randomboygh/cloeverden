@@ -16,3 +16,19 @@
   model: bush
   icon: bush_rosehip
   plant: rosehip
+# Rosehip tea (herbalism 3): a cup brewed of the hips, it eases an illness and mends wounds slowly
+# (`heal` over `heal_time`, as a poultice).
+- id: rosehip_tea
+  title: "[plants.items.rosehip_tea]"
+  description: "[plants.items.rosehip_tea.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  cures: 0.5
+  heal: 20
+  heal_time: 60
+  spoils: 2
+  rots_to: core:rot
+  model: rosehip_tea
+  icon: rosehip_tea
+  anim: eat

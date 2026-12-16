@@ -10,6 +10,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
 
 func run() -> void:
@@ -24,6 +25,7 @@ func run() -> void:
 	_test_fading()
 	_test_smithing()
 	_test_rebalance()
+	_test_herbalism()
 	_test_aim()
 
 
@@ -75,9 +77,9 @@ func _test_hardiness() -> void:
 
 
 func _test_levels() -> void:
-	_check(Skills.ALL.size() == 12 and Skills.ALL[0].role == "gather" and Skills.ALL[4].role == "smith" and Lang.t(Skills.of_role("swim").title) == "Swim"
+	_check(Skills.ALL.size() == 13 and Skills.ALL[0].role == "gather" and Skills.ALL[4].role == "smith" and Lang.t(Skills.of_role("swim").title) == "Swim"
 		and Lang.t(Skills.of_role("farm").title) == "Farm" and Lang.t(Skills.of_role("endure").title) == "Physique" and Skills.of_role("carry") == Skills.of_role("endure"),
-		"twelve skills in their order, each found by its work")
+		"thirteen skills in their order, each found by its work")
 	var dig := Skills.of_role("dig")
 	_check(Skills.level_at(dig, 0.0) == 0 and Skills.level_at(dig, dig.first) == 1
 		and Skills.level_at(dig, Skills.need(dig, 10) * 2.0) == dig.levels, "points make levels, no more than the last")
@@ -144,7 +146,7 @@ func _test_work() -> void:
 func _test_craft() -> void:
 	var r := {}
 	for rec: Dictionary in Crafting.RECIPES:
-		if rec.at == "" and rec.tools.is_empty() and rec.keeps.is_empty() and rec.time >= 2.0 and rec.process == "craft":
+		if rec.at == "" and rec.tools.is_empty() and rec.keeps.is_empty() and rec.time >= 2.0 and rec.process == "craft" and Crafting.work_role(rec) == "craft":
 			r = rec
 			break
 	_check(not r.is_empty(), "a recipe made by hand is found")
@@ -316,7 +318,7 @@ func _test_rebalance() -> void:
 	s.gain_recipe("craft", "a", 10.0)
 	_check(is_equal_approx(s.points_of(craft.id) - was, 10.0), "after enough other work it teaches in full again")
 	# Building grows from what is built in the world too, these from recipes alone.
-	for role: String in ["craft", "smith", "cook"]:
+	for role: String in ["craft", "smith", "cook", "heal"]:
 		if Skills.of_role(role).is_empty():
 			continue
 		var waits := false
@@ -366,6 +368,53 @@ func _test_smithing() -> void:
 	back.from_dict(JSON.parse_string(JSON.stringify(fresh.to_dict())))
 	_check(back.points_of(smith.id) == 0.0 and back.points_of(craft.id) == fresh.points_of(craft.id),
 		"one saved with it keeps the two apart")
+
+
+## Herbalism (role heal): medicines and teas are its work, it grows from them and from the
+## health a medicine gives back, makes them heal more and cure sooner, and a character saved
+## before it starts it with the cooking's points.
+func _test_herbalism() -> void:
+	var herb: Dictionary = Skills.of_role("heal")
+	var cook: Dictionary = Skills.of_role("cook")
+	_check(not herb.is_empty() and herb.group == "make", "herbalism is a skill of making things")
+	_check(Crafting.work_role(Crafting.get_recipe("plants:thyme_tea")) == "heal"
+		and Crafting.work_role(Crafting.get_recipe("plants:bandage")) == "heal"
+		and Workshop.yield_role(Crafting.get_recipe("plants:thyme_tea")) == "heal"
+		and int(Crafting.get_recipe("plants:bandage").level) == 0,
+		"teas and the bandage are herbalism's work, the bandage open at once")
+	var s := SkillSet.new()
+	_check(s.mend_boost() == 1.0 and s.cure_bonus() == 0.0, "no herbalism, medicines as they are")
+	s.gain("heal", Skills.need(herb, 20))
+	_check(is_equal_approx(s.mend_boost(), 1.0 + herb.mend) and is_equal_approx(s.cure_bonus(), herb.cure),
+		"the last level: medicines heal more and cure sooner")
+	_check(is_equal_approx(s.guard(), herb.guard) and SkillSet.new().guard() == 0.0, "and one falls ill less")
+	_check(Illnesses.from_water(true, func() -> float: return 0.15) != ""
+		and Illnesses.from_water(true, func() -> float: return 0.15, 0.5) == "",
+		"the guard takes its share off the chance of raw water")
+	var who := Survivor.new()
+	who.vitals.wound(50.0, "test")
+	who.inventory.add("plants:bandage", 2)
+	_check(who.eat(_slot_of(who, "plants:bandage")) and is_equal_approx(who.vitals.health, Vitals.MAX - 20.0)
+		and is_equal_approx(who.skills.points_of(herb.id), 30.0), "a bandage heals and teaches a point for each health")
+	who.skills.gain("heal", Skills.need(herb, 20))
+	who.eat(_slot_of(who, "plants:bandage"))
+	_check(is_equal_approx(who.vitals.health, Vitals.MAX), "a skilled hand heals more: %.1f" % who.vitals.health)
+	who.inventory.add("plants:bandage", 1)
+	_check(not who.eat(_slot_of(who, "plants:bandage")) and who.inventory.count("plants:bandage") == 1,
+		"not hurt, no bandage is spent")
+	var old := SkillSet.new()
+	old.from_dict({"points": {cook.id: 500.0}, "best": {cook.id: 700.0}})
+	_check(old.points_of(herb.id) == 500.0 and old.best_level_of("heal") == old.best_level_of("cook"),
+		"a character saved before herbalism starts it with cooking's points")
+
+
+## The first bag slot holding item `id`, -1 for none.
+func _slot_of(who, id: String) -> int:
+	for i in who.inventory.slots.size():
+		var it = who.inventory.slots[i]
+		if it != null and it[0] == id:
+			return i
+	return -1
 
 
 func _test_aim() -> void:
