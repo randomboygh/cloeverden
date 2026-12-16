@@ -329,6 +329,9 @@ func _test_rebalance() -> void:
 			if Crafting.work_role(r) == role and (int(r.level) == 0 or Crafting.skill_role(r) != role):
 				opens = true
 		_check(not waits or opens, "the skill of %s grows from nothing: a recipe of its work opens at no level of it" % role)
+	var lines: String = preload("res://src/client/ui/knowledge_book.gd").skill_opens(Skills.of_role("smith"), {})
+	_check(lines.split("\n").size() == int(Skills.of_role("smith").levels),
+		"the book's card of smithing tells what each of its levels opens: " + lines)
 	var fishing := Fishing.new()
 	var angler := Survivor.new()
 	var line := Fishing.Line.new()
