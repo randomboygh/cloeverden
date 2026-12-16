@@ -80,7 +80,7 @@ python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the v
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
-final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn).
+final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
 
 | Key of `<date>.json` | What it is |
 |---|---|
