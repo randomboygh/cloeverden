@@ -63,10 +63,16 @@ static func skill_role(r: Dictionary) -> String:
 	return work_role(r)
 
 
-## The skill (SkillSet role) recipe `r` is the work of: cooking for what is cooked, else
-## the skill of its station (the smith's at a forge, a bloomery, an anvil: the station's
-## `skill`) when such a skill is loaded, else the craft.
+## The skill (SkillSet role) recipe `r` is the work of: its `skill` when that is a skill of
+## making things (`group` make: a copper axe at the workbench is the smith's, a dye on a
+## fire the craft's, salting the cook's), else cooking for what is cooked, else the skill
+## of its station (the smith's at a forge, a bloomery, an anvil: the station's `skill`)
+## when such a skill is loaded, else the craft. A recipe opened by a skill of getting
+## things (gathering, chopping, digging) is still the work of its station.
 static func work_role(r: Dictionary) -> String:
+	var own: String = r.get("skill", "")
+	if own != "" and Skills.of_role(own).get("group", "") == "make":
+		return own
 	if r.get("process", "craft") == "cook":
 		return "cook"
 	var at: String = r.get("at", "")

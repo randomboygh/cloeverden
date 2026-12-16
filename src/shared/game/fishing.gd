@@ -8,7 +8,9 @@ extends RefCounted
 ## for BITE seconds (Character.bite: the float dips): a pull then takes it out of the
 ## water into the bag as its `catch`. A bite let go, the fish has eaten the bait and swims
 ## off. A line is reeled in by itself when its angler walks off or puts the rod away,
-## sleeps or dies, or the water freezes. A step of the session (Session.step_things).
+## sleeps or dies, or the water freezes. The time a line was in the water teaches fishing
+## too, CAST_POINTS a second up to CAST_MOST seconds a cast, paid when it comes out (a catch
+## gives the skill's `each` besides). A step of the session (Session.step_things).
 
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -36,6 +38,9 @@ const SCARED := 2.0
 ## The angler may stand this far from where they cast before the line is reeled in, in
 ## world units.
 const WANDER := 0.75
+## Fishing points a second of a line in the water, and the most seconds of one cast that count.
+const CAST_POINTS := 0.25
+const CAST_MOST := 40.0
 const Dice := preload("res://src/shared/game/dice.gd")
 
 
@@ -54,6 +59,8 @@ class Line:
 	var wait := 0.0
 	## How many times likelier a fish comes than with a plain rod (the rod's `lure`).
 	var lure := 1.0
+	## Seconds the line has been in the water.
+	var time := 0.0
 
 
 var world
@@ -111,6 +118,7 @@ func pull(who) -> Dictionary:
 func step(delta: float) -> void:
 	for who in lines.keys():
 		var line: Line = lines[who]
+		line.time += delta
 		if not _holds(who, line):
 			_end(who, line)
 			if line.bait != "" and not who.is_dead():
@@ -204,6 +212,9 @@ func _let_go(line: Line) -> void:
 
 func _end(who, line: Line) -> void:
 	lines.erase(who)
+	var sk = who.get("skills")
+	if sk != null:
+		sk.gain("fish", minf(line.time, CAST_MOST) * CAST_POINTS)
 	if line.fish != null and line.bite <= 0.0:
 		_let_go(line)
 	elif line.fish != null and not line.fish.gone:

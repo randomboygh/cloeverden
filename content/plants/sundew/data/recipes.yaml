@@ -3,7 +3,8 @@
 - id: bone_glue_from_sundew
   title: "[plants.recipes.bone_glue_from_sundew]"
   makes: materials:bone_glue
-  level: 2
+  skill: craft
+  level: 3
   needs: {sundew: 6, resources:branch: 1}
   keeps: {tools:pot: 1}
   at: core:campfire

@@ -7,14 +7,15 @@
 - id: bronze_spear
   title: "[tools.recipes.bronze_spear]"
   makes: bronze_spear
-  level: 3
+  skill: smith
+  level: 5
   needs: {materials:bronze_bar: 1, materials:planks: 1}
   at: workbench
   time: 5
 - id: iron_spear
   title: "[tools.recipes.iron_spear]"
   makes: iron_spear
-  level: 4
+  level: 7
   needs: {materials:iron_bar: 1, materials:planks: 1}
   at: anvil
   time: 5

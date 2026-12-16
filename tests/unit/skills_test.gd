@@ -9,6 +9,7 @@ const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
+const Fishing := preload("res://src/shared/game/fishing.gd")
 
 
 func run() -> void:
@@ -22,6 +23,7 @@ func run() -> void:
 	_test_recipe_levels()
 	_test_fading()
 	_test_smithing()
+	_test_rebalance()
 	_test_aim()
 
 
@@ -285,6 +287,56 @@ func _test_fading() -> void:
 	var old := SkillSet.new()
 	old.from_dict({"points": {chop.id: full}})
 	_check(old.best_level(chop.id) == 6, "an old save's points are its best")
+
+
+## The levels spread over all ten (2026-12-16): a recipe opened by a skill of making is
+## that skill's work; a dish teaches cooking at least its `each`; making two recipes in
+## turn does not start the repeat's fade over; every skill of making that recipe levels
+## wait for can grow from nothing (a smith's first bar opens at no level); the time a line
+## was in the water teaches fishing, up to Fishing.CAST_MOST seconds a cast.
+func _test_rebalance() -> void:
+	_check(Crafting.work_role({"skill": "smith", "at": "tools:workbench"}) == "smith"
+		and Crafting.work_role({"skill": "craft", "process": "cook", "at": "tools:campfire"}) == "craft"
+		and Crafting.work_role({"skill": "cook", "process": "refine"}) == "cook"
+		and Crafting.work_role({"skill": "chop", "at": "tools:kiln", "process": "smelt"}) == "craft",
+		"a recipe opened by a skill of making is its work, one opened by chopping the station's")
+	var cook: Dictionary = Skills.of_role("cook")
+	_check(cook.each > 3.0 and Workshop.points_of({"process": "cook", "time": 3}) == float(cook.each)
+		and Workshop.points_of({"time": 7}) == 7.0, "a dish teaches cooking its each, a thing made its time")
+	var s := SkillSet.new()
+	var craft: Dictionary = Skills.of_role("craft")
+	s.gain_recipe("craft", "a", 10.0)
+	s.gain_recipe("craft", "b", 10.0)
+	var was := s.points_of(craft.id)
+	s.gain_recipe("craft", "a", 10.0)
+	_check(s.points_of(craft.id) - was < 9.0, "two recipes made in turn still teach less and less")
+	for i in SkillSet.REPEAT_MEMORY:
+		s.gain_recipe("craft", "other %d" % i, 10.0)
+	was = s.points_of(craft.id)
+	s.gain_recipe("craft", "a", 10.0)
+	_check(is_equal_approx(s.points_of(craft.id) - was, 10.0), "after enough other work it teaches in full again")
+	# Building grows from what is built in the world too, these from recipes alone.
+	for role: String in ["craft", "smith", "cook"]:
+		if Skills.of_role(role).is_empty():
+			continue
+		var waits := false
+		var opens := false
+		for r: Dictionary in Crafting.RECIPES:
+			if not Crafting.possible(r):
+				continue
+			if Crafting.skill_role(r) == role and int(r.level) > 0:
+				waits = true
+			if Crafting.work_role(r) == role and (int(r.level) == 0 or Crafting.skill_role(r) != role):
+				opens = true
+		_check(not waits or opens, "the skill of %s grows from nothing: a recipe of its work opens at no level of it" % role)
+	var fishing := Fishing.new()
+	var angler := Survivor.new()
+	var line := Fishing.Line.new()
+	line.time = Fishing.CAST_MOST * 2.0
+	fishing.lines[angler] = line
+	fishing.pull(angler)
+	_check(is_equal_approx(angler.skills.points_of(Skills.of_role("fish").id), Fishing.CAST_MOST * Fishing.CAST_POINTS),
+		"a line long in the water teaches fishing its most for a cast")
 
 
 ## A shot misses more far off and tired, less with the hunting skill.

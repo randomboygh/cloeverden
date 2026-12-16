@@ -1,9 +1,9 @@
 # Recipe of the "Bell" bundle: cast of "Materials" bronze and hung in a frame of planks on a rope, at the workbench as the bronze tools are;
-# at Crafting level 3, with the bronze tools (decision 202).
+# at Crafting level 10, the last (decision 202; the levels spread over all ten in 2026-12).
 - id: bell
   title: "[tools.recipes.bell]"
   makes: bell
-  level: 3
+  level: 10
   needs: {materials:bronze_bar: 4, materials:planks: 4, materials:cord: 1}
   at: workbench
   time: 12

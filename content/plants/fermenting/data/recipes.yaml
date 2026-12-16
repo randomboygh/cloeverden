@@ -2,8 +2,8 @@
 # ("Materials", "Resources"), at the workbench ("Tools"), crafting level 2; what is set in it to ferment: kvass wort
 # of two flatbreads ("Ears") and a full waterskin (given back empty), turnips or carrots with a handful of salt
 # ("Resources"), by hand at cooking level 1; apple juice pressed by hand and a beer wort of grain boiled with a full
-# waterskin in a clay pot on a campfire, cooking level 2; mushrooms pickled in vinegar (cider left on in the barrel),
-# cooking level 2 (decision 202). What each turns into and in how many days is in items.yaml (`ferments`).
+# waterskin in a clay pot on a campfire, cooking level 4; mushrooms pickled in vinegar (cider left on in the barrel),
+# cooking level 4 (decision 202). What each turns into and in how many days is in items.yaml (`ferments`).
 - id: fermenting_barrel
   title: "[plants.recipes.fermenting_barrel]"
   makes: fermenting_barrel
@@ -42,18 +42,17 @@
 - id: apple_juice
   title: "[plants.recipes.apple_juice]"
   makes: apple_juice
-  count: 2
   skill: cook
-  level: 2
+  level: 4
+  count: 2
   needs: {apple: 4}
   process: refine
   time: 4
 - id: beer_wort
   title: "[plants.recipes.beer_wort]"
   makes: beer_wort
+  level: 4
   count: 2
-  skill: cook
-  level: 2
   needs: {grain: 8, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
   also: [{item: tools:waterskin, count: 1}]
@@ -63,9 +62,9 @@
 - id: pickled_mushrooms
   title: "[plants.recipes.pickled_mushrooms]"
   makes: pickled_mushrooms
-  count: 4
   skill: cook
-  level: 2
+  level: 4
+  count: 4
   needs: {mushroom: 4, vinegar: 1}
   process: refine
   time: 4

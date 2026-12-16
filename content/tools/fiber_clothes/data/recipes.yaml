@@ -7,6 +7,8 @@
 - id: grass_cape
   title: "[tools.recipes.grass_cape]"
   makes: grass_cape
+  skill: gather
+  level: 2
   needs: {resources:fiber: 8, materials:cord: 2}
   time: 8
 - id: leg_wraps
@@ -17,6 +19,8 @@
 - id: bast_shoes
   title: "[tools.recipes.bast_shoes]"
   makes: bast_shoes
+  skill: gather
+  level: 2
   needs: {resources:fiber: 4, materials:cord: 2}
   time: 5
 - id: fiber_tunic

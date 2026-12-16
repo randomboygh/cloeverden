@@ -86,9 +86,8 @@
 - id: pastila
   title: "[plants.recipes.pastila]"
   makes: pastila
-  count: 2
   level: 2
-  skill: cook
+  count: 2
   needs: {apple: 3}
   at: tools:drying_rack
   process: refine
@@ -96,9 +95,8 @@
 - id: pastila_from_cranberry
   title: "[plants.recipes.pastila_from_cranberry]"
   makes: pastila
-  count: 2
   level: 2
-  skill: cook
+  count: 2
   needs: {apple: 2, cranberry: 4}
   at: tools:drying_rack
   process: refine
@@ -106,9 +104,8 @@
 - id: pastila_from_rowan
   title: "[plants.recipes.pastila_from_rowan]"
   makes: pastila
-  count: 2
   level: 2
-  skill: cook
+  count: 2
   needs: {apple: 2, rowan: 4}
   at: tools:drying_rack
   process: refine

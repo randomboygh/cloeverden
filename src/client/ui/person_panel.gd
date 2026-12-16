@@ -37,6 +37,7 @@ const Quality := preload("res://src/shared/game/quality.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 
 signal picked(slot: String)
 
@@ -50,6 +51,8 @@ const TITLES := {
 }
 ## Room between the slots of a column (the column fits the window of a phone on its side,
 ## TARGET_SIDE tall), and between the columns and the figure.
+## The most recipes a skill's tooltip names that its next level opens.
+const NEXT_NAMES := 4
 const GAP_Y := 3
 const GAP_X := 6
 ## The groups of skills (a skill's `group`), each under its section strip: the group, the
@@ -364,6 +367,8 @@ func _show_skills(inv) -> void:
 		if role != "" and not _tool.has(role):
 			_tool[role] = id
 	var skills = game.character.skills
+	var knows = game.workshop.knowledge
+	var locked: Dictionary = knows.locked()
 	for i in mini(_bars.size(), Skills.ALL.size()):
 		var sk: Dictionary = Skills.ALL[i]
 		var level: int = skills.level(sk.id)
@@ -371,6 +376,7 @@ func _show_skills(inv) -> void:
 		if level < sk.levels:
 			text += Lang.f("[to_the_next]", [floori(skills.progress(sk.id) * 100.0)])
 		text += SkillEffects.lines(sk, level)
+		text += _next_opens(sk, skills.best_level(sk.id) + 1, locked)
 		if _tool.has(sk.role):
 			text += Lang.f("[in_hand]", [Lang.t(Items.title(_tool[sk.role]))])
 		# Fading unused (decision 202): the best level it will come back to.
@@ -382,3 +388,27 @@ func _show_skills(inv) -> void:
 			text += "\n" + Lang.t(sk.description)
 		_bars[i].tooltip_text = text
 		_bars[i].queue_redraw()
+
+
+## What level `next` of skill `sk` opens, a line of the tooltip: the recipes the items seen
+## would open at it (Knowledge.locked, `locked`) by name, NEXT_NAMES at most, and how many
+## more it opens (of things not seen yet too); "" when it opens none.
+func _next_opens(sk: Dictionary, next: int, locked: Dictionary) -> String:
+	if next > int(sk.levels):
+		return ""
+	var names := []
+	var all := 0
+	for r: Dictionary in Crafting.RECIPES:
+		if int(r.get("level", 0)) != next or Crafting.skill_role(r) != sk.role or not Crafting.possible(r):
+			continue
+		all += 1
+		if locked.has(r.id) and names.size() < NEXT_NAMES:
+			names.append(Lang.t(r.title))
+	if all == 0:
+		return ""
+	if names.is_empty():
+		return Lang.f("[next_level_opens_n]", [all])
+	var text := Lang.f("[next_level_opens]", [", ".join(names)])
+	if all > names.size():
+		text += Lang.f("[and_n_more]", [all - names.size()])
+	return text

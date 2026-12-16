@@ -21,12 +21,14 @@
 - id: bracelet
   title: "[tools.recipes.bracelet]"
   makes: bracelet
+  skill: gather
+  level: 1
   needs: {materials:cord: 2}
   time: 3
 - id: copper_ring
   title: "[tools.recipes.copper_ring]"
   makes: copper_ring
-  level: 2
+  level: 6
   needs: {materials:copper_bar: 1}
   at: workbench
   time: 5

@@ -18,7 +18,7 @@
 - id: gusli
   title: "[tools.recipes.gusli]"
   makes: gusli
-  level: 2
+  level: 5
   needs: {materials:planks: 3, materials:cord: 2}
   at: tools:workbench
   time: 8

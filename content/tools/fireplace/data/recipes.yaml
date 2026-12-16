@@ -2,7 +2,7 @@
 - id: fireplace
   title: "[tools.recipes.fireplace]"
   makes: fireplace
-  level: 2
+  level: 3
   needs: {materials:brick: 8, resources:stone: 4, resources:clay: 2}
   at: workbench
   time: 10

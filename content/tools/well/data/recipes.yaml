@@ -3,6 +3,8 @@
 - id: well
   title: "[tools.recipes.well]"
   makes: well
+  skill: dig
+  level: 2
   needs: {resources:stone: 16, resources:log: 2, materials:planks: 6, materials:cord: 3}
   at: workbench
   time: 16

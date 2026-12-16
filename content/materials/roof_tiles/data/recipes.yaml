@@ -23,6 +23,8 @@
 - id: roof_slate
   title: "[materials.recipes.roof_slate]"
   makes: roof_slate
+  skill: dig
+  level: 1
   needs: {resources:stone: 1}
   at: tools:workbench
   tools: [pickaxe]

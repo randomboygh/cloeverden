@@ -1171,15 +1171,15 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. | `core` | 1 / 0 | ok |
-| `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. | `core` | 1 / 0 | ok |
-| `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. | `core` | 1 / 0 | ok |
-| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes: leather and cloth at 1, pottery and copper tools at 2, bronze tools at 3. | `core` | 1 / 0 | ok |
-| `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: copper at 2, bronze at 3, iron at 4, steel at 6. | `core` | 1 / 0 | ok |
-| `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens windows, roof tiles, big doors and gates. | `core` | 1 / 0 | ok |
-| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion; at level 2 opens teas, dyes and bread. | `core` | 1 / 0 | ok |
-| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the composite bow. | `core` | 1 / 0 | ok |
-| `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the winter rod and the ice auger. | `core` | 1 / 0 | ok |
-| `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water; opens the rowing boat. | `core` | 1 / 0 | ok |
+| `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. Levels open woven things: the wicker bag, bracelet and door wreath at 1, the grass cape and bast shoes at 2, the vase and flower frame at 3. | `core` | 1 / 0 | ok |
+| `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. Levels open the log wall and raft at 1, charcoal and tar at 3. | `core` | 1 / 0 | ok |
+| `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. Levels open cut stone and slate at 1, the well at 2, stone furniture at 3. | `core` | 1 / 0 | ok |
+| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes up to the tenth: leather and cloth at 1, pottery and the forge at 2, dyes and bone glue at 3, lamps at 4, then the boat, the composite bow, the brick stove and the bell. | `core` | 1 / 0 | ok |
+| `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil, and metal tools. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: the copper bar at once, copper tools at 3, bronze at 5, iron at 7, steel at 9, the finest work at 10. | `core` | 1 / 0 | ok |
+| `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens big doors and the boardwalk, paving and roof tiles, then windows. | `core` | 1 / 0 | ok |
+| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and drying at 1, stews and teas at 2, smoking at 3, bread and drinks at 4. | `core` | 1 / 0 | ok |
+| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the snare. | `core` | 1 / 0 | ok |
+| `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the fish trap, the winter rod and the ice auger. | `core` | 1 / 0 | ok |
+| `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water. | `core` | 1 / 0 | ok |
 | `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 1 / 0 | ok |
 | `core:physique` | Physique |  | The body grows tougher from heavy loads, wounds, hunger, thirst, cold and heat. Every second level adds a cell of health, every level 6 kg to the weight you can carry. | `core` | 1 / 0 | ok |

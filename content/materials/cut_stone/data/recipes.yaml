@@ -2,6 +2,8 @@
 - id: cut_stone
   title: "[materials.recipes.cut_stone]"
   makes: cut_stone
+  skill: dig
+  level: 1
   needs: {resources:stone: 2}
   at: tools:workbench
   tools: [pickaxe]

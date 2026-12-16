@@ -39,7 +39,9 @@ Hunting, Fishing, Swimming, Farming, Physique; the engine asks for a skill by th
 skill's `also` names more works of it: Physique is the skill of `endure` and of `carry`). The «Character» tab shows
 them in three groups, each under its section strip (a skill's `group`, `PersonPanel.GROUPS`): gathering, crafts, the
 body. Smithing (role `smith`) is the skill of what is made at a station with `skill: smith` (the forge, the bloomery,
-the anvil; `Crafting.work_role`, which `Workshop.role_of` and `Crafting.skill_role` follow), the craft's twin in
+the anvil; `Crafting.work_role`, which `Workshop.role_of` and `Crafting.skill_role` follow; a recipe whose `skill` is
+a skill of making, `group: make`, is that skill's work wherever it is made: the copper and bronze tools at the
+workbench are the smith's, the dyes on a fire the craft's, salting the cook's), the craft's twin in
 everything else; it was split off the craft (its `heir_of`), so a character saved before it starts it with the
 craft's points, best and idle time (`SkillSet._inherit`; the save's `known` lists the skills there were). Physique
 joined Hardiness and Strength (its `was`): a save's points under an old id are read as the skill it became, the
@@ -48,8 +50,11 @@ character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.
 skill's id, 10 levels, the first for `first` (120) points, each next `growth` (1.45) times dearer (the tenth —
 about three hours of pure work). The points are seconds of useful work: a rule gives a stroke that did
 something (`WorldActions.skilled`: digging, chopping, mowing and gathering, building, a blow at a beast), a
-recipe by its time (`Workshop`, `gain_recipe`: the same recipe in a row gives less and less, `REPEAT_FADE`),
-swimming by the time on the way (`Character.update`), a whole thing by `each` (a hunted beast, a caught fish).
+recipe by its time, at least its skill's `each` (`Workshop.points_of`: a dish teaches cooking 12), `gain_recipe`:
+a recipe made again gives less and less, `REPEAT_FADE`, while it is among the last `REPEAT_MEMORY` (4) recipes made,
+so two made in turn fade too), swimming by the time on the way (`Character.update`), a whole thing by `each` (a
+hunted beast, a caught fish), fishing also by the time a line was in the water (`Fishing.CAST_POINTS` a second, at
+most `CAST_MOST` seconds a cast, paid as the line comes out, `Fishing._end`).
 Physique (role `endure`) grows by `each` (4) points for every health lost (`Vitals.suffered`, golden too) and
 `Character.ENDURE_HARDSHIP` a second hungry, thirsty, cold or hot (`Character._endure`); its `health` (50) adds
 a cell of `Vitals.CELL` to the most health every second level (`SkillSet.health_bonus`).
@@ -92,9 +97,20 @@ server at login do not raise a level. The test setting «Skill growth» (×1, ×
 multiplies all points (`SkillSet.rate`).
 
 **Levels open recipes, skills fade** (decision 202). A recipe's `level` (and `skill`, else crafting or cooking by its
-`process`) is the level of that skill it opens at (Crafting 1 leather and cloth, 2 copper and pottery, 3 bronze, 4
-iron, 6 steel; Cooking 2 teas, dyes, bread; the composite bow Hunting 3, the winter rod and ice auger Fishing 2, the
-boat Swimming 2, windows and roof tiles Building 2, big doors, gates and the big hatch Building 1): see
+`process`) is the level of that skill it opens at; the levels spread over all ten (the user's picks 2026-12-16).
+Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars, 3 the copper tools, 4 platinum and the bellows,
+5 bronze and its tools, 6 the iron bloom, 7 iron, its tools and the anvil, 8 rings, the crystal pendant, the gold and
+silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
+safe. Crafting: 1 leather, cloth and their clothes, 2 the kiln's pottery and bricks, the forge, the smokehouse, 3
+dyes, bone glue, the bloomery, the fireplace, the tarred cloak, 4 the lantern, glow lamps, the laid table, 5 the
+large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
+Cooking: 1 salting, drying, brining, 2 stews, teas, pastila, 3 smoking and the marinade, 4 flatbread, beer wort,
+apple juice, pickled mushrooms. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, 3 windows.
+Gathering: 1 the wicker bag, bracelet, door wreath, 2 the grass cape and bast shoes, 3 the vase and flower frame.
+Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture.
+Fishing 2 the trap, winter rod and ice auger; Hunting 2 the snare; Farming 2 compost. The character tab's hint names
+what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
+and how many more): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a
 recipe once open stays open. A skill not grown for its `fade_after` (3) game days loses its `fade` (1%) share of
 points each game day, never below `fade_floor` (half) of its best (`SkillSet.rest`, called by `Character.update`
