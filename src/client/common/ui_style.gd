@@ -45,6 +45,9 @@ const COLD := Color("#7cc0f0")
 const DANGER := Color("#e0613f")
 ## The player's team: its members' names over their heads and its lines in the chat.
 const TEAM := Color("#8fd16a")
+## The button of work in a group (Hud.crew_button) and its shade: the team's green.
+const CREW := Color("#8fd16a")
+const CREW_DARK := Color("#5c9a3c")
 ## The colours an owner picks from for their land (Territory.COLORS of them; the
 ## borders on the ground and the maps, the buttons of the rights), the first by default.
 const LAND_COLORS := [Color("#8fd16a"), Color("#6aa8e0"), Color("#e8c55a"), Color("#e8894a"),

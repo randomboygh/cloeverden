@@ -409,6 +409,12 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.FIGHT:
 			if args is Array and args.size() == 3:
 				game.team.take_fight(args)
+		Protocol.CREW:
+			if args is Array and game.crew != null:
+				game.crew.take(args)
+		Protocol.CREW_SWING:
+			if args is Array and game.crew != null:
+				game.crew.swing(args)
 
 
 ## Cell `cell` of the copy of the world `w` as the server sent it (`v`: material, form

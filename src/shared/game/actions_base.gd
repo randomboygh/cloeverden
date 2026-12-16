@@ -75,6 +75,14 @@ static func _work(seconds: float, kind: String, at: Vector3, stuff := -1) -> Dic
 	return {"swing": seconds, "work": kind, "time": seconds, "at": at, "stuff": stuff}
 
 
+## Swing `done` marked as work `kind` others may join (Crews: "chop", "dig", "build"; its
+## "crew"); an empty one stays as it is.
+static func crewed(done: Dictionary, kind: String) -> Dictionary:
+	if done.has("work"):
+		done.crew = kind
+	return done
+
+
 ## Whether `cell` is farther than `reach` cells from `who`.
 func too_far(who, cell: Vector3i, reach: int) -> bool:
 	var center := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL

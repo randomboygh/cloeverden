@@ -51,7 +51,8 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 ## most SPARING_TIMES of them in SPARING_WINDOW seconds, the rest refused (audit NET-3: one
 ## client toggling a land colour made the server send every player the claims each frame).
 const SPARING := [Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
-	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]
+	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
+	Protocol.CREW_JOIN]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0
 ## The seconds a paced request that tells no swing costs (one set down, one sown).

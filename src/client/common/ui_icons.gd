@@ -947,6 +947,20 @@ const ICONS := {
 		".w.........",
 		"www........",
 	],
+	# Two people side by side, in dark ink on the green: the button of work in a group (Crew).
+	"crew": [
+		"..kk...kk..",
+		"..kk...kk..",
+		"...........",
+		".kkkk.kkkk.",
+		"k.kk.k.kk.k",
+		"k.kk.k.kk.k",
+		"..kk...kk..",
+		"..k.k..k.k.",
+		"..k.k..k.k.",
+		"..k.k..k.k.",
+		".kk.kk.k.k.",
+	],
 	"team": [
 		"wwwwwwwwwww",
 		"w.aaaaaaa.w",

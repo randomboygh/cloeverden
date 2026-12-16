@@ -148,3 +148,21 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   meta); who sits where is with the characters. On the client `src/client/view/boats.gd`: the item's model on
   the water, one's own vessel under one's own body; a touch of an empty one — `gathering.gd` («Pick up into
   the bag»).
+- `src/shared/game/crews.gd` — work in a group (decision 210, queue 2в item 9; Session's `crews`): a long work of
+  one player (felling a tree, digging, building by the blueprint, a job at a station) may be joined by those
+  within `REACH` (4) cells of its point. The rules mark such a swing with `crew` (`crewed`: `chop`, `dig_at` and
+  the action button's digging, `Plans.build`), `Requests._crewed` tells it to `Crews.worked` and the swing comes
+  back `PACE` times shorter (×1.8 for two, ×2.4 three, ×2.8 four, ×3.2 five, the most); a tree down ends the
+  group (`finish`). A station's job (`step`: the first job worked on at a station, its middle as the point)
+  goes that much faster through `Character.crew_pace` (`Workshop._haste`, the client's copy too). Each helper
+  needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
+  `[you_need_the_tool_of_this_work]`), pays its stamina and the tool's wear at each of the lead's swings and
+  learns the work's skill (at a station: the craft by the second); `helped` → `Protocol.CREW_SWING` swings its
+  figure along (`reach` at a station). The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
+  `SPARING`), by any work of the helper's own (a request of `PACED`), when the lead stops for `LINGER`
+  seconds, the helper goes out of reach, puts the tool away or tires. `PlayerLink` tells each player what they
+  may join and do (`Protocol.CREW`, `joinable`); on the client `src/client/game/crew.gd` keeps it and
+  `Hud.crew_button` (green, the icon `crew`, the work's word; held upright left of «Прыжок», sideways over the
+  action button, with a mouse in the corner; the key J, `Keys` «crew») joins or leaves. Tests:
+  `session_test.gd` (`_test_crews`), `security_test.gd` (`_test_requests_crew`); the look: shots `crew`,
+  `crew-helping` (`tools/shot/shot_hands.gd` `_crew`).

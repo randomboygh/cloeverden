@@ -66,6 +66,9 @@ func step(seconds: float, session) -> void:
 			knows.note("events", "path", "seen")
 		if not knows.events.has("wildfire") and _fire_near(who, session.get("wildfire")):
 			knows.note("events", "wildfire", "seen")
+		var crews = session.get("crews")
+		if not knows.events.has("crew") and crews != null and crews.involved(who):
+			knows.note("events", "crew", "seen")
 
 
 ## Whether a forest fire (Wildfire) burns within FIRE_NEAR cells of `who`.

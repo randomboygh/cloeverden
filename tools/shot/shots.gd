@@ -1507,6 +1507,13 @@ const SHOTS := {
 		"fell_chop": 4, "slow": 0.25, "fell_frames": 70, "fell_ms": 160, "hud": false, "xray": false},
 	"fell-dust-winter": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true},
 		"fell_chop": 4, "slow": 0.25, "fell_frames": 70, "fell_ms": 160, "hud": false, "xray": false},
+	# Work in a group (Crew): Боря fells a tree, the player beside it with an axe sees «Рубить» on
+	# the crew button; then helps him, the button pressed down, both swinging ×1.8 as fast.
+	"crew": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "touch": true, "warm": true,
+		"hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true}, "crew": {"helping": false}},
+	"crew-helping": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "touch": true, "warm": true,
+		"hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true}, "crew": {"helping": true},
+		"frames_every": 45, "frames_ms": 0},
 	"chop-tree": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": -1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	"chop-tree-autumn": {"time": 0.42, "season": 2, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},

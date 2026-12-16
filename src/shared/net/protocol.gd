@@ -152,6 +152,10 @@ const PLAY_MELODY := "play_melody"
 const PLAY_JOIN := "play_join"
 const PLAY_STOP := "play_stop"
 const PLAY_NOTE := "play_note"
+## Work in a group (Crews, decision 210): joins the work player [id] does now (felling,
+## digging, building, a station's job) within Crews.REACH, or leaves it when helping it
+## already.
+const CREW_JOIN := "crew_join"
 ## Makes a gesture: [name] (Gestures.LIST; "" stops the one going, Gestures.make).
 const GESTURE := "gesture"
 ## Draws a shape of the blueprint with the block held, or takes the ghost off the box
@@ -496,6 +500,13 @@ const MELODIES := "melodies"
 const MUSIC := "music"
 const MUSIC_STOP := "music_stop"
 const MUSIC_NOTE := "music_note"
+## Work in a group (Crews): what the player may join and does, when it changed: [the works
+## near they may join, [[lead id, kind, at], …] nearest first (Crews.joinable), whom they
+## help (0 nobody), how many times faster the job at their station goes (Crews.pace_of), how
+## many help them]. And the player's figure swings along with the one they help: [work
+## kind ("" the tool's own), seconds, at] (CREW_SWING).
+const CREW := "crew"
+const CREW_SWING := "crew_swing"
 ## Something was taken from the world by anyone, for the picture of it flying to the
 ## bag: [id, from] (WorldActions.taken).
 const TAKEN := "taken"

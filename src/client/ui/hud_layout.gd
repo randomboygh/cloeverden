@@ -126,6 +126,7 @@ func _place() -> void:
 	action_button.position = Vector2(w - MARGIN - action_button.size.x * k, bottom - action_button.size.y * k)
 	_jump.size = _jump.custom_minimum_size
 	_jump.position = Vector2(action_button.position.x - 6 - _jump.size.x * k, bottom - _jump.size.y * k)
+	_place_crew(k, bottom)
 
 	# A phone held upright shows one hand, the hand in use, unless «Вторая рука» says
 	# otherwise; the slot it frees goes to the bag's first row.
@@ -485,6 +486,40 @@ func _name_action(now: bool) -> void:
 	var text: String = game.controls.action_name()
 	if action_button.text != text:
 		action_button.text = text
+
+
+## The crew button (Crew): on a touch screen left of the jump button held upright (the
+## hotbar spans the screen over them), over the action button held sideways (the hotbar
+## lies between the stick and the buttons); in the corner with a mouse (there are no
+## buttons then).
+func _place_crew(k: float, bottom: float) -> void:
+	crew_button.scale = Vector2(k, k)
+	crew_button.size = crew_button.custom_minimum_size
+	var side := crew_button.size * k
+	if not touch:
+		crew_button.position = Vector2(size.x - MARGIN - side.x, bottom - side.y)
+	elif size.y > size.x:
+		crew_button.position = Vector2(_jump.position.x - 8 - side.x, bottom - side.y)
+	else:
+		crew_button.position = Vector2(action_button.position.x + (action_button.size.x * k - side.x) * 0.5,
+			action_button.position.y - 8 - side.y)
+
+
+## The crew button shows the word of the work near to join, pressed down while the player
+## helps (Crew.changed); hidden when there is none.
+func _show_crew() -> void:
+	var e: Array = game.crew.shown()
+	crew_button.visible = not e.is_empty()
+	if e.is_empty():
+		return
+	crew_button.text = game.crew.word(e[1])
+	crew_button.latch(game.crew.helping != 0)
+
+
+## The crew button pressed: join the work it shows, or leave it.
+func _on_crew_held(on: bool) -> void:
+	if on:
+		game.crew.press()
 
 
 ## A tap on hand `hand` of the hotbar.

@@ -27,6 +27,7 @@ const Ice := preload("res://src/shared/game/ice.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const Crews := preload("res://src/shared/game/crews.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -116,6 +117,8 @@ var fights := Fights.new()
 var notice := Notice.new()
 ## The players' music (Music): melodies playing, live notes, the rest by a fire.
 var music := Music.new()
+## Work in a group: who helps whom at which work (Crews).
+var crews := Crews.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -339,6 +342,7 @@ func remove_player(who) -> void:
 	_motion.erase(who)
 	actions.forget_player(who)
 	plans.forget_player(who)
+	crews.forget(who)
 	if i >= 0:
 		players.remove_at(i)
 		workshops.remove_at(i)
@@ -424,6 +428,7 @@ func step_players(delta: float) -> void:
 	territory.step_walk(players)
 	fights.step(d, players)
 	music.step(players, Time.get_ticks_msec() / 1000.0, placed)
+	crews.step(players, workshops, placed, Time.get_ticks_msec() / 1000.0, d)
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);

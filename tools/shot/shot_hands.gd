@@ -132,6 +132,58 @@ func _chop_tree(side: int, slow: float) -> void:
 	await process_frame
 
 
+## Work in a group (Crew): Боря fells the nearest tree west of the player with an axe, his
+## swing every `c.swing` seconds; the player stands south-east of the trunk with the axe of
+## `hands`, the crew button showing «Рубить» (Crew.take). With `c.helping` the player helps:
+## the button pressed down, their figure swinging along with his, `c.pace` times as fast
+## (Crew.swing); his swings are as fast. Runs on while the shot's frames are taken.
+func _crew(c: Dictionary) -> void:
+	var w = main.world
+	var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var best := Vector2i.ZERO
+	var best_d := 1 << 30
+	for col: Vector2i in w.trees:
+		var d := (col - from).length_squared()
+		if d < best_d and w.log_col(col.x, col.y) != 0 and col.x < from.x:
+			best_d = d
+			best = col
+	var logs: int = w.log_col(best.x, best.y)
+	var foot := WorldData.level_of(logs & -logs)
+	var trunk := (Vector3(best.x, foot + 1, best.y) + Vector3(0.5, 0.5, 0.5)) * CELL
+	var mine := Vector2i(best.x + 2, best.y + 1)
+	main.player.position = Vector3(mine.x + 0.5, w.surface_y(mine.x, mine.y), mine.y + 0.5) * CELL
+	main.host.player.position = main.player.position
+	var his := Vector2i(best.x - 2, best.y + 1)
+	var at := Vector3(his.x + 0.5, w.surface_y(his.x, his.y), his.y + 0.5) * CELL
+	main.render_toggles.set_hidden("chunks: grass", true)
+	for i in 20:
+		await process_frame
+	main.player.facing = "w"
+	var helping: bool = c.get("helping", false)
+	var pace: float = float(c.get("pace", 1.8)) if helping else 1.0
+	main.crew.take([[[2, "chop", trunk]], 2 if helping else 0, 1.0, 0])
+	_crew_pump(at, trunk, float(c.get("swing", 0.9)) / pace, helping)
+	await process_frame
+
+
+## Keeps Боря swinging at `trunk` every `swing` seconds from `at` (PEOPLE), and the player
+## along with him when `helping` (Crew.swing), for the rest of the run.
+func _crew_pump(at: Vector3, trunk: Vector3, swing: float, helping: bool) -> void:
+	var n := 0
+	var axe := ["tools:stone_axe", ""]
+	while true:
+		n += 1
+		main.others.take_people([[2, "Боря", at, Vector2i(1, 0), axe, 0, false, false, true, "chop", swing, n, trunk, {},
+			true, Vector3.INF, "", "", {}]])
+		if helping:
+			main.crew.swing(["", swing, trunk])
+		# Game time (frames of --fixed-fps add up to it as the run's do).
+		var gone := 0.0
+		while gone < swing:
+			await process_frame
+			gone += root.get_process_delta_time() * Engine.time_scale
+
+
 ## The player east of the nearest tree west of them strikes it `blows` times (TreeHits: the
 ## crown shudders, wood chips fly toward them, Tracks.chips), then it is felled and falls west,
 ## across the view, raising dust as it lands (TreeHits._land_dust). Frames every `ms` of the

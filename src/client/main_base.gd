@@ -85,6 +85,7 @@ const Away := preload("res://src/client/away.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Team := preload("res://src/client/game/team.gd")
+const Crew := preload("res://src/client/game/crew.gd")
 const Land := preload("res://src/client/game/land.gd")
 const LandView := preload("res://src/client/view/land_view.gd")
 const PlanView := preload("res://src/client/view/plan_view.gd")
@@ -162,6 +163,8 @@ var gathering: Gathering
 var markers: Markers
 ## The player's team and the invitations to one, as the server tells them.
 var team: Team
+## Work in a group: what the player may join and whom they help, as the server tells it.
+var crew: Crew
 ## The land claimed and the painting of it, as the server tells them.
 var land: Land
 ## The rules of play the playtest page sets (free building, tool wear, instant crafting).
@@ -240,7 +243,7 @@ enum Phase {NONE, MODULES, UI, WORLD, PLAY}
 ## The fields each phase makes: `_reach` reports one still null as an error, so the order
 ## is checked, not only written (`missing`, which save_test checks).
 const BUILT_BY := {
-	Phase.MODULES: ["perf", "team", "land", "controls", "build", "farm", "settings", "auto_quality",
+	Phase.MODULES: ["perf", "team", "crew", "land", "controls", "build", "farm", "settings", "auto_quality",
 		"mod_reload", "sound", "save", "rules", "view", "chunks", "sky", "clock", "props", "placed",
 		"wildlife", "character", "trip", "gathering", "hands", "workshop", "mirror", "markers",
 		"world_root", "death_fx"],
