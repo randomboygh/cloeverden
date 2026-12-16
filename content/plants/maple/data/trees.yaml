@@ -1,4 +1,5 @@
 - id: maple
+  nectar: 0.5
   title: "[plants.trees.maple]"
   shape: lobed
   leaf: scales

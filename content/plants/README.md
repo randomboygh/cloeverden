@@ -109,6 +109,12 @@ content/plants/
                         level 1); apple juice into cider in 3, beer wort (grain boiled in a pot) into beer in 4, cider left on
                         into vinegar in 7, mushrooms pickled in vinegar (cooking level 2); cider and beer are `strong`; the
                         book's article «Fermenting» opens in the first autumn
+  beekeeping/           "Beekeeping": a log hive (a log, a plank, cord, an axe; crafting level 1) and a frame hive (planks,
+                        branches, cord at the workbench, building level 2) settle by a swarm in spring and summer when
+                        flowers and blooming trees (`nectar`) are near, then fill with honeycombs by the bloom around and the
+                        season (Hives); combs press in a pot into honey and beeswax; wax candles, a jam of each berry with
+                        honey, mead wort fermenting into mead in the barrel, honey gingerbread in the kiln; a hive opened
+                        without a smoker or a burning torch in hand stings (`bee_stings`)
   marinade/             "Marinade": meat and fish of "Animals" kept with vinegar instead of salt (cooking level 2)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot

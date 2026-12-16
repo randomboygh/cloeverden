@@ -999,6 +999,17 @@ const SHOTS := {
 	"snare-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put": [["tools:snare", [-2.0, -3.0], {"snared": "animals:grouse"}], ["tools:trap", [0.0, -3.0]], ["tools:snare", [2.0, -3.0], {"snared": "animals:duck"}],
 			["tools:snare", [4.0, -3.0]]]},
+	# Beehives on a summer meadow (plants/beekeeping): a log hive and a frame hive with bees, an empty log hive,
+	# and what the bees give and what is made of it lying in front; grass hidden. `-bees` with the grass and its
+	# flowers, closer, frames for a GIF of the bees flying (run with --fixed-fps 30).
+	"beehive": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["plants:log_hive", [-2.0, -3.0], {"bees": 2}], ["plants:frame_hive", [0.0, -3.0], {"bees": 3}], ["plants:log_hive", [2.0, -3.0]]],
+		"drops": ["plants:honeycomb", "plants:honey", "plants:beeswax", "plants:wax_candle", "plants:smoker", "plants:bee_colony",
+			"plants:mead_wort", "plants:mead", "plants:honey_gingerbread", "plants:blueberry_jam", "plants:raspberry_jam",
+			"plants:currant_jam", "plants:cranberry_jam", "plants:rosehip_jam", "plants:rowan_jam", "plants:cherry_jam", "plants:apple_jam"]},
+	"beehive-bees": {"time": 0.42, "season": 1, "find": "meadow", "warm": true, "hud": false, "settings": {"pixel_scale": 4}, "zoom": 2.0,
+		"put": [["plants:log_hive", [-1.0, -2.0], {"bees": 2}], ["plants:frame_hive", [2.0, -2.0], {"bees": 3}]],
+		"frames_every": 40, "frames_ms": 0},
 	# Fish traps on the bottom of shallow water by the shore, turned different ways; grass hidden.
 	"fish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},

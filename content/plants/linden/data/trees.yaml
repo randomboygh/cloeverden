@@ -1,4 +1,5 @@
 - id: linden
+  nectar: 1.0
   title: "[plants.trees.linden]"
   shape: round
   leaf: soft

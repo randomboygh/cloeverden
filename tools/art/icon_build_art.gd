@@ -1195,6 +1195,36 @@ const ART := {
 		"..bb....aa..",
 		"............",
 	]],
+	# The beehives (plants/beekeeping): a log hive, a hollowed log standing up with a plank lid and a dark
+	# entrance, bees by it; a frame hive, a box of planks on legs under a roof, its entrance a slit low down.
+	"log_hive": [["bark", "endgrain", "black", "yellow"], [
+		"............",
+		"....fghgf...",
+		"..efgghhgfe.",
+		"..eeffffeee.",
+		"...cddcbba..",
+		"...cdiicba..",
+		"...cddcbba.n",
+		"...cdccbba..",
+		"..mcddcbba..",
+		"...cdccbba..",
+		"...bbcbbaa..",
+		"............",
+	]],
+	"frame_hive": [["planks", "wood", "black", "yellow"], [
+		"............",
+		"...ghhhhgf..",
+		"..ghhhhggff.",
+		".eeffffeeee.",
+		"..cddddccb..",
+		"..cbbbbbba.n",
+		"..cddddccb..",
+		"..cbbbbbba..",
+		"m.ciiiiiba..",
+		"..cddddccb..",
+		"..b......a..",
+		"............",
+	]],
 }
 
 const VARIANTS := {

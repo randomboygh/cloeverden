@@ -3,6 +3,7 @@
 # is drawn as a log of "Timber". Where the species grows is up to the biomes (content/biomes), not the tree.
 # seed — apple seeds: left by a felled apple tree now and then (seed_chance), picked by hand in autumn (seeds) and left of an apple eaten (its pips).
 - id: apple
+  nectar: 0.8
   title: "[plants.trees.apple]"
   shape: round
   leaf: scales

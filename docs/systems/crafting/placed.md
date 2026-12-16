@@ -130,3 +130,15 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `shop`, the knowledge from `knowledge`; between events the copy counts the first work's time itself so that
   the strip goes, but does not finish the work) and the copy of things `remote_placed.gd` (chests from the
   event `chest`); the player's workshop itself runs on the server (`PlayerLink`), the things — in its session.
+
+Beehives (backlog 2в.11, bundle `plants/beekeeping`): a store whose item has `hive` is indexed in `Placed.hives`
+and grown by `src/shared/game/hives.gd`, a step of the session every `Hives.EVERY` seconds. An empty hive takes
+a swarm (`hive_bees`, the colony item put into it) in spring and summer with the chance `1 − exp(−days /
+hive_settle)` while the bloom around it is at least `hive_bloom`; a settled one adds `hive` combs (`hive_comb`) a
+day times the bloom and the season (`SEASON_BLOOM`) up to `hive_holds`, the part of a comb kept in the thing's
+`honey` (saved). The bloom (`bloom`, saved) is the `nectar` of flowering plants (`Grass.plants_on`) and blooming
+trees within `hive_reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and anew each `BLOOM_DAYS`. Opening a
+settled hive (`Requests._bag`) calls `Hives.disturb`: outside winter, without a `calms_bees` item in the hands (a
+light only lit), it stings with `hive_sting`: a wound and the illness `hive_stung`, once in `STING_GAP` seconds.
+The client draws bees round settled hives near the player by day (`src/client/game/bees.gd`, owned by `Props`:
+a cloud at the entrance, a few flying to flowers, the `bees` hum); the client knows a colony from the chest's items.

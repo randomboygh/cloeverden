@@ -87,6 +87,8 @@ var snows: Array = []
 ## The traps set down (an item's `trap` or `fish_trap`), which the traps' step goes over
 ## (2026-12-03 audit GAME-109).
 var traps: Array = []
+## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
+var hives: Array = []
 ## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
@@ -324,7 +326,8 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
-## (see Placed.tap_top), `water` a rain catcher holds, `melt` how far snow has melted.
+## (see Placed.tap_top), `water` a rain catcher holds, `melt` how far snow has melted,
+## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
@@ -349,6 +352,10 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.by = more.by
 	if rec.get("rain_water", 0.0) > 0.0:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
+	if rec.get("hive", 0.0) > 0.0:
+		# A beehive's honey not yet a comb and the bloom round it (Hives).
+		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
+		e.bloom = clampf(float(more.get("bloom", 0.0)), 0.0, 1.0)
 	if rec.get("melts", 0.0) > 0.0:
 		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
 	if rec.fire:
@@ -815,6 +822,8 @@ func _index(e: Dictionary) -> void:
 		_add_to(_role_chunks.traps, chunk, e)
 	if e.items != null:
 		stores.append(e)
+		if float(Items.get_item(e.item).get("hive", 0.0)) > 0.0:
+			hives.append(e)
 	if is_catcher(e):
 		catchers.append(e)
 	if e.has("melt"):
@@ -829,7 +838,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives]:
 		_drop(list, e)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
@@ -849,6 +858,7 @@ func _reindex() -> void:
 	catchers = []
 	snows = []
 	traps = []
+	hives = []
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
 	for e: Dictionary in things + lights:
 		_index(e)

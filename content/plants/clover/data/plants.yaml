@@ -2,6 +2,7 @@
 # clover standing tall), each in three greens, in wide fields on the open
 # meadows. Hares and deer come to graze on it (their `likes`).
 - id: clover
+  nectar: 0.8
   kind: custom
   title: "[plants.plants.clover]"
   sprite: clover

@@ -1,4 +1,5 @@
 - id: bird_cherry
+  nectar: 0.6
   title: "[plants.trees.bird_cherry]"
   shape: lobed
   leaf: pointed

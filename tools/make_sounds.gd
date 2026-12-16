@@ -53,6 +53,8 @@ const SOUNDS := {
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
 	"bell_ring": ["tools/bell", 1, false],
+	# The hum of a beehive near (plants/beekeeping, Bees).
+	"bees": ["plants/beekeeping", 3, false],
 	"mow": ["tools/scythe", 3, false],
 	"place": ["sounds/player", 3, false],
 	"pickup": ["sounds/player", 2, false],
@@ -240,6 +242,25 @@ func _crickets(_v: int) -> PackedFloat32Array:
 
 ## One phrase of a near cricket: a chirp of a few pulses, each variant its own count,
 ## pace and swell, or (the last) a short trill; Nature plays them at each cricket's pitch.
+## The hum of a hive's bees, a second and a half: a few bees each a buzzing tone of its own
+## (a low fundamental with many harmonics, its pitch wavering as it turns), swelling and fading.
+func _bees(_v: int) -> PackedFloat32Array:
+	var span := 1.6
+	var b := Synth.silence(span)
+	for k in 5:
+		var hz := rng.randf_range(190.0, 260.0)
+		var wob := rng.randf_range(3.0, 7.0)
+		var depth := rng.randf_range(4.0, 12.0)
+		var ph := rng.randf() * TAU
+		var buzz := Synth.tone(span, func(t: float) -> float: return hz + sin(t * wob + ph) * depth,
+			[[1.0, 1.0, 0.0], [2.0, 0.7, 0.0], [3.0, 0.5, 0.0], [4.0, 0.35, 0.0], [5.0, 0.25, 0.0], [7.0, 0.12, 0.0]])
+		var at := rng.randf_range(0.0, 0.5)
+		buzz = Synth.shape(buzz, func(t: float, length: float) -> float:
+			return clampf(t / 0.35, 0.0, 1.0) * clampf((length - t) / 0.5, 0.0, 1.0) * (0.75 + 0.25 * sin(t * 23.0 + ph)))
+		b = _add(b, buzz, rng.randf_range(0.4, 0.8), at * 0.3)
+	return Synth.fade(Synth.normalize(Synth.lowpass(b, 2400.0), 0.35), 0.05, 0.3)
+
+
 func _cricket(v: int) -> PackedFloat32Array:
 	var trill := v == 5
 	var hz := rng.randf_range(4100.0, 4500.0)

@@ -1,0 +1,73 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/beekeeping/bundle.yaml
+"[plants.beekeeping.bundle]": "Beekeeping"
+
+# content/plants/beekeeping/data/items.yaml
+"[plants.items.log_hive]": "Log hive"
+"[plants.items.log_hive.about]": "A hollowed log with a lid. Set it down among flowers: in spring and summer a swarm settles in it within a day or two, and the bees fill it with honeycombs. Take them out with a smoker or a burning torch in hand, or the bees sting."
+"[plants.items.frame_hive]": "Frame hive"
+"[plants.items.frame_hive.about]": "A box of planks on legs with frames inside. Bees settle in it as in a log hive, but it holds twice the honeycombs and they fill it twice as fast."
+"[plants.items.bee_colony]": "Bee colony"
+"[plants.items.bee_colony.about]": "A swarm of bees with its queen. It lives in a hive; carried to another hive, it settles there."
+"[plants.items.honeycomb]": "Honeycomb"
+"[plants.items.honeycomb.about]": "Wax cells full of honey. Pressed by hand, it gives two honeys and a beeswax."
+"[plants.items.honey]": "Honey"
+"[plants.items.honey.about]": "Sweet and thick, it never spoils. Jam, mead and gingerbread are made with it."
+"[plants.items.beeswax]": "Beeswax"
+"[plants.items.beeswax.about]": "Pressed out of the honeycombs. Candles are made of it."
+"[plants.items.wax_candle]": "Wax candle"
+"[plants.items.wax_candle.about]": "Burns brighter and twice as long as a tallow candle."
+"[plants.items.smoker]": "Smoker"
+"[plants.items.smoker.about]": "A clay pot of smouldering grass. Held in the hand at a hive, its smoke calms the bees: they do not sting."
+"[plants.items.mead_wort]": "Mead wort"
+"[plants.items.mead_wort.about]": "Honey stirred into water. In the fermenting barrel it becomes mead in three days."
+"[plants.items.mead]": "Mead"
+"[plants.items.mead.about]": "A sweet honey drink. More than three mugs and the head spins."
+"[plants.items.honey_gingerbread]": "Honey gingerbread"
+"[plants.items.honey_gingerbread.about]": "Baked in the oven from flour and honey. Filling and keeps long."
+"[plants.items.blueberry_jam]": "Blueberry jam"
+"[plants.items.blueberry_jam.about]": "Blueberries boiled with honey. It never spoils."
+"[plants.items.raspberry_jam]": "Raspberry jam"
+"[plants.items.raspberry_jam.about]": "Raspberries boiled with honey. It never spoils."
+"[plants.items.currant_jam]": "Currant jam"
+"[plants.items.currant_jam.about]": "Currants boiled with honey. It never spoils."
+"[plants.items.cranberry_jam]": "Cranberry jam"
+"[plants.items.cranberry_jam.about]": "Tart cranberries boiled with honey. It never spoils."
+"[plants.items.rosehip_jam]": "Rose hip jam"
+"[plants.items.rosehip_jam.about]": "Rose hips boiled with honey. It never spoils."
+"[plants.items.rowan_jam]": "Rowan jam"
+"[plants.items.rowan_jam.about]": "Bitter rowan berries softened by honey. It never spoils."
+"[plants.items.cherry_jam]": "Cherry jam"
+"[plants.items.cherry_jam.about]": "Cherries boiled with honey. It never spoils."
+"[plants.items.apple_jam]": "Apple jam"
+"[plants.items.apple_jam.about]": "Apples boiled with honey. It never spoils."
+
+# content/plants/beekeeping/data/recipes.yaml
+"[plants.recipes.log_hive]": "Log hive"
+"[plants.recipes.frame_hive]": "Frame hive"
+"[plants.recipes.smoker]": "Smoker"
+"[plants.recipes.honey_from_honeycomb]": "Honey and wax"
+"[plants.recipes.wax_candle]": "Wax candle"
+"[plants.recipes.mead_wort]": "Mead wort"
+"[plants.recipes.honey_gingerbread]": "Honey gingerbread"
+"[plants.recipes.blueberry_jam]": "Blueberry jam"
+"[plants.recipes.raspberry_jam]": "Raspberry jam"
+"[plants.recipes.currant_jam]": "Currant jam"
+"[plants.recipes.cranberry_jam]": "Cranberry jam"
+"[plants.recipes.rosehip_jam]": "Rose hip jam"
+"[plants.recipes.rowan_jam]": "Rowan jam"
+"[plants.recipes.cherry_jam]": "Cherry jam"
+"[plants.recipes.apple_jam]": "Apple jam"
+
+# content/plants/beekeeping/data/illnesses.yaml
+"[plants.illnesses.bee_stings]": "Bee stings"
+"[plants.illnesses.bee_stings.about]": "Swollen from the stings: work tires you more for a couple of minutes."
+
+# content/plants/beekeeping/data/guide.yaml
+"[plants.guide.beekeeping]": "Beekeeping"
+"[plants.guide.beekeeping.about]": "Set a hive down among flowers. In spring and summer bees settle in it by themselves within a day or two. The more flowers and blooming trees around (lindens, apple and cherry trees), the faster it fills with honeycombs; in autumn little, in winter none. Open it with a smoker or a burning torch in hand, or the bees sting. A honeycomb pressed by hand gives honey and wax."
+
+# content/plants/beekeeping/data/sounds.yaml
+"[plants.sounds.bees]": "Bees humming"

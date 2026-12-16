@@ -261,6 +261,13 @@ func _raw() -> Dictionary:
 		var into := Items.ferments_to(it)
 		if into != "":
 			given[Items.get_item(into).get("id", into)] = "what %s ferments into" % Items.title(it)
+	# Bees settle in a beehive by themselves and fill it with combs in game days (`hive_bees`, `hive_comb`,
+	# hives_test plays it): given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		for field in ["hive_bees", "hive_comb"]:
+			var got: String = Items.get_item(it).get(field, "")
+			if got != "":
+				given[Items.get_item(got).get("id", got)] = "what bees bring into a %s" % Items.title(it)
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"

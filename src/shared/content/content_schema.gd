@@ -363,6 +363,23 @@ const SCHEMAS := {
 		"fish_holds": {"type": "int", "min": 1, "default": 3},
 		"fish_days": {"type": "float", "min": 0.05, "default": 1.0},
 		"fish_bait": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
+		# A beehive (Hives, backlog 2в.11): a store set down that bees settle in by themselves in spring and
+		# summer (its `hive_bees` put in a slot) on average in `hive_settle` days, where the flowers round it
+		# within `hive_reach` cells (plants' and trees' `nectar`) come to at least `hive_bloom` of the full
+		# bloom; settled, it fills with `hive_comb` at `hive` a day in full bloom in spring and summer (a share
+		# of it in autumn, none in winter), `hive_holds` at most. Opened in a warm season without something that
+		# `calms_bees` in the hand, the bees sting one at `hive_sting` of the times (the illness `hive_stung`).
+		"hive": {"type": "float", "min": 0.0, "default": 0.0},
+		"hive_holds": {"type": "int", "min": 1, "default": 4},
+		"hive_reach": {"type": "int", "min": 2, "max": 32, "default": 16},
+		"hive_settle": {"type": "float", "min": 0.05, "default": 1.5},
+		"hive_bloom": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.15},
+		"hive_comb": {"type": "ref:items", "soft": true, "default": "", "rel": "produces"},
+		"hive_bees": {"type": "ref:items", "soft": true, "default": "", "rel": "produces"},
+		"hive_sting": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"hive_stung": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
+		# Held in the hand, it keeps the bees of a hive opened from stinging (a smoker, a burning torch).
+		"calms_bees": {"type": "bool", "default": false},
 		# A light is used up as it burns: once lit in a hand, one of the stack burns this
 		# many seconds and is gone (Character.burning); 0 burns for ever.
 		"burns": {"type": "float", "min": 0.0, "default": 0.0},
@@ -588,6 +605,8 @@ const SCHEMAS := {
 		"shape": {"type": "enum", "values": ["", "round", "lobed", "column", "weeping", "umbrella", "cone", "palm"], "default": ""},
 		"leaf": {"type": "enum", "values": ["", "pointed", "soft", "curly", "scales", "needles"], "default": ""},
 		"blossom": {"type": "color", "default": null},
+		# How much a tree of this kind in bloom feeds the bees of a hive near it (Hives.bloom), 0..1.
+		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"dead": {"type": "bool", "default": false},
 		"trunk": {"type": "list", "of": "int", "len": 2, "min": 0},
 		"girth": {"type": "list", "of": "int", "len": 2, "min": 2, "max": 24, "default": [6, 6]},
@@ -1058,6 +1077,8 @@ const SCHEMAS := {
 		# What digging the cell it grows on gives besides the cell's own (madder root,
 		# ActionsDig.dig): item -> how many.
 		"root": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig_out"},
+		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
+		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},
 		"sprite": {"type": "string", "default": ""},
 		"frames": {"type": "int", "min": 1, "default": 1},

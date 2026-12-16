@@ -37,13 +37,15 @@ const Eras := preload("res://src/shared/content/eras.gd")
 ## down by the spawn; `serves` — a station set down stands for the ones it names; `rots` —
 ## what food turns into when it spoils; `empties`, `fills` — what a vessel becomes drunk
 ## from, filled at water; `wears` — what ground becomes walked over often (a path); `burns` —
-## what ground becomes after a forest fire, stage by stage; `use` — a
+## what ground becomes after a forest fire, stage by stage; `hives` — what a beehive set down
+## fills with, `settles` — the colony that settles in it by itself (and lives there: its use); `use` — a
 ## use only (mending, an animal's food); `era` — the era of an item (see era). A field not
 ## here fails graph_test: the graph must know every link.
 const LINKS := {
 	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears", "materials.scorch": "burns", "materials.regrow": "burns",
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.draws_with": "use",
+	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
@@ -62,17 +64,18 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 ## The fields that say what an item is for besides being used up: an item with none of
 ## them set that no recipe needs and nothing mends with is a dead end.
 ## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door), `compass` (kept in the bag),
-## `fertilises` (put on a bed, compost), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel).
+## `fertilises` (put on a bed, compost), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
+## `hive` (a beehive, Hives), `calms_bees` (held at a hive).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "fertilises", "note_sound", "ferments_to"]
+	"dye", "on_table", "wreath", "compass", "fertilises", "note_sound", "ferments_to", "hive", "calms_bees"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
-## blow into another station (`blows`): no warning when no recipe is made at it (see _stations).
-const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows"]
+## blow into another station (`blows`), a beehive (`hive`): no warning when no recipe is made at it (see _stations).
+const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
 	"crop", "tree", "reach", "durability", "repair", "prop", "fuel", "light", "burns", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises", "instrument", "note_sound", "ferments_to", "strong"]
+	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises", "instrument", "note_sound", "ferments_to", "strong", "hive", "calms_bees"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.
@@ -83,7 +86,7 @@ const CHECKS := {"no_source": true, "never_had": true, "no_tool_item": true, "ne
 const TOLD := {"world": "the world", "start": "the start", "special": "a special source", "craft": "made",
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
-	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from",
+	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "tread": "trodden from"}
 
@@ -221,6 +224,14 @@ func _make_ways() -> void:
 							_way(to, "spoil", from)
 						"ferments":
 							_way(to, "ferment", from, brewers.slice(0, 1))
+						"hives":
+							_way(to, "hive", "placed/" + r.id)
+						"settles":
+							# The colony comes by itself and lives in the hive: that is its use.
+							_way(to, "hive", "placed/" + r.id)
+							if not uses.has(to):
+								uses[to] = []
+							uses[to].append(["lives_in", from])
 						"empties":
 							_way(to, "empty", from)
 						"fills":
