@@ -318,7 +318,7 @@ vec4 aurora_at(vec2 p, vec2 size) {
 		float k = float(i);
 		float xs = x * (1.0 + k * 0.35) + salt * (3.1 + k * 1.7);
 		// The hem: a slow wave with folds on it, lower on the nearer curtain.
-		float hem = 0.2 + k * 0.1 + 0.045 * sin(xs * 2.3 + t * 0.07) + 0.025 * sin(xs * 6.1 - t * 0.13)
+		float hem = 0.165 + k * 0.09 + 0.045 * sin(xs * 2.3 + t * 0.07) + 0.025 * sin(xs * 6.1 - t * 0.13)
 			+ 0.05 * (texture(cloud_noise, vec2(xs * 0.35 + t * 0.004, 0.31 + k * 0.4)).r - 0.5);
 		float d = hem - y;
 		if (d < -0.012 || d > 0.32) {
@@ -331,11 +331,11 @@ vec4 aurora_at(vec2 p, vec2 size) {
 		// Where along it the curtain is bright and where it thins out to nothing.
 		float lit = smoothstep(0.36, 0.6, texture(cloud_noise, vec2(xs * 0.22 - t * 0.003, 0.13 + k * 0.5)).r);
 		// The taller the ray, the brighter: they shoot up from the hem.
-		float tall = 0.04 + 0.2 * ray;
+		float tall = 0.03 + 0.13 * ray;
 		float f = d < 0.0 ? 1.0 + d / 0.012 : exp(-d / tall) * (0.3 + 0.7 * ray);
 		// The hem's own bright line.
 		f += d >= 0.0 ? 0.5 * (1.0 - smoothstep(0.0, 0.012, d)) : 0.0;
-		float a = clamp(f * lit, 0.0, 1.2) * (0.7 - k * 0.25);
+		float a = clamp(f * lit, 0.0, 1.2) * (0.5 - k * 0.18);
 		// Green low, through teal to violet high, a faint pink under the brightest hems.
 		vec3 col = mix(vec3(0.3, 1.0, 0.55), vec3(0.25, 0.75, 0.8), smoothstep(0.02, 0.1, d));
 		col = mix(col, vec3(0.7, 0.3, 1.0), smoothstep(0.06, 0.2, d));
