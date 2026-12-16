@@ -283,12 +283,7 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
-	points = {}
-	var p: Variant = d.get("points")
-	if p is Dictionary:
-		for k: Variant in p:
-			if (p[k] is float or p[k] is int) and p[k] > 0:
-				points[str(k)] = float(p[k])
+	points = _numbers(d.get("points"))
 	best = _numbers(d.get("best"))
 	idle = _numbers(d.get("idle"))
 	_inherit(d.get("known"))
@@ -316,10 +311,13 @@ func _inherit(known: Variant) -> void:
 
 
 ## {String -> float} of the positive numbers of saved or sent `v`.
+## A skill saved under an id it had before (the records' `was`: hardiness and strength, now
+## one skill) is read as the skill it became, the larger number of those that joined.
 static func _numbers(v: Variant) -> Dictionary:
 	var out := {}
 	if v is Dictionary:
 		for k: Variant in v:
 			if (v[k] is float or v[k] is int) and v[k] > 0:
-				out[str(k)] = float(v[k])
+				var id: String = Skills.Content.canon("skills", str(k))
+				out[id] = maxf(out.get(id, 0.0), float(v[k]))
 	return out

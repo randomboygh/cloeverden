@@ -10,9 +10,9 @@
 # that a swing does not wear the tool (0.5 by default); might — by what share a tool's blow is stronger at the
 # last level (hunting only: 0.5; for the others 0 — the tool decides the strength of a blow); stealth — by what share the wary
 # beasts notice one stalking nearer at the last level (hunting only: 0.3, Wildlife.notice); health — the most health added at the last
-# level, a whole cell of 10 at a time (hardiness: 50, a cell every second level; its each — points for one health lost, and a quarter
+# level, a whole cell of 10 at a time (physique: 50, a cell every second level; its each — points for one health lost, and a quarter
 # point a second hungry, thirsty, cold or hot); carry — the kilograms added to the carrying limit at the last
-# level, an even share at each (strength: 60, 6 kg a level; it grows a point a second walking with at least 70% of
+# level, an even share at each (physique: 60, 6 kg a level; it grows a point a second walking with at least 70% of
 # the limit on the back, two past the limit). Without first and growth: 120 points
 # for the first level, each next one 1.45 times dearer (the tenth is about three hours of pure work).
 # aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
@@ -133,12 +133,14 @@
   group: gain
   order: 9
   yield: 0.6
-- id: hardiness
-  title: "[core.skills.hardiness]"
-  description: "[core.skills.hardiness.about]"
-  grows: "[core.skills.hardiness.grows]"
-  item: plants:bandage
+- id: physique
+  was: [hardiness, strength]
+  title: "[core.skills.physique]"
+  description: "[core.skills.physique.about]"
+  grows: "[core.skills.physique.grows]"
+  item: tools:wicker_bag
   role: endure
+  also: [carry]
   group: body
   order: 10
   each: 4
@@ -147,16 +149,4 @@
   care: 0.0
   quality: 0
   health: 50
-- id: strength
-  title: "[core.skills.strength]"
-  description: "[core.skills.strength.about]"
-  grows: "[core.skills.strength.grows]"
-  item: tools:wicker_bag
-  role: carry
-  group: body
-  order: 11
-  speed: 0.0
-  effort: 0.0
-  care: 0.0
-  quality: 0
   carry: 60

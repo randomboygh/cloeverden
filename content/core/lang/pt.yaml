@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Cresce enquanto você nada. Nada mais rápido (depois também em jangadas e barcos)."
 "[core.skills.farming]": "Cultivo"
 "[core.skills.farming.about]": "Canteiros com enxada, semeadura, rega e colheita. Trabalha os canteiros mais rápido, às vezes colhe um a mais."
-"[core.skills.hardiness]": "Robustez"
-"[core.skills.hardiness.about]": "Cresce com os ferimentos, a fome, a sede, o frio e o calor suportados. A cada dois níveis, ganha-se uma célula de vida."
-"[core.skills.strength]": "Força"
-"[core.skills.strength.about]": "Cresce ao andar com carga pesada: acima de 70%, o dobro da velocidade quando há sobrecarga. Cada nível acrescenta 6 kg ao que você carrega."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Início padrão"

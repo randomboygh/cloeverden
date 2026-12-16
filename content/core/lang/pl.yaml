@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Rośnie, gdy pływasz. Pływa szybciej (później też na tratwach i łodziach)."
 "[core.skills.farming]": "Uprawa"
 "[core.skills.farming.about]": "Grządki motyką, siew, podlewanie i zbiory. Szybciej pracuje na grządkach, czasem zbiera jedno więcej."
-"[core.skills.hardiness]": "Hart ducha"
-"[core.skills.hardiness.about]": "Rośnie od przebytych ran, głodu, pragnienia, zimna i upału. Co drugi poziom dodaje komórkę zdrowia."
-"[core.skills.strength]": "Siła"
-"[core.skills.strength.about]": "Rośnie od chodzenia z ciężkim ładunkiem: od 70% limitu, dwa razy szybciej przy przeciążeniu. Każdy poziom dodaje 6 kg do tego, co udźwigniesz."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Zwykły start"

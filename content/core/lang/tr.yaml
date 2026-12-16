@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Yüzdükçe artar. Daha hızlı yüzer (sonra sallarda ve teknelerde de)."
 "[core.skills.farming]": "Tarım"
 "[core.skills.farming.about]": "Çapayla tarhlar, ekim, sulama ve hasat. Tarhlarda daha hızlı çalışır, bazen bir fazla toplar."
-"[core.skills.hardiness]": "Dayanıklılık"
-"[core.skills.hardiness.about]": "Yaralanmalardan, açlıktan, susuzluktan, soğuktan ve sıcaktan yaşanan her şeyle artar. Her ikinci seviye bir can hücresi ekler."
-"[core.skills.strength]": "Güç"
-"[core.skills.strength.about]": "Ağır yükle yürümekten artar: sınırın %70'inden itibaren, aşırı yüklüyken iki kat hızlı. Her seviye taşıdığın yüke 6 kg ekler."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Standart başlangıç"

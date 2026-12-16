@@ -951,7 +951,7 @@ const SCHEMAS := {
 	# (`might`, a share of the tool's power: hunting), by what share the wary beasts notice
 	# one stalking nearer at the last level (`stealth`: hunting, Wildlife.notice) and the chance a swing does not
 	# wear the tool (`care`), and the most health it adds at the last level (`health`, given
-	# a whole cell of Vitals.CELL at a time as the levels go: hardiness, role `endure`, grows
+	# a whole cell of Vitals.CELL at a time as the levels go: physique, role `endure`, grows
 	# from the health lost and the time spent hungry, thirsty, cold or hot; its `each` is the
 	# points for one health lost), and the kilograms it adds to the carrying limit at the
 	# last level (`carry`, an even share at each level: strength, role `carry`, grows from
@@ -977,6 +977,8 @@ const SCHEMAS := {
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"grows": {"type": "string", "default": ""},
 		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		# The other works it grows from and serves, beside `role` (the body: endure, and carry).
+		"also": {"type": "list", "of": "enum", "values": ["endure", "carry"], "default": []},
 		"order": {"type": "int", "min": 0, "default": 0},
 		# The group its bar stands in on the «Character» tab: what is got from the world, what
 		# is made, the body (PersonPanel.GROUPS).

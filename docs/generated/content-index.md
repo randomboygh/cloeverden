@@ -70,7 +70,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 31 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 97 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
-| `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
+| `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 1 | ok |
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 12 | ok |
@@ -187,7 +187,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:iron_bar` | Iron ingot | Materials | A dark, strong metal. It makes the anvil and iron tools. | `materials/iron` | 5. Iron | 1 / 28 | ok |
 | `materials:tin_ore` | Tin ore | Materials | A dark heavy ore with light grains. A copper pickaxe mines it. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `materials:tin_bar` | Tin ingot | Materials | A soft silvery metal. With copper it makes bronze. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
-| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 32 | ok |
+| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 33 | ok |
 | `materials:gold_ore` | Gold ore | Materials | Quartz with yellow veins of gold. A bronze pickaxe mines it. | `materials/gold` | 4. Bronze | 0 / 2 | ok |
 | `materials:gold_bar` | Gold ingot | Materials | A heavy, soft yellow metal. Ingots are put together into gold blocks. | `materials/gold` | 4. Bronze | 0 / 5 | ok |
 | `materials:gold_block` | Gold block | Blocks | A shiny yellow block for buildings. | `materials/gold` | 5. Iron | 1 / 2 | ok |
@@ -1160,12 +1160,12 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. | `core` | 1 / 0 | ok |
 | `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. | `core` | 1 / 0 | ok |
 | `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. | `core` | 1 / 0 | ok |
-| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, kiln and forge. Crafts faster; tools and clothes come out sturdier. Levels open new recipes: leather and cloth at 1, copper and pottery at 2, bronze at 3, iron at 4, steel at 6. | `core` | 1 / 0 | ok |
+| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes: leather and cloth at 1, pottery and copper tools at 2, bronze tools at 3. | `core` | 1 / 0 | ok |
+| `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: copper at 2, bronze at 3, iron at 4, steel at 6. | `core` | 1 / 0 | ok |
 | `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens windows, roof tiles, big doors and gates. | `core` | 1 / 0 | ok |
 | `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion; at level 2 opens teas, dyes and bread. | `core` | 1 / 0 | ok |
 | `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the composite bow. | `core` | 1 / 0 | ok |
 | `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the winter rod and the ice auger. | `core` | 1 / 0 | ok |
 | `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water; opens the rowing boat. | `core` | 1 / 0 | ok |
 | `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 1 / 0 | ok |
-| `core:hardiness` | Hardiness |  | Grows from wounds, hunger, thirst, cold and heat lived through. Every second level adds a cell of health. | `core` | 1 / 0 | ok |
-| `core:strength` | Strength |  | Grows from walking with a heavy load: from 70% of the limit, twice as fast when overloaded. Each level adds 6 kg to what you carry. | `core` | 1 / 0 | ok |
+| `core:physique` | Physique |  | The body grows tougher from heavy loads, wounds, hunger, thirst, cold and heat. Every second level adds a cell of health, every level 6 kg to the weight you can carry. | `core` | 1 / 0 | ok |

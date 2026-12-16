@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Wächst beim Schwimmen. Schwimmt schneller (später auch auf Flößen und Booten)."
 "[core.skills.farming]": "Anbau"
 "[core.skills.farming.about]": "Beete mit der Hacke, Säen, Gießen und Ernten. Arbeitet schneller an Beeten, erntet manchmal eins mehr."
-"[core.skills.hardiness]": "Abhärtung"
-"[core.skills.hardiness.about]": "Wächst mit überstandenen Wunden, Hunger, Durst, Kälte und Hitze. Jede zweite Stufe fügt ein Gesundheitsfeld hinzu."
-"[core.skills.strength]": "Kraft"
-"[core.skills.strength.about]": "Wächst beim Gehen mit schwerer Last: oberhalb von 70%, doppelt so schnell bei Überlastung. Jede Stufe erhöht die Tragkraft um 6 kg."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Normaler Start"
