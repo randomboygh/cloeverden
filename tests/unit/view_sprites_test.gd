@@ -14,7 +14,7 @@ const COLOURS_SEEN := 160
 
 func run() -> void:
 	_test_sprite_sheet()
-	_test_preview_keeps_texture()
+	_test_preview_ring()
 	_test_eat()
 	_test_reach()
 	_test_gestures()
@@ -99,26 +99,45 @@ func _test_sprite_sheet_standing_only() -> void:
 	_check(not f.target.falls_made and steps <= 10, "the standing frames alone: no falls, a step a direction (%d steps)" % steps)
 
 
-## The bag's figure draws each sheet it builds into the one texture it shows (a texture made anew on every change of the
-## hands held a PC's frame ~40 ms, 2026-12-13) and shows a sheet built before again at once, without building it.
-func _test_preview_keeps_texture() -> void:
+## The bag's figure draws each picture it shows into a texture of its own ring that the screen has not drawn lately,
+## never into the one shown (drawn into, it held a PC's tap in the bag ~70 ms, the driver waiting for the frames queued,
+## 2026-12-16; a texture made anew on each change held one ~40 ms, 2026-12-13), RING textures at most, and shows a sheet
+## built before again at once, without building it.
+func _test_preview_ring() -> void:
 	var held_axe := {"sprite": "res://content/tools/axe/sprites/held/axe.png", "anim": "chop"}
 	var preview = FigurePreview.new()
-	preview.build_for(1 << 30)
-	var tex: Texture2D = preview.sheet.texture
-	var first: PackedByteArray = preview._image.get_data()
 	preview.hold({}, {}, "right")
 	preview.build_for(1 << 30)
+	var ring: Array = preview._ring
+	var first: Texture2D = preview.sheet.texture
 	var bare: PackedByteArray = preview._image.get_data()
+	var now := Engine.get_frames_drawn()
+	var lately := now - FigurePreview.IDLE_FRAMES - 1
+	# Drawn this frame: the screen's frames queued may still draw it.
+	preview._drawn_in[0] = now
 	preview.hold({}, held_axe, "right")
 	var started: bool = preview._build != null
 	preview.build_for(1 << 30)
 	var armed: PackedByteArray = preview._image.get_data()
-	_check(tex != null and bare == first and started and armed != bare and preview.sheet.texture == tex,
-		"a thing put in the figure's hand builds its sheet anew, drawn into the same texture")
+	_check(first != null and started and armed != bare and ring.size() == 2 and preview.sheet.texture == ring[1],
+		"a thing put in the figure's hand builds its sheet anew, shown in another texture than the one drawn")
+	preview._drawn_in[1] = now
+	preview._drawn_in[0] = lately
 	preview.hold({}, {}, "right")
-	_check(preview._build == null and preview._image.get_data() == bare and preview.sheet.texture == tex,
-		"the hand emptied again shows the sheet built before at once, in the same texture")
+	_check(preview._build == null and preview._image.get_data() == bare and preview.sheet.texture == first
+		and ring.size() == 2, "the hand emptied again shows the sheet built before at once, in the texture the screen left")
+	preview._drawn_in[0] = now
+	preview.hold({}, held_axe, "right")
+	_check(preview._image.get_data() == armed and ring.size() == FigurePreview.RING and preview.sheet.texture == ring[2],
+		"with both drawn lately the ring takes a third texture")
+	preview._drawn_in[2] = now
+	preview.hold({}, {}, "right")
+	var waited: bool = preview._waiting != null and preview.sheet.texture == ring[2] and preview._image.get_data() == armed
+	preview._drawn_in[1] = lately
+	preview._show_image(preview._waiting)
+	_check(waited and ring.size() == FigurePreview.RING and preview._waiting == null and preview.sheet.texture == ring[1]
+		and preview._image.get_data() == bare,
+		"with every texture drawn lately the picture waits, the one before shown, and goes into the first one left")
 	preview.free()
 
 

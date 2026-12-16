@@ -10,8 +10,10 @@ extends Control
 ## (_draw_stand) that swings round with it, a lit mark at its front, drawn as one picture made anew only
 ## when its marks move. Only the standing frames are built (Figure.only, `idle`'s columns: the rest of the
 ## sheet would go unseen, and a hand's thing changed builds it anew), a few parts of a row a frame
-## (Figure.step, BUILD_BUDGET_US), so opening the tab never stops the menu for a frame of its own; drawn into the one
-## texture it shows (no texture made anew), and kept by look and what is held (KEPT), shown again at once.
+## (Figure.step, BUILD_BUDGET_US), so opening the tab never stops the menu for a frame of its own; kept by look and what
+## is held (KEPT), shown again at once. Each picture shown goes into a texture of its own small ring that the screen has
+## not drawn lately (RING, IDLE_FRAMES): neither a texture made anew nor the one shown, which the graphics card may still
+## be drawing frames behind.
 
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -26,6 +28,15 @@ static var built_us := 0
 ## The sheets built before kept, by look and what is held (the image of each): a hand's thing changed back shows its
 ## sheet again at once, without building it.
 const KEPT := 6
+## The textures the pictures shown go into in turn, and the frames one must have gone undrawn to be drawn into: a
+## picture drawn into the texture shown held a PC's frame of a tap in the bag ~70 ms in «rest: input» (GTX 1650: the
+## driver waiting for the frames queued that draw it, ~3 frames, 2026-12-16; a texture made anew instead held it in
+## «engine», #1313).
+const RING := 3
+const IDLE_FRAMES := 5
+## The pictures sent to the textures (_show_image) and the time it took, µs, by every preview: PerfPanel marks a frame.
+static var sends := 0
+static var send_us := 0
 ## The direction it faces at first: three quarters, as the camera sees the world.
 const FIRST := "se"
 ## The round stand it turns on, in the figure's pixels: half its width and depth across
@@ -64,6 +75,11 @@ var pixels := 4
 var crop := Rect2i()
 ## The sheet shown; null until built.
 var sheet: SpriteSheet = null
+## The ring's textures (made as they are first needed, RING at most) and the frame each was drawn last
+## (Engine.get_frames_drawn); a picture waiting for one of them to come free (_show_image), null when none.
+var _ring: Array[ImageTexture] = []
+var _drawn_in: Array[int] = []
+var _waiting: Image = null
 ## The figure being built (Figure), null when done.
 var _build = null
 ## What the sheet under way is built for (look and what is held) and the images of those built before (KEPT).
@@ -139,19 +155,48 @@ func _rebuild() -> void:
 		return
 	_build = Figure.new(look, held)
 	_build.keep_image = true
+	# Its picture goes into the ring (_show_image), not into a texture of the build's.
+	_build.shows = false
 	# The standing frames alone: the first columns, those `idle` shows (and no falls).
 	_build.only = _standing_columns()
 	_build.falls = false
-	if sheet != null:
-		_build.target.texture = sheet.texture
 	_build_key = key
 
 
-## Shows `img`, the image of a sheet built (its standing frames), in the texture shown, and reads it for the shadow.
+## Shows `img`, the image of a sheet built (its standing frames), and reads it for the shadow: drawn into a texture of
+## the ring the screen has not drawn for IDLE_FRAMES frames; while each was drawn lately (changes a frame or two apart)
+## it waits, the picture before still shown (_process).
 func _show_image(img: Image) -> void:
-	sheet.show(img)
+	var t0 := Time.get_ticks_usec()
+	var tex := _free_texture(img)
+	_waiting = null if tex != null else img
+	if tex == null:
+		return
+	sends += 1
+	send_us += Time.get_ticks_usec() - t0
+	sheet.texture = tex
 	_take(img)
 	queue_redraw()
+
+
+## A texture of the ring with `img` drawn into it: one the screen has not drawn for IDLE_FRAMES frames, else a new one
+## while the ring is not full; null while each was drawn lately.
+func _free_texture(img: Image) -> ImageTexture:
+	var now := Engine.get_frames_drawn()
+	for i in _ring.size():
+		if now - _drawn_in[i] <= IDLE_FRAMES:
+			continue
+		var tex := _ring[i]
+		if Vector2i(tex.get_size()) == img.get_size() and tex.get_format() == img.get_format() and not img.has_mipmaps():
+			tex.update(img)
+		else:
+			tex.set_image(img)
+		return tex
+	if _ring.size() >= RING:
+		return null
+	_ring.append(ImageTexture.create_from_image(img))
+	_drawn_in.append(now - IDLE_FRAMES - 1)
+	return _ring[-1]
 
 
 ## The standing frames of image `img` kept to be read for the shadow (_shadow).
@@ -193,6 +238,8 @@ func _process(delta: float) -> void:
 	# Hidden (a tab or a window not shown) it neither builds nor breathes.
 	if not is_visible_in_tree():
 		return
+	if _waiting != null and sheet != null:
+		_show_image(_waiting)
 	build_for(BUILD_BUDGET_US)
 	_time += delta
 	_stand = lerp_angle(_stand, WAYS[facing()].angle(), minf(delta * STAND_SPEED, 1.0))
@@ -206,12 +253,18 @@ func build_for(budget_us: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	while _build != null and Time.get_ticks_usec() - t0 < budget_us:
 		if _build.step():
+			# The new sheet shows the picture before till its own is in a texture of the ring.
+			var before: ImageTexture = sheet.texture if sheet != null else null
 			sheet = _build.target
+			sheet.texture = before
 			if _kept.size() >= KEPT and not _kept.has(_build_key):
 				_kept.erase(_kept.keys()[0])
 			_kept[_build_key] = _build.image
-			_take(_build.image)
+			var img: Image = _build.image
 			_build = null
+			built_us += Time.get_ticks_usec() - t0
+			_show_image(img)
+			return
 	built_us += Time.get_ticks_usec() - t0
 
 
@@ -260,6 +313,9 @@ func _draw() -> void:
 		draw_set_transform(at)
 	draw_texture_rect_region(sheet.texture, Rect2(Vector2.ZERO, drawn), src)
 	draw_set_transform(Vector2.ZERO)
+	var i := _ring.find(sheet.texture)
+	if i >= 0:
+		_drawn_in[i] = Engine.get_frames_drawn()
 
 
 ## The shadow of frame `f` (SpriteSheet.frame_at; `fs` its size) on the stand's top: runs

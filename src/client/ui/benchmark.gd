@@ -220,6 +220,8 @@ var _rows: Array = []
 var _budgets := [0, 0]
 ## How long the run waited for shaders before its cases (_warm), ms.
 var _warm_ms := 0
+## The cases timed while the game was sent to the background (Away, _measure): they went on once it was back.
+var _cut := 0
 var _layer: CanvasLayer
 var _label: Label
 ## Half the spread of the bases' ms over the run (see _make_report): a smaller Δ is noise.
@@ -351,6 +353,7 @@ func start() -> void:
 	_results = []
 	_notes = []
 	_warm_ms = 0
+	_cut = 0
 	_first = {}
 	_anchor = {}
 	_started = Time.get_ticks_msec()
@@ -649,11 +652,17 @@ func _warm() -> void:
 	if shaders == null or not shaders.pending():
 		return
 	var from := Time.get_ticks_msec()
+	var gone := _time_away()
 	shaders.rush = true
-	while shaders.pending() and Time.get_ticks_msec() - from < WARM_MOST_MS and _in_world() and not _stop:
+	while shaders.pending() and Time.get_ticks_msec() - from - (_time_away() - gone) < WARM_MOST_MS and _in_world() \
+			and not _stop:
+		# Said over the screen: on a PC's first start after an update a kind took 15 s, the picture standing (Windows:
+		# «not responding»), and the run was taken for hung (2026-12-16).
+		_show_line(-1, shaders.left())
 		await get_tree().process_frame
 	shaders.rush = false
-	_warm_ms += Time.get_ticks_msec() - from
+	_show_line()
+	_warm_ms += Time.get_ticks_msec() - from - (_time_away() - gone)
 
 
 ## Waits for the figure's sheet with what the case put in hand (Player.dressing: a step of it a frame) before the
@@ -704,6 +713,7 @@ func _built(most: int) -> void:
 	_unbuilt = Vector2i.ZERO
 	var was := tree.paused
 	var from := Time.get_ticks_msec()
+	var gone := _time_away()
 	var steady := 0
 	var shown := -1
 	while steady < BUILT_STEADY_FRAMES and not _stop and _in_world():
@@ -714,7 +724,7 @@ func _built(most: int) -> void:
 			steady += 1
 			continue
 		steady = 0
-		if Time.get_ticks_msec() - from >= most:
+		if Time.get_ticks_msec() - from - (_time_away() - gone) >= most:
 			_unbuilt = Vector2i(chunks.left_to_build(), chunks.paints_left())
 			break
 		tree.paused = true
@@ -733,6 +743,19 @@ func _built(most: int) -> void:
 ## the chunks edited, the paints waiting (the trees drawn again for «light trees»).
 func _left_to_build() -> int:
 	return game.chunks.left_to_build() + game.chunks.paints_left()
+
+
+## The game is in the background now (Away): a case timed meanwhile stands (_measure).
+func _away() -> bool:
+	var a = game.get("away")
+	return a != null and a.away
+
+
+## The time the game has spent in the background so far, ms (Away.time_away): left out of the cases' and the waits'
+## clocks.
+func _time_away() -> int:
+	var a = game.get("away")
+	return a.time_away() if a != null else 0
 
 
 func _wait(ms: int) -> void:
@@ -1230,10 +1253,18 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	# A part hidden is not looked for again meanwhile (found while the case settled).
 	game.render_toggles.still = true
 	var from := Time.get_ticks_msec()
+	var gone := _time_away()
+	var cut := false
 	var switched := from
 	var pressed := false
 	var marks := []
-	while Time.get_ticks_msec() - from < timed and not _stop and _in_world():
+	while Time.get_ticks_msec() - from - (_time_away() - gone) < timed and not _stop and _in_world():
+		# Sent to the background (another window, the app put away; Away opens no menu over a run), the case stands:
+		# neither its frames (_on_frame) nor its clock count till the game is back, and it goes on from there.
+		if _away():
+			cut = true
+			await get_tree().process_frame
+			continue
 		# A step that made something to time after (a window opened) says so.
 		if each.is_valid() and each.call() == true:
 			marks.append(_rows.size())
@@ -1252,6 +1283,8 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 		await get_tree().process_frame
 	_collect = false
 	game.render_toggles.still = false
+	if cut:
+		_cut += 1
 	var r := _summed(_rows)
 	if not marks.is_empty():
 		r.switches = _after(_rows, marks)
@@ -1409,7 +1442,7 @@ static func _summed(rows: Array) -> Dictionary:
 
 ## A frame from the statistics (PerfPanel.on_frame), while a case is timed.
 func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
-	if not _collect:
+	if not _collect or _away():
 		return
 	_budgets[0] += game.chunks.stream_budget()
 	_budgets[1] += 1
@@ -1459,6 +1492,9 @@ func _make_report() -> void:
 			+ "real draws than the calls shown). The case «stencil marks off» times them.", "muted")
 	for n: String in _notes:
 		_add(n, "accent")
+	if _cut > 0:
+		_add("The game was sent to the background while %d cases were timed: each went on once it was back, the time "
+			% _cut + "away and its frames left out.", "accent")
 	if _warm_ms > 0:
 		_add("The shaders the cases' settings needed were built before they were timed: %.0f s in all." % (_warm_ms / 1000.0),
 			"muted")
@@ -1739,7 +1775,7 @@ func _add(t: String, look := "ink", shown := "") -> void:
 # --- The line over the screen ----------------------------------------------------------
 
 ## The line over the screen: the case, or how many chunks are left to build (`building`).
-func _show_line(building := -1) -> void:
+func _show_line(building := -1, shaders := -1) -> void:
 	if _layer == null:
 		_layer = CanvasLayer.new()
 		_layer.layer = 4
@@ -1759,6 +1795,8 @@ func _show_line(building := -1) -> void:
 	_label.text = Lang.f("[benchmark_progress]", [step, steps]) + ("\n" + case_name if case_name != "" else "")
 	if building >= 0:
 		_label.text += "\n" + Lang.f("[benchmark_building]", [building])
+	if shaders >= 0:
+		_label.text += "\n" + Lang.f("[benchmark_shaders]", [shaders])
 	if _stop:
 		_label.text = Lang.t("[benchmark_stopping]")
 

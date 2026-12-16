@@ -627,6 +627,16 @@ func pending() -> bool:
 	return false
 
 
+## The kinds still to build for the mixes the settings need now (the benchmark's line over the screen): none counted
+## before the hidden view is made (the first step), the snowdrifts' kind left out.
+func left() -> int:
+	var n := 0
+	for m: Array in wanted():
+		if not done.has(m):
+			n += copies.size() - (next_kind if m == mix_later else 0)
+	return n
+
+
 ## Each step of update once every mix is built: the snowdrifts' kind under the next mix built without it, once snow
 ## came (drifts_held), a mix every PACE ms or every frame with `hurry`, alone in the hidden view; the view is let go
 ## once none is left.

@@ -4,8 +4,9 @@ extends RefCounted
 ## another. Away, nothing of the game is heard (the Master bus muted: the browser plays its
 ## loops itself, without the engine's frames), and a game on this device stops under its
 ## pause menu, which waits for the player when they come back (not over the death screen,
-## which waits itself; not when «Пауза при потере фокуса» is off). A server game goes on
-## without the player: only its sound goes, the connection stays.
+## which waits itself; not when «Пауза при потере фокуса» is off; not while the benchmark
+## runs, which leaves the time away out itself). A server game goes on without the player:
+## only its sound goes, the connection stays.
 ##
 ## What tells: the browser's `visibilitychange` (PAGE; the canvas losing focus is no
 ## leaving, a tap on the address bar or the keyboard's input takes it), Android's
@@ -36,6 +37,9 @@ const PAGE := """
 var game
 ## The game is in the background now.
 var away := false
+## When it went there last (Time.get_ticks_msec) and the time it spent there before (ms): time_away.
+var _gone_at := 0
+var _away_ms := 0
 ## The page's call (PAGE), kept while this is.
 var _on_page = null
 
@@ -69,6 +73,10 @@ func set_away(on: bool) -> void:
 	if on == away:
 		return
 	away = on
+	if on:
+		_gone_at = Time.get_ticks_msec()
+	else:
+		_away_ms += Time.get_ticks_msec() - _gone_at
 	AudioServer.set_bus_mute(0, on)
 	# No building of the world over the time away in the first frame back.
 	var chunks = game.get("chunks")
@@ -79,6 +87,12 @@ func set_away(on: bool) -> void:
 		_pause()
 
 
+## The time the game has spent in the background so far, ms, the time away now included: a benchmark's case or
+## wait goes on after it (Benchmark._measure).
+func time_away() -> int:
+	return _away_ms + (Time.get_ticks_msec() - _gone_at if away else 0)
+
+
 ## Opens the pause menu over a game on this device in the world (the menu stops it and
 ## saves); not over another window that already stopped it, nor in a server game.
 func _pause() -> void:
@@ -86,6 +100,13 @@ func _pause() -> void:
 		return
 	# Turned off in «Настройки → Игра» (the sound still goes).
 	if game.settings != null and not game.settings.value("pause_away", true):
+		return
+	# Not over a benchmark run: under the menu it stood, the shaders it was building waiting for the game's frames
+	# (a PC's first start after an update, the window left during a 15 s frame, 2026-12-16); its line stops it, and it
+	# times its cases without the time away (Benchmark._measure).
+	var bench = game.get("benchmark")
+	if bench != null and bench.running:
+		Journal.info("app", "the benchmark goes on while the game is in the background")
 		return
 	if game.get_tree().paused:
 		return

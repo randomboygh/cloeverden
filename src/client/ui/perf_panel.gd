@@ -117,8 +117,11 @@ var _objects := 0.0
 ## a benchmark takes the frames) as of the frame before, to mark what went to the graphics card.
 var _atlas_sends := 0
 var _glyphs := 0
-## The bag's figure's building time (FigurePreview.built_us) as of the frame before.
+## The bag's figure's building time (FigurePreview.built_us) and its pictures sent to its textures (FigurePreview.sends,
+## send_us) as of the frame before.
 var _preview_us := 0
+var _figure_sends := 0
+var _figure_send_us := 0
 ## When the frame's scripts ended (this panel's _process, the last of them; Time.get_ticks_usec).
 var _scripts_end := 0
 ## When the first input event and the first physics step came after the drawing of the frame before
@@ -346,6 +349,12 @@ func _engine_marks(ms := 0.0) -> void:
 	if preview != _preview_us:
 		mark("figure preview", "%.1f ms" % ((preview - _preview_us) / 1000.0))
 		_preview_us = preview
+	# Its picture sent to a texture of its ring (a sheet built before: in the tap's own handler, «rest: input»).
+	if FigurePreview.sends != _figure_sends:
+		mark("figure picture", "%d in %.1f ms" % [FigurePreview.sends - _figure_sends,
+			(FigurePreview.send_us - _figure_send_us) / 1000.0])
+		_figure_sends = FigurePreview.sends
+		_figure_send_us = FigurePreview.send_us
 	var gl := _gl.take()
 	if not gl.is_empty():
 		if gl.programs > 0.0 or gl.build_ms >= 1.0:
@@ -390,6 +399,10 @@ func _engine_split(engine: float) -> void:
 ## there after one tap in the bag that no cloud run shows (2026-12-14). The browser splits it by its own callbacks.
 func _rest_split(rest: float) -> void:
 	if OS.has_feature("web") or rest < maxf(REST_MARK_MS, usual[5] * 2.0) or _drawn_at <= 0 or _drawn_at > _frame_at:
+		return
+	# A frame timed by the engine's delta (the first after a scene was loaded) had its rest mostly before the stamps
+	# here: no part of it is told (a menu's «rest: frame end 1.1 of 136.3 ms», 2026-12-16).
+	if (_frame_at - _drawn_at) / 1000.0 < rest * 0.5:
 		return
 	# Each piece lasts from its start to the next one's.
 	var starts := [[_drawn_at, "frame end"]]

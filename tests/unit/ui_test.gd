@@ -531,10 +531,15 @@ func _test_bench_switches() -> void:
 	perf._marks.clear()
 	perf._rest_split(3.0)
 	var usual := perf.marks_now()
+	# A frame timed by the engine's delta, its rest mostly before the stamps (the first after a scene was loaded).
+	perf._frame_at = 2001100
+	perf._rest_split(136.3)
+	var unstamped := perf.marks_now()
 	perf.free()
 	_check(deferred == {"rest: physics": "71.0 of 74.0 ms"} and input == {"rest: input": "69.0 of 74.0 ms"}
-		and end == {"rest: frame end": "74.0 of 74.0 ms"} and usual.is_empty(),
-		"a long time between the frames says where it went, a usual one nothing: %s %s %s %s" % [deferred, input, end, usual])
+		and end == {"rest: frame end": "74.0 of 74.0 ms"} and usual.is_empty() and unstamped.is_empty(),
+		"a long time between the frames says where it went, a usual one or one mostly before the stamps nothing: %s %s %s %s %s"
+		% [deferred, input, end, usual, unstamped])
 
 
 ## The saved-worlds list says when a world was played in words.
