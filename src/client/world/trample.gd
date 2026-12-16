@@ -29,8 +29,16 @@ const FLUSH := 0.15
 ## Grass newly trodden is sent at once, unless the map went less than this long ago
 ## (seconds; as Tracks.SOON), so it bends under the foot, not after it.
 const SOON := 0.05
-## The clock the stamps are made with wraps here (a byte of the map).
+## The clock the stamps are made with counts this many ticks a second (TRAMPLE_TICKS in
+## grass.gdshader), so a parted pad's glide starts where it is to the 16th of a second...
+const TICKS := 16.0
+## ...and wraps here (a byte of the map): 16 seconds, longer than LIFE + 1.
 const WRAP := 256.0
+## Seconds a parted pad takes to glide aside (PART_IN in grass.gdshader); it stays out
+## HOLD and glides back until LIFE, easing at both ends (`parted`).
+const PART_IN := 0.8
+## Seconds trodden grass and a parted pad stay out (TRAMPLE_HOLD in grass.gdshader).
+const HOLD := 1.0
 
 ## Where the player is, kept up to date by Tracks.
 var focus := Vector3.ZERO
@@ -46,8 +54,8 @@ var _fresh := false
 var _since := 0.0
 ## Seconds since the map was last sent.
 var _sent := 0.0
-## The stamps not yet expired, oldest first: [when it expires (elapsed), its stamp
-## (the byte of the clock), its texels (x, z in the map, packed)].
+## The stamps not yet expired, oldest first: [when it expires (elapsed), the clock's
+## byte when it was laid, its texels (x, z in the map, packed)].
 var _living: Array = []
 
 
@@ -66,7 +74,7 @@ func _process(delta: float) -> void:
 ## sends the map to the renderer when it changed.
 func step(delta: float) -> void:
 	elapsed += delta
-	RenderingServer.global_shader_parameter_set("trample_now", fmod(elapsed, WRAP))
+	RenderingServer.global_shader_parameter_set("trample_now", fmod(elapsed * TICKS, WRAP))
 	_follow()
 	_since += delta
 	_sent += delta
@@ -112,18 +120,29 @@ func _clear_band(start: int, count: int, columns: bool) -> void:
 		image.fill_rect(rect, Color(0, 0, 0, 0))
 
 
-## Clears the stamps whose time is over, where no later one has been laid on them: the
-## clock the map keeps wraps, and an old stamp would come back.
+## Clears the stamps whose time is over, the texels of each that are LIFE old (a later
+## stamp laid on one keeps it; a parted pad's stamp may be set back): the clock the map
+## keeps wraps, and an old stamp would come back.
 func _expire() -> void:
 	while not _living.is_empty() and _living[0][0] <= elapsed:
 		var gone: Array = _living.pop_front()
-		var stamp: int = gone[1]
 		for packed: int in gone[2]:
 			var x := packed % MAP
 			var z := packed / MAP
-			if roundi(image.get_pixel(x, z).r * 255.0) == stamp:
+			var was := image.get_pixel(x, z)
+			if was.a > 0.5 and _age(was) >= LIFE:
 				image.set_pixel(x, z, Color(0, 0, 0, 0))
 				_dirty = true
+
+
+## The clock's byte now (the stamp a texel trodden now gets).
+func _stamp() -> int:
+	return int(fmod(elapsed * TICKS, WRAP))
+
+
+## Seconds since the texel `was` (of the map) was stamped.
+func _age(was: Color) -> float:
+	return fmod(elapsed * TICKS - roundi(was.r * 255.0) + WRAP * 2.0, WRAP) / TICKS
 
 
 ## Treads the grass round `feet` (the middle of the body on the ground), walking toward
@@ -136,7 +155,7 @@ func tread(feet: Vector3, heading: Vector2, scale: float) -> void:
 	var radius := RADIUS * scale
 	var reach := ceili(radius * TEXELS)
 	var centre := Vector2i(floori(feet.x * TEXELS), floori(feet.z * TEXELS))
-	var stamp := int(fmod(elapsed, WRAP))
+	var stamp := _stamp()
 	var level := posmod(roundi(feet.y / WorldData.CELL), 256)
 	var texels := PackedInt32Array()
 	for dz in range(-reach, reach + 1):
@@ -166,16 +185,17 @@ func tread(feet: Vector3, heading: Vector2, scale: float) -> void:
 ## Parts what floats on the water (water lilies, grass.gdshader) round `at` (on the
 ## surface), moving toward `heading` (x east, y south), over a lane `radius` world units
 ## wide each way: every texel is pushed straight aside, away from the path, the harder
-## the nearer the path it is, so the pads drift apart in front of a swimmer or a boat
-## and close again behind it as the stamps age. A texel pushed harder a moment ago keeps
-## its strength while it is stamped again (the pad does not slide back while passed).
+## the nearer the path it is, so the pads glide apart in front of a swimmer or a boat
+## and close again behind it as the stamps age. A pad still out when it is passed again
+## keeps its way and goes on from where it is: its strength is the larger of the two
+## and its stamp is set back so that `parted` names the same push now, still gliding
+## out (it never jumps nor slides back while passed).
 func part(at: Vector3, heading: Vector2, radius: float) -> void:
 	if heading.length_squared() < 0.0001:
 		return
 	var f := heading.normalized()
 	var reach := ceili(radius * TEXELS)
 	var centre := Vector2i(floori(at.x * TEXELS), floori(at.z * TEXELS))
-	var stamp := int(fmod(elapsed, WRAP))
 	var level := posmod(roundi(at.y / WorldData.CELL), 256)
 	var texels := PackedInt32Array()
 	for dz in range(-reach, reach + 1):
@@ -194,15 +214,36 @@ func part(at: Vector3, heading: Vector2, radius: float) -> void:
 			var strength := clampi(ceili((1.0 - off / radius) * 3.0), 1, 3)
 			var at_map := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
 			var was := image.get_pixelv(at_map)
-			if was.a > 0.5 and fmod(elapsed - roundi(was.r * 255.0) + WRAP, WRAP) < LIFE:
-				strength = maxi(strength, roundi(was.g * 255.0) / DIRS)
+			var age := 0.0
+			if was.a > 0.5 and _age(was) < LIFE:
+				var g := roundi(was.g * 255.0)
+				var push := parted(_age(was)) * float(g / DIRS)
+				dir = g % DIRS
+				strength = maxi(strength, g / DIRS)
+				age = gliding(push / strength)
+			var stamp := int(fposmod(floorf(elapsed * TICKS - age * TICKS), WRAP))
 			image.set_pixelv(at_map, Color8(stamp, dir + DIRS * strength, level, 255))
 			texels.append(at_map.y * MAP + at_map.x)
 	if texels.is_empty():
 		return
-	_living.append([elapsed + LIFE + 1.0, stamp, texels])
+	_living.append([elapsed + LIFE + 1.0, _stamp(), texels])
 	_dirty = true
 	_fresh = true
+
+
+## How far out (0..1) a pad parted `age` seconds ago is: gliding aside over PART_IN,
+## out for HOLD, gliding back until LIFE, easing at both ends (trodden in grass.gdshader).
+static func parted(age: float) -> float:
+	return smoothstep(0.0, PART_IN, age) * (1.0 - smoothstep(PART_IN + HOLD, LIFE, age))
+
+
+## The age at which a pad gliding aside is `out` (0..1) of the way: `parted` undone.
+static func gliding(out: float) -> float:
+	if out >= 1.0:
+		return PART_IN
+	if out <= 0.0:
+		return 0.0
+	return (0.5 - sin(asin(1.0 - 2.0 * out) / 3.0)) * PART_IN
 
 
 ## Starts the map round `at` (Tracks makes it).

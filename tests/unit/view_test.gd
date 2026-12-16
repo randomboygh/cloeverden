@@ -446,6 +446,20 @@ func _test_tracks() -> void:
 	_check(roundi(near.g * 255.0) / Trample.DIRS == 3 and ge / Trample.DIRS < 3, "the lilies on the path are pushed hardest")
 	tr.part(Vector3(1.3, feet.y, 1.0), Vector2(0, 1), 0.5)
 	_check(roundi(at_map.call(1.05, 1.0).g * 255.0) / Trample.DIRS == 3, "a pad pushed hard a moment ago keeps its push when passed again")
+	# A pad glides aside, never jumps: passed again half way out it goes on from there.
+	_check(Trample.parted(0.0) == 0.0 and absf(Trample.parted(Trample.PART_IN) - 1.0) < 0.001
+		and Trample.parted(Trample.LIFE) < 0.001, "a parted pad starts home, is out after PART_IN and back by LIFE")
+	_check(absf(Trample.parted(Trample.gliding(0.4)) - 0.4) < 0.01, "gliding undoes parted")
+	var half: Color = at_map.call(0.7, 1.0)
+	var gh := roundi(half.g * 255.0)
+	tr.elapsed += Trample.PART_IN * 0.5
+	var before: float = Trample.parted(tr._age(half)) * float(gh / Trample.DIRS)
+	tr.part(Vector3(0.75, feet.y, 1.0), Vector2(0, 1), 0.5)
+	var again: Color = at_map.call(0.7, 1.0)
+	var ga := roundi(again.g * 255.0)
+	var after: float = Trample.parted(tr._age(again)) * float(ga / Trample.DIRS)
+	_check(ga % Trample.DIRS == gh % Trample.DIRS and absf(after - before) < 0.25,
+		"a pad passed again while gliding keeps its way and goes on from where it is (%.2f, %.2f)" % [before, after])
 	tr.elapsed += Trample.LIFE + 2.0
 	tr._expire()
 	_check(tr._living.is_empty(), "parted lilies float back")
