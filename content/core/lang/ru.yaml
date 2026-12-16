@@ -1446,6 +1446,8 @@
 "[field.biomes.hummocks.about]": "Доля сырой земли, что поднимается травяными кочками"
 "[field.biomes.mist]": "Туман"
 "[field.biomes.mist.about]": "Насколько густой туман здесь лежит, гуще всего на рассвете и закате"
+"[field.biomes.aurora]": "Северное сияние"
+"[field.biomes.aurora.about]": "Насколько ярко здесь северное сияние ясной зимней ночью"
 "[field.biomes.color]": "Цвет на карте"
 "[field.biomes.color.about]": "Цвет на карте"
 "[field.biomes.tints]": "Оттенки"

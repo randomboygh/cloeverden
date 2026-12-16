@@ -17,6 +17,7 @@ extends Node3D
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -264,7 +265,7 @@ func _aurora(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 	# The night: from the evening to the next morning, the same number on both sides of midnight.
 	var night: int = clock.day + (1 if clock.time_of_day > 0.5 else 0)
 	var roll := _night_roll(night)
-	if on and not indoor and land > 0.0 and clock.season == clock.WINTER and roll > 0.0:
+	if on and not indoor and land > 0.0 and clock.season == Clock.WINTER and roll > 0.0:
 		want = land * roll
 		want *= 1.0 - smoothstep(AURORA_DARK.x, AURORA_DARK.y, sky.sun_light)
 		want *= smoothstep(AURORA_CLOUDS.y, AURORA_CLOUDS.x, clock.clouds)

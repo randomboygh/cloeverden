@@ -1446,6 +1446,8 @@
 "[field.biomes.hummocks.about]": "The share of wet ground that rises in grassy hummocks"
 "[field.biomes.mist]": "Mist"
 "[field.biomes.mist.about]": "How thick a fog lies here, thickest at dawn and dusk"
+"[field.biomes.aurora]": "Northern lights"
+"[field.biomes.aurora.about]": "How strong the northern lights are here on a clear winter night"
 "[field.biomes.color]": "Map colour"
 "[field.biomes.color.about]": "Its colour on the map"
 "[field.biomes.tints]": "Tints"

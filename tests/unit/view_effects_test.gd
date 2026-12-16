@@ -919,6 +919,48 @@ func _test_rainbow() -> void:
 	air.free()
 
 
+## The northern lights (AirEffects._aurora): over a land with `aurora` on a dark clear winter
+## night; none by day, out of winter, under clouds, in snowfall, under a roof or over other land;
+## a full moon dims them; some nights have none, the same night on both sides of midnight.
+func _test_aurora() -> void:
+	var air = AirEffects.new({"view": null}, null)
+	var night := 0
+	for n in range(1, 40):
+		if AirEffects._night_roll(n) > 0.0:
+			night = n
+			break
+	var sky := {"aurora_land": 1.0, "sun_light": 0.0, "moon": 0.0}
+	var clock := {"rain": 0.0, "hail": 0.0, "snowing": 0.0, "sand": 0.0, "clouds": 0.2, "fog": 0.0,
+		"season": Clock.WINTER, "day": night, "time_of_day": 0.1}
+	var after := func(changes: Dictionary, indoor := false) -> float:
+		var s := sky.duplicate()
+		var c := clock.duplicate()
+		for k: String in changes:
+			if s.has(k):
+				s[k] = changes[k]
+			else:
+				c[k] = changes[k]
+		air.aurora = 0.0
+		for i in 40:
+			air._aurora(1.0, true, s, c, indoor)
+		return air.aurora
+	_check(night > 0, "aurora: some nights have it")
+	_check(after.call({}) > 0.2, "aurora: on a dark clear winter night over a polar land")
+	_check(after.call({"day": night - 1, "time_of_day": 0.9}) == after.call({}), "aurora: the same night before midnight")
+	_check(after.call({"sun_light": 1.0}) == 0.0, "aurora: none by day")
+	_check(after.call({"season": 1}) == 0.0, "aurora: none out of winter")
+	_check(after.call({"clouds": 0.8}) == 0.0, "aurora: none under clouds")
+	_check(after.call({"snowing": 0.5}) == 0.0, "aurora: none in snowfall")
+	_check(after.call({"aurora_land": 0.0}) == 0.0, "aurora: none over other land")
+	_check(after.call({}, true) == 0.0, "aurora: none under a roof")
+	_check(after.call({"moon": 1.0}) < after.call({}), "aurora: a full moon dims it")
+	var none := false
+	for n in range(1, 60):
+		none = none or AirEffects._night_roll(n) == 0.0
+	_check(none, "aurora: some nights have none")
+	air.free()
+
+
 ## The wind's waves run the nearest of 8 ways to the wind at once at first; later they
 ## turn only once it is well off their way (not back and forth for a wind between two),
 ## dithered over WAVE_TURN seconds; hidden with their part.
@@ -1056,8 +1098,9 @@ func _test_small_effects() -> void:
 		_check(part.hidden.is_empty(), "%s: and shows again" % script.resource_path.get_file())
 		if part is Node:
 			part.free()
-	_check(names.size() == all.size() and all.size() == 18, "eighteen parts, each named once: %s" % [all])
+	_check(names.size() == all.size() and all.size() == 19, "nineteen parts, each named once: %s" % [all])
 	_test_rainbow()
+	_test_aurora()
 	_test_wave_ways()
 	_test_boat_wakes()
 	var low: Dictionary = SettingsScript.QUALITIES[0]
