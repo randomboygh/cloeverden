@@ -591,6 +591,12 @@ func _settle(shot: Dictionary) -> void:
 			# {snared: kind}: a bird snare with that bird caught in it (ActionsTame._snare_body).
 			if more.has("snared") and not e.is_empty():
 				main.session.actions._snare_body(e, more.snared, 0)
+			# {bees: combs}: a beehive settled, with that many combs in it (Hives).
+			if more.has("bees") and not e.is_empty() and e.items != null:
+				var rec := Items.get_item(e.item)
+				e.items.add(rec.hive_bees, 1)
+				if int(more.bees) > 0:
+					e.items.add(rec.hive_comb, int(more.bees))
 	# Things set down on the bottom of shallow water (fish traps): [item, turn] each, at the water cells a
 	# cell deep (air over them, the bottom under them) nearest the player, 3 cells apart at least.
 	if shot.has("put_wet"):

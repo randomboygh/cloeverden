@@ -59,6 +59,10 @@ static func prop(model: String):
 			return bookcase(2)
 		"wall_shelf":
 			return wall_shelf()
+		"log_hive":
+			return log_hive()
+		"frame_hive":
+			return frame_hive()
 	return null
 
 
@@ -713,4 +717,76 @@ static func wall_shelf() -> VoxelModel:
 	_box(m, Vector3i(6, 10, 1), Vector3i(8, 12, 3), clay, false)
 	m.set_voxel(Vector3i(6, 12, 2), clay * 0.8)
 	m.set_voxel(Vector3i(7, 12, 1), clay * 1.1)
+	return m
+
+
+## A log hive on one cell (the "Beekeeping" bundle of "Plants"): a hollowed log standing up, its bark in rough
+## rings, a lid of two planks on it with a grey stone, a dark entrance at the front a third of the way up and a
+## little landing ledge under it.
+static func log_hive() -> VoxelModel:
+	var m := VoxelModel.new()
+	var bark := Color(0.5, 0.37, 0.24)
+	var bark_dark := Color(0.34, 0.24, 0.15)
+	for y in 12:
+		var r := 3.6 if y % 4 != 3 else 3.4
+		for z in 8:
+			for x in 8:
+				var d := Vector2(x + 0.5 - 4.0, z + 0.5 - 4.0).length()
+				if d > r:
+					continue
+				var c := bark * (0.86 if (x * 5 + z * 3 + y) % 7 == 0 else 1.0)
+				if (x + y * 3) % 6 == 0 or y % 4 == 3:
+					c = bark_dark
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The entrance and the ledge under it.
+	for x in range(3, 5):
+		m.set_voxel(Vector3i(x, 4, 7), Color(0.08, 0.06, 0.05))
+		m.set_voxel(Vector3i(x, 4, 6), Color(0.08, 0.06, 0.05))
+	for x in range(2, 6):
+		m.set_voxel(Vector3i(x, 3, 7), WOOD)
+	# The lid: a round slab of two planks, the seam between them dark, a grey stone on it.
+	for z in 8:
+		for x in 8:
+			if Vector2(x + 0.5 - 4.0, z + 0.5 - 4.0).length() > 3.9:
+				continue
+			var c := WOOD_DARK * (1.3 if x < 4 else 1.12)
+			if x == 4:
+				c = WOOD_DARK * 0.8
+			m.set_voxel(Vector3i(x, 12, z), c)
+	for z in range(3, 5):
+		for x in range(2, 4):
+			m.set_voxel(Vector3i(x, 13, z), STONE * (0.9 if (x + z) % 2 == 0 else 1.0))
+	m.set_voxel(Vector3i(2, 14, 3), STONE * 1.1)
+	return m
+
+
+## A frame hive on one cell: a box of pale planks on four short legs, the seams between the planks darker, a
+## slit of an entrance low at the front over a landing board, a roof of darker planks over the box.
+static func frame_hive() -> VoxelModel:
+	var m := VoxelModel.new()
+	var pale := Color(0.78, 0.62, 0.4)
+	for y in 3:
+		for p: Vector2i in [Vector2i(1, 1), Vector2i(6, 1), Vector2i(1, 6), Vector2i(6, 6)]:
+			m.set_voxel(Vector3i(p.x, y, p.y), WOOD_DARK)
+	for y in range(3, 11):
+		for z in range(0, 8):
+			for x in range(0, 8):
+				if x > 0 and x < 7 and z > 0 and z < 7:
+					continue
+				var c := pale * (0.84 if (y - 3) % 3 == 2 else (1.06 if (x + z) % 5 == 0 else 1.0))
+				m.set_voxel(Vector3i(x, y, z), c)
+	# Its floor, under the frames.
+	for z in range(1, 7):
+		for x in range(1, 7):
+			m.set_voxel(Vector3i(x, 3, z), pale * 0.8)
+	for x in range(2, 6):
+		m.set_voxel(Vector3i(x, 4, 7), Color(0.08, 0.06, 0.05))
+		m.set_voxel(Vector3i(x, 3, 7), WOOD)
+	# The roof: a lid a voxel over the box all round at the front and the sides, a ridge on it.
+	for z in range(0, 8):
+		for x in range(0, 8):
+			m.set_voxel(Vector3i(x, 11, z), WOOD_DARK * (1.12 if x < 4 else 1.0))
+	for z in range(1, 7):
+		for x in range(2, 6):
+			m.set_voxel(Vector3i(x, 12, z), WOOD_DARK * (1.3 if x < 4 else 1.05) if x != 4 else WOOD_DARK * 0.8)
 	return m

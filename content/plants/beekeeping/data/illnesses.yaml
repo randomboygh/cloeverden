@@ -1,0 +1,10 @@
+# The bee stings of a hive opened without a smoker or a burning torch in the hand (an item's `hive_stung`, Hives):
+# swollen, work, jumps and swimming cost `effort` times more stamina for `time` seconds; a herbal tea takes a share
+# of it off as for any illness. Never caught from food or water (fields in content_schema.gd, `illnesses`).
+- id: bee_stings
+  title: "[plants.illnesses.bee_stings]"
+  description: "[plants.illnesses.bee_stings.about]"
+  icon: sick
+  time: 120
+  hunger: 1.0
+  effort: 1.4

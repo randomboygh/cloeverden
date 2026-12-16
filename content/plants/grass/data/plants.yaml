@@ -23,12 +23,14 @@
   gives: {grass_seeds: 1}
   finds: {flowers_seeds: 0.1}
   chance: 0.6
+  nectar: 1.0
 - id: herbs
   kind: herbs
   title: "[plants.plants.herbs]"
   gives: {resources:fiber: 1}
   finds: {herbs_seeds: 0.08}
   chance: 0.5
+  nectar: 0.3
 # Sedge: tussocks of long blades fanning out from one root and arching over, tinted like
 # the grass round them (`tint: grass`); in small groups, few on the meadows, thick on the
 # banks within a few cells of water, with open ground between the groups.

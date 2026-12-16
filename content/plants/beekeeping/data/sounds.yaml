@@ -1,0 +1,6 @@
+# The hum of a beehive's bees (sounds/bees_1.wav…, tools/make_sounds.gd), heard now and then by one standing by a
+# settled hive (Bees); the code asks for it by the name bees.
+- id: bees
+  title: "[plants.sounds.bees]"
+  variants: 3
+  volume: 0.5

@@ -1,6 +1,7 @@
 # Acacia: a savanna tree — a flat, wide umbrella crown high on a thin crooked trunk, small
 # blue-green leaves (fields as for the oak, content/plants/oak/data/trees.yaml). Does not shed its leaves.
 - id: acacia
+  nectar: 1.0
   title: "[plants.trees.acacia]"
   shape: umbrella
   leaf: soft

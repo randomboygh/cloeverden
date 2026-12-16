@@ -648,6 +648,21 @@ const ART := {
 		"....aaaa....",
 		"............",
 	]],
+	# A smoker (plants/beekeeping): a clay pot with a spout, grey smoke curling out of it, embers in its vent.
+	"smoker": [["clay", "ash", "fire"], [
+		"......g.....",
+		".....f.g....",
+		"......gf....",
+		".....ef.....",
+		".....cb.....",
+		"....cdcb....",
+		"...cdccbb...",
+		"..cddccbba..",
+		"..cdcccbba..",
+		"..ccjkcbaa..",
+		"...bbbaaa...",
+		"............",
+	]],
 }
 
 const VARIANTS := {
@@ -690,4 +705,5 @@ const VARIANTS := {
 	"cord_sling": ["leather_sling", {"leather": "cord"}],
 	"watering_can_full": ["watering_can", {"bark": "water"}],
 	"waterskin_sea": ["waterskin_full", {"cord": "glass", "tan": "white"}],
+	"wax_candle": ["tallow_candle", {"bone": "yellow"}],
 }

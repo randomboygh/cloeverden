@@ -16,6 +16,7 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Hives := preload("res://src/shared/game/hives.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
 const SIGN_MAX := 600
@@ -172,6 +173,9 @@ func _bag(where: Variant):
 		var e: Dictionary = _near(where)
 		if e.is_empty() or not session.territory.may(who, e.cell, "chests"):
 			return null
+		# A hand in a beehive: its bees may sting (Hives).
+		if Hives.is_hive(e):
+			session.hives.disturb(who, e)
 		return e.get("items")
 	return null
 

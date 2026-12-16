@@ -1,4 +1,5 @@
 - id: cherry
+  nectar: 0.8
   title: "[plants.trees.cherry]"
   shape: round
   leaf: scales

@@ -1,0 +1,144 @@
+# Recipes of the "Beekeeping" bundle: the log hive hollowed with an axe out of a log ("Resources"), a plank lid tied
+# with cord ("Materials"), crafting level 1; the frame hive of planks at the workbench ("Tools"), building level 2;
+# the smoker, a clay pot ("Tools", the potter's wheel) stuffed with dry grass, by hand; a honeycomb pressed by hand
+# into two honeys and a beeswax, the wax candle of wax and a fiber wick; the jams, three berries (two apples) and a
+# honey boiled in a clay pot on the core's campfire, the mead wort of honey and a full waterskin (given back empty),
+# the honey gingerbread of flour ("Ears") and honey in the oven: cooking level 6; jams and mead wort cooking level 5 (decision 202, the skills rebalance #1389).
+- id: log_hive
+  title: "[plants.recipes.log_hive]"
+  makes: log_hive
+  level: 1
+  needs: {resources:log: 1, materials:planks: 1, materials:cord: 1}
+  tools: [axe]
+  wear: 2
+  time: 14
+- id: frame_hive
+  title: "[plants.recipes.frame_hive]"
+  makes: frame_hive
+  skill: build
+  level: 2
+  needs: {materials:planks: 8, resources:branch: 2, materials:cord: 1}
+  at: tools:workbench
+  time: 16
+- id: smoker
+  title: "[plants.recipes.smoker]"
+  makes: smoker
+  level: 1
+  needs: {tools:pot: 1, resources:fiber: 3, resources:branch: 1}
+  time: 4
+- id: honey_from_honeycomb
+  title: "[plants.recipes.honey_from_honeycomb]"
+  makes: honey
+  count: 2
+  skill: cook
+  level: 1
+  needs: {honeycomb: 1}
+  also: [{item: beeswax, count: 1}]
+  process: refine
+  time: 3
+- id: wax_candle
+  title: "[plants.recipes.wax_candle]"
+  makes: wax_candle
+  level: 1
+  needs: {beeswax: 1, resources:fiber: 1}
+  time: 3
+- id: blueberry_jam
+  title: "[plants.recipes.blueberry_jam]"
+  makes: blueberry_jam
+  skill: cook
+  level: 5
+  needs: {blueberry: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: raspberry_jam
+  title: "[plants.recipes.raspberry_jam]"
+  makes: raspberry_jam
+  skill: cook
+  level: 5
+  needs: {raspberry: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: currant_jam
+  title: "[plants.recipes.currant_jam]"
+  makes: currant_jam
+  skill: cook
+  level: 5
+  needs: {currant: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: cranberry_jam
+  title: "[plants.recipes.cranberry_jam]"
+  makes: cranberry_jam
+  skill: cook
+  level: 5
+  needs: {cranberry: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: rosehip_jam
+  title: "[plants.recipes.rosehip_jam]"
+  makes: rosehip_jam
+  skill: cook
+  level: 5
+  needs: {rosehip: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: rowan_jam
+  title: "[plants.recipes.rowan_jam]"
+  makes: rowan_jam
+  skill: cook
+  level: 5
+  needs: {rowan: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: cherry_jam
+  title: "[plants.recipes.cherry_jam]"
+  makes: cherry_jam
+  skill: cook
+  level: 5
+  needs: {cherry: 3, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: apple_jam
+  title: "[plants.recipes.apple_jam]"
+  makes: apple_jam
+  skill: cook
+  level: 5
+  needs: {apple: 2, honey: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: mead_wort
+  title: "[plants.recipes.mead_wort]"
+  makes: mead_wort
+  count: 2
+  skill: cook
+  level: 5
+  needs: {honey: 2, tools:waterskin_full: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  process: refine
+  time: 3
+- id: honey_gingerbread
+  title: "[plants.recipes.honey_gingerbread]"
+  makes: honey_gingerbread
+  count: 2
+  skill: cook
+  level: 6
+  needs: {flour: 2, honey: 1}
+  at: tools:kiln
+  process: cook
+  time: 6

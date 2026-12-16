@@ -25,6 +25,8 @@ const Creatures := preload("res://src/client/game/creatures.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
 const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Hives := preload("res://src/shared/game/hives.gd")
+const Bees := preload("res://src/client/game/bees.gd")
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -140,8 +142,13 @@ const DROPS_HOLD_MS := 4000
 var _own_sack := Vector3.INF
 
 
+## The bees of the hives set down (Bees).
+var bees
+
+
 func _init(g) -> void:
 	game = g
+	bees = Bees.new(g)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -319,6 +326,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_add_top_lamps(e)
 	if Placed.is_vane(e):
 		_add_vane(e, node)
+	if Hives.is_hive(e):
+		bees.add(e)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)
 	_cut_model(node, e, model)
@@ -605,7 +614,7 @@ static func sprite_view(turn: int) -> int:
 
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
-## once it moves (_recut); once the camera has turned, the things drawn as pictures show
+## once it moves (_recut); the bees of the hives fly (Bees); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now.
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
@@ -614,6 +623,7 @@ func update() -> void:
 	_follow_heat()
 	if not _vanes.is_empty():
 		_turn_vanes()
+	bees.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
@@ -726,6 +736,7 @@ func _on_opened(e: Dictionary) -> void:
 func _on_removed(e: Dictionary) -> void:
 	_sprite_things.erase(e.cell)
 	_vanes.erase(e.cell)
+	bees.remove(e.cell)
 	var now := Time.get_ticks_msec()
 	if _gone.size() > 32:
 		for c: Vector3i in _gone.keys():

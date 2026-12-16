@@ -1,0 +1,8 @@
+# The knowledge book's article on beekeeping: it opens with the first station set down (fields as for the core's
+# guide.yaml).
+- id: beekeeping
+  title: "[plants.guide.beekeeping]"
+  description: "[plants.guide.beekeeping.about]"
+  order: 42
+  opens: station
+  item: log_hive

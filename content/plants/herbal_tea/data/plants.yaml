@@ -17,7 +17,9 @@
   winter: false
   sway: 0.4
   biomes: [biomes:steppe, biomes:forest_steppe, biomes:plateau, biomes:alpine_meadow, biomes:rock, biomes:savanna]
+  nectar: 0.8
 - id: mint
+  nectar: 0.5
   kind: custom
   title: "[plants.plants.mint]"
   sprite: mint
@@ -35,6 +37,7 @@
 # Fireweed (kind custom): thick on a burn that greens over after a forest fire (`on`: the last
 # stage of a burn, resources/soil), a tall spike of pink-purple flowers; its leaves, dried, make a tea.
 - id: fireweed
+  nectar: 1.0
   kind: custom
   title: "[plants.plants.fireweed]"
   sprite: fireweed

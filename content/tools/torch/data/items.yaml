@@ -6,6 +6,7 @@
 # (sprites/held/<sprite>.png): the brightest point of the frame is where the fire burns. scares - a burning thing in the hand
 # or placed keeps animals that fear fire away by that many world units.
 - id: torch
+  calms_bees: true
   title: "[tools.items.torch]"
   era: core:primitive
   weight: 0.3

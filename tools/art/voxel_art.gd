@@ -250,6 +250,26 @@ static func drop(model: String) -> VoxelModel:
 			return _heap(Color(0.82, 0.62, 0.3))
 		"tallow_candle":
 			return _candle()
+		"wax_candle":
+			return _candle(Color(0.96, 0.84, 0.46))
+		"bee_colony":
+			return _swarm()
+		"honeycomb":
+			return _honeycomb()
+		"honey":
+			return _honey_pot()
+		"beeswax":
+			return _wax_cake()
+		"smoker":
+			return _smoker()
+		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam":
+			return _jam(JAMS[model])
+		"mead_wort":
+			return _jug(Color(0.9, 0.68, 0.28))
+		"mead":
+			return _mug(Color(0.9, 0.68, 0.28), false)
+		"honey_gingerbread":
+			return _gingerbread()
 		"bone":
 			return _bone()
 		"fat":
@@ -2075,9 +2095,8 @@ static func _metal_needle(metal: Color) -> VoxelModel:
 
 
 ## A tallow candle standing: a pale yellow stick with a dark wick on top.
-static func _candle() -> VoxelModel:
+static func _candle(tallow := Color(0.94, 0.88, 0.66)) -> VoxelModel:
 	var m := VoxelModel.new()
-	var tallow := Color(0.94, 0.88, 0.66)
 	for y in range(0, 5):
 		for z in range(-1, 1):
 			for x in range(-1, 1):
@@ -3082,4 +3101,99 @@ static func _lantern(empty := false) -> VoxelModel:
 	m.set_voxel(Vector3i(0, 8, -1), frame)
 	m.set_voxel(Vector3i(0, 8, 1), frame)
 	m.set_voxel(Vector3i(0, 9, 0), frame)
+	return m
+
+
+## The jams of the "Beekeeping" bundle: the colour of each, as its berry's.
+const JAMS := {"blueberry_jam": Color(0.24, 0.26, 0.5), "raspberry_jam": Color(0.72, 0.18, 0.3),
+	"currant_jam": Color(0.22, 0.12, 0.24), "cranberry_jam": Color(0.7, 0.16, 0.16), "rosehip_jam": Color(0.76, 0.3, 0.16),
+	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3)}
+
+
+## A swarm of bees, a clump hanging together: dark bodies with yellow bands.
+static func _swarm() -> VoxelModel:
+	var m := VoxelModel.new()
+	var dark := Color(0.16, 0.12, 0.08)
+	var band := Color(0.88, 0.66, 0.16)
+	for y in range(0, 4):
+		var r := 1.6 if y == 0 else (2.4 if y < 3 else 1.8)
+		for z in range(-3, 3):
+			for x in range(-3, 3):
+				if Vector2(x + 0.5, z + 0.5).length() > r:
+					continue
+				m.set_voxel(Vector3i(x, y, z), band if (x + y + z) % 2 == 0 else dark)
+	return m
+
+
+## A honeycomb: a flat slab of wax, its cells dark dots of honey on top.
+static func _honeycomb() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wax := Color(0.9, 0.7, 0.26)
+	for z in range(-2, 2):
+		for x in range(-3, 3):
+			m.set_voxel(Vector3i(x, 0, z), wax * 0.85)
+			var cell := (x + (z & 1)) % 2 == 0
+			m.set_voxel(Vector3i(x, 1, z), Color(0.72, 0.44, 0.12) if cell else wax)
+	return m
+
+
+## A clay pot of honey, its golden honey heaped in the mouth and run over the rim at the front.
+static func _honey_pot() -> VoxelModel:
+	var m := _pot(Color(0.7, 0.4, 0.24))
+	var honey := Color(0.92, 0.66, 0.18)
+	for z in range(-1, 1):
+		for x in range(-1, 1):
+			m.set_voxel(Vector3i(x, 4, z), honey)
+	m.set_voxel(Vector3i(-1, 5, -1), honey * 1.08)
+	m.set_voxel(Vector3i(0, 4, 1), honey)
+	m.set_voxel(Vector3i(0, 3, 2), honey * 0.92)
+	return m
+
+
+## A round cake of beeswax.
+static func _wax_cake() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wax := Color(0.94, 0.82, 0.44)
+	for y in range(0, 2):
+		for z in range(-3, 3):
+			for x in range(-3, 3):
+				if Vector2(x + 0.5, z + 0.5).length() > 2.4:
+					continue
+				m.set_voxel(Vector3i(x, y, z), wax * (1.06 if y == 1 else 0.9))
+	return m
+
+
+## A smoker: a clay pot with a narrow spout, a wisp of grey smoke over it.
+static func _smoker() -> VoxelModel:
+	var m := _pot(Color(0.62, 0.36, 0.22))
+	for y in range(5, 7):
+		m.set_voxel(Vector3i(0, y, 0), Color(0.56, 0.32, 0.2))
+	m.set_voxel(Vector3i(0, 7, -1), Color(0.7, 0.7, 0.72))
+	m.set_voxel(Vector3i(1, 8, -1), Color(0.78, 0.78, 0.8))
+	m.set_voxel(Vector3i(-2, 1, 2), Color(0.95, 0.5, 0.16))
+	return m
+
+
+## A glass jar of jam of colour `c` under a linen cloth tied with cord.
+static func _jam(c: Color) -> VoxelModel:
+	var m := _bottle(Color(0.55, 0.78, 0.7), c, true)
+	for z in range(-2, 2):
+		for x in range(-2, 2):
+			m.set_voxel(Vector3i(x, 5, z), Color(0.9, 0.86, 0.76))
+			if x == -2 or z == 1 or x == 1 or z == -2:
+				m.set_voxel(Vector3i(x, 4, z), Color(0.66, 0.5, 0.3))
+	return m
+
+
+## A round honey gingerbread with a white glaze in dots.
+static func _gingerbread() -> VoxelModel:
+	var m := VoxelModel.new()
+	var dough := Color(0.6, 0.36, 0.18)
+	for z in range(-3, 3):
+		for x in range(-3, 3):
+			if Vector2(x + 0.5, z + 0.5).length() > 2.6:
+				continue
+			m.set_voxel(Vector3i(x, 0, z), dough * 0.85)
+			var glaze := (x + z) % 2 == 0 and absi(x) + absi(z) < 4
+			m.set_voxel(Vector3i(x, 1, z), Color(0.94, 0.92, 0.86) if glaze else dough)
 	return m

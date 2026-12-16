@@ -2,6 +2,7 @@
 # bark texture in the bundle's textures/ (48×16, as for a material: end, bark, bottom); without the field the trunk
 # is drawn as a log of "Timber". Where the species grows is up to the biomes (content/biomes), not the tree.
 - id: willow
+  nectar: 0.5
   title: "[plants.trees.willow]"
   shape: weeping
   leaf: pointed
