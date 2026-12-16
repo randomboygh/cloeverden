@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Tableaux"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Petite toile"
+"[tools.items.canvas_small.about]": "Du lin tendu sur un petit châssis de planches. Accrochez-la à un mur et touchez-la pour peindre aux teintures un tableau de 16 sur 16 points."
+"[tools.items.canvas_wide]": "Toile large"
+"[tools.items.canvas_wide.about]": "Une toile de paysage, deux fois plus large que haute. Accrochez-la à un mur et peignez un tableau de 32 sur 16 points."
+"[tools.items.canvas_tall]": "Toile haute"
+"[tools.items.canvas_tall.about]": "Une toile de portrait haute comme un mur. Accrochez-la à un mur et peignez un tableau de 16 sur 24 points."
+"[tools.items.canvas_large]": "Grande toile"
+"[tools.items.canvas_large.about]": "Une grande toile qui remplit un mur. Accrochez-la à un mur et peignez un tableau de 32 sur 24 points."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Petite toile"
+"[tools.recipes.canvas_wide]": "Toile large"
+"[tools.recipes.canvas_tall]": "Toile haute"
+"[tools.recipes.canvas_large]": "Grande toile"

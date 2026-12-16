@@ -140,6 +140,8 @@ const TOP_TAP := "top_tap"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
+## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
+const PAINT := "paint"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]

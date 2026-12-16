@@ -89,6 +89,25 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   open there are no inscriptions. The line fields are shared input fields (`TextField.fit`:
   the caret, switching the tab; [ui.md](../ui.md)). The test setting «Key log» («Debug», off by default) outputs
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
+- Paintings (backlog 2в item 10, decision 210, the bundle `tools/paintings`: canvases 16×16, 32×16, 16×24 and
+  32×24 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
+  wider than a cell lies along the wall: `_backed` picks the turn with the most solid cells behind it), the
+  picture's bottom row at voxel level `canvas_at` of the model. The picture is the record's `text`
+  (`src/shared/game/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen;
+  a point is 1 + 3 × the dye's place + its shade, so at most `MOST_DYES` 21 dyes; `Picture.clean` reads it and
+  writes it back, a letter that is no point or a dye there is not bare; `Placed.sign_text` hands a canvas's text
+  to it). `Placed.paint` (the request `paint`, `Requests.PAINT_MAX`, paced) — by the right «build»; a portion of
+  each dye the new picture paints with and the old one did not is taken from the bag (the user's picks 3А, 5А),
+  a missing one is told (`[paint_needs_dye]`) and nothing changes; the canvas is placed anew as a sign is. Taken
+  down it keeps its picture in the bag like a sign's words (`Inventory.TEXT_MOST` holds the largest). A point
+  is a voxel and a pixel of the world: `src/client/view/painting_model.gd` lays the picture on the linen's face
+  (z 1) of the model drawn by `tools/art/voxel_art.gd` `canvas` and a plank frame a voxel round it, outside the
+  model's square (drawn, takes no cell); `Props._model` keeps a model a picture. A tap opens
+  `src/client/ui/paint_window.gd` in the sign's place (`Hud.sign_window`): the grid
+  (`src/client/ui/picture_grid.gd`: paint, wipe, fill, take, «Undo»), the palette of every dye's three shades
+  (one neither in the bag nor on the picture is dim and not taken, user's pick 4А), what «Готово» will cost,
+  copy and paste as text; without the right to build only the picture. Shot flags `paintings`,
+  `paintings-west`, `paintings-window` (`places.gallery`).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in

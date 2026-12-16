@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Quadri"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Tela piccola"
+"[tools.items.canvas_small.about]": "Lino teso su un piccolo telaio di assi. Appendila a una parete e toccala per dipingere con le tinture un quadro di 16 per 16 punti."
+"[tools.items.canvas_wide]": "Tela larga"
+"[tools.items.canvas_wide.about]": "Una tela da paesaggio, larga il doppio dell'altezza. Appendila a una parete e dipingi un quadro di 32 per 16 punti."
+"[tools.items.canvas_tall]": "Tela alta"
+"[tools.items.canvas_tall.about]": "Una tela da ritratto alta come una parete. Appendila a una parete e dipingi un quadro di 16 per 24 punti."
+"[tools.items.canvas_large]": "Tela grande"
+"[tools.items.canvas_large.about]": "Una grande tela che riempie una parete. Appendila a una parete e dipingi un quadro di 32 per 24 punti."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Tela piccola"
+"[tools.recipes.canvas_wide]": "Tela larga"
+"[tools.recipes.canvas_tall]": "Tela alta"
+"[tools.recipes.canvas_large]": "Tela grande"

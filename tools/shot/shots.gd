@@ -665,6 +665,10 @@ const SHOTS := {
 	"gesture-clap": {"time": 0.4, "season": 1, "signs": "none", "gesture": "clap"},
 	"gesture-wheel": {"time": 0.4, "season": 1, "signs": "none", "gesture_wheel": true, "settings": {"solo_social": true}},
 	"signs-window": {"time": 0.4, "season": 1, "signs": "posts", "sign_window": true},
+	# Paintings (backlog 2в item 10): the four canvases painted on a room's wall, and a canvas's window.
+	"paintings": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "fill": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_violet", 1]], "settings": {"pixel_scale": 4}},
+	"paintings-window": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "fill": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_violet", 1]], "paint_window": "tools:canvas_wide"},
+	"paintings-west": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "turn": 2, "settings": {"pixel_scale": 4}},
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},
 	"build-openings-dusk": {"time": 0.8, "season": 1, "moon": 0.0, "openings": "wall"},

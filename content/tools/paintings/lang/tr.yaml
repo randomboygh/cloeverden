@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Tablolar"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Küçük tuval"
+"[tools.items.canvas_small.about]": "Küçük bir tahta çerçeveye gerilmiş keten. Duvara as ve boyalarla 16'ya 16 noktalık bir resim yapmak için dokun."
+"[tools.items.canvas_wide]": "Geniş tuval"
+"[tools.items.canvas_wide.about]": "Yüksekliğinin iki katı genişlikte bir manzara tuvali. Duvara as ve 32'ye 16 noktalık bir resim yap."
+"[tools.items.canvas_tall]": "Uzun tuval"
+"[tools.items.canvas_tall.about]": "Duvar boyunda bir portre tuvali. Duvara as ve 16'ya 24 noktalık bir resim yap."
+"[tools.items.canvas_large]": "Büyük tuval"
+"[tools.items.canvas_large.about]": "Bir duvarı dolduran büyük bir tuval. Duvara as ve 32'ye 24 noktalık bir resim yap."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Küçük tuval"
+"[tools.recipes.canvas_wide]": "Geniş tuval"
+"[tools.recipes.canvas_tall]": "Uzun tuval"
+"[tools.recipes.canvas_large]": "Büyük tuval"

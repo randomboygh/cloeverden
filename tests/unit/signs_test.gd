@@ -2,6 +2,9 @@ extends "res://tests/unit/test_case.gd"
 ## Signs (decision 183): set down, written, turned and saved; the text cut to the sign's
 ## lines and letters and made safe; a board hangs only on a wall, its back to it; taken
 ## up, a sign keeps its words in the bag, on the ground and in a save, and says them set down again.
+## Paintings (backlog 2в item 10): a picture's text read and written back, made safe; a canvas hangs
+## only on a wall, a wide one along it; painted, the dyes it paints with anew are paid; taken down
+## it keeps its picture.
 
 
 func run() -> void:
@@ -9,6 +12,9 @@ func run() -> void:
 	_test_write_and_turn()
 	_test_wall()
 	_test_taken_up()
+	_test_picture_text()
+	_test_canvas_on_wall()
+	_test_paint()
 
 
 func _test_text() -> void:
@@ -97,3 +103,99 @@ func _test_taken_up() -> void:
 			slot = i
 	_check(placed.put_from_bag(who, "tools:sign", slot, 40), "set down again from its slot")
 	_check(placed.things[-1].get("text", "") == "Дом\nрыбака", "it says what it said: %s" % [placed.things[-1].get("text", "")])
+
+
+## A picture of `dyes` with the points `points` given (the rest bare) on canvas `item`.
+func _picture(item: String, dyes: Array, points: Dictionary) -> String:
+	var size := Picture.size_of(item)
+	var bytes := PackedByteArray()
+	bytes.resize(size.x * size.y)
+	for i: int in points:
+		bytes[i] = points[i]
+	return Picture.write(PackedStringArray(dyes), bytes)
+
+
+func _test_picture_text() -> void:
+	_check(Picture.size_of("tools:canvas_wide") == Vector2i(32, 16) and Picture.size_of("tools:sign") == Vector2i.ZERO,
+		"a canvas has its points across and down, a sign none")
+	var text := _picture("tools:canvas_small", ["plants:dye_red", "plants:dye_blue", "plants:dye_green"], {0: 2, 17: 6, 255: 4})
+	_check(text == "plants:dye_red,plants:dye_blue;2" + ".".repeat(16) + "6" + ".".repeat(237) + "4",
+		"a picture names the dyes it uses, a letter a point: %s" % [text])
+	var r := Picture.read("tools:canvas_small", text)
+	_check(r.points.size() == 256 and r.points[0] == 2 and r.points[17] == 6 and r.points[255] == 4 and r.points[1] == 0,
+		"read back point by point")
+	_check(Picture.dyes_used("tools:canvas_small", text) == PackedStringArray(["plants:dye_red", "plants:dye_blue"]), "the dyes it paints with")
+	_check(Picture.clean("tools:canvas_small", text) == text and Placed.sign_text("tools:canvas_small", text) == text,
+		"a good picture stays as it is")
+	_check(Picture.clean("tools:canvas_small", "plants:dye_red;2\u202e!z") == "plants:dye_red;2" + ".".repeat(255),
+		"letters that are no point and points of no dye named are bare")
+	_check(Picture.clean("tools:canvas_small", "plants:dye_red;" + "2".repeat(400)).length() == "plants:dye_red;".length() + 256,
+		"a picture is cut to its canvas")
+	_check(Picture.clean("tools:canvas_small", "plants:dye_nothing;" + "2".repeat(256)) == "" and Picture.clean("tools:sign", text) == "",
+		"a dye there is not leaves its points bare; a sign holds no picture")
+
+
+func _test_canvas_on_wall() -> void:
+	var w := _flat(32)
+	for x in range(6, 16):
+		for y in range(1, 4):
+			w.set_cell(x, y, 9, Mat.STONE)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(20.5, 1.0, 22.5) * WorldData.CELL
+	who.inventory.add("tools:canvas_wide", 2)
+	_check(not placed.put_at(who, "tools:canvas_wide", Vector3i(20, 1, 20), 40), "a canvas is not set down on open ground")
+	who.position = Vector3(10.5, 1.0, 13.5) * WorldData.CELL
+	_check(placed.put_at(who, "tools:canvas_wide", Vector3i(10, 1, 10), 40), "a wide canvas hangs on a wall")
+	var e: Dictionary = placed.things[-1]
+	var cells: Array = placed.cells_of(e)
+	_check(e.turn == 0 and cells.size() == 4 and cells.all(func(c: Vector3i) -> bool: return c.z == 10),
+		"along the wall, its back to it to the north, four cells wide: %s %d %s" % [e.cell, e.turn, cells])
+	who.position = Vector3(9.5, 1.0, 14.5) * WorldData.CELL
+	who.facing = Vector2i(-1, 0)
+	for z in range(6, 16):
+		for y in range(1, 4):
+			w.set_cell(5, y, z, Mat.STONE)
+	_check(placed.put_at(who, "tools:canvas_wide", Vector3i(6, 1, 13), 40), "and on a wall to the west")
+	e = placed.things[-1]
+	cells = placed.cells_of(e)
+	_check(e.turn == 3 and cells.size() == 4 and cells.all(func(c: Vector3i) -> bool: return c.x == 6),
+		"its back to that wall, along it: %s %d %s" % [e.cell, e.turn, cells])
+	_check(Placed.is_canvas(e) and not Placed.is_sign(e) and e.get("text", "x") == "", "a canvas, bare")
+
+
+func _test_paint() -> void:
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	var e: Dictionary = placed.put("tools:canvas_small", Vector3i(10, 1, 10))
+	var red := _picture("tools:canvas_small", ["plants:dye_red"], {0: 1, 1: 2, 2: 3})
+	_check(not placed.paint(who, e, red) and placed.at(e.cell).get("text", "") == "" and who.said.size() == 1,
+		"no dye in the bag: nothing is painted, and they are told which: %s" % [who.said])
+	who.inventory.add("plants:dye_red", 2)
+	who.inventory.add("plants:dye_blue", 1)
+	_check(placed.paint(who, e, red) and placed.at(e.cell).text == red and who.inventory.count("plants:dye_red") == 1,
+		"painted in three shades of red: one portion of it")
+	e = placed.at(e.cell)
+	var more := _picture("tools:canvas_small", ["plants:dye_red", "plants:dye_blue"], {0: 3, 5: 4})
+	_check(placed.paint(who, e, more) and who.inventory.count("plants:dye_red") == 1 and who.inventory.count("plants:dye_blue") == 0,
+		"painted again: only the new colour is paid")
+	e = placed.at(e.cell)
+	_check(not placed.paint(who, e, _picture("tools:canvas_small", ["plants:dye_green"], {9: 1})) and placed.at(e.cell).text == more,
+		"without the new dye the picture stays")
+	var again := _placed(w)
+	again.from_list(placed.to_list())
+	_check(again.things.size() == 1 and again.things[0].text == more, "saved and loaded with its picture")
+	who.inventory.add("tools:canvas_small", 1)
+	_check(placed.take_up(who, e) and placed.things.is_empty(), "taken down")
+	var slot := -1
+	for i in who.inventory.slots.size():
+		if Inventory.text_of(who.inventory.slots[i]) == more:
+			slot = i
+	_check(slot >= 0 and who.inventory.count("tools:canvas_small") == 2, "the painting lies apart from the bare canvas, with its picture")
+	var copy := Inventory.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(who.inventory.to_dict())))
+	_check(Inventory.text_of(copy.slots[slot]) == more, "the picture is saved with the bag")
+	_check(Placed.sign_text("tools:canvas_large", "x".repeat(Inventory.TEXT_MOST)) == "" and Picture.MOST_TEXT <= Inventory.TEXT_MOST,
+		"a bag keeps the largest picture whole")

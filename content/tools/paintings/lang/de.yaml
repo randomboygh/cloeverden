@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Gemälde"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Kleine Leinwand"
+"[tools.items.canvas_small.about]": "Leinen auf einem kleinen Bretterrahmen. Häng sie an eine Wand und tippe darauf, um mit Farbstoffen ein Bild aus 16 mal 16 Punkten zu malen."
+"[tools.items.canvas_wide]": "Breite Leinwand"
+"[tools.items.canvas_wide.about]": "Eine Leinwand für Landschaften, doppelt so breit wie hoch. Häng sie an eine Wand und male ein Bild aus 32 mal 16 Punkten."
+"[tools.items.canvas_tall]": "Hohe Leinwand"
+"[tools.items.canvas_tall.about]": "Eine Leinwand für Porträts, so hoch wie eine Wand. Häng sie an eine Wand und male ein Bild aus 16 mal 24 Punkten."
+"[tools.items.canvas_large]": "Große Leinwand"
+"[tools.items.canvas_large.about]": "Eine große Leinwand, die eine Wand füllt. Häng sie an eine Wand und male ein Bild aus 32 mal 24 Punkten."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Kleine Leinwand"
+"[tools.recipes.canvas_wide]": "Breite Leinwand"
+"[tools.recipes.canvas_tall]": "Hohe Leinwand"
+"[tools.recipes.canvas_large]": "Große Leinwand"

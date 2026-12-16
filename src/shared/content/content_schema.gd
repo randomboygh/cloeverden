@@ -235,6 +235,12 @@ const SCHEMAS := {
 		"sign_lines": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"sign_width": {"type": "int", "min": 1, "max": 32, "default": 20},
 		"wall": {"type": "bool", "default": false},
+		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
+		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
+		# its picture's bottom row at voxel level `canvas_at` of its model.
+		"canvas_width": {"type": "int", "min": 0, "max": 32, "default": 0},
+		"canvas_height": {"type": "int", "min": 0, "max": 32, "default": 0},
+		"canvas_at": {"type": "int", "min": 0, "max": 16, "default": 0},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears

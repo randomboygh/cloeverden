@@ -1,0 +1,31 @@
+# Recipes of the "Paintings" bundle (decision 210): "Materials" cloth stretched on a frame of "Materials" planks at
+# the workbench; opened by the Crafting level (decision 202). The paint is the dyes, spent as a picture is painted
+# (Placed.paint). All the recipe fields are in docs/DATA_MODEL.md.
+- id: canvas_small
+  title: "[tools.recipes.canvas_small]"
+  makes: canvas_small
+  level: 1
+  needs: {materials:cloth: 1, materials:planks: 1}
+  at: workbench
+  time: 4
+- id: canvas_wide
+  title: "[tools.recipes.canvas_wide]"
+  makes: canvas_wide
+  level: 1
+  needs: {materials:cloth: 2, materials:planks: 2}
+  at: workbench
+  time: 5
+- id: canvas_tall
+  title: "[tools.recipes.canvas_tall]"
+  makes: canvas_tall
+  level: 1
+  needs: {materials:cloth: 2, materials:planks: 2}
+  at: workbench
+  time: 5
+- id: canvas_large
+  title: "[tools.recipes.canvas_large]"
+  makes: canvas_large
+  level: 2
+  needs: {materials:cloth: 3, materials:planks: 3}
+  at: workbench
+  time: 6

@@ -1,0 +1,65 @@
+# Items of the "Paintings" bundle of the "Tools and crafting" mod (decision 210, backlog 2в item 10): canvases of
+# four sizes stretched on plank frames, hung on a wall (`wall`) and painted there at a tap with the shades of the
+# dyes (the dyes bundle of "Plants"): a point a voxel, a pixel of the world (src/shared/game/picture.gd,
+# Placed.paint). `canvas_width` × `canvas_height` points, the picture's bottom row at voxel level `canvas_at`. A
+# painting taken down keeps its picture in the bag, as a sign keeps its words.
+- id: canvas_small
+  title: "[tools.items.canvas_small]"
+  description: "[tools.items.canvas_small.about]"
+  era: core:bone_leather
+  weight: 0.6
+  stack: 5
+  icon: canvas_small
+  model: canvas_small
+  prop: canvas_small
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 16
+  canvas_height: 16
+  canvas_at: 4
+- id: canvas_wide
+  title: "[tools.items.canvas_wide]"
+  description: "[tools.items.canvas_wide.about]"
+  era: core:bone_leather
+  weight: 1.0
+  stack: 5
+  icon: canvas_wide
+  model: canvas_wide
+  prop: canvas_wide
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 32
+  canvas_height: 16
+  canvas_at: 4
+- id: canvas_tall
+  title: "[tools.items.canvas_tall]"
+  description: "[tools.items.canvas_tall.about]"
+  era: core:bone_leather
+  weight: 0.9
+  stack: 5
+  icon: canvas_tall
+  model: canvas_tall
+  prop: canvas_tall
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 16
+  canvas_height: 24
+  canvas_at: 0
+- id: canvas_large
+  title: "[tools.items.canvas_large]"
+  description: "[tools.items.canvas_large.about]"
+  era: core:bone_leather
+  weight: 1.5
+  stack: 5
+  icon: canvas_large
+  model: canvas_large
+  prop: canvas_large
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 32
+  canvas_height: 24
+  canvas_at: 0

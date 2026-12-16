@@ -364,6 +364,16 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		for i in 3:
 			await process_frame
 		main.hud.open_sign(main.placed.at(places.sign_cell))
+	if shot.has("paint_window"):
+		# The window of the gallery's canvas `paint_window` (an item id) painted (places.gallery).
+		for i in 3:
+			await process_frame
+		for e: Dictionary in main.placed.things:
+			if e.item == shot.paint_window:
+				main.hud.open_sign(e)
+				break
+		for i in 3:
+			await process_frame
 	if shot.get("test", false) or shot.get("menu", false) or shot.get("bag", false) or shot.get("chest", false) \
 			or shot.get("craft", false) or shot.get("chests", false) or shot.get("campfire", false):
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).

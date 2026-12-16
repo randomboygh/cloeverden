@@ -22,6 +22,8 @@ const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Drifts := preload("res://src/shared/world/drifts.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 const CELL := 0.5
 ## How far around the player (in cells) the shore, water and lone tree searches look:
 ## the world has no edge, only the chunks generated around.
@@ -2299,3 +2301,136 @@ func uneven(w, at: Vector3, level: bool, built: bool) -> Vector3:
 		for key: Vector2i in keys:
 			main.chunks.remesh_chunk(key)
 	return Vector3(spot.x + 0.5, spot.y, spot.z + 0.5) * CELL
+
+
+## A room to show paintings in (backlog 2в item 10): on flat grass at a forest's edge near
+## `at`, 19×7 cells of plank floor walled three high with logs, no roof; on its north wall
+## (inside) the four canvases painted with the pictures of `painting`, on the west one a bare
+## small canvas. Returns where the player stands: in the room's middle, two cells from the south wall.
+func gallery(w, at: Vector3) -> Vector3:
+	var best := forest_edge(w, at, 4)
+	var h := best.y
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var r := Rect2i(best.x - 9, best.z - 5, 19, 8)
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + 6:
+			w.remove_bush(c)
+	var changed: Array[Vector3i] = []
+	for z in range(r.position.y - 3, r.end.y + 6):
+		for x in range(r.position.x - 3, r.end.x + 3):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				changed.append(Vector3i(x, top, z))
+	for z in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			for y in range(h, h + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					changed.append(Vector3i(x, y, z))
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			w.set_cell(x, h - 1, z, planks)
+			changed.append(Vector3i(x, h - 1, z))
+			if x == r.position.x or x == r.end.x - 1 or z == r.position.y or z == r.end.y - 1:
+				for y in range(h, h + 3):
+					w.set_cell(x, y, z, logs)
+					changed.append(Vector3i(x, y, z))
+	main.chunks.build_around()
+	for c in changed:
+		main.actions.cell_changed.emit(c)
+	var p = main.session.placed
+	var row := r.position.y + 1
+	var x := r.position.x + 2
+	for id: String in ["tools:canvas_small", "tools:canvas_wide", "tools:canvas_tall", "tools:canvas_large"]:
+		p.put(id, Vector3i(x, h, row), {"turn": 0, "text": painting(id)})
+		x += Placed.size_of(id) + 1
+	p.put("tools:canvas_small", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3})
+	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A picture to show on canvas `id` (Picture text): a sunset over the sea on the small one,
+## hills under a cloudy sky on the wide, a portrait on the tall, a winter night on the large.
+static func painting(id: String) -> String:
+	var size := Picture.size_of(id)
+	var dyes := PackedStringArray(["plants:dye_blue", "plants:dye_yellow", "plants:dye_green", "plants:dye_white",
+		"plants:dye_brown", "plants:dye_red", "plants:dye_black", "plants:dye_grey", "plants:dye_ochre", "plants:dye_pink",
+		"plants:dye_violet", "plants:dye_purple"])
+	var pts := PackedByteArray()
+	pts.resize(size.x * size.y)
+	for y in size.y:
+		for x in size.x:
+			pts[y * size.x + x] = _painted(id, x, y, size)
+	return Picture.write(dyes, pts)
+
+
+## The point (x, y) of the picture on canvas `id` (see painting): 1 + 3 × dye + shade.
+static func _painted(id: String, x: int, y: int, size: Vector2i) -> int:
+	var BLUE := 0
+	var YELLOW := 1
+	var GREEN := 2
+	var WHITE := 3
+	var BROWN := 4
+	var RED := 5
+	var BLACK := 6
+	var GREY := 7
+	var OCHRE := 8
+	var PINK := 9
+	var VIOLET := 10
+	var PURPLE := 11
+	var d := func(dye: int, shade: int) -> int: return 1 + dye * 3 + shade
+	match id:
+		"tools:canvas_small":
+			var sun := Vector2(x - 7.5, y - 7.0).length()
+			if y < 9:
+				if sun < 3.5:
+					return d.call(YELLOW, 0)
+				return d.call(PINK, 0) if y < 3 else d.call(OCHRE, 0) if y < 6 else d.call(YELLOW, 1)
+			if absi(x * 2 - 15) <= 6 - (y - 9) and y % 2 == 1:
+				return d.call(YELLOW, 0)
+			return d.call(BLUE, 1) if y < 12 else d.call(BLUE, 2)
+		"tools:canvas_wide":
+			var hill := 9.0 + 2.0 * sin(x * 0.35) + (1.0 if x > 20 else 0.0)
+			var far := 7.0 + 2.5 * sin(x * 0.2 + 1.5)
+			if y >= hill + 3:
+				return d.call(GREEN, 2) if (x * 7 + y * 3) % 11 == 0 else d.call(GREEN, 1)
+			if y >= hill:
+				return d.call(GREEN, 0) if (x + y) % 5 != 0 else d.call(YELLOW, 0)
+			if y >= far:
+				return d.call(GREY, 1) if y > far + 1 else d.call(WHITE, 1)
+			if (Vector2(x - 8, (y - 3) * 2).length() < 4.5) or (Vector2(x - 23, (y - 2) * 2).length() < 3.5):
+				return d.call(WHITE, 0)
+			return d.call(BLUE, 0)
+		"tools:canvas_tall":
+			var face := Vector2(x - 7.5, (y - 8.5) * 0.8).length()
+			if y >= 16:
+				return d.call(RED, 1) if absi(x * 2 - 15) <= 11 else d.call(OCHRE, 2)
+			if y >= 14 and absi(x * 2 - 15) <= 3:
+				return d.call(PINK, 0)
+			if face < 4.2:
+				if y == 8 and (x == 6 or x == 9):
+					return d.call(BLACK, 1)
+				if y == 11 and x >= 6 and x <= 9:
+					return d.call(RED, 0)
+				return d.call(PINK, 0) if x > 5 else d.call(PINK, 1)
+			if Vector2(x - 7.5, (y - 7.0) * 0.9).length() < 5.2 and y < 12:
+				return d.call(BROWN, 1)
+			return d.call(OCHRE, 2) if (x + y) % 2 == 0 else d.call(BROWN, 2)
+		"tools:canvas_large":
+			var moon := Vector2(x - 24, y - 5).length()
+			var ground := 18 + int(1.5 * sin(x * 0.4))
+			if y >= ground:
+				return d.call(WHITE, 0) if y > ground else d.call(WHITE, 1)
+			for tree: Vector2i in [Vector2i(5, 18), Vector2i(11, 19), Vector2i(16, 17)]:
+				var up := tree.y - y
+				if up >= 0 and up < 11 and absi(x - tree.x) <= (11 - up) / 3:
+					return d.call(GREEN, 2) if (up + x) % 3 != 0 else d.call(WHITE, 0)
+			if moon < 3.0:
+				return d.call(YELLOW, 0)
+			if moon < 4.0:
+				return d.call(VIOLET, 0)
+			if (x * 13 + y * 7) % 37 == 0:
+				return d.call(WHITE, 0)
+			return d.call(VIOLET, 2) if y < 6 else d.call(BLUE, 2) if y < 13 else d.call(PURPLE, 2)
+	return 0

@@ -54,6 +54,8 @@ content/tools/
   furniture/ fireplace/         furniture (tables, stools, chairs, benches, beds, cupboards, bookcases, shelves, a safe, a barrel, a brine
                                 tub, rugs and hides, a brick stove, a wreath for a door), a fireplace
   signs/                        a sign, a signpost and a notice board (their text is written by a touch)
+  paintings/                    canvases 16×16, 32×16, 16×24, 32×24 (cloth and planks at the workbench) hung on a wall and painted
+                                at a touch with the dyes' shades (`canvas_width`, `canvas_height`, `canvas_at`; the dyes are spent)
   boundary_post/                the post that claims land for its owner and their team (`claims`)
   tableware/                    things set on a table (a jug, mugs, bread, a vase, a candlestick lit by a tap: `on_table`, `top_light`)
                                 a bundle per item:

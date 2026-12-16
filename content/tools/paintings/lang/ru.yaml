@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Картины"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Маленький холст"
+"[tools.items.canvas_small.about]": "Льняное полотно на маленькой рамке из досок. Повесьте на стену и коснитесь, чтобы нарисовать красителями картину 16 на 16 точек."
+"[tools.items.canvas_wide]": "Широкий холст"
+"[tools.items.canvas_wide.about]": "Холст для пейзажа, вдвое шире, чем в высоту. Повесьте на стену и нарисуйте красителями картину 32 на 16 точек."
+"[tools.items.canvas_tall]": "Высокий холст"
+"[tools.items.canvas_tall.about]": "Холст для портрета во всю высоту стены. Повесьте на стену и нарисуйте красителями картину 16 на 24 точки."
+"[tools.items.canvas_large]": "Большой холст"
+"[tools.items.canvas_large.about]": "Большой холст во всю стену. Повесьте на стену и нарисуйте красителями картину 32 на 24 точки."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Маленький холст"
+"[tools.recipes.canvas_wide]": "Широкий холст"
+"[tools.recipes.canvas_tall]": "Высокий холст"
+"[tools.recipes.canvas_large]": "Большой холст"
