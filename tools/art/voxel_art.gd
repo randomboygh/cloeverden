@@ -163,6 +163,9 @@ static func drop(model: String) -> VoxelModel:
 			return _acorn()
 		"cone":
 			return _cone()
+		"pine_cone", "larch_cone", "fir_cone", "birch_catkin", "willow_catkin", "acacia_pod", "mangrove_propagule", \
+				"maple_samara", "red_samara", "poplar_fluff", "ceiba_pod", "linden_nut", "fan_palm_fruit", "bird_cherry":
+			return _tree_seed(model)
 		"axe":
 			return _tool(Color(0.42, 0.44, 0.46), [Vector3i(3, 0, -2), Vector3i(3, 0, -1), Vector3i(4, 0, -2), Vector3i(4, 0, -1), Vector3i(3, 0, 1), Vector3i(4, 0, 1), Vector3i(5, 0, -1), Vector3i(3, 1, -1), Vector3i(4, 1, -1)])
 		"copper_axe", "bronze_axe", "iron_axe", "steel_axe":
@@ -1817,6 +1820,55 @@ static func _cone() -> VoxelModel:
 			m.set_voxel(Vector3i(x, 0, z - 1), c)
 			if x >= 0 and x <= 1:
 				m.set_voxel(Vector3i(x, 1, z - 1), c * 1.1)
+	return m
+
+
+## A tree's seed lying on the ground (the trees' bundles, `tree` items): cones, catkins and pods along x, a maple's
+## two wings, fluff, small nuts and fruit in a heap.
+static func _tree_seed(model: String) -> VoxelModel:
+	var m := VoxelModel.new()
+	match model:
+		"pine_cone", "fir_cone", "larch_cone":
+			var c: Color = {"pine_cone": Color(0.55, 0.4, 0.27), "fir_cone": Color(0.42, 0.3, 0.5),
+				"larch_cone": Color(0.55, 0.36, 0.26)}[model]
+			var long := 2 if model == "larch_cone" else 3
+			for x in range(-1, long - 1):
+				for z in 2:
+					var k := c * (0.8 if (x + z) % 2 == 0 else 1.0)
+					m.set_voxel(Vector3i(x, 0, z - 1), k)
+					m.set_voxel(Vector3i(x, 1, z - 1), k * 1.1)
+		"birch_catkin", "willow_catkin":
+			var c := Color(0.66, 0.58, 0.32) if model == "birch_catkin" else Color(0.86, 0.86, 0.84)
+			for x in range(-2, 2):
+				m.set_voxel(Vector3i(x, 0, 0), c * (0.85 if x % 2 == 0 else 1.0))
+			m.set_voxel(Vector3i(2, 0, 0), Color(0.36, 0.24, 0.16))
+		"acacia_pod", "mangrove_propagule":
+			var c := Color(0.6, 0.38, 0.22) if model == "acacia_pod" else Color(0.38, 0.56, 0.26)
+			for x in range(-3, 3):
+				m.set_voxel(Vector3i(x, 0, x / 3), c * (0.9 if x % 2 == 0 else 1.0))
+			if model == "mangrove_propagule":
+				m.set_voxel(Vector3i(3, 0, 1), Color(0.4, 0.27, 0.18))
+		"maple_samara", "red_samara":
+			var wing := Color(0.72, 0.74, 0.42) if model == "maple_samara" else Color(0.78, 0.36, 0.3)
+			m.set_voxel(Vector3i(0, 0, 0), Color(0.58, 0.4, 0.22))
+			for i in range(1, 3):
+				m.set_voxel(Vector3i(-i, 0, -i), wing)
+				m.set_voxel(Vector3i(i, 0, -i), wing)
+		"poplar_fluff":
+			for p: Vector3i in [Vector3i(0, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(1, 0, 0)]:
+				m.set_voxel(p, Color(0.94, 0.94, 0.92))
+		"ceiba_pod":
+			for x in range(-1, 2):
+				m.set_voxel(Vector3i(x, 0, 0), Color(0.42, 0.6, 0.28))
+				m.set_voxel(Vector3i(x, 0, -1), Color(0.42, 0.6, 0.28) * 0.85)
+			m.set_voxel(Vector3i(0, 1, 0), Color(0.95, 0.95, 0.93))
+			m.set_voxel(Vector3i(1, 1, 0), Color(0.95, 0.95, 0.93))
+		_:
+			# A few small round nuts or fruit in a heap.
+			var c: Color = {"linden_nut": Color(0.6, 0.44, 0.26), "fan_palm_fruit": Color(0.86, 0.5, 0.25),
+				"bird_cherry": Color(0.24, 0.16, 0.3)}.get(model, Color(0.5, 0.4, 0.3))
+			for p: Vector3i in [Vector3i(0, 0, 0), Vector3i(-1, 0, 1), Vector3i(1, 0, 1), Vector3i(0, 0, -1)]:
+				m.set_voxel(p, c * (0.85 if p.z != 0 else 1.0))
 	return m
 
 

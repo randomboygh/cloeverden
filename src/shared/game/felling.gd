@@ -257,8 +257,9 @@ static func _drops(w, cut: Vector3i, away: Vector2, s: Dictionary, logs: int, le
 	for i in (clampi(leaves / 60, 2, 8) if s.twig != "" else 0):
 		var p := land + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * crown
 		_drop(w, s.twig, p, rng.randf() * TAU, q)
-	if s.seed != "":
-		for i in rng.randi_range(2, 4):
+	if s.seed != "" and rng.randf() < s.get("seed_chance", 1.0):
+		var fall: Array = s.get("seed_fall", [2, 4])
+		for i in rng.randi_range(fall[0], maxi(fall[0], fall[1])):
 			var p := land + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * crown * 0.8
 			_drop(w, s.seed, p, rng.randf() * TAU, q)
 	if s.get("fruit", "") != "":

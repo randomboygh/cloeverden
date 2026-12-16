@@ -34,7 +34,7 @@ static func sown(v: String) -> String:
 
 ## Whether item `item` is sown or planted by the farming mode (seeds, saplings).
 static func is_seed(item: String) -> bool:
-	return Tools.use_of(item) in ["plant", "sow"]
+	return Tools.sows(item)
 
 
 ## Takes the marks off `of`.

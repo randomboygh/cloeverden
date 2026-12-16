@@ -6,3 +6,6 @@
 
 # content/plants/bird_cherry/data/trees.yaml
 "[plants.trees.bird_cherry]": "Черёмуха"
+
+# content/plants/bird_cherry/data/items.yaml
+"[plants.items.bird_cherry]": "Ягоды черёмухи"

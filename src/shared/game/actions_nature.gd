@@ -301,7 +301,7 @@ func _burn_sapling(cell: Vector3i, share: float) -> void:
 		return
 	var s: Dictionary = Trees.SPECIES[best]
 	var sapling := sapling_of(s.id)
-	if sapling == "" or s.get("dead", false) or not can_root(cell) or _trunk_near(cell.x, cell.z, s.seed_room):
+	if sapling == "" or s.get("dead", false) or not can_root(cell, best) or _trunk_near(cell.x, cell.z, s.seed_room):
 		return
 	world.set_field(cell, [sapling, 0.0, 0.0, s.id])
 	world.note_edit(cell.x, cell.z)
@@ -364,7 +364,7 @@ func blow_tree_seed(col: Vector2i, dir: Vector2, rng: RandomNumberGenerator) -> 
 		if y == NO_GROUND or Vector2i(x, z) == col:
 			continue
 		var cell := Vector3i(x, y, z)
-		if Mat.is_bed(world.get_cell(x, y, z)) or not can_root(cell) or _trunk_near(x, z, s.seed_room):
+		if Mat.is_bed(world.get_cell(x, y, z)) or not can_root(cell, t) or _trunk_near(x, z, s.seed_room):
 			continue
 		world.set_field(cell, [sapling, 0.0, 0.0, s.id])
 		world.note_edit(x, z)
@@ -506,7 +506,7 @@ func _tree_spot(col: Vector2i, s: Dictionary, rng: RandomNumberGenerator) -> Var
 		if y == NO_GROUND:
 			continue
 		var cell := Vector3i(x, y, z)
-		if Mat.is_bed(world.get_cell(x, y, z)) or not can_root(cell) or _trunk_near(x, z, s.seed_room):
+		if Mat.is_bed(world.get_cell(x, y, z)) or not can_root(cell, Trees.index(s.id)) or _trunk_near(x, z, s.seed_room):
 			continue
 		return cell
 	return null

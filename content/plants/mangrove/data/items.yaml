@@ -1,0 +1,9 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The tree's seed
+# (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: mangrove_propagule
+  title: "[plants.items.mangrove_propagule]"
+  weight: 0.02
+  stack: 50
+  model: mangrove_propagule
+  icon: mangrove_propagule
+  tree: mangrove

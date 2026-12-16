@@ -6,3 +6,6 @@
 
 # content/plants/mangrove/data/trees.yaml
 "[plants.trees.mangrove]": "Mangrove"
+
+# content/plants/mangrove/data/items.yaml
+"[plants.items.mangrove_propagule]": "Mangrove propagule"

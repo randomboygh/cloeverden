@@ -1,0 +1,9 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The tree's seed
+# (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: fan_palm_fruit
+  title: "[plants.items.fan_palm_fruit]"
+  weight: 0.02
+  stack: 50
+  model: fan_palm_fruit
+  icon: fan_palm_fruit
+  tree: fan_palm

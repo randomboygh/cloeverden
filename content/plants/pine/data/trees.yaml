@@ -1,7 +1,7 @@
 # Tree species: how it looks (fields as for the oak, content/plants/oak/data/trees.yaml). bark is its own
 # bark texture in the bundle's textures/ (48×16, as for a material: end, bark, bottom); without the field the trunk
 # is drawn as a log of "Timber". Where the species grows is up to the biomes (content/biomes), not the tree.
-# seed — a cone from the "Spruce" bundle (a soft reference: without "Spruce" the pine gives no cones).
+# seed — its own cone (pine_cone, data/items.yaml): planted, it grows into a pine.
 - id: pine
   title: "[plants.trees.pine]"
   shape: umbrella
@@ -18,9 +18,11 @@
   book: tree/book.png
   bare: 0.0
   bark: pine_bark
-  seed: cone
   log: resources:log
   twig: resources:branch
   hits: 20
   twigs: 3
+  seed: pine_cone
   seeds: 2
+  seed_chance: 0.4
+  seed_fall: [1, 3]

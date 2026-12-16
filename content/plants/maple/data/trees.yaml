@@ -17,3 +17,7 @@
   twig: resources:branch
   hits: 20
   twigs: 4
+  seed: maple_samara
+  seeds: 2
+  seed_chance: 0.6
+  seed_fall: [1, 3]

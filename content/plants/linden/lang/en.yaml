@@ -6,3 +6,6 @@
 
 # content/plants/linden/data/trees.yaml
 "[plants.trees.linden]": "Linden"
+
+# content/plants/linden/data/items.yaml
+"[plants.items.linden_nut]": "Linden nutlets"

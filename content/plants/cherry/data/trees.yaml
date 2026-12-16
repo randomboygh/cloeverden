@@ -21,3 +21,7 @@
   twigs: 3
   fruit: cherry
   fruits: 10
+  seed: cherry
+  seeds: 2
+  seed_chance: 0.8
+  seed_fall: [1, 3]

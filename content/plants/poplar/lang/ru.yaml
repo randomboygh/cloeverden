@@ -6,3 +6,6 @@
 
 # content/plants/poplar/data/trees.yaml
 "[plants.trees.poplar]": "Тополь"
+
+# content/plants/poplar/data/items.yaml
+"[plants.items.poplar_fluff]": "Тополиный пух"

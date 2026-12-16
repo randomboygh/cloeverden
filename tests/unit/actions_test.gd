@@ -57,7 +57,12 @@ func _test_felling() -> void:
 	var past := box.end.x + 1
 	_check(not w.blocks_part(15 + past / 8, 2, 23, (past % 8) / 8.0, (past % 8 + 0.8) / 8.0, 0.4, 0.6),
 		"a body further from the trunk is not stopped")
+	# Its acorns fall at the oak's seed_chance: certain here.
+	var oak: Dictionary = Trees.SPECIES[w.trees[Vector2i(15, 23)]]
+	var chance: float = oak.seed_chance
+	oak.seed_chance = 1.0
 	var gone := Felling.fell(w, Vector3i(15, 2, 23), Vector2(0.0, 1.0))
+	oak.seed_chance = chance
 	_check(not gone.is_empty() and gone[0] == Vector3i(15, 2, 23), "a cut trunk is felled from the cut")
 	_check(not w.blocks_part(16, 2, 23, 0.0, 0.1, 0.4, 0.6), "bark of a felled trunk stops nothing")
 	_check(w.log_col(15, 23) == 0b10, "the stump stays below the cut")
@@ -96,8 +101,7 @@ func _test_tree_fruit() -> void:
 	var sp := -1
 	for i in Trees.SPECIES.size():
 		var t: Dictionary = Trees.SPECIES[i]
-		# One whose fruit is not its seed too, so the fallen fruit can be counted alone.
-		if t.get("fruit", "") != "" and t.get("fruits", 0) > 0 and t.get("seed", "") != t.fruit:
+		if t.get("fruit", "") != "" and t.get("fruits", 0) > 0:
 			sp = i
 			break
 	_check(sp >= 0, "some loaded species bears fruit")
@@ -122,7 +126,11 @@ func _test_tree_fruit() -> void:
 		and w.tree_fruits.get(col, 0) == 1, "hands pick its fruit first")
 	_check(who.inventory.count(s.twig) == 0, "and not a twig while fruit is left")
 	_check(actions.tree_fruits_left(col, s) == ripe - 1, "one fewer hangs on the tree")
+	# No seeds fall (a cherry's seed is its fruit), so the fallen fruit is counted alone.
+	var chance: float = s.seed_chance
+	s.seed_chance = 0.0
 	var gone := Felling.fell(w, Vector3i(24, 2, 24), Vector2(0.0, 1.0), false, Quality.NORMAL, actions.tree_fruits_left(col, s))
+	s.seed_chance = chance
 	_check(not gone.is_empty(), "the fruit tree is felled")
 	var fallen := 0
 	for key in w.drops:

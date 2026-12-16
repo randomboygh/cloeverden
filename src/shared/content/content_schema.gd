@@ -159,6 +159,10 @@ const SCHEMAS := {
 		"plant": {"type": "ref:bushes", "default": "", "rel": "grows_into", "via": "plant"},
 		"sow": {"type": "ref:materials", "default": "", "rel": "grows_into", "via": "sow"},
 		"crop": {"type": "ref:plants", "default": "", "rel": "grows_into", "via": "sow"},
+		# A tree's seed (a pine cone, a maple's samara): planted like a crop's seed on open ground (ActionsFarm.sow),
+		# it takes root as a sapling of this species (the sapling record's fourth field). Its `crop`, when not given,
+		# is the sapling plant of that species, else one of a species with the same leaves (Items.refresh).
+		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
 		# Seconds of the hands sowing one of this seed on a bed takes (ActionsFarm.sow).
 		"sow_swing": {"type": "float", "min": 0.05, "default": 0.3},
 		# A fertiliser (compost): put on a bed (ActionsFarm.fertilise, like seeds), the bed's
@@ -608,6 +612,12 @@ const SCHEMAS := {
 		"hits": {"type": "int", "min": 1, "default": 4},
 		"twigs": {"type": "int", "min": 0, "default": 0},
 		"seeds": {"type": "int", "min": 0, "default": 0},
+		# The chance a felled tree leaves its `seed` under its crown, and how many then ([least, most]).
+		"seed_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"seed_fall": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [2, 4]},
+		# The grounds besides grass, bare ground and a bed its seed takes root on (planted or by itself):
+		# sand (the material of role beach), clay (role bank) and the rest as a biome's `trees_on`.
+		"roots_on": {"type": "list", "of": "enum", "values": ["stone", "sand", "clay", "snow", "peat", "salt"], "default": []},
 		# Its fruit (a cherry, an apple): picked by hand from the tree while it is ripe (the
 		# seasons of a bush's berries, Bushes.BERRY_AMOUNT), `fruits` of it a year; some fall
 		# when it is felled then. The client draws them on its crown (look.yaml `fruit`).

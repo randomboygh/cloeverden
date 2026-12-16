@@ -17,9 +17,12 @@
   picture: tree/look.yaml
   book: tree/book.png
   bare: 0.0
-  seed: coconut
   log: resources:log
   twig: resources:branch
   hits: 16
   twigs: 2
+  seed: coconut
   seeds: 3
+  seed_chance: 0.4
+  seed_fall: [1, 3]
+  roots_on: [sand]

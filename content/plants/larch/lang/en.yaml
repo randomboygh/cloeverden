@@ -6,3 +6,6 @@
 
 # content/plants/larch/data/trees.yaml
 "[plants.trees.larch]": "Larch"
+
+# content/plants/larch/data/items.yaml
+"[plants.items.larch_cone]": "Larch cone"

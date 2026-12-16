@@ -6,3 +6,6 @@
 
 # content/plants/birch/data/trees.yaml
 "[plants.trees.birch]": "Birch"
+
+# content/plants/birch/data/items.yaml
+"[plants.items.birch_catkin]": "Birch catkin"

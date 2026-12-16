@@ -1,7 +1,7 @@
 # Tree species: how it looks (fields as for the oak, content/plants/oak/data/trees.yaml). bark is its own
 # bark texture in the bundle's textures/ (48×16, as for a material: end, bark, bottom); without the field the trunk
 # is drawn as a log of "Timber". Where the species grows is up to the biomes (content/biomes), not the tree.
-# seed — an apple: left by a felled apple tree and picked by hand in autumn (seeds).
+# seed — an apple: left by a felled apple tree now and then (seed_chance) and picked by hand in autumn (seeds); planted (the farming mode), it grows into an apple tree.
 - id: apple
   title: "[plants.trees.apple]"
   shape: round
@@ -19,12 +19,14 @@
   book: tree/book.png
   bare: 1.0
   bark: apple_bark
-  seed: apple
   log: resources:log
   twig: resources:branch
   hits: 16
   twigs: 3
-  seeds: 5
   fruit: apple
   fruits: 6
   fruit_drop: 0.15
+  seed: apple
+  seeds: 5
+  seed_chance: 0.8
+  seed_fall: [1, 3]
