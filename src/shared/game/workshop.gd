@@ -298,9 +298,12 @@ static func role_of(r: Dictionary) -> String:
 	return Crafting.work_role(r)
 
 
-## The skill whose level gives one more of what recipe `r` makes now and then: cooking
-## for what is cooked, hunting for cutting up a beast's carcass; "" for none.
+## The skill whose level gives one more of what recipe `r` makes now and then: herbalism
+## for a medicine or a tea, cooking for what else is cooked, hunting for cutting up a beast's
+## carcass; "" for none.
 static func yield_role(r: Dictionary) -> String:
+	if role_of(r) == "heal":
+		return "heal"
 	if r.get("process", "craft") == "cook":
 		return "cook"
 	for id: String in r.get("needs", {}):

@@ -1182,6 +1182,12 @@ const VARIANTS := {
 	"thyme_tea": ["primrose_tea", {"tea": "madder", "yellow": "pink"}],
 	"mint_tea": ["primrose_tea", {"tea": "pea", "yellow": "leaf"}],
 	"fireweed_tea": ["primrose_tea", {"tea": "amber", "yellow": "pink"}],
+	# Herbalism's medicines: the tea cup and the glue's clay jar in other colours, the flour's pouch of dust.
+	"rosehip_tea": ["primrose_tea", {"tea": "red", "yellow": "orange"}],
+	"herbal_blend": ["primrose_tea", {"tea": "moss", "yellow": "purple"}],
+	"puffball_powder": ["flour", {"linen": "leather", "white": "nut"}],
+	"nettle_salve": ["bone_glue", {"amber": "leaf"}],
+	"healing_balm": ["bone_glue", {"amber": "ochre", "clay": "glass"}],
 	"dried_fireweed": ["dried_mint", {"fibre": "roast", "ash": "purple"}],
 	"carrot_seeds": ["seeds", {"wheat": "nut"}],
 	"turnip_seeds": ["seeds", {"wheat": "roast"}],

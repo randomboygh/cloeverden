@@ -1486,6 +1486,16 @@ const SHOTS := {
 	# The interface «крупный» on a phone on its side: the tab scrolls in the room there is.
 	"bag-person-large": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "ui_size": 3},
+	# Herbalism (decision 212 part 3): its bar among the crafts on the «Character» tab, its card in the book, and the
+	# medicines in the bag.
+	"bag-person-herbal": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
+		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 3, "heal": 4, "hunt": 2, "fish": 1, "swim": 3}},
+	"ui-book-herbalism": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"heal": 3, "cook": 2},
+		"book": {"seen": ["resources:fiber", "plants:moss", "plants:bandage", "plants:thyme", "plants:mint", "plants:fireweed", "plants:rosehip", "plants:puffball", "plants:nettle_leaves", "animals:fat", "campfire"],
+		"events": ["skill"], "tab": "world", "card": ["guide", "@core:herbalism"]}},
+	"bag-medicines": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["plants:bandage", 4], ["plants:poultice", 2], ["plants:puffball_powder", 3], ["plants:nettle_salve", 2], ["plants:healing_balm", 1], ["plants:rosehip_tea", 2], ["plants:herbal_blend", 2], ["plants:thyme_tea", 2]], "slot": 4},
 	"bag-pc-person": {"time": 0.42, "season": 1, "clearing": true, "bag": true, "slot": -1, "person": "",
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5}},

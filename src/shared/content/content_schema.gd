@@ -771,7 +771,7 @@ const SCHEMAS := {
 		# The level of a skill the recipe opens at (decision 202, Crafting.need_level): the
 		# skill of work `skill` (a role of the skills; none: the recipe's own, cooking or the
 		# craft, Crafting.skill_role), its best level ever (SkillSet.best_level_of).
-		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm"], "default": ""},
+		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "smith", "build", "cook", "heal", "hunt", "fish", "swim", "farm"], "default": ""},
 		"level": {"type": "int", "min": 0, "max": 20, "default": 0},
 	},
 	"sounds": {
@@ -994,7 +994,7 @@ const SCHEMAS := {
 		# words (a key), shown there.
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"grows": {"type": "string", "default": ""},
-		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "heal", "hunt", "fish", "swim", "farm", "endure", "carry"]},
 		# The other works it grows from and serves, beside `role` (the body: endure, and carry).
 		"also": {"type": "list", "of": "enum", "values": ["endure", "carry"], "default": []},
 		"order": {"type": "int", "min": 0, "default": 0},
@@ -1003,7 +1003,7 @@ const SCHEMAS := {
 		"group": {"type": "enum", "values": ["gain", "make", "body"], "default": "gain"},
 		# A skill split off another: a character saved before it was there starts it with the
 		# points of the skill of this role (SkillSet.from_dict); "" for none.
-		"heir_of": {"type": "enum", "values": ["", "craft"], "default": ""},
+		"heir_of": {"type": "enum", "values": ["", "craft", "cook"], "default": ""},
 		"levels": {"type": "int", "min": 1, "max": 20, "default": 10},
 		"first": {"type": "float", "min": 1.0, "default": 120.0},
 		"growth": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.45},
@@ -1019,6 +1019,12 @@ const SCHEMAS := {
 		"care": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.5},
 		"health": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
 		"carry": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
+		# Healing (herbalism): by what share a medicine heals more at the last level (`mend`), and
+		# the share of an illness's time left a cure takes off on top of the item's `cures` (`cure`).
+		"mend": {"type": "float", "min": 0.0, "max": 2.0, "default": 0.0},
+		"cure": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# The share taken off the chance to fall ill from stale or raw food and raw water (`guard`).
+		"guard": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
 		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
 		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
 		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},

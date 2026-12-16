@@ -109,3 +109,34 @@
   model: fireweed_seeds
   icon: fireweed_seeds
   crop: sown_fireweed
+# The herbal blend (herbalism 8): thyme, mint and fireweed brewed together, it drives an illness out at once
+# (`cures` 1), warms, gives strength and mends a little.
+- id: herbal_blend
+  title: "[plants.items.herbal_blend]"
+  description: "[plants.items.herbal_blend.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  cures: 1.0
+  heal: 10
+  warms: 10
+  warms_time: 600
+  vigor: 0.3
+  vigor_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: herbal_blend
+  icon: herbal_blend
+  anim: eat
+# The healing balm (herbalism 10): nettle salve ("Nettle") with dried thyme and moss, heals the most over a while and
+# drives out an illness (`cures` 1).
+- id: healing_balm
+  title: "[plants.items.healing_balm]"
+  description: "[plants.items.healing_balm.about]"
+  weight: 0.2
+  stack: 10
+  heal: 150
+  heal_time: 90
+  cures: 1.0
+  model: healing_balm
+  icon: healing_balm

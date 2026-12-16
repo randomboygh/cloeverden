@@ -2,7 +2,7 @@ extends RefCounted
 ## What a skill does to its work at a level, in words: the lines of the character window's
 ## skill tooltip (person_panel.gd) and of the skill's card in the knowledge book
 ## (knowledge_book.gd), by the same formulas as SkillSet (pace, effort, extra, blow, aim,
-## quality, care, health_bonus, carry_bonus), from the skill's record alone.
+## quality, care, health_bonus, carry_bonus, mend_boost, cure_bonus, guard), from the skill's record alone.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
@@ -47,4 +47,13 @@ static func lines(sk: Dictionary, level: int) -> String:
 	var stronger := snappedf(float(sk.get("carry", 0.0)) * share, 0.1)
 	if stronger > 0.0:
 		text += Lang.f("[carries_more_kg]", [stronger])
+	var mends := roundi(float(sk.get("mend", 0.0)) * share * 100.0)
+	if mends > 0:
+		text += Lang.f("[medicines_heal_more]", [mends])
+	var cures := roundi(float(sk.get("cure", 0.0)) * share * 100.0)
+	if cures > 0:
+		text += Lang.f("[illness_passes_sooner]", [cures])
+	var guarded := roundi(float(sk.get("guard", 0.0)) * share * 100.0)
+	if guarded > 0:
+		text += Lang.f("[falls_ill_less]", [guarded])
 	return text

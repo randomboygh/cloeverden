@@ -30,6 +30,10 @@
 "[plants.items.mint_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 "[plants.items.fireweed_seeds]": "Fireweed seeds"
 "[plants.items.fireweed_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+"[plants.items.herbal_blend]": "Herbal blend"
+"[plants.items.herbal_blend.about]": "Thyme, mint and fireweed brewed together: it drives an illness out at once, warms, gives strength and mends a little."
+"[plants.items.healing_balm]": "Healing balm"
+"[plants.items.healing_balm.about]": "The herbalist's best: nettle salve with thyme and moss. Heals the most and drives out an illness."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Wild thyme"
@@ -43,3 +47,5 @@
 "[plants.recipes.mint_tea]": "Mint tea"
 "[plants.recipes.dried_fireweed]": "Dried fireweed"
 "[plants.recipes.fireweed_tea]": "Fireweed tea"
+"[plants.recipes.herbal_blend]": "Herbal blend"
+"[plants.recipes.healing_balm]": "Healing balm"

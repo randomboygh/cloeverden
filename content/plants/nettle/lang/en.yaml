@@ -8,6 +8,11 @@
 "[plants.items.nettle_leaves]": "Nettle leaves"
 "[plants.items.nettle_seeds]": "Nettle seeds"
 "[plants.items.nettle_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+"[plants.items.nettle_salve]": "Nettle salve"
+"[plants.items.nettle_salve.about]": "Nettle boiled down in fat. Spread on wounds, it heals a great deal over a minute."
 
 # content/plants/nettle/data/plants.yaml
 "[plants.plants.nettle]": "Nettle"
+
+# content/plants/nettle/data/recipes.yaml
+"[plants.recipes.nettle_salve]": "Nettle salve"

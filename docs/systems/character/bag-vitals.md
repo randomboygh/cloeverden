@@ -78,14 +78,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   work and swimming spend no strength (`spend`, `can`), one cannot drown. A poultice (`heal` with `heal_time`,
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
-  frozen too; a second is not laid while the first is healing. A bandage (`heal` without `heal_time`) heals at
-  once. Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
+  frozen too; a second is not laid while the first is healing (nettle salve, the healing balm alike). A bandage
+  (`heal` without `heal_time`; puffball powder) heals at once. Herbalism makes every medicine heal more and a cure
+  take more off (`SkillSet.mend_boost`, `cure_bonus`, `skills.md`). Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
   past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
   hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a
-  well, rain and boiled water are safe) may make one ill (`Character.fall_ill` → `Vitals.fall_ill`: `illness`,
+  well, rain and boiled water are safe) may make one ill, less with herbalism (`SkillSet.guard`; `Character.fall_ill` → `Vitals.fall_ill`: `illness`,
   `sick` seconds, `sick_hunger`, `sick_effort`, in the save). Ill, satiety goes `sick_hunger` times faster and
   work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; it passes by itself,
-  ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas)
+  ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on)
   takes that share of the time off (`Vitals.cure`), drunk thirsty or not; death ends it; the test switch
   «Illness» (`illnesses`, cheat `illnesses`) keeps one well. The client gets it as the 13th field of `EFFECTS`
   ([id, seconds, hunger and effort in hundredths]); the bars show the picture `sick` (`VitalsPanel.DEBUFFS`), the

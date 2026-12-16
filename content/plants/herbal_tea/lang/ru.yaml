@@ -30,6 +30,10 @@
 "[plants.items.mint_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 "[plants.items.fireweed_seeds]": "Семена кипрея"
 "[plants.items.fireweed_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.herbal_blend]": "Травяной сбор"
+"[plants.items.herbal_blend.about]": "Чабрец, мята и иван-чай, заваренные вместе: сразу выгоняет болезнь, греет, придаёт сил и немного лечит."
+"[plants.items.healing_balm]": "Целебный бальзам"
+"[plants.items.healing_balm.about]": "Лучшее у травника: крапивная мазь с чабрецом и мхом. Лечит больше всего и выгоняет болезнь."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Чабрец"
@@ -43,3 +47,5 @@
 "[plants.recipes.mint_tea]": "Мятный чай"
 "[plants.recipes.dried_fireweed]": "Сушёный кипрей"
 "[plants.recipes.fireweed_tea]": "Иван-чай"
+"[plants.recipes.herbal_blend]": "Травяной сбор"
+"[plants.recipes.healing_balm]": "Целебный бальзам"

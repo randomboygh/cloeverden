@@ -8,6 +8,11 @@
 "[plants.items.puffball]": "Дождевик"
 "[plants.items.puffball_seeds]": "Споры дождевика"
 "[plants.items.puffball_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
+"[plants.items.puffball_powder]": "Порошок дождевика"
+"[plants.items.puffball_powder.about]": "Высушенный дождевик, растёртый в бурую пыль. Присыпанный на рану, останавливает кровь: лечит сразу и сильнее повязки."
 
 # content/plants/puffball/data/plants.yaml
 "[plants.plants.puffball]": "Гигантский дождевик"
+
+# content/plants/puffball/data/recipes.yaml
+"[plants.recipes.puffball_powder]": "Порошок дождевика"
