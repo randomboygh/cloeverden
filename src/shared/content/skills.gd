@@ -26,8 +26,9 @@ static func refresh() -> void:
 	BY_ROLE = {}
 	for s: Dictionary in ALL:
 		BY_ID[s.id] = s
-		if not BY_ROLE.has(s.role):
-			BY_ROLE[s.role] = s
+		for role: String in [s.role] + s.also:
+			if not BY_ROLE.has(role):
+				BY_ROLE[role] = s
 
 
 ## The skill of work `role`; {} when no skill of it is loaded.

@@ -211,7 +211,7 @@ const BURN_WARN := 20.0
 const BURN_TELL := 5.0
 ## Seconds of one step of the body (Vitals.step) within a longer frame.
 const VITALS_STEP := 0.05
-## Hardiness (the skill of role `endure`) grows by its `each` points for every health lost,
+## Physique (the skill of role `endure`) grows by its `each` points for every health lost,
 ## and by ENDURE_HARDSHIP a second spent hungry, thirsty, cold or hot.
 const ENDURE_HARDSHIP := 0.25
 ## Strength (the skill of role `carry`) grows by a point a second of walking with at

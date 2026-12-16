@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Monte pendant que vous nagez. Nage plus vite (plus tard en radeau et en barque aussi)."
 "[core.skills.farming]": "Culture"
 "[core.skills.farming.about]": "Plates-bandes à la houe, semis, arrosage et récolte. Travaille les plates-bandes plus vite, récolte parfois un de plus."
-"[core.skills.hardiness]": "Endurance"
-"[core.skills.hardiness.about]": "Se développe avec les blessures, la faim, la soif, le froid et la chaleur endurés. Chaque deuxième niveau ajoute une case de santé."
-"[core.skills.strength]": "Force"
-"[core.skills.strength.about]": "Se développe en marchant avec une lourde charge : au-delà de 70%, deux fois plus vite en surcharge. Chaque niveau ajoute 6 kg à ce que vous portez."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Départ standard"

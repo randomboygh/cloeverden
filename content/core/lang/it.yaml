@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Cresce mentre nuoti. Nuota più in fretta (poi anche su zattere e barche)."
 "[core.skills.farming]": "Coltura"
 "[core.skills.farming.about]": "Aiuole con la zappa, semina, irrigazione e raccolto. Lavora le aiuole più in fretta, a volte raccoglie uno in più."
-"[core.skills.hardiness]": "Resistenza"
-"[core.skills.hardiness.about]": "Cresce con le ferite, la fame, la sete, il freddo e il caldo patiti. Ogni due livelli aggiunge una cella di salute."
-"[core.skills.strength]": "Forza"
-"[core.skills.strength.about]": "Cresce camminando con un carico pesante: con un carico oltre il 70%, il doppio più in fretta se sovraccarichi. Ogni livello aggiunge 6 kg a ciò che puoi portare."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Inizio standard"

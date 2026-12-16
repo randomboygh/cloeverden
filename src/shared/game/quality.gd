@@ -16,7 +16,7 @@ const MAX := 100
 ## The works whose skill makes what they get from the world better, and those whose
 ## skill lets what they make be better.
 const GETS := ["gather", "chop", "dig", "hunt", "fish", "farm"]
-const MAKES := ["craft", "cook"]
+const MAKES := ["craft", "smith", "cook"]
 ## What the hands get with no tool and no skill.
 const BASE := 35
 ## Quality a point of a tool's power adds to what it gets, up to TOOL_MOST.

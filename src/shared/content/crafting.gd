@@ -60,7 +60,21 @@ static func skill_role(r: Dictionary) -> String:
 	var role: String = r.get("skill", "")
 	if role != "":
 		return role
-	return "cook" if r.get("process", "craft") == "cook" else "craft"
+	return work_role(r)
+
+
+## The skill (SkillSet role) recipe `r` is the work of: cooking for what is cooked, else
+## the skill of its station (the smith's at a forge, a bloomery, an anvil: the station's
+## `skill`) when such a skill is loaded, else the craft.
+static func work_role(r: Dictionary) -> String:
+	if r.get("process", "craft") == "cook":
+		return "cook"
+	var at: String = r.get("at", "")
+	if at != "":
+		var role: String = Items.get_item(at).get("skill", "")
+		if role != "" and not Skills.of_role(role).is_empty():
+			return role
+	return "craft"
 
 
 ## Whether skills `skills` (a SkillSet; null: no skills, as in tests of the bag alone) have

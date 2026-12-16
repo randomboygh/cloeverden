@@ -7,4 +7,5 @@
   stack: 1
   icon: anvil
   model: anvil
+  skill: smith
   prop: anvil

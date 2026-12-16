@@ -21,6 +21,7 @@ func run() -> void:
 	_test_strength()
 	_test_recipe_levels()
 	_test_fading()
+	_test_smithing()
 	_test_aim()
 
 
@@ -72,8 +73,8 @@ func _test_hardiness() -> void:
 
 
 func _test_levels() -> void:
-	_check(Skills.ALL.size() == 12 and Skills.ALL[0].role == "gather" and Lang.t(Skills.of_role("swim").title) == "Swim"
-		and Lang.t(Skills.of_role("farm").title) == "Farm" and Lang.t(Skills.of_role("endure").title) == "Hardiness" and Lang.t(Skills.of_role("carry").title) == "Strength",
+	_check(Skills.ALL.size() == 12 and Skills.ALL[0].role == "gather" and Skills.ALL[4].role == "smith" and Lang.t(Skills.of_role("swim").title) == "Swim"
+		and Lang.t(Skills.of_role("farm").title) == "Farm" and Lang.t(Skills.of_role("endure").title) == "Physique" and Skills.of_role("carry") == Skills.of_role("endure"),
 		"twelve skills in their order, each found by its work")
 	var dig := Skills.of_role("dig")
 	_check(Skills.level_at(dig, 0.0) == 0 and Skills.level_at(dig, dig.first) == 1
@@ -287,6 +288,31 @@ func _test_fading() -> void:
 
 
 ## A shot misses more far off and tired, less with the hunting skill.
+## The smith's craft split off the craft: what is made at a forge or an anvil is its work,
+## and a character saved before it starts it with the craft's points, once.
+func _test_smithing() -> void:
+	var craft: Dictionary = Skills.of_role("craft")
+	var smith: Dictionary = Skills.of_role("smith")
+	_check(Crafting.work_role({"at": "tools:anvil"}) == "smith" and Crafting.work_role({"at": "tools:forge", "process": "smelt"}) == "smith"
+		and Crafting.work_role({"at": "tools:workbench"}) == "craft" and Crafting.work_role({}) == "craft"
+		and Crafting.work_role({"at": "tools:forge", "process": "cook"}) == "cook",
+		"work at a forge or an anvil is the smith's, the rest the craft's, cooking the cook's")
+	var old := SkillSet.new()
+	old.from_dict({"points": {craft.id: 600.0}, "best": {craft.id: 900.0}})
+	_check(old.points_of(smith.id) == 600.0 and old.best_level_of("smith") == old.best_level_of("craft") and old.level(smith.id) == old.level(craft.id),
+		"a character saved before the smith's craft starts it with the craft's points and best")
+	var body: Dictionary = Skills.of_role("endure")
+	old.from_dict({"points": {"core:hardiness": 300.0, "core:strength": 700.0}, "best": {"core:hardiness": 800.0, "core:strength": 700.0}})
+	_check(old.points_of(body.id) == 700.0 and old.best.get(body.id, 0.0) == 800.0 and old.points.size() == 1,
+		"hardiness and strength of an old save are one skill, the larger of the two")
+	var fresh := SkillSet.new()
+	fresh.gain("craft", 600.0)
+	var back := SkillSet.new()
+	back.from_dict(JSON.parse_string(JSON.stringify(fresh.to_dict())))
+	_check(back.points_of(smith.id) == 0.0 and back.points_of(craft.id) == fresh.points_of(craft.id),
+		"one saved with it keeps the two apart")
+
+
 func _test_aim() -> void:
 	var who := Survivor.new()
 	var near := ActionsFight.miss_chance(who, 0.2)

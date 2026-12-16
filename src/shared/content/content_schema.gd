@@ -190,6 +190,9 @@ const SCHEMAS := {
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
 		"quality_cap": {"type": "int", "min": 1, "max": 100, "default": 100},
 		"serves": {"type": "list", "of": "ref:items", "default": [], "rel": "serves"},
+		# A station: the skill (a role of the skills) what is made at it is the work of, when it
+		# is not the craft (the forge, the bloomery, the anvil: smith; Crafting.work_role).
+		"skill": {"type": "enum", "values": ["", "craft", "smith"], "default": ""},
 		# Bellows: set down beside a station it names (BLOW_REACH, Placed.blower_of), what is made
 		# there takes `blow_pace` times less time and its fire burns its fuel at `blow_fuel` of the pace.
 		"blows": {"type": "list", "of": "ref:items", "default": [], "rel": "blows"},
@@ -764,7 +767,7 @@ const SCHEMAS := {
 		# The level of a skill the recipe opens at (decision 202, Crafting.need_level): the
 		# skill of work `skill` (a role of the skills; none: the recipe's own, cooking or the
 		# craft, Crafting.skill_role), its best level ever (SkillSet.best_level_of).
-		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm"], "default": ""},
+		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm"], "default": ""},
 		"level": {"type": "int", "min": 0, "max": 20, "default": 0},
 	},
 	"sounds": {
@@ -962,7 +965,7 @@ const SCHEMAS := {
 	# (`might`, a share of the tool's power: hunting), by what share the wary beasts notice
 	# one stalking nearer at the last level (`stealth`: hunting, Wildlife.notice) and the chance a swing does not
 	# wear the tool (`care`), and the most health it adds at the last level (`health`, given
-	# a whole cell of Vitals.CELL at a time as the levels go: hardiness, role `endure`, grows
+	# a whole cell of Vitals.CELL at a time as the levels go: physique, role `endure`, grows
 	# from the health lost and the time spent hungry, thirsty, cold or hot; its `each` is the
 	# points for one health lost), and the kilograms it adds to the carrying limit at the
 	# last level (`carry`, an even share at each level: strength, role `carry`, grows from
@@ -987,8 +990,16 @@ const SCHEMAS := {
 		# words (a key), shown there.
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"grows": {"type": "string", "default": ""},
-		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		# The other works it grows from and serves, beside `role` (the body: endure, and carry).
+		"also": {"type": "list", "of": "enum", "values": ["endure", "carry"], "default": []},
 		"order": {"type": "int", "min": 0, "default": 0},
+		# The group its bar stands in on the «Character» tab: what is got from the world, what
+		# is made, the body (PersonPanel.GROUPS).
+		"group": {"type": "enum", "values": ["gain", "make", "body"], "default": "gain"},
+		# A skill split off another: a character saved before it was there starts it with the
+		# points of the skill of this role (SkillSet.from_dict); "" for none.
+		"heir_of": {"type": "enum", "values": ["", "craft"], "default": ""},
 		"levels": {"type": "int", "min": 1, "max": 20, "default": 10},
 		"first": {"type": "float", "min": 1.0, "default": 120.0},
 		"growth": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.45},

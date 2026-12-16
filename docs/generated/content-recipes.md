@@ -78,9 +78,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fireplace `tools:fireplace` | Fireplace ×1 | Brick ×8, Stone ×4, Clay ×2 | — | Workbench | — | 10 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
 | Forge `tools:forge` | Forge ×1 | Brick ×12, Stone ×8, Clay ×4 | — | Workbench | — | 12 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
 | Anvil `tools:anvil` | Anvil ×1 | Iron ingot ×5, Log ×1 | — | Workbench | — | 10 s | Craftsmanship 4 | 13 | 5. Iron | — |
-| Gold block `materials:gold_block` | Gold block ×1 | Gold ingot ×3 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Platinum block `materials:platinum_block` | Platinum block ×1 | Platinum ingot ×3 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Silver block `materials:silver_block` | Silver block ×1 | Silver ingot ×3 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Gold block `materials:gold_block` | Gold block ×1 | Gold ingot ×3 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
+| Platinum block `materials:platinum_block` | Platinum block ×1 | Platinum ingot ×3 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
+| Silver block `materials:silver_block` | Silver block ×1 | Silver ingot ×3 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
 | Bellows `tools:bellows` | Bellows ×1 | Leather ×2, Planks ×4, Cord ×1 | — | Workbench | — | 10 s | Craftsmanship 3 | 5 | 2. Wood, bone and leather | — |
 | Empty mushroom lamp `tools:glow_lamp_empty` | Empty mushroom lamp ×1 | Glass ×2, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Mushroom lamp `tools:glow_lamp` | Mushroom lamp ×1 | Empty mushroom lamp ×1, Glowing mushroom ×4 | — | hands | — | 2 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
@@ -98,7 +98,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | High boots `tools:high_boots` | High boots ×1 | Leather ×3, Cord ×1 | — | Workbench | bone needle (wear 2) | 12 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Stone hoe `tools:stone_hoe` | Stone hoe ×1 | Flint ×1, Branch ×1, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper hoe `tools:copper_hoe` | Copper hoe ×1 | Copper ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
-| Iron hoe `tools:iron_hoe` | Iron hoe ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Iron hoe `tools:iron_hoe` | Iron hoe ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
 | Ice pick `tools:ice_pick` | Ice pick ×1 | Branch ×2, Stone ×2, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Ice auger `tools:ice_auger` | Ice auger ×1 | Copper ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Fishing 2 | 7 | 3. Pottery and early metalworking | — |
 | Winter rod `tools:winter_rod` | Winter rod ×1 | Branch ×1, Cord ×2, Flint ×1 | — | hands | — | 4 s | Fishing 2 | 2 | 1. Primitive tools | — |
@@ -131,9 +131,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Stone bench `tools:stone_bench` | Stone bench ×1 | Cut stone ×6 | — | Workbench | — | 8 s | — | 4 | 1. Primitive tools | — |
 | Stone table `tools:stone_table` | Stone table ×1 | Cut stone ×10 | — | Workbench | — | 12 s | — | 4 | 1. Primitive tools | — |
 | Stone bed `tools:stone_bed` | Stone bed ×1 | Cut stone ×10, Cloth ×2 | — | Workbench | — | 12 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
-| Iron chair `tools:iron_chair` | Iron chair ×1 | Iron ingot ×3, Cloth ×1 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Iron bed `tools:iron_bed` | Iron bed ×1 | Iron ingot ×6, Cloth ×2 | — | Anvil | — | 14 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Safe `tools:iron_safe` | Safe ×1 | Iron ingot ×10 | — | Anvil | — | 16 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Iron chair `tools:iron_chair` | Iron chair ×1 | Iron ingot ×3, Cloth ×1 | — | Anvil | — | 8 s | Smithing 4 | 14 | 5. Iron | — |
+| Iron bed `tools:iron_bed` | Iron bed ×1 | Iron ingot ×6, Cloth ×2 | — | Anvil | — | 14 s | Smithing 4 | 14 | 5. Iron | — |
+| Safe `tools:iron_safe` | Safe ×1 | Iron ingot ×10 | — | Anvil | — | 16 s | Smithing 4 | 14 | 5. Iron | — |
 | Dutch stove `tools:brick_stove` | Dutch stove ×1 | Brick ×12, Iron ingot ×1, Clay ×2 | — | Workbench | — | 12 s | Craftsmanship 4 | 13 | 5. Iron | — |
 | Door wreath `tools:door_wreath` | Door wreath ×1 | Branch ×3, Cord ×1 | — | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Bookcase `tools:bookcase` | Bookcase ×1 | Planks ×6 | — | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
@@ -152,8 +152,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Stone axe `tools:stone_axe` | Stone axe ×1 | Flint ×1, Branch ×2, Cord ×1 | — | Workbench | — | 5 s | — | 3 | 1. Primitive tools | — |
 | Copper axe `tools:copper_axe` | Copper axe ×1 | Copper ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze axe `tools:bronze_axe` | Bronze axe ×1 | Bronze ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron axe `tools:iron_axe` | Iron axe ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel axe `tools:steel_axe` | Steel axe ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Iron axe `tools:iron_axe` | Iron axe ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel axe `tools:steel_axe` | Steel axe ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Smithing 6 | 14 | 6. Steel | — |
 | Bell `tools:bell` | Bell ×1 | Bronze ingot ×4, Planks ×4, Cord ×1 | — | Workbench | — | 12 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Raft `tools:raft` | Raft ×1 | Log ×6, Cord ×4 | — | hands | — | 10 s | — | 4 | 1. Primitive tools | — |
 | Rowing boat `tools:boat` | Rowing boat ×1 | Planks ×15, Tar ×2 | — | Workbench | — | 20 s | Swim 2 | 9 | 3. Pottery and early metalworking | — |
@@ -162,59 +162,59 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flint knife `tools:flint_knife` | Flint knife ×1 | Flint ×1, Branch ×1, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper knife `tools:copper_knife` | Copper knife ×1 | Copper ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze knife `tools:bronze_knife` | Bronze knife ×1 | Bronze ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron knife `tools:iron_knife` | Iron knife ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel knife `tools:steel_knife` | Steel knife ×1 | Steel ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Iron knife `tools:iron_knife` | Iron knife ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel knife `tools:steel_knife` | Steel knife ×1 | Steel ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Smithing 6 | 14 | 6. Steel | — |
 | Lantern `tools:lantern` | Lantern ×1 | Glass ×2, Copper ingot ×1, Tar ×1 | — | Workbench | — | 8 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
 | Bone needle `tools:bone_needle` | Bone needle ×1 | Bone ×1 | — | hands | knife (wear 1) | 3 s | — | 3 | 1. Primitive tools | — |
 | Copper needle `tools:copper_needle` | Copper needle ×4 | Copper ingot ×1 | — | Workbench | — | 4 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze needle `tools:bronze_needle` | Bronze needle ×4 | Bronze ingot ×1 | — | Workbench | — | 4 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron needle `tools:iron_needle` | Iron needle ×4 | Iron ingot ×1 | — | Anvil | — | 4 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel needle `tools:steel_needle` | Steel needle ×4 | Steel ingot ×1 | — | Anvil | — | 4 s | Craftsmanship 6 | 14 | 6. Steel | — |
-| Compass `tools:compass` | Compass ×1 | Iron needle ×1, Copper ingot ×1, Glass ×1 | — | Anvil | — | 8 s | Craftsmanship 4 | 15 | 5. Iron | — |
+| Iron needle `tools:iron_needle` | Iron needle ×4 | Iron ingot ×1 | — | Anvil | — | 4 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel needle `tools:steel_needle` | Steel needle ×4 | Steel ingot ×1 | — | Anvil | — | 4 s | Smithing 6 | 14 | 6. Steel | — |
+| Compass `tools:compass` | Compass ×1 | Iron needle ×1, Copper ingot ×1, Glass ×1 | — | Anvil | — | 8 s | Smithing 4 | 15 | 5. Iron | — |
 | Raw oil lamp `tools:raw_oil_lamp` | Raw oil lamp ×1 | Clay ×2 | — | Potter's wheel | — | 4 s | Craftsmanship 2 | 6 | 1. Primitive tools | — |
 | Stone pickaxe `tools:stone_pickaxe` | Stone pickaxe ×1 | Flint ×2, Branch ×2, Cord ×1 | — | Workbench | — | 6 s | — | 3 | 1. Primitive tools | — |
 | Wooden pickaxe `tools:wooden_pickaxe` | Wooden pickaxe ×1 | Branch ×3, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper pickaxe `tools:copper_pickaxe` | Copper pickaxe ×1 | Copper ingot ×3, Planks ×1 | — | Workbench | — | 7 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze pickaxe `tools:bronze_pickaxe` | Bronze pickaxe ×1 | Bronze ingot ×3, Planks ×1 | — | Workbench | — | 7 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron pickaxe `tools:iron_pickaxe` | Iron pickaxe ×1 | Iron ingot ×3, Planks ×1 | — | Anvil | — | 7 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel pickaxe `tools:steel_pickaxe` | Steel pickaxe ×1 | Steel ingot ×3, Planks ×1 | — | Anvil | — | 7 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Iron pickaxe `tools:iron_pickaxe` | Iron pickaxe ×1 | Iron ingot ×3, Planks ×1 | — | Anvil | — | 7 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel pickaxe `tools:steel_pickaxe` | Steel pickaxe ×1 | Steel ingot ×3, Planks ×1 | — | Anvil | — | 7 s | Smithing 6 | 14 | 6. Steel | — |
 | Amber pendant `tools:amber_pendant` | Amber pendant ×1 | Amber ×1, Cord ×1 | — | hands | knife | 5 s | — | 3 | 1. Primitive tools | — |
-| Gold ring `tools:gold_ring` | Gold ring ×1 | Gold ingot ×1 | — | Anvil | — | 6 s | Craftsmanship 3 | 14 | 5. Iron | — |
-| Silver ring `tools:silver_ring` | Silver ring ×1 | Silver ingot ×1 | — | Anvil | — | 6 s | Craftsmanship 3 | 14 | 5. Iron | — |
-| Crystal pendant `tools:crystal_pendant` | Crystal pendant ×1 | Crystal ×1, Silver ingot ×1, Cord ×1 | — | Anvil | — | 8 s | Craftsmanship 3 | 14 | 5. Iron | — |
-| Gold circlet `tools:gold_circlet` | Gold circlet ×1 | Gold ingot ×1, Crystal ×1 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Gold goblet `tools:gold_goblet` | Gold goblet ×1 | Gold ingot ×2 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Gold ring `tools:gold_ring` | Gold ring ×1 | Gold ingot ×1 | — | Anvil | — | 6 s | Smithing 3 | 14 | 5. Iron | — |
+| Silver ring `tools:silver_ring` | Silver ring ×1 | Silver ingot ×1 | — | Anvil | — | 6 s | Smithing 3 | 14 | 5. Iron | — |
+| Crystal pendant `tools:crystal_pendant` | Crystal pendant ×1 | Crystal ×1, Silver ingot ×1, Cord ×1 | — | Anvil | — | 8 s | Smithing 3 | 14 | 5. Iron | — |
+| Gold circlet `tools:gold_circlet` | Gold circlet ×1 | Gold ingot ×1, Crystal ×1 | — | Anvil | — | 8 s | Smithing 4 | 14 | 5. Iron | — |
+| Gold goblet `tools:gold_goblet` | Gold goblet ×1 | Gold ingot ×2 | — | Anvil | — | 8 s | Smithing 4 | 14 | 5. Iron | — |
+| Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | — | Anvil | — | 8 s | Smithing 4 | 14 | 5. Iron | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | — | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Rain catcher `tools:rain_catcher` | Rain catcher ×1 | Branch ×4, Leather ×2, Cord ×2 | — | Workbench | — | 8 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Stone scythe `tools:stone_scythe` | Stone scythe ×1 | Flint ×2, Branch ×2, Cord ×2 | — | Workbench | — | 6 s | — | 3 | 1. Primitive tools | — |
 | Wooden scythe `tools:wooden_scythe` | Wooden scythe ×1 | Branch ×3, Cord ×2 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper scythe `tools:copper_scythe` | Copper scythe ×1 | Copper ingot ×2, Planks ×2 | — | Workbench | — | 7 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze scythe `tools:bronze_scythe` | Bronze scythe ×1 | Bronze ingot ×2, Planks ×2 | — | Workbench | — | 7 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron scythe `tools:iron_scythe` | Iron scythe ×1 | Iron ingot ×2, Planks ×2 | — | Anvil | — | 7 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel scythe `tools:steel_scythe` | Steel scythe ×1 | Steel ingot ×2, Planks ×2 | — | Anvil | — | 7 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Iron scythe `tools:iron_scythe` | Iron scythe ×1 | Iron ingot ×2, Planks ×2 | — | Anvil | — | 7 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel scythe `tools:steel_scythe` | Steel scythe ×1 | Steel ingot ×2, Planks ×2 | — | Anvil | — | 7 s | Smithing 6 | 14 | 6. Steel | — |
 | Wooden shovel `tools:wooden_shovel` | Wooden shovel ×1 | Planks ×2, Branch ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Copper shovel `tools:copper_shovel` | Copper shovel ×1 | Copper ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze shovel `tools:bronze_shovel` | Bronze shovel ×1 | Bronze ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron shovel `tools:iron_shovel` | Iron shovel ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel shovel `tools:steel_shovel` | Steel shovel ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Iron shovel `tools:iron_shovel` | Iron shovel ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel shovel `tools:steel_shovel` | Steel shovel ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Smithing 6 | 14 | 6. Steel | — |
 | Stone sickle `tools:stone_sickle` | Stone sickle ×1 | Flint ×2, Branch ×1, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper sickle `tools:copper_sickle` | Copper sickle ×1 | Copper ingot ×1, Branch ×1 | — | Workbench | — | 5 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
-| Iron sickle `tools:iron_sickle` | Iron sickle ×1 | Iron ingot ×1, Branch ×1 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Iron sickle `tools:iron_sickle` | Iron sickle ×1 | Iron ingot ×1, Branch ×1 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
 | Sign `tools:sign` | Sign ×1 | Planks ×1, Branch ×1 | — | hands | — | 3 s | — | 5 | 1. Primitive tools | — |
 | Signpost `tools:signpost` | Signpost ×1 | Planks ×1, Branch ×2 | — | hands | — | 4 s | — | 5 | 1. Primitive tools | — |
 | Wall board `tools:notice_board` | Wall board ×1 | Planks ×3 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Snowshoes `tools:snowshoes` | Snowshoes ×1 | Branch ×4, Hide ×1, Cord ×2 | — | hands | — | 8 s | Craftsmanship 1 | 2 | 1. Primitive tools | — |
 | Flint spear `tools:flint_spear` | Flint spear ×1 | Branch ×2, Flint ×1, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bronze spear `tools:bronze_spear` | Bronze spear ×1 | Bronze ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron spear `tools:iron_spear` | Iron spear ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Iron spear `tools:iron_spear` | Iron spear ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Smithing 4 | 14 | 5. Iron | — |
 | Wooden sword `tools:wooden_sword` | Wooden sword ×1 | Branch ×2, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Stone sword `tools:stone_sword` | Stone sword ×1 | Flint ×2, Branch ×1, Cord ×1 | — | Workbench | — | 5 s | — | 3 | 1. Primitive tools | — |
 | Copper sword `tools:copper_sword` | Copper sword ×1 | Copper ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Bronze sword `tools:bronze_sword` | Bronze sword ×1 | Bronze ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 3 | 10 | 4. Bronze | — |
-| Iron sword `tools:iron_sword` | Iron sword ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 4 | 14 | 5. Iron | — |
-| Steel sword `tools:steel_sword` | Steel sword ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 6 | 14 | 6. Steel | — |
-| Candlestick `tools:table_candle` | Candlestick ×1 | Iron ingot ×1, Tallow candle ×1 | — | Anvil | — | 4 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Iron sword `tools:iron_sword` | Iron sword ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Smithing 4 | 14 | 5. Iron | — |
+| Steel sword `tools:steel_sword` | Steel sword ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Smithing 6 | 14 | 6. Steel | — |
+| Candlestick `tools:table_candle` | Candlestick ×1 | Iron ingot ×1, Tallow candle ×1 | — | Anvil | — | 4 s | Smithing 4 | 14 | 5. Iron | — |
 | Bread in a bowl `plants:table_bread` | Bread in a bowl ×1 | Planks ×1, Flatbread ×2 | — | Workbench | — | 3 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
 | Flower wreath `plants:flower_wreath` | Flower wreath ×1 | Evening primrose flowers ×6, Fiber ×1 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Framed flower `plants:flower_frame` | Framed flower ×1 | Evening primrose flowers ×1, Planks ×1 | — | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
@@ -303,20 +303,20 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Opens at | Depth | Era | Alternatives |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Copper ingot `tools:copper_bar` | Copper ingot ×1 | Copper ore ×2, Charcoal ×1 | — | Forge | — | 6 s | Craftsmanship 2 | 6 | 3. Pottery and early metalworking | — |
-| Glass `materials:glass` | Glass ×1 | Sand ×2, Charcoal ×1 | — | Forge | — | 6 s | Craftsmanship 2 | 6 | 3. Pottery and early metalworking | — |
-| Bloom `materials:iron_bloom` | Bloom ×1 | Iron ore ×2, Charcoal ×1 | — | Bloomery | — | 10 s | Craftsmanship 4 | 11 | 5. Iron | — |
-| Iron ingot `materials:iron_bar` | Iron ingot ×2 | Bloom ×1, Charcoal ×1 | — | Forge | — | 6 s | Craftsmanship 4 | 12 | 5. Iron | — |
-| Tin ingot `materials:tin_bar` | Tin ingot ×1 | Tin ore ×2, Charcoal ×1 | — | Forge | — | 6 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
-| Gold ingot `materials:gold_bar` | Gold ingot ×1 | Gold ore ×2, Charcoal ×1 | — | Forge | — | 8 s | Craftsmanship 3 | 11 | 4. Bronze | — |
-| Platinum ingot `materials:platinum_bar` | Platinum ingot ×1 | Platinum ore ×3, Charcoal ×2 | — | Forge | — | 12 s | Craftsmanship 3 | 11 | 4. Bronze | — |
-| Silver ingot `materials:silver_bar` | Silver ingot ×1 | Silver ore ×2, Charcoal ×1 | — | Forge | — | 7 s | Craftsmanship 3 | 11 | 4. Bronze | — |
+| Copper ingot `tools:copper_bar` | Copper ingot ×1 | Copper ore ×2, Charcoal ×1 | — | Forge | — | 6 s | Smithing 2 | 6 | 3. Pottery and early metalworking | — |
+| Glass `materials:glass` | Glass ×1 | Sand ×2, Charcoal ×1 | — | Forge | — | 6 s | Smithing 2 | 6 | 3. Pottery and early metalworking | — |
+| Bloom `materials:iron_bloom` | Bloom ×1 | Iron ore ×2, Charcoal ×1 | — | Bloomery | — | 10 s | Smithing 4 | 11 | 5. Iron | — |
+| Iron ingot `materials:iron_bar` | Iron ingot ×2 | Bloom ×1, Charcoal ×1 | — | Forge | — | 6 s | Smithing 4 | 12 | 5. Iron | — |
+| Tin ingot `materials:tin_bar` | Tin ingot ×1 | Tin ore ×2, Charcoal ×1 | — | Forge | — | 6 s | Smithing 2 | 8 | 3. Pottery and early metalworking | — |
+| Gold ingot `materials:gold_bar` | Gold ingot ×1 | Gold ore ×2, Charcoal ×1 | — | Forge | — | 8 s | Smithing 3 | 11 | 4. Bronze | — |
+| Platinum ingot `materials:platinum_bar` | Platinum ingot ×1 | Platinum ore ×3, Charcoal ×2 | — | Forge | — | 12 s | Smithing 3 | 11 | 4. Bronze | — |
+| Silver ingot `materials:silver_bar` | Silver ingot ×1 | Silver ore ×2, Charcoal ×1 | — | Forge | — | 7 s | Smithing 3 | 11 | 4. Bronze | — |
 | Brick `tools:brick` | Brick ×1 | Clay ×1 | — | Kiln | — | 4 s | Craftsmanship 2 | 4 | 3. Pottery and early metalworking | — |
 | Charcoal `tools:charcoal` | Charcoal ×2 | Log ×1 | — | Kiln | — | 6 s | Craftsmanship 2 | 4 | 3. Pottery and early metalworking | — |
 | Clay pot `tools:pot` | Clay pot ×1 | Raw pot ×1 | — | Kiln | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Crucible `materials:crucible` | Crucible ×1 | Raw crucible ×1 | — | Kiln | — | 8 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
-| Bronze ingot `materials:bronze_bar` | Bronze ingot ×3 | Copper ingot ×3, Tin ingot ×1, Charcoal ×1 | Crucible ×1 | Forge | — | 8 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
-| Steel ingot `materials:steel_bar` | Steel ingot ×1 | Iron ingot ×1, Charcoal ×1 | Crucible ×1 | Bloomery | — | 12 s | Craftsmanship 4 | 13 | 5. Iron | — |
+| Bronze ingot `materials:bronze_bar` | Bronze ingot ×3 | Copper ingot ×3, Tin ingot ×1, Charcoal ×1 | Crucible ×1 | Forge | — | 8 s | Smithing 2 | 9 | 3. Pottery and early metalworking | — |
+| Steel ingot `materials:steel_bar` | Steel ingot ×1 | Iron ingot ×1, Charcoal ×1 | Crucible ×1 | Bloomery | — | 12 s | Smithing 4 | 13 | 5. Iron | — |
 | Tar `materials:tar` | Tar ×1; by-product: Charcoal ×1 (50%) | Log ×2 | Clay pot ×1 | Kiln | — | 8 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
 | Oil lamp `tools:oil_lamp_empty` | Empty oil lamp ×1 | Raw oil lamp ×1 | — | Kiln | — | 5 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Jug `tools:table_jug` | Jug ×1 | Raw pot ×2 | — | Kiln | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |

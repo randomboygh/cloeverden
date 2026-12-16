@@ -34,18 +34,26 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `Sound`, a full bag and a broken tool in the client's `Character.say`, chat lines in `ChatBox.hear`).
 
 **Skills** (decision 164). Twelve skills are a mod's data (`content/core/data/skills.yaml`, the kind `skills`,
-the registry `src/shared/content/skills.gd`): Gathering, Chopping, Digging, Crafting, Building, Cooking,
-Hunting, Fishing, Swimming, Farming, Hardiness, Strength; the engine asks for a skill by the work's role (`Skills.of_role`). What the
+the registry `src/shared/content/skills.gd`): Gathering, Chopping, Digging, Crafting, Smithing, Building, Cooking,
+Hunting, Fishing, Swimming, Farming, Physique; the engine asks for a skill by the work's role (`Skills.of_role`; a
+skill's `also` names more works of it: Physique is the skill of `endure` and of `carry`). The «Character» tab shows
+them in three groups, each under its section strip (a skill's `group`, `PersonPanel.GROUPS`): gathering, crafts, the
+body. Smithing (role `smith`) is the skill of what is made at a station with `skill: smith` (the forge, the bloomery,
+the anvil; `Crafting.work_role`, which `Workshop.role_of` and `Crafting.skill_role` follow), the craft's twin in
+everything else; it was split off the craft (its `heir_of`), so a character saved before it starts it with the
+craft's points, best and idle time (`SkillSet._inherit`; the save's `known` lists the skills there were). Physique
+joined Hardiness and Strength (its `was`): a save's points under an old id are read as the skill it became, the
+larger number of those that joined (`SkillSet._numbers`, `Content.canon`). What the
 character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.skills`): points by the
 skill's id, 10 levels, the first for `first` (120) points, each next `growth` (1.45) times dearer (the tenth —
 about three hours of pure work). The points are seconds of useful work: a rule gives a stroke that did
 something (`WorldActions.skilled`: digging, chopping, mowing and gathering, building, a blow at a beast), a
 recipe by its time (`Workshop`, `gain_recipe`: the same recipe in a row gives less and less, `REPEAT_FADE`),
 swimming by the time on the way (`Character.update`), a whole thing by `each` (a hunted beast, a caught fish).
-Hardiness (role `endure`) grows by `each` (4) points for every health lost (`Vitals.suffered`, golden too) and
+Physique (role `endure`) grows by `each` (4) points for every health lost (`Vitals.suffered`, golden too) and
 `Character.ENDURE_HARDSHIP` a second hungry, thirsty, cold or hot (`Character._endure`); its `health` (50) adds
 a cell of `Vitals.CELL` to the most health every second level (`SkillSet.health_bonus`).
-Strength (role `carry`) grows by a point a second of walking with at least `Character.CARRY_FROM` (70%) of the
+It (role `carry` too) grows by a point a second of walking with at least `Character.CARRY_FROM` (70%) of the
 carrying limit on the back, `CARRY_OVER` (2) past it; its `carry` (60) adds an even share, 6 kg a level, to
 the limit (`SkillSet.carry_bonus`): 40 kg at none, 100 kg at the last. `Character._on_skills_changed` sets
 `Inventory.weight_limit` whenever the points change, on the server and on a client's copy (told by `SKILLS`),

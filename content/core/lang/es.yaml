@@ -57,10 +57,6 @@
 "[core.skills.swimming.about]": "Crece mientras nadas. Nada más rápido (luego también en balsas y barcas)."
 "[core.skills.farming]": "Cultivo"
 "[core.skills.farming.about]": "Bancales con azada, siembra, riego y cosecha. Trabaja los bancales más rápido, a veces cosecha uno más."
-"[core.skills.hardiness]": "Resistencia"
-"[core.skills.hardiness.about]": "Crece con las heridas, el hambre, la sed, el frío y el calor soportados. Cada dos niveles añade una celda de salud."
-"[core.skills.strength]": "Fuerza"
-"[core.skills.strength.about]": "Crece al caminar con mucha carga: desde el 70 por ciento del límite, el doble de rápido si vas sobrecargado. Cada nivel añade 6 kg a lo que puedes llevar."
 
 # content/core/data/starts.yaml
 "[core.starts.default]": "Inicio estándar"
