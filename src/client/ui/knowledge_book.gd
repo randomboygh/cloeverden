@@ -1325,5 +1325,34 @@ func _skill_card(id: String) -> void:
 	if skills.best_level(id) > level:
 		now += Lang.f("[best_level_n]", [skills.best_level(id)])
 	_note(now + SkillEffects.lines(sk, level), UiStyle.INK)
+	var opens := skill_opens(sk, _knows.seen)
+	if opens != "":
+		card_box.add_child(Kit.section("star", "[book_skill_opens]", "[book_skill_opens]"))
+		_note(opens, UiStyle.INK)
 	_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
 		roundi(float(sk.fade_floor) * 100.0)]))
+
+
+## What the levels of skill `sk` open, a line a level: the recipes the things seen (`seen`,
+## id -> true) would open by name, and how many more are still unknown (of things not seen
+## yet); "" for none.
+static func skill_opens(sk: Dictionary, seen: Dictionary) -> String:
+	var lines := []
+	for n in range(1, int(sk.levels) + 1):
+		var names := []
+		var unseen := 0
+		for r: Dictionary in Crafting.RECIPES:
+			if int(r.get("level", 0)) != n or Crafting.skill_role(r) != sk.role or not Crafting.possible(r):
+				continue
+			if Crafting.is_known(r, seen):
+				names.append(Lang.t(r.title))
+			else:
+				unseen += 1
+		if names.is_empty() and unseen == 0:
+			continue
+		var line := Lang.f("[book_skill_opens_at]", [n, ", ".join(names)]) if not names.is_empty() \
+			else Lang.f("[book_skill_opens_unseen]", [n, unseen])
+		if not names.is_empty() and unseen > 0:
+			line += Lang.f("[and_n_unseen]", [unseen])
+		lines.append(line)
+	return "\n".join(lines)

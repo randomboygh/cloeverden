@@ -25,7 +25,7 @@
 - id: canvas_large
   title: "[tools.recipes.canvas_large]"
   makes: canvas_large
-  level: 2
+  level: 5
   needs: {materials:cloth: 3, materials:planks: 3}
   at: workbench
   time: 6

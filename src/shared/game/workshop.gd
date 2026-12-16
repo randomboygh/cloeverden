@@ -263,7 +263,7 @@ func update(delta: float) -> void:
 		_wear_tools(r)
 		who.note("crafted", r.count)
 		if sk != null:
-			sk.gain_recipe(role_of(r), r.id, r.time)
+			sk.gain_recipe(role_of(r), r.id, points_of(r))
 		who.say(Lang.line("[done]", [r.title]))
 		made.emit(r)
 
@@ -284,6 +284,12 @@ func quality_cap(r: Dictionary) -> int:
 				best = maxi(best, int(it.get("quality_cap", Quality.MAX)))
 		cap = mini(cap, best if best > 0 else int(Items.get_item(r.at).get("quality_cap", Quality.MAX)))
 	return cap
+
+
+## The points recipe `r` made gives the skill of its work before REPEAT_FADE: its time, at
+## least the skill's `each` (cooking: a dish is worth more than its few seconds).
+static func points_of(r: Dictionary) -> float:
+	return maxf(float(r.time), float(Skills.of_role(role_of(r)).get("each", 0.0)))
 
 
 ## The skill (SkillSet role) recipe `r` is the work of: cooking on a fire, the smith's at

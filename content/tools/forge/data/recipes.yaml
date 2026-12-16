@@ -11,7 +11,6 @@
 - id: copper_bar
   title: "[tools.recipes.copper_bar]"
   makes: materials:copper_bar
-  level: 2
   needs: {materials:copper_ore: 2, materials:charcoal: 1}
   at: forge
   process: smelt

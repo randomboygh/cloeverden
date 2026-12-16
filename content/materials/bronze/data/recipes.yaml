@@ -17,7 +17,7 @@
 - id: bronze_bar
   title: "[materials.recipes.bronze_bar]"
   makes: bronze_bar
-  level: 2
+  level: 5
   count: 3
   needs: {copper_bar: 3, tin_bar: 1, charcoal: 1}
   keeps: {crucible: 1}

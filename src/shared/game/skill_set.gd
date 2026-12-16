@@ -17,9 +17,11 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 
 ## The same recipe made again gives this share of the points of the one before, down to
-## REPEAT_LEAST of its time.
+## REPEAT_LEAST of its time. The fade is kept for the last REPEAT_MEMORY recipes made, so
+## making two in turn does not start it over: only other work in between does.
 const REPEAT_FADE := 0.85
 const REPEAT_LEAST := 0.2
+const REPEAT_MEMORY := 4
 const Dice := preload("res://src/shared/game/dice.gd")
 
 ## The points changed.
@@ -37,9 +39,9 @@ var _levels := {}
 ## The most points each skill ever had, and the game days since it last grew.
 var best := {}
 var idle := {}
-## The last recipe made and how many times in a row, for REPEAT_FADE.
-var _recipe := ""
-var _repeat := 0
+## How many times each of the last REPEAT_MEMORY recipes made was made, the latest last,
+## for REPEAT_FADE.
+var _recent := {}
 
 
 ## The points of skill `id`.
@@ -221,14 +223,14 @@ func gain_each(role: String) -> void:
 
 
 ## Adds the points of recipe `id` of `seconds` to the skill of work `role`: less for each
-## one made again right after the same.
+## one made again while it is among the last REPEAT_MEMORY recipes made.
 func gain_recipe(role: String, id: String, seconds: float) -> void:
-	if id == _recipe:
-		_repeat += 1
-	else:
-		_recipe = id
-		_repeat = 0
-	gain(role, seconds * maxf(REPEAT_LEAST, pow(REPEAT_FADE, _repeat)))
+	var times: int = _recent.get(id, 0)
+	_recent.erase(id)
+	_recent[id] = times + 1
+	while _recent.size() > REPEAT_MEMORY:
+		_recent.erase(_recent.keys()[0])
+	gain(role, seconds * maxf(REPEAT_LEAST, pow(REPEAT_FADE, times)))
 
 
 ## `days` game days passed while the character was in the world: each skill not grown for

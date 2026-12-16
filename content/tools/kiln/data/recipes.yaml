@@ -19,7 +19,8 @@
 - id: charcoal
   title: "[tools.recipes.charcoal]"
   makes: materials:charcoal
-  level: 2
+  skill: chop
+  level: 3
   count: 2
   needs: {resources:log: 1}
   at: kiln

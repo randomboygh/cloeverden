@@ -2,6 +2,8 @@
 - id: log_wall
   title: "[materials.recipes.log_wall]"
   makes: log_wall
+  skill: chop
+  level: 1
   count: 2
   needs: {resources:log: 1}
   tools: [axe]

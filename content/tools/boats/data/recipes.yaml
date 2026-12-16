@@ -4,13 +4,14 @@
 - id: raft
   title: "[tools.recipes.raft]"
   makes: raft
+  skill: chop
+  level: 1
   needs: {resources:log: 6, materials:cord: 4}
   time: 10
 - id: boat
   title: "[tools.recipes.boat]"
   makes: boat
-  skill: swim
-  level: 2
+  level: 7
   needs: {materials:planks: 15, materials:tar: 2}
   at: workbench
   time: 20

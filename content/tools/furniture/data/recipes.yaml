@@ -80,53 +80,60 @@
 - id: stone_bench
   title: "[tools.recipes.stone_bench]"
   makes: stone_bench
+  skill: dig
+  level: 3
   needs: {materials:cut_stone: 6}
   at: workbench
   time: 8
 - id: stone_table
   title: "[tools.recipes.stone_table]"
   makes: stone_table
+  skill: dig
+  level: 3
   needs: {materials:cut_stone: 10}
   at: workbench
   time: 12
 - id: stone_bed
   title: "[tools.recipes.stone_bed]"
   makes: stone_bed
-  level: 1
+  skill: dig
+  level: 3
   needs: {materials:cut_stone: 10, materials:cloth: 2}
   at: workbench
   time: 12
 - id: iron_chair
   title: "[tools.recipes.iron_chair]"
   makes: iron_chair
-  level: 4
+  level: 8
   needs: {materials:iron_bar: 3, materials:cloth: 1}
   at: anvil
   time: 8
 - id: iron_bed
   title: "[tools.recipes.iron_bed]"
   makes: iron_bed
-  level: 4
+  level: 8
   needs: {materials:iron_bar: 6, materials:cloth: 2}
   at: anvil
   time: 14
 - id: iron_safe
   title: "[tools.recipes.iron_safe]"
   makes: iron_safe
-  level: 4
+  level: 10
   needs: {materials:iron_bar: 10}
   at: anvil
   time: 16
 - id: brick_stove
   title: "[tools.recipes.brick_stove]"
   makes: brick_stove
-  level: 4
+  level: 9
   needs: {materials:brick: 12, materials:iron_bar: 1, resources:clay: 2}
   at: workbench
   time: 12
 - id: door_wreath
   title: "[tools.recipes.door_wreath]"
   makes: door_wreath
+  skill: gather
+  level: 1
   needs: {resources:branch: 3, materials:cord: 1}
   time: 3
 # The bookcases and the wall shelf from planks at the workbench; the books on them come with the furniture.

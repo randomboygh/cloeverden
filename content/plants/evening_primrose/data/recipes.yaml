@@ -17,6 +17,8 @@
 - id: flower_frame
   title: "[plants.recipes.flower_frame]"
   makes: flower_frame
+  skill: gather
+  level: 3
   needs: {evening_primrose: 1, materials:planks: 1}
   at: tools:workbench
   time: 3
@@ -24,6 +26,7 @@
 - id: table_vase
   title: "[plants.recipes.table_vase]"
   makes: tools:table_vase
-  level: 2
+  skill: gather
+  level: 3
   needs: {tools:pot: 1, evening_primrose: 2}
   time: 2

@@ -3,8 +3,7 @@
 - id: composite_bow
   title: "[tools.recipes.composite_bow]"
   makes: composite_bow
-  skill: hunt
-  level: 3
+  level: 8
   needs: {wooden_bow: 1, animals:bone: 2, materials:bone_glue: 1, materials:leather: 1}
   at: workbench
   time: 10

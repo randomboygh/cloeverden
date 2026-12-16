@@ -2,5 +2,7 @@
 - id: wicker_bag
   title: "[tools.recipes.wicker_bag]"
   makes: wicker_bag
+  skill: gather
+  level: 1
   needs: {resources:fiber: 6, materials:cord: 4}
   time: 8

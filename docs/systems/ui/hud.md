@@ -183,7 +183,8 @@ event, `Knowledge.events`/`opens`; `Notice._events` notes them once a second (th
 clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had, a skill's first level; "start" open at once; under strips by the record's `section`: «Body», the bars by the heart, open at once,
 with the numbers of `vitals.gd`, «Skills», its articles and then a row for each skill (`@<skill id>`) whose card is built from
 the skill's record: its `grows` text, the character's level and what it does now
-(`skill_effects.gd`, shared with the character window's tooltips), how it fades; «World», the rest); the server notes them (`src/shared/game/notice.gd`: once a
+(`skill_effects.gd`, shared with the character window's tooltips), how it fades, and what each level opens
+(`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest); the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -212,6 +213,6 @@ and the tab «Craft» carry a dot until it is chosen or the tab is hidden while 
 (`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old). Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
-`ui-book-axe-skill`, `craft-new`.
+`ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) is edged in the same colour: solid with a block chosen (`BuildMode.is_block`, `Tools.use_of` «place») and in the farming mode, dotted (2-pixel dots, `dashes`) with a thing chosen, a fence too. With «Blocks and things apart» on, the palette's cells of the other kind than the hand's are faded (`OTHER_FADE`, `HotbarSlot.fade`).
