@@ -285,9 +285,10 @@ func quality_cap(r: Dictionary) -> int:
 	return cap
 
 
-## The skill (SkillSet role) recipe `r` is the work of: cooking on a fire, or the craft.
+## The skill (SkillSet role) recipe `r` is the work of: cooking on a fire, the smith's at
+## a forge or an anvil, or the craft (Crafting.work_role).
 static func role_of(r: Dictionary) -> String:
-	return "cook" if r.get("process", "craft") == "cook" else "craft"
+	return Crafting.work_role(r)
 
 
 ## The skill whose level gives one more of what recipe `r` makes now and then: cooking

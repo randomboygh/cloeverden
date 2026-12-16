@@ -190,6 +190,9 @@ const SCHEMAS := {
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
 		"quality_cap": {"type": "int", "min": 1, "max": 100, "default": 100},
 		"serves": {"type": "list", "of": "ref:items", "default": [], "rel": "serves"},
+		# A station: the skill (a role of the skills) what is made at it is the work of, when it
+		# is not the craft (the forge, the bloomery, the anvil: smith; Crafting.work_role).
+		"skill": {"type": "enum", "values": ["", "craft", "smith"], "default": ""},
 		# Bellows: set down beside a station it names (BLOW_REACH, Placed.blower_of), what is made
 		# there takes `blow_pace` times less time and its fire burns its fuel at `blow_fuel` of the pace.
 		"blows": {"type": "list", "of": "ref:items", "default": [], "rel": "blows"},
@@ -750,7 +753,7 @@ const SCHEMAS := {
 		# The level of a skill the recipe opens at (decision 202, Crafting.need_level): the
 		# skill of work `skill` (a role of the skills; none: the recipe's own, cooking or the
 		# craft, Crafting.skill_role), its best level ever (SkillSet.best_level_of).
-		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm"], "default": ""},
+		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm"], "default": ""},
 		"level": {"type": "int", "min": 0, "max": 20, "default": 0},
 	},
 	"sounds": {
@@ -973,8 +976,14 @@ const SCHEMAS := {
 		# words (a key), shown there.
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 		"grows": {"type": "string", "default": ""},
-		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
+		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "smith", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
 		"order": {"type": "int", "min": 0, "default": 0},
+		# The group its bar stands in on the «Character» tab: what is got from the world, what
+		# is made, the body (PersonPanel.GROUPS).
+		"group": {"type": "enum", "values": ["gain", "make", "body"], "default": "gain"},
+		# A skill split off another: a character saved before it was there starts it with the
+		# points of the skill of this role (SkillSet.from_dict); "" for none.
+		"heir_of": {"type": "enum", "values": ["", "craft"], "default": ""},
 		"levels": {"type": "int", "min": 1, "max": 20, "default": 10},
 		"first": {"type": "float", "min": 1.0, "default": 120.0},
 		"growth": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.45},

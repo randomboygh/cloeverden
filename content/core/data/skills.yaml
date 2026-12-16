@@ -27,6 +27,7 @@
   grows: "[core.skills.gathering.grows]"
   item: plants:blueberry
   role: gather
+  group: gain
   order: 0
   yield: 0.6
 - id: chopping
@@ -35,6 +36,7 @@
   grows: "[core.skills.chopping.grows]"
   item: tools:stone_axe
   role: chop
+  group: gain
   order: 1
   yield: 0.5
 - id: digging
@@ -43,6 +45,7 @@
   grows: "[core.skills.digging.grows]"
   item: tools:stone_pickaxe
   role: dig
+  group: gain
   order: 2
   yield: 0.4
 - id: crafting
@@ -51,6 +54,18 @@
   grows: "[core.skills.crafting.grows]"
   item: tools:workbench
   role: craft
+  group: make
+  order: 3
+  quality: 50
+  effort: 0.0
+- id: smithing
+  title: "[core.skills.smithing]"
+  description: "[core.skills.smithing.about]"
+  grows: "[core.skills.smithing.grows]"
+  item: tools:anvil
+  role: smith
+  group: make
+  heir_of: craft
   order: 3
   quality: 50
   effort: 0.0
@@ -60,6 +75,7 @@
   grows: "[core.skills.building.grows]"
   item: materials:planks
   role: build
+  group: make
   order: 4
   quality: 0
 - id: cooking
@@ -68,6 +84,7 @@
   grows: "[core.skills.cooking.grows]"
   item: animals:roasted_meat
   role: cook
+  group: make
   order: 5
   yield: 0.6
   effort: 0.0
@@ -77,6 +94,7 @@
   grows: "[core.skills.hunting.grows]"
   item: tools:wooden_bow
   role: hunt
+  group: gain
   order: 6
   each: 30
   yield: 0.6
@@ -89,6 +107,7 @@
   grows: "[core.skills.fishing.grows]"
   item: tools:fishing_rod
   role: fish
+  group: gain
   order: 7
   each: 20
   yield: 0.5
@@ -100,6 +119,7 @@
   grows: "[core.skills.swimming.grows]"
   item: tools:raft
   role: swim
+  group: body
   order: 8
   speed: 1.0
   care: 0.0
@@ -110,6 +130,7 @@
   grows: "[core.skills.farming.grows]"
   item: tools:stone_hoe
   role: farm
+  group: gain
   order: 9
   yield: 0.6
 - id: hardiness
@@ -118,6 +139,7 @@
   grows: "[core.skills.hardiness.grows]"
   item: plants:bandage
   role: endure
+  group: body
   order: 10
   each: 4
   speed: 0.0
@@ -131,6 +153,7 @@
   grows: "[core.skills.strength.grows]"
   item: tools:wicker_bag
   role: carry
+  group: body
   order: 11
   speed: 0.0
   effort: 0.0

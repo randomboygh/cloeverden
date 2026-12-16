@@ -52,6 +52,9 @@ const TITLES := {
 ## TARGET_SIDE tall), and between the columns and the figure.
 const GAP_Y := 3
 const GAP_X := 6
+## The groups of skills (a skill's `group`), each under its section strip: the group, the
+## strip's icon and its title.
+const GROUPS := [["gain", "take", "[skills_gain]"], ["make", "hammer", "[skills_make]"], ["body", "person", "[skills_body]"]]
 ## The columns of skills under the figure and beside it.
 const COLUMNS_UNDER := 3
 const COLUMNS_BESIDE := 1
@@ -77,7 +80,6 @@ var _stage: FigureStage
 var _layout: BoxContainer
 var _columns: Array[VBoxContainer] = []
 var _cells := {}
-var _skills: PanelContainer
 ## The column after the figure: what acts on the character (PersonEffects), then the skills.
 var _side: VBoxContainer
 ## The side column's own scroll: on a wide screen (set_wide) the figure and its slots stand
@@ -85,7 +87,7 @@ var _side: VBoxContainer
 ## pick, 2026-12-13); on a tall one it does not scroll (the tab does, InventoryWindow).
 var _side_scroll: ScrollContainer
 var effects: PersonEffects
-var _grid: GridContainer
+var _grids := {}
 var _bars := []
 ## The tool held of each skill's work: role -> the thing's id (named in the tooltip).
 var _tool := {}
@@ -128,27 +130,33 @@ func _ready() -> void:
 	_side_scroll.add_child(_side)
 	effects = PersonEffects.new(game)
 	_side.add_child(effects)
-	var skills_part := VBoxContainer.new()
-	skills_part.add_theme_constant_override("separation", 2)
-	_side.add_child(skills_part)
-	skills_part.add_child(Kit.section("star", "[person_skills]", "[person_skills]"))
-	_skills = PanelContainer.new()
-	var well := UiStyle.well()
-	_skills.add_theme_stylebox_override("panel", _padded(well, 3))
-	skills_part.add_child(_skills)
-	_grid = GridContainer.new()
-	_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_grid.add_theme_constant_override("h_separation", 2)
-	_grid.add_theme_constant_override("v_separation", 2)
-	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_skills.add_child(_grid)
+	var well := _padded(UiStyle.well(), 3)
+	for group: Array in GROUPS:
+		var part := VBoxContainer.new()
+		part.add_theme_constant_override("separation", 2)
+		_side.add_child(part)
+		part.add_child(Kit.section(group[1], group[2], group[2]))
+		var box := PanelContainer.new()
+		box.add_theme_stylebox_override("panel", well)
+		part.add_child(box)
+		var grid := GridContainer.new()
+		grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_theme_constant_override("h_separation", 2)
+		grid.add_theme_constant_override("v_separation", 2)
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(grid)
+		_grids[group[0]] = grid
+		part.visible = false
+	# The bars in the skills' order (so `_bars[i]` is `Skills.ALL[i]`), each in its group's grid.
 	for sk: Dictionary in Skills.ALL:
 		var bar := Control.new()
 		bar.custom_minimum_size = Vector2(0, BAR)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.mouse_filter = Control.MOUSE_FILTER_PASS
 		bar.draw.connect(_draw_bar.bind(bar, sk))
-		_grid.add_child(bar)
+		var grid: GridContainer = _grids[sk.group]
+		grid.add_child(bar)
+		grid.get_parent().get_parent().visible = true
 		_bars.append(bar)
 	var skills = game.character.skills
 	skills.changed.connect(_on_skills)
@@ -231,8 +239,9 @@ func set_wide(wide: bool) -> void:
 	if _layout == null:
 		return
 	_layout.vertical = not wide
-	_grid.columns = COLUMNS_BESIDE if wide else COLUMNS_UNDER
-	_grid.add_theme_constant_override("v_separation", 1 if wide else 2)
+	for grid: GridContainer in _grids.values():
+		grid.columns = COLUMNS_BESIDE if wide else COLUMNS_UNDER
+		grid.add_theme_constant_override("v_separation", 1 if wide else 2)
 	for bar: Control in _bars:
 		bar.custom_minimum_size.y = BAR_BESIDE if wide else BAR
 	# Wide, the column asks for no height of its own (it scrolls in the figure's); tall, it

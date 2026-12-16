@@ -278,7 +278,8 @@ func take(d: Dictionary, told := true) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"points": points.duplicate(), "best": best.duplicate(), "idle": idle.duplicate()}
+	return {"points": points.duplicate(), "best": best.duplicate(), "idle": idle.duplicate(),
+		"known": Skills.BY_ID.keys()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -290,12 +291,28 @@ func from_dict(d: Dictionary) -> void:
 				points[str(k)] = float(p[k])
 	best = _numbers(d.get("best"))
 	idle = _numbers(d.get("idle"))
+	_inherit(d.get("known"))
 	for id: String in points:
 		best[id] = maxf(best.get(id, 0.0), points[id])
 	_levels = {}
 	for id: String in points:
 		_level(id)
 	changed.emit()
+
+
+## A skill split off another (its `heir_of`, a role) that the character was saved without
+## (`known`: the ids of the skills there were at the save; none in an old save) starts
+## with that skill's points, best and idle time: the smith's craft with the craft's.
+func _inherit(known: Variant) -> void:
+	for s: Dictionary in Skills.ALL:
+		if s.heir_of == "" or (known is Array and known.has(s.id)) or points.has(s.id):
+			continue
+		var from: Dictionary = Skills.of_role(s.heir_of)
+		if from.is_empty():
+			continue
+		for part: Dictionary in [points, best, idle]:
+			if part.has(from.id):
+				part[s.id] = part[from.id]
 
 
 ## {String -> float} of the positive numbers of saved or sent `v`.
