@@ -24,3 +24,11 @@
   heal_time: 90
   model: poultice
   icon: poultice
+- id: moss_seeds
+  title: "[plants.items.moss_seeds]"
+  description: "[plants.items.moss_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: moss_seeds
+  icon: moss_seeds
+  crop: sown_moss

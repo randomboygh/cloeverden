@@ -9,3 +9,11 @@
   model: puffball
   icon: puffball
   anim: eat
+- id: puffball_seeds
+  title: "[plants.items.puffball_seeds]"
+  description: "[plants.items.puffball_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: puffball_seeds
+  icon: puffball_seeds
+  crop: sown_puffball

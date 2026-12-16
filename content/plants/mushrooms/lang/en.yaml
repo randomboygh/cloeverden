@@ -9,6 +9,12 @@
 "[plants.items.glow_mushroom]": "Glowing mushroom"
 "[plants.items.fried_mushrooms]": "Roast mushrooms"
 "[plants.items.morel]": "Morels"
+"[plants.items.mushrooms_seeds]": "Mushroom spores"
+"[plants.items.mushrooms_seeds.about]": "Fine dust. Sow it on a bed or on the ground in the shade of trees."
+"[plants.items.glow_mushrooms_seeds]": "Glowing mushroom spores"
+"[plants.items.glow_mushrooms_seeds.about]": "Fine dust. Sow it on a bed or on the ground in the shade of trees."
+"[plants.items.morel_seeds]": "Morel spores"
+"[plants.items.morel_seeds.about]": "Fine dust. Sow it on a bed or on the ground in the shade of trees."
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Mushrooms"

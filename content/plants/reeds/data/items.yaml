@@ -1,0 +1,9 @@
+# Items of the "Reeds" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: reeds_seeds
+  title: "[plants.items.reeds_seeds]"
+  description: "[plants.items.reeds_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: reeds_seeds
+  icon: reeds_seeds
+  crop: sown_reeds

@@ -1,0 +1,9 @@
+# Items of the "Water lily" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: water_lily_seeds
+  title: "[plants.items.water_lily_seeds]"
+  description: "[plants.items.water_lily_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: water_lily_seeds
+  icon: water_lily_seeds
+  crop: sown_water_lily

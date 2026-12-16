@@ -5,3 +5,11 @@
   weight: 0.05
   stack: 30
   icon: madder_root
+- id: madder_seeds
+  title: "[plants.items.madder_seeds]"
+  description: "[plants.items.madder_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: madder_seeds
+  icon: madder_seeds
+  crop: sown_madder

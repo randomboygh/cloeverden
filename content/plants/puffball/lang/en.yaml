@@ -6,6 +6,8 @@
 
 # content/plants/puffball/data/items.yaml
 "[plants.items.puffball]": "Puffball"
+"[plants.items.puffball_seeds]": "Puffball spores"
+"[plants.items.puffball_seeds.about]": "Fine dust. Sow it on a bed or on the ground in the shade of trees."
 
 # content/plants/puffball/data/plants.yaml
 "[plants.plants.puffball]": "Giant puffball"

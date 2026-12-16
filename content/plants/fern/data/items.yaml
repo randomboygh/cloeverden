@@ -1,0 +1,9 @@
+# Items of the "Fern" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: fern_seeds
+  title: "[plants.items.fern_seeds]"
+  description: "[plants.items.fern_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: fern_seeds
+  icon: fern_seeds
+  crop: sown_fern

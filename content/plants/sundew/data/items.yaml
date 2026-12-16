@@ -6,3 +6,11 @@
   stack: 30
   model: sundew
   icon: sundew
+- id: sundew_seeds
+  title: "[plants.items.sundew_seeds]"
+  description: "[plants.items.sundew_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: sundew_seeds
+  icon: sundew_seeds
+  crop: sown_sundew

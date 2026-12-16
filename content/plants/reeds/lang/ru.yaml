@@ -4,5 +4,9 @@
 # content/plants/reeds/bundle.yaml
 "[plants.reeds.bundle]": "Тростник"
 
+# content/plants/reeds/data/items.yaml
+"[plants.items.reeds_seeds]": "Семена тростника"
+"[plants.items.reeds_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+
 # content/plants/reeds/data/plants.yaml
 "[plants.plants.reeds]": "Тростник"

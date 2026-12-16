@@ -4,5 +4,9 @@
 # content/plants/clover/bundle.yaml
 "[plants.clover.bundle]": "Clover"
 
+# content/plants/clover/data/items.yaml
+"[plants.items.clover_seeds]": "Clover seeds"
+"[plants.items.clover_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+
 # content/plants/clover/data/plants.yaml
 "[plants.plants.clover]": "Clover"

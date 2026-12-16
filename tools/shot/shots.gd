@@ -1191,6 +1191,9 @@ const SHOTS := {
 	# bush of every type before them: the plants mod's bundles side by side, in summer and
 	# in autumn, when the berries and the fruit are ripe.
 	"orchard": {"time": 0.42, "season": 1, "orchard": true},
+	# The crops sown from the wild plants' seeds, their four stages (places.sown_beds); shot at 1920x1080.
+	"sown-beds": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "settings": {"pixel_scale": 3}},
+	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},
 	"orchard-spring": {"time": 0.42, "season": 0, "orchard": true},

@@ -14,3 +14,15 @@
   cover: 0.45
   winter: false
   biomes: [biomes:meadow, biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:pine_wood, biomes:forest_steppe, biomes:floodplain, biomes:swamp, biomes:peat_bog, biomes:mangrove, biomes:jungle, biomes:oasis, biomes:savanna]
+  finds: {water_lily_seeds: 0.25}
+# Water lily sown from its seeds (water_lily_seeds, found now and then on the wild one): a crop on shallow still water, unwatered; its picture by tools/make_sown_art.gd.
+- id: sown_water_lily
+  kind: crop
+  title: "[plants.plants.water_lily]"
+  sprite: sown_water_lily
+  frames: 4
+  across: 2
+  grows: water
+  water_depth: 4
+  grow_days: 6
+  gives: {water_lily_seeds: 2}

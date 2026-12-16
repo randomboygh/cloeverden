@@ -7,6 +7,8 @@
 # content/plants/sundew/data/items.yaml
 "[plants.items.sundew]": "Sundew leaves"
 "[plants.items.sundew.about]": "Sticky with dew that never dries; boiled down they make glue."
+"[plants.items.sundew_seeds]": "Sundew seeds"
+"[plants.items.sundew_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/plants/sundew/data/plants.yaml
 "[plants.plants.sundew]": "Sundew"

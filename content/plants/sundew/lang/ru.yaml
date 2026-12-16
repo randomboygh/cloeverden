@@ -7,6 +7,8 @@
 # content/plants/sundew/data/items.yaml
 "[plants.items.sundew]": "Листья росянки"
 "[plants.items.sundew.about]": "Липкие от росы, которая никогда не высыхает; если выварить, получится клей."
+"[plants.items.sundew_seeds]": "Семена росянки"
+"[plants.items.sundew_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 
 # content/plants/sundew/data/plants.yaml
 "[plants.plants.sundew]": "Росянка"

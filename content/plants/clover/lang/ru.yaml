@@ -4,5 +4,9 @@
 # content/plants/clover/bundle.yaml
 "[plants.clover.bundle]": "Клевер"
 
+# content/plants/clover/data/items.yaml
+"[plants.items.clover_seeds]": "Семена клевера"
+"[plants.items.clover_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+
 # content/plants/clover/data/plants.yaml
 "[plants.plants.clover]": "Клевер"

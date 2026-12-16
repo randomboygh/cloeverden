@@ -9,3 +9,11 @@
   model: cranberry
   icon: cranberry
   anim: eat
+- id: cranberry_seeds
+  title: "[plants.items.cranberry_seeds]"
+  description: "[plants.items.cranberry_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: cranberry_seeds
+  icon: cranberry_seeds
+  crop: sown_cranberry

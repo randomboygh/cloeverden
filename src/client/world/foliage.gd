@@ -304,19 +304,28 @@ static func step(job: Job, columns: int) -> bool:
 	return job.z >= job.z1 and job.tree >= job.trunks.size()
 
 
-## The crop growing on bed x, y, z (WorldData.fields record `f`), added to `grass` as the
-## frame of its stage (Plants.stage) in two rows of two across the bed, a sapling one in
-## the middle of its cell (a frame `across` columns wide is that many cards on one root,
-## each shifted aside by the 4th custom float: grass.gdshader), none when it is drawn in 3D
-## (Trunks.sapling_drawn); how many cards.
-static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, rng: RandomNumberGenerator) -> int:
+## The kind (Grass.CUSTOM + its frame) the crop or sapling of WorldData.fields record `f`
+## is drawn with at its stage (Plants.stage), -1 for none.
+static func _crop_kind(f: Array) -> int:
 	var c: Dictionary = Plants.custom(f[0]) if f[0] != "" else {}
 	if c.is_empty():
+		return -1
+	return Grass.CUSTOM + c.first + Plants.stage(f[0], f[1]) * c.get("across", 1)
+
+
+## The crop growing on bed x, y, z (WorldData.fields record `f`), added to `grass` as the
+## frame of its stage (Plants.stage) in two rows of two across the bed, a sapling or a crop
+## whose frame is wider than a card one in the middle of its cell (a frame `across` columns
+## wide is that many cards on one root, each shifted aside by the 4th custom float:
+## grass.gdshader), none when it is drawn in 3D (Trunks.sapling_drawn); how many cards.
+static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, rng: RandomNumberGenerator) -> int:
+	var kind := _crop_kind(f)
+	if kind < 0:
 		return 0
+	var c: Dictionary = Plants.custom(f[0])
 	var across: int = c.get("across", 1)
-	var kind: int = Grass.CUSTOM + c.first + Plants.stage(f[0], f[1]) * across
-	if c.kind == Plants.KINDS.SAPLING:
-		if Trunks.sapling_drawn(f):
+	if c.kind == Plants.KINDS.SAPLING or across > 1:
+		if c.kind == Plants.KINDS.SAPLING and Trunks.sapling_drawn(f):
 			return 0
 		var phase := rng.randf()
 		for i in across:
@@ -440,6 +449,15 @@ static func _column(job: Job, x: int, z: int) -> void:
 		waters ^= bit
 		var y := WorldData.level_of(bit)
 		rng.seed = hash(Vector3i(x, y, z))
+		# Sown on the water (ActionsFarm.sown_on: a water lily's seeds) in its middle.
+		if not beds.is_empty() and beds.has(Vector3i(x, y, z)):
+			var sown := _crop_kind(beds[Vector3i(x, y, z)])
+			if sown >= 0:
+				_float(job, sown, Vector3(x + 0.5, y + w.water_top(y), z + 0.5), rng)
+			continue
+		# Picked off the water (Grass.floating).
+		if not turf.is_empty() and turf.has(Vector3i(x, y, z)):
+			continue
 		var floating: Array[int] = []
 		Grass.on_water(w, x, y, z, floating, rng)
 		for kind in floating:

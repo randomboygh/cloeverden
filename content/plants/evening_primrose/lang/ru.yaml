@@ -12,6 +12,8 @@
 "[plants.items.flower_wreath.about]": "Венок из цветов энотеры. Только для красоты."
 "[plants.items.flower_frame]": "Рамка с цветком"
 "[plants.items.flower_frame.about]": "Засушенная энотера в дощатой рамке. Поставь у стены — она висит на ней."
+"[plants.items.evening_primrose_seeds]": "Семена энотеры"
+"[plants.items.evening_primrose_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 
 # content/plants/evening_primrose/data/plants.yaml
 "[plants.plants.evening_primrose]": "Энотера"

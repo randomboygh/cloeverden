@@ -6,6 +6,8 @@
 
 # content/plants/puffball/data/items.yaml
 "[plants.items.puffball]": "Дождевик"
+"[plants.items.puffball_seeds]": "Споры дождевика"
+"[plants.items.puffball_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
 
 # content/plants/puffball/data/plants.yaml
 "[plants.plants.puffball]": "Гигантский дождевик"

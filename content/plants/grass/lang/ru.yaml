@@ -6,6 +6,14 @@
 
 # content/plants/grass/data/items.yaml
 "[plants.items.grass_seeds]": "Семена трав"
+"[plants.items.sedge_seeds]": "Семена осоки"
+"[plants.items.sedge_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.tall_grass_seeds]": "Семена высокой травы"
+"[plants.items.tall_grass_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.herbs_seeds]": "Семена луговых трав"
+"[plants.items.herbs_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.flowers_seeds]": "Семена цветов"
+"[plants.items.flowers_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 
 # content/plants/grass/data/plants.yaml
 "[plants.plants.tuft]": "Трава"

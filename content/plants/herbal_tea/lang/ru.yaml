@@ -24,6 +24,12 @@
 "[plants.items.dried_fireweed.about]": "Листья, высушенные на сушилке. Хранятся долго; заваренные с водой, дают целебный чай."
 "[plants.items.fireweed_tea]": "Иван-чай"
 "[plants.items.fireweed_tea.about]": "Тёмно-янтарный отвар с гарей: утоляет жажду и понемногу затягивает раны."
+"[plants.items.thyme_seeds]": "Семена чабреца"
+"[plants.items.thyme_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.mint_seeds]": "Семена мяты"
+"[plants.items.mint_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.fireweed_seeds]": "Семена кипрея"
+"[plants.items.fireweed_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Чабрец"

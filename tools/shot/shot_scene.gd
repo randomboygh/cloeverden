@@ -226,6 +226,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		places.orchard(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(0, 0, 48))
 		# A long row is shot in parts: the player steps `pan` cells east along it.
 		main.player.position.x += shot.get("pan", 0) * CELL
+	if shot.get("sown_beds", false):
+		# South of the spawn, as the orchard; a long row is shot in parts (`pan`).
+		places.sown_beds(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(0, 0, 48))
+		main.player.position.x += shot.get("pan", 0) * CELL
 	if shot.has("stumps"):
 		# North-west of the spawn, as the pictured trees.
 		main.player.position = places.stumps(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),

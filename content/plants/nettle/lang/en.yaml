@@ -6,6 +6,8 @@
 
 # content/plants/nettle/data/items.yaml
 "[plants.items.nettle_leaves]": "Nettle leaves"
+"[plants.items.nettle_seeds]": "Nettle seeds"
+"[plants.items.nettle_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/plants/nettle/data/plants.yaml
 "[plants.plants.nettle]": "Nettle"

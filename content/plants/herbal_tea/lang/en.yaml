@@ -24,6 +24,12 @@
 "[plants.items.dried_fireweed.about]": "Leaves dried on the rack. They keep long; brewed with water they make a tea that heals."
 "[plants.items.fireweed_tea]": "Fireweed tea"
 "[plants.items.fireweed_tea.about]": "A dark amber brew from the burns: it quenches thirst and slowly mends wounds."
+"[plants.items.thyme_seeds]": "Thyme seeds"
+"[plants.items.thyme_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+"[plants.items.mint_seeds]": "Mint seeds"
+"[plants.items.mint_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+"[plants.items.fireweed_seeds]": "Fireweed seeds"
+"[plants.items.fireweed_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Wild thyme"

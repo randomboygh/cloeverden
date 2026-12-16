@@ -204,8 +204,9 @@ func _sow(actions, who, c: Vector3i, v: String, seed: String, bed: bool, mine: D
 	if Plants.is_crop(Items.get_item(seed).get("crop", "")):
 		if actions.clock.season == actions.WINTER:
 			return "[no_sowing_in_winter_wait]"
-		# Ground not tilled is tilled first with a hoe of the bag, else sown wild.
-		if not bed and _best(who, func(t: Dictionary) -> bool: return Tools.can_till(t)) != "":
+		# Ground not tilled is tilled first with a hoe of the bag, else sown wild (not
+		# what is sown on water or bare ground: ActionsFarm.dry_crop).
+		if not bed and not actions.dry_crop(Items.get_item(seed).crop) and _best(who, func(t: Dictionary) -> bool: return Tools.can_till(t)) != "":
 			return _till(actions, who, c, v, mine)
 	if not actions._can_plant(who, seed, c):
 		return null

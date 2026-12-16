@@ -1,0 +1,9 @@
+# Items of the "Mimosa" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: mimosa_seeds
+  title: "[plants.items.mimosa_seeds]"
+  description: "[plants.items.mimosa_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: mimosa_seeds
+  icon: mimosa_seeds
+  crop: sown_mimosa

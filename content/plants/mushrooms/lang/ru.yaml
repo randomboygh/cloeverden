@@ -9,6 +9,12 @@
 "[plants.items.glow_mushroom]": "Светящийся гриб"
 "[plants.items.fried_mushrooms]": "Жареные грибы"
 "[plants.items.morel]": "Сморчки"
+"[plants.items.mushrooms_seeds]": "Споры грибов"
+"[plants.items.mushrooms_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
+"[plants.items.glow_mushrooms_seeds]": "Споры светящихся грибов"
+"[plants.items.glow_mushrooms_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
+"[plants.items.morel_seeds]": "Споры сморчков"
+"[plants.items.morel_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Грибы"

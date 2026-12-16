@@ -9,6 +9,8 @@
 "[plants.items.bandage]": "Бинт"
 "[plants.items.poultice]": "Припарка"
 "[plants.items.poultice.about]": "Тёплый мох в бинте. Лечит не сразу, а понемногу, но вдвое больше бинта, даже голодному и замёрзшему."
+"[plants.items.moss_seeds]": "Споры мха"
+"[plants.items.moss_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
 
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Мох"

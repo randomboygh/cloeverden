@@ -45,3 +45,27 @@
   rots_to: core:rot
   icon: morel
   anim: eat
+- id: mushrooms_seeds
+  title: "[plants.items.mushrooms_seeds]"
+  description: "[plants.items.mushrooms_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: mushrooms_seeds
+  icon: mushrooms_seeds
+  crop: sown_mushrooms
+- id: glow_mushrooms_seeds
+  title: "[plants.items.glow_mushrooms_seeds]"
+  description: "[plants.items.glow_mushrooms_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: glow_mushrooms_seeds
+  icon: glow_mushrooms_seeds
+  crop: sown_glow_mushrooms
+- id: morel_seeds
+  title: "[plants.items.morel_seeds]"
+  description: "[plants.items.morel_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: morel_seeds
+  icon: morel_seeds
+  crop: sown_morel

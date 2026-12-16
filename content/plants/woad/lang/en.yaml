@@ -6,6 +6,8 @@
 
 # content/plants/woad/data/items.yaml
 "[plants.items.woad_leaves]": "Woad leaves"
+"[plants.items.woad_seeds]": "Woad seeds"
+"[plants.items.woad_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 
 # content/plants/woad/data/plants.yaml
 "[plants.plants.woad]": "Woad"

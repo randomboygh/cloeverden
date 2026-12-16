@@ -551,6 +551,21 @@ static func on_water(w, x: int, y: int, z: int, out: Array[int], rng: RandomNumb
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
 
+## The plants (ids) floating on water cell x, y, z (on_water: water lilies), none once they
+## were picked there (its WorldData.turf) or under another cell.
+static func floating(w, x: int, y: int, z: int) -> Array:
+	if w.get_cell(x, y + 1, z) != Mat.AIR or w.turf_at(Vector3i(x, y, z)) != null:
+		return []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(x, y, z))
+	var kinds: Array[int] = []
+	on_water(w, x, y, z, kinds, rng)
+	var out := []
+	for kind in kinds:
+		out.append(plant_of(kind))
+	return out
+
+
 ## How far out from a water column shore_biome looks for land, in cells.
 const SHORE_REACH := 24
 const SHORE_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -614,8 +629,8 @@ static func _compile_custom() -> void:
 	_water_plants = false
 	_most_reach = 0
 	for c: Dictionary in Plants.CUSTOM:
-		# A crop grows only where it was sown (WorldData.fields).
-		if c.grows == "field":
+		# A crop or a sapling grows only where it was sown (WorldData.fields), whatever its `grows`.
+		if c.kind != Plants.KINDS.CUSTOM:
 			continue
 		_water_plants = _water_plants or c.grows == "water"
 		var in_biomes := PackedByteArray()
@@ -795,6 +810,12 @@ static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = nu
 const SIDE_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const NEAR_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1),
 	Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+
+
+## Whether column x, z lies in the shade of the crowns or at their edge (a crown over it, or
+## _near_crown): where a crop that grows `shade` is sown (ActionsFarm.sown_on).
+static func shaded(w, x: int, z: int) -> bool:
+	return w.leaf_col(x, z) != 0 or _near_crown(w, x, z)
 
 
 ## Whether a crown stands over a column about WOODS_EDGE cells from column x, z (eight
@@ -985,6 +1006,8 @@ static func plants_on(w, x: int, y: int, z: int) -> Array:
 	var m: int = w.get_cell(x, y, z)
 	if m == Mat.STONE and stone_moss(w, x, y, z):
 		return [] if Plants.MOSS == "" else [Plants.MOSS]
+	if m == Mat.WATER and m >= 0:
+		return floating(w, x, y, z)
 	if not Mat.can_slope(m) or w.get_cell(x, y + 1, z) != Mat.AIR:
 		return []
 	var ch: WorldData.Chunk = w.chunk_at(x, z)

@@ -4,5 +4,9 @@
 # content/plants/cattail/bundle.yaml
 "[plants.cattail.bundle]": "Cattail"
 
+# content/plants/cattail/data/items.yaml
+"[plants.items.cattail_seeds]": "Cattail seeds"
+"[plants.items.cattail_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+
 # content/plants/cattail/data/plants.yaml
 "[plants.plants.cattail]": "Cattail"

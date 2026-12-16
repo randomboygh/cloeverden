@@ -85,3 +85,27 @@
   model: fireweed_tea
   icon: fireweed_tea
   anim: eat
+- id: thyme_seeds
+  title: "[plants.items.thyme_seeds]"
+  description: "[plants.items.thyme_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: thyme_seeds
+  icon: thyme_seeds
+  crop: sown_thyme
+- id: mint_seeds
+  title: "[plants.items.mint_seeds]"
+  description: "[plants.items.mint_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: mint_seeds
+  icon: mint_seeds
+  crop: sown_mint
+- id: fireweed_seeds
+  title: "[plants.items.fireweed_seeds]"
+  description: "[plants.items.fireweed_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: fireweed_seeds
+  icon: fireweed_seeds
+  crop: sown_fireweed

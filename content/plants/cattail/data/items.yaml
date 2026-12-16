@@ -1,0 +1,9 @@
+# Items of the "Cattail" bundle. Fields as for the core's items (content/core/data/items.yaml).
+- id: cattail_seeds
+  title: "[plants.items.cattail_seeds]"
+  description: "[plants.items.cattail_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: cattail_seeds
+  icon: cattail_seeds
+  crop: sown_cattail

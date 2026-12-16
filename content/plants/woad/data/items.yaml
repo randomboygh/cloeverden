@@ -6,3 +6,11 @@
   spoils: 4
   rots_to: core:rot
   icon: woad_leaves
+- id: woad_seeds
+  title: "[plants.items.woad_seeds]"
+  description: "[plants.items.woad_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: woad_seeds
+  icon: woad_seeds
+  crop: sown_woad

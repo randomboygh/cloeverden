@@ -228,6 +228,9 @@ func can_mow(cell: Vector3i, t := {}) -> bool:
 		return false
 	if snow_gathered(cell, t) != "":
 		return true
+	if m == Mat.WATER:
+		# A water lily is picked off the still water it floats on (Grass.floating).
+		return not Grass.floating(world, cell.x, cell.y, cell.z).is_empty()
 	if Tools.mown(m) < 0 and not Grass.stone_moss(world, cell.x, cell.y, cell.z) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
 			or world.bushes.has(up) or world.blocker_top(up.x, up.y, up.z) > 0.0:
 		return false
@@ -344,7 +347,7 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 			continue
 		var m: int = world.get_cell(c.x, c.y, c.z)
 		var to := Tools.mown(m)
-		if to < 0 and not Grass.stone_moss(world, c.x, c.y, c.z):
+		if to < 0 and not Grass.stone_moss(world, c.x, c.y, c.z) and m != Mat.WATER:
 			continue
 		var plants := in_season(Grass.plants_on(world, c.x, c.y, c.z), c)
 		var tall := plants.filter(func(id: String) -> bool: return id != Plants.TUFT)

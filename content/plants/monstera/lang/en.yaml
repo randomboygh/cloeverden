@@ -4,5 +4,9 @@
 # content/plants/monstera/bundle.yaml
 "[plants.monstera.bundle]": "Monstera"
 
+# content/plants/monstera/data/items.yaml
+"[plants.items.monstera_seeds]": "Monstera seeds"
+"[plants.items.monstera_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
+
 # content/plants/monstera/data/plants.yaml
 "[plants.plants.monstera]": "Monstera"

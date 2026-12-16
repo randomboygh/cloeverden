@@ -10,6 +10,7 @@
   kind: mushrooms
   title: "[plants.plants.mushrooms]"
   gives: {mushroom: 2}
+  finds: {mushrooms_seeds: 0.1}
   pick: true
   winter: false
   # Here and there on the open meadows they come up in a fairy ring (Grass.fairy_ring): in this share of its squares.
@@ -20,6 +21,7 @@
   kind: glow_mushrooms
   title: "[plants.plants.glow_mushrooms]"
   gives: {glow_mushroom: 2}
+  finds: {glow_mushrooms_seeds: 0.2}
   # In the woods about seven times fewer than before (0.55); mushroom caves keep their own count.
   forest_chance: 0.08
   pick: true
@@ -38,4 +40,36 @@
   pick: true
   sway: 0
   gives: {morel: 2}
+  finds: {morel_seeds: 0.2}
   winter: false
+# Mushrooms sown from its seeds (mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+- id: sown_mushrooms
+  kind: crop
+  title: "[plants.plants.mushrooms]"
+  sprite: sown_mushrooms
+  frames: 4
+  grows: shade
+  grow_days: 3
+  gives: {mushroom: 2, mushrooms_seeds: 2}
+  pick: true
+# Glow mushrooms sown from its seeds (glow_mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+- id: sown_glow_mushrooms
+  kind: crop
+  title: "[plants.plants.glow_mushrooms]"
+  sprite: sown_glow_mushrooms
+  frames: 4
+  grows: shade
+  grow_days: 4
+  gives: {glow_mushroom: 2, glow_mushrooms_seeds: 2}
+  pick: true
+# Morel sown from its seeds (morel_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+- id: sown_morel
+  kind: crop
+  title: "[plants.plants.morel]"
+  sprite: sown_morel
+  frames: 4
+  grows: shade
+  grow_days: 4
+  gives: {morel: 2, morel_seeds: 2}
+  pick: true
+  sway: 0
