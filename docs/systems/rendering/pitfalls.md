@@ -168,7 +168,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shadow, fire shadows), one kind at a time once per `PACE`, every frame while a menu or the settings are open
   (`update(hurry)`: turning the sun's shadows off left some 20 stops to the game, 2026-12-05), every frame too with
   `rush` (the benchmark builds them before it times a case, `Benchmark._warm`); a mix the settings no longer ask for
-  (a setting tried and put back) is left, not built on. The snowdrifts' kind (their MultiMesh with `low_mat`:
+  (a setting tried and put back) is left, not built on. By day the night's mixes (a fire's real shadow, the sun put
+  out: `ShaderWarmup.night_mix`) are left out ahead (`night_near`: from the sun's time `EVENING` till the morning, or
+  before the server's clock came) and built in the game, every frame while a menu or the settings are open, a kind
+  every `PACE` while the player stands still `STILL_S` seconds (`CameraRig.idle`) or once the evening comes
+  (`_night_now`): a phone browser's start shorter by their 6.5 s, for a few stops of 0.2-1 s at the first evening
+  where no menu was opened (the user's pick «А+Б», 2026-12-16). The snowdrifts' kind (their MultiMesh with `low_mat`:
   in a phone's browser 9 programs for the first combination, 4 more for the rest, 2-3 s of the loading) is left
   out of the loading while no snow lies or falls (`drifts_held`, `_snowy`), when it would be built for an empty
   MultiMesh; once snow comes `update` builds it under each combination already built, the drifts' copy alone

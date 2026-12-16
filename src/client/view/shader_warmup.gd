@@ -22,6 +22,10 @@ extends RefCounted
 ## Later, in the game (update): a mix the settings asked for that was not built yet (the
 ## sun's shadow or the fires' switched), a kind at a time so each stop is short; one the settings
 ## no longer ask for is left (a setting tried and put back).
+## The night's mixes (a fire's real shadow, the sun put out: night_mix) are left out ahead while the night is not near
+## (night_near): fires cast and the sun goes out only at night, and in a phone's browser they were 6.5 of the 15 s left
+## ahead (2026-12-16, the user's pick «А+Б»). The game builds them later (update): every frame while a menu or the
+## settings are open, a kind every PACE ms while the player stands still or once the evening comes.
 ## The snowdrifts are left out while no snow lies or falls (drifts_held): none is drawn then, and
 ## their kind was some 13 of a phone browser's 98 programs, 2-3 s of its 25 s warm-up, built at
 ## every start in summer too (2026-12-15). The first snow builds them under each mix, a mix a step
@@ -53,6 +57,14 @@ const SPACING := 4.0
 const REACH := 64.0
 ## In the game, ms between two kinds drawn.
 const PACE := 400
+## The sun's time (Clock.sun_time) from which the night is near (night_near), till MORNING: a fire's real shadow comes
+## at 0.735 in clear weather and 0.715 under clouds (Effects.dark), 2-4 minutes of a 40-minute day later by the
+## season, so the night's kinds (~70 s at PACE with their stops, a fire's first) are built before it.
+const EVENING := 0.64
+const MORNING := 0.25
+## By day, seconds the player stands still (CameraRig.idle) before the night's kinds are built: a stop is not in the
+## way then as it is on the move.
+const STILL_S := 3.0
 ## Ahead: a frame under this many ms lets the next one show twice as many kinds.
 const QUICK_MS := 120.0
 ## Ahead: at most this many kinds a frame. Doubling without a cap put 32 kinds in one frame
@@ -178,7 +190,7 @@ func wanted() -> Array:
 ## mix at once, a frame a mix as before 2026-12-04: there each frame takes a second or more,
 ## and the steps made the warm-up 126 frames.
 func start(software := false) -> void:
-	ahead = wanted()
+	ahead = ahead_mixes()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
 	drifts_held = not _snowy()
@@ -576,7 +588,8 @@ func step() -> bool:
 
 
 ## Called every frame of the game: builds a kind at a time of the mixes the settings
-## need and were not built yet (see wanted), and lets the hidden view go once all are.
+## need and were not built yet (see wanted), and lets the hidden view go once all are; the night's mixes
+## (night_mix) only while _night_now.
 ## A kind every PACE ms while playing; every frame with `hurry` (a menu or the settings
 ## open, where a stop is not in the way): turning the sun's shadows off in the settings left
 ## some 20 stops of 100-450 ms to the game in a phone's browser (2026-12-05).
@@ -590,17 +603,18 @@ func update(hurry := false) -> void:
 		if next_kind > 0 and next_kind <= copies.size():
 			copies[next_kind - 1].visible = false
 		mix_later = []
+	var night := _night_now(hurry)
 	if mix_later.is_empty():
-		for m: Array in wanted():
-			if not done.has(m):
-				mix_later = m
-				next_kind = 0
-				break
+		mix_later = next_mix(night)
+		next_kind = 0
 		if mix_later.is_empty():
 			_drifts_step(hurry)
 			return
 	var now := Time.get_ticks_msec()
 	if not (hurry or rush) and now - drawn_at < PACE:
+		return
+	if not night and night_mix(mix_later):
+		# The player walks on by day: the rest of the night's mix waits (a stop on the move is in the way).
 		return
 	drawn_at = now
 	if viewport == null:
@@ -621,6 +635,48 @@ func update(hurry := false) -> void:
 	next_kind += 1
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	game.perf.mark("warm-up")
+
+
+## Whether mix `m` (see wanted) is the night's: a fire's real shadow falls in it, or the sun is out.
+static func night_mix(m: Array) -> bool:
+	return m[2] != 0 or m[4]
+
+
+## The mixes built ahead (start): all the settings need while the night is near, else the day's alone.
+func ahead_mixes() -> Array:
+	var mixes := wanted()
+	if night_near():
+		return mixes
+	return mixes.filter(func(m: Array) -> bool: return not night_mix(m))
+
+
+## The first mix the settings need that is not built yet and may be built now (update): the night's only with
+## `night` (_night_now); [] when none.
+func next_mix(night: bool) -> Array:
+	for m: Array in wanted():
+		if not done.has(m) and (night or not night_mix(m)):
+			return m
+	return []
+
+
+## Whether the night is near: from EVENING (the sun's time) till MORNING. True without a clock (tests, tools: every
+## mix ahead, as before) or before the server's first snapshot set it (RemoteClock.synced).
+func night_near() -> bool:
+	var clock = game.get("clock")
+	if clock == null or not clock.has_method("sun_time") or (clock.has_method("synced") and not clock.synced()):
+		return true
+	var t: float = clock.sun_time()
+	return t >= EVENING or t < MORNING
+
+
+## Whether the night's mixes may be built in the game now: a menu or the settings open (`hurry`), the benchmark
+## (`rush`), the night near, or the player standing still STILL_S seconds by day (CameraRig.idle).
+func _night_now(hurry: bool) -> bool:
+	if hurry or rush or night_near():
+		return true
+	var view = game.get("view")
+	var idle = view.get("idle") if view != null else null
+	return idle != null and float(idle) >= STILL_S
 
 
 ## Whether a mix the settings need now is not built yet, or the snowdrifts under it once snow came

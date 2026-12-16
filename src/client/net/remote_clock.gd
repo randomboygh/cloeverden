@@ -31,6 +31,12 @@ var _dry := 0.0
 var _world := {}
 
 
+## Whether the server's first snapshot came: till then the time is the clock's own start, not the world's (the shaders'
+## warm-up builds the night's mixes ahead then, ShaderWarmup.night_near).
+func synced() -> bool:
+	return _synced
+
+
 ## Takes the server's snapshot; the first one sets the season quietly.
 func from_snapshot(a: Array) -> bool:
 	if _synced:

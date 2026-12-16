@@ -105,6 +105,31 @@ class FakeSnowClock:
 	var snowing := 0.0
 
 
+## The client's clock as the warm-up reads it: the sun's time, and whether the server's first snapshot came.
+class FakeNightClock:
+	var t := 0.5
+	var ok := true
+	var snow := 0.0
+	var snowing := 0.0
+
+	func sun_time() -> float:
+		return t
+
+	func synced() -> bool:
+		return ok
+
+
+class FakeStill:
+	var idle := 0.0
+
+
+class FakeNightGame:
+	var sky := FakeWarmSky.new()
+	var effects := {"shadows": true}
+	var clock := FakeNightClock.new()
+	var view := FakeStill.new()
+
+
 class FakeDriftGame:
 	var sky := FakeWarmSky.new()
 	var effects := {"shadows": true}
@@ -137,6 +162,7 @@ func run() -> void:
 	_test_global_textures()
 	_test_shadow_decoy()
 	_test_ever_light()
+	_test_night_mixes_later()
 	_test_dark_sun()
 	_test_drift_warmup()
 	_test_moon_yields()
@@ -1017,6 +1043,41 @@ func _test_dark_sun() -> void:
 	g.sky.moon_gives = true
 	g.sky.moon_yields = false
 	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "the moon keeps its shadow where it does not give it up")
+
+
+## By day the night's mixes (a fire's real shadow, the sun put out) are left out of the warm-up ahead and built in the
+## game only with a menu open, the player standing still or the evening near (ShaderWarmup.night_near; the user's pick
+## «А+Б», 2026-12-16).
+func _test_night_mixes_later() -> void:
+	var g := FakeNightGame.new()
+	g.sky.ever_light = OmniLight3D.new()
+	var warm = ShaderWarmup.new(g)
+	var all: Array = warm.wanted()
+	var day: Array = all.filter(func(m: Array) -> bool: return not ShaderWarmup.night_mix(m))
+	_check(all.size() == 4 and day == [all[0]],
+		"one day's mix, then a fire's shadow, the moon yielding and the sun out: %s" % [all])
+	_check(not warm.night_near() and warm.ahead_mixes() == day, "at noon only the day's mix is built ahead")
+	g.clock.t = ShaderWarmup.EVENING
+	_check(warm.night_near() and warm.ahead_mixes() == all, "from the evening every mix ahead")
+	g.clock.t = 0.1
+	_check(warm.ahead_mixes() == all, "and at night")
+	g.clock.t = 0.5
+	g.clock.ok = false
+	_check(warm.ahead_mixes() == all, "every mix ahead before the server's clock came")
+	g.clock.ok = true
+	warm.done[all[0]] = true
+	_check(not warm._night_now(false) and warm.next_mix(warm._night_now(false)).is_empty(),
+		"by day on the move nothing more is built")
+	_check(warm.next_mix(warm._night_now(true)) == all[1], "with a menu open the night's mixes, a fire's shadow first")
+	g.view.idle = ShaderWarmup.STILL_S
+	_check(warm._night_now(false), "and while the player stands still")
+	g.view.idle = 0.0
+	warm.rush = true
+	_check(warm._night_now(false), "and for the benchmark")
+	warm.rush = false
+	g.clock.t = 0.7
+	_check(warm._night_now(false) and warm.pending(), "and once the evening comes; still wanted till built")
+	g.sky.ever_light.free()
 
 
 ## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone
