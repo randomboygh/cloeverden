@@ -11,6 +11,8 @@
   stack: 1
   icon: table
   model: table
+  cloth: ["#e2b470", "#c48c50", "#9a6436"]
+  model_cloth: ["#926b42", "#a17649", "#815e3a", "#755635", "#604227"]
   prop: table
   furniture: true
   tabletop: 6
@@ -21,6 +23,8 @@
   stack: 4
   icon: stool
   model: stool
+  cloth: ["#e2b470", "#c48c50", "#9a6436"]
+  model_cloth: ["#977044", "#a67b4b", "#88653d", "#6a492a", "#604227"]
   prop: stool
   furniture: true
   seat: 2.0
@@ -31,6 +35,8 @@
   stack: 1
   icon: wooden_bed
   model: wooden_bed
+  cloth: ["#ffc8a8", "#f06c54", "#5a1424"]
+  model_cloth: ["#8e392d", "#783027", "#993d31"]
   prop: wooden_bed
   furniture: true
   bedding: 2.5
@@ -41,6 +47,8 @@
   stack: 1
   icon: cupboard
   model: cupboard
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#714f30", "#956940", "#855e39", "#7e5936", "#7a5634", "#634226", "#523720"]
   prop: cupboard
   furniture: true
   storage: 24
@@ -51,6 +59,8 @@
   stack: 1
   icon: wide_cupboard
   model: wide_cupboard
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#714f30", "#956940", "#855e39", "#7e5936", "#7a5634", "#634226", "#523720"]
   prop: wide_cupboard
   furniture: true
   storage: 48
@@ -72,6 +82,8 @@
   stack: 4
   icon: rug
   model: rug
+  cloth: ["#f06c54", "#d0383e", "#9a2232"]
+  model_cloth: ["#97372d"]
   prop: rug
   furniture: true
   tab_icon: true
@@ -85,6 +97,8 @@
   stack: 2
   icon: wooden_chair
   model: wooden_chair
+  cloth: ["#e2b470", "#c48c50", "#9a6436"]
+  model_cloth: ["#b0814f", "#a37749", "#734f2e", "#6b492b"]
   prop: wooden_chair
   furniture: true
   seat: 2.5
@@ -106,6 +120,8 @@
   stack: 1
   icon: wooden_bench
   model: wooden_bench
+  cloth: ["#e2b470", "#c48c50", "#9a6436"]
+  model_cloth: ["#b0814f", "#8a653e", "#734f2e", "#6b492b", "#624427"]
   prop: wooden_bench
   furniture: true
   seat: 2.5
@@ -136,6 +152,8 @@
   stack: 1
   icon: stone_bed
   model: stone_bed
+  cloth: ["#c0d4ff", "#6a8ad8", "#141c40"]
+  model_cloth: ["#4c6084", "#52688f", "#415270"]
   prop: stone_bed
   furniture: true
   bedding: 2.0
@@ -146,6 +164,8 @@
   stack: 1
   icon: iron_bed
   model: iron_bed
+  cloth: ["#ffc8a8", "#f06c54", "#5a1424"]
+  model_cloth: ["#9e3f33", "#86362b", "#aa4437"]
   prop: iron_bed
   furniture: true
   bedding: 2.5
@@ -223,6 +243,8 @@
   stack: 1
   icon: bookcase
   model: bookcase
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#7d5836", "#94683f", "#6a4b2e", "#735131", "#49301c"]
   prop: bookcase
   furniture: true
   category: furniture
@@ -233,6 +255,8 @@
   stack: 1
   icon: wide_bookcase
   model: wide_bookcase
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#7d5836", "#94683f", "#6a4b2e", "#735131", "#49301c"]
   prop: wide_bookcase
   furniture: true
   category: furniture

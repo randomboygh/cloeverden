@@ -499,6 +499,7 @@ const SCHEMAS := {
 		# three colours of its cloth, light, middle and dark, as its icon and its `look` are
 		# drawn in (the trim keeps its own); a dye takes their place (Inventory.dye_of).
 		"cloth": {"type": "list", "of": "color", "len": 3, "default": []},
+		"model_cloth": {"type": "list", "of": "color", "default": []},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
