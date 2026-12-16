@@ -1,0 +1,14 @@
+# Sundial (prop: sundial): a stone column on one cell with a marked plate and a copper gnomon to the north; its
+# shadow (models/sundial_shadow.png) turns with the sun and shows the time of day, none at night or under thick
+# clouds (Props). A touch tells the hour (`sundial`; Gathering.sundial_reading). It is never turned. Decor by a
+# house. Fields are as for the core items (content/core/data/items.yaml).
+- id: sundial
+  title: "[tools.items.sundial]"
+  description: "[tools.items.sundial.about]"
+  category: decor
+  weight: 12.0
+  stack: 1
+  icon: sundial
+  model: sundial
+  prop: sundial
+  sundial: true

@@ -1,0 +1,17 @@
+# Wind chime (prop: chime): a post with an arm on one cell, copper tubes hanging from it that the wind swings
+# (Props, models/chime.png and chime_swing.png) and rings softly, heard only near it (`chime`; WindChimes,
+# src/client/game/wind_chimes.gd). Decor by a house. Fields are as for the core items (content/core/data/items.yaml).
+- id: wind_chime
+  title: "[tools.items.wind_chime]"
+  description: "[tools.items.wind_chime.about]"
+  category: decor
+  weight: 2.0
+  stack: 1
+  icon: chime
+  model: chime
+  prop: chime
+  # Heard within this many cells; it rings the more often the harder the wind blows (Clock.storm_wind), from
+  # chime_calm rings a minute in a light breeze to chime_gale in a gale, none in still air.
+  chime: 12.0
+  chime_calm: 3.0
+  chime_gale: 30.0

@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 213 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 216 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 61 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 64 | Campfire, Smokehouse, Kiln |
@@ -208,6 +208,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flint spear `tools:flint_spear` | Flint spear ×1 | Branch ×2, Flint ×1, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bronze spear `tools:bronze_spear` | Bronze spear ×1 | Bronze ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Smithing 5 | 10 | 4. Bronze | — |
 | Iron spear `tools:iron_spear` | Iron spear ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Smithing 7 | 14 | 5. Iron | — |
+| Sundial `tools:sundial` | Sundial ×1 | Cut stone ×3, Copper ingot ×1 | — | Workbench | — | 10 s | Digging 4 | 7 | 3. Pottery and early metalworking | — |
 | Wooden sword `tools:wooden_sword` | Wooden sword ×1 | Branch ×2, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Stone sword `tools:stone_sword` | Stone sword ×1 | Flint ×2, Branch ×1, Cord ×1 | — | Workbench | — | 5 s | — | 3 | 1. Primitive tools | — |
 | Copper sword `tools:copper_sword` | Copper sword ×1 | Copper ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
@@ -234,6 +235,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wax candle `plants:wax_candle` | Wax candle ×1 | Beeswax ×1, Fiber ×1 | — | hands | — | 3 s | Craftsmanship 1 | 7 | 1. Primitive tools | — |
 | Well `tools:well` | Well ×1 | Stone ×16, Log ×2, Planks ×6, Cord ×3 | — | Workbench | — | 16 s | Digging 2 | 5 | 1. Primitive tools | — |
 | Bucket `tools:bucket` | Bucket ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
+| Wind chime `tools:wind_chime` | Wind chime ×1 | Copper ingot ×1, Planks ×2, Cord ×1 | — | Workbench | — | 8 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | Wind chime of shells `tools:wind_chime_from_seashell` |
+| Wind chime of shells `tools:wind_chime_from_seashell` | Wind chime ×1 | Seashell ×6, Driftwood ×2, Cord ×1 | — | hands | — | 6 s | Craftsmanship 1 | 2 | 1. Primitive tools | Wind chime `tools:wind_chime` |
 | Window `tools:window` | Window ×1 | Planks ×1, Glass ×2 | — | Workbench | — | 4 s | Building 3 | 7 | 3. Pottery and early metalworking | — |
 | Window 1×2 `tools:window_1x2` | Window 1×2 ×1 | Planks ×2, Glass ×4 | — | Workbench | — | 5 s | Building 3 | 7 | 3. Pottery and early metalworking | — |
 | Window 2×1 `tools:window_2x1` | Window 2×1 ×1 | Planks ×2, Glass ×4 | — | Workbench | — | 5 s | Building 3 | 7 | 3. Pottery and early metalworking | — |

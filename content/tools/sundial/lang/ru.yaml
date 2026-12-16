@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sundial/bundle.yaml
+"[tools.sundial.bundle]": "Солнечные часы"
+
+# content/tools/sundial/data/items.yaml
+"[tools.items.sundial]": "Солнечные часы"
+"[tools.items.sundial.about]": "Каменный циферблат с медным стержнем. Его тень идёт за солнцем и показывает время дня. Ночью и под плотными тучами тени нет. Коснитесь, чтобы узнать час."
+
+# content/tools/sundial/data/recipes.yaml
+"[tools.recipes.sundial]": "Солнечные часы"

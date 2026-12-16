@@ -406,6 +406,10 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		# What a weather vane tapped tells (Gathering.vane_reading).
 		main.hud.toast(main.gathering.vane_reading(main.clock))
 		await create_timer(0.8).timeout
+	if shot.get("sundial_toast", false):
+		# What a sundial tapped tells (Gathering.sundial_reading).
+		main.hud.toast(main.gathering.sundial_reading(main.clock, main.sky.sun_light))
+		await create_timer(0.8).timeout
 	if shot.get("toast", false):
 		main.hud.toast("[summer_has_come]")
 		await process_frame

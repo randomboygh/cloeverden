@@ -8,6 +8,9 @@ const Ice := preload("res://src/shared/game/ice.gd")
 const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 const Wildfire := preload("res://src/shared/game/wildfire.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
+const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
+const ItemsReg := preload("res://src/shared/content/items.gd")
+const PlacedReg := preload("res://src/shared/game/placed.gd")
 
 
 func run() -> void:
@@ -25,6 +28,7 @@ func run() -> void:
 	_test_wildfire()
 	_test_wildfire_held()
 	_test_forecast()
+	_test_garden_decor()
 
 
 ## The world's clock runs without the client: days and seasons pass, and the snow of
@@ -922,3 +926,28 @@ func _test_forecast() -> void:
 	late._fill_ahead()
 	_check(late.ahead.all(func(a: Array) -> bool: return Clock.WEATHERS[int(a[0])].chance[Clock.WINTER] > 0.0),
 		"the weathers rolled past autumn's end are winter's: %s" % [late.ahead])
+
+
+## The garden decor (backlog 2г item 4): a wind chime and a sundial are told by their items, the sundial
+## tells the hour by day and nothing at night or under thick clouds, and its marks follow the sky's way of the
+## sun (the shadow away from it: west at sunrise, north at noon, north-east at sunset; Sky turns its way 25°).
+func _test_garden_decor() -> void:
+	Lang.use("en")
+	_check(PlacedReg.is_chime({"item": "tools:wind_chime"}) and not PlacedReg.is_sundial({"item": "tools:wind_chime"})
+		and PlacedReg.is_sundial({"item": "tools:sundial"}) and not PlacedReg.is_chime({"item": "tools:weather_vane"}),
+		"a wind chime and a sundial are told by their items")
+	_check(ItemsReg.get_item("tools:wind_chime").get("chime_gale", 0.0) > ItemsReg.get_item("tools:wind_chime").get("chime_calm", 0.0),
+		"a chime rings more often in a gale than in a breeze")
+	var c := Clock.new()
+	c.time_of_day = 14.0 / 24.0
+	c.clouds = 0.3
+	var told := Gathering.sundial_reading(c, 1.0)
+	_check(told == "The shadow points to about 14:00", "a sundial tells the hour: %s" % told)
+	c.clouds = 0.95
+	_check(Gathering.sundial_reading(c, 1.0) == "No shadow: the clouds hide the sun", "no shadow under thick clouds")
+	c.time_of_day = 0.0
+	_check(Gathering.sundial_reading(c, 0.0) == "No shadow: the sun is down", "no shadow at night")
+	var rise := GardenArt.shadow_way(0.25)
+	var noon := GardenArt.shadow_way(0.5)
+	var dusk := GardenArt.shadow_way(0.75)
+	_check(rise.x < -0.5 and noon.y < -0.8 and dusk.x > 0.2, "the shadow goes west, north, east: %s %s %s" % [rise, noon, dusk])

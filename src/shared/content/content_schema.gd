@@ -486,6 +486,13 @@ const SCHEMAS := {
 		# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
 		# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
 		"vane": {"type": "bool", "default": false},
+		# A wind chime set down: heard within this many cells (0: none) as the wind rings it, from `chime_calm`
+		# rings a minute in a light breeze to `chime_gale` in a gale (Clock.storm_wind; WindChimes).
+		"chime": {"type": "float", "min": 0.0, "default": 0.0},
+		"chime_calm": {"type": "float", "min": 0.0, "default": 3.0},
+		"chime_gale": {"type": "float", "min": 0.0, "default": 30.0},
+		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
+		"sundial": {"type": "bool", "default": false},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",

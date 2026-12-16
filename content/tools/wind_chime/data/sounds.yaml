@@ -1,0 +1,6 @@
+# The chime's ring (sounds/wind_chime.wav, tools/make_sounds.gd): a few copper tubes struck by the clapper, in variants;
+# the code asks for it by the name wind_chime (WindChimes).
+- id: wind_chime
+  title: "[tools.sounds.wind_chime]"
+  variants: 4
+  volume: 0.5
