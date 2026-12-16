@@ -64,9 +64,9 @@ func image_size() -> Vector2i:
 	return Vector2i(frame_size.x * columns, frame_size.y * directions.size())
 
 
-## Puts the drawn grid into the texture: drawn over the one there when it is as big (a texture made anew can hold the
-## frame while the graphics card's driver makes it with the GPU busy: on a PC each hand changed in the bag made the
-## bag's figure one, ~40 ms of «engine scripts», 2026-12-13), else a texture of the new size.
+## Puts the drawn grid into the texture: made the first time, drawn over the one there when it is as big, else a
+## texture of the new size. A texture the screen draws now is not drawn over while the graphics card may still draw the
+## frames queued (the bag's figure draws into one of its own ring instead, FigurePreview._show_image).
 func show(img: Image) -> void:
 	if texture == null:
 		texture = ImageTexture.create_from_image(img)

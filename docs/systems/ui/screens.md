@@ -85,9 +85,11 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   its size, 7 pixels a pixel upright and 5 on a wide screen, `set_wide`, and the arrows that turn it in the
   frame's bottom corners) holding `figure_preview.gd` (the player's sheet, `Figure`, only its standing frames
   (`Figure.only`, `idle`'s columns: a thing put in a hand builds them anew, 2 ms on a PC against 94 for the whole
-  sheet), built a part of a row a frame (`build_for`) into the one texture it shows (`SpriteSheet.show`: a texture
-  made anew on each change of the hands held a PC's frame ~40 ms, 2026-12-13), the last `KEPT` sheets kept by look
-  and what is held and shown again at once, drawn big,
+  sheet), built a part of a row a frame (`build_for`), the last `KEPT` sheets kept by look and what is held and shown
+  again at once; each picture shown goes into a texture of its own ring (`RING`, `_show_image`) that the screen has
+  not drawn for `IDLE_FRAMES` frames, never into the one shown nor a texture made anew (a PC's GL driver held the
+  frame for both: ~40 ms of «engine» a change of the hands, 2026-12-13; ~70 ms of «rest: input» in the tap's own
+  handler, waiting for the frames queued that drew it, 2026-12-16), drawn big,
   breathing, in the colours of the looks by `figure_preview.gdshader`, on a round stand that swings round with it
   (a lit mark at its front; one picture, made anew only when a mark moves) with its short shadow to the
   north-west (`FigurePreview._shadow`: the standing

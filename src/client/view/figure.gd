@@ -54,6 +54,9 @@ var held: Dictionary
 ## Whether the picture of the sheet is kept once it is built (`image`), for whoever reads
 ## its pixels (FigurePreview's shadow); the sheet's texture alone is kept otherwise.
 var keep_image := false
+## Whether the picture built goes into the sheet's texture (SpriteSheet.show); without it only `image` is kept, for one
+## that draws it into a texture of its own (FigurePreview._show_image).
+var shows := true
 ## Whether the columns of the deaths are made (player.yaml `falls`): only the player's own
 ## figure lies dead (others' are gone at death).
 var falls := true
@@ -520,7 +523,8 @@ func step() -> bool:
 		if _part <= rows + target.directions.size():
 			return false
 	target.falls_made = dying
-	target.show(_img)
+	if shows:
+		target.show(_img)
 	if keep_image:
 		image = _img
 	_img = null

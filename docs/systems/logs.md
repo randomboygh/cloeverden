@@ -161,13 +161,16 @@ together now). The runs:
   bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
   40–55 ms of «engine», 2026-12-11, ~15 ms after #1272 with «draw» waiting less, as a frame that waits for the GPU
   does; the marks then named the bag's figure, which made a texture anew on each change, ~40 ms of `engine scripts`
-  in those frames, now drawn into its one texture and kept by what is held, 2026-12-13; left then one frame of ~75 ms
-  a run between the frames, «browser», where the message a tap shows first wrote the journal's file on the main
-  thread, 2026-12-14: now a task writes it), each set against the night there and followed by a line of what each switch cost: the slowest of
+  in those frames, then drawn into its one texture and kept by what is held, 2026-12-13; left then one frame of ~75 ms
+  a run between the frames, «browser»: not the journal's file, which a task writes since 2026-12-14 (its slowest write
+  1.8 ms on that PC), but `rest: input`, the tap's handler drawing a sheet kept into the texture shown, which the
+  driver held till the frames queued that draw it were done, ~3 frames, 2026-12-16: now a texture of a ring the screen
+  has left), each set against the night there and followed by a line of what each switch cost: the slowest of
   the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
   marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
   `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;
-  `figure preview`: the bag's figure built anew, `FigurePreview.built_us`; `engine scripts` / `engine redraws`: where
+  `figure preview`: the bag's figure built anew, `FigurePreview.built_us`; `figure picture`: its pictures sent to the
+  textures of its ring and their time, `FigurePreview.sends`, `send_us`; `engine scripts` / `engine redraws`: where
   an engine's part over 4 ms and twice the usual one went, the other nodes' `_process` or what the engine did after
   them up to the drawing (deferred calls, redraws, layout, nodes freed), split where `PerfPanel`'s own `_process`,
   the last of the frame's, ran; `rest: frame end` / `rest: input` / `rest: physics`: off the web, where a time
@@ -227,12 +230,17 @@ chunks or paints still left saying how many in its line, with the world then hel
 as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let go of, a chunk being built past the
 reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
 play, unless fewer than 4 chunks are left, and is not set against the base, which draws more), the shaders its settings
-need built a kind a frame (`Benchmark._warm`, `ShaderWarmup.rush`, at most 120 s; the report says how long in all:
-left to the game, a kind every 400 ms, a phone's first case with the sun's shadow on came out at 500 ms a frame and
-the cases after a setting tried had stops «after warm-up», 2026-12-12), the figure's sheet with what the case put in
+need built a kind a frame (`Benchmark._warm`, `ShaderWarmup.rush`, at most 120 s; the line over the screen says how
+many kinds are left, `ShaderWarmup.left`, and that after an update it takes longer: a PC's first start after one
+built them 93 s, a kind up to 15 s, the picture standing, and the run was taken for hung, 2026-12-16; the report says
+how long in all: left to the game, a kind every 400 ms, a phone's first case with the sun's shadow on came out at
+500 ms a frame and the cases after a setting tried had stops «after warm-up», 2026-12-12), the figure's sheet with what the case put in
 hand built (`Benchmark._dressed`, `Player.dressing`, at most 20 s: a step a frame, so at a phone's 16 fps the torch's
 sheet outlasted the settling and came out as the case's «camera», 2026-12-11) and the picture settled,
-for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part), the renderer's
+for 3 s of the game's own time: sent to the background meanwhile (another window, the app put away; no pause menu
+opens over a run, `Away._pause`) the case stands, neither its frames nor the time away counted (`Away.time_away`), and
+goes on once the game is back, the report saying how many cases were cut so; the waits for the shaders and the
+chunks leave the time away out too: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part), the renderer's
 draw calls, objects and primitives, and the drawing of the screen and the 3D view timed by the renderer on the CPU
 and the GPU (`viewport_get_measured_render_time_cpu/gpu`, `Benchmark._measure_drawing`; a browser times no GPU). A
 case's line says its game's code with what of it is held to the chunks' budgets («budgeted»: the world's making and

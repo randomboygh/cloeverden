@@ -1343,6 +1343,20 @@ func _run_away() -> void:
 	away.set_away(false)
 	hud.toggle_menu()
 	_check(not main.get_tree().paused and not hud.menu_panel.visible, "the menu closed, the game goes on")
+	# Not over a benchmark run: under the menu its shaders' warm-up stood, waiting for the game's frames (a PC's first
+	# start after an update, 2026-12-16); it leaves the time away out of its cases itself (Away.time_away).
+	var was: int = away.time_away()
+	main.benchmark.running = true
+	away.set_away(true)
+	var stopped: bool = main.get_tree().paused or hud.menu_panel.visible
+	var gone := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - gone < 30:
+		await main.get_tree().process_frame
+	var counting: int = away.time_away() - was
+	away.set_away(false)
+	main.benchmark.running = false
+	_check(not stopped and counting >= 30 and away.time_away() - was >= 30 and not AudioServer.is_bus_mute(0),
+		"a benchmark run goes on in the background, muted, the time away told to it (%d ms)" % counting)
 
 
 func _run_craft() -> void:
