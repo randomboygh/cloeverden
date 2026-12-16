@@ -1742,6 +1742,8 @@
 "[field.skills.cure.about]": "Share of an illness's time left a cure takes off at the last level, on top of the item's own"
 "[field.skills.guard]": "Guard"
 "[field.skills.guard.about]": "Share taken off the chance to fall ill from stale or raw food and raw water at the last level"
+"[field.skills.seeds]": "Seeds"
+"[field.skills.seeds.about]": "How many times more often seeds and spores are found on wild plants at the last level, on top of once"
 "[field.skills.fade_after]": "Fading after"
 "[field.skills.fade_after.about]": "Game days unused before the skill starts to fade"
 "[field.skills.fade]": "Fading"

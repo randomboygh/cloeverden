@@ -52,7 +52,7 @@ points and keeps its teas open. It grows also by a point for each health a medic
 (`CharacterNeeds._medicine`); its `mend` (0.5) makes a medicine or a healing tea heal that share more at the last
 level (`SkillSet.mend_boost`), its `cure` (0.3) adds that share of an illness's time left to what a cure takes off
 (`SkillSet.cure_bonus`, on top of the item's `cures`), its `guard` (0.5) takes that share off the chance to fall
-ill from stale or raw food and raw water (`SkillSet.guard`, `Illnesses.from_food` / `from_water`), and it rolls the extra piece of what it makes
+ill from stale or raw food and raw water (`SkillSet.guard`, `Illnesses.from_food` / `from_water`), its `seeds` (1.0) finds seeds and spores on wild plants up to twice as often (`SkillSet.seed_luck`, `Plants.harvest`'s `luck` on the finds that are some crop's or sapling's `gives`, `Plants.SEED_ITEMS`; mowing and picking, `ActionsDig.mow`), and it rolls the extra piece of what it makes
 (`Workshop.yield_role`). A medicine with `cures` (the balm) cures as it heals; a drink with `heal` (a healing
 tea) heals as it is drunk, over its `heal_time` when it has one (rosehip tea). What the
 character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.skills`): points by the

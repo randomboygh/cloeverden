@@ -212,6 +212,13 @@ func guard() -> float:
 	return 0.0 if s.is_empty() else s.get("guard", 0.0) * share_of("heal")
 
 
+## How many times as often seeds and spores are found on wild plants (Plants.harvest's
+## `luck`): 1 + the herbalism skill's `seeds` at its last level.
+func seed_luck() -> float:
+	var s := Skills.of_role("heal")
+	return 1.0 if s.is_empty() else 1.0 + s.get("seeds", 0.0) * share_of("heal")
+
+
 ## The sum of the levels of every skill (the land a player may hold, Territory.budget).
 func total() -> int:
 	var n := 0

@@ -356,11 +356,13 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 		var gives := {}
 		for id: String in tall:
 			met.emit(who, "plants", id, "gathered")
+		# Seeds are found more often by a herbalist (SkillSet.seed_luck).
+		var luck: float = who.skills.seed_luck() if who.get("skills") != null else 1.0
 		if not tall.is_empty():
-			gives = Plants.harvest(tall, rng)
+			gives = Plants.harvest(tall, rng, luck)
 			_pull_plants(c, tall)
 		else:
-			gives = Plants.harvest(plants, rng)
+			gives = Plants.harvest(plants, rng, luck)
 			var own: Dictionary = Mat.RECORDS[m].mow_gives
 			for id in own:
 				gives[id] = gives.get(id, 0) + own[id]
