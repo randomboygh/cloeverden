@@ -7,3 +7,11 @@
   needs: {materials:copper_bar: 1, materials:planks: 2, materials:cord: 1}
   at: workbench
   time: 8
+# The same chime by hand of what the sea brings: shells for the tubes on a frame of driftwood ("Resources", flotsam),
+# tied with cord; Crafting level 1 (the user's pick 2026-12-17: both recipes).
+- id: wind_chime_from_seashell
+  title: "[tools.recipes.wind_chime_from_seashell]"
+  makes: wind_chime
+  level: 1
+  needs: {materials:seashell: 6, resources:driftwood: 2, materials:cord: 1}
+  time: 6

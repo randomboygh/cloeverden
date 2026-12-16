@@ -9,6 +9,7 @@
 "[tools.items.wind_chime.about]": "Copper tubes hanging from a post. They swing in the wind and ring softly: the stronger the wind, the more often. Heard only nearby."
 
 # content/tools/wind_chime/data/recipes.yaml
+"[tools.recipes.wind_chime_from_seashell]": "Wind chime of shells"
 "[tools.recipes.wind_chime]": "Wind chime"
 
 # content/tools/wind_chime/data/sounds.yaml

@@ -50,6 +50,11 @@ device's time, the season by the calendar and real weather.
   low sun, its rays, the light and the grade go red (`Sky.red_sky`, `RED_*`). A weather vane (an item's `vane`,
   `content/tools/weather_vane`) turns its arrow (`Props._turn_vanes`, the model's `_arrow` form) to where the wind
   comes from, and a tap tells the wind and a storm ahead in game hours (`Gathering.vane_reading`, a toast). The
+  wind chime (an item's `chime`, `content/tools/wind_chime`) swings its tubes away from the wind and rings near the
+  player (12 cells), from `chime_calm` to `chime_gale` rings a minute as `storm_wind` grows, silent in still air; a
+  sundial (`sundial`, `content/tools/sundial`, 2×2, never turned) turns its shadow along `Sky.to_sun` and lengthens it
+  as the sun goes down, none at night or under clouds of `GardenDecor.THICK_CLOUDS`; a tap tells the hour
+  (`Gathering.sundial_reading`). Both are moved by `src/client/game/garden_decor.gd` (owned by Props). The
   first sign of rain or a vane had opens the book's article `weather_signs` (`Notice`).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day
