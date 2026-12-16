@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Obrazy"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Małe płótno"
+"[tools.items.canvas_small.about]": "Len naciągnięty na małą ramę z desek. Powieś je na ścianie i dotknij, by namalować barwnikami obraz 16 na 16 punktów."
+"[tools.items.canvas_wide]": "Szerokie płótno"
+"[tools.items.canvas_wide.about]": "Płótno na pejzaż, dwa razy szersze niż wyższe. Powieś je na ścianie i namaluj obraz 32 na 16 punktów."
+"[tools.items.canvas_tall]": "Wysokie płótno"
+"[tools.items.canvas_tall.about]": "Płótno na portret wysokie jak ściana. Powieś je na ścianie i namaluj obraz 16 na 24 punkty."
+"[tools.items.canvas_large]": "Duże płótno"
+"[tools.items.canvas_large.about]": "Duże płótno na całą ścianę. Powieś je na ścianie i namaluj obraz 32 na 24 punkty."
+"[tools.items.canvas_mini]": "Malutkie płótno"
+"[tools.items.canvas_mini.about]": "Płótno na jedno pole. Powieś je na ścianie i namaluj barwnikami obraz 8 na 8 punktów."
+"[tools.items.canvas_mini_wide]": "Płótno-pasek"
+"[tools.items.canvas_mini_wide.about]": "Niskie płótno szerokie na dwa pola. Powieś je na ścianie i namaluj obraz 16 na 8 punktów."
+"[tools.items.canvas_mini_tall]": "Wąskie płótno"
+"[tools.items.canvas_mini_tall.about]": "Wąskie płótno wysokie na dwa pola. Powieś je na ścianie i namaluj obraz 8 na 16 punktów."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Małe płótno"
+"[tools.recipes.canvas_wide]": "Szerokie płótno"
+"[tools.recipes.canvas_tall]": "Wysokie płótno"
+"[tools.recipes.canvas_large]": "Duże płótno"
+"[tools.recipes.canvas_mini]": "Malutkie płótno"
+"[tools.recipes.canvas_mini_wide]": "Płótno-pasek"
+"[tools.recipes.canvas_mini_tall]": "Wąskie płótno"

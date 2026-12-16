@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Картини"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Маленьке полотно"
+"[tools.items.canvas_small.about]": "Льон, натягнутий на маленьку рамку з дощок. Повісьте на стіну й торкніться, щоб намалювати барвниками картину 16 на 16 точок."
+"[tools.items.canvas_wide]": "Широке полотно"
+"[tools.items.canvas_wide.about]": "Полотно для пейзажу, удвічі ширше, ніж заввишки. Повісьте на стіну й намалюйте картину 32 на 16 точок."
+"[tools.items.canvas_tall]": "Високе полотно"
+"[tools.items.canvas_tall.about]": "Полотно для портрета заввишки зі стіну. Повісьте на стіну й намалюйте картину 16 на 24 точки."
+"[tools.items.canvas_large]": "Велике полотно"
+"[tools.items.canvas_large.about]": "Велике полотно на всю стіну. Повісьте на стіну й намалюйте картину 32 на 24 точки."
+"[tools.items.canvas_mini]": "Крихітне полотно"
+"[tools.items.canvas_mini.about]": "Полотно в одну клітинку. Повісьте на стіну й намалюйте барвниками картину 8 на 8 точок."
+"[tools.items.canvas_mini_wide]": "Полотно-смужка"
+"[tools.items.canvas_mini_wide.about]": "Низьке полотно завширшки дві клітинки. Повісьте на стіну й намалюйте картину 16 на 8 точок."
+"[tools.items.canvas_mini_tall]": "Вузьке полотно"
+"[tools.items.canvas_mini_tall.about]": "Вузьке полотно заввишки дві клітинки. Повісьте на стіну й намалюйте картину 8 на 16 точок."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Маленьке полотно"
+"[tools.recipes.canvas_wide]": "Широке полотно"
+"[tools.recipes.canvas_tall]": "Високе полотно"
+"[tools.recipes.canvas_large]": "Велике полотно"
+"[tools.recipes.canvas_mini]": "Крихітне полотно"
+"[tools.recipes.canvas_mini_wide]": "Полотно-смужка"
+"[tools.recipes.canvas_mini_tall]": "Вузьке полотно"

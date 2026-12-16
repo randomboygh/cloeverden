@@ -869,29 +869,33 @@ const float SNOW_BOUNCE = 0.35;
 const vec3 SNOW_BOUNCE_TINT = vec3(0.62, 0.97, 1.04);
 
 void light() {
-	// A torch or a fire lights the faces turned to where it stands in the world, not
-	// to its sheared place (see unshear_dir): the foot of a wall beside it too.
-	vec3 to_light = LIGHT_IS_DIRECTIONAL ? LIGHT
-		: normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
-	vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
-		light_stretch(INV_VIEW_MATRIX, LIGHT));
-	// Nor what a block stands between it and the light.
-	if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
-			normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), world_pos, world_normal)) {
-		lit = vec3(0.0);
+	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
+	// it were not there (light() may not return early).
+	if (LIGHT_IS_DIRECTIONAL || dot(LIGHT_COLOR, LIGHT_COLOR) > 0.0) {
+		// A torch or a fire lights the faces turned to where it stands in the world, not
+		// to its sheared place (see unshear_dir): the foot of a wall beside it too.
+		vec3 to_light = LIGHT_IS_DIRECTIONAL ? LIGHT
+			: normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
+		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+			light_stretch(INV_VIEW_MATRIX, LIGHT));
+		// Nor what a block stands between it and the light.
+		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
+				normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), world_pos, world_normal)) {
+			lit = vec3(0.0);
+		}
+		// A snowdrift's side turned from a torch or a fire in shade, the side toward it
+		// lit a little more (drift_lean; the user 2026-12-04).
+		if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && lit != vec3(0.0)) {
+			vec2 way = (INV_VIEW_MATRIX * vec4(to_light, 0.0)).xz;
+			float toward = dot(drift_lean.xz, way / max(length(way), 0.001));
+			lit *= 1.0 + (toward > 0.0 ? DRIFT_LAMP_LIT * toward : DRIFT_LAMP_UNLIT * toward);
+		}
+		// Snow in clear sun: its shadows and the slopes turned from the sun get part of the
+		// way to the light of open flat ground (clouds' shadows still pass over it), the
+		// light a sunny snow field throws back.
+		if (LIGHT_IS_DIRECTIONAL && snow_lit > 0.0) {
+			lit = mix(lit, max(lit, LIGHT_COLOR * clouds / PI * SNOW_BOUNCE_TINT), SNOW_BOUNCE * snow_lit);
+		}
+		DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) * (1.0 + glint * GLINT) : lit * lamp_gain;
 	}
-	// A snowdrift's side turned from a torch or a fire in shade, the side toward it
-	// lit a little more (drift_lean; the user 2026-12-04).
-	if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && lit != vec3(0.0)) {
-		vec2 way = (INV_VIEW_MATRIX * vec4(to_light, 0.0)).xz;
-		float toward = dot(drift_lean.xz, way / max(length(way), 0.001));
-		lit *= 1.0 + (toward > 0.0 ? DRIFT_LAMP_LIT * toward : DRIFT_LAMP_UNLIT * toward);
-	}
-	// Snow in clear sun: its shadows and the slopes turned from the sun get part of the
-	// way to the light of open flat ground (clouds' shadows still pass over it), the
-	// light a sunny snow field throws back.
-	if (LIGHT_IS_DIRECTIONAL && snow_lit > 0.0) {
-		lit = mix(lit, max(lit, LIGHT_COLOR * clouds / PI * SNOW_BOUNCE_TINT), SNOW_BOUNCE * snow_lit);
-	}
-	DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) * (1.0 + glint * GLINT) : lit * lamp_gain;
 }

@@ -11,6 +11,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -470,17 +471,26 @@ static func is_part(e: Dictionary) -> bool:
 		or item.get("furniture", false) and item.get("storage", 0) == 0)
 
 
+## True for a canvas hung on a wall (an item with `canvas_width`, Picture): painted at a tap
+## (paint), its picture kept as its text.
+static func is_canvas(e: Dictionary) -> bool:
+	return not is_light(e) and Picture.is_canvas(e.item)
+
+
 ## True for a sign (an item with `sign_lines`): its text is written at a tap (write).
 static func is_sign(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("sign_lines", 0) > 0
 
 
-## Text `text` as sign `item` holds it: each line a player typed made safe
+## Text `text` as sign `item` holds it (a canvas: its picture, Picture.clean): each line a player typed made safe
 ## (Protocol.clean_text's rules: no control or hiding marks) and cut to its `sign_width`
 ## letters, at most `sign_lines` lines, the empty lines at the end dropped. A line that
 ## is a whole key (Lang.is_key, the test world's signs, a bot's) of up to SIGN_KEY_MOST
 ## letters stays whole: cut, it would show as a broken key.
 static func sign_text(item: String, text: String) -> String:
+	if Picture.is_canvas(item):
+		# A canvas's text is its picture (Picture.clean).
+		return Picture.clean(item, text)
 	var rec := Items.get_item(item)
 	var most: int = rec.get("sign_lines", 0)
 	var width: int = rec.get("sign_width", 20)

@@ -189,6 +189,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		# At the forest's edge (the cabin's spot, nothing built): open ground, the trees behind.
 		main.player.position = (Vector3(places.forest_edge(main.world, main.player.position)) + Vector3(0.5, 0.0, 2.5)) * CELL
 		main.chunks.build_around()
+	if shot.get("gallery", false):
+		# A room of paintings (places.gallery): the four canvases painted on its north wall.
+		main.player.position = places.gallery(main.world, main.player.position)
 	if shot.get("cabin", false):
 		main.player.position = places.cabin(main.world, main.player.position)
 		if shot.has("stump"):

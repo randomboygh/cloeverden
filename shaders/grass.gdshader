@@ -144,33 +144,41 @@ float wind_wave(vec2 p, float time) {
 // texels a world unit, repeating every TRAMPLE_MAP: r the clock's byte (trample_now)
 // when it was trodden, g the way its tufts were pushed (one of TRAMPLE_DIRS) plus
 // TRAMPLE_DIRS times the strength (1..3), b its level modulo 256, a 1 where trodden.
+// The clock (trample_now, r) counts TRAMPLE_TICKS a second and wraps at 256.
 global uniform sampler2D trample_map : filter_nearest;
 global uniform float trample_now;
+const float TRAMPLE_TICKS = 16.0;
 const float TRAMPLE_TEXELS = 4.0;
 const float TRAMPLE_MAP = 192.0;
 const float TRAMPLE_LIFE = 9.0;
 const int TRAMPLE_DIRS = 16;
 // How far a floating plant drifts aside where it was parted at full strength, in texels.
 const float PART_TEXELS = 12.0;
+// Seconds a floating plant takes to drift aside, easing out and in (PART_IN in trample.gd).
+const float PART_IN = 0.8;
 // How long trodden grass lies flat before it starts to stand up, in seconds.
 const float TRAMPLE_HOLD = 1.0;
 
 // Which way and how far (0..1) the plant standing at `p` is trodden down: flat for
-// TRAMPLE_HOLD, then standing up again, slowly at first, until TRAMPLE_LIFE.
-vec2 trodden(vec3 p) {
+// TRAMPLE_HOLD, then standing up again, slowly at first, until TRAMPLE_LIFE. A `floating`
+// plant (parted, Trample.part) glides aside over PART_IN instead, stays TRAMPLE_HOLD and
+// glides back, easing at both ends, until TRAMPLE_LIFE (Trample.parted, the same curve).
+vec2 trodden(vec3 p, bool floating) {
 	vec4 v = texelFetch(trample_map, ivec2(mod(floor(p.xz * TRAMPLE_TEXELS), TRAMPLE_MAP)), 0);
 	if (v.a < 0.5) {
 		return vec2(0.0);
 	}
 	float d = mod(p.y / CELL - round(v.b * 255.0) + 128.0, 256.0) - 128.0;
-	float age = mod(trample_now - round(v.r * 255.0), 256.0);
+	float age = mod(trample_now - round(v.r * 255.0), 256.0) / TRAMPLE_TICKS;
 	if (abs(d) > 0.6 || age >= TRAMPLE_LIFE) {
 		return vec2(0.0);
 	}
 	int g = int(round(v.g * 255.0));
 	float angle = float(g % TRAMPLE_DIRS) * 6.2831853 / float(TRAMPLE_DIRS);
 	float up = clamp((age - TRAMPLE_HOLD) / (TRAMPLE_LIFE - TRAMPLE_HOLD), 0.0, 1.0);
-	return vec2(cos(angle), sin(angle)) * float(g / TRAMPLE_DIRS) / 3.0 * (1.0 - up * up);
+	float bent = floating ? smoothstep(0.0, PART_IN, age) * (1.0 - smoothstep(PART_IN + TRAMPLE_HOLD, TRAMPLE_LIFE, age))
+		: 1.0 - up * up;
+	return vec2(cos(angle), sin(angle)) * float(g / TRAMPLE_DIRS) / 3.0 * bent;
 }
 
 int kind_of(int plant) {
@@ -202,10 +210,10 @@ void vertex() {
 		// flat on the surface, the lower FLAT_ROWS rows of its picture FLAT_ROWS texels deep,
 		// a hair over the water (a little more for each, so two that overlap do not
 		// flicker), drifting a texel to and fro.
-		// Where a swimmer or a boat passed (Trample.part) it has drifted aside, up to PART_TEXELS, and
+		// Where a swimmer or a boat passed (Trample.part) it glides aside, up to PART_TEXELS, and
 		// floats back slowly as the stamp ages (trodden).
 		float drift = round(sin(game_time * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
-		vec2 parted = round(trodden(root) * PART_TEXELS) / TEXELS;
+		vec2 parted = round(trodden(root, true) * PART_TEXELS) / TEXELS;
 		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + INSTANCE_CUSTOM.w + drift + parted.x, 0.02 + custom.z * 0.02,
 			(UV.y - 0.5) * FLAT_ROWS / TEXELS + parted.y);
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
@@ -255,7 +263,7 @@ void vertex() {
 		}
 		// Where someone walked the plant lies over the way it was pushed and lower, swaying
 		// less, and stands up again (trodden); a stiff one (tip 0: moss, a cactus) does not.
-		vec2 trod = tip > 0.0 ? trodden(root) : vec2(0.0);
+		vec2 trod = tip > 0.0 ? trodden(root, false) : vec2(0.0);
 		float lying = length(trod);
 		sway *= 1.0 - lying;
 		lean *= 1.0 - lying;
@@ -510,25 +518,29 @@ void fragment() {
 }
 
 void light() {
-	// A plant is a flat card standing in the light with a normal pointing up: a fire
-	// lights all of it, tip too, even where the tip stands higher than the flame.
-	vec3 normal = LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT;
-	// The plant stands up in the drawn world (stand_tall): its light rings go by the way
-	// from its foot to the light in the world where that light is known (light_spots),
-	// so they match the ground's; else by the drawn way.
-	vec3 dir = normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz);
-	float stretch = light_reach;
-	int spot = LIGHT_IS_DIRECTIONAL ? -1 : light_spot(drawn, dir);
-	if (spot >= 0) {
-		vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
-		stretch = distance(root, s.xyz) / s.w / max(light_share(ATTENUATION, SPECULAR_AMOUNT), 1e-4);
+	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
+	// it were not there (light() may not return early).
+	if (LIGHT_IS_DIRECTIONAL || dot(LIGHT_COLOR, LIGHT_COLOR) > 0.0) {
+		// A plant is a flat card standing in the light with a normal pointing up: a fire
+		// lights all of it, tip too, even where the tip stands higher than the flame.
+		vec3 normal = LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT;
+		// The plant stands up in the drawn world (stand_tall): its light rings go by the way
+		// from its foot to the light in the world where that light is known (light_spots),
+		// so they match the ground's; else by the drawn way.
+		vec3 dir = normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz);
+		float stretch = light_reach;
+		int spot = LIGHT_IS_DIRECTIONAL ? -1 : light_spot(drawn, dir);
+		if (spot >= 0) {
+			vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
+			stretch = distance(root, s.xyz) / s.w / max(light_share(ATTENUATION, SPECULAR_AMOUNT), 1e-4);
+		}
+		vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+			stretch);
+		// None where a block stands between the plant's foot and the light, like the
+		// ground it grows on.
+		if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, root + vec3(0.0, 0.1, 0.0))) {
+			lit = vec3(0.0);
+		}
+		DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
 	}
-	vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
-		stretch);
-	// None where a block stands between the plant's foot and the light, like the
-	// ground it grows on.
-	if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, root + vec3(0.0, 0.1, 0.0))) {
-		lit = vec3(0.0);
-	}
-	DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
 }

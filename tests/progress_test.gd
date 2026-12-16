@@ -642,7 +642,7 @@ func _place(id: String) -> bool:
 		for shift in shifts:
 			await _go(camp + shift * CELL)
 			if Placed.rest_of(id) == Placed.ON_WALL:
-				_wall_beside(camp + shift * CELL)
+				_wall_beside(camp + shift * CELL, Placed.size_of(id))
 			if Placed.rest_of(id) == Placed.IN_WATER:
 				_pond_round(camp + shift * CELL)
 			for facing in SpriteSheet.COMPASS:
@@ -658,17 +658,21 @@ func _place(id: String) -> bool:
 	return _fail("%s cannot be set down at the camp: %s" % [Items.title(id), _camp_report()])
 
 
-## Builds a stone post two cells high two cells east of `at` (world units) where the
-## ground is open, as a player would for a thing hung on a wall (a notice board): the
-## camp of a world on open plains has no cliff or trunk beside it.
-func _wall_beside(at: Vector3) -> void:
+## Builds a stone wall two cells high two cells east of `at` (world units) where the
+## ground is open, as a player would for a thing hung on a wall (a notice board, a canvas):
+## the camp of a world on open plains has no cliff or trunk beside it. A thing `wide` cells
+## wide needs the wall behind all of them, whichever way along it it goes: the wall runs
+## `wide` - 1 cells north and south of the post.
+func _wall_beside(at: Vector3, wide := 1) -> void:
 	var w = main.session.world
 	var foot := Vector3i(floori(at.x / CELL) + 2, floori(at.y / CELL + 0.01), floori(at.z / CELL))
-	if not w.is_solid(foot.x, foot.y - 1, foot.z):
-		return
-	for dy in 2:
-		if w.get_cell(foot.x, foot.y + dy, foot.z) == Mat.AIR:
-			main.session.actions.build_cell(foot + Vector3i(0, dy, 0), Mat.STONE)
+	for dz in range(1 - wide, wide):
+		var c := foot + Vector3i(0, 0, dz)
+		if not w.is_solid(c.x, c.y - 1, c.z):
+			continue
+		for dy in 2:
+			if w.get_cell(c.x, c.y + dy, c.z) == Mat.AIR:
+				main.session.actions.build_cell(c + Vector3i(0, dy, 0), Mat.STONE)
 
 
 ## A pond a cell deep round the spot `at` (the column under the feet left dry), for a thing
@@ -1191,7 +1195,11 @@ func _fell(seed := "") -> bool:
 		return false
 	main.controls.put_in_hand(_tool_of_kind("axe"), -1, false)
 	var w = main.world
-	for attempt in MAX_TRIPS:
+	# A tree of one species is rarer than any tree: it is looked for in the chunks held
+	# (3x the reach) and with twice the trips, a felled one that left nothing (by the water)
+	# spending one (main eecb5e4, 2026-12-16: 16 trips ran out, no other apple within SEARCH).
+	var reach := SEARCH * (3 if seed != "" else 1)
+	for attempt in MAX_TRIPS * (2 if seed != "" else 1):
 		var feet: Vector3i = main.controls.feet()
 		var best := Vector2i.MAX
 		var best_d := INF
@@ -1199,7 +1207,7 @@ func _fell(seed := "") -> bool:
 			if seed != "" and Trees.SPECIES[w.trees[col]].seed != seed:
 				continue
 			var d := Vector2(col.x - feet.x, col.y - feet.z).length()
-			if d < best_d and d < SEARCH and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
+			if d < best_d and d < reach and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
 					Vector2(camp.x, camp.z) / CELL) > 6:
 				best = col
 				best_d = d

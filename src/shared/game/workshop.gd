@@ -21,6 +21,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -143,7 +144,7 @@ func recipes() -> Array:
 func give_free(r: Dictionary) -> int:
 	if not rules.free_items or r.is_empty() or not Crafting.possible(r):
 		return 0
-	return who.give(r.makes, r.count)
+	return who.give(r.makes, r.count, 0, Inventory.NORMAL, Picture.made(r.makes))
 
 
 ## One of every thing of the game into the bag, made wider for them (by 8 slots, a row),
@@ -258,7 +259,7 @@ func update(delta: float) -> void:
 			var worn := 0
 			if id == r.makes and Items.holds(id) > 0:
 				worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
-			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "")
+			_receive(id, got[id], worn, q, job.get("dye", "") if id == r.makes else "", Picture.made(id))
 		_wear_tools(r)
 		who.note("crafted", r.count)
 		if sk != null:
@@ -359,10 +360,11 @@ func waiting() -> bool:
 	return not queue.jobs.is_empty() and not _can_work(Crafting.get_recipe(queue.jobs[0].recipe))
 
 
-## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none) into the
-## bag; what does not fit goes on the ground at the feet.
-func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "") -> void:
-	Inventory.give_or_lay(who, id, n, worn, q, dye)
+## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none; a canvas
+## painted with `picture`, Picture.made) into the bag; what does not fit goes on the ground at
+## the feet.
+func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "") -> void:
+	Inventory.give_or_lay(who, id, n, worn, q, dye if dye != "" else picture)
 
 
 # --- Wear -------------------------------------------------------------------------

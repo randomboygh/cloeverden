@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Quadros"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Tela pequena"
+"[tools.items.canvas_small.about]": "Linho esticado num pequeno caixilho de tábuas. Pendure-a numa parede e toque para pintar com tintas um quadro de 16 por 16 pontos."
+"[tools.items.canvas_wide]": "Tela larga"
+"[tools.items.canvas_wide.about]": "Uma tela de paisagem, duas vezes mais larga que alta. Pendure-a numa parede e pinte um quadro de 32 por 16 pontos."
+"[tools.items.canvas_tall]": "Tela alta"
+"[tools.items.canvas_tall.about]": "Uma tela de retrato da altura de uma parede. Pendure-a numa parede e pinte um quadro de 16 por 24 pontos."
+"[tools.items.canvas_large]": "Tela grande"
+"[tools.items.canvas_large.about]": "Uma tela grande que enche uma parede. Pendure-a numa parede e pinte um quadro de 32 por 24 pontos."
+"[tools.items.canvas_mini]": "Tela minúscula"
+"[tools.items.canvas_mini.about]": "Uma tela de uma célula. Pendure-a numa parede e pinte com tintas um quadro de 8 por 8 pontos."
+"[tools.items.canvas_mini_wide]": "Tela em faixa"
+"[tools.items.canvas_mini_wide.about]": "Uma tela baixa com duas células de largura. Pendure-a numa parede e pinte um quadro de 16 por 8 pontos."
+"[tools.items.canvas_mini_tall]": "Tela estreita"
+"[tools.items.canvas_mini_tall.about]": "Uma tela estreita com duas células de altura. Pendure-a numa parede e pinte um quadro de 8 por 16 pontos."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Tela pequena"
+"[tools.recipes.canvas_wide]": "Tela larga"
+"[tools.recipes.canvas_tall]": "Tela alta"
+"[tools.recipes.canvas_large]": "Tela grande"
+"[tools.recipes.canvas_mini]": "Tela minúscula"
+"[tools.recipes.canvas_mini_wide]": "Tela em faixa"
+"[tools.recipes.canvas_mini_tall]": "Tela estreita"

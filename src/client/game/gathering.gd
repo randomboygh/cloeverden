@@ -151,6 +151,8 @@ func describe(target: Dictionary) -> String:
 			return title
 		if Placed.is_sign(e):
 			return Lang.f("[lmb_read]", [title])
+		if Placed.is_canvas(e):
+			return Lang.f("[lmb]", [title, "[paint_n2]"])
 		if Placed.is_bed(e):
 			var v = game.character.vitals
 			return Lang.f("[lmb]", [title, "[go_to_sleep_n2]" if v.asleep or v.sleepy() else "[not_sleepy_n2]"])
@@ -218,7 +220,7 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_bell(target.prop):
 		var rung = game.net.request(Protocol.PROP_RING, [target.prop.cell])
 		return rung.done and rung.value is bool and rung.value
-	if target.has("prop") and Placed.is_sign(target.prop):
+	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop)):
 		game.hud.open_sign(target.prop)
 		return true
 	if target.has("prop") and Placed.is_bed(target.prop):
