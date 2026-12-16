@@ -13,9 +13,18 @@
 "[tools.items.canvas_tall.about]": "Eine Leinwand für Porträts, so hoch wie eine Wand. Häng sie an eine Wand und male ein Bild aus 16 mal 24 Punkten."
 "[tools.items.canvas_large]": "Große Leinwand"
 "[tools.items.canvas_large.about]": "Eine große Leinwand, die eine Wand füllt. Häng sie an eine Wand und male ein Bild aus 32 mal 24 Punkten."
+"[tools.items.canvas_mini]": "Winzige Leinwand"
+"[tools.items.canvas_mini.about]": "Eine Leinwand von einem Feld. Häng sie an eine Wand und male mit Farbstoffen ein Bild aus 8 mal 8 Punkten."
+"[tools.items.canvas_mini_wide]": "Streifenleinwand"
+"[tools.items.canvas_mini_wide.about]": "Eine niedrige Leinwand, zwei Felder breit. Häng sie an eine Wand und male ein Bild aus 16 mal 8 Punkten."
+"[tools.items.canvas_mini_tall]": "Schmale Leinwand"
+"[tools.items.canvas_mini_tall.about]": "Eine schmale Leinwand, zwei Felder hoch. Häng sie an eine Wand und male ein Bild aus 8 mal 16 Punkten."
 
 # content/tools/paintings/data/recipes.yaml
 "[tools.recipes.canvas_small]": "Kleine Leinwand"
 "[tools.recipes.canvas_wide]": "Breite Leinwand"
 "[tools.recipes.canvas_tall]": "Hohe Leinwand"
 "[tools.recipes.canvas_large]": "Große Leinwand"
+"[tools.recipes.canvas_mini]": "Winzige Leinwand"
+"[tools.recipes.canvas_mini_wide]": "Streifenleinwand"
+"[tools.recipes.canvas_mini_tall]": "Schmale Leinwand"

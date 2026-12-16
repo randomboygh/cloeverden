@@ -7,6 +7,7 @@ extends "res://tests/unit/test_case.gd"
 ## it keeps its picture; its frame chosen of the canvas's colours. The paint window: strokes, lines,
 ## rectangles and ovals, a brush wider, fill, undo and redo; «Сохранить» green once the canvas holds
 ## the picture, the cross asking a second tap over changes; the grid beside the rest on a wide screen.
+## A canvas comes from the workbench painted with its picture (`canvas_picture`).
 
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/paint_window.gd")
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_picture_frame()
 	_test_picture_grid()
 	_test_paint_window()
+	_test_made_painted()
 
 
 func _test_text() -> void:
@@ -365,3 +367,31 @@ func _test_paint_window() -> void:
 	w.back()
 	_check(w.is_queued_for_deletion(), "nothing unsaved: the cross closes it at once")
 	host.free()
+
+
+const CANVASES := ["tools:canvas_small", "tools:canvas_wide", "tools:canvas_tall", "tools:canvas_large",
+	"tools:canvas_mini", "tools:canvas_mini_wide", "tools:canvas_mini_tall"]
+
+
+func _test_made_painted() -> void:
+	for id: String in CANVASES:
+		var made := Picture.made(id)
+		_check(made != "" and Picture.clean(id, made) == made and Picture.dyes_used(id, made).size() >= 3,
+			"%s comes painted with a picture of its own size" % id)
+	_check(Picture.size_of("tools:canvas_mini") == Vector2i(8, 8) and Picture.size_of("tools:canvas_mini_wide") == Vector2i(16, 8)
+		and Picture.size_of("tools:canvas_mini_tall") == Vector2i(8, 16), "canvases of one cell, two across and two up")
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 10.5) * WorldData.CELL
+	placed.put("tools:workbench", Vector3i(12, 1, 10))
+	var shop := Workshop.new(who, placed, Rules.of({"instant_craft": true}))
+	who.inventory.add("materials:cloth", 1)
+	who.inventory.add("materials:planks", 1)
+	_check(shop.start(Crafting.get_recipe("tools:canvas_mini")) == 1, "tiny canvases started at the workbench")
+	shop.update(0.01)
+	var painted := 0
+	for st in who.inventory.slots:
+		if st != null and st[0] == "tools:canvas_mini" and Inventory.text_of(st) == Picture.made("tools:canvas_mini"):
+			painted += st[1]
+	_check(painted == 4, "four tiny canvases made of a cloth and a plank, painted with their picture: %d" % painted)

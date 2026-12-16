@@ -13,9 +13,18 @@
 "[tools.items.canvas_tall.about]": "Холст для портрета во всю высоту стены. Повесьте на стену и нарисуйте красителями картину 16 на 24 точки."
 "[tools.items.canvas_large]": "Большой холст"
 "[tools.items.canvas_large.about]": "Большой холст во всю стену. Повесьте на стену и нарисуйте красителями картину 32 на 24 точки."
+"[tools.items.canvas_mini]": "Крошечный холст"
+"[tools.items.canvas_mini.about]": "Холст в одну клетку. Повесьте на стену и нарисуйте красителями картину 8 на 8 точек."
+"[tools.items.canvas_mini_wide]": "Холст-полоска"
+"[tools.items.canvas_mini_wide.about]": "Низкий холст в две клетки шириной. Повесьте на стену и нарисуйте красителями картину 16 на 8 точек."
+"[tools.items.canvas_mini_tall]": "Узкий холст"
+"[tools.items.canvas_mini_tall.about]": "Узкий холст в две клетки высотой. Повесьте на стену и нарисуйте красителями картину 8 на 16 точек."
 
 # content/tools/paintings/data/recipes.yaml
 "[tools.recipes.canvas_small]": "Маленький холст"
 "[tools.recipes.canvas_wide]": "Широкий холст"
 "[tools.recipes.canvas_tall]": "Высокий холст"
 "[tools.recipes.canvas_large]": "Большой холст"
+"[tools.recipes.canvas_mini]": "Крошечный холст"
+"[tools.recipes.canvas_mini_wide]": "Холст-полоска"
+"[tools.recipes.canvas_mini_tall]": "Узкий холст"

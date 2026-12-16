@@ -89,8 +89,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   open there are no inscriptions. The line fields are shared input fields (`TextField.fit`:
   the caret, switching the tab; [ui.md](../ui.md)). The test setting «Key log» («Debug», off by default) outputs
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
-- Paintings (backlog 2в item 10, decision 210, the bundle `tools/paintings`: canvases 16×16, 32×16, 16×24 and
-  32×24 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
+- Paintings (backlog 2в item 10, decision 210, the bundle `tools/paintings`: canvases 8×8, 16×8, 8×16, 16×16, 32×16,
+  16×24 and 32×24 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
   wider than a cell lies along the wall: `_backed` picks the turn with the most solid cells behind it), the
   picture's bottom row at voxel level `canvas_at` of the model. The picture is the record's `text`
   (`src/shared/game/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen,
@@ -100,8 +100,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   hands a canvas's text to it). A dye paints in its `paint` shades (plain red, pink, yellow for a picture),
   else in its `dye` ones; the palette lies greys first, then the colours round the wheel. `Placed.paint` (the request `paint`, `Requests.PAINT_MAX`, paced) — by the right «build»; a portion of
   each dye the new picture paints with and the old one did not is taken from the bag (the user's picks 3А, 5А),
-  a missing one is told (`[paint_needs_dye]`) and nothing changes; the canvas is placed anew as a sign is. Taken
-  down it keeps its picture in the bag like a sign's words (`Inventory.TEXT_MOST` holds the largest). A point
+  a missing one is told (`[paint_needs_dye]`) and nothing changes; the canvas is placed anew as a sign is. A
+  canvas comes from the workbench painted with its `canvas_picture` (`Picture.made`, `Workshop._receive`; drawn in
+  `tools/art/painting_art.gd`, written into the data by `tools/make_paintings.gd`; user 2026-12-16: cleared and
+  painted anew at will). Taken down it keeps its picture in the bag like a sign's words (`Inventory.TEXT_MOST` holds the largest). A point
   is a voxel and a pixel of the world: `src/client/view/painting_model.gd` lays the picture on the linen's face
   (z 0, one layer drawn by `tools/art/voxel_art.gd` `canvas`) and the frame a voxel round it and a voxel out
   (user 2026-12-16: thin), in the colour chosen, outside the model's square (drawn, takes no cell);

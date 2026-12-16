@@ -13,9 +13,18 @@
 "[tools.items.canvas_tall.about]": "A portrait canvas as tall as a wall. Hang it on a wall and paint a picture 16 by 24 points with dyes."
 "[tools.items.canvas_large]": "Large canvas"
 "[tools.items.canvas_large.about]": "A big canvas filling a wall. Hang it on a wall and paint a picture 32 by 24 points with dyes."
+"[tools.items.canvas_mini]": "Tiny canvas"
+"[tools.items.canvas_mini.about]": "A canvas one cell square. Hang it on a wall and paint a picture 8 by 8 points with dyes."
+"[tools.items.canvas_mini_wide]": "Strip canvas"
+"[tools.items.canvas_mini_wide.about]": "A low canvas two cells wide. Hang it on a wall and paint a picture 16 by 8 points with dyes."
+"[tools.items.canvas_mini_tall]": "Narrow canvas"
+"[tools.items.canvas_mini_tall.about]": "A narrow canvas two cells tall. Hang it on a wall and paint a picture 8 by 16 points with dyes."
 
 # content/tools/paintings/data/recipes.yaml
 "[tools.recipes.canvas_small]": "Small canvas"
 "[tools.recipes.canvas_wide]": "Wide canvas"
 "[tools.recipes.canvas_tall]": "Tall canvas"
 "[tools.recipes.canvas_large]": "Large canvas"
+"[tools.recipes.canvas_mini]": "Tiny canvas"
+"[tools.recipes.canvas_mini_wide]": "Strip canvas"
+"[tools.recipes.canvas_mini_tall]": "Narrow canvas"

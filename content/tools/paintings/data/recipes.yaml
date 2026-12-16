@@ -29,3 +29,27 @@
   needs: {materials:cloth: 3, materials:planks: 3}
   at: workbench
   time: 6
+- id: canvas_mini
+  title: "[tools.recipes.canvas_mini]"
+  makes: canvas_mini
+  count: 4
+  level: 1
+  needs: {materials:cloth: 1, materials:planks: 1}
+  at: workbench
+  time: 3
+- id: canvas_mini_wide
+  title: "[tools.recipes.canvas_mini_wide]"
+  makes: canvas_mini_wide
+  count: 2
+  level: 1
+  needs: {materials:cloth: 1, materials:planks: 1}
+  at: workbench
+  time: 3
+- id: canvas_mini_tall
+  title: "[tools.recipes.canvas_mini_tall]"
+  makes: canvas_mini_tall
+  count: 2
+  level: 1
+  needs: {materials:cloth: 1, materials:planks: 1}
+  at: workbench
+  time: 3

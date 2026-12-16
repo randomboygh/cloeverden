@@ -961,6 +961,8 @@
 "[field.items.canvas_at.about]": "Уровень вокселей, на котором нижний ряд картины"
 "[field.items.canvas_frames]": "Цвета рамы"
 "[field.items.canvas_frames.about]": "Цвета, в которые можно покрасить раму холста, первый по умолчанию"
+"[field.items.canvas_picture]": "Рисунок нового холста"
+"[field.items.canvas_picture.about]": "Рисунок, с которым холст выходит из верстака (текст картины); пусто: чистый"
 "[field.items.wreath]": "Венок на дверь"
 "[field.items.wreath.about]": "В руке: нажатие на дверь вешает его на дверь."
 "[field.items.tabletop]": "Столешница"

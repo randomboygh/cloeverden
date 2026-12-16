@@ -1,5 +1,5 @@
 # Items of the "Paintings" bundle of the "Tools and crafting" mod (decision 210, backlog 2в item 10): canvases of
-# four sizes stretched on plank frames, hung on a wall (`wall`) and painted there at a tap with the shades of the
+# seven sizes stretched on plank frames, hung on a wall (`wall`) and painted there at a tap with the shades of the
 # dyes (the dyes bundle of "Plants"): a point a voxel, a pixel of the world (src/shared/game/picture.gd,
 # Placed.paint). `canvas_width` × `canvas_height` points, the picture's bottom row at voxel level `canvas_at`. A
 # painting taken down keeps its picture in the bag, as a sign keeps its words. `canvas_frames`: the colours its frame
@@ -20,6 +20,7 @@
   canvas_height: 16
   canvas_at: 4
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_ochre,plants:dye_pink;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7777777777777777777777444477777777777444444777775555544444455555555554444445555555555444444555552222244444422222222222222222222222222244442222223333333333333333333333344333333333333333333333333333333333333333;1"
 - id: canvas_wide
   title: "[tools.items.canvas_wide]"
   description: "[tools.items.canvas_wide.about]"
@@ -36,6 +37,7 @@
   canvas_height: 16
   canvas_at: 4
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_grey;11111111111111111111111111111111111111aaaaa1111111111aaaaa1111111111aaaaaaaaa1111111aaaaaaa111111111aaaaaaaaa11111111aaaaa1111111111aaaaaaaaa1111111111111111111111111aaaaa11bbbbbbb11111111111111111111111bbeeeeeeebb1111111111111111111bbeeeeeeeeeeebb111111111111111bbee747777eeeeeeebb1111117111bbbee774777747eeeeeeeebbb77447bbeeee774777747777eeeeeee77747777747777479888887747eeeee77747787747777498888888847777477774889884777748888888888987747777889888888898888888888988884777789888888898888888888988888888889888888"
 - id: canvas_tall
   title: "[tools.items.canvas_tall]"
   description: "[tools.items.canvas_tall.about]"
@@ -52,6 +54,7 @@
   canvas_height: 24
   canvas_at: 0
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_brown,plants:dye_red,plants:dye_black,plants:dye_ochre,plants:dye_pink;c3c3c3c3c3c3c3c33c3c3c3c3c3c3c3cc3c3c2222223c3c33c3c222222223c3cc3c322dddd22c3c33c322eddddd22c3cc3c2eedddddd23c33c32eedddddd2c3cc3c2ee8dd8dd23c33c32eedddddd2c3cc3c3eeddddddc3c33c3cee4444dd3c3cc3c3ceddddd3c3c33c3c3cdddd3c3c3cc3c3c3ddddc3c3c33c3c3cdddd3c3c3ccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cc;5"
 - id: canvas_large
   title: "[tools.items.canvas_large]"
   description: "[tools.items.canvas_large.about]"
@@ -68,3 +71,55 @@
   canvas_height: 24
   canvas_at: 0
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_violet,plants:dye_purple;afffffffffffffffffffffffffffffffffffffffafffffffffffffffffffffffffffffffffffffffafffffdddddffffffffffffffffffffffffffd44444dfffffffffffffffffffffffffd44444dfffffffafffffffffffffffffd44444dffff33333333333a333333333d44444d33333333333333333333933a3d44444d333333333a3333333333933333ddddda333333333933333a3339a9333333333333333333a993333933399a3333333333333333339a9333a993aa9933333333333333333399a3339a9399a99333a333333333iii9a99aii99aia99a9iiiiiiiiiiiaiiai99a99i9a99a9a99aiiiiiiiiiiiiiiiia99a9i99a9999a99aiiiiiiiiiiiiii99a99a9a99a9a99a99iiiiiiiiiiiiiia99a99a9bbbb9a99a9iiiiiabbbbiibb9a99abbbaaaabbbbiiiibbbbaaaabbaabbbbbaaaaaaaaaaabbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;3"
+- id: canvas_mini
+  title: "[tools.items.canvas_mini]"
+  description: "[tools.items.canvas_mini.about]"
+  era: core:bone_leather
+  weight: 0.3
+  stack: 10
+  icon: canvas_mini
+  model: canvas_mini
+  prop: canvas_mini
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 8
+  canvas_height: 8
+  canvas_at: 12
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_red;11111111111cbc11111b5b11111cbc1111119111111199117889987888789788;2"
+- id: canvas_mini_wide
+  title: "[tools.items.canvas_mini_wide]"
+  description: "[tools.items.canvas_mini_wide.about]"
+  era: core:bone_leather
+  weight: 0.4
+  stack: 10
+  icon: canvas_mini_wide
+  model: canvas_mini_wide
+  prop: canvas_mini_wide
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 16
+  canvas_height: 8
+  canvas_at: 12
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_brown;111111c711111411111111c771114441111111c778114441111111c778811411111bbbbbbbb11111722227222272222722722227222272223333733337333373;7"
+- id: canvas_mini_tall
+  title: "[tools.items.canvas_mini_tall]"
+  description: "[tools.items.canvas_mini_tall.about]"
+  era: core:bone_leather
+  weight: 0.4
+  stack: 10
+  icon: canvas_mini_tall
+  model: canvas_mini_tall
+  prop: canvas_mini_tall
+  furniture: true
+  wall: true
+  category: decor
+  canvas_width: 8
+  canvas_height: 16
+  canvas_at: 4
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_red,plants:dye_grey;11111111111cc1111514415115144151111bb111111bb111111771111117711111bbbb1111bbbb1111777711efeefeeffeefeefe222272222272222773333733;6"

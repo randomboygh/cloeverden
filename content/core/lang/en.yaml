@@ -961,6 +961,8 @@
 "[field.items.canvas_at.about]": "Voxel level of the picture's bottom row"
 "[field.items.canvas_frames]": "Frame colours"
 "[field.items.canvas_frames.about]": "Colours a canvas's frame may be painted in, the first by default"
+"[field.items.canvas_picture]": "Picture on a new canvas"
+"[field.items.canvas_picture.about]": "The picture a canvas comes painted with from the workbench (picture text); empty: bare"
 "[field.items.wreath]": "Door wreath"
 "[field.items.wreath.about]": "Held in the hand, a tap on a door hangs it on the door."
 "[field.items.tabletop]": "Table top"

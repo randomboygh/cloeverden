@@ -147,6 +147,12 @@ static func clean(item: String, text: String) -> String:
 	return write(r.dyes, r.points, r.frame)
 
 
+## The picture canvas `item` comes painted with from the workbench (its `canvas_picture`, made
+## safe; user 2026-12-16), "" for a bare one.
+static func made(item: String) -> String:
+	return clean(item, str(Items.get_item(item).get("canvas_picture", "")))
+
+
 ## The dyes picture text `text` of canvas `item` paints with (each once).
 static func dyes_used(item: String, text: String) -> PackedStringArray:
 	var r := read(item, text)

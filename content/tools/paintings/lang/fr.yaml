@@ -13,9 +13,18 @@
 "[tools.items.canvas_tall.about]": "Une toile de portrait haute comme un mur. Accrochez-la à un mur et peignez un tableau de 16 sur 24 points."
 "[tools.items.canvas_large]": "Grande toile"
 "[tools.items.canvas_large.about]": "Une grande toile qui remplit un mur. Accrochez-la à un mur et peignez un tableau de 32 sur 24 points."
+"[tools.items.canvas_mini]": "Toile minuscule"
+"[tools.items.canvas_mini.about]": "Une toile d'une case. Accrochez-la à un mur et peignez aux teintures un tableau de 8 sur 8 points."
+"[tools.items.canvas_mini_wide]": "Toile en bande"
+"[tools.items.canvas_mini_wide.about]": "Une toile basse large de deux cases. Accrochez-la à un mur et peignez un tableau de 16 sur 8 points."
+"[tools.items.canvas_mini_tall]": "Toile étroite"
+"[tools.items.canvas_mini_tall.about]": "Une toile étroite haute de deux cases. Accrochez-la à un mur et peignez un tableau de 8 sur 16 points."
 
 # content/tools/paintings/data/recipes.yaml
 "[tools.recipes.canvas_small]": "Petite toile"
 "[tools.recipes.canvas_wide]": "Toile large"
 "[tools.recipes.canvas_tall]": "Toile haute"
 "[tools.recipes.canvas_large]": "Grande toile"
+"[tools.recipes.canvas_mini]": "Toile minuscule"
+"[tools.recipes.canvas_mini_wide]": "Toile en bande"
+"[tools.recipes.canvas_mini_tall]": "Toile étroite"

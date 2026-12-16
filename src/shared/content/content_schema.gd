@@ -243,6 +243,9 @@ const SCHEMAS := {
 		"canvas_at": {"type": "int", "min": 0, "max": 16, "default": 0},
 		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
 		"canvas_frames": {"type": "list", "of": "color", "default": []},
+		# The picture it comes painted with from the workbench (Picture text, Picture.made;
+		# tools/make_paintings.gd writes it from tools/art/painting_art.gd); "" bare.
+		"canvas_picture": {"type": "string", "default": ""},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears

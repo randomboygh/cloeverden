@@ -13,9 +13,18 @@
 "[tools.items.canvas_tall.about]": "Duvar boyunda bir portre tuvali. Duvara as ve 16'ya 24 noktalık bir resim yap."
 "[tools.items.canvas_large]": "Büyük tuval"
 "[tools.items.canvas_large.about]": "Bir duvarı dolduran büyük bir tuval. Duvara as ve 32'ye 24 noktalık bir resim yap."
+"[tools.items.canvas_mini]": "Minik tuval"
+"[tools.items.canvas_mini.about]": "Tek karelik bir tuval. Duvara as ve boyalarla 8'e 8 noktalık bir resim yap."
+"[tools.items.canvas_mini_wide]": "Şerit tuval"
+"[tools.items.canvas_mini_wide.about]": "İki kare genişliğinde alçak bir tuval. Duvara as ve 16'ya 8 noktalık bir resim yap."
+"[tools.items.canvas_mini_tall]": "Dar tuval"
+"[tools.items.canvas_mini_tall.about]": "İki kare yüksekliğinde dar bir tuval. Duvara as ve 8'e 16 noktalık bir resim yap."
 
 # content/tools/paintings/data/recipes.yaml
 "[tools.recipes.canvas_small]": "Küçük tuval"
 "[tools.recipes.canvas_wide]": "Geniş tuval"
 "[tools.recipes.canvas_tall]": "Uzun tuval"
 "[tools.recipes.canvas_large]": "Büyük tuval"
+"[tools.recipes.canvas_mini]": "Minik tuval"
+"[tools.recipes.canvas_mini_wide]": "Şerit tuval"
+"[tools.recipes.canvas_mini_tall]": "Dar tuval"
