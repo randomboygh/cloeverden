@@ -896,6 +896,8 @@
 "[field.items.crop.about]": "Какое растение вырастает на грядке"
 "[field.items.tree]": "Дерево"
 "[field.items.tree.about]": "Какое дерево вырастает, если посадить"
+"[field.items.pips]": "Остаётся, когда съешь"
+"[field.items.pips.about]": "Что иногда остаётся, когда его съешь, и с каким шансом"
 "[field.items.sow_swing]": "Время посева"
 "[field.items.sow_swing.about]": "Секунд на посев одного"
 "[field.items.fertilises]": "Удобрение"

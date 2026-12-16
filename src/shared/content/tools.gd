@@ -101,10 +101,7 @@ static func use_of(id: String) -> String:
 		return "place"
 	if item.plant != "":
 		return "plant"
-	# A fruit that is also a tree's seed (an apple, a coconut) is eaten from the hand; it is planted by the
-	# farming mode's marks (sows).
-	var fruit: bool = item.get("tree", "") != "" and (item.food > 0.0 or item.drink > 0.0)
-	if (item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0) and not fruit:
+	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0:
 		return "sow"
 	if item.prop != "none":
 		return "prop"
@@ -113,15 +110,6 @@ static func use_of(id: String) -> String:
 	if item.heal > 0.0:
 		return "heal"
 	return "hand"
-
-
-## Whether item `id` is sown or planted (the farming mode's palette and marks): seeds, bushes, fertiliser,
-## and a fruit that is a tree's seed (use_of eats it from the hand).
-static func sows(id: String) -> bool:
-	if use_of(id) in ["plant", "sow"]:
-		return true
-	var item := Items.get_item(id)
-	return item.get("tree", "") != "" and item.get("crop", "") != ""
 
 
 ## Whether item `id` is a road laid into the ground (its `place` a material Mat.is_laid):

@@ -896,6 +896,8 @@
 "[field.items.crop.about]": "The plant it grows into on a bed"
 "[field.items.tree]": "Tree"
 "[field.items.tree.about]": "The tree it grows into when planted"
+"[field.items.pips]": "Left when eaten"
+"[field.items.pips.about]": "What is left of it eaten now and then, with the chance"
 "[field.items.sow_swing]": "Sowing time"
 "[field.items.sow_swing.about]": "Seconds sowing one takes"
 "[field.items.fertilises]": "Fertiliser"

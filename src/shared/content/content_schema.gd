@@ -163,6 +163,8 @@ const SCHEMAS := {
 		# it takes root as a sapling of this species (the sapling record's fourth field). Its `crop`, when not given,
 		# is the sapling plant of that species, else one of a species with the same leaves (Items.refresh).
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
+		# What is left of it eaten now and then: item -> the chance (an apple's seeds, a cherry's pit).
+		"pips": {"type": "shares", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "eat"},
 		# Seconds of the hands sowing one of this seed on a bed takes (ActionsFarm.sow).
 		"sow_swing": {"type": "float", "min": 0.05, "default": 0.3},
 		# A fertiliser (compost): put on a bed (ActionsFarm.fertilise, like seeds), the bed's
@@ -1172,7 +1174,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

@@ -326,9 +326,8 @@ func _test_saplings() -> void:
 	_check(actions.crop_on(Vector3i(5, 1, 5)) == sapling and not w.trees.has(Vector2i(5, 5)), "a sapling with no room over it waits")
 
 
-## Every living species has a seed that grows into its own sapling: a pine cone a pine (not a spruce), a fruit
-## that is a seed (an apple) is eaten from the hand and planted by the farming mode, a palm's coconut also roots
-## on sand, an acorn not.
+## Every living species has a seed that grows into its own sapling: a pine cone a pine (not a spruce), an apple
+## is eaten and leaves its seeds now and then, a palm's seed also roots on sand, an acorn not.
 func _test_tree_seeds() -> void:
 	var setup := _world()
 	var w: WorldData = setup[0]
@@ -355,8 +354,8 @@ func _test_tree_seeds() -> void:
 	actions.grow_fields(days * 1.1, 0.0)
 	actions.grow_fields(0.01, 0.0)
 	_check(w.trees.get(Vector2i(11, 13), -1) == Trees.index("plants:pine"), "grown, it is a pine")
-	_check(Tools.use_of("plants:apple") == "eat" and Tools.sows("plants:apple")
-		and Tools.use_of("plants:pine_cone") == "sow", "an apple is eaten from the hand and planted by the marks")
+	_check(Tools.use_of("plants:apple") == "eat" and Tools.use_of("plants:apple_seeds") == "sow"
+		and Items.get_item("plants:apple").pips.has("plants:apple_seeds"), "an apple is eaten, its seeds are planted")
 	var sand := Mat.of_role("beach", -1)
 	w.set_cell(21, 1, 21, sand)
 	var palm := Trees.index("plants:palm")

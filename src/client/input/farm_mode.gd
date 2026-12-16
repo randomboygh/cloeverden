@@ -47,7 +47,7 @@ func from_dict(d: Dictionary) -> void:
 
 ## Whether item `id` is sown or planted (on the palette).
 static func sows(id: String) -> bool:
-	return id != "" and Tools.sows(id)
+	return id != "" and Tools.use_of(id) in ["plant", "sow"]
 
 
 ## The work tool item `id` does in the mode ("till", "water", "reap"), "" for none.
@@ -73,7 +73,7 @@ static func farms_with(id: String) -> bool:
 static func passes(id: String, f: String) -> bool:
 	match f:
 		"seeds":
-			return Tools.use_of(id) == "sow" or Tools.sows(id) and Tools.use_of(id) != "plant"
+			return Tools.use_of(id) == "sow"
 		"bushes":
 			return Tools.use_of(id) == "plant"
 	return sows(id)
