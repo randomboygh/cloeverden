@@ -3288,7 +3288,7 @@
 "[burned_out]": "Догорело: %s"
 "[refuel_n2]": "заправить"
 "[refuel_with_tar_or_fat]": "Заправить смолой или жиром"
-"[no_lamp_oil]": "Нечем заправить: нужна смола или жир"
+"[no_lamp_oil]": "Нечем заправить: нужны смола, жир или масло"
 "[refilled_with]": "%s заправлен: −1 %s"
 
 # src/shared/game/character_needs.gd

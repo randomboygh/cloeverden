@@ -1,0 +1,37 @@
+# Items of the "Pumpkin" bundle: the pale seeds (picked off the wild pumpkin of the steppe; crop — the sowing, which
+# grows from them on a bed), the pumpkin itself (heavy, keeps all winter) and a baked slice of it (recipes.yaml).
+# Fields as for the core's items (content/core/data/items.yaml).
+- id: pumpkin_seeds
+  title: "[plants.items.pumpkin_seeds]"
+  description: "[plants.items.pumpkin_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: pumpkin_seeds
+  icon: pumpkin_seeds
+  crop: pumpkin
+- id: pumpkin
+  title: "[plants.items.pumpkin]"
+  description: "[plants.items.pumpkin.about]"
+  weight: 2.0
+  stack: 5
+  food: 12
+  drink: 3
+  spoils: 60
+  rots_to: core:rot
+  model: pumpkin
+  icon: pumpkin
+  anim: eat
+- id: baked_pumpkin
+  title: "[plants.items.baked_pumpkin]"
+  description: "[plants.items.baked_pumpkin.about]"
+  weight: 0.3
+  stack: 10
+  food: 10
+  heal: 1
+  warms: 3
+  warms_time: 300
+  spoils: 3
+  rots_to: core:rot
+  model: baked_pumpkin
+  icon: baked_pumpkin
+  anim: eat

@@ -1209,6 +1209,9 @@ const SHOTS := {
 	"orchard": {"time": 0.42, "season": 1, "orchard": true},
 	# The crops sown from the wild plants' seeds, their four stages (places.sown_beds); shot at 1920x1080.
 	"sown-beds": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "settings": {"pixel_scale": 3}},
+	# The crops of the bed beside each other, their four stages: turnip and carrot to compare, pumpkin, sunflower.
+	"crop-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
 	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},
@@ -2418,15 +2421,15 @@ const SHOTS := {
 	"ground-manor-well": {"time": 0.42, "season": 1, "at": [73, -66], "hide": ["chunks: grass"], "xray": false},
 	"ground-manor-bare": {"time": 0.42, "season": 1, "at": [75, -72], "hide": ["chunks: grass"], "xray": false},
 	"ground-steps": {"time": 0.42, "season": 1, "at": [-28, -24]},
-	# The farm: dry beds, wet beds, each crop (wheat, turnip, carrot, peas, flax) at each stage; a hoe in hand.
-	"ground-farm": {"time": 0.42, "season": 1, "at": [69, 29], "hold": ["", "tools:stone_hoe"]},
+	# The farm: dry beds, wet beds, each crop (carrot, wheat, flax, peas, pumpkin, sunflower, turnip) at each stage; a hoe in hand.
+	"ground-farm": {"time": 0.42, "season": 1, "at": [71, 29], "hold": ["", "tools:stone_hoe"]},
 	# The saplings east of the farm (TestGround.SAPLINGS): oak and spruce, each stage.
-	"ground-saplings": {"time": 0.42, "season": 1, "at": [81, 30]},
+	"ground-saplings": {"time": 0.42, "season": 1, "at": [85, 30]},
 	# The last oak and spruce saplings grown into young trees.
-	"ground-sapling-young": {"time": 0.42, "season": 1, "at": [81, 30], "sapling_tree": "young"},
+	"ground-sapling-young": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "young"},
 	# The last oak sapling grown into a tree, then felled: its crown's shadow goes with it.
-	"ground-sapling-tree": {"time": 0.42, "season": 1, "at": [81, 30], "sapling_tree": "grown"},
-	"ground-sapling-felled": {"time": 0.42, "season": 1, "at": [81, 30], "sapling_tree": "felled"},
+	"ground-sapling-tree": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "grown"},
+	"ground-sapling-felled": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "felled"},
 	# The farming mode (FarmMode): the palette of seeds and bushes, the panel, marks of
 	# every work, a square stroke to sow held.
 	"ground-farm-mode": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw"},
@@ -2495,6 +2498,9 @@ const SHOTS := {
 	"ground-plants-west": {"time": 0.42, "season": 1, "at": [180, -28]},
 	"ground-plants-east": {"time": 0.42, "season": 1, "at": [228, -28]},
 	# The pens of wild thyme and mint (plants/herbal_tea), up close.
+	# The pens of the wild pumpkin and the wild sunflower (plants/pumpkin, plants/sunflower).
+	"ground-wild-pumpkin": {"time": 0.42, "season": 1, "at": [209, -15], "hide": ["player"]},
+	"ground-wild-sunflower": {"time": 0.42, "season": 1, "at": [224, -10], "hide": ["player"]},
 	"ground-herbs": {"time": 0.42, "season": 1, "at": [202, -4], "hide": ["player"]},
 	# The bird cherry's pen (white blossom) and the cherry's (pale pink) in spring and in summer.
 	"ground-cherry-spring": {"time": 0.42, "season": 0, "at": [219, -60]},
