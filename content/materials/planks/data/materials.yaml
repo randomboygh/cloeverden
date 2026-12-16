@@ -27,5 +27,7 @@
   pace: 1.2
   step: step_wood
   hit: knock
+  # Under snow the gaps between its boards show through (texels darker than this).
+  snow_relief: 0.28
   # Stages of decay per Rules.building_decay_days nobody tends it (Decay): it rots into earth.
   decay: 0.5

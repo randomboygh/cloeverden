@@ -10,6 +10,8 @@
   hit: hit_stone
   # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
   decay: 0.5
+  # Under snow its courses show through (texels darker than this; the joints stay under it).
+  snow_relief: 0.26
 - id: roof_slate
   title: "[materials.materials.roof_slate]"
   hotbar: 12
@@ -19,6 +21,8 @@
   step: step_stone
   hit: hit_stone
   decay: 0.5
+  # Under snow its courses show through (texels darker than this; the joints stay under it).
+  snow_relief: 0.26
 - id: roof_green
   title: "[materials.materials.roof_green]"
   hotbar: 13
@@ -28,3 +32,5 @@
   step: step_stone
   hit: hit_stone
   decay: 0.5
+  # Under snow its courses show through (texels darker than this; the joints stay under it).
+  snow_relief: 0.26

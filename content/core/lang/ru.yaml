@@ -771,6 +771,8 @@
 "[field.materials.side_fray.about]": "На сколько текселей заходит в соседей сбоку комками"
 "[field.materials.wavy]": "Волнистый край"
 "[field.materials.wavy.about]": "Край с соседней землёй вьётся волнами в обе стороны, как у голой земли (тропа)"
+"[field.materials.snow_relief]": "Линии под снегом"
+"[field.materials.snow_relief.about]": "Тексели верха темнее этого проступают сквозь снег голубыми линиями (черепица, брусчатка); 0 — нет"
 "[field.materials.edge]": "Края"
 "[field.materials.edge.about]": "Как рисуются края природного рельефа: острые, скруглённые или с фаской"
 "[field.materials.edge_size]": "Размер края"

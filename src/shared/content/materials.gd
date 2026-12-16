@@ -41,6 +41,9 @@ const SIDE_FRAY_SHIFT := 11
 const GLOW_SHIFT := 14
 ## The material's boundaries with the tops beside run in waves both ways (`wavy`: a path).
 const WAVY := 1 << 18
+## Under snow the lines of its top's texture darker than `snow_relief` show through as blue
+## shades: bits 19..21 hold (snow_relief - 0.2) / 0.02, 1..7, 0 for none.
+const SNOW_RELIEF_SHIFT := 19
 ## The bit main.gd adds for the log and the barks: they clear round the player.
 const TRUNK := 128
 const GROUNDS := ["none", "soil", "sand", "rock"]
@@ -156,7 +159,7 @@ static func refresh() -> void:
 		flags.append((SOLID if r.solid else 0) | (ROOF if r.roof else 0) | (SLOPE if r.slope else 0))
 		corner_shape.append(["sharp", "soft", "round"].find(r.corners))
 		layers.append(r.layers)
-		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0))
+		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
 		burns.append(r.burns)
 		decays.append(r.decay)
 		lights.append(r.light)
@@ -238,6 +241,11 @@ static func refresh() -> void:
 
 ## The ore of the vein a share `pick` (0..1) of the way through the ores' `veins`, or
 ## `fallback` when no mod gives an ore.
+## The step of `snow_relief` kept in shader_bits (SNOW_RELIEF_SHIFT): 0 for none, else 1..7.
+static func _relief_step(v: float) -> int:
+	return 0 if v <= 0.0 else clampi(roundi((v - 0.2) / 0.02), 1, 7)
+
+
 static func vein_at(pick: float, fallback: int) -> int:
 	if ORES.is_empty():
 		return fallback

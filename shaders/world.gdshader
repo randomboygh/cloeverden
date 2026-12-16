@@ -106,6 +106,18 @@ const float VOXEL_GLOW = 0.8;
 // The material's boundaries with the tops beside run in waves both ways (a trodden path,
 // Mat.WAVY): how far, in texels, and how wide the waves are (per world unit).
 const int WAVY = 262144;
+// Under snow the dark lines of its top's texture show through as the snow's shades (Mat.SNOW_RELIEF_SHIFT):
+// roof tiles keep their courses under snow. A texel of the texture darker than the material's
+// threshold (relief_deep) is a line; the snow breaks it in ragged gaps, now and then sags it a texel lower, and shades its
+// pieces from RELIEF_DARK to RELIEF_LIGHT, some greyer, some bluer (the user's pick 2026-12-16).
+const int SNOW_RELIEF_SHIFT = 19;
+const float RELIEF_DARK = 0.72;
+const float RELIEF_LIGHT = 0.9;
+// The brightness below which a texel of material `m`'s top is a line under snow, 0 for none.
+float relief_deep(int m) {
+	int n = (material_bits[m] >> SNOW_RELIEF_SHIFT) & 7;
+	return n == 0 ? 0.0 : 0.2 + 0.02 * float(n);
+}
 const float WAVY_REACH = 14.0;
 const float WAVY_SCALE = 5.0;
 // Cells of a trunk over its foot it takes to clear in full round the player.
@@ -477,6 +489,10 @@ void fragment() {
 	float warm = warm_spot(world_pos, hash12(wt + 41.0));
 	// The tile drawn here: this face's, or a neighbour's spilling over the edge.
 	int pick = tile;
+	// The brightness of the material's texel drawn here and of the one above it in its
+	// texture, for relief_deep.
+	float tex_lum = 1.0;
+	float tex_up = 1.0;
 	if (tile != NONE) {
 		if (top) {
 			// The neighbour with the higher priority spills 1..3 texels over the edge.
@@ -612,7 +628,12 @@ void fragment() {
 		if (top && pick == GRASS * 3 && (cap || bare_ground(gp.xz) > 0.5)) {
 			pick = DIRT * 3;
 		}
-		col *= tile_texel(pick, tm);
+		vec3 texel_col = tile_texel(pick, tm);
+		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
+		if (relief_deep(pick / 3) > 0.0) {
+			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
+		}
+		col *= texel_col;
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
 		// the soil under it and keep their colour.
 		if (pick % 3 == 0 || pick / 3 != GRASS) {
@@ -759,6 +780,24 @@ void fragment() {
 	snow_lit = snow * snow_sun;
 	if (snow > 0.0) {
 		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow);
+		float deep_line = top && pick != NONE && pick % 3 == 0 ? relief_deep(pick / 3) : 0.0;
+		if (tex_lum < deep_line || tex_up < deep_line) {
+			// Deep snow (a patch) fills a line in long gaps, single texels drop out too;
+			// in pieces of four texels the line sags into the texel below it.
+			// By the texel's level too: a slope's patterns (gp) repeat from level to level.
+			vec2 rt = wt + texel.y * 37.0;
+			float deep = ground_patch(gp.xz + texel.y * 2.3, 17.0);
+			vec2 piece = floor(rt * 0.25);
+			bool sag = hash12(piece + 83.0) < 0.14;
+			bool line = tex_lum < deep_line ? !sag : sag;
+			if (line && deep < 0.66 && hash12(rt + 71.0) > 0.08) {
+				float tone = hash12(piece + 13.0);
+				float k = mix(RELIEF_DARK, RELIEF_LIGHT, floor(fract(tone + deep * 1.7) * 3.0) / 2.0);
+				vec3 shade = snow_shade(k, snow_sun * (0.5 + 0.5 * hash12(piece + 47.0)));
+				shade *= mix(vec3(1.0), vec3(0.96, 0.98, 1.03), step(0.5, tone));
+				col *= shade * snow + (1.0 - snow);
+			}
+		}
 		// A few texels of snow on a top flare and fade as the camera moves or turns, each
 		// along a way of its own; with the camera still they change only slowly.
 		if (top) {

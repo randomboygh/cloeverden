@@ -47,6 +47,10 @@ const SCHEMAS := {
 		# Its boundaries with the tops beside wind in waves both ways, like the edge of bare
 		# ground, not along the cells (a trodden path; world.gdshader WAVY).
 		"wavy": {"type": "bool", "default": false},
+		# Under snow the lines of its top's texture darker than this show through as the snow's
+		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
+		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
+		"snow_relief": {"type": "float", "min": 0.0, "max": 0.34, "default": 0.0},
 		"layers": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"texture": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "dig"},

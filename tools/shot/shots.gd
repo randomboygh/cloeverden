@@ -92,6 +92,9 @@ const SHOTS := {
 		"screen_snow": [1.0, 0.8, 0.8], "chill": [8.0, 0.2]},
 	# Low health: the heart beating red round the screen.
 	"fx-low-health": {"time": 0.45, "season": 1, "weather": "clear", "place": "meadow", "health": 10.0},
+	# A tiled roof (the cabin) and the paving and boardwalk under deep snow in clear sun: their
+	# lines show through the snow (snow_relief); the cold's frost kept off the screen.
+	"roof-snow": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"fx-snow-sun": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow"},
 	"fx-snow-moon": {"time": 0.97, "season": 3, "snow": 1.0, "moon": 1.0, "weather": "clear", "place": "meadow"},
 	"fx-steam": {"time": 0.27, "season": 3, "snow": 0.0, "weather": "clear", "place": "lake"},
@@ -741,6 +744,7 @@ const SHOTS := {
 	# path beside them; grass hidden.
 	"roads": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"]},
 	"roads-close": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"roads-snow": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "roads": true, "warm": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"roads-grass": {"time": 0.42, "season": 1, "roads": true, "warm": true},
 	# Roads as blocks of the build mode (the user's picks of 2026-12-16): paving chosen, the
 	# ghost of a paved line over the hills and of a boardwalk patch, a stroke of paving held.

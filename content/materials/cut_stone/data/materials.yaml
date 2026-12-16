@@ -26,3 +26,5 @@
   pace: 1.25
   step: step_stone
   hit: hit_stone
+  # Under snow the joints between its setts show through (texels darker than this).
+  snow_relief: 0.3
