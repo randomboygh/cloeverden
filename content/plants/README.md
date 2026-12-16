@@ -121,6 +121,9 @@ content/plants/
                         season (Hives); combs press in a pot into honey and beeswax; wax candles, a jam of each berry with
                         honey, mead wort fermenting into mead in the barrel, honey gingerbread in the kiln; a hive opened
                         without a smoker or a burning torch in hand stings (`bee_stings`)
+  wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
+                        swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
+                        is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`
   marinade/             "Marinade": meat and fish of "Animals" kept with vinegar instead of salt (cooking level 2)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
