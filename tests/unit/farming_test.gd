@@ -361,6 +361,20 @@ func _test_tree_seeds() -> void:
 	var palm := Trees.index("plants:palm")
 	_check(sand >= 0 and actions.can_root(Vector3i(21, 1, 21), palm) and not actions.can_root(Vector3i(21, 1, 21)),
 		"a palm's seed roots on sand, a seed of no `roots_on` not")
+	# A herbalist's luck raises a felled tree's seed chance (Felling.fell `luck`): an oak's 0.4 twice and a half is sure.
+	var ow := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			ow.set_cell(x, 0, z, Mat.STONE)
+	var oak := Trees.index("plants:oak")
+	Growth.place(ow, 24, 1, 24, oak)
+	Felling.fell(ow, Vector3i(24, 2, 24), Vector2(0.0, 1.0), false, Items.NORMAL_QUALITY, 0,
+		1.0 / Trees.SPECIES[oak].seed_chance)
+	var acorns := 0
+	for key: Vector2i in ow.drops:
+		for d: Array in ow.drops[key]:
+			acorns += 1 if d[0] == Trees.SPECIES[oak].seed else 0
+	_check(acorns >= 1, "with luck enough a felled oak always leaves acorns (%d)" % acorns)
 
 
 ## Watering a bed keeps what grows there: a sown crop and a sapling planted on a bed

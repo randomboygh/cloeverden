@@ -24,7 +24,7 @@ A new world starts by record `core:default` «Standard start».
 
 | Depth | Items |
 |---|---|
-| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Mushroom spores, Glowing mushroom spores, Morel spores, Peas, Raspberry, Reed seeds, Turnip seeds, Turnip, Water lily seeds, Woad leaves, Woad seeds, Fiber, Moss, Moss spores, Peat, Salt, Snow, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Apple, Banana, Cherries, Acorn, Coconut, Rowan, Cone, Stairs, Caught hare, Small carcass, Carcass, Puffball, Puffball spores, Driftwood, Seaweed, Hare fluff, Flax seeds, Flax stems, Nettle leaves, Nettle seeds, Sundew leaves, Sundew seeds, Seed, Evening primrose flowers, Evening primrose seeds, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip |
+| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Mushroom spores, Glowing mushroom spores, Morel spores, Peas, Raspberry, Reed seeds, Turnip seeds, Turnip, Water lily seeds, Woad leaves, Woad seeds, Fiber, Moss, Moss spores, Peat, Salt, Snow, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Birch catkin, Bird cherry, Ceiba pod, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Puffball, Puffball spores, Driftwood, Seaweed, Hare fluff, Flax seeds, Flax stems, Nettle leaves, Nettle seeds, Sundew leaves, Sundew seeds, Seed, Evening primrose flowers, Evening primrose seeds, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip |
 | 1 | Campfire, Roast mushrooms, Cord, Bandage, Wattle, Straw hat, Bait, Pebbles, Torch, Raw meat, Hide, Bone, Fluffy yarn, Linen thread, Flour, Flower wreath, Ash, Apple juice, Turnip in brine, Carrot in brine |
 | 2 | Copper ore, Crystal, Poultice, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Perch, Fence, Wicket, Gate, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Roast meat, Salted meat, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent |
 | 3 | Log, Roast fish, Cut stone, Arrow, Drying rack, Fat, Tooth, Salted fish, Pipe, Shell beads, Bone amulet, Kiln, Hide rug, Hide on the wall, Stone axe, Bone needle, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Slate |
@@ -140,14 +140,32 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Log wall `materials:log_wall` | 4 | recipe: Log wall; dig: Log wall | block: Log wall |
 | Wattle `materials:wattle` | 1 | recipe: Wattle; dig: Wattle | block: Wattle |
 | Snowman `plants:snowman` | 5 | recipe: Snowman | station |
+| Acacia pod `plants:acacia_pod` | 0 | gather: Acacia | grows: Oak sapling |
 | Apple `plants:apple` | 0 | gather: Apple tree | into recipes: Apple juice, Apple pastila, Cranberry pastila, Rowan pastila; food |
+| Apple seeds `plants:apple_seeds` | 0 | gather: Apple tree; eat: Apple | grows: Oak sapling |
 | Banana `plants:banana` | 0 | gather: Banana | food |
 | Banana plant `plants:banana_bush` | 5 | dig out: Banana | plants: Banana |
+| Birch catkin `plants:birch_catkin` | 0 | gather: Birch | grows: Oak sapling |
+| Bird cherry `plants:bird_cherry` | 0 | gather: Bird cherry | grows: Oak sapling |
+| Ceiba pod `plants:ceiba_pod` | 0 | gather: Ceiba | grows: Oak sapling |
 | Cherries `plants:cherry` | 0 | gather: Cherry | into recipes: Dried cherries; food |
+| Cherry pit `plants:cherry_pit` | 0 | gather: Cherry; eat: Cherries | grows: Oak sapling |
+| Fan palm fruit `plants:fan_palm_fruit` | 0 | gather: Fan palm | grows: Oak sapling |
+| Fir cone `plants:fir_cone` | 0 | gather: Fir | grows: Spruce sapling; fuel |
+| Larch cone `plants:larch_cone` | 0 | gather: Larch | grows: Spruce sapling; fuel |
+| Linden nutlets `plants:linden_nut` | 0 | gather: Linden | grows: Oak sapling |
+| Mangrove propagule `plants:mangrove_propagule` | 0 | gather: Mangrove | grows: Oak sapling |
+| Maple samara `plants:maple_samara` | 0 | gather: Maple | grows: Oak sapling |
 | Acorn `plants:acorn` | 0 | mow: Oak sapling; gather: Oak | into recipes: Roasted acorns, Brown dye; grows: Oak sapling |
 | Coconut `plants:coconut` | 0 | gather: Palm | food |
+| Sprouted coconut `plants:sprouted_coconut` | 0 | gather: Palm | grows: Oak sapling |
+| Pine cone `plants:pine_cone` | 0 | gather: Pine | grows: Spruce sapling; fuel |
+| Poplar fluff `plants:poplar_fluff` | 0 | gather: Poplar | grows: Oak sapling |
+| Red maple samara `plants:red_samara` | 0 | gather: Red maple | grows: Oak sapling |
 | Rowan `plants:rowan` | 0 | gather: Rowan | into recipes: Dried rowan berries, Rowan pastila; food |
-| Cone `plants:cone` | 0 | mow: Spruce sapling; gather: Pine, Spruce | grows: Spruce sapling; fuel |
+| Rowan seeds `plants:rowan_seeds` | 0 | gather: Rowan; eat: Rowan | grows: Oak sapling |
+| Cone `plants:cone` | 0 | mow: Spruce sapling; gather: Spruce | grows: Spruce sapling; fuel |
+| Willow catkin `plants:willow_catkin` | 0 | gather: Willow | grows: Oak sapling |
 | Boundary post `tools:boundary_post` | 4 | recipe: Boundary post | station |
 | Fence `tools:fence` | 2 | recipe: Fence | station |
 | Wicket `tools:wicket` | 2 | recipe: Wicket | station |
@@ -592,13 +610,27 @@ same as in the game). What is the same for several records is one line.
 | What | Action | Gives | By |
 |---|---|---|---|
 | Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Oak, Palm, Pine, Poplar, Red maple, Rowan, Spruce, Willow | fell | Log | Stone axe, Copper axe, Bronze axe, Iron axe, Steel axe |
-| Acacia, Birch, Bird cherry, Ceiba, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Poplar, Red maple, Willow | gather | Branch | hands |
-| Apple tree | gather | Apple, Branch | hands |
-| Cherry | gather | Branch, Cherries | hands |
+| Acacia | gather | Acacia pod, Branch | hands |
+| Apple tree | gather | Apple seeds, Branch, Apple | hands |
+| Birch | gather | Birch catkin, Branch | hands |
+| Bird cherry | gather | Bird cherry, Branch | hands |
+| Ceiba | gather | Ceiba pod, Branch | hands |
+| Cherry | gather | Cherry pit, Branch, Cherries | hands |
+| Dead tree | gather | Branch | hands |
+| Fan palm | gather | Fan palm fruit, Branch | hands |
+| Fir | gather | Fir cone, Branch | hands |
+| Larch | gather | Larch cone, Branch | hands |
+| Linden | gather | Linden nutlets, Branch | hands |
+| Mangrove | gather | Mangrove propagule, Branch | hands |
+| Maple | gather | Maple samara, Branch | hands |
 | Oak | gather | Acorn, Branch | hands |
-| Palm | gather | Coconut, Branch | hands |
-| Pine, Spruce | gather | Cone, Branch | hands |
-| Rowan | gather | Rowan, Branch | hands |
+| Palm | gather | Sprouted coconut, Branch, Coconut | hands |
+| Pine | gather | Pine cone, Branch | hands |
+| Poplar | gather | Poplar fluff, Branch | hands |
+| Red maple | gather | Red maple samara, Branch | hands |
+| Rowan | gather | Rowan seeds, Branch, Rowan | hands |
+| Spruce | gather | Cone, Branch | hands |
+| Willow | gather | Willow catkin, Branch | hands |
 
 ### Bushes
 
@@ -1009,7 +1041,7 @@ Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things
 - Clothes and bags: Straw hat, Flower wreath.
 - Construction: Stairs.
 - Blocks: Peat, Salt, Snow, Land, Sand, Clay, Stone, Wattle.
-- Planting: Cactus seeds, Cattail seeds, Clover seeds, Cranberry seeds, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom spores, Glowing mushroom spores, Morel spores, Reed seeds, Turnip seeds, Water lily seeds, Woad seeds, Moss spores, Acorn, Cone, Puffball spores, Flax seeds, Nettle seeds, Sundew seeds, Seed, Evening primrose seeds, Thyme seeds, Mint seeds, Fireweed seeds.
+- Planting: Cactus seeds, Cattail seeds, Clover seeds, Cranberry seeds, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom spores, Glowing mushroom spores, Morel spores, Reed seeds, Turnip seeds, Water lily seeds, Woad seeds, Moss spores, Acacia pod, Apple seeds, Birch catkin, Bird cherry, Ceiba pod, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan seeds, Cone, Willow catkin, Puffball spores, Flax seeds, Nettle seeds, Sundew seeds, Seed, Evening primrose seeds, Thyme seeds, Mint seeds, Fireweed seeds.
 - Decor: Cross, Stone cross, Headstone, Cairn, Amber.
 
 ### 1. Primitive tools `core:primitive`

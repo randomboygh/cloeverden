@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 422)
+## Items (`items`, 440)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -119,14 +119,32 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:log_wall` | Log wall | Blocks | Hewn logs for walls and floors. Placed as a block. | `materials/log_wall` | 1. Primitive tools | 1 / 2 | ok |
 | `materials:wattle` | Wattle | Blocks | Woven branches. A light wall until you have an axe. | `materials/wattle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:snowman` | Snowman | Decor | Three balls of snow with twig arms, coal eyes and a carrot nose. It melts in the warmth and leaves its twigs, coal and carrot. | `plants/snowman` | 3. Pottery and early metalworking | 3 / 1 | ok |
-| `plants:apple` | Apple | Food |  | `plants/apple` | 0. Survival without tools | 1 / 7 | ok |
+| `plants:acacia_pod` | Acacia pod | Planting |  | `plants/acacia` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:apple` | Apple | Food |  | `plants/apple` | 0. Survival without tools | 2 / 6 | ok |
+| `plants:apple_seeds` | Apple seeds | Planting |  | `plants/apple` | 0. Survival without tools | 2 / 2 | ok |
 | `plants:banana` | Banana | Food |  | `plants/banana` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:banana_bush` | Banana plant | Planting |  | `plants/banana` | 1. Primitive tools | 1 / 1 | ok |
-| `plants:cherry` | Cherries | Food |  | `plants/cherry` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:birch_catkin` | Birch catkin | Planting |  | `plants/birch` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:bird_cherry` | Bird cherry | Planting |  | `plants/bird_cherry` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:ceiba_pod` | Ceiba pod | Planting |  | `plants/ceiba` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:cherry` | Cherries | Food |  | `plants/cherry` | 0. Survival without tools | 2 / 2 | ok |
+| `plants:cherry_pit` | Cherry pit | Planting |  | `plants/cherry` | 0. Survival without tools | 2 / 2 | ok |
+| `plants:fan_palm_fruit` | Fan palm fruit | Planting |  | `plants/fan_palm` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:fir_cone` | Fir cone | Planting |  | `plants/fir` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:larch_cone` | Larch cone | Planting |  | `plants/larch` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:linden_nut` | Linden nutlets | Planting |  | `plants/linden` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:mangrove_propagule` | Mangrove propagule | Planting |  | `plants/mangrove` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:maple_samara` | Maple samara | Planting |  | `plants/maple` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:acorn` | Acorn | Planting |  | `plants/oak` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:coconut` | Coconut | Food |  | `plants/palm` | 0. Survival without tools | 0 / 1 | ok |
-| `plants:rowan` | Rowan | Food |  | `plants/rowan` | 0. Survival without tools | 1 / 3 | ok |
-| `plants:cone` | Cone | Planting |  | `plants/spruce` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:sprouted_coconut` | Sprouted coconut | Planting |  | `plants/palm` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:pine_cone` | Pine cone | Planting |  | `plants/pine` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:poplar_fluff` | Poplar fluff | Planting |  | `plants/poplar` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:red_samara` | Red maple samara | Planting |  | `plants/red_maple` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:rowan` | Rowan | Food |  | `plants/rowan` | 0. Survival without tools | 2 / 3 | ok |
+| `plants:rowan_seeds` | Rowan seeds | Planting |  | `plants/rowan` | 0. Survival without tools | 2 / 2 | ok |
+| `plants:cone` | Cone | Planting |  | `plants/spruce` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:willow_catkin` | Willow catkin | Planting |  | `plants/willow` | 0. Survival without tools | 2 / 1 | ok |
 | `tools:boundary_post` | Boundary post | Construction |  | `tools/boundary_post` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:wicket` | Wicket | Construction | A pole leaf in a fence line, one cell wide. A tap opens and closes it. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
@@ -854,27 +872,27 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `plants:acacia` | Acacia | broad |  | `plants/acacia` | 2 / 2 | ok |
-| `plants:apple` | Apple tree | broad |  | `plants/apple` | 4 / 1 | ok |
-| `plants:birch` | Birch | broad |  | `plants/birch` | 2 / 4 | ok |
-| `plants:bird_cherry` | Bird cherry | broad |  | `plants/bird_cherry` | 2 / 5 | ok |
-| `plants:ceiba` | Ceiba | broad |  | `plants/ceiba` | 2 / 1 | ok |
-| `plants:cherry` | Cherry | broad |  | `plants/cherry` | 3 / 1 | ok |
+| `plants:acacia` | Acacia | broad |  | `plants/acacia` | 3 / 3 | ok |
+| `plants:apple` | Apple tree | broad |  | `plants/apple` | 4 / 2 | ok |
+| `plants:birch` | Birch | broad |  | `plants/birch` | 3 / 5 | ok |
+| `plants:bird_cherry` | Bird cherry | broad |  | `plants/bird_cherry` | 3 / 6 | ok |
+| `plants:ceiba` | Ceiba | broad |  | `plants/ceiba` | 3 / 2 | ok |
+| `plants:cherry` | Cherry | broad |  | `plants/cherry` | 4 / 2 | ok |
 | `plants:deadwood` | Dead tree | broad |  | `plants/deadwood` | 2 / 6 | ok |
-| `plants:fan_palm` | Fan palm | broad |  | `plants/fan_palm` | 2 / 2 | ok |
-| `plants:fir` | Fir | needles |  | `plants/fir` | 2 / 1 | ok |
-| `plants:larch` | Larch | needles |  | `plants/larch` | 2 / 4 | ok |
-| `plants:linden` | Linden | broad |  | `plants/linden` | 2 / 3 | ok |
-| `plants:mangrove` | Mangrove | broad |  | `plants/mangrove` | 2 / 1 | ok |
-| `plants:maple` | Maple | broad |  | `plants/maple` | 2 / 2 | ok |
+| `plants:fan_palm` | Fan palm | broad |  | `plants/fan_palm` | 3 / 3 | ok |
+| `plants:fir` | Fir | needles |  | `plants/fir` | 3 / 2 | ok |
+| `plants:larch` | Larch | needles |  | `plants/larch` | 3 / 5 | ok |
+| `plants:linden` | Linden | broad |  | `plants/linden` | 3 / 4 | ok |
+| `plants:mangrove` | Mangrove | broad |  | `plants/mangrove` | 3 / 2 | ok |
+| `plants:maple` | Maple | broad |  | `plants/maple` | 3 / 3 | ok |
 | `plants:oak` | Oak | broad |  | `plants/oak` | 3 / 10 | ok |
-| `plants:palm` | Palm | broad |  | `plants/palm` | 3 / 4 | ok |
-| `plants:pine` | Pine | needles |  | `plants/pine` | 3 / 3 | ok |
-| `plants:poplar` | Poplar | broad |  | `plants/poplar` | 2 / 3 | ok |
-| `plants:red_maple` | Red maple | broad |  | `plants/red_maple` | 2 / 1 | ok |
-| `plants:rowan` | Rowan | broad |  | `plants/rowan` | 3 / 4 | ok |
+| `plants:palm` | Palm | broad |  | `plants/palm` | 4 / 5 | ok |
+| `plants:pine` | Pine | needles |  | `plants/pine` | 3 / 4 | ok |
+| `plants:poplar` | Poplar | broad |  | `plants/poplar` | 3 / 4 | ok |
+| `plants:red_maple` | Red maple | broad |  | `plants/red_maple` | 3 / 2 | ok |
+| `plants:rowan` | Rowan | broad |  | `plants/rowan` | 4 / 5 | ok |
 | `plants:spruce` | Spruce | needles |  | `plants/spruce` | 3 / 5 | ok |
-| `plants:willow` | Willow | broad |  | `plants/willow` | 2 / 2 | ok |
+| `plants:willow` | Willow | broad |  | `plants/willow` | 3 / 3 | ok |
 
 ## Bushes (`bushes`, 7)
 
@@ -934,8 +952,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_woad` | Woad | crop |  | `plants/woad` | 2 / 1 | ok |
 | `plants:moss` | Moss | moss |  | `plants/moss` | 2 / 0 | ok |
 | `plants:sown_moss` | Moss | crop |  | `plants/moss` | 2 / 1 | ok |
-| `plants:oak_sapling` | Oak sapling | sapling |  | `plants/oak` | 2 / 1 | ok |
-| `plants:spruce_sapling` | Spruce sapling | sapling |  | `plants/spruce` | 2 / 1 | ok |
+| `plants:oak_sapling` | Oak sapling | sapling |  | `plants/oak` | 2 / 16 | ok |
+| `plants:spruce_sapling` | Spruce sapling | sapling |  | `plants/spruce` | 2 / 4 | ok |
 | `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 7 / 0 | ok |
 | `plants:sown_puffball` | Giant puffball | crop |  | `plants/puffball` | 2 / 1 | ok |
 | `plants:flax` | Flax | custom |  | `plants/flax` | 5 / 0 | ok |
@@ -1240,7 +1258,7 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil, and metal tools. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: the copper bar at once, copper tools at 3, bronze at 5, iron at 7, steel at 9, the finest work at 10. | `core` | 1 / 0 | ok |
 | `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens big doors and the boardwalk, paving and roof tiles, then windows. | `core` | 1 / 0 | ok |
 | `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and drying at 1, stews and pastila at 2, smoking at 3, bread and drinks at 4. Teas are herbalism. | `core` | 1 / 0 | ok |
-| `core:herbalism` | Herbalism |  | Bandages, poultices, herbal teas and medicines. Makes them faster; medicines heal more, teas drive an illness out sooner, and stale food or raw water makes you ill less often. Levels open new recipes: the bandage at once, the poultice and dried herbs at 1, teas at 2, rosehip tea at 3, puffball powder at 4, nettle salve at 6, the herbal blend at 8, the healing balm at 10. | `core` | 1 / 0 | ok |
+| `core:herbalism` | Herbalism |  | Bandages, poultices, herbal teas and medicines. Makes them faster; medicines heal more, teas drive an illness out sooner, stale food or raw water makes you ill less often, and seeds of plants and trees are found more often. Levels open new recipes: the bandage at once, the poultice and dried herbs at 1, teas at 2, rosehip tea at 3, puffball powder at 4, nettle salve at 6, the herbal blend at 8, the healing balm at 10. | `core` | 1 / 0 | ok |
 | `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the snare. | `core` | 1 / 0 | ok |
 | `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the fish trap, the winter rod and the ice auger. | `core` | 1 / 0 | ok |
 | `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water. | `core` | 1 / 0 | ok |
