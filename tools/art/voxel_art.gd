@@ -1271,17 +1271,16 @@ static func notice_board() -> VoxelModel:
 	return m
 
 
-## A canvas hung on a wall (item `id`, Picture.size_of points at Picture.bottom_of): against the
-## back (north) of its cells, a dark plank stretcher with the bare linen on its front; the frame
-## round it and the picture are put on in the game (PaintingModel).
+## A canvas hung on a wall (item `id`, Picture.size_of points at Picture.bottom_of): the bare
+## linen a voxel thick against the back (north) of its cells; the frame round it and the picture
+## are put on in the game (PaintingModel).
 static func canvas(id: String) -> VoxelModel:
 	var m := VoxelModel.new()
 	var size := Picture.size_of(id)
 	var at := Picture.bottom_of(id)
 	for y in size.y:
 		for x in size.x:
-			m.set_voxel(Vector3i(x, at + y, 0), Color(0.4, 0.27, 0.15))
-			m.set_voxel(Vector3i(x, at + y, 1), CANVAS)
+			m.set_voxel(Vector3i(x, at + y, 0), CANVAS)
 	return m
 
 

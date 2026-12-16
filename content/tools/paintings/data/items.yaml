@@ -2,7 +2,8 @@
 # four sizes stretched on plank frames, hung on a wall (`wall`) and painted there at a tap with the shades of the
 # dyes (the dyes bundle of "Plants"): a point a voxel, a pixel of the world (src/shared/game/picture.gd,
 # Placed.paint). `canvas_width` × `canvas_height` points, the picture's bottom row at voxel level `canvas_at`. A
-# painting taken down keeps its picture in the bag, as a sign keeps its words.
+# painting taken down keeps its picture in the bag, as a sign keeps its words. `canvas_frames`: the colours its frame
+# may be chosen in (walnut, oak, birch, black, red, gold, green, blue), free.
 - id: canvas_small
   title: "[tools.items.canvas_small]"
   description: "[tools.items.canvas_small.about]"
@@ -18,6 +19,7 @@
   canvas_width: 16
   canvas_height: 16
   canvas_at: 4
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
 - id: canvas_wide
   title: "[tools.items.canvas_wide]"
   description: "[tools.items.canvas_wide.about]"
@@ -33,6 +35,7 @@
   canvas_width: 32
   canvas_height: 16
   canvas_at: 4
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
 - id: canvas_tall
   title: "[tools.items.canvas_tall]"
   description: "[tools.items.canvas_tall.about]"
@@ -48,6 +51,7 @@
   canvas_width: 16
   canvas_height: 24
   canvas_at: 0
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
 - id: canvas_large
   title: "[tools.items.canvas_large]"
   description: "[tools.items.canvas_large.about]"
@@ -63,3 +67,4 @@
   canvas_width: 32
   canvas_height: 24
   canvas_at: 0
+  canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]

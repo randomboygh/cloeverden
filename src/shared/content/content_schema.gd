@@ -241,6 +241,8 @@ const SCHEMAS := {
 		"canvas_width": {"type": "int", "min": 0, "max": 32, "default": 0},
 		"canvas_height": {"type": "int", "min": 0, "max": 32, "default": 0},
 		"canvas_at": {"type": "int", "min": 0, "max": 16, "default": 0},
+		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
+		"canvas_frames": {"type": "list", "of": "color", "default": []},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears
@@ -405,6 +407,9 @@ const SCHEMAS := {
 		"cloth": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
+		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
+		# than its cloth's (user 2026-12-16); none: its `dye` shades.
+		"paint": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A find (a material's `finds`) that comes out only where the column's biome is one
 		# of these (chalk on the plateau and the shore); none: wherever the material is.
 		"found_in": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},

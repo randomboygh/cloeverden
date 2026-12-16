@@ -1,13 +1,18 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window a tap on a canvas hung on a wall opens (backlog 2в item 10, decision 210): its
-## picture as a grid to paint on (PictureGrid), the tools of the voxel editor (paint, wipe,
-## fill, take a colour) and «Undo», and the palette: the three shades of every dye of the game,
-## a column a dye. A dye neither in the bag nor on the picture already is dim and is not taken
-## (user's pick 4А): a tap tells what it is. Under it what the picture will cost (a portion of
-## each dye it paints with anew, Placed.paint), «Готово» sends it through the server
-## (Protocol.PAINT), «Скопировать» and «Вставить» carry a picture as text (Clipboard),
-## «Закрыть» leaves it as it was. One who may not build there only looks at it. `game` is the
-## Main node; it stands in Hud.sign_window, as a sign's window does.
+## picture as a grid to paint on (PictureGrid) under a head with the canvas's name and the cross
+## in the corner. Under the grid the tools (paint, wipe, fill, take a colour, line, rectangle,
+## oval), a row of the brush's width, filled shapes, undo | redo and clearing (a second tap),
+## the palette (the three shades of every dye of the game, a column a dye; a dye neither in the
+## bag nor on the picture already is dim and is not taken, user's pick 4А: a tap tells what it
+## is), the frame's colours, a line telling what the picture will cost (a portion of each dye it
+## paints with anew, Placed.paint) or for a while what happened, copy | paste of a picture as
+## text (Clipboard) and «Сохранить»: sent
+## through the server (Protocol.PAINT), green once the canvas holds it, amber at the next
+## change (user 2026-12-16). The cross over unsaved changes asks a second tap. Upright the grid
+## stands over the rest, on a wide screen beside it, as large as the screen lets it (`layout`).
+## One who may not build there only looks at it. `game` is the Main node; it stands in Hud.sign_window, as a
+## sign's window does.
 
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -18,14 +23,29 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 
-## The column's width; a shade's square in the palette, in UI px, and the gap between.
+## The column's width; a row's height; a shade's square in the palette, in UI px, and the gap
+## between.
 const WIDTH := Kit.WIDTH
+const ROW_H := Kit.BUTTON_H
 const SWATCH := 24
 const SWATCH_GAP := 2
-## The tallest the grid stands, in UI px.
+## The tallest the grid stands upright, in UI px; the least a point's side.
 const GRID_MOST := 300
-## Seconds a paste may wait for the clipboard.
+const POINT_LEAST := 4
+## Seconds a paste may wait for the clipboard; a second tap is waited for; what happened is told.
 const PASTE_WAIT := 3.0
+const ASK_WAIT := 3.0
+const SAID := 3.0
+## The tools in their row: the grid's tool, its icon, its tooltip.
+const TOOLS := [
+	[PictureGrid.Tool.PAINT, "build_draw", "[voxel_paint]"],
+	[PictureGrid.Tool.ERASE, "build_erase", "[paint_wipe]"],
+	[PictureGrid.Tool.FILL, "voxel_fill", "[voxel_fill]"],
+	[PictureGrid.Tool.TAKE, "voxel_take", "[voxel_take]"],
+	[PictureGrid.Tool.LINE, "paint_line", "[paint_line]"],
+	[PictureGrid.Tool.RECT, "paint_rect", "[paint_rect]"],
+	[PictureGrid.Tool.OVAL, "paint_oval", "[paint_oval]"],
+]
 
 signal closed
 
@@ -34,15 +54,32 @@ var game
 var cell: Vector3i
 var item: String
 var grid := PictureGrid.new()
-## The picture's text when the window opened (paid for already).
+## The picture's text the canvas holds (paid for already): when the window opened, then the
+## last one saved.
 var was := ""
+## The frame chosen: its place in the canvas's `canvas_frames`.
+var frame := 0
 var _palette: PackedStringArray = []
+var _frames: Array[Color] = []
 var _tools: HBoxContainer
-var _swatches: Array[Button] = []
-var _cost: Label
-var _said: Label
+var _brushes: HBoxContainer
+var _solid: Button
 var _undo: Button
-var _ask := TwoTap.new(3.0)
+var _redo: Button
+var _swatches: Array[Button] = []
+var _frame_swatches: Array[Button] = []
+## The head; the grid and the rest, one over the other or side by side; the rest.
+var _top: HBoxContainer
+var _parts: BoxContainer
+var _side: VBoxContainer
+## The line of the cost, or for a while (until `_said_until`, ms) what happened.
+var _note: Label
+var _said_until := 0
+var _cross: Button
+var _save: Button
+## The text sent by the last «Сохранить», "" when none waits for the server.
+var _sent := ""
+var _ask := TwoTap.new(ASK_WAIT)
 var _paste_left := 0.0
 
 
@@ -63,68 +100,122 @@ func may_paint() -> bool:
 
 func _ready() -> void:
 	_palette = Picture.palette()
+	_frames = Picture.frames_of(item)
+	frame = clampi(Picture.read(item, was).frame, 0, _frames.size() - 1)
 	grid.show_picture(Picture.size_of(item), to_palette(was), _palette)
+	grid.frame = _frames[frame]
 	grid.painted.connect(_changed)
 	grid.taken.connect(_taken)
-	build(Lang.t(Items.title(item)), 4, WIDTH)
-	grid.custom_minimum_size = _grid_size()
+	build("", 4)
+	_top = _head()
+	box.add_child(_top)
+	_parts = BoxContainer.new()
+	_parts.add_theme_constant_override("separation", 4)
+	box.add_child(_parts)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(grid)
+	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_parts.add_child(grid)
+	_side = Kit.column(4)
+	_side.custom_minimum_size.x = WIDTH
+	_side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_parts.add_child(_side)
 	var paints := may_paint()
+	_note = Kit.note("" if paints else "[whoever_builds_on_this_land_paints]")
+	Kit.text_room(_note)
 	if paints:
-		_tools = TabRow.tabs([
-			[UiStyle.icon("build_draw"), "[voxel_paint]", set_tool.bind(PictureGrid.Tool.PAINT)],
-			[UiStyle.icon("build_erase"), "[paint_wipe]", set_tool.bind(PictureGrid.Tool.ERASE)],
-			[UiStyle.icon("voxel_fill"), "[voxel_fill]", set_tool.bind(PictureGrid.Tool.FILL)],
-			[UiStyle.icon("voxel_take"), "[voxel_take]", set_tool.bind(PictureGrid.Tool.TAKE)],
-		], Kit.BUTTON_H)
-		for b: Button in _tools.get_children():
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(_tools)
-		box.add_child(_palette_grid())
-		_cost = Kit.note("")
-		box.add_child(_cost)
-	else:
-		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(Kit.note("[whoever_builds_on_this_land_paints]"))
-	_said = Kit.note("")
-	_said.visible = false
-	box.add_child(_said)
-	if paints:
-		var row := Kit.row(4)
-		var done := Kit.accent_button("[paint_done]", save)
-		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(done)
-		_undo = Kit.button("[editor_undo]", undo)
-		_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(_undo)
-		box.add_child(row)
-		var copy_row := TabRow.split([
-			[UiStyle.icon("copy"), "[copy]", copy],
-			[UiStyle.icon("paste"), "[paste]", paste],
-		])
-		for b: Button in copy_row.get_children():
-			b.custom_minimum_size.y = Kit.BUTTON_H
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(copy_row)
-	var close_b := Kit.button("[close]")
-	close_b.pressed.connect(func() -> void:
-		if not changed() or _ask.ask(close_b):
-			close())
-	box.add_child(close_b)
-	if paints:
+		_side.add_child(_tool_row())
+		_side.add_child(_options())
+		_side.add_child(_palette_grid())
+		if _frames.size() > 1:
+			_side.add_child(_frame_row())
+		_side.add_child(_note)
+		_side.add_child(_bottom())
 		set_tool(PictureGrid.Tool.PAINT)
+		set_brush(1)
 		_pick(_first_had())
 		_changed_quietly()
+		game.placed.added.connect(_on_added)
+	else:
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_side.add_child(_note)
 	show_fitted()
 
 
-## The grid's size: a point a whole number of UI px, as wide as the window lets it, no taller
-## than GRID_MOST.
-func _grid_size() -> Vector2:
+## The grid over the rest upright; beside it where the screen is wide enough for the rest and a
+## grid of POINT_LEAST px a point. The grid takes the room left, a point a whole number of UI px,
+## no taller than GRID_MOST (beside the rest: than the rest, if that is taller). The line of the
+## cost holds two lines' room, so the window stands still as its text changes.
+func layout(screen: Vector2) -> void:
+	_note.custom_minimum_size.y = 2 * _note.get_line_height() + _note.get_theme_constant("line_spacing")
+	var across := screen.x - 2 * MARGIN - UiStyle.PAD.x - UiStyle.PAD.z
+	var down := screen.y - 2 * MARGIN - UiStyle.PAD.y - UiStyle.PAD.w - _top.get_combined_minimum_size().y - 4
+	var points := Vector2(grid.size_points)
+	var wide := screen.x > screen.y and across >= WIDTH + Kit.COLUMN_GAP + points.x * POINT_LEAST + 4
+	_parts.vertical = not wide
+	_parts.add_theme_constant_override("separation", Kit.COLUMN_GAP if wide else 4)
+	var side := _side.get_combined_minimum_size().y
+	var room := Vector2(across - WIDTH - Kit.COLUMN_GAP, minf(down, maxf(GRID_MOST, side))) if wide \
+		else Vector2(WIDTH, minf(GRID_MOST, down - side - 4))
+	grid.custom_minimum_size = _grid_size(room)
+
+
+## The head: the canvas's name in the middle, the cross on the right (as much room on the left).
+func _head() -> HBoxContainer:
+	var top := Kit.row(4)
+	var room := Control.new()
+	room.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(room)
+	var title := Kit.title(Lang.t(Items.title(item)))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(title)
+	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
+	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(_cross)
+	return top
+
+
+func _tool_row() -> HBoxContainer:
+	var parts := []
+	for t: Array in TOOLS:
+		parts.append([UiStyle.icon(t[1]), t[2], set_tool.bind(t[0])])
+	_tools = TabRow.tabs(parts, ROW_H)
+	for b: Button in _tools.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return _tools
+
+
+## The brush's width (1–3 points), filled shapes; undo | redo and clearing on the right.
+func _options() -> HBoxContainer:
+	var row := Kit.row(4)
+	var parts := []
+	for w in range(1, PictureGrid.MOST_BRUSH + 1):
+		parts.append([UiStyle.icon("brush_%d" % w), Lang.f("[paint_brush_n]", [w]), set_brush.bind(w)])
+	_brushes = TabRow.tabs(parts, ROW_H)
+	row.add_child(_brushes)
+	_solid = Kit.icon_button("paint_solid", "[paint_solid]", toggle_solid, ROW_H)
+	row.add_child(_solid)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
+	var history := HBoxContainer.new()
+	history.add_theme_constant_override("separation", -2)
+	_undo = Kit.icon_button("undo", "[undo_ctrl_z]", undo, ROW_H)
+	_redo = Kit.icon_button("redo", "[redo_ctrl_y]", redo, ROW_H)
+	history.add_child(_undo)
+	history.add_child(_redo)
+	row.add_child(history)
+	row.add_child(_ask.guard(Kit.icon_button("trash", "[paint_clear]", Callable(), ROW_H), clear))
+	return row
+
+
+## The grid's size in room `room`: a point a whole number of UI px (POINT_LEAST at least), its
+## frame round it.
+func _grid_size(room: Vector2) -> Vector2:
 	var s := Vector2(grid.size_points)
-	var c := floorf(minf(WIDTH / s.x, GRID_MOST / s.y))
-	return s * maxf(c, 4.0)
+	var c := floorf(minf((room.x - 4.0) / s.x, (room.y - 4.0) / s.y))
+	return s * maxf(c, POINT_LEAST) + Vector2(4, 4)
 
 
 ## The palette: a column a dye, its light, middle and dark shade from the top.
@@ -134,7 +225,7 @@ func _palette_grid() -> GridContainer:
 	g.add_theme_constant_override("h_separation", SWATCH_GAP)
 	g.add_theme_constant_override("v_separation", SWATCH_GAP)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var side := mini(SWATCH, int((WIDTH + SWATCH_GAP) / maxi(1, _palette.size())) - SWATCH_GAP)
+	var side := _swatch_side(_palette.size())
 	for shade in 3:
 		for d in _palette.size():
 			var p := 1 + d * 3 + shade
@@ -150,17 +241,63 @@ func _palette_grid() -> GridContainer:
 	return g
 
 
+## A swatch's side when `n` stand in a row across the window.
+static func _swatch_side(n: int) -> int:
+	return mini(SWATCH, int((WIDTH + SWATCH_GAP) / maxi(1, n)) - SWATCH_GAP)
+
+
+## «Рама»: a square of each colour the canvas's frame may have.
+func _frame_row() -> HBoxContainer:
+	var row := Kit.row(SWATCH_GAP)
+	var caption := Kit.caption("[paint_frame]")
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	var side := _swatch_side(_palette.size())
+	for i in _frames.size():
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(side, side)
+		b.tooltip_text = Lang.t("[paint_frame]")
+		b.pressed.connect(set_frame.bind(i))
+		row.add_child(b)
+		_frame_swatches.append(b)
+	_style_frames()
+	return row
+
+
 func _style_swatches() -> void:
 	for b in _swatches:
 		var p: int = b.get_meta("point")
-		var c := grid.colour_of(p)
-		var has := _has(_palette[(p - 1) / 3])
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			var s := StyleBoxFlat.new()
-			s.bg_color = c if has else c.lerp(UiStyle.DARK_INK, 0.65)
-			s.border_color = UiStyle.ACCENT if p == grid.ink else UiStyle.DARK_INK
-			s.set_border_width_all(3 if p == grid.ink else 1)
-			b.add_theme_stylebox_override(state, s)
+		_style(b, grid.colour_of(p), _has(_palette[(p - 1) / 3]), p == grid.ink)
+
+
+func _style_frames() -> void:
+	for i in _frame_swatches.size():
+		_style(_frame_swatches[i], _frames[i], true, i == frame)
+
+
+## A swatch of colour `c`, dim when not `has`, framed in the accent colour when `on`.
+static func _style(b: Button, c: Color, has: bool, on: bool) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = c if has else c.lerp(UiStyle.DARK_INK, 0.65)
+		s.border_color = UiStyle.ACCENT if on else UiStyle.DARK_INK
+		s.set_border_width_all(3 if on else 1)
+		b.add_theme_stylebox_override(state, s)
+
+
+## Copy | paste on the left, «Сохранить» filling the rest.
+func _bottom() -> HBoxContainer:
+	var row := Kit.row(4)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", -2)
+	pair.add_child(Kit.icon_button("copy", "[copy]", copy, ROW_H))
+	pair.add_child(Kit.icon_button("paste", "[paste]", paste, ROW_H))
+	row.add_child(pair)
+	_save = Kit.accent_button("[save]", save)
+	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_save)
+	return row
 
 
 ## Whether dye `dye` may be painted with: in the bag, or on the picture paid for already.
@@ -204,16 +341,50 @@ func set_tool(t: int) -> void:
 	grid.tool = t
 	var buttons := _tools.get_children()
 	for i in buttons.size():
-		TabRow.light(buttons[i], i == t)
+		TabRow.light(buttons[i], TOOLS[i][0] == t)
+
+
+## The brush `w` points wide.
+func set_brush(w: int) -> void:
+	grid.brush = clampi(w, 1, PictureGrid.MOST_BRUSH)
+	var buttons := _brushes.get_children()
+	for i in buttons.size():
+		TabRow.light(buttons[i], i + 1 == grid.brush)
+
+
+## Rectangles and ovals filled, or outlined only.
+func toggle_solid() -> void:
+	grid.solid = not grid.solid
+	TabRow.light(_solid, grid.solid)
+
+
+## The frame of colour `i` of the canvas's `canvas_frames`.
+func set_frame(i: int) -> void:
+	frame = clampi(i, 0, _frames.size() - 1)
+	grid.frame = _frames[frame]
+	grid.queue_redraw()
+	_style_frames()
+	_changed()
 
 
 func undo() -> void:
 	grid.undo()
 
 
+func redo() -> void:
+	grid.redo()
+
+
+## The whole picture wiped to bare linen (a stroke «Undo» takes back).
+func clear() -> void:
+	var bare := PackedByteArray()
+	bare.resize(grid.points.size())
+	grid.replace(bare)
+
+
 ## The picture in the grid as a canvas keeps it.
 func picture_text() -> String:
-	return Picture.write(_palette, grid.points)
+	return Picture.write(_palette, grid.points, frame)
 
 
 ## Text `text` of this canvas as bytes of the game's palette (a dye not in it: bare).
@@ -233,7 +404,7 @@ func changed() -> bool:
 	return picture_text() != Picture.clean(item, was)
 
 
-## The dyes «Готово» takes: those the picture paints with anew.
+## The dyes «Сохранить» takes: those the picture paints with anew.
 func due() -> PackedStringArray:
 	var had := Picture.dyes_used(item, was)
 	var out: PackedStringArray = []
@@ -243,33 +414,55 @@ func due() -> PackedStringArray:
 	return out
 
 
+## The picture changed: «Сохранить» amber again, the cost told anew.
 func _changed() -> void:
+	if _save != null:
+		UiStyle.accent(_save)
+	_ask.disarm()
 	_changed_quietly()
 
 
 func _changed_quietly() -> void:
-	if _undo != null:
-		_undo.disabled = grid.history.is_empty()
-	if _cost == null:
+	if _undo == null:
+		return
+	_undo.disabled = grid.history.is_empty()
+	_redo.disabled = grid.future.is_empty()
+	if Time.get_ticks_msec() < _said_until:
 		return
 	var names := PackedStringArray()
 	for dye in due():
 		names.append(Lang.t(Items.title(dye)))
-	_cost.text = Lang.line("[paint_costs]", [", ".join(names)]) if not names.is_empty() else Lang.t("[paint_costs_nothing]")
+	_note.text = Lang.t(Lang.line("[paint_costs]", [", ".join(names)])) if not names.is_empty() else Lang.t("[paint_costs_nothing]")
 
 
-## Tells under the grid what happened.
+## Tells in the cost's line what happened, for SAID seconds.
 func say(text: String) -> void:
-	_said.text = Lang.t(text)
-	_said.visible = text != ""
-	fit()
+	_note.text = Lang.t(text)
+	_said_until = Time.get_ticks_msec() + int(SAID * 1000.0)
 
 
-## «Готово»: the picture painted through the server; the window closes.
+## «Сохранить»: the picture painted through the server; the button turns green once the
+## canvas holds it (`_on_added`). The window stays open.
 func save() -> void:
-	if changed():
-		game.net.request(Protocol.PAINT, [cell, picture_text()])
-	close()
+	if not changed():
+		UiStyle.succeed(_save, true)
+		return
+	_sent = picture_text()
+	game.net.request(Protocol.PAINT, [cell, _sent])
+
+
+## A placed thing came anew: when it is this canvas holding the picture sent, it is saved.
+func _on_added(e: Dictionary) -> void:
+	if _sent == "" or e.get("cell") != cell or e.get("item") != item:
+		return
+	if Picture.clean(item, e.get("text", "")) != _sent:
+		return
+	was = e.get("text", "")
+	_sent = ""
+	if not changed():
+		UiStyle.succeed(_save, true)
+	_style_swatches()
+	_changed_quietly()
 
 
 ## «Скопировать»: the picture's text into the clipboard.
@@ -285,6 +478,9 @@ func paste() -> void:
 
 
 func _process(delta: float) -> void:
+	if _said_until > 0 and Time.get_ticks_msec() >= _said_until:
+		_said_until = 0
+		_changed_quietly()
 	if _paste_left <= 0.0:
 		return
 	_paste_left -= delta
@@ -293,15 +489,32 @@ func _process(delta: float) -> void:
 		return
 	_paste_left = 0.0
 	var text: String = Clipboard.pasted_text() if state == Clipboard.PASTE_GOT else ""
-	var p := to_palette(text.strip_edges())
+	text = text.strip_edges()
+	var p := to_palette(text)
 	if Picture.write(_palette, p) == "":
 		say("[paint_paste_none]")
 		return
-	grid.history.append(grid.points.duplicate())
-	grid.points = p
-	grid.queue_redraw()
-	_changed()
+	var r := Picture.read(item, text)
+	if r.frame < _frames.size():
+		frame = r.frame
+		grid.frame = _frames[frame]
+		_style_frames()
+	grid.replace(p)
 	say("[paint_pasted]")
+
+
+## Ctrl+Z takes a stroke back, Ctrl+Y (or Ctrl+Shift+Z) does it again.
+func _input(event: InputEvent) -> void:
+	var e := event as InputEventKey
+	if e == null or not e.pressed or e.echo or not e.ctrl_pressed or _undo == null:
+		return
+	if not is_visible_in_tree() or e.physical_keycode not in [KEY_Z, KEY_Y]:
+		return
+	get_viewport().set_input_as_handled()
+	if e.physical_keycode == KEY_Y or e.shift_pressed:
+		redo()
+	else:
+		undo()
 
 
 ## Never types: the phone's keys stay down (Hud.typing).
@@ -310,9 +523,14 @@ func typing() -> bool:
 
 
 func close() -> void:
+	if game.placed.added.is_connected(_on_added):
+		game.placed.added.disconnect(_on_added)
 	closed.emit()
 	queue_free()
 
 
+## The cross (or Esc): over unsaved changes it asks a second tap first.
 func back() -> void:
+	if changed() and _undo != null and not _ask.ask(_cross):
+		return
 	close()

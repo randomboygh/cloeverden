@@ -2351,7 +2351,8 @@ func gallery(w, at: Vector3) -> Vector3:
 
 
 ## A picture to show on canvas `id` (Picture text): a sunset over the sea on the small one,
-## hills under a cloudy sky on the wide, a portrait on the tall, a winter night on the large.
+## hills under a cloudy sky on the wide, a portrait on the tall, a winter night on the large;
+## each in a frame of another colour (light wood, dark wood, gold, black).
 static func painting(id: String) -> String:
 	var size := Picture.size_of(id)
 	var dyes := PackedStringArray(["plants:dye_blue", "plants:dye_yellow", "plants:dye_green", "plants:dye_white",
@@ -2362,7 +2363,8 @@ static func painting(id: String) -> String:
 	for y in size.y:
 		for x in size.x:
 			pts[y * size.x + x] = _painted(id, x, y, size)
-	return Picture.write(dyes, pts)
+	var frames := {"tools:canvas_small": 1, "tools:canvas_tall": 5, "tools:canvas_large": 3}
+	return Picture.write(dyes, pts, frames.get(id, 0))
 
 
 ## The point (x, y) of the picture on canvas `id` (see painting): 1 + 3 × dye + shade.

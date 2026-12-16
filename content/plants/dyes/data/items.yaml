@@ -3,7 +3,7 @@
 # dyed with: picked in the craft window as the thing is made, one portion a thing (Workshop.start). Twelve colours,
 # not mixed. Their sources: charcoal, evening primrose, cranberries or raspberries, blueberries, acorns, ash (below),
 # nettle leaves (the nettle bundle), madder root (madder), woad leaves (woad), and chalk, ochre and murex snails (finds
-# of the materials mod).
+# of the materials mod). `paint`: the dye's shades on a canvas (the paintings bundle of "Tools"), plainer and brighter.
 - id: dye_black
   title: "[plants.items.dye_black]"
   description: "[plants.items.dye_black.about]"
@@ -11,6 +11,7 @@
   stack: 10
   icon: dye_black
   dye: ["#4a4648", "#343034", "#201c20"]
+  paint: ["#585458", "#302c30", "#100e10"]
 - id: dye_yellow
   title: "[plants.items.dye_yellow]"
   description: "[plants.items.dye_yellow.about]"
@@ -18,6 +19,7 @@
   stack: 10
   icon: dye_yellow
   dye: ["#f0d050", "#c8a830", "#907820"]
+  paint: ["#fff080", "#f8d030", "#c89c10"]
 - id: dye_pink
   title: "[plants.items.dye_pink]"
   description: "[plants.items.dye_pink.about]"
@@ -25,6 +27,7 @@
   stack: 10
   icon: dye_pink
   dye: ["#e890a8", "#c86c88", "#984c64"]
+  paint: ["#ffb8cc", "#f880a8", "#c8507c"]
 - id: dye_violet
   title: "[plants.items.dye_violet]"
   description: "[plants.items.dye_violet.about]"
@@ -32,6 +35,7 @@
   stack: 10
   icon: dye_violet
   dye: ["#9a80c0", "#7660a0", "#524478"]
+  paint: ["#b8a0f0", "#8868d8", "#5840a0"]
 - id: dye_brown
   title: "[plants.items.dye_brown]"
   description: "[plants.items.dye_brown.about]"
@@ -39,6 +43,7 @@
   stack: 10
   icon: dye_brown
   dye: ["#a07850", "#7a5838", "#543c24"]
+  paint: ["#c08c58", "#8c5c30", "#5c3a1c"]
 - id: dye_white
   title: "[plants.items.dye_white]"
   description: "[plants.items.dye_white.about]"
@@ -46,6 +51,7 @@
   stack: 10
   icon: dye_white
   dye: ["#f0ece4", "#d0c8bc", "#a09888"]
+  paint: ["#ffffff", "#e4e4e0", "#c4c4bc"]
 - id: dye_grey
   title: "[plants.items.dye_grey]"
   description: "[plants.items.dye_grey.about]"
@@ -53,6 +59,7 @@
   stack: 10
   icon: dye_grey
   dye: ["#a8a8a4", "#84847f", "#5c5c58"]
+  paint: ["#b4b4b4", "#888888", "#5c5c5c"]
 - id: dye_green
   title: "[plants.items.dye_green]"
   description: "[plants.items.dye_green.about]"
@@ -60,6 +67,7 @@
   stack: 10
   icon: dye_green
   dye: ["#7aa050", "#587a38", "#3c5426"]
+  paint: ["#98d860", "#48a838", "#24702a"]
 - id: dye_ochre
   title: "[plants.items.dye_ochre]"
   description: "[plants.items.dye_ochre.about]"
@@ -67,6 +75,7 @@
   stack: 10
   icon: dye_ochre
   dye: ["#d8a048", "#b07c30", "#7c5420"]
+  paint: ["#ffb868", "#f08830", "#b85c18"]
 - id: dye_red
   title: "[plants.items.dye_red]"
   description: "[plants.items.dye_red.about]"
@@ -74,6 +83,7 @@
   stack: 10
   icon: dye_red
   dye: ["#c84838", "#a03028", "#702020"]
+  paint: ["#ff6858", "#e02c24", "#a01818"]
 - id: dye_blue
   title: "[plants.items.dye_blue]"
   description: "[plants.items.dye_blue.about]"
@@ -81,6 +91,7 @@
   stack: 10
   icon: dye_blue
   dye: ["#5878b8", "#405c98", "#2c406c"]
+  paint: ["#80b8f8", "#3878e0", "#1c40a0"]
 - id: dye_purple
   title: "[plants.items.dye_purple]"
   description: "[plants.items.dye_purple.about]"
@@ -88,6 +99,7 @@
   stack: 10
   icon: dye_purple
   dye: ["#a04888", "#7c3068", "#54204a"]
+  paint: ["#e088d8", "#b03ca8", "#702070"]
 # Ash, the grey dye's source.
 - id: ash
   title: "[plants.items.ash]"

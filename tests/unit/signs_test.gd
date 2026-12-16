@@ -4,7 +4,14 @@ extends "res://tests/unit/test_case.gd"
 ## up, a sign keeps its words in the bag, on the ground and in a save, and says them set down again.
 ## Paintings (backlog 2в item 10): a picture's text read and written back, made safe; a canvas hangs
 ## only on a wall, a wide one along it; painted, the dyes it paints with anew are paid; taken down
-## it keeps its picture.
+## it keeps its picture; its frame chosen of the canvas's colours. The paint window: strokes, lines,
+## rectangles and ovals, a brush wider, fill, undo and redo; «Сохранить» green once the canvas holds
+## the picture, the cross asking a second tap over changes; the grid beside the rest on a wide screen.
+
+const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
+const PaintWindow := preload("res://src/client/ui/paint_window.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 
 
 func run() -> void:
@@ -15,6 +22,9 @@ func run() -> void:
 	_test_picture_text()
 	_test_canvas_on_wall()
 	_test_paint()
+	_test_picture_frame()
+	_test_picture_grid()
+	_test_paint_window()
 
 
 func _test_text() -> void:
@@ -199,3 +209,159 @@ func _test_paint() -> void:
 	_check(Inventory.text_of(copy.slots[slot]) == more, "the picture is saved with the bag")
 	_check(Placed.sign_text("tools:canvas_large", "x".repeat(Inventory.TEXT_MOST)) == "" and Picture.MOST_TEXT <= Inventory.TEXT_MOST,
 		"a bag keeps the largest picture whole")
+
+
+func _test_picture_frame() -> void:
+	var item := "tools:canvas_small"
+	var frames := Picture.frames_of(item)
+	_check(frames.size() > 2 and Picture.frame_colour(item, 2) == frames[2] and Picture.frame_colour(item, 99) == frames[0],
+		"a canvas names its frame's colours; one it has not is the first")
+	var text := _picture(item, ["plants:dye_red"], {0: 2})
+	var r := Picture.read(item, text)
+	var framed := Picture.write(r.dyes, r.points, 2)
+	_check(framed == text + ";2" and Picture.read(item, framed).frame == 2 and Picture.clean(item, framed) == framed,
+		"the frame is written after the points and read back: %s" % [framed.right(6)])
+	_check(Picture.read(item, text).frame == 0 and Picture.clean(item, text + ";z") == text,
+		"no frame or one the canvas has not: the first")
+	var bare := PackedByteArray()
+	bare.resize(256)
+	var empty := Picture.write([], bare, 3)
+	_check(empty == ";" + ".".repeat(256) + ";3" and Picture.read(item, empty).frame == 3 and Picture.dyes_used(item, empty).is_empty()
+		and Picture.write([], bare) == "", "a bare canvas keeps a frame chosen, else no text")
+	_check(Picture.shade_colour("plants:dye_red", 1) != Color(Items.dye_shades("plants:dye_red")[1]),
+		"a dye paints a canvas in its own paint colours, not the shades it dyes things")
+
+
+func _test_picture_grid() -> void:
+	var g := PictureGrid.new()
+	var bytes := PackedByteArray()
+	bytes.resize(16 * 16)
+	g.show_picture(Vector2i(16, 16), bytes, Picture.palette())
+	g.ink = 5
+	g.tool = PictureGrid.Tool.PAINT
+	g.press(Vector2i(0, 0))
+	g.drag(Vector2i(5, 0))
+	g.lift(Vector2i(5, 0))
+	_check(_painted(g) == 6 and g.history.size() == 1, "a drag paints every point between its touches: %d" % [_painted(g)])
+	g.brush = 3
+	g.press(Vector2i(8, 8))
+	g.lift(Vector2i(8, 8))
+	_check(_painted(g) == 15 and g.points[7 * 16 + 7] == 5 and g.points[9 * 16 + 9] == 5, "a brush 3 wide paints a square of 9")
+	g.brush = 1
+	g.undo()
+	g.undo()
+	_check(_painted(g) == 0 and g.future.size() == 2, "undone twice: bare again")
+	g.redo()
+	_check(_painted(g) == 6 and g.future.size() == 1, "redone once")
+	g.undo()
+	g.tool = PictureGrid.Tool.LINE
+	g.press(Vector2i(0, 0))
+	g.drag(Vector2i(15, 15))
+	g.drag(Vector2i(3, 3))
+	_check(_painted(g) == 4, "a line follows the finger, the one before gone: %d" % [_painted(g)])
+	g.lift(Vector2i(15, 15))
+	_check(_painted(g) == 16 and g.future.is_empty(), "laid down where it lifts, nothing to redo after it")
+	g.undo()
+	g.tool = PictureGrid.Tool.RECT
+	g.press(Vector2i(2, 2))
+	g.lift(Vector2i(6, 5))
+	_check(_painted(g) == 14, "a rectangle's outline: %d" % [_painted(g)])
+	g.undo()
+	g.solid = true
+	g.press(Vector2i(2, 2))
+	g.lift(Vector2i(6, 5))
+	_check(_painted(g) == 20, "filled: %d" % [_painted(g)])
+	g.undo()
+	g.tool = PictureGrid.Tool.OVAL
+	g.press(Vector2i(0, 0))
+	g.lift(Vector2i(8, 8))
+	var oval := _painted(g)
+	g.undo()
+	g.solid = false
+	g.press(Vector2i(0, 0))
+	g.lift(Vector2i(8, 8))
+	_check(oval > _painted(g) and _painted(g) > 16 and g.points[0] == 0 and g.points[4 * 16 + 4] == 0 and g.points[4] == 5,
+		"an oval filled and outlined, its corners and middle bare: %d %d" % [oval, _painted(g)])
+	g.tool = PictureGrid.Tool.FILL
+	g.ink = 7
+	g.press(Vector2i(4, 4))
+	_check(g.points[4 * 16 + 4] == 7 and g.points[0] == 0 and g.points[4] == 5, "fill paints the patch inside the outline only")
+	g.free()
+
+
+## The points of grid `g` painted.
+func _painted(g) -> int:
+	var n := 0
+	for p in g.points:
+		if p > 0:
+			n += 1
+	return n
+
+
+class Bag:
+	func count(_id: String) -> int:
+		return 1
+
+
+class Body:
+	var inventory := Bag.new()
+
+
+class PlacedStub:
+	signal added(e: Dictionary)
+
+
+class Net:
+	var asked := []
+
+	func request(kind: String, args: Array) -> void:
+		asked.append([kind, args])
+
+
+class Game:
+	var land = null
+	var character := Body.new()
+	var placed := PlacedStub.new()
+	var net := Net.new()
+
+
+func _test_paint_window() -> void:
+	# Before the first frame, out of the tree: the window is made by hand.
+	var game := Game.new()
+	var host := Control.new()
+	host.size = Vector2(400, 869)
+	var e := {"cell": Vector3i(3, 1, 4), "item": "tools:canvas_small", "text": ""}
+	var w = PaintWindow.new(game, e)
+	host.add_child(w)
+	w._ready()
+	_check(not w.changed() and w._undo.disabled and w._redo.disabled and w.grid.ink > 0, "a bare canvas: nothing to undo, a colour at hand")
+	# Out of the tree the containers do not sort again: the grid's room is checked.
+	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400), Vector2(640, 360)]:
+		w.layout(Kit.window_screen(screen, PaintWindow.MARGIN))
+		var g: Vector2 = w.grid.custom_minimum_size
+		var wide := screen.x > screen.y
+		var fits := g.y <= PaintWindow.GRID_MOST if not wide else g.x + PaintWindow.WIDTH + Kit.COLUMN_GAP <= screen.x - 36 and g.y <= screen.y - 60
+		_check(w._parts.vertical != wide and fits and g.x >= 16 * PaintWindow.POINT_LEAST,
+			"the grid over the rest upright, beside it on a wide screen, in the room left at %s: %s" % [screen, g])
+	w.layout(Kit.window_screen(Vector2(400, 869), PaintWindow.MARGIN))
+	w.grid.press(Vector2i(1, 1))
+	w.grid.lift(Vector2i(1, 1))
+	_check(w.changed() and not w._undo.disabled and w.due().size() == 1, "a point painted: one dye to pay")
+	w.back()
+	_check(is_instance_valid(w) and not w.is_queued_for_deletion(), "the cross over changes asks a second tap first")
+	w.set_frame(2)
+	_check(w.picture_text().ends_with(";2") and w.grid.frame == Picture.frames_of(e.item)[2], "a frame chosen goes with the picture")
+	w.save()
+	var sent: String = w._sent
+	_check(game.net.asked.size() == 1 and game.net.asked[0][0] == Protocol.PAINT and game.net.asked[0][1] == [e.cell, sent],
+		"«Сохранить» asks the server to paint it")
+	game.placed.added.emit({"cell": e.cell, "item": e.item, "text": "x"})
+	_check(w._sent == sent and w.changed(), "another picture there: not saved yet")
+	game.placed.added.emit({"cell": e.cell, "item": e.item, "text": sent})
+	_check(w._sent == "" and not w.changed() and w.due().is_empty(), "the canvas holds it: saved, nothing more to pay")
+	w.undo()
+	_check(w.changed(), "undone after the save: changed again")
+	w.redo()
+	w.back()
+	_check(w.is_queued_for_deletion(), "nothing unsaved: the cross closes it at once")
+	host.free()

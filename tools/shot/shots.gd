@@ -666,8 +666,12 @@ const SHOTS := {
 	"gesture-wheel": {"time": 0.4, "season": 1, "signs": "none", "gesture_wheel": true, "settings": {"solo_social": true}},
 	"signs-window": {"time": 0.4, "season": 1, "signs": "posts", "sign_window": true},
 	# Paintings (backlog 2в item 10): the four canvases painted on a room's wall, and a canvas's window.
-	"paintings": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "fill": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_violet", 1]], "settings": {"pixel_scale": 4}},
-	"paintings-window": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "fill": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_violet", 1]], "paint_window": "tools:canvas_wide"},
+	"paintings": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "settings": {"pixel_scale": 4}},
+	"paintings-window": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_ochre", 1]], "paint_window": "tools:canvas_wide"},
+	# The window with a red oval drawn on the picture (a brush 2 wide): «Сохранить» amber.
+	"paintings-window-oval": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_ochre", 1]], "paint_window": "tools:canvas_large", "paint_acts": {"dye": "plants:dye_red", "tool": 6, "brush": 2, "strokes": [[[3, 3], [12, 10]]]}},
+	# A pink rectangle saved in a gold frame: «Сохранить» green once the canvas holds it.
+	"paintings-window-saved": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_ochre", 1]], "paint_window": "tools:canvas_small", "paint_acts": {"frame": 5, "dye": "plants:dye_pink", "tool": 5, "solid": true, "strokes": [[[2, 2], [6, 5]]], "save": true}},
 	"paintings-west": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "turn": 2, "settings": {"pixel_scale": 4}},
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},

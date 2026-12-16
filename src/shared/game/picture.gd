@@ -3,11 +3,13 @@ extends RefCounted
 ## with `canvas_width` and `canvas_height` in points, a point a voxel of its model, a pixel of the world)
 ## is painted with, kept as the placed thing's text (Placed `text`, a slot's text in the bag) the
 ## way a sign keeps its words. A point is bare canvas or a shade of a dye (an item with `dye`:
-## light, middle, dark): the colours a painter has are the dyes' shades, three to a dye.
+## light, middle, dark): the colours a painter has are the dyes' shades, three to a dye, in the
+## dye's `paint` colours (plainer and brighter than its cloth's, user 2026-12-16).
 ##
 ## The text: the dyes used, by id, joined by commas, a ";", then a letter a point (DIGITS),
 ## row by row from the top left: BARE for bare canvas, else the digit of 1 + 3 × the dye's place
 ## in the list + its shade (0 light, 1 middle, 2 dark). So at most MOST_DYES dyes a picture.
+## Then, for a frame other than the first of the canvas's `canvas_frames`, a ";" and its digit.
 
 const Items := preload("res://src/shared/content/items.gd")
 
@@ -38,31 +40,63 @@ static func is_canvas(item: String) -> bool:
 	return size_of(item) != Vector2i.ZERO
 
 
-## Every dye of the game, in the order the content loaded them: the painter's palette.
+## Every dye of the game: the painter's palette, as a painter's box is laid out: the greys from
+## white to black, then the colours round the wheel from red (by their middle shade's hue).
 static func palette() -> PackedStringArray:
-	var out: PackedStringArray = []
+	var out: Array[String] = []
 	for id in Items.IDS:
 		if Items.is_dye(id):
 			out.append(id)
-	return out
+	out.sort_custom(func(a: String, b: String) -> bool: return _place(a) < _place(b))
+	return PackedStringArray(out)
 
 
-## The colour of shade `shade` (0..2) of dye `dye`, white for one that is no dye.
+## Where dye `dye` stands in the palette (see palette): a grey by its lightness, a colour after
+## every grey by its hue.
+static func _place(dye: String) -> float:
+	var c := shade_colour(dye, 1)
+	return 1.0 - c.v if c.s < 0.2 else 2.0 + fposmod(c.h + 0.04, 1.0)
+
+
+## The colour of shade `shade` (0..2) of dye `dye` on a canvas (its `paint`, else its `dye`),
+## white for one that is no dye.
 static func shade_colour(dye: String, shade: int) -> Color:
-	var s := Items.dye_shades(dye)
+	var p = Items.get_item(dye).get("paint", [])
+	var s: Array = p if p is Array and p.size() == 3 else Items.dye_shades(dye)
 	return Color(s[clampi(shade, 0, 2)]) if s.size() == 3 else Color.WHITE
 
 
+## The colours canvas `item`'s frame may be chosen in (its `canvas_frames`; one dark wood if none).
+static func frames_of(item: String) -> Array[Color]:
+	var out: Array[Color] = []
+	for c in Items.get_item(item).get("canvas_frames", []):
+		out.append(Color(c))
+	if out.is_empty():
+		out.append(Color("#5c3820"))
+	return out
+
+
+## The colour of frame `frame` of canvas `item` (the first for one it has not).
+static func frame_colour(item: String, frame: int) -> Color:
+	var frames := frames_of(item)
+	return frames[frame] if frame >= 0 and frame < frames.size() else frames[0]
+
+
 ## Text `text` of canvas `item` read: {"size": its points, "dyes": the dyes named,
-## "points": PackedByteArray, a byte a point row by row, 0 bare, else 1 + 3 × dye + shade}.
-## What does not read (a short text, an unknown letter, a dye named twice) is bare.
+## "points": PackedByteArray, a byte a point row by row, 0 bare, else 1 + 3 × dye + shade,
+## "frame": the frame's place in its `canvas_frames`}. What does not read (a short text, an
+## unknown letter, a frame it has not) is bare, the first frame.
 static func read(item: String, text: String) -> Dictionary:
 	var size := size_of(item)
 	var points := PackedByteArray()
 	points.resize(size.x * size.y)
 	var dyes: PackedStringArray = []
-	var parts := text.split(";", true, 1)
-	if parts.size() == 2:
+	var frame := 0
+	var parts := text.split(";", true, 2)
+	if parts.size() == 3:
+		var f := DIGITS.find(parts[2].left(1))
+		frame = f if f > 0 and f < frames_of(item).size() else 0
+	if parts.size() >= 2:
 		for id in parts[0].split(",", false):
 			if dyes.size() < MOST_DYES:
 				dyes.append(id)
@@ -74,19 +108,20 @@ static func read(item: String, text: String) -> Dictionary:
 			var k := DIGITS.find(ch)
 			if k >= 1 and (k - 1) / 3 < dyes.size():
 				points[i] = k
-	return {"size": size, "dyes": dyes, "points": points}
+	return {"size": size, "dyes": dyes, "points": points, "frame": frame}
 
 
-## The text of a picture of dyes `dyes` and points `points` (as read gives them): the dyes no
-## point uses and those that are no dye any more (a mod left out) dropped, their points bare.
-## "" for a picture all bare.
-static func write(dyes: PackedStringArray, points: PackedByteArray) -> String:
+## The text of a picture of dyes `dyes` and points `points` (as read gives them) in frame
+## `frame`: the dyes no point uses and those that are no dye any more (a mod left out) dropped,
+## their points bare. "" for a picture all bare in the first frame.
+static func write(dyes: PackedStringArray, points: PackedByteArray, frame := 0) -> String:
 	var keep := {}
 	for p in points:
 		if p > 0 and (p - 1) / 3 < dyes.size() and Items.is_dye(dyes[(p - 1) / 3]):
 			keep[(p - 1) / 3] = true
+	var tail := ";" + DIGITS[frame] if frame > 0 and frame < DIGITS.length() else ""
 	if keep.is_empty():
-		return ""
+		return "" if tail == "" else ";" + BARE.repeat(points.size()) + tail
 	var order := keep.keys()
 	order.sort()
 	var names: PackedStringArray = []
@@ -100,7 +135,7 @@ static func write(dyes: PackedStringArray, points: PackedByteArray) -> String:
 		var p := points[i]
 		var d := (p - 1) / 3
 		body[i] = DIGITS[1 + moved[d] * 3 + (p - 1) % 3] if p > 0 and moved.has(d) else BARE
-	return ",".join(names) + ";" + "".join(body)
+	return ",".join(names) + ";" + "".join(body) + tail
 
 
 ## Text `text` made safe for canvas `item`: read and written again (see write), "" for an
@@ -109,7 +144,7 @@ static func clean(item: String, text: String) -> String:
 	if not is_canvas(item) or text == "":
 		return ""
 	var r := read(item, text.left(MOST_TEXT))
-	return write(r.dyes, r.points)
+	return write(r.dyes, r.points, r.frame)
 
 
 ## The dyes picture text `text` of canvas `item` paints with (each once).
