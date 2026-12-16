@@ -30,6 +30,11 @@ void vertex() {
 	if (view_slope > 0.01) {
 		VERTEX.y += depth_lift;
 	}
+	if (PROJECTION_MATRIX[3][3] < 0.5) {
+		// Leaned to a perspective camera as the body itself (sprite.gdshader).
+		vec3 ft = MODEL_MATRIX[3].xyz;
+		VERTEX = vec3(VERTEX.x, ft.y, VERTEX.z) + normalize(INV_VIEW_MATRIX[1].xyz) * (VERTEX.y - ft.y);
+	}
 }
 
 void fragment() {

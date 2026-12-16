@@ -34,6 +34,17 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   the sky's colour and a depth fog of it from `FIRST_PERSON_FOG` (14..30 units) hides the edge of the chunks
   built; the edge fog over unbuilt chunks (`EdgeHaze`) and the level cut are off. Picking uses the camera's own
   rays (`first_person_ray`, `image_of`, `screen_of`). The swipes: `src/client/input/look_swipe.gd`.
+- The perspective view (the test setting «Перспектива» next to it, `Settings.perspective`, an index of
+  `CameraRig.ORBIT_FOVS`: off, 30°, 50°, 70°; `set_view_mode(fp, fov)`, the first-person view wins): the same
+  perspective camera and unsheared world, but put `orbit_distance()` back from a point `ORBIT_AIM` over the feet
+  (eased by `eye_y`), so the ground across the picture is about as long as in the usual view, looking down
+  `ORBIT_PITCH` 45° (the camera cross turns by 45° and tilts within `ORBIT_PITCH_MIN..MAX`). The figure is drawn
+  and the controls are the usual ones (no swipes, no cross). `CameraRig.perspective` is true in both views: what
+  goes by the oblique picture asks it (picking rays, the death look, the earth layers of the cut, which stay off;
+  a roof or a level button still cuts), what goes by the eyes asks `first_person`. With a perspective camera
+  `sprite.gdshader` and `sprite_xray.gdshader` lean a body's card back along the camera's up about its foot, so
+  it shows its whole height. The depth fog begins `orbit_distance()` farther. A playtest: the pixel grid does
+  not hold in it (a texel is no longer one pixel), so edges shimmer when the view moves.
 - While the character lies dead the grade also draws a death's look round the body (`death_*` of
   `grade.gdshader`, led by `DeathFx`, [character.md](../character.md)): dusk, sepia with a dithered vignette,
   rings, night with a warm patch, fog in four dithered steps and so on, all by world pixels.

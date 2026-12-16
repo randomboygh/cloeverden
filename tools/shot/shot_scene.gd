@@ -387,7 +387,9 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	main.view.wake()
 	# `fp`: the first-person view, [yaw, pitch] in degrees (yaw to the left of north).
 	main.settings.first_person = shot.has("fp")
-	main.view.set_first_person(shot.has("fp"))
+	# `perspective`: the perspective view, an index of CameraRig.ORBIT_FOVS (1..3).
+	main.settings.perspective = int(shot.get("perspective", 0))
+	main.view.set_view_mode(shot.has("fp"), main.view.ORBIT_FOVS[main.settings.perspective])
 	if shot.has("fp"):
 		main.view.look_yaw = deg_to_rad(shot.fp[0])
 		main.view.look_pitch = deg_to_rad(shot.fp[1])

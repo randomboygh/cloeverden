@@ -881,6 +881,9 @@ func _debug_rows() -> Array:
 		["[first_person_view]", ["[off]", "[on]"],
 			func() -> int: return int(s.first_person),
 			func(i: int) -> void: s.first_person = i == 1],
+		["[perspective_view]", ["[off]", "30°", "50°", "70°"],
+			func() -> int: return s.perspective,
+			func(i: int) -> void: s.perspective = i],
 		_section("hammer", "[tools]"),
 		{"action": "[break_down_draw_calls]", "do": func() -> void:
 			close()

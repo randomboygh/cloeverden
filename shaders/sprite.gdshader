@@ -178,6 +178,13 @@ void vertex() {
 	if (!IN_SHADOW_PASS && view_slope > 0.01) {
 		VERTEX.y += depth_lift;
 	}
+	if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) {
+		// A perspective camera looking down (CameraRig.perspective, no shear): the card
+		// leans back about its foot along the camera's up, so the body shows its whole
+		// height as in the oblique view instead of squashed by the camera's pitch.
+		vec3 ft = MODEL_MATRIX[3].xyz;
+		VERTEX = vec3(VERTEX.x, ft.y, VERTEX.z) + normalize(INV_VIEW_MATRIX[1].xyz) * (VERTEX.y - ft.y);
+	}
 	if (IN_SHADOW_PASS && flat_shadow < 0.5 && PROJECTION_MATRIX[3][3] > 0.5) {
 		vec3 to_light = INV_VIEW_MATRIX[2].xyz;
 		vec2 spread = side_spread(to_light);

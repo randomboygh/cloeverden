@@ -88,7 +88,7 @@ func apply() -> void:
 		sky.rays_on = values.sun_rays
 		sky.fog_on = values.fog
 	if game.chunks != null:
-		game.chunks.set_haze(values.edge_mist and not first_person)
+		game.chunks.set_haze(values.edge_mist and not first_person and perspective == 0)
 		# The light trees: the trees shown drawn again, a chunk a frame.
 		if TreeVolumes.set_light(values.light_trees):
 			game.chunks.refresh_trees()

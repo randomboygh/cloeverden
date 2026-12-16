@@ -807,7 +807,7 @@ func ray(screen_pos: Vector2) -> Array:
 func _ray(screen_pos: Vector2) -> Array:
 	var view = game.view
 	var vp_pos: Vector2 = (screen_pos - view.container.global_position) / view.view_scale
-	if view.first_person:
+	if view.perspective:
 		var through: Array = view.first_person_ray(vp_pos)
 		return [through[0] / CELL, through[1]]
 	var center: Vector2 = PixelView.plane_of(Vector2(view.camera.global_position.x, view.camera.global_position.z))
