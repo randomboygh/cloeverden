@@ -1444,6 +1444,21 @@ const SHOTS := {
 	"vane": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
 		"wind": 0.0, "gust": 0.8, "ahead": [["storm", 0.3]], "weather_left": 0.2, "vane_toast": true,
 		"put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
+	# Garden decor (tools/wind_chime, tools/sundial): a wind chime swung by a fresh wind and a sundial in the late
+	# morning sun; grass hidden. `sundial-*` closer at three times of day (the shadow turns and lengthens);
+	# `chime-swing` frames for a GIF of the tubes in a gale (run with --fixed-fps 30).
+	"garden-decor": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 0.3, "gust": 0.8,
+		"put": [["tools:wind_chime", [-2.0, -3.0]], ["tools:sundial", [1.0, -3.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"sundial-morning": {"time": 0.32, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"sundial-noon": {"time": 0.5, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "sundial_toast": true,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"sundial-evening": {"time": 0.68, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"frames_every": 90, "frames_ms": 0},
 	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
 	# The evening before a storm: a red sunset; beside it an ordinary one.

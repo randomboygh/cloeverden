@@ -1,0 +1,9 @@
+# Recipe of the "Wind chime" bundle: copper tubes of a "Materials" copper bar hung from a post and an arm of planks on
+# cord, at the workbench; Crafting level 2 (decision 202).
+- id: wind_chime
+  title: "[tools.recipes.wind_chime]"
+  makes: wind_chime
+  level: 2
+  needs: {materials:copper_bar: 1, materials:planks: 2, materials:cord: 1}
+  at: workbench
+  time: 8

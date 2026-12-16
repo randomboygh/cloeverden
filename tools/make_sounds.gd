@@ -53,6 +53,8 @@ const SOUNDS := {
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
 	"bell_ring": ["tools/bell", 1, false],
+	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
+	"wind_chime": ["tools/wind_chime", 4, false],
 	# The hum of a beehive near (plants/beekeeping, Bees).
 	"bees": ["plants/beekeeping", 3, false],
 	"mow": ["tools/scythe", 3, false],
@@ -617,6 +619,22 @@ func _bell_ring(_v: int) -> PackedFloat32Array:
 	var knock := Synth.env(Synth.bandpass(Synth.white(0.08, rng), 1800.0, 2.0), 0.0005, 0.012)
 	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(knock, 1.0), 0.25)
 	return Synth.fade(Synth.normalize(b, 0.8), 0.001, 0.4)
+
+
+## A wind chime rung by a gust: two to four of its copper tubes struck by the clapper a moment apart, each a
+## free bar's partials (1, 2.76, 5.4) tuned to a pentatonic note, ringing a few seconds, the higher ones shorter.
+func _wind_chime(v: int) -> PackedFloat32Array:
+	var notes := [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0]
+	var b := Synth.silence(4.0)
+	var at := 0.0
+	for i in 2 + (v + rng.randi_range(0, 2)) % 3:
+		var hz: float = notes[rng.randi_range(0, notes.size() - 1)] * rng.randf_range(0.995, 1.005)
+		var ring := rng.randf_range(1.2, 2.0) * 1100.0 / hz
+		var t := Synth.tone(3.0, hz, [[1.0, 1.0, ring], [2.76, 0.3, ring * 0.35], [5.4, 0.1, ring * 0.15]])
+		t = Synth.env(t, 0.002, ring * 1.5)
+		b = Synth.mix(b, Synth.normalize(t, 1.0), rng.randf_range(0.5, 1.0), at)
+		at += rng.randf_range(0.12, 0.45)
+	return Synth.fade(Synth.normalize(b, 0.5), 0.001, 0.5)
 
 
 func _craft(_v: int) -> PackedFloat32Array:
