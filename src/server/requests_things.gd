@@ -81,6 +81,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= SIGN_MAX:
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.write(who, e, args[1])
+		Protocol.PAINT:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= PAINT_MAX:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.paint(who, e, args[1])
 		Protocol.SIGN_TURN:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

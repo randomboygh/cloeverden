@@ -1269,6 +1269,59 @@ const ICONS := {
 		".w.w....",
 		"w.......",
 	],
+	# The paint window's shapes (PaintWindow): a line, a rectangle, an oval, the shapes filled.
+	"paint_line": [
+		"......ww",
+		".....ww.",
+		"....ww..",
+		"...ww...",
+		"..ww....",
+		".ww.....",
+		"ww......",
+	],
+	"paint_rect": [
+		"wwwwwwwww",
+		"w.......w",
+		"w.......w",
+		"w.......w",
+		"w.......w",
+		"wwwwwwwww",
+	],
+	"paint_oval": [
+		"..wwwww..",
+		".w.....w.",
+		"w.......w",
+		"w.......w",
+		".w.....w.",
+		"..wwwww..",
+	],
+	"paint_solid": [
+		"wwwwwwwww",
+		"wwwwwwwww",
+		"ww.ww.www",
+		"w.ww.ww.w",
+		"wwwwwwwww",
+		"wwwwwwwww",
+	],
+	# The paint window's brushes, a dot as wide as the brush.
+	"brush_1": [
+		"ww",
+		"ww",
+	],
+	"brush_2": [
+		"wwww",
+		"wwww",
+		"wwww",
+		"wwww",
+	],
+	"brush_3": [
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+		"wwwwww",
+	],
 	# The build mode's eyedropper (BuildMode.picking): a dropper, its bulb up right, the
 	# glass below it holding a drop of colour.
 	"build_pick": [

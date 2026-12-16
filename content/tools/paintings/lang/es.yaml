@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/paintings/bundle.yaml
+"[tools.paintings.bundle]": "Cuadros"
+
+# content/tools/paintings/data/items.yaml
+"[tools.items.canvas_small]": "Lienzo pequeño"
+"[tools.items.canvas_small.about]": "Lino tensado en un pequeño bastidor de tablas. Cuélgalo en una pared y tócalo para pintar con tintes un cuadro de 16 por 16 puntos."
+"[tools.items.canvas_wide]": "Lienzo ancho"
+"[tools.items.canvas_wide.about]": "Un lienzo de paisaje, el doble de ancho que de alto. Cuélgalo en una pared y pinta un cuadro de 32 por 16 puntos."
+"[tools.items.canvas_tall]": "Lienzo alto"
+"[tools.items.canvas_tall.about]": "Un lienzo de retrato tan alto como una pared. Cuélgalo en una pared y pinta un cuadro de 16 por 24 puntos."
+"[tools.items.canvas_large]": "Lienzo grande"
+"[tools.items.canvas_large.about]": "Un lienzo grande que llena una pared. Cuélgalo en una pared y pinta un cuadro de 32 por 24 puntos."
+"[tools.items.canvas_mini]": "Lienzo diminuto"
+"[tools.items.canvas_mini.about]": "Un lienzo de una casilla. Cuélgalo en una pared y pinta con tintes un cuadro de 8 por 8 puntos."
+"[tools.items.canvas_mini_wide]": "Lienzo en tira"
+"[tools.items.canvas_mini_wide.about]": "Un lienzo bajo de dos casillas de ancho. Cuélgalo en una pared y pinta un cuadro de 16 por 8 puntos."
+"[tools.items.canvas_mini_tall]": "Lienzo estrecho"
+"[tools.items.canvas_mini_tall.about]": "Un lienzo estrecho de dos casillas de alto. Cuélgalo en una pared y pinta un cuadro de 8 por 16 puntos."
+
+# content/tools/paintings/data/recipes.yaml
+"[tools.recipes.canvas_small]": "Lienzo pequeño"
+"[tools.recipes.canvas_wide]": "Lienzo ancho"
+"[tools.recipes.canvas_tall]": "Lienzo alto"
+"[tools.recipes.canvas_large]": "Lienzo grande"
+"[tools.recipes.canvas_mini]": "Lienzo diminuto"
+"[tools.recipes.canvas_mini_wide]": "Lienzo en tira"
+"[tools.recipes.canvas_mini_tall]": "Lienzo estrecho"

@@ -5,6 +5,8 @@ extends RefCounted
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 
 ## The colour of copper heads, blades and bars.
 const COPPER := Color(0.78, 0.46, 0.25)
@@ -47,6 +49,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		if sized[0] == "hatch":
 			return hatch(w)
 		return door(w, h) if sized[0] == "door" else window(w, h)
+	if Picture.is_canvas(Items.with_prop(kind)):
+		return canvas(Items.with_prop(kind))
 	match kind:
 		"bed", "bedroll":
 			return bed(model)
@@ -1265,6 +1269,23 @@ static func notice_board() -> VoxelModel:
 	m.set_voxel(Vector3i(4, 6, 2), Color(0.25, 0.4, 0.7))
 	m.set_voxel(Vector3i(4, 3, 2), Color(0.75, 0.22, 0.2))
 	return m
+
+
+## A canvas hung on a wall (item `id`, Picture.size_of points at Picture.bottom_of): the bare
+## linen a voxel thick against the back (north) of its cells; the frame round it and the picture
+## are put on in the game (PaintingModel).
+static func canvas(id: String) -> VoxelModel:
+	var m := VoxelModel.new()
+	var size := Picture.size_of(id)
+	var at := Picture.bottom_of(id)
+	for y in size.y:
+		for x in size.x:
+			m.set_voxel(Vector3i(x, at + y, 0), CANVAS)
+	return m
+
+
+## The colour of bare linen on a canvas (PaintingModel.BARE draws it the same).
+const CANVAS := Color(0.86, 0.82, 0.72)
 
 
 ## A wooden bed on two by two cells, the head to the west: a plank frame with a high

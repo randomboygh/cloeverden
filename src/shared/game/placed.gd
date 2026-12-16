@@ -283,6 +283,34 @@ func write(who, e: Dictionary, text: String) -> bool:
 	return true
 
 
+## `who` paints picture `text` (Picture) on canvas `e`, where the land lets them build: a portion
+## of each dye the new picture paints with and the old one did not is taken from their bag
+## (backlog 2в item 10, user's pick 3А: a dye a picture, whatever its size; 5А: painted again,
+## only the new colours are paid). Nothing changes when a dye is missing: they are told which.
+## True if the canvas holds the picture.
+func paint(who, e: Dictionary, text: String) -> bool:
+	if not is_canvas(e) or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var clean := sign_text(e.item, text)
+	var old: String = e.get("text", "")
+	if clean == old:
+		return true
+	var had := Picture.dyes_used(e.item, old)
+	var due: PackedStringArray = []
+	for dye in Picture.dyes_used(e.item, clean):
+		if not dye in had:
+			due.append(dye)
+	var inv = who.get("inventory")
+	for dye in due:
+		if inv == null or inv.count(dye) < 1:
+			who.nag("paint", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
+			return false
+	for dye in due:
+		inv.remove(dye, 1)
+	_renew(e, e.turn, clean)
+	return true
+
+
 ## `who` turns sign `e` a quarter clockwise seen from above (a signpost's arrow points
 ## another way), where the land lets them build; one hung on a wall is not turned. True
 ## if it turned.

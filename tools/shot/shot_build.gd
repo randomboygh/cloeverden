@@ -364,6 +364,42 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		for i in 3:
 			await process_frame
 		main.hud.open_sign(main.placed.at(places.sign_cell))
+	if shot.has("paint_window"):
+		# The window of the gallery's canvas `paint_window` (an item id) painted (places.gallery),
+		# the dyes `paint_dyes` ([id, count]) in the bag first (the client's copy takes them a frame later).
+		for st: Array in shot.get("paint_dyes", []):
+			main.host.player.inventory.add(st[0], st[1])
+		for i in 3:
+			await process_frame
+		for e: Dictionary in main.placed.things:
+			if e.item == shot.paint_window:
+				main.hud.open_sign(e)
+				break
+		for i in 3:
+			await process_frame
+		# `paint_acts`: the tool, brush, filled shapes, frame and dye (its `shade`) chosen, a stroke from
+		# point to point ([[x, y], [x, y]]) and «Сохранить» pressed (it turns green a frame later).
+		var acts: Dictionary = shot.get("paint_acts", {})
+		var pw = main.hud.sign_window
+		if not acts.is_empty() and pw != null and pw.has_method("set_brush"):
+			if acts.has("frame"):
+				pw.set_frame(acts.frame)
+			if acts.has("dye"):
+				pw._pick(1 + pw._palette.find(acts.dye) * 3 + acts.get("shade", 1))
+			if acts.has("tool"):
+				pw.set_tool(acts.tool)
+			if acts.has("brush"):
+				pw.set_brush(acts.brush)
+			if acts.get("solid", false):
+				pw.toggle_solid()
+			for st: Array in acts.get("strokes", []):
+				pw.grid.press(Vector2i(st[0][0], st[0][1]))
+				pw.grid.drag(Vector2i(st[1][0], st[1][1]))
+				pw.grid.lift(Vector2i(st[1][0], st[1][1]))
+			if acts.get("save", false):
+				pw.save()
+			for i in 6:
+				await process_frame
 	if shot.get("test", false) or shot.get("menu", false) or shot.get("bag", false) or shot.get("chest", false) \
 			or shot.get("craft", false) or shot.get("chests", false) or shot.get("campfire", false):
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).

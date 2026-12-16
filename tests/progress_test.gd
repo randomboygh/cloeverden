@@ -642,7 +642,7 @@ func _place(id: String) -> bool:
 		for shift in shifts:
 			await _go(camp + shift * CELL)
 			if Placed.rest_of(id) == Placed.ON_WALL:
-				_wall_beside(camp + shift * CELL)
+				_wall_beside(camp + shift * CELL, Placed.size_of(id))
 			if Placed.rest_of(id) == Placed.IN_WATER:
 				_pond_round(camp + shift * CELL)
 			for facing in SpriteSheet.COMPASS:
@@ -658,17 +658,21 @@ func _place(id: String) -> bool:
 	return _fail("%s cannot be set down at the camp: %s" % [Items.title(id), _camp_report()])
 
 
-## Builds a stone post two cells high two cells east of `at` (world units) where the
-## ground is open, as a player would for a thing hung on a wall (a notice board): the
-## camp of a world on open plains has no cliff or trunk beside it.
-func _wall_beside(at: Vector3) -> void:
+## Builds a stone wall two cells high two cells east of `at` (world units) where the
+## ground is open, as a player would for a thing hung on a wall (a notice board, a canvas):
+## the camp of a world on open plains has no cliff or trunk beside it. A thing `wide` cells
+## wide needs the wall behind all of them, whichever way along it it goes: the wall runs
+## `wide` - 1 cells north and south of the post.
+func _wall_beside(at: Vector3, wide := 1) -> void:
 	var w = main.session.world
 	var foot := Vector3i(floori(at.x / CELL) + 2, floori(at.y / CELL + 0.01), floori(at.z / CELL))
-	if not w.is_solid(foot.x, foot.y - 1, foot.z):
-		return
-	for dy in 2:
-		if w.get_cell(foot.x, foot.y + dy, foot.z) == Mat.AIR:
-			main.session.actions.build_cell(foot + Vector3i(0, dy, 0), Mat.STONE)
+	for dz in range(1 - wide, wide):
+		var c := foot + Vector3i(0, 0, dz)
+		if not w.is_solid(c.x, c.y - 1, c.z):
+			continue
+		for dy in 2:
+			if w.get_cell(c.x, c.y + dy, c.z) == Mat.AIR:
+				main.session.actions.build_cell(c + Vector3i(0, dy, 0), Mat.STONE)
 
 
 ## A pond a cell deep round the spot `at` (the column under the feet left dry), for a thing

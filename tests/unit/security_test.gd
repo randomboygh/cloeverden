@@ -454,6 +454,25 @@ func _test_requests_signs() -> void:
 	_check(req._rule(Protocol.SIGN_WRITE, [far_sign.cell, "too far"]) == false and req._rule(Protocol.SIGN_TURN, [far_sign.cell]) == false,
 		"a sign out of reach is neither written nor turned")
 	_check(req.PACED.has(Protocol.SIGN_WRITE) and req.PACED.has(Protocol.SIGN_TURN), "writing and turning take the hands' time")
+	# A canvas (Protocol.PAINT, backlog 2в item 10): a picture's text only, not too long, made safe; the dyes
+	# it paints with anew are paid, none missing; out of reach nothing.
+	var canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(9, 2, 10))
+	var red := Picture.write(PackedStringArray(["plants:dye_red"]), PackedByteArray([2]))
+	_check(req._rule(Protocol.PAINT, [canvas.cell, "x".repeat(Requests.PAINT_MAX + 1)]) == null
+		and req._rule(Protocol.PAINT, [canvas.cell, 7]) == null and req._rule(Protocol.PAINT, [7, red]) == null,
+		"a canvas is not painted with text too long, no text or no cell")
+	a.inventory.remove("plants:dye_red", a.inventory.count("plants:dye_red"))
+	_check(req._rule(Protocol.PAINT, [canvas.cell, red]) == false and p[0].placed.at(canvas.cell).get("text", "") == "",
+		"no picture is painted with a dye not in the bag")
+	a.inventory.add("plants:dye_red", 2)
+	_check(req._rule(Protocol.PAINT, [canvas.cell, red + "\u202e\n??"]) == true
+		and p[0].placed.at(canvas.cell).text == red + ".".repeat(255) and a.inventory.count("plants:dye_red") == 1,
+		"what is painted is made safe, a portion of the dye paid")
+	_check(req._rule(Protocol.PAINT, [canvas.cell, "plants:dye_nothing;" + "1".repeat(256)]) == true
+		and p[0].placed.at(canvas.cell).get("text", "") == "", "a dye there is not leaves the canvas bare")
+	var far_canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(28, 2, 26))
+	_check(req._rule(Protocol.PAINT, [far_canvas.cell, red]) == false, "a canvas out of reach is not painted")
+	_check(req.PACED.has(Protocol.PAINT), "painting takes the hands' time")
 
 
 func _test_requests_table() -> void:

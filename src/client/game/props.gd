@@ -23,6 +23,8 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
+const PaintingModel := preload("res://src/client/view/painting_model.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -230,10 +232,14 @@ func put_light(id: String) -> bool:
 	return r.done and r.value is bool and r.value
 
 
-func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold]
+func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
+		picture := ""):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
+		if Picture.is_canvas(Items.with_prop(kind)):
+			# A canvas: its picture and its frame (one model a picture).
+			m = PaintingModel.painted(m, Items.with_prop(kind), picture)
 		if cold:
 			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
 			m = m.cold()
@@ -452,7 +458,7 @@ func _recut(cut: int) -> void:
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []), Placed.is_hearth(e) and not e.lit)
+		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) else "")
 
 
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it

@@ -331,7 +331,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		"turn": posmod(int(more.get("turn", 0)), 4)}
 	if rec.get("tabletop", 0) > 0:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)))
-	if rec.get("sign_lines", 0) > 0:
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
