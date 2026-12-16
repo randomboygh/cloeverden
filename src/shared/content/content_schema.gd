@@ -328,6 +328,15 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# A cold light of live things (fireflies): its motes blink on the glass of the jar instead of drifting up
+		# (Effects.flame_style), and burned down they fly off out of it (Items.blinks).
+		"blinks": {"type": "bool", "default": false},
+		# An empty jar held at night where fireflies fly (warm seasons, calm weather, fresh water within
+		# `catch_water` cells): the action button swings it and, `catch_chance` of the swings, it becomes this full one
+		# (WorldActions.catch_fireflies).
+		"catches_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"catch_water": {"type": "int", "min": 0, "max": 16, "default": 6},
+		"catch_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		# Burning (a fire, a light set down or in a hand), it keeps the animals that fear fire
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},

@@ -228,7 +228,48 @@ func _place_fireflies(view: Vector2, ground: float) -> void:
 			continue
 		var p := Vector3((x + rng.randf()) * CELL, (y + rng.randf_range(0.5, 2.5)) * CELL, (z + rng.randf()) * CELL)
 		spots.append(p - at)
+		# By the water they gather thicker (where an empty jar catches them, WorldActions.catch_fireflies).
+		if _by_water(x, z):
+			for k in FIREFLY_WATER_MORE:
+				spots.append(Vector3((x + rng.randf()) * CELL, (y + rng.randf_range(0.5, 2.5)) * CELL, (z + rng.randf()) * CELL) - at)
 	fireflies.emission_points = spots
+
+
+## Spots by the water (_by_water) count this many times more among the fireflies' spots.
+const FIREFLY_WATER_MORE := 2
+## How far from a column water still counts as by it (_by_water), cells.
+const FIREFLY_WATER_NEAR := 3
+
+
+## Whether there is water within FIREFLY_WATER_NEAR cells of column (x, z), by a look at eight columns round it.
+func _by_water(x: int, z: int) -> bool:
+	var r := FIREFLY_WATER_NEAR
+	for d: Vector2i in [Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r), Vector2i(2, 2), Vector2i(-2, 2), Vector2i(2, -2), Vector2i(-2, -2)]:
+		if world.water_col(x + d.x, z + d.y) != 0:
+			return true
+	return false
+
+
+## Fireflies let go at world point `at`: the jar they glowed in has burned down (Items.blinks), and a dozen of
+## them fly up and off out of it, blinking, over a few seconds.
+func release_fireflies(at: Vector3) -> void:
+	var p := _emitter(12, 4.0, Vector2(PX, PX), 1.6)
+	p.position = at
+	p.one_shot = true
+	p.explosiveness = 0.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.15
+	p.direction = Vector3(0.0, 1.0, 0.0)
+	p.spread = 70.0
+	p.initial_velocity_min = 0.3
+	p.initial_velocity_max = 0.7
+	p.gravity = Vector3(0.0, 0.08, 0.0)
+	p.damping_min = 0.05
+	p.damping_max = 0.15
+	p.color_ramp = _ramp([Color(0.86, 1.0, 0.5, 0.0), Color(0.86, 1.0, 0.5, 1.0), Color(0.8, 1.0, 0.45, 0.2),
+		Color(0.86, 1.0, 0.5, 1.0), Color(0.8, 1.0, 0.45, 0.0)])
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 ## The crowns the wind tears leaves off (torn): up to TORN_TREES trees in leaf near the view,

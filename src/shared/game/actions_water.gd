@@ -89,6 +89,77 @@ func _fills_salty(who) -> String:
 	return Items.get_item(held).get("fills_salty_to", "") if held != "" else ""
 
 
+# --- Fireflies -------------------------------------------------------------------------
+
+## How long a swing of the jar after fireflies takes, in seconds.
+const CATCH_SWING := 0.9
+## How long the answer of fireflies_near holds for the same spot and hand, msec: the action button's label asks it
+## every frame.
+const CATCH_CACHE_MS := 500
+var _catch_key: Array = []
+var _catch_until := 0
+var _catch_was := false
+
+
+## Swings the empty jar in the hand of `who` after the fireflies (fireflies_near): `catch_chance` of the swings it
+## becomes its full one (Items.catches_to), the rest of them the fireflies slip away.
+func catch_fireflies(who) -> Dictionary:
+	var held: String = who.held()
+	var into := Items.catches_to(held)
+	if into == "" or not who.act("swing"):
+		return {"swing": IDLE_SWING}
+	var at: Vector3 = who.position + Vector3(Vector2(who.facing_step()).x, 1.0, Vector2(who.facing_step()).y) * CELL * 0.6
+	if randf() < float(Items.get_item(held).get("catch_chance", 0.4)):
+		if not who.inventory.turn_one(held, into):
+			who.nag("bag_full", "[the_bag_is_full]")
+			return {"swing": IDLE_SWING}
+		_catch_key = []
+		var done := _work(CATCH_SWING, "", at)
+		done.caught = into
+		return done
+	return _work(CATCH_SWING, "", at)
+
+
+## Whether `who` holds an empty jar (Items.catches_to) where the fireflies fly now: they are out
+## (Clock.fireflies_out), the body is on land, not afloat, and fresh water lies no farther than the jar's
+## `catch_water` cells.
+func fireflies_near(who) -> bool:
+	var held: String = who.held()
+	if Items.catches_to(held) == "" or clock == null or not clock.has_method("fireflies_out"):
+		return false
+	var feet := Vector3i((who.position / CELL).floor())
+	var key := [feet, held]
+	var now := Time.get_ticks_msec()
+	if key == _catch_key and now < _catch_until:
+		return _catch_was
+	_catch_key = key
+	_catch_until = now + CATCH_CACHE_MS
+	_catch_was = clock.fireflies_out() and world.water_col(feet.x, feet.z) == 0 \
+		and _fresh_water_within(feet, int(Items.get_item(held).get("catch_water", 6)))
+	return _catch_was
+
+
+## Whether fresh water (fresh_water) lies within `r` cells of cell `feet`, looked for from near to far.
+func _fresh_water_within(feet: Vector3i, r: int) -> bool:
+	var looked := 0
+	for d in range(1, r + 1):
+		for dz in range(-d, d + 1):
+			for dx in range(-d, d + 1):
+				if maxi(absi(dx), absi(dz)) != d:
+					continue
+				var bits: int = world.water_col(feet.x + dx, feet.z + dz)
+				if bits == 0:
+					continue
+				var top := WorldData.top_level(bits)
+				if fresh_water(Vector3(feet.x + dx + 0.5, top + 1.0, feet.z + dz + 0.5) * CELL):
+					return true
+				# The sea's shore: a few looks at its water are enough to tell.
+				looked += 1
+				if looked >= 4:
+					return false
+	return false
+
+
 # --- Fishing ---------------------------------------------------------------------------
 
 ## How long a cast and a pull take, in seconds; how fast a catch flies to the angler, in

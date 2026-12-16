@@ -63,6 +63,8 @@ func act_in_front(who, top: int) -> Dictionary:
 		return fish(who)
 	if Tools.cuts_ice(t):
 		return cut_ice(who)
+	if fireflies_near(who):
+		return catch_fireflies(who)
 	var water := water_first(who)
 	if water.is_finite():
 		return drink(who, water)
@@ -301,6 +303,8 @@ func front_kind(who) -> String:
 		return "fish"
 	if Tools.cuts_ice(t):
 		return "ice"
+	if fireflies_near(who):
+		return "catch"
 	if water_first(who).is_finite():
 		return "drink" if who.held() == "" else "fill"
 	var tending := tend_kind(who)
