@@ -36,5 +36,5 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 ### Twins (3)
 
 - Shell beads `tools:shell_beads`, Amber pendant `tools:amber_pendant`
-- Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`
+- Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`
 - Thyme tea `plants:thyme_tea`, Mint tea `plants:mint_tea`

@@ -1,10 +1,11 @@
 extends "res://tests/unit/test_case.gd"
 ## What the hands do to the world: felling, the action in front and a tap's choice, gathering,
-## digging and building, lava, the start camp, a snowman melting, dye sources. Water, placed things
+## digging and building, lava, the start camp, a snowman melting, dye sources, shellfish in the sand. Water, placed things
 ## and doors have files of their own: actions_water, actions_placed, actions_doors.
 
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Shellfish := preload("res://src/shared/game/shellfish.gd")
 
 
 func run() -> void:
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_start_camp()
 	_test_snowman_melts()
 	_test_dye_sources()
+	_test_shellfish()
 
 
 func _test_felling() -> void:
@@ -833,3 +835,55 @@ func _test_dye_sources() -> void:
 		if Items.is_dye(r.makes):
 			dyes[r.makes] = true
 	_check(dyes.size() == 12, "all twelve dyes are boiled of something: %d" % dyes.size())
+
+
+## Shellfish in the sand (Shellfish, backlog 2г.1): the wet sand a few cells from a lake breathes
+## with a mussel now and then, the same for everyone all day; the cell right by the water (held by
+## it, never dug) and dry sand far off never; a cell breathing gives its mussel when dug, one put
+## back by a player does not.
+func _test_shellfish() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	var sand := Mat.BEACH
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, sand if x < 24 else Mat.WATER)
+			w.set_natural(x, 1, z, true)
+	_check(Shellfish.edge(w, 23, 1, 10) == "" and Shellfish.edge(w, 21, 1, 10) == "fresh"
+		and Shellfish.edge(w, 20, 1, 10) == "fresh" and Shellfish.edge(w, 12, 1, 10) == "",
+		"the edge is the wet sand a few cells off a lake, not the cell by the water nor the dry sand far off")
+	var days := 0
+	var other := false
+	for day in 400:
+		var got := Shellfish.at(w, 21, 1, 10, day)
+		days += 1 if got == "animals:mussel" else 0
+		other = other or (got != "" and got != "animals:mussel")
+	var chance: float = Items.get_item("animals:mussel").burrows
+	_check(not other and days > 400 * chance * 0.3 and days < 400 * chance * 2.5,
+		"by a lake a pearl mussel breathes there now and then, never a sea clam: %d days of 400" % days)
+	var clock := Clock.new()
+	var spot := Vector3i(-1, 0, 0)
+	for d in 300:
+		for z in range(2, 46):
+			if spot.x < 0 and Shellfish.at(w, 21, 1, z, d) != "":
+				spot = Vector3i(21, 1, z)
+				clock.day = d
+	_check(spot.x >= 0 and Shellfish.at(w, spot.x, spot.y, spot.z, clock.day) == Shellfish.at(w, spot.x, spot.y, spot.z, clock.day),
+		"a cell breathing on a day is found, the same each time it is asked")
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var who := Who.new()
+	who.position = (Vector3(spot) + Vector3(0.5, 1.0, -1.5)) * WorldData.CELL
+	var mussels := func() -> int:
+		var n := 0
+		for key in w.drops:
+			for d: Array in w.drops[key]:
+				n += WorldActions.count(d) if d[0] == "animals:mussel" else 0
+		return n
+	actions.dig(who, [spot] as Array[Vector3i], 1.0)
+	var first: int = mussels.call()
+	w.set_cell(spot.x, spot.y, spot.z, sand)
+	w.set_natural(spot.x, spot.y, spot.z, false)
+	_check(Shellfish.at(w, spot.x, spot.y, spot.z, clock.day) == "", "sand put back into the pit breathes no more")
+	actions.dig(who, [spot] as Array[Vector3i], 1.0)
+	_check(first == 1 and mussels.call() == 1, "the cell breathing gives its mussel when dug, sand put back none: %d, %d" % [first, mussels.call()])
+

@@ -44,6 +44,11 @@ content/animals/
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip and a carrot, or two fish with a carrot,
                                   boiled with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
                                   the meat or fish roasted and warms like a tea (`warms`); the vegetable and mushroom stews are in "Plants"
+  shellfish/                      the "Shellfish and pearls" bundle: a sea clam by the sea and a pearl mussel by lakes and rivers live
+                                  in the wet sand a few cells off the water, where a cell breathes bubbles on a day (`burrows`,
+                                  `burrows_by`; src/shared/game/shellfish.gd): dug with a shovel it gives its shellfish with the sand;
+                                  baked on a campfire, a chowder in a pot (cooking level 2), bait for the rod from a mussel; now and
+                                  then a mussel holds a pearl (`also`): a pearl necklace (crafting 3), a pearl ring at the anvil (8)
   smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, crafting level 2)
                                   burns any fuel like a kiln; while it burns two pieces of raw meat or two fish of a kind are smoked in it
                                   (cooking level 4); smoked meat and fish never spoil and feed more than jerky; smoke out of its ridge (`smoke`)
