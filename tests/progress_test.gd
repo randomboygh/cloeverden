@@ -268,6 +268,11 @@ func _raw() -> Dictionary:
 			var got: String = Items.get_item(it).get(field, "")
 			if got != "":
 				given[Items.get_item(got).get("id", got)] = "what bees bring into a %s" % Items.title(it)
+	# Dug up from the wet sand at the water's edge where it breathes bubbles today (Shellfish,
+	# actions_test plays it): given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		if float(Items.get_item(it).get("burrows", 0.0)) > 0.0:
+			given[it] = "dug up where the wet sand bubbles"
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"
