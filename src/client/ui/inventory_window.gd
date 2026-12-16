@@ -1462,7 +1462,19 @@ func _chest_line(e: Dictionary) -> Control:
 	var kind: String = Items.get_item(e.item).get("prop", "none")
 	if not UiStyle.ICONS.has(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
-	return Kit.section(kind, Lang.t(Items.title(e.item)))
+	return Kit.section(kind, Lang.t(Items.title(e.item)), _cool_text(e))
+
+
+## How much longer food keeps in chest `e` set down (under cover, in a cellar, in a cellar
+## bin) than in a plain chest in the open (PlacedFires.keep_rate), as its strip says it; ""
+## for none (a bag in the bag, a plain chest in the open, a hive whose honey never spoils).
+func _cool_text(e: Dictionary) -> String:
+	if e.has("packed") or not e.has("cell"):
+		return ""
+	var rate: float = game.placed.keep_rate(e)
+	if rate <= 0.0 or rate >= 0.99:
+		return ""
+	return Lang.f("[food_keeps_x_longer]", [str(snappedf(1.0 / rate, 0.1))])
 
 
 ## The slots of every chest shown.

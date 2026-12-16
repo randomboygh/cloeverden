@@ -65,6 +65,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return kiln()
 		"chest":
 			return chest()
+		"cellar_bin":
+			return cellar_bin()
 		"forge":
 			return forge()
 		"loom":
@@ -1788,6 +1790,41 @@ static func chest() -> VoxelModel:
 	m.set_voxel(Vector3i(7, 5, 13), seam * 0.5)
 	m.set_voxel(Vector3i(8, 5, 13), seam * 0.5)
 	m.set_voxel(Vector3i(7, 6, 13), seam * 0.5)
+	return m
+
+
+## A cellar bin (backlog 2g item 8): a low box plastered with raw clay, grey and mottled,
+## on a plank plinth with wooden corner posts and a rim, under a flat lid of planks running
+## front to back with a wooden grip on top.
+static func cellar_bin() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.56, 0.38, 0.22)
+	var seam := Color(0.34, 0.22, 0.12)
+	var clay := Color(0.6, 0.56, 0.47)
+	for y in range(0, 7):
+		for z in range(3, 13):
+			for x in range(1, 15):
+				if x > 1 and x < 14 and z > 3 and z < 12 and y > 0:
+					continue
+				var post: bool = (x == 1 or x == 14) and (z == 3 or z == 12)
+				var c := clay * (0.9 + 0.1 * float((x * 5 + y * 3 + z * 7) % 3))
+				if (x * 11 + y * 7 + z * 13) % 17 == 0:
+					c = clay * 0.8
+				if post or y == 0 or y == 6:
+					c = wood * (0.9 if y == 0 else 1.0)
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The lid, a voxel wider than the box all round, its planks front to back.
+	for z in range(2, 14):
+		for x in range(0, 16):
+			var c := wood * (1.08 if (x / 3) % 2 == 0 else 1.0)
+			if x % 3 == 2:
+				c = seam
+			m.set_voxel(Vector3i(x, 7, z), c)
+	# The grip: a bar along x on two blocks.
+	for x in range(5, 11):
+		m.set_voxel(Vector3i(x, 9, 8), wood * 1.15)
+	for x in [5, 10]:
+		m.set_voxel(Vector3i(x, 8, 8), wood * 0.85)
 	return m
 
 

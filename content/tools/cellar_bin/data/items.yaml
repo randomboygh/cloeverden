@@ -1,0 +1,14 @@
+# Item of the "Cellar bin" bundle of the "Tools and crafting" mod (backlog 2g item 8): a low plank bin plastered
+# with raw clay, which keeps the cold in: what it holds spoils at `keeps` of a chest's pace, so set at the bottom
+# of a cellar it keeps food longest (PlacedFires.keep_rate). Placed like a chest on 2x2 cells; fields are as for
+# the core items (content/core/data/items.yaml).
+- id: cellar_bin
+  title: "[tools.items.cellar_bin]"
+  description: "[tools.items.cellar_bin.about]"
+  weight: 12.0
+  stack: 1
+  icon: cellar_bin
+  model: cellar_bin
+  prop: cellar_bin
+  storage: 12
+  keeps: 0.6
