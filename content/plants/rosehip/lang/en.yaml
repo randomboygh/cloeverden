@@ -10,3 +10,8 @@
 # content/plants/rosehip/data/items.yaml
 "[plants.items.rosehip]": "Rose hip"
 "[plants.items.rosehip_bush]": "Rose hip bush"
+"[plants.items.rosehip_tea]": "Rosehip tea"
+"[plants.items.rosehip_tea.about]": "A tart red brew: it eases an illness and slowly mends wounds over a minute."
+
+# content/plants/rosehip/data/recipes.yaml
+"[plants.recipes.rosehip_tea]": "Rosehip tea"

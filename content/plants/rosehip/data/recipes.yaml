@@ -1,0 +1,14 @@
+# Recipes of the "Rosehip" bundle: the tea is brewed of the hips with a full waterskin ("Tools", given back empty)
+# in a clay pot (it stays in the bag) on the core's campfire, two cups at a time; herbalism's work (`skill: heal`).
+- id: rosehip_tea
+  title: "[plants.recipes.rosehip_tea]"
+  makes: rosehip_tea
+  skill: heal
+  level: 3
+  count: 2
+  needs: {rosehip: 6, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4

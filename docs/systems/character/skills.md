@@ -33,9 +33,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   recorded peals, `tools/sound/thunder_bands.py` → `thunder_bands.gd`, then held by a limiter so they are loud; `Vibration.rumble`; a flash whose bolt is on the screen is heard at once from the peal's peak, `ThunderShape.peak`, with the strike's pulse, so flash, roar and buzz come together), a thing set down in `Props._land`, a thing taken up in the build mode in `BuildMode` (`lift`), a figure of the blueprint laid or taken off or a ghost thing set in it there (`lay`, «usual», on the request's answer, `BuildMode._laid`), a block set by the blueprint or the brush in `Controls._did` (`block`, «all» only; the user's picks 2026-11-27), a warning beast in `Voices`, buttons in
   `Sound`, a full bag and a broken tool in the client's `Character.say`, chat lines in `ChatBox.hear`).
 
-**Skills** (decision 164). Twelve skills are a mod's data (`content/core/data/skills.yaml`, the kind `skills`,
+**Skills** (decision 164). Thirteen skills are a mod's data (`content/core/data/skills.yaml`, the kind `skills`,
 the registry `src/shared/content/skills.gd`): Gathering, Chopping, Digging, Crafting, Smithing, Building, Cooking,
-Hunting, Fishing, Swimming, Farming, Physique; the engine asks for a skill by the work's role (`Skills.of_role`; a
+Herbalism, Hunting, Fishing, Swimming, Farming, Physique; the engine asks for a skill by the work's role (`Skills.of_role`; a
 skill's `also` names more works of it: Physique is the skill of `endure` and of `carry`). The «Character» tab shows
 them in three groups, each under its section strip (a skill's `group`, `PersonPanel.GROUPS`): gathering, crafts, the
 body. Smithing (role `smith`) is the skill of what is made at a station with `skill: smith` (the forge, the bloomery,
@@ -45,7 +45,15 @@ workbench are the smith's, the dyes on a fire the craft's, salting the cook's), 
 everything else; it was split off the craft (its `heir_of`), so a character saved before it starts it with the
 craft's points, best and idle time (`SkillSet._inherit`; the save's `known` lists the skills there were). Physique
 joined Hardiness and Strength (its `was`): a save's points under an old id are read as the skill it became, the
-larger number of those that joined (`SkillSet._numbers`, `Content.canon`). What the
+larger number of those that joined (`SkillSet._numbers`, `Content.canon`). Herbalism (role `heal`, decision 212
+part 3) is the work of every recipe with `skill: heal` (the bandage, the poultice, the dried herbs, the teas and the
+medicines), wherever made; it was split off cooking (`heir_of: cook`), so an old save starts it with cooking's
+points and keeps its teas open. It grows also by a point for each health a medicine gives back
+(`CharacterNeeds._medicine`); its `mend` (0.5) makes a medicine or a healing tea heal that share more at the last
+level (`SkillSet.mend_boost`), its `cure` (0.3) adds that share of an illness's time left to what a cure takes off
+(`SkillSet.cure_bonus`, on top of the item's `cures`), and it rolls the extra piece of what it makes
+(`Workshop.yield_role`). A medicine with `cures` (the balm) cures as it heals; a drink with `heal` (a healing
+tea) heals as it is drunk, over its `heal_time` when it has one (rosehip tea). What the
 character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.skills`): points by the
 skill's id, 10 levels, the first for `first` (120) points, each next `growth` (1.45) times dearer (the tenth —
 about three hours of pure work). The points are seconds of useful work: a rule gives a stroke that did
@@ -104,7 +112,8 @@ silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the
 safe. Crafting: 1 leather, cloth and their clothes, 2 the kiln's pottery and bricks, the forge, the smokehouse, 3
 dyes, bone glue, the bloomery, the fireplace, the tarred cloak, 4 the lantern, glow lamps, the laid table, 5 the
 large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
-Cooking: 1 salting, drying, brining, 2 stews, teas, pastila, 3 smoking and the marinade, 4 flatbread, beer wort,
+Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
+nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, 2 stews, pastila, 3 smoking and the marinade, 4 flatbread, beer wort,
 apple juice, pickled mushrooms. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, 3 windows.
 Gathering: 1 the wicker bag, bracelet, door wreath, 2 the grass cape and bast shoes, 3 the vase and flower frame.
 Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture.

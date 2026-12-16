@@ -140,25 +140,30 @@ func eat(i: int) -> bool:
 	# Better food fills, heals and quenches more (Quality.lasts).
 	var k := Quality.lasts(Inventory.quality(s))
 	var heal := Items.heal(s[0]) * k
-	if Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0 and Items.heal_time(s[0]) > 0.0:
-		if vitals.mending > 0.0:
+	# A medicine (a bandage, a poultice, a salve; a healing tea) heals more and cures sooner with
+	# the herbalism skill (SkillSet.mend_boost, cure_bonus).
+	var cures := Items.cures(s[0])
+	if cures > 0.0:
+		cures = minf(1.0, cures + skills.cure_bonus())
+	if Items.heal(s[0]) > 0.0 and (cures > 0.0 or Items.food(s[0]) <= 0.0):
+		heal *= skills.mend_boost()
+	if Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0 and Items.drink(s[0]) <= 0.0:
+		if Items.heal_time(s[0]) > 0.0 and vitals.mending > 0.0:
 			nag("mending", "[the_poultice_is_still_healing]")
 			return false
-		if not vitals.mend(heal, Items.heal_time(s[0])):
-			nag("not_hurt", "[health_is_already_full]")
-			return false
-		sources.mend = s[0]
-		inventory.take_slot(i, 1)
-		note("healed")
-		say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(s[0]))]))
-		return true
-	if Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0:
-		if not vitals.heal(heal):
+		var given := _medicine(s[0], heal)
+		var cured := vitals.cure(cures)
+		if given <= 0.0 and not cured:
 			nag("not_hurt", "[health_is_already_full]")
 			return false
 		inventory.take_slot(i, 1)
 		note("healed")
-		say(Lang.line("[health]", [roundi(heal)]))
+		if given > 0.0 and Items.heal_time(s[0]) > 0.0:
+			say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(s[0]))]))
+		elif given > 0.0:
+			say(Lang.line("[health]", [roundi(heal)]))
+		if cured:
+			say("[the_illness_eases]" if vitals.sick > 0.0 else "[the_illness_is_gone]")
 		return true
 	if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 and Items.calm(s[0]) <= 0.0 and Items.fortify(s[0]) <= 0.0:
 		return _drink_vessel(i)
@@ -169,11 +174,12 @@ func eat(i: int) -> bool:
 		var gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
 		var warmed := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
 		var strong := Items.vigor(s[0]) > 0.0 and vitals.invigorate(Items.vigor(s[0]), Items.vigor_time(s[0]) * k)
-		var cured := vitals.cure(Items.cures(s[0]))
+		var cured := vitals.cure(cures)
+		var healed := Items.heal(s[0]) > 0.0 and _medicine(s[0], heal) > 0.0
 		var tipsy := Items.strong(s[0]) > 0.0
 		var quenched := vitals.drink(Items.drink(s[0]) * k)
 		var fed := Items.food(s[0]) > 0.0 and vitals.eat(Items.food(s[0]) * k)
-		if not quenched and not fed and calm <= 0.0 and not gold and not warmed and not strong and not cured and not tipsy:
+		if not quenched and not fed and calm <= 0.0 and not gold and not warmed and not strong and not cured and not healed and not tipsy:
 			nag("not_thirsty", "[not_thirsty]")
 			return false
 		if tipsy:
@@ -221,6 +227,24 @@ func eat(i: int) -> bool:
 	inventory.take_slot(i, 1)
 	note("eaten")
 	return true
+
+
+## Puts medicine `id` to work: `amount` health back at once, or over its `heal_time` (a
+## poultice, Vitals.mend; sources.mend tells which). Returns the health it will give back
+## (none when not hurt or a poultice is still healing), and grows the herbalism skill (role
+## `heal`) by a point for each.
+func _medicine(id: String, amount: float) -> float:
+	var given := minf(amount, vitals.most - vitals.health)
+	if given <= 0.0:
+		return 0.0
+	if Items.heal_time(id) > 0.0:
+		if not vitals.mend(amount, Items.heal_time(id)):
+			return 0.0
+		sources.mend = id
+	elif not vitals.heal(amount):
+		return 0.0
+	skills.gain("heal", given)
+	return given
 
 
 ## Food from bag slot `i` gone stale (or raw, its `sickens`) may make one ill as it is

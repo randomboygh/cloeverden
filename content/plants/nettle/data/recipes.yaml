@@ -1,0 +1,12 @@
+# Recipes of the "Nettle" bundle: the salve is nettle boiled in fat ("Animals") in a clay pot ("Tools", it stays in
+# the bag) on the core's campfire; herbalism's work.
+- id: nettle_salve
+  title: "[plants.recipes.nettle_salve]"
+  makes: nettle_salve
+  skill: heal
+  level: 6
+  needs: {nettle_leaves: 4, animals:fat: 1}
+  keeps: {tools:pot: 1}
+  at: core:campfire
+  process: cook
+  time: 6

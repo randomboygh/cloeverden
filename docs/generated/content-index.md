@@ -23,12 +23,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 391)
+## Items (`items`, 396)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
-| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 47 | ok |
-| `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 56 | ok |
+| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 51 | ok |
+| `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 58 | ok |
 | `core:grave` | Cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_stone_cross` | Stone cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_headstone` | Headstone | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
@@ -55,13 +55,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:glow_mushroom` | Glowing mushroom | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:fried_mushrooms` | Roast mushrooms | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:morel` | Morels | Food |  | `plants/mushrooms` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:nettle_leaves` | Nettle leaves | Materials |  | `plants/nettle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:peas` | Peas | Food | Dry peas. Eaten, or sown on a bed in spring. | `plants/peas` | 0. Survival without tools | 1 / 3 | ok |
-| `plants:puffball` | Puffball | Food |  | `plants/puffball` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:raspberry` | Raspberry | Food |  | `plants/raspberry` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:raspberry_bush` | Raspberry bush | Planting |  | `plants/raspberry` | 1. Primitive tools | 1 / 1 | ok |
-| `plants:rosehip` | Rose hip | Food |  | `plants/rosehip` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:rosehip_bush` | Rose hip bush | Planting |  | `plants/rosehip` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:shrub_bush` | Bush | Planting |  | `plants/shrub` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:turnip_seeds` | Turnip seeds | Planting | Small dark seeds. Sow them on a bed in spring. | `plants/turnip` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:turnip` | Turnip | Food | A round sweetish root. Keeps for a long time. | `plants/turnip` | 0. Survival without tools | 1 / 6 | ok |
@@ -69,9 +65,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 3 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 31 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 97 | ok |
-| `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
+| `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
-| `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 1 | ok |
+| `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 12 | ok |
 | `resources:snow` | Snow | Blocks |  | `resources/snow` | 0. Survival without tools | 1 / 2 | ok |
@@ -151,14 +147,14 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:door_2x2` | Door 2×2 | Construction | A double plank door, two cells wide and two high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_2x3` | Door 2×3 | Construction | A tall double door, two cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_3x3` | Gate 3×3 | Construction | Big double plank gates for an opening in a wall, three cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 19 | ok |
+| `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 20 | ok |
 | `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 11 | ok |
 | `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 5 | ok |
 | `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 8 | ok |
 | `animals:roasted_meat` | Roast meat | Food | Meat roasted on a campfire. Very filling. | `animals/game` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:hide` | Hide | Materials | An animal's raw hide. | `animals/game` | 0. Survival without tools | 0 / 12 | ok |
 | `animals:bone` | Bone | Materials |  | `animals/game` | 0. Survival without tools | 0 / 7 | ok |
-| `animals:fat` | Fat | Materials |  | `animals/game` | 1. Primitive tools | 0 / 3 | ok |
+| `animals:fat` | Fat | Materials |  | `animals/game` | 1. Primitive tools | 0 / 4 | ok |
 | `animals:jerky` | Jerky | Food | Meat dried on a drying rack. Light and filling, no fire needed. | `animals/game` | 2. Wood, bone and leather | 0 / 1 | ok |
 | `animals:tooth` | Tooth | Materials | A big beast's tooth. Bored and strung, it makes a necklace. | `animals/game` | 1. Primitive tools | 0 / 2 | ok |
 | `animals:salted_meat` | Salted meat | Food | Raw meat rubbed with salt. It keeps for two months instead of two days: a store for winter and the long road. | `animals/salting` | 0. Survival without tools | 1 / 2 | ok |
@@ -167,9 +163,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:smoked_meat` | Smoked meat | Food | Meat smoked in a smokehouse. It never spoils and feeds better than jerky. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:smoked_fish` | Smoked fish | Food | Fish smoked in a smokehouse. It never spoils: a store for winter. | `animals/smoking` | 1. Primitive tools | 0 / 7 | ok |
 | `materials:leather` | Leather | Materials | Tanned hide. It's sewn with a needle. | `materials/leather` | 2. Wood, bone and leather | 1 / 18 | ok |
-| `plants:dried_berries` | Dried berries | Food | A handful of berries dried on a rack. They never spoil: a sweet bite in winter or on the road. | `plants/dried_fruit` | 2. Wood, bone and leather | 0 / 7 | ok |
-| `plants:dried_mushrooms` | Dried mushrooms | Food | Mushrooms dried on strings. Light, they never spoil and feed well. | `plants/dried_fruit` | 2. Wood, bone and leather | 0 / 2 | ok |
-| `plants:pastila` | Pastila | Food | Apple mash dried into a thin sheet, sometimes with tart berries. Sweet, it never spoils. | `plants/dried_fruit` | 2. Wood, bone and leather | 0 / 3 | ok |
+| `plants:puffball` | Puffball | Food |  | `plants/puffball` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:puffball_powder` | Puffball powder | Healing | The dried puffball crumbled to brown dust. Sprinkled on a wound it stops the blood: heals at once, more than a bandage. | `plants/puffball` | 2. Wood, bone and leather | 0 / 1 | ok |
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 2 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food | Crisp dark sheets dried on the rack. They keep long and fill more than fresh. | `resources/flotsam` | 2. Wood, bone and leather | 0 / 1 | ok |
@@ -269,13 +264,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:canvas_mini_tall` | Narrow canvas | Decor | A narrow canvas two cells tall. Hang it on a wall and paint a picture 8 by 16 points with dyes. | `tools/paintings` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:potters_wheel` | Potter's wheel | Stations |  | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
 | `tools:raw_pot` | Raw pot | Materials | A pot shaped of clay. It still has to be fired in a kiln. | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
-| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 35 | ok |
+| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 39 | ok |
 | `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
 | `materials:raw_crucible` | Raw crucible | Materials | A thick-walled bowl of clay with sand. It still has to be fired in a kiln. | `materials/bronze` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:crucible` | Crucible | Materials | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 3 | ok |
 | `materials:bronze_bar` | Bronze ingot | Materials | Copper with tin: harder than copper. Bronze makes tools that can mine iron ore. | `materials/bronze` | 4. Bronze | 1 / 18 | ok |
 | `materials:steel_bar` | Steel ingot | Materials | Iron soaked with carbon: harder and springier. Steel makes the best tools. | `materials/steel` | 6. Steel | 1 / 15 | ok |
 | `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 5 | ok |
+| `plants:nettle_leaves` | Nettle leaves | Materials |  | `plants/nettle` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:nettle_salve` | Nettle salve | Healing | Nettle boiled down in fat. Spread on wounds, it heals a great deal over a minute. | `plants/nettle` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `plants:roasted_acorns` | Roasted acorns | Food | Acorns roasted in a pot over a campfire. Filling, but a little bitter. | `plants/roasted_acorns` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 2 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 3 | ok |
@@ -364,8 +361,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:tent` | Canvas tent | Furniture | Canvas on poles. Inside it the rain and snow do not wet you, it is warmer, and you sleep on the hay as fast as under a roof. Light to carry. Fold it back into the bag in the build mode. | `tools/tent` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:watering_can` | Watering can | Materials | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:watering_can_full` | Watering can with water | Tools | Waters the beds. The water lasts for ten cells. | `tools/watering_can` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 31 | ok |
-| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 32 | ok |
+| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 33 | ok |
+| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 34 | ok |
 | `tools:waterskin_sea` | Waterskin with sea water | Materials | Salty, not for drinking. Boil it on a campfire: right in the waterskin half boils off, in a clay pot little. | `tools/waterskin` | 2. Wood, bone and leather | 1 / 3 | ok |
 | `animals:meat_stew` | Meat stew | Food | Meat boiled with a turnip and a carrot. Fills more than roast meat, heals a little and warms you for a long while. | `animals/stew` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `animals:fish_soup` | Fish soup | Food | Fish boiled with a carrot. Fills more than roast fish, and a hot bowl warms you for a while. | `animals/stew` | 3. Pottery and early metalworking | 1 / 7 | ok |
@@ -401,13 +398,21 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:pickled_mushrooms` | Pickled mushrooms | Food | Mushrooms in vinegar. Keep for two months. | `plants/fermenting` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:thyme` | Thyme sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:mint` | Mint sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:dried_thyme` | Dried thyme | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a warming tea. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 2 | ok |
-| `plants:dried_mint` | Dried mint | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a tea that gives strength. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 2 | ok |
+| `plants:dried_thyme` | Dried thyme | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a warming tea. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 4 | ok |
+| `plants:dried_mint` | Dried mint | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a tea that gives strength. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 3 | ok |
 | `plants:thyme_tea` | Thyme tea | Materials | A hot cup that warms from inside: for a while the cold bites less. Good before a long road in winter. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 2 | warnings: 1 |
 | `plants:mint_tea` | Mint tea | Materials | A fresh brew that brings strength back: stamina fills up, and for a while work tires less. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | warnings: 1 |
 | `plants:fireweed` | Fireweed leaves | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:dried_fireweed` | Dried fireweed | Materials | Leaves dried on the rack. They keep long; brewed with water they make a tea that heals. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 2 | ok |
+| `plants:dried_fireweed` | Dried fireweed | Materials | Leaves dried on the rack. They keep long; brewed with water they make a tea that heals. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 3 | ok |
 | `plants:fireweed_tea` | Fireweed tea | Healing | A dark amber brew from the burns: it quenches thirst and slowly mends wounds. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `plants:herbal_blend` | Herbal blend | Healing | Thyme, mint and fireweed brewed together: it drives an illness out at once, warms, gives strength and mends a little. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `plants:healing_balm` | Healing balm | Healing | The herbalist's best: nettle salve with thyme and moss. Heals the most and drives out an illness. | `plants/herbal_tea` | 3. Pottery and early metalworking | 0 / 1 | ok |
+| `plants:rosehip` | Rose hip | Food |  | `plants/rosehip` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:rosehip_bush` | Rose hip bush | Planting |  | `plants/rosehip` | 1. Primitive tools | 1 / 1 | ok |
+| `plants:rosehip_tea` | Rosehip tea | Healing | A tart red brew: it eases an illness and slowly mends wounds over a minute. | `plants/rosehip` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `plants:dried_berries` | Dried berries | Food | A handful of berries dried on a rack. They never spoil: a sweet bite in winter or on the road. | `plants/dried_fruit` | 2. Wood, bone and leather | 0 / 7 | ok |
+| `plants:dried_mushrooms` | Dried mushrooms | Food | Mushrooms dried on strings. Light, they never spoil and feed well. | `plants/dried_fruit` | 2. Wood, bone and leather | 0 / 2 | ok |
+| `plants:pastila` | Pastila | Food | Apple mash dried into a thin sheet, sometimes with tart berries. Sweet, it never spoils. | `plants/dried_fruit` | 2. Wood, bone and leather | 0 / 3 | ok |
 | `plants:vegetable_stew` | Vegetable stew | Food | Turnip, carrot and peas boiled in a pot. Fills more than the vegetables eaten raw, and a hot bowl warms you for a while. | `plants/stew` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `plants:mushroom_stew` | Mushroom stew | Food | Mushrooms and a turnip boiled in a pot. Thick and filling; a hot bowl warms you for a while. | `plants/stew` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:well` | Well | Stations | A stone well with a windlass. Never runs dry: with a bucket in the bag, drink your fill and top up every vessel. | `tools/well` | 1. Primitive tools | 1 / 1 | ok |
@@ -419,7 +424,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction | A big glass window, two cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction | A window the whole wall wide, three cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 
-## Recipes (`recipes`, 338)
+## Recipes (`recipes`, 343)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -498,18 +503,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:smoked_fish_from_catfish` | Smoked fish | Food |  | `animals/smoking` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:smoked_fish_from_perch` | Smoked fish | Food |  | `animals/smoking` | 1. Primitive tools | 3 / 0 | ok |
 | `materials:leather` | Leather | Materials |  | `materials/leather` | 2. Wood, bone and leather | 4 / 0 | ok |
-| `plants:dried_berries_from_blueberry` | Dried blueberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_berries_from_raspberry` | Dried raspberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_berries_from_currant` | Dried currants | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_berries_from_cranberry` | Dried cranberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_berries_from_cherry` | Dried cherries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_berries_from_rowan` | Dried rowan berries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_berries_from_rosehip` | Dried rosehips | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_mushrooms` | Dried mushrooms | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:dried_mushrooms_from_morel` | Dried morels | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:pastila` | Apple pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:pastila_from_cranberry` | Cranberry pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 4 / 0 | ok |
-| `plants:pastila_from_rowan` | Rowan pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 4 / 0 | ok |
+| `plants:puffball_powder` | Puffball powder | Healing |  | `plants/puffball` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `resources:planks_from_driftwood` | Plank of driftwood | Blocks |  | `resources/flotsam` | 1. Primitive tools | 3 / 0 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food |  | `resources/flotsam` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `plants:compost_bin` | Compost bin | Stations |  | `plants/compost` | 1. Primitive tools | 5 / 0 | ok |
@@ -615,6 +609,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:bronze_bar` | Bronze ingot | Materials |  | `materials/bronze` | 3. Pottery and early metalworking | 6 / 0 | ok |
 | `materials:steel_bar` | Steel ingot | Materials |  | `materials/steel` | 5. Iron | 5 / 0 | ok |
 | `materials:tar` | Tar | Materials |  | `materials/tar` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:nettle_salve` | Nettle salve | Healing |  | `plants/nettle` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:roasted_acorns` | Roasted acorns | Food |  | `plants/roasted_acorns` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `plants:bone_glue_from_sundew` | Sundew glue | Materials |  | `plants/sundew` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 5 / 0 | ok |
@@ -743,6 +738,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:mint_tea` | Mint tea | Materials |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
 | `plants:dried_fireweed` | Dried fireweed | Materials |  | `plants/herbal_tea` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `plants:fireweed_tea` | Fireweed tea | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:herbal_blend` | Herbal blend | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 8 / 0 | ok |
+| `plants:healing_balm` | Healing balm | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
 | `plants:salted_meat_from_raw_meat` | Meat in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_roach` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_pike` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
@@ -751,6 +748,19 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:salted_fish_from_parrotfish` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_catfish` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_perch` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
+| `plants:rosehip_tea` | Rosehip tea | Healing |  | `plants/rosehip` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:dried_berries_from_blueberry` | Dried blueberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_berries_from_raspberry` | Dried raspberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_berries_from_currant` | Dried currants | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_berries_from_cranberry` | Dried cranberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_berries_from_cherry` | Dried cherries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_berries_from_rowan` | Dried rowan berries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_berries_from_rosehip` | Dried rosehips | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_mushrooms` | Dried mushrooms | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:dried_mushrooms_from_morel` | Dried morels | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:pastila` | Apple pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:pastila_from_cranberry` | Cranberry pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 4 / 0 | ok |
+| `plants:pastila_from_rowan` | Rowan pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `plants:vegetable_stew` | Vegetable stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
 | `plants:mushroom_stew` | Mushroom stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
 | `tools:waterskin_full_from_pot` | Boil sea water in a pot | Materials |  | `tools/boiled_water` | 3. Pottery and early metalworking | 5 / 0 | ok |
@@ -848,9 +858,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:currant` | Currant |  |  | `plants/currant` | 3 / 4 | ok |
 | `plants:juniper` | Juniper |  |  | `plants/juniper` | 2 / 3 | ok |
 | `plants:raspberry` | Raspberry |  |  | `plants/raspberry` | 3 / 4 | ok |
-| `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 5 | ok |
 | `plants:shrub` | Bush |  |  | `plants/shrub` | 2 / 23 | ok |
 | `plants:banana` | Banana |  |  | `plants/banana` | 3 / 2 | ok |
+| `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 5 | ok |
 
 ## Plants (`plants`, 36)
 
@@ -873,9 +883,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:mushrooms` | Mushrooms | mushrooms |  | `plants/mushrooms` | 1 / 2 | ok |
 | `plants:glow_mushrooms` | Glowing mushrooms | glow_mushrooms |  | `plants/mushrooms` | 1 / 0 | ok |
 | `plants:morel` | Morels | custom |  | `plants/mushrooms` | 2 / 0 | ok |
-| `plants:nettle` | Nettle | custom |  | `plants/nettle` | 2 / 0 | ok |
 | `plants:peas` | Peas | crop |  | `plants/peas` | 1 / 1 | ok |
-| `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 6 / 0 | ok |
 | `plants:reeds` | Reed | reeds |  | `plants/reeds` | 1 / 0 | ok |
 | `plants:turnip` | Turnip | crop |  | `plants/turnip` | 2 / 1 | ok |
 | `plants:water_lily` | Water lily | custom |  | `plants/water_lily` | 13 / 0 | ok |
@@ -883,8 +891,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:moss` | Moss | moss |  | `plants/moss` | 1 / 0 | ok |
 | `plants:oak_sapling` | Oak sapling | sapling |  | `plants/oak` | 2 / 1 | ok |
 | `plants:spruce_sapling` | Spruce sapling | sapling |  | `plants/spruce` | 2 / 1 | ok |
+| `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 6 / 0 | ok |
 | `plants:flax` | Flax | custom |  | `plants/flax` | 5 / 0 | ok |
 | `plants:sown_flax` | Flax | crop |  | `plants/flax` | 2 / 1 | ok |
+| `plants:nettle` | Nettle | custom |  | `plants/nettle` | 2 / 0 | ok |
 | `plants:sundew` | Sundew | custom |  | `plants/sundew` | 6 / 0 | ok |
 | `plants:ears` | Ears | ears |  | `plants/ears` | 1 / 2 | ok |
 | `plants:wheat` | Wheat | crop |  | `plants/ears` | 1 / 1 | ok |
@@ -1085,13 +1095,13 @@ Below 30 you are cold: stamina fills only to 60 and wounds do not heal. Below 12
 Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. | `core` | 0 / 0 | ok |
 | `core:illness` | Illness |  | Food past half its freshness may upset your stomach, the staler the likelier; so may a gulp of raw water from a lake or a river, and more often from a swamp. A waterskin, a well, rain and boiled water are safe.
 While ill, satiety goes half as fast again and work, jumps and swimming cost half as much stamina again. It never takes health and passes by itself in two game days.
-A cup of herbal tea takes half the time left off. | `core` | 0 / 0 | ok |
+A cup of herbal tea takes half the time left off, more with herbalism; the herbal blend and the healing balm cure at once. | `core` | 0 / 0 | ok |
 | `core:wet` | Wet clothes |  | Rain under the open sky soaks you in a few minutes, snow four times slower; in water you are wet through at once. A drop beside the bars shows it.
 Wet clothes keep only half their warmth. They dry by themselves in about a quarter of a game day, twice as fast under a roof and much faster by a fire. | `core` | 0 / 0 | ok |
 | `core:rain` | Rain |  | Rain soaks your clothes and falls on the fires under the open sky. Beds in the rain are watered by it. | `core` | 0 / 0 | ok |
 | `core:snow` | Snow |  | Snow falls only in winter. It lies on the ground, and hands can gather it. Still water freezes: cut a hole in the ice to fish through it. | `core` | 0 / 0 | ok |
-| `core:wounds` | Health |  | Health is the row of cells by the heart: 100, ten cells of 10. Hardiness adds a cell every second level, up to five more. Golden cells over the row (a hearty meal, a tea, sleep by a fire: up to 30) are lost first and fade with time.
-It heals by itself, 50 a game day, while satiety is over 50, water over 25 and you are not cold; asleep, twice as fast. A bandage heals at once, a poultice over a while.
+| `core:wounds` | Health |  | Health is the row of cells by the heart: 100, ten cells of 10. Physique adds a cell every second level, up to five more. Golden cells over the row (a hearty meal, a tea, sleep by a fire: up to 30) are lost first and fade with time.
+It heals by itself, 50 a game day, while satiety is over 50, water over 25 and you are not cold; asleep, twice as fast. A bandage or puffball powder heals at once, a poultice, nettle salve or the healing balm over a while, a rosehip or fireweed tea as you drink. Herbalism makes every medicine heal more.
 It is lost to hunger and thirst at zero, to freezing, to falls from more than 6 levels (8 for each level more, half into shallow water), to fire, to drowning and to blows of beasts and players. At zero you die. | `core` | 0 / 0 | ok |
 | `core:sleep` | Vigour and sleep |  | Vigour is the bar under the moon, 100 at most. Awake it drops by 45 a game day. Below 25 you are sleepy: stamina fills only to 60 and comes back half as fast.
 Sleep brings it back, 150 a game day, faster under a roof and on bedding, faster still after a calming tea. Asleep, stamina comes back and wounds heal twice as fast. You can lie down once vigour is below 90, and you wake by yourself when rested in daylight.
@@ -1167,7 +1177,7 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 |---|---|---|---|---|---|---|
 | `core:default` | Standard terrain |  | The noises and numbers every world's land is laid out by. | `core` | 0 / 0 | ok |
 
-## skills (`skills`, 12)
+## skills (`skills`, 13)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1177,7 +1187,8 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes up to the tenth: leather and cloth at 1, pottery and the forge at 2, dyes and bone glue at 3, lamps at 4, then the boat, the composite bow, the brick stove and the bell. | `core` | 1 / 0 | ok |
 | `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil, and metal tools. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: the copper bar at once, copper tools at 3, bronze at 5, iron at 7, steel at 9, the finest work at 10. | `core` | 1 / 0 | ok |
 | `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens big doors and the boardwalk, paving and roof tiles, then windows. | `core` | 1 / 0 | ok |
-| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and drying at 1, stews and teas at 2, smoking at 3, bread and drinks at 4. | `core` | 1 / 0 | ok |
+| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and drying at 1, stews and pastila at 2, smoking at 3, bread and drinks at 4. Teas are herbalism. | `core` | 1 / 0 | ok |
+| `core:herbalism` | Herbalism |  | Bandages, poultices, herbal teas and medicines. Makes them faster; medicines heal more and teas drive an illness out sooner. Levels open new recipes: the bandage at once, the poultice and dried herbs at 1, teas at 2, rosehip tea at 3, puffball powder at 4, nettle salve at 6, the herbal blend at 8, the healing balm at 10. | `core` | 1 / 0 | ok |
 | `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the snare. | `core` | 1 / 0 | ok |
 | `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the fish trap, the winter rod and the ice auger. | `core` | 1 / 0 | ok |
 | `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water. | `core` | 1 / 0 | ok |

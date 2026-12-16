@@ -1,0 +1,11 @@
+# Recipes of the "Puffball" bundle: the powder dries on the drying rack ("Tools"); herbalism's work (`skill: heal`).
+- id: puffball_powder
+  title: "[plants.recipes.puffball_powder]"
+  makes: puffball_powder
+  skill: heal
+  level: 4
+  count: 2
+  needs: {puffball: 1}
+  at: tools:drying_rack
+  process: refine
+  time: 8
