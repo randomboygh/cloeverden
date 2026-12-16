@@ -17,10 +17,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 209 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 59 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Crafting (`craft`) | 213 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 61 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 55 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 64 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -228,6 +228,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Waterskin `tools:waterskin` | Waterskin ×1 | Leather ×1, Cord ×1 | — | hands | bone needle (wear 1) | 6 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Dye vat `plants:dye_vat` | Dye vat ×1; by-product: Waterskin ×1 | Planks ×6, Cord ×2, Waterskin with water ×1 | — | Workbench | — | 8 s | Craftsmanship 3 | 6 | 2. Wood, bone and leather | — |
 | Fermenting barrel `plants:fermenting_barrel` | Fermenting barrel ×1 | Planks ×6, Branch ×4, Cord ×2 | — | Workbench | — | 12 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
+| Log hive `plants:log_hive` | Log hive ×1 | Log ×1, Planks ×1, Cord ×1 | — | hands | axe (wear 2) | 14 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Frame hive `plants:frame_hive` | Frame hive ×1 | Planks ×8, Branch ×2, Cord ×1 | — | Workbench | — | 16 s | Building 2 | 5 | 1. Primitive tools | — |
+| Smoker `plants:smoker` | Smoker ×1 | Clay pot ×1, Fiber ×3, Branch ×1 | — | hands | — | 4 s | Craftsmanship 1 | 8 | 3. Pottery and early metalworking | — |
+| Wax candle `plants:wax_candle` | Wax candle ×1 | Beeswax ×1, Fiber ×1 | — | hands | — | 3 s | Craftsmanship 1 | 7 | 1. Primitive tools | — |
 | Well `tools:well` | Well ×1 | Stone ×16, Log ×2, Planks ×6, Cord ×3 | — | Workbench | — | 16 s | Digging 2 | 5 | 1. Primitive tools | — |
 | Bucket `tools:bucket` | Bucket ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Window `tools:window` | Window ×1 | Planks ×1, Glass ×2 | — | Workbench | — | 4 s | Building 3 | 7 | 3. Pottery and early metalworking | — |
@@ -287,6 +291,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fish in vinegar `plants:salted_fish_from_parrotfish` | Salted fish ×2 | Parrotfish ×2, Vinegar ×1 | — | hands | — | 3 s | Cook 3 | 6 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch`, Fish in vinegar `plants:salted_fish_from_roach`, Fish in vinegar `plants:salted_fish_from_pike`, Fish in vinegar `plants:salted_fish_from_salmon`, Fish in vinegar `plants:salted_fish_from_cod`, Fish in vinegar `plants:salted_fish_from_catfish`, Fish in vinegar `plants:salted_fish_from_perch` |
 | Fish in vinegar `plants:salted_fish_from_catfish` | Salted fish ×2 | Catfish ×2, Vinegar ×1 | — | hands | — | 3 s | Cook 3 | 6 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch`, Fish in vinegar `plants:salted_fish_from_roach`, Fish in vinegar `plants:salted_fish_from_pike`, Fish in vinegar `plants:salted_fish_from_salmon`, Fish in vinegar `plants:salted_fish_from_cod`, Fish in vinegar `plants:salted_fish_from_parrotfish`, Fish in vinegar `plants:salted_fish_from_perch` |
 | Fish in vinegar `plants:salted_fish_from_perch` | Salted fish ×2 | Perch ×2, Vinegar ×1 | — | hands | — | 3 s | Cook 3 | 6 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch`, Fish in vinegar `plants:salted_fish_from_roach`, Fish in vinegar `plants:salted_fish_from_pike`, Fish in vinegar `plants:salted_fish_from_salmon`, Fish in vinegar `plants:salted_fish_from_cod`, Fish in vinegar `plants:salted_fish_from_parrotfish`, Fish in vinegar `plants:salted_fish_from_catfish` |
+| Honey and wax `plants:honey_from_honeycomb` | Honey ×2; by-product: Beeswax ×1 | Honeycomb ×1 | — | hands | — | 3 s | Cook 1 | 6 | 1. Primitive tools | — |
+| Mead wort `plants:mead_wort` | Mead wort ×2; by-product: Waterskin ×1 | Honey ×2, Waterskin with water ×1 | — | hands | — | 3 s | Cook 5 | 7 | 2. Wood, bone and leather | — |
 | Dried blueberries `plants:dried_berries_from_blueberry` | Dried berries ×1 | Blueberry ×3 | — | Drying rack | — | 8 s | Cook 1 | 4 | 2. Wood, bone and leather | Dried raspberries `plants:dried_berries_from_raspberry`, Dried currants `plants:dried_berries_from_currant`, Dried cranberries `plants:dried_berries_from_cranberry`, Dried cherries `plants:dried_berries_from_cherry`, Dried rowan berries `plants:dried_berries_from_rowan`, Dried rosehips `plants:dried_berries_from_rosehip` |
 | Dried raspberries `plants:dried_berries_from_raspberry` | Dried berries ×1 | Raspberry ×3 | — | Drying rack | — | 8 s | Cook 1 | 4 | 2. Wood, bone and leather | Dried blueberries `plants:dried_berries_from_blueberry`, Dried currants `plants:dried_berries_from_currant`, Dried cranberries `plants:dried_berries_from_cranberry`, Dried cherries `plants:dried_berries_from_cherry`, Dried rowan berries `plants:dried_berries_from_rowan`, Dried rosehips `plants:dried_berries_from_rosehip` |
 | Dried currants `plants:dried_berries_from_currant` | Dried berries ×1 | Currant ×3 | — | Drying rack | — | 8 s | Cook 1 | 4 | 2. Wood, bone and leather | Dried blueberries `plants:dried_berries_from_blueberry`, Dried raspberries `plants:dried_berries_from_raspberry`, Dried cranberries `plants:dried_berries_from_cranberry`, Dried cherries `plants:dried_berries_from_cherry`, Dried rowan berries `plants:dried_berries_from_rowan`, Dried rosehips `plants:dried_berries_from_rosehip` |
@@ -381,6 +387,15 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Herbal blend `plants:herbal_blend` | Herbal blend ×2; by-product: Waterskin ×1 | Dried thyme ×1, Dried mint ×1, Dried fireweed ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Herbalism 8 | 8 | 3. Pottery and early metalworking | — |
 | Healing balm `plants:healing_balm` | Healing balm ×1 | Nettle salve ×1, Dried thyme ×2, Moss ×2 | Clay pot ×1 | Campfire (or Fireplace) | — | 8 s | Herbalism 10 | 9 | 3. Pottery and early metalworking | — |
 | Rosehip tea `plants:rosehip_tea` | Rosehip tea ×2; by-product: Waterskin ×1 | Rose hip ×6, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Herbalism 3 | 8 | 3. Pottery and early metalworking | — |
+| Blueberry jam `plants:blueberry_jam` | Blueberry jam ×1 | Blueberry ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Raspberry jam `plants:raspberry_jam` | Raspberry jam ×1 | Raspberry ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Currant jam `plants:currant_jam` | Currant jam ×1 | Currant ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Cranberry jam `plants:cranberry_jam` | Cranberry jam ×1 | Cranberry ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Rose hip jam `plants:rosehip_jam` | Rose hip jam ×1 | Rose hip ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Rowan jam `plants:rowan_jam` | Rowan jam ×1 | Rowan ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Cherry jam `plants:cherry_jam` | Cherry jam ×1 | Cherries ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Apple jam `plants:apple_jam` | Apple jam ×1 | Apple ×2, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Honey gingerbread `plants:honey_gingerbread` | Honey gingerbread ×2 | Flour ×2, Honey ×1 | — | Kiln | — | 6 s | Cook 6 | 7 | 3. Pottery and early metalworking | — |
 | Vegetable stew `plants:vegetable_stew` | Vegetable stew ×2; by-product: Waterskin ×1 | Turnip ×1, Carrot ×1, Peas ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Mushroom stew `plants:mushroom_stew` | Mushroom stew ×2; by-product: Waterskin ×1 | Mushroom ×4, Turnip ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Boil sea water in a pot `tools:waterskin_full_from_pot` | Waterskin with water ×1; by-product: Salt ×1 (50%) | Waterskin with sea water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Boil sea water `tools:waterskin_full_from_waterskin_sea` |
