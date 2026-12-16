@@ -68,6 +68,11 @@ uniform float glass_wind = 0.0;
 // high with a low sun, low at noon), zw the way across the screen
 // away from the sun (x right, y down), where the bow stands.
 uniform vec4 rainbow = vec4(0.0);
+// The northern lights on a winter night in a polar land (AirEffects._aurora): x how strong
+// (0..1), y their own clock (seconds: the curtains fold and drift by it), z how far the view
+// has turned (radians), so the curtains move across the sky as it turns, w the night's own
+// salt, so each night's curtains hang differently.
+uniform vec4 aurora = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -295,6 +300,54 @@ bool flake_arm(vec2 d, float r) {
 	d = abs(d);
 	bool arm = (d.x == 0.0 && d.y <= r) || (d.y == 0.0 && d.x <= r) || (d.x == d.y && d.x <= r - 1.0);
 	return arm || (r >= 4.0 && ((d.x == r - 1.0 && d.y == 1.0) || (d.y == r - 1.0 && d.x == 1.0)));
+}
+
+// The northern lights at pixel `p` of the screen's own grid (a picture `size` pixels): two
+// folded curtains across the top of the view, where the sky would be, each with a sharp
+// green lower hem, rays running up from it and a violet glow fading above; they fold, drift
+// and breathe slowly by aurora.y and stay put on the glass as the world glides, like the
+// rainbow. rgb their colour, a how much of it, in steps of an eighth, dithered by whole pixels.
+vec4 aurora_at(vec2 p, vec2 size) {
+	float t = aurora.y;
+	float salt = aurora.w;
+	// Across in screen heights, so the folds are as wide on a tall screen as on a wide one.
+	float x = (p.x + 0.5 - size.x * 0.5) / size.y + aurora.z * 0.45;
+	float y = (p.y + 0.5) / size.y;
+	vec4 out_c = vec4(0.0);
+	for (int i = 0; i < 2; i++) {
+		float k = float(i);
+		float xs = x * (1.0 + k * 0.35) + salt * (3.1 + k * 1.7);
+		// The hem: a slow wave with folds on it, lower on the nearer curtain.
+		float hem = 0.165 + k * 0.09 + 0.045 * sin(xs * 2.3 + t * 0.07) + 0.025 * sin(xs * 6.1 - t * 0.13)
+			+ 0.05 * (texture(cloud_noise, vec2(xs * 0.35 + t * 0.004, 0.31 + k * 0.4)).r - 0.5);
+		float d = hem - y;
+		if (d < -0.012 || d > 0.32) {
+			continue;
+		}
+		// Rays: the noise read along the hem only, so it streaks upward; they crawl along slowly.
+		float ray = texture(cloud_noise, vec2(xs * 7.0 + t * 0.02, 0.7 + k * 0.23)).r * 0.6
+			+ texture(cloud_noise, vec2(xs * 19.0 - t * 0.03, 0.2 + k * 0.31)).r * 0.4;
+		ray = smoothstep(0.3, 0.75, ray);
+		// Where along it the curtain is bright and where it thins out to nothing.
+		float lit = smoothstep(0.36, 0.6, texture(cloud_noise, vec2(xs * 0.22 - t * 0.003, 0.13 + k * 0.5)).r);
+		// The taller the ray, the brighter: they shoot up from the hem.
+		float tall = 0.03 + 0.13 * ray;
+		float f = d < 0.0 ? 1.0 + d / 0.012 : exp(-d / tall) * (0.3 + 0.7 * ray);
+		// The hem's own bright line.
+		f += d >= 0.0 ? 0.5 * (1.0 - smoothstep(0.0, 0.012, d)) : 0.0;
+		float a = clamp(f * lit, 0.0, 1.2) * (0.5 - k * 0.18);
+		// Green low, through teal to violet high, a faint pink under the brightest hems.
+		vec3 col = mix(vec3(0.3, 1.0, 0.55), vec3(0.25, 0.75, 0.8), smoothstep(0.02, 0.1, d));
+		col = mix(col, vec3(0.7, 0.3, 1.0), smoothstep(0.06, 0.2, d));
+		col = mix(col, vec3(1.0, 0.4, 0.65), (1.0 - smoothstep(-0.012, 0.0, d)) * 0.6);
+		out_c.rgb = out_c.a + a > 0.0 ? mix(out_c.rgb, col, a / (out_c.a + a)) : out_c.rgb;
+		out_c.a = 1.0 - (1.0 - out_c.a) * (1.0 - clamp(a, 0.0, 1.0));
+	}
+	out_c.a *= aurora.x;
+	ivec2 b = ivec2(mod(p, 4.0));
+	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	out_c.a = floor(out_c.a * 8.0 + (float(m[b.y * 4 + b.x]) + 0.5) / 16.0) / 8.0;
+	return out_c;
 }
 
 // The rainbow at pixel `p` of the screen's own grid (a picture `size` pixels): an arc of
@@ -664,6 +717,17 @@ void fragment() {
 		// Light added in the air, as warm or cool as the hour's light.
 		vec4 bow = rainbow_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);
 		c = 1.0 - (1.0 - c) * (1.0 - clamp(bow.rgb * tint, 0.0, 1.0) * bow.a);
+	}
+	if (aurora.x > 0.0) {
+		// Their light on the land: a green glow over what is light already (snow, ice), in
+		// broad bands drifting across the ground, and the curtains over the sky.
+		vec2 q = px / 16.0;
+		float band = texture(cloud_noise, q / 60.0 + vec2(aurora.y * 0.002, aurora.w)).r;
+		band = floor(clamp((band - 0.3) * 2.5 + dither * 0.3, 0.0, 1.0) * 4.0 + 0.5) / 4.0;
+		float light = max(c.r, max(c.g, c.b));
+		c += vec3(-0.03, 0.3, 0.16) * light * aurora.x * (0.4 + 0.6 * band) + vec3(0.0, 0.02, 0.015) * aurora.x * band;
+		vec4 lights = aurora_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);
+		c = 1.0 - (1.0 - c) * (1.0 - clamp(lights.rgb, 0.0, 1.0) * lights.a);
 	}
 	if (haze_amount > 0.0) {
 		// Banks from two layers of noise, in whole pixels, with a dithered edge.

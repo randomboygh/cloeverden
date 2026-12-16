@@ -228,6 +228,10 @@ var mist := 0.0
 var mist_clock := 0.0
 var mist_target := 0.0
 const MIST_EASE := 0.25
+## The northern lights of the biome round the player (Biomes.aurora), eased in the same way
+## (AirEffects._aurora reads it).
+var aurora_land := 0.0
+var _aurora_target := 0.0
 ## Towards the sun or the moon in the sky, as _aim_sun last put it.
 var to_sun := Vector3.UP
 ## How high the sun is, -1 at midnight to 1 at noon, 0 as it rises and sets (to_sun is
@@ -835,7 +839,8 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	rays.to_sun = to_sun
 
 
-## Eases `mist` toward the mist of the biome under the player, looked up every second.
+## Eases `mist` toward the mist of the biome under the player, looked up every second, and
+## `aurora_land` toward its northern lights.
 func _ease_mist(delta: float) -> void:
 	mist_clock -= delta
 	if mist_clock <= 0.0 and game.player != null and game.world != null:
@@ -843,7 +848,9 @@ func _ease_mist(delta: float) -> void:
 		var p: Vector3 = game.player.position
 		var b: int = game.world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
 		mist_target = 0.0 if b == WorldData.NO_BIOME else Biomes.mist(b)
+		_aurora_target = 0.0 if b == WorldData.NO_BIOME else Biomes.aurora(b)
 	mist = move_toward(mist, mist_target, delta * MIST_EASE)
+	aurora_land = move_toward(aurora_land, _aurora_target, delta * MIST_EASE)
 
 
 ## The fog on the ground (Clock.ground_fog, see fog_at in common.gdshaderinc): the

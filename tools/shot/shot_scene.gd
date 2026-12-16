@@ -481,6 +481,9 @@ func _settle(shot: Dictionary) -> void:
 		# The rainbow comes in slowly (AirEffects.RAINBOW_EASE): shown at once.
 		if shot.has("rainbow") and main.effects.air != null:
 			main.effects.air.rainbow = shot.rainbow
+		# The northern lights held on as strong as asked, whatever the night's roll.
+		if shot.has("aurora") and main.effects.air != null:
+			main.effects.air.held["aurora"] = shot.aurora
 		main.session.clock.puddles = shot.get("puddles", 0.0)
 		# Ice on the puddles after a frosty night (Sky.puddle_ice), pinned.
 		main.sky.ice_pin = shot.get("ice", -1.0)
