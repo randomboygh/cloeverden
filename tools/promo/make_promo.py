@@ -173,10 +173,28 @@ def clip_frames(folder: str, shot: str) -> list:
     return [os.path.join(folder, f) for _, f in found]
 
 
+def _trim_quiet(piece, rate: int, ch: int):
+    """A piece without the quiet at its two ends (its last notes dying away, a breath before the first): the music
+    goes on without a gap where one piece gives way to the next. Quiet is a tenth of a second under 8% of the
+    piece's loudest; a quarter of a second of it is kept at each end for the crossfade."""
+    step = max(1, rate // 10) * ch
+    loud = max((abs(x) for x in piece), default=0)
+    if loud == 0:
+        return piece
+    level = [max(abs(x) for x in piece[i:i + step]) for i in range(0, len(piece), step)]
+    heard = [i for i, v in enumerate(level) if v > 0.08 * loud]
+    if not heard:
+        return piece
+    keep = int(0.25 * rate) * ch
+    a = max(0, heard[0] * step - keep)
+    b = min(len(piece), (heard[-1] + 1) * step + keep)
+    return piece[a:b]
+
+
 def music_wav(cfg: dict, seconds: float, out: str, frames: str) -> str:
     """The theme from tools/music_preview.gd, cut to the teaser and faded: its pieces of
-    `seeds` one after another (each piece is some 25-35 s), each next one coming in over the
-    last `join` seconds of the one before."""
+    `seeds` one after another (each piece is some 25-35 s, its quiet ends cut off), each next one coming in over the
+    last `join` seconds of the one before, so the music never stops between them."""
     import array
     m = cfg["music"]
     rate = width = ch = 0
@@ -191,6 +209,7 @@ def music_wav(cfg: dict, seconds: float, out: str, frames: str) -> str:
         with wave.open(src) as w:
             rate, width, ch = w.getframerate(), w.getsampwidth(), w.getnchannels()
             piece = array.array("h", w.readframes(w.getnframes()))
+        piece = _trim_quiet(piece, rate, ch)
         k = min(len(data), len(piece), int(m.get("join", 3.0) * rate) * ch)
         for i in range(k):
             # The piece before fades out as this one comes in.

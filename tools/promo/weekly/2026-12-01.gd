@@ -11,14 +11,20 @@ static var SHOTS := {
 	# A tree felled with the axe (#975, #912, #916): blows until it falls whole, west across the view, its crown
 	# crumpling on the ground, its shadow turning with it.
 	"week-fell": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 6, "warm": true,
-		"clear_trees": [-12, -1, 12, 18], "plant": [["plants:oak", -3, -3]],
+		"clear_trees": [-12, 10, 12, 18], "plant": [["plants:oak", -3, -3], ["plants:birch", 7, -9], ["plants:linden", 11, -5],
+			["plants:birch", -13, 1], ["plants:oak", 9, 7]],
+		"bushes": [["plants:shrub", 4, -4], ["plants:raspberry", 6, 1], ["plants:shrub", -5, 3], ["plants:currant", 2, 5],
+			["plants:rosehip", -2, 8], ["plants:shrub", 7, 10], ["plants:raspberry", -9, 6]],
 		"looks": {"build": "stocky", "skin": 4, "hair": "short", "hair_colour": 2, "eyes": 1, "face": "beard"},
 		"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:leather_trousers", "tools:high_boots"],
 		"hands": {"tool": "tools:iron_axe", "facing": "w", "stay": true}, "skills": {"chop": 9},
 		"acts": [[10, 120, "chop", -3, -3]], "frames_every": 170}),
 	# A blueprint on uneven ground levels it (#901) as it is built, block by block at the hands' pace (#920).
 	"week-build": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "warm": true,
-		"uneven": true, "build_mode": "draw", "stroke": false, "touch": true, "hide": ["chunks: grass"],
+		"uneven": true, "build_mode": "draw", "stroke": false, "touch": true,
+		"plant": [["plants:oak", -10, -12], ["plants:birch", 9, -13], ["plants:linden", -11, -3], ["plants:birch", 11, -6]],
+		"bushes": [["plants:shrub", -7, -7], ["plants:raspberry", 8, -2], ["plants:shrub", 4, 2], ["plants:currant", -5, 1],
+			["plants:rosehip", 10, -10], ["plants:shrub", -8, -12]],
 		"stock": [["materials:planks", 200], ["resources:dirt", 60]],
 		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 3, "face": "freckles"},
 		"wear": ["tools:bandana", "tools:apron", "tools:linen_trousers", "tools:moccasins"],
@@ -26,15 +32,24 @@ static var SHOTS := {
 	# Wind waves running over a meadow's grass and ears (#909), the oaks and birches behind swaying clump by clump
 	# (#915) and losing leaves to the gusts (#906); the walker on a trodden path, so the grass does not hide them.
 	"week-wind": CLIP.merged({"time": 0.45, "season": 1, "weather": "partly_cloudy", "find": "meadow", "find_margin": 6,
-		"gust": 1.6, "wind": PI / 4, "trodden": [24, 0, -1], "clear_path": [4, 20, 2],
+		"gust": 2.2, "wind": PI / 4, "trodden": [12, 0, -1],
 		"plant": [["plants:oak", -10, -6], ["plants:birch", -5, -7], ["plants:oak", 0, -6], ["plants:birch", 5, -7],
 			["plants:oak", 10, -6], ["plants:birch", 15, -7], ["plants:oak", 20, -6]],
 		"looks": {"build": "normal", "skin": 7, "hair": "curls", "hair_colour": 0, "eyes": 0, "face": "moustache"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:linen_trousers", "tools:sandals", "tools:shell_beads"],
-		"walk": 0.25, "track": 2, "frames_every": 155}),
+		"frames_every": 155}),
 	# Death (#1010): the player falls on their back, one of the three falls.
-	"week-death": CLIP.merged({"time": 0.5, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 6, "warm": true,
-		"clear_trees": [-10, -8, 10, 18], "hide": ["chunks: grass"],
+	"week-death": CLIP.merged({"time": 0.6, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 8, "warm": true,
+		"clear_trees": [-10, 6, 10, 18],
+		"plant": [["plants:spruce", -7, -8], ["plants:birch", -2, -10], ["plants:spruce", 4, -9], ["plants:pine", 9, -7]],
+		"bushes": [["plants:blueberry", -4, -2], ["plants:juniper", 4, -3], ["plants:blueberry", 5, 2], ["plants:shrub", -6, 3],
+			["plants:juniper", -2, 5], ["plants:blueberry", 7, -6]],
+		"looks": {"build": "thin", "skin": 2, "hair": "long", "hair_colour": 8, "eyes": 2, "on_face": "glasses"},
+		"wear": ["tools:hood", "tools:leather_vest", "tools:kilt", "tools:moccasins", "tools:amber_pendant"],
+		"acts": [[25, 125, "die", "back"]], "frames_every": 125}),
+	# The other place for the death (#1010), to pick from: a path through ears of wild grass at a forest's edge.
+	"week-death-ears": CLIP.merged({"time": 0.5, "season": 1, "weather": "clear", "edge": true, "warm": true,
+		"clear_trees": [-8, -1, 8, 16], "trodden": [10, 1, -1],
 		"looks": {"build": "thin", "skin": 2, "hair": "long", "hair_colour": 8, "eyes": 2, "on_face": "glasses"},
 		"wear": ["tools:hood", "tools:leather_vest", "tools:kilt", "tools:moccasins", "tools:amber_pendant"],
 		"acts": [[25, 125, "die", "back"]], "frames_every": 125}),
@@ -46,12 +61,11 @@ static var SHOTS := {
 		"looks": {"build": "stocky", "figure": "curvy", "skin": 9, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "earrings"},
 		"wear": ["tools:tarred_cloak", "tools:linen_trousers", "tools:high_boots", "tools:crystal_pendant"],
 		"walk": 0.25, "walk_ease": [20, 60], "track": 2, "frames_every": 125}),
-	# Fog glowing warm round fires, torches and lanterns (#934): a foggy night at a forest's edge, a campfire before
-	# the player with a torch, lanterns further off glowing through the fog.
-	"week-fog": CLIP.merged({"time": 0.93, "season": 2, "season_part": 0.2, "moon": 0.5, "weather": "fog", "find": "lawn",
+	# Fog glowing warm round fires and lanterns (#934): a thick fog at night by spruces, a campfire before
+	# the player, lanterns further off glowing through the fog.
+	"week-fog": CLIP.merged({"time": 0.93, "season": 2, "season_part": 0.2, "moon": 0.5, "weather": "dense_fog", "find": "lawn",
 		"find_margin": 8, "warm": true, "clear_trees": [-12, -2, 12, 22],
 		"plant": [["plants:spruce", -9, -7], ["plants:pine", -3, -9], ["plants:spruce", 4, -8], ["plants:spruce", 10, -7]],
-		"hands": {"tool": "tools:torch", "facing": "s", "stay": true},
 		"put": [["core:campfire", [0.0, 3.0], {"fuel": 2000.0, "near": 3}], ["tools:lantern", [-7.0, -4.0], {"near": 3}],
 			["tools:lantern", [8.0, -5.0], {"near": 3}]],
 		"looks": {"build": "normal", "figure": "bust", "skin": 5, "hair": "braids", "hair_colour": 11, "eyes": 1, "face": "war_paint"},
@@ -68,8 +82,8 @@ static var SHOTS := {
 		"frames_every": 230}),
 	# A well in a log cabin's yard (#981): endless water, drawn with a bucket; the player walks up to it.
 	"week-well": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true, "warm": true,
-		"put": [["tools:well", [1.0, 7.0]]], "stock": [["tools:bucket", 1]], "clear_path": [2, 8, 2],
+		"put": [["tools:well", [1.0, 12.0]]], "stock": [["tools:bucket", 1]], "clear_path": [2, 14, 2],
 		"looks": {"build": "stocky", "skin": 6, "hair": "buzz", "hair_colour": 1, "eyes": 5, "face": "long_beard"},
 		"wear": ["tools:leather_hat", "tools:fiber_tunic", "tools:leg_wraps", "tools:bast_shoes", "tools:canvas_backpack"],
-		"walk": 0.25, "walk_way": [0, 1], "walk_ease": [30, 70], "track": 3, "frames_every": 155}),
+		"walk": 0.25, "walk_way": [0, 1], "walk_ease": [65, 100], "track": 3, "frames_every": 155}),
 }
