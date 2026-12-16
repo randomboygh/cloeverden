@@ -341,8 +341,9 @@ def night_camp() -> Canvas:
 		for sx, sy in ((7, 8), (12, 4), (18, 6), (5, 13), (14, 10), (27, 15)):
 			l.put(sx, sy, MOON[1])
 		l.put(12, 4, MOON[0])
-		l.fill(lambda x, y: (x - 22) ** 2 + (y - 8) ** 2 <= 17 and (x - 20) ** 2 + (y - 6.4) ** 2 > 12,
-			lambda x, y: MOON[0] if x > 23.5 else MOON[1])
+		l.fill(lambda x, y: (x - 20.5) ** 2 + (y - 9) ** 2 <= 22 and (x - 17.8) ** 2 + (y - 7.0) ** 2 > 17,
+			lambda x, y: MOON[0] if x < 17.5 else MOON[1])
+		l.put(16, 11, MOON[1])  # the lower horn's tip, one pixel longer
 
 	c.part(sky)
 	c.part(lambda l: spruce(l, 7, 8, 15, 4.6))
