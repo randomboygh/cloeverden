@@ -17,7 +17,8 @@
 # for the first level, each next one 1.45 times dearer (the tenth is about three hours of pure work).
 # mend — by what share medicines (a bandage, a poultice, a healing tea) heal more at the last level; cure — the share
 # of an illness's time left a cure takes off at the last level on top of the item's own `cures` (herbalism: 0.5, 0.3;
-# its points come from making medicines and a point for each health a medicine gives back).
+# its points come from making medicines and a point for each health a medicine gives back); guard — the share taken
+# off the chance to fall ill from stale or raw food and raw water at the last level (herbalism: 0.5).
 # aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
 # Fading (decision 202): fade_after — game days unused before the skill fades; fade — the share of points lost a game
 # day after that; fade_floor — the share of the best points it never fades below (3, 0.01, 0.5 by default).
@@ -107,6 +108,7 @@
   care: 0.0
   mend: 0.5
   cure: 0.3
+  guard: 0.5
 - id: hunting
   title: "[core.skills.hunting]"
   description: "[core.skills.hunting.about]"

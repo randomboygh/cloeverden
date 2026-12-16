@@ -56,22 +56,25 @@ static func stale(fresh: float) -> bool:
 
 ## The illness caught eating food at `fresh` of its freshness, rolled with `roll`
 ## (a Callable giving 0..1, randf on the server), "" for none: each illness in turn, the
-## item's own `sickens` (raw food) with the first illness that comes from food.
-static func from_food(fresh: float, sickens: float, roll: Callable) -> String:
+## item's own `sickens` (raw food) with the first illness that comes from food; `guard`
+## (the herbalism skill's, SkillSet.guard) takes that share off every chance.
+static func from_food(fresh: float, sickens: float, roll: Callable, guard := 0.0) -> String:
 	for r: Dictionary in ALL:
 		var c := food_chance(r, fresh)
 		var from_food := float((r.get("stale_chance", [0.0, 0.0]) as Array).max()) > 0.0
 		if from_food:
 			c = maxf(c, sickens)
+		c *= 1.0 - clampf(guard, 0.0, 1.0)
 		if c > 0.0 and float(roll.call()) < c:
 			return r.id
 	return ""
 
 
-## The illness caught from a gulp of raw water (of a swamp: `marsh`), "" for none.
-static func from_water(marsh: bool, roll: Callable) -> String:
+## The illness caught from a gulp of raw water (of a swamp: `marsh`), "" for none;
+## `guard` as for from_food.
+static func from_water(marsh: bool, roll: Callable, guard := 0.0) -> String:
 	for r: Dictionary in ALL:
-		var c := water_chance(r, marsh)
+		var c := water_chance(r, marsh) * (1.0 - clampf(guard, 0.0, 1.0))
 		if c > 0.0 and float(roll.call()) < c:
 			return r.id
 	return ""

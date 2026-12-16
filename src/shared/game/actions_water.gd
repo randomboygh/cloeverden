@@ -39,7 +39,7 @@ func drink(who, water: Vector3) -> Dictionary:
 	who.note("drunk")
 	# Raw water may make one ill (Illnesses), a swamp's more often.
 	if who.has_method("fall_ill"):
-		var ill := Illnesses.from_water(marsh_water(water), randf)
+		var ill := Illnesses.from_water(marsh_water(water), randf, who.skills.guard())
 		if ill != "":
 			who.fall_ill(ill)
 	return _work(DRINK_SWING, "", water, Mat.WATER)

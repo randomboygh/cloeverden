@@ -10,6 +10,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
 
 func run() -> void:
@@ -386,6 +387,10 @@ func _test_herbalism() -> void:
 	s.gain("heal", Skills.need(herb, 20))
 	_check(is_equal_approx(s.mend_boost(), 1.0 + herb.mend) and is_equal_approx(s.cure_bonus(), herb.cure),
 		"the last level: medicines heal more and cure sooner")
+	_check(is_equal_approx(s.guard(), herb.guard) and SkillSet.new().guard() == 0.0, "and one falls ill less")
+	_check(Illnesses.from_water(true, func() -> float: return 0.15) != ""
+		and Illnesses.from_water(true, func() -> float: return 0.15, 0.5) == "",
+		"the guard takes its share off the chance of raw water")
 	var who := Survivor.new()
 	who.vitals.wound(50.0, "test")
 	who.inventory.add("plants:bandage", 2)

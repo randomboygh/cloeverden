@@ -51,7 +51,8 @@ medicines), wherever made; it was split off cooking (`heir_of: cook`), so an old
 points and keeps its teas open. It grows also by a point for each health a medicine gives back
 (`CharacterNeeds._medicine`); its `mend` (0.5) makes a medicine or a healing tea heal that share more at the last
 level (`SkillSet.mend_boost`), its `cure` (0.3) adds that share of an illness's time left to what a cure takes off
-(`SkillSet.cure_bonus`, on top of the item's `cures`), and it rolls the extra piece of what it makes
+(`SkillSet.cure_bonus`, on top of the item's `cures`), its `guard` (0.5) takes that share off the chance to fall
+ill from stale or raw food and raw water (`SkillSet.guard`, `Illnesses.from_food` / `from_water`), and it rolls the extra piece of what it makes
 (`Workshop.yield_role`). A medicine with `cures` (the balm) cures as it heals; a drink with `heal` (a healing
 tea) heals as it is drunk, over its `heal_time` when it has one (rosehip tea). What the
 character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.skills`): points by the

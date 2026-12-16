@@ -251,7 +251,7 @@ func _medicine(id: String, amount: float) -> float:
 ## eaten (Illnesses.from_food).
 func _catch_from_food(i: int) -> void:
 	var s = inventory.slots[i]
-	var id := Illnesses.from_food(inventory.freshness(i), Items.sickens(s[0]), randf)
+	var id := Illnesses.from_food(inventory.freshness(i), Items.sickens(s[0]), randf, skills.guard())
 	if id != "":
 		fall_ill(id)
 

@@ -205,6 +205,13 @@ func cure_bonus() -> float:
 	return 0.0 if s.is_empty() else s.get("cure", 0.0) * share_of("heal")
 
 
+## The share taken off the chance to fall ill from stale or raw food and raw water: the
+## herbalism skill's `guard` at its last level.
+func guard() -> float:
+	var s := Skills.of_role("heal")
+	return 0.0 if s.is_empty() else s.get("guard", 0.0) * share_of("heal")
+
+
 ## The sum of the levels of every skill (the land a player may hold, Territory.budget).
 func total() -> int:
 	var n := 0
