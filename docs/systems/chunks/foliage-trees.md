@@ -17,7 +17,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   The mushrooms at a trunk are real ones (the user, 2026-12-04: the ones the row drew were only a picture): the ground
   cells beside a trunk grow them on the mushrooms' `trunks` share (`Grass.at_trunk`, the cell's last kind), picked as
   the others, and `_trunk_mushroom` stands them against the bark (`FOOT_MUSHROOM_OUT` out of it, `FOOT_MUSHROOM_LEAST`
-  from the axis at least, so in the cell that grows them). On still water with air above, what floats there (`Grass.on_water`, water lilies,
+  from the axis at least, so in the cell that grows them). A custom plant with `trunks` or `stumps` (honey fungus, in autumn) comes up so too (`Plants.AT_TRUNKS`, `Grass._by_trunk`: its own share by a standing trunk or by a one-cell stump or lying trunk, `Grass.trunk_way`; in its biomes), after the mushrooms among the cell's last kinds, each a little aside. On still water with air above, what floats there (`Grass.on_water`, water lilies,
   `_float`): its cards side by side as a wide plant's; `grass.gdshader` lays a plant whose third looks texel is red
   (`PixelTextures.build_plants`, `grows: water`) flat on the water (`lying`: the lower `FLAT_ROWS` rows of its
   picture as deep, a hair over the surface, a texel's drift, yellowing with `wither`; `winter: false` thins it out).

@@ -13,3 +13,6 @@
 # content/plants/stew/data/recipes.yaml
 "[plants.recipes.vegetable_stew]": "Овощная похлёбка"
 "[plants.recipes.mushroom_stew]": "Грибная похлёбка"
+"[plants.recipes.mushroom_stew_from_porcini]": "Похлёбка из белых"
+"[plants.recipes.mushroom_stew_from_honey_fungus]": "Похлёбка из опят"
+"[plants.recipes.mushroom_stew_from_chanterelle]": "Похлёбка из лисичек"

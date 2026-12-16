@@ -83,6 +83,33 @@
   at: tools:drying_rack
   process: refine
   time: 8
+- id: dried_mushrooms_from_honey_fungus
+  title: "[plants.recipes.dried_mushrooms_from_honey_fungus]"
+  makes: dried_mushrooms
+  level: 1
+  skill: cook
+  needs: {honey_fungus: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 8
+- id: dried_mushrooms_from_porcini
+  title: "[plants.recipes.dried_mushrooms_from_porcini]"
+  makes: dried_mushrooms
+  level: 1
+  skill: cook
+  needs: {porcini: 2}
+  at: tools:drying_rack
+  process: refine
+  time: 8
+- id: dried_mushrooms_from_chanterelle
+  title: "[plants.recipes.dried_mushrooms_from_chanterelle]"
+  makes: dried_mushrooms
+  level: 1
+  skill: cook
+  needs: {chanterelle: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 8
 - id: pastila
   title: "[plants.recipes.pastila]"
   makes: pastila

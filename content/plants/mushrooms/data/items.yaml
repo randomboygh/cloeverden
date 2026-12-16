@@ -45,6 +45,47 @@
   rots_to: core:rot
   icon: morel
   anim: eat
+# Autumn's mushrooms (Plants `autumn`): honey fungus in crowds against stumps and trunks, porcini and
+# chanterelles in the damp woods, fly agaric that sickens whoever eats it and makes the picture swim.
+- id: honey_fungus
+  title: "[plants.items.honey_fungus]"
+  weight: 0.05
+  stack: 30
+  food: 5
+  spoils: 2
+  rots_to: core:rot
+  icon: honey_fungus
+  anim: eat
+- id: porcini
+  title: "[plants.items.porcini]"
+  weight: 0.08
+  stack: 30
+  food: 9
+  spoils: 3
+  rots_to: core:rot
+  icon: porcini
+  anim: eat
+- id: chanterelle
+  title: "[plants.items.chanterelle]"
+  weight: 0.04
+  stack: 30
+  food: 6
+  spoils: 3
+  rots_to: core:rot
+  icon: chanterelle
+  anim: eat
+- id: fly_agaric
+  title: "[plants.items.fly_agaric]"
+  description: "[plants.items.fly_agaric.about]"
+  weight: 0.06
+  stack: 30
+  food: 1
+  visions: 60
+  sickens: 0.9
+  spoils: 2
+  rots_to: core:rot
+  icon: fly_agaric
+  anim: eat
 - id: mushrooms_seeds
   title: "[plants.items.mushrooms_seeds]"
   description: "[plants.items.mushrooms_seeds.about]"
@@ -69,3 +110,35 @@
   model: morel_seeds
   icon: morel_seeds
   crop: sown_morel
+- id: honey_fungus_seeds
+  title: "[plants.items.honey_fungus_seeds]"
+  description: "[plants.items.honey_fungus_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: honey_fungus_seeds
+  icon: honey_fungus_seeds
+  crop: sown_honey_fungus
+- id: porcini_seeds
+  title: "[plants.items.porcini_seeds]"
+  description: "[plants.items.porcini_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: porcini_seeds
+  icon: porcini_seeds
+  crop: sown_porcini
+- id: chanterelle_seeds
+  title: "[plants.items.chanterelle_seeds]"
+  description: "[plants.items.chanterelle_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: chanterelle_seeds
+  icon: chanterelle_seeds
+  crop: sown_chanterelle
+- id: fly_agaric_seeds
+  title: "[plants.items.fly_agaric_seeds]"
+  description: "[plants.items.fly_agaric_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: fly_agaric_seeds
+  icon: fly_agaric_seeds
+  crop: sown_fly_agaric

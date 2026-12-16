@@ -42,6 +42,79 @@
   gives: {morel: 2}
   finds: {morel_seeds: 0.2}
   winter: false
+# Autumn's mushrooms (kind custom, fields as for the fern): they come up only in autumn, in a wave
+# (`autumn`, Clock.autumn_wave): place by place from its first days, thickest in its middle, gone by
+# its end. Honey fungus comes up in crowds only against trunks, most by stumps and lying trunks
+# (`trunks`, `stumps`; Grass._by_trunk); porcini and chanterelles in the shade of the woods, more
+# often by the water (the damp woods, `water_cover`); fly agaric here and there under birches and spruces.
+- id: honey_fungus
+  kind: custom
+  title: "[plants.plants.honey_fungus]"
+  sprite: honey_fungus
+  frames: 2
+  grows: shade
+  cover: 0
+  trunks: 0.12
+  stumps: 0.6
+  autumn: true
+  pick: true
+  sway: 0
+  gives: {honey_fungus: 3}
+  finds: {honey_fungus_seeds: 0.15}
+  winter: false
+  biomes: [biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:taiga, biomes:pine_wood, biomes:swamp, biomes:floodplain, biomes:peat_bog, biomes:forest_steppe, biomes:meadow, biomes:tundra]
+- id: porcini
+  kind: custom
+  title: "[plants.plants.porcini]"
+  sprite: porcini
+  frames: 2
+  grows: shade
+  cover: 0.015
+  water_cover: 0.06
+  near_water: 6
+  clumps: 0.2
+  clump_size: 12
+  autumn: true
+  pick: true
+  sway: 0
+  gives: {porcini: 1}
+  finds: {porcini_seeds: 0.2}
+  winter: false
+  biomes: [biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:taiga, biomes:pine_wood, biomes:forest_steppe]
+- id: chanterelle
+  kind: custom
+  title: "[plants.plants.chanterelle]"
+  sprite: chanterelle
+  frames: 2
+  grows: shade
+  cover: 0.03
+  water_cover: 0.12
+  near_water: 5
+  clumps: 0.35
+  clump_size: 7
+  autumn: true
+  pick: true
+  sway: 0
+  gives: {chanterelle: 3}
+  finds: {chanterelle_seeds: 0.15}
+  winter: false
+  biomes: [biomes:forest, biomes:birch_grove, biomes:taiga, biomes:pine_wood, biomes:swamp, biomes:peat_bog]
+- id: fly_agaric
+  kind: custom
+  title: "[plants.plants.fly_agaric]"
+  sprite: fly_agaric
+  frames: 2
+  grows: shade
+  cover: 0.012
+  clumps: 0.3
+  clump_size: 10
+  autumn: true
+  pick: true
+  sway: 0
+  gives: {fly_agaric: 1}
+  finds: {fly_agaric_seeds: 0.15}
+  winter: false
+  biomes: [biomes:birch_grove, biomes:taiga, biomes:pine_wood, biomes:forest_steppe, biomes:forest, biomes:tundra]
 # Mushrooms sown from its seeds (mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
 - id: sown_mushrooms
   kind: crop
@@ -71,5 +144,49 @@
   grows: shade
   grow_days: 4
   gives: {morel: 2, morel_seeds: 2}
+  pick: true
+  sway: 0
+# Honey fungus sown from its spores (honey_fungus_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+- id: sown_honey_fungus
+  kind: crop
+  title: "[plants.plants.honey_fungus]"
+  sprite: sown_honey_fungus
+  frames: 4
+  grows: shade
+  grow_days: 4
+  gives: {honey_fungus: 3, honey_fungus_seeds: 2}
+  pick: true
+  sway: 0
+# Porcini sown from its spores (porcini_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+- id: sown_porcini
+  kind: crop
+  title: "[plants.plants.porcini]"
+  sprite: sown_porcini
+  frames: 4
+  grows: shade
+  grow_days: 5
+  gives: {porcini: 1, porcini_seeds: 2}
+  pick: true
+  sway: 0
+# Chanterelle sown from its spores (chanterelle_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+- id: sown_chanterelle
+  kind: crop
+  title: "[plants.plants.chanterelle]"
+  sprite: sown_chanterelle
+  frames: 4
+  grows: shade
+  grow_days: 4
+  gives: {chanterelle: 2, chanterelle_seeds: 2}
+  pick: true
+  sway: 0
+# Fly agaric sown from its spores (fly_agaric_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+- id: sown_fly_agaric
+  kind: crop
+  title: "[plants.plants.fly_agaric]"
+  sprite: sown_fly_agaric
+  frames: 4
+  grows: shade
+  grow_days: 4
+  gives: {fly_agaric: 1, fly_agaric_seeds: 2}
   pick: true
   sway: 0

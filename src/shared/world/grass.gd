@@ -405,10 +405,42 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 	return loaded(out)
 
 
-## The mushrooms beside a trunk (see at_trunk), added to `out` last: Foliage stands them against the bark.
+## The mushrooms beside a trunk (see at_trunk), added to `out` last, and the mods' own plants that come up against
+## trunks (Plants.AT_TRUNKS: honey fungus, by its share at a standing trunk or a stump): Foliage stands them against the bark.
 static func _by_trunk(w, x: int, y: int, z: int, out: Array[int], near: Around) -> void:
-	if at_trunk(w, x, y, z, near) != Vector2i.ZERO:
-		out.append(MUSHROOM + (hash(Vector3i(x, y, z) + TRUNK_SALT) & 1))
+	if Plants.TRUNK_SHARE <= 0.0 and Plants.AT_TRUNKS.is_empty():
+		return
+	var way := trunk_way(w, x, y, z, near)
+	if way == Vector3i.ZERO:
+		return
+	var h := hash(Vector3i(x, y, z) + TRUNK_SALT)
+	if float(h % 10007) / 10007.0 < Plants.TRUNK_SHARE:
+		out.append(MUSHROOM + (h & 1))
+	for i in Plants.AT_TRUNKS.size():
+		var t: Array = Plants.AT_TRUNKS[i]
+		var own := hash(Vector3i(x, y, z) + TRUNK_SALT * (i + 2))
+		if float(own % 10007) / 10007.0 < (t[3] if way.z != 0 else t[2]) and _in_biomes(w, x, z, t[4], near):
+			out.append(CUSTOM + t[0] + (own >> 16) % t[1])
+
+
+## Whether column x, z is of one of `biomes` (ids; none: anywhere).
+static func _in_biomes(w, x: int, z: int, biomes: Array, near: Around) -> bool:
+	if biomes.is_empty():
+		return true
+	var i := near.at(x, z) if near != null else -1
+	var b: int = near.biome[i] if i >= 0 else w.biome_at(x, z)
+	return b >= 0 and b < Biomes.IDS.size() and Biomes.IDS[b] in biomes
+
+
+## Whether plant kind `kind` comes up against a trunk when one is beside its cell (see _by_trunk): mushrooms and
+## the mods' plants of Plants.AT_TRUNKS.
+static func by_trunk_kind(kind: int) -> bool:
+	if kind >= MUSHROOM and kind < GLOW:
+		return true
+	for t: Array in Plants.AT_TRUNKS:
+		if kind >= CUSTOM + t[0] and kind < CUSTOM + t[0] + t[1]:
+			return true
+	return false
 
 
 ## The way (one of SIDE_WAYS) from ground cell x, y, z to the trunk whose mushrooms come up on it, against its bark:
@@ -416,11 +448,24 @@ static func _by_trunk(w, x: int, y: int, z: int, out: Array[int], near: Around) 
 ## cells (the mushrooms' `trunks`, by the cell's hash); ZERO for none. Real mushrooms, picked as the others are
 ## (user 2026-12-04: the ones drawn at the foot alone were only a picture).
 static func at_trunk(w, x: int, y: int, z: int, near: Around = null) -> Vector2i:
-	if Plants.TRUNK_SHARE <= 0.0 or w.trees.is_empty():
+	if Plants.TRUNK_SHARE <= 0.0:
 		return Vector2i.ZERO
+	var way := trunk_way(w, x, y, z, near)
+	if way == Vector3i.ZERO:
+		return Vector2i.ZERO
+	var roll := float(hash(Vector3i(x, y, z) + TRUNK_SALT) % 10007) / 10007.0
+	return Vector2i(way.x, way.y) if roll < Plants.TRUNK_SHARE else Vector2i.ZERO
+
+
+## The way from ground cell x, y, z to a trunk beside it whose foot stands on the ground at the cell's own level
+## (see at_trunk), whatever the shares: x and y the way (one of SIDE_WAYS), z 1 when the trunk is one log cell (a
+## stump, a piece lying in the woods, a young tree), 0 a standing tree's; ZERO for none.
+static func trunk_way(w, x: int, y: int, z: int, near: Around = null) -> Vector3i:
+	if w.trees.is_empty():
+		return Vector3i.ZERO
 	var i := near.at(x, z) if near != null else -1
 	if i >= 0 and x > near.x0 and x + 1 < near.x1 and z > near.z0 and z + 1 < near.z1 and (near.logs[i - 1] | near.logs[i + 1] | near.logs[i - near.wide] | near.logs[i + near.wide]) == 0:
-		return Vector2i.ZERO
+		return Vector3i.ZERO
 	for d: Vector2i in SIDE_WAYS:
 		var col := Vector2i(x + d.x, z + d.y)
 		if not w.trees.has(col):
@@ -428,9 +473,8 @@ static func at_trunk(w, x: int, y: int, z: int, near: Around = null) -> Vector2i
 		var bits: int = w.log_col(col.x, col.y)
 		if bits == 0 or WorldData.level_of(bits & -bits) != y + 1:
 			continue
-		var roll := float(hash(Vector3i(x, y, z) + TRUNK_SALT) % 10007) / 10007.0
-		return d if roll < Plants.TRUNK_SHARE else Vector2i.ZERO
-	return Vector2i.ZERO
+		return Vector3i(d.x, d.y, 1 if bits & (bits - 1) == 0 else 0)
+	return Vector3i.ZERO
 
 
 ## The mods' own plants on the cell (see Plants.CUSTOM): each where it `grows` (open

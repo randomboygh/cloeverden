@@ -393,11 +393,17 @@ static func _column(job: Job, x: int, z: int) -> void:
 		var tufts := 0
 		if not turf.is_empty() and turf.has(Vector3i(x, y, z)):
 			kinds = Grass.turf_kinds(kinds, turf[Vector3i(x, y, z)], rng)
-		# The mushrooms against a trunk beside the cell, its last kind (Grass.at_trunk) unless they were picked.
-		if not kinds.is_empty() and kinds[-1] >= Grass.MUSHROOM and kinds[-1] < Grass.GLOW:
-			var side := Grass.at_trunk(w, x, y, z, job.near)
-			if side != Vector2i.ZERO:
-				job.ng += _trunk_mushroom(job, x, y, z, side, kinds.pop_back(), mask == WorldData.FULL, cuts)
+		# The mushrooms against a trunk beside the cell (and honey fungus), its last kinds (Grass._by_trunk) unless
+		# they were picked.
+		if not kinds.is_empty() and Grass.by_trunk_kind(kinds[-1]):
+			var way := Grass.trunk_way(w, x, y, z, job.near)
+			var nth := 0
+			while way != Vector3i.ZERO and not kinds.is_empty() and Grass.by_trunk_kind(kinds[-1]):
+				# (Mushrooms of the forest floor beside a trunk stay where they are: only the trunk's own share stands by it.)
+				if kinds[-1] < Grass.CUSTOM and Grass.at_trunk(w, x, y, z, job.near) == Vector2i.ZERO:
+					break
+				job.ng += _trunk_mushroom(job, x, y, z, Vector2i(way.x, way.y), kinds.pop_back(), mask == WorldData.FULL, cuts, nth)
+				nth += 1
 		for kind in kinds:
 			var fx := rng.randi_range(1, 7) / 8.0
 			var fz := rng.randi_range(1, 7) / 8.0
@@ -673,14 +679,18 @@ static func _bark_radius(look: Dictionary, at: Vector2i) -> float:
 
 ## Draws the mushrooms `kind` of ground cell x, y, z against the bark of the trunk the way `side` from it
 ## (Grass.at_trunk): FOOT_MUSHROOM_OUT pixels out of its bark (FOOT_MUSHROOM_LEAST from its axis at least, in the
-## cell), a little aside. `full`, `cuts`: the cell's shape as _column has it. Returns the cards added.
-static func _trunk_mushroom(job: Job, x: int, y: int, z: int, side: Vector2i, kind: int, full: bool, cuts: int) -> int:
+## cell), a little aside (the `nth` of the cell's, each aside on its own). `full`, `cuts`: the cell's shape as _column has
+## it. Returns the cards added.
+static func _trunk_mushroom(job: Job, x: int, y: int, z: int, side: Vector2i, kind: int, full: bool, cuts: int,
+		nth := 0) -> int:
 	var w = job.w
 	var col := Vector2i(x, z) + side
 	var look: Dictionary = w.trunk_look(col)
 	var radius := _bark_radius(look, col) if not look.is_empty() else 2.0
-	var px := clampf(radius + FOOT_MUSHROOM_OUT, FOOT_MUSHROOM_LEAST, TreeLooks.TEXELS_CELL * 1.5 - 1.0)
-	var h := hash(Vector3i(x, y, z) + Vector3i(0, 6007, 0))
+	# (A mod's plant, honey fungus, stands by the bark of a thick stump too, a little past its own cell.)
+	var most := TreeLooks.TEXELS_CELL * (1.5 if kind < Grass.CUSTOM else 2.0) - 1.0
+	var px := clampf(radius + FOOT_MUSHROOM_OUT, FOOT_MUSHROOM_LEAST, most)
+	var h := hash(Vector3i(x, y, z) + Vector3i(0, 6007, nth))
 	var aside := (float(h % 1000) / 999.0 * 2.0 - 1.0) * FOOT_MUSHROOM_ASIDE
 	var across := Vector2(-side.y, side.x)
 	var off := (Vector2(side) * px + across * aside) / TreeLooks.TEXELS_CELL

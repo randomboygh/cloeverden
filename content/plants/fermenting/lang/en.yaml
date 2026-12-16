@@ -40,6 +40,8 @@
 "[plants.recipes.apple_juice]": "Apple juice"
 "[plants.recipes.beer_wort]": "Beer wort"
 "[plants.recipes.pickled_mushrooms]": "Pickled mushrooms"
+"[plants.recipes.pickled_mushrooms_from_honey_fungus]": "Pickled honey fungus"
+"[plants.recipes.pickled_mushrooms_from_chanterelle]": "Pickled chanterelles"
 
 # content/plants/fermenting/data/guide.yaml
 "[plants.guide.fermenting]": "Fermenting"
