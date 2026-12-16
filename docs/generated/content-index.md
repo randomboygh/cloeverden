@@ -271,7 +271,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 5 | ok |
 | `plants:roasted_acorns` | Roasted acorns | Food | Acorns roasted in a pot over a campfire. Filling, but a little bitter. | `plants/roasted_acorns` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 2 | ok |
-| `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 2 | ok |
+| `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 3 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 1 / 1 | ok |
@@ -1054,7 +1054,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 27)
+## Knowledge book articles (`guide`, 28)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1096,6 +1096,8 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 | `core:path` | Trodden paths |  | Where people walk often, the grass is trampled short, then worn into a bare path. Walking along a path is a little quicker. A path nobody walks for several days grows over again. A road laid of setts or deck boards is quicker still and never grows over. | `core` | 1 / 0 | ok |
 | `core:wildfire` | Forest fire |  | In a dry summer thunderstorm lightning can set a tree alight. The fire creeps downwind through the trees and dry grass; rain and water put it out, and it keeps away from claimed land and from what people built. Burnt trees leave charcoal and ash by their stumps, and the burn comes back to life: in a couple of days morels come up on it, a week on fireweed blooms there and young trees take root, and in about three weeks it is grass again. | `core` | 1 / 0 | ok |
 | `core:weather_signs` | Weather signs |  | Nature tells of the weather ahead. Before rain the smoke of a campfire lies low along the ground and birds fly low; a red sunset foretells a storm in the night or by morning. A weather vane shows where the wind comes from and how hard it blows, and warns of a downpour, thunderstorm, hail or blizzard about half a day before it comes. | `core` | 1 / 0 | ok |
+| `core:crew` | Working together |  | When another player fells a tree, digs, builds by the blueprint or works at a station near you, the action button turns lilac with the same word: press it to help. Two work 2.2 times faster, three 3.3 times, five 5.5 times: together each works faster than alone.
+Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your own stamina and your tool wears; you learn the skill of the work, and what it gives goes as usual. Press it again to stop. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made. Each level makes the work faster, and some recipes open only at a certain level — the book shows it on such a recipe. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. The levels are on the «Character» tab. | `core` | 0 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |

@@ -52,6 +52,9 @@ func _do(kind: String, args: Array) -> Variant:
 		flagged.emit("pace", "%s: %.1f s of work ahead" % [kind, _owed])
 		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.MEND] else false
 	var tool_swing: float = who.tool().get("swing", WORK_STEP) if kind == Protocol.GATHER else WORK_STEP
+	# Work of one's own ends one's help to another (Crews).
+	if kind in PACED and session.crews.helps.has(who.id):
+		session.crews.leave(who)
 	var recorded := kind in RECORDED
 	if recorded:
 		history.begin()
@@ -60,6 +63,8 @@ func _do(kind: String, args: Array) -> Variant:
 		history.end()
 	if out == null:
 		flagged.emit("malformed", kind)
+	if out is Dictionary and out.has("crew"):
+		_crewed(out)
 	if out is Dictionary and out.has("swing") and who.haste != 1.0:
 		out.swing /= who.haste
 		if out.has("time"):
@@ -73,6 +78,18 @@ func _do(kind: String, args: Array) -> Variant:
 		who.inventory.close(k, _opened[k])
 	_opened.clear()
 	return out
+
+
+## Swing `out` was work others may join (Crews.worked): it comes back as many times shorter
+## as the group at it makes it faster; a tree felled breaks the group up.
+func _crewed(out: Dictionary) -> void:
+	var pace: float = session.crews.worked(who, out.crew, out.at, float(out.swing), _now(), session.players)
+	out.erase("crew")
+	if pace > 1.0:
+		out.swing /= pace
+		out.time /= pace
+	if out.get("felled", false):
+		session.crews.finish(who.id)
 
 
 ## Whether one more request of SPARING now is one too many in SPARING_WINDOW; counts it

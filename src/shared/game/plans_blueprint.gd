@@ -690,7 +690,8 @@ func build(actions, who) -> Dictionary:
 		if done.has("tool"):
 			missing_tool = done.tool if missing_tool < 0 else missing_tool
 		elif not done.is_empty():
-			return done
+			# Others near may join the building (Crews).
+			return actions.crewed(done, "build")
 	# Then the ghost things whose cells and ground are ready now (the user's pick,
 	# 2026-11-26, 1А: the blocks first, then the things).
 	for t in near_things(who):
@@ -699,7 +700,7 @@ func build(actions, who) -> Dictionary:
 			continue
 		var set_down := _build_thing(actions, who, t)
 		if not set_down.is_empty():
-			return set_down
+			return actions.crewed(set_down, "build")
 	if missing != "":
 		who.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(missing)]))
 	elif missing_tool >= 0:

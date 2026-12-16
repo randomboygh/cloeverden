@@ -21,7 +21,7 @@ const PLANT_FACTS := ["seen", "gathered"]
 ## (the `opens` of the `guide` records); "start" is open from the first day.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
 	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-	"weather_signs", "ill"]
+	"weather_signs", "ill", "crew"]
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 

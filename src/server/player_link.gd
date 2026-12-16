@@ -120,6 +120,8 @@ var _squares_all := true
 var _squares: Array = []
 var _land: Array = []
 var _fight: Array = []
+## The group work last told (Protocol.CREW).
+var _crew: Array = []
 ## The fishing line last told ([float, bite]).
 var _line: Array = [Vector3.INF, false]
 var _flow := Vector2.ZERO
@@ -198,6 +200,7 @@ func _init(s) -> void:
 	placed.rang.connect(_on_rang)
 	session.music.saved.connect(_on_melody_saved)
 	session.music.noted.connect(_on_music_note)
+	session.crews.helped.connect(_on_helped)
 	for e: Dictionary in placed.things:
 		_watch_chest(e)
 	session.plans.changed.connect(_on_plan)
@@ -242,6 +245,7 @@ func leave() -> void:
 	placed.rang.disconnect(_on_rang)
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
+	session.crews.helped.disconnect(_on_helped)
 	placed.cell_changed.disconnect(_on_cell)
 	var actions = session.actions
 	actions.cell_changed.disconnect(_on_cell)
@@ -458,6 +462,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if fight != _fight:
 		_fight = fight
 		out.append(_event(Protocol.FIGHT, fight))
+	var crews = session.crews
+	var crew: Array = [crews.joinable(who, Time.get_ticks_msec() / 1000.0), int(crews.helps.get(who.id, 0)), who.crew_pace,
+		crews.helpers_of(who.id).size()]
+	if crew != _crew:
+		_crew = crew
+		out.append(_event(Protocol.CREW, crew))
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
@@ -1057,6 +1067,12 @@ func _music_events(out: Array[PackedByteArray]) -> void:
 ## Whether music played at `at` (world units) is heard by the player.
 func _hears(at: Vector3) -> bool:
 	return Vector2(at.x - who.position.x, at.z - who.position.z).length() <= Music.HEARD * WorldData.CELL
+
+
+## The player's figure swings along with the one they help (Crews.helped).
+func _on_helped(id: int, kind: String, seconds: float, at: Vector3) -> void:
+	if id == who.id:
+		_push(Protocol.CREW_SWING, [kind, seconds, at])
 
 
 func _on_melody_saved(id: int) -> void:

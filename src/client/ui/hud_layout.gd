@@ -439,12 +439,15 @@ func _update_hands(name_now := true) -> void:
 	var held: String = c.held()
 	var pic: Texture2D = ItemIcons.of_item(held) if held != "" else null
 	action_button.icon = pic if pic != null else ItemIcons.picture("hand_left" if c.active == 0 else "hand")
+	# Joining the work near (Crew): two people instead of the hand's thing.
+	if game.crew != null and game.crew.offered():
+		action_button.icon = UiStyle.icon("crew")
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and
-## in the farming mode (UiStyle.ACTION_LOOKS).
+## in the farming mode, lilac while it joins the work near (UiStyle.ACTION_LOOKS).
 func _tint_action() -> void:
-	var mode := 1 if game.build.on else (2 if game.farm.on else 0)
+	var mode := 1 if game.build.on else (2 if game.farm.on else (3 if game.crew != null and game.crew.offered() else 0))
 	if mode == _action_mode:
 		return
 	_action_mode = mode
@@ -459,7 +462,7 @@ func _tint_action() -> void:
 ## Whether the action button stays pressed down: the fishing line is in the water, or
 ## the build or the farming mode works.
 func _action_latched() -> bool:
-	return game.character.line_cast() or game.build.auto or game.farm.auto
+	return game.character.line_cast() or game.build.auto or game.farm.auto or game.crew != null and game.crew.helping != 0
 
 
 func refresh_hands() -> void:
@@ -485,6 +488,12 @@ func _name_action(now: bool) -> void:
 	var text: String = game.controls.action_name()
 	if action_button.text != text:
 		action_button.text = text
+
+
+## The work near to join changed, or the help (Crew): the action button's look and word anew.
+func _on_crew_changed() -> void:
+	refresh_hands()
+	refresh_action()
 
 
 ## A tap on hand `hand` of the hotbar.

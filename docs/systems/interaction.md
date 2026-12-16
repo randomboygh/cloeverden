@@ -11,7 +11,7 @@ only the page the change reaches.
 
 | Topic | Page |
 |---|---|
-| Felling, the rules of the hands, rafts and boats. | [interaction/hands.md](interaction/hands.md) |
+| Felling, the rules of the hands, rafts and boats, work in a group. | [interaction/hands.md](interaction/hands.md) |
 | The blueprint (plans) and what a tool can do. | [interaction/plans.md](interaction/plans.md) |
 | Controls, build mode, farm mode and their panels. | [interaction/build-mode.md](interaction/build-mode.md) |
 | The cursor frame, the blueprint's ghost, gathering and props. | [interaction/cursor-gathering.md](interaction/cursor-gathering.md) |

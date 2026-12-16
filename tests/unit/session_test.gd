@@ -5,6 +5,8 @@ extends "res://tests/unit/test_case.gd"
 
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
+const Crews := preload("res://src/shared/game/crews.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 ## The most a tick of _test_load may cost on average, ms: CI's machines are about 10×
 ## a phone, a server's tick runs 20 a second (50 ms) and must leave room for the sockets.
 const LOAD_TICK_MS := 15.0
@@ -22,6 +24,7 @@ func run() -> void:
 	_test_way_order()
 	_test_saved()
 	_test_notice_seen()
+	_test_crews()
 	_test_load()
 	_test_close()
 
@@ -563,3 +566,118 @@ func _closed_session(close: bool) -> Array:
 	if close:
 		s.close()
 	return [weakref(s), weakref(a), weakref(s.wildfire)]
+
+
+## A character with a server's id, as Crews asks of the players.
+class Mate extends "res://tests/unit/test_case.gd".Survivor:
+	var id := 0
+	var nags: Array[String] = []
+	var tool_uses := 0
+
+	func nag(_reason: String, text: String) -> void:
+		nags.append(text)
+
+	func use_tool() -> void:
+		tool_uses += 1
+
+
+## Work in a group (Crews, decision 210): one near with an axe joins a tree being felled, the
+## lead's swing comes back ×2.2 shorter for two, ×3.3 for three, up to ×5.5 for five; each
+## helper pays stamina and the axe's wear and learns chopping, its figure swings along; no
+## axe, too far, a full group, one's own work or a group of one's own are refused; the
+## same button leaves; the lead stopping ends it. A station's job goes the group's pace faster.
+func _test_crews() -> void:
+	var w := WorldData.new(8, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	s.placed.world = w
+	var crews = s.crews
+	var people: Array = []
+	for i in 7:
+		var m := Mate.new()
+		m.id = 10 + i
+		m.body = Body.new()
+		m.at = Vector3(20.5 + i * 0.5, 2.0, 20.5) * WorldData.CELL
+		m.inventory.add("tools:stone_axe", 1)
+		m.hands = ["tools:stone_axe", ""]
+		s.add_player(m, Workshop.new(m, s.placed, s.rules))
+		people.append(m)
+	var lead: Mate = people[0]
+	var tree := Vector3(19.5, 2.5, 19.5) * WorldData.CELL
+	var told: Array = []
+	crews.helped.connect(func(id: int, kind: String, seconds: float, at: Vector3) -> void: told.append([id, kind, seconds, at]))
+	var now := 100.0
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 1.0) and crews.works.has(lead.id),
+		"one alone at a tree works at their own pace, and the work may be joined")
+	_check(is_equal_approx(crews.worked(lead, "mow", tree, 0.9, now, s.players), 1.0) and crews.works[lead.id].kind == "chop",
+		"mowing is no work for a group")
+	var b: Mate = people[1]
+	_check(crews.joinable(b, now).size() == 1 and crews.joinable(b, now)[0] == [lead.id, "chop", tree]
+		and crews.joinable(lead, now).is_empty(), "the one near sees the work to join, the lead not their own")
+	b.hands = ["", ""]
+	_check(not crews.join(b, lead, now) and b.nags.has("[you_need_the_tool_of_this_work]"), "bare hands do not join a felling")
+	b.hands = ["tools:stone_axe", ""]
+	var far: Mate = people[6]
+	far.at = Vector3(40.5, 2.0, 40.5) * WorldData.CELL
+	_check(not crews.join(far, lead, now) and crews.joinable(far, now).is_empty(), "one far away neither sees nor joins it")
+	_check(not crews.join(lead, lead, now) and not crews.join(b, null, now), "nobody joins themself or nobody")
+	var stamina: float = b.vitals.stamina
+	var points: float = b.skills.points_of(Skills.of_role("chop").id)
+	_check(crews.join(b, lead, now) and crews.helps[b.id] == lead.id, "one near with an axe joins")
+	var pace: float = crews.worked(lead, "chop", tree, 0.9, now, s.players)
+	_check(is_equal_approx(pace, 2.2), "two at it work ×2.2: %s" % pace)
+	_check(b.vitals.stamina < stamina and b.skills.points_of(Skills.of_role("chop").id) > points
+		and b.tool_uses == 1,
+		"the helper pays the stamina and the axe's wear and learns chopping")
+	_check(told.size() == 1 and told[0][0] == b.id and is_equal_approx(told[0][2], 0.9 / 2.2) and told[0][3] == tree,
+		"the helper's figure swings along, as quick as the lead's swing: %s" % [told])
+	_check(not crews.join(lead, b, now), "the lead of a group helps nobody else")
+	for i in range(2, 5):
+		_check(crews.join(people[i], lead, now), "the %d-th joins" % (i + 1))
+	_check(not crews.join(people[5], lead, now) and crews.joinable(people[5], now).is_empty(),
+		"a group of five is full: the sixth neither sees nor joins it")
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 5.5), "five at it work ×5.5")
+	_check(crews.join(people[4], lead, now) and not crews.helps.has(people[4].id), "the same button leaves")
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 4.4), "four at it work ×4.4")
+	people[3].vitals.stamina = 0.0
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 3.3) and not crews.helps.has(people[3].id),
+		"a helper with no strength left drops out: three work ×3.3")
+	people[2].hands = ["", ""]
+	crews.step(s.players, s.workshops, s.placed, now + 0.5, 0.5)
+	_check(not crews.helps.has(people[2].id) and crews.helps.has(b.id), "a helper who put the axe away drops out")
+	crews.step(s.players, s.workshops, s.placed, now + 0.9 + Crews.LINGER + 0.1, 0.5)
+	_check(crews.works.is_empty() and crews.helps.is_empty(), "the lead stopped: the group breaks up")
+	crews.worked(lead, "chop", tree, 0.9, now, s.players)
+	crews.join(b, lead, now)
+	crews.finish(lead.id)
+	_check(crews.helps.is_empty(), "the tree down ends the help")
+	# At a station: the lead's job goes the group's pace faster; the helper at it learns.
+	lead.inventory.add("tools:workbench", 1)
+	_check(s.placed.put_from_bag(lead, "tools:workbench", -1, 40), "a workbench stands by the lead")
+	var axe := Crafting.get_recipe("tools:stone_axe")
+	for id in ["resources:flint", "materials:cord"]:
+		lead.inventory.add(id, 1)
+	lead.inventory.add("resources:branch", 2)
+	var shop = s.workshops[0]
+	var alone: float = shop.time_of(axe)
+	_check(shop.start(axe) == 1, "the lead starts an axe at it")
+	crews.step(s.players, s.workshops, s.placed, now + 10.0, 0.1)
+	_check(crews.works.get(lead.id, {}).get("kind", "") == "craft", "a job at a station may be joined")
+	b.hands = ["", ""]
+	b.at = lead.at
+	var craft_points: float = b.skills.points_of(Skills.of_role("craft").id)
+	_check(crews.join(b, lead, now + 10.0), "bare hands join a station's job")
+	crews.step(s.players, s.workshops, s.placed, now + 10.5, 1.0)
+	_check(is_equal_approx(lead.crew_pace, 2.2) and is_equal_approx(shop.time_of(axe), alone / 2.2),
+		"the job goes ×2.2 (%.2f s, alone %.2f s)" % [shop.time_of(axe), alone])
+	_check(b.skills.points_of(Skills.of_role("craft").id) > craft_points and told[-1][0] == b.id and told[-1][1] == "reach",
+		"the helper learns the craft and their figure works at the station")
+	shop.cancel_all()
+	crews.step(s.players, s.workshops, s.placed, now + 11.0, 0.5)
+	crews.step(s.players, s.workshops, s.placed, now + 11.0 + Crews.LINGER + 0.1, 0.5)
+	_check(crews.helps.is_empty() and is_equal_approx(lead.crew_pace, 1.0), "the job done, the help ends and the pace is the lead's own")
+	s.remove_player(lead)
+	_check(not crews.works.has(lead.id), "a player gone leaves no work behind")

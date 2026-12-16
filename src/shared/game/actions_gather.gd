@@ -110,7 +110,7 @@ func chop(who, cell: Vector3i) -> Dictionary:
 	if not chops.has(col) and chops.size() >= CHOPS_KEPT:
 		_forget_chops()
 	chops[col] = chops.get(col, 0) + blow
-	var done := _work(skilled(who, "chop", t.swing), "", (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL, Mat.LOG)
+	var done := crewed(_work(skilled(who, "chop", t.swing), "", (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL, Mat.LOG), "chop")
 	# No word on the hits left (the user's ask, 2026-11-08): the tree shows it falling.
 	# A stump is uprooted in half the blows its tree takes (Felling.uproot), and a piece of
 	# wood lying in the woods chopped up so (Felling.cut_piece).

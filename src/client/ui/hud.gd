@@ -322,6 +322,9 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
+	if game.crew != null:
+		# The action button joins the work near (Crew): its look and word follow at once.
+		game.crew.changed.connect(_on_crew_changed)
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,

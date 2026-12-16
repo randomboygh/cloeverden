@@ -325,10 +325,12 @@ func _pace() -> float:
 	return (1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))) / _haste() / blow_of(r)
 
 
-## The playtest multiplier of the pace of work of `who` (Character.haste), 1 for none.
+## The playtest multiplier of the pace of work of `who` (Character.haste), 1 for none,
+## times the pace of the others helping at the station (Character.crew_pace, Crews).
 func _haste() -> float:
 	var h = who.get("haste")
-	return 1.0 if h == null else maxf(1.0, h)
+	var crew = who.get("crew_pace")
+	return (1.0 if h == null else maxf(1.0, h)) * (1.0 if crew == null else maxf(1.0, crew))
 
 
 ## What job `r` waits for to be worked on, named for the window: its station, a tool of a

@@ -371,6 +371,7 @@ func _test_requests() -> void:
 	_test_requests_gesture()
 	_test_requests_bell()
 	_test_requests_music()
+	_test_requests_crew()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -693,6 +694,28 @@ func _test_requests_music() -> void:
 	a.inventory.remove("tools:pipe", 1)
 	a.hands = ["", ""]
 	req._sparing_times.clear()
+
+
+## Work in a group (Crews): nobody joins themself, nobody or by a number that is no number;
+## asked over and over it is spared; one's own work ends one's help; a swing of work others
+## may join is told to the group and comes back without its mark, a tree down breaks it up.
+func _test_requests_crew() -> void:
+	var crews = host.session.crews
+	_check(req._rule(Protocol.CREW_JOIN, [a.id]) == false and req._rule(Protocol.CREW_JOIN, [987654]) == false,
+		"nobody joins the work of themself or of nobody")
+	_check(req._rule(Protocol.CREW_JOIN, ["1"]) == null, "nor of a number that is no number")
+	_check(req.SPARING.has(Protocol.CREW_JOIN), "joining asked over and over is spared")
+	crews.helps[a.id] = 987654
+	req._owed = 0.0
+	req._do(Protocol.FRONT, [99])
+	_check(not crews.helps.has(a.id), "work of one's own ends one's help to another")
+	var out := {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": false}
+	req._crewed(out)
+	_check(not out.has("crew") and is_equal_approx(out.swing, 0.9) and crews.works.get(a.id, {}).get("kind", "") == "chop",
+		"a swing alone keeps its time, its work may be joined, its mark is not sent")
+	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
+	req._crewed(out)
+	_check(not crews.works.has(a.id), "the tree down: the work is over")
 
 
 ## A land colour, land rights, a team's name or a gesture asked over and over: at most

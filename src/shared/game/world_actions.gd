@@ -96,7 +96,7 @@ func act_in_front(who, top: int) -> Dictionary:
 		return mow_swing(who, work.mow)
 	if work.has("dig"):
 		var c: Vector3i = work.dig[0]
-		return dig(who, work.dig, cell_swing(t, c))
+		return crewed(dig(who, work.dig, cell_swing(t, c)), "dig")
 	return swing_air(who, Vector3.INF)
 
 
