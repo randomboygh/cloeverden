@@ -401,6 +401,9 @@ const SCHEMAS := {
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
 		# of what is worn counts, Character._warm); none in water.
 		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn: how many degrees of the sun's heat its shade takes off by day under the open sky, never
+		# cooler than comfort (a straw hat; the best of what is worn counts, Warmth.sun_shade).
+		"sun_guard": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		# Worn: a faint glow round the body in the colour of its `cold_light` (a crystal pendant), as far as this
 		# many units; the farthest of what is worn shines when no light is held (Character.light_worn), dimmer
 		# than one held and with no shadow (Sky.WORN_ENERGY).

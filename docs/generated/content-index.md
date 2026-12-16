@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 461)
+## Items (`items`, 462)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -81,8 +81,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 3 | ok |
-| `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 45 | ok |
-| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 101 | ok |
+| `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 46 | ok |
+| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 102 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 5 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
@@ -149,7 +149,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:wicket` | Wicket | Construction | A pole leaf in a fence line, one cell wide. A tap opens and closes it. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:gate` | Gate | Construction | Two pole leaves in a fence line, two cells wide. A tap opens both. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:fiber_hat` | Straw hat | Clothes and bags | A wide-brimmed hat of dry grass. Shades the eyes and warms the head a little. | `tools/fiber_clothes` | 0. Survival without tools | 0 / 1 | ok |
+| `tools:fiber_hat` | Woven hat | Clothes and bags | A hat woven of dry grass. Warms the head a little. | `tools/fiber_clothes` | 0. Survival without tools | 0 / 1 | ok |
+| `tools:straw_hat` | Straw hat | Clothes and bags | A finely woven hat with a wide brim and a ribbon. Its shade keeps off the heat of the sun by day. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:grass_cape` | Grass cape | Clothes and bags | A cape of tightly woven fiber on a cord. The warmest of the grass clothes. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:leg_wraps` | Leg wraps | Clothes and bags | Strips of fiber wound round the legs and tied with cord. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bast_shoes` | Bast shoes | Clothes and bags | Woven fiber shoes with cord ties. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
@@ -489,7 +490,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction | A big glass window, two cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction | A window the whole wall wide, three cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 
-## Recipes (`recipes`, 361)
+## Recipes (`recipes`, 362)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -512,7 +513,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:fence` | Fence | Construction |  | `tools/fence` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:wicket` | Wicket | Construction |  | `tools/fence` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:gate` | Gate | Construction |  | `tools/fence` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:fiber_hat` | Straw hat | Clothes and bags |  | `tools/fiber_clothes` | 0. Survival without tools | 2 / 0 | ok |
+| `tools:fiber_hat` | Woven hat | Clothes and bags |  | `tools/fiber_clothes` | 0. Survival without tools | 2 / 0 | ok |
+| `tools:straw_hat` | Straw hat | Clothes and bags |  | `tools/fiber_clothes` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:grass_cape` | Grass cape | Clothes and bags |  | `tools/fiber_clothes` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:leg_wraps` | Leg wraps | Clothes and bags |  | `tools/fiber_clothes` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:bast_shoes` | Bast shoes | Clothes and bags |  | `tools/fiber_clothes` | 1. Primitive tools | 3 / 0 | ok |

@@ -3,7 +3,7 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Bags for the back (a wicker satchel +8 cells, a leather bag +16, a canvas backpack +24: `wear_on: back`,
-`bag_slots`). Clothes of fiber made by hand (a straw hat, a grass cape, a fiber tunic, leg wraps, bast shoes: `wear_on`
+`bag_slots`). Clothes of fiber made by hand (a woven hat, a straw hat whose shade takes `sun_guard` degrees of the sun's heat off, a grass cape, a fiber tunic, leg wraps, bast shoes: `wear_on`
 head/body/legs/feet and `warmth`, how many degrees warmer one is in it) and warm clothes of hides and leather, sewn
 with a needle at the workbench (a fur hat, a fur coat, leather trousers, mukluks, a leather hat, a leather vest, a
 leather apron, sandals, moccasins, high boots); light clothes of cloth sewn the same way (`cloth_clothes`: a bandana, a hood,

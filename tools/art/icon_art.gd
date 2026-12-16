@@ -121,6 +121,8 @@ const RAMPS := {
 	"water": ["#102040", "#1e4878", "#3a78b0", "#6aa8d8", "#c0e4f8"],
 	# The clothes that can be dyed, each in its item's `cloth` (light, middle, dark).
 	"kilt": ["#2e2416", "#5a4a2e", "#8c6a48", "#b8946c", "#e0c49c"],
+	"sunstraw": ["#4a3a18", "#b0903e", "#d8bc70", "#f0dc90", "#fff4c0"],
+	"ribbon": ["#3a1210", "#6e2a20", "#a04034", "#c86050", "#e89a88"],
 	"hatstraw": ["#4a3a18", "#94783e", "#c4ac72", "#e0c878", "#f8eab0"],
 	"grasscape": ["#24361a", "#557a38", "#78a048", "#8fb558", "#c8e090"],
 	"bast": ["#382c14", "#6e5a2c", "#94783e", "#c4ac72", "#ecdca4"],

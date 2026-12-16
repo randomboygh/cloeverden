@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 216 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 217 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 61 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 64 | Campfire, Smokehouse, Kiln |
@@ -35,7 +35,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fence `tools:fence` | Fence ×2 | Branch ×3, Cord ×1 | — | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Wicket `tools:wicket` | Wicket ×1 | Branch ×4, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Gate `tools:gate` | Gate ×1 | Branch ×8, Cord ×2 | — | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
-| Straw hat `tools:fiber_hat` | Straw hat ×1 | Fiber ×4 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
+| Woven hat `tools:fiber_hat` | Woven hat ×1 | Fiber ×4 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
+| Straw hat `tools:straw_hat` | Straw hat ×1 | Fiber ×8, Cord ×1 | — | hands | — | 6 s | Craftsmanship 2 | 2 | 1. Primitive tools | — |
 | Grass cape `tools:grass_cape` | Grass cape ×1 | Fiber ×8, Cord ×2 | — | hands | — | 8 s | Forage 2 | 2 | 1. Primitive tools | — |
 | Leg wraps `tools:leg_wraps` | Leg wraps ×1 | Fiber ×5, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bast shoes `tools:bast_shoes` | Bast shoes ×1 | Fiber ×4, Cord ×2 | — | hands | — | 5 s | Forage 2 | 2 | 1. Primitive tools | — |

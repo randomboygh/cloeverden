@@ -11,6 +11,19 @@
   look: fiber_hat
   cloth: ["#e0c878", "#c4ac72", "#94783e"]
   warmth: 2
+# A straw sun hat with a wide brim and a ribbon (queue 2g item 7): sun_guard - how many degrees of the heat of
+# the sun it takes off by day under the open sky, never cooler than comfort (Warmth.sun_shade).
+- id: straw_hat
+  title: "[tools.items.straw_hat]"
+  description: "[tools.items.straw_hat.about]"
+  weight: 0.3
+  stack: 1
+  icon: straw_hat
+  wear_on: head
+  look: straw_hat
+  cloth: ["#f0dc90", "#d8bc70", "#b0903e"]
+  warmth: 1
+  sun_guard: 8
 - id: grass_cape
   title: "[tools.items.grass_cape]"
   description: "[tools.items.grass_cape.about]"

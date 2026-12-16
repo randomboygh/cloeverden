@@ -5,8 +5,10 @@
 "[tools.fiber_clothes.bundle]": "Одежда из волокна"
 
 # content/tools/fiber_clothes/data/items.yaml
-"[tools.items.fiber_hat]": "Соломенная шляпа"
-"[tools.items.fiber_hat.about]": "Широкополая шляпа из сухой травы. Прикрывает глаза и немного греет голову."
+"[tools.items.fiber_hat]": "Плетёная шляпа"
+"[tools.items.fiber_hat.about]": "Шляпа, сплетённая из сухой травы. Немного греет голову."
+"[tools.items.straw_hat]": "Соломенная шляпа"
+"[tools.items.straw_hat.about]": "Тонко сплетённая шляпа с широкими полями и лентой. Днём её тень спасает от жары солнца."
 "[tools.items.grass_cape]": "Травяная накидка"
 "[tools.items.grass_cape.about]": "Накидка из плотно сплетённого волокна на верёвке. Греет лучше всего из травяной одежды."
 "[tools.items.leg_wraps]": "Обмотки"
@@ -17,7 +19,8 @@
 "[tools.items.fiber_tunic.about]": "Длинная рубаха из плетёного волокна, подпоясанная верёвкой."
 
 # content/tools/fiber_clothes/data/recipes.yaml
-"[tools.recipes.fiber_hat]": "Соломенная шляпа"
+"[tools.recipes.fiber_hat]": "Плетёная шляпа"
+"[tools.recipes.straw_hat]": "Соломенная шляпа"
 "[tools.recipes.grass_cape]": "Травяная накидка"
 "[tools.recipes.leg_wraps]": "Обмотки"
 "[tools.recipes.bast_shoes]": "Лапти"
