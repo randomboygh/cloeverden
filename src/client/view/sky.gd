@@ -512,7 +512,7 @@ func _switches() -> Array:
 	var chunks = game.chunks
 	var cut: bool = chunks != null and (chunks.cut_level < game.world.size_y or chunks.layers_on)
 	var held: String = game.character.light_held() if game.character != null and game.player != null else ""
-	var first: bool = game.view != null and game.view.first_person
+	var first: bool = game.view != null and game.view.perspective
 	return [chunks != null and chunks.indoor, cut, held, first, game.player != null, rays_on, fog_on, magenta,
 		shadows_on, moon_override, ice_pin]
 
@@ -1174,12 +1174,17 @@ static func glowing_night(day: int, time_of_day: float) -> bool:
 ## horizon, and the world fades into it with the distance, hiding the edge of the chunks
 ## built (FIRST_PERSON_FOG world units from the eyes): `background` as it is in that view.
 func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
-	var on: bool = game.view != null and game.view.first_person and not cut_on
-	if env.fog_enabled != on:
+	var on: bool = game.view != null and game.view.perspective and not cut_on
+	# The perspective view (CameraRig.orbit_fov) begins its fog as far past the player as
+	# the first-person one past the eyes.
+	var depth := FIRST_PERSON_FOG
+	if on and not game.view.first_person:
+		depth += Vector2.ONE * game.view.orbit_distance()
+	if env.fog_enabled != on or (on and env.fog_depth_begin != depth.x):
 		env.fog_enabled = on
 		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_depth_begin = FIRST_PERSON_FOG.x
-		env.fog_depth_end = FIRST_PERSON_FOG.y
+		env.fog_depth_begin = depth.x
+		env.fog_depth_end = depth.y
 		env.fog_depth_curve = 1.0
 		env.fog_sky_affect = 0.0
 	if not on:

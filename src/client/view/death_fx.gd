@@ -314,7 +314,7 @@ func _px(w: Vector2, c: Color) -> void:
 
 
 func _draw() -> void:
-	if look == "" or mix <= 0.0 or game.view.first_person:
+	if look == "" or mix <= 0.0 or game.view.perspective:
 		return
 	var t := time
 	var fade := mix if _since >= 0.0 else 1.0

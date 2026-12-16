@@ -131,7 +131,7 @@ func update_cut(_delta: float) -> void:
 	elif roofed:
 		# Over the head.
 		target = level + 1
-	elif hidden_by >= 0 and not hill:
+	elif hidden_by >= 0 and not hill and not game.view.perspective:
 		# Earth between the camera and the player goes where the player stands in a
 		# dip (a ravine running across the view, the near wall of a diagonal one, a
 		# pit) or behind a sheer wall (a block, a hut, a ledge). A hill or a mountain
@@ -140,7 +140,8 @@ func update_cut(_delta: float) -> void:
 		# nothing (a ravine running along the view) open nothing either.
 		target = hidden_by - 1
 	_update_depth()
-	var opened: bool = manual_level < 0 and target < world.size_y and not game.view.first_person
+	# (The layers and the earth that hides the player go by the oblique view: not in a perspective one.)
+	var opened: bool = manual_level < 0 and target < world.size_y and not game.view.perspective
 	# Where the automatic cut would cut the view, the layers open it instead and fill
 	# what they leave out with the rock's section, by the solid cells round the player.
 	_update_layers(opened, at)

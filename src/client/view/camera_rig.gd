@@ -74,6 +74,17 @@ const EYE := 1.6
 const FOV := 70.0
 const PITCH_MAX := deg_to_rad(80.0)
 const FAR := 60.0
+## The perspective view (the test setting «Перспектива», Settings.perspective): the
+## first-person view's camera, its vertical angle ORBIT_FOVS[setting] degrees (0: off),
+## put back from the player so that the ground shows about as much as the usual view
+## (orbit_distance), looking down ORBIT_PITCH and at most ORBIT_PITCH_MIN..MAX; the
+## player's figure is drawn and the controls are the usual ones.
+const ORBIT_FOVS := [0.0, 30.0, 50.0, 70.0]
+const ORBIT_PITCH := -PI / 4.0
+const ORBIT_PITCH_MIN := deg_to_rad(-80.0)
+const ORBIT_PITCH_MAX := deg_to_rad(-15.0)
+## How high over the feet the perspective camera aims.
+const ORBIT_AIM := 0.8
 const CROSS_ARM := 3.0
 
 var game
@@ -208,6 +219,12 @@ var _shake_left := 0.0
 var _shake_time := SHAKE_TIME
 
 var first_person := false
+## The vertical angle of the perspective view in degrees (Settings.perspective), 0 off.
+var orbit_fov := 0.0
+## Whether the camera is a perspective one: the first-person view or the perspective view.
+## Everything that goes by the oblique picture's shear and grid (image_of, the layers
+## of the cut) asks this; what goes by the eyes (the figure hidden, swipes) first_person.
+var perspective := false
 ## The small cross in the middle of the screen in the first-person view.
 var crosshair: Control
 ## The player's place the shaders were last given (`player_pos`, send_player_pos); INF: give it again.
@@ -268,22 +285,36 @@ func build_camera() -> void:
 ## Turns the first-person view on or off. On, it looks the way the camera was turned,
 ## a little down; off, the camera is over the player again as it was set.
 func set_first_person(on: bool) -> void:
-	if on == first_person:
+	set_view_mode(on, orbit_fov)
+
+
+## Sets the first-person view (`fp`) and the perspective view (`fov` degrees, 0 off; not
+## with the first-person one, which wins).
+func set_view_mode(fp: bool, fov: float) -> void:
+	if fp:
+		fov = 0.0
+	if fp == first_person and fov == orbit_fov:
 		return
-	first_person = on
+	var was := perspective
+	first_person = fp
+	orbit_fov = fov
+	perspective = fp or fov > 0.0
 	if camera == null:
 		return
+	var on := perspective
 	if on:
+		camera.fov = FOV if fp else orbit_fov
+		camera.near = 0.05 if fp else 0.5
+		camera.far = FAR
+		look_pitch = -0.2 if fp else clampf(look_pitch, ORBIT_PITCH_MIN, ORBIT_PITCH_MAX)
+	if on and not was:
 		_hold = 0
 		_spinning = false
 		_drifting = false
 		look_yaw = turn
-		look_pitch = -0.2
+		look_pitch = -0.2 if fp else ORBIT_PITCH
 		_grid_rest()
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		camera.fov = FOV
-		camera.near = 0.05
-		camera.far = FAR
 		PixelView.set_first_person(look_yaw)
 		# Without the shear every view's box is the same: fitted once.
 		PixelView.box_views = [[PixelView.up, 1.0, 0.0]]
@@ -291,7 +322,7 @@ func set_first_person(on: bool) -> void:
 			game.chunks.refit_boxes()
 		if game.effects != null:
 			game.effects.reanchor()
-	else:
+	elif not on and was:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = PixelView.camera_size(image_size.y)
 		camera.near = 1.0
@@ -300,24 +331,28 @@ func set_first_person(on: bool) -> void:
 		PixelView.box_views = [PixelView.view_of(turn, tilt)]
 		if game.chunks != null:
 			game.chunks.refit_boxes()
-	game.player.set_drawn(not on)
+	game.player.set_drawn(not fp)
 	if game.chunks != null:
 		# The fog over chunks not built lies on the ground as seen from above; the
-		# first-person view has its own fog with the distance (Sky).
+		# perspective views have their own fog with the distance (Sky).
 		game.chunks.set_haze(not on and game.settings.value("edge_mist"))
-	game.player.look_way = PixelView.up if on else Vector2.ZERO
+	game.player.look_way = PixelView.up if fp else Vector2.ZERO
 	if crosshair != null:
-		crosshair.visible = on
+		crosshair.visible = fp
 
 
 ## Turns the first-person view by `d` radians: x to the right, y down.
 func look_by(d: Vector2) -> void:
-	if not first_person:
+	if not perspective:
 		return
 	look_yaw = wrapf(look_yaw - d.x, -PI, PI)
-	look_pitch = clampf(look_pitch - d.y, -PITCH_MAX, PITCH_MAX)
+	if first_person:
+		look_pitch = clampf(look_pitch - d.y, -PITCH_MAX, PITCH_MAX)
+	else:
+		look_pitch = clampf(look_pitch - d.y, ORBIT_PITCH_MIN, ORBIT_PITCH_MAX)
 	PixelView.set_first_person(look_yaw)
-	game.player.look_way = PixelView.up
+	if first_person:
+		game.player.look_way = PixelView.up
 
 
 ## The cross in the middle of the picture: arms CROSS_ARM pixels of the world long, light
@@ -336,7 +371,7 @@ func _draw_crosshair() -> void:
 
 ## Starts the camera over the player, turned and tilted as last set.
 func look_at_player() -> void:
-	if first_person:
+	if perspective:
 		PixelView.set_first_person(look_yaw)
 		return
 	turn_steps = posmod(int(game.settings.value("camera_turn")), TURNS)
@@ -357,7 +392,7 @@ func look_at_player() -> void:
 ## tilted as last set; else the chunks' culling boxes were all fitted again for the same
 ## view, 1.5 ms of the jump's first frame on a desktop (WA-034).
 func jump_to_player() -> void:
-	if first_person or _spinning or _drifting or turn_steps != posmod(int(game.settings.value("camera_turn")), TURNS) \
+	if perspective or _spinning or _drifting or turn_steps != posmod(int(game.settings.value("camera_turn")), TURNS) \
 			or tilt_steps != clampi(int(game.settings.value("camera_tilt")), -LOWER, STEEPER) \
 			or turn != turn_steps * TURN_STEP or tilt != tilt_steps * TILT_STEP:
 		look_at_player()
@@ -369,7 +404,7 @@ func jump_to_player() -> void:
 
 ## Turns the camera `steps` steps of TURN_STEP to the left (negative: right).
 func turn_by(steps: int) -> void:
-	if first_person:
+	if perspective:
 		look_by(Vector2(-steps * TURN_STEP, 0.0))
 		return
 	turn_steps += steps
@@ -380,7 +415,7 @@ func turn_by(steps: int) -> void:
 ## held (see HOLD_TIME).
 func hold_turn(dir: int) -> void:
 	turn_by(dir)
-	if first_person:
+	if perspective:
 		return
 	if _spinning and dir != _hold:
 		_spinning = false
@@ -412,7 +447,7 @@ func is_drifting() -> bool:
 ## Tilts the camera `steps` steps of TILT_STEP steeper (negative: lower), within
 ## STEEPER and LOWER.
 func tilt_by(steps: int) -> void:
-	if first_person:
+	if perspective:
 		look_by(Vector2(0.0, -steps * TILT_STEP))
 		return
 	tilt_steps = clampi(tilt_steps + steps, -LOWER, STEEPER)
@@ -421,8 +456,8 @@ func tilt_by(steps: int) -> void:
 
 ## Back to the default view, turning the short way.
 func reset_turn() -> void:
-	if first_person:
-		look_by(Vector2(look_yaw, look_pitch + 0.2))
+	if perspective:
+		look_by(Vector2(look_yaw, look_pitch - (-0.2 if first_person else ORBIT_PITCH)))
 		return
 	_hold = 0
 	_spinning = false
@@ -432,7 +467,7 @@ func reset_turn() -> void:
 
 
 func is_default() -> bool:
-	if first_person:
+	if perspective:
 		return false
 	return posmod(turn_steps, TURNS) == 0 and tilt_steps == 0
 
@@ -440,7 +475,7 @@ func is_default() -> bool:
 ## The turn set, in whole degrees to the left of north, 0..315 (any while it turns
 ## smoothly or drifts).
 func turn_degrees() -> int:
-	if first_person:
+	if perspective:
 		return posmod(roundi(rad_to_deg(look_yaw)), 360)
 	if _spinning or _drifting:
 		return posmod(roundi(rad_to_deg(turn)), 360)
@@ -855,7 +890,7 @@ func poll_safe_rect(delta: float) -> void:
 ## Where world point `p` is on the low-res image, in its pixels (far off it when it is
 ## behind the first-person camera).
 func image_of(p: Vector3) -> Vector2:
-	if first_person:
+	if perspective:
 		if camera.is_position_behind(p):
 			return Vector2(-100000.0, -100000.0)
 		return camera.unproject_position(p)
@@ -871,7 +906,7 @@ func first_person_ray(at: Vector2) -> Array:
 
 ## Where world point `p` is on the screen, in screen pixels (as drawn this frame).
 func screen_of(p: Vector3) -> Vector2:
-	if first_person:
+	if perspective:
 		return container.position + image_of(p) * view_scale
 	var offset := (PixelView.screen_plane(p) - cam_target) * PixelView.PIXELS_PER_UNIT
 	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
@@ -900,10 +935,11 @@ func update(delta: float) -> void:
 		game.settings.save()
 	_tire(delta)
 	_place_grade()
-	if game.settings.first_person != first_person:
-		set_first_person(game.settings.first_person)
-	if first_person:
-		_first_person_frame(player)
+	var fov: float = ORBIT_FOVS[clampi(game.settings.perspective, 0, ORBIT_FOVS.size() - 1)]
+	if game.settings.first_person != first_person or (fov != orbit_fov and not first_person):
+		set_view_mode(game.settings.first_person, fov)
+	if perspective:
+		_first_person_frame(player, delta)
 		return
 	_glide(delta)
 	ease_eye(delta)
@@ -934,10 +970,15 @@ func update(delta: float) -> void:
 	send_player_pos(player.position)
 
 
-## A frame of the first-person view: the camera at the eyes, the picture not shifted.
-func _first_person_frame(player) -> void:
-	var eye: Vector3 = player.position + Vector3(0.0, EYE, 0.0)
-	camera.global_transform = Transform3D(Basis.from_euler(Vector3(look_pitch, look_yaw, 0.0)), eye)
+## A frame of the first-person view (the camera at the eyes) or the perspective view (the
+## camera back from the player, orbit_distance): the picture not shifted.
+func _first_person_frame(player, delta: float) -> void:
+	var b := Basis.from_euler(Vector3(look_pitch, look_yaw, 0.0))
+	if first_person:
+		camera.global_transform = Transform3D(b, player.position + Vector3(0.0, EYE, 0.0))
+	else:
+		ease_eye(delta)
+		camera.global_transform = Transform3D(b, _orbit_aim() + b.z * orbit_distance())
 	cam_target = PixelView.screen_plane(player.position + Vector3(0.0, 0.5, 0.0))
 	grade_mat.set_shader_parameter("view_origin", Vector2.ZERO)
 	container.position = (-Vector2.ONE * PixelView.MARGIN * view_scale).round()
@@ -950,6 +991,22 @@ func _first_person_frame(player) -> void:
 			Engine.get_process_frames())
 	player.place_sprite()
 	send_player_pos(player.position)
+
+
+## How far back from the point it aims at the perspective view's camera stands: as far as
+## makes the ground across the picture's height about as long as in the usual view.
+func orbit_distance() -> float:
+	if orbit_fov <= 0.0:
+		return 0.0
+	var ground := PixelView.camera_size(image_size.y) * 0.5 * cos(-ORBIT_PITCH)
+	return ground / tan(deg_to_rad(orbit_fov) * 0.5)
+
+
+## The point the perspective view's camera aims at: over the player's feet, eased up and
+## down as the usual view's (eye_y).
+func _orbit_aim() -> Vector3:
+	var p: Vector3 = game.player.position
+	return Vector3(p.x, (p.y if is_nan(eye_y) else eye_y) + ORBIT_AIM, p.z)
 
 
 ## Eases the blur and the dark behind a system menu towards on (`open`) or off over

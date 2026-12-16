@@ -36,7 +36,7 @@ const PATH := "user://settings.cfg"
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
 	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
-	"free_view", "first_person", "air_temp", "wind_strength", "wind_dir", "decay_days"]
+	"free_view", "first_person", "perspective", "air_temp", "wind_strength", "wind_dir", "decay_days"]
 ## The switches of the survival section, each with its value that means «survival on»
 ## (set_survival turns them all at once).
 const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_illness": false, "no_fatigue": false, "no_cold": false,
@@ -394,6 +394,9 @@ var free_view := false
 ## Playtest switch: the first-person view, turned by swipes (CameraRig.first_person,
 ## LookSwipe). Not saved.
 var first_person := false
+## Playtest switch: the perspective view (CameraRig.orbit_fov), an index of
+## CameraRig.ORBIT_FOVS (0 off). Not saved but with «Сохранить» of «Тестирование».
+var perspective := 0
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
 var no_overload := false

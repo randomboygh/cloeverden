@@ -1383,6 +1383,7 @@
 "[level_overview]": "Vue des niveaux"
 "[all_n2]": "tous"
 "[first_person_view]": "Vue à la première personne"
+"[perspective_view]": "Perspective"
 "[break_down_draw_calls]": "Détailler les appels de rendu"
 "[ui_gallery]": "Vitrine de l'interface"
 "[reload_mod_data]": "Recharger les données des mods"

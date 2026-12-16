@@ -1998,6 +1998,10 @@ const SHOTS := {
 	"fp-down": {"time": 0.45, "season": 1, "touch": true, "trees": true, "fp": [0, -60]},
 	"fp-evening": {"time": 0.8, "season": 1, "touch": true, "forest": true, "fp": [180, 0]},
 	"fp-lake": {"time": 0.42, "season": 1, "touch": true, "place": "lake", "fp": [0, -8]},
+	# The perspective view (Settings.perspective) at 30°, 50° and 70° by the log cabin, grass hidden.
+	"perspective-30": {"time": 0.4, "season": 1, "weather": "clear", "forest": true, "cabin": true, "put_fire": [3, 1], "hide": ["chunks: grass"], "hud": false, "perspective": 1},
+	"perspective-50": {"time": 0.4, "season": 1, "weather": "clear", "forest": true, "cabin": true, "put_fire": [3, 1], "hide": ["chunks: grass"], "hud": false, "perspective": 2},
+	"perspective-70": {"time": 0.4, "season": 1, "weather": "clear", "forest": true, "cabin": true, "put_fire": [3, 1], "hide": ["chunks: grass"], "hud": false, "perspective": 3},
 	"fp-meadow": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "fp": [45, -5]},
 	"turn-45": {"time": 0.45, "season": 1, "trees": true, "turn": 1},
 	"turn-90": {"time": 0.45, "season": 1, "trees": true, "turn": 2},
