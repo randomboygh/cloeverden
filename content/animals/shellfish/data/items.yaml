@@ -1,0 +1,88 @@
+# Items of the "Shellfish and pearls" bundle (decision 213, backlog 2г.1): shellfish live in the wet sand at the
+# water's edge, where a few cells breathe little bubbles each game day; such a cell dug up with a shovel gives its
+# shellfish with the sand (`burrows`: the chance a cell of the edge breathes with it on a day; `burrows_by`: the water
+# it lives by, Shellfish in src/shared/game/shellfish.gd). A sea clam by the sea, a freshwater pearl mussel by lakes and
+# rivers; now and then a mussel holds a pearl, found when it is cooked or cut up for bait (recipes.yaml). Pearls are
+# strung on a necklace or set in a silver ring. Fields as for the core's items (content/core/data/items.yaml).
+- id: clam
+  title: "[animals.items.clam]"
+  description: "[animals.items.clam.about]"
+  weight: 0.12
+  stack: 20
+  food: 3
+  spoils: 1.5
+  rots_to: core:rot
+  sickens: 0.1
+  model: clam
+  icon: clam
+  anim: eat
+  burrows: 0.025
+  burrows_by: sea
+- id: mussel
+  title: "[animals.items.mussel]"
+  description: "[animals.items.mussel.about]"
+  weight: 0.15
+  stack: 20
+  food: 3
+  spoils: 1.5
+  rots_to: core:rot
+  sickens: 0.1
+  model: mussel
+  icon: mussel
+  anim: eat
+  burrows: 0.025
+  burrows_by: fresh
+# Clams or mussels baked in their shells on a campfire, and a creamy chowder boiled of them in a clay pot.
+- id: baked_clams
+  title: "[animals.items.baked_clams]"
+  description: "[animals.items.baked_clams.about]"
+  weight: 0.2
+  stack: 20
+  food: 12
+  heal: 2
+  drink: 2
+  spoils: 2
+  rots_to: core:rot
+  model: baked_clams
+  icon: baked_clams
+  anim: eat
+- id: clam_chowder
+  title: "[animals.items.clam_chowder]"
+  description: "[animals.items.clam_chowder.about]"
+  weight: 0.4
+  stack: 5
+  food: 26
+  heal: 4
+  drink: 10
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: clam_chowder
+  icon: clam_chowder
+  anim: eat
+- id: pearl
+  title: "[animals.items.pearl]"
+  description: "[animals.items.pearl.about]"
+  weight: 0.005
+  stack: 30
+  model: pearl
+  icon: pearl
+# Worn only for their looks, as the "Jewellery" bundle's things: pearls on a cord round the neck, a pearl in a silver
+# ring on the wrists.
+- id: pearl_necklace
+  title: "[animals.items.pearl_necklace]"
+  description: "[animals.items.pearl_necklace.about]"
+  weight: 0.04
+  stack: 1
+  icon: pearl_necklace
+  wear_on: neck
+  look: pearl_necklace
+- id: pearl_ring
+  title: "[animals.items.pearl_ring]"
+  description: "[animals.items.pearl_ring.about]"
+  weight: 0.02
+  stack: 1
+  icon: pearl_ring
+  wear_on: wrists
+  look: pearl_ring

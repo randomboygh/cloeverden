@@ -170,6 +170,9 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# Dug up with the wet sand at the water's edge where it breathes bubbles (Shellfish).
+		if float(item.get("burrows", 0.0)) > 0.0 and Mat.BEACH >= 0:
+			_way("items/" + id, "dig", "materials/" + Mat.IDS[Mat.BEACH])
 		if item.prop != "none":
 			_way("placed/" + id, "place", "items/" + id, ["tool/" + item.place_tool] if item.place_tool != "none" else [])
 			records["placed/" + id] = item

@@ -27,6 +27,7 @@ const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
+const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -144,11 +145,14 @@ var _own_sack := Vector3.INF
 
 ## The bees of the hives set down (Bees).
 var bees
+## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
+var bubbles
 
 
 func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
+	bubbles = ClamBubbles.new(g)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -614,7 +618,8 @@ static func sprite_view(turn: int) -> int:
 
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
-## once it moves (_recut); the bees of the hives fly (Bees); once the camera has turned, the things drawn as pictures show
+## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
+## bubbles (ClamBubbles); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now.
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
@@ -624,6 +629,7 @@ func update() -> void:
 	if not _vanes.is_empty():
 		_turn_vanes()
 	bees.update()
+	bubbles.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up

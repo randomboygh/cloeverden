@@ -60,6 +60,8 @@ const WORN := {
 	"copper_ring": ["ring", "e09a5a", "c0703a", "8a4e28", "c86a30", "8a4e28"],
 	"gold_ring": ["ring", "fad86c", "e4ae4a", "b07035", "f0c050", "b07035"],
 	"silver_ring": ["ring", "d3d8e6", "a3a9bf", "6a6e88", "9aa0b8", "6a6e88"],
+	"pearl_necklace": ["beads", "f6f0f2", "dcd4dc", "b0a4b4", "8a6a40", "5a4428"],
+	"pearl_ring": ["ring", "d3d8e6", "a3a9bf", "6a6e88", "f6f0f2", "b0a4b4"],
 	"gold_circlet": ["circlet", "fad86c", "e4ae4a", "b07035", "c47cd8", "9a48b0"],
 	"amber_pendant": ["amulet", "f0b656", "c8823b", "7e5a26"],
 	"crystal_pendant": ["amulet", "c47cd8", "9a48b0", "a3a9bf"],

@@ -1,0 +1,65 @@
+# Recipes of the "Shellfish and pearls" bundle: clams or mussels baked in their shells on the core's campfire, a
+# chowder of them boiled with a carrot ("Plants") and a full waterskin ("Tools", given back empty) in a clay pot (it
+# stays in the bag), as the fish soup of the "Meat stew and fish soup" bundle (cooking level 2, decision 202); a mussel
+# cut up with a knife into bait for the fishing rod ("Tools"). Whatever takes mussels now and then finds a pearl in one
+# (`also`, about 4% a mussel). Six pearls strung on a cord with a knife make a necklace (crafting level 3), a pearl
+# set in a silver bar at the anvil a ring (as the silver ring of the "Treasures" bundle, level 8).
+- id: baked_clams_from_clam
+  title: "[animals.recipes.baked_clams_from_clam]"
+  makes: baked_clams
+  needs: {clam: 3, resources:branch: 1}
+  at: core:campfire
+  process: cook
+  time: 3
+- id: baked_clams_from_mussel
+  title: "[animals.recipes.baked_clams_from_mussel]"
+  makes: baked_clams
+  needs: {mussel: 3, resources:branch: 1}
+  also: [{item: pearl, count: 1, chance: 0.12}]
+  at: core:campfire
+  process: cook
+  time: 3
+- id: clam_chowder_from_clam
+  title: "[animals.recipes.clam_chowder_from_clam]"
+  makes: clam_chowder
+  level: 2
+  count: 2
+  needs: {clam: 4, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: clam_chowder_from_mussel
+  title: "[animals.recipes.clam_chowder_from_mussel]"
+  makes: clam_chowder
+  level: 2
+  count: 2
+  needs: {mussel: 4, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}, {item: pearl, count: 1, chance: 0.15}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: bait_from_mussel
+  title: "[animals.recipes.bait_from_mussel]"
+  makes: tools:bait
+  count: 4
+  needs: {mussel: 1}
+  also: [{item: pearl, count: 1, chance: 0.04}]
+  tools: [knife]
+  time: 2
+- id: pearl_necklace
+  title: "[animals.recipes.pearl_necklace]"
+  makes: pearl_necklace
+  level: 3
+  needs: {pearl: 6, materials:cord: 1}
+  tools: [knife]
+  time: 6
+- id: pearl_ring
+  title: "[animals.recipes.pearl_ring]"
+  makes: pearl_ring
+  level: 8
+  needs: {pearl: 1, materials:silver_bar: 1}
+  at: tools:anvil
+  time: 6

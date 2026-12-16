@@ -457,6 +457,11 @@ const SCHEMAS := {
 		# takes it back; 0: never washed up.
 		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
+		# A shellfish in the sand (Shellfish): the chance a cell of wet sand at the water's edge
+		# breathes bubbles with one of it on a given game day, dug up with the sand; it lives by
+		# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.
+		"burrows": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
+		"burrows_by": {"type": "enum", "values": ["sea", "fresh"], "default": "sea"},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},

@@ -771,12 +771,12 @@ const SHOTS := {
 	"river": {"time": 0.42, "season": 1, "place": "river"},
 	# Autumn leaves floating on the water (WaterLeaves): carried down a river, circling on a lake by
 	# a wood; they gather for a few seconds before the picture.
-	"water-leaves-river": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "place": "river", "hide": ["chunks: grass"], "frames_every": 1, "frames_ms": 8000},
+	"water-leaves-river": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "place": "river", "hide": ["chunks: grass", "chunks: trees"], "frames_every": 1, "frames_ms": 8000},
 	"water-leaves-lake": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "forest": true, "place": "lake", "hide": ["chunks: grass"], "frames_every": 1, "frames_ms": 8000},
 	# The colour of water by body and biome (RoofMap.water_tint): a river's mouth into the
 	# sea, a river, a lake, the tropical sea; the grass hidden to see the water's edges.
 	"water-delta": {"time": 0.42, "season": 1, "place": "delta", "hide": ["chunks: grass"]},
-	"water-river": {"time": 0.42, "season": 1, "place": "river", "hide": ["chunks: grass"]},
+	"water-river": {"time": 0.42, "season": 1, "place": "river", "hide": ["chunks: grass", "chunks: trees"]},
 	"water-lake": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"]},
 	"water-beach": {"time": 0.42, "season": 1, "place": "beach", "hide": ["chunks: grass"]},
 	"water-tropical": {"time": 0.42, "season": 1, "place": "tropical_beach", "hide": ["chunks: grass"]},
@@ -1010,6 +1010,19 @@ const SHOTS := {
 	"beehive-bees": {"time": 0.42, "season": 1, "find": "meadow", "warm": true, "hud": false, "settings": {"pixel_scale": 4}, "zoom": 2.0,
 		"put": [["plants:log_hive", [-1.0, -2.0], {"bees": 2}], ["plants:frame_hive", [2.0, -2.0], {"bees": 3}]],
 		"frames_every": 40, "frames_ms": 0},
+	# Shellfish in the wet sand (Shellfish, backlog 2г.1): the bubbles over the cells breathing on the day
+	# (of the next 40) with the most near the player, by the sea and by a lake; one dug up; grass hidden.
+	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
+	"shellfish-lake": {"time": 0.42, "season": 1, "weather": "clear", "place": "river", "hide": ["chunks: grass", "chunks: trees"], "warm": true,
+		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
+	"shellfish-person": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:linen_shirt", "tools:linen_trousers", "animals:pearl_necklace", "animals:pearl_ring"],
+		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"}},
+	"shellfish-dig": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"shellfish": 40, "shellfish_dig": true},
+	"shellfish-close": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"shellfish": 40, "frames_every": 40, "frames_ms": 100},
 	# Fish traps on the bottom of shallow water by the shore, turned different ways; grass hidden.
 	"fish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
