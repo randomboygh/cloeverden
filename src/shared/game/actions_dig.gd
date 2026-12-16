@@ -171,7 +171,8 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 		if shell != "":
-			world.heap_drop(shell, at, 1, Dice.angle(), q)
+			var n: Array = Items.get_item(shell).get("burrows_count", [1, 1])
+			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 	for key in keys:
 		drops_changed.emit(key)

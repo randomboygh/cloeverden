@@ -1,6 +1,6 @@
 # Items of the "Shellfish and pearls" bundle (decision 213, backlog 2г.1): shellfish live in the wet sand at the
 # water's edge, where a few cells breathe little bubbles each game day; such a cell dug up with a shovel gives its
-# shellfish with the sand (`burrows`: the chance a cell of the edge breathes with it on a day; `burrows_by`: the water
+# shellfish with the sand, `burrows_count` of them (`burrows`: the chance a cell of the edge breathes with it on a day; `burrows_by`: the water
 # it lives by, Shellfish in src/shared/game/shellfish.gd). A sea clam by the sea, a freshwater pearl mussel by lakes and
 # rivers; now and then a mussel holds a pearl, found when it is cooked or cut up for bait (recipes.yaml). Pearls are
 # strung on a necklace or set in a silver ring. Fields as for the core's items (content/core/data/items.yaml).
@@ -16,8 +16,9 @@
   model: clam
   icon: clam
   anim: eat
-  burrows: 0.025
+  burrows: 0.01
   burrows_by: sea
+  burrows_count: [2, 3]
 - id: mussel
   title: "[animals.items.mussel]"
   description: "[animals.items.mussel.about]"
@@ -30,8 +31,9 @@
   model: mussel
   icon: mussel
   anim: eat
-  burrows: 0.025
+  burrows: 0.01
   burrows_by: fresh
+  burrows_count: [2, 3]
 # Clams or mussels baked in their shells on a campfire, and a creamy chowder boiled of them in a clay pot.
 - id: baked_clams
   title: "[animals.items.baked_clams]"

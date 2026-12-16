@@ -1148,6 +1148,8 @@
 "[field.items.burrows.about]": "The chance a cell of wet sand at the water's edge breathes bubbles with one of it on a game day; dug up with the sand"
 "[field.items.burrows_by]": "Lives by"
 "[field.items.burrows_by.about]": "The water it lives by: sea, or fresh (lakes and rivers)"
+"[field.items.burrows_count]": "Dug at once"
+"[field.items.burrows_count.about]": "How many of it a breathing cell gives when dug: least and most"
 "[field.items.lies_days]": "Lies fallen"
 "[field.items.lies_days.about]": "How many game days what nature drops of it (a storm's branch, fallen fruit, berries knocked off) lies before it is gone"
 "[field.items.washes]": "Washes with"

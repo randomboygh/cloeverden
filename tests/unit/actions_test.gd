@@ -854,13 +854,13 @@ func _test_shellfish() -> void:
 		"the edge is the wet sand a few cells off a lake, not the cell by the water nor the dry sand far off")
 	var days := 0
 	var other := false
-	for day in 400:
+	for day in 1000:
 		var got := Shellfish.at(w, 21, 1, 10, day)
 		days += 1 if got == "animals:mussel" else 0
 		other = other or (got != "" and got != "animals:mussel")
 	var chance: float = Items.get_item("animals:mussel").burrows
-	_check(not other and days > 400 * chance * 0.3 and days < 400 * chance * 2.5,
-		"by a lake a pearl mussel breathes there now and then, never a sea clam: %d days of 400" % days)
+	_check(not other and days > 1000 * chance * 0.3 and days < 1000 * chance * 2.5,
+		"by a lake a pearl mussel breathes there now and then, never a sea clam: %d days of 1000" % days)
 	var clock := Clock.new()
 	var spot := Vector3i(-1, 0, 0)
 	for d in 300:
@@ -885,5 +885,5 @@ func _test_shellfish() -> void:
 	w.set_natural(spot.x, spot.y, spot.z, false)
 	_check(Shellfish.at(w, spot.x, spot.y, spot.z, clock.day) == "", "sand put back into the pit breathes no more")
 	actions.dig(who, [spot] as Array[Vector3i], 1.0)
-	_check(first == 1 and mussels.call() == 1, "the cell breathing gives its mussel when dug, sand put back none: %d, %d" % [first, mussels.call()])
+	_check(first >= 2 and first <= 3 and mussels.call() == first, "the cell breathing gives its 2–3 mussels when dug, sand put back none: %d, %d" % [first, mussels.call()])
 

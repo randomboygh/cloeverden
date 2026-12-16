@@ -462,6 +462,8 @@ const SCHEMAS := {
 		# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.
 		"burrows": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
 		"burrows_by": {"type": "enum", "values": ["sea", "fresh"], "default": "sea"},
+		# How many of it such a cell gives when dug ([least, most]).
+		"burrows_count": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 10, "default": [1, 1]},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
