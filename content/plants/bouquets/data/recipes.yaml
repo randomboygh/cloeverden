@@ -1,4 +1,4 @@
-# A bouquet of wild flowers tied with fibre, the flower wreath (plants/evening_primrose) of wild flowers, a vase of
+# A bouquet of wild flowers tied with fibre, a wreath of wild flowers, a vase of
 # flowers of a bouquet in a fired pot, and the pot back from a vase whose flowers wilted (tools/tableware).
 - id: bouquet
   title: "[plants.recipes.bouquet]"
@@ -6,9 +6,9 @@
   skill: gather
   needs: {wild_flowers: 5, resources:fiber: 1}
   time: 2
-- id: flower_wreath_from_wild_flowers
-  title: "[plants.recipes.flower_wreath_from_wild_flowers]"
-  makes: flower_wreath
+- id: wild_wreath
+  title: "[plants.recipes.wild_wreath]"
+  makes: wild_wreath
   skill: gather
   needs: {wild_flowers: 6, resources:fiber: 1}
   time: 4

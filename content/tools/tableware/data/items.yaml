@@ -34,6 +34,8 @@
   icon: table_vase
   model: table_vase
   on_table: true
+  wilts: 3
+  wilts_to: wilted_vase
 - id: table_candle
   title: "[tools.items.table_candle]"
   description: "[tools.items.table_candle.about]"

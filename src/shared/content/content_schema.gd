@@ -286,6 +286,10 @@ const SCHEMAS := {
 		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).
 		"pins": {"type": "int", "min": 0, "max": 12, "default": 0},
 		"pins_across": {"type": "int", "min": 1, "max": 6, "default": 1},
+		# Set on a table, it wilts (a vase of flowers): after this many game days there it turns into `wilts_to`
+		# by itself (Placed.wilt); 0 never.
+		"wilts": {"type": "float", "min": 0.0, "default": 0.0},
+		"wilts_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# A cross (core): set down by the world where a death's sack was once its days are up,
 		# telling who died there to those near, like a sign (Placed.put_grave); never in a bag.
 		"grave": {"type": "bool", "default": false},

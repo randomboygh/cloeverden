@@ -1043,6 +1043,21 @@ const ART := {
 		".....b......",
 		"............",
 	]],
+	# A wreath of wild flowers (plants/bouquets): a ring of leaves set close with red, yellow and violet heads.
+	"wild_wreath": [["leaf", "red", "yellow", "purple"], [
+		"............",
+		"....gfkjon..",
+		"..kjcbgfcb..",
+		"..ofc...kj..",
+		".gf.......c.",
+		".cb......on.",
+		".kj......gf.",
+		"..cb....cb..",
+		"..onkjgfoncb",
+		"....bcgfb...",
+		"............",
+		"............",
+	]],
 	# A bouquet (plants/bouquets): a round fan of heads among leaves over the stems tied with a band.
 	"bouquet": [["leaf", "red", "yellow", "purple", "white", "straw"], [
 		"....rskj....",

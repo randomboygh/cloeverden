@@ -373,7 +373,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "text" for a sign written, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "text" for a sign written, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -401,6 +401,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.wreath = e.wreath
 	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):
 		d.top = e.top.duplicate()
+		if e.get("top_since", []).any(func(t: float) -> bool: return t >= 0.0):
+			d.top_since = e.top_since.map(func(t: float) -> float: return snappedf(t, 0.001))
 	else:
 		d.erase("top_lit")
 	if e.get("text", "") != "":

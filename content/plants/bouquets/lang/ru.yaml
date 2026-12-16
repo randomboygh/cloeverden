@@ -9,9 +9,11 @@
 "[plants.items.wild_flowers.about]": "Сорваны на цветочной полянке. Свяжите из них букет или венок, пока не завяли."
 "[plants.items.bouquet]": "Букет"
 "[plants.items.bouquet.about]": "Полевые цветы, перевязанные волокном. Поставьте в горшок, и выйдет ваза на стол; через несколько дней вянет."
+"[plants.items.wild_wreath]": "Венок из полевых цветов"
+"[plants.items.wild_wreath.about]": "Пёстрый венок из полевых цветов. Только для красоты."
 
 # content/plants/bouquets/data/recipes.yaml
 "[plants.recipes.bouquet]": "Букет"
-"[plants.recipes.flower_wreath_from_wild_flowers]": "Венок из полевых цветов"
+"[plants.recipes.wild_wreath]": "Венок из полевых цветов"
 "[plants.recipes.table_vase_from_bouquet]": "Ваза с букетом"
 "[plants.recipes.pot_from_wilted_vase]": "Опустошить вазу"

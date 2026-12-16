@@ -278,6 +278,8 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 	if slot < 0 or territory != null and not territory.may(who, e.cell, "build"):
 		return false
 	var top: Array = e.get("top", []).duplicate()
+	var since: Array = e.get("top_since", []).duplicate()
+	since.resize(top.size())
 	var lit := int(e.get("top_lit", 0))
 	var there := top_thing(e, slot)
 	if there == "":
@@ -285,6 +287,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 		if held == "" or not Items.get_item(held).get("on_table", false) or who.inventory.remove(held, 1) < 1:
 			return false
 		top[slot] = Items.get_item(held).id
+		since[slot] = -1.0
 		lit &= ~(1 << slot)
 	elif Items.get_item(there).get("top_light", 0.0) > 0.0:
 		lit ^= 1 << slot
@@ -295,9 +298,39 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 		top[slot] = ""
 		lit &= ~(1 << slot)
 	_forget(e)
-	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "top_lit": lit})
+	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "top_lit": lit,
+		"top_since": since})
 	world.note_edit(e.cell.x, e.cell.z)
 	return true
+
+
+## What wilts on the tables (an item's `wilts`, game days; a vase of flowers) goes on at game day `now` (Clock.now):
+## a thing whose day it was set there is not known yet (just set, or a save's from before) is stamped with `now`;
+## one there `wilts` days or more turns into its `wilts_to` (stamped anew), and the table is set down anew with
+## it, so every copy hears of it. The session calls it every few seconds (Session.SLOW_THINGS). The tables that
+## changed.
+func wilt(now: float) -> Array:
+	var changed := []
+	for e: Dictionary in tables.duplicate():
+		var top: Array = e.get("top", [])
+		var since: Array = e.get("top_since", [])
+		var turned := false
+		for slot in mini(top.size(), since.size()):
+			var rec := Items.get_item(str(top[slot])) if top[slot] != "" else {}
+			if float(rec.get("wilts", 0.0)) <= 0.0:
+				continue
+			if since[slot] < 0.0:
+				since[slot] = now
+			elif now - since[slot] >= rec.wilts and str(rec.get("wilts_to", "")) != "":
+				top[slot] = Items.get_item(rec.wilts_to).id
+				since[slot] = -1.0
+				turned = true
+		if turned:
+			_forget(e)
+			changed.append(put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn,
+				"top": top, "top_lit": e.get("top_lit", 0), "top_since": since}))
+			world.note_edit(e.cell.x, e.cell.z)
+	return changed
 
 
 ## Sets a grave (one of the items with `grave` by chance: a cross, a headstone, a cairn;
@@ -383,7 +416,8 @@ func turn_sign(who, e: Dictionary) -> bool:
 func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
-		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0)})
+		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"top_since": e.get("top_since", [])})
 	world.note_edit(e.cell.x, e.cell.z)
 
 

@@ -1484,7 +1484,7 @@ const SHOTS := {
 	# Wreaths and bouquets (queue 2г item 3): a wreath of wild flowers on the head, a vase of flowers fresh
 	# on one table and gone over on the other, picked wild flowers and a bouquet on the ground.
 	"bouquets": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"],
-		"wear": ["plants:flower_wreath", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "zoom": 3.0,
+		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "zoom": 3.0,
 		"put": [["tools:table", [-3.0, -2.5], {"top": ["tools:table_vase", "", "", "tools:table_vase"]}],
 			["tools:table", [1.5, -2.5], {"top": ["tools:wilted_vase", "", "", "tools:wilted_vase"]}]],
 		"drops": ["plants:wild_flowers", "plants:bouquet", "plants:wild_flowers", "plants:bouquet"]},
