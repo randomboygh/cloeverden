@@ -458,8 +458,8 @@ func _clear_after(shot: Dictionary) -> void:
 ## A thing the player does at a frame of the clip (`acts` [first, last, what, ...], every frame between):
 ## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
-## until it falls (Controls.dig_at, as a held button does); "die" [fall] the player dies there, falling
-## that way (Player.DEATHS); "haste" [scale] the hands work that much faster from there (a time-lapse of building).
+## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
+## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building).
 func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 	match str(act[2]):
 		"build":
@@ -489,6 +489,8 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 		"die":
 			if first:
 				main.player.death_force = str(act[3]) if act.size() > 3 else ""
+				# A death's look named (DeathFx.LOOKS), else one at random.
+				main.death_fx.force = str(act[4]) if act.size() > 4 else ""
 				main.host.player.vitals.health = 0.0
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
