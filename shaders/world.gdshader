@@ -296,6 +296,15 @@ const vec3 SUN_SNOW_WHITE = vec3(0.33, 0.32, 0.3);
 // How a shade on snow in clear sun darkens each channel, for a shade that darkens by
 // 1 - k: red most, blue least, so the snow's dark places go turquoise blue.
 const vec3 SNOW_SHADE = vec3(1.45, 0.85, 0.7);
+// Snow's lines on an open edge, multipliers of its colour: the outline away from the
+// light (a soft blue grey, the tone round the trees' balls of snow), the line toward it
+// (lighter: a rim lighter than the snow would not show), and the lift inside an outline
+// (cool, not the warm one of other ground).
+const vec3 SNOW_OUTLINE = vec3(0.56, 0.66, 0.76);
+const vec3 SNOW_RIM = vec3(1.1, 1.11, 1.12);
+const vec3 SNOW_LIT_LINE = vec3(0.8, 0.86, 0.92);
+// How much the texel under a wall's fringe of snow takes the snow's outline.
+const float SNOW_FOOT = 0.85;
 // The shade of a snowdrift's foot (see the fragment's drifts).
 const float DRIFT_FOOT = 0.76;
 // How much lighter a drift's side toward the light is, and how much darker the side
@@ -332,6 +341,34 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 	// In clear sun the tones draw together and toward white, less blue: a sunny field
 	// reads light and soft rather than blue grey.
 	return mix(c, c * SUN_SNOW_SPREAD + SUN_SNOW_WHITE, snow_sun);
+}
+
+// An edge's line (code 1 light rim, 2 dark outline, 3 contact shadow; d texels in from
+// it) taken into a colour's multiplier m and addend a, and into sm, sa for snow lying
+// on the face: snow keeps the edges of the face it covers all round, as the balls of snow
+// on the trees keep their soft outline: a blue grey line away from the light, a lighter
+// one toward it (white on white a light rim would not show), a cool lift inside.
+void edge_tone(int code, int d, bool top, inout vec3 m, inout vec3 a, inout vec3 sm, inout vec3 sa, inout float ao) {
+	if (code == 1 && d == 0) {
+		m *= vec3(1.22, 1.2, 1.1);
+		a = a * vec3(1.22, 1.2, 1.1) + vec3(0.025);
+		sm *= SNOW_LIT_LINE;
+		sa *= SNOW_LIT_LINE;
+	} else if (code == 2 && d == 0) {
+		vec3 k = vec3(top ? 0.45 : 0.6);
+		vec3 sk = top ? SNOW_OUTLINE : mix(SNOW_OUTLINE, vec3(1.0), 0.3);
+		m *= k;
+		a *= k;
+		sm *= sk;
+		sa *= sk;
+	} else if (code == 2 && top && d == 1) {
+		m *= vec3(1.16, 1.14, 1.06);
+		a = a * vec3(1.16, 1.14, 1.06) + vec3(0.02);
+		sm *= SNOW_RIM;
+		sa = sa * SNOW_RIM + vec3(0.02);
+	} else if (code == 3 && d <= 1) {
+		ao = min(ao, d == 0 ? 0.6 : 0.8);
+	}
 }
 
 // Where on the roof map a face at `p` (normal `n`, flags `flag`, a top or not) looks for
@@ -604,6 +641,12 @@ void fragment() {
 	bool square = abs(nh.x) > 0.9 || abs(nh.y) > 0.9;
 	vec2 east = square ? (abs(nh.y) > 0.9 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) : vec2(nh.y, -nh.x);
 	float ao = 1.0;
+	// The edges' lines as a multiplier and an addend of the colour, and the same for snow
+	// over the face (applied with it below).
+	vec3 em = vec3(1.0);
+	vec3 ea = vec3(0.0);
+	vec3 sm = vec3(1.0);
+	vec3 sa = vec3(0.0);
 	for (int e = 0; e < 4; e++) {
 		int code = (edges >> (2 * e)) & 3;
 		if (top && (code == 1 || code == 2)) {
@@ -613,15 +656,7 @@ void fragment() {
 			vec2 beyond = square ? side : normalize(nh + side);
 			code = dot(beyond, view_up) > -0.05 ? (dot(beyond, light_side) > 0.1 ? 1 : 2) : 0;
 		}
-		if (code == 1 && dist[e] == 0) {
-			col = col * vec3(1.22, 1.2, 1.1) + vec3(0.025);
-		} else if (code == 2 && dist[e] == 0) {
-			col *= top ? 0.45 : 0.6;
-		} else if (code == 2 && top && dist[e] == 1) {
-			col = col * vec3(1.16, 1.14, 1.06) + vec3(0.02);
-		} else if (code == 3 && dist[e] <= 1) {
-			ao = min(ao, dist[e] == 0 ? 0.6 : 0.8);
-		}
+		edge_tone(code, dist[e], top, em, ea, sm, sa, ao);
 	}
 	if ((flag & 8) != 0) {
 		// Texel distance to the diagonal across corner k (see MeshFaces.corner_curve),
@@ -636,16 +671,10 @@ void fragment() {
 			vec2 across = corner_out(k) * ((flag & 64) != 0 ? -1.0 : 1.0);
 			code = dot(across, light_side) > 0.1 ? 1 : 2;
 		}
-		if (code == 1 && dd == 0) {
-			col = col * vec3(1.22, 1.2, 1.1) + vec3(0.025);
-		} else if (code == 2 && dd == 0) {
-			col *= 0.45;
-		} else if (code == 2 && dd == 1) {
-			col = col * vec3(1.16, 1.14, 1.06) + vec3(0.02);
-		} else if (code == 3 && dd <= 1) {
-			ao = min(ao, dd == 0 ? 0.6 : 0.8);
-		}
+		// The diagonal's outline is a top's whatever the face (as before: 0.45).
+		edge_tone(code, dd, true, em, ea, sm, sa, ao);
 	}
+	col = col * em + ea;
 	// Snow covers whole texels on upward faces and a fringe on top of walls, all year
 	// on the high mountains (two levels to thicken above the snow line). The wind
 	// leaves a few spots bare, it melts away around fires, and none falls on the faces
@@ -714,14 +743,22 @@ void fragment() {
 	} else if (top) {
 		float swept = step(ground_patch(gp.xz, 5.0) + (h - 0.5) * 0.05, 0.07);
 		snow = step(h, snow_here * 1.15 - 0.05) * (1.0 - swept);
-	} else if ((flag & 2) != 0) {
+	} else if ((flag & 2) != 0 && snow_here >= 0.3) {
 		float fringe = snow_here * (0.24 + 0.24 * h);
-		snow = step(1.0 - fringe, fract(world_pos.y / CELL)) * step(0.3, snow_here);
+		snow = step(1.0 - fringe, fract(world_pos.y / CELL));
+		// The texel of the wall right under the fringe's ragged foot is the snow's soft
+		// outline against it, as a cap of snow on a log is against the bark.
+		float above = world_pos.y + CELL / CELL_TEXELS;
+		float hu = hash12(texel.xz + (texel.y + 1.0) * 17.0);
+		if (snow <= 0.0 && floor(above / CELL) == floor(world_pos.y / CELL)
+				&& fract(above / CELL) > 1.0 - snow_here * (0.24 + 0.24 * hu)) {
+			col = mix(col, snow_color(gp.xz, wt) * SNOW_OUTLINE, SNOW_FOOT);
+		}
 	}
 	glint = 0.0;
 	snow_lit = snow * snow_sun;
 	if (snow > 0.0) {
-		col = mix(col, snow_color(gp.xz, wt), snow);
+		col = mix(col, snow_color(gp.xz, wt) * sm + sa, snow);
 		// A few texels of snow on a top flare and fade as the camera moves or turns, each
 		// along a way of its own; with the camera still they change only slowly.
 		if (top) {

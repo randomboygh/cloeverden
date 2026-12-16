@@ -846,6 +846,10 @@ const SHOTS := {
 	"volcano-night": {"time": 0.95, "season": 1, "moon": 0.0, "place": "crater"},
 	"hot-spring": {"time": 0.42, "season": 1, "place": "hot_spring"},
 	"cliffs": {"time": 0.42, "season": 1, "place": "cliffs"},
+	# A stone block on a snowy meadow and snowy cliffs: the snow keeps the edges of the
+	# faces it covers, a soft blue-grey line all round.
+	"snow-edge-block": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "find": "meadow", "blocks": [[0, -3, 1]], "hide": ["chunks: grass", "chunks: snowdrifts"], "settings": {"pixel_scale": 4}},
+	"snow-edge-cliffs": {"time": 0.42, "season": 3, "snow": 0.45, "weather": "clear", "place": "cliffs", "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
 	"beach": {"time": 0.42, "season": 1, "place": "beach"},
 	# Flat sandy shores level with the water, washed by a thin sheet of surf (grass hidden).
 	# A lake's sandy shore on the diagonal, level with the sea, in the default world: cut
