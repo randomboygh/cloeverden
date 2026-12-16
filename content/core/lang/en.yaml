@@ -2792,6 +2792,7 @@
 "[benchmark_progress]": "Benchmark: %d of %d · tap to stop"
 "[benchmark_stopping]": "Stopping the benchmark…"
 "[benchmark_building]": "Building the world round the player: %d left"
+"[benchmark_shaders]": "Building the shaders: %d left. After an update it takes longer, and the picture may stop for a while."
 "[benchmark_general]": "General"
 "[benchmark_shadows]": "Shadows"
 "[benchmark_graphics]": "Graphics"

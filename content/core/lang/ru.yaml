@@ -2792,6 +2792,7 @@
 "[benchmark_progress]": "Бенчмарк: %d из %d · коснись, чтобы остановить"
 "[benchmark_stopping]": "Бенчмарк останавливается…"
 "[benchmark_building]": "Достраивается мир вокруг: осталось %d"
+"[benchmark_shaders]": "Строятся шейдеры: осталось %d. После обновления это дольше, картинка может замирать."
 "[benchmark_general]": "Общий"
 "[benchmark_shadows]": "Тени"
 "[benchmark_graphics]": "Графика"

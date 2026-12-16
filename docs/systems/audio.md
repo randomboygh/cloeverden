@@ -63,7 +63,9 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 **In the background.** `src/client/away.gd` mutes the Master bus while the game is in the background (a
 hidden browser tab: the page's `visibilitychange`; Android: `APPLICATION_PAUSED`/`RESUMED`; a PC window that
 lost focus) and opens the pause menu over a game on this device, which stops and saves it (unless «Pause when the
-game loses focus» in «Settings → Game» is off, `pause_away`); a server game only goes quiet. The browser plays its samples by itself, without the engine's frames, so without the mute the
+game loses focus» in «Settings → Game» is off, `pause_away`, or the benchmark runs: under the menu it stood, its
+shaders' warm-up waiting for the game's frames, 2026-12-16; it leaves the time away out of its cases itself,
+`Away.time_away`); a server game only goes quiet. The browser plays its samples by itself, without the engine's frames, so without the mute the
 loops went on sounding from a hidden tab. A canvas blur in the browser (the address bar, the keyboard's input)
 is no leaving. Both ways it tells the chunk streamer (`forget_gap`) that the time since its last
 frame was spent away: the paused first frame back would otherwise build the world over all of it (the loading
