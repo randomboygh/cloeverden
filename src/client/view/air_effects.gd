@@ -8,8 +8,9 @@ extends Node3D
 ## sunset (water.gdshader `sun_path`). Held by Effects (`air`) and stepped by Sky, like
 ## Wisps. All of it stops with the effects setting, and each can be hidden on its own in
 ## «Тестирование» → «Отладка» → «Что рисуется» (parts). A rainbow stands away from the
-## sun once rain stops and the sun comes out (grade.gdshader `rainbow`). Cheap: the
-## shimmer, the drops, the rainbow and the sun's path are a few lines in passes the
+## sun once rain stops and the sun comes out (grade.gdshader `rainbow`), and the northern
+## lights hang over a polar land on a clear winter night (grade.gdshader `aurora`). Cheap: the
+## shimmer, the drops, the rainbow, the northern lights and the sun's path are a few lines in passes the
 ## picture makes anyway, set only when they change; the breath is a few short puffs from a small pool of emitters, looked for five
 ## times a second and only in the cold.
 
@@ -100,6 +101,22 @@ const RAINBOW_NOON := 0.0
 const RAINBOW_NOON_DIM := 0.5
 const RAINBOW_EASE := 0.15
 
+## The northern lights (grade.gdshader aurora, queue 2г item 22, only for beauty): over a
+## biome with `aurora` (Sky.aurora_land) in winter, once the sun's light is gone (Sky.sun_light
+## under AURORA_DARK.y, full under .x), with clouds thinner than AURORA_CLOUDS.x (none from
+## .y), nothing falling and no fog; a full moon dims them to AURORA_MOON. Each night is its
+## own (AURORA_NIGHTS): some nights have none, the others are as strong as their roll
+## (AURORA_LEAST..1), and they breathe slowly over AURORA_BREATH seconds. They come and go at
+## AURORA_EASE a second; their curtains fold at AURORA_PACE of their clock a second.
+const AURORA_DARK := Vector2(0.02, 0.12)
+const AURORA_CLOUDS := Vector2(0.4, 0.6)
+const AURORA_MOON := 0.7
+const AURORA_NIGHTS := 0.7
+const AURORA_LEAST := 0.4
+const AURORA_BREATH := 40.0
+const AURORA_EASE := 0.1
+const AURORA_PACE := 1.0
+
 ## The parts as «Что рисуется» names them (RenderToggles), and the ones hidden there.
 const HEAT := "effects: heat shimmer"
 const DROPS := "effects: drops on the screen"
@@ -107,9 +124,10 @@ const SNOW := "effects: snow and frost on the screen"
 const BREATH := "effects: breath steam"
 const SUN_PATH := "effects: sun path on water"
 const RAINBOW := "effects: rainbow"
+const AURORA := "effects: northern lights"
 var hidden := {}
 ## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the
-## weather: "drops", "flakes", "frost", "rainbow", "heat" (each 0..1).
+## weather: "drops", "flakes", "frost", "rainbow", "aurora", "heat" (each 0..1).
 var held := {}
 ## The settings of each (see Settings.apply).
 var heat_on := true
@@ -139,6 +157,9 @@ var _path_in := 0.0
 var _heat_shown := true
 ## How strong the rainbow is now (0..1), eased towards what the weather allows.
 var rainbow := 0.0
+## How strong the northern lights are now (0..1), eased like the rainbow, and their clock.
+var aurora := 0.0
+var aurora_clock := 0.0
 var _drops := 0.0
 ## The drops' clock, and when on it the screen began to dry (-1 while it does not) and
 ## how thick the drops were then.
@@ -175,7 +196,7 @@ func _init(g, effects) -> void:
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
 func parts() -> Array:
 	var out := []
-	for name: String in [HEAT, DROPS, SNOW, BREATH, SUN_PATH, RAINBOW]:
+	for name: String in [HEAT, DROPS, SNOW, BREATH, SUN_PATH, RAINBOW, AURORA]:
 		out.append([name, func(hide: bool) -> void:
 			if hide:
 				hidden[name] = true
@@ -194,6 +215,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_screen_snow(delta, drops_on and not hidden.has(SNOW), clock, indoor)
 	_glass_wind(delta, clock, indoor)
 	_rainbow(delta, not hidden.has(RAINBOW), sky, clock, indoor)
+	_aurora(delta, not hidden.has(AURORA), sky, clock, indoor)
 	_path_in -= delta
 	if _path_in <= 0.0:
 		_path_in = PATH_LOOK
@@ -232,6 +254,46 @@ func _rainbow(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 	var top := lerpf(RAINBOW_TOP, RAINBOW_NOON, clampf(h, 0.0, 1.0))
 	_give(view.grade_mat, "rainbow", Vector4(snappedf(rainbow, 0.01), snappedf(top, 0.01),
 		snappedf(d.x, 0.01), snappedf(d.y, 0.01)))
+
+
+## The northern lights: how strong they may be now (see AURORA_*), their clock, the view's
+## turn and the night's salt.
+func _aurora(delta: float, on: bool, sky, clock, indoor: bool) -> void:
+	var want := 0.0
+	var land: float = sky.aurora_land
+	# The night: from the evening to the next morning, the same number on both sides of midnight.
+	var night: int = clock.day + (1 if clock.time_of_day > 0.5 else 0)
+	var roll := _night_roll(night)
+	if on and not indoor and land > 0.0 and clock.season == clock.WINTER and roll > 0.0:
+		want = land * roll
+		want *= 1.0 - smoothstep(AURORA_DARK.x, AURORA_DARK.y, sky.sun_light)
+		want *= smoothstep(AURORA_CLOUDS.y, AURORA_CLOUDS.x, clock.clouds)
+		want *= clampf(1.0 - (clock.rain + clock.hail + clock.snowing + clock.sand) * 3.0, 0.0, 1.0)
+		want *= clampf(1.0 - clock.fog * 1.5, 0.0, 1.0)
+		want *= lerpf(1.0, AURORA_MOON, sky.moon)
+		want *= 0.8 + 0.2 * sin(aurora_clock * TAU / AURORA_BREATH)
+	if held.has("aurora"):
+		want = held.aurora
+		aurora = want
+	aurora = move_toward(aurora, want, delta * AURORA_EASE)
+	var view = game.view
+	if view == null:
+		return
+	if aurora <= 0.0:
+		_give(view.grade_mat, "aurora", Vector4.ZERO)
+		return
+	aurora_clock = fmod(aurora_clock + delta * AURORA_PACE, 100000.0)
+	_give(view.grade_mat, "aurora", Vector4(snappedf(aurora, 0.01), aurora_clock, view.turn, float(night % 97) * 0.173))
+
+
+## How strong night `night`'s northern lights are (0 none), the same on every client.
+static func _night_roll(night: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(night * 7919 + 17)
+	var a := r.randf()
+	if a > AURORA_NIGHTS:
+		return 0.0
+	return lerpf(AURORA_LEAST, 1.0, r.randf())
 
 
 ## Gives a shader parameter to `mat` only when it changed.

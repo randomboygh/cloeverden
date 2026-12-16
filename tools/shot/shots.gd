@@ -331,6 +331,13 @@ const SHOTS := {
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
 	# A rainbow after rain, away from the sun: morning (the sun in the east, the bow in
 	# the west), noon (low and faint) and evening.
+	# The northern lights over a polar land on a winter night (AirEffects._aurora).
+	"aurora-tundra": {"time": 0.97, "season": 3, "weather": "clear", "place": "tundra", "aurora": 1.0, "moon": 0.0,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"]},
+	"aurora-tundra-gif": {"time": 0.97, "season": 3, "weather": "clear", "place": "tundra", "aurora": 1.0, "moon": 0.0,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 500},
+	"aurora-ice": {"time": 0.02, "season": 3, "weather": "clear", "place": "ice_waste", "aurora": 0.7, "moon": 0.5,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"]},
 	"rainbow-morning": {"time": 0.32, "season": 1, "after_rain": 1.0, "puddles": 0.6, "rainbow": 1.0},
 	"rainbow-noon": {"time": 0.47, "season": 1, "after_rain": 1.0, "puddles": 0.6, "rainbow": 1.0},
 	"rainbow-evening": {"time": 0.7, "season": 1, "after_rain": 1.0, "puddles": 0.6, "rainbow": 1.0},

@@ -18,4 +18,5 @@
   top: snow
   stone_below: -0.45
   tints: {water: "#64aab2"}
+  aurora: 1.0
   color: "#e4ecf0"

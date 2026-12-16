@@ -738,6 +738,9 @@ const SCHEMAS := {
 		# How thick a fog lies over the biome's ground all day, thicker at dawn and dusk
 		# (the client's Sky, near the player), 0..1.
 		"mist": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# How strong the northern lights are over the biome on a clear winter night (the
+		# client's AirEffects, by the biome under the player), 0..1; 0 none.
+		"aurora": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"color": {"type": "color"},
 		# The colour the biome's ground and water take instead of their own, by the names
 		# of the `top` field and water (white sand and turquoise water by a tropical beach,
