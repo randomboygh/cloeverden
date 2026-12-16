@@ -322,21 +322,9 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
-	crew_button = TouchButton.new()
-	crew_button.icon = UiStyle.icon("crew")
-	crew_button.custom_minimum_size = Vector2(64, 64)
-	crew_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	crew_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	crew_button.clip_text = true
-	crew_button.expand_icon = true
-	crew_button.add_theme_constant_override("icon_max_width", 22)
-	_octagon_look(crew_button, UiStyle.CREW, UiStyle.CREW_DARK, UiStyle.DARK_INK)
-	crew_button.held.connect(_on_crew_held)
-	crew_button.visible = false
-	Keys.tip(crew_button, "[crew_key]", "crew")
-	add_child(crew_button)
 	if game.crew != null:
-		game.crew.changed.connect(_show_crew)
+		# The action button joins the work near (Crew): its look and word follow at once.
+		game.crew.changed.connect(_on_crew_changed)
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,
@@ -414,10 +402,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Under the pause (and the windows it opens) the game's windows do not open over it.
 			if _gesture_button.visible and not bag.visible and not _shade.visible:
 				toggle_gestures()
-				get_viewport().set_input_as_handled()
-		"crew":
-			if crew_button.visible and not bag.visible and not _shade.visible:
-				game.crew.press()
 				get_viewport().set_input_as_handled()
 		"chat":
 			if _chat_button.visible and not bag.visible and not _shade.visible:

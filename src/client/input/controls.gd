@@ -448,6 +448,10 @@ func update(delta: float) -> void:
 			mode().toggle_auto()
 		_action_was = down
 		held_on = down
+	elif not covered and act_down and game.crew != null and game.crew.offered():
+		# The action button joins the work near or leaves it (Crew), once a press.
+		game.crew.press()
+		_hold_off = true
 	elif not covered and act_down:
 		# A beast's body before the feet is taken only once it lies, and by a press, not by
 		# the button held on from what it did (the blow that killed it): a press made while
@@ -627,6 +631,8 @@ func action_name() -> String:
 		return "[level]" if game.build.kind == "flatten" else "[build]"
 	if game.farm.on:
 		return game.farm.button_name()
+	if game.crew != null and game.crew.offered():
+		return game.crew.word(game.crew.shown()[1]) if not game.crew.shown().is_empty() else "[stop]"
 	match use_of():
 		"place":
 			return "[build]"

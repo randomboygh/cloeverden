@@ -37,17 +37,15 @@ const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
 ## The action button's looks [fill, shade] by mode (Hud's _tint_action): gold as usual, blue
 ## in the build mode, rust in the farming mode (green melted into the grass; the user's pick,
-## 2026-12-10); the modes' palette bar is framed in the fill.
+## 2026-12-10), lilac while it joins the work near (Crew); the modes' palette bar is framed in the fill.
 const ACTION_LOOKS := [
 	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#d9714f"), Color("#a24a2e")],
+	[Color("#b79be3"), Color("#8467b3")],
 ]
 const COLD := Color("#7cc0f0")
 const DANGER := Color("#e0613f")
 ## The player's team: its members' names over their heads and its lines in the chat.
 const TEAM := Color("#8fd16a")
-## The button of work in a group (Hud.crew_button) and its shade: the team's green.
-const CREW := Color("#8fd16a")
-const CREW_DARK := Color("#5c9a3c")
 ## The colours an owner picks from for their land (Territory.COLORS of them; the
 ## borders on the ground and the maps, the buttons of the rights), the first by default.
 const LAND_COLORS := [Color("#8fd16a"), Color("#6aa8e0"), Color("#e8c55a"), Color("#e8894a"),

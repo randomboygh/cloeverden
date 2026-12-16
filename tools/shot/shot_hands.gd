@@ -134,8 +134,8 @@ func _chop_tree(side: int, slow: float) -> void:
 
 ## Work in a group (Crew): Боря fells the nearest tree west of the player with an axe, his
 ## swing every `c.swing` seconds; the player stands south-east of the trunk with the axe of
-## `hands`, the crew button showing «Рубить» (Crew.take). With `c.helping` the player helps:
-## the button pressed down, their figure swinging along with his, `c.pace` times as fast
+## `hands`, the action button lilac with «Рубить» (Crew.take). With `c.helping` the player
+## helps: the button pressed down, their figure swinging along with his, `c.pace` times as fast
 ## (Crew.swing); his swings are as fast. Runs on while the shot's frames are taken.
 func _crew(c: Dictionary) -> void:
 	var w = main.world
@@ -160,7 +160,7 @@ func _crew(c: Dictionary) -> void:
 		await process_frame
 	main.player.facing = "w"
 	var helping: bool = c.get("helping", false)
-	var pace: float = float(c.get("pace", 1.8)) if helping else 1.0
+	var pace: float = float(c.get("pace", 2.2)) if helping else 1.0
 	main.crew.take([[[2, "chop", trunk]], 2 if helping else 0, 1.0, 0])
 	_crew_pump(at, trunk, float(c.get("swing", 0.9)) / pace, helping)
 	await process_frame

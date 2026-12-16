@@ -582,7 +582,7 @@ class Mate extends "res://tests/unit/test_case.gd".Survivor:
 
 
 ## Work in a group (Crews, decision 210): one near with an axe joins a tree being felled, the
-## lead's swing comes back ×1.8 shorter for two, ×2.4 for three, up to ×3.2 for five; each
+## lead's swing comes back ×2.2 shorter for two, ×3.3 for three, up to ×5.5 for five; each
 ## helper pays stamina and the axe's wear and learns chopping, its figure swings along; no
 ## axe, too far, a full group, one's own work or a group of one's own are refused; the
 ## same button leaves; the lead stopping ends it. A station's job goes the group's pace faster.
@@ -628,23 +628,23 @@ func _test_crews() -> void:
 	var points: float = b.skills.points_of(Skills.of_role("chop").id)
 	_check(crews.join(b, lead, now) and crews.helps[b.id] == lead.id, "one near with an axe joins")
 	var pace: float = crews.worked(lead, "chop", tree, 0.9, now, s.players)
-	_check(is_equal_approx(pace, 1.8), "two at it work ×1.8: %s" % pace)
+	_check(is_equal_approx(pace, 2.2), "two at it work ×2.2: %s" % pace)
 	_check(b.vitals.stamina < stamina and b.skills.points_of(Skills.of_role("chop").id) > points
 		and b.tool_uses == 1,
 		"the helper pays the stamina and the axe's wear and learns chopping")
-	_check(told.size() == 1 and told[0][0] == b.id and is_equal_approx(told[0][2], 0.5) and told[0][3] == tree,
+	_check(told.size() == 1 and told[0][0] == b.id and is_equal_approx(told[0][2], 0.9 / 2.2) and told[0][3] == tree,
 		"the helper's figure swings along, as quick as the lead's swing: %s" % [told])
 	_check(not crews.join(lead, b, now), "the lead of a group helps nobody else")
 	for i in range(2, 5):
 		_check(crews.join(people[i], lead, now), "the %d-th joins" % (i + 1))
 	_check(not crews.join(people[5], lead, now) and crews.joinable(people[5], now).is_empty(),
 		"a group of five is full: the sixth neither sees nor joins it")
-	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 3.2), "five at it work ×3.2")
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 5.5), "five at it work ×5.5")
 	_check(crews.join(people[4], lead, now) and not crews.helps.has(people[4].id), "the same button leaves")
-	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 2.8), "four at it work ×2.8")
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 4.4), "four at it work ×4.4")
 	people[3].vitals.stamina = 0.0
-	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 2.4) and not crews.helps.has(people[3].id),
-		"a helper with no strength left drops out: three work ×2.4")
+	_check(is_equal_approx(crews.worked(lead, "chop", tree, 0.9, now, s.players), 3.3) and not crews.helps.has(people[3].id),
+		"a helper with no strength left drops out: three work ×3.3")
 	people[2].hands = ["", ""]
 	crews.step(s.players, s.workshops, s.placed, now + 0.5, 0.5)
 	_check(not crews.helps.has(people[2].id) and crews.helps.has(b.id), "a helper who put the axe away drops out")
@@ -671,8 +671,8 @@ func _test_crews() -> void:
 	var craft_points: float = b.skills.points_of(Skills.of_role("craft").id)
 	_check(crews.join(b, lead, now + 10.0), "bare hands join a station's job")
 	crews.step(s.players, s.workshops, s.placed, now + 10.5, 1.0)
-	_check(is_equal_approx(lead.crew_pace, 1.8) and is_equal_approx(shop.time_of(axe), alone / 1.8),
-		"the job goes ×1.8 (%.2f s, alone %.2f s)" % [shop.time_of(axe), alone])
+	_check(is_equal_approx(lead.crew_pace, 2.2) and is_equal_approx(shop.time_of(axe), alone / 2.2),
+		"the job goes ×2.2 (%.2f s, alone %.2f s)" % [shop.time_of(axe), alone])
 	_check(b.skills.points_of(Skills.of_role("craft").id) > craft_points and told[-1][0] == b.id and told[-1][1] == "reach",
 		"the helper learns the craft and their figure works at the station")
 	shop.cancel_all()

@@ -152,7 +152,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   one player (felling a tree, digging, building by the blueprint, a job at a station) may be joined by those
   within `REACH` (4) cells of its point. The rules mark such a swing with `crew` (`crewed`: `chop`, `dig_at` and
   the action button's digging, `Plans.build`), `Requests._crewed` tells it to `Crews.worked` and the swing comes
-  back `PACE` times shorter (×1.8 for two, ×2.4 three, ×2.8 four, ×3.2 five, the most); a tree down ends the
+  back `PACE` times shorter (×2.2 for two, ×3.3 three, ×4.4 four, ×5.5 five, the most: each at it works 1.1
+  times as fast as alone, so joining beats felling side by side, the user's ask 2026-12-16); a tree down ends the
   group (`finish`). A station's job (`step`: the first job worked on at a station, its middle as the point)
   goes that much faster through `Character.crew_pace` (`Workshop._haste`, the client's copy too). Each helper
   needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
@@ -162,7 +163,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `SPARING`), by any work of the helper's own (a request of `PACED`), when the lead stops for `LINGER`
   seconds, the helper goes out of reach, puts the tool away or tires. `PlayerLink` tells each player what they
   may join and do (`Protocol.CREW`, `joinable`); on the client `src/client/game/crew.gd` keeps it and
-  `Hud.crew_button` (green, the icon `crew`, the work's word; held upright left of «Прыжок», sideways over the
-  action button, with a mouse in the corner; the key J, `Keys` «crew») joins or leaves. Tests:
+  the action button joins or leaves (`Crew.offered`: helping, or a work near and its tool in the hand, not in
+  the build or farming mode; then it is lilac, `UiStyle.ACTION_LOOKS[3]`, with the icon `crew` and the work's word,
+  pressed down while helping; a press, not a hold, `Controls`; the user's pick 2026-12-16, as music's «Вступить»). Tests:
   `session_test.gd` (`_test_crews`), `security_test.gd` (`_test_requests_crew`); the look: shots `crew`,
   `crew-helping` (`tools/shot/shot_hands.gd` `_crew`).

@@ -2,9 +2,11 @@ extends RefCounted
 ## Work in a group as the server tells it (Protocol.CREW, CREW_SWING; the rules are
 ## src/shared/game/crews.gd): the works near the player may join ([[lead id, kind, at], …]
 ## nearest first), whom they help (0 nobody), how many times faster the job at their own
-## station goes and how many help them. The crew button (Hud) shows the work's word while
-## there is one to join or the player helps; pressed, it asks the server to join or leave
-## (`press`). The player's figure swings along with the one helped (`swing`).
+## station goes and how many help them. The action button turns green and says the work's
+## word while the player helps, or there is a work near to join and the hand holds its tool
+## (`offered`; the user's pick 2026-12-16, as music's «Вступить»); pressed, it asks the
+## server to join or leave (`press`). The player's figure swings along with the one helped
+## (`swing`).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Crews := preload("res://src/shared/game/crews.gd")
@@ -51,6 +53,17 @@ func shown() -> Array:
 	if helping != 0:
 		return []
 	return near[0] if not near.is_empty() else []
+
+
+## Whether the action button joins or leaves a work now (see the top): not in the build or the
+## farming mode.
+func offered() -> bool:
+	if helping != 0:
+		return true
+	var e := shown()
+	if e.is_empty() or game == null or game.build.on or game.farm.on:
+		return false
+	return Crews.fits(game.controls.tool_record(), e[1])
 
 
 ## The button's word for work `kind` (Crews.KINDS).

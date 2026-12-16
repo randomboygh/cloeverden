@@ -149,9 +149,6 @@ var hotbar_strip
 var stick
 var action_button: Button
 var _jump: Button
-## The button of work in a group (Crew): the word of the work near to join, pressed down while
-## the player helps; shown only then, on a touch screen and with a mouse.
-var crew_button: Button
 var _keys: PanelContainer
 var _tip: PanelContainer
 var _tip_label: Label

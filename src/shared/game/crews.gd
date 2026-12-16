@@ -1,8 +1,8 @@
 extends RefCounted
 ## Work in a group (decision 210, queue 2в item 9): a player near another one's long work
 ## (felling a tree, digging, building by the blueprint, a job at a station) joins it with
-## a button of the same word (`join`, Protocol.CREW_JOIN); the work then goes PACE times
-## faster: ×1.8 for two, ×2.4 for three, +0.4 for each one more, up to five. The one who
+## the action button, which then says the same word (`join`, Protocol.CREW_JOIN); the work
+## then goes PACE times faster: ×2.2 for two, ×3.3 for three, up to ×5.5 for five. The one who
 ## began it leads: their swings come back that much shorter (Requests asks `worked`), their
 ## station's job runs that much faster (Character.crew_pace, Workshop._haste). Each helper
 ## needs the tool of the work in the hand (an axe, a shovel or a pickaxe; nothing to build
@@ -20,8 +20,9 @@ const Items := preload("res://src/shared/content/items.gd")
 
 ## The works a group may share.
 const KINDS := ["chop", "dig", "build", "craft"]
-## How many times faster the work goes for one, two, … five at it.
-const PACE := [1.0, 1.8, 2.4, 2.8, 3.2]
+## How many times faster the work goes for one, two, … five at it: each one at it works 1.1 times
+## as fast as alone (the user's ask, 2026-12-16: joining beats each felling on their own).
+const PACE := [1.0, 2.2, 3.3, 4.4, 5.5]
 ## The farthest a helper may be from the work's point, in cells (the button shows within
 ## it; the help ends past it and SLACK).
 const REACH := 4.0
@@ -211,11 +212,16 @@ func _keeps_on(who, kind: String, at: Vector3) -> bool:
 ## Whether the hand of `who` holds what work `kind` needs: an axe to fell, a shovel or a
 ## pickaxe to dig, nothing to build or at a station.
 static func _tool_fits(who, kind: String) -> bool:
+	return fits(who.tool(), kind)
+
+
+## Whether tool `t` (Tools.of) is what work `kind` needs in the hand (see _tool_fits).
+static func fits(t: Dictionary, kind: String) -> bool:
 	match kind:
 		"chop":
-			return Tools.can_chop(who.tool())
+			return Tools.can_chop(t)
 		"dig":
-			return who.tool().get("tool", "") in ["shovel", "pickaxe"]
+			return t.get("tool", "") in ["shovel", "pickaxe"]
 	return true
 
 

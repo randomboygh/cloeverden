@@ -126,7 +126,6 @@ func _place() -> void:
 	action_button.position = Vector2(w - MARGIN - action_button.size.x * k, bottom - action_button.size.y * k)
 	_jump.size = _jump.custom_minimum_size
 	_jump.position = Vector2(action_button.position.x - 6 - _jump.size.x * k, bottom - _jump.size.y * k)
-	_place_crew(k, bottom)
 
 	# A phone held upright shows one hand, the hand in use, unless «Вторая рука» says
 	# otherwise; the slot it frees goes to the bag's first row.
@@ -440,12 +439,15 @@ func _update_hands(name_now := true) -> void:
 	var held: String = c.held()
 	var pic: Texture2D = ItemIcons.of_item(held) if held != "" else null
 	action_button.icon = pic if pic != null else ItemIcons.picture("hand_left" if c.active == 0 else "hand")
+	# Joining the work near (Crew): two people instead of the hand's thing.
+	if game.crew != null and game.crew.offered():
+		action_button.icon = UiStyle.icon("crew")
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and
-## in the farming mode (UiStyle.ACTION_LOOKS).
+## in the farming mode, lilac while it joins the work near (UiStyle.ACTION_LOOKS).
 func _tint_action() -> void:
-	var mode := 1 if game.build.on else (2 if game.farm.on else 0)
+	var mode := 1 if game.build.on else (2 if game.farm.on else (3 if game.crew != null and game.crew.offered() else 0))
 	if mode == _action_mode:
 		return
 	_action_mode = mode
@@ -460,7 +462,7 @@ func _tint_action() -> void:
 ## Whether the action button stays pressed down: the fishing line is in the water, or
 ## the build or the farming mode works.
 func _action_latched() -> bool:
-	return game.character.line_cast() or game.build.auto or game.farm.auto
+	return game.character.line_cast() or game.build.auto or game.farm.auto or game.crew != null and game.crew.helping != 0
 
 
 func refresh_hands() -> void:
@@ -488,38 +490,10 @@ func _name_action(now: bool) -> void:
 		action_button.text = text
 
 
-## The crew button (Crew): on a touch screen left of the jump button held upright (the
-## hotbar spans the screen over them), over the action button held sideways (the hotbar
-## lies between the stick and the buttons); in the corner with a mouse (there are no
-## buttons then).
-func _place_crew(k: float, bottom: float) -> void:
-	crew_button.scale = Vector2(k, k)
-	crew_button.size = crew_button.custom_minimum_size
-	var side := crew_button.size * k
-	if not touch:
-		crew_button.position = Vector2(size.x - MARGIN - side.x, bottom - side.y)
-	elif size.y > size.x:
-		crew_button.position = Vector2(_jump.position.x - 8 - side.x, bottom - side.y)
-	else:
-		crew_button.position = Vector2(action_button.position.x + (action_button.size.x * k - side.x) * 0.5,
-			action_button.position.y - 8 - side.y)
-
-
-## The crew button shows the word of the work near to join, pressed down while the player
-## helps (Crew.changed); hidden when there is none.
-func _show_crew() -> void:
-	var e: Array = game.crew.shown()
-	crew_button.visible = not e.is_empty()
-	if e.is_empty():
-		return
-	crew_button.text = game.crew.word(e[1])
-	crew_button.latch(game.crew.helping != 0)
-
-
-## The crew button pressed: join the work it shows, or leave it.
-func _on_crew_held(on: bool) -> void:
-	if on:
-		game.crew.press()
+## The work near to join changed, or the help (Crew): the action button's look and word anew.
+func _on_crew_changed() -> void:
+	refresh_hands()
+	refresh_action()
 
 
 ## A tap on hand `hand` of the hotbar.
