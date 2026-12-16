@@ -163,6 +163,11 @@ func _all() -> Array:
 	out.append(_case("general", "hidden", "trees", here, {"hide": ["chunks: trees"]}))
 	if own > 0:
 		out.append(_case("general", "hidden", "tree shadows", here, {"hide": ["chunks: tree shadows"]}))
+	# The light of no energy always there on Compatibility (Sky.ever_light) put out: what its turn of the engine's loop
+	# over the omni lights costs each lit pixel (with it the warm-up builds half the shaders, 2026-12-16).
+	var sky = game.get("sky")
+	if sky != null and sky.get("ever_light") != null:
+		out.append(_case("graphics", "drawing", "%s, day: light of no energy off" % here, here, {"no_ever_light": true}))
 	# The pause menu over the paused game, the world behind not drawn once its blur is whole (Hud.world_covered,
 	# optimization row 8), and drawn all the same as before it.
 	out.append(_case("general", "menu", "pause menu", here, {"menu": true}))

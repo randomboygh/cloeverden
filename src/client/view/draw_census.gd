@@ -61,7 +61,8 @@ func start() -> void:
 		rows.append(["sun and moon shadow", all.x - no_sun.x, 0])
 	var lights := []
 	for l: OmniLight3D in game.world_root.find_children("*", "OmniLight3D", true, false):
-		if l.visible:
+		# Not the light of no energy always there (Sky.ever_light), which draws nothing.
+		if l.visible and l != game.sky.ever_light:
 			lights.append(l)
 	if not lights.is_empty():
 		for l in lights:

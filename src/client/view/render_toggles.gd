@@ -100,7 +100,11 @@ func groups() -> Array:
 		out.append(["light: sun and moon shadow", func(hide: bool) -> void:
 			if is_instance_valid(sky.sun):
 				sky.sun.shadow_enabled = not hide])
-	out.append(["light: fires and torches", game.world_root.find_children("*", "OmniLight3D", true, false)])
+	# Not the light of no energy always there (Sky.ever_light): hidden, it would only make the renderer build
+	# the shaders of a world without lights.
+	var lamps: Array = game.world_root.find_children("*", "OmniLight3D", true, false).filter(
+		func(l: Node) -> bool: return sky == null or l != sky.get("ever_light"))
+	out.append(["light: fires and torches", lamps])
 	if sky != null and sky.env != null:
 		var env: Environment = sky.env
 		out.append(["environment: fog", func(hide: bool) -> void: env.fog_enabled = false if hide else env.get_meta("fog", env.fog_enabled)])

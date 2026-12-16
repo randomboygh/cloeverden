@@ -87,6 +87,7 @@ class FakeCasting:
 class FakeWarmSky:
 	var shadows := true
 	var hide_dark := true
+	var ever_light: OmniLight3D = null
 	var moon_yields := true
 	var moon_gives := true
 
@@ -102,6 +103,31 @@ class FakeWarmGame:
 class FakeSnowClock:
 	var snow := 0.0
 	var snowing := 0.0
+
+
+## The client's clock as the warm-up reads it: the sun's time, and whether the server's first snapshot came.
+class FakeNightClock:
+	var t := 0.5
+	var ok := true
+	var snow := 0.0
+	var snowing := 0.0
+
+	func sun_time() -> float:
+		return t
+
+	func synced() -> bool:
+		return ok
+
+
+class FakeStill:
+	var idle := 0.0
+
+
+class FakeNightGame:
+	var sky := FakeWarmSky.new()
+	var effects := {"shadows": true}
+	var clock := FakeNightClock.new()
+	var view := FakeStill.new()
 
 
 class FakeDriftGame:
@@ -135,6 +161,8 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_shadow_decoy()
+	_test_ever_light()
+	_test_night_mixes_later()
 	_test_dark_sun()
 	_test_drift_warmup()
 	_test_moon_yields()
@@ -902,8 +930,44 @@ func _test_shadow_decoy() -> void:
 	holder = Node3D.new()
 	sky = SkyScript.new(FakeSkyGame.new())
 	sky.build(holder, "gl_compatibility")
-	_check(sky._decoy == null and holder.get_child_count() == 2, "no decoy in Compatibility")
+	_check(sky._decoy == null and holder.get_child_count() == 3, "no decoy in Compatibility")
 	holder.free()
+
+
+## On Compatibility a light of no energy is always there (Sky.ever_light), reaching all the world and lighting what a
+## torch lights, so nothing is drawn without an omni light beside it and the warm-up builds only the mixes with the
+## torch's light (ShaderWarmup.wanted); none on the Mobile renderer.
+func _test_ever_light() -> void:
+	_check(SkyScript.keeps_ever_light("gl_compatibility") and not SkyScript.keeps_ever_light("mobile")
+		and not SkyScript.keeps_ever_light("forward_plus"), "the light of no energy only on Compatibility")
+	var holder := Node3D.new()
+	var sky = SkyScript.new(FakeSkyGame.new())
+	sky.build(holder, "gl_compatibility")
+	var ever: OmniLight3D = sky.ever_light
+	_check(ever != null and ever.get_parent() == holder and ever.light_energy == 0.0 and not ever.shadow_enabled
+		and ever.light_cull_mask == PixelView.LIT_BY_FIRES and ever.omni_range >= SkyScript.EVER_REACH
+		and ever.position.y < -10000.0,
+		"no energy, no shadow, all the world in its reach from under it, lighting what a torch lights")
+	var on_mobile = SkyScript.new(FakeSkyGame.new())
+	on_mobile.build(holder, "mobile")
+	_check(on_mobile.ever_light == null, "none on the Mobile renderer")
+	sky.show_ever_light(false)
+	on_mobile.show_ever_light(false)
+	_check(not ever.visible, "put out and back by the sky (the benchmark's case)")
+	sky.show_ever_light(true)
+	_check(ever.visible, "and back")
+	holder.free()
+	var g := FakeWarmGame.new()
+	var warm = ShaderWarmup.new(g)
+	var both: Array = warm.wanted()
+	g.sky.ever_light = OmniLight3D.new()
+	var lit: Array = warm.wanted()
+	_check(lit.size() * 2 == both.size() and lit.all(func(m: Array) -> bool: return m[1])
+		and both.filter(func(m: Array) -> bool: return m[1]) == lit,
+		"with it, only the mixes with the torch's light, in the same order: %s" % [lit])
+	g.sky.ever_light.visible = false
+	_check(warm.wanted() == both, "put out (the benchmark's case), the mixes without a light beside again")
+	g.sky.ever_light.free()
 
 
 ## Spring's and autumn's flowers (PixelTextures.season_flowers) after the mods' plants, each drawn; the season's set
@@ -979,6 +1043,41 @@ func _test_dark_sun() -> void:
 	g.sky.moon_gives = true
 	g.sky.moon_yields = false
 	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "the moon keeps its shadow where it does not give it up")
+
+
+## By day the night's mixes (a fire's real shadow, the sun put out) are left out of the warm-up ahead and built in the
+## game only with a menu open, the player standing still or the evening near (ShaderWarmup.night_near; the user's pick
+## «А+Б», 2026-12-16).
+func _test_night_mixes_later() -> void:
+	var g := FakeNightGame.new()
+	g.sky.ever_light = OmniLight3D.new()
+	var warm = ShaderWarmup.new(g)
+	var all: Array = warm.wanted()
+	var day: Array = all.filter(func(m: Array) -> bool: return not ShaderWarmup.night_mix(m))
+	_check(all.size() == 4 and day == [all[0]],
+		"one day's mix, then a fire's shadow, the moon yielding and the sun out: %s" % [all])
+	_check(not warm.night_near() and warm.ahead_mixes() == day, "at noon only the day's mix is built ahead")
+	g.clock.t = ShaderWarmup.EVENING
+	_check(warm.night_near() and warm.ahead_mixes() == all, "from the evening every mix ahead")
+	g.clock.t = 0.1
+	_check(warm.ahead_mixes() == all, "and at night")
+	g.clock.t = 0.5
+	g.clock.ok = false
+	_check(warm.ahead_mixes() == all, "every mix ahead before the server's clock came")
+	g.clock.ok = true
+	warm.done[all[0]] = true
+	_check(not warm._night_now(false) and warm.next_mix(warm._night_now(false)).is_empty(),
+		"by day on the move nothing more is built")
+	_check(warm.next_mix(warm._night_now(true)) == all[1], "with a menu open the night's mixes, a fire's shadow first")
+	g.view.idle = ShaderWarmup.STILL_S
+	_check(warm._night_now(false), "and while the player stands still")
+	g.view.idle = 0.0
+	warm.rush = true
+	_check(warm._night_now(false), "and for the benchmark")
+	warm.rush = false
+	g.clock.t = 0.7
+	_check(warm._night_now(false) and warm.pending(), "and once the evening comes; still wanted till built")
+	g.sky.ever_light.free()
 
 
 ## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone

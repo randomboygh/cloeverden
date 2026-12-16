@@ -518,25 +518,29 @@ void fragment() {
 }
 
 void light() {
-	// A plant is a flat card standing in the light with a normal pointing up: a fire
-	// lights all of it, tip too, even where the tip stands higher than the flame.
-	vec3 normal = LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT;
-	// The plant stands up in the drawn world (stand_tall): its light rings go by the way
-	// from its foot to the light in the world where that light is known (light_spots),
-	// so they match the ground's; else by the drawn way.
-	vec3 dir = normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz);
-	float stretch = light_reach;
-	int spot = LIGHT_IS_DIRECTIONAL ? -1 : light_spot(drawn, dir);
-	if (spot >= 0) {
-		vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
-		stretch = distance(root, s.xyz) / s.w / max(light_share(ATTENUATION, SPECULAR_AMOUNT), 1e-4);
+	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
+	// it were not there (light() may not return early).
+	if (LIGHT_IS_DIRECTIONAL || dot(LIGHT_COLOR, LIGHT_COLOR) > 0.0) {
+		// A plant is a flat card standing in the light with a normal pointing up: a fire
+		// lights all of it, tip too, even where the tip stands higher than the flame.
+		vec3 normal = LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT;
+		// The plant stands up in the drawn world (stand_tall): its light rings go by the way
+		// from its foot to the light in the world where that light is known (light_spots),
+		// so they match the ground's; else by the drawn way.
+		vec3 dir = normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz);
+		float stretch = light_reach;
+		int spot = LIGHT_IS_DIRECTIONAL ? -1 : light_spot(drawn, dir);
+		if (spot >= 0) {
+			vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
+			stretch = distance(root, s.xyz) / s.w / max(light_share(ATTENUATION, SPECULAR_AMOUNT), 1e-4);
+		}
+		vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+			stretch);
+		// None where a block stands between the plant's foot and the light, like the
+		// ground it grows on.
+		if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, root + vec3(0.0, 0.1, 0.0))) {
+			lit = vec3(0.0);
+		}
+		DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
 	}
-	vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
-		stretch);
-	// None where a block stands between the plant's foot and the light, like the
-	// ground it grows on.
-	if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, root + vec3(0.0, 0.1, 0.0))) {
-		lit = vec3(0.0);
-	}
-	DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
 }

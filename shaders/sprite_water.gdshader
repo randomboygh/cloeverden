@@ -117,9 +117,13 @@ void fragment() {
 }
 
 void light() {
-	// A sprite stands up in the drawn world, not in the world (stand_tall): its light
-	// rings go by the drawn way to the light, only the range undone (light_reach).
-	vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
-		light_reach);
-	DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
+	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
+	// it were not there (light() may not return early).
+	if (LIGHT_IS_DIRECTIONAL || dot(LIGHT_COLOR, LIGHT_COLOR) > 0.0) {
+		// A sprite stands up in the drawn world, not in the world (stand_tall): its light
+		// rings go by the drawn way to the light, only the range undone (light_reach).
+		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+			light_reach);
+		DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
+	}
 }

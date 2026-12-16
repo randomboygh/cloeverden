@@ -270,6 +270,22 @@ var shadow_soft := 1
 var _decoy: DirectionalLight3D
 const DECOY_METHODS := ["mobile", "forward_plus"]
 
+## A light without a shadow and without energy that is always there on Compatibility (the browser, the desktop),
+## reaching all the world (EVER_REACH) and lighting what a torch or a fire lights (PixelView.LIT_BY_FIRES): so
+## everything is always drawn with a light beside it, as by a torch. Godot 4.5.1's Compatibility renderer builds a
+## shader of its own for a thing with no omni light beside it (rasterizer_scene_gles3.cpp: DISABLE_LIGHT_OMNI by the
+## thing's lights, whatever their energy), and the warm-up built every mix twice, with the torch and without
+## (ShaderWarmup.wanted): the second were 23 of a phone browser's 180 programs, 7.8 of its 22.8 s (2026-12-16). Every
+## light() skips a light without colour (its body stands under an `if`: a light() may not return), so this one costs
+## each lit pixel a turn of the engine's loop over the omni lights and nothing of ours.
+## Null on the other renderers: the Mobile one (the APK) keeps its shaders between starts, and lights a thing by eight
+## omni lights at most, so this one would take a place of a real one there. Built by build (keeps_ever_light).
+var ever_light: OmniLight3D = null
+## How far ever_light reaches, in world units: past any world, whatever stands where; and how far under the world
+## it stands, so no drawn point is ever where it is (the way to it would have no length).
+const EVER_REACH := 1000000.0
+const EVER_DEPTH := 100000.0
+
 
 ## Where the first-person view's fog begins and is whole, in world units (see
 ## _first_person_sky).
@@ -315,6 +331,9 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	if needs_decoy(method):
 		_decoy = make_decoy()
 		parent.add_child(_decoy)
+	if keeps_ever_light(method):
+		ever_light = make_ever_light()
+		parent.add_child(ever_light)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -355,6 +374,34 @@ static func needs_decoy(method: String) -> bool:
 static func hides_dark_sun(method: String) -> bool:
 	return method == "gl_compatibility"
 
+
+## Whether on the renderer `method` the world keeps a light of no energy always there (`ever_light`): only
+## Compatibility, which builds other shaders for a thing with no omni light beside it.
+static func keeps_ever_light(method: String) -> bool:
+	return method == "gl_compatibility"
+
+
+## The light of no energy always there (ever_light): no shadow, nothing of it in the sky or the fog, all the world in
+## its reach, lighting what a torch or a fire lights.
+static func make_ever_light() -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.name = "EverLight"
+	light.light_energy = 0.0
+	light.light_indirect_energy = 0.0
+	light.light_volumetric_fog_energy = 0.0
+	light.shadow_enabled = false
+	light.light_bake_mode = Light3D.BAKE_DISABLED
+	light.light_cull_mask = PixelView.LIT_BY_FIRES
+	light.position = Vector3(0.0, -EVER_DEPTH, 0.0)
+	PixelView.set_light_range(light, EVER_REACH)
+	return light
+
+
+## Puts the light of no energy (ever_light) out or back: the benchmark's case of what it costs. Out, things are drawn
+## without a light beside them again, and the warm-up builds those mixes too (ShaderWarmup.wanted).
+func show_ever_light(on: bool) -> void:
+	if ever_light != null:
+		ever_light.visible = on
 
 ## The sun's decoy (_decoy): a directional light whose shadow pass draws nothing (no layer casts
 ## into it) and that lights nothing (no layer takes its light, no energy, not in the sky).
