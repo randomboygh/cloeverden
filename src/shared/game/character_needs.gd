@@ -6,13 +6,16 @@ extends "res://src/shared/game/character_hazards.gd"
 ## The body warms or cools towards what the air feels like where it stands (Warmth):
 ## the biome, season, time and weather, a campfire near, a roof, the clothes worn, how
 ## wet it is; rain and snow wet it under the open sky, less through a tarred cloak
-## (rain_guard). Water with ice on it is icy (Warmth.ICE_WATER).
+## (rain_guard); under the open sky by day the shade of a straw hat takes off some heat
+## (sun_guard). Water with ice on it is icy (Warmth.ICE_WATER).
 func _warm(p: Vector3, days: float) -> void:
 	var roofed := _roofed(p)
 	var fire := Warmth.fire_heat(placed, p)
 	var air := Warmth.air(world, clock, p, roofed)
 	var worn := Warmth.clothes(inventory.gear, inventory.gear_quality())
 	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming)
+	if not roofed and not body.swimming:
+		feel = Warmth.sun_shade(clock, sun_guard(), feel)
 	if body.swimming and world != null and world.icy():
 		feel = minf(feel, Warmth.ICE_WATER)
 	var rain := 0.0
@@ -39,6 +42,17 @@ func rain_guard() -> float:
 		var id: String = inventory.gear[on]
 		if Items.has(id):
 			best = maxf(best, float(Items.get_item(id).get("rain_guard", 0.0)))
+	return best
+
+
+## The degrees of the sun's heat the shade of what is worn takes off: the best of its
+## items' `sun_guard` (a straw hat, Warmth.sun_shade).
+func sun_guard() -> float:
+	var best := 0.0
+	for on: String in inventory.gear:
+		var id: String = inventory.gear[on]
+		if Items.has(id):
+			best = maxf(best, float(Items.get_item(id).get("sun_guard", 0.0)))
 	return best
 
 

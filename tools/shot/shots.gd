@@ -1403,6 +1403,10 @@ const SHOTS := {
 	"treasures-table": {"warm": true, "time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:gold_goblet", "tools:silver_goblet", "tools:table_jug", "tools:gold_goblet"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:silver_goblet", "tools:table_candle", "tools:gold_goblet", "tools:silver_goblet"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
 	"treasures-bag": {"time": 0.42, "season": 1, "bag": true, "slot": 0,
 		"fill": [["tools:gold_ring", 1], ["tools:silver_ring", 1], ["tools:amber_pendant", 1], ["tools:crystal_pendant", 1], ["tools:gold_goblet", 1], ["tools:silver_goblet", 1], ["tools:gold_circlet", 1]]},
+	# The straw hat in the sun (queue 2г item 7): a summer noon in the desert, the hat's wide
+	# brim and ribbon.
+	"straw-hat": {"time": 0.55, "season": 1, "weather": "clear", "place": "desert", "hide": ["chunks: grass"],
+		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "settings": {"pixel_scale": 4}},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
