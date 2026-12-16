@@ -9,3 +9,12 @@
   model: rowan
   icon: rowan
   anim: eat
+  pips: {rowan_seeds: 0.25}
+# The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: rowan_seeds
+  title: "[plants.items.rowan_seeds]"
+  weight: 0.02
+  stack: 50
+  model: rowan_seeds
+  icon: rowan_seeds
+  tree: rowan

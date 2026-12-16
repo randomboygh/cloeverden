@@ -36,9 +36,11 @@
   picture: tree/look.yaml
   book: tree/book.png
   bare: 0.6
-  seed: acorn
   log: resources:log
   twig: resources:branch
   hits: 24
   twigs: 4
+  seed: acorn
   seeds: 3
+  seed_chance: 0.4
+  seed_fall: [1, 3]

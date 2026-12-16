@@ -159,6 +159,12 @@ const SCHEMAS := {
 		"plant": {"type": "ref:bushes", "default": "", "rel": "grows_into", "via": "plant"},
 		"sow": {"type": "ref:materials", "default": "", "rel": "grows_into", "via": "sow"},
 		"crop": {"type": "ref:plants", "default": "", "rel": "grows_into", "via": "sow"},
+		# A tree's seed (a pine cone, a maple's samara): planted like a crop's seed on open ground (ActionsFarm.sow),
+		# it takes root as a sapling of this species (the sapling record's fourth field). Its `crop`, when not given,
+		# is the sapling plant of that species, else one of a species with the same leaves (Items.refresh).
+		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
+		# What is left of it eaten now and then: item -> the chance (an apple's seeds, a cherry's pit).
+		"pips": {"type": "shares", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "eat"},
 		# Seconds of the hands sowing one of this seed on a bed takes (ActionsFarm.sow).
 		"sow_swing": {"type": "float", "min": 0.05, "default": 0.3},
 		# A fertiliser (compost): put on a bed (ActionsFarm.fertilise, like seeds), the bed's
@@ -608,6 +614,12 @@ const SCHEMAS := {
 		"hits": {"type": "int", "min": 1, "default": 4},
 		"twigs": {"type": "int", "min": 0, "default": 0},
 		"seeds": {"type": "int", "min": 0, "default": 0},
+		# The chance a felled tree leaves its `seed` under its crown, and how many then ([least, most]).
+		"seed_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"seed_fall": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [2, 4]},
+		# The grounds besides grass, bare ground and a bed its seed takes root on (planted or by itself):
+		# sand (the material of role beach), clay (role bank) and the rest as a biome's `trees_on`.
+		"roots_on": {"type": "list", "of": "enum", "values": ["stone", "sand", "clay", "snow", "peat", "salt"], "default": []},
 		# Its fruit (a cherry, an apple): picked by hand from the tree while it is ripe (the
 		# seasons of a bush's berries, Bushes.BERRY_AMOUNT), `fruits` of it a year; some fall
 		# when it is felled then. The client draws them on its crown (look.yaml `fruit`).
@@ -1162,7 +1174,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

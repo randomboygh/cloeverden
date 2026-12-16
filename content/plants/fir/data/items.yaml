@@ -1,0 +1,11 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The tree's seed
+# (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: fir_cone
+  title: "[plants.items.fir_cone]"
+  weight: 0.02
+  stack: 50
+  model: fir_cone
+  icon: fir_cone
+  tree: fir
+  fuel: true
+  fuel_time: 120

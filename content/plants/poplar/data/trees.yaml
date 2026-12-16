@@ -18,3 +18,7 @@
   twig: resources:branch
   hits: 16
   twigs: 3
+  seed: poplar_fluff
+  seeds: 2
+  seed_chance: 0.6
+  seed_fall: [1, 3]

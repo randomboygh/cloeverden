@@ -147,7 +147,7 @@ func fell(who, cell: Vector3i) -> bool:
 	var young := young_tree(cell)
 	var q := _got(who, "chop")
 	var fruit := tree_fruits_left(Vector2i(cell.x, cell.z), Trees.SPECIES[tree]) if tree >= 0 and not young else 0
-	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit)
+	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit, _seed_luck(who))
 	if gone.is_empty():
 		return false
 	who.note("trees")
@@ -650,7 +650,11 @@ func _from_tree(who, col: Vector2i) -> bool:
 	if not who.act("gather", "gather"):
 		return false
 	var id: String = s.seed if seeds else s.twig
-	if not _give_gathered(who, id, 2 if _extra(who, "gather") else 1, _got(who, "gather")):
+	var n := 2 if _extra(who, "gather") else 1
+	# A herbalist now and then gets a seed more (SkillSet.seed_luck).
+	if seeds and Dice.unit() < _seed_luck(who) - 1.0:
+		n += 1
+	if not _give_gathered(who, id, n, _got(who, "gather")):
 		return false
 	var map: Dictionary = world.tree_seeds if seeds else world.tree_twigs
 	map[col] = map.get(col, 0) + 1
@@ -744,6 +748,11 @@ func tree_fruits_left(col: Vector2i, s: Dictionary) -> int:
 	if s.fruit == "" or Bushes.BERRY_AMOUNT[clock.season] <= 0.0:
 		return 0
 	return maxi(0, roundi(s.fruits * Bushes.BERRY_AMOUNT[clock.season]) - world.tree_fruits.get(col, 0))
+
+
+## How many times as often `who` finds seeds (SkillSet.seed_luck: the herbalism skill); 1 for one with no skills.
+static func _seed_luck(who) -> float:
+	return who.skills.seed_luck() if who != null and who.get("skills") != null else 1.0
 
 
 func _tree_seeds_left(col: Vector2i, s: Dictionary) -> int:

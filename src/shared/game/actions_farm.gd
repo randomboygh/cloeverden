@@ -33,6 +33,8 @@ const FIELD_TICK := 1.0
 ## A sapling is planted no nearer than this to another tree or sapling, in cells (the
 ## crowns' lattice: trunks on odd columns).
 const SAPLING_GAP := 2
+## The roles of the materials a tree's `roots_on` names (the rest are roles of their own name, but stone).
+const ROOTS_ON_ROLES := {"sand": "beach", "clay": "bank"}
 ## Cells of air a young tree (Growth.place_young) needs over its ground.
 const YOUNG_HEIGHT := 8
 ## A crop sown on ground not tilled (grass, bare ground: a wild sowing, `wild_crop`):
@@ -351,7 +353,7 @@ func can_sow(item: Dictionary, cell: Vector3i) -> bool:
 	if item.get("fertilises", 0.0) > 0.0:
 		return can_feed(cell)
 	if Plants.is_sapling(item.get("crop", "")):
-		return can_root(cell) and clock.season != WINTER
+		return can_root(cell, _seed_tree(item)) and clock.season != WINTER
 	if not Plants.is_crop(item.get("crop", "")):
 		return false
 	return clock.season != WINTER and _sow_fits(item.crop, cell)
@@ -366,7 +368,7 @@ func plant_at(who, id: String, cell: Vector3i) -> bool:
 		return super(who, id, cell)
 	var sapling := Plants.is_sapling(item.crop)
 	if sapling:
-		var spot: Variant = sapling_spot(cell)
+		var spot: Variant = sapling_spot(cell, _seed_tree(item))
 		if spot != null:
 			cell = spot
 	if who.inventory.count(item.id) == 0:
@@ -399,6 +401,8 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 		q = maxi(Quality.MIN, roundi(q * WILD_QUALITY))
 	var f: Variant = world.field_at(cell)
 	var record := [item.crop, 0.0, f[2] if f != null else 0.0]
+	if Plants.is_sapling(item.crop) and item.get("tree", "") != "":
+		record.append(item.tree)
 	if q != Quality.NORMAL and not Plants.is_sapling(item.crop):
 		record.append_array(["", q])
 	if f != null and not Plants.is_sapling(item.crop):
@@ -433,7 +437,7 @@ func _can_plant(who, id: String, cell: Vector3i) -> bool:
 	if item.get("fertilises", 0.0) > 0.0:
 		return not too_far(who, cell, Tools.PLACE_REACH) and can_feed(cell)
 	if Plants.is_sapling(item.get("crop", "")):
-		var spot: Variant = sapling_spot(cell)
+		var spot: Variant = sapling_spot(cell, _seed_tree(item))
 		return spot != null and not too_far(who, spot, Tools.PLACE_REACH) and can_sow(item, spot)
 	if Plants.is_crop(item.get("crop", "")):
 		return not too_far(who, cell, Tools.PLACE_REACH) and can_sow(item, cell)
@@ -452,7 +456,7 @@ func plantable(id: String, cell: Vector3i) -> bool:
 	if item.get("fertilises", 0.0) > 0.0:
 		return can_feed(cell)
 	if Plants.is_sapling(item.get("crop", "")):
-		return cell.x & 1 == 1 and cell.z & 1 == 1 and can_root(cell)
+		return cell.x & 1 == 1 and cell.z & 1 == 1 and can_root(cell, _seed_tree(item))
 	if Plants.is_crop(item.get("crop", "")):
 		return _sow_fits(item.crop, cell)
 	if item.get("plant", "") != "":
@@ -534,26 +538,33 @@ func fertilise(who, item: Dictionary, cell: Vector3i) -> void:
 
 ## The ground cell a tree's seed planted on `cell` takes root on: the cell of the trees'
 ## lattice (odd x and z) in the 2x2 cells round it, on its ground within a cell up or
-## down; null for none.
-func sapling_spot(cell: Vector3i) -> Variant:
+## down; null for none. `species` (Trees) adds the grounds its `roots_on` names.
+func sapling_spot(cell: Vector3i, species := -1) -> Variant:
 	for dy in [0, -1, 1]:
 		var c := Vector3i(cell.x | 1, cell.y + dy, cell.z | 1)
 		if world.in_bounds(c.x, c.y, c.z) and world.in_bounds(c.x, c.y + 1, c.z) \
-				and _ground_roots(world.get_cell(c.x, c.y, c.z)) and world.get_cell(c.x, c.y + 1, c.z) == Mat.AIR:
+				and _ground_roots(world.get_cell(c.x, c.y, c.z), species) and world.get_cell(c.x, c.y + 1, c.z) == Mat.AIR:
 			return c
 	return null
 
 
+## The species (Trees) the tree's seed `item` grows into: its `tree`, else its sapling plant's; -1 for none.
+static func _seed_tree(item: Dictionary) -> int:
+	if item.get("tree", "") != "":
+		return Trees.index(item.tree)
+	return Trees.index(Plants.BY_ID.get(item.get("crop", ""), {}).get("tree", ""))
+
+
 ## Whether a sapling can take root on ground cell `cell`: on the trees' lattice, grass,
 ## bare ground or an empty bed with air over it, no bush or thing set down, and no tree
-## or sapling near.
-func can_root(cell: Vector3i) -> bool:
+## or sapling near. `species` (Trees) adds the grounds its `roots_on` names (a palm on sand).
+func can_root(cell: Vector3i, species := -1) -> bool:
 	if cell.x & 1 == 0 or cell.z & 1 == 0 or not world.in_bounds(cell.x, cell.y + 1, cell.z):
 		return false
 	var up := cell + Vector3i.UP
 	# A thing set down there stands in an air cell (2026-12-03 audit SIM-105: a tree grew
 	# through a chest).
-	if not _ground_roots(world.get_cell(cell.x, cell.y, cell.z)) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
+	if not _ground_roots(world.get_cell(cell.x, cell.y, cell.z), species) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
 			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.bushes.has(up) or crop_on(cell) != "":
 		return false
 	for dz in range(-SAPLING_GAP, SAPLING_GAP + 1):
@@ -563,9 +574,17 @@ func can_root(cell: Vector3i) -> bool:
 	return not _sapling_near(cell)
 
 
-## Whether ground of material `m` lets a sapling root: grass, bare ground, a bed.
-func _ground_roots(m: int) -> bool:
-	return m == Mat.GRASS or m == Mat.DIRT or Mat.is_bed(m) or m >= 0 and m < Mat.burn_stage.size() and Mat.burn_stage[m] != 0
+## Whether ground of material `m` lets a sapling root: grass, bare ground, a bed, a burn; for
+## `species` (Trees) also the grounds of its `roots_on`.
+func _ground_roots(m: int, species := -1) -> bool:
+	if m == Mat.GRASS or m == Mat.DIRT or Mat.is_bed(m) or m >= 0 and m < Mat.burn_stage.size() and Mat.burn_stage[m] != 0:
+		return true
+	if species < 0 or species >= Trees.SPECIES.size() or m < 0:
+		return false
+	for g: String in Trees.SPECIES[species].get("roots_on", []):
+		if m == (Mat.STONE if g == "stone" else Mat.of_role(ROOTS_ON_ROLES.get(g, g), -1)):
+			return true
+	return false
 
 
 ## Whether a sapling grows within SAPLING_GAP columns of `cell`.

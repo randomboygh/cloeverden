@@ -1,0 +1,9 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The tree's seed
+# (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: poplar_fluff
+  title: "[plants.items.poplar_fluff]"
+  weight: 0.02
+  stack: 50
+  model: poplar_fluff
+  icon: poplar_fluff
+  tree: poplar

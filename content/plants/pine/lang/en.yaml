@@ -6,3 +6,6 @@
 
 # content/plants/pine/data/trees.yaml
 "[plants.trees.pine]": "Pine"
+
+# content/plants/pine/data/items.yaml
+"[plants.items.pine_cone]": "Pine cone"

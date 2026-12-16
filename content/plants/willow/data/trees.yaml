@@ -21,3 +21,7 @@
   twig: resources:branch
   hits: 20
   twigs: 6
+  seed: willow_catkin
+  seeds: 2
+  seed_chance: 0.6
+  seed_fall: [1, 3]

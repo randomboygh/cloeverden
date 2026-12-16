@@ -6,3 +6,6 @@
 
 # content/plants/pine/data/trees.yaml
 "[plants.trees.pine]": "Сосна"
+
+# content/plants/pine/data/items.yaml
+"[plants.items.pine_cone]": "Сосновая шишка"

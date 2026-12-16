@@ -59,11 +59,33 @@ static func refresh() -> void:
 			var m := Mat.index(place)
 			if m >= 0 and placed_by[m] == "":
 				placed_by[m] = id
+	_tree_crops()
 	TOOL_TITLES = {}
 	for id in IDS:
 		var kind: String = BY_ID[id].tool
 		if kind != "none":
 			TOOL_TITLES[kind] = "[tool.%s]" % kind
+
+
+## Gives each tree's seed (an item with `tree`) without a `crop` the sapling plant it is planted as: the
+## sapling of its species, else one of a species with the same leaves (it looks alike while small; the
+## sapling's record keeps the species, ActionsFarm.sow); none without a sapling plant at all.
+static func _tree_crops() -> void:
+	var leaves := {}
+	for t: Dictionary in Content.records("trees"):
+		leaves[t.id] = t.get("leaves", "")
+	var own := {}
+	var alike := {}
+	for p: Dictionary in Content.records("plants"):
+		if p.get("kind", "") == "sapling" and p.get("tree", "") != "":
+			if not own.has(p.tree):
+				own[p.tree] = p.id
+			if not alike.has(leaves.get(p.tree, "")):
+				alike[leaves.get(p.tree, "")] = p.id
+	for id in IDS:
+		var r: Dictionary = BY_ID[id]
+		if r.get("tree", "") != "" and r.get("crop", "") == "":
+			r.crop = own.get(r.tree, alike.get(leaves.get(r.tree, ""), ""))
 
 
 ## The record of item `id`; a bare name is taken as a core item (the campfire). Empty if

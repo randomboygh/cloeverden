@@ -9,3 +9,12 @@
   model: cherry
   icon: cherry
   anim: eat
+  pips: {cherry_pit: 0.25}
+# The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: cherry_pit
+  title: "[plants.items.cherry_pit]"
+  weight: 0.02
+  stack: 50
+  model: cherry_pit
+  icon: cherry_pit
+  tree: cherry

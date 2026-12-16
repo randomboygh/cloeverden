@@ -7,3 +7,11 @@
   model: coconut
   icon: coconut
   anim: eat
+# The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: sprouted_coconut
+  title: "[plants.items.sprouted_coconut]"
+  weight: 1.0
+  stack: 10
+  model: sprouted_coconut
+  icon: sprouted_coconut
+  tree: palm

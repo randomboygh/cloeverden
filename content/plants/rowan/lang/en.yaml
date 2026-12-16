@@ -5,6 +5,7 @@
 "[plants.rowan.bundle]": "Rowan"
 
 # content/plants/rowan/data/items.yaml
+"[plants.items.rowan_seeds]": "Rowan seeds"
 "[plants.items.rowan]": "Rowan"
 
 # content/plants/rowan/data/trees.yaml

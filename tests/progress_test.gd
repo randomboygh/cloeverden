@@ -370,8 +370,11 @@ func _wanted(id: String) -> bool:
 	if needed.keys().any(func(n: String) -> bool: return _vessel_of(n) == id):
 		return true
 	var item := Items.get_item(id)
+	# A thing to set down is kept until it is; one made and left in the bag (a hatch, a painting) goes once no
+	# recipe needs it: they and the luck of digging (fossils, amber) filled the bag, and peas given for a stew
+	# found no room (CI 2026-12-16, #1395).
 	if item.get("prop", "none") != "none":
-		return true
+		return not Crafting.RECIPES.any(func(r: Dictionary) -> bool: return r.makes == id and made.has(r.id))
 	# The strongest tool of each kind is kept (a copper pickaxe digs what the stone one
 	# does not, and the stone one goes), of two as strong the one earlier in the bag.
 	var kind: String = item.get("tool", "none")

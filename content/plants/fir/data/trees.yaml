@@ -18,3 +18,7 @@
   twig: resources:branch
   hits: 16
   twigs: 3
+  seed: fir_cone
+  seeds: 2
+  seed_chance: 0.8
+  seed_fall: [1, 3]

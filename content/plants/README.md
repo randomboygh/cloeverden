@@ -181,7 +181,13 @@ folder lacks, the game looks for in the mod's `common/`.
   bed in spring, summer and autumn, and dies in winter; the ripe one is reaped by hand, with a sickle and a scythe (`mown: true`), and gives `gives`.
   The acorn of "Oak" and the cone of "Spruce" are planted (`crop`) and grow into a sprout (`kind: sapling`, `tree` — the species): on open
   ground one cell away from trees, in spring, summer and autumn without watering; the sprout, a shoot, from the `young` share of its time is
-  a small tree (chopped into twigs), and when grown it becomes a tree. A frame can be wider than a cell: `across: 2`
+  a small tree (chopped into twigs), and when grown it becomes a tree. Every living species has a seed (`seed`): the
+  other species' bundles have their own (`tree` on the item — a pine cone, a maple's samara, a mangrove's propagule;
+  its `crop` is then the sapling of that species, else one with the same leaves, and the sapling keeps the species);
+  a fruit tree's seed is not its fruit (apple seeds, a cherry pit, rowan seeds, a sprouted coconut), and a fruit
+  eaten now and then leaves one (the item's `pips`: item -> chance). A felled
+  tree leaves its seeds at `seed_chance` (`seed_fall` of them), more for rare species; by hand in autumn `seeds` a year.
+  `roots_on` lets the seed root on sand or clay too (palms, acacia, mangrove). A frame can be wider than a cell: `across: 2`
   — the picture is two cards side by side (frames of 16 px, the oak and spruce sprouts), drawn as one picture.
   A plant's `finds` are items that are found now and then when it is cut (the item and the probability of one per
   plant, separate from `chance`): this is how turnip seeds turn up in tall grass. Its `root` is what digging the cell

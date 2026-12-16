@@ -22,6 +22,7 @@ func run() -> void:
 	_test_reap()
 	_test_crops()
 	_test_saplings()
+	_test_tree_seeds()
 	_test_room_and_bag()
 	_test_nature()
 	_test_paths()
@@ -323,6 +324,57 @@ func _test_saplings() -> void:
 	actions.grow_fields(days * 2.0, 0.0)
 	actions.grow_fields(0.1, 0.0)
 	_check(actions.crop_on(Vector3i(5, 1, 5)) == sapling and not w.trees.has(Vector2i(5, 5)), "a sapling with no room over it waits")
+
+
+## Every living species has a seed that grows into its own sapling: a pine cone a pine (not a spruce), an apple
+## is eaten and leaves its seeds now and then, a palm's seed also roots on sand, an acorn not.
+func _test_tree_seeds() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var lacking := []
+	for i in Trees.SPECIES.size():
+		var s: Dictionary = Trees.SPECIES[i]
+		if s.get("dead", false):
+			continue
+		var item := Items.get_item(s.seed)
+		if item.is_empty() or not Plants.is_sapling(item.get("crop", "")) or actions._seed_tree(item) != i:
+			lacking.append(s.id)
+	_check(lacking.is_empty(), "every living tree's seed grows into its own sapling: %s lack it" % [lacking])
+	var cone := "plants:pine_cone"
+	who.inventory.add(cone, 1)
+	who.item = cone
+	var root := Vector3i(11, 1, 13)
+	_check(actions.plant_at(who, cone, Vector3i(10, 1, 12)) and Growth.sapling_tree(w.field_at(root))
+		== Trees.index("plants:pine"), "a pine cone is planted as a pine's sapling")
+	var days: float = Plants.BY_ID[actions.crop_on(root)].grow_days
+	clock.season = 1
+	actions.grow_fields(days * 1.1, 0.0)
+	actions.grow_fields(0.01, 0.0)
+	_check(w.trees.get(Vector2i(11, 13), -1) == Trees.index("plants:pine"), "grown, it is a pine")
+	_check(Tools.use_of("plants:apple") == "eat" and Tools.use_of("plants:apple_seeds") == "sow"
+		and Items.get_item("plants:apple").pips.has("plants:apple_seeds"), "an apple is eaten, its seeds are planted")
+	var sand := Mat.of_role("beach", -1)
+	w.set_cell(21, 1, 21, sand)
+	var palm := Trees.index("plants:palm")
+	_check(sand >= 0 and actions.can_root(Vector3i(21, 1, 21), palm) and not actions.can_root(Vector3i(21, 1, 21)),
+		"a palm's seed roots on sand, a seed of no `roots_on` not")
+	# A herbalist's luck raises a felled tree's seed chance (Felling.fell `luck`): an oak's 0.4 twice and a half is sure.
+	var ow := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			ow.set_cell(x, 0, z, Mat.STONE)
+	var oak := Trees.index("plants:oak")
+	Growth.place(ow, 24, 1, 24, oak)
+	Felling.fell(ow, Vector3i(24, 2, 24), Vector2(0.0, 1.0), false, Items.NORMAL_QUALITY, 0,
+		1.0 / Trees.SPECIES[oak].seed_chance)
+	var acorns := 0
+	for key: Vector2i in ow.drops:
+		for d: Array in ow.drops[key]:
+			acorns += 1 if d[0] == Trees.SPECIES[oak].seed else 0
+	_check(acorns >= 1, "with luck enough a felled oak always leaves acorns (%d)" % acorns)
 
 
 ## Watering a bed keeps what grows there: a sown crop and a sapling planted on a bed

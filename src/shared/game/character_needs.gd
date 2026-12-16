@@ -224,7 +224,9 @@ func eat(i: int) -> bool:
 		say("[warmth_spreads_through_the_body]")
 	_gave(s[0], fed_gold, fed_warm, false, false, visions > 0.0)
 	_catch_from_food(i)
+	var eaten: String = s[0]
 	inventory.take_slot(i, 1)
+	_pips(eaten)
 	note("eaten")
 	return true
 
@@ -245,6 +247,15 @@ func _medicine(id: String, amount: float) -> float:
 		return 0.0
 	skills.gain("heal", given)
 	return given
+
+
+## What is left of a fruit `id` eaten now and then (its `pips`: an apple's seeds, a cherry's pit), into the bag
+## or at the feet when it is full.
+func _pips(id: String) -> void:
+	var pips: Dictionary = Items.get_item(id).get("pips", {})
+	for pip: String in pips:
+		if Dice.unit() < float(pips[pip]):
+			Inventory.give_or_lay(self, pip, 1)
 
 
 ## Food from bag slot `i` gone stale (or raw, its `sickens`) may make one ill as it is

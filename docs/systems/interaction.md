@@ -27,8 +27,12 @@ after death). A swing that did something returns `{"swing", "work", "time", "at"
 (grain), plants of the kind `crop` (`grows: field`, `grow_days`, `mown`, the frames of the stages; wheat — the
 bundle `plants/ears`, turnip, carrot, peas — `plants/turnip`, `plants/carrot`, `plants/peas`, sowing flax —
 `plants/flax`; their seeds are found by cutting wild plants: the field `finds`, `Plants.harvest`), saplings of
-the kind `sapling` (`tree` — the species it grows into; an acorn and a cone — their `crop`): planted on open
-ground on the lattice of trees (odd x, z, `sapling_spot`, `can_root`: not closer than `SAPLING_GAP` to a tree
+the kind `sapling` (`tree` — the species it grows into; an acorn and a cone — their `crop`; every other tree's seed
+names its species in the item's `tree`, `Items._tree_crops` gives it the sapling of that species or one with the same
+leaves, and `sow` keeps the species in the record's fourth field; a fruit eaten now and then leaves its seed,
+the item's `pips`, `CharacterNeeds._pips`): planted on open
+ground on the lattice of trees (odd x, z, `sapling_spot`, `can_root`: grass, earth, a bed, a burn, and the
+species' `roots_on`, sand or clay; not closer than `SAPLING_GAP` to a tree
 or sapling, not under a thing set down; `_room` stops at one hanging over it), they grow in the warm seasons without watering (a can does not water a bed with a sapling: the
 third field of its record is the mark of a little tree, not wetness; `can_water`, `wet`): a sprout and a shoot
 (frames `across` cards wide, `foliage._crop` puts them on one root with a shift in the 4th field:

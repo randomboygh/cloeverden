@@ -6,3 +6,6 @@
 
 # content/plants/linden/data/trees.yaml
 "[plants.trees.linden]": "Липа"
+
+# content/plants/linden/data/items.yaml
+"[plants.items.linden_nut]": "Орешки липы"

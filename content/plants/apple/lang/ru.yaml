@@ -5,6 +5,7 @@
 "[plants.apple.bundle]": "Яблоня"
 
 # content/plants/apple/data/items.yaml
+"[plants.items.apple_seeds]": "Яблочные семечки"
 "[plants.items.apple]": "Яблоко"
 
 # content/plants/apple/data/trees.yaml

@@ -18,9 +18,13 @@
   book: tree/book.png
   bare: 1.0
   bark: rowan_bark
-  seed: rowan
   log: resources:log
   twig: resources:branch
   hits: 12
   twigs: 3
-  seeds: 4
+  seed: rowan_seeds
+  seeds: 2
+  seed_chance: 0.8
+  seed_fall: [1, 3]
+  fruit: rowan
+  fruits: 4

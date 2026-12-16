@@ -6,3 +6,6 @@
 
 # content/plants/red_maple/data/trees.yaml
 "[plants.trees.red_maple]": "Клён красный"
+
+# content/plants/red_maple/data/items.yaml
+"[plants.items.red_samara]": "Крылатка красного клёна"

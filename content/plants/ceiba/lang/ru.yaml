@@ -6,3 +6,6 @@
 
 # content/plants/ceiba/data/trees.yaml
 "[plants.trees.ceiba]": "Сейба"
+
+# content/plants/ceiba/data/items.yaml
+"[plants.items.ceiba_pod]": "Плод сейбы"
