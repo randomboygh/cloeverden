@@ -30,21 +30,20 @@ static var SHOTS := {
 		"wear": ["tools:bandana", "tools:apron", "tools:linen_trousers", "tools:moccasins"],
 		"acts": [[0, 0, "haste", 5.0], [10, 180, "build"]], "frames_every": 180}),
 	# Wind waves running over a meadow's grass and ears (#909), the oaks and birches behind swaying clump by clump
-	# (#915) and losing leaves to the gusts (#906); the walker on a trodden path, so the grass does not hide them.
+	# (#915) and losing leaves to the gusts (#906), few and far north; the player standing on a trodden path.
 	"week-wind": CLIP.merged({"time": 0.45, "season": 1, "weather": "partly_cloudy", "find": "meadow", "find_margin": 6,
-		"gust": 2.2, "wind": PI / 4, "trodden": [12, 0, 0],
-		"plant": [["plants:oak", -10, -6], ["plants:birch", -5, -7], ["plants:oak", 0, -6], ["plants:birch", 5, -7],
-			["plants:oak", 10, -6], ["plants:birch", 15, -7], ["plants:oak", 20, -6]],
+		"gust": 2.2, "wind": PI / 4, "trodden": [12, 0, 0], "clear_trees": [-16, -16, 16, -1],
+		"plant": [["plants:oak", -9, -13], ["plants:birch", 8, -14]],
 		"looks": {"build": "normal", "skin": 7, "hair": "curls", "hair_colour": 0, "eyes": 0, "face": "moustache"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:linen_trousers", "tools:sandals", "tools:shell_beads"],
 		"frames_every": 155}),
 	# Death (#1010): the player falls on their back, one of the three falls, on a path through ears of wild grass at a
-	# forest's edge, the world in the snow death's look.
+	# forest's edge, the world in the night death's look.
 	"week-death-ears": CLIP.merged({"time": 0.5, "season": 1, "weather": "clear", "edge": true, "warm": true,
 		"clear_trees": [-8, -1, 8, 16], "trodden": [10, 1, -1],
 		"looks": {"build": "thin", "skin": 2, "hair": "long", "hair_colour": 8, "eyes": 2, "on_face": "glasses"},
 		"wear": ["tools:hood", "tools:leather_vest", "tools:kilt", "tools:moccasins", "tools:amber_pendant"],
-		"acts": [[25, 125, "die", "back", "snow"]], "frames_every": 125}),
+		"acts": [[25, 125, "die", "back", "night"]], "frames_every": 125}),
 	# A grave where a dead player's sack lay (#1008): a headstone and a wooden cross on a hill at sunset, a walker
 	# coming up to them.
 	"week-grave": CLIP.merged({"time": 0.72, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 6, "warm": true,
