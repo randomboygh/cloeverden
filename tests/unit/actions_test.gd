@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## and doors have files of their own: actions_water, actions_placed, actions_doors.
 
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 
 
 func run() -> void:
@@ -489,10 +490,12 @@ func _test_world_actions() -> void:
 	_check(not picker.can_mow(mossy, Tools.of("")), "and there is no more to pick there")
 
 
-## Roads (decision 210): paving placed on the ground is laid into its top, natural and in
-## its slope, not set on it; a brush paves a strip; it takes neither stone nor a bed; it is
-## walked on quicker than a trodden path, a boardwalk a little slower than paving; taken up,
-## it gives its item back and leaves earth.
+## Roads (decision 210; the user's picks of 2026-12-16: blocks of the build mode, flat in the
+## ground): placed by hand they go nowhere; drawn as a blueprint each cell goes into the top
+## of the ground under it, natural and in its slope, not on it; it takes neither stone nor
+## ground a player built; a line of a hill follows it; the eraser takes the ghost off and
+## marks a road laid to be taken up; it is walked on quicker than a trodden path, a boardwalk
+## a little slower than paving; taken up, it gives its item back and leaves earth.
 func _test_roads() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
 	for z in 48:
@@ -501,6 +504,8 @@ func _test_roads() -> void:
 			w.set_cell(x, 1, z, Mat.GRASS)
 			w.set_natural(x, 1, z, true)
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	actions.plans = plans
 	var who := Who.new()
 	who.position = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
 	who.item = "materials:paving"
@@ -508,13 +513,16 @@ func _test_roads() -> void:
 	var paving := Mat.index("materials:paving")
 	var deck := Mat.index("materials:boardwalk")
 	var spot := Vector3i(12, 2, 10)
-	_check(actions.can_place(who, spot, 40) and actions.lay_spot(who, spot, 40) == Vector3i(12, 1, 10),
-		"a tap on the ground's top lays the road into the ground under it")
-	var done := actions.place_at(who, spot, Vector3i.UP, 40)
-	_check(done.get("placed", 0) == 1 and w.get_cell(12, 1, 10) == paving and w.get_cell(12, 2, 10) == Mat.AIR
-		and w.is_natural(12, 1, 10) and who.inventory.count("materials:paving") == 4,
-		"paving is laid in place of the grass, keeping the ground natural, from the bag")
-	_check(actions.lay_spot(who, spot, 40) == null, "a road is not laid over a road")
+	_check(not actions.can_place(who, spot, 40) and actions.place_at(who, spot, Vector3i.UP, 40).is_empty()
+		and w.get_cell(12, 2, 10) == Mat.AIR, "a road is not put on the ground by hand")
+	_check(plans.draw(actions, who, "line", spot, spot, 3) == 1 and plans.cells.get(Vector3i(12, 1, 10)) == "materials:paving",
+		"a stroke on the ground's top draws the road's ghost into the ground under it, whatever the height")
+	plans.build(actions, who)
+	_check(w.get_cell(12, 1, 10) == paving and w.get_cell(12, 2, 10) == Mat.AIR and w.is_natural(12, 1, 10)
+		and who.inventory.count("materials:paving") == 4 and plans.cells.is_empty(),
+		"the action button lays the paving in place of the grass, keeping the ground natural, from the bag")
+	_check(actions.lay_spot(who, spot, 40) == null and plans.draw(actions, who, "line", spot, spot, 1) == 0,
+		"a road is not laid over a road")
 	w.set_cell(14, 1, 10, Mat.STONE)
 	w.set_natural(14, 1, 10, true)
 	_check(actions.lay_spot(who, Vector3i(14, 2, 10), 40) == null, "nor into stone")
@@ -522,15 +530,31 @@ func _test_roads() -> void:
 	w.set_cell(15, 1, 11, Mat.DIRT)
 	_check(actions.lay_spot(who, Vector3i(15, 2, 10), 40) == Vector3i(15, 1, 10)
 		and actions.lay_spot(who, Vector3i(15, 2, 11), 40) == null, "bare earth takes one, ground a player built does not")
-	who.brush_index = 2
+	_check(plans.draw(actions, who, "cube", Vector3i(9, 2, 14), Vector3i(11, 2, 15), 5) == 0 and plans.cells.is_empty(),
+		"a road is no room")
+	# A bump on the way: the line goes over it in the ground's top.
+	w.set_cell(10, 2, 16, Mat.GRASS)
+	w.set_natural(10, 2, 16, true)
 	who.item = "materials:boardwalk"
 	who.inventory.add("materials:boardwalk", 20)
-	var strip := actions.place_at(who, Vector3i(10, 2, 14), Vector3i.UP, 40)
+	_check(plans.draw(actions, who, "line", Vector3i(9, 2, 16), Vector3i(11, 2, 16), 1) == 3
+		and plans.cells.get(Vector3i(9, 1, 16)) == "materials:boardwalk" and plans.cells.get(Vector3i(10, 2, 16)) == "materials:boardwalk"
+		and plans.cells.get(Vector3i(11, 1, 16)) == "materials:boardwalk", "a line of boardwalk follows the ground over a bump")
+	_check(plans.draw(actions, who, "plane", Vector3i(9, 2, 13), Vector3i(11, 2, 14), 1) == 6, "a plane is a patch of it")
+	for k in 12:
+		plans.build(actions, who)
 	var boards := 0
-	for z in range(13, 16):
+	for z in range(13, 17):
 		for x in range(9, 12):
-			boards += 1 if w.get_cell(x, 1, z) == deck else 0
-	_check(strip.get("placed", 0) == boards and boards >= 4, "a brush lays a strip of boardwalk")
+			for y in [1, 2]:
+				boards += 1 if w.get_cell(x, y, z) == deck else 0
+	_check(boards == 9 and plans.cells.is_empty() and who.inventory.count("materials:boardwalk") == 11,
+		"the action button lays the whole of it")
+	_check(plans.draw(actions, who, "plane", Vector3i(9, 2, 13), Vector3i(9, 2, 13), 1, 1, true) == 1
+		and plans.cells.get(Vector3i(9, 1, 13)) == Plans.CUT, "the eraser over a road laid marks it to be taken up")
+	plans.draw(actions, who, "line", Vector3i(20, 2, 20), Vector3i(22, 2, 20), 1)
+	_check(plans.draw(actions, who, "line", Vector3i(20, 2, 20), Vector3i(22, 2, 20), 1, 1, true) == 3
+		and not plans.cells.has(Vector3i(21, 1, 20)), "and takes a road's ghost off")
 	_check(Mat.paces[paving] > Mat.paces[deck] and Mat.paces[deck] > Mat.paces[Mat.index("resources:path")]
 		and Mat.paces[Mat.index("resources:path")] > 1.0, "paving is quicker than a boardwalk, a boardwalk than a path")
 	who.brush_index = 0

@@ -3319,6 +3319,7 @@
 "[the_blueprint_is_too_big]": "The blueprint is too big"
 "[too_many_blueprints]": "Too many blueprints"
 "[a_fence_is_drawn_as]": "A fence is drawn as a line or a square"
+"[a_road_is_drawn_as_a]": "A road is drawn as a line, a plane or a square"
 "[choose_a_block_for_the]": "Choose a block for the blueprint"
 "[its_already_level_here]": "It's already level here"
 "[blueprint_first_what_to_stand]": "Blueprint: first what to stand on"

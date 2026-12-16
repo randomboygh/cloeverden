@@ -11,11 +11,18 @@ func _build_and_farm(shot: Dictionary) -> void:
 		var inv = main.host.player.inventory
 		for st in [["materials:planks", 60], ["materials:brick", 40], ["materials:log_wall", 30], ["materials:cut_stone", 30],
 				["materials:wattle", 20], ["materials:glass", 12], ["tools:door", 2], ["tools:window", 3], ["tools:wooden_bed", 1],
-				["tools:chest", 1], ["tools:table", 1], ["tools:stool", 2], ["tools:fireplace", 1], ["tools:stairs", 2]]:
+				["tools:chest", 1], ["tools:table", 1], ["tools:stool", 2], ["tools:fireplace", 1], ["tools:stairs", 2],
+				["materials:paving", 40], ["materials:boardwalk", 40]]:
 			# Topped up to the count: a run of shots does not fill the bag with more of them.
 			if Items.has(st[0]) and inv.count(st[0]) < st[1]:
 				inv.add(st[0], st[1] - inv.count(st[0]))
-		for i in 3:
+		var chosen: String = shot.get("block", "materials:planks")
+		if inv.count(chosen) == 0:
+			# A slot for it: the bag of a shot's start may be full.
+			inv.take_slot(inv.slots.size() - 1, 9999)
+			inv.add(chosen, 40)
+		# Until the client's copy of the bag has them too.
+		for i in 30:
 			await process_frame
 		main.build.filter = shot.get("filter", "all")
 		main.build.set_kind(shot.get("kind", "line"))
@@ -23,7 +30,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.build.set_height(shot.height)
 		main.build.thick = shot.get("thick", 1)
 		main.build.form = shot.get("form", 0)
-		main.build.enter("materials:planks")
+		main.build.enter(shot.get("block", "materials:planks"))
 		main.build.set_erasing(shot.build_mode == "erase")
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).
@@ -43,6 +50,20 @@ func _build_and_farm(shot: Dictionary) -> void:
 			# On the ground (a floor or a room stand on it), or the ground itself flattened.
 			var y := -1 if main.build.kind == "flatten" else 0
 			s = {"plan": main.build.kind, "first": feet + Vector3i(2, y, -3), "last": feet + Vector3i(6, y, 1)}
+		if shot.has("stroke_at"):
+			# The stroke held: [first, last] from the feet.
+			s = {"plan": main.build.kind, "first": feet + shot.stroke_at[0], "last": feet + shot.stroke_at[1]}
+		if shot.has("road_ghosts"):
+			# Roads drawn by the server as a blueprint (Plans.road_cells), not built:
+			# [item, kind, first, last] from the feet, at the level of the feet.
+			var hp = main.host.player
+			for rg: Array in shot.road_ghosts:
+				hp.hands = [rg[0], ""]
+				hp.active = 0
+				main.session.plans.draw(main.session.actions, hp, rg[1], feet + rg[2], feet + rg[3], 1)
+			hp.hands = [shot.get("block", "materials:planks"), ""]
+			for i in 30:
+				await process_frame
 		if shot.has("flights"):
 			# Flights drawn by the server and built at once: [form, kind, first, last, height]
 			# from the feet, no stroke held; the panel shows the last.

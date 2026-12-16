@@ -139,9 +139,9 @@ func finish_blueprint() -> void:
 	_blocks.finish()
 
 
-## Whether blueprint cell value `v` is drawn by PlanGhost: ground to dig, a fence.
+## Whether blueprint cell value `v` is drawn by PlanGhost: ground to dig, a fence, a road.
 static func _plain(v: String) -> bool:
-	return v == Plans.CUT or not Plans.is_mark(v) and Plans.is_fence(v)
+	return v == Plans.CUT or not Plans.is_mark(v) and (Plans.is_fence(v) or Plans.is_road(v))
 
 
 ## Whether cell `c` is near enough cell `at` to be drawn.

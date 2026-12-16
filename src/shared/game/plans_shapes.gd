@@ -73,6 +73,8 @@ const KINDS := ["line", "plane", "square", "cube", "flatten"]
 ## The shapes drawn as a flight of slopes or stairs when a form is chosen (flight); the
 ## others are drawn of cubes whatever the form.
 const FLIGHTS := ["line", "plane", "square"]
+## The shapes a road (is_road) is drawn as: flat in the ground, one level high.
+const ROADS := ["line", "plane", "square"]
 ## In the form of a stroke (draw, flight), beside WorldData's form in bits 0..3: the
 ## flight is a band one block thick along its slope, not filled down to the ground.
 const BAND := 32
@@ -90,9 +92,16 @@ const MAX_FLAT := 400
 
 
 ## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`
-## tool, but a road, Tools.lays), or a fence, built segment by segment like a wall.
+## tool; a road, Tools.lays, as a flat strip in the ground: road_cells), or a fence, built
+## segment by segment like a wall.
 static func drawn_with(id: String) -> bool:
-	return id != "" and (Tools.use_of(id) == "place" and not Tools.lays(id) or is_fence(id))
+	return id != "" and (Tools.use_of(id) == "place" or is_fence(id))
+
+
+## Whether item `id` is a road (Tools.lays): drawn as a line, a plane or a square one
+## level high in the top of the ground, following it (road_cells).
+static func is_road(id: String) -> bool:
+	return Tools.lays(id)
 
 
 ## Whether item `id` is a fence (`fence`, not a wicket or a gate, which are doors).

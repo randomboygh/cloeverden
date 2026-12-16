@@ -10,7 +10,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `plans.gd` (the save: `to_list`, `from_list`, `take_all`). The text below names the blueprint as a whole.
 - `src/shared/game/plans.gd` — the blueprint (decision 163, build mode 2026-11-06): ghost cells with a block
   or a fence link in each (`cells`; a fence is `is_fence`, drawn only by a line and a square of one link in
-  height and thickness, `build` puts the link as a thing `Placed.put` facing the player, `_put_fence`) and the
+  height and thickness, `build` puts the link as a thing `Placed.put` facing the player, `_put_fence`; a road,
+  `is_road` — paving, a boardwalk, decision 210, the user's picks of 2026-12-16 — is drawn only by a line, a
+  plane or a square (`ROADS`) one level high whatever the height, with no form and no earthwork: `road_cells`
+  puts each cell of the shape into the ground under it (`WorldActions.lay_spot`), so it follows the slopes,
+  blocked over stone, water, ground players built and a road; `build` lays it, `_lay_road`; the eraser's
+  `road_under` takes a road's ghost a level or two under the box and marks a road laid a level under it
+  (`CUT`); `PlanGhost._road` draws its ghost as a blue sheet a hair over the ground) and the
   block's shape, if not a cube (`forms`: slope, steps — `WorldData.forms`; `PlanView` draws them with profile
   lines; a line, a plane or a square drawn with a form is a flight, `flight`: from the first corner one level high to the
   last at the height chosen — a line and a plane along the stroke (a plane all across its width), a square along both sides to the far corner — each column cubes under a slope or a

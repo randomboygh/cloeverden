@@ -113,7 +113,8 @@ static func use_of(id: String) -> String:
 
 
 ## Whether item `id` is a road laid into the ground (its `place` a material Mat.is_laid):
-## laid by hand and the action button, not drawn in the build mode's blueprint.
+## a block of the build mode drawn as a flat strip on the ground (Plans.draw), never put
+## on top of it by hand.
 static func lays(id: String) -> bool:
 	return id != "" and Mat.is_laid(Mat.index(Items.get_item(id).get("place", "")))
 

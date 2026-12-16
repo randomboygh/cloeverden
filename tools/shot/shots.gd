@@ -742,6 +742,18 @@ const SHOTS := {
 	"roads": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"]},
 	"roads-close": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"roads-grass": {"time": 0.42, "season": 1, "roads": true, "warm": true},
+	# Roads as blocks of the build mode (the user's picks of 2026-12-16): paving chosen, the
+	# ghost of a paved line over the hills and of a boardwalk patch, a stroke of paving held.
+	"roads-build": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"],
+		"build_mode": "draw", "block": "materials:paving", "kind": "line",
+		"stroke_at": [Vector3i(9, 0, -10), Vector3i(9, 0, 10)],
+		"road_ghosts": [["materials:paving", "line", Vector3i(4, 0, -12), Vector3i(4, 0, 12)],
+			["materials:boardwalk", "plane", Vector3i(-13, 0, -9), Vector3i(-9, 0, -4)]]},
+	"roads-build-close": {"time": 0.42, "season": 1, "roads": true, "warm": true, "hide": ["chunks: grass"],
+		"build_mode": "draw", "block": "materials:paving", "kind": "line", "stroke": false, "hud": false,
+		"settings": {"pixel_scale": 4},
+		"road_ghosts": [["materials:paving", "line", Vector3i(4, 0, -12), Vector3i(4, 0, 12)],
+			["materials:boardwalk", "plane", Vector3i(-3, 0, -9), Vector3i(1, 0, -4)]]},
 	"corners": {"time": 0.42, "season": 1, "corners": true},
 	# The shore and the rounded corners by the full moon, the moon moving (see "sweep").
 	"shore-moon": {"time": 0.9, "season": 1, "moon": 1.0, "shore": true, "sweep": 20, "fire_shadows": 0},

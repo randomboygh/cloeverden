@@ -21,7 +21,8 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 	if not within_reach(who, a) or not within_reach(who, b):
 		return 0
 	if replace_it and not erase_it:
-		return replace(actions, who, kind, a, b, height, thick)
+		# A road is laid into natural ground, never in place of a block built.
+		return 0 if is_road(item) else replace(actions, who, kind, a, b, height, thick)
 	var p: Vector3 = who.position
 	if erase_it:
 		return _erase_drawn(actions, who, kind, a, b, height, thick, level, only)
@@ -39,6 +40,12 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 	elif block < 0:
 		who.nag("plan_block", "[choose_a_block_for_the]")
 		return 0
+	elif Mat.is_laid(block):
+		# A road lies flat in the ground as it is: no height, form or levelling (road_cells).
+		if kind not in ROADS:
+			who.nag("plan_road", "[a_road_is_drawn_as_a]")
+			return 0
+		return _add_drawn(who, item, road_cells(actions, who, kind, a, b, thick, Vector2(p.x, p.z)).fit, {}, {})
 	form &= 15 | BAND
 	if form & 3 == 0 or kind not in FLIGHTS:
 		form = 0
@@ -75,6 +82,14 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 			continue
 		if only != ONLY_THINGS and not cells.has(c) and takes_down(actions, who, c):
 			down.append(c)
+		if c.y == ys.x and only != ONLY_THINGS:
+			# The road in the ground under the figure's bottom (road_under): its ghost goes,
+			# a road laid is marked to be taken up.
+			for r: Vector3i in road_under(actions, who, c):
+				if cells.has(r):
+					box.append(r)
+				elif not down.has(r):
+					down.append(r)
 		var t := thing_at(c) if only != ONLY_BLOCKS else {}
 		if not t.is_empty() and (actions == null or actions.territory_allows(who, t.cell, "build")):
 			drop_thing(t)
@@ -483,6 +498,50 @@ static func best_tool(who, m: int) -> Variant:
 	return best
 
 
+## The ground cells a road (is_road: paving, a boardwalk; decision 210, the user's picks of
+## 2026-12-16: 1А a flat strip in the ground, 3А no height and no levelling) drawn as shape
+## `kind` (ROADS) from `a` to `b` goes into: the shape one level high and `thick` wide at the
+## level of `a` (the air over the ground, where a floor's stroke begins), each of its cells
+## into the ground under it (WorldActions.lay_spot, out of reach too: the builder walks), so
+## the road follows the ground's slopes. {"fit": those ground cells, each once, but where a
+## ghost lies already, "blocked": the shape's cells no ground takes a road under (stone,
+## water, ground players built, a road, a bush, a tree, a thing, a crop), "hanging": none}.
+func road_cells(actions, who, kind: String, a: Vector3i, b: Vector3i, thick := 1, near := Vector2.INF) -> Dictionary:
+	var out := {"fit": [], "blocked": [], "hanging": []}
+	if kind not in ROADS:
+		return out
+	var seen := {}
+	for c in shape(kind, a, b, 1, near, thick):
+		var spot: Variant = c
+		if actions != null:
+			spot = actions.lay_spot(who, c, actions.world.size_y, false)
+			if spot == null or not actions.territory_allows(who, spot, "build"):
+				out.blocked.append(c)
+				continue
+		if seen.has(spot) or cells.has(spot) or _thing_cells.has(spot + Vector3i.UP):
+			continue
+		seen[spot] = true
+		out.fit.append(spot)
+	return out
+
+
+## The road cells under cell `c` of the bottom of an eraser's box (draw with `erase_it`),
+## where a road's stroke would have put them (road_cells): the ghost of a road a level or
+## two down, and a road laid a level down (to be taken up: the action button digs it out,
+## it gives its item back and leaves earth), where `who` may build.
+func road_under(actions, who, c: Vector3i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for r: Vector3i in [c + Vector3i.DOWN, c + Vector3i.DOWN * 2]:
+		if cells.has(r):
+			if is_road(cells[r]) and (actions == null or actions.territory_allows(who, r, "build")):
+				out.append(r)
+			continue
+		if r == c + Vector3i.DOWN and actions != null and r.y >= 1 \
+				and Mat.is_laid(actions.world.get_cell(r.x, r.y, r.z)) and actions.territory_allows(who, r, "build"):
+			out.append(r)
+	return out
+
+
 ## The cells `all` of shape `kind` drawn from `a` with `block` (see shape), sorted:
 ## {"fit": those the ghost goes on, "blocked": those it cannot (inside other blocks, a
 ## floor buried under ground, where `who` may not build), "hanging": those of «fit»
@@ -793,6 +852,8 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
 		forms.erase(c)
 		changed.emit([c], "")
 		return {}
+	if Mat.is_laid(block):
+		return _lay_road(actions, who, c, item, block, free)
 	var ground := _soft(m)
 	var swapped: bool = pick.swap.has(c) and _replaced(actions, c, item)
 	if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
@@ -832,6 +893,28 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
 	return done
 
 
+## Lays road `item` (its material `block`) from the bag of `who` (none when building is
+## `free`) into ghost cell `c` of the ground (WorldActions.lay_cell) when it takes one now
+## (WorldActions.can_lay: a bush may have grown there since), where they may build. The
+## work done, {} when it cannot go there yet, {"swing"} when the hands are busy.
+func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool) -> Dictionary:
+	if not actions.can_lay(who, c, actions.world.size_y) or not actions.territory_allows(who, c, "build"):
+		return {}
+	if not who.act("place", "build"):
+		return {"swing": actions.IDLE_SWING}
+	if not free:
+		who.inventory.remove(item, 1)
+	actions.lay_cell(c, block)
+	cells.erase(c)
+	forms.erase(c)
+	_last_built[who.get_instance_id()] = c
+	changed.emit([c], "")
+	var done: Dictionary = actions.work(actions.skilled(who, "build", BUILD_SWING, 1.0), "reach",
+		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
+	done.placed = 1
+	return done
+
+
 ## Sets fence `item` from the bag of `who` (none when building is `free`) down in ghost
 ## cell `c` (Placed.put, facing them) when it stands there: air on solid ground, nothing
 ## else there, clear of them, where they may build. The work done, {} when it cannot go
@@ -864,7 +947,8 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool) -> Dictiona
 ## is built (a figure's cell under its earthwork, see earthwork): ground no block takes the
 ## place of at once (not soft, _soft), not a tree's.
 func _buried(actions, c: Vector3i, item: String) -> bool:
-	if not Items.get_item(item).has("place"):
+	# A road goes into the ground itself (_lay_road), never dug out first.
+	if not Items.get_item(item).has("place") or is_road(item):
 		return false
 	var w = actions.world
 	var m: int = w.get_cell(c.x, c.y, c.z)

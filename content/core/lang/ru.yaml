@@ -3319,6 +3319,7 @@
 "[the_blueprint_is_too_big]": "Слишком большой чертёж"
 "[too_many_blueprints]": "Слишком много чертежей"
 "[a_fence_is_drawn_as]": "Забор рисуется линией или квадратом"
+"[a_road_is_drawn_as_a]": "Дорога рисуется линией, плоскостью или квадратом"
 "[choose_a_block_for_the]": "Выберите блок для чертежа"
 "[its_already_level_here]": "Здесь уже ровно"
 "[blueprint_first_what_to_stand]": "Чертёж: сначала то, на чём стоять"

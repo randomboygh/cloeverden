@@ -2,8 +2,9 @@ extends RefCounted
 ## Plain see-through bodies of cells (user 2026-11-22): the faces of the cells merged into
 ## one body per kind, no face between two cells of the same kind, so a wall of five
 ## blocks is one wall. For the blueprint (PlanView: `build`) the ground to dig out
-## (Plans.CUT), red, drawn through the ground over it, and fences, cold blue, a post with
-## rails to the fence cells beside it (its blocks are PlanBlocks'); blocks to build here
+## (Plans.CUT), red, drawn through the ground over it, fences, cold blue, a post with
+## rails to the fence cells beside it, and roads, a cold blue sheet on the ground they go
+## into (its blocks are PlanBlocks'); blocks to build here
 ## are cold blue, a form (Plans.forms: a ramp, an upturned ramp, stairs) as FormMesher lays
 ## it out, a face against a solid block of the world left out (it would only flicker
 ## against it). For the build mode's strokes (Cursor.show_boxes: `bodies`) whole cubes.
@@ -17,6 +18,11 @@ const DIRS := Forms.DIRS
 ## The tints and how much they hide what is behind (alpha).
 const BUILD := Color(0.45, 0.72, 1.0, 0.5)
 const CUT := Color(1.0, 0.2, 0.16, 0.32)
+## A road's sheet (_road): bluer and denser than a block's, as it is a sheet, not a body.
+const ROAD := Color(0.45, 0.72, 1.0, 0.6)
+## How finely a road's sheet follows the ground (quads a side) and how far over it it lies, in cells.
+const ROAD_STEPS := 4
+const ROAD_LIFT := 1.0 / 32.0
 ## The light of a face by the way it faces (DIRS order: E, W, up, down, S, N), so the
 ## body reads as a solid.
 const SHADE := [0.8, 0.8, 1.0, 0.6, 0.9, 0.9]
@@ -50,7 +56,7 @@ static func build(cells: Dictionary, forms: Dictionary, world, pick: Callable, b
 	for c: Vector3i in cells:
 		if pick.call(c):
 			var v: String = cells[c]
-			work[c] = 1 if v == Plans.CUT else (2 if Plans.is_fence(v) else 0)
+			work[c] = 1 if v == Plans.CUT else (2 if Plans.is_fence(v) else (3 if Plans.is_road(v) else 0))
 	for c: Vector3i in work:
 		match work[c]:
 			0:
@@ -59,6 +65,8 @@ static func build(cells: Dictionary, forms: Dictionary, world, pick: Callable, b
 				_cut(cut_verts, cut_colors, c, work)
 			2:
 				_fence(verts, colors, c, work)
+			3:
+				_road(verts, colors, c, world)
 	if verts.is_empty() and cut_verts.is_empty():
 		return null
 	var mesh := ArrayMesh.new()
@@ -162,6 +170,24 @@ static func _cut(verts: PackedVector3Array, colors: PackedColorArray, c: Vector3
 	for d in 6:
 		if work.get(c + DIRS[d], -1) != 1:
 			_face(verts, colors, c, CUBE[d], DIRS[d], CUT, d)
+
+
+## A road to lay into ground cell `c`: a flat sheet a hair over the top of the ground there,
+## following its slope (WorldData.surface_height, ROAD_STEPS × ROAD_STEPS quads), as the
+## road will lie; a flat top with no world.
+static func _road(verts: PackedVector3Array, colors: PackedColorArray, c: Vector3i, world) -> void:
+	var n := ROAD_STEPS
+	var h := PackedFloat32Array()
+	for j in n + 1:
+		for i in n + 1:
+			var top: float = 1.0 if world == null else world.surface_height(c.x, c.y, c.z, float(i) / n, float(j) / n)
+			h.append(top + ROAD_LIFT)
+	for j in n:
+		for i in n:
+			var pts := []
+			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				pts.append(Vector3(float(i + k.x) / n, h[(j + k.y) * (n + 1) + i + k.x], float(j + k.y) / n))
+			_face(verts, colors, c, pts, Vector3.UP, ROAD, -1)
 
 
 ## A fence at `c`: a post in the middle with rails to the fence cells on each side (both
