@@ -142,7 +142,16 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   light with a shadow, and the second, without the base pass, has variants of its own; with one light here they
   were built at the first dusk by a fire, when the player's torch casts too: 1.5 s on a PC, 2026-12-11; seen by
   diffing the variants in `user://shader_cache`; everything under the sun with a shadow by the setting; the sun in the game does
-  not go out — at night its brightness is 0, but the shaders are the same). All this is behind the loading
+  not go out — at night its brightness is 0, but the shaders are the same). On Compatibility a light of no energy
+  is always there (`Sky.ever_light`: no shadow, a range over the whole world, far under it), so nothing lit is drawn
+  without a positional light: the engine builds a thing's programs without the omni lights (`DISABLE_LIGHT_OMNI`)
+  only while no omni light is paired with it, whatever that light's energy (`rasterizer_scene_gles3.cpp:3302` in
+  Godot 4.5.1), so the warm-up builds only the combinations with the torch's light, half as many
+  (`ShaderWarmup.wanted`; the three without it took 7.8 s of a phone browser's 22.8 s, 23 programs of 180,
+  2026-12-16). Each `light()` skips a light without colour at once (a `light()` may not `return`: its body stands
+  under an `if`), so that light costs each lit pixel a turn of the engine's omni loop and nothing of ours (the
+  benchmark's case «forest, day: light of no energy off», `Sky.show_ever_light`); it is left out of the draw census
+  and of «light: fires and torches» in Testing. All this is behind the loading
   screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
   ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few
   more a frame (1, twice as many after a frame under `QUICK_MS` or one that built no program, at most `MOST` (4) a frame (all at once under software GL, `GlWatch.software()`: CI), back to 1 after a slower one): all at once the

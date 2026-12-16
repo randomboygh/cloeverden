@@ -76,6 +76,7 @@ func run() -> void:
 	_test_bench_work_change()
 	_test_bench_torch()
 	_test_bench_kinds()
+	_test_bench_ever_light()
 	_test_bench_shaders()
 	_test_bench_fire()
 	_test_bench_wildfire()
@@ -301,6 +302,28 @@ func _test_bench_kinds() -> void:
 		"a case's code says what of it is budgeted, its drawing what the CPU and the GPU took and what waited")
 	bench._kinds = ["general"]
 	bench.free()
+
+
+## The benchmark's case with the light of no energy put out (Sky.ever_light, Compatibility): in the graphics' run, set
+## against the forest's day; none where the sky keeps no such light (the other renderers).
+func _test_bench_ever_light() -> void:
+	var name := "forest, day: light of no energy off"
+	var names_of := func(bench) -> Array: return bench._plan().map(func(c: Dictionary) -> String: return c.name)
+	var lit = Benchmark.new(_BenchLitGame.new())
+	lit._cheats = true
+	lit._kinds = ["graphics"]
+	var graphics: Array = names_of.call(lit)
+	lit._kinds = ["general"]
+	var general: Array = names_of.call(lit)
+	lit.free()
+	var plain = Benchmark.new(_BenchGame.new())
+	plain._cheats = true
+	plain._kinds = ["graphics"]
+	var other: Array = names_of.call(plain)
+	plain._kinds = ["general"]
+	plain.free()
+	_check(graphics.has(name) and graphics.find("forest, day") < graphics.find(name) and not general.has(name)
+		and not other.has(name), "the light of no energy put out in the graphics' run alone: %s / %s" % [graphics, other])
 
 
 ## The benchmark's cases with the shaders changed (BenchShaders): the stencil marks taken out of every shader, the
@@ -1825,6 +1848,15 @@ class _BenchGame:
 	var effects := _BenchEffects.new()
 	## Single player: the server in this process (the dig cases).
 	var host := RefCounted.new()
+
+
+## The game on Compatibility: its sky keeps a light of no energy (Sky.ever_light).
+class _BenchLitGame extends _BenchGame:
+	var sky := _BenchSky.new()
+
+
+class _BenchSky:
+	var ever_light := RefCounted.new()
 
 
 class _BenchEffects:

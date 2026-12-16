@@ -87,6 +87,7 @@ class FakeCasting:
 class FakeWarmSky:
 	var shadows := true
 	var hide_dark := true
+	var ever_light: OmniLight3D = null
 	var moon_yields := true
 	var moon_gives := true
 
@@ -135,6 +136,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_shadow_decoy()
+	_test_ever_light()
 	_test_dark_sun()
 	_test_drift_warmup()
 	_test_moon_yields()
@@ -902,8 +904,44 @@ func _test_shadow_decoy() -> void:
 	holder = Node3D.new()
 	sky = SkyScript.new(FakeSkyGame.new())
 	sky.build(holder, "gl_compatibility")
-	_check(sky._decoy == null and holder.get_child_count() == 2, "no decoy in Compatibility")
+	_check(sky._decoy == null and holder.get_child_count() == 3, "no decoy in Compatibility")
 	holder.free()
+
+
+## On Compatibility a light of no energy is always there (Sky.ever_light), reaching all the world and lighting what a
+## torch lights, so nothing is drawn without an omni light beside it and the warm-up builds only the mixes with the
+## torch's light (ShaderWarmup.wanted); none on the Mobile renderer.
+func _test_ever_light() -> void:
+	_check(SkyScript.keeps_ever_light("gl_compatibility") and not SkyScript.keeps_ever_light("mobile")
+		and not SkyScript.keeps_ever_light("forward_plus"), "the light of no energy only on Compatibility")
+	var holder := Node3D.new()
+	var sky = SkyScript.new(FakeSkyGame.new())
+	sky.build(holder, "gl_compatibility")
+	var ever: OmniLight3D = sky.ever_light
+	_check(ever != null and ever.get_parent() == holder and ever.light_energy == 0.0 and not ever.shadow_enabled
+		and ever.light_cull_mask == PixelView.LIT_BY_FIRES and ever.omni_range >= SkyScript.EVER_REACH
+		and ever.position.y < -10000.0,
+		"no energy, no shadow, all the world in its reach from under it, lighting what a torch lights")
+	var on_mobile = SkyScript.new(FakeSkyGame.new())
+	on_mobile.build(holder, "mobile")
+	_check(on_mobile.ever_light == null, "none on the Mobile renderer")
+	sky.show_ever_light(false)
+	on_mobile.show_ever_light(false)
+	_check(not ever.visible, "put out and back by the sky (the benchmark's case)")
+	sky.show_ever_light(true)
+	_check(ever.visible, "and back")
+	holder.free()
+	var g := FakeWarmGame.new()
+	var warm = ShaderWarmup.new(g)
+	var both: Array = warm.wanted()
+	g.sky.ever_light = OmniLight3D.new()
+	var lit: Array = warm.wanted()
+	_check(lit.size() * 2 == both.size() and lit.all(func(m: Array) -> bool: return m[1])
+		and both.filter(func(m: Array) -> bool: return m[1]) == lit,
+		"with it, only the mixes with the torch's light, in the same order: %s" % [lit])
+	g.sky.ever_light.visible = false
+	_check(warm.wanted() == both, "put out (the benchmark's case), the mixes without a light beside again")
+	g.sky.ever_light.free()
 
 
 ## Spring's and autumn's flowers (PixelTextures.season_flowers) after the mods' plants, each drawn; the season's set

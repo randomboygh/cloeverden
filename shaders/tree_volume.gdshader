@@ -2226,36 +2226,40 @@ void fragment() {
 
 #ifndef CASTER
 void light() {
-	if (!LIGHT_IS_DIRECTIONAL) {
-		// A torch or a fire lights what of the tree is turned to where it stands in the world (world.gdshader's way:
-		// the light's way undone of the shear), each leaf, frond and tube by its own normal (lamp_gain), in its
-		// rings by the distance in the world, as the ground under the tree.
-		vec3 n = vec3(lamp_gain.xy, sign(lamp_gain.z) * sqrt(max(1.0 - dot(lamp_gain.xy, lamp_gain.xy), 0.0)));
-		vec3 to_light = normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
-		vec2 texel = light_texel(light_xz);
-		float stretch = light_stretch(INV_VIEW_MATRIX, LIGHT);
-		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, 1.0, texel, stretch);
+	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
+	// it were not there (light() may not return early).
+	if (LIGHT_IS_DIRECTIONAL || dot(LIGHT_COLOR, LIGHT_COLOR) > 0.0) {
+		if (!LIGHT_IS_DIRECTIONAL) {
+			// A torch or a fire lights what of the tree is turned to where it stands in the world (world.gdshader's way:
+			// the light's way undone of the shear), each leaf, frond and tube by its own normal (lamp_gain), in its
+			// rings by the distance in the world, as the ground under the tree.
+			vec3 n = vec3(lamp_gain.xy, sign(lamp_gain.z) * sqrt(max(1.0 - dot(lamp_gain.xy, lamp_gain.xy), 0.0)));
+			vec3 to_light = normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
+			vec2 texel = light_texel(light_xz);
+			float stretch = light_stretch(INV_VIEW_MATRIX, LIGHT);
+			vec3 lit = toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, 1.0, texel, stretch);
 #ifndef TUBES
-		// Leaves let a lamp's light through: what of a crown is turned away from it gets a share of what it would
-		// if it faced it, in the same rings.
-		lit = max(lit, toon_light(to_light, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, 1.0, texel, stretch)
-			* LEAF_THROUGH);
+			// Leaves let a lamp's light through: what of a crown is turned away from it gets a share of what it would
+			// if it faced it, in the same rings.
+			lit = max(lit, toon_light(to_light, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, 1.0, texel, stretch)
+				* LEAF_THROUGH);
 #endif
-		DIFFUSE_LIGHT += lit * abs(lamp_gain.z);
-	} else {
-		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
-		if (shaded.r >= 0.0 && sun_reach(ATTENUATION, light_texel(light_xz)) < 0.5) {
-			// In another's shadow: the shaded side's tone (its blue) as much darker than the lit tone as half way
-			// (SHADOW_SHARE) from how much darker it is by itself to how much darker the ground is in a shadow
-			// (ground_share): the shaded tone alone drew the shadows on crowns twice as dark as the ground's (user
-			// 2026-12-13).
-			vec3 dim = toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, 1.0, true, lamp_gain.a, light_texel(light_xz),
-				light_reach);
-			vec3 tone = max(1.055 * pow(ALBEDO, vec3(0.416666667)) - 0.055, vec3(0.0));
-			float keep = ground_share(lit, dim) * dot(tone, LUMA) / max(dot(shaded, LUMA), 1e-4);
-			DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded * mix(1.0, keep, SHADOW_SHARE));
+			DIFFUSE_LIGHT += lit * abs(lamp_gain.z);
 		} else {
-			DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
+			vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
+			if (shaded.r >= 0.0 && sun_reach(ATTENUATION, light_texel(light_xz)) < 0.5) {
+				// In another's shadow: the shaded side's tone (its blue) as much darker than the lit tone as half way
+				// (SHADOW_SHARE) from how much darker it is by itself to how much darker the ground is in a shadow
+				// (ground_share): the shaded tone alone drew the shadows on crowns twice as dark as the ground's (user
+				// 2026-12-13).
+				vec3 dim = toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, 1.0, true, lamp_gain.a, light_texel(light_xz),
+					light_reach);
+				vec3 tone = max(1.055 * pow(ALBEDO, vec3(0.416666667)) - 0.055, vec3(0.0));
+				float keep = ground_share(lit, dim) * dot(tone, LUMA) / max(dot(shaded, LUMA), 1e-4);
+				DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded * mix(1.0, keep, SHADOW_SHARE));
+			} else {
+				DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
+			}
 		}
 	}
 }

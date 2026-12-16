@@ -145,25 +145,31 @@ func _init(g) -> void:
 ## true, the first false): the renderer builds other shaders for a world without a directional light. With the sun's
 ## shadow on, a fire's real shadow picks the shaders it picks with the sun (the sun's shadow is drawn in a pass of
 ## its own after the fire's), so those mixes are left out then.
+## Where a light of no energy is always there (Sky.ever_light, Compatibility) nothing is drawn without a light beside
+## it, so only the mixes with the torch's light are built, half as many (2026-12-16).
 func wanted() -> Array:
 	var shadow: bool = game.sky.sun_shadows()
-	var mixes: Array = [[shadow, true, 0, false, false], [shadow, false, 0, false, false]]
+	var ever = game.sky.get("ever_light")
+	var torch: Array = [true] if ever != null and ever.visible else [true, false]
+	var mixes: Array = []
+	for lit: bool in torch:
+		mixes.append([shadow, lit, 0, false, false])
 	var casters: int = Effects.FIRE_CASTERS | PixelView.plant_casters
 	var things: bool = PixelView.shadow_on_things
 	if game.effects.shadows:
-		mixes.append([shadow, true, casters, things, false])
-		mixes.append([shadow, false, casters, things, false])
+		for lit: bool in torch:
+			mixes.append([shadow, lit, casters, things, false])
 	# The moon gives up its shadow beside a fire's real one (Sky.moon_yields, on «среднее»: moon_gives): the moon lit
 	# without a shadow and the fire's shadow, both in the base pass.
 	if game.sky.moon_yields and game.sky.moon_gives and game.effects.shadows and shadow:
-		mixes.append([false, true, casters, things, false])
-		mixes.append([false, false, casters, things, false])
+		for lit: bool in torch:
+			mixes.append([false, lit, casters, things, false])
 	if game.sky.hide_dark:
-		mixes.append([false, true, 0, false, true])
-		mixes.append([false, false, 0, false, true])
+		for lit: bool in torch:
+			mixes.append([false, lit, 0, false, true])
 		if game.effects.shadows and not shadow:
-			mixes.append([false, true, casters, things, true])
-			mixes.append([false, false, casters, things, true])
+			for lit: bool in torch:
+				mixes.append([false, lit, casters, things, true])
 	return mixes
 
 
