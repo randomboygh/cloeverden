@@ -1239,14 +1239,6 @@ func _can_place(cell: Vector3i) -> bool:
 	return game.actions.can_place(game.character, cell, game.chunks.top_level())
 
 
-## The cell the block in hand would go into for `cell`: `cell`, or for a road the ground it
-## is laid into (WorldActions.lay_spot); null where it cannot go.
-func _place_spot(cell: Vector3i) -> Variant:
-	if Tools.lays(held()):
-		return game.actions.lay_spot(game.character, cell, game.chunks.top_level())
-	return cell if _can_place(cell) else null
-
-
 ## The action button: works in front of the player with the hand in use (see
 ## WorldActions.act_in_front); a workbench or a campfire is set down, food eaten.
 func act_in_front() -> void:
@@ -1317,9 +1309,8 @@ func _front_preview() -> Array[Vector3i]:
 			if not ghost.is_empty():
 				return [ghost[0]]
 			for cell: Vector3i in actions.front_place_cells(who):
-				var spot: Variant = _place_spot(cell)
-				if spot != null:
-					return [spot]
+				if _can_place(cell):
+					return [cell]
 			return []
 		"plant", "sow":
 			var spot: Variant = actions.plant_spot(who, held())
@@ -1396,9 +1387,8 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		cell += normal
 	var cells: Array[Vector3i] = []
 	for c in Tools.brush_shape(cell, normal, brush_record()):
-		var spot: Variant = _place_spot(c)
-		if spot != null and not spot in cells:
-			cells.append(spot)
+		if _can_place(c):
+			cells.append(c)
 	game.cursor.show_cells(cells if not cells.is_empty() else [cell], not cells.is_empty())
 
 

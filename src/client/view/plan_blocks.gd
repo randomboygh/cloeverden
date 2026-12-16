@@ -113,10 +113,11 @@ static func ghost_material(world_mat: ShaderMaterial, alpha := ALPHA, glow := GL
 	return depth
 
 
-## The block blueprint cell `c` will be (Mat.AIR for none: ground to dig, a fence, a mark).
+## The block blueprint cell `c` will be (Mat.AIR for none: ground to dig, a fence, a mark,
+## a road: PlanGhost draws it flat on the ground).
 func block_of(c: Vector3i) -> int:
 	var v: String = game.plans.planned_at(c)
-	if v == "" or v == Plans.CUT or Plans.is_mark(v):
+	if v == "" or v == Plans.CUT or Plans.is_mark(v) or Plans.is_road(v):
 		return Mat.AIR
 	var m := Mat.index(Items.get_item(v).get("place", ""))
 	return m if m > 0 else Mat.AIR

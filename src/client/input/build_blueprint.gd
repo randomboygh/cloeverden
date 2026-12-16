@@ -80,6 +80,9 @@ func stroke_cells(s: Dictionary) -> Array[Vector3i]:
 	var p: Vector3 = game.player.position
 	if erasing or replacing:
 		return Plans.erase_box(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick, levels() and not replacing)
+	if Plans.is_road(chosen()):
+		# A road: one level, laid into the ground under it (Plans.road_cells).
+		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), thick) if s.plan in Plans.ROADS else []
 	if Plans.is_fence(chosen()):
 		# A fence: one segment high and thick (Plans.draw).
 		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), 1) if s.plan in ["line", "square"] else []
@@ -116,6 +119,11 @@ func show_stroke(s: Dictionary) -> void:
 					and Plans.erases(only, game.plans.planned_at(c)) \
 					or inside and only != Plans.ONLY_THINGS and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
+			if c.y == ys.x and only != Plans.ONLY_THINGS:
+				# The road in the ground under it (Plans.road_under).
+				for r: Vector3i in game.plans.road_under(game.actions, game.character, c):
+					if not gone.has(r):
+						gone.append(r)
 		# The things set down in it go into the bag (Requests._take_things_in): their cells red.
 		var box := {}
 		for c in figure:
@@ -163,6 +171,9 @@ func end_stroke(s: Dictionary) -> void:
 		return
 	if not erasing and s.plan != "flatten":
 		var cells := stroke_cells(s)
+		if Plans.is_road(chosen()) and s.plan not in Plans.ROADS:
+			game.character.nag("plan_road", "[a_road_is_drawn_as_a]")
+			return
 		if cells.is_empty():
 			game.character.nag("plan_big", "[the_blueprint_is_too_big]")
 			return
@@ -191,6 +202,9 @@ func levels() -> bool:
 ## The cells of stroke `s` sorted (Plans.sort) with its earthwork (Plans.earthwork):
 ## {"fit", "blocked", "hanging", "fill" (the soil under it)}.
 func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
+	if Plans.is_road(chosen()):
+		var p: Vector3 = game.player.position
+		return game.plans.road_cells(game.actions, game.character, s.plan, s.first, s.last, thick, Vector2(p.x, p.z))
 	var block := Mat.index(Items.get_item(chosen()).get("place", ""))
 	var form := form_of(s.first, s.last)
 	var work := {}

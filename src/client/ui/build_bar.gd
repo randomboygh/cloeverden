@@ -362,7 +362,7 @@ func _show_panel() -> void:
 		else "[slopes_and_stairs_are_drawn_by]"
 	_form.disabled = not formed
 	# A plane is as many levels as its height and has no walls to thicken.
-	_number(_height, b.height, b.kind == "flatten")
+	_number(_height, b.height, b.kind == "flatten" or b.road())
 	_number(_thick, b.thick, b.kind in ["plane", "flatten"])
 	_height.tooltip_text = Lang.f("[height_floor_walls_cube_with]", [
 		b.heights.plane, b.heights.line, b.heights.cube])

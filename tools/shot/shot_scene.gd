@@ -64,6 +64,9 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.player.position = places.roads_spot(main.world, main.player.position)
 		main.chunks.build_around()
 		places.lay_roads(main.world, main.player.position)
+		if main.session != null and main.session.world != main.world:
+			# The server's copy too: a blueprint drawn there sees them (roads-build).
+			places.lay_roads(main.session.world, main.player.position)
 	if shot.get("hut", false):
 		main.player.position = places.hut(main.world, main.player.position)
 	if shot.get("walls", false):

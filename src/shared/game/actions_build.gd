@@ -15,26 +15,15 @@ const FRONT_PLACE_SWING := 0.25
 func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 	var item: String = who.held()
 	var block := Mat.index(Items.get_item(item).get("place", ""))
-	if block < 0:
+	# A road (Mat.is_laid) is laid only by the blueprint of the build mode (Plans.draw).
+	if block < 0 or Mat.is_laid(block):
 		return {}
 	var free: bool = rules.free_build
 	var placed := 0
 	var fresh := 0
 	var far := false
-	var laid := Mat.is_laid(block)
-	var seen := {}
-	for at in Tools.brush_shape(center, normal, who.brush()):
-		var cell: Vector3i = at
-		if laid:
-			# A road goes into the ground's top, not on it (a tap on the ground points at the
-			# air over it): the brush across the top paves a strip.
-			var spot: Variant = lay_spot(who, at, top)
-			if spot == null or seen.has(spot):
-				far = far or spot == null and too_far(who, at, Tools.PLACE_REACH)
-				continue
-			cell = spot
-			seen[cell] = true
-		elif not can_put(who, cell, top):
+	for cell in Tools.brush_shape(center, normal, who.brush()):
+		if not can_put(who, cell, top):
 			far = far or too_far(who, cell, Tools.PLACE_REACH)
 			continue
 		if not _may(who, cell, "build"):
@@ -46,10 +35,7 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 			break
 		if not free:
 			who.inventory.remove(item, 1)
-		if laid:
-			lay_cell(cell, block)
-			fresh += 1
-		elif build_cell(cell, block):
+		if build_cell(cell, block):
 			fresh += 1
 		placed += 1
 	if placed > 0:
@@ -62,13 +48,12 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 	return {}
 
 
-## Whether `who` can place the block in its hand in use in `cell` (a road: lay it there
-## or into the ground under it, see lay_spot): in the world, no higher than level `top`,
-## within reach, air or water clear of the body and of placed things, next to something
-## solid.
+## Whether `who` can place the block in its hand in use in `cell` (never a road, laid
+## only by the blueprint: Plans.draw): in the world, no higher than level `top`, within
+## reach, air or water clear of the body and of placed things, next to something solid.
 func can_place(who, cell: Vector3i, top: int) -> bool:
-	if Mat.is_laid(Mat.index(Items.get_item(who.held()).get("place", ""))):
-		return lay_spot(who, cell, top) != null
+	if Tools.lays(who.held()):
+		return false
 	return can_put(who, cell, top)
 
 
@@ -88,23 +73,25 @@ func can_put(who, cell: Vector3i, top: int) -> bool:
 
 
 ## The ground cell a road (a material Mat.is_laid: paving, a boardwalk; decision 210) goes
-## into for `cell` of a stroke or of the action button: `cell` itself when it is natural
-## loose ground open to the air (grass, earth, a trodden path, sand), else the one under it
-## (a tap on the ground's top points at the air over it), else the one over it or two
-## under it (a stroke drawn level over a hill meets the ground a level off); null when
-## none takes one.
-func lay_spot(who, cell: Vector3i, top: int) -> Variant:
+## into for cell `cell` of a blueprint's stroke (Plans.draw, drawn at the level over the
+## ground): `cell` itself when it is natural loose ground open to the air (grass, earth, a
+## trodden path, sand), else the one under it (the stroke's cell is the air over the ground),
+## else the one over it or two under it (a stroke drawn level over a hill meets the ground a
+## level off); null when none takes one. Within reach of `who` only with `reach`.
+func lay_spot(who, cell: Vector3i, top: int, reach := true) -> Variant:
 	for c: Vector3i in [cell, cell + Vector3i.DOWN, cell + Vector3i.UP, cell + Vector3i.DOWN * 2]:
-		if can_lay(who, c, top):
+		if can_lay(who, c, top, reach):
 			return c
 	return null
 
 
 ## Whether a road can be laid into ground cell `cell` by `who`: in the world, no higher than
-## level `top`, within reach, natural loose ground (WorldData.is_natural, Mat.can_slope), not
-## a road or a bed already, open to the air, with no bush, tree, crop or thing on it.
-func can_lay(who, cell: Vector3i, top: int) -> bool:
-	if not world.in_bounds(cell.x, cell.y, cell.z) or cell.y > top or too_far(who, cell, Tools.PLACE_REACH):
+## level `top`, within reach (with `reach`), natural loose ground (WorldData.is_natural,
+## Mat.can_slope), not a road or a bed already, open to the air, with no bush, tree, crop or
+## thing on it.
+func can_lay(who, cell: Vector3i, top: int, reach := true) -> bool:
+	if not world.in_bounds(cell.x, cell.y, cell.z) or cell.y > top \
+			or reach and too_far(who, cell, Tools.PLACE_REACH):
 		return false
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)
 	if not Mat.can_slope(m) or Mat.is_laid(m) or Mat.is_bed(m) or not world.is_natural(cell.x, cell.y, cell.z):

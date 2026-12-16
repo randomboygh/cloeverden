@@ -131,16 +131,16 @@ func from_dict(d: Dictionary) -> void:
 	form = clampi(int(d.get("form", 0)), 0, 3)
 	band = form != 0 and bool(d.get("band", false))
 
-## Whether item `id` is built with in the build mode: a block (not a road, laid by hand:
-## Tools.lays), or a part of a house.
+## Whether item `id` is built with in the build mode: a block (a road too, laid flat into
+## the ground: Tools.lays), or a part of a house.
 static func builds_with(id: String) -> bool:
-	return id != "" and (Tools.use_of(id) == "place" and not Tools.lays(id) or Items.is_interior(id))
+	return id != "" and (Tools.use_of(id) == "place" or Items.is_interior(id))
 
 ## Whether item `id` passes palette filter `f`.
 static func passes(id: String, f: String) -> bool:
 	match f:
 		"blocks":
-			return Tools.use_of(id) == "place" and not Tools.lays(id)
+			return Tools.use_of(id) == "place"
 		"interior":
 			return Items.is_interior(id)
 	return builds_with(id)
@@ -295,7 +295,13 @@ static func lowest(k: String) -> int:
 ## The shape button: the next of the four shapes round, or back to the last one from
 ## flattening.
 func next_kind() -> void:
-	set_kind(shape if kind not in SHAPES else SHAPES[(SHAPES.find(kind) + 1) % SHAPES.size()])
+	var round: Array = SHAPES.filter(func(k: String) -> bool: return k in Plans.ROADS) if road() else SHAPES
+	set_kind(shape if kind not in SHAPES else round[(round.find(kind) + 1) % round.size()])
+
+## Whether the block in hand is a road (Plans.is_road): drawn flat in the ground as a line,
+## a plane or a square, with no height, slopes or stairs (the user's picks of 2026-12-16).
+func road() -> bool:
+	return Plans.is_road(chosen())
 
 ## The form button: the next form round (a cube, a ramp, an upturned ramp, stairs, each
 ## of the three filled and then as a band).
@@ -322,7 +328,7 @@ func turn() -> void:
 ## Whether the shape drawn now takes slopes and stairs (a line, a plane or a square,
 ## drawn as a flight of them: Plans.flight); a room is of cubes.
 func forms_drawn() -> bool:
-	return kind in Plans.FLIGHTS
+	return kind in Plans.FLIGHTS and not road()
 
 ## The form of the blocks of a stroke from `first` (WorldData.forms): the form chosen, 0
 ## for a shape of cubes (forms_drawn). A flight rises along the stroke (Plans.flight);
