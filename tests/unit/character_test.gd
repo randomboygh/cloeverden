@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
 
 
 func run() -> void:
@@ -11,6 +12,7 @@ func run() -> void:
 	_test_wear()
 	_test_snowshoes()
 	_test_tarred_cloak()
+	_test_straw_hat()
 	_test_worn_glow()
 	_test_gear()
 	_test_grow()
@@ -175,6 +177,30 @@ func _test_tarred_cloak() -> void:
 		wet[worn] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * 0.15),
 		"a downpour wets through the tarred cloak 0.15 as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## A straw hat worn shades the body from the sun (Items `sun_guard`, Warmth.sun_shade): in
+## the heat of a clear noon the feel is its degrees lower, never below comfort, and it does
+## nothing at night, under clouds less, in the bag nothing.
+func _test_straw_hat() -> void:
+	var ch := Survivor.new()
+	ch.give("tools:straw_hat", 1)
+	_check(ch.sun_guard() == 0.0, "a straw hat in the bag gives no shade")
+	ch.inventory.wear(ch.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == "tools:straw_hat"))
+	var guard := ch.sun_guard()
+	_check(guard >= 5.0, "a straw hat worn shades (%.1f)" % guard)
+	var clock := Clock.new()
+	clock.time_of_day = 0.5
+	clock.clouds = 0.0
+	var day := Warmth.sun_shade(clock, guard, 40.0)
+	_check(is_equal_approx(day, 40.0 - guard * clock.daylight()) and day < 40.0 - guard * 0.9,
+		"a clear noon's heat is the hat's degrees less (%.1f)" % day)
+	_check(Warmth.sun_shade(clock, guard, Vitals.COMFY_HIGH + 2.0) == Vitals.COMFY_HIGH, "the shade never cools below comfort")
+	_check(Warmth.sun_shade(clock, guard, 10.0) == 10.0, "the shade does nothing in the cold")
+	clock.clouds = 1.0
+	_check(Warmth.sun_shade(clock, guard, 40.0) > day, "under clouds the shade helps less")
+	clock.time_of_day = 0.0
+	_check(Warmth.sun_shade(clock, guard, 40.0) == 40.0, "at night the hat gives no shade")
 
 
 ## A crystal pendant glows only worn (Items `worn_light`, Character.light_worn), in its own cold colour;

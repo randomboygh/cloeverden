@@ -11,6 +11,10 @@ const VoxelArt := preload("res://tools/art/voxel_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 
+## The parts of a model drawn apart, `<model><suffix>`, that Props moves: a vane's arrow, a wind chime's
+## tubes, a sundial's shadow.
+const PARTS := ["_arrow", "_swing", "_shadow"]
+
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
@@ -40,10 +44,11 @@ func _init() -> void:
 			print("no drawing for %s" % path)
 			continue
 		_save(model, path, prop == "none")
-		# A part drawn apart and moved by the view (a vane's arrow): `<model>_arrow`.
-		var part := VoxelProps.model_path(item, name + "_arrow")
-		if not HandArt.kept(part) and VoxelArt.drop(name + "_arrow") != null:
-			_save(VoxelArt.drop(name + "_arrow"), part, true)
+		# Parts drawn apart and moved by the view (a vane's arrow, a chime's tubes, a sundial's shadow).
+		for suffix: String in PARTS:
+			var part := VoxelProps.model_path(item, name + suffix)
+			if not HandArt.kept(part) and VoxelArt.drop(name + suffix) != null:
+				_save(VoxelArt.drop(name + suffix), part, true)
 		# A fertiliser's crumbs on a bed (Props.show_fed): `<model>_bed`.
 		if item.get("fertilises", 0.0) > 0.0:
 			var bed := VoxelProps.model_path(item, name + "_bed")

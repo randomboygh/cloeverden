@@ -352,6 +352,12 @@ static func mist(b: int) -> float:
 	return of(b).get("mist", 0.0)
 
 
+## How strong the northern lights are over biome `b` on a clear winter night (its `aurora`,
+## 0..1; the client's AirEffects).
+static func aurora(b: int) -> float:
+	return of(b).get("aurora", 0.0)
+
+
 ## The biome land of biome `b` takes within its `by_water_reach` cells of a lake or a
 ## river (an oasis), -1 for none.
 static func by_water(b: int) -> int:

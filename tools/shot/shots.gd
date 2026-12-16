@@ -331,6 +331,11 @@ const SHOTS := {
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
 	# A rainbow after rain, away from the sun: morning (the sun in the east, the bow in
 	# the west), noon (low and faint) and evening.
+	# The northern lights over a polar land on a winter night (AirEffects._aurora).
+	"aurora-tundra": {"time": 0.97, "season": 3, "weather": "clear", "place": "tundra", "aurora": 1.0, "moon": 0.0,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"]},
+	"aurora-ice": {"time": 0.02, "season": 3, "weather": "clear", "place": "ice_waste", "aurora": 0.7, "moon": 0.5,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"]},
 	"rainbow-morning": {"time": 0.32, "season": 1, "after_rain": 1.0, "puddles": 0.6, "rainbow": 1.0},
 	"rainbow-noon": {"time": 0.47, "season": 1, "after_rain": 1.0, "puddles": 0.6, "rainbow": 1.0},
 	"rainbow-evening": {"time": 0.7, "season": 1, "after_rain": 1.0, "puddles": 0.6, "rainbow": 1.0},
@@ -1416,6 +1421,10 @@ const SHOTS := {
 	"treasures-table": {"warm": true, "time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:gold_goblet", "tools:silver_goblet", "tools:table_jug", "tools:gold_goblet"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:silver_goblet", "tools:table_candle", "tools:gold_goblet", "tools:silver_goblet"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
 	"treasures-bag": {"time": 0.42, "season": 1, "bag": true, "slot": 0,
 		"fill": [["tools:gold_ring", 1], ["tools:silver_ring", 1], ["tools:amber_pendant", 1], ["tools:crystal_pendant", 1], ["tools:gold_goblet", 1], ["tools:silver_goblet", 1], ["tools:gold_circlet", 1]]},
+	# The straw hat in the sun (queue 2г item 7): a summer noon in the desert, the hat's wide
+	# brim and ribbon.
+	"straw-hat": {"time": 0.55, "season": 1, "weather": "clear", "place": "desert", "hide": ["chunks: grass"],
+		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "settings": {"pixel_scale": 4}},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
@@ -1457,6 +1466,21 @@ const SHOTS := {
 	"vane": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
 		"wind": 0.0, "gust": 0.8, "ahead": [["storm", 0.3]], "weather_left": 0.2, "vane_toast": true,
 		"put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
+	# Garden decor (tools/wind_chime, tools/sundial): a wind chime swung by a fresh wind and a sundial in the late
+	# morning sun; grass hidden. `sundial-*` closer at three times of day (the shadow turns and lengthens);
+	# `chime-swing` frames for a GIF of the tubes in a gale (run with --fixed-fps 30).
+	"garden-decor": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 0.3, "gust": 0.8,
+		"put": [["tools:wind_chime", [-2.0, -3.0]], ["tools:sundial", [1.0, -3.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"sundial-morning": {"time": 0.32, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"sundial-noon": {"time": 0.5, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "sundial_toast": true,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"sundial-evening": {"time": 0.68, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"frames_every": 90, "frames_ms": 0},
 	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
 	# The evening before a storm: a red sunset; beside it an ordinary one.

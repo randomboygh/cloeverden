@@ -186,7 +186,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.food(id) <= 0.0:
 			_risk(id, fresh, drink)
 		groups.append(["[drinking]", drink])
-	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0 or it.get("rain_guard", 0.0) > 0.0:
+	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0 or it.get("rain_guard", 0.0) > 0.0 \
+			or it.get("sun_guard", 0.0) > 0.0:
 		var clothing := []
 		if it.get("warmth", 0.0) > 0.0:
 			clothing.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
@@ -196,6 +197,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		# A tarred cloak: how much less rain and snow wet the body (Character.rain_guard).
 		if it.get("rain_guard", 0.0) > 0.0:
 			clothing.append([UiStyle.icon("rain"), "-%d%%" % roundi(it.rain_guard * 100.0), false, "[rain_wets_less]"])
+		# A straw hat: how many degrees of the sun's heat its shade takes off (Warmth.sun_shade).
+		if it.get("sun_guard", 0.0) > 0.0:
+			clothing.append([UiStyle.icon("sun"), "-%d°" % roundi(it.sun_guard), false, "[sun_heat_less_by_degrees]"])
 		groups.append(["[clothing]", clothing])
 	# Bellows: how much faster the station beside them works and how much longer its coal lasts.
 	if not it.get("blows", []).is_empty():

@@ -110,14 +110,14 @@ multiplies all points (`SkillSet.rate`).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars, 3 the copper tools, 4 platinum and the bellows,
 5 bronze and its tools, 6 the iron bloom, 7 iron, its tools and the anvil, 8 rings (the pearl ring too), the crystal pendant, the gold and
 silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
-safe. Crafting: 1 leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the kiln's pottery and bricks, the forge, the smokehouse, 3
+safe. Crafting: 1 the wind chime of shells, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the copper wind chime, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, 3
 dyes, bone glue, the bloomery, the fireplace, the tarred cloak, the pearl necklace, 4 the lantern, glow lamps, the laid table, 5 the
 large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
 nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, 2 stews and chowders, pastila, 3 smoking and the marinade, 4 flatbread, beer wort,
 apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows.
 Gathering: 1 the wicker bag, bracelet, door wreath, 2 the grass cape and bast shoes, 3 the vase and flower frame.
-Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture.
+Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture, 4 the sundial.
 Fishing 2 the trap, winter rod and ice auger; Hunting 2 the snare; Farming 2 compost. The character tab's hint names
 what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
 and how many more): see

@@ -19,6 +19,17 @@ const BRIM := [
 	".111111111222.",
 	"..3333333333..",
 ]
+## A straw sun hat: the crown with a ribbon, the brim two pixels past the head each side and
+## seen behind the crown at the sides, its shade over the forehead.
+const SUN_BRIM := [
+	"..............",
+	"....111112....",
+	"...11111122...",
+	"...11111122...",
+	".114444445522.",
+	"11111111112222",
+	".333333333333.",
+]
 ## A rounder leather hat: a domed crown, a band, a narrower brim curled at its ends.
 const DOME := [
 	"..............",
@@ -95,6 +106,7 @@ const SHAPES := {
 	"feather": {"s": FEATHER_SIDE, "se": FEATHER_SIDE, "e": FEATHER_SIDE, "ne": FEATHER, "n": FEATHER,
 		"sw": FEATHER_TIP_SIDE, "w": FEATHER_TIP, "nw": FEATHER},
 	"brim_hat": {"s": BRIM, "se": BRIM, "e": BRIM, "ne": BRIM, "n": BRIM},
+	"sun_hat": {"s": SUN_BRIM, "se": SUN_BRIM, "e": SUN_BRIM, "ne": SUN_BRIM, "n": SUN_BRIM},
 	"dome_hat": {"s": DOME, "se": DOME, "e": DOME, "ne": DOME, "n": DOME},
 	"wreath": {"s": WREATH, "se": WREATH, "e": WREATH, "ne": WREATH, "n": WREATH},
 	"circlet": {"s": CIRCLET, "se": CIRCLET_SIDE, "e": CIRCLET_SIDE, "ne": CIRCLET_BACK, "n": CIRCLET_BACK},

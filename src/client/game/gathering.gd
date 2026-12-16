@@ -15,6 +15,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
 const CELL := WorldData.CELL
 ## How far from the player a thing on the ground or a placed thing can be taken or used,
@@ -180,6 +181,8 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb_open]", [title])
 		if Placed.is_vane(e):
 			return Lang.f("[lmb]", [title, "[read_the_weather_n2]"])
+		if Placed.is_sundial(e):
+			return Lang.f("[lmb]", [title, "[read_the_time_n2]"])
 		if Placed.is_well(e):
 			return Lang.f("[lmb]", [title, "[draw_water_n2]"])
 		if Placed.is_catcher(e):
@@ -250,6 +253,9 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_vane(target.prop):
 		game.hud.toast(vane_reading(game.clock))
 		return true
+	if target.has("prop") and Placed.is_sundial(target.prop):
+		game.hud.toast(sundial_reading(game.clock, game.sky.sun_light if game.get("sky") != null else 1.0))
+		return true
 	if target.has("prop") and Placed.is_well(target.prop):
 		var up = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
 		if up.done and up.value is bool and up.value:
@@ -305,6 +311,16 @@ static func vane_reading(clock) -> String:
 	elif clock.weather_auto and clock.real_wind < 0.0:
 		lines.append(Lang.t("[vane_no_storm]"))
 	return "\n".join(lines)
+
+
+## What a sundial tells (`clock`: the client's copy, `sun`: the sun's light now, Sky.sun_light): the hour by its
+## shadow, rounded to the nearest; nothing at night (GardenDecor hides the shadow the same way) or under thick clouds.
+static func sundial_reading(clock, sun: float) -> String:
+	if sun <= 0.2 or clock.daylight() <= 0.0:
+		return Lang.t("[sundial_night]")
+	if clock.clouds >= GardenDecor.THICK_CLOUDS:
+		return Lang.t("[sundial_cloudy]")
+	return Lang.f("[sundial_time]", [posmod(roundi(clock.time_of_day * 24.0), 24)])
 
 
 ## Takes by themselves the things lying near the player's feet, unless the setting is

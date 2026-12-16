@@ -4,6 +4,14 @@
   makes: fiber_hat
   needs: {resources:fiber: 4}
   time: 4
+# Crafting level 2 opens it (decision 202): a finer weave of more fiber, a cord for the ribbon.
+- id: straw_hat
+  title: "[tools.recipes.straw_hat]"
+  makes: straw_hat
+  skill: craft
+  level: 2
+  needs: {resources:fiber: 8, materials:cord: 1}
+  time: 6
 - id: grass_cape
   title: "[tools.recipes.grass_cape]"
   makes: grass_cape

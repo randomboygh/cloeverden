@@ -27,6 +27,7 @@ const GROUPS := [
 		["once", "[sfx_lightning]", "_lightning"], ["once", "[sfx_thunder]", "_thunder"],
 		["hold", "[sfx_rain_drops]", ["air", "drops", 1.0]], ["hold", "[sfx_snow_on_glass]", ["air", "flakes", 1.0]],
 		["hold", "[sfx_frost]", ["air", "frost", 1.0]], ["hold", "[sfx_rainbow]", ["air", "rainbow", 1.0]],
+		["hold", "[sfx_aurora]", ["air", "aurora", 1.0]],
 		["hold", "[sfx_fog]", ["sky", "fog", 1.0]], ["hold", "[sfx_blizzard]", ["sky", "blizzard", 1.0]],
 		["hold", "[sfx_sand_storm]", ["sky", "sand", 1.0]], ["hold", "[sfx_heat_haze]", ["air", "heat", 1.0]],
 		["hold", "[sfx_fire_heat]", ["air", "fire", 1.0]]]],

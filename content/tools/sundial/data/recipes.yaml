@@ -1,0 +1,10 @@
+# Recipe of the "Sundial" bundle: a column and a plate of "Materials" cut stone with a gnomon of a copper bar, at the
+# workbench; Digging level 4 (the stone work, after the stone furniture at 3; decision 202).
+- id: sundial
+  title: "[tools.recipes.sundial]"
+  makes: sundial
+  skill: dig
+  level: 4
+  needs: {materials:cut_stone: 3, materials:copper_bar: 1}
+  at: workbench
+  time: 10

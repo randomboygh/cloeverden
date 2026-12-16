@@ -28,6 +28,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
+const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -40,8 +41,8 @@ const CULL_MARGIN := 24.0
 ## World units round a sheared box, for the half pixel snap of the shaders.
 const FIT_MARGIN := 0.25
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
-## boundary post's pole.
-const THIN_PROPS := ["post"]
+## boundary post's pole, a wind chime's post.
+const THIN_PROPS := ["post", "chime"]
 ## Microseconds a frame for drawing things anew when the heat comes or goes (_follow_heat).
 const REDRESS_US := 2000
 ## The rows of a thing's picture (an item's `picture`, see _add_sprite).
@@ -147,12 +148,15 @@ var _own_sack := Vector3.INF
 var bees
 ## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
 var bubbles
+## The wind chimes and the sundials set down (GardenDecor).
+var decor
 
 
 func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
+	decor = GardenDecor.new(g, self)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -319,7 +323,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	# A pole two voxels thin is under a texel of the sun's shadow map: its shadow came out a
 	# wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon
 	# and the fires shine through a window into the room.
-	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e)))
+	# A sundial neither: its own shadow is drawn on its plate (GardenDecor).
+	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e)))
 	node.scale = Vector3.ONE / 16.0
 	node.position = Vector3(e.cell) * CELL
 	node.layers = PixelView.LAYER_THINGS
@@ -332,6 +337,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_add_vane(e, node)
 	if Hives.is_hive(e):
 		bees.add(e)
+	if Placed.is_chime(e) or Placed.is_sundial(e):
+		decor.add(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)
 	_cut_model(node, e, model)
@@ -470,6 +477,9 @@ func _recut(cut: int) -> void:
 
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
+	if Placed.is_sundial(e):
+		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
+		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) else "")
 
@@ -620,7 +630,7 @@ static func sprite_view(turn: int) -> int:
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
 ## bubbles (ClamBubbles); once the camera has turned, the things drawn as pictures show
-## the view of them it looks at now.
+## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
 	if cut != _cut_at:
@@ -630,6 +640,7 @@ func update() -> void:
 		_turn_vanes()
 	bees.update()
 	bubbles.update()
+	decor.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
@@ -743,6 +754,7 @@ func _on_removed(e: Dictionary) -> void:
 	_sprite_things.erase(e.cell)
 	_vanes.erase(e.cell)
 	bees.remove(e.cell)
+	decor.remove(e.cell)
 	var now := Time.get_ticks_msec()
 	if _gone.size() > 32:
 		for c: Vector3i in _gone.keys():

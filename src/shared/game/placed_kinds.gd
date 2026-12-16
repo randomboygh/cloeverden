@@ -665,6 +665,16 @@ static func is_vane(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("vane", false)
 
 
+## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).
+static func is_chime(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("chime", 0.0) > 0.0
+
+
+## Whether `e` is a sundial (its item's `sundial`).
+static func is_sundial(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("sundial", false)
+
+
 ## Whether `e` is a well (its item's `draws_with`).
 static func is_well(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("draws_with", "") != ""

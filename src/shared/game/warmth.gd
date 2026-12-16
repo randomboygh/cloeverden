@@ -11,6 +11,7 @@ extends RefCounted
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
+const Vitals := preload("res://src/shared/game/vitals.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## The air over a biome of warmth 0 and 1 (the middle of its warmth window), at midday
@@ -43,6 +44,9 @@ const ROOF := 3.0
 ## WET_CLOTHES of their warmth then.
 const WET_CHILL := 8.0
 const WET_CLOTHES := 0.5
+## The shade of a hat worn (an item's `sun_guard` degrees) under a sky full of clouds
+## keeps only this share of its help; at night it helps nothing.
+const SHADE_CLOUDED := 0.4
 ## Water is this much colder than the air (and never warmer than WATER_MOST).
 const WATER_CHILL := 6.0
 const WATER_MOST := 22.0
@@ -116,6 +120,16 @@ static func clothes(gear: Dictionary, quality := {}) -> float:
 		var q: int = quality.get(on, Items.NORMAL_QUALITY)
 		out += Items.get_item(gear[on]).get("warmth", 0.0) * Quality.lasts(q)
 	return out
+
+
+## The feel `feel_t` under the shade of a hat worn that takes off `guard` degrees of the
+## sun's heat (the best `sun_guard` worn), under the open sky by `clock`'s daylight and
+## clouds: only heat is taken off, never below Vitals.COMFY_HIGH, and nothing at night.
+static func sun_shade(clock, guard: float, feel_t: float) -> float:
+	if clock == null or guard <= 0.0 or feel_t <= Vitals.COMFY_HIGH:
+		return feel_t
+	var sun: float = clock.daylight() * lerpf(1.0, SHADE_CLOUDED, clampf(clock.clouds, 0.0, 1.0))
+	return maxf(Vitals.COMFY_HIGH, feel_t - guard * sun)
 
 
 ## How warm it feels to a body in air `air`, by fires giving `fire`, in clothes of

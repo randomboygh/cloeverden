@@ -401,6 +401,9 @@ const SCHEMAS := {
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
 		# of what is worn counts, Character._warm); none in water.
 		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn: how many degrees of the sun's heat its shade takes off by day under the open sky, never
+		# cooler than comfort (a straw hat; the best of what is worn counts, Warmth.sun_shade).
+		"sun_guard": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		# Worn: a faint glow round the body in the colour of its `cold_light` (a crystal pendant), as far as this
 		# many units; the farthest of what is worn shines when no light is held (Character.light_worn), dimmer
 		# than one held and with no shadow (Sky.WORN_ENERGY).
@@ -493,6 +496,13 @@ const SCHEMAS := {
 		# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
 		# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
 		"vane": {"type": "bool", "default": false},
+		# A wind chime set down: heard within this many cells (0: none) as the wind rings it, from `chime_calm`
+		# rings a minute in a light breeze to `chime_gale` in a gale (Clock.storm_wind; WindChimes).
+		"chime": {"type": "float", "min": 0.0, "default": 0.0},
+		"chime_calm": {"type": "float", "min": 0.0, "default": 3.0},
+		"chime_gale": {"type": "float", "min": 0.0, "default": 30.0},
+		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
+		"sundial": {"type": "bool", "default": false},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",
@@ -735,6 +745,9 @@ const SCHEMAS := {
 		# How thick a fog lies over the biome's ground all day, thicker at dawn and dusk
 		# (the client's Sky, near the player), 0..1.
 		"mist": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# How strong the northern lights are over the biome on a clear winter night (the
+		# client's AirEffects, by the biome under the player), 0..1; 0 none.
+		"aurora": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"color": {"type": "color"},
 		# The colour the biome's ground and water take instead of their own, by the names
 		# of the `top` field and water (white sand and turquoise water by a tropical beach,

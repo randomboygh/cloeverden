@@ -39,6 +39,7 @@ const ANIMALS := {
 ## and its light, middle and dark colour, then the trim's light and dark (PlayerArt.painted).
 const WORN := {
 	"fiber_hat": ["brim_hat", "e0c878", "c4ac72", "94783e", "8a5a30", "5a3a20"],
+	"straw_hat": ["sun_hat", "f0dc90", "d8bc70", "b0903e", "b04434", "6e2a20"],
 	"fiber_tunic": ["tunic", "c4ac72", "94783e", "6e5a2c", "8a6a40", "5a4428"],
 	"flower_wreath": ["wreath", "78a048", "557a38", "3a5a28", "f2d24a", "f4f0e8"],
 	"bandana": ["bandana", "e8e0cc", "c8bca0", "9a8e74", "b8a888", "7a6e58"],
