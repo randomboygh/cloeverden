@@ -96,6 +96,10 @@ static var BY_ROLE := {}
 ## Every material of role ore, and the running sum of their `veins` (see vein_at).
 static var ORES: PackedInt32Array = []
 static var ORE_SUMS: PackedFloat32Array = []
+## The running sum of the ores' `island_veins` (as ORES), for the rock of far islands (see island_vein_at).
+static var ISLAND_SUMS: PackedFloat32Array = []
+## Every material of role coral: the reefs round far islands (LandLayout, islands 1).
+static var CORALS: PackedInt32Array = []
 
 ## Index -> id (`core:grass`), title shown to players, record from the data file.
 static var IDS: PackedStringArray = []
@@ -214,10 +218,16 @@ static func refresh() -> void:
 	MOSS_GROUND = -1
 	ORES = []
 	ORE_SUMS = []
+	ISLAND_SUMS = []
+	CORALS = []
 	for i in COUNT:
 		if RECORDS[i].role == "ore" and RECORDS[i].veins > 0.0:
 			ORES.append(i)
 			ORE_SUMS.append((ORE_SUMS[-1] if not ORE_SUMS.is_empty() else 0.0) + RECORDS[i].veins)
+			var isle: float = RECORDS[i].island_veins if RECORDS[i].island_veins >= 0.0 else RECORDS[i].veins
+			ISLAND_SUMS.append((ISLAND_SUMS[-1] if not ISLAND_SUMS.is_empty() else 0.0) + isle)
+		if RECORDS[i].role == "coral":
+			CORALS.append(i)
 	BY_ROLE = {}
 	for i in COUNT:
 		var role: String = RECORDS[i].role
@@ -252,6 +262,17 @@ static func vein_at(pick: float, fallback: int) -> int:
 	var at := pick * ORE_SUMS[-1]
 	for k in ORES.size():
 		if at < ORE_SUMS[k]:
+			return ORES[k]
+	return ORES[-1]
+
+
+## The ore of a vein in the rock of a far island: as vein_at, by the ores' `island_veins`.
+static func island_vein_at(pick: float, fallback: int) -> int:
+	if ORES.is_empty() or ISLAND_SUMS[-1] <= 0.0:
+		return vein_at(pick, fallback)
+	var at := pick * ISLAND_SUMS[-1]
+	for k in ORES.size():
+		if at < ISLAND_SUMS[k]:
 			return ORES[k]
 	return ORES[-1]
 

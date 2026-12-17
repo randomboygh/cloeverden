@@ -159,6 +159,9 @@ func _make_ways() -> void:
 	# Every ore with a share of the veins (Mat.ORES), not only the last.
 	for m: int in Mat.ORES:
 		_way("materials/" + Mat.IDS[m], "world")
+	# Every coral of the reefs round far islands.
+	for m: int in Mat.CORALS:
+		_way("materials/" + Mat.IDS[m], "world")
 	for kind: String in Plants.KINDS.values():
 		if kind != Plants.KINDS.CUSTOM and Plants.of_kind(kind) != "":
 			_way("plants/" + Plants.of_kind(kind), "world")

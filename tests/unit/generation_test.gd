@@ -1497,15 +1497,17 @@ func _test_islands() -> void:
 	opts.islands = 1
 	var gen := WorldGen.new(20261018, 48, opts, false)
 	var found := []
+	var groups := 0
 	for gx in range(-6, 6):
 		for gz in range(-6, 6):
-			var c: Array = gen._find_island(Vector2i(gx, gz))
-			if not c.is_empty():
-				found.append(c)
-	_check(found.size() >= 3 and found.size() <= 40, "a few squares of the sea hold a far island (%d of 144)" % found.size())
+			var group: Array = gen._find_islands(Vector2i(gx, gz))
+			groups += 1 if not group.is_empty() else 0
+			found.append_array(group)
+	_check(groups >= 2 and groups <= 30 and found.size() <= groups * WorldGen.ISLAND_MOST,
+		"a few squares of the sea hold a group of far islands (%d of 144, %d islands)" % [groups, found.size()])
 	if found.is_empty():
 		return
-	var c: Array = found[0]
+	var c: PackedFloat32Array = found[0]
 	var x := int(c[0])
 	var z := int(c[1])
 	var lay := gen.lay_out(x - 48, z - 48, 96, 96)

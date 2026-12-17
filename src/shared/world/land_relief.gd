@@ -24,7 +24,7 @@ func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		a.resize(count)
 		lay[k] = a
 	lay.water.fill(-1)
-	for k: String in ["tops", "flags", "biome", "frost", "kind", "feature", "falls", "adit", "pit", "cut", "descent", "pile", "grotto", "vault"]:
+	for k: String in ["tops", "flags", "biome", "frost", "kind", "feature", "falls", "adit", "pit", "cut", "descent", "pile", "grotto", "vault", "island"]:
 		var a := PackedByteArray()
 		a.resize(count)
 		lay[k] = a
@@ -100,6 +100,9 @@ func _lattice_row(lay: Dictionary, lz: int, from := 0, to := -1) -> void:
 	var z: int = lay.z0 + lz * step
 	var gz0: int = g[4]
 	var far_islands: bool = settings.get("islands", 0) >= 1
+	var out_isle: PackedByteArray = lay.island
+	# The shape noise, where the window has it sampled (not in Currents' bare lattice rows).
+	var shapes: PackedByteArray = lay.grids[3] if lay.grids.size() > 3 else PackedByteArray()
 	var fz := z / float(span) - gz0
 	var iz := clampi(floori(fz), 1, gh - 3)
 	var tz := fz - iz
@@ -128,65 +131,87 @@ func _lattice_row(lay: Dictionary, lz: int, from := 0, to := -1) -> void:
 		if far_islands and out_coast[j] < -ISLAND_OFFSHORE * 0.3:
 			# A far island: its own coast, with no river nor lake on it.
 			var shore := _island_at(x, z)
-			if shore > out_coast[j]:
-				out_coast[j] = shore
-				if shore > -8.0:
+			if shore.x > out_coast[j]:
+				out_coast[j] = shore.x
+				if shore.x > -8.0:
 					out_river[j] = 1e6
 					out_side[j] = 1e6
 					out_lake[j] = -1e6
+				if shore.x > 0.0:
+					# The way in wobbles with the shape noise, so the rock's edges and levels wind.
+					var inward := shore.y + ((shapes[j] - 128) / 128.0 * ISLAND_ROCK_WOBBLE if not shapes.is_empty() else 0.0)
+					out_isle[j] = ISLE_LAND + clampi(int(inward * 100.0), 0, 100)
+				elif shore.x > -ISLAND_REEF * ISLAND_STEEP:
+					out_isle[j] = ISLE_REEF
 
 
-## How far column x, z lies inside the far island of its grid square (ISLAND_GRID), in cells
-## times ISLAND_STEEP, as the coast's distance is (less than zero outside; -INF with no island
-## near). An island lies wholly inside its square, so a column asks only its own.
-func _island_at(x: int, z: int) -> float:
+## How far column x, z lies inside the nearest far island of its grid square (ISLAND_GRID), in
+## cells times ISLAND_STEEP, as the coast's distance is (less than zero outside; -INF with no
+## island near), and how far in from its shore as a share of the way to its middle (y). A square holds a group of one to ISLAND_MOST islands, wholly inside it, so a
+## column asks only its own.
+func _island_at(x: int, z: int) -> Vector2:
 	var g := Vector2i(floori(x / float(ISLAND_GRID)), floori(z / float(ISLAND_GRID)))
-	var c: Array = islands.get(g, [null])
-	if c.size() == 1:
-		c = _find_island(g)
-		islands[g] = c
-	if c.is_empty():
-		return -INF
-	var reach: float = c[2]
-	# Stretched along its own axis (c[5], c[6]: the axis, how much longer than wide).
-	var ax: float = c[5]
-	var ay: float = c[6]
-	var u: float = (x - c[0]) * ax + (z - c[1]) * ay
-	var stretch: float = c[7]
-	var v: float = ((z - c[1]) * ax - (x - c[0]) * ay) * stretch
-	var d := sqrt(u * u + v * v)
-	if d > reach * (1.0 + ISLAND_WOBBLE) + ISLAND_FADE:
-		return -INF
-	var a := atan2(v, u)
-	# A ragged outline: two waves round it, of 2..3 and 4..6 bays.
-	var share: float = c[8]
-	var wave: float = share * sin(float(c[9]) * a + float(c[3])) + (1.0 - share) * sin(float(c[10]) * a + float(c[4]))
-	var r := reach * (1.0 + ISLAND_WOBBLE * wave)
-	return (r - d) * ISLAND_STEEP
+	var group: Array = islands.get(g, [null])
+	if group.size() == 1 and group[0] == null:
+		group = _find_islands(g)
+		islands[g] = group
+	var best := Vector2(-INF, 0.0)
+	for c: PackedFloat32Array in group:
+		var reach := c[2]
+		# Stretched along its own axis (c[5], c[6]) by c[7].
+		var u := (x - c[0]) * c[5] + (z - c[1]) * c[6]
+		var v := ((z - c[1]) * c[5] - (x - c[0]) * c[6]) * c[7]
+		var d := sqrt(u * u + v * v)
+		if d > reach * (1.0 + ISLAND_WOBBLE) + ISLAND_FADE:
+			continue
+		var a := atan2(v, u)
+		# A ragged outline: two waves round it, of 2..3 and 4..6 bays.
+		var wave := c[8] * sin(c[9] * a + c[3]) + (1.0 - c[8]) * sin(c[10] * a + c[4])
+		var r := reach * (1.0 + ISLAND_WOBBLE * wave)
+		if (r - d) * ISLAND_STEEP > best.x:
+			best = Vector2((r - d) * ISLAND_STEEP, 1.0 - d / r)
+	return best
 
 
-## The far island of grid square g (see _island_at): [x, z, reach, phase 1, phase 2, axis x, axis z,
-## stretch, share of wave 1, bays of wave 1, bays of wave 2], or [].
-func _find_island(g: Vector2i) -> Array:
+## The far islands of grid square g (see _island_at), each [x, z, reach, phase 1, phase 2, axis x,
+## axis z, stretch, share of wave 1, bays of wave 1, bays of wave 2]: a group of one to
+## ISLAND_MOST round a middle with no land within ISLAND_OFFSHORE cells beyond the group's spread
+## (the continent noise looked at on ISLAND_RINGS rings round it), or none.
+func _find_islands(g: Vector2i) -> Array:
 	if _chance(g.x, g.y, 61) >= ISLAND_CHANCE:
 		return []
-	var reach := lerpf(ISLAND_REACH[0], ISLAND_REACH[1], _chance(g.x, g.y, 62))
-	var margin := reach * (1.0 + ISLAND_WOBBLE) + ISLAND_FADE + 4.0
+	var count := 1 + int(_chance(g.x, g.y, 72) * ISLAND_MOST)
+	var spread := 0.0 if count == 1 else ISLAND_SPREAD
+	var margin := ISLAND_REACH[1] * (1.0 + ISLAND_WOBBLE) + ISLAND_FADE + spread + 4.0
 	var free := ISLAND_GRID - 2.0 * margin
 	var cx := g.x * ISLAND_GRID + margin + _chance(g.x, g.y, 63) * free
 	var cz := g.y * ISLAND_GRID + margin + _chance(g.x, g.y, 64) * free
-	# Only far out to sea: the continent noise at its middle, as a distance from the coast.
-	var e := float(LATTICE * 4)
+	# Only far out to sea: the continent noise under the coast's level all round the middle, out
+	# to ISLAND_OFFSHORE cells beyond the group's spread.
 	n_land.offset = Vector3.ZERO
-	var v := n_land.get_noise_2d(cx, cz)
-	var slope := Vector2(n_land.get_noise_2d(cx + e, cz) - n_land.get_noise_2d(cx - e, cz),
-		n_land.get_noise_2d(cx, cz + e) - n_land.get_noise_2d(cx, cz - e)).length() / (2.0 * e)
-	if (v - coast_level) / maxf(slope, 1e-6) > -ISLAND_OFFSHORE:
-		return []
-	var axis := _chance(g.x, g.y, 67) * PI
-	return [cx, cz, reach, _chance(g.x, g.y, 65) * TAU, _chance(g.x, g.y, 66) * TAU, cos(axis), sin(axis),
-		lerpf(1.0, ISLAND_STRETCH, _chance(g.x, g.y, 68)), lerpf(0.3, 0.8, _chance(g.x, g.y, 69)),
-		2.0 + floorf(_chance(g.x, g.y, 70) * 2.0), 4.0 + floorf(_chance(g.x, g.y, 71) * 3.0)]
+	var most := ISLAND_OFFSHORE + spread
+	for ring in range(0, ISLAND_RINGS + 1):
+		var rad := most * ring / ISLAND_RINGS
+		var dirs := 1 if ring == 0 else 8 + ring * 4
+		for k in dirs:
+			var a := TAU * k / dirs
+			if n_land.get_noise_2d(cx + cos(a) * rad, cz + sin(a) * rad) >= coast_level:
+				return []
+	var out := []
+	# The islands of a group stand round the middle, a third of a turn or so apart.
+	var turn0 := _chance(g.x, g.y, 73) * TAU
+	for k in count:
+		var s := 80 + k * 12
+		var small := 1.0 if count == 1 else ISLAND_GROUP_SIZE
+		var reach := lerpf(ISLAND_REACH[0], ISLAND_REACH[1], _chance(g.x, g.y, s)) * small
+		var turn := turn0 + k * TAU / count + (_chance(g.x, g.y, s + 1) - 0.5) * 1.2
+		var far := spread * lerpf(0.6, 1.0, _chance(g.x, g.y, s + 2))
+		var axis := _chance(g.x, g.y, s + 3) * PI
+		out.append(PackedFloat32Array([cx + cos(turn) * far, cz + sin(turn) * far, reach, _chance(g.x, g.y, s + 4) * TAU,
+			_chance(g.x, g.y, s + 5) * TAU, cos(axis), sin(axis), lerpf(1.0, ISLAND_STRETCH, _chance(g.x, g.y, s + 6)),
+			lerpf(0.3, 0.8, _chance(g.x, g.y, s + 7)), 2.0 + floorf(_chance(g.x, g.y, s + 8) * 2.0),
+			4.0 + floorf(_chance(g.x, g.y, s + 9) * 3.0)]))
+	return out
 
 
 ## Values of a noise at the lattice points gx0.., gz0.. (gw by gh), `span` cells apart.

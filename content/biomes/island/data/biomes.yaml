@@ -1,0 +1,49 @@
+# Far islands (where: island; new worlds, the world setting islands 1): rare groups of one to three small islands
+# far out in the open sea (LandLayout._find_islands), a beach round each (the shore's biome) and this land inside,
+# with a knoll of rock in the middle whose ore is richer in gold, silver and platinum (the ores' island_veins). The
+# record without a window is a temperate island of grass and pines; its variants by the climate (with climate 1, as
+# the tropical beach for the beach): a tropical island of white sand and coconut palms, and a bare rocky island in
+# the cold. In a warm sea a reef of corals lies round an island (materials of role coral). Fields as for the other
+# biomes (content/biomes/meadow/data/biomes.yaml).
+- id: island
+  title: "[biomes.biomes.island]"
+  where: island
+  zone: temperate
+  stone_below: -0.7
+  trees: {plants:pine: 0.7, plants:birch: 0.15, plants:oak: 0.15}
+  tree_chance: 0.35
+  groves: 0.6
+  bushes: {plants:blueberry: 0.3, plants:raspberry: 0.2, plants:shrub: 0.5}
+  bush_sparsity: 150
+  color: "#6f9a4e"
+- id: tropical_island
+  title: "[biomes.biomes.tropical_island]"
+  where: island
+  zone: tropic
+  warmth: [0.66, 1.0]
+  top: sand
+  clay_above: 0.35
+  clay_as: grass
+  trees: {plants:palm: 0.85, plants:fan_palm: 0.15}
+  tree_chance: 0.3
+  trees_on: [sand]
+  bushes: {plants:banana: 0.4, plants:shrub: 0.6}
+  bush_sparsity: 200
+  tints: {sand: "#e4dcc4", water: "#4cc6bc"}
+  color: "#e8dfb4"
+- id: rocky_island
+  title: "[biomes.biomes.rocky_island]"
+  where: island
+  zone: polar
+  warmth: [0.0, 0.3]
+  top: scree
+  stone_below: -0.2
+  clay_above: 0.4
+  clay_as: grass
+  trees: {plants:larch: 0.6, plants:spruce: 0.4}
+  tree_chance: 0.08
+  trees_on: [stone]
+  bushes: {plants:shrub: 1.0}
+  bush_sparsity: 300
+  tints: {grass: "#7a7f5e", water: "#5aa0a6"}
+  color: "#8e938c"

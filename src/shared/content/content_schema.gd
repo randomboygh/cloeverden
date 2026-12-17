@@ -33,9 +33,11 @@ const SCHEMAS := {
 		# (2026-11-20); the fields stay so that the mods' data that has them still loads.
 		"edge": {"type": "enum", "values": ["sharp", "round", "bevel"], "default": "sharp"},
 		"edge_size": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
-		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss"], "default": "none"},
+		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "coral"], "default": "none"},
 		# An ore's share of the veins in the rock, against the other ores' (role ore).
 		"veins": {"type": "float", "min": 0.0, "default": 1.0},
+		# An ore's share of the veins in the rock of a far island (islands 1), -1: as `veins`.
+		"island_veins": {"type": "float", "min": -1.0, "default": -1.0},
 		"priority": {"type": "int", "min": 0, "max": 15, "default": 0},
 		"ground": {"type": "enum", "values": ["none", "soil", "sand", "rock"], "default": "none"},
 		"drains": {"type": "bool", "default": false},
@@ -859,7 +861,7 @@ const SCHEMAS := {
 	"biomes": {
 		# by_water: a biome only another one's `by_water` lays (an oasis by a desert's water);
 		# volcanic: rare regions of new worlds by a noise of their own (see region_from).
-		"where": {"type": "enum", "values": ["climate", "sea", "beach", "rock", "plateau", "swamp", "alpine", "glacier", "cave", "by_water", "volcanic"], "default": "climate"},
+		"where": {"type": "enum", "values": ["climate", "sea", "beach", "rock", "plateau", "swamp", "alpine", "glacier", "cave", "by_water", "volcanic", "island"], "default": "climate"},
 		# The climate zone the biome belongs to (with climate 1 a zone's biomes lie side by
 		# side): a label for the map, the reports and the test world, not a rule.
 		"zone": {"type": "enum", "values": ["", "polar", "north", "temperate", "steppe", "hot", "tropic", "mountain"], "default": ""},

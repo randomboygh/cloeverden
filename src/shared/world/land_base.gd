@@ -334,20 +334,49 @@ var pool_shore: float
 ## the distance from its rim), by how much its outline wobbles (a share of its reach),
 ## how deep its crater sinks under the rim and how near the coast a cone shrinks away.
 const VOLCANO_FREQ := 0.0003
-## Far islands (islands 1, see _island_at): each square of ISLAND_GRID cells holds one at most,
-## with the chance ISLAND_CHANCE, where its middle lies ISLAND_OFFSHORE cells or more out to
-## sea; it reaches ISLAND_REACH cells from its middle (its outline wobbling by ISLAND_WOBBLE of
-## that), and its land rises ISLAND_STEEP times as fast from its shore as a coast's.
-const ISLAND_GRID := 512
-const ISLAND_CHANCE := 0.3
+## Far islands (islands 1, see _island_at): each square of ISLAND_GRID cells holds a group of
+## one to ISLAND_MOST at most, with the chance ISLAND_CHANCE, where its middle lies ISLAND_OFFSHORE
+## cells or more out to sea (ISLAND_RINGS rings of the continent noise round its middle), the islands of a group up to ISLAND_SPREAD cells from it and
+## ISLAND_GROUP_SIZE times as big as one alone; an island reaches ISLAND_REACH cells from its
+## middle (its outline wobbling by ISLAND_WOBBLE of that, ISLAND_STRETCH times longer than wide
+## at most), and its land rises ISLAND_STEEP times as fast from its shore as a coast's; its sea
+## floor rises towards it from ISLAND_FADE cells out.
+const ISLAND_GRID := 640
+const ISLAND_CHANCE := 0.25
+const ISLAND_MOST := 3
 const ISLAND_OFFSHORE := 150.0
-const ISLAND_REACH := [14.0, 30.0]
+const ISLAND_RINGS := 8
+const ISLAND_SPREAD := 75.0
+const ISLAND_GROUP_SIZE := 0.85
+const ISLAND_REACH := [16.0, 34.0]
 const ISLAND_WOBBLE := 0.3
-## How much longer than wide an island may be.
 const ISLAND_STRETCH := 1.7
 const ISLAND_STEEP := 3.0
-## How far out from an island its sea floor rises towards it (cells).
 const ISLAND_FADE := 40.0
+## What lay.island says of a column: none, the reef round an island (out to ISLAND_REEF cells
+## from its shore, where the sea is ISLAND_REEF_DEEP levels deep at most and the climate's warmth
+## ISLAND_REEF_WARM or more, corals in patches where the soil noise is over ISLAND_CORAL), or its
+## land, ISLE_LAND plus how far in from the shore in hundredths of the way to its middle. The land
+## rises ISLAND_RISE levels over the coast's, all of it by 40% of the way in; in from ISLAND_ROCK of
+## the way a knoll of rock rises a level more each ISLAND_ROCK_STEP, its ore ISLAND_ORE_EASE more
+## often than in other rock, its ores by `island_veins`.
+const ISLE_NONE := 0
+const ISLE_REEF := 1
+const ISLE_LAND := 2
+const ISLAND_RISE := 4.0
+const ISLAND_REEF := 14.0
+const ISLAND_REEF_DEEP := 6
+## How deep under the water a reef's corals stand.
+const ISLAND_REEF_TOP := 2
+const ISLAND_REEF_WARM := 0.5
+const ISLAND_CORAL := -0.15
+const ISLAND_ROCK := 0.6
+## lay.island of the rock (see ISLAND_ROCK).
+const ISLE_ROCK := ISLE_LAND + 60
+const ISLAND_ROCK_STEP := 0.15
+## How much the way in to the rock wobbles (a share of the way, by the shape noise).
+const ISLAND_ROCK_WOBBLE := 0.18
+const ISLAND_ORE_EASE := 18
 const CONE_GRID := 128
 const CONE_INSIDE := 0.06
 const CONE_POWER := 1.3
@@ -437,7 +466,7 @@ var edge_grid := -1
 ## The cones of volcanic land by grid square (see _cone_at): [x, z, rise, reach,
 ## crater share], or [] for a square without one.
 var cones := {}
-## The far islands by grid square (see _find_island), or [] for a square without one.
+## The far islands by grid square (see _find_islands), [] for a square without them.
 var islands := {}
 ## The slow noises sampled on the lattice: continents, rivers (along its zero lines)
 ## and lakes (over its high spots).
