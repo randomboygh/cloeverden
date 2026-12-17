@@ -94,6 +94,13 @@ func _hands(h: Dictionary) -> void:
 	while main.player._build != null:
 		await process_frame
 	main.player.facing = h.facing
+	if h.get("launch", false):
+		# A kite in the hand launched (Protocol.KITE), as a tap does; up once the server tells it.
+		main.net.request(preload("res://src/shared/net/protocol.gd").KITE, [])
+		var asked := 0
+		while not main.character.kite_up and asked < 120:
+			await process_frame
+			asked += 1
 	if h.has("work"):
 		main.player.work(h.work, 1000.0)
 		if h.get("strike", false):

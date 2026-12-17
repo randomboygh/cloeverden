@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 221 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 222 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
@@ -117,6 +117,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Copper ring `tools:copper_ring` | Copper ring ×1 | Copper ingot ×1 | — | Workbench | — | 5 s | Craftsmanship 6 | 7 | 3. Pottery and early metalworking | — |
 | Feather ornament `tools:hair_feather` | Feather ornament ×1 | Feather ×1, Cord ×1 | — | hands | — | 2 s | — | 2 | 1. Primitive tools | — |
 | Kiln `tools:kiln` | Kiln ×1 | Stone ×8, Clay ×4 | — | Workbench | — | 10 s | — | 3 | 1. Primitive tools | — |
+| Kite `tools:kite` | Kite ×1 | Branch ×2, Cloth ×2, Cord ×3 | — | Workbench | — | 8 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Leather bag `tools:leather_bag` | Leather bag ×1 | Leather ×3, Cord ×2 | — | hands | bone needle (wear 2) | 10 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Leather sling `tools:leather_sling` | Leather sling ×1 | Leather ×1, Cord ×1 | — | hands | bone needle (wear 1) | 5 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Loom `tools:loom` | Loom ×1 | Planks ×6, Branch ×4, Cord ×4 | — | Workbench | — | 10 s | — | 5 | 1. Primitive tools | — |

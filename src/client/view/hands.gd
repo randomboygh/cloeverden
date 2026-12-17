@@ -7,6 +7,7 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 
@@ -49,7 +50,7 @@ func held_dye() -> String:
 		return ""
 	for s in game.character.slots():
 		if s != null and s[0] == id:
-			return game.character.inventory.dye_of(s)
+			return Inventory.dye_of(s)
 	return ""
 
 
