@@ -352,65 +352,65 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Jerky | 18 | 3 | 0 | 0.12 | never | 3.3 | 150 |
 | Roast fish | 18 | 4 | 5 | 0.30 | 3.0 | 3.3 | 60 |
 | Mushroom stew | 18 | 2 | 8 | 0.40 | 2.0 | 3.3 | 45 |
-| Honey gingerbread | 18 | 2 | 0 | 0.10 | 20.0 | 3.3 | 180 |
 | Roast mushrooms | 18 | 3 | 4 | 0.15 | 3.0 | 3.3 | 120 |
-| Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
+| Honey gingerbread | 18 | 2 | 0 | 0.10 | 20.0 | 3.3 | 180 |
 | Smoked fish | 16 | 3 | 0 | 0.15 | never | 3.8 | 107 |
+| Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
 | Cherry jam | 16 | 2 | 0 | 0.30 | never | 3.8 | 53 |
-| Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
 | Raspberry jam | 15 | 2 | 0 | 0.30 | never | 4.0 | 50 |
 | Apple jam | 15 | 1 | 0 | 0.30 | never | 4.0 | 50 |
+| Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
 | Blueberry jam | 14 | 2 | 0 | 0.30 | never | 4.3 | 47 |
 | Currant jam | 13 | 3 | 0 | 0.30 | never | 4.6 | 43 |
-| Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
-| Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
+| Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
 | Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
 | Dried mushrooms | 12 | 0 | 0 | 0.03 | never | 5.0 | 400 |
+| Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
+| Baked shellfish | 12 | 2 | 2 | 0.20 | 2.0 | 5.0 | 60 |
+| Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
+| Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
 | Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
 | Honey | 12 | 2 | 0 | 0.30 | never | 5.0 | 40 |
-| Cranberry jam | 12 | 3 | 0 | 0.30 | never | 5.0 | 40 |
-| Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
-| Pumpkin | 12 | 0 | 3 | 2.00 | 60.0 | 5.0 | 6 |
 | Rowan jam | 11 | 3 | 0 | 0.30 | never | 5.5 | 37 |
+| Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
 | Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
 | Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
 | Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
-| Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
 | Pastila | 9 | 1 | 0 | 0.05 | never | 6.7 | 180 |
 | Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
 | Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
 | Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
-| Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
 | Morels | 7 | 0 | 0 | 0.05 | 2.0 | 8.6 | 140 |
 | Salmon | 7 | 0 | 0 | 1.00 | 1.5 | 8.6 | 7 |
+| Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
+| Apple | 6 | 0 | 0 | 0.15 | 8.0 | 10.0 | 40 |
 | Dried berries | 6 | 0 | 0 | 0.03 | never | 10.0 | 200 |
 | Carrot | 6 | 0 | 1 | 0.10 | 16.0 | 10.0 | 60 |
 | Raw meat | 6 | 0 | 0 | 0.30 | 2.0 | 10.0 | 20 |
-| Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
-| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
 | Beer | 6 | 0 | 12 | 0.40 | 30.0 | 10.0 | 15 |
 | Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
-| Apple | 6 | 0 | 0 | 0.15 | 8.0 | 10.0 | 40 |
-| Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
+| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
+| Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
 | Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
+| Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Parrotfish | 5 | 0 | 0 | 0.70 | 1.5 | 12.0 | 7 |
 | Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
 | Raspberry | 4 | 0 | 0 | 0.10 | 2.0 | 15.0 | 40 |
-| Perch | 4 | 0 | 0 | 0.50 | 1.5 | 15.0 | 8 |
 | Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
-| Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
-| Kvass | 3 | 0 | 15 | 0.40 | 6.0 | 20.0 | 8 |
-| Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
+| Perch | 4 | 0 | 0 | 0.50 | 1.5 | 15.0 | 8 |
 | Clam | 3 | 0 | 0 | 0.12 | 1.5 | 20.0 | 25 |
+| Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
+| Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
 | Pearl mussel | 3 | 0 | 0 | 0.15 | 1.5 | 20.0 | 20 |
+| Kvass | 3 | 0 | 15 | 0.40 | 6.0 | 20.0 | 8 |
 | Seaweed | 3 | 0 | 0 | 0.15 | 2.0 | 20.0 | 20 |
 | Cranberry | 2 | 0 | 0 | 0.05 | 6.0 | 30.0 | 40 |
 | Currant | 2 | 0 | 0 | 0.10 | 5.0 | 30.0 | 20 |
-| Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
-| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
-| Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
-| Apple juice | 2 | 0 | 10 | 0.40 | 2.0 | 30.0 | 5 |
 | Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
+| Apple juice | 2 | 0 | 10 | 0.40 | 2.0 | 30.0 | 5 |
+| Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
+| Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
+| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
 | Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
 | Sunflower seeds | 1 | 0 | 0 | 0.01 | never | 60.0 | 100 |
 

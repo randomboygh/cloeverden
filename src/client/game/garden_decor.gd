@@ -2,7 +2,8 @@ extends RefCounted
 ## The garden decor by a house that moves (backlog 2г item 4): the wind chimes (an item's `chime`), whose tubes
 ## swing with the wind and ring softly near the player, the harder it blows the more often (a short "wind_chime"
 ## sound, no loop), and the sundials (an item's `sundial`), whose shadow turns with the sun and lengthens as it goes
-## down, none at night or under thick clouds. Their models are drawn apart from the thing's (VoxelProps.of_item:
+## down, none at night or under thick clouds; and the lights floating on water (an item's `floats`: a floating
+## lantern), which bob on its waves. Their models are drawn apart from the thing's (VoxelProps.of_item:
 ## `<model>_swing`, `<model>_shadow`, tools/art/voxel_garden_art.gd) and put on its node. Owned by Props, which
 ## tells it of the things as they come and go.
 
@@ -36,6 +37,11 @@ const SHADOW_LONGEST := 1.25
 ## The sun's height (to_sun.y) under which a sundial casts no shadow, and the clouds (Clock.clouds) over which.
 const SUN_LOW := 0.06
 const THICK_CLOUDS := 0.85
+## How far a floating light bobs up and down (world units: a voxel of its model), how fast (radians a second), and
+## how much more in a wind of 1 (Clock.storm_wind).
+const BOB := 1.0 / 16.0
+const BOB_SPEED := 1.6
+const BOB_WIND := 0.8
 ## The box a moving part is culled by, in its own voxels round its pivot: wide, for the view's shear (as the
 ## vanes' arrows, Props.VANE_BOX).
 const PART_BOX := AABB(Vector3(-320.0, -320.0, -320.0), Vector3(640.0, 640.0, 640.0))
@@ -47,6 +53,8 @@ var props
 var _chimes := {}
 ## The sundials set down, by cell: {pivot, mesh}.
 var _dials := {}
+## The lights floating on water, by cell: {node, rest (where it stands still), off (its last bob)}.
+var _floats := {}
 var _last := -1.0
 
 
@@ -69,10 +77,16 @@ func add(e: Dictionary, node: MeshInstance3D) -> void:
 			_turn_dial(pivot)
 
 
+## Light `e` that floats (Placed.floats_light), drawn as `node` standing still, was set down: it bobs on the water.
+func add_float(e: Dictionary, node: MeshInstance3D) -> void:
+	_floats[e.cell] = {"node": node, "rest": node.position, "off": 0.0}
+
+
 ## The thing at `cell` was taken away.
 func remove(cell: Vector3i) -> void:
 	_chimes.erase(cell)
 	_dials.erase(cell)
+	_floats.erase(cell)
 
 
 ## A pivot at `at` (the thing's voxels) on `node` holding the model `<model><suffix>` of `item` moved by `shift`
@@ -97,7 +111,7 @@ func _part(node: MeshInstance3D, item: Dictionary, suffix: String, at: Vector3, 
 
 ## Each frame: the chimes swing and ring, the sundials' shadows follow the sun.
 func update() -> void:
-	if _chimes.is_empty() and _dials.is_empty():
+	if _chimes.is_empty() and _dials.is_empty() and _floats.is_empty():
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var delta := 0.0 if _last < 0.0 else minf(now - _last, 0.5)
@@ -118,6 +132,25 @@ func update() -> void:
 			_dials.erase(cell)
 			continue
 		_turn_dial(pivot)
+	for cell: Vector3i in _floats.keys():
+		var f: Dictionary = _floats[cell]
+		if not is_instance_valid(f.node):
+			_floats.erase(cell)
+			continue
+		_bob(f, cell, now, clock)
+
+
+## Bobs floating light `f` (add_float) on the water, a little more in a wind; not while the build mode carries it
+## off its place (Props.hold_at), where it is left as it is held.
+func _bob(f: Dictionary, cell: Vector3i, t: float, clock) -> void:
+	var node: MeshInstance3D = f.node
+	if not node.position.is_equal_approx(f.rest + Vector3(0.0, f.off, 0.0)):
+		if node.position.is_equal_approx(f.rest):
+			f.off = 0.0
+		return
+	var blow: float = clampf(clock.storm_wind, 0.0, 2.0)
+	f.off = sin(t * BOB_SPEED + cell.x * 0.9 + cell.z * 1.7) * BOB * (1.0 + BOB_WIND * blow)
+	node.position = f.rest + Vector3(0.0, f.off, 0.0)
 
 
 ## Leans chime tubes `pivot` away from the wind and swings them about that, the more the harder it blows.

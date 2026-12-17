@@ -649,6 +649,11 @@ static func is_light(e: Dictionary) -> bool:
 	return e.get("light", false)
 
 
+## True for light `e` set down that floats on water (its item's `floats`: a floating lantern).
+static func floats_light(e: Dictionary) -> bool:
+	return is_light(e) and Items.get_item(e.item).get("floats", false)
+
+
 ## The stage thing of snow `e` is drawn in, 0 (whole) to MELT_STAGES - 1; 0 for a thing
 ## that does not melt.
 static func melt_stage(e: Dictionary) -> int:

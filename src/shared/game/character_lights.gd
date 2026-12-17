@@ -111,11 +111,11 @@ func refuel(i: int) -> bool:
 	var s = inventory.slots[i] if i >= 0 and i < inventory.slots.size() else null
 	if s == null or Items.refills_to(s[0]) == "":
 		return false
-	var oil := Items.lamp_oil_in(inventory)
-	if oil == "":
-		nag("oil", "[no_lamp_oil]")
-		return false
 	var id: String = s[0]
+	var oil := Items.lamp_oil_in(inventory, id)
+	if oil == "":
+		nag("oil", Items.no_refill(id))
+		return false
 	var full := Items.refills_to(id)
 	# Empty ones are all alike: turn_one refills one of the last stack of them.
 	if not inventory.turn_one(id, full):

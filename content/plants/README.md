@@ -56,7 +56,9 @@ content/plants/
                         the ripe ones give a harvest and seeds
   pumpkin/              "Pumpkin": a crop two cells wide (across: 2) from pumpkin seeds, picked off the wild pumpkin
                         of the steppe, savanna and forest steppe; the pumpkin keeps all winter, baked by the campfire
-                        into slices (cooking 1). Pictures: tools/art/plants/pumpkin_sunflower.py
+                        into slices (cooking 1); carved with a knife round a candle in autumn into a pumpkin lantern
+                        (crafting 1), whose face glows (`glow_inside`); burned down it is an empty one a new candle lights
+                        (`refill_with`). Pictures: tools/art/plants/pumpkin_sunflower.py, the lantern tools/art/voxel_seasonal_art.gd
   sunflower/            "Sunflower": a tall crop two cells wide from sunflower seeds, picked off the wild sunflower of
                         the steppe and forest steppe; seeds are eaten, roasted by the campfire (cooking 1) or pressed at
                         the quern into sunflower oil (cooking 2), which refills a lamp or lantern (lamp_oil)
@@ -127,6 +129,9 @@ content/plants/
   marinade/             "Marinade": meat and fish of "Animals" kept with vinegar instead of salt (cooking level 2)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
+  winter_decor/         "Winter decor": a spruce wreath and a spruce garland two cells wide of twigs, cones and rowan
+                        berries, bound in winter only (`seasons`; gathering 1 and 2); hung on a wall (`wall`).
+                        Models: tools/art/voxel_seasonal_art.gd
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet
                         (blueberry), brown (acorns), white (chalk), grey (ash), green (nettle leaves), ochre (ochre), red
                         (madder root), blue (woad leaves), purple (murex snails) boiled in a pot on the campfire; a thing
