@@ -991,6 +991,14 @@ const SHOTS := {
 	# Things on the tables (Placed.tap_top): a laid wooden table, a stone one with a candlestick lit; by day and at night.
 	"table-things": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_jug"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
 	"table-things-night": {"time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_candle"], "top_lit": 9}], ["tools:stool", [-3.5, 0.0]]]},
+	# Carved figurines (2г item 14) on their shelves and on a table, grass hidden: three shelves full, a fourth with
+	# two, a table with four.
+	"figurines": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [
+		["tools:figurine_shelf", [-3.0, -3.0], {"top": ["tools:figurine_hare", "tools:figurine_horse", "tools:figurine_duck"]}],
+		["tools:figurine_shelf", [-2.0, -3.0], {"top": ["tools:figurine_fox", "tools:figurine_person", "tools:figurine_deer"]}],
+		["tools:figurine_shelf", [-1.0, -3.0], {"top": ["tools:figurine_bear", "tools:figurine_deer", "tools:figurine_hare"]}],
+		["tools:figurine_shelf", [0.5, -3.0], {"top": ["tools:figurine_person", "", ""]}],
+		["tools:table", [2.0, -3.0], {"top": ["tools:figurine_horse", "tools:figurine_person", "tools:figurine_bear", "tools:figurine_fox"]}]]},
 	"furniture-new": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:wooden_chair", [-6.0, -3.0]], ["tools:iron_chair", [-4.0, -3.0]], ["tools:wooden_bench", [-1.0, -3.0]], ["tools:stone_bench", [3.0, -3.0]], ["tools:brine_tub", [6.0, -3.0]], ["tools:brick_stove", [8.0, -3.0]], ["tools:stone_table", [-7.0, 2.0]], ["tools:stone_bed", [-4.0, 2.0]], ["tools:iron_bed", [3.0, 2.0]], ["tools:iron_safe", [6.0, 2.0]], ["tools:hide_rug", [-6.0, 6.0]], ["tools:wall_hide", [-2.0, 6.0]], ["plants:flower_frame", [0.0, 6.0]]]},
 	# The bookcases (2026-11-29) beside a cupboard on a meadow, grass hidden; the wall shelf on the house's south wall.
 	# The kiln, the forge and the bloomery burning (the north row) and cold (the south row).

@@ -9,6 +9,7 @@ const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
+const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -104,6 +105,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return SeasonalArt.spruce_wreath()
 		"spruce_garland":
 			return SeasonalArt.spruce_garland()
+		"figurine_shelf":
+			return FigurineArt.shelf()
 		"rain_barrel":
 			return rain_barrel()
 		"well":
@@ -189,6 +192,9 @@ static func drop(model: String) -> VoxelModel:
 			return _wild_flowers()
 		"bouquet":
 			return _bouquet()
+		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
+				"figurine_bear":
+			return FigurineArt.figurine(model)
 		"log":
 			return _log()
 		"branch":

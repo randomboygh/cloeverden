@@ -1,0 +1,59 @@
+# Recipes of the "Carved figurines" bundle: each figurine cut by hand of a "Resources" log with a knife (class
+# knife) in the bag; the harder the beast, the higher the Crafting level it opens at (decision 202). The shelf of
+# planks at the workbench.
+- id: figurine_hare
+  title: "[tools.recipes.figurine_hare]"
+  makes: figurine_hare
+  level: 1
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 6
+- id: figurine_duck
+  title: "[tools.recipes.figurine_duck]"
+  makes: figurine_duck
+  level: 2
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 6
+- id: figurine_horse
+  title: "[tools.recipes.figurine_horse]"
+  makes: figurine_horse
+  level: 3
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 8
+- id: figurine_person
+  title: "[tools.recipes.figurine_person]"
+  makes: figurine_person
+  level: 4
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 8
+- id: figurine_fox
+  title: "[tools.recipes.figurine_fox]"
+  makes: figurine_fox
+  level: 5
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 10
+- id: figurine_deer
+  title: "[tools.recipes.figurine_deer]"
+  makes: figurine_deer
+  level: 6
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 10
+- id: figurine_bear
+  title: "[tools.recipes.figurine_bear]"
+  makes: figurine_bear
+  level: 7
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 12
+- id: figurine_shelf
+  title: "[tools.recipes.figurine_shelf]"
+  makes: figurine_shelf
+  level: 1
+  needs: {materials:planks: 3}
+  at: workbench
+  time: 6

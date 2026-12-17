@@ -128,9 +128,11 @@ func _top_cell(e: Dictionary, vp_pos: Vector2) -> Vector3i:
 ## What a tap on the top of table `e` at its cell `c` does: "put" (the thing for a table in the hand set
 ## there), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
 func top_action(e: Dictionary, c: Vector3i) -> String:
-	var there := Placed.top_thing(e, Placed.top_slot_at(e, c))
+	if Items.get_item(game.character.held()).get("on_table", false) and Placed.top_slot_for(e, c, true) >= 0:
+		return "put"
+	var there := Placed.top_thing(e, Placed.top_slot_for(e, c, false))
 	if there == "":
-		return "put" if Items.get_item(game.character.held()).get("on_table", false) else ""
+		return ""
 	return "light" if Items.get_item(there).get("top_light", 0.0) > 0.0 else "take"
 
 
@@ -168,10 +170,11 @@ func describe(target: Dictionary) -> String:
 		if Placed.is_seat(e):
 			return Lang.f("[lmb]", [title, "[sit_down_n2]"])
 		if target.has("top"):
-			var slot := Placed.top_slot_at(e, target.top)
+			var slot := Placed.top_slot_for(e, target.top, false)
 			match top_action(e, target.top):
 				"put":
-					return Lang.f("[lmb]", [title, "[set_on_the_table_n2]"])
+					var on_shelf: bool = not Items.get_item(e.item).get("shelves", []).is_empty()
+					return Lang.f("[lmb]", [title, "[set_on_the_shelf_n2]" if on_shelf else "[set_on_the_table_n2]"])
 				"light":
 					return Lang.f("[lmb]", [Lang.t(Items.title(Placed.top_thing(e, slot))),
 						"[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]"])

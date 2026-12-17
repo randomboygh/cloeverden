@@ -165,39 +165,65 @@ func hang_wreath(who, e: Dictionary) -> bool:
 ## Things on a table (2026-11-29, the manor's additions): a table (an item with `tabletop`) bears one thing (an
 ## item with `on_table`) on each of its cells, kept in its record as `top` (an item id or "" a slot, slots by
 ## the cells of its unturned model: west to east, then north to south) and `top_lit` (a bit a slot, a thing
-## with `top_light` lit). Props draws them on its top and lights the lit ones.
+## with `top_light` lit). Props draws them on its top and lights the lit ones. A shelf (an item with `shelves`
+## too, the carved figurines' shelf) bears one more on each cell at each of those levels: its slots go level by
+## level, the cells of the lowest first.
 
 ## True for a table that bears things on its top (an item with `tabletop`).
 static func is_tabletop(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.get("item", "")).get("tabletop", 0) > 0
 
 
-## How many things table `e` bears: one on each of its cells.
+## How many things table `e` bears: one on each of its cells at each of its levels.
 static func top_slots(e: Dictionary) -> int:
 	var n := size_of(e.item)
-	return n * n if is_tabletop(e) else 0
+	return n * n * top_levels(e.item).size() if is_tabletop(e) else 0
 
 
-## The middle of slot `slot` of table `e` as a voxel of its turned square (8 a cell, see turn_voxels).
+## The middle of slot `slot` of table `e` as a voxel of its turned square (8 a cell, see turn_voxels), y 0.
 static func _top_voxel(e: Dictionary, slot: int) -> Vector3i:
 	var n := size_of(e.item)
-	var p := Vector3i((slot % n) * 8 + 4, 0, (slot / n) * 8 + 4)
+	var s := slot % (n * n)
+	var p := Vector3i((s % n) * 8 + 4, 0, (s / n) * 8 + 4)
 	return turn_voxels([p], n * 8, int(e.get("turn", 0)))[0]
 
 
-## The slot of table `e` on its cell `c` (any level), -1 for a cell not its own.
+## The lowest slot of table `e` on its cell `c` (any level), -1 for a cell not its own; the slots over it on the
+## shelves follow it every `n * n`.
 static func top_slot_at(e: Dictionary, c: Vector3i) -> int:
-	for slot in top_slots(e):
+	var n := size_of(e.item)
+	for slot in mini(top_slots(e), n * n):
 		var q := _top_voxel(e, slot)
 		if e.cell.x + q.x / 8 == c.x and e.cell.z + q.z / 8 == c.z:
 			return slot
 	return -1
 
 
-## Where a thing on slot `slot` of table `e` stands, in world units: the middle of its cell on the top.
+## The slot a tap on cell `c` of table `e` reaches: `putting` (a thing for a table in the hand), the lowest empty
+## one there; else the highest one with a thing on it; -1 for none.
+static func top_slot_for(e: Dictionary, c: Vector3i, putting: bool) -> int:
+	var first := top_slot_at(e, c)
+	if first < 0:
+		return -1
+	var n := size_of(e.item)
+	var levels := top_levels(e.item).size()
+	if putting:
+		for i in levels:
+			if top_thing(e, first + i * n * n) == "":
+				return first + i * n * n
+		return -1
+	for i in range(levels - 1, -1, -1):
+		if top_thing(e, first + i * n * n) != "":
+			return first + i * n * n
+	return -1
+
+
+## Where a thing on slot `slot` of table `e` stands, in world units: the middle of its cell on its level.
 static func top_point(e: Dictionary, slot: int) -> Vector3:
 	var q := _top_voxel(e, slot)
-	var top: int = Items.get_item(e.item).get("tabletop", 0)
+	var n := size_of(e.item)
+	var levels := top_levels(e.item)
+	var top: int = levels[mini(slot / (n * n), levels.size() - 1)] if not levels.is_empty() else 0
 	return (Vector3(e.cell) + Vector3(q.x / 8 + 0.5, top / 8.0, q.z / 8 + 0.5)) * CELL
 
 
@@ -270,33 +296,38 @@ func tap_pin(who, e: Dictionary) -> bool:
 
 
 ## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
-## use and the slot there empty, it is set there; a thing there with `top_light` is lit or put out; another
-## goes back into the bag. The table is set down anew with it, so every copy hears of it (removed, added).
-## True if anything changed.
+## use and a slot there empty (the lowest, Placed.top_slot_for), it is set there; else the highest thing there:
+## one with `top_light` is lit or put out, another goes back into the bag. The table is set down anew with it,
+## so every copy hears of it (removed, added). True if anything changed.
 func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
-	var slot := top_slot_at(e, c)
-	if slot < 0 or territory != null and not territory.may(who, e.cell, "build"):
+	if top_slot_at(e, c) < 0 or territory != null and not territory.may(who, e.cell, "build"):
 		return false
 	var top: Array = e.get("top", []).duplicate()
 	var since: Array = e.get("top_since", []).duplicate()
 	since.resize(top.size())
 	var lit := int(e.get("top_lit", 0))
-	var there := top_thing(e, slot)
-	if there == "":
-		var held: String = who.held() if who != null else ""
-		if held == "" or not Items.get_item(held).get("on_table", false) or who.inventory.remove(held, 1) < 1:
+	var held: String = who.held() if who != null else ""
+	var putting: bool = held != "" and Items.get_item(held).get("on_table", false)
+	var slot := top_slot_for(e, c, true) if putting else -1
+	if slot >= 0:
+		if who.inventory.remove(held, 1) < 1:
 			return false
 		top[slot] = Items.get_item(held).id
 		since[slot] = -1.0
 		lit &= ~(1 << slot)
-	elif Items.get_item(there).get("top_light", 0.0) > 0.0:
-		lit ^= 1 << slot
 	else:
-		if who.give(taken_as(there), 1) < 1:
-			who.nag("full", "[the_bag_is_full]")
+		slot = top_slot_for(e, c, false)
+		if slot < 0:
 			return false
-		top[slot] = ""
-		lit &= ~(1 << slot)
+		var there := top_thing(e, slot)
+		if Items.get_item(there).get("top_light", 0.0) > 0.0:
+			lit ^= 1 << slot
+		else:
+			if who.give(taken_as(there), 1) < 1:
+				who.nag("full", "[the_bag_is_full]")
+				return false
+			top[slot] = ""
+			lit &= ~(1 << slot)
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "top_lit": lit,
 		"top_since": since})

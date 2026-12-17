@@ -266,6 +266,9 @@ const SCHEMAS := {
 		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
 		# a tap lights it or puts it out, lighting this far (world units) while lit (a candle).
 		"tabletop": {"type": "int", "min": 0, "max": 15, "default": 0},
+		# A shelf (the carved figurines'): the voxel levels over its `tabletop` it bears things at too, one on
+		# each cell a level (Placed.top_levels, tap_top).
+		"shelves": {"type": "list", "of": "int", "min": 1, "max": 31, "default": []},
 		"on_table": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a

@@ -411,7 +411,7 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 	var things: Array = []
 	var stamps: Array = []
 	var lit := 0
-	for slot in (pins if pins > 0 else n * n):
+	for slot in (pins if pins > 0 else n * n * top_levels(e.item).size()):
 		var id := ""
 		if top is Array and slot < top.size() and top[slot] is String and Items.has(Items.canon(top[slot])):
 			var rec := Items.get_item(Items.canon(top[slot]))
