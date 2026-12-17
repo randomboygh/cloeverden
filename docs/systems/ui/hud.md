@@ -176,20 +176,32 @@ frames, `CameraRig.real_time`; leaving lets it go). The camera is let go of the 
 the view follows (and turns round, `_eye`) instead of the player, moved by a finger or the mouse dragged over the world
 and by the walk keys, at most `REACH` (12 units) from the player, the screen kept within the chunks a phone builds round
 the player. It turns and tilts as the usual view and zooms through `ZOOMS` (pixel sizes, `CameraRig.target_height`; two
-fingers pinched, the wheel, ±); leaving puts back the turn, tilt and pixel size of before. Three lists of choices open
-over the buttons (`_toggle_list`): proportions (`ASPECTS`: the screen, 1:1, 4:3, 3:4, 3:2, 16:9, 9:16 — a crop, the
-screen shaded round it with a light line, `crop_of`), frames (`photo_frame.gdshader`, drawn round the crop in the
-world's big pixels: polaroid with the season and day in its wide strip, film along the long sides, old photo, vignette)
-and filters, apart from the frames (`FILTERS`: looks of the popular film LUTs — soft, vivid and green film, teal and
-orange, faded, cross process, golden hour, cold, pastel, black and white, noir, sepia — made of grade.gdshader's
-`photo_*`: a colour matrix, saturation, contrast, gamma, shadow and light tints, gain, matte; no LUT texture, the web's
-texture limit). The shutter (Space, Enter) hides the buttons and the shade for a frame and reads the crop, frame and all,
+fingers pinched, the wheel, ±); leaving puts back the turn, tilt and pixel size of before. Lists of choices open over
+the buttons (`_toggle_list`): proportions (`ASPECTS`: the screen, 1:1, 4:3, 3:4, 3:2, 16:9, 9:16 — a crop, the screen
+shaded round it with a light line, `crop_of`) and frames (`photo_frame.gdshader`, drawn round the crop in the world's big
+pixels: polaroid with the season and day in its wide strip, film along the long sides, old photo, vignette) as named
+buttons; the rest as strips of small pictures as big as the buttons (`photo_strip.gd`, `PhotoStrip`: dragged, flicked,
+wheeled, a tap picks). Filters (`FILTERS`: 22 looks of the phones' photo apps — Instagram's set as CSSgram writes it,
+Telegram's, HyperOS gallery's — made of `photo_look.gdshaderinc`'s `photo_*`: a colour matrix (sepia, hue), saturation,
+contrast, gamma, shadow and light tints, gain, matte, vignette; no LUT texture, the web's texture limit): each picture is
+the middle of the live world image through `photo_thumb.gdshader` (one tiny draw each). The sky (`_fill_sky`, five
+strips): the hour (`SUNS`, by sun time), the season, the weather (`WEATHER_IDS`), the moon's phase (`MOONS`,
+`Clock.moon_pin`), each with «As is» first, and the screen's glass (`GLASSES`: clear, drops, flakes, frost;
+`Effects.clear_screen` holds `AirEffects` to it whatever the weather, clear by default); pictures drawn in
+`photo_sky_tiles.gd`, as a real picture of each would need the world drawn once for each (the user's pick). The sky is this
+screen's only: `RemoteClock.set_look` lays its fields over every snapshot and frame (the server's clock untouched, also in
+multiplayer; `world_value` reads under it), `Sky.settle` takes it at once (season colours, leaves, snow, wet ground) and
+`Effects.fill_next` fills the air with the falling weather; another season keeps the sun where it stood. Leaving lifts it
+at once. The screen's effects (`_fill_screen`: `Crt`'s looks, palettes and pixel sizes, the settings' at first, put back
+on leaving; `CameraRig.crt_held` lays the tube's frame meanwhile): pictures made on the CPU from the world image when the
+strips open (`photo_screen_tiles.gd`). The shutter (Space, Enter) hides the buttons and the shade for a frame and reads the crop, frame and all,
 into a PNG (`photo_file.gd`: the browser downloads it, Android puts it into Pictures/<the game> through MediaStore,
 `AndroidFiles.to_pictures`, a computer into the system's Pictures/<the game>, else `user://photos`). «Share» (after a
 picture, where `Share.images_available`) hands it to the phone's own sharing: `navigator.share` with the file in a browser,
 `Intent.ACTION_SEND` with the MediaStore address on Android (`Share.image`). A tap on the world closes an open list, else
 hides and shows the buttons (H). Escape, the phone's back, P or the cross leave. Its keys reach nothing else. Review shots
-`photo-ui`, `photo-frames`, `photo-filters`, `photo-filters-all`, `photo-aspects`, `photo-shoot` (shot key `photo`).
+`photo-ui`, `photo-frames`, `photo-filters`, `photo-filters-all`, `photo-aspects`, `photo-sky`, `photo-sky-all`, `photo-glass`,
+`photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
