@@ -18,9 +18,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 220 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 61 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 64 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -281,6 +281,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flour `plants:flour` | Flour ×1 | Seed ×4 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | Flour on the quern `plants:flour_from_grain`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Flour on the quern `plants:flour_from_grain` | Flour ×2 | Seed ×4 | — | Hand quern | — | 2 s | — | 6 | 1. Primitive tools | Flour `plants:flour`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Acorn flour `plants:flour_from_roasted_acorns` | Flour ×1 | Roasted acorns ×3 | — | Hand quern | — | 2 s | — | 9 | 3. Pottery and early metalworking | Flour `plants:flour`, Flour on the quern `plants:flour_from_grain` |
+| Sunflower oil `plants:sunflower_oil` | Sunflower oil ×1 | Sunflower seeds ×10 | — | Hand quern | — | 4 s | Cook 2 | 6 | 1. Primitive tools | — |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | — | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
 | Kvass wort `plants:kvass_wort` | Kvass wort ×2; by-product: Waterskin ×1 | Flatbread ×2, Waterskin with water ×1 | — | hands | — | 4 s | Cook 1 | 6 | 3. Pottery and early metalworking | — |
 | Turnip in brine `plants:brined_turnip` | Turnip in brine ×3 | Turnip ×3, Salt ×1 | — | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
@@ -343,6 +344,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Opens at | Depth | Era | Alternatives |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Roast mushrooms `plants:fried_mushrooms` | Roast mushrooms ×1 | Mushroom ×4 | — | Campfire (or Fireplace) | — | 4 s | — | 1 | 0. Survival without tools | — |
+| Baked pumpkin `plants:baked_pumpkin` | Baked pumpkin ×3 | Pumpkin ×1 | — | Campfire (or Fireplace) | — | 5 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Roast fish `animals:roasted_fish_from_roach` | Roast fish ×1 | Roach ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_pike`, Roast fish `animals:roasted_fish_from_salmon`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish`, Roast fish `animals:roasted_fish_from_perch` |
 | Roast fish `animals:roasted_fish_from_pike` | Roast fish ×1 | Pike ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_roach`, Roast fish `animals:roasted_fish_from_salmon`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish`, Roast fish `animals:roasted_fish_from_perch` |
 | Roast fish `animals:roasted_fish_from_salmon` | Roast fish ×1 | Salmon ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_roach`, Roast fish `animals:roasted_fish_from_pike`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish`, Roast fish `animals:roasted_fish_from_perch` |
@@ -365,6 +367,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Sundew glue `plants:bone_glue_from_sundew` | Bone glue ×1 | Sundew leaves ×6, Branch ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | Bone glue `materials:bone_glue` |
 | Flatbread `plants:flatbread` | Flatbread ×1 | Flour ×2 | — | Kiln | — | 5 s | Cook 4 | 4 | 3. Pottery and early metalworking | — |
 | Primrose tea `plants:primrose_tea` | Primrose tea ×1 | Evening primrose flowers ×4 | Clay pot ×1 | Campfire (or Fireplace) | — | 3 s | Herbalism 2 | 8 | 3. Pottery and early metalworking | — |
+| Roasted seeds `plants:roasted_seeds` | Roasted seeds ×1 | Sunflower seeds ×8 | — | Campfire (or Fireplace) | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Boil sea water `tools:waterskin_full_from_waterskin_sea` | Waterskin with water ×1 | Waterskin with sea water ×1 | — | Campfire (or Fireplace) | — | 6 s | — | 6 | 2. Wood, bone and leather | Boil sea water in a pot `tools:waterskin_full_from_pot` |
 | Meat stew `animals:meat_stew` | Meat stew ×2; by-product: Waterskin ×1 | Raw meat ×2, Turnip ×1, Carrot ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Fish soup `animals:fish_soup_from_roach` | Fish soup ×2; by-product: Waterskin ×1 | Roach ×2, Carrot ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Fish soup `animals:fish_soup_from_pike`, Fish soup `animals:fish_soup_from_salmon`, Fish soup `animals:fish_soup_from_cod`, Fish soup `animals:fish_soup_from_parrotfish`, Fish soup `animals:fish_soup_from_catfish`, Fish soup `animals:fish_soup_from_perch` |

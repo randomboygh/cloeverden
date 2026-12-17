@@ -1,0 +1,20 @@
+# Recipes of the "Sunflower" bundle: seeds roasted by the campfire (cooking level 1, like drying), and oil pressed
+# from seeds at the hand quern ("Hand quern" bundle; cooking level 2), a lamp's fuel when there is no fat or tar
+# (decision 202). Recipe fields are in docs/DATA_MODEL.md.
+- id: roasted_seeds
+  title: "[plants.recipes.roasted_seeds]"
+  makes: roasted_seeds
+  level: 1
+  needs: {sunflower_seeds: 8}
+  at: core:campfire
+  process: cook
+  time: 3
+- id: sunflower_oil
+  title: "[plants.recipes.sunflower_oil]"
+  makes: sunflower_oil
+  skill: cook
+  level: 2
+  needs: {sunflower_seeds: 10}
+  at: quern
+  process: refine
+  time: 4

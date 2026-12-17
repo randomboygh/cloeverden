@@ -3313,7 +3313,7 @@
 "[burned_out]": "Burned out: %s"
 "[refuel_n2]": "refill"
 "[refuel_with_tar_or_fat]": "Refill with tar or fat"
-"[no_lamp_oil]": "Nothing to refill it with: needs tar or fat"
+"[no_lamp_oil]": "Nothing to refill it with: needs tar, fat or oil"
 "[refilled_with]": "%s refilled: −1 %s"
 
 # src/shared/game/character_needs.gd
