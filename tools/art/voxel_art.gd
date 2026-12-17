@@ -7,6 +7,7 @@ const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
+const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -138,6 +139,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return trap()
 		"snare":
 			return snare()
+		"insect_case", "insect_frame":
+			return InsectArt.insect_case(Items.get_item(Items.with_prop(kind)))
 		"fish_trap":
 			return fish_trap()
 		"rug":
@@ -156,7 +159,11 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 ## Things lying on the ground (see WorldData.drops), centred on the origin and lying
 ## on it, by model name (an item's `model`), null for a name not drawn here.
 static func drop(model: String) -> VoxelModel:
+	if InsectArt.INSECTS.has(model):
+		return InsectArt.insect(model)
 	match model:
+		"net":
+			return InsectArt.net()
 		"vane_arrow":
 			return vane_arrow()
 		"chime_swing":

@@ -3,7 +3,7 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Rabbit, squirrel, wildcat, deer, wolf, sparrow, fox, boar, bear, hedgehog, crow, owl, duck, black grouse,
-butterfly, perch and frog, fish for the fishing rod (the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish) and
+butterfly, perch and frog, the insects caught with a net and the cases they are pinned in (the "Insects" bundle), fish for the fishing rod (the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish) and
 the spoils of carcasses (the "Game" bundle: meat, hides, bones and butchering recipes). Each beast is its own bundle: a folder with everything it needs (the kind's entry,
 the picture, the voices), which can be switched off on the "New world" screen separately from the others ("Mods" →
 "Animals"). The behaviour is not described by a single line: the cat (4 kg, meat) hunts the rabbit, squirrel and
