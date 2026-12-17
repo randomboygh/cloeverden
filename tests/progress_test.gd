@@ -268,6 +268,12 @@ func _raw() -> Dictionary:
 			var got: String = Items.get_item(it).get(field, "")
 			if got != "":
 				given[Items.get_item(got).get("id", got)] = "what bees bring into a %s" % Items.title(it)
+	# A crayfish trap set in water fills by itself over the nights (`night_catch`, wildlife_test plays it):
+	# given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		var caught: String = Items.get_item(it).get("night_catch", "")
+		if caught != "":
+			given[Items.get_item(caught).get("id", caught)] = "what crawls into a %s at night" % Items.title(it)
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"
