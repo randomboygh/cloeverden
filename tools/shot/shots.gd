@@ -1171,6 +1171,17 @@ const SHOTS := {
 		"hands": {"tool": "tools:live_rabbit", "facing": "n", "stay": true}},
 	"animals-water": {"time": 0.42, "season": 1, "place": "lake", "zoo": "water"},
 	# Fish at four depths each in a lake, from just under the surface to the deepest.
+	# A fish pond (backlog 2г item 18): a pit dug and filled bucket by bucket, roach, perch, tench and a pike let
+	# out into it; the pit still empty with a full bucket in hand («Вылить воду»); a roach in hand over the pond
+	# («Выпустить»). Summer noon, grass hidden.
+	"fish-pond": {"time": 0.45, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "warm": true,
+		"pond": [-3, 2, 7, 5, 2, true], "pond_fish": [["animals:roach", -1, 3.5], ["animals:roach", 0.5, 4], ["animals:roach", 1.5, 3.5],
+		["animals:perch", 0, 5], ["animals:tench", -1.5, 4.5], ["animals:pike", 1, 5]], "settings": {"pixel_scale": 4}},
+	"fish-pond-pit": {"time": 0.45, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "warm": true,
+		"pond": [-2, -3, 5, 3, 2, false], "touch": true, "hands": {"tool": "tools:bucket_full", "facing": "n", "stay": true}},
+	"fish-pond-release": {"time": 0.45, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "warm": true,
+		"pond": [-2, -4, 5, 3, 2, true], "pond_fish": [["animals:roach", 0, -3], ["animals:perch", 1, -2]], "touch": true,
+		"hands": {"tool": "animals:roach", "facing": "n", "stay": true}},
 	"fish-depths": {"time": 0.42, "season": 1, "place": "lake", "depths": ["animals:roach", "animals:pike", "animals:salmon",
 		"animals:catfish"]},
 	# The same in winter: the lake frozen, the fish under its ice not shown.

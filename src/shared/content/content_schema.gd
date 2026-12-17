@@ -329,6 +329,10 @@ const SCHEMAS := {
 		"empties_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"fills_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"fills_salty_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A full vessel that fills a dug pit with water (a fish pond, backlog 2г item 18, ActionsPond.pour): the
+		# action button pours it into the pit in front, and a pit's level fills once as many are poured as it has
+		# cells; the vessel becomes its `empties_to`.
+		"fills_ponds": {"type": "bool", "default": false},
 		# A vessel of water (fresh or sea) holds this much full; its slot keeps how much is
 		# missing (Inventory.water_left, the blue strip on it): drunk in gulps, filled up at
 		# water, from a rain catcher or by the rain (Character), boiled down at a campfire.

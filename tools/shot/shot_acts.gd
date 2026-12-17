@@ -177,6 +177,18 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			main.props.fly_shot([shot.flight, from, at + Vector3(0.0, 0.3, 0.0), 12.0])
 			for i in 30:
 				await process_frame
+	if shot.has("pond_fish"):
+		# Fish let out into a pond (WorldActions.release_fish): [kind, east, south] of the player, the player's own,
+		# swimming about where they were let out.
+		var life = main.session.wildlife
+		for b: Array in shot.pond_fish:
+			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
+			at.y = life.water_top(at.x, at.z)
+			var one = life.release(b[0], at, 0)
+			one.stay = one.pos
+			one.target = one.pos
+		for i in 10:
+			await process_frame
 	if shot.has("beasts"):
 		# Animals [kind, east, south, state] of the player, standing still in that state
 		# (a warning, a bite) and turned toward the player.

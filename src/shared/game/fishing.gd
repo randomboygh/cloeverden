@@ -247,8 +247,11 @@ func _holds(who, line: Line) -> bool:
 
 
 ## How readily animal `a` comes to a float or a fish trap now: 1 in its hours of biting
-## (its `bites`, any when none listed), its `off_hours` out of them.
+## (its `bites`, any when none listed), its `off_hours` out of them. A fish of a pond (let out
+## there by a player, ActionsPond: it has an owner) comes at any hour.
 static func hours_chance(a, clock) -> float:
+	if a.owner >= 0:
+		return 1.0
 	var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
 	var bites: Array = spec.get("bites", [])
 	if bites.is_empty() or clock == null or clock.day_part() in bites:

@@ -320,6 +320,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		places.clearing(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(40, 0, 0), shot.get("fell", false), shot.get("trees", []),
 			shot.get("bank", false))
 		main.player.position += shot.get("offset", Vector3.ZERO)
+	if shot.has("pond"):
+		# A fish pond dug by the player (backlog 2г item 18): places.pond.
+		places.pond(main.world, Vector3i((main.player.position / CELL).floor()), shot.pond)
 	if shot.has("plant"):
 		# Trees grown where they stand on the ground found: [species, cells east, cells south]
 		# of the player (natural ground, unlike a `clearing`).
