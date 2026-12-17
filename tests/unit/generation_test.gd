@@ -1629,16 +1629,19 @@ func _test_bench_world() -> void:
 		var c: Vector3i = t[1]
 		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or w.get_cell(c.x, c.y - 1, c.z) in [Mat.AIR, Mat.WATER]:
 			wrong.append("%s at %s" % [t[0], c])
-	# The town's things (96 in rows, optimization row 16) stand in a clearing: no trunk among them.
-	var town: Vector2i = BenchLand.place("town")
-	gen.generate_area(Vector2i((town.x - 32) >> 4, (town.y - 24) >> 4), Vector2i(((town.x + 32) >> 4) + 1, ((town.y + 24) >> 4) + 1))
+	# The town's things (96 in rows, optimization row 16) and the novelties (the run «Новинки») stand in clearings: no
+	# trunk among them.
+	for block: String in BenchLand.ROWS:
+		var at: Vector2i = BenchLand.place(block)
+		gen.generate_area(Vector2i((at.x - 32) >> 4, (at.y - 24) >> 4), Vector2i(((at.x + 32) >> 4) + 1, ((at.y + 24) >> 4) + 1))
 	for t: Array in things:
 		var c: Vector3i = t[1]
 		for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 			if w.log_col(c.x + d.x, c.z + d.y) != 0:
 				wrong.append("a trunk at %s by %s" % [c, t[0]])
-	_check(wrong.is_empty() and things.size() == 4 + 96 and not gen.decays(),
-		"the benchmark's world has its places (%s), its campfires, lights and town on firm ground: %s %s" % [BenchLand.place_names(),
+	var novelties: int = BenchLand.things_of("novelties").size()
+	_check(wrong.is_empty() and things.size() == 4 + 96 + novelties and novelties >= 10 and not gen.decays(),
+		"the benchmark's world has its places (%s), its campfires, lights, town and novelties on firm ground: %s %s" % [BenchLand.place_names(),
 		wrong, things.size()])
 
 

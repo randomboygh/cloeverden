@@ -146,7 +146,8 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 		+ "casting themselves, as before optimization row 16, set against the town's day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
 	["water", "Water effects", "At the lake, by day."],
-	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."]]
+	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."],
+	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`): all of them left out, then each kind of thing left out in turn (what it gains is what it costs), by day in a storm's wind, against their day; at night each light left out in turn and the northern lights held on, against their night. Their day is set against the forest's day, their night against their day."]]
 ## The playtest switches the run sets, as the settings' fields name them (Settings.CHEAT_SWITCHES): nothing harms the
 ## player meanwhile, and the walk through everything is off but in the walks (_apply); put back after.
 const SAFE := {"no_hunger": true, "no_thirst": true, "no_illness": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
@@ -828,6 +829,12 @@ func _apply(c: Dictionary) -> bool:
 		_tick_every_frame(true)
 	if c.get("sky_every_frame", false):
 		game.sky.every_frame = true
+	for k: String in c.get("held", {}):
+		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
+		game.effects.hold_air(k, c.held[k])
+	if c.has("leave_out"):
+		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
+		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
 	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
@@ -975,6 +982,10 @@ func _undo(c: Dictionary) -> void:
 		_tick_every_frame(false)
 	if c.get("sky_every_frame", false):
 		game.sky.every_frame = false
+	for k: String in c.get("held", {}):
+		game.effects.hold_air(k, -1.0)
+	if c.has("leave_out"):
+		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, false)
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1

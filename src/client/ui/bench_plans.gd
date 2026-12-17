@@ -25,20 +25,25 @@ extends Node
 ##   are threads, a step a frame), the windows opened and built whole as before (optimization row 18), the world turned by
 ##   the turn buttons and the camera put back, a walk through new land (and
 ##   one at the base budget where the frame's room raises it; where worker threads build the chunks, the far chunks
-##   and a walk without them).
+##   and a walk without them);
+## - new: the latest things of the game in rows in a clearing (BenchLand `novelties`: hives with their bees, a wind
+##   chime, a greenhouse, lanterns, rugs…) by day, in a storm's wind, at night with their lights and under the
+##   northern lights (the user's ask 2026-12-17: a run kept up to date with what may cost a frame; NOVELTIES).
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
 
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
+const BenchLand := preload("res://src/shared/world/bench_land.gd")
+const Items := preload("res://src/shared/content/items.gd")
 
 ## The kinds of runs, in the order «Другое» offers them, and their names there.
-const KINDS := ["general", "shadows", "graphics", "weather", "water", "world"]
+const KINDS := ["general", "shadows", "graphics", "weather", "water", "world", "new"]
 const KIND_NAMES := ["[benchmark_general]", "[benchmark_shadows]", "[benchmark_graphics]", "[benchmark_weather]",
-	"[benchmark_water]", "[benchmark_world]"]
+	"[benchmark_water]", "[benchmark_world]", "[benchmark_new]"]
 ## What each kind times, said under its switch.
 const KIND_NOTES := ["[benchmark_general_note]", "[benchmark_shadows_note]", "[benchmark_graphics_note]",
-	"[benchmark_weather_note]", "[benchmark_water_note]", "[benchmark_world_note]"]
+	"[benchmark_weather_note]", "[benchmark_water_note]", "[benchmark_world_note]", "[benchmark_new_note]"]
 ## The base is noon; the other hours tried in the forest: name, hour.
 const BASE_HOUR := 12.0
 const OTHER_HOURS := [["morning", 7.0], ["evening", 19.0]]
@@ -106,6 +111,13 @@ const FIRE_FADES_MS := 4000
 ## The base is timed again before a case once this many were set against it since it was last timed (the device
 ## heating up as it runs: the Huawei's base fell from 19 to 11 fps over a long run, 2026-12-11).
 const AGAIN_AFTER := 8
+## The novelties' cases besides their day (set against the forest's day) and night (against their day): [name, what
+## the case changes]. A feature thread whose thing may cost a frame in a way the day or the night does not show (a
+## wind, an effect held) adds its case here; one that told nothing over a few device runs leaves.
+const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}]]
+## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
+const NOVELTIES_REACH := 24.0
+const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}]]
 ## What «Другое» counts a run at (ms, a phone's): the start in the benchmark's world and the world built on arriving,
 ## a case (settling and timing), a change of the hour or of the shaders (longer settling), a trip to a place.
 const START_EST_MS := 60000
@@ -298,6 +310,7 @@ func _all() -> Array:
 	# then its things drawn unmerged, a mesh each, casting themselves, as before optimization row 16 (DRAW-6).
 	out.append(_case("graphics", "places", "town, day", "town", {"ref": "first", "anchor": true}))
 	out.append(_case("graphics", "drawing", "town, day: things unmerged", "town", {"unmerged": true}))
+	out.append_array(_novelty_cases())
 	out.append(_case("water", "places", "water, day", "water", {"ref": "first", "anchor": true}))
 	for i in 3:
 		if i != v.water_fx:
@@ -334,6 +347,36 @@ func _all() -> Array:
 	var lower := range(PLANTS_CAST_FROM)
 	lower.append(own)
 	out.append_array(_of("shadows", _shadow_cases("field", "fire in ears, night", 0.0, {}, lower)))
+	return out
+
+
+## The run «Новинки»: the novelties by day set against the forest's day; all of them left out, then each kind of
+## thing left out in turn, against it (the user's ask 2026-12-17: the run finds the one that costs, however many came at
+## once); their cases (NOVELTIES); then at night (their lights lit) against their day, each light left out in turn
+## against the night, with what is held there (NOVELTIES_NIGHT). The weather and the hour only where the playtest
+## switches allow them.
+func _novelty_cases() -> Array:
+	var ids := []
+	for t: Array in BenchLand.things_of("novelties"):
+		if not t[0] in ids:
+			ids.append(t[0])
+	var out := [_case("new", "places", "novelties, day", "novelties", {"ref": "first", "anchor": true})]
+	if ids.is_empty():
+		return out
+	out.append(_case("new", "novelties", "novelties, day: all left out", "novelties", {"leave_out": ids}))
+	for id: String in ids:
+		out.append(_case("new", "novelties", "novelties, day: %s left out" % id, "novelties", {"leave_out": [id]}))
+	if not _cheats:
+		return out
+	for n: Array in NOVELTIES:
+		out.append(_case("new", "novelties", n[0], "novelties", n[1]))
+	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
+	for id: String in ids:
+		if float(Items.get_item(id).get("light", 0.0)) > 0.0:
+			out.append(_case("new", "novelties", "novelties, night: %s left out" % id, "novelties",
+				{"hour": 0.0, "leave_out": [id]}))
+	for n: Array in NOVELTIES_NIGHT:
+		out.append(_case("new", "novelties", n[0], "novelties", n[1]))
 	return out
 
 
