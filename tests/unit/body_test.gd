@@ -1000,7 +1000,7 @@ func _test_ground_plant_garden() -> void:
 	var rows: Array = TestGround.garden_rows()
 	var last: Array = rows[rows.size() - 1]
 	gen.generate_area(WorldData.chunk_key(TestGround.GARDEN_X, TestGround.GARDEN_Z),
-		WorldData.chunk_key(TestGround.GARDEN_PLANTS_EAST, last[2] + last[0] + 1) + Vector2i.ONE)
+		WorldData.chunk_key(TestGround.GARDEN_EAST, last[2] + last[0] + 1) + Vector2i.ONE)
 	var garden := true
 	for i in Trees.SPECIES.size():
 		var m: Vector2i = TestGround.garden_middle(0, i)
