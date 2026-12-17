@@ -1270,6 +1270,97 @@ func _body_by_button(main: Node) -> void:
 		"a press of the action button takes it into the bag")
 
 
+## The hint by the mouse pointer (PointerWords, Hud.show_action_tip; the user's picks 2026-12-17): each button's word for
+## its hand, red where it can't be done, shown after a second in one frame or at once with the hint key's setting off
+## only by the key; a click with a full bucket on a pit beside the player is pond work (Controls.pond_at).
+func _pointer_hint(main: Node) -> void:
+	root.size = Vector2i(1280, 720)
+	main.build.leave()
+	main.controls.set_touch(false)
+	main.hud.touch = false
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	await _frames(3)
+	var c = main.controls
+	var view = main.view
+	var feet: Vector3i = c.feet()
+	var screen := func(cell: Vector3i) -> Vector2:
+		return view.container.global_position + view.image_of((Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * main.CELL) * view.view_scale
+	var cap := func(key: String) -> String:
+		var t := Lang.t(key)
+		return t.left(1).to_upper() + t.substr(1)
+	# A cell beside the player with nothing on it to gather or open (the chest set down earlier stands near).
+	var side := Vector2i.ZERO
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+		var probe: Vector3i = Vector3i(feet.x + d.x, feet.y - 1, feet.z + d.y)
+		if main.gathering.target_at(screen.call(probe)).is_empty() and main.gathering.target_at(screen.call(probe - Vector3i(0, 1, 0))).is_empty() \
+				and main.world.is_solid(probe.x, probe.y, probe.z) and main.world.get_cell(probe.x, probe.y + 1, probe.z) == Mat.AIR:
+			side = d
+			break
+	_check(side != Vector2i.ZERO, "a free cell beside the player for the pointer's hint")
+	c.hands[0] = "plants:apple"
+	c.hands[1] = "tools:drum"
+	var near: Vector2 = screen.call(Vector3i(feet.x + side.x, feet.y - 1, feet.z + side.y))
+	var words: Dictionary = c.words.at(near)
+	var rows: Array = words.get("rows", [])
+	_check(rows.size() >= 2 and rows[0][0] == "lmb" and rows[0][1] == cap.call("[eat]") and rows[1][0] == "rmb" and rows[1][1] == cap.call("[play_music]"),
+		"the pointer's hint names each button's work: an apple eaten, a drum played (%s)" % [rows])
+	c.hands[0] = ""
+	c.hands[1] = ""
+	var far_cell := Vector3i(feet.x + 9, 0, feet.z)
+	far_cell.y = main.world.surface_y(far_cell.x, far_cell.z) - 1
+	rows = c.words.at(screen.call(far_cell)).get("rows", [])
+	_check(not rows.is_empty() and not rows[0][2] and rows[0][1] == cap.call("[too_far_n3]"),
+		"ground far off is too far for the bare hand, said in red (%s)" % [rows])
+	# Shown after a second in one frame, not at once.
+	c.action_hints = true
+	c.mouse_pos = near
+	c.tip_clock = 1.0
+	c.update_tip(0.0)
+	_check(not main.hud.action_tip.visible, "the hint waits while the pointer has just come into the frame")
+	await _wait_ms(1100)
+	c.tip_clock = 1.0
+	c.update_tip(0.0)
+	_check(main.hud.action_tip.visible, "the hint shows after a second in one frame")
+	c.action_hints = false
+	await _wait_ms(1100)
+	c.tip_clock = 1.0
+	c.update_tip(0.0)
+	_check(not main.hud.action_tip.visible, "with «Подсказки действий» off the hint shows only by its key")
+	c.action_hints = true
+	c.mouse_pos = Vector2(-1, -1)
+	main.hud.show_action_tip(Vector2.ZERO, {})
+	# A full bucket clicked on a one-cell pit beside the player pours into it: a side where the pit's floor shows
+	# (nothing taller nearer the camera hides it).
+	c.hands[0] = "tools:bucket_full"
+	var was: String = main.player.facing
+	var poured := false
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		var pit_cell := Vector3i(feet.x + d.x, feet.y - 1, feet.z + d.y)
+		if not main.world.is_solid(pit_cell.x, pit_cell.y, pit_cell.z) or main.world.get_cell(pit_cell.x, pit_cell.y + 1, pit_cell.z) != Mat.AIR:
+			continue
+		var had: int = main.world.get_cell(pit_cell.x, pit_cell.y, pit_cell.z)
+		main.world.set_cell(pit_cell.x, pit_cell.y, pit_cell.z, Mat.AIR)
+		# The pit's far wall, which the camera sees (its floor hides behind the near rim).
+		var pour: Vector2 = view.container.global_position + view.image_of((Vector3(pit_cell) + Vector3(0.5, 0.5, 0.05)) * main.CELL) * view.view_scale
+		var hit: Dictionary = c.pick(pour)
+		if not hit.is_empty() and hit.cell + hit.normal == pit_cell:
+			main.player.facing = "n" if d.y > 0 else "s"
+			var facing: String = main.player.facing
+			_check(c.pond_at(pour) == "pour" and main.player.facing == facing,
+				"a full bucket at a pit beside the player is poured by a click, the way faced left as it was")
+			rows = c.words.at(pour).get("rows", [])
+			_check(not rows.is_empty() and rows[0][1] == cap.call("[pour_water]"), "the hint says the bucket is poured (%s)" % [rows])
+			poured = true
+		main.world.set_cell(pit_cell.x, pit_cell.y, pit_cell.z, had)
+		if poured:
+			break
+	_check(poured, "a pit beside the player whose floor the pointer reaches")
+	c.hands[0] = ""
+	main.player.facing = was
+	await _frames(2)
+
+
 ## What the parts of _run() share, set as they run.
 var main: Node
 var mm
@@ -1766,6 +1857,7 @@ func _run_clear_data() -> void:
 	_check(DirAccess.get_files_at(wipe).is_empty() and Array(DirAccess.get_directories_at(wipe)) == ["logs"],
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
+	await _pointer_hint(main)
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)

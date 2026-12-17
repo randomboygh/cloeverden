@@ -1358,8 +1358,10 @@ func pond_at(pos: Vector2, keep := false) -> String:
 	var hit := pick(pos)
 	if hit.is_empty():
 		return ""
+	# The open cell before the face under the pointer: a pit's floor is mostly hidden by its near rim, its far wall shows.
+	var at: Vector3i = hit.cell + hit.normal
 	var p: Vector3 = game.player.position / CELL
-	var to := Vector2(hit.cell.x + 0.5 - p.x, hit.cell.z + 0.5 - p.z)
+	var to := Vector2(at.x + 0.5 - p.x, at.z + 0.5 - p.z)
 	if to.length() < POND_CLICK_NEAR or to.length() > POND_CLICK_FAR:
 		return ""
 	var was: String = game.player.facing
