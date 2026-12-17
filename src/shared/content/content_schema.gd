@@ -1255,6 +1255,9 @@ const SCHEMAS := {
 		# How many cards side by side draw one frame (a sapling wider than a crop): the
 		# sprite's frames are each `across` columns of PLANT_W px, left to right.
 		"across": {"type": "int", "min": 1, "max": 4, "default": 1},
+		# About half the plants are drawn mirrored left to right, by where they stand (grass.gdshader `mirrored`); false
+		# for a picture with a light drawn on one side (a mushroom's cap, a pumpkin), which would show from the other.
+		"mirror": {"type": "bool", "default": true},
 		# bare: open ground other than grass (the sand and stone of a desert: cacti); water:
 		# the surface of still water (a lake, a pond, a swamp's pools; not the sea, not a river),
 		# its picture lying flat on it (water lilies; Grass.on_water).

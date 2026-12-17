@@ -1981,6 +1981,8 @@
 "[field.plants.frames.about]": "Frames in its picture"
 "[field.plants.across]": "Across"
 "[field.plants.across.about]": "Cards side by side for one frame"
+"[field.plants.mirror]": "Mirror"
+"[field.plants.mirror.about]": "Draw about half of them mirrored for variety; off if the light is drawn on one side"
 "[field.plants.grows]": "Grows"
 "[field.plants.grows.about]": "Where it grows"
 "[field.plants.near_water]": "Near water"

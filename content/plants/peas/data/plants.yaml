@@ -19,6 +19,7 @@
   kind: giant
   title: "[plants.plants.giant_peas]"
   sprite: giant_peas
+  mirror: false
   across: 2
   sway: 0.05
   gives: {peas: 30}

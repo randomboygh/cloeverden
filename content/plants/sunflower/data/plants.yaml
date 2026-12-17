@@ -35,6 +35,7 @@
   kind: giant
   title: "[plants.plants.giant_sunflower]"
   sprite: giant_sunflower
+  mirror: false
   across: 2
   sway: 0.15
   gives: {sunflower_seeds: 70}
