@@ -19,7 +19,7 @@ static func picture(name: String) -> Image:
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
 			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn",
-			"paving", "boardwalk", "coral_pink", "coral_orange", "coral_purple"]:
+			"paving", "boardwalk", "reef"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -165,19 +165,19 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			if vein:
 				return _vary(Color(0.78, 0.77, 0.72), rng, 0.03)
 			return _vary(STONE, rng, 0.03)
-		"coral_pink", "coral_orange", "coral_purple":
-			# A reef: knobbly heads and branches of coral, lit tips, dark gaps of sand between.
-			var base: Color = {"coral_pink": Color(1.0, 0.42, 0.55), "coral_orange": Color(1.0, 0.55, 0.18),
-				"coral_purple": Color(0.72, 0.36, 0.95)}[name]
+		"reef":
+			# A reef's floor: pale rubble of dead coral, knobbly lumps lit on top, pink and orange crumbs, sand between.
 			var r := rng.randf()
 			var knob := ((px * 7 + py * 3 + kind * 5) % 9 < 2) or ((px + py * 5) % 13 == 0)
-			if r < 0.12:
-				return _vary(Color(0.82, 0.78, 0.66), rng, 0.03)
+			if r < 0.05:
+				return _vary(Color(0.92, 0.52, 0.6), rng, 0.04)
+			if r < 0.09:
+				return _vary(Color(0.95, 0.64, 0.36), rng, 0.04)
 			if knob:
-				return _vary(base * 1.18, rng, 0.03)
-			if r > 0.9:
-				return _vary(base * 0.72, rng, 0.03)
-			return _vary(base, rng, 0.04)
+				return _vary(Color(0.93, 0.88, 0.8), rng, 0.03)
+			if r > 0.88:
+				return _vary(Color(0.62, 0.58, 0.54), rng, 0.03)
+			return _vary(Color(0.82, 0.76, 0.68), rng, 0.04)
 		"platinum_ore":
 			# Dark heavy rock with dull grey-white grains.
 			var r := rng.randf()

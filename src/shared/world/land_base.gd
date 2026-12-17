@@ -355,7 +355,7 @@ const ISLAND_STEEP := 3.0
 const ISLAND_FADE := 40.0
 ## What lay.island says of a column: none, the reef round an island (out to ISLAND_REEF cells
 ## from its shore, where the sea is ISLAND_REEF_DEEP levels deep at most and the climate's warmth
-## ISLAND_REEF_WARM or more, corals in patches where the soil noise is over ISLAND_CORAL), or its
+## ISLAND_REEF_WARM or more, its rubble (role coral, where the corals stand) in patches where the soil noise is over ISLAND_CORAL), or its
 ## land, ISLE_LAND plus how far in from the shore in hundredths of the way to its middle. The land
 ## rises ISLAND_RISE levels over the coast's, all of it by 40% of the way in; in from ISLAND_ROCK of
 ## the way a knoll of rock rises a level more each ISLAND_ROCK_STEP, its ore ISLAND_ORE_EASE more

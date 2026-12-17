@@ -1271,9 +1271,10 @@ const SCHEMAS := {
 		"mirror": {"type": "bool", "default": true},
 		# bare: open ground other than grass (the sand and stone of a desert: cacti); water:
 		# the surface of still water (a lake, a pond, a swamp's pools; not the sea, not a river),
-		# its picture lying flat on it (water lilies; Grass.on_water).
-		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare", "water"], "default": "meadow"},
-		# A plant that grows on water does so where the water is at most this many cells deep.
+		# its picture lying flat on it (water lilies; Grass.on_water); seafloor: the floor under the sea, standing on
+		# its own ground (`on`), picked from the surface over it (corals on a reef; Grass.on_floor).
+		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare", "water", "seafloor"], "default": "meadow"},
+		# A plant that grows on water (or on the sea's floor) does so where the water is at most this many cells deep.
 		"water_depth": {"type": "int", "min": 1, "max": 16, "default": 4},
 		# A custom plant grows only within this many cells of water (a sundew round the bog
 		# pools; Grass._near_water); 0 anywhere its `grows` says.

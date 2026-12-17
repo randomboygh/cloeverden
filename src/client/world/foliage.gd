@@ -484,6 +484,32 @@ static func _column(job: Job, x: int, z: int) -> void:
 		Grass.on_water(w, x, y, z, floating, rng)
 		for kind in floating:
 			_float(job, kind, Vector3(x + rng.randf_range(0.2, 0.8), y + w.water_top(y), z + rng.randf_range(0.2, 0.8)), rng)
+	# The sea's floor under the water: what stands on a reef (corals, Grass.on_floor), not once picked from the
+	# surface over it (Grass.floating keeps it as that cell's turf).
+	var floors: int = ~(air | ch.water[col] | ch.leaf[col]) & w.all_bits & (ch.water[col] >> 1)
+	while floors != 0:
+		var bit := floors & -floors
+		floors ^= bit
+		var y := WorldData.level_of(bit)
+		var i := y * layer + col
+		if not Grass.floor_ground(cells[i]):
+			continue
+		var top := y + 1
+		while ch.water[col] & (1 << (top + 1)):
+			top += 1
+		if not turf.is_empty() and turf.has(Vector3i(x, top, z)):
+			continue
+		rng.seed = hash(Vector3i(x, y, z))
+		var standing: Array[int] = []
+		Grass.on_floor(w, x, y, z, standing, rng)
+		var mask := WorldData.FULL & ~(shapes[i] & 15)
+		for kind in standing:
+			var fx := rng.randi_range(1, 7) / 8.0
+			var fz := rng.randi_range(1, 7) / 8.0
+			var h: float = 1.0 if mask == WorldData.FULL else w.surface_height(x, y, z, fx, fz)
+			put(grass, Vector3(x + fx, y + h, z + fz) * CELL)
+			_put4(grass, float(kind), rng.randf_range(0.88, 1.1), rng.randf(), 0.0)
+			job.ng += 1
 	if w.trees.has(Vector2i(x, z)):
 		_foot_grass(job, x, z)
 	if x & 1 == 0 or z & 1 == 0:

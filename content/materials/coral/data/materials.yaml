@@ -1,36 +1,14 @@
-# Corals: the reefs on the shallow sea floor round far islands in a warm sea (role: coral; new worlds, the world
-# setting islands 1, see LandLayout): patches of pink, orange and violet coral, each colour in blocks of eight cells,
-# seen through the clear water. A pickaxe breaks pieces of coral off them. Fields as for the core's materials
+# The reef: the shallow sea floor round far islands in a warm sea (role: coral; new worlds, the world setting
+# islands 1, see LandLayout), pale coral rubble two cells under the water, on which the corals stand (the plant
+# coral, data/plants.yaml). A pickaxe breaks it up into stone. Fields as for the core's materials
 # (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod.
-- id: coral_pink
-  title: "[materials.materials.coral_pink]"
+- id: reef
+  title: "[materials.materials.reef]"
   role: coral
   priority: 2
   side_fray: 4
   ground: rock
-  item: coral
-  hardness: 2
-  toughness: 2
-  step: step_stone
-  hit: hit_stone
-- id: coral_orange
-  title: "[materials.materials.coral_orange]"
-  role: coral
-  priority: 2
-  side_fray: 4
-  ground: rock
-  item: coral
-  hardness: 2
-  toughness: 2
-  step: step_stone
-  hit: hit_stone
-- id: coral_purple
-  title: "[materials.materials.coral_purple]"
-  role: coral
-  priority: 2
-  side_fray: 4
-  ground: rock
-  item: coral
+  item: resources:stone
   hardness: 2
   toughness: 2
   step: step_stone

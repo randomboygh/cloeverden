@@ -792,6 +792,8 @@
 "[field.materials.role.about]": "Для чего его берёт мир (пляж, руда, ствол…)"
 "[field.materials.veins]": "Жилы"
 "[field.materials.veins.about]": "Доля жил этой руды в камне"
+"[field.materials.island_veins]": "Жилы на островах"
+"[field.materials.island_veins.about]": "Доля жил этой руды в скале дальних островов (-1: как «Жилы»)"
 "[field.materials.priority]": "Приоритет"
 "[field.materials.priority.about]": "Какой материал побеждает на стыке"
 "[field.materials.ground]": "Грунт"

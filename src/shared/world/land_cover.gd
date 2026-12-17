@@ -177,10 +177,10 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				top = beach if soil[j] < soil_t else bank
 			if isles[j] == ISLE_REEF and feature == OCEAN and height >= sea - ISLAND_REEF_DEEP and t >= ISLAND_REEF_WARM \
 					and soil[j] > coral_t and not Mat.CORALS.is_empty():
-				# A reef round a far island in a warm sea: patches of corals, their colours in
-				# patches of the dune noise.
+				# A reef round a far island in a warm sea: patches of its rubble (the corals stand on
+				# it, Grass.on_floor), each of the reef materials in patches of the dune noise.
 				top = Mat.CORALS[mini(Mat.CORALS.size() - 1, dunes[j] * Mat.CORALS.size() / 256)]
-				# A reef grows up towards the light: its corals stand ISLAND_REEF_TOP under the water.
+				# A reef grows up towards the light: it lies ISLAND_REEF_TOP under the water.
 				height = maxi(height, sea - ISLAND_REEF_TOP)
 		elif feature == CANYON:
 			b = _biome(Biomes.BEACH)
