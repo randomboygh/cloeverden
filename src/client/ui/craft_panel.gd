@@ -21,6 +21,7 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
@@ -660,8 +661,9 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		return
 	# At a vat (`had` the dye the thing is in now): only the dyes it is not in.
 	var dyes := [""] if had == "-" else []
-	for id: String in Items.IDS:
-		if Items.is_dye(id) and inv.count(id) > 0 and id != had:
+	# In the painter's order (greys, then the colours round the wheel), not the item order.
+	for id: String in Picture.palette():
+		if inv.count(id) > 0 and id != had:
 			dyes.append(id)
 	# No dye in the bag (only «own colours» to pick): the row is not shown (at a vat as it was).
 	if had == "-" and dyes.size() <= 1:
