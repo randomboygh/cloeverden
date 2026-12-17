@@ -1561,6 +1561,22 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A wasp nest (plants/wasp_nest): a grey paper ball hung from a twig, its layers in wavy bands, the dark way
+	# in at the bottom.
+	"wasp_nest": [["linen", "bark", "coal"], [
+		"............",
+		".....ff.....",
+		".....ef.....",
+		"...abccba...",
+		"..abccddcb..",
+		"..bbbbaabb..",
+		".abccdcccba.",
+		".abbbbbaab..",
+		"..abcccdcb..",
+		"..abbaabba..",
+		"...abjjba...",
+		".....ii.....",
+	]],
 	# Beekeeping (plants/beekeeping): a hanging cluster of bees (the colony), a honeycomb slab of cells, a clay
 	# pot of honey running over its rim, a round cake of beeswax, a jar of jam under a cloth tied with cord (each
 	# berry its colour), a round honey gingerbread with a white glaze.

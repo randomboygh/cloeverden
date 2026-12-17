@@ -112,7 +112,12 @@ func _gather_work(who, work: Dictionary) -> Dictionary:
 	var t: Dictionary = who.tool()
 	var at: Vector3 = Vector3(work.bush) + Vector3(0.5, 0.4, 0.5) if work.has("bush") \
 		else Vector3(trunk_cell(who, work.tree)) + Vector3(0.5, 0.5, 0.5)
-	return _work(skilled(who, _gather_role(t), t.swing), "", at * CELL, Mat.LEAVES)
+	var done := _work(skilled(who, _gather_role(t), t.swing), "reach" if work.has("tree") else "", at * CELL, Mat.LEAVES)
+	# Hands shook the tree (backlog 2г.2): the client sways its crown (TreeHits.shake_by_hand), others see
+	# the reach at its trunk (Others).
+	if work.has("tree"):
+		done.shake = true
+	return done
 
 
 ## The water in front of `who` the action button drinks from, or fills the vessel in hand

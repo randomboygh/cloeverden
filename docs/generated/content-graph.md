@@ -24,7 +24,7 @@ A new world starts by record `core:default` «Standard start».
 
 | Depth | Items |
 |---|---|
-| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Mushroom spores, Glowing mushroom spores, Morel spores, Peas, Pumpkin seeds, Pumpkin, Raspberry, Reed seeds, Turnip seeds, Turnip, Water lily seeds, Woad leaves, Woad seeds, Fiber, Moss, Moss spores, Peat, Salt, Snow, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Birch catkin, Bird cherry, Ceiba pod, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Puffball, Puffball spores, Driftwood, Seaweed, Hare fluff, Flax seeds, Flax stems, Nettle leaves, Nettle seeds, Sundew leaves, Sundew seeds, Seed, Evening primrose flowers, Evening primrose seeds, Sunflower seeds, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip |
+| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Mushroom spores, Glowing mushroom spores, Morel spores, Peas, Pumpkin seeds, Pumpkin, Raspberry, Reed seeds, Turnip seeds, Turnip, Wasp nest, Water lily seeds, Woad leaves, Woad seeds, Fiber, Moss, Moss spores, Peat, Salt, Snow, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Birch catkin, Bird cherry, Ceiba pod, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Puffball, Puffball spores, Driftwood, Seaweed, Hare fluff, Flax seeds, Flax stems, Nettle leaves, Nettle seeds, Sundew leaves, Sundew seeds, Seed, Evening primrose flowers, Evening primrose seeds, Sunflower seeds, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip |
 | 1 | Campfire, Roast mushrooms, Baked pumpkin, Cord, Bandage, Wattle, Woven hat, Bait, Pebbles, Torch, Raw meat, Hide, Bone, Fluffy yarn, Linen thread, Flour, Flower wreath, Roasted seeds, Ash, Apple juice, Turnip in brine, Carrot in brine |
 | 2 | Copper ore, Crystal, Poultice, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Perch, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Insect net, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Roast meat, Salted meat, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Wind chime |
 | 3 | Log, Roast fish, Cut stone, Arrow, Drying rack, Fat, Tooth, Salted fish, Pipe, Shell beads, Bone amulet, Kiln, Hide rug, Hide on the wall, Stone axe, Bone needle, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Slate |
@@ -101,6 +101,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Bush `plants:shrub_bush` | 5 | dig out: Bush | plants: Bush |
 | Turnip seeds `plants:turnip_seeds` | 0 | mow: Turnip, Tall grass | grows: Turnip |
 | Turnip `plants:turnip` | 0 | mow: Turnip | feeds_on: Hare; into recipes: Meat stew, Turnip in brine, Vegetable stew, Mushroom stew; food |
+| Wasp nest `plants:wasp_nest` | 0 | gather: Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Fan palm, Linden, Mangrove, Maple, Oak, Palm, Poplar, Red maple, Rowan, Willow | fuel |
 | Water lily seeds `plants:water_lily_seeds` | 0 | mow: Water lily | grows: Water lily |
 | Woad leaves `plants:woad_leaves` | 0 | mow: Woad | into recipes: Blue dye |
 | Woad seeds `plants:woad_seeds` | 0 | mow: Woad | grows: Woad |
@@ -659,27 +660,27 @@ same as in the game). What is the same for several records is one line.
 | What | Action | Gives | By |
 |---|---|---|---|
 | Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Oak, Palm, Pine, Poplar, Red maple, Rowan, Spruce, Willow | fell | Log | Stone axe, Copper axe, Bronze axe, Iron axe, Steel axe |
-| Acacia | gather | Acacia pod, Branch | hands |
-| Apple tree | gather | Apple seeds, Branch, Apple | hands |
-| Birch | gather | Birch catkin, Branch | hands |
-| Bird cherry | gather | Bird cherry, Branch | hands |
-| Ceiba | gather | Ceiba pod, Branch | hands |
-| Cherry | gather | Cherry pit, Branch, Cherries | hands |
+| Acacia | gather | Wasp nest, Acacia pod, Branch | hands |
+| Apple tree | gather | Wasp nest, Apple seeds, Branch, Apple | hands |
+| Birch | gather | Wasp nest, Birch catkin, Branch | hands |
+| Bird cherry | gather | Wasp nest, Bird cherry, Branch | hands |
+| Ceiba | gather | Wasp nest, Ceiba pod, Branch | hands |
+| Cherry | gather | Wasp nest, Cherry pit, Branch, Cherries | hands |
 | Dead tree | gather | Branch | hands |
-| Fan palm | gather | Fan palm fruit, Branch | hands |
+| Fan palm | gather | Wasp nest, Fan palm fruit, Branch | hands |
 | Fir | gather | Fir cone, Branch | hands |
 | Larch | gather | Larch cone, Branch | hands |
-| Linden | gather | Linden nutlets, Branch | hands |
-| Mangrove | gather | Mangrove propagule, Branch | hands |
-| Maple | gather | Maple samara, Branch | hands |
-| Oak | gather | Acorn, Branch | hands |
-| Palm | gather | Sprouted coconut, Branch, Coconut | hands |
+| Linden | gather | Wasp nest, Linden nutlets, Branch | hands |
+| Mangrove | gather | Wasp nest, Mangrove propagule, Branch | hands |
+| Maple | gather | Wasp nest, Maple samara, Branch | hands |
+| Oak | gather | Wasp nest, Acorn, Branch | hands |
+| Palm | gather | Wasp nest, Sprouted coconut, Branch, Coconut | hands |
 | Pine | gather | Pine cone, Branch | hands |
-| Poplar | gather | Poplar fluff, Branch | hands |
-| Red maple | gather | Red maple samara, Branch | hands |
-| Rowan | gather | Rowan seeds, Branch, Rowan | hands |
+| Poplar | gather | Wasp nest, Poplar fluff, Branch | hands |
+| Red maple | gather | Wasp nest, Red maple samara, Branch | hands |
+| Rowan | gather | Wasp nest, Rowan seeds, Branch, Rowan | hands |
 | Spruce | gather | Cone, Branch | hands |
-| Willow | gather | Willow catkin, Branch | hands |
+| Willow | gather | Wasp nest, Willow catkin, Branch | hands |
 
 ### Bushes
 
@@ -1114,7 +1115,7 @@ from the smaller depth to the larger.
 
 Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things made from them by hand. Chains of up to 2 steps from the start.
 
-- Materials: Rot, Woad leaves, Fiber, Moss, Seashell, Feather, Ochre, Murex snail, Flint, Branch, Small carcass, Carcass, Driftwood, Hare fluff, Flax stems, Nettle leaves, Sundew leaves, Evening primrose flowers, Thyme sprigs, Mint sprigs, Fireweed leaves, Bait, Pebbles, Hide, Bone, Fluffy yarn, Linen thread, Flour, Turnip in brine, Carrot in brine.
+- Materials: Rot, Wasp nest, Woad leaves, Fiber, Moss, Seashell, Feather, Ochre, Murex snail, Flint, Branch, Small carcass, Carcass, Driftwood, Hare fluff, Flax stems, Nettle leaves, Sundew leaves, Evening primrose flowers, Thyme sprigs, Mint sprigs, Fireweed leaves, Bait, Pebbles, Hide, Bone, Fluffy yarn, Linen thread, Flour, Turnip in brine, Carrot in brine.
 - Food: Blueberry, Prickly pear fruit, Cranberry, Currant, Carrot, Mushroom, Glowing mushroom, Morels, Peas, Pumpkin, Raspberry, Turnip, Apple, Banana, Cherries, Coconut, Rowan, Puffball, Seaweed, Sunflower seeds, Rose hip, Roast mushrooms, Baked pumpkin, Raw meat, Roasted seeds, Apple juice, Roast meat, Salted meat.
 - Healing: Bandage, Poultice.
 - Clothes and bags: Woven hat, Flower wreath.

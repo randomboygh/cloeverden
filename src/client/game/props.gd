@@ -28,6 +28,7 @@ const InsectCase := preload("res://src/client/view/insect_case.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
+const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
 const CELL := WorldData.CELL
@@ -137,6 +138,16 @@ var _drops_shown := {}
 ## vertex, vertices, its sack's glow or null] apiece. A thing taken up is folded away in
 ## the mesh as it is (`_fold_taken`), not the whole mesh made again.
 var _drop_spans := {}
+## Things shaken off a tree falling onto their places, by chunk: [their record, their model] (_drop_from).
+var _dropping := {}
+## The things that came lately, [when (msec), chunk, record], for a shake told after them (_on_shaken).
+var _fresh: Array = []
+const FRESH_MS := 600
+## Their fall: the pull down (world units a second squared), how much later than the shake one may leave the
+## crown (seconds), how high it hops as it lands (world units).
+const SHAKEN_G := 24.0
+const SHAKEN_SPREAD := 0.5
+const SHAKEN_HOP := 0.06
 ## The longest things newly fallen wait for their chunk to be rebuilt, ms.
 const DROPS_HOLD_MS := 4000
 ## Where the player's own sack of their death lies while they are dead, INF none: it is
@@ -146,6 +157,8 @@ var _own_sack := Vector3.INF
 
 ## The bees of the hives set down (Bees).
 var bees
+## The wasps of the nests shaken off trees (WaspSwarms).
+var wasps
 ## The wind chimes and the sundials set down (GardenDecor).
 var decor
 
@@ -153,6 +166,7 @@ var decor
 func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
+	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 
 
@@ -639,6 +653,7 @@ func update() -> void:
 	if not _vanes.is_empty():
 		_turn_vanes()
 	bees.update()
+	wasps.update()
 	decor.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
@@ -1163,17 +1178,30 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 			_drops_held[key] = since
 			return
 	_drops_held.erase(key)
+	var had: int = _drops_shown.get(key, 0)
 	hide_drops(key)
 	if not game.chunks.is_shown(key):
 		return
 	_drops_shown[key] = count
+	# What came under a crown hands just shook drops from it (backlog 2г.2, TreeHits.shaken_over).
+	if trees != null and not trees.shaken.is_connected(_on_shaken):
+		trees.shaken.connect(_on_shaken)
+	if count > had:
+		var list: Array = game.world.drops_at(key)
+		for i in range(had, count):
+			if _fresh.size() > 64:
+				_fresh.pop_front()
+			_fresh.append([Time.get_ticks_msec(), key, list[i]])
+			var over: Array = trees.shaken_over(list[i][1]) if trees != null else []
+			if over.is_empty() or Creatures.is_body(list[i]) or not _drop_from(key, list[i], over[0], over[1]):
+				wasps.stir(list[i])
 	var nodes := []
 	var spans := {}
 	var parts := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(),
 		PackedVector2Array(), PackedColorArray()]
 	for d: Array in game.world.drops_at(key):
 		var arrays := _arrays_of(d[0])
-		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d):
+		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d):
 			continue
 		var span := [d[0], parts[0].size(), (arrays[0] as PackedVector3Array).size(), null]
 		if not spans.has(d[1]):
@@ -1208,6 +1236,87 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		nodes.append(node)
 		_drop_spans[key] = spans
 	drop_nodes[key] = nodes
+
+
+## Thing `d` lying in chunk `key` falls onto its place from `height` world units over it, `delay` seconds
+## from now: a model of its own until it lands, when the chunk's things are drawn again with it
+## (show_drops leaves it out meanwhile, _dropping_now). False when it has no model to drop.
+func _drop_from(key: Vector2i, d: Array, height: float, delay: float) -> bool:
+	var arrays := _arrays_of(d[0])
+	if arrays.is_empty() or height <= 0.0:
+		return false
+	var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
+	var surface := []
+	surface.resize(Mesh.ARRAY_MAX)
+	surface[Mesh.ARRAY_VERTEX] = Transform3D(turn.scaled(Vector3.ONE / 16.0), Vector3.ZERO) * (arrays[0] as PackedVector3Array)
+	surface[Mesh.ARRAY_NORMAL] = Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array)
+	surface[Mesh.ARRAY_TEX_UV] = arrays[2]
+	surface[Mesh.ARRAY_TEX_UV2] = arrays[3]
+	surface[Mesh.ARRAY_COLOR] = arrays[4]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = game.world_mat
+	node.layers = PixelView.LAYER_THINGS
+	node.extra_cull_margin = CULL_MARGIN
+	var to: Vector3 = d[1]
+	node.position = to + Vector3(0.0, height, 0.0)
+	game.world_root.add_child(node)
+	if not _dropping.has(key):
+		_dropping[key] = []
+	var one := [d.duplicate(), node]
+	_dropping[key].append(one)
+	var tw := node.create_tween()
+	# Off the crown at a random moment of the shake, falling as a thing falls (from rest, faster and faster).
+	tw.tween_interval(delay + randf() * SHAKEN_SPREAD)
+	tw.tween_property(node, "position", to, sqrt(2.0 * height / SHAKEN_G)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(node, "position", to + Vector3(0.0, SHAKEN_HOP, 0.0), 0.08).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "position", to, 0.08).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_dropped.bind(key, one))
+	return true
+
+
+## Hands shook a tree with its foot at `foot` (TreeHits.shaken): the things that came under it just before
+## (FRESH_MS, their chunk drawn before the shake was told) drop from its crown all the same.
+func _on_shaken(_foot: Vector3) -> void:
+	var trees = game.effects.trees
+	var now := Time.get_ticks_msec()
+	var redraw := {}
+	for f: Array in _fresh:
+		if now - int(f[0]) > FRESH_MS or _dropping_now(f[1], f[2]):
+			continue
+		var over: Array = trees.shaken_over(f[2][1])
+		if not over.is_empty() and not Creatures.is_body(f[2]) and game.world.drops_at(f[1]).has(f[2]):
+			if _drop_from(f[1], f[2], over[0], over[1]):
+				wasps.hold(f[2][1])
+				redraw[f[1]] = true
+	for key: Vector2i in redraw:
+		show_drops(key, true)
+
+
+## Thing `one` ([its record, its model]) shaken off a tree landed: it joins chunk `key`'s things drawn.
+func _dropped(key: Vector2i, one: Array) -> void:
+	if is_instance_valid(one[1]):
+		one[1].queue_free()
+	var list: Array = _dropping.get(key, [])
+	list.erase(one)
+	if list.is_empty():
+		_dropping.erase(key)
+	if game.sound != null:
+		game.sound.play("place", one[0][1], 0.35, 1.5)
+	# A wasp nest lets its swarm out as it lands (Wasps.WAKE).
+	wasps.stir(one[0])
+	if game.chunks.is_shown(key):
+		show_drops(key, true)
+
+
+## Whether thing `d` of chunk `key` is still falling off a tree (_drop_from).
+func _dropping_now(key: Vector2i, d: Array) -> bool:
+	for one: Array in _dropping.get(key, []):
+		if one[0] == d:
+			return true
+	return false
 
 
 ## Shows a little heap of the fertiliser's model (the first item with `fertilises`, compost) on
