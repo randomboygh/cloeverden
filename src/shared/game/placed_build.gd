@@ -278,7 +278,7 @@ func take_up(who, e: Dictionary) -> bool:
 	var inv = who.inventory
 	var full: bool = e.items != null and not e.items.is_empty()
 	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them.
-	if (inv.add(e.item, 1, 0, e.items.to_dict()) if full else who.give(e.item, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
+	if (inv.add(e.item, 1, 0, e.items.to_dict(), Inventory.NORMAL, e.get("text", "")) if full else who.give(e.item, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	if full:

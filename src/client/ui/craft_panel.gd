@@ -107,7 +107,8 @@ var _dye := ""
 ## At a dye vat: the cells of the things of the bag that can be dyed (reused, by
 ## order), the bag slot of the one chosen, and the line of «Перекрасить | Отмыть».
 var _vat_cells := []
-var _vat_slot := -1
+## The thing chosen at a dye vat: "s<slot>" of the bag, "c<x,y,z>" set down near it ("" none).
+var _vat_pick := ""
 var _vat_line: HBoxContainer
 var _redye: Button
 var _wash: Button
@@ -527,6 +528,10 @@ func refresh_now() -> void:
 		on_layout.call()
 
 
+## The dye vat's tab of the things set down near it (_wear_tabs).
+const NEAR_TAB := "near"
+
+
 ## The tabs of a dye vat (_wear_tabs): «Все» ("") first, then where the things of the bag
 ## that can be dyed are worn, of those in `worn` (slot -> true), in the order of the
 ## person panel's slots; each with the picture of that slot when empty. The keys, pictures and
@@ -706,54 +711,72 @@ func _at_vat() -> bool:
 	return not _station.is_empty() and Items.get_item(_station.item).get("washes", "") != ""
 
 
-## At a dye vat: a cell for each thing of the bag that can be dyed (in its colours now),
-## the one chosen in the panel with its «Краситель» row (the dyes of the bag but its own)
-## and the buttons, each lit only when it can be done.
+## At a dye vat: a cell for each thing of the bag that can be dyed (in its colours now) and for each
+## thing set down near the vat that can (Workshop.placed_to_redye: furniture, a rug, dyed where it
+## stands; their own tab «Рядом»), the one chosen in the panel with its «Краситель» row (the dyes of
+## the bag but its own) and the buttons, each lit only when it can be done.
 func _show_vat() -> void:
 	var inv = game.character.inventory
-	var slots := []
+	var shop = game.workshop
+	var set_down: Array = shop.placed_to_redye()
 	var worn := {}
 	for i in inv.slots.size():
 		if inv.slots[i] != null and Items.dyeable(inv.slots[i][0]):
 			worn[Items.wear_on(inv.slots[i][0])] = true
 	var tabs := wear_kinds(worn)
+	if not set_down.is_empty():
+		tabs[0].append(NEAR_TAB)
+		tabs[1][NEAR_TAB] = ItemIcons.of_item(_station.item)
+		tabs[2][NEAR_TAB] = "[set_down_near_the_vat]"
 	_wear_tabs.set_tabs(tabs[0], tabs[1], tabs[2])
-	for i in inv.slots.size():
-		if inv.slots[i] != null and Items.dyeable(inv.slots[i][0]) \
-				and (_wear_tabs.chosen == "" or Items.wear_on(inv.slots[i][0]) == _wear_tabs.chosen):
-			slots.append(i)
+	# [key, item, dye now]: "s<slot>" a thing of the bag, "c<x,y,z>" one set down.
+	var picks := []
+	if _wear_tabs.chosen != NEAR_TAB:
+		for i in inv.slots.size():
+			if inv.slots[i] != null and Items.dyeable(inv.slots[i][0]) \
+					and (_wear_tabs.chosen == "" or Items.wear_on(inv.slots[i][0]) == _wear_tabs.chosen):
+				picks.append(["s%d" % i, inv.slots[i][0], Inventory.dye_of(inv.slots[i])])
+	if _wear_tabs.chosen in ["", NEAR_TAB]:
+		for e: Dictionary in set_down:
+			picks.append(["c%d,%d,%d" % [e.cell.x, e.cell.y, e.cell.z], e.item, str(e.get("text", ""))])
 	_empty.text = "[nothing_in_the_bag_can_be]"
-	_empty.visible = slots.is_empty()
-	_scroll.visible = not slots.is_empty()
-	if not slots.has(_vat_slot):
-		_vat_slot = slots[0] if not slots.is_empty() else -1
-	while _vat_cells.size() < slots.size():
+	_empty.visible = picks.is_empty()
+	_scroll.visible = not picks.is_empty()
+	var chosen: Array = []
+	for pick: Array in picks:
+		if pick[0] == _vat_pick:
+			chosen = pick
+	if chosen.is_empty():
+		chosen = picks[0] if not picks.is_empty() else []
+		_vat_pick = chosen[0] if not chosen.is_empty() else ""
+	while _vat_cells.size() < picks.size():
 		var cell = HotbarSlot.new(slot)
 		cell.on_release = true
 		cell.pressed.connect(func() -> void:
 			if _drag.take_tap():
-				_vat_slot = int(cell.get_meta("slot", -1))
+				_vat_pick = str(cell.get_meta("pick", ""))
 				refresh_now())
 		_grid.add_child(cell)
 		_vat_cells.append(cell)
-	for k in slots.size():
-		var i: int = slots[k]
+	for k in picks.size():
 		var cell = _vat_cells[k]
-		var id: String = inv.slots[i][0]
-		var had := Inventory.dye_of(inv.slots[i])
+		var id: String = picks[k][1]
+		var had: String = picks[k][2]
 		cell.visible = true
 		cell.custom_minimum_size = Vector2(slot, slot)
-		cell.set_meta("slot", i)
+		cell.set_meta("pick", picks[k][0])
 		cell.texture = ItemIcons.dyed(id, had) if had != "" else ItemIcons.of_item(id)
 		cell.tooltip_text = Lang.t(Items.title(id)) + (Lang.f("[dyed_with_s]", [Items.title(had)]) if had != "" else "")
-		cell.selected = i == _vat_slot
+		cell.selected = picks[k][0] == _vat_pick
 		cell.fade = 1.0
-	_details.visible = _vat_slot >= 0
-	if _vat_slot < 0:
+	_details.visible = not chosen.is_empty()
+	if chosen.is_empty():
 		return
-	var s: Array = inv.slots[_vat_slot]
-	var thing: String = s[0]
-	var dyed := Inventory.dye_of(s)
+	var thing: String = chosen[1]
+	var dyed: String = chosen[2]
+	var placed := _vat_pick.begins_with("c")
+	# A thing set down takes one portion; a stack of the bag one for each.
+	var n: int = 1 if placed else int(inv.slots[int(_vat_pick.substr(1))][1])
 	_icon.texture = ItemIcons.dyed(thing, dyed) if dyed != "" else ItemIcons.of_item(thing)
 	_title.text = Lang.t(Items.title(thing)) + (Lang.f("[dyed_with_s]", [Items.title(dyed)]) if dyed != "" else "")
 	_get.visible = false
@@ -763,22 +786,36 @@ func _show_vat() -> void:
 	var has_wash: int = inv.count(washes)
 	_show_dyes({"makes": thing}, dyed)
 	# The dye picked first, among the materials, as in a recipe.
-	_facts.show_groups(([["[materials]", [_dye_chip(int(s[1]))]]] if _dye != "" else [])
+	_facts.show_groups(([["[materials]", [_dye_chip(n)]]] if _dye != "" else [])
 		+ [["[where]", [[ItemIcons.of_item(_station.item), "", false, Lang.t(Items.title(_station.item))]]],
-		["[wash_with]", [[ItemIcons.of_item(washes), "%d/%d" % [int(s[1]), has_wash], has_wash < int(s[1]), Lang.t(Items.title(washes))]]]])
-	var shop = game.workshop
-	_redye.disabled = _dye == "" or shop.why_not_redye(_vat_slot, _dye) != ""
+		["[wash_with]", [[ItemIcons.of_item(washes), "%d/%d" % [n, has_wash], has_wash < n, Lang.t(Items.title(washes))]]]])
+	_redye.disabled = _dye == "" or _why_not_redye(_dye) != ""
 	_redye.icon = UiStyle.centred(ItemIcons.of_item(_dye)) if _dye != "" else UiStyle.centred(UiStyle.icon("hammer"))
 	_redye.tooltip_text = Lang.f("[dye_it_s]", [Items.title(_dye)]) if _dye != "" else "[pick_a_dye_in_the_bag]"
-	_wash.disabled = shop.why_not_redye(_vat_slot, "") != ""
+	_wash.disabled = _why_not_redye("") != ""
 	_wash.icon = UiStyle.centred(ItemIcons.of_item(washes))
 	_wash.tooltip_text = Lang.f("[wash_the_dye_out_with_s]", [Items.title(washes)])
 
 
+## The cell of the thing set down chosen at the vat (_vat_pick "c<x,y,z>").
+func _vat_cell() -> Vector3i:
+	var xyz := _vat_pick.substr(1).split(",")
+	return Vector3i(int(xyz[0]), int(xyz[1]), int(xyz[2]))
+
+
+## Why the thing chosen at the vat cannot be dyed with dye `dye` ("" washed); "" when it can.
+func _why_not_redye(dye: String) -> String:
+	if _vat_pick.begins_with("c"):
+		return game.workshop.why_not_redye_placed(game.placed.at(_vat_cell()), dye)
+	return game.workshop.why_not_redye(int(_vat_pick.substr(1)), dye) if _vat_pick.begins_with("s") else "[cannot_be_dyed]"
+
+
 ## Dyes the thing chosen at the vat with dye `dye` ("" washes it).
 func _redye_chosen(dye: String) -> void:
-	if _vat_slot >= 0:
-		game.net.request(Protocol.REDYE, [_vat_slot, dye]).then(func(_v: Variant) -> void: refresh())
+	if _vat_pick.begins_with("c"):
+		game.net.request(Protocol.REDYE_THING, [_vat_cell(), dye]).then(func(_v: Variant) -> void: refresh())
+	elif _vat_pick.begins_with("s"):
+		game.net.request(Protocol.REDYE, [int(_vat_pick.substr(1)), dye]).then(func(_v: Variant) -> void: refresh())
 
 
 ## The station the tab was opened at was taken up or destroyed (`done` true).

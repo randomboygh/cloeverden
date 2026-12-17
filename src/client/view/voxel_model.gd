@@ -47,6 +47,31 @@ func cold():
 	return out
 
 
+## A copy of the model dyed: each voxel of a colour in `cloth` (an item's `model_cloth`, its first
+## the main one) takes the middle of dye shades `shades` (Items.dye_shades), as much lighter or
+## darker as it is than the main colour, so the cloth's folds and the wood's grain still read;
+## `strength` of the dye's colour (an item's `dye_strength`), the rest the voxel's own.
+func dyed(cloth: Array, shades: Array, strength := 1.0):
+	if cloth.is_empty() or shades.size() != 3:
+		return self
+	var main: float = maxf((cloth[0] as Color).get_luminance(), 0.01)
+	var to := {}
+	for c: Color in cloth:
+		var k: float = c.get_luminance() / main
+		var s: Color = shades[1]
+		# Lighter than the main colour: towards the light shade; darker: towards the dark one.
+		var d: Color = s.lerp(shades[0], clampf((k - 1.0) * 2.0, 0.0, 1.0)) if k >= 1.0 \
+				else s.lerp(shades[2], clampf((1.0 - k) * 2.0, 0.0, 1.0))
+		d = c.lerp(d, strength)
+		d.a = 1.0
+		to[c.to_rgba32() | 0xff] = d
+	var out = new()
+	for p: Vector3i in voxels:
+		var c: Color = voxels[p]
+		out.set_voxel(p, to.get(c.to_rgba32() | 0xff, c), foliage.has(p), glowing.has(p))
+	return out
+
+
 ## The model in `img`, a row of square slices (the image's height wide), one per level
 ## from the ground up: a pixel is the voxel at its x and z (z down the slice), its
 ## colour the voxel's, transparent for none, FOLIAGE_ALPHA for a leaf, GLOW_ALPHA for a voxel that glows. `centred` puts the

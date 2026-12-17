@@ -448,6 +448,17 @@ func paint(who, e: Dictionary, text: String) -> bool:
 	return true
 
 
+## `who` dyes thing `e` set down (one that can be dyed, Items.dyeable) with dye `dye`, or washes it back
+## to its own colours (`dye` ""), where the land lets them build; what it costs is the caller's
+## (Workshop.redye_placed). True if it changed.
+func dye(who, e: Dictionary, dye: String) -> bool:
+	if is_light(e) or not Items.dyeable(e.item) or dye != "" and not Items.is_dye(dye) \
+			or territory != null and not territory.may(who, e.cell, "build") or e.get("text", "") == dye:
+		return false
+	_renew(e, e.turn, dye)
+	return true
+
+
 ## `who` turns sign `e` a quarter clockwise seen from above (a signpost's arrow points
 ## another way), where the land lets them build; one hung on a wall is not turned. True
 ## if it turned.
