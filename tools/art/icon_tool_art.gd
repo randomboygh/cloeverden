@@ -311,6 +311,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A floating lantern (backlog 2г item 6): a glowing cloth shade on four twigs on a raft of bark.
+	"floating_lantern": [["yellow", "bark", "fire"], [
+		"............",
+		"............",
+		"....f..f....",
+		"...gccbbf...",
+		"...fdkjbe...",
+		"...gcljbf...",
+		"...fcbbae...",
+		"..ghhggffe..",
+		"..feeeeeee..",
+		"............",
+		"............",
+		"............",
+	]],
 	"lantern": [["iron", "fire", "glass"], [
 		"............",
 		".....cb.....",

@@ -800,12 +800,12 @@ const SHOTS := {
 	"river": {"time": 0.42, "season": 1, "place": "river"},
 	# Autumn leaves floating on the water (WaterLeaves): carried down a river, circling on a lake by
 	# a wood; they gather for a few seconds before the picture.
-	"water-leaves-river": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "place": "river", "hide": ["chunks: grass"], "frames_every": 1, "frames_ms": 8000},
+	"water-leaves-river": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "place": "river", "hide": ["chunks: grass", "chunks: trees"], "frames_every": 1, "frames_ms": 8000},
 	"water-leaves-lake": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "forest": true, "place": "lake", "hide": ["chunks: grass"], "frames_every": 1, "frames_ms": 8000},
 	# The colour of water by body and biome (RoofMap.water_tint): a river's mouth into the
 	# sea, a river, a lake, the tropical sea; the grass hidden to see the water's edges.
 	"water-delta": {"time": 0.42, "season": 1, "place": "delta", "hide": ["chunks: grass"]},
-	"water-river": {"time": 0.42, "season": 1, "place": "river", "hide": ["chunks: grass"]},
+	"water-river": {"time": 0.42, "season": 1, "place": "river", "hide": ["chunks: grass", "chunks: trees"]},
 	"water-lake": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"]},
 	"water-beach": {"time": 0.42, "season": 1, "place": "beach", "hide": ["chunks: grass"]},
 	"water-tropical": {"time": 0.42, "season": 1, "place": "tropical_beach", "hide": ["chunks: grass"]},
@@ -1039,6 +1039,19 @@ const SHOTS := {
 	"beehive-bees": {"time": 0.42, "season": 1, "find": "meadow", "warm": true, "hud": false, "settings": {"pixel_scale": 4}, "zoom": 2.0,
 		"put": [["plants:log_hive", [-1.0, -2.0], {"bees": 2}], ["plants:frame_hive", [2.0, -2.0], {"bees": 3}]],
 		"frames_every": 40, "frames_ms": 0},
+	# Shellfish in the wet sand (Shellfish, backlog 2г.1): the bubbles over the cells breathing on the day
+	# (of the next 40) with the most near the player, by the sea and by a lake; one dug up; grass hidden.
+	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
+	"shellfish-lake": {"time": 0.42, "season": 1, "weather": "clear", "place": "river", "hide": ["chunks: grass", "chunks: trees"], "warm": true,
+		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
+	"shellfish-person": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:linen_shirt", "tools:linen_trousers", "animals:pearl_necklace", "animals:pearl_ring"],
+		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"}},
+	"shellfish-dig": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"shellfish": 40, "shellfish_dig": true},
+	"shellfish-close": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"shellfish": 40, "frames_every": 40, "frames_ms": 100},
 	# Fish traps on the bottom of shallow water by the shore, turned different ways; grass hidden.
 	"fish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
@@ -1062,6 +1075,27 @@ const SHOTS := {
 	"bookcases": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:cupboard", [-4.0, -2.0]], ["tools:bookcase", [-2.0, -2.0]], ["tools:wide_bookcase", [0.5, -2.0]], ["tools:wall_shelf", [3.5, -2.0]]]},
 	"ground-house-shelf": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"],
 		"hang": [["tools:wall_shelf", 68, -48], ["tools:wall_hide", 72, -48]]},
+	# Seasonal crafts (backlog 2г item 6), grass hidden: carved pumpkin lanterns on an autumn meadow at night and by
+	# day; floating lanterns on a lake on a summer night; a spruce wreath and a garland on a house's wall in winter.
+	"pumpkin-lanterns-night": {"time": 0.93, "season": 2, "moon": 0.0, "weather": "clear", "find": "meadow", "warm": true,
+		"hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["plants:pumpkin_lantern", [-2.0, -2.0]], ["plants:pumpkin_lantern", [2.0, -3.0]], ["plants:pumpkin_lantern", [1.0, 1.0]]]},
+	"pumpkin-lanterns-day": {"time": 0.42, "season": 2, "weather": "clear", "find": "meadow", "warm": true,
+		"hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["plants:pumpkin_lantern", [-2.0, -2.0]], ["plants:pumpkin_lantern", [2.0, -3.0]], ["plants:pumpkin_lantern", [1.0, 1.0]]]},
+	"floating-lanterns-night": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "place": "lake", "shore": true, "warm": true,
+		"hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "wind": 0.0, "gust": 0.1,
+		"put_float": [["tools:floating_lantern", [0.0, 3.0]], ["tools:floating_lantern", [-3.0, 5.0]], ["tools:floating_lantern", [3.0, 6.0]],
+			["tools:floating_lantern", [-1.0, 8.0]], ["tools:floating_lantern", [4.0, 2.0]]]},
+	"floating-lanterns-dusk": {"time": 0.78, "season": 1, "weather": "clear", "place": "lake", "shore": true, "warm": true,
+		"hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "wind": 0.0, "gust": 0.1,
+		"put_float": [["tools:floating_lantern", [0.0, 3.0]], ["tools:floating_lantern", [-3.0, 5.0]], ["tools:floating_lantern", [3.0, 6.0]]]},
+	"winter-decor": {"time": 0.42, "season": 3, "snow": 0.8, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"forest": true, "cabin": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"hang_near": [["plants:spruce_wreath", -1, -3], ["plants:spruce_garland", 5, -3]]},
+	"winter-decor-night": {"time": 0.93, "season": 3, "snow": 0.8, "weather": "clear", "moon": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"forest": true, "cabin": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"hang_near": [["plants:spruce_wreath", -1, -3], ["plants:spruce_garland", 5, -3]]},
 	# The snowman (2026-11-23) on two by two cells in a snowy meadow, grass hidden, and the stages it melts in.
 	"graves": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["core:grave", [-3.0, -5.0]], ["core:grave_stone_cross", [-1.0, -5.0]], ["core:grave_headstone", [1.0, -5.0]], ["core:grave_cairn", [3.0, -5.0]]]},
 	"snowman": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "put": [["plants:snowman", [-1.0, -3.0]]]},

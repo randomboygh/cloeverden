@@ -5,6 +5,7 @@ extends SceneTree
 
 const Felling := preload("res://src/shared/game/felling.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")

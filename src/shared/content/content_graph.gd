@@ -43,7 +43,7 @@ const Eras := preload("res://src/shared/content/eras.gd")
 ## here fails graph_test: the graph must know every link.
 const LINKS := {
 	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears", "materials.scorch": "burns", "materials.regrow": "burns",
-	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use",
+	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use", "items.refill_with": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
@@ -170,6 +170,9 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# Dug up with the wet sand at the water's edge where it breathes bubbles (Shellfish).
+		if float(item.get("burrows", 0.0)) > 0.0 and Mat.BEACH >= 0:
+			_way("items/" + id, "dig", "materials/" + Mat.IDS[Mat.BEACH])
 		# Caught with a net (ActionsCatch): off its creature, or swept out of the grass, flowers or water.
 		if item.get("insect", false):
 			var of: String = item.get("insect_of", "")

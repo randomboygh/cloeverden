@@ -346,6 +346,12 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
+		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
+		"glow_inside": {"type": "bool", "default": false},
+		# A light set down on open water, not on the ground (a floating lantern): it rests on the top cell of
+		# unfrozen water with air over it (Placed._light_fits), bobs there, and goes out when the water freezes.
+		"floats": {"type": "bool", "default": false},
 		# A cold light of live things (fireflies): its motes blink on the glass of the jar instead of drifting up
 		# (Effects.flame_style), and burned down they fly off out of it (Items.blinks).
 		"blinks": {"type": "bool", "default": false},
@@ -434,6 +440,8 @@ const SCHEMAS := {
 		"burns_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"refills_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"lamp_oil": {"type": "bool", "default": false},
+		# An empty light refilled with this item only (a candle into a carved pumpkin), not with lamp oil.
+		"refill_with": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
 		# Worn on the body (Inventory.wear): the slot it goes in; a bag on the back adds
 		# `bag_slots` to the slots of the bag the character always has.
 		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"], "default": ""},
@@ -504,6 +512,13 @@ const SCHEMAS := {
 		# takes it back; 0: never washed up.
 		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
+		# A shellfish in the sand (Shellfish): the chance a cell of wet sand at the water's edge
+		# breathes bubbles with one of it on a given game day, dug up with the sand; it lives by
+		# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.
+		"burrows": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
+		"burrows_by": {"type": "enum", "values": ["sea", "fresh"], "default": "sea"},
+		# How many of it such a cell gives when dug ([least, most]).
+		"burrows_count": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 10, "default": [1, 1]},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
