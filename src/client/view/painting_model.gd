@@ -16,6 +16,9 @@ const FRAME_LOW := 0.25
 ## The voxel layer (z, from the wall) of the linen's face, and how far the frame stands out.
 const FACE := 0
 const FRAME_OUT := 1
+## How far a rug's fringe runs out of its ends, in voxels, and how much darker every other thread is.
+const FRINGE_LONG := 2
+const FRINGE_DARK := 0.12
 
 
 ## Model `m` of canvas `item` (not turned) with picture text `text` painted on and its frame.
@@ -27,6 +30,8 @@ static func painted(m, item: String, text: String):
 		out.set_voxel(p, m.voxels[p], m.foliage.has(p))
 	var pic := Picture.read(item, text)
 	var points: PackedByteArray = pic.points
+	if Picture.lies(item):
+		return _rug(out, item, size, pic)
 	var frame := Picture.frame_colour(item, pic.frame)
 	for row in size.y:
 		for x in size.x:
@@ -40,4 +45,31 @@ static func painted(m, item: String, text: String):
 			var c := frame.lightened(FRAME_TOP) if y == at + size.y else frame.darkened(FRAME_LOW) if y == at - 1 else frame
 			for z in FRAME_OUT + 1:
 				out.set_voxel(Vector3i(x, y, z), c)
+	return out
+
+
+## Model `out` of a woven rug (Picture.lies) of `size` points with picture `pic` (Picture.read)
+## woven into its top face, row 0 at the far (north) edge, and a fringe at its short ends: every
+## other thread two voxels long out of the model's square (drawn, takes no cell), in its
+## `canvas_fringe` colour.
+static func _rug(out, item: String, size: Vector2i, pic: Dictionary):
+	var points: PackedByteArray = pic.points
+	for row in size.y:
+		for x in size.x:
+			out.set_voxel(Vector3i(x, 0, row), Picture.colour_of(points[row * size.x + x], pic.dyes, BARE))
+	var fringe := Picture.fringe_of(item)
+	if fringe.a <= 0.0:
+		return out
+	# Along the long side the threads run, so the fringe is at the short ends.
+	var across := size.x >= size.y
+	var length := size.y if across else size.x
+	for i in range(0, length, 2):
+		var c := fringe if i % 4 == 0 else fringe.darkened(FRINGE_DARK)
+		for k in FRINGE_LONG:
+			if across:
+				out.set_voxel(Vector3i(-1 - k, 0, i), c)
+				out.set_voxel(Vector3i(size.x + k, 0, i), c)
+			else:
+				out.set_voxel(Vector3i(i, 0, -1 - k), c)
+				out.set_voxel(Vector3i(i, 0, size.y + k), c)
 	return out

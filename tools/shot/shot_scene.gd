@@ -198,6 +198,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("gallery", false):
 		# A room of paintings (places.gallery): the four canvases painted on its north wall.
 		main.player.position = places.gallery(main.world, main.player.position)
+	if shot.get("rug_room", false):
+		# A room of woven rugs (places.rug_room): the four rugs on its floor.
+		main.player.position = places.rug_room(main.world, main.player.position)
 	if shot.get("insect_room", false):
 		# A room of insects (places.insect_room): a case and frames on its north wall.
 		main.player.position = places.insect_room(main.world, main.player.position)

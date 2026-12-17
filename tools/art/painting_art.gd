@@ -11,12 +11,17 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const FRAMES := {"tools:canvas_small": 1, "tools:canvas_wide": 0, "tools:canvas_tall": 5, "tools:canvas_large": 3,
 	"tools:canvas_mini": 2, "tools:canvas_mini_wide": 7, "tools:canvas_mini_tall": 6}
 
+## The woven rugs (backlog 2г item 25) and the pattern each comes woven with (see _woven).
+const RUGS := ["tools:rug_small", "tools:rug_wide", "tools:rug_large", "tools:rug_runner"]
+
 
 ## A picture to show on canvas `id` (Picture text): a sunset over the sea on the small one,
 ## hills under a cloudy sky on the wide, a portrait on the tall, a winter night on the large, a
 ## poppy on the tiny one, a sailing boat on the strip, a lighthouse on the narrow; each in a
 ## frame of another colour; "" for another canvas.
 static func painting(id: String) -> String:
+	if RUGS.has(id):
+		return _rug(id)
 	if not FRAMES.has(id):
 		return ""
 	var size := Picture.size_of(id)
@@ -141,4 +146,111 @@ static func _painted(id: String, x: int, y: int, size: Vector2i) -> int:
 			if y >= 4 and absf(x - 3.5) <= half:
 				return d.call(RED, 1) if ((y - 4) / 2) % 2 == 0 else d.call(WHITE, 0)
 			return d.call(BLUE, 0)
+	return 0
+
+
+## The pattern rug `id` comes woven with (Picture text): folk patterns in red, ochre, black and
+## blue on the bare linen: a stepped diamond in a border on the square rug, three diamonds on the
+## wide one, a medallion with corner pieces in a double border on the large one, zigzags on the
+## runner.
+static func _rug(id: String) -> String:
+	var size := Picture.size_of(id)
+	var dyes := PackedStringArray(["plants:dye_red", "plants:dye_ochre", "plants:dye_black", "plants:dye_blue",
+		"plants:dye_white", "plants:dye_green"])
+	var pts := PackedByteArray()
+	pts.resize(size.x * size.y)
+	for y in size.y:
+		for x in size.x:
+			pts[y * size.x + x] = _woven(id, x, y, size)
+	return Picture.write(dyes, pts, 0)
+
+
+## The point (x, y) of rug `id`'s pattern (see _rug): 1 + 3 × dye + shade, 0 bare linen.
+static func _woven(id: String, x: int, y: int, size: Vector2i) -> int:
+	var RED := 0
+	var OCHRE := 1
+	var BLACK := 2
+	var BLUE := 3
+	var WHITE := 4
+	var GREEN := 5
+	var d := func(dye: int, shade: int) -> int: return 1 + dye * 3 + shade
+	# Distance in from the nearest edge.
+	var edge := mini(mini(x, size.x - 1 - x), mini(y, size.y - 1 - y))
+	match id:
+		"tools:rug_small":
+			if edge == 0:
+				return d.call(BLACK, 1)
+			if edge == 1:
+				return d.call(OCHRE, 1) if (x + y) % 2 == 0 else d.call(RED, 2)
+			if edge == 2:
+				return d.call(BLACK, 1)
+			# A stepped diamond in the middle: rings by the city-block distance.
+			var r := absi(x * 2 - 15) / 2 + absi(y * 2 - 15) / 2
+			if r == 0 or r == 4:
+				return d.call(OCHRE, 0)
+			if r == 1 or r == 5:
+				return d.call(BLACK, 1)
+			if r == 2 or r == 3:
+				return d.call(WHITE, 0)
+			return d.call(RED, 1)
+		"tools:rug_wide":
+			if edge == 0:
+				return d.call(BLUE, 2)
+			if y == 1 or y == size.y - 2:
+				return d.call(OCHRE, 1) if x % 4 < 2 else d.call(RED, 2)
+			if y == 2 or y == size.y - 3:
+				return d.call(BLUE, 2)
+			# Three diamonds side by side, each 8 points wide.
+			var cx := (x / 8) * 8 + 3.5
+			var r := int(absf(x - cx) + absf(y - 7.5))
+			if r <= 1:
+				return d.call(WHITE, 0)
+			if r == 2 or r == 3:
+				return d.call(BLUE, 1) if x / 8 == 1 else d.call(GREEN, 1)
+			if r == 4:
+				return d.call(OCHRE, 0)
+			if r == 5:
+				return d.call(BLACK, 1)
+			return d.call(RED, 1)
+		"tools:rug_large":
+			if edge == 0 or edge == 4:
+				return d.call(BLACK, 1)
+			if edge >= 1 and edge <= 3:
+				# The border: a running zigzag along it.
+				var along := x if y < 4 or y >= size.y - 4 else y
+				var wave := absi(along % 4 - 2)
+				return d.call(OCHRE, 1) if edge - 1 == wave or edge - 1 == wave - 1 else d.call(BLUE, 2)
+			# Corner pieces: a quarter diamond in each corner of the field.
+			var fx := mini(x - 5, size.x - 6 - x)
+			var fy := mini(y - 5, size.y - 6 - y)
+			if fx + fy < 3:
+				return d.call(BLUE, 1)
+			if fx + fy == 3:
+				return d.call(OCHRE, 0)
+			# The medallion: a stepped diamond, wider than tall.
+			var r := int(absf(x - 15.5) * 0.6 + absf(y - 11.5))
+			if r <= 1:
+				return d.call(BLUE, 1)
+			if r == 2:
+				return d.call(WHITE, 0)
+			if r == 3 or r == 4:
+				return d.call(OCHRE, 0)
+			if r == 5:
+				return d.call(BLACK, 1)
+			if r == 6 and (x + y) % 2 == 0:
+				return d.call(OCHRE, 1)
+			return d.call(RED, 1)
+		"tools:rug_runner":
+			if y == 0 or y == size.y - 1:
+				return d.call(BLACK, 1)
+			# Zigzags along the runner, in red and ochre on the linen.
+			var wave := absi(x % 6 - 3)
+			var row := y - 1
+			if row == wave or row == wave + 3:
+				return d.call(RED, 1)
+			if row == wave + 1:
+				return d.call(OCHRE, 0)
+			if x % 6 == 0 and (row == 0 or row == 5):
+				return d.call(BLUE, 2)
+			return 0
 	return 0

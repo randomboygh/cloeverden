@@ -259,6 +259,10 @@ const SCHEMAS := {
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;
 		# tools/make_paintings.gd writes it from tools/art/painting_art.gd); "" bare.
 		"canvas_picture": {"type": "string", "default": ""},
+		# A canvas not hung on a wall (not `wall`) lies flat on the floor, a woven rug (backlog 2г
+		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
+		# frame a fringe of this colour at its short ends (Picture.fringe_of); none by default.
+		"canvas_fringe": {"type": "color", "default": null},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears

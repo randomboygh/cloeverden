@@ -1380,11 +1380,18 @@ static func notice_board() -> VoxelModel:
 
 ## A canvas hung on a wall (item `id`, Picture.size_of points at Picture.bottom_of): the bare
 ## linen a voxel thick against the back (north) of its cells; the frame round it and the picture
-## are put on in the game (PaintingModel).
+## are put on in the game (PaintingModel). A canvas that lies (Picture.lies, a woven rug) is the
+## linen flat on the floor of its cells.
 static func canvas(id: String) -> VoxelModel:
 	var m := VoxelModel.new()
 	var size := Picture.size_of(id)
 	var at := Picture.bottom_of(id)
+	if Picture.lies(id):
+		# A woven rug (backlog 2г item 25): flat on the floor, a voxel thick.
+		for z in size.y:
+			for x in size.x:
+				m.set_voxel(Vector3i(x, 0, z), CANVAS)
+		return m
 	for y in size.y:
 		for x in size.x:
 			m.set_voxel(Vector3i(x, at + y, 0), CANVAS)

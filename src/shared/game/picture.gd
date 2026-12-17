@@ -66,6 +66,19 @@ static func shade_colour(dye: String, shade: int) -> Color:
 	return Color(s[clampi(shade, 0, 2)]) if s.size() == 3 else Color.WHITE
 
 
+## Whether canvas `item` lies flat on the floor (a woven rug, backlog 2г item 25: not `wall`):
+## its picture on its top face, the top row at the far (north) edge, a fringe for a frame.
+static func lies(item: String) -> bool:
+	return is_canvas(item) and not Items.get_item(item).get("wall", false)
+
+
+## The colour of the fringe at the short ends of a canvas lying on the floor (its `canvas_fringe`),
+## transparent for none.
+static func fringe_of(item: String) -> Color:
+	var c = Items.get_item(item).get("canvas_fringe")
+	return c if c is Color else Color(0, 0, 0, 0)
+
+
 ## The colours canvas `item`'s frame may be chosen in (its `canvas_frames`; one dark wood if none).
 static func frames_of(item: String) -> Array[Color]:
 	var out: Array[Color] = []

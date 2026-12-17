@@ -2451,6 +2451,52 @@ func gallery(w, at: Vector3) -> Vector3:
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## A room to show the woven rugs in (backlog 2г item 25): on flat ground at a forest's edge near `at`, 16×10
+## cells of plank floor walled three high with logs, no roof; on its floor the four rugs woven with the patterns
+## they are made with (Picture.made): the large, the wide and the small one along the north, two runners in the
+## south, one turned. Returns where the player stands: in the room's middle, two cells from the south wall.
+func rug_room(w, at: Vector3) -> Vector3:
+	var best := forest_edge(w, at, 4)
+	var h := best.y
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var r := Rect2i(best.x - 8, best.z - 6, 16, 10)
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + 6:
+			w.remove_bush(c)
+	var changed: Array[Vector3i] = []
+	for z in range(r.position.y - 3, r.end.y + 6):
+		for x in range(r.position.x - 3, r.end.x + 3):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				changed.append(Vector3i(x, top, z))
+	for z in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			for y in range(h, h + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					changed.append(Vector3i(x, y, z))
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			w.set_cell(x, h - 1, z, planks)
+			changed.append(Vector3i(x, h - 1, z))
+			if x == r.position.x or x == r.end.x - 1 or z == r.position.y or z == r.end.y - 1:
+				for y in range(h, h + 3):
+					w.set_cell(x, y, z, logs)
+					changed.append(Vector3i(x, y, z))
+	main.chunks.build_around()
+	for c in changed:
+		main.actions.cell_changed.emit(c)
+	var p = main.session.placed
+	var x0 := r.position.x
+	var z0 := r.position.y
+	for put: Array in [["tools:rug_large", 2, 2, 0], ["tools:rug_wide", 7, 2, 0], ["tools:rug_small", 11, 2, 0],
+			["tools:rug_runner", 2, 6, 0], ["tools:rug_runner", 10, 5, 1]]:
+		p.put(put[0], Vector3i(x0 + put[1], h, z0 + put[2]), {"turn": put[3], "text": Picture.made(put[0])})
+	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A room to show insects in (backlog 2г item 12): on flat ground at a forest's edge near `at`, 13×7 cells of
 ## plank floor walled three high with logs, no roof; on its north wall (inside) a case with six insects pinned
 ## and two frames, one with a butterfly and one bare. Returns where the player stands: in the room's middle, two
