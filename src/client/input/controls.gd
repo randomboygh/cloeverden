@@ -369,6 +369,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_eat_held()
 		"play":
 			_play()
+		"kite":
+			_fly_kite()
 		_:
 			_start_stroke(button, pos, true)
 
@@ -614,11 +616,20 @@ func _play() -> void:
 		game.hud.open_music(held())
 
 
-## Whether item `id` is one a hand keeps holding: a tool (of any class), a light (a torch)
-## or a musical instrument.
+## A kite in the hand (Kites): launches it, or reels it in when it is up.
+func _fly_kite() -> void:
+	if cooldown > 0.0:
+		return
+	cooldown = 0.5
+	game.net.request(Protocol.KITE, [])
+
+
+## Whether item `id` is one a hand keeps holding: a tool (of any class), a light (a torch),
+## a musical instrument or a kite.
 func _kept_in_hand(id: String) -> bool:
 	var item := Items.get_item(id)
-	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != ""
+	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != "" \
+			or item.get("kite_line", 0.0) > 0.0
 
 
 ## The brush the server places blocks with (one of Tools.BRUSHES).
@@ -656,6 +667,8 @@ func action_name() -> String:
 			if game.instruments != null and game.instruments.mine_playing():
 				return "[finish_playing]"
 			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
+		"kite":
+			return "[reel_in_kite]" if game.character.kite_up else "[fly_kite]"
 	var item := Items.get_item(held()) if held() != "" else {}
 	var tool: String = item.get("tool", "none")
 	var kind := ""
@@ -1282,6 +1295,9 @@ func act_in_front() -> void:
 		"play":
 			_play()
 			cooldown = 0.5
+			return
+		"kite":
+			_fly_kite()
 			return
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING

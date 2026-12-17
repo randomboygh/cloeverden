@@ -15,6 +15,7 @@ const XrayShader := preload("res://shaders/sprite_xray.gdshader")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FishingLine := preload("res://src/client/view/fishing_line.gd")
+const KiteView := preload("res://src/client/view/kite_view.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
 const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
@@ -238,6 +239,18 @@ var gesture_icon_high := 0.425
 var line_at := Vector3.INF
 var line_bite := false
 var fishing_line: MeshInstance3D
+## The wind the kite in the hand in use feels (Clock.storm_wind where the figure stands, 0
+## under a roof), and where it blows to (Clock.wind_dir), set by Main and Others; the kite
+## itself is the hand's look's `kite` (Hands.look), flown by KiteView.
+var kite_air := 0.0
+var kite_to := Vector2.ZERO
+## Whether its kite is launched (Character.kite_up; else wound on the reel, not drawn), and
+## the dye its cloth is dyed with ("" its own colours).
+var kite_up := false
+var kite_dye := ""
+var kite_view: Node3D
+## How high the hand that flies a kite is over the feet, in world units.
+const KITE_HAND := 0.95
 ## The column of the `slash` work the rod is held out in (the last: standing, the rod held
 ## out and down where the swing left it), and where its tip is from the feet: so far ahead
 ## towards the float and so high, in world units.
@@ -320,6 +333,8 @@ func _ready() -> void:
 	add_child(torch)
 	fishing_line = FishingLine.new()
 	add_child(fishing_line)
+	kite_view = KiteView.new()
+	add_child(kite_view)
 	gesture_icon = snore_letter()
 	gesture_icon.visible = false
 	add_child(gesture_icon)
@@ -730,6 +745,7 @@ func place_sprite() -> void:
 	_show_tunes(drawn_at)
 	_show_gesture(drawn_at)
 	_show_line()
+	_show_kite()
 
 
 ## Starts gesture `name` (Gestures.LIST, "" stops it); the same one going goes on.
@@ -779,6 +795,31 @@ func _show_line() -> void:
 			fishing_line.show_line(Vector3.ZERO, Vector3.INF, false)
 		return
 	fishing_line.show_line(_rod_tip(), line_at, line_bite)
+
+
+## Feels the wind for the kite in the hand in use (kite_air, kite_to) on `clock` where the
+## figure stands in `world`, and how lit the sky is (`sky_light`, Sky.sky_light).
+func feel_wind(clock, world, sky_light: float) -> void:
+	var hand: Dictionary = held.get(held.active, {})
+	if not kite_up or hand.get("kite", {}).is_empty():
+		return
+	kite_air = KiteView.air_at(clock, world, position)
+	kite_to = clock.wind_dir()
+	KiteView.light = sky_light
+
+
+## The kite in the hand in use, flown in the wind where the figure stands (see kite_air).
+func _show_kite() -> void:
+	var hand: Dictionary = held.get(held.active, {})
+	var kite: Dictionary = hand.get("kite", {}) if kite_up else {}
+	if kite.is_empty() and not kite_view.visible:
+		return
+	if not kite.is_empty() and kite_dye != "":
+		kite = kite.duplicate()
+		kite.dye = kite_dye
+	var to := kite_to if kite_to != Vector2.ZERO else Vector2(0.0, -1.0)
+	var at := position + Vector3(to.x * 0.15, KITE_HAND, to.y * 0.15)
+	kite_view.fly(kite, at, position, kite_air, to)
 
 
 ## Where the tip of the rod held out is, in world units: its pixel in the frame shown

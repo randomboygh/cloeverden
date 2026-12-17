@@ -95,6 +95,8 @@ static func use_of(id: String) -> String:
 		return "hand"
 	if item.get("note_sound", "") != "":
 		return "play"
+	if item.get("kite_line", 0.0) > 0.0:
+		return "kite"
 	if item.tool != "none":
 		return "tool"
 	if item.place != "":

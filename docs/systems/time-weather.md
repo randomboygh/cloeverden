@@ -54,7 +54,12 @@ device's time, the season by the calendar and real weather.
   player (12 cells), from `chime_calm` to `chime_gale` rings a minute as `storm_wind` grows, silent in still air; a
   sundial (`sundial`, `content/tools/sundial`, 2×2, never turned) turns its shadow along `Sky.to_sun` and lengthens it
   as the sun goes down, none at night or under clouds of `GardenDecor.THICK_CLOUDS`; a tap tells the hour
-  (`Gathering.sundial_reading`). Both are moved by `src/client/game/garden_decor.gd` (owned by Props). The
+  (`Gathering.sundial_reading`). Both are moved by `src/client/game/garden_decor.gd` (owned by Props). A kite
+  (`kite_*` of an item, `content/tools/kite`) in the hand in use is launched and reeled in by a tap (`Protocol.KITE` →
+  `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it flies
+  on its cord downwind (`KiteView`, a child of each figure), its cord the steeper the stronger `storm_wind`
+  (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), sways more in a gale and falls in still air or under a
+  roof (`KiteView.air_at`); its `cloth` panels take a dye. The
   first sign of rain or a vane had opens the book's article `weather_signs` (`Notice`).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day

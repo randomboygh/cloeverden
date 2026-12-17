@@ -1617,6 +1617,18 @@ const SHOTS := {
 		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
+	# A kite (tools/kite) flown on a meadow, the wind blowing to the north-east: `kite-fly` frames for a GIF (run with
+	# --fixed-fps 30): still air (it lies on the grass), a light breeze lifts it, a strong wind takes it high and
+	# tugs it about, then the wind drops and it falls.
+	"kite-fly": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 0.0, "hands": {"tool": "tools:kite", "facing": "n", "launch": true},
+		"frames_every": 330, "frames_ms": 0, "gusts": [[30, 0.45], [140, 1.5], [240, 0.0]]},
+	"kite-breeze": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 0.45, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
+	"kite-reeled": {"time": 0.42, "season": 1, "weather": "cloudy", "find": "meadow", "warm": true, "hud": true,
+		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 1.0, "hands": {"tool": "tools:kite", "facing": "s"}},
+	"kite-strong": {"time": 0.42, "season": 1, "weather": "cloudy", "find": "meadow", "warm": true, "hud": true,
+		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 1.5, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
 	# The evening before a storm: a red sunset; beside it an ordinary one.
 	"sunset-red": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true, "ahead": [["storm", 0.3]], "weather_left": 0.2},
 	"sunset-plain": {"warm": true, "time": 0.73, "season": 1, "weather": "partly_cloudy", "clearing": true},

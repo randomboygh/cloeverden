@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/kite/bundle.yaml
+"[tools.kite.bundle]": "Воздушный змей"
+
+# content/tools/kite/data/items.yaml
+"[tools.items.kite]": "Воздушный змей"
+"[tools.items.kite.about]": "Ткань на крестовине из палок и хвост с бантиками. Возьмите в руку под открытым небом и коснитесь, чтобы запустить: змей полетит по ветру, и чем сильнее ветер, тем выше. В штиль падает."
+
+# content/tools/kite/data/recipes.yaml
+"[tools.recipes.kite]": "Воздушный змей"

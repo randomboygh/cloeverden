@@ -18,6 +18,7 @@ const Config := preload("res://src/server/config.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Kites := preload("res://src/shared/game/kites.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
@@ -370,6 +371,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_kite()
 	_test_requests_bell()
 	_test_requests_music()
 	_test_requests_crew()
@@ -609,6 +611,29 @@ func _test_requests_gesture() -> void:
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
 	a.is_moving = false
+
+
+## A kite (Protocol.KITE, Kites): launched only from the hand in use that holds one the bag has, reeled in by
+## the next tap; it comes down once it leaves the hand, and stays down when taken back.
+func _test_requests_kite() -> void:
+	a.hands = ["", ""]
+	a.active = 0
+	_check(req._rule(Protocol.KITE, []) == false and not a.kite_up, "no kite goes up from an empty hand")
+	a.hands = ["tools:kite", ""]
+	_check(req._rule(Protocol.KITE, []) == false and not a.kite_up, "nor from a hand claiming one the bag has not")
+	a.inventory.add("tools:kite", 1)
+	req._sparing_times.clear()
+	_check(req._rule(Protocol.KITE, []) == true and Kites.up(a) and req.SPARING.has(Protocol.KITE),
+		"one in the bag and the hand goes up; a launch is a sparing request")
+	_check(req._rule(Protocol.KITE, []) == true and not Kites.up(a), "the next tap reels it in")
+	req._rule(Protocol.KITE, [])
+	a.hands = ["", ""]
+	_check(not Kites.up(a), "it comes down once it leaves the hand")
+	a.hands = ["tools:kite", ""]
+	_check(not Kites.up(a), "and stays down taken back")
+	a.hands = ["", ""]
+	a.inventory.remove("tools:kite", 1)
+	req._sparing_times.clear()
 
 
 ## A bell (Protocol.PROP_RING): only a cell, only one in reach, not again while it still sounds;

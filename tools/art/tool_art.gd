@@ -482,6 +482,31 @@ const SHAPES := {
 		"scythe": true,
 	},
 	# Carried upright, the flame on top; its brightest pixel is where the game lights it.
+	# The reel of a kite's cord (tools/kite): a short stick with the cord wound round its middle; the kite
+	# itself flies on the cord from it (KiteView).
+	"kite_reel": {
+		"up": [
+			".w.",
+			"sss",
+			"rRr",
+			"sss",
+			".w.",
+			".g.",
+		],
+		"diagonal": [
+			"...w",
+			"..ss",
+			".sRs",
+			"ss..",
+			"g...",
+		],
+		"toward": [
+			".g.",
+			"sRs",
+			".w.",
+		],
+		"carry": {"front": 7, "side": 0, "back": 1},
+	},
 	"torch": {
 		"up": [
 			".F.",

@@ -3193,5 +3193,7 @@
 
 # src/client/input/controls.gd (instruments)
 "[play_music]": "Грати"
+"[fly_kite]": "Запустити"
+"[reel_in_kite]": "Змотати"
 "[join_in]": "Підіграти"
 "[play_n2]": "грати"

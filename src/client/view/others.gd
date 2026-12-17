@@ -97,7 +97,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -348,6 +348,10 @@ func _process(delta: float) -> void:
 			f.paint(looks, e[13], dyes)
 		# Their fishing line in the water, its float where the server says.
 		f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
+		# Their kite, up or reeled in, in the wind where they stand, of its dye.
+		f.kite_up = e.size() > 20 and e[20] is bool and e[20]
+		f.kite_dye = str(e[21]) if e.size() > 21 else ""
+		f.feel_wind(game.clock, game.world, game.sky.sky_light)
 		# The vessel they sit in, afloat.
 		f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
 		f.rowing = f.riding != "" and game.boats.rower_at(at)

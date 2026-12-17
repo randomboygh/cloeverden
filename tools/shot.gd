@@ -292,6 +292,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
+		# `gusts`: [[frame, wind], ...], the wind (the weathers' scale) set at once from that frame on (the kite).
+		for g: Array in shot.get("gusts", []):
+			if int(g[0]) == i:
+				main.session.clock.real_wind = float(g[1])
+				main.session.clock.storm_wind = float(g[1])
 		if shot.has("spin_step"):
 			# The camera a step further round (held in its smooth turn, see `spin`), the culling
 			# boxes holding the views ahead the way it turns (CameraRig._spin_on).

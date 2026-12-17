@@ -142,6 +142,7 @@ const RAMPS := {
 	"suede": ["#38261a", "#70502e", "#8c6a48", "#b8946c", "#e0c49c"],
 	"boot": ["#2a180c", "#5e3c20", "#6a4424", "#8a5a30", "#b88452"],
 	"beads": ["#4a4034", "#a89880", "#d8c9a8", "#f4ece0", "#ffffff"],
+	"kitecloth": ["#5a1424", "#9a2232", "#c8402e", "#e86a50", "#ffc8a8"],
 	"braid": ["#341a0c", "#6e3a20", "#8c6a48", "#b8946c", "#e0c49c"],
 	# Bare hands (hand, hand_left), in the old picture's beige.
 	"palm": ["#4a3a2a", "#a8946e", "#d8c9a8", "#efe4c8", "#fffaf0"],
