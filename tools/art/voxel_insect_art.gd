@@ -114,7 +114,7 @@ const MESH_SHADE := Color(0.74, 0.71, 0.62)
 ## `pins_across` × (`pins` / `pins_across`) places of SLOT voxels each, plus a voxel at its top, at the voxel
 ## level CASE_AT.
 const CORK := Color(0.82, 0.72, 0.54)
-const SLOT := Vector2i(8, 9)
+const SLOT := Vector2i(8, 7)
 const CASE_AT := 4
 
 

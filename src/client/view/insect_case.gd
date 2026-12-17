@@ -9,7 +9,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 
 ## The voxels of a place (across, down) and the level of the back's bottom (VoxelInsectArt SLOT, CASE_AT).
-const SLOT := Vector2i(8, 9)
+const SLOT := Vector2i(8, 7)
 const AT := 4
 ## The frame's colour, how much lighter its top and darker its bottom, how far it stands out of the cork.
 const FRAME := Color(0.36, 0.24, 0.15)
@@ -18,9 +18,6 @@ const FRAME_LOW := 0.25
 const FRAME_OUT := 1
 ## A glint of the glass at the frame's top left corner, inside.
 const GLINT := Color(0.92, 0.95, 0.97)
-## The little paper label under each insect (LABEL_WIDE voxels, a voxel under the insect's place) and its ink.
-const LABEL := Color(0.93, 0.9, 0.8)
-const LABEL_WIDE := 2
 ## The most rows of an insect's picture a place shows.
 const INSECT_ROWS := 6
 
@@ -56,15 +53,12 @@ static func cased(m, item: String, top: Array):
 			hi = Vector3i(maxi(hi.x, p.x), 0, maxi(hi.z, p.z))
 		var wide := hi.x - lo.x + 1
 		var left := (slot % across) * SLOT.x + (SLOT.x - wide) / 2
-		# Each place from its top: the insect (up to INSECT_ROWS), a gap, its label, a gap.
+		# Each place from its top: the insect (up to INSECT_ROWS), a gap under it (no labels: the user's pick 2026-12-17).
 		var top_y := AT + size.y - 2 - (slot / across) * SLOT.y
 		for p: Vector3i in w.voxels:
 			if p.y != 0 or p.z - lo.z >= INSECT_ROWS:
 				continue
 			out.set_voxel(Vector3i(left + p.x - lo.x, top_y - (p.z - lo.z), 1), w.voxels[p])
-		var label_x := (slot % across) * SLOT.x + (SLOT.x - LABEL_WIDE) / 2
-		for x in LABEL_WIDE:
-			out.set_voxel(Vector3i(label_x + x, top_y - INSECT_ROWS - 1, 1), LABEL)
 	for y in range(AT - 1, AT + size.y + 1):
 		for x in range(-1, size.x + 1):
 			if x >= 0 and x < size.x and y >= AT and y < AT + size.y:

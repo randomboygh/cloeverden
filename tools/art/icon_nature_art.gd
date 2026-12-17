@@ -87,7 +87,7 @@ const ART := {
 		"...abbeba...",
 		"............",
 	]],
-	"stag_beetle": [["hidebrown", "black"], [
+	"stag_beetle": [["hidebrown", "copper"], [
 		"............",
 		"..f......f..",
 		"..fg....gf..",
@@ -101,17 +101,17 @@ const ART := {
 		".....aa.....",
 		"............",
 	]],
-	"rose_chafer": [["moss", "black"], [
+	"rose_chafer": [["moss", "bronze"], [
 		"............",
 		"............",
-		".....ee.....",
-		"....effe....",
+		".....gg.....",
+		"....fggf....",
 		"...bcddcb...",
-		"..ebcdccbe..",
+		"..fbcdccbf..",
 		"...bccbcb...",
-		"..eabcbcae..",
+		"..fabcbcaf..",
 		"...abbcba...",
-		"..e.abba.e..",
+		"..f.abba.f..",
 		"............",
 		"............",
 	]],
