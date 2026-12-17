@@ -45,7 +45,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `Gathering.act_of`, pond work: `Controls.pond_at`, the hand's own use: `Controls.use_word`, else the cell's work:
   `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that
   cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/action_tip.gd`
-  (`Hud.show_action_tip`) draws it: the thing's name, a mouse with its button lit or the key's cap, the word.
+  (`Hud.show_action_tip`) draws it in one line (wrapping before the bag's weight tab) on a thin panel on the
+  hotbar's top edge from its left end, as the clock sits under it (the user's pick after variant A by the pointer):
+  the thing's name, a mouse with its button lit or the key's cap, the word.
   `Controls.update_tip` shows it once the cursor frame (`Cursor.framed`) and the hands stay the same for
   `WORDS_WAIT_MS` (1 s), or at once while the hint key is held (Keys `action_hint`, Alt); the setting «Подсказки
   действий» (`action_hints`, «Интерфейс → Клавиатура», on by default) off leaves only the key. Not in build or farm

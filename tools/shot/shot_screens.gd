@@ -459,8 +459,9 @@ func _open_screens(shot: Dictionary) -> void:
 			main.controls.tip_clock = 10.0
 			main.controls.update_tip(0.1)
 			await process_frame
-		main.hud.show_action_tip(mp, main.controls.words.at(mp))
-		await process_frame
+		for i in 3:
+			main.hud.show_action_tip(main.controls.words.at(mp))
+			await process_frame
 	if shot.get("seats", false):
 		# A figure sitting on each seat (places.seat_people) and on the ground.
 		var people := []

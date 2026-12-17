@@ -1329,7 +1329,7 @@ func _pointer_hint(main: Node) -> void:
 	_check(not main.hud.action_tip.visible, "with «Подсказки действий» off the hint shows only by its key")
 	c.action_hints = true
 	c.mouse_pos = Vector2(-1, -1)
-	main.hud.show_action_tip(Vector2.ZERO, {})
+	main.hud.show_action_tip({})
 	# A full bucket clicked on a one-cell pit beside the player pours into it: a side where the pit's floor shows
 	# (nothing taller nearer the camera hides it).
 	c.hands[0] = "tools:bucket_full"

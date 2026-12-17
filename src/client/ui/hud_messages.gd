@@ -136,18 +136,17 @@ func _fit_toast(p: PanelContainer) -> void:
 	l.custom_minimum_size.x = room if wrap else 0.0
 
 
-## The hint of what the hands do (ActionTip, PointerWords.at's `words`; {} hides it) next to the mouse pointer at
-## `screen_pos` (screen pixels), kept inside the screen.
-func show_action_tip(screen_pos: Vector2, words: Dictionary) -> void:
-	if touch:
+## The hint of what the hands do at the mouse pointer (ActionTip, PointerWords.at's `words`; {} hides it): on the
+## hotbar's top edge from its left end, overlapping its outline as the clock does below it (the user's pick
+## 2026-12-17). Not over a mode's bar (the hint is not asked for there).
+func show_action_tip(words: Dictionary) -> void:
+	if touch or not hotbar.visible:
 		words = {}
-	action_tip.show_words(words)
-	if not action_tip.visible:
-		return
-	var p := ((screen_pos - position) / scale.x + Vector2(12, 8)).floor()
-	p.x = minf(p.x, size.x - action_tip.size.x - 2)
-	p.y = minf(p.y, size.y - action_tip.size.y - 2)
-	action_tip.position = p
+	action_tip.room = hotbar.size.x - _bag_meter.size.x - 4.0
+	if not action_tip.show_words(words) and action_tip.visible:
+		action_tip.fit()
+	if action_tip.visible:
+		action_tip.position = Vector2(hotbar.position.x, hotbar.position.y - action_tip.size.y + 2)
 
 
 ## Hint next to the mouse pointer (`screen_pos` in screen pixels); empty text hides it.

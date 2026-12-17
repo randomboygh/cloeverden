@@ -1551,7 +1551,7 @@ func update_tip(delta: float) -> void:
 	var due := Keys.held("action_hint") or action_hints and now - _words_since >= WORDS_WAIT_MS
 	var shown: bool = due and not frame.is_empty() and stroke.is_empty() and not mode().on \
 		and not game.settings.debug_tips and not game.hud.covers(mouse_pos)
-	game.hud.show_action_tip(mouse_pos, words.at(mouse_pos) if shown else {})
+	game.hud.show_action_tip(words.at(mouse_pos) if shown else {})
 
 
 ## The hint for screen point `pos`: the thing to gather there, else the cell and what the

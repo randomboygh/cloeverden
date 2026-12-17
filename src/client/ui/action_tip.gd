@@ -1,21 +1,27 @@
 extends PanelContainer
-## The hint by the mouse pointer of what the hands would do there (the user's picks 2026-12-17, variant A): the name
-## of the thing under the pointer, then a row for each mouse button (a mouse with that button lit, the word) and one
-## for the action key (the key's name, the word) when its work differs; a word that cannot be done is red. The words
-## come from PointerWords (Controls.update_tip); Hud.show_action_tip places it.
+## The hint of what the hands would do at the mouse pointer (the user's picks 2026-12-17: variant A's words in
+## variant B's place, a thin panel on the hotbar's top edge as the clock is on its bottom): the name of the thing
+## under the pointer, then for each mouse button a mouse with that button lit and its word, and the action key's cap
+## and word when its work differs, all in one line; a word that cannot be done is red. The words come from
+## PointerWords (Controls.update_tip); Hud.show_action_tip places it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 
 ## The rows shown now, so that a hint asked again with the same words is not built anew.
 var _shown := {}
-var _rows := VBoxContainer.new()
+var _rows := HFlowContainer.new()
+## The most width it may take (Hud.show_action_tip: the hotbar's less the bag's weight tab), in the HUD's pixels; a
+## longer line wraps there, the panel growing upward.
+var room := 10000.0
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", UiStyle.panel())
-	_rows.add_theme_constant_override("separation", 3)
+	# On the hotbar's edge: kept thin, as the clock under it.
+	add_theme_stylebox_override("panel", UiStyle.panel(Vector4(5, 4, 5, 4)))
+	_rows.add_theme_constant_override("h_separation", 10)
+	_rows.add_theme_constant_override("v_separation", 2)
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rows)
 	visible = false
@@ -48,8 +54,21 @@ func show_words(words: Dictionary) -> bool:
 			line.add_child(pic)
 		line.add_child(UiStyle.label(row[1], UiStyle.INK if row[2] else UiStyle.DANGER))
 		_rows.add_child(line)
-	reset_size()
+	fit()
 	return true
+
+
+## As wide as its words in one line, at most `room` (they wrap there), as tall as that takes.
+func fit() -> void:
+	var wide := get_theme_stylebox("panel").get_minimum_size().x
+	var n := 0
+	for c: Control in _rows.get_children():
+		if c.is_queued_for_deletion():
+			continue
+		wide += c.get_combined_minimum_size().x + (10.0 if n > 0 else 0.0)
+		n += 1
+	# The flow's height follows its width at its next sort: asked again each tenth of a second, it settles.
+	size = Vector2(minf(ceilf(wide), room), get_combined_minimum_size().y)
 
 
 ## A key's name on a light cap, as wide as its name.
