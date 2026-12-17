@@ -331,12 +331,16 @@
 "[chop_n2]": "рубить"
 "[break_off_branches]": "наломать веток"
 "[needs_an_axe_n2]": "рубят топором"
-"[gather_n2]": "собрать: %s"
+"[gather_n2]": "собрать %s"
 "[mow_n2]": "косить"
 "[cut_grass]": "срезать траву"
 "[pull_grass]": "сорвать траву"
 "[dig_n2]": "копать%s"
-"[slowly_by_hand]": " (руками медленно)"
+"[slowly_by_hand]": " медленно"
+"[needs_a_pickaxe_n2]": "нужна кирка"
+"[needs_a_shovel_n2]": "нужна лопата"
+"[too_hard_n2]": "слишком твёрдо"
+"[cant_dig_n2]": "не копается"
 
 # src/client/input/farm_mode.gd
 "[sow]": "Посеять"

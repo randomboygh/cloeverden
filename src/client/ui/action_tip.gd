@@ -11,6 +11,8 @@ const Keys := preload("res://src/client/input/keys.gd")
 ## The rows shown now, so that a hint asked again with the same words is not built anew.
 var _shown := {}
 var _rows := HFlowContainer.new()
+## The name of the thing under the pointer, first in the line; left out when the line is wider than `room`.
+var _title: Label
 ## The most width it may take (Hud.show_action_tip: the hotbar's less the bag's weight tab), in the HUD's pixels; a
 ## longer line wraps there, the panel growing upward.
 var room := 10000.0
@@ -38,8 +40,10 @@ func show_words(words: Dictionary) -> bool:
 		_rows.remove_child(c)
 	if words.is_empty():
 		return true
+	_title = null
 	if words.title != "":
-		_rows.add_child(UiStyle.label(words.title, UiStyle.MUTED))
+		_title = UiStyle.label(words.title, UiStyle.MUTED)
+		_rows.add_child(_title)
 	for row: Array in words.rows:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 4)
@@ -58,17 +62,27 @@ func show_words(words: Dictionary) -> bool:
 	return true
 
 
-## As wide as its words in one line, at most `room` (they wrap there), as tall as that takes.
+## As wide as its words in one line, at most `room`: the thing's name left out first, then the words wrap there (the
+## user's ask 2026-12-17: one line), as tall as that takes.
 func fit() -> void:
+	if _title != null:
+		_title.visible = true
+		if _line_width() > room:
+			_title.visible = false
+	# The flow's height follows its width at its next sort: asked again each tenth of a second, it settles.
+	size = Vector2(minf(_line_width(), room), get_combined_minimum_size().y)
+
+
+## The width of the words shown in one line, with the panel's edges.
+func _line_width() -> float:
 	var wide := get_theme_stylebox("panel").get_minimum_size().x
 	var n := 0
 	for c: Control in _rows.get_children():
-		if c.is_queued_for_deletion():
+		if c.is_queued_for_deletion() or not c.visible:
 			continue
 		wide += c.get_combined_minimum_size().x + (10.0 if n > 0 else 0.0)
 		n += 1
-	# The flow's height follows its width at its next sort: asked again each tenth of a second, it settles.
-	size = Vector2(minf(ceilf(wide), room), get_combined_minimum_size().y)
+	return ceilf(wide)
 
 
 ## A key's name on a light cap, as wide as its name.

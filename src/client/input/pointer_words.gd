@@ -133,7 +133,20 @@ func _cell_word(cell: Vector3i) -> Array:
 	if Tools.can_dig(t, m):
 		var slow: bool = t.tool == "hand" and Mat.RECORDS[m].dig == "shovel"
 		return [Lang.f("[dig_n2]", [("[slowly_by_hand]" if slow else "")]), true]
-	return [Lang.t(Tools.why_not(t, m)).to_lower(), false]
+	return [_why_not(t, m), false]
+
+
+## Why tool `t` digs no cell of material `m`, in a few words (Tools.why_not names the material and every tool: too
+## long for the hotbar's line, the user's ask 2026-12-17).
+static func _why_not(t: Dictionary, m: int) -> String:
+	match Mat.RECORDS[m].dig:
+		"pickaxe":
+			return "[too_hard_n2]" if t.tool == "pickaxe" else "[needs_a_pickaxe_n2]"
+		"axe":
+			return "[needs_an_axe_n2]"
+		"shovel":
+			return "[needs_a_shovel_n2]"
+	return "[cant_dig_n2]"
 
 
 ## `word` translated, its first letter a capital ("" stays "").

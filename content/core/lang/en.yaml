@@ -331,12 +331,16 @@
 "[chop_n2]": "chop"
 "[break_off_branches]": "break off branches"
 "[needs_an_axe_n2]": "needs an axe"
-"[gather_n2]": "gather: %s"
+"[gather_n2]": "gather %s"
 "[mow_n2]": "mow"
 "[cut_grass]": "cut grass"
 "[pull_grass]": "pull grass"
 "[dig_n2]": "dig%s"
-"[slowly_by_hand]": " (slowly by hand)"
+"[slowly_by_hand]": " slowly"
+"[needs_a_pickaxe_n2]": "needs a pickaxe"
+"[needs_a_shovel_n2]": "needs a shovel"
+"[too_hard_n2]": "too hard"
+"[cant_dig_n2]": "can't be dug"
 
 # src/client/input/farm_mode.gd
 "[sow]": "Sow"
