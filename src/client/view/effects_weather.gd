@@ -220,15 +220,12 @@ func _place_fireflies(view: Vector2, ground: float) -> void:
 	for i in FIREFLY_TRIES:
 		var x := floori((at.x + rng.randf_range(-ext.x, ext.x)) / CELL)
 		var z := floori((at.z + rng.randf_range(-ext.z, ext.z)) / CELL)
+		if not world.firefly_ground(x, z):
+			continue
 		var y: int = world.surface_y(x, z)
-		if y <= 0:
-			continue
-		var top: int = world.get_cell(x, y - 1, z)
-		if top != Mat.GRASS and not world.bushes.has(Vector3i(x, y, z)) and world.leaf_col(x, z) == 0:
-			continue
 		var p := Vector3((x + rng.randf()) * CELL, (y + rng.randf_range(0.5, 2.5)) * CELL, (z + rng.randf()) * CELL)
 		spots.append(p - at)
-		# By the water they gather thicker (where an empty jar catches them, WorldActions.catch_fireflies).
+		# By the water they gather thicker.
 		if _by_water(x, z):
 			for k in FIREFLY_WATER_MORE:
 				spots.append(Vector3((x + rng.randf()) * CELL, (y + rng.randf_range(0.5, 2.5)) * CELL, (z + rng.randf()) * CELL) - at)

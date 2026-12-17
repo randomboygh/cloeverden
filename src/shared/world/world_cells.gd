@@ -583,6 +583,16 @@ func water_col(x: int, z: int) -> int:
 	return 0 if c == null else c.water[((z & MASK) << SHIFT) | (x & MASK)]
 
 
+## Whether fireflies fly over column (x, z) on a warm night: grass on top, a bush or a tree's crown over it; not
+## over water, sand or stone (Effects._place_fireflies draws them there, an empty jar catches them there:
+## WorldActions.fireflies_near).
+func firefly_ground(x: int, z: int) -> bool:
+	var y := surface_y(x, z)
+	if y <= 0:
+		return false
+	return get_cell(x, y - 1, z) == Mat.GRASS or bushes.has(Vector3i(x, y, z)) or leaf_col(x, z) != 0
+
+
 func leaf_col(x: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	return 0 if c == null else c.leaf[((z & MASK) << SHIFT) | (x & MASK)]

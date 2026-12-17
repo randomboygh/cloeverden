@@ -1,4 +1,5 @@
-# Fireflies in a jar: on a calm night of spring or summer, where the fireflies fly near fresh water, the empty glass
+# Fireflies in a jar: on a calm night of spring or summer, where the fireflies fly (over grass, bushes, crowns), the
+# empty glass
 # jar of the "Mushroom lamp" bundle swung in the hand catches some (`catches_to`, WorldActions.catch_fireflies).
 # They glow a dim yellow-green cold light (cold_light), blinking on the glass (`blinks`), in the hand or set down;
 # no wind or rain puts it out and it keeps no animals off. After two and a half game days (`burns`) they are let go:
@@ -15,10 +16,8 @@
   blinks: true
   burns: 6000
   burns_to: tools:glow_lamp_empty
-# The empty mushroom lamp is a glass jar: held where the fireflies fly, it catches them (40 % of the swings),
-# with fresh water no farther than 6 cells.
+# The empty mushroom lamp is a glass jar: held where the fireflies fly, it catches them (40 % of the swings).
 - id: tools:glow_lamp_empty
   patch: true
   catches_to: firefly_jar
-  catch_water: 6
   catch_chance: 0.4

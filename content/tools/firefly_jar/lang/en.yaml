@@ -7,3 +7,7 @@
 # content/tools/firefly_jar/data/items.yaml
 "[tools.items.firefly_jar]": "Fireflies in a jar"
 "[tools.items.firefly_jar.about]": "Fireflies caught on a summer night by the water. They glow a soft blinking light for two or three nights, then fly away, leaving the jar empty."
+
+# content/tools/firefly_jar/data/guide.yaml
+"[tools.guide.fireflies]": "Fireflies"
+"[tools.guide.fireflies.about]": "On calm spring and summer nights fireflies glow over grass, bushes and under the trees, thickest by the water. Swing an empty glass jar among them to catch some: they light it softly for two or three nights, then fly away."

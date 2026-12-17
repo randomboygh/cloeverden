@@ -109,7 +109,7 @@ func catch_fireflies(who) -> Dictionary:
 	if into == "" or not who.act("swing"):
 		return {"swing": IDLE_SWING}
 	var at: Vector3 = who.position + Vector3(Vector2(who.facing_step()).x, 1.0, Vector2(who.facing_step()).y) * CELL * 0.6
-	if randf() < float(Items.get_item(held).get("catch_chance", 0.4)):
+	if Dice.unit() < float(Items.get_item(held).get("catch_chance", 0.4)):
 		if not who.inventory.turn_one(held, into):
 			who.nag("bag_full", "[the_bag_is_full]")
 			return {"swing": IDLE_SWING}
@@ -121,8 +121,8 @@ func catch_fireflies(who) -> Dictionary:
 
 
 ## Whether `who` holds an empty jar (Items.catches_to) where the fireflies fly now: they are out
-## (Clock.fireflies_out), the body is on land, not afloat, and fresh water lies no farther than the jar's
-## `catch_water` cells.
+## (Clock.fireflies_out), the body is on land, and within FIREFLY_REACH cells there is ground they fly over
+## (WorldData.firefly_ground), as the client draws them (Effects._place_fireflies).
 func fireflies_near(who) -> bool:
 	var held: String = who.held()
 	if Items.catches_to(held) == "" or clock == null or not clock.has_method("fireflies_out"):
@@ -134,29 +134,20 @@ func fireflies_near(who) -> bool:
 		return _catch_was
 	_catch_key = key
 	_catch_until = now + CATCH_CACHE_MS
-	_catch_was = clock.fireflies_out() and world.water_col(feet.x, feet.z) == 0 \
-		and _fresh_water_within(feet, int(Items.get_item(held).get("catch_water", 6)))
+	_catch_was = clock.fireflies_out() and world.water_col(feet.x, feet.z) == 0 and _fireflies_round(feet)
 	return _catch_was
 
 
-## Whether fresh water (fresh_water) lies within `r` cells of cell `feet`, looked for from near to far.
-func _fresh_water_within(feet: Vector3i, r: int) -> bool:
-	var looked := 0
-	for d in range(1, r + 1):
-		for dz in range(-d, d + 1):
-			for dx in range(-d, d + 1):
-				if maxi(absi(dx), absi(dz)) != d:
-					continue
-				var bits: int = world.water_col(feet.x + dx, feet.z + dz)
-				if bits == 0:
-					continue
-				var top := WorldData.top_level(bits)
-				if fresh_water(Vector3(feet.x + dx + 0.5, top + 1.0, feet.z + dz + 0.5) * CELL):
-					return true
-				# The sea's shore: a few looks at its water are enough to tell.
-				looked += 1
-				if looked >= 4:
-					return false
+## How far round the body fireflies must fly for a jar to catch them, cells.
+const FIREFLY_REACH := 2
+
+
+## Whether fireflies fly over some column within FIREFLY_REACH cells of cell `feet` (WorldData.firefly_ground).
+func _fireflies_round(feet: Vector3i) -> bool:
+	for dz in range(-FIREFLY_REACH, FIREFLY_REACH + 1):
+		for dx in range(-FIREFLY_REACH, FIREFLY_REACH + 1):
+			if world.firefly_ground(feet.x + dx, feet.z + dz):
+				return true
 	return false
 
 
