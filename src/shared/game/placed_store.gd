@@ -84,7 +84,7 @@ var seated: Array = []
 var stores: Array = []
 var catchers: Array = []
 var snows: Array = []
-## The traps set down (an item's `trap` or `fish_trap`), which the traps' step goes over
+## The traps set down (an item's `trap`, `fish_trap` or `night_catch`), which the traps' step goes over
 ## (2026-12-03 audit GAME-109).
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
@@ -817,7 +817,8 @@ func _index(e: Dictionary) -> void:
 	if is_seat(e):
 		seated.append(e)
 		_add_to(_role_chunks.seated, chunk, e)
-	if e.items != null and (float(Items.get_item(e.item).get("trap", 0.0)) > 0.0 or float(Items.get_item(e.item).get("fish_trap", 0.0)) > 0.0):
+	var rec := Items.get_item(e.item)
+	if e.items != null and (float(rec.get("trap", 0.0)) > 0.0 or float(rec.get("fish_trap", 0.0)) > 0.0 or rec.get("night_catch", "") != ""):
 		traps.append(e)
 		_add_to(_role_chunks.traps, chunk, e)
 	if e.items != null:

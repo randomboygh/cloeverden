@@ -363,6 +363,15 @@ const SCHEMAS := {
 		"fish_holds": {"type": "int", "min": 1, "default": 3},
 		"fish_days": {"type": "float", "min": 0.05, "default": 1.0},
 		"fish_bait": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
+		# A crayfish trap (ActionsTame.step_night_traps, backlog 2г.17): set down in fresh water (never the
+		# sea's), its `night_catch` crawls into it in the dark hours by itself, on average `night_mean` in a
+		# whole night with one of `night_bait` in it (one eaten a catch), `night_bare` of that without;
+		# `night_holds` at most. Frozen over, it catches nothing.
+		"night_catch": {"type": "ref:items", "soft": true, "default": "", "rel": "produces", "via": "trap"},
+		"night_mean": {"type": "float", "min": 0.0, "default": 2.0},
+		"night_bare": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.25},
+		"night_holds": {"type": "int", "min": 1, "default": 6},
+		"night_bait": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "consumes"},
 		# A beehive (Hives, backlog 2в.11): a store set down that bees settle in by themselves in spring and
 		# summer (its `hive_bees` put in a slot) on average in `hive_settle` days, where the flowers round it
 		# within `hive_reach` cells (plants' and trees' `nectar`) come to at least `hive_bloom` of the full

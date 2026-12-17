@@ -92,6 +92,9 @@ const RAMPS := {
 	"ash": ["#34343c", "#5c5c66", "#8a8a92", "#b4b4b8", "#dcdcdc"],
 	"juniper": ["#122a22", "#1e4636", "#2e6a4e", "#4a9468", "#8cc49c"],
 	"fish": ["#1e2c3a", "#4a6278", "#7c98ac", "#b4ccd8", "#eaf6fc"],
+	# A live crayfish's dark olive brown, and the bright red it turns when boiled.
+	"crayfish": ["#1c1a12", "#3a3a24", "#5c5a36", "#86804e", "#b4aa78"],
+	"crayred": ["#4a1010", "#8c2418", "#c4442a", "#e87444", "#ffbc8c"],
 	"finred": ["#5a1418", "#9c2828", "#d04838", "#f07858", "#ffc0a0"],
 	"pike": ["#1c2c14", "#3c5626", "#62823a", "#94b25a", "#d0e49a"],
 	"salmon": ["#3c2030", "#7c5068", "#b88898", "#e0b8c0", "#fff0f0"],
