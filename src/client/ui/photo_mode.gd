@@ -25,6 +25,8 @@ const Keys := preload("res://src/client/input/keys.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const PhotoStrip := preload("res://src/client/ui/photo_strip.gd")
 const SkyTiles := preload("res://src/client/ui/photo_sky_tiles.gd")
+const ScreenTiles := preload("res://src/client/ui/photo_screen_tiles.gd")
+const Crt := preload("res://src/client/view/crt.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const FrameShader := preload("res://shaders/photo_frame.gdshader")
 
@@ -121,6 +123,10 @@ const NIGHT_MOON := 0.85
 const GLASSES := [["[photo_glass_clear]", {}], ["[photo_glass_drops]", {"drops": 1.0}],
 	["[photo_glass_flakes]", {"flakes": 1.0}], ["[photo_glass_frost]", {"frost": 1.0}],
 	["[photo_glass_winter]", {"flakes": 1.0, "frost": 1.0}]]
+## The screen's effects (Crt, as «Графика → Ретро-экран» has them): the looks, the palettes, the pixel's sizes.
+const CRT_LOOKS := ["[photo_filter_none]", "[photo_crt_soft]", "[photo_crt_old]", "[photo_crt_tape]"]
+const PALETTES := ["[photo_filter_none]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"]
+const PIXEL_NAMES := ["1×", "2×", "4×"]
 ## UI pixels a side of the small pictures of the filters and the sky: as big as the buttons (Kit.framed_button).
 const TILE_SIDE := 40.0
 ## Seconds the line over the picture (a frame's name, where a picture went) stays.
@@ -147,6 +153,10 @@ var weather := -1
 var moon := -1
 ## An index in GLASSES.
 var glass := 0
+## The screen's effects of the photo (indices in Crt.LOOKS, Crt.PALETTES, Crt.PIXELS): the settings' at first.
+var crt_look := 0
+var palette := 0
+var pixel := 0
 var _after_rain := 0.0
 var _time_before := 1.0
 ## The pixel size (ZOOMS index) and the camera's turn and tilt before the mode: put back after it.
@@ -170,6 +180,9 @@ var _strip: PhotoStrip
 ## The sky's strips (hours, seasons, weathers, moons, the glass), in one panel.
 var _sky_panel: PanelContainer
 var _sky_strips: Array[PhotoStrip] = []
+## The screen's effects' strips (looks, palettes, pixel sizes), in one panel.
+var _screen_panel: PanelContainer
+var _screen_strips: Array[PhotoStrip] = []
 var _freeze_button: Button
 var _share_button: Button
 var _caption: Label
@@ -263,6 +276,18 @@ func _build_bar() -> void:
 		strips.add_child(strip)
 		_sky_strips.append(strip)
 	_bar.add_child(_sky_panel)
+	_screen_panel = PanelContainer.new()
+	_screen_panel.add_theme_stylebox_override("panel", UiStyle.panel())
+	_screen_panel.visible = false
+	var screen_strips := VBoxContainer.new()
+	screen_strips.add_theme_constant_override("separation", 2)
+	_screen_panel.add_child(screen_strips)
+	for pick: Callable in [_set_crt_look, _set_palette, _set_pixel]:
+		var strip := PhotoStrip.new(TILE_SIDE)
+		strip.picked.connect(pick)
+		screen_strips.add_child(strip)
+		_screen_strips.append(strip)
+	_bar.add_child(_screen_panel)
 	var view := _row()
 	var turn_left := _button(view, "turn_right", "[turn_the_world_left_hold]", Callable())
 	var turn_right := _button(view, "turn_left", "[turn_the_world_right_hold]", Callable())
@@ -281,6 +306,7 @@ func _build_bar() -> void:
 	_button(take, "photo_filter", "[photo_filters]", _toggle_list.bind("filter"))
 	_button(take, "photo_aspect", "[photo_aspects]", _toggle_list.bind("aspect"))
 	_button(take, "sun_cloud", "[photo_sky]", _toggle_list.bind("sky"))
+	_button(take, "device", "[photo_screen]", _toggle_list.bind("screen"))
 	_share_button = _button(take, "share", "[photo_share]", share)
 	_share_button.visible = false
 	var shutter := Kit.framed_button("photo", "[photo_take]", shoot, Vector2(64, 40))
@@ -314,6 +340,7 @@ func enter() -> void:
 	_list.visible = false
 	_strip_panel.visible = false
 	_sky_panel.visible = false
+	_screen_panel.visible = false
 	_list_of = ""
 	_fingers.clear()
 	_press_at = Vector2.INF
@@ -331,6 +358,9 @@ func enter() -> void:
 	weather = -1
 	moon = -1
 	glass = 0
+	crt_look = game.settings.value("crt")
+	palette = game.settings.value("palette")
+	pixel = game.settings.value("retro_pixel")
 	_after_rain = game.sky.after_rain
 	if game.effects != null:
 		game.effects.clear_screen(true)
@@ -365,6 +395,13 @@ func leave() -> void:
 	view.set_grade("photo_on", false)
 	if game.effects != null:
 		game.effects.clear_screen(false)
+	if [crt_look, palette, pixel] != [game.settings.value("crt"), game.settings.value("palette"),
+			game.settings.value("retro_pixel")]:
+		crt_look = game.settings.value("crt")
+		palette = game.settings.value("palette")
+		pixel = game.settings.value("retro_pixel")
+		_apply_screen()
+	view.crt_held = false
 	if sun >= 0 or season >= 0 or weather >= 0 or moon >= 0:
 		game.clock.set_look({})
 		game.sky.settle()
@@ -468,10 +505,52 @@ func _toggle_list(what: String) -> void:
 	_list.visible = _list_of in ["frame", "aspect"]
 	_strip_panel.visible = _list_of == "filter"
 	_sky_panel.visible = _list_of == "sky"
+	_screen_panel.visible = _list_of == "screen"
 	if _list.visible:
 		_fill_list()
 	if _sky_panel.visible:
 		_fill_sky()
+	if _screen_panel.visible:
+		_fill_screen()
+
+
+## The screen's effects' strips, made anew from the world's picture now (PhotoScreenTiles).
+func _fill_screen() -> void:
+	var src := ScreenTiles.base(game.view.image_texture().get_image())
+	_screen_strips[0].fill(range(CRT_LOOKS.size()).map(func(i: int) -> Array:
+		return [CRT_LOOKS[i], ScreenTiles.look(src, i)]), null)
+	_screen_strips[1].fill(range(PALETTES.size()).map(func(i: int) -> Array:
+		return [PALETTES[i], ScreenTiles.palette(src, i)]), null)
+	_screen_strips[2].fill(range(PIXEL_NAMES.size()).map(func(i: int) -> Array:
+		return [PIXEL_NAMES[i], ScreenTiles.pixels(src, Crt.PIXELS[i])]), null)
+	_screen_strips[0].choose(crt_look)
+	_screen_strips[1].choose(palette)
+	_screen_strips[2].choose(pixel)
+
+
+func _set_crt_look(i: int) -> void:
+	crt_look = i
+	_apply_screen()
+
+
+func _set_palette(i: int) -> void:
+	palette = i
+	_apply_screen()
+
+
+func _set_pixel(i: int) -> void:
+	pixel = i
+	_apply_screen()
+
+
+## The screen's effects picked, on the world's picture (the settings keep theirs: leave puts them back).
+func _apply_screen() -> void:
+	Crt.apply(game.view.grade_mat, crt_look, palette, pixel, game.view.image_texture())
+	game.view.crt_held = crt_look != 0
+	if not _screen_strips.is_empty():
+		_screen_strips[0].choose(crt_look)
+		_screen_strips[1].choose(palette)
+		_screen_strips[2].choose(pixel)
 
 
 ## The sky's strips, made once: first the world's own look (the live picture), then the drawn
@@ -738,7 +817,7 @@ func _fit() -> void:
 	for flow: Control in _list_box.get_children():
 		flow.custom_minimum_size.x = room
 	_strip.custom_minimum_size.x = room
-	for strip in _sky_strips:
+	for strip in _sky_strips + _screen_strips:
 		strip.custom_minimum_size.x = room
 	if _strip_panel.visible or _sky_panel.visible:
 		# The middle of the world's image, a square half its height.

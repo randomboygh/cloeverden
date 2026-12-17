@@ -127,6 +127,8 @@ var free_at := Vector3.INF
 ## The world stands still (Engine.time_scale 0, the photo mode's «Замереть»): the camera glides
 ## and turns by the real time between frames instead.
 var real_time := false
+## The photo mode shows a screen effect (Crt) the settings don't: the tube's frame is laid each frame then too.
+var crt_held := false
 var _real_at := 0
 ## The height (world units) the camera follows the player at: it eases after the feet more slowly than the camera
 ## glides across, so a step down or a jump does not jerk the whole picture (in the 3/4 view a drop moves the player
@@ -979,7 +981,7 @@ func update(delta: float) -> void:
 		container.position = shift
 	# The drops and snow on the screen keep to the screen, not to the gliding picture.
 	PixelView.give(grade_mat, &"screen_shift", shift / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
+	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -1002,7 +1004,7 @@ func _first_person_frame(player, delta: float) -> void:
 		crosshair.size = game.get_viewport().get_visible_rect().size
 		crosshair.queue_redraw()
 	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
+	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
