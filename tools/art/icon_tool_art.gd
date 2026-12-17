@@ -548,6 +548,22 @@ const ART := {
 		"............",
 	]],
 	# A fish trap: a basket of rods round darker hoops, its tail tied with cord, its mouth open to the east.
+	# A crayfish trap: a short net drum on three wooden hoops, its two funnel mouths, a cord up to
+	# a red float.
+	"crayfish_trap": [["wood", "cord", "finred"], [
+		"............",
+		"............",
+		"......kl....",
+		"......jk....",
+		".......g....",
+		"..cgfgcgfc..",
+		".cfehecehfc.",
+		"dcgefgcfgegd",
+		".cfehecehfc.",
+		"..bfgfbgfb..",
+		"............",
+		"............",
+	]],
 	"fish_trap": [["straw", "wood", "cord"], [
 		"............",
 		".........cg.",

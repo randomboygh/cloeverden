@@ -216,6 +216,10 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	var inv = who.inventory
 	if territory != null and not territory.may(who, spot, "build"):
 		return false
+	# A crayfish trap (`night_catch`) catches in fresh water only: not set down in the sea's.
+	if item.get("night_catch", "") != "" and world.sea(spot.x, spot.y, spot.z):
+		who.nag("put", "[needs_fresh_water_not_the_sea]")
+		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
 		return false
 	if not who.act("place"):

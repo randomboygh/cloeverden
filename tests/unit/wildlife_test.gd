@@ -132,6 +132,7 @@ func _test_wildlife() -> void:
 	_test_snare(w)
 	_test_net(w)
 	_test_fish_trap(w)
+	_test_crayfish_trap(w)
 	_test_attacks(w)
 	_test_clover()
 
@@ -1665,6 +1666,77 @@ func _test_fish_trap(w: WorldData) -> void:
 	actions.step_far_fish(traps)
 	_check(actions.fish_in(trap) == 2, "without bait it catches too, more slowly")
 	roach.biomes = biomes
+	placed.things.erase(trap)
+	placed.traps.erase(trap)
+	for z in range(pz, pz + side):
+		for x in range(px, px + side):
+			w.set_cell(x, 3, z, Mat.AIR)
+			w.set_cell(x, 4, z, Mat.AIR)
+			w.set_cell(x, 5, z, Mat.GRASS)
+
+
+## A crayfish trap (ActionsTame.step_night_traps, backlog 2г.17) on the bottom of a pond's shallow
+## edge: crayfish crawl into it only over the dark hours, a bait eaten each, up to what it holds;
+## without bait seldom; frozen over never.
+func _test_crayfish_trap(w: WorldData) -> void:
+	var px := 20
+	var pz := 20
+	var side := 16
+	for z in range(pz, pz + side):
+		for x in range(px, px + side):
+			w.set_cell(x, 3, z, Mat.DIRT)
+			w.set_cell(x, 4, z, Mat.DIRT)
+			w.set_cell(x, 5, z, Mat.WATER)
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	life.density = 0.0
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	life.placed = placed
+	var who := Who.new()
+	who.position = Vector3(px + 8.5, 6.0, pz + side + 1.5) * WorldData.CELL
+	life.people = [who]
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	actions.people = [who]
+	var spot: Array = placed.put_spot(who, "tools:crayfish_trap", Vector3i(px + 8, 6, pz + side - 2), 40)
+	_check(spot[0] != null and spot[0].y == 5, "a crayfish trap goes on the bottom of the shallow water (%s)" % [spot[0]])
+	var trap := placed.put("tools:crayfish_trap", spot[0])
+	_check(placed.traps.has(trap) and WorldActions.is_night_trap(trap) and not WorldActions.is_fish_trap(trap),
+		"it is looked at with the traps, as a crayfish trap")
+	var clock: Clock = life.clock
+	var night := 1.0 - (clock.sunset() - clock.sunrise()) / 24.0
+	_check(actions.dark_days(0.45, 0.55) == 0.0 and absf(actions.dark_days(3.0, 4.0) - night) < 0.001
+		and absf(actions.dark_days(0.5, 2.5) - 2.0 * night) < 0.001, "darkness counts the hours before sunrise and after sunset")
+	var traps: Array = [trap]
+	trap.items.add("tools:bait", 20)
+	actions.step_night_traps(traps)
+	clock.time_of_day = 0.55
+	actions.step_night_traps(traps)
+	_check(actions.night_in(trap) == 0, "by day none crawls in")
+	clock.day += 10
+	actions.step_night_traps(traps)
+	var most: int = Items.get_item("tools:crayfish_trap").night_holds
+	_check(actions.night_in(trap) == most and trap.items.count("tools:bait") == 20 - most,
+		"over nights it fills up to what it holds, a bait eaten each (%d crayfish, %d bait)" % [actions.night_in(trap), trap.items.count("tools:bait")])
+	trap.items.remove("tools:crayfish", most)
+	trap.items.remove("tools:bait", 20)
+	clock.day += 1
+	actions.step_night_traps(traps)
+	var bare := actions.night_in(trap)
+	clock.day += 40
+	actions.step_night_traps(traps)
+	_check(bare <= 3 and actions.night_in(trap) > bare, "without bait few crawl in a night, but some over many (%d, then %d)" % [bare, actions.night_in(trap)])
+	trap.items.remove("tools:crayfish", most)
+	trap.items.add("tools:bait", 5)
+	w.water_frozen = true
+	clock.day += 5
+	actions.step_night_traps(traps)
+	_check(actions.night_in(trap) == 0, "frozen over, none crawls in")
+	w.water_frozen = false
 	placed.things.erase(trap)
 	placed.traps.erase(trap)
 	for z in range(pz, pz + side):

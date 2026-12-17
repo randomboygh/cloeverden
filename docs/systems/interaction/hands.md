@@ -97,6 +97,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   up to `fish_holds` fish (`fish_in`); frozen over it calls none. Far from players `step_far_fish` catches a fish of
   the water's biome (`far_fish_kinds`, picked by school size `count`) with the chance `1 − exp(−days × present /
   mean)`, the mean `fish_days` with bait, `FISH_BARE_DAYS` times it without; `keeps` 0 keeps its fish fresh.
+  A crayfish trap (backlog 2г.17, item `night_catch`, also `in_water`; `Placed._set_down` refuses the sea's water,
+  `world.sea`) needs no creature: `step_night_traps` counts the darkness since its last look (`dark_days`: the hours
+  before `Clock.sunrise` and after `Clock.sunset`, at most `NIGHT_DAYS_MOST`) and draws a Poisson count with the mean
+  `night_mean` × nights; each catch eats one of `night_bait` in it, or without bait comes `night_bare` of the times,
+  up to `night_holds` (`night_in`); near players and far alike, never frozen over. Crayfish are boiled or made into
+  soup in a pot on a campfire (`content/tools/crayfish_trap`).
   Which kinds a trap takes is `trap_takes`: a creature's `trap_in` names its trap ("" any plain one), its
   `trap_bait` lures it (else its `tame_food`, `trap_bait`). A bird snare (backlog 2в.8, item `trap_picky`) takes
   only the kinds naming it; one caught dies in the noose (`_snare_body`): its carcass lies at the snare's middle
