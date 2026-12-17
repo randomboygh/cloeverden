@@ -36,7 +36,7 @@ const Eras := preload("res://src/shared/content/eras.gd")
 ## `camp` — the start's bag and the things it sets
 ## down by the spawn; `serves` — a station set down stands for the ones it names; `rots` —
 ## what food turns into when it spoils; `empties`, `fills` — what a vessel becomes drunk
-## from, filled at water; `wears` — what ground becomes walked over often (a path); `burns` —
+## from, filled at water; `writes` — what a blank book becomes written in; `wears` — what ground becomes walked over often (a path); `burns` —
 ## what ground becomes after a forest fire, stage by stage; `hives` — what a beehive set down
 ## fills with, `settles` — the colony that settles in it by itself (and lives there: its use); `use` — a
 ## use only (mending, an animal's food); `era` — the era of an item (see era). A field not
@@ -47,6 +47,7 @@ const LINKS := {
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.wilts_to": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.lies_as": "empties",
 	"items.opens_to": "gives", "items.treasure": "use", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
+	"items.writes_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
@@ -90,7 +91,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
-	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
+	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "open": "opened from", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with"}
 
@@ -265,6 +266,8 @@ func _make_ways() -> void:
 							uses[to].append(["lives_in", from])
 						"empties":
 							_way(to, "empty", from)
+						"writes":
+							_way(to, "write", from)
 						"fills":
 							_way(to, "fill", from)
 						"wears":

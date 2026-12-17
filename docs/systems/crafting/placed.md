@@ -129,6 +129,18 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
   canvas with its fringe and no frame (user's pick 6Б); taken down the twin goes into the bag as its `lies_as`
   (`taken_down_as`) with its pattern. Shot flags `rugs`, `rugs-west`, `rugs-window` (`places.rug_room`).
+- Team banners (backlog 2г item 26, the bundle `tools/banner`: a banner 16×12 on a pole, a great one 24×16 on a taller
+  one, a wall flag 12×8 on a rod out of a wall; user's picks 2026-12-17) — canvases with `banner`: neither hung as a
+  painting nor lying as a rug (`Picture.lies` is false), they come bare from the workbench and are painted at a tap as
+  a canvas is (`Placed.paint`, the paint window). `Placed._set_down` sets one only where the setter may build and on
+  land claimed (`Territory.claim_at`; else `[a_banner_stands_only_on_your_land]`). The model is the pole
+  (`tools/art/voxel_garden_art.gd` `banner`, `wall_flag`); its cloth is drawn apart (`src/client/view/banner_model.gd`:
+  the picture a voxel thick, columns pushed across by a wave growing to the free end, 3 strengths × 6 phases, in still
+  air folded by the pole and sagging) and hung by `GardenDecor` from the item's `banner_hoist` (turned with the thing),
+  turned downwind (`KiteView.air_at`: none under a roof; a wall flag swings at most `WALL_SWING` from straight out of
+  its wall), its phase running faster the harder it blows. The minimap and the map draw each as a little flag in the
+  colour of the land's owner (`Minimap.draw_banners`), for everyone. Shot flags `banners`, `banners-calm`,
+  `banners-gale`, `banners-west`, `banners-south`, `banner-sizes`, `banner-sizes-north`, `banner-wave`, `banner-map`.
 - Cases for insects (backlog 2г item 12, the bundle `animals/insects`: a case of 6 places, 3 in a row, and a frame
   of one) — things with `pins` (and `pins_across`) hung on a wall like a canvas (`wall`). The insects pinned are
   the record's `top`, a place an item with `insect` or "" (`_set_top` keeps only insects there, the case's `pins`
@@ -148,6 +160,26 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
   (`tools/art/voxel_art.gd` `trophy_board`) in the colours of its own model; `SignLabels` tells its fish, weight and
   angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
+- Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
+  `src/shared/game/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
+  [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`
+  item, its text the slot's (`Books.SEP` between cover's dye, author's number and name, title ≤ `TITLE_MOST`, the
+  text, the cover's Picture text of the book's `canvas_width` × `canvas_height`). The text is the writers' parts
+  (`Books.PART`/`PART_MARK`: number, name, text; `parts_of`, at most `PARTS_MOST`, `BODY_MOST` letters in all):
+  whoever holds the book writes and changes only their own part, added at the end; the author (who wrote it first)
+  alone names it, draws and recolours its cover (free, as a painting's frame) and takes others' parts away. A new
+  dye on the cover costs a portion as a canvas's does (`Inventory.TEXT_MOST` holds `Books.MOST_TEXT`). A bookcase
+  (`book_spots`: x, y, front, height of each spine; `Placed.is_bookcase`, `book_room`) keeps the books' texts in its
+  record's `books`: `Placed.shelve` (request `book_shelve` [cell, slot]) and `unshelve` (`book_take` [cell, place])
+  where the land lets one build; taken up, it gives them back. Every bookcase also shows the Library: the read-only
+  `book_samples` of the book item (`Books.samples`, written by `GAME_AUTHOR`, covers from
+  `tools/art/books/sample_books.py`). `Props._with_books` draws a spine a book in its cover's colour on the shelves
+  the models leave empty (`tools/art/voxel_furniture_art.gd` `bookcase`, `wall_shelf`). A tap on a bookcase opens
+  `src/client/ui/bookshelf_window.gd` (its books and the Library to read, the bag's to set there); a book opens
+  in `book_window.gd` (a full window tinted in its cover's colour, `UiStyle.tinted_panel`; tabs «Обложка» first,
+  «Текст»; «Место», «Дата», «Подпись» put text in at the caret; the cover drawn and recoloured in
+  `book_map_window.gd`, the paint window). Shot flags `books`, `books-shelf-window`, `books-cover`, `books-write`,
+  `books-write-other`, `books-read`, `books-read-text`, `books-blank`, `books-draw-cover`, `books-sample*`.
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; one

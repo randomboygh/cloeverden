@@ -121,6 +121,15 @@ var safe_clock := 0.0
 var _web := OS.has_feature("web")
 ## Screen-plane point the camera follows smoothly (see PixelView.screen_plane).
 var cam_target := Vector2.ZERO
+## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
+## player; Vector3.INF follows the player.
+var free_at := Vector3.INF
+## The world stands still (Engine.time_scale 0, the photo mode's «Замереть»): the camera glides
+## and turns by the real time between frames instead.
+var real_time := false
+## The photo mode shows a screen effect (Crt) the settings don't: the tube's frame is laid each frame then too.
+var crt_held := false
+var _real_at := 0
 ## The height (world units) the camera follows the player at: it eases after the feet more slowly than the camera
 ## glides across, so a step down or a jump does not jerk the whole picture (in the 3/4 view a drop moves the player
 ## down the screen, the same way as walking south: walking south off a bank into a river the picture lurched at the
@@ -912,8 +921,11 @@ func screen_of(p: Vector3) -> Vector2:
 	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
 
 
-## The point over the player the camera follows: the head's height off eye_y.
+## The point over the player the camera follows: the head's height off eye_y (the photo
+## mode's free point instead, free_at).
 func _eye() -> Vector3:
+	if free_at.is_finite():
+		return free_at
 	var p: Vector3 = game.player.position
 	return Vector3(p.x, (p.y if is_nan(eye_y) else eye_y) + 0.5, p.z)
 
@@ -929,6 +941,10 @@ func ease_eye(delta: float) -> void:
 func update(delta: float) -> void:
 	if camera == null:
 		return
+	var now := Time.get_ticks_usec()
+	if real_time:
+		delta = minf((now - _real_at) / 1000000.0, 0.1) if _real_at > 0 else 0.0
+	_real_at = now
 	var player = game.player
 	if _save_at > 0 and Time.get_ticks_msec() >= _save_at:
 		_save_at = 0
@@ -944,6 +960,8 @@ func update(delta: float) -> void:
 	_glide(delta)
 	ease_eye(delta)
 	var target: Vector2 = PixelView.screen_plane(_eye()) + _reel(delta, player)
+	if free_at.is_finite():
+		target = PixelView.screen_plane(free_at)
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
 	var snapped := PixelView.snap_grid(cam_target)
 	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT
@@ -963,7 +981,7 @@ func update(delta: float) -> void:
 		container.position = shift
 	# The drops and snow on the screen keep to the screen, not to the gliding picture.
 	PixelView.give(grade_mat, &"screen_shift", shift / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
+	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -986,7 +1004,7 @@ func _first_person_frame(player, delta: float) -> void:
 		crosshair.size = game.get_viewport().get_visible_rect().size
 		crosshair.queue_redraw()
 	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
+	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()

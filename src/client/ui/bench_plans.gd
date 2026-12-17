@@ -114,7 +114,8 @@ const AGAIN_AFTER := 8
 ## The novelties' cases besides their day (set against the forest's day) and night (against their day): [name, what
 ## the case changes]. A feature thread whose thing may cost a frame in a way the day or the night does not show (a
 ## wind, an effect held) adds its case here; one that told nothing over a few device runs leaves.
-const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}]]
+const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
+	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}]]
@@ -324,6 +325,14 @@ func _all() -> Array:
 	out.append(_case("shadows", "places", "fire, night", "fire", {"hour": 0.0, "ref": "first", "anchor": true}))
 	out.append_array(_of("shadows", _shadow_cases("fire", "fire, night", 0.0, {}, [own])))
 	out.append_array(_of("shadows", _fire_cases("fire", own)))
+	# The light of no energy put out by the campfire at night (Sky.ever_light, Compatibility): from «высокое» on every
+	# light there casts its own shadow, each in a pass of its own, so the things by the fire had no omni light left for
+	# the engine's loop in their first pass; with this light they have one, and the loop is in that pass's shader beside
+	# the shadowed light's own code. A PC's GTX 1650 drew the campfire's night 21.9 → 28.3 ms on the GPU from v0.5.1379
+	# to v0.5.1434, «среднее» and below about +0.7 (2026-12-17).
+	if sky != null and sky.get("ever_light") != null:
+		out.append(_case("shadows", "shadows", "fire, night: light of no energy off", "fire",
+			{"hour": 0.0, "no_ever_light": true}))
 	# By the campfire at night with a figure walking round the player (BenchWalker): on the layer of what moves
 	# (PixelView.LAYER_MOVING, the campfire's cube drawn 10 times a second), then lit by the real shadow as the animals
 	# were before optimization row 24 (DRAW-5A: the cube drawn every frame).

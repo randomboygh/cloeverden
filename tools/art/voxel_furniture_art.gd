@@ -719,8 +719,8 @@ static func _books(m: VoxelModel, x0: int, x1: int, y: int, front: int, tall: in
 				m.set_voxel(Vector3i(x, yy, z), c * k)
 
 
-## A bookcase `w` cells wide, two cells tall, facing south: plank sides and back, three shelves of books with
-## coloured spines set a voxel in from the front, a cornice on top; the wide one has a post down the middle.
+## A bookcase `w` cells wide, two cells tall, facing south: plank sides and back, three shelves with books with
+## coloured spines set a voxel in from the front (the lower two mostly empty, for books written in the game), a cornice on top; the wide one has a post down the middle.
 static func bookcase(w: int) -> VoxelModel:
 	var m := VoxelModel.new()
 	var n := w * 8
@@ -736,17 +736,20 @@ static func bookcase(w: int) -> VoxelModel:
 	_box(m, Vector3i(0, 15, 0), Vector3i(n, 16, 8), wood * 1.18, false)
 	for x in n:
 		m.set_voxel(Vector3i(x, 15, 0), Color(0.36, 0.24, 0.14) * 0.9)
+	# The top shelf full of books; on the two lower ones a few at the left, the rest of each left for the books
+	# written in the game (the items' `book_spots`, drawn by Props).
 	for s in 3:
 		var y: int = [1, 6, 11][s]
+		var full := s == 2
 		if w > 1:
-			_books(m, 1, n / 2 - 1, y, 5, 4, s)
-			_books(m, n / 2 + 1, n - 1, y, 5, 4, s + 5)
+			_books(m, 1, n / 2 - 1 if full else 3, y, 5, 4, s)
+			_books(m, n / 2 + 1, n - 1 if full else n / 2 + 3, y, 5, 4, s + 5)
 		else:
-			_books(m, 1, n - 1, y, 5, 4, s)
+			_books(m, 1, n - 1 if full else 3, y, 5, 4, s)
 	return m
 
 
-## A shelf on a wall: a plank on two brackets on the cell's north edge at the height of the chest, books leaning
+## A shelf on a wall: a plank on two brackets on the cell's north edge at the height of the chest, a book leaning
 ## on it and a clay jug.
 static func wall_shelf() -> VoxelModel:
 	var m := VoxelModel.new()
@@ -755,7 +758,8 @@ static func wall_shelf() -> VoxelModel:
 		m.set_voxel(Vector3i(x, 8, 0), WOOD_DARK)
 		m.set_voxel(Vector3i(x, 8, 1), WOOD_DARK)
 		m.set_voxel(Vector3i(x, 7, 0), WOOD_DARK)
-	_books(m, 0, 5, 10, 2, 3, 4)
+	# One book at the jug; the room left of it for the books written in the game (`book_spots`).
+	_books(m, 4, 6, 10, 2, 3, 4)
 	var clay := Color(0.68, 0.42, 0.28)
 	_box(m, Vector3i(6, 10, 1), Vector3i(8, 12, 3), clay, false)
 	m.set_voxel(Vector3i(6, 12, 2), clay * 0.8)

@@ -15,10 +15,15 @@ const SEED := preload("res://src/shared/world/world_store.gd").BENCH_SEED
 const PLAN := "core/bench_world.yaml"
 ## The blocks of things in rows (`town`, `novelties`), each round its own place.
 const ROWS := ["town", "novelties"]
+## How many cells under the top of its columns a vein of the novelties lies (`veins`).
+const VEIN_DEPTH := 6
 
 static var _plan := {}
 ## The clearings round the blocks of things (_box), kept clear of the wild trees.
 var _clearings: Array[Rect2i] = []
+## The veins laid under the novelties' grass (their `veins`, _fill_row): [ore's material, columns], for the plants
+## over ore (Grass._over_ore) to come up over them.
+var _veins: Array = []
 
 
 func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
@@ -29,6 +34,7 @@ func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 		var box := _box(block)
 		if box.has_area():
 			_clearings.append(box)
+	_veins = veins()
 	var at := place("spawn")
 	spawn_guess = Vector3i(at.x, ground_at(at.x, at.y) + 1, at.y)
 
@@ -91,6 +97,40 @@ func plan_things() -> Array:
 				row.append_array([-1.0, t[2]])
 			out.append(row)
 	return out
+
+
+## The veins of the novelties (`veins`: [ore, x0, z0, x1, z1], the columns east and south of their place, both ends
+## in): [the ore's material, the columns], an ore no mod has left out.
+static func veins() -> Array:
+	var out := []
+	var rows: Variant = plan().get("novelties")
+	var list: Variant = rows.get("veins") if rows is Dictionary else null
+	var at := place("novelties")
+	for v: Variant in list if list is Array else []:
+		if not v is Array or v.size() != 5 or Mat.index(str(v[0])) < 0:
+			continue
+		var from := at + Vector2i(int(v[1]), int(v[2]))
+		out.append([Mat.index(str(v[0])), Rect2i(from, at + Vector2i(int(v[3]), int(v[4])) - from + Vector2i.ONE)])
+	return out
+
+
+## A row of the chunk as WorldGen fills it, then the novelties' veins laid VEIN_DEPTH cells under the top of their
+## columns (in stone: under the grass there are a few cells of dirt).
+func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
+	super(key, lay, row)
+	var z := key.y * CHUNK + row
+	for v: Array in _veins:
+		var box: Rect2i = v[1]
+		if z < box.position.y or z >= box.end.y:
+			continue
+		var c: WorldData.Chunk = world.chunks[key]
+		for lx in CHUNK:
+			var x := key.x * CHUNK + lx
+			if x < box.position.x or x >= box.end.x:
+				continue
+			var y: int = lay.heights[(row + MARGIN) * WINDOW + lx + MARGIN] - VEIN_DEPTH
+			if y > 0:
+				c.cells[(y << WorldData.LAYER_SHIFT) | (row << WorldData.SHIFT) | lx] = v[0]
 
 
 ## The things of block `block` (`town` or `novelties`: rows of things round the place of that name): [item,

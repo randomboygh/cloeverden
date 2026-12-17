@@ -2,6 +2,52 @@ extends RefCounted
 ## The pictures of materials: ores and metals, cloth, cord, leather, glass, the finds in stone and the blocks, drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 
 const ART := {
+	# Paper (backlog 2г item 27): a stack of sheets, faint lines on the top one.
+	"paper": [["linen"], [
+		"............",
+		".ddddddddc..",
+		".dddddddddc.",
+		".dcccccccdc.",
+		".dddddddddc.",
+		".dcccccdddc.",
+		".dddddddddc.",
+		".dddddddddc.",
+		".cccccccccb.",
+		".bbbbbbbbba.",
+		"..aaaaaaaaa.",
+		"............",
+	]],
+	# A blank book (backlog 2г item 27): a leather cover (its three tones the item's `cloth`, repainted by a dye)
+	# with a darker spine on the left and the pages' edge on the right.
+	"blank_book": [["leather", "linen"], [
+		"............",
+		"..accccccch.",
+		".aabbbbbbbgh",
+		".aabcccccbgh",
+		".aabbbbbbbgh",
+		".aabbbbbbbgh",
+		".aabbbbbbbgh",
+		".aabbbbbbbgh",
+		".aabbbbbbbgf",
+		".aabbbbbbbgf",
+		"..aaaaaaaaff",
+		"............",
+	]],
+	# A written book: the blank one with a label of lines on its cover and a red ribbon out at the bottom.
+	"book": [["leather", "linen", "red", "black"], [
+		"............",
+		"..accccccch.",
+		".aabbbbbbbgh",
+		".aabhhhhhbgh",
+		".aabhnnnhbgh",
+		".aabhhhhhbgh",
+		".aabhnnhhbgh",
+		".aabhhhhhbgh",
+		".aabbbbbbbgf",
+		".aabbbbbjbgf",
+		"..aaaaaajaff",
+		".......ji...",
+	]],
 	# Setts for a paved road (decision 210): three small blocks of stone in a pile.
 	"paving": [["stone"], [
 		"............",

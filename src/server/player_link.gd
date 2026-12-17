@@ -24,6 +24,7 @@ const Workshop := preload("res://src/shared/game/workshop.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -283,6 +284,8 @@ func leave() -> void:
 ## The player comes back on a new connection (a page reloaded): the requests count
 ## from one again, and the next flush brings everything, as on joining.
 func rejoin() -> void:
+	# Back in the game: looking, until the client says otherwise.
+	Presence.back(who)
 	requests.last_seq = -1
 	requests.last_reply = []
 	_you = true
@@ -726,7 +729,8 @@ func _respawn_ahead() -> Vector3:
 ## The other players within Session.ZONE chunks of the body: who they are when that
 ## changed or they came into it (PERSON: name, worn gear, team, looks, dyes), how they
 ## move when that changed (PEOPLE, a compact entry), and those gone out of it or out of
-## the world, or dead (PERSON_GONE). Who one is goes before how one moves (2026-11-27
+## the world, or dead (PERSON_GONE). Whether one looks at the game (Presence) is
+## told with who they are: it changes seldom. Who one is goes before how one moves (2026-11-27
 ## audit NET-12).
 func _people_events(out: Array[PackedByteArray]) -> void:
 	var at: Vector3 = who.position
@@ -744,7 +748,7 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 			continue
 		here[p.id] = true
 		var person := [p.id, p.player_name, p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
-			p.inventory.gear_dye]
+			p.inventory.gear_dye, p.presence, p.presence_at]
 		if _persons.get(p.id) != person:
 			_persons[p.id] = person.duplicate(true)
 			persons.append(person)

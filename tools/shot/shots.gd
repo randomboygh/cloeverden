@@ -8,6 +8,33 @@ extends RefCounted
 
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
+	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
+	# frames and filters, a crop, the free camera moved off the player and zoomed, «Замереть» and the
+	# PNG it saves (shot key `photo`, tools/shot/shot_menus.gd).
+	"photo-ui": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "photo": {"freeze": true}},
+	"photo-frames": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"frame": 1, "list": "frame", "quiet": true}},
+	"photo-filters": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"filter": 4, "list": "filter", "quiet": true}},
+	"photo-aspects": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"aspect": 1, "frame": 2, "list": "aspect", "quiet": true}},
+	"photo-filters-all": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"buttons": false, "quiet": true, "each_filter": true}},
+	"photo-sky": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"list": "sky", "quiet": true, "sky": [5, 3, -1, 1], "glass": 4}},
+	# The photo's own sky, each pick 10 frames after it: winter, autumn, spring at sunset, rain,
+	# a storm at evening, fog at dawn, a blizzard, a moonlit winter night, and back to the world's.
+	"photo-sky-all": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"buttons": false, "quiet": true, "each_sky": [[-1, 3, -1], [-1, 2, -1], [4, 0, -1], [-1, -1, 4],
+			[3, -1, 6], [0, -1, 3], [-1, 3, 8], [5, 3, 0], [-1, -1, -1]]}},
+	"photo-screen": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"list": "screen", "quiet": true, "screen": [2, 0, 0]}},
+	"photo-screen-tape": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"list": "screen", "quiet": true, "screen": [3, 3, 1]}},
+	"photo-glass": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"buttons": false, "quiet": true, "glass": 1}},
+	"photo-shoot": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"frame": 1, "filter": 1, "aspect": 2, "shoot": true, "move": [3.0, -2.0]}},
 	# Small effects of the air (AirEffects): the air trembling over a fire and over hot
 	# ground at noon, drops on the screen in a downpour, breath in a frost, the sun's
 	# path on a lake at sunrise and sunset.
@@ -1112,6 +1139,22 @@ const SHOTS := {
 	"fire-gale": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 2.5, "wind": 0.0, "find": "meadow",
 		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},
 	"bookcases": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:cupboard", [-4.0, -2.0]], ["tools:bookcase", [-2.0, -2.0]], ["tools:wide_bookcase", [0.5, -2.0]], ["tools:wall_shelf", [3.5, -2.0]]]},
+	# Books of one's own (2г item 27): written books on the bookcases' lower shelves and the wall shelf, their spines
+	# in their covers' colours, grass hidden; the bookcase's list; a book written by the player (its text, its map)
+	# and another's book read; a blank book.
+	"books": {"time": 0.42, "season": 1, "find": "meadow", "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass"], "put": [["tools:bookcase", [-3.0, -2.0], {"books": [["plants:dye_red", "Рецепты"], ["", "Дорога к озеру"], ["plants:dye_blue", "Сказки"], ["plants:dye_green", "Травник"], ["plants:dye_yellow", "Дневник"]]}], ["tools:wide_bookcase", [-0.5, -2.0], {"books": [["plants:dye_black", "Карта"], ["plants:dye_white", "Стихи"], ["plants:dye_purple", "Летопись"], ["plants:dye_ochre", "Звери"], ["", "Огород"], ["plants:dye_pink", "Песни"], ["plants:dye_brown", "Охота"], ["plants:dye_grey", "Камни"], ["plants:dye_red", "Рыбы"], ["plants:dye_green", "Леса"], ["plants:dye_blue", "Море"]]}], ["tools:wall_shelf", [3.0, -2.0], {"books": [["plants:dye_green", "А"], ["plants:dye_red", "Б"]]}], ["tools:bookcase", [5.0, -2.0]]]},
+	"books-shelf-window": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0], {"books": [["plants:dye_red", "Рецепты бабушки"], ["", "Дорога к озеру"], ["plants:dye_blue", "Сказки на ночь"]]}]], "bookcase_window": [["plants:dye_green", "Травник"], ["plants:dye_yellow", "Мой дневник"]]},
+	"books-cover": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_red", "title": "Рыбный пирог", "body": "Взять две рыбы и муку.", "map": true}},
+	"books-write": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_red", "title": "Рыбный пирог", "map": true, "tab": 1, "parts": [[0, "Randomboy", "Взять две рыбы и муку.\nПечь в печи до румяной корки.\n— Randomboy"], [7, "Мира", "А я кладу ещё лук. Лучший клёв у старой ивы (X 120 · Y -48).\n— Мира"]]}},
+	"books-write-other": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_blue", "title": "Клад у реки", "author": "Мира", "by": 7, "map": true, "tab": 1, "parts": [[7, "Мира", "Если идти вдоль реки на юг, у кривой сосны свернуть к холму. Под тремя камнями закопан сундук."], [0, "Randomboy", "Был там: сундук пустой! Лето, день 3, 09:26, Ясно, 16°"]]}},
+	"books-read": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_blue", "title": "Клад у реки", "author": "Мира", "by": 7, "map": true, "parts": [[7, "Мира", "Если идти вдоль реки на юг, у кривой сосны свернуть к холму. Под тремя камнями закопан сундук."], [9, "Лёва", "Был там: сундук пустой!"]]}},
+	"books-read-text": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_blue", "title": "Клад у реки", "author": "Мира", "by": 7, "map": true, "tab": 1, "parts": [[7, "Мира", "Если идти вдоль реки на юг, у кривой сосны свернуть к холму. Под тремя камнями закопан сундук."], [9, "Лёва", "Был там: сундук пустой!"]]}},
+	"books-draw-cover": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_red", "title": "Рыбный пирог", "body": "", "map": true, "draw": "plants:dye_green"}},
+	"books-blank": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_green", "by": -1, "tab": 1}},
+	"books-sample": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 2},
+	"books-sample-paper": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 0},
+	"books-sample-fir": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 1},
+	"books-sample-text": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 0, "book_tab": 1},
 	"ground-house-shelf": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"],
 		"hang": [["tools:wall_shelf", 68, -48], ["tools:wall_hide", 72, -48]]},
 	# Seasonal crafts (backlog 2г item 6), grass hidden: carved pumpkin lanterns on an autumn meadow at night and by
@@ -1634,6 +1677,43 @@ const SHOTS := {
 	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
 		"frames_every": 90, "frames_ms": 0},
+	# Team banners (tools/banner): three banners blowing out with a fresh wind to the east, the workbench's plain one and
+	# two painted; grass hidden. `banners-calm` drooping in still air, `banners-south` and `banners-west` blowing those ways, `banners-gale` stretched out flapping in a gale;
+	# `banner-wave` frames for a GIF of a cloth waving in a breeze (run with --fixed-fps 30).
+	"banners": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"put": [["tools:banner", [-4.0, -3.0], {"text": "plants:dye_white,plants:dye_red;222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"}],
+			["tools:banner", [0.0, -4.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}], ["tools:banner", [4.0, -3.0], {"text": "plants:dye_red,plants:dye_black,plants:dye_white;222222222222222222222222222222252222222222222255222222822822555522222822228555552222222222555555222222225555555522222825558555552222228558555555222255555555555522255555555555552255555555555555"}]]},
+	"banners-calm": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 0.0, "gust": 0.0, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"put": [["tools:banner", [-4.0, -3.0], {"text": "plants:dye_white,plants:dye_red;222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"}],
+			["tools:banner", [0.0, -4.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}], ["tools:banner", [4.0, -3.0], {"text": "plants:dye_red,plants:dye_black,plants:dye_white;222222222222222222222222222222252222222222222255222222822822555522222822228555552222222222555555222222225555555522222825558555552222228558555555222255555555555522255555555555552255555555555555"}]]},
+	"banners-south": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 1.5708, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"put": [["tools:banner", [-4.0, -3.0], {"text": "plants:dye_white,plants:dye_red;222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"}],
+			["tools:banner", [0.0, -4.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}], ["tools:banner", [4.0, -3.0], {"text": "plants:dye_red,plants:dye_black,plants:dye_white;222222222222222222222222222222252222222222222255222222822822555522222822228555552222222222555555222222225555555522222825558555552222228558555555222255555555555522255555555555552255555555555555"}]]},
+	"banners-west": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 3.1416, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"put": [["tools:banner", [-4.0, -3.0], {"text": "plants:dye_white,plants:dye_red;222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"}],
+			["tools:banner", [0.0, -4.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}], ["tools:banner", [4.0, -3.0], {"text": "plants:dye_red,plants:dye_black,plants:dye_white;222222222222222222222222222222252222222222222255222222822822555522222822228555552222222222555555222222225555555522222825558555552222228558555555222255555555555522255555555555552255555555555555"}]]},
+	"banners-gale": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "wind": 0.0, "gust": 1.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"put": [["tools:banner", [-4.0, -3.0], {"text": "plants:dye_white,plants:dye_red;222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"}],
+			["tools:banner", [0.0, -4.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}], ["tools:banner", [4.0, -3.0], {"text": "plants:dye_red,plants:dye_black,plants:dye_white;222222222222222222222222222222252222222222222255222222822822555522222822228555552222222222555555222222225555555522222825558555552222228558555555222255555555555522255555555555552255555555555555"}]]},
+	# `banner-sizes`: the great banner, the banner and two wall flags on a stone wall (one bare, as from the workbench) in
+	# a breeze to the east; `banner-sizes-north` the wind blowing into the wall (the flags swing along it).
+	"banner-sizes": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8], "blocks": [[2, -6, 4], [3, -6, 4], [4, -6, 4], [5, -6, 4], [6, -6, 4]],
+		"put": [["tools:banner_large", [-5.0, -3.0], {"text": "plants:dye_green,plants:dye_white;333333333333333333333333333333333333333333333333222222222255552222222222222222225555555522222222222222255555555552222222222222255555555552222222222222255555555552222222222222255555555552222222222222255555555552222222222222225555555522222222222222222255552222222222222222222225522222222222222222222225522222222222222222222225522222222222333333333335533333333333333333333335533333333333"}], ["tools:banner", [-1.0, -3.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}],
+			["tools:banner_small", [3.0, -5.0], {"turn": 0, "text": "plants:dye_yellow,plants:dye_black;222255222222222255222222222255222222555555555555555555555555222255222222222255222222222255222222"}], ["tools:banner_small", [5.0, -5.0], {"turn": 0}]]},
+	"banner-sizes-north": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "wind": -1.5708, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8], "blocks": [[2, -6, 4], [3, -6, 4], [4, -6, 4], [5, -6, 4], [6, -6, 4]],
+		"put": [["tools:banner_large", [-5.0, -3.0], {"text": "plants:dye_green,plants:dye_white;333333333333333333333333333333333333333333333333222222222255552222222222222222225555555522222222222222255555555552222222222222255555555552222222222222255555555552222222222222255555555552222222222222255555555552222222222222225555555522222222222222222255552222222222222222222225522222222222222222222225522222222222222222222225522222222222333333333335533333333333333333333335533333333333"}], ["tools:banner", [-1.0, -3.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}],
+			["tools:banner_small", [3.0, -5.0], {"turn": 0, "text": "plants:dye_yellow,plants:dye_black;222255222222222255222222222255222222555555555555555555555555222255222222222255222222222255222222"}], ["tools:banner_small", [5.0, -5.0], {"turn": 0}]]},
+	# `banner-map`: a banner on the player's own land, marked on the minimap as a little flag in the land's colour.
+	"banner-map": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8], "mine_land": [0.0, -3.0], "put": [["tools:banner", [-1.0, -3.0]]]},
+	"banner-wave": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
+		"put": [["tools:banner", [-1.0, -1.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}]], "frames_every": 40, "frames_ms": 0},
 	# Training (tools/training): straw targets with arrows and sling stones stuck in them and a straw dummy beside the
 	# player; grass hidden. `training-turned`: the same seen from the east (turned targets).
 	"training": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
@@ -2314,6 +2394,8 @@ const SHOTS := {
 	"menu-blur-off": {"time": 0.45, "season": 1, "hide": ["chunks: grass"]},
 	# Teams (decision 50): a member's name in the team's colour, a tapped player's card,
 	# an invitation, the pause's window «Команда».
+	"people-away": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"]},
+	"people-away-gif": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 100},
 	"team-person": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person"},
 	"people-looks": {"time": 0.45, "season": 1, "find": "meadow", "team": "looks", "hide": ["chunks: grass", "chunks: crowns", "chunks: crown shadows"]},
 	"team-torches": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "team": "torches"},

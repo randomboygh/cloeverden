@@ -46,6 +46,9 @@ uniform float sun_shadow_free = 0.0;
 // goes when this passes its turn, 0.6 by its column (head first) and 0.4 by the 4x4
 // matrix (DeathFx.turn_of counts the same, to send the dust off it).
 uniform float dissolve = 0.0;
+// How much of the figure is left out, 0..1, by the 4x4 ordered dither of its own texels: a
+// player gone from the game or left alone, fading the longer they are (Player.away_fade).
+uniform float fade = 0.0;
 // How much nearer the camera the figure is drawn than it stands, world units of depth only (the view looks straight
 // down on the sheared world, so its place on the screen is kept): a figure standing on a stump's top is drawn in front
 // of the stump's picture, which stands upright at its axis (Player.place_sprite).
@@ -219,6 +222,9 @@ void fragment() {
 		if (turn < dissolve) {
 			discard;
 		}
+	}
+	if (fade > 0.0 && !IN_SHADOW_PASS && bayer4(floor(at * abs(shown.zw) * vec2(textureSize(sprite_texture, 0)))) < fade) {
+		discard;
 	}
 	c.rgb = mix(looks_swap(c.rgb) * tint, FLASH_RED, flash * FLASH_MIX);
 	// The player stays whole whatever level is cut; everyone else goes with their level.

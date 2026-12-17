@@ -11,11 +11,25 @@ extends "res://tests/unit/test_case.gd"
 ## Woven rugs (backlog 2г item 25): canvases that lie on the floor, woven with a pattern at the loom; an old
 ## rug (dyed or not) gets its pattern in its dye; a bare one keeps a ";"; tapped onto the side of a wall in the
 ## build mode it hangs there, and taken down it is the rug again with its pattern.
+## Books of one's own (backlog 2г item 27): a blank book written becomes a book by its writer, its title and
+## text made safe and cut, its page's new dyes paid; only the writer changes it; on a bookcase it is read by
+## anyone, set and taken where one may build, saved with it and given back when the bookcase is taken up.
+## Team banners (backlog 2г item 26): canvases on poles that neither hang nor lie (and a small one on a wall),
+## made bare at the workbench; set down only on land claimed.
 
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const Books := preload("res://src/shared/game/books.gd")
+
+
+## One who writes: a player's number and name (Books.write reads them).
+class Writer extends Who:
+	var id := 3
+	var player_name := "Мира"
+const Territory := preload("res://src/shared/game/territory.gd")
+const Teams := preload("res://src/shared/game/teams.gd")
 
 
 func run() -> void:
@@ -32,6 +46,9 @@ func run() -> void:
 	_test_made_painted()
 	_test_rugs()
 	_test_rug_on_wall()
+	_test_book_write()
+	_test_bookcase()
+	_test_banners()
 
 
 func _test_text() -> void:
@@ -457,3 +474,142 @@ func _test_rug_on_wall() -> void:
 	who.position = Vector3(20.5, 1.0, 22.5) * WorldData.CELL
 	_check(placed.put_at(who, "tools:rug_wide", Vector3i(20, 1, 20), 40) and placed.things[-1].item == "tools:rug_wide",
 		"tapped onto the floor it lies there")
+func _test_book_write() -> void:
+	var who := Writer.new()
+	who.inventory.add("tools:blank_book", 1, 0, null, Inventory.NORMAL, "plants:dye_red")
+	var i := 0
+	_check(Books.is_blank(who.inventory.slots[i][0]) and Books.cover_of(who.inventory.slots[i]) == "plants:dye_red",
+		"a blank book, its cover dyed red")
+	var page := _picture("tools:book", ["plants:dye_blue"], {0: 2, 30: 2})
+	_check(not Books.write(who, i, "Клад", "текст", page) and Books.is_blank(who.inventory.slots[i][0]) and who.said.size() == 1,
+		"no blue dye in the bag: the book stays blank, and they are told: %s" % [who.said])
+	who.inventory.add("plants:dye_blue", 2)
+	_check(Books.write(who, i, "Клад\u202e у реки" + "!".repeat(40), "Иди\tна юг\n\nтри камня\n\n\n", page), "written")
+	var s = who.inventory.slots[i]
+	var b := Books.read(Inventory.text_of(s))
+	_check(Books.is_book(s[0]) and b.title == "Клад у реки" + "!".repeat(Books.TITLE_MOST - 11) and Books.text_of(b) == "Иди на юг\n\nтри камня" and Books.parts_of(b).size() == 1
+		and b.author == "Мира" and b.by == 3 and b.cover == "plants:dye_red" and b.picture == page
+		and who.inventory.count("plants:dye_blue") == 1, "a book by its writer, made safe and cut, the cover kept, the blue paid: %s" % [b])
+	_check(Books.write(who, i, "Клад", "x".repeat(5000), page) and Books.text_of(Books.read(Inventory.text_of(who.inventory.slots[i]))).length() == Books.BODY_MOST
+		and who.inventory.count("plants:dye_blue") == 1, "written again: the text cut to its most, the same page paid nothing")
+	Books.write(who, i, "Клад", "Иди на юг", page)
+	var other := Writer.new()
+	other.id = 5
+	other.player_name = "Лёва"
+	other.inventory.slots[0] = who.inventory.slots[i].duplicate()
+	var b2 := {}
+	if Books.write(other, 0, "Моё", "Был там — пусто", "") and Books.write(other, 0, "Моё", "Был там — пусто!", ""):
+		b2 = Books.read(Inventory.text_of(other.inventory.slots[0]))
+	var parts := Books.parts_of(b2) if not b2.is_empty() else []
+	_check(b2.get("title") == "Клад" and b2.get("by") == 3 and b2.get("author") == "Мира" and b2.get("picture") == page
+		and parts.size() == 2 and parts[0].text == "Иди на юг" and parts[1] == {"by": 5, "author": "Лёва", "text": "Был там — пусто!"},
+		"another player holding it adds a part of their own and changes only it; not the title nor the cover: %s" % [parts])
+	_check(Books.write(other, 0, "", "", "", [3]) and Books.parts_of(Books.read(Inventory.text_of(other.inventory.slots[0]))).size() == 1,
+		"they take their own part away, never the author's")
+	other.inventory.slots[0] = who.inventory.slots[i].duplicate()
+	Books.write(other, 0, "", "Был там", "")
+	who.inventory.slots[i] = other.inventory.slots[0].duplicate()
+	var b3 := {}
+	if Books.write(who, i, "Клад", "Иди на юг", page, [5]):
+		b3 = Books.read(Inventory.text_of(who.inventory.slots[i]))
+	_check(Books.parts_of(b3).size() == 1 and Books.text_of(b3) == "Иди на юг", "the author takes another's part away")
+	_check(Books.write(who, i, "Клад", "Иди на юг", page, [], "plants:dye_blue")
+		and Books.cover_of(who.inventory.slots[i]) == "plants:dye_blue" and who.inventory.count("plants:dye_blue") == 1,
+		"the author recolours the cover, free as a painting's frame")
+	other.inventory.slots[0] = who.inventory.slots[i].duplicate()
+	Books.write(other, 0, "", "Был там", "", [], "plants:dye_red")
+	_check(Books.cover_of(other.inventory.slots[0]) == "plants:dye_blue", "another writer does not")
+	var full := Writer.new()
+	var many: Array = []
+	for n in Books.PARTS_MOST:
+		many.append({"by": 10 + n, "author": "x", "text": "y"})
+	full.inventory.slots[0] = Inventory.stack("tools:book", 1, 0, null, Inventory.NORMAL, Books.make_parts("tools:book", "", 10, "x", "T", many, ""))
+	_check(not Books.write(full, 0, "", "ещё", "") and full.said.size() == 1, "a book of PARTS_MOST writers takes no more: %s" % [full.said])
+	var copy := Inventory.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(who.inventory.to_dict())))
+	_check(Inventory.text_of(copy.slots[i]) == Inventory.text_of(who.inventory.slots[i]) and Books.MOST_TEXT <= Inventory.TEXT_MOST,
+		"the book is saved with the bag whole")
+	_check(Books.read("").title == "" and Books.read("broken").cover == "broken" and Books.read("broken").by == -1,
+		"a text that does not read reads as empty fields")
+
+
+func _test_bookcase() -> void:
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Writer.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	var e: Dictionary = placed.put("tools:wall_shelf", Vector3i(10, 1, 10))
+	_check(Placed.is_bookcase(e) and Placed.book_room("tools:wall_shelf") == 4 and Placed.book_room("tools:bookcase") == 8
+		and Placed.book_room("tools:wide_bookcase") == 16 and not Placed.is_bookcase(placed.put("tools:sign", Vector3i(4, 1, 4))),
+		"the bookcases hold 8, 16 and the wall shelf 4 books; a sign none")
+	for k in 5:
+		who.inventory.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", 3, "Мира", "Т%d" % k, "", ""))
+	var blank := who.inventory.add("tools:blank_book", 1)
+	_check(blank == 1 and not placed.shelve(who, e, _slot_of(who, "tools:blank_book")), "a blank book is not set on a bookcase")
+	for k in 4:
+		_check(placed.shelve(who, placed.at(e.cell), _slot_of(who, "tools:book")), "a book set there")
+	e = placed.at(e.cell)
+	_check(e.books.size() == 4 and who.inventory.count("tools:book") == 1 and Books.read(e.books[0]).title == "Т0",
+		"four books on the shelf, in the order set there")
+	_check(not placed.shelve(who, e, _slot_of(who, "tools:book")) and who.inventory.count("tools:book") == 1, "a full shelf takes no more")
+	var again := _placed(w)
+	again.from_list(placed.to_list())
+	_check(again.at(e.cell).get("books", []) == e.books, "saved and loaded with its books")
+	_check(placed.unshelve(who, e, 1) and Books.title_of(who.inventory.slots[_last_book(who)]) != "" and placed.at(e.cell).books.size() == 3
+		and Books.read(placed.at(e.cell).books[1]).title == "Т2", "a book taken back into the bag with its words")
+	_check(not placed.unshelve(who, placed.at(e.cell), 9), "no book where there is none")
+	who.inventory.add("tools:wall_shelf", 0)
+	_check(placed.take_up(who, placed.at(e.cell)) and who.inventory.count("tools:book") == 5 and who.inventory.count("tools:wall_shelf") == 1,
+		"taken up, the shelf gives its books back")
+	again.put_plan(["tools:bookcase", Vector3i(20, 1, 20), 0, -1.0, {"books": ["plants:dye_red", "", "plants:dye_blue"]}])
+	var planned: Array = again.at(Vector3i(20, 1, 20)).get("books", [])
+	_check(planned.size() == 3 and Books.read(planned[0]).cover == "plants:dye_red" and Books.read(planned[2]).title == "3",
+		"a planned bookcase (the benchmark's novelties) stands with its books: %s" % [planned])
+
+
+func _slot_of(who, id: String) -> int:
+	for i in who.inventory.slots.size():
+		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == Items.get_item(id).id:
+			return i
+	return -1
+
+
+func _last_book(who) -> int:
+	var at := -1
+	for i in who.inventory.slots.size():
+		if who.inventory.slots[i] != null and Books.is_book(who.inventory.slots[i][0]):
+			at = i
+	return at
+
+
+const BANNERS := {"tools:banner_small": [Vector2i(12, 8), 1], "tools:banner": [Vector2i(16, 12), 2],
+	"tools:banner_large": [Vector2i(24, 16), 3]}
+
+
+func _test_banners() -> void:
+	for id: String in BANNERS:
+		var r := Crafting.get_recipe(id)
+		var wall: bool = Items.get_item(id).get("wall", false)
+		_check(Picture.is_canvas(id) and Picture.size_of(id) == BANNERS[id][0] and not Picture.lies(id)
+			and not Picture.is_rug(id) and Picture.made(id) == "" and wall == (id == "tools:banner_small"),
+			"%s is a bare cloth to paint, on a pole (the small one on a wall)" % id)
+		_check(not r.is_empty() and Items.get_item(r.at).id == "tools:workbench" and int(r.level) == BANNERS[id][1],
+			"%s is made at the workbench at Crafting %d" % [id, BANNERS[id][1]])
+		var h: Array = Items.get_item(id).get("banner_hoist", [])
+		_check(h.size() == 3, "%s has the point its cloth hangs from" % id)
+	var w := _flat(32)
+	var placed := _placed(w)
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	placed.territory = t
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	who.inventory.add("tools:banner", 1)
+	_check(not placed.put_at(who, "tools:banner", Vector3i(10, 1, 10), 40) and placed.things.is_empty()
+		and who.inventory.count("tools:banner") == 1 and who.said.has(Lang.t("[a_banner_stands_only_on_your_land]")),
+		"a banner is not set down on land no one claimed: %s" % [who.said])
+	t.add_claim(0, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	_check(placed.put_at(who, "tools:banner", Vector3i(10, 1, 10), 40) and placed.things.size() == 1
+		and Placed.is_banner(placed.things[0]) and Placed.is_canvas(placed.things[0]) and who.inventory.count("tools:banner") == 0,
+		"on one's own land it stands, a canvas to paint")

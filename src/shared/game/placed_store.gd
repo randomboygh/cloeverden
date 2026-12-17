@@ -337,7 +337,8 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
-## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `water` a rain catcher holds, `melt` how far snow has melted,
+## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
+## books' texts on a bookcase (Placed.shelve), `water` a rain catcher holds, `melt` how far snow has melted,
 ## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -347,6 +348,8 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
 	if rec.get("target", 0) > 0:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
+	if not rec.get("book_spots", []).is_empty():
+		e.books = _book_list(more.get("books", []), book_room(item))
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
@@ -410,6 +413,17 @@ static func _stuck_list(list: Variant, most: int) -> Array:
 	return out
 
 
+## The books on a bookcase holding `most` (Placed.shelve): the texts of `list` that are written books'
+## (Books.read), `most` at most, each as long as a book may be.
+static func _book_list(list: Variant, most: int) -> Array:
+	var out: Array = []
+	if list is Array:
+		for t: Variant in list:
+			if out.size() < most and t is String and t != "":
+				out.append(t.left(Books.MOST_TEXT))
+	return out
+
+
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
 ## the lit ones `top_lit` (a bit a slot, only those with `top_light`), and `top_since` the game day each was set
 ## there (-1 not known yet; Placed.wilt); a case for insects its insects.
@@ -453,11 +467,21 @@ func put_plan(t: Array) -> void:
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": str(more.get("text", "")),
 		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
-		"top_since": more.get("top_since", [])})
+		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", []))})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
 				e.items.add(Items.get_item(s[0]).id, int(s[1]))
+
+
+## A planned bookcase's books (`books`: their covers' dyes, BenchLand's rows) as book texts, titled by number.
+static func _plan_books(item: String, dyes: Variant) -> Array:
+	var out := []
+	if not dyes is Array or Items.get_item(item).get("book_spots", []).is_empty() or Books.written_item() == "":
+		return out
+	for d: Variant in dyes:
+		out.append(Books.make(Books.written_item(), str(d), 0, "", str(out.size() + 1), "", ""))
+	return out
 
 
 ## Puts back the things of a save (see to_list).
@@ -494,6 +518,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.top_since = d.top_since
 	if d.get("stuck") is Array:
 		more.stuck = d.stuck
+	if d.get("books") is Array:
+		more.books = d.books
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	return more

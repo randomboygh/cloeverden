@@ -469,6 +469,13 @@ func welcome_says(key: String) -> bool:
 	return welcome.get(key) == true
 
 
+## Sends what was asked of the server so far now, not with the next frame's poll (a hidden
+## page may draw no more frames: PresenceWatch).
+func flush() -> void:
+	if socket != null:
+		socket.poll()
+
+
 ## Leaves the server: the socket is closed by this side.
 func leave() -> void:
 	if socket != null:

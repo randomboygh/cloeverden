@@ -1773,6 +1773,19 @@ func _test_bench_world() -> void:
 	_check(wrong.is_empty() and things.size() == 4 + 96 + novelties and novelties >= 10 and not gen.decays(),
 		"the benchmark's world has its places (%s), its campfires, lights, town and novelties on firm ground: %s %s" % [BenchLand.place_names(),
 		wrong, things.size()])
+	# The novelties' veins (`veins`) grow a patch of each plant over ore over them.
+	var veins: Array = BenchLand.veins()
+	var grown := {}
+	for v: Array in veins:
+		var box: Rect2i = v[1]
+		gen.generate_area(Vector2i(box.position.x >> 4, box.position.y >> 4), Vector2i(box.end.x >> 4, box.end.y >> 4) + Vector2i.ONE)
+		for z in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				for id: String in Grass.plants_on(w, x, _bench_top(w, x, z), z):
+					if not Plants.BY_ID.get(id, {}).get("over_ore", []).is_empty():
+						grown[id] = int(grown.get(id, 0)) + 1
+	_check(veins.size() == 5 and grown.size() == 5 and grown.values().all(func(n: int) -> bool: return n >= 3),
+		"the novelties' veins grow a patch of each plant over ore: %s" % [grown])
 
 
 ## The level of the top cell of column x, z that is not air, leaves or a trunk.

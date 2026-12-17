@@ -743,6 +743,62 @@ func _tap(b: Control) -> bool:
 	return heard[0]
 
 
+## The photo mode (PhotoMode): the HUD hides, the player stands still, the camera is let go of
+## the player and moved within its reach, zooms, and everything comes back as it was on leaving.
+func _photo_mode(main: Node) -> void:
+	var hud = main.hud
+	var view = main.view
+	var height: float = view.target_height
+	var turn: int = posmod(view.turn_steps, view.TURNS)
+	hud.toggle_menu()
+	await _frames(2)
+	hud.open_photo()
+	await _frames(2)
+	var ph = hud.photo
+	_check(hud.photo_on() and not hud.visible and not hud.pause_open(), "the photo mode hides the HUD and the pause")
+	_check(view.free_at.is_finite(), "the photo mode lets the camera go of the player")
+	_check(main.player.body.move_input == Vector2.ZERO, "the player stands still in the photo mode")
+	ph._drag(Vector2(-4000.0, 0.0))
+	var p: Vector3 = main.player.position
+	var off := Vector2(view.free_at.x - p.x, view.free_at.z - p.z).length()
+	_check(off > 1.0 and off <= ph.REACH + 0.01, "a drag moves the camera, no farther than its reach: %.2f" % off)
+	ph.zoom_by(1)
+	_check(view.target_height < height, "the photo mode zooms in by the pixel size")
+	view.turn_by(2)
+	ph._set_frame(1)
+	ph._set_filter(3)
+	ph._set_aspect(1)
+	await _frames(2)
+	_check(is_equal_approx(ph.crop.size.x, ph.crop.size.y), "a square picture's crop is square: %s" % ph.crop)
+	_check(view.grade_mat.get_shader_parameter("photo_on") == true, "a filter colours the world")
+	# The photo's own sky: winter at once on this screen, through the server's snapshots, the world's untouched.
+	var clock = main.clock
+	var season: int = clock.season
+	var other: int = (season + 2) % 4
+	ph.season = other
+	ph.weather = ph.WEATHER_IDS.find("rain")
+	ph.sun = 2
+	ph._apply_sky()
+	await _frames(2)
+	clock.from_snapshot(main.session.clock.snapshot())
+	_check(clock.season == other and clock.rain + clock.snowing > 0.2 and absf(clock.sun_time() - 0.5) < 0.01,
+		"the photo's sky lays its season, weather and hour over the server's: %d %.2f %.2f" % [clock.season, clock.rain + clock.snowing,
+			clock.sun_time()])
+	_check(main.session.clock.season == season, "the photo's sky leaves the world's season as it was")
+	_check(main.sky.grass.is_equal_approx(main.sky.GRASS[other]), "the photo's season colours the grass at once")
+	if ph.alone():
+		ph.toggle_freeze()
+		_check(Engine.time_scale == 0.0 and view.real_time, "«Замереть» stops the world, the camera on the real time")
+	ph.leave()
+	await _frames(2)
+	_check(not hud.photo_on() and hud.visible and not view.free_at.is_finite(), "leaving the photo mode shows the HUD again")
+	_check(Engine.time_scale == 1.0 and not view.real_time, "leaving the photo mode lets the world go on")
+	_check(view.target_height == height and posmod(view.turn_steps, view.TURNS) == turn,
+		"leaving the photo mode puts back the zoom and the turn")
+	_check(view.grade_mat.get_shader_parameter("photo_on") == false, "leaving the photo mode drops its filter")
+	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
+
+
 func _every_window(main: Node) -> void:
 	var hud = main.hud
 	hud.toggle_bag()
@@ -1722,6 +1778,7 @@ func _run_clear_data() -> void:
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
 		await _every_window(main)
+	await _photo_mode(main)
 	await _held_props(main)
 	await _body_by_button(main)
 	await _press_on_field(main)

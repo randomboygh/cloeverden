@@ -56,6 +56,12 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		if sized[0] == "hatch":
 			return hatch(w)
 		return door(w, h) if sized[0] == "door" else window(w, h)
+	if kind == "banner":
+		return GardenArt.banner()
+	if kind == "banner_large":
+		return GardenArt.banner(GardenArt.BANNER_LARGE_TOP)
+	if kind == "banner_small":
+		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
 	match kind:
@@ -435,6 +441,12 @@ static func drop(model: String) -> VoxelModel:
 			return _boat()
 		"cloth":
 			return _cloth()
+		"paper":
+			return _paper()
+		"blank_book":
+			return _book(false)
+		"book":
+			return _book(true)
 		"tar":
 			return _tar()
 		"glass":
@@ -3203,6 +3215,39 @@ static func _cloth() -> VoxelModel:
 		for z in range(-2, 3):
 			for x in range(-3, 3):
 				m.set_voxel(Vector3i(x, y, z), cloth * (0.82 if z == 2 or (y == 0 and x == -3) else 1.0))
+	return m
+
+
+## A few sheets of paper lying flat, the top one a little askew (backlog 2г item 27).
+static func _paper() -> VoxelModel:
+	var m := VoxelModel.new()
+	var sheet := Color(0.92, 0.88, 0.78)
+	for z in range(-2, 3):
+		for x in range(-3, 3):
+			m.set_voxel(Vector3i(x, 0, z), sheet * (0.84 if z == 2 or x == -3 else 0.92))
+	for z in range(-3, 2):
+		for x in range(-2, 4):
+			m.set_voxel(Vector3i(x, 1, z), sheet)
+	return m
+
+
+## A book lying shut (backlog 2г item 27): a leather cover over the pages' cream edge, its spine to the west;
+## `written`: a pale label on the cover and a red ribbon out at the bottom.
+static func _book(written: bool) -> VoxelModel:
+	var m := VoxelModel.new()
+	var cover := Color(0.59, 0.35, 0.19)
+	var pages := Color(0.9, 0.85, 0.72)
+	for z in range(-3, 3):
+		for x in range(-2, 3):
+			m.set_voxel(Vector3i(x, 0, z), cover * 0.8)
+			m.set_voxel(Vector3i(x, 1, z), pages if x > -2 and z > -3 and z < 2 else cover * 0.9)
+			m.set_voxel(Vector3i(x, 2, z), cover * (0.85 if x == -2 else 1.0))
+	if written:
+		for z in range(-2, 0):
+			for x in range(-1, 2):
+				m.set_voxel(Vector3i(x, 2, z), pages)
+		m.set_voxel(Vector3i(1, 1, 3), Color(0.72, 0.16, 0.16))
+		m.set_voxel(Vector3i(1, 0, 3), Color(0.72, 0.16, 0.16))
 	return m
 
 

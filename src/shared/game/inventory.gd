@@ -36,8 +36,8 @@ const MAX_QUALITY := 100
 ## The most slots a playtest may add to a bag (see grow).
 const MOST_GROWN := 2048
 ## The longest sign text a slot of a save keeps (Placed.sign_text cuts it to the sign's): a
-## painting's picture (Picture.MOST_TEXT) the longest.
-const TEXT_MOST := 1400
+## written book's (Books.MOST_TEXT: its words and a page's picture) the longest.
+const TEXT_MOST := 2900
 
 signal changed
 

@@ -95,6 +95,19 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= PAINT_MAX:
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.paint(who, e, args[1])
+		Protocol.BOOK_WRITE:
+			if _fit(args, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY, TYPE_STRING]) and args[1].length() <= BOOK_TITLE_MAX \
+					and args[2].length() <= BOOK_BODY_MAX and args[3].length() <= PAINT_MAX and _slot(who.inventory, args[0]) \
+					and args[4].size() <= Books.PARTS_MOST and args[4].all(func(x) -> bool: return x is int) and args[5].length() <= BOOK_DYE_MAX:
+				return Books.write(who, args[0], args[1], args[2], args[3], args[4], args[5])
+		Protocol.BOOK_SHELVE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]) and _slot(who.inventory, args[1]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.shelve(who, e, args[1])
+		Protocol.BOOK_TAKE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.unshelve(who, e, args[1])
 		Protocol.SIGN_TURN:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

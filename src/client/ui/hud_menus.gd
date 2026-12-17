@@ -11,6 +11,7 @@ const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
 ## «Книга знаний», compiled and made when opened.
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
+const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -38,6 +39,8 @@ var _on_top_asked := false
 ## latest stands on top.
 var _shown_at := {}
 var _shown_count := 0
+## The photo mode (PhotoMode), made at its first use beside the HUD; null before.
+var photo: Control = null
 
 
 ## Opens the bag with the chest by the spawn beside it.
@@ -67,6 +70,26 @@ func open_sign(e: Dictionary) -> void:
 	if sign_window != null:
 		sign_window.close()
 	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else SignWindow.new(game, e)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
+## Opens the list of the books on bookcase `e` (Placed.is_bookcase, BookshelfWindow).
+func open_bookcase(e: Dictionary) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = BookshelfWindow.new(game, e)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
+## Opens the book in slot `i` of the bag to read or write (BookWindow), the bag closed.
+func open_written(i: int) -> void:
+	if sign_window != null:
+		sign_window.close()
+	if bag.visible:
+		bag.toggle()
+	sign_window = BookWindow.of_slot(game, i)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 
@@ -341,6 +364,26 @@ func toggle_menu() -> void:
 	_update_menu()
 
 
+## Into the photo mode (from the pause menu, or its key): the pause and the windows close and
+## the HUD hides behind it (PhotoMode). Not over the death screen or asleep.
+func open_photo() -> void:
+	var death = game.get("death_screen")
+	var menu = game.get("menu")
+	if (death != null and death.visible) or (menu != null and menu.is_open) or game.character.is_dead() \
+			or game.character.asleep() or not game.ready_to_play:
+		return
+	close_windows()
+	if photo == null:
+		photo = PhotoMode.new(game)
+		get_parent().add_child(photo)
+	photo.enter()
+
+
+## Whether the photo mode is on: the player stands still meanwhile.
+func photo_on() -> bool:
+	return photo != null and photo.on
+
+
 ## A tap on boundary post `e`: one's own turns painting the land on or off (taps on the
 ## ground then paint squares), another's says whose it is.
 func tap_post(e: Dictionary) -> void:
@@ -522,6 +565,7 @@ func _build_menu() -> void:
 	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
 	_menu_buttons["editor"] = _add_menu_button(box, "[editor]", open_editor)
 	_menu_buttons["book"] = _add_menu_button(box, "[knowledge_book]", open_book)
+	_menu_buttons["photo"] = _add_menu_button(box, "[photo_mode]", open_photo)
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 

@@ -13,6 +13,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -386,7 +387,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "text" for a sign written or a thing dyed, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "text" for a sign written or a thing dyed, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -442,6 +443,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.erase("top_lit")
 	if not e.get("stuck", []).is_empty():
 		d.stuck = e.stuck.duplicate()
+	if not e.get("books", []).is_empty():
+		d.books = e.books.duplicate()
 	if e.get("text", "") != "":
 		d.text = e.text
 	if e.has("grave"):
@@ -514,6 +517,16 @@ static func is_part(e: Dictionary) -> bool:
 ## (paint), its picture kept as its text.
 static func is_canvas(e: Dictionary) -> bool:
 	return not is_light(e) and Picture.is_canvas(e.item)
+
+
+## True for a bookcase (an item with `book_spots`): written books stand on it (Placed.shelve), read by anyone near.
+static func is_bookcase(e: Dictionary) -> bool:
+	return not is_light(e) and book_room(e.get("item", "")) > 0
+
+
+## How many books bookcase `item` holds: a spot for each four numbers of its `book_spots` (x, y, front, tall).
+static func book_room(item: String) -> int:
+	return Items.get_item(item).get("book_spots", []).size() / 4
 
 
 ## True for a sign (an item with `sign_lines`): its text is written at a tap (write).
@@ -772,6 +785,11 @@ static func is_catcher(e: Dictionary) -> bool:
 ## Whether `e` is a weather vane (its item's `vane`).
 static func is_vane(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("vane", false)
+
+
+## Whether `e` is a banner (its item's `banner`): a canvas whose cloth the wind blows out from its pole.
+static func is_banner(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("banner", false)
 
 
 ## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).

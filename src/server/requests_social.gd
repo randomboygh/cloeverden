@@ -53,6 +53,9 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				return session.music.join(who, _player(args[0]), _now())
 		Protocol.PLAY_STOP:
 			return session.music.stop(who)
+		Protocol.PRESENCE:
+			if _fit(args, [TYPE_STRING, TYPE_FLOAT]):
+				return Presence.tell(who, args[0], args[1], _now())
 		Protocol.TIME:
 			if args.is_empty():
 				return _now()

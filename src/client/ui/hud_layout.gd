@@ -466,8 +466,11 @@ func _action_latched() -> bool:
 	return game.character.line_cast() or game.build.auto or game.farm.auto or game.crew != null and game.crew.helping != 0
 
 
+## The hands and the hotbar anew: a step «hotbar» of a tap timed (PerfPanel.step_in).
 func refresh_hands() -> void:
+	perf.step_in("hotbar")
 	_update_hands()
+	perf.step_out()
 
 
 ## The action button's label anew for what is in front of the player now
@@ -486,7 +489,9 @@ func _name_action(now: bool) -> void:
 		return
 	_named_held = held
 	_named_at = at
+	perf.step_in("action name")
 	var text: String = game.controls.action_name()
+	perf.step_out()
 	if action_button.text != text:
 		action_button.text = text
 

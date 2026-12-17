@@ -365,6 +365,49 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 	return true
 
 
+## Books on a bookcase (backlog 2г item 27, user's pick 1А): a bookcase (an item with `book_spots`) holds a
+## written book (Books) on each of its spots, kept in its record as `books` (their texts, in the order set
+## there), drawn as spines in their covers' colours (Props). Anyone near reads them (the client's copy of the
+## record); whoever may build there sets them there and takes them back (user's pick 4А).
+
+## `who` sets the written book in slot `i` of their bag on bookcase `e`, where the land lets them build, on its
+## first free spot. The bookcase is set down anew with it, so every copy hears of it (removed, added). True if
+## it stands there.
+func shelve(who, e: Dictionary, i: int) -> bool:
+	if not is_bookcase(e) or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var inv = who.get("inventory")
+	if inv == null or i < 0 or i >= inv.slots.size() or inv.slots[i] == null or not Books.is_book(inv.slots[i][0]):
+		return false
+	var books: Array = e.get("books", []).duplicate()
+	if books.size() >= book_room(e.item):
+		who.nag("book", "[bookcase_is_full]")
+		return false
+	var one = inv.take_slot(i, 1)
+	if one == null:
+		return false
+	books.append(Inventory.text_of(one))
+	_renew_with(e, "books", books)
+	return true
+
+
+## `who` takes book `k` (its place in the bookcase's `books`) off bookcase `e` into their bag, where the land
+## lets them build. True if it was taken.
+func unshelve(who, e: Dictionary, k: int) -> bool:
+	if not is_bookcase(e) or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var books: Array = e.get("books", []).duplicate()
+	if k < 0 or k >= books.size():
+		return false
+	var book := Books.written_item()
+	if book == "" or who.give(book, 1, 0, Inventory.NORMAL, books[k]) < 1:
+		who.nag("full", "[the_bag_is_full]")
+		return false
+	books.remove_at(k)
+	_renew_with(e, "books", books)
+	return true
+
+
 ## How many cells up from its floor a training thing is hit by a blow or a shot (a dummy, a target).
 const TRAINING_HIGH := 3
 
@@ -536,7 +579,7 @@ func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
 		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", [])})
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", [])})
 	world.note_edit(e.cell.x, e.cell.z)
 
 

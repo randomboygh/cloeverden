@@ -128,6 +128,19 @@ var _scripts_end := 0
 ## (Time.get_ticks_usec): the time between the frames splits there (_rest_split).
 var _input_at := 0
 var _physics_at := 0
+## A handler of the player's input timed (begin_handler … end_handler; the bag's tap, InventoryWindow._tap_person), ""
+## while none is: its name, its start (Time.get_ticks_usec), its steps open (step_in … step_out: [name, start, µs of
+## the steps inside it]) and each step's µs without the steps inside it. A PC's tap in the bag held a frame ~90 ms in
+## «rest: input» once a run (v0.5.1379, v0.5.1434) that no cloud run shows: its steps tell where.
+var _handling := ""
+var _handling_from := 0
+var _open_steps := []
+var _steps := {}
+## The last handler timed: [start, end (Time.get_ticks_usec), name] (_rest_split: a piece of its own).
+var _handler := [0, 0, ""]
+## A handler is marked from this long, ms, with at most HANDLER_STEPS of its steps (the longest).
+const HANDLER_MARK_MS := 4.0
+const HANDLER_STEPS := 3
 ## The engine's clock in the frame under way and the one before (Time.get_ticks_usec):
 ## its process began, its drawing began and ended.
 var _away_frames := 0
@@ -396,7 +409,9 @@ func _engine_split(engine: float) -> void:
 ## «rest: frame end» (the engine's end of that frame, the sound's update, the system's own messages, before the first
 ## input event), «rest: input» (the events handled: a tap's own scripts) or «rest: physics» (the physics steps and the
 ## calls deferred to them, such as a message shown after a tap), the longest with its ms. A PC held a frame ~75 ms
-## there after one tap in the bag that no cloud run shows (2026-12-14). The browser splits it by its own callbacks.
+## there after one tap in the bag that no cloud run shows (2026-12-14). A handler timed in it (begin_handler) is a
+## piece of its own, left out of «input»: when it is the longest, its own mark tells it (handled). The browser splits
+## it by its own callbacks.
 func _rest_split(rest: float) -> void:
 	if OS.has_feature("web") or rest < maxf(REST_MARK_MS, usual[5] * 2.0) or _drawn_at <= 0 or _drawn_at > _frame_at:
 		return
@@ -404,22 +419,84 @@ func _rest_split(rest: float) -> void:
 	# here: no part of it is told (a menu's «rest: frame end 1.1 of 136.3 ms», 2026-12-16).
 	if (_frame_at - _drawn_at) / 1000.0 < rest * 0.5:
 		return
-	# Each piece lasts from its start to the next one's.
+	# Each piece lasts from its start to the next one's; the pieces of a kind are summed.
 	var starts := [[_drawn_at, "frame end"]]
 	if _input_at >= _drawn_at and _input_at <= _frame_at:
 		starts.append([_input_at, "input"])
 	if _physics_at >= _drawn_at and _physics_at <= _frame_at:
 		starts.append([_physics_at, "physics"])
+	var handler: String = _handler[2]
+	if handler != "" and _handler[0] >= _drawn_at and _handler[1] <= _frame_at and _handler[1] >= _handler[0]:
+		starts.append([_handler[0], handler])
+		starts.append([_handler[1], "input"])
 	starts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	starts.append([_frame_at, ""])
-	var top := 0
-	var longest := -1
+	var took := {}
+	var top := ""
 	for i in starts.size() - 1:
-		var us: int = starts[i + 1][0] - starts[i][0]
-		if us > longest:
-			longest = us
-			top = i
-	mark("rest: " + starts[top][1], "%.1f of %.1f ms" % [longest / 1000.0, rest])
+		var what: String = starts[i][1]
+		took[what] = took.get(what, 0) + starts[i + 1][0] - starts[i][0]
+		if top == "" or took[what] > took[top]:
+			top = what
+	if top != handler:
+		mark("rest: " + top, "%.1f of %.1f ms" % [took[top] / 1000.0, rest])
+
+
+## Starts timing `what`, a handler of the player's input (the bag's tap): its steps are timed by step_in … step_out
+## till end_handler.
+func begin_handler(what: String) -> void:
+	_handling = what
+	_handling_from = Time.get_ticks_usec()
+	_open_steps.clear()
+	_steps = {}
+
+
+## Step `what` of the handler being timed begins (nothing while none is); step_out ends it.
+func step_in(what: String) -> void:
+	if _handling != "":
+		_open_steps.append([what, Time.get_ticks_usec(), 0])
+
+
+func step_out() -> void:
+	if _handling == "" or _open_steps.is_empty():
+		return
+	var s: Array = _open_steps.pop_back()
+	var us: int = Time.get_ticks_usec() - s[1]
+	_steps[s[0]] = _steps.get(s[0], 0) + us - s[2]
+	if not _open_steps.is_empty():
+		_open_steps[-1][2] += us
+
+
+## The handler begun by begin_handler is over (handled).
+func end_handler() -> void:
+	if _handling == "":
+		return
+	handled(_handling, _handling_from, Time.get_ticks_usec(), _steps)
+	_handling = ""
+	_open_steps.clear()
+	_steps = {}
+
+
+## Handler `what` ran from `from_us` to `to_us` (Time.get_ticks_usec) with `steps` (name: µs, each without the steps
+## inside it): kept for _rest_split, and from HANDLER_MARK_MS marked with its longest steps, the time in none of them
+## as «other» («bag tap» «65.2 ms: window 60.1, figure 3.0, other 2.1»).
+func handled(what: String, from_us: int, to_us: int, steps := {}) -> void:
+	_handler = [from_us, to_us, what]
+	var us := to_us - from_us
+	if us < HANDLER_MARK_MS * 1000.0:
+		return
+	var each := []
+	var named := 0
+	for k: String in steps:
+		each.append([k, steps[k]])
+		named += steps[k]
+	each.append(["other", us - named])
+	each.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	var told := []
+	for s: Array in each.slice(0, HANDLER_STEPS):
+		if s[1] >= 50:
+			told.append("%s %.1f" % [s[0], s[1] / 1000.0])
+	mark(what, "%.1f ms%s" % [us / 1000.0, ": " + ", ".join(told) if not told.is_empty() else ""])
 
 
 ## The glyphs the interface's font holds drawn, at every size it was drawn at: one drawn anew is sent to the graphics

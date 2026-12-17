@@ -1709,6 +1709,56 @@ const ICONS := {
 	# The tabs of the journal's windows (DiagReport.TABS) without a picture of their own
 	# elsewhere: «Система» a screen, «Ошибки» a warning sign, «Бенчмарк» a dial, «Настройки»
 	# sliders, «Журнал» a page of lines.
+	# The photo mode (PhotoMode): its shutter, a camera; the frames; the filters; the proportions (crop corners).
+	"photo": [
+		"..www....",
+		"wwwwwwwww",
+		"wwwbbbwww",
+		"wwb...bww",
+		"wwb...bww",
+		"wwwbbbwww",
+		"wwwwwwwww",
+	],
+	"photo_frame": [
+		"wwwwwwwww",
+		"w.......w",
+		"w.bbbbb.w",
+		"w.bbbbb.w",
+		"w.bbbbb.w",
+		"w.......w",
+		"w.......w",
+		"wwwwwwwww",
+	],
+	"photo_filter": [
+		"..wwwww..",
+		".wwww..w.",
+		"wwwww...w",
+		"wwwww...w",
+		"wwwww...w",
+		".wwww..w.",
+		"..wwwww..",
+	],
+	"season": [
+		".....wwww",
+		"...wwwwww",
+		"..wwwww.w",
+		".wwww..ww",
+		".www..www",
+		".w..wwww.",
+		"..wwwww..",
+		".w.......",
+		"w........",
+	],
+	"photo_aspect": [
+		"www...www",
+		"w.......w",
+		"w.......w",
+		".........",
+		".........",
+		"w.......w",
+		"w.......w",
+		"www...www",
+	],
 	"device": [
 		"wwwwwwwww",
 		"wbbbbbbbw",

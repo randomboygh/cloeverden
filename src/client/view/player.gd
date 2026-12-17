@@ -232,6 +232,31 @@ var gesture_icon: Sprite3D
 ## How high over the body's height (Body.HEIGHT) the icon of a gesture hangs, world
 ## units: just over the head, over the name of another player (Others).
 var gesture_icon_high := 0.425
+## Why the player this figure draws does not look at the game (Presence.STATES: "idle",
+## "hidden", "menu", "typing"; "" looks; set_away), since when (ServerTime.now seconds):
+## small clouds go round the head over a window ("menu"), three dots wave over the name
+## while a line is written ("typing"); one left alone ("idle", since their last key) or
+## gone from the game ("hidden") fades the longer they are (away_fade), the time under the
+## name (Others). The clouds and dots are made the first time they are wanted.
+var away := ""
+var away_since := 0.0
+var _away_parts: Array[Sprite3D] = []
+## How much of the figure is left out now (sprite.gdshader `fade`, away_fade), as last set.
+var _fade_set := 0.0
+## The least share of the figure left to one long gone from the game, and the seconds in
+## which what is above it falls to about a third (a fifth gone by the second minute).
+const FADE_MOST := 0.7
+const FADE_TIME := 180.0
+## The clouds' round: how far out from the head's middle and up and down, world pixels,
+## and the seconds of one round; the dots' wave, seconds.
+const CLOUDS_WIDE := 10.0
+const CLOUDS_HIGH := 2.5
+const CLOUDS_ROUND := 4.0
+const DOTS_WAVE := 1.2
+## A cloud behind the head is set back this far from the camera, so the head hides it.
+const CLOUD_BEHIND := 0.4
+## How far under the top of the body the head's middle is, world pixels.
+const HEAD_DOWN := 1.0
 ## The float of the figure's fishing line on the water (Character.line; INF none):
 ## while it is out, the figure stands turned to it with the rod held out (a frame of its
 ## `slash`, ROD_OUT) and the line is drawn (FishingLine); `line_bite` while a fish
@@ -715,6 +740,11 @@ func place_sprite() -> void:
 	if dissolve != _dissolve_set:
 		_dissolve_set = dissolve
 		sprite.material_override.set_shader_parameter("dissolve", dissolve)
+	# In whole steps of the dither: each set packs the material again for the GPU.
+	var fade := floorf(away_fade() * 16.0) / 16.0
+	if fade != _fade_set:
+		_fade_set = fade
+		sprite.material_override.set_shader_parameter("fade", fade)
 		xray.visible = drawn and dissolve <= 0.0 and sprite.visible
 	for layer in [sprite, xray, underwater]:
 		layer.global_position = sprite.global_position
@@ -744,8 +774,101 @@ func place_sprite() -> void:
 	_snore(drawn_at)
 	_show_tunes(drawn_at)
 	_show_gesture(drawn_at)
+	_show_away(drawn_at)
 	_show_line()
 	_show_kite()
+
+
+## Shows why the player does not look at the game (see `away`; "" they look again), since
+## `since` (ServerTime.now seconds).
+func set_away(why: String, since: float = 0.0) -> void:
+	away_since = since
+	if why == away:
+		return
+	away = why
+	if why != "" and _away_parts.is_empty():
+		for i in 3:
+			var z := snore_letter()
+			z.visible = false
+			_away_parts.append(z)
+			add_child(z)
+	var pictures := {"menu": away_cloud_texture(), "typing": away_dot_texture()}
+	for i in _away_parts.size():
+		var z := _away_parts[i]
+		z.visible = pictures.has(why)
+		if z.visible:
+			z.texture = pictures[why]
+			z.modulate.a = 1.0
+
+
+## The parts of `away` over the body drawn at `at`: the clouds going round the head, the
+## dots waving over the name (a gesture's icon gives way to them).
+func _show_away(at: Vector3) -> void:
+	if not away in ["menu", "typing"]:
+		return
+	gesture_icon.visible = false
+	var t := Time.get_ticks_msec() / 1000.0
+	var px := 1.0 / PixelView.PIXELS_PER_UNIT
+	var over := at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0)
+	match away:
+		"typing":
+			for i in 3:
+				var hop := 1.0 if fposmod(t / DOTS_WAVE - i / 6.0, 1.0) < 1.0 / 6.0 else 0.0
+				_away_parts[i].position = PixelView.shear(over + Vector3(0.0, hop * px, 0.0)
+					+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * (i - 1) * 5.0 * px)
+		"menu":
+			var head := at + Vector3(0.0, HEIGHT * CELL - HEAD_DOWN * px, 0.0)
+			var right := Vector3(PixelView.right.x, 0.0, PixelView.right.y)
+			var back := Vector3(PixelView.up.x, 0.0, PixelView.up.y)
+			for i in 3:
+				var a := t / CLOUDS_ROUND * TAU + i * TAU / 3.0
+				var z := _away_parts[i]
+				# The far half of the round goes behind the head: the figure's depth hides it.
+				var behind := sin(a) < 0.0
+				z.no_depth_test = not behind
+				# Set back from the camera and as much down, it stays where it is drawn.
+				var set_back := (back + Vector3.DOWN) * CLOUD_BEHIND if behind else Vector3.ZERO
+				z.position = PixelView.shear(head + right * cos(a) * CLOUDS_WIDE * px
+					+ Vector3(0.0, -sin(a) * CLOUDS_HIGH * px, 0.0) + set_back)
+
+
+## How much of the figure is left out, 0..1: none while the player looks, in a window or
+## writes; for one left alone or gone from the game, more the longer (not straight: fast at
+## first, then slower, never past FADE_MOST).
+func away_fade() -> float:
+	if away != "idle" and away != "hidden":
+		return 0.0
+	var gone := maxf(0.0, Time.get_ticks_usec() / 1000000.0 - away_since)
+	return FADE_MOST * (1.0 - exp(-gone / FADE_TIME))
+
+
+## The pictures of a small cloud and of a dot, made once.
+static func away_cloud_texture() -> Texture2D:
+	if _cloud_texture == null:
+		_cloud_texture = _picture(["..kkk...", ".kccckk.", "kcccccck", "kssssssk", ".kkkkkk."])
+	return _cloud_texture
+
+
+static func away_dot_texture() -> Texture2D:
+	if _dot_texture == null:
+		_dot_texture = _picture([".kk.", "kwwk", "kwwk", ".kk."])
+	return _dot_texture
+
+
+static var _cloud_texture: Texture2D
+static var _dot_texture: Texture2D
+
+
+## A small picture from rows of letters: k the dark edge, w the interface's ink, c a
+## cloud's white, s its shade.
+static func _picture(rows: Array) -> Texture2D:
+	var inks := {"k": UiStyle.DARK_INK, "w": UiStyle.INK, "c": Color("#e8eef2"), "s": Color("#b8c4cc")}
+	var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
+	for y in rows.size():
+		for x in rows[y].length():
+			if inks.has(rows[y][x]):
+				img.set_pixel(x, y, inks[rows[y][x]])
+	return ImageTexture.create_from_image(img)
 
 
 ## Starts gesture `name` (Gestures.LIST, "" stops it); the same one going goes on.

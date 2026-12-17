@@ -82,6 +82,7 @@ const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 const Away := preload("res://src/client/away.gd")
+const PresenceWatch := preload("res://src/client/presence_watch.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Team := preload("res://src/client/game/team.gd")
@@ -216,6 +217,8 @@ var instruments: InstrumentsScript
 var save: SaveGame
 ## The game in the background: muted, a game here paused.
 var away: Away
+## Tells the server whether the player looks at the game (Presence).
+var presence: PresenceWatch
 var menu: MainMenu
 var death_screen: DeathScreen
 var death_fx: DeathFx

@@ -18,6 +18,8 @@ const Config := preload("res://src/server/config.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Books := preload("res://src/shared/game/books.gd")
+const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Music := preload("res://src/shared/game/music.gd")
@@ -371,6 +373,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_presence()
 	_test_requests_kite()
 	_test_requests_bell()
 	_test_requests_music()
@@ -477,6 +480,38 @@ func _test_requests_signs() -> void:
 	var far_canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(28, 2, 26))
 	_check(req._rule(Protocol.PAINT, [far_canvas.cell, red]) == false, "a canvas out of reach is not painted")
 	_check(req.PACED.has(Protocol.PAINT), "painting takes the hands' time")
+	# Books (Protocol.BOOK_*, backlog 2г item 27): the right types, texts not too long, a slot of the bag, a book
+	# in it, its title and others' parts its author's only; a bookcase within reach.
+	a.inventory.add("tools:blank_book", 1)
+	var bi := -1
+	for i in a.inventory.slots.size():
+		if a.inventory.slots[i] != null and a.inventory.slots[i][0] == "tools:blank_book":
+			bi = i
+	_check(req._rule(Protocol.BOOK_WRITE, [bi, "x".repeat(Requests.BOOK_TITLE_MAX + 1), "", "", [], ""]) == null
+		and req._rule(Protocol.BOOK_WRITE, [bi, "", "x".repeat(Requests.BOOK_BODY_MAX + 1), "", [], ""]) == null
+		and req._rule(Protocol.BOOK_WRITE, [bi, "", "", "x".repeat(Requests.PAINT_MAX + 1), [], ""]) == null
+		and req._rule(Protocol.BOOK_WRITE, [9999, "", "", "", [], ""]) == null and req._rule(Protocol.BOOK_WRITE, ["0", "", "", "", [], ""]) == null,
+		"a book is not written with texts too long, a slot the bag has not or no slot")
+	_check(req._rule(Protocol.BOOK_WRITE, [0 if bi != 0 else 1, "Т", "", "", [], ""]) == false, "nor a slot that holds no book")
+	_check(req._rule(Protocol.BOOK_WRITE, [bi, "Т\u202e", "в\n", "", [], ""]) == true
+		and Books.read(Inventory.text_of(a.inventory.slots[bi])).title == "Т", "a blank book written, made safe")
+	var other_book := Books.make("tools:book", "", a.get("id") + 1 if a.get("id") is int else 99, "Кто-то", "Чужая", "их текст", "")
+	a.inventory.slots[bi] = Inventory.stack("tools:book", 1, 0, null, Inventory.NORMAL, other_book)
+	_check(req._rule(Protocol.BOOK_WRITE, [bi, "", "", "", ["1"], ""]) == null
+		and req._rule(Protocol.BOOK_WRITE, [bi, "", "", "", range(Books.PARTS_MOST + 1), ""]) == null
+		and req._rule(Protocol.BOOK_WRITE, [bi, "", "", "", []]) == null and req._rule(Protocol.BOOK_WRITE, [bi, "", "", "", [], "x".repeat(Requests.BOOK_DYE_MAX + 1)]) == null, "the parts to take away: numbers, not too many")
+	req._rule(Protocol.BOOK_WRITE, [bi, "Моя", "", "", [a.get("id") + 1 if a.get("id") is int else 99], "plants:dye_red"])
+	_check(Inventory.text_of(a.inventory.slots[bi]) == other_book, "another's book: not its title, nor their parts taken away")
+	var shelf: Dictionary = p[0].placed.put("tools:bookcase", Vector3i(9, 2, 12))
+	var far_shelf: Dictionary = p[0].placed.put("tools:bookcase", Vector3i(28, 2, 22))
+	_check(req._rule(Protocol.BOOK_SHELVE, [shelf.cell, "1"]) == null and req._rule(Protocol.BOOK_SHELVE, [shelf.cell, 9999]) == null
+		and req._rule(Protocol.BOOK_TAKE, [shelf.cell, "0"]) == null and req._rule(Protocol.BOOK_SHELVE, [far_shelf.cell, bi]) == false
+		and req._rule(Protocol.BOOK_TAKE, [shelf.cell, 0]) == false, "a bookcase out of reach, a slot or a place that is none: nothing")
+	_check(req._rule(Protocol.BOOK_SHELVE, [shelf.cell, bi]) == true and p[0].placed.at(shelf.cell).books == [other_book]
+		and req._rule(Protocol.BOOK_TAKE, [shelf.cell, 0]) == true and p[0].placed.at(shelf.cell).books.is_empty(),
+		"a book set on a bookcase near and taken back")
+	_check(req.PACED.has(Protocol.BOOK_WRITE) and req.PACED.has(Protocol.BOOK_SHELVE) and req.PACED.has(Protocol.BOOK_TAKE),
+		"books take the hands' time")
 
 
 func _test_requests_table() -> void:
@@ -601,6 +636,25 @@ func _test_requests_far_water() -> void:
 		"no drawing from a well out of reach")
 	_check(req._rule(Protocol.GESTURE, ["dance_forever"]) == false and a.gesture == "" and req._rule(Protocol.GESTURE, [3]) == null,
 		"no gesture of a name that is none, or of no name")
+
+
+## Whether a player looks at the game (Presence) is a state of a short list, said seldom:
+## no other name, no time that is none or far in the past, nothing but a string and a float.
+func _test_requests_presence() -> void:
+	_check(req._rule(Protocol.PRESENCE, ["afk_forever", 1.0]) == false and a.presence == ""
+		and req._rule(Protocol.PRESENCE, ["menu"]) == null and req._rule(Protocol.PRESENCE, [1, 1.0]) == null
+		and req._rule(Protocol.PRESENCE, ["menu", NAN]) == false and a.presence == "",
+		"no presence of a name that is none, without its time, or with a time that is none")
+	var now := Time.get_ticks_msec() / 1000.0
+	_check(req._rule(Protocol.PRESENCE, ["idle", 1.0e9]) == true and a.presence == "idle"
+		and a.presence_at >= now - Presence.MOST_AGO - 1.0, "a player left alone says since when, at most MOST_AGO back")
+	_check(req._rule(Protocol.PRESENCE, ["idle", 70.0]) == false, "the same state again changes nothing")
+	_check(req.SPARING.has(Protocol.PRESENCE), "it is told to the others near: spared")
+	_check(req._rule(Protocol.PRESENCE, ["", 0.0]) == true and a.presence == "" and a.presence_at == 0.0, "and back to the game")
+	Presence.lost(a, now)
+	_check(a.presence == "hidden" and a.presence_at == now, "a connection lost shows the character gone from the game")
+	Presence.back(a)
+	_check(a.presence == "", "and coming back shows them looking")
 
 
 func _test_requests_gesture() -> void:

@@ -28,6 +28,7 @@ const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const InsectCase := preload("res://src/client/view/insect_case.gd")
 const TrophyBoard := preload("res://src/client/view/trophy_board.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
@@ -289,11 +290,12 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = []):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture, ",".join(stuck)]
+		picture := "", stuck: Array = [], covers: Array = []):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture, ",".join(stuck),
+		",".join(covers)]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
-		if Picture.is_canvas(Items.with_prop(kind)):
+		if Picture.is_canvas(Items.with_prop(kind)) and not Items.get_item(Items.with_prop(kind)).get("banner", false):
 			# A canvas: its picture and its frame (one model a picture).
 			m = PaintingModel.painted(m, Items.with_prop(kind), picture)
 		var pinned: bool = int(Items.get_item(Items.with_prop(kind)).get("pins", 0)) > 0
@@ -323,6 +325,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not stuck.is_empty():
 			# Arrows and stones stuck in a straw target (Placed.stick).
 			m = TargetLook.with_stuck(m, stuck)
+		if not covers.is_empty():
+			# The books on a bookcase (Placed.shelve), a spine each in its cover's colour.
+			m = _with_books(m, Items.with_prop(kind), covers)
 		if not open and Placed.is_wall_door(Items.get_item(Items.with_prop(kind))):
 			# Shut, in the middle of the wall's depth (Placed.shut_voxels); open it swings
 			# from the north edge it is drawn at against the jamb.
@@ -393,7 +398,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_add_vane(e, node)
 	if Hives.is_hive(e):
 		bees.add(e)
-	if Placed.is_chime(e) or Placed.is_sundial(e):
+	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e):
 		decor.add(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)
@@ -540,7 +545,37 @@ func _model_of(e: Dictionary, turn: int):
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) else str(Placed.trophy_of(e).get("fish", "")),
-		e.get("stuck", []))
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover))
+
+
+
+## The colours of a book's spine on a bookcase: the middle shade of its cover's dye (Books), its own leather
+## without one; the label near its top pale.
+const SPINE := Color("#965a30")
+const SPINE_LABEL := Color("#e8dcc0")
+
+
+## Bookcase model `m` (of item `item`) with a book on each of its first spots (its `book_spots`: x, y, front,
+## height), one for each cover's dye of `covers` ("" its own leather): a spine a voxel wide, three deep, a pale
+## label two voxels under its top on its face, a little shorter every other one. Before the bookcase is turned,
+## so they turn with it.
+static func _with_books(m, item: String, covers: Array):
+	var spots: Array = Items.get_item(item).get("book_spots", [])
+	var set = m.get_script().new()
+	for p: Vector3i in m.voxels:
+		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	for i in mini(covers.size(), spots.size() / 4):
+		var x: int = spots[i * 4]
+		var y: int = spots[i * 4 + 1]
+		var front: int = spots[i * 4 + 2]
+		var tall: int = spots[i * 4 + 3] - (i % 2 if spots[i * 4 + 3] > 3 else 0)
+		var shades := Items.dye_shades(covers[i])
+		var c: Color = Color(shades[1]) if shades.size() == 3 else SPINE
+		for yy in range(y, y + tall):
+			for z in range(front - 2, front + 1):
+				var k := 1.0 if z == front else 0.8
+				set.set_voxel(Vector3i(x, yy, z), SPINE_LABEL if z == front and yy == y + tall - 2 and tall >= 3 else c * k)
+	return set
 
 
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it

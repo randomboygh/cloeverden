@@ -117,6 +117,7 @@ func _open_world_or_server() -> void:
 	add_child(sound)
 	# Before the save: its page listener comes first (Away.PAGE).
 	away = Away.new(self)
+	presence = PresenceWatch.new(self)
 	save = SaveGame.new(self)
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":
@@ -266,9 +267,10 @@ func _process(delta: float) -> void:
 		# the server where it is (the tick takes it next frame).
 		if host != null:
 			host.flush(net)
-		# The player stands still behind the main menu, lies dead behind the death screen
-		# and asleep behind the sleep screen.
-		var playing: bool = (menu == null or not menu.is_open) and not character.is_dead() and not character.vitals.asleep
+		# The player stands still behind the main menu, lies dead behind the death screen,
+		# asleep behind the sleep screen and in the photo mode.
+		var playing: bool = (menu == null or not menu.is_open) and not character.is_dead() and not character.vitals.asleep \
+			and not hud.photo_on()
 		if bot != null:
 			player.body.move_input = bot.move(delta) if not character.vitals.asleep else Vector2.ZERO
 		else:

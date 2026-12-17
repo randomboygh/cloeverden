@@ -390,6 +390,14 @@ static func panel(pad := PAD) -> PatchBox:
 	return _nine_patch(12, 4, "panel", PANEL, EDGE, pad)
 
 
+## A panel (`panel`) whose fill leans towards colour `tint` (a book's window in its cover's colour, user
+## 2026-12-17): a quarter of the way, its darkness kept, so the window's text reads as on any panel.
+static func tinted_panel(tint: Color, pad := PAD) -> PatchBox:
+	var fill := Color.from_hsv(tint.h, tint.s * 0.6, minf(PANEL.v + 0.06, 0.3), PANEL.a) if tint.s > 0.08 \
+		else Color(PANEL.lerp(tint, 0.15), PANEL.a)
+	return _nine_patch(12, 4, "panel", fill, EDGE, pad)
+
+
 ## A button's frame like a panel's, see-through inside, for helpers that should hide
 ## little of the world (the level buttons); `pressed` shades the inside more.
 static func frame(pressed := false) -> PatchBox:

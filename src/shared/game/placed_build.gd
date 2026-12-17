@@ -224,6 +224,10 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
 		return false
+	# A banner stands only on land claimed (backlog 2г item 26: on one's own land; territory.may has let them build).
+	if item.get("banner", false) and territory != null and territory.claim_at(spot).is_empty():
+		who.nag("put", "[a_banner_stands_only_on_your_land]")
+		return false
 	if not who.act("place"):
 		return false
 	var cut := {}
@@ -296,6 +300,11 @@ func take_up(who, e: Dictionary) -> bool:
 	for id: String in e.get("top", []) + e.get("stuck", []):
 		if id != "":
 			Inventory.give_or_lay(who, taken_as(id), 1)
+	# The books on a bookcase go into the bag with their words (Placed.shelve).
+	var book := Books.written_item()
+	for t: String in e.get("books", []):
+		if book != "":
+			Inventory.give_or_lay(who, book, 1, 0, Inventory.NORMAL, t)
 	# A door or a window taken out of a wall leaves ghost blocks of the wall's in its hole
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}
@@ -343,7 +352,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)

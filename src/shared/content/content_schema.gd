@@ -269,6 +269,31 @@ const SCHEMAS := {
 		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
 		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# Books of one's own (backlog 2г item 27, Books): a blank book is written into the item its `writes_to`
+		# names, a written book has `book` (its text a slot's, a page of `canvas_width` × `canvas_height` points
+		# drawn on) and `cover`, the three colours of its picture its cover's dye repaints (as `cloth` does on a
+		# thing that can be dyed). A bookcase holds a book on each spot of `book_spots`, four numbers a spot:
+		# x, y (the lowest voxel) and z (the front) of its spine in the unturned model, and its height in voxels.
+		"writes_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"book": {"type": "bool", "default": false},
+		"cover": {"type": "list", "of": "color", "default": []},
+		"book_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		# The books every bookcase shows beside the players' (user 2026-12-17), on the written book's item: read
+		# only, never taken: a title and a text (keys), the cover's dye (an item id, "" its own colours) and its
+		# cover's picture (Picture text, tools/art/books/sample_books.py).
+		"book_samples": {"type": "entries", "default": [], "fields": {
+			"title": {"type": "string"},
+			"description": {"type": "string"},
+			"cover": {"type": "string", "default": ""},
+			"picture": {"type": "string", "default": ""},
+		}},
+		# A banner (backlog 2г item 26): its canvas is a cloth hung from the top of its pole, set down on land the
+		# setter may build on, and blowing out with the wind (BannerModel, GardenDecor) instead of a picture hung
+		# on a wall.
+		"banner": {"type": "bool", "default": false},
+		# Where its cloth hangs from, in its model's voxels (unturned: x east, y up, z south; a `wall` one's wall at
+		# z 0): the pole's top or the rod's end.
+		"banner_hoist": {"type": "list", "of": "float", "default": [4.0, 30.0, 4.0]},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears

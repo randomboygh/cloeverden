@@ -80,6 +80,8 @@ func _dropped(peer: Peer) -> void:
 		return
 	a.peer = null
 	a.left_at = _now()
+	# The others see the character lingering as gone from the game (Presence).
+	Presence.lost(a.link.who, _now())
 	a.linger = minf(a.linger, linger_of(a))
 	if a.linger > 0.0:
 		_say("%s (%d): connection lost, the character waits %d s" % [a.name, a.id, int(a.linger)])
