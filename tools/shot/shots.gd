@@ -1576,6 +1576,26 @@ const SHOTS := {
 		"settings": {"pixel_scale": 4}, "turn": 2, "put": [["tools:straw_target", [-3.0, -3.0], {"stuck": ["tools:arrow", "tools:arrow", "tools:arrow"]}],
 		["tools:straw_dummy", [2.0, -2.0]]],
 		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	# The scarecrow (tools/scarecrow) among ripe beds of wheat and carrots; grass hidden. `-pumpkin` the look with a
+	# pumpkin head; `-tall` on a phone held upright.
+	"scarecrow": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 4}, "ripe_beds": [[-1, -7, 4, 4, "plants:grain"], [5, -7, 4, 4, "plants:carrot_seeds"]],
+		"put": [["tools:scarecrow", [3.5, -5.5]]], "find_margin": 9, "clear_trees": [-14, -14, 14, 8]},
+	"scarecrow-pumpkin": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "ripe_beds": [[-1, -7, 4, 4, "plants:grain"], [5, -7, 4, 4, "plants:carrot_seeds"]],
+		"put": [["plants:pumpkin_scarecrow", [3.5, -5.5]]], "find_margin": 9, "clear_trees": [-14, -14, 14, 8]},
+	"scarecrow-phone": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true,
+		"ripe_beds": [[-1, -7, 4, 4, "plants:grain"], [5, -7, 4, 4, "plants:carrot_seeds"]],
+		"put": [["tools:scarecrow", [3.5, -5.5]]], "find_margin": 9, "clear_trees": [-14, -14, 14, 8]},
+	# Crows pecking a patch of carrots out of a scarecrow's reach, the wheat by the scarecrow left alone; `-tall` the
+	# same on a phone held upright.
+	"scarecrow-crows": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true,
+		"ripe_beds": [[-10, -8, 4, 4, "plants:grain"], [4, -8, 4, 4, "plants:carrot_seeds"]],
+		"put": [["tools:scarecrow", [-5.5, -6.5]]], "find_margin": 12, "clear_trees": [-16, -14, 16, 8],
+		"beasts": [["animals:crow", 4.6, -4.3, "peck"], ["animals:crow", 6.4, -4.5, "peck"], ["animals:crow", 8.6, -6.0, "peck"], ["animals:crow", 5.5, -8.6, "peck"]]},
+	"scarecrow-close": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:scarecrow", [-2.0, -1.0]], ["plants:pumpkin_scarecrow", [2.0, -1.0]], ["tools:scarecrow", [-2.0, -6.0], {"turn": 1}]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
 	# The evening before a storm: a red sunset; beside it an ordinary one.

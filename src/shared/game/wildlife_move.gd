@@ -26,15 +26,19 @@ const PACK := 3
 
 ## Notes what keeps the animals off (see _fires): the fires burning and the lights set
 ## down, by the `scares` of their items, and the lights the people hold, by the farthest
-## `scares` of those.
+## `scares` of those; and the scarecrows that keep the birds off the beds (_scarecrows).
 func _find_fires() -> void:
 	_fires.clear()
+	_scarecrows.clear()
 	if placed != null:
 		# Only those that can scare (Placed.scarers), not every thing set down.
 		for e: Dictionary in placed.scarers:
 			var reach: float = Items.get_item(e.item).get("scares", 0.0)
 			if reach > 0.0 and e.get("lit", false):
 				_fires.append([Placed.center(e), reach, false])
+			var birds: float = Items.get_item(e.item).get("scares_birds", 0.0)
+			if birds > 0.0:
+				_scarecrows.append([Placed.center(e), birds * CELL])
 	for who in people:
 		if not who.has_method("lights_held"):
 			continue

@@ -57,7 +57,7 @@ content/plants/
                         then grow into a giant one (kind: giant, the crop's `giant`, `giant_chance`)
   pumpkin/              "Pumpkin": a crop two cells wide (across: 2) from pumpkin seeds, picked off the wild pumpkin
                         of the steppe, savanna and forest steppe; the pumpkin keeps all winter, baked by the campfire
-                        into slices (cooking 1); carved with a knife round a candle in autumn into a pumpkin lantern
+                        into slices (cooking 1); a pumpkin scarecrow (farming 2, `scares_birds`: see tools/scarecrow); carved with a knife round a candle in autumn into a pumpkin lantern
                         (crafting 1), whose face glows (`glow_inside`); burned down it is an empty one a new candle lights
                         (`refill_with`); a giant pumpkin as the giant turnip. Pictures: tools/art/plants/pumpkin_sunflower.py,
                         the lantern tools/art/voxel_seasonal_art.gd, the giants tools/art/plants/giant_crops.py

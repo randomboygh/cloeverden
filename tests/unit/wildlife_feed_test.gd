@@ -2,7 +2,9 @@ extends "res://tests/unit/test_case.gd"
 ## The beasts among themselves (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2): a
 ## pack takes prey one alone could not, a chase tires, a hunter's kill leaves a body it eats
 ## a while, scavengers come for the rest, a body eaten half is gnawed, eaten whole is gone,
-## and a kill left rots away.
+## and a kill left rots away. Crows come down on the ripe beds they see and peck half
+## their harvest off, never a bed a scarecrow keeps, and fly off from a scarecrow (backlog 2г
+## item 19).
 
 
 func run() -> void:
@@ -12,6 +14,7 @@ func run() -> void:
 	_test_tiring(w)
 	_test_scavengers(w)
 	_test_rot(w)
+	_test_crows(_meadow())
 
 
 func _test_relations() -> void:
@@ -239,3 +242,70 @@ func _test_rot(w: WorldData) -> void:
 	var fox_spec: Dictionary = AiRules.SPECIES["animals:fox"]
 	_check(life._leave_body(_animal(life, "animals:sparrow", at), fox_spec).is_empty(), "small prey is eaten whole")
 	w.drops.clear()
+
+
+## Ripe wheat on a row of beds of meadow `w` from `x0`, `n` of them, on its top cell (5).
+func _ripe_row(w: WorldData, x0: int, z: int, n: int) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for i in n:
+		var c := Vector3i(x0 + i, 5, z)
+		w.set_cell(c.x, c.y, c.z, Mat.BED)
+		w.set_field(c, ["plants:wheat", Plants.BY_ID["plants:wheat"].grow_days, 0.0])
+		out.append(c)
+	return out
+
+
+## A crow by ripe beds in the day comes down on one and pecks half its harvest off; a scarecrow keeps the beds
+## within its `scares_birds` cells and frightens a crow on the ground there off; one peck is all a bed takes.
+func _test_crows(w: WorldData) -> void:
+	var life := _life(w)
+	life.clock.season = 1
+	life.clock.time_of_day = 0.5
+	life._daylight = life.clock.daylight()
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	life.farm = actions
+	life.placed = _placed(w)
+	var spec: Dictionary = AiRules.SPECIES["animals:crow"]
+	_check(spec.pecks > 0.0 and spec.peck_takes > 0.0 and spec.peck_takes < 1.0, "crows peck the ripe beds")
+	var mid := WorldData.CHUNK * 2
+	var beds := _ripe_row(w, mid, mid - 4, 3)
+	_check(actions.peckable(beds[0]), "a ripe bed under the open sky can be pecked")
+	var crow := _animal(life, "animals:crow", _middle(life, w, 6.0, 4.0))
+	var pecked: Variant = null
+	for i in 3000:
+		life.update(0.1)
+		for c in beds:
+			if WorldActions.pecked_of(w.field_at(c)) > 0.0:
+				pecked = c
+		if pecked != null:
+			break
+	_check(pecked != null and crow.state != "flee", "a crow came down on a ripe bed and pecked it (in %s)" % [crow.state])
+	if pecked != null:
+		_check(is_equal_approx(WorldActions.pecked_of(w.field_at(pecked)), spec.peck_takes) and not actions.peckable(pecked)
+			and Plants.ripe(w.field_at(pecked)[0], w.field_at(pecked)[1]), "the bed keeps its ripe crop, %d%% pecked off, once" % roundi(spec.peck_takes * 100.0))
+	# A scarecrow by the beds: no bed within its reach is chosen, one beyond it is.
+	var scarecrow: Dictionary = life.placed.put("tools:scarecrow", Vector3i(mid - 1, 6, mid - 6))
+	_check(not scarecrow.is_empty(), "a scarecrow stands by the beds")
+	life._find_fires()
+	var reach: float = Items.get_item("tools:scarecrow").scares_birds
+	_check(reach >= 4.0 and life._kept(beds[1]) and life._kept(beds[2]), "the scarecrow keeps the beds near it")
+	var far := _ripe_row(w, mid + 20, mid - 4, 1)[0]
+	_check(not life._kept(far) and actions.bird_bed(crow.pos, 40.0, life._kept) == far,
+		"a crow looking for a bed passes the kept ones for one beyond the scarecrow's reach")
+	# A crow on the ground in the scarecrow's reach flies off.
+	var near := _animal(life, "animals:crow", _middle(life, w, -1.0, -3.0))
+	near.think = 0.0
+	life._decide(near, spec)
+	_check(near.state == "flee" and near.cause == "scarecrow", "a crow by a scarecrow flies off (%s, %s)" % [near.state, near.cause])
+	# A crow pecking a bed a scarecrow is put up by gives it up.
+	life.placed.fall_apart(scarecrow)
+	life._find_fires()
+	var bird := _animal(life, "animals:crow", Vector3((beds[1].x + 0.5) * WorldData.CELL, crow.pos.y, (beds[1].z + 0.5) * WorldData.CELL))
+	bird.state = "peck"
+	bird.cause = "peck"
+	bird.bed = beds[1]
+	bird.target = bird.pos
+	_check(life._pecks(bird, spec) and bird.cause == "pecking", "a crow at its bed starts pecking")
+	life.placed.put("tools:scarecrow", Vector3i(mid - 1, 6, mid - 6))
+	life._find_fires()
+	_check(not life._pecks(bird, spec) and bird.bed == null and bird.state == "wander", "a scarecrow put up sends it from the bed")
