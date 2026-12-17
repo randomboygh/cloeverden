@@ -9,6 +9,7 @@ extends SceneTree
 ## from the plant texture the game builds (PixelTextures.build_plants: the engine's own
 ## kinds too), so run it after a wild plant's picture changes:
 ## godot --headless --path . --script res://tools/make_sown_art.gd -- [<plant> ...]
+## The flowers also come in FLOWER_COLOURS, their yellow head recoloured.
 
 const Plants := preload("res://src/shared/content/plants.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -54,6 +55,19 @@ const SOWN := {
 	"fly_agaric": ["mushrooms", "red", -1, false],
 	"moss": ["moss", "moss", 22, false],
 }
+## The sown flowers' other colours (backlog 2г item 32, crossed on the beds): colour -> [the head's base, light
+## and dark (for the yellow flower's three), the ramp of its seeds (IconArt.RAMPS)]; each is the yellow
+## sown_flowers recoloured, sown_flowers_<colour>, its seeds flowers_seeds_<colour>.
+const FLOWER_COLOURS := {
+	"white": [Color8(242, 242, 224), Color8(250, 250, 238), Color8(205, 205, 190), "white"],
+	"red": [Color8(214, 56, 50), Color8(234, 92, 80), Color8(166, 38, 40), "red"],
+	"pink": [Color8(234, 102, 127), Color8(238, 132, 153), Color8(199, 86, 108), "pink"],
+	"orange": [Color8(238, 130, 40), Color8(246, 162, 80), Color8(196, 98, 30), "orange"],
+	"violet": [Color8(158, 114, 219), Color8(177, 142, 226), Color8(134, 97, 186), "purple"],
+	"blue": [Color8(70, 110, 220), Color8(104, 140, 236), Color8(50, 80, 176), "blue"],
+}
+## The yellow flower's head, base, light and dark (the wild yellow flower's, PixelTextures).
+const FLOWER_YELLOW := [Color8(244, 204, 56), Color8(246, 214, 95), Color8(208, 173, 47)]
 ## The share of the wild plant's size its third stage is drawn at.
 const YOUNG := 0.6
 const MASK_GREEN := Color(0.34, 0.55, 0.24)
@@ -81,7 +95,24 @@ func _init() -> void:
 			sheet.blit_rect(stages[k], Rect2i(0, 0, wild.get_width(), H), Vector2i(k * wild.get_width(), 0))
 		_save(sheet, "res://content/plants/%s/sprites/plants/sown_%s.png" % [row[0], name])
 		_save(_seed_model(IconArt.RAMPS[row[1]]), "res://content/plants/%s/models/%s_seeds.png" % [row[0], name])
+		if name == "flowers":
+			for colour: String in FLOWER_COLOURS:
+				var c: Array = FLOWER_COLOURS[colour]
+				_save(_recoloured(sheet, FLOWER_YELLOW, c.slice(0, 3)), "res://content/plants/grass/sprites/plants/sown_flowers_%s.png" % colour)
+				_save(_seed_model(IconArt.RAMPS[c[3]]), "res://content/plants/grass/models/flowers_seeds_%s.png" % colour)
 	quit()
+
+
+## `img` with each colour of `from` put in the place of the same of `to` (8-bit match).
+func _recoloured(img: Image, from: Array, to: Array) -> Image:
+	var out := img.duplicate() as Image
+	for y in out.get_height():
+		for x in out.get_width():
+			var p := out.get_pixel(x, y)
+			for k in from.size():
+				if p.a > 0.0 and p.to_rgba32() | 0xff == (from[k] as Color).to_rgba32() | 0xff:
+					out.set_pixel(x, y, Color(to[k].r, to[k].g, to[k].b, p.a))
+	return out
 
 
 ## The first frame of wild plant `name` (row of SOWN) out of the plant texture `atlas`, null

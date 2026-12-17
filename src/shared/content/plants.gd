@@ -66,6 +66,9 @@ static var SOLID_BARE := true
 ## The items a crop or a sapling gives (its seeds among them): a plant's `finds` of one of
 ## them is a seed, found `luck` times as often (harvest).
 static var SEED_ITEMS := {}
+## What two ripe crops side by side cross into (their `crosses`, backlog 2г item 32), both ways:
+## crop id -> {the other crop's id -> [the crop they make, the chance a day]}.
+static var CROSSES := {}
 
 
 static func _static_init() -> void:
@@ -83,6 +86,7 @@ static func refresh() -> void:
 	SOLID = {}
 	SOLID_BARE = true
 	SEED_ITEMS = {}
+	CROSSES = {}
 	AT_TRUNKS = []
 	var frames := 0
 	for r in Content.records("plants"):
@@ -95,6 +99,11 @@ static func refresh() -> void:
 		if r.kind in [KINDS.CROP, KINDS.SAPLING]:
 			for item: String in r.get("gives", {}):
 				SEED_ITEMS[item] = true
+		for e: Dictionary in r.get("crosses", []):
+			for pair: Array in [[r.id, e.with], [e.with, r.id]]:
+				if not CROSSES.has(pair[0]):
+					CROSSES[pair[0]] = {}
+				CROSSES[pair[0]][pair[1]] = [e.makes, float(e.get("chance", 0.1))]
 		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING, KINDS.GIANT]:
 			var c: Dictionary = r.duplicate()
 			c.first = frames
@@ -205,6 +214,13 @@ static func stage(id: String, grown: float) -> int:
 static func young(id: String, grown: float) -> bool:
 	var c: Dictionary = BY_ID.get(id, {})
 	return not c.is_empty() and c.get("young", 0.0) > 0.0 and grown >= c.grow_days * c.young
+
+
+## What ripe crops `a` and `b` side by side cross into: [the crop, the chance a day], [] for nothing
+## (CROSSES; a crop the loaded content lacks makes nothing).
+static func cross(a: String, b: String) -> Array:
+	var c: Array = CROSSES.get(a, {}).get(b, [])
+	return c if not c.is_empty() and is_crop(c[0]) else []
 
 
 ## Whether crop `id` grown `grown` days is ripe.

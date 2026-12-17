@@ -138,7 +138,7 @@ func _events(who, knows, clock) -> void:
 			knows.note("events", e, "seen")
 	if not knows.events.has("campfire") or not knows.events.has("station") or not knows.events.has("fossil") \
 			or not knows.events.has("weather_signs") or not knows.events.has("spoiled") or not knows.events.has("insect") \
-			or not knows.events.has("fish"):
+			or not knows.events.has("fish") or not knows.events.has("crossing"):
 		var ids: Array = knows.seen.keys()
 		var was: Array = _looked.get(knows.get_instance_id(), [0, ""])
 		var from: int = was[0]
@@ -164,6 +164,9 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "spoiled", "seen")
 			if AiRules.CATCHES.has(id):
 				knows.note("events", "fish", "seen")
+			# Seeds of a crop that crosses (Plants.CROSSES, flowers): the article on crossing.
+			if Plants.CROSSES.has(item.get("crop", "")):
+				knows.note("events", "crossing", "seen")
 
 
 ## The items spoilt food turns into (Items.rots_to of any item) -> true, found again when

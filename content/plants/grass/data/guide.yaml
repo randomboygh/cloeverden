@@ -1,0 +1,8 @@
+# The knowledge book's article on crossing flowers (backlog 2г item 32): it opens with the first seeds of a
+# flower that crosses in the bag (Notice: an item whose crop has `crosses`; fields as for the core's guide.yaml).
+- id: crossing
+  title: "[plants.guide.crossing]"
+  description: "[plants.guide.crossing.about]"
+  order: 47
+  opens: crossing
+  item: flowers_seeds_red

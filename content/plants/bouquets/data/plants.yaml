@@ -6,3 +6,21 @@
 - id: sown_flowers
   patch: true
   gives+: {wild_flowers: 2}
+- id: sown_flowers_white
+  patch: true
+  gives+: {wild_flowers: 2}
+- id: sown_flowers_red
+  patch: true
+  gives+: {wild_flowers: 2}
+- id: sown_flowers_pink
+  patch: true
+  gives+: {wild_flowers: 2}
+- id: sown_flowers_orange
+  patch: true
+  gives+: {wild_flowers: 2}
+- id: sown_flowers_violet
+  patch: true
+  gives+: {wild_flowers: 2}
+- id: sown_flowers_blue
+  patch: true
+  gives+: {wild_flowers: 2}

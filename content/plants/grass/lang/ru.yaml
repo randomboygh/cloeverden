@@ -12,8 +12,14 @@
 "[plants.items.tall_grass_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 "[plants.items.herbs_seeds]": "Семена луговых трав"
 "[plants.items.herbs_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
-"[plants.items.flowers_seeds]": "Семена цветов"
+"[plants.items.flowers_seeds]": "Семена жёлтых цветов"
 "[plants.items.flowers_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
+"[plants.items.flowers_seeds_white]": "Семена белых цветов"
+"[plants.items.flowers_seeds_red]": "Семена красных цветов"
+"[plants.items.flowers_seeds_pink]": "Семена розовых цветов"
+"[plants.items.flowers_seeds_orange]": "Семена оранжевых цветов"
+"[plants.items.flowers_seeds_violet]": "Семена лиловых цветов"
+"[plants.items.flowers_seeds_blue]": "Семена синих цветов"
 
 # content/plants/grass/data/plants.yaml
 "[plants.plants.tuft]": "Трава"
@@ -21,3 +27,14 @@
 "[plants.plants.flowers]": "Цветы"
 "[plants.plants.herbs]": "Травы"
 "[plants.plants.sedge]": "Осока"
+"[plants.plants.sown_flowers]": "Жёлтые цветы"
+"[plants.plants.sown_flowers_white]": "Белые цветы"
+"[plants.plants.sown_flowers_red]": "Красные цветы"
+"[plants.plants.sown_flowers_pink]": "Розовые цветы"
+"[plants.plants.sown_flowers_orange]": "Оранжевые цветы"
+"[plants.plants.sown_flowers_violet]": "Лиловые цветы"
+"[plants.plants.sown_flowers_blue]": "Синие цветы"
+
+# content/plants/grass/data/guide.yaml
+"[plants.guide.crossing]": "Скрещивание цветов"
+"[plants.guide.crossing.about]": "Дикие цветы дают семена жёлтых цветов, на горных лугах, в берёзовых рощах и поймах — белых, в степи — красных. Посадите два цвета рядом на грядках: в цвету, после полива или дождя, они иногда дают росток нового оттенка на свободной грядке рядом. Красные и жёлтые дают оранжевые, красные и белые розовые, розовые и оранжевые лиловые, лиловые и белые самые редкие, синие."

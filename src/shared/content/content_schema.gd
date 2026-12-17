@@ -1186,7 +1186,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},
@@ -1317,6 +1317,15 @@ const SCHEMAS := {
 		# them ripens (ActionsFarm.try_giant); reaped, it gives its own `gives` in place of theirs.
 		"giant": {"type": "ref:plants", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
 		"giant_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# What a ripe crop crosses into (flowers, backlog 2г item 32): watered by a can while ripe crop `with` grows
+		# beside it, side by side, it makes crop `makes` at the chance `chance` a day (more with the farming skill,
+		# ActionsFarm.cross): a sprout on a free bed by the pair, else its seeds in the bag. Either of the two may
+		# list the pair (Plants.CROSSES).
+		"crosses": {"type": "entries", "default": [], "fields": {
+			"with": {"type": "ref:plants", "soft": true, "rel": "requires"},
+			"makes": {"type": "ref:plants", "soft": true, "rel": "grows_into", "via": "sow"},
+			"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
+		}},
 		# A sapling (kind sapling, planted from an item with `crop` on open ground): the tree
 		# it becomes when it has grown its `grow_days`.
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},

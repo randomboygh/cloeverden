@@ -22,7 +22,8 @@ extends "res://src/shared/game/actions_build.gd"
 ## `shade` on a bed or untilled ground under the crowns or by them (mushrooms, moss); else
 ## on a bed or untilled ground anywhere. Now and then four ripe beds of one crop side by side
 ## (a square of 2x2 in one chunk) grow together into its giant (ideas 2г item 20, try_giant),
-## reaped at once for the giant's own `gives`. Birds that peck (a creature's `pecks`, crows) come
+## reaped at once for the giant's own `gives`. A ripe crop watered beside another it crosses with
+## (a plant's `crosses`: flowers, ideas 2г item 32) now and then makes a third (cross). Birds that peck (a creature's `pecks`, crows) come
 ## down on a ripe crop and take a share of its harvest (peck, pecked_of: the record's eighth
 ## field), unless a scarecrow keeps that bed (Wildlife; backlog 2г item 19).
 ## Under a greenhouse (a thing set down whose item has `greenhouse`, Placed.greenhouse_over;
@@ -55,7 +56,14 @@ const WILD_QUALITY := 0.5
 const NEAR_FIELDS := 3
 const FAR_FIELDS := 30.0
 
+## The four sides of a bed a crop crosses with the crop beside it (cross).
+const SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+## How much more often a cross comes with the whole farming skill (1: twice as often).
+const CROSS_SKILL := 1.0
+
 var _field_clock := 0.0
+## The beds whose ripe crop crossed, bed -> Clock.day it did: one cross a bed a day (cross).
+var _crossed := {}
 ## The days the beds' looks have gone through in all, the count each chunk of beds
 ## was last looked at (chunk key -> it), and the count and Clock.now of the last look
 ## in a rain that wets (RAIN_WETS; -1 none since the start).
@@ -738,6 +746,7 @@ func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 		return {}
 	for c in cells:
 		wet(c, clock.now() + WET_DAYS)
+		cross(who, c)
 		if item.durability > 0 and who.inventory.wear_tool(can, item.durability):
 			var empty: String = item.get("empties_to", "")
 			if empty != "":
@@ -768,6 +777,69 @@ func _look_wet(cell: Vector3i, wet_now: bool) -> void:
 	if want >= 0 and world.get_cell(cell.x, cell.y, cell.z) != want:
 		world.set_material(cell.x, cell.y, cell.z, want)
 		cell_changed.emit(cell)
+
+
+# --- Crossing ---------------------------------------------------------------------------
+
+
+## Bed `cell` has just been watered, by `who` with a can or by the rain (`who` null): a ripe crop on it that
+## crosses with a ripe crop on a bed beside it (side by side at its level, Plants.cross) rolls the pair's chance
+## once a bed a day (by the cell, the other's and the day; CROSS_SKILL more with the whole farming skill of
+## `who`), and the first that wins makes their cross: a sprout of it on a free bed round the two (cross_spot),
+## else one of its seeds on the ground between them; `who` is told. The crop it made, "" for none.
+func cross(who, cell: Vector3i) -> String:
+	var crop := crop_on(cell)
+	if not Plants.CROSSES.has(crop) or not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) \
+			or not ripe_at(cell) or _crossed.get(cell, -1) == clock.day:
+		return ""
+	var sk = null if who == null else who.get("skills")
+	var more: float = 1.0 + (0.0 if sk == null else CROSS_SKILL * sk.share_of("farm"))
+	for side: Vector3i in SIDES:
+		var other := cell + side
+		var made := Plants.cross(crop, crop_on(other))
+		if made.is_empty() or not Mat.is_bed(world.get_cell(other.x, other.y, other.z)) or not ripe_at(other):
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([cell, other, clock.day, "cross"])
+		if rng.randf() >= minf(1.0, made[1] * more):
+			continue
+		_crossed[cell] = clock.day
+		var spot: Variant = cross_spot(made[0], cell, other, rng)
+		if spot != null:
+			world.set_field(spot, [made[0], 0.0, world.field_at(spot)[2]])
+			looks_changed.emit(WorldData.chunk_key(spot.x, spot.z))
+			if who != null:
+				who.say("[flowers_crossed_sprout]")
+			return made[0]
+		var seed := cross_seed(made[0])
+		if seed == "":
+			return ""
+		world.heap_drop(seed, floor_under(cell + Vector3i.UP), 1, rng.randf() * TAU)
+		if who != null:
+			who.say("[flowers_crossed_seed]")
+		return made[0]
+	return ""
+
+
+## A free bed round beds `a` and `b` (the eight round each, at their level) crop `crop` may be sown on
+## (_sow_fits), picked by `rng`; null for none.
+func cross_spot(crop: String, a: Vector3i, b: Vector3i, rng: RandomNumberGenerator) -> Variant:
+	var free: Array[Vector3i] = []
+	for at: Vector3i in [a, b]:
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var c := at + Vector3i(dx, 0, dz)
+				if not c in free and Mat.is_bed(world.get_cell(c.x, c.y, c.z)) and _sow_fits(crop, c):
+					free.append(c)
+	return null if free.is_empty() else free[rng.randi() % free.size()]
+
+
+## The seeds crop `crop` is sown from (an item of its `gives` whose `crop` it is), "" for none.
+static func cross_seed(crop: String) -> String:
+	for id: String in Plants.BY_ID.get(crop, {}).get("gives", {}):
+		if Items.get_item(id).get("crop", "") == crop:
+			return id
+	return ""
 
 
 ## Whether the wild sowing of crop `crop` on `cell` comes up (WILD_SPROUTS of them, by
@@ -1046,6 +1118,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 	# A record or a cell changed: the chunk is saved again, not on every look
 	# (2026-12-03 audit GAME-104: an idle bed or a sapling waiting out the winter).
 	var changed := false
+	var rain_crossed: Array[Vector3i] = []
 	for cell: Vector3i in beds.keys():
 		var f: Array = beds[cell]
 		if f[0] != "" and Plants.is_sapling(f[0]):
@@ -1084,6 +1157,8 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
 			f[2] = rained + WET_DAYS
 			changed = true
+			if bed and Plants.CROSSES.has(f[0]):
+				rain_crossed.append(cell)
 		var is_wet: bool = f[2] > now or dry_crop(f[0])
 		if bed:
 			_look_wet(cell, is_wet)
@@ -1111,6 +1186,9 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			# A wild sowing comes up or is lost when its sprout first grows on.
 			if not bed and before == 0 and not dry_crop(f[0]) and not wild_sprouts(cell, f[0]):
 				world.set_field(cell, null)
+	# The rain waters the ripe crops that cross too (cross), once all are looked at.
+	for cell: Vector3i in rain_crossed:
+		cross(null, cell)
 	if changed:
 		world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)
 	if looks:
