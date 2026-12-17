@@ -44,7 +44,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   link by less than `CLIMB_OVER`, does not fall; the joystick towards the ladder — up, away from it — down at
   the speed `CLIMB_SPEED`, sideways — along, above the top link towards the ladder — to step off at the edge;
   below on the ground «away from it» leads away by a step, a jump lets go at `LET_GO`; the server sets
-  `climb` by the height the client sent, `Player._take_claim`), ice, deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
+  `climb` by the height the client sent, `Player._take_claim`), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
   `air_drift`), the ground's pace on dry ground (`ground_pace`: the material's `pace`, a trodden path is quicker), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
   `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
   (`DECK` under it), goes only on water where the hull `HULL` fits (`floats`, `_sail`), faster with the
@@ -110,6 +110,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   own in `main.gd`) through `tracks.gd`, and in deep snow tread the client's copy of the world
   (`WorldData.tread`), so their trail eases one's own walking as on the server; a move over `LEAP` (2 units:
   a teleport, a respawn) leaves none; `server_test` checks.
+  One's own skates on ice leave lines instead of prints (`MainFrame._skate_marks` → `Tracks.scratch`: a texel wide,
+  lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
+  two side by side.
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
   clap, sit: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`), `make` (the

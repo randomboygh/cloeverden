@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Paten"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Kemik paten"
+"[tools.items.skates.about]": "Ayakların altına bağlanan cilalı kemik bıçaklar. Donmuş bir gölün sağlam buzunda çok daha hızlı kayarsın ve itmeyi bırakınca kaymaya devam edersin; karada bıçakların üstünde yavaş yürürsün. Kıyıdaki ince buz patenlerin altında da kırılır."
+"[tools.items.iron_skates]": "Demir paten"
+"[tools.items.iron_skates.about]": "Ayakların altına bağlanan dövme demir bıçaklar. Sağlam buzda kemik patenlerden daha hızlıdır; karada bıçakların üstünde yavaş yürürsün. Kıyıdaki ince buz onların altında da kırılır."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Kemik paten"
+"[tools.recipes.iron_skates]": "Demir paten"

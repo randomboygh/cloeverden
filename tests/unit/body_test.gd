@@ -14,6 +14,7 @@ func run() -> void:
 	_test_raycast()
 	_test_walking_rules()
 	_test_water()
+	_test_skates()
 	_test_bog()
 	_test_slopes()
 	_test_deep_shore()
@@ -117,6 +118,45 @@ func _test_water() -> void:
 	_check(is_equal_approx(player.position.y / WorldData.CELL, 4.5) and player.position.x / WorldData.CELL > 7.0,
 		"ice is walked on")
 	player.free()
+
+
+## Skates (Body.skate, skate_land): on ice the body goes faster and coasts farther when the
+## stick is let go; on the ground it walks slower on the blades.
+func _test_skates() -> void:
+	var w := _pool_world()
+	w.water_frozen = true
+	var went := []
+	for skate: float in [0.0, 1.8]:
+		var player = PlayerScript.new()
+		player.body.world = w
+		player.body.skate = skate
+		player.body.skate_land = 0.6
+		player.position = Vector3(3.5, 4.5, 2.5) * WorldData.CELL
+		player.body.on_ground = true
+		player.step(1.0 / 60.0, false)
+		var x0: float = player.position.x
+		player.body.move_input = Vector2(1, 0)
+		for i in 30:
+			player.step(1.0 / 60.0, false)
+		var pushed: float = player.position.x - x0
+		var x1: float = player.position.x
+		player.body.move_input = Vector2.ZERO
+		for i in 15:
+			player.step(1.0 / 60.0, false)
+		var coast: float = player.position.x - x1
+		# On the bank's ground, along it.
+		player.position = Vector3(1.5, 7.0, 1.5) * WorldData.CELL
+		player.body.glide = Vector2.ZERO
+		player.step(1.0 / 60.0, false)
+		var z0: float = player.position.z
+		player.body.move_input = Vector2(0, 1)
+		for i in 30:
+			player.step(1.0 / 60.0, false)
+		went.append([pushed, coast, player.position.z - z0])
+		player.free()
+	_check(went[1][0] > went[0][0] * 1.4, "skates go faster on ice: %s" % [went])
+	_check(went[1][1] > went[0][1] * 1.5, "skates coast farther when the stick is let go: %s" % [went])
+	_check(absf(went[1][2] / went[0][2] - 0.6) < 0.08, "on the ground skates walk at skate_land of the pace: %s" % [went])
 
 
 ## The pool of _pool_world made a cell deep and a bog: the body walks in and wades it

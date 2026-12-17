@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Ковзани"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Кістяні ковзани"
+"[tools.items.skates.about]": "Полозки з гладкої кістки, прив'язані під ноги. По міцному льоду замерзлого озера ковзаєш набагато швидше й котишся далі, коли перестаєш відштовхуватися; по землі йдеш на лезах повільно. Тонкий лід біля краю проламується і під ковзанами."
+"[tools.items.iron_skates]": "Залізні ковзани"
+"[tools.items.iron_skates.about]": "Ковані залізні леза, прив'язані під ноги. По міцному льоду швидші за кістяні; по землі йдеш на лезах повільно. Тонкий лід біля краю проламується і під ними."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Кістяні ковзани"
+"[tools.recipes.iron_skates]": "Залізні ковзани"

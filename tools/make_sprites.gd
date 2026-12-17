@@ -53,6 +53,8 @@ const WORN := {
 	"sandals": ["sandals", "b07a48", "8a5a30", "5e3c20", "9a6a3e", "6e4828"],
 	"moccasins": ["moccasins", "b8946c", "8c6a48", "70502e", "e8dcc0", "b8a888"],
 	"snowshoes": ["snowshoes", "8a573a", "64392a", "42221a", "ecd0a0", "cc9e6c"],
+	"skates": ["skates", "f0e2c2", "d2bc96", "3a2414", "8a5a30", "6a4424"],
+	"iron_skates": ["skates", "e0f6ff", "98c6e4", "1e2e4c", "5e3c20", "3a2414"],
 	"high_boots": ["high_boots", "8a5a30", "6a4424", "5e3c20", "a07040", "6a4424"],
 	"shell_beads": ["beads", "f4ece0", "d8c9a8", "a89880", "8a6a40", "5a4428"],
 	"tooth_necklace": ["fangs", "e8e0cc", "c8bca0", "4a3020", "f0ead8", "c8bca0"],

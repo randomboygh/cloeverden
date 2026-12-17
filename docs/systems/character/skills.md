@@ -108,9 +108,9 @@ multiplies all points (`SkillSet.rate`).
 **Levels open recipes, skills fade** (decision 202). A recipe's `level` (and `skill`, else crafting or cooking by its
 `process`) is the level of that skill it opens at; the levels spread over all ten (the user's picks 2026-12-16).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars, 3 the copper tools, 4 platinum and the bellows,
-5 bronze and its tools, 6 the iron bloom, 7 iron, its tools and the anvil, 8 rings, the crystal pendant, the gold and
+5 bronze and its tools, 6 the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings, the crystal pendant, the gold and
 silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
-safe. Crafting: 1 the wind chime of shells, the insect net, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, 3
+safe. Crafting: 1 the wind chime of shells, the insect net, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, bone skates, 3
 the insect case, dyes, bone glue, the bloomery, the fireplace, the tarred cloak, 4 the lantern, glow lamps, the laid table, 5 the
 large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
