@@ -152,6 +152,38 @@ static func moon(light: float) -> Texture2D:
 	return _keep(key, img)
 
 
+## The picture of the screen's glass `g` (PhotoMode.GLASSES: "drops", "flakes", "frost") over a meadow.
+static func glass(g: Dictionary) -> Texture2D:
+	var key: String = "glass" + ",".join(g.keys())
+	if _made.has(key):
+		return _made[key]
+	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	_sky(img, Color(0.4, 0.62, 0.92), Color(0.7, 0.85, 0.98))
+	_ground(img, GRASS)
+	_disc(img, Vector2(10.5, 12.0), 3.0, Color(0.2, 0.48, 0.2))
+	if g.has("frost"):
+		# Frost creeps in from the edges, thickest in the corners.
+		for y in SIZE:
+			for x in SIZE:
+				var near := mini(mini(x, SIZE - 1 - x), mini(y, SIZE - 1 - y))
+				var corner := mini(mini(x, SIZE - 1 - x) + mini(y, SIZE - 1 - y), 12)
+				var reach := 2 + (12 - corner) / 3
+				if near < reach and (x * 7 + y * 3) % 5 != 0:
+					img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.88, 0.94, 1.0), 0.85 if near < reach - 1 else 0.5))
+	if g.has("flakes"):
+		for p: Vector2i in [Vector2i(2, 3), Vector2i(18, 2), Vector2i(4, 17), Vector2i(17, 18), Vector2i(10, 1),
+				Vector2i(1, 10), Vector2i(20, 11), Vector2i(12, 20)]:
+			for d: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var q := (p + d).clamp(Vector2i.ZERO, Vector2i(SIZE - 1, SIZE - 1))
+				img.set_pixelv(q, SNOW)
+	if g.has("drops"):
+		for p: Vector2i in [Vector2i(4, 4), Vector2i(15, 6), Vector2i(8, 13), Vector2i(17, 15), Vector2i(3, 18)]:
+			_disc(img, Vector2(p) + Vector2(0.5, 0.5), 1.8, img.get_pixelv(p).lightened(0.25))
+			img.set_pixelv(p + Vector2i(-1, -1), Color(1, 1, 1))
+			img.set_pixelv(p + Vector2i(0, 2), img.get_pixelv(p).darkened(0.3))
+	return _keep(key, img)
+
+
 static func _keep(key: String, img: Image) -> Texture2D:
 	_made[key] = ImageTexture.create_from_image(img)
 	return _made[key]

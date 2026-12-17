@@ -117,9 +117,12 @@ const MOONS := [["[photo_moon_new]", 0.0], ["[photo_moon_crescent]", 0.25], ["[p
 	["[photo_moon_gibbous]", 0.75], ["[photo_moon_full]", 1.0]]
 ## The moon of the photo's night when none is picked: nearly full, so the land shows.
 const NIGHT_MOON := 0.85
-## UI pixels a side of the sky's small pictures (a little smaller than the filters': four strips stand
-## one over another).
-const SKY_SIDE := 44.0
+## The screen's glass (AirEffects.glass): clear first.
+const GLASSES := [["[photo_glass_clear]", {}], ["[photo_glass_drops]", {"drops": 1.0}],
+	["[photo_glass_flakes]", {"flakes": 1.0}], ["[photo_glass_frost]", {"frost": 1.0}],
+	["[photo_glass_winter]", {"flakes": 1.0, "frost": 1.0}]]
+## UI pixels a side of the small pictures of the filters and the sky: as big as the buttons (Kit.framed_button).
+const TILE_SIDE := 40.0
 ## Seconds the line over the picture (a frame's name, where a picture went) stays.
 const NOTE_TIME := 3.0
 const FLASH_TIME := 0.35
@@ -142,6 +145,8 @@ var sun := -1
 var season := -1
 var weather := -1
 var moon := -1
+## An index in GLASSES.
+var glass := 0
 var _after_rain := 0.0
 var _time_before := 1.0
 ## The pixel size (ZOOMS index) and the camera's turn and tilt before the mode: put back after it.
@@ -162,7 +167,7 @@ var _list_of := ""
 ## The filters' strip of small pictures (PhotoStrip), in its own panel.
 var _strip_panel: PanelContainer
 var _strip: PhotoStrip
-## The sky's four strips (hours, seasons, weathers, moons), in one panel.
+## The sky's strips (hours, seasons, weathers, moons, the glass), in one panel.
 var _sky_panel: PanelContainer
 var _sky_strips: Array[PhotoStrip] = []
 var _freeze_button: Button
@@ -242,7 +247,7 @@ func _build_bar() -> void:
 	_strip_panel = PanelContainer.new()
 	_strip_panel.add_theme_stylebox_override("panel", UiStyle.panel())
 	_strip_panel.visible = false
-	_strip = PhotoStrip.new()
+	_strip = PhotoStrip.new(TILE_SIDE)
 	_strip.picked.connect(_set_filter)
 	_strip_panel.add_child(_strip)
 	_bar.add_child(_strip_panel)
@@ -252,8 +257,8 @@ func _build_bar() -> void:
 	var strips := VBoxContainer.new()
 	strips.add_theme_constant_override("separation", 2)
 	_sky_panel.add_child(strips)
-	for pick: Callable in [_set_sun, _set_season, _set_weather, _set_moon]:
-		var strip := PhotoStrip.new(SKY_SIDE)
+	for pick: Callable in [_set_sun, _set_season, _set_weather, _set_moon, _set_glass]:
+		var strip := PhotoStrip.new(TILE_SIDE)
 		strip.picked.connect(pick)
 		strips.add_child(strip)
 		_sky_strips.append(strip)
@@ -325,6 +330,7 @@ func enter() -> void:
 	season = -1
 	weather = -1
 	moon = -1
+	glass = 0
 	_after_rain = game.sky.after_rain
 	if game.effects != null:
 		game.effects.clear_screen(true)
@@ -480,9 +486,10 @@ func _fill_sky() -> void:
 		_sky_strips[2].fill([world] + WEATHER_IDS.map(func(id: String) -> Array:
 			return [Clock.WEATHERS[_weather_index(id)].name, SkyTiles.weather(id)]), image)
 		_sky_strips[3].fill([world] + MOONS.map(func(x: Array) -> Array: return [x[0], SkyTiles.moon(x[1])]), image)
-	var picks := [sun, season, weather, moon]
-	for i in 4:
-		_sky_strips[i].choose(picks[i] + 1)
+		_sky_strips[4].fill(GLASSES.map(func(x: Array) -> Array: return [x[0], SkyTiles.glass(x[1])]), image)
+	var picks := [sun + 1, season + 1, weather + 1, moon + 1, glass]
+	for i in picks.size():
+		_sky_strips[i].choose(picks[i])
 
 
 func _fill_list() -> void:
@@ -530,6 +537,13 @@ func _set_weather(i: int) -> void:
 func _set_moon(i: int) -> void:
 	moon = i - 1
 	_apply_sky()
+
+
+func _set_glass(i: int) -> void:
+	glass = i
+	if game.effects != null:
+		game.effects.clear_screen(true, GLASSES[glass][1])
+	_sky_strips[4].choose(glass)
 
 
 static func _weather_index(id: String) -> int:
@@ -590,8 +604,9 @@ func _apply_sky() -> void:
 	var sun_at: float = SUNS[sun][1] if sun >= 0 else -1.0
 	var w := _weather_index(WEATHER_IDS[weather]) if weather >= 0 else -1
 	game.clock.set_look(sky_look(game.clock, sun_at, season, w, MOONS[moon][1] if moon >= 0 else -1.0))
-	for i in _sky_strips.size():
-		_sky_strips[i].choose([sun, season, weather, moon][i] + 1)
+	var picks := [sun, season, weather, moon]
+	for i in picks.size():
+		_sky_strips[i].choose(picks[i] + 1)
 	game.sky.settle()
 	if game.effects != null:
 		game.effects.fill_next = true

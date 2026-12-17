@@ -13,7 +13,7 @@ signal picked(index: int)
 
 ## UI pixels: a picture's side (`side`, SIDE unless set before fill), the gap between two, the name's height under it.
 const SIDE := 52.0
-const GAP := 6.0
+const GAP := 8.0
 const NAME_H := 14.0
 ## How far a press goes before it is a drag; how fast a flick slows down (e times in 1/FRICTION s).
 const DEADZONE := 6.0

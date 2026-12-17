@@ -168,7 +168,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	if shot.has("photo"):
 		# The photo mode (PhotoMode): {frame, filter, aspect, zoom (a step of ZOOMS), move [x, z] world
 		# units of the free camera from the player, buttons false to hide them, list "frame" / "filter" /
-		# "aspect" / "sky" open, freeze true, shoot true to save its PNG, sky [sun, season, weather, moon] (indices
+		# "aspect" / "sky" open, freeze true, shoot true to save its PNG, glass (an index of GLASSES), sky [sun, season, weather, moon] (indices
 		# as PhotoMode's, -1 as in the world), each_sky [[sun, season, weather], ...]: photo-sky-NN.png
 		# each, taken `sky_frames` frames (10) after the pick}.
 		var p: Dictionary = shot.photo
@@ -183,6 +183,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			ph.weather = int(p.sky[2])
 			ph.moon = int(p.sky[3]) if p.sky.size() > 3 else -1
 			ph._apply_sky()
+		if p.has("glass"):
+			ph._set_glass(int(p.glass))
 		if p.get("freeze", false):
 			ph.toggle_freeze()
 		if p.has("list"):
