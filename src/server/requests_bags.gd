@@ -37,6 +37,10 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 		Protocol.REDYE:
 			if _fit(args, [TYPE_INT, TYPE_STRING]) and _slot(who.inventory, args[0]) and (args[1] == "" or Items.has(args[1])):
 				return workshop.redye(args[0], Items.get_item(args[1]).id if args[1] != "" else "")
+		Protocol.REDYE_THING:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and (args[1] == "" or Items.has(args[1])):
+				# Within a vat's reach (Workshop.placed_to_redye), not the hand's.
+				return workshop.redye_placed(session.placed.at(args[0]), Items.get_item(args[1]).id if args[1] != "" else "")
 		Protocol.BAG_PUT:
 			if args.size() == 4 and args[1] is int and args[3] is int:
 				var from = _bag(args[0])

@@ -131,7 +131,8 @@ static func of_stack(s) -> Texture2D:
 
 
 ## The picture of item `id` dyed with dye `dye` (Items.cloth, Items.dye_shades): the
-## pixels of its cloth's three colours in the dye's three shades; made once.
+## pixels of its cloth's three colours in the dye's three shades (a thing set down, with a
+## `model_cloth`, takes only its `dye_strength` of them, as its model does); made once.
 static func dyed(id: String, dye: String) -> Texture2D:
 	var key := "dye:%s:%s" % [id, dye]
 	if _cache.has(key):
@@ -142,9 +143,11 @@ static func dyed(id: String, dye: String) -> Texture2D:
 	if img == null or cloth.size() != 3 or shades.size() != 3:
 		return of_item(id)
 	img = img.duplicate()
+	var rec := Items.get_item(id)
+	var strength: float = rec.get("dye_strength", 1.0) if not rec.get("model_cloth", []).is_empty() else 1.0
 	var to := {}
 	for i in 3:
-		to[(cloth[i] as Color).to_rgba32() | 0xff] = shades[i]
+		to[(cloth[i] as Color).to_rgba32() | 0xff] = (cloth[i] as Color).lerp(shades[i], strength)
 	for y in img.get_height():
 		for x in img.get_width():
 			var p := img.get_pixel(x, y)

@@ -347,7 +347,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
 	if rec.get("target", 0) > 0:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item):
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})

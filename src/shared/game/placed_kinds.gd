@@ -373,7 +373,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "text" for a sign written, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "text" for a sign written or a thing dyed, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -493,7 +493,8 @@ static func is_sign(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("sign_lines", 0) > 0
 
 
-## Text `text` as sign `item` holds it (a canvas: its picture, Picture.clean): each line a player typed made safe
+## Text `text` as sign `item` holds it (a canvas: its picture, Picture.clean; a thing that can be dyed, Items.dyeable:
+## its dye's id): each line a player typed made safe
 ## (Protocol.clean_text's rules: no control or hiding marks) and cut to its `sign_width`
 ## letters, at most `sign_lines` lines, the empty lines at the end dropped. A line that
 ## is a whole key (Lang.is_key, the test world's signs, a bot's) of up to SIGN_KEY_MOST
@@ -502,6 +503,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Items.dyeable(item):
+		# A thing dyed keeps its dye's id ("" its own colours; a dye gone from the game too).
+		return Items.get_item(Items.canon(text)).id if text != "" and Items.is_dye(Items.canon(text)) else ""
 	var rec := Items.get_item(item)
 	var most: int = rec.get("sign_lines", 0)
 	var width: int = rec.get("sign_width", 20)

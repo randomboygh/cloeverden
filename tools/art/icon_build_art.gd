@@ -983,6 +983,20 @@ const ART := {
 		"..bb....aa..",
 		"............",
 	]],
+	"iron_chair": [["iron", "red"], [
+		"............",
+		"..cb....ba..",
+		"..cbcccbba..",
+		"..cb....ba..",
+		"..cbcccbba..",
+		"..cb....ba..",
+		"..chgggggg..",
+		"..bbbbbbba..",
+		"..cb....ba..",
+		"..cb....ba..",
+		"..bb....aa..",
+		"............",
+	]],
 	"wooden_bench": [["planks"], [
 		"............",
 		"............",
@@ -1329,7 +1343,6 @@ const ART := {
 const VARIANTS := {
 	"raw_pot": ["pot", {"clay": "rawclay"}],
 	"silver_goblet": ["gold_goblet", {"gold": "silver"}],
-	"iron_chair": ["wooden_chair", {"planks": "iron"}],
 	"stone_bench": ["wooden_bench", {"planks": "stone"}],
 	"stone_table": ["table", {"planks": "stone"}],
 	"stone_bed": ["wooden_bed", {"wood": "stone", "red": "blue"}],

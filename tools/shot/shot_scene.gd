@@ -597,9 +597,11 @@ func _settle(shot: Dictionary) -> void:
 			main.session.placed.put_light(put[0], spot)
 		elif spot.y >= 0:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
-			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target.
+			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target;
+			# {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text).
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
-				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0))})
+				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
+				"text": str(more.get("text", ""))})
 			added_fires.append(e)
 			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):

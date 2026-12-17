@@ -275,6 +275,11 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if pinned:
 			# A case for insects: the insects pinned in it and its frame (one model a set of insects).
 			m = InsectCase.cased(m, Items.with_prop(kind), top)
+		var item := Items.with_prop(kind)
+		if picture != "" and Items.dyeable(item) and Items.is_dye(picture):
+			# Dyed (Placed.sign_text keeps a dyeable thing's dye as its text).
+			var rec := Items.get_item(item)
+			m = m.dyed(rec.get("model_cloth", []), Items.dye_shades(picture), rec.get("dye_strength", 0.75))
 		if cold:
 			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
 			m = m.cold()
@@ -506,7 +511,7 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) else "", e.get("stuck", []))
+		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) else "", e.get("stuck", []))
 
 
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it
