@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 530)
+## Items (`items`, 531)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:cloth` | Cloth | Materials | Fabric from the loom. Goes into bandages and torches, later into clothes. | `materials/cloth` | 2. Wood, bone and leather | 1 / 28 | ok |
 | `materials:copper_ore` | Copper ore | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `materials:copper_bar` | Copper ingot | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 0 / 27 | ok |
-| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 102 | ok |
+| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 103 | ok |
 | `materials:boardwalk` | Deck boards | Blocks | Short planks. Laid into the ground they make a boardwalk: walking on it is a fifth faster. Where nobody comes, it slowly rots. | `materials/planks` | 1. Primitive tools | 1 / 2 | ok |
 | `plants:blueberry` | Blueberry | Food |  | `plants/blueberry` | 0. Survival without tools | 1 / 6 | ok |
 | `plants:blueberry_bush` | Blueberry bush | Planting |  | `plants/blueberry` | 1. Primitive tools | 1 / 1 | ok |
@@ -91,7 +91,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 3 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 52 | ok |
-| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 114 | ok |
+| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 115 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 5 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
@@ -117,16 +117,6 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 22 | ok |
 | `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 102 | ok |
 | `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 40 | ok |
-| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
-| `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
-| `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
-| `animals:cod` | Cod | Food | A sea fish of the cold coast. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
-| `animals:parrotfish` | Parrotfish | Food | A bright fish of the warm sea. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
-| `animals:catfish` | Catfish | Food | A big fish of warm swamps and rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
-| `animals:burbot` | Burbot | Food | A cold-water fish of the north that bites on winter nights. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
-| `animals:tench` | Tench | Food | A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
-| `animals:perch` | Perch | Food | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
-| `animals:roasted_fish` | Roast fish | Food | Fish roasted on a campfire. Filling. | `animals/fish` | 1. Primitive tools | 1 / 9 | ok |
 | `materials:log_wall` | Log wall | Blocks | Hewn logs for walls and floors. Placed as a block. | `materials/log_wall` | 1. Primitive tools | 1 / 2 | ok |
 | `materials:wattle` | Wattle | Blocks | Woven branches. A light wall until you have an axe. | `materials/wattle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:snowman` | Snowman | Decor | Three balls of snow with twig arms, coal eyes and a carrot nose. It melts in the warmth and leaves its twigs, coal and carrot. | `plants/snowman` | 3. Pottery and early metalworking | 3 / 1 | ok |
@@ -181,7 +171,18 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:live_rabbit` | Caught hare | Materials | A live hare from a live trap. Take it in hand and press the action to release it: it's already tame and will follow you. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:weather_vane` | Weather vane | Stations | A pole with an arrow that turns to the wind. Touch it to learn where the wind comes from and whether a storm is coming: it warns about half a day ahead. | `tools/weather_vane` | 1. Primitive tools | 0 / 2 | warnings: 1 |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 133 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 134 | ok |
+| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
+| `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
+| `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
+| `animals:cod` | Cod | Food | A sea fish of the cold coast. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
+| `animals:parrotfish` | Parrotfish | Food | A bright fish of the warm sea. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
+| `animals:catfish` | Catfish | Food | A big fish of warm swamps and rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
+| `animals:burbot` | Burbot | Food | A cold-water fish of the north that bites on winter nights. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
+| `animals:tench` | Tench | Food | A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
+| `animals:perch` | Perch | Food | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
+| `animals:roasted_fish` | Roast fish | Food | Fish roasted on a campfire. Filling. | `animals/fish` | 1. Primitive tools | 1 / 9 | ok |
+| `animals:trophy_board` | Trophy board | Decor | A wooden shield for the wall, for the pride of an angler. Tap it with a fish in hand whose trophy is in your bag to hang the heaviest one; a heavier one takes its place. An empty hand takes it down. | `animals/fish` | 1. Primitive tools | 1 / 1 | ok |
 | `animals:cord_net` | Insect net | Tools | A light bag of cord on a hoop. Swing it at a butterfly to catch it; swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly. | `animals/insects` | 1. Primitive tools | 2 / 1 | ok |
 | `animals:butterfly_white` | Cabbage white | Materials | A white butterfly with black wingtips, common over meadows and gardens. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
 | `animals:butterfly_yellow` | Brimstone | Materials | A lemon-yellow butterfly, one of the first in spring. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
@@ -558,7 +559,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction | A big glass window, two cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction | A window the whole wall wide, three cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 
-## Recipes (`recipes`, 423)
+## Recipes (`recipes`, 424)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -570,15 +571,6 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 3 / 0 | ok |
 | `plants:poultice` | Poultice | Healing |  | `plants/moss` | 0. Survival without tools | 4 / 0 | ok |
 | `resources:campfire` | Campfire | Stations |  | `resources/wood` | 0. Survival without tools | 3 / 0 | ok |
-| `animals:roasted_fish_from_roach` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_pike` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_salmon` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_cod` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_parrotfish` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_catfish` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_burbot` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_tench` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:roasted_fish_from_perch` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
 | `materials:log_wall` | Log wall | Blocks |  | `materials/log_wall` | 1. Primitive tools | 2 / 0 | ok |
 | `materials:wattle` | Wattle | Blocks |  | `materials/wattle` | 0. Survival without tools | 2 / 0 | ok |
 | `plants:snowman` | Snowman | Decor |  | `plants/snowman` | 3. Pottery and early metalworking | 5 / 0 | ok |
@@ -606,6 +598,16 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:weather_vane` | Weather vane | Stations |  | `tools/weather_vane` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags |  | `tools/wicker_bag` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 3 / 0 | ok |
+| `animals:roasted_fish_from_roach` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_pike` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_salmon` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_cod` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_parrotfish` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_catfish` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_burbot` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_tench` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:roasted_fish_from_perch` | Roast fish | Food |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
+| `animals:trophy_board` | Trophy board | Decor |  | `animals/fish` | 1. Primitive tools | 4 / 0 | ok |
 | `animals:cord_net` | Insect net | Tools |  | `animals/insects` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:insect_frame` | Insect frame | Decor |  | `animals/insects` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:insect_case` | Insect case | Decor |  | `animals/insects` | 1. Primitive tools | 4 / 0 | ok |
@@ -1244,7 +1246,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:foraging` | Survival without tools | order 0 | Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things made from them by hand. | `core` | 0 / 0 | ok |
-| `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 31 | ok |
+| `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 32 | ok |
 | `core:bone_leather` | Wood, bone and leather | order 2 | Butchering, drying rack, leather from hide and fat, bone needle and glue, candle, bows and sling, cloth. | `core` | 0 / 38 | ok |
 | `core:bronze` | Pottery and early metalworking | order 3 | Kiln, brick, charcoal, forge, copper and copper tools. | `core` | 0 / 6 | ok |
 | `core:alloy` | Bronze | order 4 | Tin, crucible, bronze alloy and bronze tools that can mine iron ore. | `core` | 0 / 2 | ok |
