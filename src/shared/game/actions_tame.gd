@@ -450,6 +450,9 @@ func step_fish_traps(traps: Dictionary) -> void:
 			if d < best_d:
 				best = a
 				best_d = d
+		# Out of its hours of biting a fish comes only by its `off_hours` (Fishing.hours_chance).
+		if best != null and _trap_rng.randf() >= FishingScript.hours_chance(best, clock):
+			best = null
 		if best != null:
 			best.bait = Vector3(mid.x, best.pos.y, mid.z)
 			best.think = 0.0
@@ -489,7 +492,7 @@ func _fish_days_since() -> float:
 
 
 ## The kinds of fish living in the water of fish trap `e` (swimmers with a `catch` whose
-## biomes hold the biome under it, any with none), by kind: how many live in a school.
+## biomes hold the biome under it, any with none; in its `seasons`), by kind: how many live in a school.
 func far_fish_kinds(e: Dictionary) -> Dictionary:
 	var out := {}
 	var b := trap_biome(e)
@@ -499,6 +502,8 @@ func far_fish_kinds(e: Dictionary) -> Dictionary:
 			continue
 		var biomes: Array = spec.get("biomes", [])
 		if not biomes.is_empty() and (b == BiomesData.NONE or not BiomesData.IDS[b] in biomes):
+			continue
+		if not wildlife.in_season(spec, clock):
 			continue
 		out[kind] = maxf(float(spec.get("count", 1)), 1.0)
 	return out

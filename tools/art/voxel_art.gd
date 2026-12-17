@@ -382,6 +382,10 @@ static func drop(model: String) -> VoxelModel:
 			return _fish(Color(0.25, 0.72, 0.62), Color(0.68, 0.96, 0.88), Color(0.25, 0.6, 0.4))
 		"catfish":
 			return _fish(Color(0.26, 0.24, 0.22), Color(0.4, 0.42, 0.44), Color(0.18, 0.19, 0.21))
+		"burbot":
+			return _fish(Color(0.4, 0.33, 0.2), Color(0.72, 0.64, 0.46), Color(0.3, 0.24, 0.15))
+		"tench":
+			return _fish(Color(0.42, 0.44, 0.2), Color(0.78, 0.74, 0.42), Color(0.24, 0.26, 0.13))
 		"roasted_fish":
 			return _fish(Color(0.42, 0.26, 0.15), Color(0.7, 0.44, 0.24), Color(0.32, 0.2, 0.12))
 		"smoked_fish":
