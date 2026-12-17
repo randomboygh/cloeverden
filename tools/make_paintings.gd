@@ -1,7 +1,7 @@
 extends SceneTree
 ## Writes the pictures canvases come painted with (tools/art/painting_art.gd) into their items'
 ## `canvas_picture` in the mod's data/items.yaml: the line replaced, or added after the record's
-## `canvas_frames` (else `canvas_at`). Run after changing a picture (data only, no `--import`):
+## `canvas_frames` (else `canvas_at` or `canvas_fringe`). Run after changing a picture (data only, no `--import`):
 ## godot --headless --path . --script res://tools/make_paintings.gd
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -30,13 +30,13 @@ func _init() -> void:
 		for line in lines:
 			if line.begins_with("- id: "):
 				if pending != "":
-					printerr("%s: no canvas_frames or canvas_at in %s" % [path, record])
+					printerr("%s: no canvas_frames, canvas_at or canvas_fringe in %s" % [path, record])
 				record = line.substr(6).strip_edges()
 				pending = by_file[path].get(record, "")
 			if by_file[path].has(record) and line.begins_with("  canvas_picture:"):
 				continue
 			out.append(line)
-			if pending != "" and (line.begins_with("  canvas_frames:") or line.begins_with("  canvas_at:") and not _has_frames(lines, record)):
+			if pending != "" and (line.begins_with("  canvas_frames:") or (line.begins_with("  canvas_at:") or line.begins_with("  canvas_fringe:")) and not _has_frames(lines, record)):
 				out.append("  canvas_picture: \"%s\"" % pending)
 				print("wrote %s %s: %d letters" % [path, record, pending.length()])
 				pending = ""

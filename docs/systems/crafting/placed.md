@@ -119,6 +119,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
+- Woven rugs (backlog 2г item 25, the bundle `tools/woven_rugs` and the 2×2 `rug` of `tools/furniture`: rugs
+  16×16, 16×8, 24×16, 32×24 and a runner 32×8 points, cloth at the loom) — canvases with `canvas_fringe` and no `wall`:
+  they lie on the floor (`Picture.lies`), the picture on the model's top face, row 0 at its north edge, and
+  `PaintingModel` draws a fringe at their short ends instead of a frame. They come woven with a pattern
+  (`canvas_picture`, `tools/art/painting_art.gd`) and are painted as a canvas is. A bare rug's text is ";"
+  (`Picture.clean`): a rug text with no ";" is an old rug's from before rugs were canvases (user's pick 5Б), "" or
+  the dye a vat dyed it, and it gets its pattern with that dye for the pattern's first. In the build mode a rug
+  tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
+  canvas with its fringe and no frame (user's pick 6Б); taken down the twin goes into the bag as its `lies_as`
+  (`taken_down_as`) with its pattern. Shot flags `rugs`, `rugs-west`, `rugs-window` (`places.rug_room`).
 - Cases for insects (backlog 2г item 12, the bundle `animals/insects`: a case of 6 places, 3 in a row, and a frame
   of one) — things with `pins` (and `pins_across`) hung on a wall like a canvas (`wall`). The insects pinned are
   the record's `top`, a place an item with `insect` or "" (`_set_top` keeps only insects there, the case's `pins`

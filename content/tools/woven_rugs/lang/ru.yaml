@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/woven_rugs/bundle.yaml
+"[tools.woven_rugs.bundle]": "Узорные ковры"
+
+# content/tools/woven_rugs/data/items.yaml
+"[tools.items.rug_mat]": "Коврик"
+"[tools.items.rug_mat.about]": "Маленький коврик две клетки на одну, у двери или у кровати. Положите на пол и коснитесь, чтобы выткать свой узор 16 на 8 точек красками. В режиме стройки коснитесь им стены сбоку, чтобы повесить."
+"[tools.items.rug_wide]": "Широкий ковёр"
+"[tools.items.rug_wide.about]": "Ковёр три клетки на две. Положите на пол и коснитесь, чтобы выткать свой узор 24 на 16 точек красками. В режиме стройки коснитесь им стены сбоку, чтобы повесить."
+"[tools.items.rug_large]": "Большой ковёр"
+"[tools.items.rug_large.about]": "Большой ковёр на всю комнату, четыре клетки на три. Положите на пол и коснитесь, чтобы выткать свой узор 32 на 24 точки красками. В режиме стройки коснитесь им стены сбоку, чтобы повесить."
+"[tools.items.rug_runner]": "Ковровая дорожка"
+"[tools.items.rug_runner.about]": "Длинный узкий ковёр для прохода, четыре клетки на одну. Положите на пол и коснитесь, чтобы выткать свой узор 32 на 8 точек красками. В режиме стройки коснитесь им стены сбоку, чтобы повесить."
+
+# content/tools/woven_rugs/data/recipes.yaml
+"[tools.recipes.rug_mat]": "Коврик"
+"[tools.recipes.rug_wide]": "Широкий ковёр"
+"[tools.recipes.rug_large]": "Большой ковёр"
+"[tools.recipes.rug_runner]": "Ковровая дорожка"

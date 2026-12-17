@@ -18,7 +18,7 @@
 "[tools.items.barrel]": "Barrel"
 "[tools.items.barrel.about]": "A hooped barrel. Food in it spoils half as fast."
 "[tools.items.rug]": "Rug"
-"[tools.items.rug.about]": "A woven floor rug, two cells long."
+"[tools.items.rug.about]": "A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there."
 "[tools.items.wooden_chair]": "Chair"
 "[tools.items.wooden_chair.about]": "A plank chair with a back. Sit nearby to get your strength back faster."
 "[tools.items.iron_chair]": "Iron chair"

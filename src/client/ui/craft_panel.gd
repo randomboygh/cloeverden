@@ -712,7 +712,7 @@ func _at_vat() -> bool:
 
 
 ## At a dye vat: a cell for each thing of the bag that can be dyed (in its colours now) and for each
-## thing set down near the vat that can (Workshop.placed_to_redye: furniture, a rug, dyed where it
+## thing set down near the vat that can (Workshop.placed_to_redye: furniture, a barrel, dyed where it
 ## stands; their own tab «Рядом»), the one chosen in the panel with its «Краситель» row (the dyes of
 ## the bag but its own) and the buttons, each lit only when it can be done.
 func _show_vat() -> void:

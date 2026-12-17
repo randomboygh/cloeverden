@@ -130,9 +130,11 @@ func _drag_new(s: Dictionary) -> void:
 		game.cursor.show_boxes([], [])
 		return
 	var at: Vector3i = s.spot if s.spot != null else s.aim
-	game.props.hold_new(s.put, at, found[1], game.plan_view.ghost_material() if ghost else null)
-	game.plan_view.hold_hole(cut_cells(s.put, at, found[1]) if s.spot != null else [])
-	_frame(s.put, at, found[1], s.spot != null)
+	# A rug over the side of a wall shows hung there (Placed.put_as).
+	var shows: String = s.put if ghost else Placed.put_as(s.put, int(s.get("face", -1)))
+	game.props.hold_new(shows, at, found[1], game.plan_view.ghost_material() if ghost else null)
+	game.plan_view.hold_hole(cut_cells(shows, at, found[1]) if s.spot != null else [])
+	_frame(shows, at, found[1], s.spot != null)
 
 ## A ghost thing of the blueprint held (stroke `s` with "ghost_thing"): once held long enough
 ## (_lift_due) it follows the finger as a thing set down does (drag), its place looked for in
@@ -232,7 +234,8 @@ func _spot_new(s: Dictionary, ghost: bool) -> Array:
 		if not Plans.within_reach(game.character, s.aim):
 			found[0] = null
 	else:
-		found = game.placed.put_spot(game.character, s.put, s.aim, game.world.size_y, s.turn, s.kept, s.get("face", -1))
+		found = game.placed.put_spot(game.character, Placed.put_as(s.put, int(s.get("face", -1))), s.aim, game.world.size_y,
+			s.turn, s.kept, s.get("face", -1))
 		if not Placed.in_reach(game.character, s.aim):
 			found[0] = null
 	return found
