@@ -165,7 +165,17 @@ together now). The runs:
   a run between the frames, «browser»: not the journal's file, which a task writes since 2026-12-14 (its slowest write
   1.8 ms on that PC), but `rest: input`, the tap's handler drawing a sheet kept into the texture shown, which the
   driver held till the frames queued that draw it were done, ~3 frames, 2026-12-16: now a texture of a ring the screen
-  has left), each set against the night there and followed by a line of what each switch cost: the slowest of
+  has left; the one frame stood all the same, ~90 ms, with no picture sent in it, v0.5.1434, 2026-12-17: so the
+  tap's handler is timed, `PerfPanel.begin_handler` … `end_handler`, with its steps, `step_in` … `step_out`, each
+  without the steps inside it: `window` the bag's window shown anew, `figure` the figure in it, `hotbar` the hands
+  and the hotbar, `action name` what the action button says, the rest `other`; from 4 ms it is marked `bag tap`
+  with its time and its three longest steps, and it is a piece of its own in the split of the time between the
+  frames), and by the campfire at night with the light of no energy put out (`Sky.show_ever_light`, Compatibility:
+  from «High» every light there casts its own shadow, so before that light the things by the fire had no omni light
+  left for their first pass, and now that pass holds the engine's omni loop beside the shadowed light's code; a PC's
+  GTX 1650 drew the campfire's night 21.9 → 28.3 ms on the GPU from v0.5.1379 to v0.5.1434, «Medium» and below
+  ~0.7 ms more: the case tells whether it is this light), each set against the night there and followed by a line of
+  what each switch cost: the slowest of
   the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
   marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
   `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;
@@ -176,8 +186,10 @@ together now). The runs:
   the last of the frame's, ran; `rest: frame end` / `rest: input` / `rest: physics`: off the web, where a time
   between the frames over 4 ms and twice the usual one went, the engine's end of the frame before with the
   system's messages, the input events handled or the physics steps with the calls deferred to them, split at
-  `PerfPanel`'s first `_input` and first `physics_frame` after the drawing; `objects`: many more or fewer things
-  drawn).
+  `PerfPanel`'s first `_input` and first `physics_frame` after the drawing, a handler timed there a piece of its own
+  and its own mark when it is the longest; `objects`: many more or fewer things drawn). A case's line names its
+  longest freezes with their biggest part and their marks, each with what it says, cut to `Benchmark.SAID_MOST`
+  characters (the tap's mark without the control under it, which the case names).
 - **Graphics**: the other sizes of the sun's shadow map, the sun rays and the haze at the edge the other way (the other
   switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
   hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the

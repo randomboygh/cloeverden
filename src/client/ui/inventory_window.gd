@@ -607,8 +607,18 @@ func _grow_grid(grid: GridContainer, n: int, cells: Array, tap: Callable) -> voi
 ## the next changes what is worn there to the next thing of the bag for it, and after
 ## the last takes it off (see _next_wear). With a thing for it chosen in the bag, the
 ## tap puts that on at once. A hand becomes the hand in use, and a tap on the hand in
-## use gives it the next tool (or brush).
+## use gives it the next tool (or brush). Timed with its steps (PerfPanel.begin_handler): a PC's tap here held a frame
+## ~90 ms in the input's part once a run (v0.5.1379, v0.5.1434) that no cloud run shows.
 func _tap_person(k: String) -> void:
+	var perf = _perf()
+	if perf != null:
+		perf.begin_handler("bag tap")
+	_tap_person_now(k)
+	if perf != null:
+		perf.end_handler()
+
+
+func _tap_person_now(k: String) -> void:
 	# A touch that scrolled the tab picks nothing.
 	if not _person_drag.take_tap():
 		return
@@ -1155,8 +1165,22 @@ func _refresh_later() -> void:
 		refresh.call_deferred()
 
 
-## Shows the bag and the chest as they are now.
+## Shows the bag and the chest as they are now; a step «window» of a tap timed (PerfPanel.step_in).
 func refresh() -> void:
+	var perf = _perf()
+	if perf != null:
+		perf.step_in("window")
+	_refresh_now()
+	if perf != null:
+		perf.step_out()
+
+
+## The statistics panel (Main's PerfPanel), null where the window stands without it (tests).
+func _perf():
+	return game.get("perf") if game != null else null
+
+
+func _refresh_now() -> void:
 	_refresh_due = false
 	if not visible:
 		return
@@ -1176,7 +1200,12 @@ func refresh() -> void:
 	# Sets the chosen slot of the figure and shows it (PersonPanel.refresh): only on its tab (show_tab shows the
 	# window anew), not under the bag's (~3 ms a change on a PC, the figure dressed and painted).
 	if _person_scroll.visible or whole:
+		var perf = _perf()
+		if perf != null:
+			perf.step_in("figure")
 		person.chosen = _worn
+		if perf != null:
+			perf.step_out()
 	if _bag_page.visible:
 		_show_bag(inv, chest)
 	_show_info(inv)
