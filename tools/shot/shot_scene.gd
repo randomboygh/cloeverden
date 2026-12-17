@@ -557,6 +557,11 @@ func _settle(shot: Dictionary) -> void:
 	for hang: Array in shot.get("hang", []):
 		var at := Vector3i(hang[1], floori(main.player.position.y / main.CELL), hang[2])
 		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0)})
+	# [item, x, z] cells off the player's (a cabin's wall: places.cabin puts the player 4 cells south of its door).
+	for hang: Array in shot.get("hang_near", []):
+		var feet := Vector3i((main.player.position / main.CELL).floor())
+		var at := feet + Vector3i(hang[1], 0, hang[2])
+		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0)})
 	if shot.has("wreath"):
 		for e: Dictionary in main.session.placed.things.duplicate():
 			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
@@ -577,7 +582,7 @@ func _settle(shot: Dictionary) -> void:
 		if more.get("moths", false):
 			# {moths}: a fire on the nearest spot whose fire draws moths (EffectsFires.moths_like: one fire in three).
 			var off := Vector2(put[1][0], put[1][1])
-			for r in range(0, 4):
+			for r in range(0, 15):
 				for k in maxi(1, 8 * r):
 					var a := TAU * k / maxf(1.0, 8.0 * r)
 					var s: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(off.x + roundi(cos(a) * r), 0.0,
@@ -635,6 +640,25 @@ func _settle(shot: Dictionary) -> void:
 					taken.append(c)
 					main.session.placed.put(put[0], c, {"turn": int(put[1])})
 					break
+	# Lights floating on open water (floating lanterns): [item, [x, z] cells from the player]; each on the top
+	# water cell of that column (Placed.stands_light), the nearest such column within 14 cells when it is ground.
+	for put: Array in shot.get("put_float", []):
+		var feet: Vector3 = main.player.position / main.CELL
+		var spot := Vector3i(0, -1, 0)
+		for r in range(0, 4):
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if spot.y >= 0 or maxi(absi(dx), absi(dz)) != r:
+						continue
+					var x := floori(feet.x + put[1][0]) + dx
+					var z := floori(feet.z + put[1][1]) + dz
+					for y in range(floori(feet.y) + 2, floori(feet.y) - 14, -1):
+						var c := Vector3i(x, y, z)
+						if main.session.placed.stands_light(c, true) and main.session.placed.light_at(c).is_empty():
+							spot = c
+							break
+		if spot.y >= 0:
+			main.session.placed.put_light(put[0], spot)
 	for i in 3:
 		await process_frame
 	main.effects.pick_shadow_fires(PixelView.screen_plane(main.player.position))

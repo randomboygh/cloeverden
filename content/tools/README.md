@@ -44,6 +44,8 @@ content/tools/
   weather_vane/                  a pole on one cell: its arrow turns to the wind, a touch tells the wind and a storm about half a day ahead (`vane`)
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)
+  floating_lantern/             a candle in a cloth shade on a raft, made in summer: set down only on open water, it bobs and
+                                glows (`floats`, `glow_inside`), burns out and is gone, goes out when the water freezes
   training/                     a straw target (2×2) and a straw dummy (one cell) that teach Hunting (`trains`, `target`)
   bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/

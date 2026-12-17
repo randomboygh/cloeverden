@@ -11,6 +11,10 @@
 "[plants.items.pumpkin.about]": "Большая тяжёлая оранжевая тыква. Лежит всю зиму; запечённая у огня сытнее."
 "[plants.items.baked_pumpkin]": "Печёная тыква"
 "[plants.items.baked_pumpkin.about]": "Сладкий мягкий ломоть, запечённый у огня. Немного греет."
+"[plants.items.pumpkin_lantern]": "Тыквенный фонарь"
+"[plants.items.pumpkin_lantern.about]": "Пустая тыква с вырезанным лицом и свечой внутри. Её лицо светится в осенней темноте, пока не догорит свеча."
+"[plants.items.pumpkin_lantern_empty]": "Пустой тыквенный фонарь"
+"[plants.items.pumpkin_lantern_empty.about]": "Резная тыква, в которой догорела свеча. Вставьте новую сальную свечу, чтобы снова зажечь."
 
 # content/plants/pumpkin/data/plants.yaml
 "[plants.plants.wild_pumpkin]": "Дикая тыква"
@@ -18,3 +22,4 @@
 
 # content/plants/pumpkin/data/recipes.yaml
 "[plants.recipes.baked_pumpkin]": "Печёная тыква"
+"[plants.recipes.pumpkin_lantern]": "Тыквенный фонарь"

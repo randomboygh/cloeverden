@@ -901,7 +901,7 @@ func _standing_turned(id: String, turn: int) -> Mesh:
 				var q := p
 				for i in turn:
 					q = Vector3i(-q.z, q.y, q.x)
-				turned.set_voxel(q, m.voxels[p], false)
+				turned.set_voxel(q, m.voxels[p], false, m.glowing.has(p))
 			m = turned
 		_standing[key] = m.build_mesh()
 	return _standing[key]
@@ -919,8 +919,16 @@ func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 ## of its cell.
 func _rest(e: Dictionary) -> Vector3:
 	if Placed.is_light(e):
-		return (Vector3(e.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
+		return _lamp_rest(e)
 	return Vector3(e.cell) * CELL
+
+
+## Where the model of light `e` stands: the middle of its cell's floor; one that floats on the water's top
+## in its cell (WorldCells.water_top).
+func _lamp_rest(e: Dictionary) -> Vector3:
+	var c: Vector3i = e.cell
+	var y: float = float(c.y) + (game.world.water_top(c.y) if Placed.floats_light(e) else 0.0)
+	return Vector3(c.x + 0.5, y, c.z + 0.5) * CELL
 
 
 ## Holds the model of thing `e` up over the north-west cell `corner`, turned `turn` (its own
@@ -1060,6 +1068,9 @@ func standing(e: Dictionary) -> bool:
 	var node: Node3D = _nodes.get(e.cell)
 	if node == null or not is_instance_valid(node):
 		return true
+	if Placed.floats_light(e):
+		# One floating bobs about its place (GardenDecor._bob).
+		return node.position.distance_to(_rest(e)) <= 2.0 * GardenDecor.BOB * (1.0 + 2.0 * GardenDecor.BOB_WIND)
 	return node.position.is_equal_approx(_rest(e))
 
 
@@ -1074,18 +1085,21 @@ func _add_lamp(e: Dictionary) -> void:
 	node.set_meta("turn", turn)
 	node.material_override = game.world_mat
 	node.scale = Vector3.ONE / 16.0
-	node.position = (Vector3(e.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
+	node.position = _lamp_rest(e)
 	node.layers = PixelView.LAYER_LAMP
 	fit(node)
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
+	if Placed.floats_light(e):
+		decor.add_float(e, node)
 	if float(item.get("light", 0.0)) <= 0.0:
 		# An empty lantern stands cold: no flame, no light.
 		return
 	var top := mesh.get_aabb().end.y / 16.0
-	# A cold light (glowing mushrooms in a jar) glows in the middle of its jar, a flame over the top.
+	# A cold light (glowing mushrooms in a jar) glows in the middle of its jar, one burning inside (a carved
+	# pumpkin, `glow_inside`) low in its middle, a flame over the top.
 	var cold: Variant = Items.cold_light(e.item)
-	var lift := top * 0.5 if cold is Color else top + 0.03
+	var lift := top * 0.5 if cold is Color else (top * 0.4 if item.get("glow_inside", false) else top + 0.03)
 	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item))
 
 

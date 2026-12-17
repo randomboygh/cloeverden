@@ -119,12 +119,13 @@ multiplies all points (`SkillSet.rate`).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars, 3 the copper tools, 4 platinum and the bellows,
 5 bronze and its tools, 6 the iron bloom, 7 iron, its tools and the anvil, 8 rings, the crystal pendant, the gold and
 silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
-safe. Crafting: 1 the straw target and dummy, the wind chime of shells, the insect net, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, 3
+safe. Crafting: 1 the straw target and dummy, the pumpkin lantern (autumn), the wind chime of shells, the insect net, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, 3
 the insect case, dyes, bone glue, the bloomery, the fireplace, the tarred cloak, 4 the lantern, glow lamps, the laid table, 5 the
 large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
 nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, baked pumpkin, roasted seeds, 2 stews, pastila, sunflower oil, 3 smoking and the marinade, 4 flatbread, beer wort,
-apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows.
+apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows. Gathering: 1 the door wreath and
+the spruce wreath (winter), 2 the spruce garland (winter).
 Gathering: 1 the wicker bag, bracelet, door wreath, 2 the grass cape and bast shoes, 3 the vase and flower frame.
 Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture, 4 the sundial.
 Fishing 2 the trap, winter rod and ice auger; Hunting 2 the snare; Farming 2 compost. The character tab's hint names
@@ -149,7 +150,8 @@ one has burnt, in the save `character`), burnt down it is removed from the stack
 away waits as much as it has left. A light with `burns_to` (the lantern, the oil lamp) is not used up: burnt down, in a hand or
 set down, it becomes that item (an empty lantern, `Inventory.turn_one`: onto the stack of empties, else in the slot
 it burned in; set down, it stands cold in its place), and an empty one (`refills_to`) is refilled with one item of
-`lamp_oil` (tar, fat; `Items.lamp_oil_in`) by the bag's wide button (`Protocol.REFUEL`, `Character.refuel`) or by a
+`lamp_oil` (tar, fat; `Items.lamp_oil_in`; one with `refill_with` only with that item: a candle into an empty pumpkin
+lantern) by the bag's wide button (`Protocol.REFUEL`, `Character.refuel`) or by a
 tap on one set down (`Protocol.PROP_FIRE` [cell, true], `Placed.refuel_light`). So full ones stack with the one
 burning, empties with empties. Food that spoils stacks otherwise: a stack has one age, the average of what joined
 (`Inventory.add`), and rots all at once. Light has no wear (`durability`), the bag drops it at old saves. The
