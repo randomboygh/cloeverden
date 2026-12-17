@@ -33,6 +33,7 @@ func run() -> void:
 	_test_far_beds()
 	_test_fertilise()
 	_test_sown_wild()
+	_test_giants()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -876,3 +877,63 @@ func _test_sown_wild() -> void:
 	w.set_cell(floor.x, 6, floor.z, Mat.LEAVES)
 	_check(actions.plant_at(who, spores, floor) and actions.crop_on(floor) == "plants:sown_mushrooms",
 		"spores are sown under the crowns")
+
+
+## Four ripe turnip beds side by side grow into a giant turnip at the turnip's chance (here
+## made sure), drawn once over the four, kept with the chunk, reaped at once for its own
+## gives; three beds, or a chance of 0, never do; a bed of it lost breaks it.
+func _test_giants() -> void:
+	const TURNIP := "plants:turnip"
+	var crop: Dictionary = Plants.BY_ID[TURNIP]
+	var was: float = crop.giant_chance
+	_check(was > 0.0 and was <= 0.1 and Plants.kind_of(crop.giant) == Plants.KINDS.GIANT
+		and not Plants.custom(crop.giant).is_empty(), "the turnip has a rare giant, drawn as a custom frame")
+	for chance in [0.0, 1.0]:
+		crop.giant_chance = chance
+		var setup := _world()
+		var w: WorldData = setup[0]
+		var clock: Clock = setup[1]
+		var actions: WorldActions = setup[2]
+		var who: Who = setup[3]
+		who.inventory.add("plants:turnip_seeds", 10)
+		var square: Array[Vector3i] = [Vector3i(8, 1, 8), Vector3i(9, 1, 8), Vector3i(8, 1, 9), Vector3i(9, 1, 9), Vector3i(12, 1, 8), Vector3i(13, 1, 8), Vector3i(12, 1, 9)]
+		for c in square:
+			who.item = "tools:stone_hoe"
+			actions.dig_at(who, c, Vector3i.UP)
+			actions.plant_at(who, "plants:turnip_seeds", c)
+			actions.wet(c, clock.now() + 100.0)
+		actions.grow_fields(crop.grow_days, 0.0)
+		var root: Variant = w.giant_root(square[3])
+		if chance == 0.0:
+			_check(root == null and actions.ripe_at(square[0]) and actions.giant_on(square[0]) == "",
+				"with no chance four ripe beds stay four turnips")
+			continue
+		_check(root == square[0] and actions.giant_on(square[2]) == crop.giant and w.giant_root(square[5]) == null,
+			"four ripe beds grow into a giant turnip, three do not: %s" % [root])
+		var cards := PackedFloat32Array()
+		var rng := RandomNumberGenerator.new()
+		var drawn := Foliage._crop(cards, 8, 1, 8, w.field_at(square[0]), rng, w)
+		_check(drawn == int(Plants.custom(crop.giant).across) and int(cards[12]) == Grass.CUSTOM + Plants.custom(crop.giant).first
+			and Foliage._crop(cards, 9, 1, 9, w.field_at(square[3]), rng, w) == 0,
+			"the giant is drawn once, from its root, its cards side by side (%d)" % drawn)
+		var copy := WorldData.new(16, Vector2i(32, 32))
+		copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(WorldData.chunk_key(8, 8)))))
+		_check(copy.giant_root(square[1]) == square[0], "a giant comes back with its chunk")
+		who.item = ""
+		actions.dig_at(who, square[3], Vector3i.UP)
+		var turnips := 0
+		for key: Vector2i in w.drops:
+			for d: Array in w.drops[key]:
+				turnips += WorldActions.count(d) if d[0] == "plants:turnip" else 0
+		var empty := true
+		for i in 4:
+			empty = empty and actions.crop_on(square[i]) == "" and Mat.is_bed(w.get_cell(square[i].x, 1, square[i].z))
+		_check(empty and turnips >= Plants.BY_ID[crop.giant].gives["plants:turnip"],
+			"a tap reaps the whole giant at once, for its own gives (%d turnips)" % turnips)
+		# Grown again and one of its beds' crop lost: the other three are turnips again.
+		for i in 4:
+			w.set_field(square[i], [TURNIP, 0.0, clock.now() + 100.0])
+		actions.grow_fields(crop.grow_days, 0.0)
+		w.field_at(square[1])[0] = ""
+		_check(w.giant_root(square[0]) == null and actions.giant_on(square[0]) == "", "a giant with a bed lost is no longer one")
+	crop.giant_chance = was

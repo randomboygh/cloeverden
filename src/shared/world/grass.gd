@@ -1004,7 +1004,7 @@ static func _one_plant(i: int, out: Array[int], rng: RandomNumberGenerator) -> v
 		"glow_mushrooms":
 			first = GLOW
 			count = 1
-		"custom", "crop", "sapling":
+		"custom", "crop", "sapling", "giant":
 			for c in Plants.CUSTOM:
 				if c.id == r.id:
 					first = CUSTOM + c.first

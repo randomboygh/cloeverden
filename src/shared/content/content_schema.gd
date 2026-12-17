@@ -1167,7 +1167,7 @@ const SCHEMAS := {
 	},
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",
-			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling"]},
+			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant"]},
 		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
 		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# Items found now and then besides (wild seeds in the grass): item -> the chance
@@ -1242,6 +1242,11 @@ const SCHEMAS := {
 		# scythe cuts it (grain, flax), not only hands and a sickle.
 		"grow_days": {"type": "float", "min": 0.0, "default": 0.0},
 		"mown": {"type": "bool", "default": false},
+		# A crop's giant (a plant of kind giant: one frame `across` 4, its `gives`): four ripe beds of the crop
+		# side by side (a square of 2x2) grow together into it, at the chance `giant_chance` when the last of
+		# them ripens (ActionsFarm.try_giant); reaped, it gives its own `gives` in place of theirs.
+		"giant": {"type": "ref:plants", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
+		"giant_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# A sapling (kind sapling, planted from an item with `crop` on open ground): the tree
 		# it becomes when it has grown its `grow_days`.
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},

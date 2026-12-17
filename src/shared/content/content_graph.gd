@@ -54,7 +54,7 @@ const LINKS := {
 	"recipes.makes": "made", "recipes.also.item": "also", "recipes.needs": "needs", "recipes.keeps": "needs",
 	"recipes.at": "station",
 	"starts.bag": "start", "starts.camp.item": "camp",
-	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.tree": "grows",
+	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.tree": "grows", "plants.giant": "grows",
 	"items.era": "era",
 	# A book article only shows the thing's icon: no way of the graph.
 	"guide.item": "picture",
