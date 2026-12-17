@@ -1,5 +1,8 @@
 # Items of the "Fish" bundle: what is caught with a rod (the "Fishing rod" of "Tools"). A caught fish is a real fish from the water
 # (creatures.yaml, the catch field; the perch — of the "Perch" bundle). Raw fish can be eaten, fish fried on a campfire is more filling.
+# catch_weight — [lightest, heaviest] kg a fish of the kind weighs when pulled out (oftener light than heavy); trophy — from
+# this weight on it is a trophy: it keeps its weight and its angler's name and hangs on a trophy board (about the
+# heaviest tenth of the catch).
 - id: roach
   title: "[animals.items.roach]"
   description: "[animals.items.roach.about]"
@@ -11,6 +14,8 @@
   model: roach
   icon: roach
   anim: eat
+  catch_weight: [0.05, 0.6]
+  trophy: 0.45
 - id: pike
   title: "[animals.items.pike]"
   description: "[animals.items.pike.about]"
@@ -22,6 +27,8 @@
   model: pike
   icon: pike
   anim: eat
+  catch_weight: [0.8, 12.0]
+  trophy: 9.0
 - id: salmon
   title: "[animals.items.salmon]"
   description: "[animals.items.salmon.about]"
@@ -33,6 +40,8 @@
   model: salmon
   icon: salmon
   anim: eat
+  catch_weight: [1.5, 15.0]
+  trophy: 11.3
 - id: cod
   title: "[animals.items.cod]"
   description: "[animals.items.cod.about]"
@@ -44,6 +53,8 @@
   model: cod
   icon: cod
   anim: eat
+  catch_weight: [1.0, 20.0]
+  trophy: 14.9
 - id: parrotfish
   title: "[animals.items.parrotfish]"
   description: "[animals.items.parrotfish.about]"
@@ -55,6 +66,8 @@
   model: parrotfish
   icon: parrotfish
   anim: eat
+  catch_weight: [0.5, 6.0]
+  trophy: 4.5
 - id: catfish
   title: "[animals.items.catfish]"
   description: "[animals.items.catfish.about]"
@@ -66,6 +79,8 @@
   model: catfish
   icon: catfish
   anim: eat
+  catch_weight: [2.0, 60.0]
+  trophy: 44.3
 - id: burbot
   title: "[animals.items.burbot]"
   description: "[animals.items.burbot.about]"
@@ -77,6 +92,8 @@
   model: burbot
   icon: burbot
   anim: eat
+  catch_weight: [0.4, 6.0]
+  trophy: 4.5
 - id: tench
   title: "[animals.items.tench]"
   description: "[animals.items.tench.about]"
@@ -88,6 +105,8 @@
   model: tench
   icon: tench
   anim: eat
+  catch_weight: [0.3, 3.0]
+  trophy: 2.3
 - id: perch
   title: "[animals.items.perch]"
   description: "[animals.items.perch.about]"
@@ -99,6 +118,8 @@
   model: perch
   icon: perch
   anim: eat
+  catch_weight: [0.1, 1.5]
+  trophy: 1.1
 - id: roasted_fish
   title: "[animals.items.roasted_fish]"
   description: "[animals.items.roasted_fish.about]"
@@ -114,3 +135,19 @@
   model: roasted_fish
   icon: roasted_fish
   anim: eat
+# Trophy board: a varnished wooden shield hung on a wall (over a fireplace is the old place for it), two cells wide.
+# Tapped with a fish whose trophy is in the bag it hangs the heaviest one of them, the one there going back; with an
+# empty hand it gives the one there back. Over it its fish, weight and angler are told like a sign's words.
+- id: trophy_board
+  title: "[animals.items.trophy_board]"
+  description: "[animals.items.trophy_board.about]"
+  era: core:primitive
+  category: decor
+  weight: 2.0
+  stack: 5
+  icon: trophy_board
+  model: trophy_board
+  prop: trophy_board
+  furniture: true
+  wall: true
+  trophy_board: true

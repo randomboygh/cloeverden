@@ -35,6 +35,8 @@
 "[animals.items.perch.about]": "A striped fish of rivers and lakes. It's roasted on a campfire."
 "[animals.items.roasted_fish]": "Roast fish"
 "[animals.items.roasted_fish.about]": "Fish roasted on a campfire. Filling."
+"[animals.items.trophy_board]": "Trophy board"
+"[animals.items.trophy_board.about]": "A wooden shield for the wall, for the pride of an angler. Tap it with a fish in hand whose trophy is in your bag to hang the heaviest one; a heavier one takes its place. An empty hand takes it down."
 
 # content/animals/fish/data/recipes.yaml
 "[animals.recipes.roasted_fish_from_roach]": "Roast fish"
@@ -48,3 +50,4 @@
 "[animals.guide.fish_hours]": "Fish bite in their hours"
 "[animals.guide.fish_hours.about]": "Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish bites five times more seldom. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it."
 "[animals.recipes.roasted_fish_from_perch]": "Roast fish"
+"[animals.recipes.trophy_board]": "Trophy board"

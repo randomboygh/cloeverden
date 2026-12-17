@@ -326,6 +326,10 @@ func _pull(who) -> Dictionary:
 		done.caught = true
 		who.note("fished")
 		_learn_each(who, "fish")
+		if int(r.grams) > 0:
+			# Its weight told (a trophy apart, backlog 2г item 16), the angler's best of the kind kept in the book.
+			who.say(Lang.line("[caught_trophy_fish]" if r.trophy else "[caught_fish_weighs]", [Items.title(r.caught), r.grams / 1000.0]))
+			met.emit(who, "records", r.caught, str(r.grams))
 		# A skilled angler now and then lands two.
 		if _extra(who, "fish"):
 			Inventory.give_or_lay(who, r.caught, 1)

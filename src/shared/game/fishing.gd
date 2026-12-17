@@ -12,7 +12,9 @@ extends RefCounted
 ## the day: Clock.day_part); out of them it comes only its `off_hours` of the times
 ## (hours_chance; a fifth by default). The time a line was in the water teaches fishing
 ## too, CAST_POINTS a second up to CAST_MOST seconds a cast, paid when it comes out (a catch
-## gives the skill's `each` besides). A step of the session (Session.step_things).
+## gives the skill's `each` besides). A fish pulled out weighs what roll_weight gives (its item's
+## `catch_weight`); one of its `trophy` weight or more comes out apart as a trophy, its weight and its
+## angler's name its text (trophy_text, backlog 2г item 16). A step of the session (Session.step_things).
 
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -20,6 +22,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 
 const CELL := WorldData.CELL
 ## Seconds between the rolls for a fish to come to the float, and the chance of one with
@@ -44,6 +47,13 @@ const WANDER := 0.75
 const CAST_POINTS := 0.25
 const CAST_MOST := 40.0
 const Dice := preload("res://src/shared/game/dice.gd")
+## A fish's weight is its `catch_weight` range at a roll of 0..1 raised to WEIGHT_POW (oftener light than
+## heavy: a tenth of the catch from 0.9^3, about 73% of the way up); the angler's skill share (0..1) lowers
+## the power by up to SKILL_LIFT of it.
+const WEIGHT_POW := 3.0
+const SKILL_LIFT := 0.4
+## The most letters of the angler's name a trophy keeps.
+const NAME_MOST := 24
 
 
 class Line:
@@ -102,12 +112,18 @@ func pull(who) -> Dictionary:
 	if line == null:
 		return {}
 	_end(who, line)
-	var out := {"from": line.at, "caught": "", "bit": line.bite > 0.0, "full": false}
+	var out := {"from": line.at, "caught": "", "bit": line.bite > 0.0, "full": false, "grams": 0, "trophy": false}
 	var fish = line.fish
 	if line.bite > 0.0 and fish != null and not fish.gone:
 		var catch := catch_of(fish)
-		if catch != "" and who.give(catch, 1, 0, Quality.by_hand_of(who, "fish")) > 0:
+		var sk = who.get("skills")
+		var grams := roll_weight(catch, 0.0 if sk == null else sk.share_of("fish"), rng.randf())
+		var text := trophy_text(grams, str(who.get("player_name")) if who.get("player_name") != null else "") \
+				if is_trophy(catch, grams) else ""
+		if catch != "" and who.give(catch, 1, 0, Quality.by_hand_of(who, "fish"), text) > 0:
 			out.caught = catch
+			out.grams = grams
+			out.trophy = text != ""
 			wildlife.take(fish)
 			return out
 		out.full = catch != ""
@@ -178,6 +194,49 @@ static func catch_of(a) -> String:
 	var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
 	var id: String = spec.get("catch", "")
 	return id if id != "" and spec.get("swims", false) and Items.has(id) else ""
+
+
+## What fish `item` pulled out weighs, in grams (0 for a thing with no `catch_weight`): its range at roll `u`
+## (0..1) raised to WEIGHT_POW, less by the angler's skill share `share` (0..1, see SKILL_LIFT).
+static func roll_weight(item: String, share: float, u: float) -> int:
+	var range_kg: Array = Items.get_item(item).get("catch_weight", []) if Items.has(item) else []
+	if range_kg.size() < 2:
+		return 0
+	var lo := float(range_kg[0])
+	var hi := maxf(lo, float(range_kg[1]))
+	var w := lo + (hi - lo) * pow(clampf(u, 0.0, 1.0), WEIGHT_POW / (1.0 + SKILL_LIFT * clampf(share, 0.0, 1.0)))
+	return maxi(1, roundi(w * 1000.0))
+
+
+## Whether fish `item` of `grams` is a trophy: its item's `trophy` weight or more.
+static func is_trophy(item: String, grams: int) -> bool:
+	var line: float = Items.get_item(item).get("trophy", 0.0) if Items.has(item) else 0.0
+	return line > 0.0 and grams > 0 and grams >= roundi(line * 1000.0)
+
+
+## A trophy fish's text in the bag (Inventory.text_of): "<grams>|<angler's name>", the name made safe and cut.
+static func trophy_text(grams: int, angler: String) -> String:
+	return "%d|%s" % [maxi(1, grams), Protocol.clean_text(angler, NAME_MOST).replace("|", " ")]
+
+
+## The grams of a trophy fish's text (trophy_text), 0 for one that is none.
+static func trophy_grams(text: String) -> int:
+	var cut := text.find("|")
+	var g := text.left(cut) if cut >= 0 else ""
+	return int(g) if g.is_valid_int() and int(g) > 0 else 0
+
+
+## The angler's name of a trophy fish's text (trophy_text), "" for none.
+static func trophy_angler(text: String) -> String:
+	var cut := text.find("|")
+	return text.substr(cut + 1) if cut >= 0 and trophy_grams(text) > 0 else ""
+
+
+## A trophy's text as it may be kept for fish `item` (a save's, a board's): trophy_text of its parts, "" when
+## it is no trophy of that fish.
+static func clean_trophy(item: String, text: String) -> String:
+	var g := trophy_grams(text)
+	return trophy_text(g, trophy_angler(text)) if g > 0 and Items.get_item(item).get("trophy", 0.0) > 0.0 else ""
 
 
 ## Whether the line of `who` stays in the water.

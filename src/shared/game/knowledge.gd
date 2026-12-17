@@ -42,9 +42,12 @@ var creatures := {}
 var plants := {}
 ## The events lived through (EVENTS) -> true.
 var events := {}
+## The heaviest fish of each kind pulled out (backlog 2г item 16): the caught item's id -> grams.
+var records := {}
 
 ## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact; or
-## event `id` was lived through: `kind` "events", the fact "seen".
+## event `id` was lived through: `kind` "events", the fact "seen"; or a fish `id` heavier than
+## any before was caught: `kind` "records", the fact its grams.
 signal noted(kind: String, id: String, fact: String)
 
 
@@ -112,8 +115,16 @@ func almost() -> Dictionary:
 
 
 ## Notes that the character met `id` (kind "creatures" or "plants") by `fact`; any fact
-## also means it was seen. Whether that was new.
+## also means it was seen; a fish's record (kind "records", `fact` its grams) kept when heavier.
+## Whether that was new.
 func note(kind: String, id: String, fact: String) -> bool:
+	if kind == "records":
+		var grams := int(fact) if fact.is_valid_int() else 0
+		if grams <= int(records.get(id, 0)) or not Items.has(id):
+			return false
+		records[Items.get_item(id).id] = grams
+		noted.emit(kind, id, fact)
+		return true
 	if kind == "events":
 		if events.has(id) or not id in EVENTS:
 			return false
@@ -179,7 +190,7 @@ func to_dict() -> Dictionary:
 	var p := {}
 	for id: String in plants:
 		p[id] = plants[id].keys()
-	return {"seen": seen.keys(), "known": _known.keys(), "creatures": c, "plants": p, "events": events.keys()}
+	return {"seen": seen.keys(), "known": _known.keys(), "creatures": c, "plants": p, "events": events.keys(), "records": records.duplicate()}
 
 
 ## The recipes the items seen would open but the skill's level not yet: recipe id ->
@@ -219,6 +230,12 @@ func from_dict(d: Dictionary) -> void:
 		var c := Content.canon("creatures", id)
 		return c if c != AiRules.HUMAN and AiRules.SPECIES.has(c) else "")
 	plants = _facts_from(d.get("plants"), PLANT_FACTS, plant_canon)
+	records = {}
+	var best: Variant = d.get("records")
+	if best is Dictionary:
+		for id: Variant in best:
+			if id is String and Items.has(Items.canon(id)) and (best[id] is int or best[id] is float) and int(best[id]) > 0:
+				records[Items.get_item(Items.canon(id)).id] = int(best[id])
 	events = {}
 	var lived: Variant = d.get("events")
 	if lived is Array:

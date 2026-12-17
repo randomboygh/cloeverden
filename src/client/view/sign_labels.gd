@@ -7,13 +7,15 @@ extends Node3D
 ## anew or turned comes back as a thing placed anew (Placed.write), so the panel follows
 ## the records the copy of the things (RemotePlaced) tells of. `game` is the Main node.
 ## While a sign's window is open, none shows. A cross (Placed.is_grave) shows who died
-## there the same way (DeathScreen.grave_text), in the language in use.
+## there the same way (DeathScreen.grave_text), in the language in use; a trophy board its fish, its
+## weight and its angler (trophy_text, backlog 2г item 16).
 
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const Items := preload("res://src/shared/content/items.gd")
 
 const CELL := WorldData.CELL
 ## How far over the sign's top the panel's bottom stands (world units).
@@ -61,12 +63,13 @@ func _exit_tree() -> void:
 
 func _on_added(e: Dictionary) -> void:
 	var grave := Placed.is_grave(e) and e.get("grave") is Dictionary
-	if not grave and (not Placed.is_sign(e) or e.get("text", "") == ""):
+	var trophy := trophy_text(e)
+	if not grave and trophy == "" and (not Placed.is_sign(e) or e.get("text", "") == ""):
 		return
 	_on_removed(e)
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := UiStyle.label(DeathScreen.grave_text(e.grave) if grave else Lang.written(e.text))
+	var label := UiStyle.label(DeathScreen.grave_text(e.grave) if grave else trophy if trophy != "" else Lang.written(e.text))
 	# The sign's words as written (a line that is a key, a bot's, in the language); a
 	# cross's are put in the language already.
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -78,6 +81,18 @@ func _on_added(e: Dictionary) -> void:
 	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL + TEXT_OVER, mid.z)
 	signs[e.cell] = {"e": e, "panel": panel, "at": at, "mid": mid}
 	set_process(true)
+
+
+## What trophy board `e` tells over it in the language in use: «Pike · 3.40 kg · angler»; "" for an empty
+## board or another thing.
+static func trophy_text(e: Dictionary) -> String:
+	var on := Placed.trophy_of(e)
+	if on.is_empty():
+		return ""
+	var title := Lang.t(Items.title(on.fish))
+	if on.angler == "":
+		return Lang.f("[trophy_weight]", [title, on.grams / 1000.0])
+	return Lang.f("[trophy_weight_by]", [title, on.grams / 1000.0, on.angler])
 
 
 func _on_removed(e: Dictionary) -> void:

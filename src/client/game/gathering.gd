@@ -157,6 +157,13 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb_read]", [title])
 		if Placed.is_canvas(e):
 			return Lang.f("[lmb]", [title, "[paint_n2]"])
+		if Placed.is_trophy_board(e):
+			match Placed.trophy_action(e, game.character.held(), game.character.inventory):
+				"hang":
+					return Lang.f("[lmb]", [title, "[hang_trophy_n2]"])
+				"take":
+					return Lang.f("[lmb]", [title, "[take_trophy_n2]"])
+			return title
 		if Placed.is_case(e):
 			match Placed.pin_action(e, game.character.held()):
 				"pin":
@@ -255,6 +262,11 @@ func gather(target: Dictionary) -> bool:
 			game.player.facing = SpriteSheet.direction_of(Vector2(Placed.front_of(target.prop)))
 			return true
 		return false
+	if target.has("prop") and Placed.is_trophy_board(target.prop):
+		if Placed.trophy_action(target.prop, game.character.held(), game.character.inventory) == "":
+			return false
+		var hung = game.net.request(Protocol.PIN_TAP, [target.prop.cell])
+		return hung.done and hung.value is bool and hung.value
 	if target.has("prop") and Placed.is_case(target.prop):
 		if Placed.pin_action(target.prop, game.character.held()) == "":
 			return false
