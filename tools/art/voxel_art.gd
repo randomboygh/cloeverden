@@ -8,6 +8,9 @@ const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
+const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
+const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
+const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -69,6 +72,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return chest()
 		"cellar_bin":
 			return cellar_bin()
+		"greenhouse":
+			return greenhouse()
 		"forge":
 			return forge()
 		"loom":
@@ -95,10 +100,20 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"target":
+			return TrainingArt.target()
+		"dummy":
+			return TrainingArt.dummy()
 		"spruce_wreath":
 			return SeasonalArt.spruce_wreath()
 		"spruce_garland":
 			return SeasonalArt.spruce_garland()
+		"figurine_shelf":
+			return FigurineArt.shelf()
+		"scarecrow":
+			return ScarecrowArt.scarecrow()
+		"pumpkin_scarecrow":
+			return ScarecrowArt.scarecrow(true)
 		"rain_barrel":
 			return rain_barrel()
 		"well":
@@ -143,6 +158,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return InsectArt.insect_case(Items.get_item(Items.with_prop(kind)))
 		"fish_trap":
 			return fish_trap()
+		"crayfish_trap":
+			return crayfish_trap()
 		"rug":
 			return rug()
 		"sign":
@@ -176,8 +193,15 @@ static func drop(model: String) -> VoxelModel:
 			return FurnitureArt.compost_heap()
 		"compost_bed":
 			return FurnitureArt.compost_crumbs()
-		"table_jug", "table_cups", "table_bread", "table_vase", "table_candle", "gold_goblet", "silver_goblet":
+		"table_jug", "table_cups", "table_bread", "table_vase", "wilted_vase", "table_candle", "gold_goblet", "silver_goblet":
 			return FurnitureArt.table_thing(model)
+		"wild_flowers":
+			return _wild_flowers()
+		"bouquet":
+			return _bouquet()
+		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
+				"figurine_bear":
+			return FigurineArt.figurine(model)
 		"log":
 			return _log()
 		"branch":
@@ -347,6 +371,10 @@ static func drop(model: String) -> VoxelModel:
 			return _salve(Color(0.55, 0.66, 0.68), Color(0.8, 0.56, 0.26))
 		"coconut":
 			return _coconut()
+		"crayfish":
+			return _crayfish(Color(0.34, 0.34, 0.22), Color(0.5, 0.48, 0.3))
+		"boiled_crayfish":
+			return _crayfish(Color(0.74, 0.24, 0.14), Color(0.92, 0.46, 0.26))
 		"roach":
 			return _fish(Color(0.55, 0.58, 0.6), Color(0.78, 0.8, 0.8), Color(0.6, 0.25, 0.18))
 		"perch":
@@ -361,6 +389,10 @@ static func drop(model: String) -> VoxelModel:
 			return _fish(Color(0.25, 0.72, 0.62), Color(0.68, 0.96, 0.88), Color(0.25, 0.6, 0.4))
 		"catfish":
 			return _fish(Color(0.26, 0.24, 0.22), Color(0.4, 0.42, 0.44), Color(0.18, 0.19, 0.21))
+		"burbot":
+			return _fish(Color(0.4, 0.33, 0.2), Color(0.72, 0.64, 0.46), Color(0.3, 0.24, 0.15))
+		"tench":
+			return _fish(Color(0.42, 0.44, 0.2), Color(0.78, 0.74, 0.42), Color(0.24, 0.26, 0.13))
 		"roasted_fish":
 			return _fish(Color(0.42, 0.26, 0.15), Color(0.7, 0.44, 0.24), Color(0.32, 0.2, 0.12))
 		"smoked_fish":
@@ -426,6 +458,8 @@ static func drop(model: String) -> VoxelModel:
 			return _pearl()
 		"baked_clams":
 			return _baked_clams()
+		"crayfish_soup":
+			return _stew(Color(0.84, 0.44, 0.24), Color(0.78, 0.24, 0.14), Color(0.9, 0.5, 0.2))
 		"kvass":
 			return _mug(Color(0.42, 0.24, 0.14), false)
 		"cider":
@@ -1644,6 +1678,54 @@ static func fish_trap() -> VoxelModel:
 	return m
 
 
+## A crayfish trap on two by two cells drawn as pixel art in voxels, lit from the west: a drum of
+## net (a cord mesh with holes) on three wooden hoops, lying on the bottom along north and south,
+## a net funnel going in at each end to a dark mouth; in water a cell deep the top of its hoops
+## rises out, and a cord from its middle hoop goes up to a red and white float, to find it by.
+static func crayfish_trap() -> VoxelModel:
+	var m := VoxelModel.new()
+	var net := Color(0.42, 0.4, 0.3)
+	var net_lit := Color(0.56, 0.53, 0.4)
+	var net_shade := Color(0.3, 0.28, 0.21)
+	var hoop := Color(0.3, 0.2, 0.11)
+	var hoop_lit := Color(0.46, 0.31, 0.17)
+	var inside := Color(0.16, 0.14, 0.1)
+	var cord := Color(0.84, 0.8, 0.68)
+	var red := Color(0.8, 0.22, 0.16)
+	var white := Color(0.92, 0.9, 0.84)
+	var mid := Vector2(8.0, 4.6)
+	var r := 4.8
+	for z in range(1, 15):
+		var is_hoop := z in [1, 8, 14]
+		for y in range(0, 10):
+			for x in range(3, 13):
+				var d := Vector2(x + 0.5 - mid.x, y + 0.5 - mid.y)
+				var l := d.length()
+				if l > r or l < r - 1.0:
+					continue
+				if is_hoop:
+					m.set_voxel(Vector3i(x, y, z), hoop_lit if d.x < 0.0 else hoop)
+				elif (x + y + z) % 2 == 0:
+					m.set_voxel(Vector3i(x, y, z), net_lit if d.x < -1.0 else (net_shade if d.x > 1.0 else net))
+	# The funnels: a ring of net a step inside each end hoop, closing in to a dark mouth.
+	for z: int in [2, 13]:
+		for y in range(0, 10):
+			for x in range(3, 13):
+				var l := Vector2(x + 0.5 - mid.x, y + 0.5 - mid.y).length()
+				if l < r - 1.0 and l >= 1.6:
+					m.set_voxel(Vector3i(x, y, z), net_shade)
+				elif l < 1.6:
+					m.set_voxel(Vector3i(x, y, z + (1 if z == 2 else -1)), inside)
+	# The cord from the top of the middle hoop up to the float lying on the water.
+	m.set_voxel(Vector3i(8, 10, 8), cord)
+	for x in range(7, 10):
+		for z in range(7, 10):
+			if x == 8 or z == 8:
+				m.set_voxel(Vector3i(x, 11, z), white if z == 8 and x == 8 else red)
+	m.set_voxel(Vector3i(8, 12, 8), red)
+	return m
+
+
 ## A woven rug on two by two cells, one voxel thick: a red field with a pale border
 ## and stripes, a fringe at the ends.
 static func rug() -> VoxelModel:
@@ -1860,6 +1942,69 @@ static func cellar_bin() -> VoxelModel:
 	return m
 
 
+## A greenhouse on four by four cells (backlog 2g item 21): panes of glass (VoxelModel.glass,
+## mostly see-through in the game) in a frame of planks, walls two cells high on a low
+## plank sill, a gable roof of glass with its ridge east to west, a doorway in the middle
+## of the front (south) wall. Only its frame up to the eaves is solid (Placed's
+## GREENHOUSE_SOLID), so bodies walk in and the beds inside are farmed.
+static func greenhouse() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.6, 0.43, 0.27)
+	var dark := Color(0.44, 0.3, 0.18)
+	var pane := Color(0.58, 0.72, 0.74)
+	var n := 32
+	var eaves := 16
+	var ridge := 9
+	var mid := (n - 1) * 0.5
+	var door := [12, 19]
+	var door_top := 14
+	# The roof's height over row z: the ridge in the middle, the eaves at the north and south edges.
+	var roof := func(z: int) -> int:
+		return eaves + clampi(roundi(ridge - absf(z - mid) * float(ridge) / mid), 0, ridge)
+	# A pane's colour: pale, a glint along a diagonal now and then.
+	var glass := func(a: int, b: int) -> Color:
+		return pane * (1.22 if posmod(a - b, 11) == 0 else (1.08 if posmod(a - b, 11) == 1 else 1.0))
+	# The walls: the sill of planks, posts at the corners and every cell, a rail halfway, glass between.
+	for y in eaves:
+		for k in n:
+			for side in 4:
+				var p := Vector3i(k, y, 0) if side == 0 else (Vector3i(k, y, n - 1) if side == 1 \
+					else (Vector3i(0, y, k) if side == 2 else Vector3i(n - 1, y, k)))
+				if side == 1 and k >= door[0] and k <= door[1] and y < door_top:
+					continue
+				var post: bool = k % 8 == 0 or k == n - 1 or (side == 1 and (k == door[0] - 1 or k == door[1] + 1))
+				if y < 2 or y == eaves - 1 or y == 8 or post:
+					m.set_voxel(p, dark if y == 0 else wood * (0.92 if post else 1.0))
+				else:
+					m.set_voxel(p, glass.call(k, y), false, false, true)
+	# The lintel over the doorway.
+	for x in range(door[0], door[1] + 1):
+		m.set_voxel(Vector3i(x, door_top, n - 1), wood)
+		m.set_voxel(Vector3i(x, door_top + 1, n - 1), wood)
+	# The roof: glass on rafters every cell, the ridge beam and the eaves of planks.
+	for z in n:
+		var y0: int = roof.call(z)
+		var y1: int = roof.call(z + 1) if z < mid else roof.call(z - 1)
+		for y in range(mini(y0, y1), maxi(y0, y1) + 1):
+			for x in n:
+				var p := Vector3i(x, y, z)
+				var top := (z == n / 2 - 1 or z == n / 2) and y >= eaves + ridge
+				var frame := x % 8 == 0 or x == n - 1 or top or z == 0 or z == n - 1
+				if frame:
+					m.set_voxel(p, wood * (1.06 if top else 0.96))
+				else:
+					m.set_voxel(p, glass.call(x, z) * 1.04, false, false, true)
+	# The gable ends east and west: glass under the roof, framed.
+	for z in n:
+		for y in range(eaves, roof.call(z)):
+			for x in [0, n - 1]:
+				if z % 8 == 0 or z == n - 1 or y == eaves:
+					m.set_voxel(Vector3i(x, y, z), wood)
+				else:
+					m.set_voxel(Vector3i(x, y, z), glass.call(z, y), false, false, true)
+	return m
+
+
 ## A log almost two cells long along x and thick (6 voxels across, rounded), its cut ends
 ## light with darker rings.
 static func _log() -> VoxelModel:
@@ -1884,6 +2029,54 @@ static func _log() -> VoxelModel:
 
 
 ## A branch with three twigs, leaves at their ends.
+## The colours of wild flowers' heads (a picked handful, a bouquet).
+const FLOWER_HEADS := [Color(0.86, 0.3, 0.26), Color(0.95, 0.85, 0.32), Color(0.96, 0.95, 0.9), Color(0.6, 0.45, 0.82),
+	Color(0.9, 0.5, 0.7)]
+
+
+## A loose handful of picked wild flowers lying on the ground: a few green stems, heads of many colours.
+static func _wild_flowers() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stem := Color(0.32, 0.52, 0.24)
+	for s: Array in [[Vector3i(-3, 0, 1), Vector3i(1, 0, 0)], [Vector3i(-2, 0, -2), Vector3i(1, 0, 1)],
+			[Vector3i(-3, 0, 3), Vector3i(1, 0, -1)]]:
+		var p: Vector3i = s[0]
+		for i in 5:
+			m.set_voxel(p + s[1] * i, stem * (0.9 if i % 2 == 0 else 1.0))
+	var heads := [Vector3i(2, 1, 1), Vector3i(2, 1, 3), Vector3i(1, 1, -1), Vector3i(3, 0, 2), Vector3i(2, 0, -1)]
+	for i in heads.size():
+		m.set_voxel(heads[i], FLOWER_HEADS[i % FLOWER_HEADS.size()])
+	return m
+
+
+## A bouquet lying on its side: stems gathered and tied with a band of fibre, a round fan of heads of many
+## colours among leaves at its top end (east).
+static func _bouquet() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stem := Color(0.3, 0.5, 0.22)
+	var band := Color(0.72, 0.62, 0.36)
+	for x in range(-6, 1):
+		for z in range(-1, 1):
+			m.set_voxel(Vector3i(x, 0, z), stem * (0.88 if z < 0 else 1.0))
+	for z in range(-1, 1):
+		m.set_voxel(Vector3i(-3, 0, z), band)
+		m.set_voxel(Vector3i(-3, 1, z), band * 1.08)
+	var leaf := Color(0.36, 0.58, 0.26)
+	var i := 0
+	for z in range(-4, 4):
+		for x in range(1, 6):
+			var d := Vector2(x - 2.5, z + 0.5).length()
+			if d > 3.2:
+				continue
+			var y := 1 if d < 1.8 else 0
+			if (x * 3 + z * 5) % 4 == 0:
+				m.set_voxel(Vector3i(x, y, z), leaf * (0.85 if z > 0 else 1.0), true)
+			else:
+				m.set_voxel(Vector3i(x, y, z), FLOWER_HEADS[i % FLOWER_HEADS.size()] * (0.88 if z > 1 else 1.0))
+				i += 1
+	return m
+
+
 static func _branch() -> VoxelModel:
 	var m := VoxelModel.new()
 	var twig := Color(0.3, 0.21, 0.14)
@@ -2396,6 +2589,38 @@ static func _fish(back: Color, belly: Color, fin: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(-5, 0, -2), fin)
 	m.set_voxel(Vector3i(-5, 0, 2), fin)
 	m.set_voxel(Vector3i(0, 0, -2), fin)
+	return m
+
+
+## A crayfish lying, head to +x: a shell of segments, the tail ending in a fan, two claws held
+## forward on their arms, four legs a side, feelers and black eyes.
+static func _crayfish(body: Color, light: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	var dark := body * 0.78
+	for x in range(-4, 3):
+		var wide := 1 if x >= 0 else 0
+		for z in range(-wide, wide + 1):
+			m.set_voxel(Vector3i(x, 0, z), light if z == 0 and x % 2 == 0 else body)
+		if x >= -1 and x <= 1:
+			m.set_voxel(Vector3i(x, 1, 0), body)
+	for z in range(-1, 2):
+		m.set_voxel(Vector3i(-5, 0, z), dark)
+	m.set_voxel(Vector3i(-6, 0, -1), dark)
+	m.set_voxel(Vector3i(-6, 0, 1), dark)
+	for side: int in [-1, 1]:
+		for x in [-1, 0, 1]:
+			m.set_voxel(Vector3i(x, 0, side * 2), dark)
+		m.set_voxel(Vector3i(3, 0, side), body)
+		m.set_voxel(Vector3i(4, 0, side * 2), body)
+		m.set_voxel(Vector3i(5, 0, side * 2), light)
+		m.set_voxel(Vector3i(6, 0, side * 2), light)
+		m.set_voxel(Vector3i(6, 0, side * 3), body)
+		m.set_voxel(Vector3i(7, 0, side * 3), body)
+		m.set_voxel(Vector3i(7, 0, side), dark)
+		m.set_voxel(Vector3i(2, 1, side), Color(0.06, 0.06, 0.06))
+	m.set_voxel(Vector3i(3, 0, 0), body)
+	m.set_voxel(Vector3i(4, 0, 0), dark)
+	m.set_voxel(Vector3i(5, 0, 0), dark)
 	return m
 
 

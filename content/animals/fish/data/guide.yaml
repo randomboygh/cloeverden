@@ -1,0 +1,8 @@
+# The knowledge book's article on fish biting by hours and seasons: it opens with the first fish caught (fields as for
+# the core's guide.yaml).
+- id: fish_hours
+  title: "[animals.guide.fish_hours]"
+  description: "[animals.guide.fish_hours.about]"
+  order: 46
+  opens: fish
+  item: pike

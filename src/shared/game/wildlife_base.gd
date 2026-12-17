@@ -191,8 +191,9 @@ class Animal:
 	var target := Vector3.ZERO
 	var state := "wander"
 	## Why it does what `state` says, for the AI's debug (mind): what it flees ("person",
-	## "fire", "hurt", "alarm" — one of its flock fleeing — or the kind of the animal), what
-	## it hunts (the kind), "graze", "lead", "owner"; "" for nothing in particular.
+	## "fire", "hurt", "alarm" — one of its flock fleeing — "scarecrow", or the kind of the animal), what
+	## it hunts (the kind), "graze", "lead", "owner", "peck" (on its way to a ripe bed) and "pecking"; "" for
+	## nothing in particular.
 	var cause := ""
 	var hunger := 0.0
 	var think := 0.0
@@ -302,6 +303,8 @@ class Animal:
 	var wind := STAMINA
 	## The beast's body it eats (Wildlife.bodies: [chunk key, the drop]), [] for none.
 	var meal := []
+	## The ripe bed a bird that pecks (its species' `pecks`) comes down on or pecks (a cell), null for none.
+	var bed: Variant = null
 
 	## Off the ground, out of reach of those that walk.
 	func aloft() -> bool:
@@ -354,6 +357,10 @@ var _next_id := 0
 ## true for a light in a hand], and the seconds until it is looked for again.
 var _fires: Array = []
 var _fire_timer := 0.0
+## The scarecrows set down (an item's `scares_birds`), looked for with the fires: [middle, reach in world units].
+var _scarecrows: Array = []
+## The rules of the beds (WorldActions: ActionsFarm.bird_bed, peck), for the birds that peck; null for none.
+var farm
 ## Whether start ran, and the tamed animals of a save waiting for it (see add_tamed).
 var _started := false
 var _kept_tame: Array = []
@@ -384,10 +391,12 @@ func count(kind: String) -> int:
 
 ## How many of `kind` live around the people now: its `count`, or for one that comes
 ## after rain that share of it as there is water in the puddles (none in winter); none
-## of one not about in winter (`winter`) then.
+## of one not about in winter (`winter`) then, nor of one out of its `seasons`.
 func wanted(kind: String) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	if not spec.get("winter", true) and clock != null and clock.season == clock.WINTER:
+		return 0.0
+	if not in_season(spec, clock):
 		return 0.0
 	if under_ice_swimmer(spec):
 		return spec.count * density / DENSITY
@@ -483,6 +492,12 @@ func under_ice(x: float, z: float) -> float:
 
 ## Whether species `spec` swims under the ice of frozen water (a fish: one that swims
 ## and neither flies nor comes ashore).
+## Whether species `spec` is about in the season of `clock` (its `seasons`; any without a clock).
+static func in_season(spec: Dictionary, clock) -> bool:
+	var seasons: Array = spec.get("seasons", [])
+	return seasons.is_empty() or clock == null or clock.SEASON_IDS[clock.season] in seasons
+
+
 static func under_ice_swimmer(spec: Dictionary) -> bool:
 	return spec.swims and not spec.flies and not spec.ashore
 

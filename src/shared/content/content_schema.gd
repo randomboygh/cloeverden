@@ -266,6 +266,9 @@ const SCHEMAS := {
 		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
 		# a tap lights it or puts it out, lighting this far (world units) while lit (a candle).
 		"tabletop": {"type": "int", "min": 0, "max": 15, "default": 0},
+		# A shelf (the carved figurines'): the voxel levels over its `tabletop` it bears things at too, one on
+		# each cell a level (Placed.top_levels, tap_top).
+		"shelves": {"type": "list", "of": "int", "min": 1, "max": 31, "default": []},
 		"on_table": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a
@@ -286,6 +289,12 @@ const SCHEMAS := {
 		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).
 		"pins": {"type": "int", "min": 0, "max": 12, "default": 0},
 		"pins_across": {"type": "int", "min": 1, "max": 6, "default": 1},
+		# Set on a table, it wilts (a vase of flowers): after this many game days there it turns into `wilts_to`
+		# by itself (Placed.wilt); 0 never.
+		"wilts": {"type": "float", "min": 0.0, "default": 0.0},
+		"wilts_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# Taken off a table, it goes back into the bag as this instead (a wilted vase emptied gives its pot).
+		"cleared_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# A cross (core): set down by the world where a death's sack was once its days are up,
 		# telling who died there to those near, like a sign (Placed.put_grave); never in a bag.
 		"grave": {"type": "bool", "default": false},
@@ -395,6 +404,15 @@ const SCHEMAS := {
 		"fish_holds": {"type": "int", "min": 1, "default": 3},
 		"fish_days": {"type": "float", "min": 0.05, "default": 1.0},
 		"fish_bait": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
+		# A crayfish trap (ActionsTame.step_night_traps, backlog 2г.17): set down in fresh water (never the
+		# sea's), its `night_catch` crawls into it in the dark hours by itself, on average `night_mean` in a
+		# whole night with one of `night_bait` in it (one eaten a catch), `night_bare` of that without;
+		# `night_holds` at most. Frozen over, it catches nothing.
+		"night_catch": {"type": "ref:items", "soft": true, "default": "", "rel": "produces", "via": "trap"},
+		"night_mean": {"type": "float", "min": 0.0, "default": 2.0},
+		"night_bare": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.25},
+		"night_holds": {"type": "int", "min": 1, "default": 6},
+		"night_bait": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "consumes"},
 		# A beehive (Hives, backlog 2в.11): a store set down that bees settle in by themselves in spring and
 		# summer (its `hive_bees` put in a slot) on average in `hive_settle` days, where the flowers round it
 		# within `hive_reach` cells (plants' and trees' `nectar`) come to at least `hive_bloom` of the full
@@ -488,6 +506,10 @@ const SCHEMAS := {
 		# three colours of its cloth, light, middle and dark, as its icon and its `look` are
 		# drawn in (the trim keeps its own); a dye takes their place (Inventory.dye_of).
 		"cloth": {"type": "list", "of": "color", "len": 3, "default": []},
+		# The colours of its model (`model`) that a dye takes (VoxelModel.dyed), the main one first; and how much of
+		# the dye's colour they take (painted wood keeps its grain).
+		"model_cloth": {"type": "list", "of": "color", "default": []},
+		"dye_strength": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.75},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
@@ -523,6 +545,9 @@ const SCHEMAS := {
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
+		# A dye vat's reach in cells: the things set down that can be dyed (furniture, a rug) this near it are
+		# dyed anew or washed where they stand (Workshop.placed_to_redye).
+		"dye_reach": {"type": "float", "min": 0.0, "max": 16.0, "default": 6.0},
 		# A fire (`fuel_max`) that burns down to the end leaves these on its cell (ash;
 		# WorldActions.leave_ashes); one put out by rain or a hand leaves none.
 		"ashes": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "burn"},
@@ -540,6 +565,15 @@ const SCHEMAS := {
 		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
 		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
 		"shelter": {"type": "bool", "default": false},
+		# A greenhouse set down (backlog 2g item 21): the crops on the beds of its square live through
+		# the winter and grow there at this share of their pace; no rain or snow falls on them
+		# (ActionsFarm, Placed.greenhouse_over). 0 is none. `greenhouse_warm`: the pace there in
+		# the warm seasons (user pick 2026-12-17: a little faster than outside).
+		"greenhouse": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"greenhouse_warm": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.0},
+		# A scarecrow set down: the birds that peck ripe beds (a creature's `pecks`) keep off the beds within this
+		# many cells of it and fly off from there (Placed.is_scarecrow; 0: not a scarecrow).
+		"scares_birds": {"type": "float", "min": 0.0, "default": 0.0},
 		# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
 		# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
 		"vane": {"type": "bool", "default": false},
@@ -550,6 +584,15 @@ const SCHEMAS := {
 		"chime_gale": {"type": "float", "min": 0.0, "default": 30.0},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
+		# A training thing set down (a straw dummy, a straw target): a blow at it (a dummy) or a shot that hits it (a
+		# target) teaches the skill of this work role ("": none) `train_share` of what the same at a beast would, only
+		# while that skill is below level `train_until` (Training).
+		"trains": {"type": "word", "default": ""},
+		"train_share": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"train_until": {"type": "int", "min": 0, "max": 10, "default": 4},
+		# A target set down: shots hit it, and up to this many arrows or stones stick in it till a touch takes them
+		# back (0: not a target; Training).
+		"target": {"type": "int", "min": 0, "max": 12, "default": 0},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",
@@ -610,6 +653,14 @@ const SCHEMAS := {
 		# Whether it is about in winter: a butterfly or a duck (gone south) is not
 		# (Wildlife.wanted); those about at the first snow leave out of sight.
 		"winter": {"type": "bool", "default": true},
+		# The seasons it is about in (none listed: all): out of them it is not wanted
+		# (Wildlife.wanted) and those about leave out of sight, as `winter` false does in winter.
+		"seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
+		# A fish's hours of biting (none listed: any): the parts of the day (Clock.day_part)
+		# in which it comes to a float or a fish trap; out of them `off_hours` times as often
+		# (a fifth by default: a slack bite, the user's pick 2026-12-17; Fishing.hours_chance). The book tells them once caught.
+		"bites": {"type": "list", "of": "enum", "values": ["dawn", "day", "dusk", "night"], "default": []},
+		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
@@ -621,6 +672,10 @@ const SCHEMAS := {
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
 		"loves": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		# A bird that pecks the ripe beds it sees (crows): it comes down on one and pecks this many seconds, and then
+		# `peck_takes` of that bed's harvest is gone; never a bed a scarecrow keeps (an item's `scares_birds`). 0: never.
+		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
+		"peck_takes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"calls": {"type": "sound", "default": ""},
 		"alarm": {"type": "sound", "default": ""},
@@ -1086,7 +1141,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},
@@ -1137,7 +1192,7 @@ const SCHEMAS := {
 	},
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",
-			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling"]},
+			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant"]},
 		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
 		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# Items found now and then besides (wild seeds in the grass): item -> the chance
@@ -1178,6 +1233,9 @@ const SCHEMAS := {
 		# It comes up only after rain (Clock.shrooms; a puffball): grows on a soaked ground
 		# once the rain stops, each place a little sooner or later, and goes after some dry days.
 		"after_rain": {"type": "bool", "default": false},
+		# It comes up only in autumn, in a wave (Clock.autumn_wave): place by place from the first
+		# days of autumn, and goes at its end (honey fungus, porcini).
+		"autumn": {"type": "bool", "default": false},
 		# How far the tips of a custom plant, a crop or a sapling sway in the wind, as a share
 		# of a grass tuft's (grass.gdshader, PixelTextures.sway_texel); 0 stiff (a cactus, a puffball).
 		"sway": {"type": "float", "min": 0.0, "max": 2.0, "default": 1.0},
@@ -1199,13 +1257,21 @@ const SCHEMAS := {
 		# grows on (Grass._forest_floor; glowing mushrooms; a mushroom cave has its own count).
 		"forest_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.55},
 		# Of the ground cells beside a trunk (a tree's, a stump's, on their four sides, its foot at their level), the
-		# share where it comes up against the bark (Grass.at_trunk; mushrooms); 0 never.
+		# share where it comes up against the bark (Grass.at_trunk; mushrooms, and a custom plant: honey fungus); 0 never.
 		"trunks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A custom plant: the same share beside a stump or a trunk lying in the woods, in place of `trunks`
+		# (Grass.trunk_way; honey fungus); -1 as `trunks`.
+		"stumps": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
 		# A crop (kind crop, sown on a bed from an item with `crop`): the days it grows in
 		# the warm seasons on a wet bed until it is ripe (its last frame), and whether a
 		# scythe cuts it (grain, flax), not only hands and a sickle.
 		"grow_days": {"type": "float", "min": 0.0, "default": 0.0},
 		"mown": {"type": "bool", "default": false},
+		# A crop's giant (a plant of kind giant: one frame `across` 4, its `gives`): four ripe beds of the crop
+		# side by side (a square of 2x2) grow together into it, at the chance `giant_chance` when the last of
+		# them ripens (ActionsFarm.try_giant); reaped, it gives its own `gives` in place of theirs.
+		"giant": {"type": "ref:plants", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
+		"giant_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# A sapling (kind sapling, planted from an item with `crop` on open ground): the tree
 		# it becomes when it has grown its `grow_days`.
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},

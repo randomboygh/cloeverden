@@ -216,6 +216,10 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	var inv = who.inventory
 	if territory != null and not territory.may(who, spot, "build"):
 		return false
+	# A crayfish trap (`night_catch`) catches in fresh water only: not set down in the sea's.
+	if item.get("night_catch", "") != "" and world.sea(spot.x, spot.y, spot.z):
+		who.nag("put", "[needs_fresh_water_not_the_sea]")
+		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
 		return false
 	if not who.act("place"):
@@ -274,16 +278,16 @@ func take_up(who, e: Dictionary) -> bool:
 	var inv = who.inventory
 	var full: bool = e.items != null and not e.items.is_empty()
 	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them.
-	if (inv.add(e.item, 1, 0, e.items.to_dict()) if full else who.give(e.item, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
+	if (inv.add(e.item, 1, 0, e.items.to_dict(), Inventory.NORMAL, e.get("text", "")) if full else who.give(e.item, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	if full:
 		who.say(Lang.line("[1_with_things]", [Items.title(e.item)]))
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
-	for id: String in e.get("top", []):
+	for id: String in e.get("top", []) + e.get("stuck", []):
 		if id != "":
-			Inventory.give_or_lay(who, id, 1)
+			Inventory.give_or_lay(who, taken_as(id), 1)
 	# A door or a window taken out of a wall leaves ghost blocks of the wall's in its hole
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}
@@ -331,7 +335,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)

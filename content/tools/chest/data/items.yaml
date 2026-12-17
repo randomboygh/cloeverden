@@ -11,5 +11,8 @@
   stack: 1
   icon: chest
   model: chest
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#8c5d33", "#996638", "#a56e3c", "#a26c3b", "#7e542e", "#5b3a1e"]
+  dye_strength: 0.3
   prop: chest
   storage: 16

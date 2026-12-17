@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/training/bundle.yaml
+"[tools.training.bundle]": "Training"
+
+# content/tools/training/data/items.yaml
+"[tools.items.straw_target]": "Straw target"
+"[tools.items.straw_target.about]": "A round mat of coiled straw on a stand. Shoot at it with a bow, a sling or a spear to learn Hunting, up to level 4. What hits it sticks in it: touch the target to take it back."
+"[tools.items.straw_dummy]": "Straw dummy"
+"[tools.items.straw_dummy.about]": "A sack stuffed with straw on a post. Strike it with a weapon or your fists to learn Hunting, up to level 4."
+
+# content/tools/training/data/recipes.yaml
+"[tools.recipes.straw_target]": "Straw target"
+"[tools.recipes.straw_dummy]": "Straw dummy"

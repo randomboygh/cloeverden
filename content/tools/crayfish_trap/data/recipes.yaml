@@ -1,0 +1,33 @@
+# Recipes of the "Crayfish trap" bundle: the trap is woven by hand from "Resources" branches with a net of "Materials"
+# rope, fishing level 3 (the fish trap needs 2); five crayfish are boiled with a full waterskin ("Tools", given back
+# empty) in a clay pot (the potter's wheel; it stays in the bag) on the core's campfire, cooking level 1; with a carrot
+# of "Plants" they make two bowls of crayfish soup, cooking level 3. All the recipe fields are in docs/DATA_MODEL.md.
+- id: crayfish_trap
+  title: "[tools.recipes.crayfish_trap]"
+  makes: crayfish_trap
+  skill: fish
+  level: 3
+  needs: {resources:branch: 6, materials:cord: 3}
+  time: 8
+- id: boiled_crayfish
+  title: "[tools.recipes.boiled_crayfish]"
+  makes: boiled_crayfish
+  level: 1
+  count: 5
+  needs: {crayfish: 5, waterskin_full: 1}
+  keeps: {pot: 1}
+  also: [{item: waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: crayfish_soup
+  title: "[tools.recipes.crayfish_soup]"
+  makes: crayfish_soup
+  level: 3
+  count: 2
+  needs: {crayfish: 5, plants:carrot: 1, waterskin_full: 1}
+  keeps: {pot: 1}
+  also: [{item: waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6

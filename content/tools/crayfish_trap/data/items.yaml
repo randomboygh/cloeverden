@@ -1,0 +1,63 @@
+# Items of the "Crayfish trap" bundle of the "Tools and crafting" mod: a drum of net on hoops with a funnel at each
+# end, set down on the bottom of fresh water a cell deep (`in_water`; never the sea's). Crayfish crawl into it by
+# themselves in the dark hours, near players and far alike (`night_catch`): `night_mean` in a whole night on average
+# with one of `night_bait` in it (the "Fishing rod" bundle's bait, or raw meat or fish of "Animals"; one eaten a
+# crayfish), `night_bare` of that without; `night_holds` at most. Frozen over, it catches nothing. They stay in it
+# alive and do not spoil (`keeps`), taken out like from a chest (src/shared/game/actions_tame.gd).
+- id: crayfish_trap
+  title: "[tools.items.crayfish_trap]"
+  description: "[tools.items.crayfish_trap.about]"
+  era: core:primitive
+  weight: 1.5
+  stack: 1
+  icon: crayfish_trap
+  model: crayfish_trap
+  prop: crayfish_trap
+  storage: 4
+  category: stations
+  in_water: true
+  night_catch: crayfish
+  night_mean: 2.5
+  night_bare: 0.25
+  night_holds: 8
+  night_bait: [bait, animals:raw_meat, animals:roach, animals:perch]
+  keeps: 0.0
+# A crayfish from the trap: not eaten raw, it spoils in a day out of the water; boiled in a pot (recipes.yaml) it
+# turns red and is a good bite.
+- id: crayfish
+  title: "[tools.items.crayfish]"
+  description: "[tools.items.crayfish.about]"
+  weight: 0.1
+  stack: 20
+  spoils: 1.0
+  rots_to: core:rot
+  model: crayfish
+  icon: crayfish
+- id: boiled_crayfish
+  title: "[tools.items.boiled_crayfish]"
+  description: "[tools.items.boiled_crayfish.about]"
+  weight: 0.1
+  stack: 20
+  food: 5
+  heal: 1
+  drink: 1
+  spoils: 2
+  rots_to: core:rot
+  model: boiled_crayfish
+  icon: boiled_crayfish
+  anim: eat
+- id: crayfish_soup
+  title: "[tools.items.crayfish_soup]"
+  description: "[tools.items.crayfish_soup.about]"
+  weight: 0.4
+  stack: 5
+  food: 22
+  heal: 3
+  drink: 10
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: crayfish_soup
+  icon: crayfish_soup
+  anim: eat

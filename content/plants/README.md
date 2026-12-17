@@ -53,12 +53,14 @@ content/plants/
                         (kind: crop) from grain on a garden bed, a picture per frame for each growth stage
   turnip/, carrot/,     "Turnip", "Carrot", "Peas": crops (kind: crop) from seeds on a garden bed, a picture per frame for
   peas/                 each stage; seeds are sometimes found when cutting tall grass, herbs and flowers (the `finds` patch),
-                        the ripe ones give a harvest and seeds
+                        the ripe ones give a harvest and seeds; four ripe turnip or carrot beds side by side now and
+                        then grow into a giant one (kind: giant, the crop's `giant`, `giant_chance`)
   pumpkin/              "Pumpkin": a crop two cells wide (across: 2) from pumpkin seeds, picked off the wild pumpkin
                         of the steppe, savanna and forest steppe; the pumpkin keeps all winter, baked by the campfire
-                        into slices (cooking 1); carved with a knife round a candle in autumn into a pumpkin lantern
+                        into slices (cooking 1); a pumpkin scarecrow (farming 2, `scares_birds`: see tools/scarecrow); carved with a knife round a candle in autumn into a pumpkin lantern
                         (crafting 1), whose face glows (`glow_inside`); burned down it is an empty one a new candle lights
-                        (`refill_with`). Pictures: tools/art/plants/pumpkin_sunflower.py, the lantern tools/art/voxel_seasonal_art.gd
+                        (`refill_with`); a giant pumpkin as the giant turnip. Pictures: tools/art/plants/pumpkin_sunflower.py,
+                        the lantern tools/art/voxel_seasonal_art.gd, the giants tools/art/plants/giant_crops.py
   sunflower/            "Sunflower": a tall crop two cells wide from sunflower seeds, picked off the wild sunflower of
                         the steppe and forest steppe; seeds are eaten, roasted by the campfire (cooking 1) or pressed at
                         the quern into sunflower oil (cooking 2), which refills a lamp or lantern (lamp_oil)
@@ -74,7 +76,9 @@ content/plants/
   mushrooms/            "Mushrooms": mushrooms and glowing mushrooms, roasted mushrooms at a campfire; here and there on the
                         open meadows mushrooms come up in a fairy ring (`rings`), and sleep inside one rests faster and dreams;
                         morels come up on an old burn after a forest fire (`on: [resources:old_burn]`), drawn by
-                        tools/art/plants/fireweed.py
+                        tools/art/plants/fireweed.py; autumn's mushrooms come up in a wave only in autumn (`autumn`):
+                        honey fungus against stumps and trunks (`trunks`, `stumps`), porcini and chanterelles in the damp
+                        woods, fly agaric that sickens (`sickens`, `visions`), drawn by tools/art/plants/autumn_mushrooms.py
   mimosa/               "Shy mimosa": a low tropical plant (savanna, jungle) whose leaves fold as someone passes (`looks: shy`:
                         the second half of the frames is the plant folded)
   puffball/             "Giant puffball": a white ball on the meadows, picked to eat; picking breathes out spores (`puff`); comes up only after rain (`after_rain`), crushed underfoot (`crush`)
@@ -126,6 +130,10 @@ content/plants/
   wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
                         swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
                         is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`
+  bouquets/             "Bouquets": a flower patch (wild or sown) cut gives wild flowers, which wilt in the bag in 2 days;
+                        a bouquet of them (fibre-tied) and a pied wreath of wild flowers for the head (gathering 0); a pot
+                        and a bouquet make the vase of flowers (gathering 1), which wilts on a table in 3 days (`wilts`)
+                        into the wilted vase; taken off the table it gives the pot back
   marinade/             "Marinade": meat and fish of "Animals" kept with vinegar instead of salt (cooking level 2)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot

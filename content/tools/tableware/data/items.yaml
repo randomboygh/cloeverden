@@ -34,6 +34,8 @@
   icon: table_vase
   model: table_vase
   on_table: true
+  wilts: 3
+  wilts_to: wilted_vase
 - id: table_candle
   title: "[tools.items.table_candle]"
   description: "[tools.items.table_candle.about]"
@@ -43,3 +45,14 @@
   model: table_candle
   on_table: true
   top_light: 4.5
+# The vase of flowers gone over on a table (tools:table_vase's `wilts_to`): taken off the table it is emptied, and
+# only its pot goes back into the bag (`cleared_to`), ready for a new bouquet (plants/bouquets).
+- id: wilted_vase
+  title: "[tools.items.wilted_vase]"
+  description: "[tools.items.wilted_vase.about]"
+  weight: 1.0
+  stack: 4
+  icon: wilted_vase
+  model: wilted_vase
+  on_table: true
+  cleared_to: pot

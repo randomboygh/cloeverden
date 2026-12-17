@@ -136,6 +136,8 @@ const PROP_DRINK := "prop_drink"
 ## candle there, or takes the thing there back into the bag: [the table's cell, the cell tapped]
 ## (Placed.tap_top).
 const TOP_TAP := "top_tap"
+## Takes back what sticks in a straw target into the bag: [cell] (Placed.pluck).
+const PROP_PLUCK := "prop_pluck"
 ## Writes on a sign: [cell, text] (lines joined by "\n", Placed.write).
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
@@ -225,6 +227,9 @@ const REPAIR := "repair"
 ## Dyes a thing in a slot of the bag anew at a dye vat near, or washes it back to its
 ## own colours ("" for the dye): [slot, dye] (Workshop.redye).
 const REDYE := "redye"
+## Dyes a thing set down near a dye vat anew where it stands, or washes it ("" for the dye):
+## [cell, dye] (Workshop.redye_placed).
+const REDYE_THING := "redye_thing"
 ## Puts a stack into a slot of the bag or a chest: [from, i, to, j] (Inventory.put_into);
 ## a bag or chest is null for the player's bag, the cell of the chest, or (an int) the slot of
 ## the player's bag a bag or chest with things lies in (Inventory.open); so for the requests below.

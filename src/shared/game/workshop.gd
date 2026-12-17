@@ -22,6 +22,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -476,6 +477,75 @@ func redye(i: int, dye: String) -> bool:
 	inv.set_dye(i, dye)
 	who.say(Lang.line("[dyed_s]" if dye != "" else "[washed_s]", [Items.title(id)]))
 	return true
+
+
+## The things set down that can be dyed (Items.dyeable) within its `dye_reach` cells of a dye vat
+## near, nearest the vat first: each dyed anew or washed where it stands (redye_placed).
+func placed_to_redye() -> Array:
+	var p: Vector3 = who.position + Vector3(0.0, 0.5, 0.0)
+	var cell: float = WorldData.CELL
+	var c := p / cell
+	var r := REACH / cell
+	var found := {}
+	var out := []
+	for v: Dictionary in placed.near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
+		var reach: float = Items.get_item(v.item).get("dye_reach", 0.0)
+		if Items.get_item(v.item).get("washes", "") == "" or reach <= 0.0 or placed.center(v).distance_to(p) > REACH:
+			continue
+		var at: Vector3 = placed.center(v)
+		var vc := at / cell
+		var things := []
+		for e: Dictionary in placed.near(Vector2i(floori(vc.x - reach) - 1, floori(vc.z - reach) - 1),
+				Vector2i(floori(vc.x + reach), floori(vc.z + reach))):
+			var d: float = placed.center(e).distance_to(at)
+			if not found.has(e.cell) and Items.dyeable(e.item) and not placed.is_light(e) and d <= reach * cell:
+				found[e.cell] = true
+				things.append([d, e])
+		things.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		out.append_array(things.map(func(t: Array) -> Dictionary: return t[1]))
+	return out
+
+
+## Why thing `e` set down cannot be dyed with dye `dye` by a vat near (washed with the vat's `washes`
+## for `dye` ""); "" when it can.
+func why_not_redye_placed(e: Dictionary, dye: String) -> String:
+	if e.is_empty() or not Items.dyeable(e.item) or dye != "" and not Items.is_dye(dye):
+		return "[cannot_be_dyed]"
+	if not placed_to_redye().has(e):
+		var all := vats()
+		return Lang.line("[dyed_at_a_station]", [Items.title(all[0])]) if not all.is_empty() else "[cannot_be_dyed]"
+	if e.get("text", "") == dye:
+		return "[already_this_colour]"
+	var territory = placed.get("territory")
+	if territory != null and not territory.may(who, e.cell, "build"):
+		return "[this_is_someone_elses_territory]"
+	var needs := _redye_needs(dye)
+	if who.inventory.count(needs) < 1:
+		return Lang.line("[missing]", [Crafting.amounts_text({needs: 1})])
+	return ""
+
+
+## Dyes thing `e` set down by a vat near with a portion of dye `dye`, or washes it back to its own
+## colours (`dye` "") with a portion of the vat's `washes`; true if done.
+func redye_placed(e: Dictionary, dye: String) -> bool:
+	var why := why_not_redye_placed(e, dye)
+	if why != "":
+		who.nag("craft", why)
+		return false
+	var needs := _redye_needs(dye)
+	if not placed.dye(who, e, dye):
+		return false
+	who.inventory.remove(needs, 1)
+	who.say(Lang.line("[dyed_s]" if dye != "" else "[washed_s]", [Items.title(e.item)]))
+	return true
+
+
+## What dyeing anew with dye `dye` takes: the dye, or for washing ("") what the first vat washes with.
+static func _redye_needs(dye: String) -> String:
+	if dye != "":
+		return dye
+	var all := vats()
+	return Items.get_item(Items.get_item(all[0]).washes).id if not all.is_empty() else ""
 
 
 ## Repairs the tool in bag slot `i` with the materials of its `repair`; true if done.

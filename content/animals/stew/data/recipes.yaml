@@ -79,6 +79,28 @@
   at: core:campfire
   process: cook
   time: 5
+- id: fish_soup_from_burbot
+  title: "[animals.recipes.fish_soup_from_burbot]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {burbot: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_tench
+  title: "[animals.recipes.fish_soup_from_tench]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {tench: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
 - id: fish_soup_from_perch
   title: "[animals.recipes.fish_soup_from_perch]"
   makes: fish_soup

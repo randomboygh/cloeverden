@@ -66,6 +66,28 @@
   model: catfish
   icon: catfish
   anim: eat
+- id: burbot
+  title: "[animals.items.burbot]"
+  description: "[animals.items.burbot.about]"
+  weight: 1.0
+  stack: 10
+  food: 6
+  spoils: 1.5
+  rots_to: core:rot
+  model: burbot
+  icon: burbot
+  anim: eat
+- id: tench
+  title: "[animals.items.tench]"
+  description: "[animals.items.tench.about]"
+  weight: 0.6
+  stack: 10
+  food: 5
+  spoils: 1.5
+  rots_to: core:rot
+  model: tench
+  icon: tench
+  anim: eat
 - id: perch
   title: "[animals.items.perch]"
   description: "[animals.items.perch.about]"

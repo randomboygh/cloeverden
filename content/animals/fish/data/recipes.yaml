@@ -41,6 +41,20 @@
   at: core:campfire
   process: cook
   time: 3
+- id: roasted_fish_from_burbot
+  title: "[animals.recipes.roasted_fish_from_burbot]"
+  makes: roasted_fish
+  needs: {burbot: 1, resources:branch: 1}
+  at: core:campfire
+  process: cook
+  time: 3
+- id: roasted_fish_from_tench
+  title: "[animals.recipes.roasted_fish_from_tench]"
+  makes: roasted_fish
+  needs: {tench: 1, resources:branch: 1}
+  at: core:campfire
+  process: cook
+  time: 3
 - id: roasted_fish_from_perch
   title: "[animals.recipes.roasted_fish_from_perch]"
   makes: roasted_fish

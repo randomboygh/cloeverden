@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/training/bundle.yaml
+"[tools.training.bundle]": "Тренировка"
+
+# content/tools/training/data/items.yaml
+"[tools.items.straw_target]": "Соломенная мишень"
+"[tools.items.straw_target.about]": "Круглый мат из скрученной соломы на подставке. Стреляйте в неё из лука, пращи или бросайте копьё, чтобы учиться охоте до 4 уровня. Попавшее застревает в ней: коснитесь мишени, чтобы забрать."
+"[tools.items.straw_dummy]": "Соломенное чучело"
+"[tools.items.straw_dummy.about]": "Мешок, набитый соломой, на столбе. Бейте его оружием или кулаками, чтобы учиться охоте до 4 уровня."
+
+# content/tools/training/data/recipes.yaml
+"[tools.recipes.straw_target]": "Соломенная мишень"
+"[tools.recipes.straw_dummy]": "Соломенное чучело"

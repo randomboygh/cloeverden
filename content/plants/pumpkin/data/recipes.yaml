@@ -20,3 +20,13 @@
   tools: [knife]
   time: 6
   seasons: [autumn]
+# A pumpkin scarecrow at the workbench ("Tools and crafting"): as the scarecrow's of "Tools", a pumpkin for its head and
+# less straw; Farming level 2 (the user's pick 2026-12-17).
+- id: pumpkin_scarecrow
+  title: "[plants.recipes.pumpkin_scarecrow]"
+  makes: pumpkin_scarecrow
+  skill: farm
+  level: 2
+  needs: {materials:planks: 2, resources:fiber: 6, materials:cloth: 2, pumpkin: 1}
+  at: tools:workbench
+  time: 12

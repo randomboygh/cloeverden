@@ -169,6 +169,9 @@ FISH = [
          spots=[(5, 2), (7, 3), (9, 2), (6, 4)], spot="#6e5c38", whiskers=True),
     Fish("parrotfish", 11, 7, "#4cc4a8", "#2a8a78", "#c4f6e4", "#e878aa", bars=(5,)),
     Fish("catfish", 16, 6, "#5a5650", "#33302c", "#9a9a9c", "#46423e", whiskers=True),
+    Fish("burbot", 15, 5, "#7c6a44", "#463a24", "#c8b88c", "#5c4c30",
+         spots=[(4, 2), (7, 1), (9, 2), (11, 1), (6, 3)], spot="#3a3020", whiskers=True),
+    Fish("tench", 11, 6, "#9a9a48", "#4c5426", "#d8cc7c", "#3e4024"),
 ]
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "content", "animals")

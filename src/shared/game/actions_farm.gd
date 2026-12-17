@@ -20,7 +20,14 @@ extends "res://src/shared/game/actions_build.gd"
 ## семена», 2026-12-16): `water` on the surface of still water (a water lily), `bare` on open
 ## ground other than grass (a cactus on sand or stone), both growing without watering;
 ## `shade` on a bed or untilled ground under the crowns or by them (mushrooms, moss); else
-## on a bed or untilled ground anywhere.
+## on a bed or untilled ground anywhere. Now and then four ripe beds of one crop side by side
+## (a square of 2x2 in one chunk) grow together into its giant (ideas 2г item 20, try_giant),
+## reaped at once for the giant's own `gives`. Birds that peck (a creature's `pecks`, crows) come
+## down on a ripe crop and take a share of its harvest (peck, pecked_of: the record's eighth
+## field), unless a scarecrow keeps that bed (Wildlife; backlog 2г item 19).
+## Under a greenhouse (a thing set down whose item has `greenhouse`, Placed.greenhouse_over;
+## backlog 2g item 21) the crops are sown and grow in winter too, at that share of their pace,
+## in the warm seasons at its `greenhouse_warm` (faster), and no rain wets those beds.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -58,6 +65,10 @@ var _field_seen := {}
 var _rained_count := -1.0
 var _rained_at := 0.0
 var _field_walk := Sweep.new(FAR_FIELDS)
+## Whether any greenhouse stands (the beds' look asks for one only then).
+var _glass_on: bool:
+	get:
+		return placed != null and placed.has_greenhouses()
 
 
 ## A tap on `cell` with the hand in use, when it is farming work: a hoe tills, a can
@@ -356,7 +367,13 @@ func can_sow(item: Dictionary, cell: Vector3i) -> bool:
 		return can_root(cell, _seed_tree(item)) and clock.season != WINTER
 	if not Plants.is_crop(item.get("crop", "")):
 		return false
-	return clock.season != WINTER and _sow_fits(item.crop, cell)
+	return (clock.season != WINTER or under_glass(cell) > 0.0) and _sow_fits(item.crop, cell)
+
+
+## The share of its pace the crop on bed `cell` grows at under a greenhouse (Placed.greenhouse_over),
+## in winter or (`winter` false) in the warm seasons; 0 for none over it.
+func under_glass(cell: Vector3i, winter := true) -> float:
+	return placed.greenhouse_over(cell, winter) if placed != null else 0.0
 
 
 ## Plants item `id` on `cell` (see ActionsBuild.plant_at): a crop's seeds go on a bed (sow).
@@ -374,7 +391,7 @@ func plant_at(who, id: String, cell: Vector3i) -> bool:
 	if who.inventory.count(item.id) == 0:
 		who.nag("no_seed", Lang.line("[not_in_the_bag]", [Items.title(id)]))
 		return false
-	if clock.season == WINTER:
+	if clock.season == WINTER and (sapling or under_glass(cell) <= 0.0):
 		who.nag("winter", "[no_sowing_in_winter_wait]")
 		return false
 	if too_far(who, cell, Tools.PLACE_REACH) or not can_sow(item, cell):
@@ -761,6 +778,65 @@ func wild_sprouts(cell: Vector3i, crop: String) -> bool:
 	return rng.randf() < WILD_SPROUTS
 
 
+# --- Giant crops -------------------------------------------------------------------------
+
+
+## Bed `cell` has just ripened: the squares of four ripe beds of its crop round it (all in
+## its chunk, at its level, none a part of a giant yet) each roll the crop's `giant_chance`
+## (by the square and the day), and the first that wins grows into the crop's giant
+## (WorldData.giant_root: its records get their parts); whether one did.
+func try_giant(cell: Vector3i) -> bool:
+	var f: Variant = world.field_at(cell)
+	if f == null:
+		return false
+	var c: Dictionary = Plants.BY_ID.get(f[0], {})
+	var chance: float = c.get("giant_chance", 0.0)
+	if chance <= 0.0 or not Plants.BY_ID.has(c.get("giant", "")):
+		return false
+	var key := WorldData.chunk_key(cell.x, cell.z)
+	for part: Vector3i in WorldData.GIANT_PARTS:
+		var root := cell - part
+		if not _giant_fits(root, f[0], key):
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([root, f[0], clock.day, "giant"])
+		if rng.randf() >= chance:
+			continue
+		for i in WorldData.GIANT_PARTS.size():
+			var at: Vector3i = root + WorldData.GIANT_PARTS[i]
+			var g: Array = world.field_at(at)
+			while g.size() < 6:
+				g.append(["", Quality.NORMAL, 1.0][g.size() - 3])
+			if g.size() < 7:
+				g.append(i + 1)
+			else:
+				g[6] = i + 1
+			world.note_edit(at.x, at.z)
+		looks_changed.emit(key)
+		return true
+	return false
+
+
+## Whether the four beds from `root` (WorldData.GIANT_PARTS) are beds of ripe crop `crop`
+## in chunk `key` at one level, none a part of a giant.
+func _giant_fits(root: Vector3i, crop: String, key: Vector2i) -> bool:
+	for part: Vector3i in WorldData.GIANT_PARTS:
+		var at := root + part
+		if WorldData.chunk_key(at.x, at.z) != key or not Mat.is_bed(world.get_cell(at.x, at.y, at.z)):
+			return false
+		var g: Variant = world.field_at(at)
+		if g == null or g[0] != crop or not Plants.ripe(crop, g[1]) or g.size() > 6 and int(g[6]) > 0:
+			return false
+	return true
+
+
+## The giant crop bed `cell` is a part of (its plant id), "" for none (WorldData.giant_root).
+func giant_on(cell: Vector3i) -> String:
+	if world.giant_root(cell) == null:
+		return ""
+	return Plants.BY_ID.get(crop_on(cell), {}).get("giant", "")
+
+
 # --- Reaping ------------------------------------------------------------------------------
 
 
@@ -789,12 +865,31 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	var keys := {}
 	var gave := false
 	for c in cells:
-		var f: Array = world.field_at(c)
+		var f: Variant = world.field_at(c)
+		if f == null or f[0] == "":
+			# A bed of a giant reaped with another of its beds in this swing.
+			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([c, clock.day])
-		var gives := Plants.harvest([f[0]], rng)
+		var giant := giant_on(c)
+		var gives := Plants.harvest([giant if giant != "" else f[0]], rng)
+		var keep := 1.0 - pecked_of(f)
+		if keep < 1.0:
+			# What the birds pecked off (peck) is not there to reap.
+			for id: String in gives.keys():
+				gives[id] = floori(gives[id] * keep + rng.randf())
+				if gives[id] <= 0:
+					gives.erase(id)
 		var q := crop_quality(who, f, rng.randf_range(-1.0, 1.0))
-		world.set_field(c, ["", 0.0, f[2]] if Mat.is_bed(world.get_cell(c.x, c.y, c.z)) else null)
+		var lies := c
+		if giant != "":
+			# The whole giant comes in at once, lying at its root.
+			lies = world.giant_root(c)
+			for part: Vector3i in WorldData.GIANT_PARTS:
+				var at: Vector3i = lies + part
+				world.set_field(at, ["", 0.0, world.field_at(at)[2]])
+		else:
+			world.set_field(c, ["", 0.0, f[2]] if Mat.is_bed(world.get_cell(c.x, c.y, c.z)) else null)
 		keys[WorldData.chunk_key(c.x, c.z)] = true
 		if gives.is_empty():
 			continue
@@ -814,6 +909,56 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	if t.tool != "hand":
 		_wear(who, tool)
 	return done
+
+
+# --- The birds at the ripe beds (backlog 2г item 19) ------------------------------------
+
+
+## The share of bed record `f`'s harvest the birds pecked off (its eighth field; peck), 0 for none.
+static func pecked_of(f: Array) -> float:
+	return float(f[7]) if f.size() > 7 else 0.0
+
+
+## Whether a bird can peck at `cell`: a ripe crop there (on a bed or sown wild), not pecked yet, open to the sky
+## over it.
+func peckable(cell: Vector3i) -> bool:
+	var f: Variant = world.field_at(cell)
+	if f == null or f[0] == "" or Plants.is_sapling(f[0]) or pecked_of(f) > 0.0 or not Plants.ripe(f[0], f[1]):
+		return false
+	return world.roof_level(cell.x, cell.z) <= cell.y
+
+
+## The nearest bed within `reach` world units of `at` that a bird can peck (peckable) and `kept` (a Callable of
+## the cell) does not keep it off, null for none.
+func bird_bed(at: Vector3, reach: float, kept: Callable) -> Variant:
+	var lo := Vector2i(floori((at.x - reach) / CELL) >> WorldData.SHIFT, floori((at.z - reach) / CELL) >> WorldData.SHIFT)
+	var hi := Vector2i(floori((at.x + reach) / CELL) >> WorldData.SHIFT, floori((at.z + reach) / CELL) >> WorldData.SHIFT)
+	var best: Variant = null
+	var best_d := reach * reach
+	for kz in range(lo.y, hi.y + 1):
+		for kx in range(lo.x, hi.x + 1):
+			for cell: Vector3i in world.fields_in(Vector2i(kx, kz)):
+				var d := Vector2((cell.x + 0.5) * CELL - at.x, (cell.z + 0.5) * CELL - at.z).length_squared()
+				if d < best_d and peckable(cell) and not kept.call(cell):
+					best = cell
+					best_d = d
+	return best
+
+
+## A bird has pecked ripe bed `cell`: `share` of its harvest is gone (pecked_of), padding the record's fourth to
+## seventh fields (no tree, the normal quality, no fertiliser, no giant).
+func peck(cell: Vector3i, share: float) -> void:
+	var f: Variant = world.field_at(cell)
+	if f == null or share <= 0.0:
+		return
+	var pad := ["", Quality.NORMAL, 1.0, 0]
+	while f.size() < 7:
+		f.append(pad[f.size() - 3])
+	if f.size() < 8:
+		f.append(share)
+	else:
+		f[7] = share
+	world.note_edit(cell.x, cell.z)
 
 
 # --- The year of the beds -----------------------------------------------------------------
@@ -934,7 +1079,9 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			looks = looks or f[0] != ""
 			changed = true
 			continue
-		if rained >= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
+		# Under glass a crop lives through the winter, slower; no rain reaches it.
+		var glass := under_glass(cell, winter) if winter or rained >= 0.0 or _glass_on else 0.0
+		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
 			f[2] = rained + WET_DAYS
 			changed = true
 		var is_wet: bool = f[2] > now or dry_crop(f[0])
@@ -943,7 +1090,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if f[0] == "":
 			continue
 		var up := cell + Vector3i.UP
-		if winter or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
+		if winter and glass <= 0.0 or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
 			if bed:
 				f[0] = ""
 				f[1] = 0.0
@@ -955,8 +1102,10 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if not is_wet or Plants.ripe(f[0], f[1]):
 			continue
 		var before := Plants.stage(f[0], f[1])
-		f[1] += days * fed_of(f)
+		f[1] += days * fed_of(f) * (glass if glass > 0.0 else 1.0)
 		changed = changed or days > 0.0
+		if bed and Plants.ripe(f[0], f[1]):
+			try_giant(cell)
 		if Plants.stage(f[0], f[1]) != before:
 			looks = true
 			# A wild sowing comes up or is lost when its sprout first grows on.

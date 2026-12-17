@@ -6,7 +6,10 @@ extends "res://src/shared/game/wildlife_fight.gd"
 ## (crows, a fox) take what is left once the hunters, a threat to them, are gone. A body
 ## eaten past GNAWED becomes its item's `gnawed` (what is left of a carcass), and one
 ## eaten whole is gone. The bodies people leave are eaten the same way. A kill left
-## lies ROT_DAYS (WorldActions.expire_sacks takes it then).
+## lies ROT_DAYS (WorldActions.expire_sacks takes it then). A bird that pecks (its
+## species' `pecks`, crows) now and then comes down on a ripe bed it sees, pecks there and
+## takes its share of the harvest (ActionsFarm.peck); a scarecrow keeps the beds round it
+## and frightens such birds off (_scarecrows; backlog 2г item 19).
 
 
 ## Prey up to this share of the hunter's mass is eaten whole where it is caught.
@@ -25,6 +28,10 @@ const EAT_REACH := 0.6
 const ROT_DAYS := 3.0
 ## Seconds between the looks for bodies taken or gone (see _step_bodies).
 const BODY_EVERY := 2.0
+## The chance a bird that pecks, awake and calm, looks round for a ripe bed when it thinks (twice a second or so).
+const PECK_LOOK := 0.05
+## How near the middle of its bed a bird pecks, in world units.
+const PECK_REACH := 0.3
 
 ## The bodies of beasts on the ground: [chunk key, the drop (see WorldData.drops)], noted
 ## as they are left (note_body) and when the wildlife starts (find_bodies).
@@ -194,3 +201,71 @@ func _eat_step(a: Animal, spec: Dictionary, dt: float) -> void:
 		a.meal = []
 		a.state = "wander"
 		a.idle = rng.randf_range(LINGER.x, LINGER.y)
+
+
+## What a bird that pecks (`pecks` seconds a bed) does about the ripe beds: goes on to the one it chose and pecks
+## there, then takes its share (ActionsFarm.peck); now and then (PECK_LOOK) it chooses the nearest it sees that no
+## scarecrow keeps. False when it has no bed to go to.
+func _pecks(a: Animal, spec: Dictionary) -> bool:
+	var secs: float = spec.get("pecks", 0.0)
+	if secs <= 0.0 or farm == null or a.owner >= 0:
+		a.bed = null
+		return false
+	if a.state == "peck" and a.bed != null:
+		if not farm.peckable(a.bed) or _kept(a.bed):
+			# Reaped, pecked by another, or a scarecrow put up by it since.
+			a.bed = null
+			a.state = "wander"
+			a.cause = ""
+			return false
+		if a.flying or Vector2(a.pos.x - a.target.x, a.pos.z - a.target.z).length() > PECK_REACH:
+			return true
+		if a.cause != "pecking":
+			a.cause = "pecking"
+			a.idle = secs
+			return true
+		if a.idle > 0.0:
+			return true
+		farm.peck(a.bed, spec.get("peck_takes", 0.5))
+		a.bed = null
+		a.state = "wander"
+		a.cause = ""
+		a.idle = rng.randf_range(LINGER.x, LINGER.y)
+		return true
+	a.bed = null
+	if rng.randf() > PECK_LOOK:
+		return false
+	var bed: Variant = farm.bird_bed(a.pos, spec.sight, _kept)
+	if bed == null:
+		return false
+	a.bed = bed
+	a.state = "peck"
+	a.cause = "peck"
+	a.idle = 0.0
+	var x: float = (bed.x + rng.randf_range(0.3, 0.7)) * CELL
+	var z: float = (bed.z + rng.randf_range(0.3, 0.7)) * CELL
+	a.target = Vector3(x, _floor(spec, x, z), z)
+	if spec.flies:
+		_lift_off(a)
+	return true
+
+
+## Whether a scarecrow keeps the birds off bed `cell` (_scarecrows: it is within one's reach).
+func _kept(cell: Vector3i) -> bool:
+	for s: Array in _scarecrows:
+		var at: Vector3 = s[0]
+		if Vector2((cell.x + 0.5) * CELL - at.x, (cell.z + 0.5) * CELL - at.z).length() <= s[1]:
+			return true
+	return false
+
+
+## The scarecrow that frightens bird `a` that pecks (of species `spec`) off where it is on the ground, null for none:
+## the middle of the first whose reach it is within.
+func _scarecrow_near(a: Animal, spec: Dictionary) -> Variant:
+	if spec.get("pecks", 0.0) <= 0.0 or a.aloft() or a.owner >= 0:
+		return null
+	for s: Array in _scarecrows:
+		var at: Vector3 = s[0]
+		if Vector2(a.pos.x - at.x, a.pos.z - at.z).length() <= s[1]:
+			return at
+	return null

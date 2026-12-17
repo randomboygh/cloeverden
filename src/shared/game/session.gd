@@ -224,6 +224,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.rules = rules
 	wildlife.people = players
 	actions.wildlife = wildlife
+	actions.placed = placed
+	# The birds that peck the ripe beds (ActionsFarm.bird_bed, peck).
+	wildlife.farm = actions
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
@@ -475,6 +478,7 @@ func step_things(delta: float) -> void:
 	if _slow_wait >= SLOW_THINGS:
 		placed.step_spoil(_slow_days, clock.season == clock.WINTER, _slow_wait, players)
 		placed.melt(_slow_days, clock)
+		placed.wilt(clock.now())
 		_slow_wait = 0.0
 		_slow_days = 0.0
 	_sack_wait -= d

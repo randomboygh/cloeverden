@@ -149,6 +149,7 @@ func _run() -> void:
 		await _open_screens(shot)
 		await _open_bag(shot_name, shot)
 		await _build_and_farm(shot)
+		await _greenhouse(shot)
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _take_pictures(shot_name, shot)

@@ -1,0 +1,32 @@
+# Picked wild flowers and the bouquet tied of them (queue 2г item 3): both wilt in the bag (`spoils`, game days)
+# into rot. A bouquet in a pot is a vase of flowers for a table (tools:table_vase), which wilts there by itself
+# (its `wilts`, Placed.wilt). Fields as for the core's items.
+- id: wild_flowers
+  title: "[plants.items.wild_flowers]"
+  description: "[plants.items.wild_flowers.about]"
+  weight: 0.02
+  stack: 30
+  spoils: 2
+  rots_to: core:rot
+  model: wild_flowers
+  icon: wild_flowers
+- id: bouquet
+  title: "[plants.items.bouquet]"
+  description: "[plants.items.bouquet.about]"
+  weight: 0.15
+  stack: 4
+  spoils: 3
+  rots_to: core:rot
+  model: bouquet
+  icon: bouquet
+# A wreath of wild flowers worn on the head (user's pick 2026-12-17: its own pied look, apart from the evening
+# primrose wreath); only for beauty.
+- id: wild_wreath
+  title: "[plants.items.wild_wreath]"
+  description: "[plants.items.wild_wreath.about]"
+  weight: 0.05
+  stack: 1
+  icon: wild_wreath
+  wear_on: head
+  look: wild_wreath
+  warmth: 0

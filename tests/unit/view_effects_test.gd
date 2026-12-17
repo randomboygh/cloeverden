@@ -723,7 +723,7 @@ func _test_trunk_shadow_width() -> void:
 
 ## Every placed thing's merged mesh (VoxelModel.build_merged_mesh, optimization row 16) covers
 ## the very faces of its unmerged one with their colours and flags, cut by the floors' cut too,
-## and its caster (shape only) the same faces; and it is far lighter.
+## and its caster (shape only) the same faces but the glass's; and it is far lighter.
 func _test_merged_things() -> void:
 	var bad := []
 	var tris := [0, 0, 0]
@@ -745,7 +745,12 @@ func _test_merged_things() -> void:
 			var faces: Variant = _unit_faces(whole, false)
 			if _unit_faces(merged, false) != faces:
 				bad.append(kind)
-			if _unit_faces(shape, true) != _unit_faces(whole, true):
+			# Glass casts no shadow: the caster is the shape of the rest.
+			var opaque = model.get_script().new()
+			for p: Vector3i in model.voxels:
+				if not model.glass.has(p):
+					opaque.set_like(p, model, p)
+			if _unit_faces(shape, true) != _unit_faces(opaque.build_mesh(), true):
 				bad.append(kind + " (caster)")
 			tris[0] += whole.surface_get_array_index_len(0) / 3
 			tris[1] += merged.surface_get_array_index_len(0) / 3

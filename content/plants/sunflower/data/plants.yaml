@@ -12,6 +12,8 @@
   grows: field
   grow_days: 7
   gives: {sunflower_seeds: 14}
+  giant: giant_sunflower
+  giant_chance: 0.01
 # Wild sunflower (kind: custom, fields as for the evening primrose): a lower stalk with a smaller head, two cells
 # wide, in the steppe and the forest steppe; picked by hand for its seeds.
 - id: wild_sunflower
@@ -28,3 +30,11 @@
   gives: {sunflower_seeds: 4}
   winter: false
   biomes: [biomes:steppe, biomes:forest_steppe]
+# Giant sunflower (kind giant, as the giant turnip in plants/turnip): four ripe sunflower beds side by side grown together.
+- id: giant_sunflower
+  kind: giant
+  title: "[plants.plants.giant_sunflower]"
+  sprite: giant_sunflower
+  across: 2
+  sway: 0.15
+  gives: {sunflower_seeds: 70}

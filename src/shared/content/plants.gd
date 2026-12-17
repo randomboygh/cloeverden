@@ -16,10 +16,11 @@ const Content := preload("res://src/shared/content/content.gd")
 ## growth, the last one ripe; it grows only where it was sown on a bed (WorldData.fields).
 ## A sapling (kind `sapling`) is planted from a tree's seed on open ground, drawn a frame a
 ## stage the same way, and grown it becomes its `tree` (a species of Trees). A frame may be
-## `across` columns wide, drawn as that many cards side by side.
+## `across` columns wide, drawn as that many cards side by side. A giant (kind `giant`) is
+## the one frame four ripe beds of a crop grown together are drawn with (the crop's `giant`).
 const KINDS := {"TUFT": "tuft", "TALL": "tall_grass", "FLOWERS": "flowers", "HERBS": "herbs",
 	"EARS": "ears", "REEDS": "reeds", "MOSS": "moss", "MUSHROOMS": "mushrooms", "GLOW": "glow_mushrooms",
-	"CUSTOM": "custom", "CROP": "crop", "SAPLING": "sapling"}
+	"CUSTOM": "custom", "CROP": "crop", "SAPLING": "sapling", "GIANT": "giant"}
 
 static var TUFT := ""
 static var TALL := ""
@@ -53,6 +54,10 @@ static var GLOW_WOOD := 0.55
 ## The share of the ground cells beside a trunk where mushrooms come up against its bark (the mushrooms' `trunks`,
 ## Grass.at_trunk).
 static var TRUNK_SHARE := 0.0
+## The wild custom plants that come up against trunks too (their `trunks` or `stumps` above 0: honey fungus),
+## each [its first frame, its frames, the share by a standing trunk, by a stump or a lying one, its biomes (none:
+## anywhere)] (Grass._by_trunk).
+static var AT_TRUNKS: Array = []
 ## The custom plants that stop a body (`solid`: a cactus), id -> record; empty when no
 ## loaded plant does (Grass.solid_plant, Body), and whether all of them grow on `bare`
 ## ground (then none stands on grass).
@@ -78,6 +83,7 @@ static func refresh() -> void:
 	SOLID = {}
 	SOLID_BARE = true
 	SEED_ITEMS = {}
+	AT_TRUNKS = []
 	var frames := 0
 	for r in Content.records("plants"):
 		if r.get("rings", 0.0) > 0.0:
@@ -89,11 +95,15 @@ static func refresh() -> void:
 		if r.kind in [KINDS.CROP, KINDS.SAPLING]:
 			for item: String in r.get("gives", {}):
 				SEED_ITEMS[item] = true
-		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING]:
+		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING, KINDS.GIANT]:
 			var c: Dictionary = r.duplicate()
 			c.first = frames
 			frames += columns(r)
 			CUSTOM.append(c)
+			var stumps: float = r.get("stumps", -1.0)
+			if r.kind == KINDS.CUSTOM and (r.get("trunks", 0.0) > 0.0 or stumps > 0.0):
+				AT_TRUNKS.append([c.first, int(r.get("frames", 1)), float(r.get("trunks", 0.0)),
+					stumps if stumps >= 0.0 else float(r.get("trunks", 0.0)), r.get("biomes", [])])
 			if r.get("solid", false) and r.kind == KINDS.CUSTOM:
 				SOLID[r.id] = r
 				SOLID_BARE = SOLID_BARE and r.get("grows", "") == "bare"

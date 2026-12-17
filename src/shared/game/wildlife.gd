@@ -165,6 +165,12 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		threat_pos = fire
 		threat_d = a.pos.distance_to(fire)
 		threat_what = "fire"
+	# A bird that pecks the beds flies off from a scarecrow it comes down by.
+	var scarecrow: Variant = _scarecrow_near(a, spec)
+	if scarecrow != null and a.pos.distance_to(scarecrow) < threat_d:
+		threat_pos = scarecrow
+		threat_d = a.pos.distance_to(scarecrow)
+		threat_what = "scarecrow"
 	if a.hurt > 0.0:
 		# A hit one flees from where it was hit, whether it fears people or not.
 		threat_pos = a.hurt_from
@@ -284,6 +290,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			a.target = a.foot
 		return
 	if _feeds(a, spec):
+		return
+	if _pecks(a, spec):
 		return
 	# A hunter out of breath gives up the chase, and starts a new one with some wind back.
 	var winded: bool = a.wind <= 0.0 or (a.state != "hunt" and a.wind < STAMINA * 0.5)

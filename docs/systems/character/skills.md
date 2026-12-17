@@ -72,6 +72,15 @@ carrying limit on the back, `CARRY_OVER` (2) past it; its `carry` (60) adds an e
 the limit (`SkillSet.carry_bonus`): 40 kg at none, 100 kg at the last. `Character._on_skills_changed` sets
 `Inventory.weight_limit` whenever the points change, on the server and on a client's copy (told by `SKILLS`),
 so the limit needs no field of its own on the wire or in the save.
+Training things (backlog 2г item 13, the bundle `tools/training`): a blow of a weapon or the bare hand at a straw
+dummy (`ActionsFight._strike_dummy`, after no player or beast was in front; a tap on it, `WorldActions.dig_at`) and a
+shot that hits a straw target (`ActionsFight.shoot`: the first target on the shot's way, `Placed.training_at`, missed
+by `miss_chance` as a beast is) teach the skill of their item's `trains` (Hunting) `train_share` (0.5) of the
+weapon's swing seconds, only while that skill is below level `train_until` (4) (`ActionsFight.train`). An arrow or a
+stone sticks in the target (`Placed.stick`, its `stuck`, up to its item's `target`, saved and sent with it; drawn by
+`src/client/game/target_look.gd`); a thrown spear, or a shot at a full target, falls at its foot. A touch with no
+weapon that shoots takes them back into the bag (`Protocol.PROP_PLUCK`, `Placed.pluck`); taken up, the target gives
+them back too.
 Digging out a block placed by a player and placing it again where such a one was dug out give no experience
 (`WorldActions._built`, `_undone`, not in the save). A skill makes the hand better, not the tool (the balance
 model `docs/balance/GAME_BALANCE_DESIGN.md`): the time of a stroke and of a recipe × `pace` (down to 1 / (1 +
@@ -110,16 +119,17 @@ multiplies all points (`SkillSet.rate`).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars, 3 the copper tools, 4 platinum and the bellows,
 5 bronze and its tools, 6 the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings (the pearl ring too), the crystal pendant, the gold and
 silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
-safe. Crafting: 1 the pumpkin lantern (autumn), the wind chime of shells, the insect net, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, bone skates, 3
-the insect case, dyes, bone glue, the bloomery, the fireplace, the tarred cloak, the pearl necklace, 4 the lantern, glow lamps, the laid table, 5 the
-large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
+safe. Crafting: 1 the straw target and dummy, the pumpkin lantern (autumn), the wind chime of shells, the insect net, the carved hare and the figurine shelf, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, bone skates, the carved duck, 3
+the insect case, dyes, the carved horse, bone glue, the bloomery, the fireplace, the tarred cloak, the pearl necklace, 4 the lantern, glow lamps, the laid table, the carved figure, 5 the
+large canvas, the gusli and the carved fox, 6 the copper ring and the carved deer, 7 the boat and the carved bear, 8 the composite bow, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
-nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, baked pumpkin, roasted seeds, 2 stews and chowders, pastila, sunflower oil, 3 smoking and the marinade, 4 flatbread, beer wort,
+nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, baked pumpkin, roasted seeds, boiled crayfish, 2 stews and chowders, pastila, sunflower oil, 3 smoking, the marinade and crayfish soup, 4 flatbread, beer wort,
 apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows. Gathering: 1 the door wreath and
 the spruce wreath (winter), 2 the spruce garland (winter).
-Gathering: 1 the wicker bag, bracelet, door wreath, 2 the grass cape and bast shoes, 3 the vase and flower frame.
+Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the vase with a bouquet, 2 the grass cape and
+bast shoes, 3 the vase and flower frame.
 Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture, 4 the sundial.
-Fishing 2 the trap, winter rod and ice auger; Hunting 2 the snare; Farming 2 compost. The character tab's hint names
+Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse. The character tab's hint names
 what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
 and how many more): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a

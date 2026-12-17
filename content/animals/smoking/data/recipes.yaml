@@ -71,6 +71,24 @@
   at: smokehouse
   process: cook
   time: 15
+- id: smoked_fish_from_burbot
+  title: "[animals.recipes.smoked_fish_from_burbot]"
+  makes: smoked_fish
+  level: 3
+  count: 2
+  needs: {burbot: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_tench
+  title: "[animals.recipes.smoked_fish_from_tench]"
+  makes: smoked_fish
+  level: 3
+  count: 2
+  needs: {tench: 2}
+  at: smokehouse
+  process: cook
+  time: 15
 - id: smoked_fish_from_perch
   title: "[animals.recipes.smoked_fish_from_perch]"
   makes: smoked_fish

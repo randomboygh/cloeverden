@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/crayfish_trap/bundle.yaml
+"[tools.crayfish_trap.bundle]": "Раколовка"
+
+# content/tools/crayfish_trap/data/items.yaml
+"[tools.items.crayfish_trap]": "Раколовка"
+"[tools.items.crayfish_trap.about]": "Барабан из сетки на обручах с воронками с обеих сторон. Поставь её на дно реки или озера глубиной в одну клетку: ночью раки сами заползают внутрь, к утру с наживкой (черви, сырое мясо или рыба) обычно два-три, без неё редко. Вмещает восемь, и в ней они живые."
+"[tools.items.crayfish]": "Рак"
+"[tools.items.crayfish.about]": "Живой рак из раколовки. Сырым не едят: свари в котелке на костре. Без воды живёт только день."
+"[tools.items.boiled_crayfish]": "Варёный рак"
+"[tools.items.boiled_crayfish.about]": "Красный из котелка, солоноватый и сладкий. Маленькое, но вкусное угощение."
+"[tools.items.crayfish_soup]": "Раковый суп"
+"[tools.items.crayfish_soup.about]": "Красная похлёбка из раков с морковью. Сытная и согревает."
+
+# content/tools/crayfish_trap/data/recipes.yaml
+"[tools.recipes.crayfish_trap]": "Раколовка"
+"[tools.recipes.boiled_crayfish]": "Варёные раки"
+"[tools.recipes.crayfish_soup]": "Раковый суп"

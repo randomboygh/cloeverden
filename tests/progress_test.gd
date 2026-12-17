@@ -44,8 +44,12 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
-## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place).
-const PLACE_ROUNDS := 4
+## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place). The
+## rounds of one thing are counted over the whole way: cranberries sought for the jam took 5
+## of a bank plant's 8 trips of 4 rounds, so for the dyes late in the run the last 3 found
+## none and the spiral of _trip missed the water (CI of #1416 twice); 8 rounds go on to
+## places farther out (the last ring starting ~2900 cells away).
+const PLACE_ROUNDS := 8
 ## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
 ## looking for clay after it, so the whole way has room for a few more recipes that send it out.
 const ALL_TRIPS := 128
@@ -238,7 +242,8 @@ func _raw() -> Dictionary:
 		# burn back with them. Given, unless the world gives it some other way too.
 		var grounds: Array = p.get("on", [])
 		for id in p.gives:
-			if p.kind != "crop" and grounds.is_empty():
+			# A giant (four beds of a crop grown together) grows only of its crop.
+			if not p.kind in ["crop", "giant"] and grounds.is_empty():
 				have[Items.get_item(id).get("id", id)] = true
 			elif not grounds.is_empty():
 				given[Items.get_item(id).get("id", id)] = "picked on %s" % ", ".join(grounds)
@@ -284,6 +289,12 @@ func _raw() -> Dictionary:
 			if float(a.chance) < 0.5 and not Crafting.RECIPES.any(func(o: Dictionary) -> bool: return o.makes == a.item):
 				given[a.item] = "now and then on the side of %s" % r.title
 				by_luck[a.item] = true
+	# A crayfish trap set in water fills by itself over the nights (`night_catch`, wildlife_test plays it):
+	# given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		var caught: String = Items.get_item(it).get("night_catch", "")
+		if caught != "":
+			given[Items.get_item(caught).get("id", caught)] = "what crawls into a %s at night" % Items.title(it)
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"
@@ -802,6 +813,9 @@ func _gather(id: String) -> bool:
 	# flax), then a sown one.
 	for pass_ in 3:
 		for p: Dictionary in Plants.BY_ID.values():
+			if p.kind == "giant":
+				# Never wild: four ripe beds of its crop grow together into it, now and then.
+				continue
 			var sown: bool = p.kind in ["crop", "sapling"]
 			var anywhere: bool = p.get("biomes", []).is_empty()
 			if [not sown and anywhere, not sown and not anywhere, sown][pass_] and (p.gives.has(id) or p.gives.has(id.get_slice(":", 1))):
@@ -938,6 +952,11 @@ func _hunt(id: String) -> bool:
 		prey.pos if prey != null else Vector3.ZERO, main.host.player.position])
 
 
+## The fishing window round the camp and where it was laid out (`_fish`).
+var _fish_lay := {}
+var _fish_lay_at := Vector2i.ZERO
+
+
 ## Fish `id`: from the layout of the land round the camp, the nearest shore by water of a
 ## biome where a fish that is caught as it lives, the player carried there, bait on the
 ## hook, and the rod cast into the water with the action button; once a fish bites at
@@ -961,7 +980,12 @@ func _fish(id: String) -> bool:
 	const N := 400
 	var x0 := floori(camp.x / CELL) - N * STEP / 2
 	var z0 := floori(camp.z / CELL) - N * STEP / 2
-	var lay: Dictionary = main.gen.lay_out(x0, z0, N, N, STEP)
+	# The window round the camp is laid out once a run: 3-4 s a lay-out on CI, and the
+	# hunting part fishes some 40 times (#1416 timed out at 1500 s).
+	if _fish_lay.is_empty() or _fish_lay_at != Vector2i(x0, z0):
+		_fish_lay = main.gen.lay_out(x0, z0, N, N, STEP)
+		_fish_lay_at = Vector2i(x0, z0)
+	var lay: Dictionary = _fish_lay
 	var shores := []
 	for j in N * N:
 		if lay.water[j] >= 0:
@@ -1310,8 +1334,22 @@ func _tree_biomes(seed: String) -> Array:
 	return out
 
 
-## Cuts grass by hand where it gives `id`: on grass with plant `plant` on it when given.
+## Cuts grass by hand where it gives `id`: on grass with plant `plant` on it when given. One that comes up only in
+## autumn's wave (Plants `autumn`: honey fungus, porcini) is looked for in the middle of autumn, the season put back after.
 func _mow(id: String, plant: String) -> bool:
+	if not Plants.BY_ID.get(plant, {}).get("autumn", false):
+		return await _mow_now(id, plant)
+	var clock = main.session.clock
+	var was := [clock.season, clock.season_clock]
+	clock.season = clock.AUTUMN
+	clock.season_clock = clock.season_days * 0.5
+	var ok: bool = await _mow_now(id, plant)
+	clock.season = was[0]
+	clock.season_clock = was[1]
+	return ok
+
+
+func _mow_now(id: String, plant: String) -> bool:
 	main.controls.put_in_hand("", -1, false)
 	var w = main.world
 	if Plants.BY_ID.get(plant, {}).get("after_rain", false):

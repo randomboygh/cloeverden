@@ -203,6 +203,10 @@ shrooms={
 "type": "float",
 "value": 0.0
 }
+autumn_shrooms={
+"type": "float",
+"value": 0.0
+}
 berry_amount={
 "type": "float",
 "value": 1.0

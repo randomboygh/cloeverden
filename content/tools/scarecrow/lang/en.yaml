@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/scarecrow/bundle.yaml
+"[tools.scarecrow.bundle]": "Scarecrow"
+
+# content/tools/scarecrow/data/items.yaml
+"[tools.items.scarecrow]": "Scarecrow"
+"[tools.items.scarecrow.about]": "An old shirt on a pole, stuffed with straw, a sack head under a straw hat. Crows will not land on the ripe beds within 8 cells of it and fly off from it."
+
+# content/tools/scarecrow/data/recipes.yaml
+"[tools.recipes.scarecrow]": "Scarecrow"
