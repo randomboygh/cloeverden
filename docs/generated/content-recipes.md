@@ -17,9 +17,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 253 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 256 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 71 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
-| Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
+| Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 84 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
@@ -103,6 +103,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bellows `tools:bellows` | Bellows ×1 | Leather ×2, Planks ×4, Cord ×1 | — | Workbench | — | 10 s | Smithing 4 | 5 | 2. Wood, bone and leather | — |
 | Glass jar `tools:glow_lamp_empty` | Glass jar ×1 | Glass ×2, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
 | Mushroom lamp `tools:glow_lamp` | Mushroom lamp ×1 | Glass jar ×1, Glowing mushroom ×4 | — | hands | — | 2 s | Craftsmanship 4 | 8 | 3. Pottery and early metalworking | — |
+| Gold pan `tools:gold_pan` | Gold pan ×1 | Log ×1 | — | hands | knife | 8 s | Craftsmanship 1 | 4 | 1. Primitive tools | Gold pan of planks `tools:gold_pan_from_planks` |
+| Gold pan of planks `tools:gold_pan_from_planks` | Gold pan ×1 | Planks ×2 | — | Workbench | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | Gold pan `tools:gold_pan` |
+| Copper gold pan `tools:copper_gold_pan` | Copper gold pan ×1 | Copper ingot ×2 | — | Anvil | — | 8 s | Smithing 2 | 14 | 5. Iron | — |
 | Greenhouse `tools:greenhouse` | Greenhouse ×1 | Glass ×12, Planks ×8, Cord ×4 | — | Workbench | — | 20 s | Farm 4 | 7 | 3. Pottery and early metalworking | — |
 | Hatch `tools:hatch` | Hatch ×1 | Planks ×3 | — | Workbench | — | 4 s | — | 5 | 1. Primitive tools | — |
 | Hatch 2×2 `tools:hatch_2x2` | Hatch 2×2 ×1 | Planks ×10 | — | Workbench | — | 8 s | Building 1 | 5 | 1. Primitive tools | — |
@@ -365,9 +368,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bloom `materials:iron_bloom` | Bloom ×1 | Iron ore ×2, Charcoal ×1 | — | Bloomery | — | 10 s | Smithing 6 | 11 | 5. Iron | — |
 | Iron ingot `materials:iron_bar` | Iron ingot ×2 | Bloom ×1, Charcoal ×1 | — | Forge | — | 6 s | Smithing 7 | 12 | 5. Iron | — |
 | Tin ingot `materials:tin_bar` | Tin ingot ×1 | Tin ore ×2, Charcoal ×1 | — | Forge | — | 6 s | Smithing 1 | 8 | 3. Pottery and early metalworking | — |
-| Gold ingot `materials:gold_bar` | Gold ingot ×1 | Gold ore ×2, Charcoal ×1 | — | Forge | — | 8 s | Smithing 2 | 11 | 4. Bronze | — |
+| Gold ingot `materials:gold_bar` | Gold ingot ×1 | Gold ore ×2, Charcoal ×1 | — | Forge | — | 8 s | Smithing 2 | 11 | 4. Bronze | Gold bar from grains `tools:gold_bar_from_gold_grain` |
 | Platinum ingot `materials:platinum_bar` | Platinum ingot ×1 | Platinum ore ×3, Charcoal ×2 | — | Forge | — | 12 s | Smithing 4 | 11 | 4. Bronze | — |
 | Silver ingot `materials:silver_bar` | Silver ingot ×1 | Silver ore ×2, Charcoal ×1 | — | Forge | — | 7 s | Smithing 2 | 11 | 4. Bronze | — |
+| Gold bar from grains `tools:gold_bar_from_gold_grain` | Gold ingot ×1 | Grains of gold ×6, Charcoal ×1 | — | Forge | — | 8 s | Smithing 2 | 6 | 3. Pottery and early metalworking | Gold ingot `materials:gold_bar` |
 | Brick `tools:brick` | Brick ×1 | Clay ×1 | — | Kiln | — | 4 s | Craftsmanship 2 | 4 | 3. Pottery and early metalworking | — |
 | Charcoal `tools:charcoal` | Charcoal ×2 | Log ×1 | — | Kiln | — | 6 s | Chopping 3 | 4 | 3. Pottery and early metalworking | — |
 | Clay pot `tools:pot` | Clay pot ×1 | Raw pot ×1 | — | Kiln | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
