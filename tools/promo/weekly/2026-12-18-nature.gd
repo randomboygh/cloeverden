@@ -24,13 +24,16 @@ static var SHOTS := {
 		"beasts": [["animals:butterfly", 2, 0, "wander"], ["animals:butterfly", 4, -3, "wander", "free"],
 			["animals:butterfly", -3, -2, "wander", "free"]],
 		"acts": [[60, 60, "front", "e"]], "frames_every": 160}),
-	# Fireflies in a jar (#1405): a calm summer night on a lawn, the fireflies about, a jar of them blinking
-	# yellow-green in the hand, lighting the one who holds it.
+	# Fireflies in a jar (#1405): a calm summer night on a lawn, the fireflies about; the empty jar swung after them
+	# until it catches them (#1442 keeps it in the hand), then it blinks yellow-green and lights the one who holds it.
 	"nature-fireflies": CLIP.merged({"time": 0.95, "season": 1, "moon": 1.0, "weather": "clear", "find": "lawn",
 		"find_margin": 6, "warm": true, "gust": 0.0,
 		"looks": {"build": "stocky", "skin": 6, "hair": "bob", "hair_colour": 0, "eyes": 1, "on_face": "glasses"},
 		"wear": ["tools:gold_circlet", "animals:poncho", "tools:linen_trousers", "tools:moccasins", "tools:crystal_pendant"],
-		"hands": {"tool": "tools:firefly_jar", "other": "animals:cord_net", "facing": "s"}, "frames_every": 165}),
+		"hands": {"tool": "tools:glow_lamp_empty", "other": "animals:cord_net", "facing": "s"},
+		"acts": [[30, 30, "front", "s", "tools:glow_lamp_empty"], [58, 58, "front", "s", "tools:glow_lamp_empty"],
+			[86, 86, "front", "s", "tools:glow_lamp_empty"], [114, 114, "front", "s", "tools:glow_lamp_empty"]],
+		"frames_every": 165}),
 	# Flowers over ore (#1427): a patch of goldbloom on a meadow, gold in the stone under it.
 	"nature-ore": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:goldbloom", "warm": true,
 		"looks": {"build": "thin", "figure": "curvy", "skin": 8, "hair": "long", "hair_colour": 7, "eyes": 4, "on_face": "nose_ring"},
