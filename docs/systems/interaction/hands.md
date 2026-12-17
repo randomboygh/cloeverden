@@ -109,6 +109,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   as a hunt's body (`body`, `tint`, `Wildlife.note_body`, `drops_changed`), and the snare is full while a body
   lies within `TRAP_NEAR` (`snared`). Far from players a swimmer (the duck) is caught only with water within the
   snare's reach, looked at while its chunk is kept and remembered by cell (`trap_by_water`))
+  ← `actions_catch.gd` (the insect net, backlog 2г item 12, bundle `animals/insects`: the action button with a
+  tool of class `net` in the hand, or a tap anywhere with it (`dig_at`, toward the cell), swings the net
+  (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
+  in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
+  into the bag as that item and leaves the world (`Wildlife.take`); with none, a sweep over what is in front
+  (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
+  (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
+  `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
+  a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the water column ahead within `LAUNCH_REACH`, the whole
   hull `Body.HULL` on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on

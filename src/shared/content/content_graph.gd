@@ -88,7 +88,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
-	"wash": "washed up by a storm on", "tread": "trodden from"}
+	"wash": "washed up by a storm on", "tread": "trodden from", "net": "caught with a net from"}
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
 ## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
@@ -170,6 +170,16 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# Caught with a net (ActionsCatch): off its creature, or swept out of the grass, flowers or water.
+		if item.get("insect", false):
+			var of: String = item.get("insect_of", "")
+			_way("items/" + id, "net", "creatures/" + of if of != "" else "", ["tool/net"])
+			# Its use: pinned in a case on a wall (an item with `pins`, Placed.tap_pin).
+			for case: String in Items.IDS:
+				if int(Items.get_item(case).get("pins", 0)) > 0:
+					if not uses.has("items/" + id):
+						uses["items/" + id] = []
+					uses["items/" + id].append(["pinned_in", "placed/" + case])
 		# A shake of a broadleaf tree in leaf now and then drops it (a wasp nest, ActionsGather._from_tree).
 		if float(item.get("shaken_off", 0.0)) > 0.0:
 			for t: Dictionary in Content.records("trees"):

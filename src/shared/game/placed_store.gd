@@ -332,7 +332,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
-	if rec.get("tabletop", 0) > 0:
+	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)))
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item):
 		e.text = sign_text(item, str(more.get("text", "")))
@@ -388,16 +388,20 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 
 
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
-## the lit ones `top_lit` (a bit a slot, only those with `top_light`).
+## the lit ones `top_lit` (a bit a slot, only those with `top_light`); a case for insects its insects.
 func _set_top(e: Dictionary, top: Variant, top_lit: int) -> void:
 	var n := size_of(e.item)
+	# A case for insects (`pins`) holds insects in its places instead (Placed.tap_pin).
+	var pins := int(Items.get_item(e.item).get("pins", 0))
 	var things: Array = []
 	var lit := 0
-	for slot in n * n:
+	for slot in (pins if pins > 0 else n * n):
 		var id := ""
 		if top is Array and slot < top.size() and top[slot] is String and Items.has(Items.canon(top[slot])):
 			var rec := Items.get_item(Items.canon(top[slot]))
-			if rec.get("on_table", false):
+			if pins > 0:
+				id = rec.id if rec.get("insect", false) else ""
+			elif rec.get("on_table", false):
 				id = rec.id
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:
 					lit |= 1 << slot

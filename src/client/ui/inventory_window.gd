@@ -1462,7 +1462,40 @@ func _chest_line(e: Dictionary) -> Control:
 	var kind: String = Items.get_item(e.item).get("prop", "none")
 	if not UiStyle.ICONS.has(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
-	return Kit.section(kind, Lang.t(Items.title(e.item)))
+	var line := Kit.section(kind, Lang.t(Items.title(e.item)))
+	var longer := _keeps_longer(e)
+	if longer > 1.0:
+		# After the picture, paler: «(clock ×N)», how many times longer food keeps here.
+		var tag := HBoxContainer.new()
+		tag.add_theme_constant_override("separation", 2)
+		tag.modulate.a = 0.6
+		tag.mouse_filter = Control.MOUSE_FILTER_PASS
+		tag.tooltip_text = "[food_keeps_longer_here]"
+		var clock := TextureRect.new()
+		clock.texture = UiStyle.icon("clock")
+		clock.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		clock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		clock.mouse_filter = Control.MOUSE_FILTER_PASS
+		# A whole number without its «.0».
+		var x := snappedf(longer, 0.1)
+		var times := str(roundi(x)) if absf(x - roundf(x)) < 0.05 else String.num(x, 1)
+		for n: Control in [UiStyle.label("(", UiStyle.MUTED), clock, UiStyle.label("×" + times + ")", UiStyle.MUTED)]:
+			if n is Label:
+				n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			tag.add_child(n)
+		line.add_child(tag)
+		line.move_child(tag, line.get_child_count() - 2)
+	return line
+
+
+## How many times longer food keeps in chest `e` set down (under cover, in a cellar, in a
+## cellar bin) than in a plain chest in the open (PlacedFires.keep_rate); 0 for none (a
+## bag in the bag, a hive whose honey never spoils).
+func _keeps_longer(e: Dictionary) -> float:
+	if e.has("packed") or not e.has("cell"):
+		return 0.0
+	var rate: float = game.placed.keep_rate(e)
+	return 1.0 / rate if rate > 0.0 else 0.0
 
 
 ## The slots of every chest shown.

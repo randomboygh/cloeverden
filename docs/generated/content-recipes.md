@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 218 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 222 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 68 | Campfire, Smokehouse, Kiln |
@@ -53,10 +53,14 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Weather vane `tools:weather_vane` | Weather vane ×1 | Log ×1, Planks ×1, Cord ×1 | — | hands | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Woven pouch `tools:wicker_bag` | Woven pouch ×1 | Fiber ×6, Cord ×4 | — | hands | — | 8 s | Forage 1 | 2 | 1. Primitive tools | — |
 | Workbench `tools:workbench` | Workbench ×1 | Branch ×8, Cord ×2 | — | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
+| Insect net `animals:cord_net` | Insect net ×1 | Branch ×2, Cord ×3 | — | hands | — | 5 s | Craftsmanship 1 | 2 | 1. Primitive tools | — |
+| Insect frame `animals:insect_frame` | Insect frame ×2 | Planks ×1 | — | Workbench | — | 4 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
+| Insect case `animals:insect_case` | Insect case ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 8 s | Craftsmanship 3 | 5 | 1. Primitive tools | — |
 | Big chest `tools:big_chest` | Big chest ×1 | Planks ×14, Cord ×2 | — | Workbench | — | 16 s | — | 5 | 1. Primitive tools | — |
 | Bloomery `tools:bloomery` | Bloomery ×1 | Clay ×8, Stone ×10, Brick ×6 | — | Workbench | — | 14 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
 | Wooden bow `tools:wooden_bow` | Wooden bow ×1 | Planks ×1, Cord ×2 | — | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Arrows `tools:arrow` | Arrow ×4 | Branch ×1, Flint ×1, Fiber ×1 | — | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Bone-tipped arrows `tools:arrow_from_bone` |
+| Cellar bin `tools:cellar_bin` | Cellar bin ×1 | Planks ×8, Clay ×6 | — | Workbench | — | 14 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Chest `tools:chest` | Chest ×1 | Planks ×6 | — | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
 | Bandana `tools:bandana` | Bandana ×1 | Cloth ×1 | — | Workbench | bone needle (wear 1) | 3 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Hood `tools:hood` | Hood ×1 | Cloth ×2, Cord ×1 | — | Workbench | bone needle (wear 1) | 6 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
