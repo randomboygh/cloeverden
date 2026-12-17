@@ -482,10 +482,12 @@ func _fill() -> void:
 		for c in list.get_children():
 			if c is GridContainer:
 				c.columns = _columns
+		_pad_grids()
 		if reuse:
 			_renew_kept(rows)
 		if not reuse:
 			_add_rows(rows)
+			_pad_grids()
 	visible = true
 	refresh()
 	choices.set_focus(0)
@@ -1611,6 +1613,7 @@ func _set_columns(n: int) -> void:
 	for c in list.get_children():
 		if c is GridContainer:
 			c.columns = n
+	_pad_grids()
 	_tall = _page_height(page, n)
 
 
@@ -2049,6 +2052,26 @@ func _note(text: String) -> Label:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+
+
+## Fills the last line of every grid of `list` with an empty cell as wide as a row, so a lone row
+## stands as wide as the rows of a full line: the columns are one width however many rows there are.
+func _pad_grids() -> void:
+	for c in list.get_children():
+		if not c is GridContainer:
+			continue
+		for k in c.get_children():
+			if k.has_meta("pad"):
+				c.remove_child(k)
+				k.queue_free()
+		var left: int = c.get_child_count() % c.columns
+		for _i in range(0 if left == 0 else c.columns - left):
+			var pad := Control.new()
+			pad.set_meta("pad", true)
+			pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pad.custom_minimum_size.x = ROW_WIDTH
+			pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			c.add_child(pad)
 
 
 ## The grid the next row goes into (see fit): the last one, or a new one after a gap.
