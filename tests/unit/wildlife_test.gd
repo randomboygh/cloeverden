@@ -9,6 +9,7 @@ func run() -> void:
 	_test_ai_relations()
 	_test_wildlife()
 	_test_snow_pace()
+	_test_fish_hours()
 
 
 func _test_ai_relations() -> void:
@@ -231,6 +232,37 @@ func _test_climbers(w: WorldData, person: Who) -> void:
 ## on the tree tops), and it climbs the trunk rather than jumps onto the crown.
 ## Deep snow slows the animals by their mass (backlog 14, «звери медленнее в снегу»): a deer
 ## more than a wolf, a hare barely; a fresh trail eases it, a roof keeps it off.
+## Fish by hours and seasons (backlog 2г.15): the parts of the day by the sun, a fish out of
+## its `bites` comes `off_hours` as often, one out of its `seasons` is not wanted at all.
+func _test_fish_hours() -> void:
+	const Fishing := preload("res://src/shared/game/fishing.gd")
+	_check(Clock.part_at(0.25) == "dawn" and Clock.part_at(0.5) == "day" and Clock.part_at(0.75) == "dusk"
+		and Clock.part_at(0.0) == "night" and Clock.part_at(0.95) == "night" and Clock.part_at(0.4) == "day",
+		"the day falls into dawn, day, dusk and night by the sun")
+	var clock := Clock.new()
+	clock.season = 1
+	clock.time_of_day = clock.time_at_sun(0.5)
+	var pike := Wildlife.Animal.new()
+	pike.kind = "animals:pike"
+	var roach := Wildlife.Animal.new()
+	roach.kind = "animals:roach"
+	var spec: Dictionary = AiRules.SPECIES["animals:pike"]
+	_check(clock.day_part() == "day" and is_equal_approx(Fishing.hours_chance(pike, clock), float(spec.off_hours))
+		and Fishing.hours_chance(roach, clock) == 1.0 and not Fishing.bites_now(spec, clock),
+		"at noon a pike bites only now and then, a roach as ever")
+	clock.time_of_day = clock.time_at_sun(0.25)
+	_check(clock.day_part() == "dawn" and Fishing.hours_chance(pike, clock) == 1.0 and Fishing.bites_now(spec, clock)
+		and Fishing.hours_chance(pike, null) == 1.0, "at dawn the pike bites")
+	var life := Wildlife.new()
+	life.clock = clock
+	var salmon: Dictionary = AiRules.SPECIES["animals:salmon"]
+	clock.season = Clock.WINTER
+	_check(life.wanted("animals:salmon") == 0.0 and not Fishing.bites_now(salmon, clock) and life.wanted("animals:pike") > 0.0,
+		"in winter no salmon is about; a pike is")
+	clock.season = 1
+	_check(life.wanted("animals:salmon") > 0.0, "in summer the salmon come")
+
+
 func _test_snow_pace() -> void:
 	var w := _flat(40)
 	var life := Wildlife.new()

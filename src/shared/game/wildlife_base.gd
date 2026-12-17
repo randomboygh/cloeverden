@@ -384,10 +384,12 @@ func count(kind: String) -> int:
 
 ## How many of `kind` live around the people now: its `count`, or for one that comes
 ## after rain that share of it as there is water in the puddles (none in winter); none
-## of one not about in winter (`winter`) then.
+## of one not about in winter (`winter`) then, nor of one out of its `seasons`.
 func wanted(kind: String) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	if not spec.get("winter", true) and clock != null and clock.season == clock.WINTER:
+		return 0.0
+	if not in_season(spec, clock):
 		return 0.0
 	if under_ice_swimmer(spec):
 		return spec.count * density / DENSITY
@@ -483,6 +485,12 @@ func under_ice(x: float, z: float) -> float:
 
 ## Whether species `spec` swims under the ice of frozen water (a fish: one that swims
 ## and neither flies nor comes ashore).
+## Whether species `spec` is about in the season of `clock` (its `seasons`; any without a clock).
+static func in_season(spec: Dictionary, clock) -> bool:
+	var seasons: Array = spec.get("seasons", [])
+	return seasons.is_empty() or clock == null or clock.SEASON_IDS[clock.season] in seasons
+
+
 static func under_ice_swimmer(spec: Dictionary) -> bool:
 	return spec.swims and not spec.flies and not spec.ashore
 

@@ -41,6 +41,7 @@ const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
+const Fishing := preload("res://src/shared/game/fishing.gd")
 
 signal closed
 
@@ -94,6 +95,11 @@ const HEAD := 80
 const HEAD_PAD := 2
 ## A recipe one thing short: its product drawn as a dark shape.
 const SILHOUETTE := Color(0.12, 0.09, 0.07, 1.0)
+## A fish card's words for the parts of the day it bites in and its seasons (in a list).
+const BITE_PARTS := {"dawn": "[book_bites_dawn]", "day": "[book_bites_day]", "dusk": "[book_bites_dusk]",
+	"night": "[book_bites_night]"}
+const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season_summer]",
+	"autumn": "[book_season_autumn]", "winter": "[book_season_winter]"}
 ## Where a thing is found: the kinds of records and the fields that give it (as the
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
@@ -702,6 +708,8 @@ func _build_list(k: String) -> void:
 		var b := _pic_row(_picture_of(k, id), title, go_card.bind(CARD_OF[k], id),
 			(k == "items" or k == "stations") and _dim(id))
 		Kit.dot(b, marks.any_new(keys_of(k, id)))
+		if k == "creatures":
+			_bites_mark(b, id)
 		rows[id] = b
 		lower[id] = PullSearch.haystack(_title_of(k, id))
 		if not strips.is_empty():
@@ -1266,6 +1274,7 @@ func _creature_card(id: String) -> void:
 				_note("[book_caught_on_a_line]" if field == "catch" else "[book_caught_in_a_trap]")
 				caught.append(thing)
 		_item_rows("[book_what_is_caught]", caught)
+	_fish_hours(id, spec, facts)
 	if facts.has("tamed"):
 		var food := []
 		for item: String in spec.get("tame_food", []):
@@ -1283,6 +1292,49 @@ func _creature_card(id: String) -> void:
 		_item_rows("[book_snare_bait]", bait)
 	if facts.size() < 3:
 		_note("[book_meet_it_more]")
+
+
+## A fish's hours and seasons of biting on its card (spec `bites`, `seasons`), once caught;
+## «bites now» when it does.
+func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
+	if str(spec.get("catch", "")) == "" or not spec.get("swims", false):
+		return
+	if not facts.has("caught"):
+		_note("[book_catch_it_to_learn]")
+		return
+	var parts := []
+	for p: String in spec.get("bites", []):
+		parts.append(Lang.t(BITE_PARTS.get(p, p)))
+	_note(Lang.f("[book_bites_s]", [", ".join(parts)]) if not parts.is_empty() else "[book_bites_any_hour]", UiStyle.INK)
+	var seasons := []
+	for p: String in spec.get("seasons", []):
+		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
+	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
+	if _bites_now(id):
+		_note("[book_bites_now]", UiStyle.GOOD)
+
+
+## Whether animal `id` is a fish caught before that bites now (Fishing.bites_now).
+func _bites_now(id: String) -> bool:
+	var spec: Dictionary = AiRules.SPECIES.get(id, {})
+	return spec.get("swims", false) and str(spec.get("catch", "")) != "" \
+			and _knows.creature_facts(id).has("caught") and Fishing.bites_now(spec, game.clock)
+
+
+## Row `b` of animal `id`: a «bites now» word at its right end while a fish caught before bites.
+func _bites_mark(b: Button, id: String) -> void:
+	if not _bites_now(id):
+		return
+	var l := UiStyle.label("[book_bites_now_short]", UiStyle.GOOD)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.offset_left = -WIDTH * 0.5
+	l.offset_right = -6
+	l.offset_top = 0
+	l.offset_bottom = 0
+	b.add_child(l)
 
 
 ## The card of plant `id`: once gathered, what it gives.

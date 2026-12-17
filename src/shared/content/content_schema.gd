@@ -640,6 +640,14 @@ const SCHEMAS := {
 		# Whether it is about in winter: a butterfly or a duck (gone south) is not
 		# (Wildlife.wanted); those about at the first snow leave out of sight.
 		"winter": {"type": "bool", "default": true},
+		# The seasons it is about in (none listed: all): out of them it is not wanted
+		# (Wildlife.wanted) and those about leave out of sight, as `winter` false does in winter.
+		"seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
+		# A fish's hours of biting (none listed: any): the parts of the day (Clock.day_part)
+		# in which it comes to a float or a fish trap as often as it may; out of them
+		# `off_hours` times as often (Fishing.lure_chance). The book tells them once caught.
+		"bites": {"type": "list", "of": "enum", "values": ["dawn", "day", "dusk", "night"], "default": []},
+		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or

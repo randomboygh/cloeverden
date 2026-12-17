@@ -391,6 +391,27 @@ func sun_time() -> float:
 	return fposmod(0.5 + signf(t) * (0.25 + (absf(t) - half) * 0.25 / night), 1.0)
 
 
+## The parts of the day by the sun (fish bite by them, Fishing): dawn and dusk are
+## DAWN_DUSK of sun time each side of sunrise (0.25) and sunset (0.75).
+const DAY_PARTS := ["dawn", "day", "dusk", "night"]
+const DAWN_DUSK := 0.07
+
+
+## The part of the day (DAY_PARTS) now.
+func day_part() -> String:
+	return part_at(sun_time())
+
+
+## The part of the day (DAY_PARTS) at sun time `sun`.
+static func part_at(sun: float) -> String:
+	var t := fposmod(sun, 1.0)
+	if absf(t - 0.25) <= DAWN_DUSK:
+		return "dawn"
+	if absf(t - 0.75) <= DAWN_DUSK:
+		return "dusk"
+	return "day" if t > 0.25 and t < 0.75 else "night"
+
+
 ## The time of day at which sun_time is `sun` today (screenshots pin the light this way).
 func time_at_sun(sun: float) -> float:
 	var half := day_share() * 0.5

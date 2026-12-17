@@ -8,7 +8,9 @@ extends RefCounted
 ## for BITE seconds (Character.bite: the float dips): a pull then takes it out of the
 ## water into the bag as its `catch`. A bite let go, the fish has eaten the bait and swims
 ## off. A line is reeled in by itself when its angler walks off or puts the rod away,
-## sleeps or dies, or the water freezes. The time a line was in the water teaches fishing
+## sleeps or dies, or the water freezes. A fish bites in its own hours (its `bites`, parts of
+## the day: Clock.day_part); out of them it comes only its `off_hours` of the times
+## (hours_chance). The time a line was in the water teaches fishing
 ## too, CAST_POINTS a second up to CAST_MOST seconds a cast, paid when it comes out (a catch
 ## gives the skill's `each` besides). A step of the session (Session.step_things).
 
@@ -187,8 +189,48 @@ func _holds(who, line: Line) -> bool:
 	return Vector2(at.x - line.from.x, at.z - line.from.z).length() <= WANDER
 
 
+## How readily animal `a` comes to a float or a fish trap now: 1 in its hours of biting
+## (its `bites`, any when none listed), its `off_hours` out of them.
+static func hours_chance(a, clock) -> float:
+	var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
+	var bites: Array = spec.get("bites", [])
+	if bites.is_empty() or clock == null or clock.day_part() in bites:
+		return 1.0
+	return float(spec.get("off_hours", 0.2))
+
+
+## Whether fish species `spec` is about and in its hours of biting at the time of `clock`
+## (the book's «bites now»).
+static func bites_now(spec: Dictionary, clock) -> bool:
+	var seasons: Array = spec.get("seasons", [])
+	if clock == null or (not seasons.is_empty() and not clock.SEASON_IDS[clock.season] in seasons):
+		return false
+	var bites: Array = spec.get("bites", [])
+	return bites.is_empty() or clock.day_part() in bites
+
+
+## The fish within `reach` of world point `at` that would bite, the nearest first.
+func fish_around(at: Vector3, reach := LURE_REACH) -> Array:
+	var out := []
+	if wildlife == null:
+		return out
+	for a in wildlife.animals:
+		if a.gone or a.bait.is_finite() or catch_of(a) == "":
+			continue
+		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length()
+		if d < reach:
+			out.append([d, a])
+	out.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+	return out.map(func(p: Array): return p[1])
+
+
 func _lure(line: Line) -> void:
-	var fish = fish_near(line.at)
+	# The nearest that is in its hours of biting comes (one out of them only now and then).
+	var fish = null
+	for a in fish_around(line.at):
+		if rng.randf() < hours_chance(a, wildlife.clock):
+			fish = a
+			break
 	if fish == null:
 		return
 	line.fish = fish
