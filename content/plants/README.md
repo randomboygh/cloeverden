@@ -54,6 +54,12 @@ content/plants/
   turnip/, carrot/,     "Turnip", "Carrot", "Peas": crops (kind: crop) from seeds on a garden bed, a picture per frame for
   peas/                 each stage; seeds are sometimes found when cutting tall grass, herbs and flowers (the `finds` patch),
                         the ripe ones give a harvest and seeds
+  pumpkin/              "Pumpkin": a crop two cells wide (across: 2) from pumpkin seeds, picked off the wild pumpkin
+                        of the steppe, savanna and forest steppe; the pumpkin keeps all winter, baked by the campfire
+                        into slices (cooking 1). Pictures: tools/art/plants/pumpkin_sunflower.py
+  sunflower/            "Sunflower": a tall crop two cells wide from sunflower seeds, picked off the wild sunflower of
+                        the steppe and forest steppe; seeds are eaten, roasted by the campfire (cooking 1) or pressed at
+                        the quern into sunflower oil (cooking 2), which refills a lamp or lantern (lamp_oil)
   reeds/                "Reeds"
   flax/                 "Flax": wild flax in glades on meadows, in the floodplain and forest steppe (kind: custom, the biomes field),
                         its stalks, linen thread (by hand) and linen cloth from it at the loom

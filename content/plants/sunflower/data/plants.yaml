@@ -1,0 +1,30 @@
+# Sunflower — a crop (kind crop, grows field): a tall stalk two cells wide (across: 2) that grows on a wet bed in
+# spring, summer and autumn grow_days days, one frame per stage (sprites/plants/sunflower.png: a sprout, a young
+# stalk, a tall one with a green bud, the big yellow head); it is picked by hand or with a sickle and gives a head's
+# worth of seeds. The first seeds come from the wild sunflower below.
+- id: sunflower
+  kind: crop
+  title: "[plants.plants.sunflower]"
+  sprite: sunflower
+  across: 2
+  sway: 0.5
+  frames: 4
+  grows: field
+  grow_days: 7
+  gives: {sunflower_seeds: 14}
+# Wild sunflower (kind: custom, fields as for the evening primrose): a lower stalk with a smaller head, two cells
+# wide, in the steppe and the forest steppe; picked by hand for its seeds.
+- id: wild_sunflower
+  kind: custom
+  title: "[plants.plants.wild_sunflower]"
+  sprite: wild_sunflower
+  across: 2
+  sway: 0.5
+  frames: 2
+  grows: meadow
+  cover: 0.03
+  clumps: 0.4
+  pick: true
+  gives: {sunflower_seeds: 4}
+  winter: false
+  biomes: [biomes:steppe, biomes:forest_steppe]

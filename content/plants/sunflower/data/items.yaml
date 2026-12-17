@@ -1,0 +1,31 @@
+# Items of the "Sunflower" bundle: the striped seeds are both a nibble and the sowing (crop, like the peas; picked off
+# the wild sunflower of the steppe), roasted seeds (a handful that feeds well) and sunflower oil pressed from the seeds at
+# the quern, which refills an empty lamp or lantern like fat or tar (lamp_oil). Fields as for the core's items.
+- id: sunflower_seeds
+  title: "[plants.items.sunflower_seeds]"
+  description: "[plants.items.sunflower_seeds.about]"
+  weight: 0.01
+  stack: 50
+  food: 1
+  model: sunflower_seeds
+  icon: sunflower_seeds
+  crop: sunflower
+  anim: eat
+- id: roasted_seeds
+  title: "[plants.items.roasted_seeds]"
+  description: "[plants.items.roasted_seeds.about]"
+  weight: 0.1
+  stack: 20
+  food: 12
+  heal: 1
+  model: roasted_seeds
+  icon: roasted_seeds
+  anim: eat
+- id: sunflower_oil
+  title: "[plants.items.sunflower_oil]"
+  description: "[plants.items.sunflower_oil.about]"
+  weight: 0.3
+  stack: 10
+  model: sunflower_oil
+  icon: sunflower_oil
+  lamp_oil: true
