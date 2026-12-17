@@ -13,7 +13,7 @@
   grow_days: 7
   gives: {pumpkin: 1, pumpkin_seeds: 3}
   giant: giant_pumpkin
-  giant_chance: 0.03
+  giant_chance: 0.01
 # Wild pumpkin (kind: custom, fields as for the evening primrose): a low vine with small orange gourds, two cells
 # wide, now and then in the steppe, the savanna and the forest steppe; picked by hand for its seeds.
 - id: wild_pumpkin
@@ -35,6 +35,6 @@
   kind: giant
   title: "[plants.plants.giant_pumpkin]"
   sprite: giant_pumpkin
-  across: 4
+  across: 2
   sway: 0.05
   gives: {pumpkin: 6, pumpkin_seeds: 9}

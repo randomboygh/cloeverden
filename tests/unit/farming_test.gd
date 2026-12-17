@@ -913,9 +913,9 @@ func _test_giants() -> void:
 		var cards := PackedFloat32Array()
 		var rng := RandomNumberGenerator.new()
 		var drawn := Foliage._crop(cards, 8, 1, 8, w.field_at(square[0]), rng, w)
-		_check(drawn == 4 and int(cards[12]) == Grass.CUSTOM + Plants.custom(crop.giant).first
+		_check(drawn == int(Plants.custom(crop.giant).across) and int(cards[12]) == Grass.CUSTOM + Plants.custom(crop.giant).first
 			and Foliage._crop(cards, 9, 1, 9, w.field_at(square[3]), rng, w) == 0,
-			"the giant is drawn once, from its root, four cards wide (%d)" % drawn)
+			"the giant is drawn once, from its root, its cards side by side (%d)" % drawn)
 		var copy := WorldData.new(16, Vector2i(32, 32))
 		copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(WorldData.chunk_key(8, 8)))))
 		_check(copy.giant_root(square[1]) == square[0], "a giant comes back with its chunk")

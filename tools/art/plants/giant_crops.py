@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Draws the giant crops (ideas 2г item 20): four ripe neighbouring beds of one vegetable now and then grow
-together into one huge one (ActionsFarm, plants of kind `giant`). Each is one frame 32x24 px, four cards wide
-(across: 4), standing over the middle of its 2x2 beds: a giant turnip (a purple and white bulb half out of the
-ground under a crown of big leaves), a giant carrot (a fat orange shoulder out of the ground under a tall feathery
-top) and a giant pumpkin (a ribbed orange ball as wide as two beds among vine leaves). Lit from the upper left, in
+together into one huge one (ActionsFarm, plants of kind `giant`). Each is one frame 16x24 px, two cards wide
+(across: 2; user pick 2026-12-17: half the first draft's size), standing over the middle of its 2x2 beds: a giant
+turnip (a purple and white bulb half out of the ground under a crown of big leaves), a giant carrot (a fat orange
+shoulder out of the ground under a feathery top), a giant pumpkin (a ribbed orange ball among vine leaves), a
+giant pea pod lying on the ground, and a giant sunflower (a head as wide as the frame on a short thick stalk). Lit from the upper left, in
 the colours of the crops' own sprites. Run from the repo:
     python3 tools/art/plants/giant_crops.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
@@ -19,7 +20,7 @@ sys.path.insert(0, TOOLS)
 import hand_art  # noqa: E402
 
 PLANTS = os.path.join(TOOLS, "..", "content", "plants")
-W, H = 32, 24
+W, H = 16, 24
 
 LEAF_DARK = (44, 92, 40, 255)
 LEAF = (74, 132, 54, 255)
@@ -88,26 +89,19 @@ def turnip():
     img = blank()
     purple, purple_lit, purple_dark = (150, 70, 140, 255), (186, 104, 172, 255), (104, 44, 98, 255)
     white, white_shade = (234, 222, 206, 255), (196, 182, 166, 255)
-    # A crown of broad leaves behind the bulb's top.
-    for x, length, angle in ((11, 12, -38), (21, 12, 38), (14, 13, -12), (18, 13, 14)):
-        broad_leaf(img, x, 10, length, angle)
-    cx, cy, rx, ry = 16.0, 15.5, 11.5, 8.5
+    for x, length, angle in ((6, 7, -35), (10, 7, 35), (8, 8, 0)):
+        broad_leaf(img, x, 15, length, angle, 0.5)
 
     def paint(dx, dy):
-        # The purple top meets the white in a soft wave.
-        edge = 0.05 + 0.12 * math.sin(dx * 7.0)
-        if dy < edge:
-            if dx * dx + dy * dy > 0.74 and dx > 0.1:
+        if dy < 0.05 + 0.15 * math.sin(dx * 6.0):
+            if dx * dx + dy * dy > 0.7 and dx > 0.1:
                 return purple_dark
-            return purple_lit if -dx * 0.7 - dy * 0.6 > 0.45 else purple
-        return white_shade if dx > 0.4 or dx * dx + dy * dy > 0.8 else white
-    ellipse(img, cx, cy, rx, ry, paint, bottom=H - 1)
-    # Leaf stalks in front of its top, and the earth round the foot.
-    broad_leaf(img, 14, 9, 6, -40, 0.3)
-    broad_leaf(img, 18, 9, 6, 40, 0.3)
-    for x in (15, 16, 17):
-        put(img, x, 8, STALK)
-    soil(img, 3, 29)
+            return purple_lit if -dx * 0.7 - dy * 0.6 > 0.4 else purple
+        return white_shade if dx > 0.35 or dx * dx + dy * dy > 0.75 else white
+    ellipse(img, 8.0, 19.0, 6.5, 5.0, paint, bottom=H - 1)
+    put(img, 7, 14, STALK)
+    put(img, 8, 14, STALK)
+    soil(img, 1, 15)
     return img
 
 
@@ -116,74 +110,91 @@ def carrot():
     orange, orange_lit, orange_dark = (222, 112, 28, 255), (250, 160, 64, 255), (164, 74, 20, 255)
     ring = (194, 94, 24, 255)
     top_dark, top, top_lit = (52, 104, 46, 255), (78, 146, 58, 255), (130, 190, 84, 255)
-    # The feathery top: five fronds fanning out, each a stem with leaflets in pairs along it.
-    for ang, n in ((-58, 9), (-28, 11), (0, 12), (28, 11), (58, 9)):
+    for ang, n in ((-50, 6), (-18, 8), (18, 8), (50, 6)):
         a = math.radians(ang)
         for k in range(n):
-            x = 16 + math.sin(a) * k
-            y = 10 - math.cos(a) * k
-            xi, yi = int(round(x)), int(round(y))
-            put(img, xi, yi, top_dark if k < 4 else top)
-            if k >= 3 and k % 2 == 1:
-                # A pair of leaflets, the left one lit.
-                ox, oy = int(round(math.cos(a) * 1.6)), int(round(math.sin(a) * 1.6))
-                put(img, xi - ox, yi - oy, top_lit)
-                put(img, xi - ox, yi - oy - 1, top_lit)
-                put(img, xi + ox, yi + oy, top_dark)
-                put(img, xi + ox, yi + oy - 1, top)
-        put(img, int(round(16 + math.sin(a) * n)), int(round(10 - math.cos(a) * n)), top_lit)
+            xi, yi = int(round(8 + math.sin(a) * k)), int(round(15 - math.cos(a) * k))
+            put(img, xi, yi, top_dark if k < 2 else top)
+            if k >= 2 and k % 2 == 0:
+                put(img, xi - 1, yi, top_lit)
+                put(img, xi + 1, yi - 1, top)
+        put(img, int(round(8 + math.sin(a) * n)), int(round(15 - math.cos(a) * n)), top_lit)
 
-    # The fat shoulder of the root out of the ground, rings across it.
     def paint(dx, dy):
         if dx > 0.5 or dx * dx + dy * dy > 0.8 and dx > 0.0:
             return orange_dark
-        if dy > -0.7 and int((dy + 1.0) * 6.0) % 3 == 0:
+        if dy > -0.6 and int((dy + 1.0) * 4.0) % 3 == 0:
             return ring if dx < 0.3 else orange_dark
-        return orange_lit if dx < -0.25 and dy < 0.1 else orange
-    ellipse(img, 16.0, 22.0, 8.5, 12.0, paint, top=10, bottom=H - 1)
-    # The tops' foot over the shoulder.
-    for x in (14, 15, 16, 17):
-        put(img, x, 10, top_dark)
-    soil(img, 4, 28)
+        return orange_lit if dx < -0.2 and dy < 0.1 else orange
+    ellipse(img, 8.0, 23.0, 5.0, 8.0, paint, top=15, bottom=H - 1)
+    soil(img, 2, 14)
     return img
 
 
 def pumpkin():
     img = blank()
     body, light, rib, shade = (208, 106, 34, 255), (246, 156, 62, 255), (150, 66, 26, 255), (178, 86, 28, 255)
-    stem, stem_dark = (104, 82, 42, 255), (76, 58, 30, 255)
-    for x, length, angle in ((4, 8, -60), (28, 8, 60), (7, 9, -30), (25, 9, 30)):
-        broad_leaf(img, x, H - 1, length, angle)
-    cx, cy, rx, ry = 16.0, 15.0, 14.0, 9.0
-    ribs = (-0.62, -0.2, 0.2, 0.62)
+    broad_leaf(img, 2, H, 5, -60, 0.5)
+    broad_leaf(img, 14, H, 5, 60, 0.5)
+    ribs = (-0.45, 0.0, 0.45)
 
     def paint(dx, dy):
-        # Where across the ball's curve this is (the ribs bend round it), and the segment.
         s = dx / max(0.3, math.sqrt(max(0.0, 1.0 - dy * dy)))
-        if dy > 0.8 or dx * dx + dy * dy > 0.84 and dx > 0.15:
+        if dy > 0.75 or dx * dx + dy * dy > 0.8 and dx > 0.15:
             return rib
-        if min(abs(s - r) for r in ribs) < 0.06 and abs(dy) < 0.85:
+        if min(abs(s - r) for r in ribs) < 0.09 and abs(dy) < 0.8:
             return shade if dx < 0 else rib
-        # Each segment bulges: its middle lit on the left of the ball, its sides darker.
-        edges = (-1.0,) + ribs + (1.0,)
-        for a, b in zip(edges, edges[1:]):
-            if a <= s <= b:
-                mid = abs((s - (a + b) / 2) / ((b - a) / 2))
-                break
-        if dx > 0.4 or dy > 0.5:
+        if dx > 0.4 or dy > 0.45:
             return shade
-        if mid < 0.5 and dx < 0.1 and dy < 0.25:
+        if dx < 0.0 and dy < 0.2 and min(abs(s - r) for r in ribs) > 0.15:
             return light
-        return body if mid < 0.85 or dx < -0.4 else shade
-    ellipse(img, cx, cy, rx, ry, paint, bottom=H)
-    # A thick curled stem on top, a small leaf by it.
-    for x, y, c in ((15, 6, stem), (16, 6, stem_dark), (15, 5, stem), (16, 5, stem_dark), (15, 4, stem),
-                    (14, 3, stem), (13, 3, stem)):
+        return body
+    ellipse(img, 8.0, 18.5, 7.5, 5.5, paint, bottom=H)
+    for x, y, c in ((8, 13, (104, 82, 42, 255)), (8, 12, (104, 82, 42, 255)), (7, 11, (104, 82, 42, 255)),
+                    (9, 12, LEAF_LIT), (10, 12, LEAF)):
         put(img, x, y, c)
-    broad_leaf(img, 17, 6, 5, 60, 0.5)
-    # Leaves in front of its foot.
-    broad_leaf(img, 8, H, 5, -55, 0.5)
-    broad_leaf(img, 24, H, 5, 55, 0.5)
+    return img
+
+
+def peas():
+    img = blank()
+    pod_dark, pod, pod_lit = (54, 104, 44, 255), (100, 162, 70, 255), (150, 200, 96, 255)
+    pea, pea_lit, pea_dark = (126, 186, 80, 255), (196, 230, 140, 255), (84, 144, 66, 255)
+    # A long fat pod lying along the ground, split open on top, a row of big round peas in it.
+    for x in range(1, 15):
+        t = (x - 0.5) / 14.0
+        h = max(1, int(round(5.0 * math.sin(math.pi * t) ** 0.6)))
+        for k in range(h):
+            y = 22 - k
+            put(img, x, y, pod_dark if k == 0 or x in (1, 14) else (pod_lit if k == h - 1 else pod))
+    for x in (2, 5, 8, 11):
+        for dx, dy, c in ((0, 0, pea), (1, 0, pea_dark), (2, 0, pea_dark), (0, -1, pea_lit), (1, -1, pea),
+                          (2, -1, pea_dark), (0, -2, pea_lit), (1, -2, pea_lit), (2, -2, pea)):
+            if not (dy == -2 and dx == 2) and not (dy == -2 and dx == 0 and False):
+                put(img, x + dx, 19 + dy, c)
+    put(img, 0, 22, STALK)
+    put(img, 0, 21, STALK)
+    broad_leaf(img, 14, 22, 4, 50, 0.5)
+    return img
+
+
+def sunflower():
+    img = blank()
+    stalk, petal, petal_dark = (68, 108, 42, 255), (242, 194, 46, 255), (204, 140, 30, 255)
+    seeds, seeds_lit = (70, 46, 26, 255), (122, 84, 42, 255)
+    for y in range(13, H):
+        put(img, 7, y, stalk)
+        put(img, 8, y, stalk)
+    broad_leaf(img, 7, 21, 6, -65, 0.5)
+    broad_leaf(img, 8, 18, 6, 65, 0.5)
+
+    def paint(dx, dy):
+        r = math.sqrt(dx * dx + dy * dy)
+        if r < 0.55:
+            return seeds_lit if (int((dx + 1) * 6) + int((dy + 1) * 6)) % 2 == 0 and r < 0.4 else seeds
+        ang = math.atan2(dy, dx)
+        return petal_dark if math.sin(ang * 8.0) < -0.3 or dx > 0.4 else petal
+    ellipse(img, 8.0, 7.0, 7.8, 7.0, paint)
     return img
 
 
@@ -195,9 +206,9 @@ def save(img, bundle, name):
 
 
 def main():
-    save(turnip(), "turnip", "giant_turnip")
-    save(carrot(), "carrot", "giant_carrot")
-    save(pumpkin(), "pumpkin", "giant_pumpkin")
+    for bundle, draw in (("turnip", turnip), ("carrot", carrot), ("pumpkin", pumpkin), ("peas", peas),
+                         ("sunflower", sunflower)):
+        save(draw(), bundle, "giant_" + bundle)
 
 
 if __name__ == "__main__":

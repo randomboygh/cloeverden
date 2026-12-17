@@ -11,7 +11,7 @@
   grow_days: 4
   gives: {carrot: 3, carrot_seeds: 2}
   giant: giant_carrot
-  giant_chance: 0.03
+  giant_chance: 0.01
 - id: herbs
   patch: true
   finds+: {carrot_seeds: 0.04}
@@ -20,6 +20,6 @@
   kind: giant
   title: "[plants.plants.giant_carrot]"
   sprite: giant_carrot
-  across: 4
+  across: 2
   sway: 0.15
   gives: {carrot: 16, carrot_seeds: 6}

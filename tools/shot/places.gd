@@ -1851,7 +1851,7 @@ func giant_beds(w, at: Vector3i, crops: Array) -> void:
 			w.remove_bush(b)
 	for i in crops.size():
 		var c: Dictionary = Plants.BY_ID[crops[i]]
-		var x0: int = at.x + (i - crops.size() / 2) * 7 - 2
+		var x0: int = at.x + (i - crops.size() / 2) * 6 - 2
 		for k in 8:
 			var cell := Vector3i(x0 + k % 4, h - 1, at.z - 6 + k / 4)
 			w.set_cell(cell.x, cell.y, cell.z, Mat.BED_WET)

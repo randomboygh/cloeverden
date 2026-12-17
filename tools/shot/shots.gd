@@ -1286,10 +1286,10 @@ const SHOTS := {
 	# The crops of the bed beside each other, their four stages: turnip and carrot to compare, pumpkin, sunflower.
 	"crop-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
-	# Giant crops (ideas 2г item 20): for turnip, carrot and pumpkin four ripe beds grown into a giant, the
+	# Giant crops (ideas 2г item 20): for turnip, carrot, pumpkin, peas and sunflower four ripe beds grown into a giant, the
 	# same four as they are beside it (places.giant_beds).
 	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
-		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin"]},
+		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:peas", "plants:sunflower"]},
 	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},
