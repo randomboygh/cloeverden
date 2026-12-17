@@ -291,6 +291,8 @@ func _process(delta: float) -> void:
 		player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
 		player.line_at = character.line
 		player.line_bite = character.bite
+		player.kite_up = character.kite_up
+		player.kite_dye = hands.held_dye()
 		player.feel_wind(clock, world, sky.sky_light)
 		if character.vessel != 0 and character.seat == 1 and boats.vessels.has(character.vessel):
 			# Carried in someone's vessel: the body sits where its seat is.

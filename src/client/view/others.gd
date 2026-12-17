@@ -348,7 +348,9 @@ func _process(delta: float) -> void:
 			f.paint(looks, e[13], dyes)
 		# Their fishing line in the water, its float where the server says.
 		f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
-		# Their kite in the wind where they stand.
+		# Their kite, up or reeled in, in the wind where they stand, of its dye.
+		f.kite_up = e.size() > 20 and e[20] is bool and e[20]
+		f.kite_dye = str(e[21]) if e.size() > 21 else ""
 		f.feel_wind(game.clock, game.world, game.sky.sky_light)
 		# The vessel they sit in, afloat.
 		f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""

@@ -3844,6 +3844,8 @@
 
 # src/client/input/controls.gd (instruments)
 "[play_music]": "Play"
+"[fly_kite]": "Fly kite"
+"[reel_in_kite]": "Reel in"
 "[join_in]": "Join in"
 "[finish_playing]": "Finish"
 "[play_n2]": "play"

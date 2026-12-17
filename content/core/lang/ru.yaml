@@ -3844,6 +3844,8 @@
 
 # src/client/input/controls.gd (instruments)
 "[play_music]": "Играть"
+"[fly_kite]": "Запустить"
+"[reel_in_kite]": "Смотать"
 "[join_in]": "Подыграть"
 "[finish_playing]": "Закончить"
 "[play_n2]": "играть"

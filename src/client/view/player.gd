@@ -244,6 +244,10 @@ var fishing_line: MeshInstance3D
 ## itself is the hand's look's `kite` (Hands.look), flown by KiteView.
 var kite_air := 0.0
 var kite_to := Vector2.ZERO
+## Whether its kite is launched (Character.kite_up; else wound on the reel, not drawn), and
+## the dye its cloth is dyed with ("" its own colours).
+var kite_up := false
+var kite_dye := ""
 var kite_view: Node3D
 ## How high the hand that flies a kite is over the feet, in world units.
 const KITE_HAND := 0.95
@@ -797,7 +801,7 @@ func _show_line() -> void:
 ## figure stands in `world`, and how lit the sky is (`sky_light`, Sky.sky_light).
 func feel_wind(clock, world, sky_light: float) -> void:
 	var hand: Dictionary = held.get(held.active, {})
-	if hand.get("kite", {}).is_empty():
+	if not kite_up or hand.get("kite", {}).is_empty():
 		return
 	kite_air = KiteView.air_at(clock, world, position)
 	kite_to = clock.wind_dir()
@@ -807,9 +811,12 @@ func feel_wind(clock, world, sky_light: float) -> void:
 ## The kite in the hand in use, flown in the wind where the figure stands (see kite_air).
 func _show_kite() -> void:
 	var hand: Dictionary = held.get(held.active, {})
-	var kite: Dictionary = hand.get("kite", {})
+	var kite: Dictionary = hand.get("kite", {}) if kite_up else {}
 	if kite.is_empty() and not kite_view.visible:
 		return
+	if not kite.is_empty() and kite_dye != "":
+		kite = kite.duplicate()
+		kite.dye = kite_dye
 	var to := kite_to if kite_to != Vector2.ZERO else Vector2(0.0, -1.0)
 	var at := position + Vector3(to.x * 0.15, KITE_HAND, to.y * 0.15)
 	kite_view.fly(kite, at, position, kite_air, to)

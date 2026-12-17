@@ -121,7 +121,7 @@ func take_persons(list: Array) -> Array:
 func take_moves(list: Array) -> Array:
 	var out := []
 	for m: Variant in list:
-		if m is Array and m.size() == 13 and m[0] is int and m[5] is int:
+		if m is Array and m.size() == 14 and m[0] is int and m[5] is int:
 			_moves[m[0]] = m
 			if _persons.has(m[0]):
 				out.append(_entry(m))
@@ -134,7 +134,8 @@ func _entry(m: Array) -> Array:
 	var p: Array = _persons[m[0]]
 	var flags: int = m[5]
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
-		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5]]
+		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
+		flags & Protocol.KITE_UP != 0, str(m[13])]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -283,6 +284,11 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.TELEPORT:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				who.teleport(args[0])
+		Protocol.KITE_FLOWN:
+			if args is Array and args.size() == 1 and args[0] is bool:
+				who.kite_up = args[0]
+				# The action button's label follows the kite.
+				who.state_changed.emit()
 		Protocol.LINE:
 			if args is Array and args.size() == 2 and args[0] is Vector3:
 				who.line = args[0]

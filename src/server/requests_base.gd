@@ -12,6 +12,7 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const PlanHistory := preload("res://src/shared/game/plan_history.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Kites := preload("res://src/shared/game/kites.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
@@ -56,7 +57,7 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 ## client toggling a land colour made the server send every player the claims each frame).
 const SPARING := [Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
-	Protocol.CREW_JOIN]
+	Protocol.CREW_JOIN, Protocol.KITE]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0
 ## The seconds a paced request that tells no swing costs (one set down, one sown).

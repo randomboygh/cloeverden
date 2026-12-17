@@ -6,7 +6,7 @@
 
 # content/tools/kite/data/items.yaml
 "[tools.items.kite]": "Kite"
-"[tools.items.kite.about]": "Cloth on a cross of sticks, with a tail of bows. Take it in hand outdoors: it flies downwind, the higher the stronger the wind. In still air it falls."
+"[tools.items.kite.about]": "Cloth on a cross of sticks, with a tail of bows. Take it in hand outdoors and tap to launch it: it flies downwind, the higher the stronger the wind. In still air it falls."
 
 # content/tools/kite/data/recipes.yaml
 "[tools.recipes.kite]": "Kite"

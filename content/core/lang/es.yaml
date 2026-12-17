@@ -3193,5 +3193,7 @@
 
 # src/client/input/controls.gd (instruments)
 "[play_music]": "Tocar"
+"[fly_kite]": "Volar"
+"[reel_in_kite]": "Recoger"
 "[join_in]": "Unirse"
 "[play_n2]": "tocar"

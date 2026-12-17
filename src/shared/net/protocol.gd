@@ -160,6 +160,8 @@ const PLAY_NOTE := "play_note"
 ## digging, building, a station's job) within Crews.REACH, or leaves it when helping it
 ## already.
 const CREW_JOIN := "crew_join"
+## Launches the kite in the hand in use, or reels it in: [] (Kites.toggle).
+const KITE := "kite"
 ## Makes a gesture: [name] (Gestures.LIST; "" stops the one going, Gestures.make).
 const GESTURE := "gesture"
 ## Draws a shape of the blueprint with the block held, or takes the ghost off the box
@@ -365,6 +367,8 @@ const CRUMBLED := "crumbled"
 ## The player's fishing line, when it changed: [where its float lies (INF: none in the
 ## water), a fish bites at it] (Character.line, bite; Fishing).
 const LINE := "line"
+## The player's kite, when it was launched or reeled in: [up] (Kites.up).
+const KITE_FLOWN := "kite_flown"
 ## The current of the river where the player's body is, when it changed: [cells a
 ## second, x east and y south] (Character.flow, Currents).
 const FLOW := "flow"
@@ -436,11 +440,13 @@ const PERSON := "person"
 ## second over a socket): [[id, position, facing step, hands, active hand, flags (MOVING,
 ## SWIMMING, ON_GROUND), work kind, work length, work count, work at, where the float of
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
-## make ("" none, Gestures)], …].
+## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
+## is up (flag KITE_UP)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
 const ON_GROUND := 4
+const KITE_UP := 8
 ## Another player went out of the zone or the world: [id].
 const PERSON_GONE := "person_gone"
 ## A line of chat heard: [id of who said it (0 the server), their name, the text, said

@@ -676,7 +676,7 @@ const ART := {
 		"............",
 	]],
 	# A kite (tools/kite): red and yellow cloth on a cross of sticks, its tail of bows trailing down and right.
-	"kite": [["red", "yellow", "wood", "cord"], [
+	"kite": [["kitecloth", "yellow", "wood", "cord"], [
 		".....j......",
 		"....cjg.....",
 		"...ccjgf....",

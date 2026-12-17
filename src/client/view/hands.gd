@@ -40,6 +40,19 @@ func update() -> void:
 	game.player.hold(look(left), look(right), active)
 
 
+## The dye of the thing in the hand in use (Inventory.dye_of of the first such cell of the
+## bag), "" its own colours: a kite's cloth (Player.kite_dye).
+func held_dye() -> String:
+	var c = game.controls
+	var id: String = c.hands[c.active]
+	if id == "" or not Items.dyeable(id):
+		return ""
+	for s in game.character.slots():
+		if s != null and s[0] == id:
+			return game.character.inventory.dye_of(s)
+	return ""
+
+
 ## The look of item `id` in a hand (see Figure), {} for an empty hand: the sheet of its
 ## `sprite` in its mod, or its icon (the tile of the block it places), and the work it
 ## is used with (`anim`); a thing that gives light (a torch) says so (`light`), a rod
@@ -53,7 +66,7 @@ func look(id: String) -> Dictionary:
 	var kite := {}
 	if item.get("kite_line", 0.0) > 0.0:
 		kite = {"line": item.kite_line, "lift": item.kite_lift, "full": item.kite_full, "low": item.kite_low,
-				"high": item.kite_high, "colours": item.kite_cloth}
+				"high": item.kite_high, "cloth": item.get("cloth", []), "trim": item.kite_trim}
 	if item.sprite != "":
 		return {"sprite": Content.asset(item, "sprites/held/%s.png" % item.sprite), "anim": item.anim,
 				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "trail": trail, "kite": kite}

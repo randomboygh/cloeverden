@@ -9,6 +9,7 @@ extends Node3D
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 
@@ -102,10 +103,12 @@ func fly(kite: Dictionary, hand: Vector3, feet: Vector3, air: float, to: Vector2
 		_rise = 0.0
 		_way = to if to != Vector2.ZERO else Vector2(0.0, -1.0)
 		dt = 0.0
-	var cloth: Array = kite.get("colours", [])
-	if cloth.size() == 2:
-		_cloth = cloth
-	cloth = _cloth
+	var own: Array = kite.get("cloth", [])
+	var dyed: Array = Items.dye_shades(kite.get("dye", "")) if kite.get("dye", "") != "" else []
+	var a: Color = dyed[1] if dyed.size() == 3 else (own[1] if own.size() == 3 else _cloth[0])
+	var b: Color = kite.trim if kite.get("trim") is Color else _cloth[1]
+	_cloth = [a, b]
+	var cloth := _cloth
 	var lift: float = kite.get("lift", 0.25)
 	var full: float = kite.get("full", 1.6)
 	var line: float = kite.get("line", 4.5)

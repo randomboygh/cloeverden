@@ -3193,5 +3193,7 @@
 
 # src/client/input/controls.gd (instruments)
 "[play_music]": "Suona"
+"[fly_kite]": "Lancia"
+"[reel_in_kite]": "Riavvolgi"
 "[join_in]": "Unisciti"
 "[play_n2]": "suonare"

@@ -24,6 +24,7 @@ const Workshop := preload("res://src/shared/game/workshop.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Kites := preload("res://src/shared/game/kites.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -124,6 +125,8 @@ var _fight: Array = []
 var _crew: Array = []
 ## The fishing line last told ([float, bite]).
 var _line: Array = [Vector3.INF, false]
+## Whether the player's kite was last told up (Protocol.KITE_FLOWN).
+var _kite := false
 var _flow := Vector2.ZERO
 ## How much the current where the player is changes before it is told again (cells a
 ## second).
@@ -293,6 +296,7 @@ func rejoin() -> void:
 	_land = []
 	_fight = []
 	_line = [Vector3.INF, false]
+	_kite = false
 	_flow = Vector2.ZERO
 	_shop = true
 	_knowledge = true
@@ -455,6 +459,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if who.line != _line[0] or who.bite != _line[1]:
 		_line = [who.line, who.bite]
 		out.append(_event(Protocol.LINE, _line))
+	if Kites.up(who) != _kite:
+		_kite = who.kite_up
+		out.append(_event(Protocol.KITE_FLOWN, [_kite]))
 	if who.flow.distance_to(_flow) > FLOW_TOLD:
 		_flow = who.flow
 		out.append(_event(Protocol.FLOW, [_flow]))
@@ -741,11 +748,12 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		if _persons.get(p.id) != person:
 			_persons[p.id] = person.duplicate(true)
 			persons.append(person)
+		var kite := Kites.up(p)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
-			| (Protocol.ON_GROUND if p.on_ground else 0)
+			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [p.id, pp, p.facing, p.in_hands().duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
-			p.line, p.riding, Gestures.now_of(p, now)]
+			p.line, p.riding, Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)

@@ -3193,5 +3193,7 @@
 
 # src/client/input/controls.gd (instruments)
 "[play_music]": "Spielen"
+"[fly_kite]": "Drachen steigen lassen"
+"[reel_in_kite]": "Einholen"
 "[join_in]": "Mitspielen"
 "[play_n2]": "spielen"
