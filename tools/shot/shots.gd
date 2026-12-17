@@ -8,21 +8,20 @@ extends RefCounted
 
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
-	# The photo mode (PhotoMode): its buttons, each frame, the filters, the free camera moved off
-	# the player and zoomed, and the PNG it saves (shot key `photo`, tools/shot/shot_menus.gd).
-	"photo-ui": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "photo": {}},
-	"photo-polaroid": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"frame": 1, "buttons": false, "quiet": true, "move": [3.0, -2.0]}},
-	"photo-film": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"frame": 2, "buttons": false, "quiet": true, "zoom": 4}},
-	"photo-old": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"frame": 3, "buttons": false, "quiet": true}},
-	"photo-vignette": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"frame": 4, "filter": 3, "buttons": false, "quiet": true, "move": [-4.0, 3.0]}},
-	"photo-bw": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"filter": 1, "buttons": false, "quiet": true, "zoom": 1}},
+	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
+	# frames and filters, a crop, the free camera moved off the player and zoomed, «Замереть» and the
+	# PNG it saves (shot key `photo`, tools/shot/shot_menus.gd).
+	"photo-ui": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "photo": {"freeze": true}},
+	"photo-frames": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"frame": 1, "list": "frame", "quiet": true}},
+	"photo-filters": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"filter": 4, "list": "filter", "quiet": true}},
+	"photo-aspects": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"aspect": 1, "frame": 2, "list": "aspect", "quiet": true}},
+	"photo-filters-all": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"photo": {"buttons": false, "quiet": true, "each_filter": true}},
 	"photo-shoot": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"frame": 1, "shoot": true, "move": [3.0, -2.0]}},
+		"photo": {"frame": 1, "filter": 1, "aspect": 2, "shoot": true, "move": [3.0, -2.0]}},
 	# Small effects of the air (AirEffects): the air trembling over a fire and over hot
 	# ground at noon, drops on the screen in a downpour, breath in a frost, the sun's
 	# path on a lake at sunrise and sunset.

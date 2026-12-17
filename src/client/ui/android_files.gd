@@ -64,36 +64,37 @@ static func downloads(folder: String) -> String:
 ## Copies file `from` (user:// or another path of the game's own) into the shared Downloads,
 ## folder `folder`, as `name`, through MediaStore; whether all of it was written.
 static func to_downloads(from: String, folder: String, name: String) -> bool:
-	return _to_shared(from, "android.provider.MediaStore$Downloads", "Download/%s/" % folder, name, MIME)
+	return _to_shared(from, "android.provider.MediaStore$Downloads", "Download/%s/" % folder, name, MIME) != null
 
 
 ## Copies picture `from` (a PNG of the game's own, the photo mode's) into the phone's shared
-## Pictures, folder `folder`, as `name`, through MediaStore, where the gallery shows it; whether
-## all of it was written.
-static func to_pictures(from: String, folder: String, name: String) -> bool:
+## Pictures, folder `folder`, as `name`, through MediaStore, where the gallery shows it; its address
+## (a Java Uri, to share it, Share.image), null when not all of it was written.
+static func to_pictures(from: String, folder: String, name: String) -> Variant:
 	return _to_shared(from, "android.provider.MediaStore$Images$Media", "Pictures/%s/" % folder, name, "image/png")
 
 
 ## Copies file `from` into MediaStore collection `collection` (a class with getContentUri),
-## at `relative` (a RELATIVE_PATH), as `name` of type `mime`; whether all of it was written.
-static func _to_shared(from: String, collection: String, relative: String, name: String, mime: String) -> bool:
+## at `relative` (a RELATIVE_PATH), as `name` of type `mime`; the new file's address (a Java Uri),
+## null when not all of it was written.
+static func _to_shared(from: String, collection: String, relative: String, name: String, mime: String) -> Variant:
 	var resolver = _resolver()
 	if resolver == null:
-		return false
+		return null
 	var values = JavaClassWrapper.wrap("android.content.ContentValues").ContentValues()
 	values.put("_display_name", name)
 	values.put("mime_type", mime)
 	values.put("relative_path", relative)
 	var place = JavaClassWrapper.wrap(collection).getContentUri("external")
 	if _failed("the shared collection", place):
-		return false
+		return null
 	var uri = resolver.insert(place, values)
 	if _failed("a new shared file", uri):
-		return false
+		return null
 	var output = resolver.openOutputStream(uri)
 	if _failed("writing the new file", output):
-		return false
-	return _copy(from, output, true)
+		return null
+	return uri if _copy(from, output, true) else null
 
 
 ## Copies the file the system's picker chose, which Godot gave as the path `path` of the shared

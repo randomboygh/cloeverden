@@ -124,6 +124,10 @@ var cam_target := Vector2.ZERO
 ## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
 ## player; Vector3.INF follows the player.
 var free_at := Vector3.INF
+## The world stands still (Engine.time_scale 0, the photo mode's «Замереть»): the camera glides
+## and turns by the real time between frames instead.
+var real_time := false
+var _real_at := 0
 ## The height (world units) the camera follows the player at: it eases after the feet more slowly than the camera
 ## glides across, so a step down or a jump does not jerk the whole picture (in the 3/4 view a drop moves the player
 ## down the screen, the same way as walking south: walking south off a bank into a river the picture lurched at the
@@ -935,6 +939,10 @@ func ease_eye(delta: float) -> void:
 func update(delta: float) -> void:
 	if camera == null:
 		return
+	var now := Time.get_ticks_usec()
+	if real_time:
+		delta = minf((now - _real_at) / 1000000.0, 0.1) if _real_at > 0 else 0.0
+	_real_at = now
 	var player = game.player
 	if _save_at > 0 and Time.get_ticks_msec() >= _save_at:
 		_save_at = 0

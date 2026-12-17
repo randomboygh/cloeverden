@@ -166,14 +166,19 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		await process_frame
 		await process_frame
 	if shot.has("photo"):
-		# The photo mode (PhotoMode): {frame, filter, zoom (a step of ZOOMS), move [x, z] world units
-		# of the free camera from the player, buttons false to hide them, shoot true to save its PNG}.
+		# The photo mode (PhotoMode): {frame, filter, aspect, zoom (a step of ZOOMS), move [x, z] world
+		# units of the free camera from the player, buttons false to hide them, list "frame" / "filter" /
+		# "aspect" open, freeze true, shoot true to save its PNG}.
 		var p: Dictionary = shot.photo
 		main.hud.open_photo()
 		var ph = main.hud.photo
-		for i in int(p.get("frame", 0)):
-			ph.next_frame()
-		ph._set_filter(int(p.get("filter", ph.filter)))
+		ph._set_frame(int(p.get("frame", 0)))
+		ph._set_filter(int(p.get("filter", 0)))
+		ph._set_aspect(int(p.get("aspect", 0)))
+		if p.get("freeze", false):
+			ph.toggle_freeze()
+		if p.has("list"):
+			ph._toggle_list(p.list)
 		if p.has("zoom"):
 			ph.zoom_by(int(p.zoom) - ph.zoom)
 		if p.has("move"):
@@ -184,6 +189,13 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			ph._note_left = 0.01
 		for i in 40:
 			await process_frame
+		if p.get("each_filter", false):
+			# Every filter in turn: photo-filter-NN.png.
+			for f in ph.FILTERS.size():
+				ph._set_filter(f)
+				for i in 4:
+					await process_frame
+				root.get_texture().get_image().save_png(out_dir.path_join("photo-filter-%02d.png" % f))
 		if p.get("shoot", false):
 			await ph.shoot()
 			for i in 20:

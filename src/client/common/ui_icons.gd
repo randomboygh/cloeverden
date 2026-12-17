@@ -1709,7 +1709,7 @@ const ICONS := {
 	# The tabs of the journal's windows (DiagReport.TABS) without a picture of their own
 	# elsewhere: «Система» a screen, «Ошибки» a warning sign, «Бенчмарк» a dial, «Настройки»
 	# sliders, «Журнал» a page of lines.
-	# The photo mode (PhotoMode): its shutter, a camera; the next frame; the next filter.
+	# The photo mode (PhotoMode): its shutter, a camera; the frames; the filters; the proportions (crop corners).
 	"photo": [
 		"..www....",
 		"wwwwwwwww",
@@ -1737,6 +1737,16 @@ const ICONS := {
 		"wwwww...w",
 		".wwww..w.",
 		"..wwwww..",
+	],
+	"photo_aspect": [
+		"www...www",
+		"w.......w",
+		"w.......w",
+		".........",
+		".........",
+		"w.......w",
+		"w.......w",
+		"www...www",
 	],
 	"device": [
 		"wwwwwwwww",

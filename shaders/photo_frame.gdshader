@@ -3,12 +3,16 @@ shader_type canvas_item;
 // pixels (`px` screen pixels each) so their edges are as blocky as the picture: 1 a polaroid's
 // white card (a wider strip below for its caption), 2 a strip of film along the long sides with
 // its holes, 3 an old photo (a cream card with worn, browned edges), 4 a dark vignette.
-// 0 draws nothing. Its own rect: no screen texture, so it costs one quad and no copy.
+// 0 draws nothing. The frame lies round the picture's crop (`crop`: x, y, width, height in screen
+// pixels, PhotoMode's aspect); outside it the screen is shaded while `mask` (not in the picture).
+// Its own rect: no screen texture, so it costs one quad and no copy.
 
 uniform int frame = 0;
 // The rect's size in screen pixels, and the size of one of the world's pixels on the screen.
 uniform vec2 size = vec2(1280.0, 720.0);
 uniform float px = 2.0;
+uniform vec4 crop = vec4(0.0, 0.0, 1280.0, 720.0);
+uniform bool mask = true;
 
 const vec3 CARD = vec3(0.95, 0.94, 0.90);
 const vec3 FILM = vec3(0.07, 0.06, 0.06);
@@ -21,11 +25,16 @@ float hash(vec2 p) {
 }
 
 void fragment() {
-	vec2 cells = floor(size / px);
-	vec2 p = floor(UV * size / px);
+	vec2 at = UV * size - crop.xy;
+	vec2 cells = floor(crop.zw / px);
+	vec2 p = floor(at / px);
 	float side = min(cells.x, cells.y);
 	vec4 c = vec4(0.0);
-	if (frame == 1) {
+	if (at.x < 0.0 || at.y < 0.0 || at.x >= crop.z || at.y >= crop.w) {
+		// Outside the picture: shaded, a light line along the crop's edge (no `return` in fragment).
+		bool edge = at.x >= -1.0 && at.y >= -1.0 && at.x < crop.z + 1.0 && at.y < crop.w + 1.0;
+		c = mask ? (edge ? vec4(1.0, 1.0, 1.0, 0.6) : vec4(0.0, 0.0, 0.0, 0.6)) : vec4(0.0);
+	} else if (frame == 1) {
 		float b = max(2.0, floor(side * 0.045));
 		float below = b * 3.5;
 		if (p.x < b || p.y < b || p.x >= cells.x - b || p.y >= cells.y - below) {

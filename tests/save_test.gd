@@ -765,15 +765,22 @@ func _photo_mode(main: Node) -> void:
 	ph.zoom_by(1)
 	_check(view.target_height < height, "the photo mode zooms in by the pixel size")
 	view.turn_by(2)
-	ph.next_frame()
-	ph.next_filter()
+	ph._set_frame(1)
+	ph._set_filter(3)
+	ph._set_aspect(1)
 	await _frames(2)
+	_check(is_equal_approx(ph.crop.size.x, ph.crop.size.y), "a square picture's crop is square: %s" % ph.crop)
+	_check(view.grade_mat.get_shader_parameter("photo_on") == true, "a filter colours the world")
+	if ph.alone():
+		ph.toggle_freeze()
+		_check(Engine.time_scale == 0.0 and view.real_time, "«Замереть» stops the world, the camera on the real time")
 	ph.leave()
 	await _frames(2)
 	_check(not hud.photo_on() and hud.visible and not view.free_at.is_finite(), "leaving the photo mode shows the HUD again")
+	_check(Engine.time_scale == 1.0 and not view.real_time, "leaving the photo mode lets the world go on")
 	_check(view.target_height == height and posmod(view.turn_steps, view.TURNS) == turn,
 		"leaving the photo mode puts back the zoom and the turn")
-	_check(view.grade_mat.get_shader_parameter("photo_filter") == 0, "leaving the photo mode drops its filter")
+	_check(view.grade_mat.get_shader_parameter("photo_on") == false, "leaving the photo mode drops its filter")
 
 
 func _every_window(main: Node) -> void:

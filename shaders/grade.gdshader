@@ -122,8 +122,20 @@ uniform float crt_jitter = 0.0;
 uniform float crt_bleed = 0.0;
 uniform float crt_band = 0.0;
 uniform float crt_noise = 0.0;
-// The photo mode's filter (PhotoMode.FILTERS), 0 none: 1 black and white, 2 sepia, 3 warm.
-uniform int photo_filter = 0;
+// The photo mode's filter (PhotoMode.FILTERS, a look as a film's LUT gives it), off by
+// default: a colour matrix (rows), saturation, contrast round the middle grey, a gamma, a
+// tint of the shadows and of the lights, a gain and a matte (the blacks lifted).
+uniform bool photo_on = false;
+uniform vec3 photo_r = vec3(1.0, 0.0, 0.0);
+uniform vec3 photo_g = vec3(0.0, 1.0, 0.0);
+uniform vec3 photo_b = vec3(0.0, 0.0, 1.0);
+uniform float photo_sat = 1.0;
+uniform float photo_contrast = 1.0;
+uniform float photo_gamma = 1.0;
+uniform vec3 photo_shadows = vec3(0.0);
+uniform vec3 photo_lights = vec3(0.0);
+uniform vec3 photo_gain = vec3(1.0);
+uniform float photo_fade = 0.0;
 // The retro palette (crt.gd PALETTES, setting «Палитра»), 0 none: the colours brought to
 // it with ordered dithering by big pixels: 1 the NES's (55 colours), 2 black and white,
 // 3 CGA (black, cyan, magenta, white).
@@ -843,15 +855,16 @@ void fragment() {
 		c += grain * (crt_noise + band * 0.5);
 		c *= edge;
 	}
-	if (photo_filter > 0) {
+	if (photo_on) {
+		c = clamp(c, 0.0, 1.0);
+		c = vec3(dot(photo_r, c), dot(photo_g, c), dot(photo_b, c));
 		float l = dot(clamp(c, 0.0, 1.0), vec3(0.299, 0.587, 0.114));
-		if (photo_filter == 1) {
-			c = vec3(smoothstep(0.02, 0.98, l));
-		} else if (photo_filter == 2) {
-			c = mix(vec3(0.16, 0.10, 0.05), vec3(1.0, 0.92, 0.76), l) * (0.92 + 0.16 * l);
-		} else {
-			c = c * vec3(1.08, 1.0, 0.86) + vec3(0.03, 0.015, 0.0);
-		}
+		c = mix(vec3(l), c, photo_sat);
+		c = (c - 0.5) * photo_contrast + 0.5;
+		c = pow(clamp(c, 0.0, 1.0), vec3(photo_gamma));
+		c += photo_shadows * (1.0 - l) * (1.0 - l) + photo_lights * l * l;
+		c *= photo_gain;
+		c = photo_fade + clamp(c, 0.0, 1.0) * (1.0 - photo_fade);
 	}
 	c *= 1.0 - MENU_DARK * menu_blur;
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
