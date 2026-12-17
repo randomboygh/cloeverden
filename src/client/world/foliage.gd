@@ -687,13 +687,17 @@ static func _trunk_mushroom(job: Job, x: int, y: int, z: int, side: Vector2i, ki
 	var col := Vector2i(x, z) + side
 	var look: Dictionary = w.trunk_look(col)
 	var radius := _bark_radius(look, col) if not look.is_empty() else 2.0
-	# (A mod's plant, honey fungus, stands by the bark of a thick stump too, a little past its own cell.)
-	var most := TreeLooks.TEXELS_CELL * (1.5 if kind < Grass.CUSTOM else 2.0) - 1.0
-	var px := clampf(radius + FOOT_MUSHROOM_OUT, FOOT_MUSHROOM_LEAST, most)
+	# Out of the bark, in the cell that grows them: one beside the trunk, or two cells off a thick stump
+	# (Grass.trunk_way); a mod's plant (honey fungus) half a cell further at most, so a thick stump hides less of it.
+	var far := maxi(absi(side.x), absi(side.y))
+	var way := Vector2(side) / far
+	var least := FOOT_MUSHROOM_LEAST + (far - 1) * TreeLooks.TEXELS_CELL
+	var most := TreeLooks.TEXELS_CELL * (far + (0.5 if kind < Grass.CUSTOM else 1.0)) - 1.0
+	var px := clampf(radius + FOOT_MUSHROOM_OUT * (1 if kind < Grass.CUSTOM else 3), least, most)
 	var h := hash(Vector3i(x, y, z) + Vector3i(0, 6007, nth))
 	var aside := (float(h % 1000) / 999.0 * 2.0 - 1.0) * FOOT_MUSHROOM_ASIDE
-	var across := Vector2(-side.y, side.x)
-	var off := (Vector2(side) * px + across * aside) / TreeLooks.TEXELS_CELL
+	var across := Vector2(-way.y, way.x)
+	var off := (way * px + across * aside) / TreeLooks.TEXELS_CELL
 	var fx := 0.5 + off.x - side.x
 	var fz := 0.5 + off.y - side.y
 	if w.in_cuts(cuts, fx, fz):

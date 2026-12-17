@@ -1316,8 +1316,22 @@ func _tree_biomes(seed: String) -> Array:
 	return out
 
 
-## Cuts grass by hand where it gives `id`: on grass with plant `plant` on it when given.
+## Cuts grass by hand where it gives `id`: on grass with plant `plant` on it when given. One that comes up only in
+## autumn's wave (Plants `autumn`: honey fungus, porcini) is looked for in the middle of autumn, the season put back after.
 func _mow(id: String, plant: String) -> bool:
+	if not Plants.BY_ID.get(plant, {}).get("autumn", false):
+		return await _mow_now(id, plant)
+	var clock = main.session.clock
+	var was := [clock.season, clock.season_clock]
+	clock.season = clock.AUTUMN
+	clock.season_clock = clock.season_days * 0.5
+	var ok: bool = await _mow_now(id, plant)
+	clock.season = was[0]
+	clock.season_clock = was[1]
+	return ok
+
+
+func _mow_now(id: String, plant: String) -> bool:
 	main.controls.put_in_hand("", -1, false)
 	var w = main.world
 	if Plants.BY_ID.get(plant, {}).get("after_rain", false):

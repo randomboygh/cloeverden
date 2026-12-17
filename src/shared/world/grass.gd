@@ -64,6 +64,9 @@ const GROW_NONE := 5
 const GROW_PLANT := 16
 ## Salt of the hash that tells which cells beside a trunk grow its mushrooms (at_trunk).
 const TRUNK_SALT := Vector3i(0, 4099, 0)
+## A stump holding more than this many cells round its middle (WorldData.trunk_hold) grows its mushrooms two cells
+## off too (trunk_way).
+const THICK_STUMP := 1.5
 ## Flowers grow in clumps where the flower noise is above FLOWER_CLUMP: on most cells
 ## at its rim, two to a cell more and more toward its heart (FLOWER_HEART above the
 ## rim); a lone flower outside on FLOWERS_APART of the cells.
@@ -458,13 +461,17 @@ static func at_trunk(w, x: int, y: int, z: int, near: Around = null) -> Vector2i
 
 
 ## The way from ground cell x, y, z to a trunk beside it whose foot stands on the ground at the cell's own level
-## (see at_trunk), whatever the shares: x and y the way (one of SIDE_WAYS), z 1 when the trunk is one log cell (a
-## stump, a piece lying in the woods, a young tree), 0 a standing tree's; ZERO for none.
+## (see at_trunk), whatever the shares: x and y the way (one of SIDE_WAYS; twice it to a thick stump two cells off,
+## one holding more than THICK_STUMP cells round its middle, whose bark covers the cells beside it: the user's ask
+## 2026-12-17, its mushrooms were hidden), z 1 when the trunk is one log cell (a stump, a piece lying in the woods, a
+## young tree), 0 a standing tree's; ZERO for none.
 static func trunk_way(w, x: int, y: int, z: int, near: Around = null) -> Vector3i:
 	if w.trees.is_empty():
 		return Vector3i.ZERO
 	var i := near.at(x, z) if near != null else -1
-	if i >= 0 and x > near.x0 and x + 1 < near.x1 and z > near.z0 and z + 1 < near.z1 and (near.logs[i - 1] | near.logs[i + 1] | near.logs[i - near.wide] | near.logs[i + near.wide]) == 0:
+	var inside := i >= 0 and x > near.x0 + 1 and x + 2 < near.x1 and z > near.z0 + 1 and z + 2 < near.z1
+	if inside and (near.logs[i - 1] | near.logs[i + 1] | near.logs[i - near.wide] | near.logs[i + near.wide]
+			| near.logs[i - 2] | near.logs[i + 2] | near.logs[i - 2 * near.wide] | near.logs[i + 2 * near.wide]) == 0:
 		return Vector3i.ZERO
 	for d: Vector2i in SIDE_WAYS:
 		var col := Vector2i(x + d.x, z + d.y)
@@ -474,6 +481,14 @@ static func trunk_way(w, x: int, y: int, z: int, near: Around = null) -> Vector3
 		if bits == 0 or WorldData.level_of(bits & -bits) != y + 1:
 			continue
 		return Vector3i(d.x, d.y, 1 if bits & (bits - 1) == 0 else 0)
+	for d: Vector2i in SIDE_WAYS:
+		var col := Vector2i(x + d.x * 2, z + d.y * 2)
+		if not w.trees.has(col):
+			continue
+		var bits: int = w.log_col(col.x, col.y)
+		if bits == 0 or bits & (bits - 1) != 0 or WorldData.level_of(bits) != y + 1 or w.trunk_hold(col) <= THICK_STUMP:
+			continue
+		return Vector3i(d.x * 2, d.y * 2, 1)
 	return Vector3i.ZERO
 
 
