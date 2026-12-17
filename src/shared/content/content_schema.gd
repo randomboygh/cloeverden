@@ -553,7 +553,7 @@ const SCHEMAS := {
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
-		# A dye vat's reach in cells: the things set down that can be dyed (furniture, a rug) this near it are
+		# A dye vat's reach in cells: the things set down that can be dyed (furniture, a stool) this near it are
 		# dyed anew or washed where they stand (Workshop.placed_to_redye).
 		"dye_reach": {"type": "float", "min": 0.0, "max": 16.0, "default": 6.0},
 		# A fire (`fuel_max`) that burns down to the end leaves these on its cell (ash;

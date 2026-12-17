@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 248 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 252 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 71 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 84 | Campfire, Smokehouse, Kiln |
@@ -274,6 +274,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Window 2×1 `tools:window_2x1` | Window 2×1 ×1 | Planks ×2, Glass ×4 | — | Workbench | — | 5 s | Building 3 | 7 | 3. Pottery and early metalworking | — |
 | Window 2×2 `tools:window_2x2` | Window 2×2 ×1 | Planks ×3, Glass ×8 | — | Workbench | — | 7 s | Building 3 | 7 | 3. Pottery and early metalworking | — |
 | Window 3×2 `tools:window_3x2` | Window 3×2 ×1 | Planks ×4, Glass ×12 | — | Workbench | — | 9 s | Building 3 | 7 | 3. Pottery and early metalworking | — |
+| Little rug `tools:rug_mat` | Little rug ×1 | Cloth ×1 | — | Loom | — | 4 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
+| Wide rug `tools:rug_wide` | Wide rug ×1 | Cloth ×3 | — | Loom | — | 6 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
+| Large rug `tools:rug_large` | Large rug ×1 | Cloth ×6 | — | Loom | — | 9 s | Craftsmanship 3 | 7 | 2. Wood, bone and leather | — |
+| Runner rug `tools:rug_runner` | Runner rug ×1 | Cloth ×2 | — | Loom | — | 5 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 
 ## Refining (`refine`)
 
