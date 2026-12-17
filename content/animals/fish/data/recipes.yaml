@@ -62,3 +62,10 @@
   at: core:campfire
   process: cook
   time: 3
+- id: trophy_board
+  title: "[animals.recipes.trophy_board]"
+  makes: trophy_board
+  level: 2
+  needs: {materials:planks: 2, materials:cord: 1}
+  at: tools:workbench
+  time: 5

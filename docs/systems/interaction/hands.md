@@ -128,7 +128,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
-  a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`)
+  a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the water column ahead within `LAUNCH_REACH`, the whole
   hull `Body.HULL` on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on

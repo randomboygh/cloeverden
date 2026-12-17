@@ -295,6 +295,36 @@ func tap_pin(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` taps trophy board `e` (backlog 2г item 16), where the land lets them build (trophy_action): the heaviest
+## trophy of the fish in the hand in use is hung on it, the one there going back into the bag; an empty hand takes
+## the one there back. The board is set down anew with it, so every copy hears of it. True if anything changed.
+func tap_trophy(who, e: Dictionary) -> bool:
+	if not is_trophy_board(e) or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var held: String = who.held()
+	var on := trophy_of(e)
+	var text := ""
+	match trophy_action(e, held, who.inventory):
+		"hang":
+			var i := best_trophy(who.inventory, held)
+			if not on.is_empty() and who.give(on.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(on.grams, on.angler)) < 1:
+				who.nag("full", "[the_bag_is_full]")
+				return false
+			var s: Array = who.inventory.take_slot(i, 1)
+			text = s[0] + "|" + Inventory.text_of(s)
+		"take":
+			if who.give(on.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(on.grams, on.angler)) < 1:
+				who.nag("full", "[the_bag_is_full]")
+				return false
+		"lighter":
+			who.nag("trophy", "[trophy_on_board_is_heavier]")
+			return false
+		_:
+			return false
+	_renew(e, e.turn, text)
+	return true
+
+
 ## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
 ## use and a slot there empty (the lowest, Placed.top_slot_for), it is set there; else the highest thing there:
 ## one with `top_light` is lit or put out, another goes back into the bag. The table is set down anew with it,

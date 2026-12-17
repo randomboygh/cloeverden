@@ -158,6 +158,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return InsectArt.insect_case(Items.get_item(Items.with_prop(kind)))
 		"fish_trap":
 			return fish_trap()
+		"trophy_board":
+			return trophy_board()
 		"crayfish_trap":
 			return crayfish_trap()
 		"sign":
@@ -1167,6 +1169,26 @@ static func sign_board() -> VoxelModel:
 		for x in 8:
 			var rim := x == 0 or x == 7 or y == 3 or y == 7
 			m.set_voxel(Vector3i(x, y, 5), dark * 1.2 if rim else wood * (0.92 if y == 5 else 1.0))
+	return m
+
+
+## A trophy board hung on a wall (backlog 2г item 16): an oval shield of dark varnished wood two cells wide, two
+## voxels thick against the wall (north, z 0), a lighter bevel round its face and a brass plate low in its middle;
+## the trophy fish is mounted on it in the game (TrophyBoard, src/client/view/trophy_board.gd).
+static func trophy_board() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.44, 0.26, 0.14)
+	var rim := Color(0.6, 0.39, 0.2)
+	var brass := Color(0.86, 0.68, 0.3)
+	for y in range(2, 12):
+		var cut := 2 if y == 2 or y == 11 else 1 if y == 3 or y == 10 else 0
+		for x in range(cut, 16 - cut):
+			var edge := x == cut or x == 15 - cut or y == 2 or y == 11 \
+				or (y == 3 or y == 10) and (x <= 1 or x >= 14)
+			m.set_voxel(Vector3i(x, y, 0), wood * 0.8)
+			m.set_voxel(Vector3i(x, y, 1), rim if edge else wood * (1.06 if (x * 5 + y * 3) % 7 == 0 else 1.0))
+	for x in range(5, 11):
+		m.set_voxel(Vector3i(x, 3, 2), brass * (1.12 if x == 5 else 1.0))
 	return m
 
 

@@ -297,6 +297,14 @@ const SCHEMAS := {
 		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).
 		"pins": {"type": "int", "min": 0, "max": 12, "default": 0},
 		"pins_across": {"type": "int", "min": 1, "max": 6, "default": 1},
+		# Trophy fish (backlog 2г item 16, Fishing.roll_weight): a fish (a creature's `catch`) with `catch_weight`
+		# [lightest, heaviest] kg weighs that much when pulled out, oftener light than heavy, a skilled angler's a
+		# little more; one of `trophy` kg or more is a trophy: it comes out apart, keeping its weight and its
+		# angler's name (Inventory.text_of). A trophy board (`trophy_board`, hung on a wall) shows one trophy fish
+		# (Placed.tap_trophy), its weight and its angler over it as a sign's words.
+		"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
+		"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"trophy_board": {"type": "bool", "default": false},
 		# Set on a table, it wilts (a vase of flowers): after this many game days there it turns into `wilts_to`
 		# by itself (Placed.wilt); 0 never.
 		"wilts": {"type": "float", "min": 0.0, "default": 0.0},

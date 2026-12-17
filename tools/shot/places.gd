@@ -2500,11 +2500,9 @@ func rug_room(w, at: Vector3) -> Vector3:
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
-## A room to show insects in (backlog 2г item 12): on flat ground at a forest's edge near `at`, 13×7 cells of
-## plank floor walled three high with logs, no roof; on its north wall (inside) a case with six insects pinned
-## and two frames, one with a butterfly and one bare. Returns where the player stands: in the room's middle, two
-## cells from the south wall.
-func insect_room(w, at: Vector3) -> Vector3:
+## A room of plank floor walled three high with logs, no roof, 13×7 cells on flat ground at a forest's edge near
+## `at` (insect_room, trophy_room): [its rect, its floor level, the spot it was built round].
+func _log_room(w, at: Vector3) -> Array:
 	var best := forest_edge(w, at, 4)
 	var h := best.y
 	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
@@ -2537,6 +2535,18 @@ func insect_room(w, at: Vector3) -> Vector3:
 	main.chunks.build_around()
 	for c in changed:
 		main.actions.cell_changed.emit(c)
+	return [r, h, best]
+
+
+## A room to show insects in (backlog 2г item 12): on flat ground at a forest's edge near `at`, 13×7 cells of
+## plank floor walled three high with logs, no roof; on its north wall (inside) a case with six insects pinned
+## and two frames, one with a butterfly and one bare. Returns where the player stands: in the room's middle, two
+## cells from the south wall.
+func insect_room(w, at: Vector3) -> Vector3:
+	var room := _log_room(w, at)
+	var r: Rect2i = room[0]
+	var h: int = room[1]
+	var best: Vector3i = room[2]
 	var p = main.session.placed
 	var row := r.position.y + 1
 	p.put("animals:insect_frame", Vector3i(r.position.x + 2, h, row), {"turn": 0, "top": ["animals:butterfly_purple"]})
@@ -2545,3 +2555,21 @@ func insect_room(w, at: Vector3) -> Vector3:
 	p.put("animals:insect_frame", Vector3i(r.position.x + 10, h, row), {"turn": 0, "top": ["animals:rose_chafer"]})
 	p.put("animals:insect_frame", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3, "top": ["animals:butterfly_blue"]})
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A room to show trophy fish in (backlog 2г item 16, the log room of insect_room): on its north wall (inside) a
+## fireplace with a trophy board over it, a pike hung on it, and two more boards beside it: a catfish and an
+## empty one; the player three cells south of the fireplace, near enough to read the pike's board.
+func trophy_room(w, at: Vector3) -> Vector3:
+	var room := _log_room(w, at)
+	var r: Rect2i = room[0]
+	var h: int = room[1]
+	var best: Vector3i = room[2]
+	var p = main.session.placed
+	var row := r.position.y + 1
+	var mid := best.x - 1
+	p.put("tools:fireplace", Vector3i(mid, h, row), {"turn": 0, "fuel": 600.0})
+	p.put("animals:trophy_board", Vector3i(mid, h + 1, row), {"turn": 0, "text": "animals:pike|9840|randomboy"})
+	p.put("animals:trophy_board", Vector3i(mid - 4, h + 1, row), {"turn": 0, "text": "animals:catfish|47250|randomboy"})
+	p.put("animals:trophy_board", Vector3i(mid + 4, h + 1, row), {"turn": 0})
+	return (Vector3(best.x, h, row + 3) + Vector3(0.0, 0.0, 0.5)) * CELL

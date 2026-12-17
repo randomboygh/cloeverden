@@ -139,6 +139,15 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `insect_case`: places `SLOT` voxels each and a voxel over them, from `CASE_AT`), head up (no labels, user's pick 2026-12-17), and
   puts a dark frame a voxel round and out, a glint of glass in a case's corner; `Props._model` keeps a model a set
   of insects. Shot flags `insects-room` (`places.insect_room`), `insects-net`, `insects-bag`.
+- Trophy boards (backlog 2г item 16) — an item with `trophy_board` (`animals:trophy_board`, hung on a wall) holds one
+  trophy fish (Fishing.trophy_text) as its `text`: "<fish id>|<grams>|<angler>" (`sign_text` keeps only a fish with a
+  `trophy` weight and a whole number of grams; `trophy_of` reads it). A tap (request `PIN_TAP` [cell], the same as a
+  case's, paced, `Placed.tap_trophy`, where the land lets the tapper build) holding a fish whose trophy is in the bag
+  hangs the heaviest of them (`best_trophy`), the one there going back into the bag, but not a lighter one
+  (`trophy_action`: "hang", "lighter", "take", ""); an empty hand takes it back; taken down, the board gives its fish
+  back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
+  (`tools/art/voxel_art.gd` `trophy_board`) in the colours of its own model; `SignLabels` tells its fish, weight and
+  angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; one

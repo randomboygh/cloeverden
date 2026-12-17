@@ -279,16 +279,20 @@ func take_up(who, e: Dictionary) -> bool:
 		return false
 	var inv = who.inventory
 	var full: bool = e.items != null and not e.items.is_empty()
-	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them. A rug hung on a wall
-	# is a rug again (taken_down_as), its pattern kept.
+	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them. A trophy board gives
+	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
+	var trophy := trophy_of(e)
+	var text: String = "" if is_trophy_board(e) else e.get("text", "")
 	var back := taken_down_as(e.item)
-	if (inv.add(back, 1, 0, e.items.to_dict(), Inventory.NORMAL, e.get("text", "")) if full else who.give(back, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
+	if (inv.add(back, 1, 0, e.items.to_dict(), Inventory.NORMAL, text) if full else who.give(back, 1, 0, Inventory.NORMAL, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	if full:
 		who.say(Lang.line("[1_with_things]", [Items.title(e.item)]))
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
+	if not trophy.is_empty():
+		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(trophy.grams, trophy.angler))
 	for id: String in e.get("top", []) + e.get("stuck", []):
 		if id != "":
 			Inventory.give_or_lay(who, taken_as(id), 1)

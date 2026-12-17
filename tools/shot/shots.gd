@@ -703,6 +703,12 @@ const SHOTS := {
 		"fill": [["animals:cord_net", 1], ["animals:butterfly_white", 3], ["animals:butterfly_yellow", 2], ["animals:butterfly_orange", 1], ["animals:butterfly_blue", 2],
 			["animals:butterfly_purple", 1], ["animals:ladybird", 4], ["animals:stag_beetle", 1], ["animals:rose_chafer", 2], ["animals:grasshopper", 3], ["animals:dragonfly", 1],
 			["animals:insect_case", 1], ["animals:insect_frame", 2]], "slot": 1},
+	# Trophy fish (backlog 2г item 16): boards over and beside a fireplace, the pike's weight and angler over it; the
+	# bag with a trophy pike chosen (its weight and angler in the line under the bag).
+	"trophy-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "trophy_room": true, "settings": {"pixel_scale": 4}},
+	"trophy-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:catfish", 1, "47250|randomboy"], ["animals:roach", 4], ["animals:perch", 2],
+			["animals:trophy_board", 1]], "slot": 1},
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},
 	"build-openings-dusk": {"time": 0.8, "season": 1, "moon": 0.0, "openings": "wall"},

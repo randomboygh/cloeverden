@@ -84,6 +84,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.PIN_TAP:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
+				if not e.is_empty() and Placed.is_trophy_board(e):
+					return placed.tap_trophy(who, e)
 				return not e.is_empty() and Placed.is_case(e) and placed.tap_pin(who, e)
 		Protocol.SIGN_WRITE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= SIGN_MAX:

@@ -1295,7 +1295,7 @@ func _creature_card(id: String) -> void:
 
 
 ## A fish's hours and seasons of biting on its card (spec `bites`, `seasons`), once caught;
-## «bites now» when it does.
+## «bites now» when it does; the heaviest one the player pulled out.
 func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	if str(spec.get("catch", "")) == "" or not spec.get("swims", false):
 		return
@@ -1312,6 +1312,10 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)
+	# The heaviest of the kind pulled out (Knowledge.records, backlog 2г item 16).
+	var best := int(_knows.records.get(Items.get_item(str(spec.catch)).id, 0)) if Items.has(str(spec.catch)) else 0
+	if best > 0:
+		_note(Lang.f("[book_your_record]", [best / 1000.0]), UiStyle.INK)
 
 
 ## Whether animal `id` is a fish caught before that bites now (Fishing.bites_now).
