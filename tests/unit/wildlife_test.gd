@@ -589,6 +589,9 @@ func _test_trophy_fish(w: WorldData) -> void:
 		and Placed.best_trophy(who.inventory, "animals:pike") >= 0
 		and Fishing.trophy_grams(Inventory.text_of(who.inventory.slots[Placed.best_trophy(who.inventory, "animals:pike")])) == 10200,
 		"a heavier one does, the one there back into the bag as it was")
+	var big := Inventory.stack("animals:catfish", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(47250, "Ann"))
+	_check(Inventory.is_trophy(big) and is_equal_approx(Inventory.stack_weight(big), 47.25)
+		and not Inventory.is_trophy(Inventory.stack("animals:catfish", 2)), "a trophy weighs in the bag what it was caught at")
 	var saved := Placed.record(placed.at(cell))
 	var again := Placed.new()
 	again.world = w

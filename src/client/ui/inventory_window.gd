@@ -1260,6 +1260,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.inactive = unarmed
 		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3
+		cell.star = Inventory.is_trophy(s)
 
 
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the

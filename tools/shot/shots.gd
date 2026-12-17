@@ -704,7 +704,7 @@ const SHOTS := {
 	# bag with a trophy pike chosen (its weight and angler in the line under the bag).
 	"trophy-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "trophy_room": true, "settings": {"pixel_scale": 4}},
 	"trophy-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
-		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:roach", 4], ["animals:perch", 2],
+		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:catfish", 1, "47250|randomboy"], ["animals:roach", 4], ["animals:perch", 2],
 			["animals:trophy_board", 1]], "slot": 1},
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},

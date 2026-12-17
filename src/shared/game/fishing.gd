@@ -221,9 +221,7 @@ static func trophy_text(grams: int, angler: String) -> String:
 
 ## The grams of a trophy fish's text (trophy_text), 0 for one that is none.
 static func trophy_grams(text: String) -> int:
-	var cut := text.find("|")
-	var g := text.left(cut) if cut >= 0 else ""
-	return int(g) if g.is_valid_int() and int(g) > 0 else 0
+	return Inventory.trophy_grams(text)
 
 
 ## The angler's name of a trophy fish's text (trophy_text), "" for none.
