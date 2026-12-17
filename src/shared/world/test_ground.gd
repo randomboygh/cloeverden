@@ -23,11 +23,11 @@ extends "res://src/shared/world/world_gen.gd"
 ##   materials  x 16..48,   z -10..10   strips of every top, 4 cells deep
 ##   hut        x 50..58,   z -4..4     plank walls with a door, a stone roof
 ##   pond       x -44..-14, z 14..38    water 1, 2, 3 and 5 cells deep over sand
-##   plants     x 147..259, z -81..-10  every loaded plant alone in a pen of its own walled with
+##   plants     x 147..299, z -81..-6   every loaded plant alone in a pen of its own walled with
 ##                                      a cell of brick, west to east in load order: the trees
 ##                                      (pens of 15 cells, GARDEN_TREE, so no crown reaches the next;
 ##                                      a row wraps at GARDEN_EAST), the bushes (7 cells) south
-##                                      of them, the ground plants (4 cells) south of those,
+##                                      of them, the ground plants (4 cells, rows to GARDEN_PLANTS_EAST) south of those,
 ##                                      nothing else growing in the pens
 ##   house      x 63..78,   z -59..-48  a house of brick on two floors (HOUSE): plank floors, a
 ##                                      door, windows, stairs up through a hole in the upper
@@ -106,6 +106,9 @@ const GARDEN_BUSH := 7
 const GARDEN_PLANT := 4
 ## The garden's rows end here: seven pens of trees in a row.
 const GARDEN_EAST := 260
+## The ground plants' rows reach further east, so they keep clear of the scree path at z -2 (TestShowcase.PATHS) as
+## plants are added (30 pens a row).
+const GARDEN_PLANTS_EAST := 300
 ## The biome plots: BIOME_PLOT cells square, BIOME_GAP cells of meadow between them,
 ## BIOME_PER_ROW in a row east from BIOME_X, the rows south from BIOME_Z. The pool of a
 ## plot is BIOME_POOL cells square in its south-east corner, BIOME_GAP from the edges.
@@ -325,7 +328,7 @@ func _pick_spawn() -> Vector3i:
 
 ## The rows of the plant garden: [inner side, how many pens, z of the north wall, kind,
 ## index of the first pen's plant] each, the kinds 0 the trees, 1 the bushes, 2 the
-## ground plants. A kind with more pens than fit west of GARDEN_EAST takes more rows.
+## ground plants. A kind with more pens than fit west of GARDEN_EAST (the ground plants: GARDEN_PLANTS_EAST) takes more rows.
 static func garden_rows() -> Array:
 	var rows := []
 	var z := GARDEN_Z
@@ -333,7 +336,7 @@ static func garden_rows() -> Array:
 	for kind in kinds.size():
 		var side: int = kinds[kind][0]
 		var count: int = kinds[kind][1]
-		var per_row := (GARDEN_EAST - GARDEN_X) / (side + 1)
+		var per_row := ((GARDEN_PLANTS_EAST if kind == 2 else GARDEN_EAST) - GARDEN_X) / (side + 1)
 		var first := 0
 		while first < count:
 			var n := mini(per_row, count - first)
