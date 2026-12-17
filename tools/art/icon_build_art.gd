@@ -688,6 +688,7 @@ const ART := {
 		"...abbbba...",
 		"....fggf....",
 		"..jjjjjjjj..",
+	]],
 	"scarecrow": [["straw", "blue", "wood"], [
 		"............",
 		".....ccd....",
