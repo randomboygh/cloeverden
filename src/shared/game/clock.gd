@@ -94,6 +94,11 @@ const SHROOM_FADE := 1.5
 ## shows from this share of its size (smaller ones are not there yet).
 const SHROOM_SPREAD := 0.7
 const SHROOM_FIRST := 0.15
+## Autumn's mushrooms (Plants `autumn`: honey fungus, porcini) come up in a wave: from the
+## first day of autumn the wave rises over AUTUMN_UP of the season, place by place as the
+## mushrooms after rain do (shroom_size), stands, and goes over its last AUTUMN_DOWN.
+const AUTUMN_UP := 0.3
+const AUTUMN_DOWN := 0.2
 ## How long one weather lasts, in days of the game.
 const WEATHER_DAYS := Vector2(0.15, 0.5)
 ## The weathers to come are rolled this many days ahead (`ahead`), so a weather vane and
@@ -666,6 +671,14 @@ func _grow_shrooms(d: float, winter: bool) -> void:
 		shrooms = minf(1.0, shrooms + d / SHROOM_GROW)
 	elif soak <= 0.0:
 		shrooms = maxf(0.0, shrooms - d / SHROOM_FADE)
+
+
+## How far autumn's wave of mushrooms has come in `season` when `part` of it has gone
+## (see AUTUMN_UP), 0..1: none out of autumn. Read like `shrooms` by shroom_size.
+static func autumn_wave(in_season: int, part: float) -> float:
+	if in_season != AUTUMN:
+		return 0.0
+	return minf(clampf(part / AUTUMN_UP, 0.0, 1.0), clampf((1.0 - part) / AUTUMN_DOWN, 0.0, 1.0))
 
 
 ## How grown the mushrooms that come up after rain are on column (`x`, `z`) when they

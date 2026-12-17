@@ -74,7 +74,9 @@ content/plants/
   mushrooms/            "Mushrooms": mushrooms and glowing mushrooms, roasted mushrooms at a campfire; here and there on the
                         open meadows mushrooms come up in a fairy ring (`rings`), and sleep inside one rests faster and dreams;
                         morels come up on an old burn after a forest fire (`on: [resources:old_burn]`), drawn by
-                        tools/art/plants/fireweed.py
+                        tools/art/plants/fireweed.py; autumn's mushrooms come up in a wave only in autumn (`autumn`):
+                        honey fungus against stumps and trunks (`trunks`, `stumps`), porcini and chanterelles in the damp
+                        woods, fly agaric that sickens (`sickens`, `visions`), drawn by tools/art/plants/autumn_mushrooms.py
   mimosa/               "Shy mimosa": a low tropical plant (savanna, jungle) whose leaves fold as someone passes (`looks: shy`:
                         the second half of the frames is the plant folded)
   puffball/             "Giant puffball": a white ball on the meadows, picked to eat; picking breathes out spores (`puff`); comes up only after rain (`after_rain`), crushed underfoot (`crush`)

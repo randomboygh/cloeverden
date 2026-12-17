@@ -19,6 +19,7 @@ func run() -> void:
 	_test_plants_before_fibre()
 	_test_snow_gathered()
 	_test_cave_mushrooms()
+	_test_autumn_mushrooms()
 	_test_world_actions()
 	_test_roads()
 	_test_puffballs()
@@ -596,6 +597,57 @@ func _test_roads() -> void:
 			back += WorldActions.count(d) if d[0] == "materials:paving" else 0
 	_check(not dug.is_empty() and w.get_cell(12, 1, 10) == Mat.DIRT and w.is_natural(12, 1, 10) and back == 1,
 		"a pickaxe takes the paving up: the setts back, earth left in its place")
+
+
+## Autumn's mushrooms (queue 2г item 10): porcini come up only in autumn, in a wave (Clock.autumn_wave) that rises
+## place by place and goes at the season's end; honey fungus comes up against trunks, most by a stump (one log cell).
+func _test_autumn_mushrooms() -> void:
+	var porcini := Plants.BY_ID.keys().find("plants:porcini")
+	_check(porcini >= 0 and Plants.BY_ID["plants:porcini"].get("autumn", false), "porcini are loaded, autumn's")
+	_check(Clock.autumn_wave(Clock.AUTUMN - 1, 0.5) == 0.0 and Clock.autumn_wave(Clock.AUTUMN, 0.0) == 0.0
+		and Clock.autumn_wave(Clock.AUTUMN, 0.5) == 1.0 and Clock.autumn_wave(Clock.AUTUMN, 1.0) == 0.0
+		and Clock.autumn_wave(Clock.AUTUMN, 0.1) > 0.0 and Clock.autumn_wave(Clock.AUTUMN, 0.1) < 1.0,
+		"autumn's wave rises from its first day, stands, and is gone by its end")
+	var w := WorldData.new(40, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+	w.grows = func(_x: int, _z: int) -> int: return Grass.GROW_PLANT + porcini
+	var clock := Clock.new()
+	clock.season = 1
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var cell := Vector3i(8, 1, 8)
+	_check(Grass.plants_on(w, cell.x, cell.y, cell.z).has("plants:porcini") and actions.picking(cell) == "",
+		"no porcini to pick in summer")
+	clock.season = Clock.AUTUMN
+	clock.season_clock = clock.season_days * 0.5
+	_check(actions.picking(cell) != "", "in the middle of autumn porcini have come up")
+	clock.season_clock = clock.season_days * 0.999
+	_check(actions.picking(cell) == "", "by autumn's end they are gone")
+	# Honey fungus against a trunk: the share by a stump (one log cell) is the bigger one.
+	var honey: Array = Plants.AT_TRUNKS.filter(func(t: Array) -> bool:
+		return Plants.custom_of(t[0]) == "plants:honey_fungus")
+	_check(honey.size() == 1 and honey[0][3] > honey[0][2], "honey fungus comes up by trunks, more by stumps")
+	var stumps := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			stumps.set_cell(x, 0, z, Mat.STONE)
+			stumps.set_cell(x, 1, z, Mat.GRASS)
+			stumps.chunk_at(x, z).biome[WorldData.col_of(x, z)] = preload("res://src/shared/content/biomes.gd").IDS.find("biomes:forest")
+	var found := 0
+	for k in 10:
+		var col := Vector2i(4 + k * 4, 10)
+		stumps.add_tree(col.x, col.y, maxi(0, Trees.index("plants:oak")))
+		stumps.set_cell(col.x, 2, col.y, Mat.LOG)
+	for k in 10:
+		for d: Vector2i in Grass.SIDE_WAYS:
+			var c := Vector2i(4 + k * 4, 10) + d
+			var way := Grass.trunk_way(stumps, c.x, 1, c.y)
+			_check(way == Vector3i(-d.x, -d.y, 1), "a cell beside a stump finds it, a stump")
+			if Grass.plants_on(stumps, c.x, 1, c.y).has("plants:honey_fungus"):
+				found += 1
+	_check(found > 0, "honey fungus comes up by some stumps: %d of 40 cells" % found)
 
 
 ## Puffballs come up only after rain (Clock.shrooms): none to pick on a dry ground, all

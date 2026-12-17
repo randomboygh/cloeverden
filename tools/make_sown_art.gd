@@ -48,6 +48,10 @@ const SOWN := {
 	"glow_mushrooms": ["mushrooms", "glow", 26, false],
 	"morel": ["mushrooms", "hide", -1, false],
 	"puffball": ["puffball", "bone", -1, false],
+	"honey_fungus": ["mushrooms", "nut", -1, false],
+	"porcini": ["mushrooms", "roast", -1, false],
+	"chanterelle": ["mushrooms", "orange", -1, false],
+	"fly_agaric": ["mushrooms", "red", -1, false],
 	"moss": ["moss", "moss", 22, false],
 }
 ## The share of the wild plant's size its third stage is drawn at.
