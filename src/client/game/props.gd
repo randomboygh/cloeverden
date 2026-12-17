@@ -295,7 +295,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		",".join(covers)]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
-		if Picture.is_canvas(Items.with_prop(kind)):
+		if Picture.is_canvas(Items.with_prop(kind)) and not Items.get_item(Items.with_prop(kind)).get("banner", false):
 			# A canvas: its picture and its frame (one model a picture).
 			m = PaintingModel.painted(m, Items.with_prop(kind), picture)
 		var pinned: bool = int(Items.get_item(Items.with_prop(kind)).get("pins", 0)) > 0
@@ -398,7 +398,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_add_vane(e, node)
 	if Hives.is_hive(e):
 		bees.add(e)
-	if Placed.is_chime(e) or Placed.is_sundial(e):
+	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e):
 		decor.add(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)

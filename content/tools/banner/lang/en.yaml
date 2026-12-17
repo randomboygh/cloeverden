@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/banner/bundle.yaml
+"[tools.banner.bundle]": "Team banner"
+
+# content/tools/banner/data/items.yaml
+"[tools.items.banner]": "Team banner"
+"[tools.items.banner.about]": "A cloth on a tall pole. Set it down on your own land and tap it to paint your sign on it with dyes. It flies in the wind: the stronger the wind, the harder it flaps. Your land shows on the map in your team's colour."
+"[tools.items.banner_large]": "Great banner"
+"[tools.items.banner_large.about]": "A large cloth on a very tall pole, seen from afar. Set it down on your own land and tap it to paint your sign on it with dyes. It flies in the wind. Your land shows on the map in your team's colour."
+"[tools.items.banner_small]": "Wall flag"
+"[tools.items.banner_small.about]": "A small cloth on a rod out of a wall. Tap it to paint your sign on it with dyes. It flies in the wind."
+
+# content/tools/banner/data/recipes.yaml
+"[tools.recipes.banner]": "Team banner"
+"[tools.recipes.banner_large]": "Great banner"
+"[tools.recipes.banner_small]": "Wall flag"

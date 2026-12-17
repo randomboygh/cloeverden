@@ -14,6 +14,8 @@ extends "res://tests/unit/test_case.gd"
 ## Books of one's own (backlog 2г item 27): a blank book written becomes a book by its writer, its title and
 ## text made safe and cut, its page's new dyes paid; only the writer changes it; on a bookcase it is read by
 ## anyone, set and taken where one may build, saved with it and given back when the bookcase is taken up.
+## Team banners (backlog 2г item 26): canvases on poles that neither hang nor lie (and a small one on a wall),
+## made bare at the workbench; set down only on land claimed.
 
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/paint_window.gd")
@@ -26,6 +28,8 @@ const Books := preload("res://src/shared/game/books.gd")
 class Writer extends Who:
 	var id := 3
 	var player_name := "Мира"
+const Territory := preload("res://src/shared/game/territory.gd")
+const Teams := preload("res://src/shared/game/teams.gd")
 
 
 func run() -> void:
@@ -44,6 +48,7 @@ func run() -> void:
 	_test_rug_on_wall()
 	_test_book_write()
 	_test_bookcase()
+	_test_banners()
 
 
 func _test_text() -> void:
@@ -575,3 +580,36 @@ func _last_book(who) -> int:
 		if who.inventory.slots[i] != null and Books.is_book(who.inventory.slots[i][0]):
 			at = i
 	return at
+
+
+const BANNERS := {"tools:banner_small": [Vector2i(12, 8), 1], "tools:banner": [Vector2i(16, 12), 2],
+	"tools:banner_large": [Vector2i(24, 16), 3]}
+
+
+func _test_banners() -> void:
+	for id: String in BANNERS:
+		var r := Crafting.get_recipe(id)
+		var wall: bool = Items.get_item(id).get("wall", false)
+		_check(Picture.is_canvas(id) and Picture.size_of(id) == BANNERS[id][0] and not Picture.lies(id)
+			and not Picture.is_rug(id) and Picture.made(id) == "" and wall == (id == "tools:banner_small"),
+			"%s is a bare cloth to paint, on a pole (the small one on a wall)" % id)
+		_check(not r.is_empty() and Items.get_item(r.at).id == "tools:workbench" and int(r.level) == BANNERS[id][1],
+			"%s is made at the workbench at Crafting %d" % [id, BANNERS[id][1]])
+		var h: Array = Items.get_item(id).get("banner_hoist", [])
+		_check(h.size() == 3, "%s has the point its cloth hangs from" % id)
+	var w := _flat(32)
+	var placed := _placed(w)
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	placed.territory = t
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	who.inventory.add("tools:banner", 1)
+	_check(not placed.put_at(who, "tools:banner", Vector3i(10, 1, 10), 40) and placed.things.is_empty()
+		and who.inventory.count("tools:banner") == 1 and who.said.has(Lang.t("[a_banner_stands_only_on_your_land]")),
+		"a banner is not set down on land no one claimed: %s" % [who.said])
+	t.add_claim(0, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	_check(placed.put_at(who, "tools:banner", Vector3i(10, 1, 10), 40) and placed.things.size() == 1
+		and Placed.is_banner(placed.things[0]) and Placed.is_canvas(placed.things[0]) and who.inventory.count("tools:banner") == 0,
+		"on one's own land it stands, a canvas to paint")

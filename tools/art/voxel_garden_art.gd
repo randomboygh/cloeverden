@@ -137,3 +137,56 @@ static func shadow_way(sun: float) -> Vector2:
 
 static func _on_plate(x: int, z: int) -> bool:
 	return Vector2(x + 0.5 - DIAL_MIDDLE.x, z + 0.5 - DIAL_MIDDLE.z).length() <= 7.2
+
+
+## The wood and the brass knob of a banner's pole.
+const POLE := Color(0.52, 0.36, 0.22)
+const POLE_DARK := Color(0.38, 0.26, 0.15)
+const KNOB := Color(0.86, 0.68, 0.3)
+const KNOB_DARK := Color(0.62, 0.46, 0.2)
+## The top voxels of the banners' poles (their items' `banner_hoist` in the game hold the cloth one over them).
+const BANNER_TOP := 29
+const BANNER_LARGE_TOP := 37
+
+
+## A team's banner on one cell (backlog 2г item 26): a pole of two by two voxels in the cell's middle up to voxel
+## `top`, a brass knob on top, and a heap of stones at its foot; the cloth is drawn apart in the game (BannerModel),
+## hung from the pole's top on the side the wind blows to.
+static func banner(top := BANNER_TOP) -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in range(0, top + 1):
+		for x in range(3, 5):
+			for z in range(3, 5):
+				m.set_voxel(Vector3i(x, y, z), POLE if (x + z + y / 4) % 2 == 0 else POLE_DARK)
+	for x in range(3, 5):
+		for z in range(3, 5):
+			m.set_voxel(Vector3i(x, top + 1, z), KNOB)
+			m.set_voxel(Vector3i(x, top + 2, z), KNOB)
+	for p: Vector3i in [Vector3i(2, 1, 3), Vector3i(2, 1, 4), Vector3i(5, 1, 3), Vector3i(5, 1, 4),
+			Vector3i(3, 1, 2), Vector3i(4, 1, 2), Vector3i(3, 1, 5), Vector3i(4, 1, 5)]:
+		m.set_voxel(p + Vector3i(0, top, 0), KNOB_DARK)
+	# The stones heaped round its foot.
+	for p: Vector3i in [Vector3i(1, 0, 3), Vector3i(2, 0, 2), Vector3i(2, 0, 4), Vector3i(2, 0, 5), Vector3i(3, 0, 1),
+			Vector3i(4, 0, 1), Vector3i(5, 0, 2), Vector3i(6, 0, 3), Vector3i(6, 0, 4), Vector3i(5, 0, 5),
+			Vector3i(3, 0, 6), Vector3i(4, 0, 6), Vector3i(5, 0, 6), Vector3i(1, 0, 5), Vector3i(2, 1, 3),
+			Vector3i(5, 1, 4), Vector3i(4, 1, 5), Vector3i(3, 1, 2)]:
+		if not m.voxels.has(p):
+			m.set_voxel(p, STONE if (p.x + p.z) % 2 == 0 else STONE_DARK)
+	return m
+
+
+## A small flag on a wall (a `wall` banner): an iron plate on the wall (north, z 0) with a rod of wood out of it,
+## slanting up to the south; the cloth hangs from a brass knob at the rod's end (item `banner_hoist`).
+static func wall_flag() -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in range(15, 20):
+		for x in range(3, 5):
+			m.set_voxel(Vector3i(x, y, 0), STONE_DARK)
+	for i in 7:
+		var p := Vector3i(3, 17 + (i + 1) / 2, 1 + i)
+		m.set_voxel(p, POLE if i % 2 == 0 else POLE_DARK)
+		m.set_voxel(p + Vector3i(1, 0, 0), POLE_DARK if i % 2 == 0 else POLE)
+	for x in range(3, 5):
+		m.set_voxel(Vector3i(x, 21, 7), KNOB)
+		m.set_voxel(Vector3i(x, 22, 7), KNOB)
+	return m

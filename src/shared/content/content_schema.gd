@@ -285,6 +285,13 @@ const SCHEMAS := {
 			"cover": {"type": "string", "default": ""},
 			"picture": {"type": "string", "default": ""},
 		}},
+		# A banner (backlog 2г item 26): its canvas is a cloth hung from the top of its pole, set down on land the
+		# setter may build on, and blowing out with the wind (BannerModel, GardenDecor) instead of a picture hung
+		# on a wall.
+		"banner": {"type": "bool", "default": false},
+		# Where its cloth hangs from, in its model's voxels (unturned: x east, y up, z south; a `wall` one's wall at
+		# z 0): the pole's top or the rod's end.
+		"banner_hoist": {"type": "list", "of": "float", "default": [4.0, 30.0, 4.0]},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears

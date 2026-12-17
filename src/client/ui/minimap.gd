@@ -91,6 +91,9 @@ var player_cell := Vector2i.ZERO
 ## set_marks), and the colour of each item's mark by id.
 var marks: Array = []
 var _mark_colors := {}
+## The banners placed (an item's `banner`, backlog 2г item 26), their cells: on land claimed each is drawn as a
+## little flag in the colour of the land's owner (draw_banners), for every player.
+var banners: Array[Vector3i] = []
 ## The player's own things a compass keeps at the edge: [middle column, item id, kind of
 ## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
 var homes: Array = []
@@ -403,14 +406,21 @@ func flush() -> bool:
 func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -> void:
 	var now := []
 	var own := []
+	var flags: Array[Vector3i] = []
 	for e: Dictionary in placed:
 		var c: Vector3i = e.cell
+		if Items.get_item(e.item).get("banner", false):
+			flags.append(c)
+			continue
 		now.append([Vector2i(c.x + 1, c.z + 1), e.item])
 		var kind := home_kind(e.item)
 		if kind != "" and e.has("by") and land != null and land.mine(int(e.by)):
 			own.append([Vector2i(c.x + 1, c.z + 1), e.item, kind])
 	if own != homes:
 		homes = own
+		_top.queue_redraw()
+	if flags != banners:
+		banners = flags
 		_top.queue_redraw()
 	for v: Array in vessels:
 		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], true])
@@ -741,6 +751,30 @@ func draw_ground(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) 
 			canvas.draw_texture_rect_region(r.texture, shown, Rect2((shown.position - at) / zoom, shown.size / zoom))
 
 
+## Draws the banners (banners) standing on land claimed over a map drawn as draw_ground does: a dark pole and a
+## cloth to the east in the colour of the land's owner (Land.color), outlined dark, its foot at the banner's cell;
+## `size` pixels a step (2 on the big map). One on no land is a plain dot.
+func draw_banners(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, size := 1, turn := 0.0) -> void:
+	if land == null:
+		return
+	for c: Vector3i in banners:
+		var claim: Dictionary = land.copy.claim_at(c)
+		var foot := to_screen(Vector2(c.x, c.z) + Vector2(0.5, 0.5), rect, centre, zoom, turn).floor()
+		var k := float(size)
+		var box := Rect2(foot + Vector2(-1, -6) * k, Vector2(6, 7) * k)
+		if not rect.encloses(box):
+			continue
+		if claim.is_empty():
+			canvas.draw_rect(Rect2(foot - Vector2(2, 2), Vector2(5, 5)), UiStyle.DARK_INK)
+			canvas.draw_rect(Rect2(foot - Vector2(1, 1), Vector2(3, 3)), UiStyle.INK)
+			continue
+		# The outline: round the pole and round the cloth, then the pole and the cloth.
+		canvas.draw_rect(Rect2(foot + Vector2(-1, -6) * k, Vector2(3, 7) * k), UiStyle.DARK_INK)
+		canvas.draw_rect(Rect2(foot + Vector2(0, -6) * k, Vector2(6, 4) * k), UiStyle.DARK_INK)
+		canvas.draw_rect(Rect2(foot + Vector2(0, -5) * k, Vector2(1, 6) * k), UiStyle.DARK_INK.lightened(0.25))
+		canvas.draw_rect(Rect2(foot + Vector2(1, -5) * k, Vector2(4, 2) * k), land.color(claim))
+
+
 ## Draws the land claimed over a map drawn as draw_ground does: each square of the
 ## player's own (or their team's) land and of others' land on explored ground shaded
 ## in its owner's colour, its edges brighter.
@@ -804,6 +838,7 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 			dots.append([box.grow(-1), _mark_color(m[1])])
 	for d: Array in dots:
 		canvas.draw_rect(d[0], d[1])
+	draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
 
 
 ## Draws the markers over a map drawn as draw_ground does: dots kept at the edge, or
