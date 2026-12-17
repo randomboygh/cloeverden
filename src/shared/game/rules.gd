@@ -43,6 +43,9 @@ var animal_attacks := true
 ## whether they do (a world can switch it off too, Decay.on), and the game days of
 ## neglect a cell of `decay` 1 takes for each stage (cracked, then a ruin).
 var building_decay := true
+## Weeds come up on the beds by themselves (ActionsFarm, ideas 2г item 33); tests of the beds' growth turn
+## them off to count days exactly.
+var weeds := true
 var building_decay_days := 10.0
 
 

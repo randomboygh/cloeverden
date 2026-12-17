@@ -1273,7 +1273,7 @@ const SCHEMAS := {
 	},
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",
-			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant"]},
+			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant", "weed"]},
 		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
 		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# Items found now and then besides (wild seeds in the grass): item -> the chance
@@ -1366,6 +1366,11 @@ const SCHEMAS := {
 			"makes": {"type": "ref:plants", "soft": true, "rel": "grows_into", "via": "sow"},
 			"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		}},
+		# Weeds (kind weed, one record: ActionsFarm): the chance a day a bed with none gets them in the warm seasons,
+		# that share of it under a greenhouse, and the pace a crop keeps under grown weeds (less as they grow).
+		"sprouts": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"under_glass": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"slows": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# A sapling (kind sapling, planted from an item with `crop` on open ground): the tree
 		# it becomes when it has grown its `grow_days`.
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},

@@ -244,7 +244,10 @@ func _raw() -> Dictionary:
 		var grounds: Array = p.get("on", [])
 		for id in p.gives:
 			# A giant (four beds of a crop grown together) grows only of its crop.
-			if not p.kind in ["crop", "giant"] and grounds.is_empty():
+			if p.kind == "weed":
+				# Weeds come up only on beds, after days (ActionsFarm.weed): the bot farms nothing.
+				given[Items.get_item(id).get("id", id)] = "weeded off a bed"
+			elif not p.kind in ["crop", "giant"] and grounds.is_empty():
 				have[Items.get_item(id).get("id", id)] = true
 			elif not grounds.is_empty():
 				given[Items.get_item(id).get("id", id)] = "picked on %s" % ", ".join(grounds)
@@ -846,8 +849,8 @@ func _gather(id: String) -> bool:
 	# flax), then a sown one.
 	for pass_ in 3:
 		for p: Dictionary in Plants.BY_ID.values():
-			if p.kind == "giant":
-				# Never wild: four ripe beds of its crop grow together into it, now and then.
+			if p.kind in ["giant", "weed"]:
+				# Never wild: four ripe beds of its crop grow together into it, now and then; weeds come up on beds.
 				continue
 			var sown: bool = p.kind in ["crop", "sapling"]
 			var anywhere: bool = p.get("biomes", []).is_empty()

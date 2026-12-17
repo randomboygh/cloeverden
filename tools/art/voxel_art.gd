@@ -208,6 +208,8 @@ static func drop(model: String) -> VoxelModel:
 			return FurnitureArt.table_thing(model)
 		"wild_flowers":
 			return _wild_flowers()
+		"weeds":
+			return _weeds()
 		"bouquet":
 			return _bouquet()
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
@@ -2076,6 +2078,27 @@ static func _wild_flowers() -> VoxelModel:
 	var heads := [Vector3i(2, 1, 1), Vector3i(2, 1, 3), Vector3i(1, 1, -1), Vector3i(3, 0, 2), Vector3i(2, 0, -1)]
 	for i in heads.size():
 		m.set_voxel(heads[i], FLOWER_HEADS[i % FLOWER_HEADS.size()])
+	return m
+
+
+## A handful of weeds pulled from a bed (plants/weeds) lying on the ground: yellowish green stalks with
+## leaves sticking out, two yellow heads at one end, the roots in a clod of earth at the other.
+static func _weeds() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stalk := Color(0.42, 0.55, 0.2)
+	var leaf := Color(0.5, 0.64, 0.24)
+	for s: Array in [[Vector3i(-2, 0, 0), Vector3i(1, 0, 0)], [Vector3i(-2, 0, 1), Vector3i(1, 0, 1)],
+			[Vector3i(-2, 0, -1), Vector3i(1, 0, -1)]]:
+		var p: Vector3i = s[0]
+		for i in 5:
+			m.set_voxel(p + s[1] * i, stalk * (0.9 if i % 2 == 0 else 1.0))
+	for at: Vector3i in [Vector3i(0, 0, 2), Vector3i(1, 0, -2), Vector3i(-1, 1, 0), Vector3i(1, 1, 1), Vector3i(0, 0, -2)]:
+		m.set_voxel(at, leaf * (0.85 if at.z > 0 else 1.0))
+	m.set_voxel(Vector3i(3, 1, 0), Color(0.93, 0.79, 0.2))
+	m.set_voxel(Vector3i(3, 0, 3), Color(0.98, 0.86, 0.3))
+	var soil := Color(0.36, 0.25, 0.16)
+	for at: Vector3i in [Vector3i(-3, 0, 0), Vector3i(-4, 0, 0), Vector3i(-3, 0, 1), Vector3i(-4, 0, -1), Vector3i(-3, 1, 0)]:
+		m.set_voxel(at, soil * (0.85 if at.z > 0 else 1.0))
 	return m
 
 

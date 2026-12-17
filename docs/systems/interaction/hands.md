@@ -58,7 +58,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   on any of them reaps all four for the giant's own `gives` (`giant_on`, `reap`); a ripe crop watered by a can or by the rain (`_grow_beds` gathers the rained-on beds, `cross(null, …)`) beside a ripe crop it crosses with (a plant's `crosses`, read both ways into `Plants.CROSSES`: the sown flowers' seven colours, backlog 2г item 32) rolls the pair's `chance` once a bed a day (`cross`: by the cell, the other's and the day, up to twice with the whole farming skill, `CROSS_SKILL`; `_crossed` keeps the day), and a win puts a sprout of the cross on a free bed of the eight round either (`cross_spot`), else its seeds (`cross_seed`) on the ground between the two, with (to the one watering) the line `[flowers_crossed_sprout]` or `[flowers_crossed_seed]`; the first seeds of such a crop in the bag open the book's article `crossing` (Notice); a greenhouse (an item with `greenhouse`, "Tools" `greenhouse/`, 4×4, set down over beds and taken back like a tent)
   keeps its square's crops through the winter: `under_glass` (`Placed.greenhouse_over`, by the role `greenhouses` of its index) is
   its `greenhouse` share of the pace in winter (sowing there is allowed), its `greenhouse_warm` in the warm seasons, and
-  rain does not wet those beds; only its frame up to the eaves is solid (`GREENHOUSE_SOLID`), a body inside is roofed
+  rain does not wet those beds; weeds (ideas 2г item 33, the plant of kind `weed`, `Plants.WEED`, "Plants" `weeds/`) come up by
+  themselves on a bed, sown or not, at their `sprouts` a day in the warm seasons (`under_glass` of it under a greenhouse;
+  the rule `Rules.weeds` turns it off), the record's ninth field the days they have grown (`weeds_of`, `_set_weeds`,
+  `_grow_weeds`), and slow its crop by their stage down to their `slows` (`weed_pace`); winter takes them, sowing and
+  reaping leave them; bare hands or a hoe weed them (`can_weed`, `weed`, the action button's «weed», `weeds_with`; a ripe
+  crop is reaped first): the grown ones give their `gives` (pulled weeds: compost at the bin, fibre by hand), the young ones
+  nothing; Foliage draws
+  two or three cards of their frame between the crop's rows (`_weeds`, `WEED_SPOTS`); only its frame up to the eaves is solid (`GREENHOUSE_SOLID`), a body inside is roofed
   (`Character._roofed`); the client roofs its columns on the roof map (`RoofMap.cover`, no snow or rain there) and draws its
   panes as glass (`VoxelModel.glass`, PNG alpha `GLASS_ALPHA`, face flag `GLASS_VOXEL`: world.gdshader keeps `GLASS_SHOWN` of
   their texels in a fixed pattern of the picture's pixels and none in the sun's shadow); `front_farm` / `farm_in_front` — the same with the action

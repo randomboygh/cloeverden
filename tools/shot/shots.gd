@@ -1388,6 +1388,10 @@ const SHOTS := {
 	# same four as they are beside it (places.giant_beds).
 	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:peas", "plants:sunflower"]},
+	# Weeds on beds (ideas 2г item 33): an empty bed, carrot, turnip, peas and pumpkin, rows of none, a sprout, a
+	# rosette and grown weeds (places.weed_beds).
+	"weed-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"weed_beds": ["", "plants:carrot", "plants:turnip", "plants:peas", "plants:sunflower"]},
 	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},

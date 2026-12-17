@@ -69,6 +69,9 @@ const TIER_DOWN := -0.35
 const BUSH_CLUMP := 12
 ## Where the plants of a crop stand across its bed, in parts of the cell (two rows of two).
 const CROP_ROWS := [0.3, 0.72]
+## Where weeds come up on a bed (Plants.WEED, _weeds): between the crop's rows and round them, in parts of the
+## cell; a bed's weeds take the first two or three of these after a turn by its cell.
+const WEED_SPOTS := [Vector2(0.5, 0.5), Vector2(0.12, 0.52), Vector2(0.52, 0.1), Vector2(0.88, 0.5), Vector2(0.5, 0.9)]
 const BUSH_DISC := 0.9
 ## The disc of a cactus's shadow: its width, and how high its middle stands (half the disc: the shadow starts at the foot).
 const SOLID_DISC := 0.7
@@ -356,6 +359,26 @@ static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, r
 	return CROP_ROWS.size() * CROP_ROWS.size()
 
 
+## The weeds on bed x, y, z (WorldData.fields record `f`, its ninth field: ActionsFarm.weeds_of), added to
+## `grass` as the frame of their stage (Plants.stage of Plants.WEED): two cards between the crop's rows, three once
+## grown (WEED_SPOTS); how many cards.
+static func _weeds(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, rng: RandomNumberGenerator) -> int:
+	if f.size() < 9 or float(f[8]) <= 0.0 or Plants.WEED == "":
+		return 0
+	var c: Dictionary = Plants.custom(Plants.WEED)
+	if c.is_empty():
+		return 0
+	var stage := Plants.stage(Plants.WEED, float(f[8]))
+	var kind := float(Grass.CUSTOM + c.first + stage)
+	var count := 3 if stage >= c.frames - 1 else 2
+	var first := rng.randi() % WEED_SPOTS.size()
+	for i in count:
+		var spot: Vector2 = WEED_SPOTS[(first + i * 2) % WEED_SPOTS.size()]
+		put(grass, Vector3(x + spot.x + rng.randf_range(-0.05, 0.05), y + 1.0, z + spot.y) * CELL)
+		_put4(grass, kind, rng.randf_range(0.85, 1.05), rng.randf(), 0.0)
+	return count
+
+
 ## Notes where the buffers stood when a column was done (Job.ends, for `patch`).
 static func _end_column(job: Job) -> void:
 	var e := job.ends.size()
@@ -396,6 +419,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 		if not beds.is_empty() and beds.has(Vector3i(x, y, z)):
 			rng.seed = hash(Vector3i(x, y, z))
 			job.ng += _crop(grass, x, y, z, beds[Vector3i(x, y, z)], rng, w)
+			job.ng += _weeds(grass, x, y, z, beds[Vector3i(x, y, z)], rng)
 			continue
 		# Stone grows only its moss's carpet (Grass.kinds).
 		if not Mat.can_slope(m) and m != Mat.STONE:
