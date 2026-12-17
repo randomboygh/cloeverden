@@ -21,7 +21,7 @@ const Starts := preload("res://src/shared/content/starts.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The classes of tools whose work in the world the engine knows (see can_dig and the rest).
-const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "hoe", "sickle", "can", "ice", "net"]
+const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "hoe", "sickle", "can", "ice", "net", "pan"]
 ## How far blocks, plants and seeds are placed from the body, in cells.
 const PLACE_REACH := 10
 ## Brushes of the hand that places: squares across the tapped face, two cells one on
@@ -273,7 +273,7 @@ static func hits_to(toughness: float, power: int) -> int:
 const ROLE_OF := {
 	"hand": "", "axe": "chop", "pickaxe": "dig", "shovel": "dig", "scythe": "gather", "knife": "hunt",
 	"needle": "craft", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish",
-	"ice": "fish", "hoe": "farm", "sickle": "farm", "can": "farm",
+	"ice": "fish", "hoe": "farm", "sickle": "farm", "can": "farm", "pan": "dig",
 }
 
 

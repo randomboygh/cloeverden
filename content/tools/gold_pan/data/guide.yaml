@@ -1,0 +1,8 @@
+# The knowledge book's article on gold panning: open from the start, so that the rivers are tried with a pan before
+# the bronze pickaxe reaches gold ore (fields as for the core's guide.yaml).
+- id: gold_panning
+  title: "[tools.guide.gold_panning]"
+  description: "[tools.guide.gold_panning.about]"
+  order: 46
+  opens: start
+  item: gold_pan

@@ -389,6 +389,15 @@ const SCHEMAS := {
 		# (WorldActions.catch_fireflies).
 		"catches_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"catch_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
+		# A gold pan (a tool of class `pan`, backlog 2г item 31): held over a river, the action button washes the
+		# bed's sand in it (WorldActions.pan_wash); each wash finds each item of `pans` by its chance (more with
+		# Digging's `yield`). `pan_lode` (one of `pans`) is the river's rare find: its chance doubles where the
+		# water stands `pan_rise` cells over the sea, halves at the sea's level, and a stretch of river
+		# (ActionsWater.PAN_STRETCH cells square) gives no more than `pan_spot` of it a game day.
+		"pans": {"type": "shares", "of": "ref:items", "soft": true, "default": {}, "rel": "produces"},
+		"pan_lode": {"type": "ref:items", "soft": true, "default": "", "rel": "produces"},
+		"pan_rise": {"type": "int", "min": 1, "max": 200, "default": 24},
+		"pan_spot": {"type": "int", "min": 0, "max": 100, "default": 3},
 		# Burning (a fire, a light set down or in a hand), it keeps the animals that fear fire
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},

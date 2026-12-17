@@ -369,3 +369,107 @@ func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vect
 			return Vector3(p.x, top + 1.0, p.y) * CELL
 	return Vector3.INF
 
+
+
+# --- Gold panning ----------------------------------------------------------------------
+
+## How far in front a pan reaches the river's water, cells; the side of a stretch of river
+## (cells, a square of the columns) that gives its pan's `pan_spot` of the lode a game day.
+const PAN_REACH := 2
+const PAN_STRETCH := 8
+## The lode's chance at the sea's level against the one where the water stands `pan_rise`
+## over it (doubled there; between them it grows along a line, past it no more).
+const PAN_LOW := 0.5
+const PAN_HIGH := 2.0
+## The lode found today by stretch of river (Vector2i, the column / PAN_STRETCH): {stretch:
+## count}; forgotten when the game day turns (_pan_day). Not saved: a server started again
+## lets a stretch give its day's lode once more, no more than a day's turn would.
+var _pan_found := {}
+var _pan_day := -1
+
+
+## Whether the hand in use of `who` holds a pan (a tool of class `pan`).
+static func pans(who) -> bool:
+	return Tools.of(who.held()).get("tool", "") == "pan"
+
+
+## The river's water in front of `who` holding a pan that it washes the sand at, INF for none:
+## open, unfrozen water within PAN_REACH cells, of a river (river_water).
+func pan_water(who) -> Vector3:
+	if not pans(who):
+		return Vector3.INF
+	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), PAN_REACH, true)
+	return water if water.is_finite() and river_water(water) else Vector3.INF
+
+
+## Whether the water at world point `water` is a river's (the layout of the land's RIVER): not
+## a lake, a swamp or the sea. Any water without a layout of the land (tests).
+func river_water(water: Vector3) -> bool:
+	if wildlife == null or wildlife.gen == null:
+		return true
+	var gen = wildlife.gen
+	var w: Dictionary = gen.lay_out(floori(water.x / CELL), floori(water.z / CELL), 1, 1)
+	return w.feature[0] == gen.RIVER
+
+
+## A wash of the pan in the hand of `who` at the river in front (pan_water): a swing of the pan's
+## `swing` seconds (quicker with Digging, which it teaches) that finds each of the pan's `pans` by
+## its chance (pan_chance) into the bag. With no river in front only a word to say so.
+func pan_wash(who) -> Dictionary:
+	var water := pan_water(who)
+	if not water.is_finite():
+		who.nag("pan", "[pan_in_a_river]")
+		return {"swing": IDLE_SWING}
+	if not who.act("swing", "dig"):
+		return {"swing": IDLE_SWING}
+	var pan := Items.get_item(who.held())
+	var swing := skilled(who, "dig", float(pan.swing))
+	var found := []
+	for id: String in (pan.get("pans", {}) as Dictionary).keys():
+		if Dice.unit() >= pan_chance(who, pan, id, water):
+			continue
+		if who.give(id, 1) < 1:
+			who.nag("bag_full", "[the_bag_is_full]")
+			break
+		found.append(id)
+		if id == pan.get("pan_lode", ""):
+			var s := pan_stretch(water)
+			_pan_found[s] = int(_pan_found.get(s, 0)) + 1
+	who.use_tool()
+	var done := _work(swing, "", water, Mat.WATER)
+	done.wash = true
+	if not found.is_empty():
+		done.panned = found
+	return done
+
+
+## The chance a wash of pan record `pan` by `who` at world point `water` finds item `id` (one of
+## its `pans`): its share, more with Digging's `yield` (SkillSet.extra_chance); for the pan's
+## `pan_lode` also by the water's height over the sea (PAN_LOW at it, PAN_HIGH at `pan_rise` over
+## it) and none once the stretch gave its `pan_spot` today.
+func pan_chance(who, pan: Dictionary, id: String, water: Vector3) -> float:
+	var p := float((pan.get("pans", {}) as Dictionary).get(id, 0.0))
+	var sk = who.get("skills")
+	if sk != null:
+		p *= 1.0 + sk.extra_chance("dig")
+	if id != pan.get("pan_lode", ""):
+		return p
+	_pan_turn_day()
+	if int(_pan_found.get(pan_stretch(water), 0)) >= int(pan.get("pan_spot", 3)):
+		return 0.0
+	var rise := float(roundi(water.y / CELL) - 1 - (world.sea_level if "sea_level" in world else 0))
+	var k := clampf(rise / float(pan.get("pan_rise", 24)), 0.0, 1.0)
+	return p * lerpf(PAN_LOW, PAN_HIGH, k)
+
+
+## The stretch of river world point `water` lies in (see PAN_STRETCH).
+static func pan_stretch(water: Vector3) -> Vector2i:
+	return Vector2i(floori(water.x / CELL / PAN_STRETCH), floori(water.z / CELL / PAN_STRETCH))
+
+
+## Forgets the lode found on the days before (_pan_found) once the game day turns.
+func _pan_turn_day() -> void:
+	var day: int = int(clock.day) if clock != null and "day" in clock else 0
+	if day != _pan_day:
+		_pan_day = day
+		_pan_found.clear()

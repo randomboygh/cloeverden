@@ -107,6 +107,8 @@ const RAMPS := {
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
+	# River sand washed in a gold pan (tools/gold_pan): wet, grey-ochre.
+	"riversand": ["#3a3224", "#6a5c44", "#93836a", "#b8a988", "#dcd0b0"],
 	"soil": ["#2e1c12", "#4a3020", "#6a4a30", "#8c6a46", "#b08e64"],
 	"rot": ["#1a140c", "#2e2418", "#4a3c26", "#6a5a3a", "#8a7c56"],
 	"amber": ["#4a2714", "#8c5129", "#c8823b", "#f0b656", "#ffe6a1"],

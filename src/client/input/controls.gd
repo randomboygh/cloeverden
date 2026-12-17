@@ -686,6 +686,8 @@ func action_name() -> String:
 			return "[fill_with_water]"
 		"catch":
 			return "[catch_fireflies]"
+		"pan":
+			return "[wash_sand]"
 		"hit":
 			return "[hit]"
 		"take":
@@ -1148,6 +1150,10 @@ func _hasted(seconds: float) -> float:
 
 ## Takes on what a rule of WorldActions did with the hands: the wait until they swing
 ## again and the work the body plays. True if it did anything.
+## When in a wash of a gold pan (shares of its time) the water splashes again, after the first (_did).
+const WASH_SPLASHES := [0.45, 0.65, 0.85]
+
+
 func _did(done: Variant) -> bool:
 	if not done is Dictionary or done.is_empty():
 		return false
@@ -1180,6 +1186,10 @@ func _did(done: Variant) -> bool:
 				Vibration.hit(game, done.time * STRIKE)
 			else:
 				Vibration.play(game, "block", done.time * STRIKE)
+			# A gold pan swirled in the river splashes all through the wash (backlog 2г.31).
+			if done.get("wash", false):
+				for k: float in WASH_SPLASHES:
+					game.effects.burst(done.at, done.stuff, done.time * k)
 			# Hands shake a tree: its crown sways, leaves and what it had fall off (backlog 2г.2).
 			if done.get("shake", false) and game.effects.trees != null:
 				game.effects.tree_shaken(done.at, done.time * STRIKE, game.player.position)

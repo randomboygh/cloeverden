@@ -1,0 +1,33 @@
+# Recipes of the "Gold panning" bundle: the wooden pan carved by hand of a "Resources" log with a knife (class knife)
+# in the bag, as the figurines are, or put together of planks at the workbench; the copper pan beaten at the anvil; six grains of gold melted with charcoal in the forge into one "Materials" gold bar (two
+# ores make one in the gold bundle's own recipe).
+- id: gold_pan
+  title: "[tools.recipes.gold_pan]"
+  makes: gold_pan
+  level: 1
+  needs: {resources:log: 1}
+  tools: [knife]
+  time: 8
+- id: gold_pan_from_planks
+  title: "[tools.recipes.gold_pan_from_planks]"
+  makes: gold_pan
+  level: 1
+  needs: {materials:planks: 2}
+  at: workbench
+  time: 6
+- id: copper_gold_pan
+  title: "[tools.recipes.copper_gold_pan]"
+  makes: copper_gold_pan
+  skill: smith
+  level: 2
+  needs: {materials:copper_bar: 2}
+  at: anvil
+  time: 8
+- id: gold_bar_from_gold_grain
+  title: "[tools.recipes.gold_bar_from_gold_grain]"
+  makes: materials:gold_bar
+  level: 2
+  needs: {gold_grain: 6, materials:charcoal: 1}
+  at: forge
+  process: smelt
+  time: 8
