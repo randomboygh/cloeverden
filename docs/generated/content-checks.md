@@ -39,5 +39,5 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 
 - Cabbage white `animals:butterfly_white`, Brimstone `animals:butterfly_yellow`, Small tortoiseshell `animals:butterfly_orange`, Common blue `animals:butterfly_blue`, Purple emperor `animals:butterfly_purple`, Ladybird `animals:ladybird`, Stag beetle `animals:stag_beetle`, Rose chafer `animals:rose_chafer`, Grasshopper `animals:grasshopper`, Dragonfly `animals:dragonfly`
 - Shell beads `tools:shell_beads`, Amber pendant `tools:amber_pendant`
-- Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`
+- Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`
 - Thyme tea `plants:thyme_tea`, Mint tea `plants:mint_tea`
