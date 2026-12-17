@@ -240,6 +240,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
+	if shot.has("release"):
+		# Fireflies let go out of a jar in the hand as the frames begin (Effects.release_fireflies).
+		main.effects.release_fireflies(main.player.position + Vector3(0.0, 0.8 * CELL, 0.0))
 	if shot.has("quake"):
 		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
 		main.view.shake(float(shot.quake), 0.9)

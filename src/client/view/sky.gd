@@ -645,6 +645,9 @@ func _update_torch(delta: float) -> void:
 		dark *= 1.0 - game.effects.torch_off(player.position)
 	var held: String = game.character.light_held() if game.character != null else ""
 	player.torch_lit = held != ""
+	# Fireflies in a jar held burned down to the empty jar: they fly off out of it.
+	if held != _held and Items.blinks(_held) and game.character != null and game.character.held() == Items.burns_to(_held):
+		game.effects.release_fireflies(player.position + Vector3(0.0, 0.8 * WorldData.CELL, 0.0))
 	_held = held
 	_hold_flames()
 	# Beside a fire with a real shadow none (but on «очень высокое», Effects.all_real).
@@ -700,7 +703,7 @@ var _held := ""
 ## The flames of the light held, where the hands hold them this frame (Player.flames_at).
 func _hold_flames() -> void:
 	var player = game.player
-	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(_held) if _held != "" else null)
+	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(_held) if _held != "" else null, Items.blinks(_held))
 
 
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
