@@ -1137,6 +1137,14 @@ const SHOTS := {
 		"put": [["tools:workbench", [-3.0, -2.0]], ["plants:compost_bin", [0.0, -2.0]], ["plants:compost_bin", [2.0, -2.0]]],
 		"drops": ["plants:compost", "plants:compost", "core:rot", "resources:seaweed"]},
 	# Beds north of the player, wheat west and bare beds east, the north rows fertilised (heaps of compost); grass hidden.
+	# A greenhouse over beds of wheat, carrots, peas and pumpkins, a patch of the same outside to the east; grass hidden.
+	"greenhouse": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
+		"greenhouse": 0.7},
+	# In winter: the crops under glass alive (sown there in winter), the beds outside bare, no snow inside.
+	"greenhouse-winter": {"time": 0.42, "season": 3, "find": "meadow", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "greenhouse": 0.6},
+	"greenhouse-turned": {"time": 0.42, "season": 3, "find": "meadow", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 1,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "greenhouse": 0.6},
 	"compost-beds": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
 		"farm_fed": 0.3},
 	"compost-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4}, "turn": 6,

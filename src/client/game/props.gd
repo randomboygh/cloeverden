@@ -308,7 +308,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			for p: Vector3i in m.voxels:
 				var q: Vector3i = Placed.swung_voxels(Items.with_prop(kind), [p], side)[0] if open else p
 				q = Placed.turn_voxels([q], side, turn)[0]
-				turned.set_voxel(q, m.voxels[p], m.foliage.has(p))
+				turned.set_voxel(q, m.voxels[p], m.foliage.has(p), false, m.glass.has(p))
 			m = turned
 		_models[key] = m
 	return _models[key]
@@ -356,6 +356,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 		decor.add(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)
+	if Placed.is_greenhouse(e):
+		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
@@ -785,10 +787,25 @@ func _on_removed(e: Dictionary) -> void:
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
 	game.effects.remove_window(e.cell)
+	if Placed.is_greenhouse(e):
+		_roof_over(e, -1.0)
 	if _fires.has(e.cell):
 		game.effects.remove_campfire(_fires[e.cell])
 		_fires.erase(e.cell)
 		_heat_later()
+
+
+## Greenhouse `e`'s square roofed over on the roof map (RoofMap.cover) by its glass `high` cells
+## over its level, so no snow lies and no rain falls on its beds; `high` -1 takes the roof off.
+func _roof_over(e: Dictionary, high: float) -> void:
+	if game.roof == null:
+		return
+	var n := Placed.size_of(e.item)
+	var cols := []
+	for dz in n:
+		for dx in n:
+			cols.append(Vector2i(e.cell.x + dx, e.cell.z + dz))
+	game.roof.cover(game.world, cols, int(e.cell.y) + ceili(high) - 1 if high >= 0.0 else -1)
 
 
 ## Thing `e` came while playing (not with the world or a joining): set down, its model

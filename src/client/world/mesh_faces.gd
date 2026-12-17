@@ -75,6 +75,9 @@ const EDGE_E := 6
 const FOLIAGE_VOXEL := 1
 ## A voxel of a model that shines by itself (VoxelModel.glowing: its EMISSION in world.gdshader); only with NO_TILE.
 const GLOW_VOXEL := 16
+## A voxel of glass (VoxelModel.glass): world.gdshader leaves out most of its texels in a fixed
+## pattern of the screen and the whole of it from the sun's shadow; only with NO_TILE.
+const GLASS_VOXEL := 32
 ## The same bit on a textured face: it shows its material's sides' tile (see pack).
 const SIDE_TILE := 1
 const OPEN_TOP := 2

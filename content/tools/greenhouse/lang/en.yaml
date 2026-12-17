@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/greenhouse/bundle.yaml
+"[tools.greenhouse.bundle]": "Greenhouse"
+
+# content/tools/greenhouse/data/items.yaml
+"[tools.items.greenhouse]": "Greenhouse"
+"[tools.items.greenhouse.about]": "Glass panes in a plank frame, set down over beds. Crops under it grow a little faster in the warm seasons and in winter too, at half their pace. No rain gets in: water the beds yourself."
+
+# content/tools/greenhouse/data/recipes.yaml
+"[tools.recipes.greenhouse]": "Greenhouse"

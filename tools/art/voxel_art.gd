@@ -68,6 +68,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return chest()
 		"cellar_bin":
 			return cellar_bin()
+		"greenhouse":
+			return greenhouse()
 		"forge":
 			return forge()
 		"loom":
@@ -1836,6 +1838,69 @@ static func cellar_bin() -> VoxelModel:
 		m.set_voxel(Vector3i(x, 9, 8), wood * 1.15)
 	for x in [5, 10]:
 		m.set_voxel(Vector3i(x, 8, 8), wood * 0.85)
+	return m
+
+
+## A greenhouse on four by four cells (backlog 2g item 21): panes of glass (VoxelModel.glass,
+## mostly see-through in the game) in a frame of planks, walls two cells high on a low
+## plank sill, a gable roof of glass with its ridge east to west, a doorway in the middle
+## of the front (south) wall. Only its frame up to the eaves is solid (Placed's
+## GREENHOUSE_SOLID), so bodies walk in and the beds inside are farmed.
+static func greenhouse() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.6, 0.43, 0.27)
+	var dark := Color(0.44, 0.3, 0.18)
+	var pane := Color(0.58, 0.72, 0.74)
+	var n := 32
+	var eaves := 16
+	var ridge := 9
+	var mid := (n - 1) * 0.5
+	var door := [12, 19]
+	var door_top := 14
+	# The roof's height over row z: the ridge in the middle, the eaves at the north and south edges.
+	var roof := func(z: int) -> int:
+		return eaves + clampi(roundi(ridge - absf(z - mid) * float(ridge) / mid), 0, ridge)
+	# A pane's colour: pale, a glint along a diagonal now and then.
+	var glass := func(a: int, b: int) -> Color:
+		return pane * (1.22 if posmod(a - b, 11) == 0 else (1.08 if posmod(a - b, 11) == 1 else 1.0))
+	# The walls: the sill of planks, posts at the corners and every cell, a rail halfway, glass between.
+	for y in eaves:
+		for k in n:
+			for side in 4:
+				var p := Vector3i(k, y, 0) if side == 0 else (Vector3i(k, y, n - 1) if side == 1 \
+					else (Vector3i(0, y, k) if side == 2 else Vector3i(n - 1, y, k)))
+				if side == 1 and k >= door[0] and k <= door[1] and y < door_top:
+					continue
+				var post: bool = k % 8 == 0 or k == n - 1 or (side == 1 and (k == door[0] - 1 or k == door[1] + 1))
+				if y < 2 or y == eaves - 1 or y == 8 or post:
+					m.set_voxel(p, dark if y == 0 else wood * (0.92 if post else 1.0))
+				else:
+					m.set_voxel(p, glass.call(k, y), false, false, true)
+	# The lintel over the doorway.
+	for x in range(door[0], door[1] + 1):
+		m.set_voxel(Vector3i(x, door_top, n - 1), wood)
+		m.set_voxel(Vector3i(x, door_top + 1, n - 1), wood)
+	# The roof: glass on rafters every cell, the ridge beam and the eaves of planks.
+	for z in n:
+		var y0: int = roof.call(z)
+		var y1: int = roof.call(z + 1) if z < mid else roof.call(z - 1)
+		for y in range(mini(y0, y1), maxi(y0, y1) + 1):
+			for x in n:
+				var p := Vector3i(x, y, z)
+				var top := (z == n / 2 - 1 or z == n / 2) and y >= eaves + ridge
+				var frame := x % 8 == 0 or x == n - 1 or top or z == 0 or z == n - 1
+				if frame:
+					m.set_voxel(p, wood * (1.06 if top else 0.96))
+				else:
+					m.set_voxel(p, glass.call(x, z) * 1.04, false, false, true)
+	# The gable ends east and west: glass under the roof, framed.
+	for z in n:
+		for y in range(eaves, roof.call(z)):
+			for x in [0, n - 1]:
+				if z % 8 == 0 or z == n - 1 or y == eaves:
+					m.set_voxel(Vector3i(x, y, z), wood)
+				else:
+					m.set_voxel(Vector3i(x, y, z), glass.call(z, y), false, false, true)
 	return m
 
 
