@@ -21,6 +21,7 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
@@ -559,7 +560,22 @@ static func _by_kind(known: Array) -> Array:
 	for i in known.size():
 		keyed.append([order.find(Items.category(known[i].makes)), i, known[i]])
 	keyed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
-	return keyed.map(func(k: Array) -> Dictionary: return k[2])
+	var out: Array = keyed.map(func(k: Array) -> Dictionary: return k[2])
+	# The dyes' recipes in the palette's order (by colour), in the places the dyes held.
+	var makes: Array = out.map(func(r: Dictionary) -> String: return r.makes)
+	var by_colour := Picture.dyes_in_order(makes)
+	var by_item := {}
+	for r: Dictionary in out:
+		if not by_item.has(r.makes):
+			by_item[r.makes] = []
+		by_item[r.makes].append(r)
+	var sorted := []
+	var used := {}
+	for m: String in by_colour:
+		var k: int = used.get(m, 0)
+		used[m] = k + 1
+		sorted.append(by_item[m][k])
+	return sorted
 
 
 ## _by_kind of `known`, kept while the recipes known are the same.
@@ -660,8 +676,9 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		return
 	# At a vat (`had` the dye the thing is in now): only the dyes it is not in.
 	var dyes := [""] if had == "-" else []
-	for id: String in Items.IDS:
-		if Items.is_dye(id) and inv.count(id) > 0 and id != had:
+	# In the painter's order (greys, then the colours round the wheel), not the item order.
+	for id: String in Picture.palette():
+		if inv.count(id) > 0 and id != had:
 			dyes.append(id)
 	# No dye in the bag (only «own colours» to pick): the row is not shown (at a vat as it was).
 	if had == "-" and dyes.size() <= 1:

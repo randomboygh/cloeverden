@@ -11,6 +11,7 @@ extends RefCounted
 
 const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 
 ## Slots of a bag without a backpack, and the weight carried at full pace (kg) with no
 ## strength (Character sets weight_limit from SkillSet.carry_bonus).
@@ -524,6 +525,8 @@ func sort(by: String, from := 0) -> void:
 			var kb: int = order.find(Items.category(b[0]))
 			if ka != kb:
 				return ka < kb
+		if a[0] != b[0] and Items.is_dye(a[0]) and Items.is_dye(b[0]):
+			return Picture.rank(a[0]) < Picture.rank(b[0])
 		var ia: int = Items.IDS.find(a[0])
 		var ib: int = Items.IDS.find(b[0])
 		if ia != ib:
