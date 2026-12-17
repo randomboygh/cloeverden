@@ -9,8 +9,17 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
-  and trees (bare hands pick a tree's ripe fruit first, as many as its `fruits` x the season's
-  `Bushes.BERRY_AMOUNT`, counted in `WorldData.tree_fruits`; then seeds in autumn, then twigs; ripe past
+  and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the
+  crown onto the ground on the shaker's side, `_fall_off`, not into the bag, and auto-pickup leaves them
+  `SHAKEN_WAIT_MS` so they are seen falling, `_settling`; what falls is its ripe fruit first, as many as its
+  `fruits` x the season's `Bushes.BERRY_AMOUNT`, counted in `WorldData.tree_fruits`; then seeds in autumn,
+  then twigs; a broadleaf crown in leaf outside winter drops an item that is `shaken_off` (a wasp nest,
+  `plants/wasp_nest`) at its chance, signal `shaken_off` → `src/shared/game/wasps.gd`, a session step: after
+  `Wasps.WAKE` the swarm flies at the nearest one within `CHASE` of the nest who is not swimming, slower than
+  a walk, and stings one it reaches once in the item's `swarm_gap` (`swarm_hurt`, illness `swarm_stung`) for
+  its `swarm_time`; the client draws its own copy, `src/client/game/wasps.gd` (owned by Props, flown by the
+  same `Wasps.fly`), the crown's sway and the fall off the crown are `TreeHits.shake_by_hand` and
+  `Props._drop_from`; ripe past
   `Trees.FRUIT_FALL_FROM` a species' `fruit_drop` a day falls by itself to lie under it, `drop_fruit` from `Storms`), the spring regrowth. Signals: `cell_changed`, `cells_set` (all cells of a felled tree:
   `cell_changed` goes only for the lowest one in a column, but the clients' copies of the world need all of
   them), `looks_changed`, `drops_changed`, `taken`. One script, split by topic as a chain of inheritance
