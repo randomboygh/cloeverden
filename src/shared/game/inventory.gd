@@ -741,6 +741,21 @@ static func spoil_rate(winter: bool, roofed: bool) -> float:
 	return (WINTER_RATE if winter else 1.0) * (ROOF_RATE if roofed else 1.0)
 
 
+## A cellar (backlog 2г item 8): under cover, the deeper in the ground the colder; a
+## store CELLAR_DEPTH cells deep or more keeps food at DEEP_RATE of the full pace, one
+## cell deep or less at ROOF_RATE, and between them in even steps (PlacedFires.keep_rate).
+const CELLAR_DEPTH := 6
+const DEEP_RATE := 0.2
+## How far a cellar's walls are looked for each way from a store (PlacedFires.cellar_depth).
+const CELLAR_ROOM := 4
+
+
+## The pace food spoils at under cover `depth` cells deep in the ground (see CELLAR_DEPTH).
+static func cellar_rate(depth: int) -> float:
+	var t := clampf(float(depth - 1) / float(CELLAR_DEPTH - 1), 0.0, 1.0)
+	return lerpf(ROOF_RATE, DEEP_RATE, t)
+
+
 ## Lets `days` of game time go by on the food in the bag at `rate` times the full pace
 ## (cold slows it): each slot goes off by its share of Items.spoils, and one gone off
 ## turns into its Items.rots_to (or is gone). What a chest in the bag holds keeps. True

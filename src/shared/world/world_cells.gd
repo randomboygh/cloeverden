@@ -1058,6 +1058,24 @@ func surface_y(x: int, z: int) -> int:
 	return y + 1
 
 
+## How many of the `most` cells over level y of column (x, z) are solid ground the
+## generator left (wild_top's kind: earth and rock, not built, dug or water): the cover of
+## a cellar, a pit or a cave (PlacedFires.cellar_depth). 0 for no chunk kept.
+func earth_above(x: int, z: int, y: int, most: int) -> int:
+	var c := chunk_at(x, z)
+	if c == null or y + 1 >= size_y:
+		return 0
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var top := mini(size_y, y + 1 + most)
+	var band := ((1 << top) - 1) & ~((1 << (y + 1)) - 1) if top < 64 else ~((1 << (y + 1)) - 1)
+	var bits := c.wild[col] & ~(c.air[col] | c.water[col] | c.leaf[col] | c.logs[col]) & all_bits & band
+	var n := 0
+	while bits != 0:
+		bits &= bits - 1
+		n += 1
+	return n
+
+
 ## The highest level of column (x, z) the generator left solid ground in (no air, water,
 ## leaves or logs, nothing dug or built there since), -1 for none or no chunk kept.
 func wild_top(x: int, z: int) -> int:

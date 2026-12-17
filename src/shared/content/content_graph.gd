@@ -45,7 +45,7 @@ const LINKS := {
 	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears", "materials.scorch": "burns", "materials.regrow": "burns",
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
-	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use",
+	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
@@ -170,6 +170,11 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# A shake of a broadleaf tree in leaf now and then drops it (a wasp nest, ActionsGather._from_tree).
+		if float(item.get("shaken_off", 0.0)) > 0.0:
+			for t: Dictionary in Content.records("trees"):
+				if t.leaves == "broad" and not t.get("dead", false):
+					_way("items/" + id, "gather", "trees/" + t.id, [], "gather")
 		if item.prop != "none":
 			_way("placed/" + id, "place", "items/" + id, ["tool/" + item.place_tool] if item.place_tool != "none" else [])
 			records["placed/" + id] = item

@@ -441,3 +441,13 @@ func boat_wakes(list: Array) -> void:
 ## A tree struck at `at` after `delay` s, from `from` (TreeHits.hit).
 func tree_hit(at: Vector3, delay: float, from: Vector3) -> void:
 	trees.hit(at, delay, from)
+
+
+## Hands shake the tree whose trunk holds `at` in `delay` seconds, from `from` (TreeHits.shake_by_hand).
+func tree_shaken(at: Vector3, delay: float, from: Vector3) -> void:
+	trees.shake_by_hand(at, delay, from)
+
+
+## Hands shake the tree of column `col` (a tap on its crown), as tree_shaken.
+func tree_shaken_at(col: Vector2i, delay: float, from: Vector3) -> void:
+	trees.shake_by_hand(trees.trunk_point(col), delay, from)

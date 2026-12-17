@@ -22,6 +22,13 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   slow step (every `SLOW_THINGS` s): the chests within `SPOIL_NEAR` cells of a player each time, the others a
   share at a time (`Sweep`, all once in `SPOIL_FAR` s), catching up the days since their last time (GAME-10);
   `Placed.spoil` spoils every chest at once.
+  A chest's pace is `Placed.keep_rate`: under cover (`Placed.covered`: a cell over it, a cave's vault, or a hatch
+  over its pit) `Inventory.cellar_rate(depth)` — `ROOF_RATE` at one cell deep or less, down to `DEEP_RATE` (0.2) at
+  `CELLAR_DEPTH` (6); `Placed.cellar_depth` is the wild earth over the chest or, the second highest of four, over
+  the first non-air cell each way within `CELLAR_ROOM` (the pit's or room's walls; built walls are not earth,
+  `WorldData.earth_above`); times the item's `keeps` (the cellar bin of `tools/cellar_bin` 0.6, hives 0). The
+  storage strip in the bag shows it as a pale «(clock ×N)» (`InventoryWindow._keeps_longer`); food first gone
+  off (an item some food `rots_to` seen) opens the book's article «Cellar» (event `spoiled`).
   Fermenting (the fermenting barrel of `plants/fermenting`, an item with `brews`, `Placed` sets `Inventory.brews`
   on its chest): there what has `ferments` and `ferments_to` does not spoil, its age (the same third field) grows
   by `ferment(days)` at the full pace whatever the season and roof, and at `ROTTEN` the slot turns into as many
