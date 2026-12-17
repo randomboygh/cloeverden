@@ -561,6 +561,9 @@ const SCHEMAS := {
 		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
 		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
 		"shelter": {"type": "bool", "default": false},
+		# A scarecrow set down: the birds that peck ripe beds (a creature's `pecks`) keep off the beds within this
+		# many cells of it and fly off from there (Placed.is_scarecrow; 0: not a scarecrow).
+		"scares_birds": {"type": "float", "min": 0.0, "default": 0.0},
 		# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
 		# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
 		"vane": {"type": "bool", "default": false},

@@ -362,6 +362,39 @@ func _build_and_farm(shot: Dictionary) -> void:
 		for i in 30:
 			await process_frame
 		print("farm_fed: heaps shown in %d chunks" % main.props._fed_nodes.size())
+	if shot.has("ripe_beds"):
+		# Patches of beds round the player, each [west, north, width, depth (cells from the feet), seed item], sown,
+		# watered and grown ripe by the rules (the scarecrow and the crows, tools/scarecrow).
+		var who = main.host.player
+		var sa = main.session.actions
+		var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+		for i in 60:
+			if main.world.surface_y(col.x, col.y) > 0:
+				break
+			await process_frame
+		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		var most := 0.0
+		for patch: Array in shot.ripe_beds:
+			var item: Dictionary = Items.get_item(patch[4])
+			most = maxf(most, Plants.BY_ID.get(item.get("crop", ""), {}).get("grow_days", 1.0))
+			who.inventory.add(patch[4], patch[2] * patch[3])
+			for dz in patch[3]:
+				for dx in patch[2]:
+					var cell := feet + Vector3i(patch[0] + dx, 0, patch[1] + dz)
+					cell.y = main.world.surface_y(cell.x, cell.z) - 1
+					sa.till(who, [cell] as Array[Vector3i], "tools:stone_hoe")
+					if sa.can_sow(item, cell):
+						sa.sow(who, item, cell)
+					sa.wet(cell, sa.clock.now() + 100.0)
+		for i in 4:
+			sa.grow_fields(most * 0.5, 0.0)
+		var ripe := 0
+		for key: Vector2i in main.world.fields:
+			for cell: Vector3i in main.world.fields[key]:
+				ripe += 1 if sa.ripe_at(cell) else 0
+		print("ripe_beds: %d ripe" % ripe)
+		for i in 30:
+			await process_frame
 
 
 ## Gestures, the windows of signs and the death screen.

@@ -10,6 +10,7 @@ const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
+const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -107,6 +108,10 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return SeasonalArt.spruce_garland()
 		"figurine_shelf":
 			return FigurineArt.shelf()
+		"scarecrow":
+			return ScarecrowArt.scarecrow()
+		"scarecrow_pumpkin":
+			return ScarecrowArt.scarecrow(true)
 		"rain_barrel":
 			return rain_barrel()
 		"well":
