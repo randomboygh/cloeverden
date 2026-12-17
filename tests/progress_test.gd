@@ -242,7 +242,8 @@ func _raw() -> Dictionary:
 		# burn back with them. Given, unless the world gives it some other way too.
 		var grounds: Array = p.get("on", [])
 		for id in p.gives:
-			if p.kind != "crop" and grounds.is_empty():
+			# A giant (four beds of a crop grown together) grows only of its crop.
+			if not p.kind in ["crop", "giant"] and grounds.is_empty():
 				have[Items.get_item(id).get("id", id)] = true
 			elif not grounds.is_empty():
 				given[Items.get_item(id).get("id", id)] = "picked on %s" % ", ".join(grounds)
@@ -812,6 +813,9 @@ func _gather(id: String) -> bool:
 	# flax), then a sown one.
 	for pass_ in 3:
 		for p: Dictionary in Plants.BY_ID.values():
+			if p.kind == "giant":
+				# Never wild: four ripe beds of its crop grow together into it, now and then.
+				continue
 			var sown: bool = p.kind in ["crop", "sapling"]
 			var anywhere: bool = p.get("biomes", []).is_empty()
 			if [not sown and anywhere, not sown and not anywhere, sown][pass_] and (p.gives.has(id) or p.gives.has(id.get_slice(":", 1))):

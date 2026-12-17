@@ -317,12 +317,28 @@ static func _crop_kind(f: Array) -> int:
 ## frame of its stage (Plants.stage) in two rows of two across the bed, a sapling or a crop
 ## whose frame is wider than a card one in the middle of its cell (a frame `across` columns
 ## wide is that many cards on one root, each shifted aside by the 4th custom float:
-## grass.gdshader), none when it is drawn in 3D (Trunks.sapling_drawn); how many cards.
-static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, rng: RandomNumberGenerator) -> int:
+## grass.gdshader), none when it is drawn in 3D (Trunks.sapling_drawn); four beds grown into
+## a giant (WorldData.giant_root of world `w`) draw the giant's frame once, from its root,
+## over the middle of the four; how many cards.
+static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, rng: RandomNumberGenerator, w: WorldData = null) -> int:
 	var kind := _crop_kind(f)
 	if kind < 0:
 		return 0
 	var c: Dictionary = Plants.custom(f[0])
+	if w != null and f.size() > 6:
+		var root: Variant = w.giant_root(Vector3i(x, y, z))
+		var giant: Dictionary = Plants.custom(Plants.BY_ID.get(f[0], {}).get("giant", "")) if root != null else {}
+		if not giant.is_empty():
+			if root != Vector3i(x, y, z):
+				return 0
+			var wide: int = giant.get("across", 1)
+			var at := Vector3(x + 1.0, y + 1.0, z + 1.4) * CELL
+			var gk := Grass.CUSTOM + int(giant.first)
+			var turn := rng.randf()
+			for i in wide:
+				put(grass, at)
+				_put4(grass, float(gk + i), 1.0, turn, (i - (wide - 1) * 0.5) * PLANT_W)
+			return wide
 	var across: int = c.get("across", 1)
 	if c.kind == Plants.KINDS.SAPLING or across > 1:
 		if c.kind == Plants.KINDS.SAPLING and Trunks.sapling_drawn(f):
@@ -379,7 +395,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 		var m := cells[i]
 		if not beds.is_empty() and beds.has(Vector3i(x, y, z)):
 			rng.seed = hash(Vector3i(x, y, z))
-			job.ng += _crop(grass, x, y, z, beds[Vector3i(x, y, z)], rng)
+			job.ng += _crop(grass, x, y, z, beds[Vector3i(x, y, z)], rng, w)
 			continue
 		# Stone grows only its moss's carpet (Grass.kinds).
 		if not Mat.can_slope(m) and m != Mat.STONE:

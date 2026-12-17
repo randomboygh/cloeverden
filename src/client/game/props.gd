@@ -515,21 +515,22 @@ func _model_of(e: Dictionary, turn: int):
 
 
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it
-## lies on the ground, centred) stood in the middle of its slot's cell on the table's `tabletop` level, before
-## the table is turned, so they turn with it.
+## lies on the ground, centred) stood in the middle of its slot's cell on its level (the table's `tabletop`, a
+## shelf's `shelves` over it), before the table is turned, so they turn with it.
 static func _with_top(m, kind: String, top: Array):
-	var level: int = Items.get_item(Items.with_prop(kind)).get("tabletop", 0)
+	var levels := Placed.top_levels(Items.with_prop(kind))
 	var n: int = Placed.sizes.get(kind, 1)
 	var set = m.get_script().new()
 	for p: Vector3i in m.voxels:
 		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
-	for slot in mini(top.size(), n * n):
+	for slot in mini(top.size(), n * n * levels.size()):
 		if str(top[slot]) == "":
 			continue
 		var w = VoxelProps.drop(Items.get_item(top[slot]))
 		if w == null:
 			continue
-		var at := Vector3i((slot % n) * 8 + 4, level, (slot / n) * 8 + 4)
+		var s := slot % (n * n)
+		var at := Vector3i((s % n) * 8 + 4, levels[slot / (n * n)], (s / n) * 8 + 4)
 		for p: Vector3i in w.voxels:
 			set.set_voxel(p + at, w.voxels[p], w.foliage.has(p))
 	return set

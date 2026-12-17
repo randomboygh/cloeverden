@@ -15,6 +15,7 @@
 # content/plants/sunflower/data/plants.yaml
 "[plants.plants.wild_sunflower]": "Дикий подсолнух"
 "[plants.plants.sunflower]": "Подсолнух"
+"[plants.plants.giant_sunflower]": "Подсолнух-великан"
 
 # content/plants/sunflower/data/recipes.yaml
 "[plants.recipes.roasted_seeds]": "Жареные семечки"

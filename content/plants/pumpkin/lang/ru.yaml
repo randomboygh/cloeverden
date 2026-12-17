@@ -19,6 +19,7 @@
 # content/plants/pumpkin/data/plants.yaml
 "[plants.plants.wild_pumpkin]": "Дикая тыква"
 "[plants.plants.pumpkin]": "Тыква"
+"[plants.plants.giant_pumpkin]": "Тыква-великан"
 
 # content/plants/pumpkin/data/recipes.yaml
 "[plants.recipes.baked_pumpkin]": "Печёная тыква"

@@ -9,6 +9,7 @@ const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
+const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -106,6 +107,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return SeasonalArt.spruce_wreath()
 		"spruce_garland":
 			return SeasonalArt.spruce_garland()
+		"figurine_shelf":
+			return FigurineArt.shelf()
 		"rain_barrel":
 			return rain_barrel()
 		"well":
@@ -191,6 +194,9 @@ static func drop(model: String) -> VoxelModel:
 			return _wild_flowers()
 		"bouquet":
 			return _bouquet()
+		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
+				"figurine_bear":
+			return FigurineArt.figurine(model)
 		"log":
 			return _log()
 		"branch":
@@ -378,6 +384,10 @@ static func drop(model: String) -> VoxelModel:
 			return _fish(Color(0.25, 0.72, 0.62), Color(0.68, 0.96, 0.88), Color(0.25, 0.6, 0.4))
 		"catfish":
 			return _fish(Color(0.26, 0.24, 0.22), Color(0.4, 0.42, 0.44), Color(0.18, 0.19, 0.21))
+		"burbot":
+			return _fish(Color(0.4, 0.33, 0.2), Color(0.72, 0.64, 0.46), Color(0.3, 0.24, 0.15))
+		"tench":
+			return _fish(Color(0.42, 0.44, 0.2), Color(0.78, 0.74, 0.42), Color(0.24, 0.26, 0.13))
 		"roasted_fish":
 			return _fish(Color(0.42, 0.26, 0.15), Color(0.7, 0.44, 0.24), Color(0.32, 0.2, 0.12))
 		"smoked_fish":

@@ -16,10 +16,11 @@ const Content := preload("res://src/shared/content/content.gd")
 ## growth, the last one ripe; it grows only where it was sown on a bed (WorldData.fields).
 ## A sapling (kind `sapling`) is planted from a tree's seed on open ground, drawn a frame a
 ## stage the same way, and grown it becomes its `tree` (a species of Trees). A frame may be
-## `across` columns wide, drawn as that many cards side by side.
+## `across` columns wide, drawn as that many cards side by side. A giant (kind `giant`) is
+## the one frame four ripe beds of a crop grown together are drawn with (the crop's `giant`).
 const KINDS := {"TUFT": "tuft", "TALL": "tall_grass", "FLOWERS": "flowers", "HERBS": "herbs",
 	"EARS": "ears", "REEDS": "reeds", "MOSS": "moss", "MUSHROOMS": "mushrooms", "GLOW": "glow_mushrooms",
-	"CUSTOM": "custom", "CROP": "crop", "SAPLING": "sapling"}
+	"CUSTOM": "custom", "CROP": "crop", "SAPLING": "sapling", "GIANT": "giant"}
 
 static var TUFT := ""
 static var TALL := ""
@@ -94,7 +95,7 @@ static func refresh() -> void:
 		if r.kind in [KINDS.CROP, KINDS.SAPLING]:
 			for item: String in r.get("gives", {}):
 				SEED_ITEMS[item] = true
-		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING]:
+		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING, KINDS.GIANT]:
 			var c: Dictionary = r.duplicate()
 			c.first = frames
 			frames += columns(r)

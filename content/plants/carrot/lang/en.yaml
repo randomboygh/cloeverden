@@ -12,3 +12,4 @@
 
 # content/plants/carrot/data/plants.yaml
 "[plants.plants.carrot]": "Carrot"
+"[plants.plants.giant_carrot]": "Giant carrot"

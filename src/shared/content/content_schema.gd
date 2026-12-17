@@ -266,6 +266,9 @@ const SCHEMAS := {
 		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
 		# a tap lights it or puts it out, lighting this far (world units) while lit (a candle).
 		"tabletop": {"type": "int", "min": 0, "max": 15, "default": 0},
+		# A shelf (the carved figurines'): the voxel levels over its `tabletop` it bears things at too, one on
+		# each cell a level (Placed.top_levels, tap_top).
+		"shelves": {"type": "list", "of": "int", "min": 1, "max": 31, "default": []},
 		"on_table": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a
@@ -643,6 +646,14 @@ const SCHEMAS := {
 		# Whether it is about in winter: a butterfly or a duck (gone south) is not
 		# (Wildlife.wanted); those about at the first snow leave out of sight.
 		"winter": {"type": "bool", "default": true},
+		# The seasons it is about in (none listed: all): out of them it is not wanted
+		# (Wildlife.wanted) and those about leave out of sight, as `winter` false does in winter.
+		"seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
+		# A fish's hours of biting (none listed: any): the parts of the day (Clock.day_part)
+		# in which it comes to a float or a fish trap; out of them `off_hours` times as often
+		# (a fifth by default: a slack bite, the user's pick 2026-12-17; Fishing.hours_chance). The book tells them once caught.
+		"bites": {"type": "list", "of": "enum", "values": ["dawn", "day", "dusk", "night"], "default": []},
+		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
@@ -1119,7 +1130,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},
@@ -1170,7 +1181,7 @@ const SCHEMAS := {
 	},
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",
-			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling"]},
+			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant"]},
 		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
 		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# Items found now and then besides (wild seeds in the grass): item -> the chance
@@ -1245,6 +1256,11 @@ const SCHEMAS := {
 		# scythe cuts it (grain, flax), not only hands and a sickle.
 		"grow_days": {"type": "float", "min": 0.0, "default": 0.0},
 		"mown": {"type": "bool", "default": false},
+		# A crop's giant (a plant of kind giant: one frame `across` 4, its `gives`): four ripe beds of the crop
+		# side by side (a square of 2x2) grow together into it, at the chance `giant_chance` when the last of
+		# them ripens (ActionsFarm.try_giant); reaped, it gives its own `gives` in place of theirs.
+		"giant": {"type": "ref:plants", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
+		"giant_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# A sapling (kind sapling, planted from an item with `crop` on open ground): the tree
 		# it becomes when it has grown its `grow_days`.
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},

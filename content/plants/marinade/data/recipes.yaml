@@ -64,6 +64,24 @@
   needs: {animals:catfish: 2, vinegar: 1}
   process: refine
   time: 3
+- id: salted_fish_from_burbot
+  title: "[plants.recipes.salted_fish_from_burbot]"
+  makes: animals:salted_fish
+  skill: cook
+  level: 3
+  count: 2
+  needs: {animals:burbot: 2, vinegar: 1}
+  process: refine
+  time: 3
+- id: salted_fish_from_tench
+  title: "[plants.recipes.salted_fish_from_tench]"
+  makes: animals:salted_fish
+  skill: cook
+  level: 3
+  count: 2
+  needs: {animals:tench: 2, vinegar: 1}
+  process: refine
+  time: 3
 - id: salted_fish_from_perch
   title: "[plants.recipes.salted_fish_from_perch]"
   makes: animals:salted_fish
