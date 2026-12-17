@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 232 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 234 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 72 | Campfire, Smokehouse, Kiln |
@@ -237,6 +237,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Tarred cloak `tools:tarred_cloak` | Tarred cloak ×1 | Cloth ×3, Tar ×2, Cord ×1 | — | Workbench | bone needle (wear 2) | 12 s | Craftsmanship 3 | 9 | 3. Pottery and early metalworking | — |
 | Hide tent `tools:hide_tent` | Hide tent ×1 | Hide ×3, Cord ×2, Branch ×3 | — | hands | — | 12 s | Craftsmanship 1 | 2 | 1. Primitive tools | — |
 | Canvas tent `tools:tent` | Canvas tent ×1 | Cloth ×4, Cord ×2, Branch ×3 | — | hands | bone needle (wear 2) | 14 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
+| Straw target `tools:straw_target` | Straw target ×1 | Fiber ×12, Cord ×2, Planks ×2 | — | Workbench | — | 10 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Straw dummy `tools:straw_dummy` | Straw dummy ×1 | Log ×2, Fiber ×10, Cord ×2 | — | Workbench | — | 10 s | Craftsmanship 1 | 4 | 1. Primitive tools | — |
 | Watering can `tools:watering_can` | Watering can ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Waterskin `tools:waterskin` | Waterskin ×1 | Leather ×1, Cord ×1 | — | hands | bone needle (wear 1) | 6 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Bait from a mussel `animals:bait_from_mussel` | Bait ×4; by-product: Pearl ×1 (4%) | Pearl mussel ×1 | — | hands | knife | 2 s | — | 3 | 1. Primitive tools | Bait `tools:bait` |

@@ -8,6 +8,7 @@ const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
+const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -95,6 +96,10 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"target":
+			return TrainingArt.target()
+		"dummy":
+			return TrainingArt.dummy()
 		"spruce_wreath":
 			return SeasonalArt.spruce_wreath()
 		"spruce_garland":

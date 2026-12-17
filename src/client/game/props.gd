@@ -23,6 +23,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
+const TargetLook := preload("res://src/client/game/target_look.gd")
 const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const InsectCase := preload("res://src/client/view/insect_case.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
@@ -263,8 +264,8 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := ""):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture]
+		picture := "", stuck: Array = []):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture, ",".join(stuck)]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
 		if Picture.is_canvas(Items.with_prop(kind)):
@@ -286,6 +287,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_wreath(m, wreath)
 		if not top.is_empty() and not pinned:
 			m = _with_top(m, kind, top)
+		if not stuck.is_empty():
+			# Arrows and stones stuck in a straw target (Placed.stick).
+			m = TargetLook.with_stuck(m, stuck)
 		if not open and Placed.is_wall_door(Items.get_item(Items.with_prop(kind))):
 			# Shut, in the middle of the wall's depth (Placed.shut_voxels); open it swings
 			# from the north edge it is drawn at against the jamb.
@@ -500,7 +504,7 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) else "")
+		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) else "", e.get("stuck", []))
 
 
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it
