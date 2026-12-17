@@ -991,6 +991,14 @@ const SHOTS := {
 	# Things on the tables (Placed.tap_top): a laid wooden table, a stone one with a candlestick lit; by day and at night.
 	"table-things": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_jug"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
 	"table-things-night": {"time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_candle"], "top_lit": 9}], ["tools:stool", [-3.5, 0.0]]]},
+	# Carved figurines (2г item 14) on their shelves and on a table, grass hidden: three shelves full, a fourth with
+	# two, a table with four.
+	"figurines": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [
+		["tools:figurine_shelf", [-3.0, -3.0], {"top": ["tools:figurine_hare", "tools:figurine_horse", "tools:figurine_duck"]}],
+		["tools:figurine_shelf", [-2.0, -3.0], {"top": ["tools:figurine_fox", "tools:figurine_person", "tools:figurine_deer"]}],
+		["tools:figurine_shelf", [-1.0, -3.0], {"top": ["tools:figurine_bear", "tools:figurine_deer", "tools:figurine_hare"]}],
+		["tools:figurine_shelf", [0.5, -3.0], {"top": ["tools:figurine_person", "", ""]}],
+		["tools:table", [2.0, -3.0], {"top": ["tools:figurine_horse", "tools:figurine_person", "tools:figurine_bear", "tools:figurine_fox"]}]]},
 	"furniture-new": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:wooden_chair", [-6.0, -3.0]], ["tools:iron_chair", [-4.0, -3.0]], ["tools:wooden_bench", [-1.0, -3.0]], ["tools:stone_bench", [3.0, -3.0]], ["tools:brine_tub", [6.0, -3.0]], ["tools:brick_stove", [8.0, -3.0]], ["tools:stone_table", [-7.0, 2.0]], ["tools:stone_bed", [-4.0, 2.0]], ["tools:iron_bed", [3.0, 2.0]], ["tools:iron_safe", [6.0, 2.0]], ["tools:hide_rug", [-6.0, 6.0]], ["tools:wall_hide", [-2.0, 6.0]], ["plants:flower_frame", [0.0, 6.0]]]},
 	# The bookcases (2026-11-29) beside a cupboard on a meadow, grass hidden; the wall shelf on the house's south wall.
 	# The kiln, the forge and the bloomery burning (the north row) and cold (the south row).
@@ -1059,6 +1067,14 @@ const SHOTS := {
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
 	"fish-trap-side": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
+	# Crayfish traps on the bottom of a lake a cell deep, turned different ways (a fish trap beside them to
+	# compare), the live and boiled crayfish lying on the bank; at dusk; grass hidden.
+	"crayfish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"put_wet": [["tools:crayfish_trap", 0], ["tools:crayfish_trap", 1], ["tools:fish_trap", 0]]},
+	"crayfish-items": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"drops": ["tools:crayfish", "tools:crayfish", "tools:boiled_crayfish", "tools:boiled_crayfish", "tools:crayfish_trap"]},
+	"crayfish-trap-dusk": {"time": 0.8, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"put_wet": [["tools:crayfish_trap", 0], ["tools:crayfish_trap", 1], ["tools:crayfish_trap", 2]]},
 	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
 	"fire-calm": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 0.0, "wind": 0.0, "find": "meadow",
 		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},
@@ -1171,6 +1187,14 @@ const SHOTS := {
 		"put": [["tools:workbench", [-3.0, -2.0]], ["plants:compost_bin", [0.0, -2.0]], ["plants:compost_bin", [2.0, -2.0]]],
 		"drops": ["plants:compost", "plants:compost", "core:rot", "resources:seaweed"]},
 	# Beds north of the player, wheat west and bare beds east, the north rows fertilised (heaps of compost); grass hidden.
+	# A greenhouse over beds of wheat, carrots, peas and pumpkins, a patch of the same outside to the east; grass hidden.
+	"greenhouse": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
+		"greenhouse": 0.7},
+	# In winter: the crops under glass alive (sown there in winter), the beds outside bare, no snow inside.
+	"greenhouse-winter": {"time": 0.42, "season": 3, "find": "meadow", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "greenhouse": 0.6},
+	"greenhouse-turned": {"time": 0.42, "season": 3, "find": "meadow", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 1,
+		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "greenhouse": 0.6},
 	"compost-beds": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
 		"farm_fed": 0.3},
 	"compost-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4}, "turn": 6,
@@ -1270,6 +1294,10 @@ const SHOTS := {
 	# The crops of the bed beside each other, their four stages: turnip and carrot to compare, pumpkin, sunflower.
 	"crop-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	# Giant crops (ideas 2г item 20): for turnip, carrot, pumpkin, peas and sunflower four ripe beds grown into a giant, the
+	# same four as they are beside it (places.giant_beds).
+	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:peas", "plants:sunflower"]},
 	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},
@@ -1289,6 +1317,10 @@ const SHOTS := {
 	"orchard-east-morning": {"time": 0.3, "season": 1, "orchard": true, "pan": 55},
 	# A clearing with an oak and a spruce, then the same after both are felled.
 	"clearing": {"time": 0.42, "season": 1, "clearing": true},
+	# Furniture dyed at a dye vat (queue 2г item 9): a row a dye, own colours first.
+	"dyed-cloth": {"time": 0.45, "season": 1, "clearing": true, "clear_trees": [-12, -14, 12, 14], "weather": "clear", "hide": ["chunks: grass"], "put": [["tools:rug", [-5, -8]], ["tools:wooden_bed", [-2, -8]], ["tools:iron_bed", [1, -8]], ["tools:stone_bed", [4, -8]], ["tools:rug", [-5, -5], {"text": "plants:dye_red"}], ["tools:wooden_bed", [-2, -5], {"text": "plants:dye_red"}], ["tools:iron_bed", [1, -5], {"text": "plants:dye_red"}], ["tools:stone_bed", [4, -5], {"text": "plants:dye_red"}], ["tools:rug", [-5, -2], {"text": "plants:dye_blue"}], ["tools:wooden_bed", [-2, -2], {"text": "plants:dye_blue"}], ["tools:iron_bed", [1, -2], {"text": "plants:dye_blue"}], ["tools:stone_bed", [4, -2], {"text": "plants:dye_blue"}], ["tools:rug", [-5, 1], {"text": "plants:dye_green"}], ["tools:wooden_bed", [-2, 1], {"text": "plants:dye_green"}], ["tools:iron_bed", [1, 1], {"text": "plants:dye_green"}], ["tools:stone_bed", [4, 1], {"text": "plants:dye_green"}], ["tools:rug", [-5, 4], {"text": "plants:dye_yellow"}], ["tools:wooden_bed", [-2, 4], {"text": "plants:dye_yellow"}], ["tools:iron_bed", [1, 4], {"text": "plants:dye_yellow"}], ["tools:stone_bed", [4, 4], {"text": "plants:dye_yellow"}], ["tools:rug", [-5, 7], {"text": "plants:dye_black"}], ["tools:wooden_bed", [-2, 7], {"text": "plants:dye_black"}], ["tools:iron_bed", [1, 7], {"text": "plants:dye_black"}], ["tools:stone_bed", [4, 7], {"text": "plants:dye_black"}], ["tools:iron_chair", [7, -8]], ["tools:iron_chair", [7, -5], {"text": "plants:dye_red"}], ["tools:iron_chair", [7, -2], {"text": "plants:dye_blue"}], ["tools:iron_chair", [7, 1], {"text": "plants:dye_green"}], ["tools:iron_chair", [7, 4], {"text": "plants:dye_yellow"}], ["tools:iron_chair", [7, 7], {"text": "plants:dye_black"}]]},
+	"dyed-wood": {"time": 0.45, "season": 1, "clearing": true, "clear_trees": [-12, -14, 12, 14], "weather": "clear", "hide": ["chunks: grass"], "put": [["tools:table", [-5, -8]], ["tools:wooden_chair", [-2, -8]], ["tools:stool", [1, -8]], ["tools:wooden_bench", [4, -8]], ["tools:table", [-5, -5], {"text": "plants:dye_red"}], ["tools:wooden_chair", [-2, -5], {"text": "plants:dye_red"}], ["tools:stool", [1, -5], {"text": "plants:dye_red"}], ["tools:wooden_bench", [4, -5], {"text": "plants:dye_red"}], ["tools:table", [-5, -2], {"text": "plants:dye_blue"}], ["tools:wooden_chair", [-2, -2], {"text": "plants:dye_blue"}], ["tools:stool", [1, -2], {"text": "plants:dye_blue"}], ["tools:wooden_bench", [4, -2], {"text": "plants:dye_blue"}], ["tools:table", [-5, 1], {"text": "plants:dye_green"}], ["tools:wooden_chair", [-2, 1], {"text": "plants:dye_green"}], ["tools:stool", [1, 1], {"text": "plants:dye_green"}], ["tools:wooden_bench", [4, 1], {"text": "plants:dye_green"}], ["tools:table", [-5, 4], {"text": "plants:dye_yellow"}], ["tools:wooden_chair", [-2, 4], {"text": "plants:dye_yellow"}], ["tools:stool", [1, 4], {"text": "plants:dye_yellow"}], ["tools:wooden_bench", [4, 4], {"text": "plants:dye_yellow"}], ["tools:table", [-5, 7], {"text": "plants:dye_black"}], ["tools:wooden_chair", [-2, 7], {"text": "plants:dye_black"}], ["tools:stool", [1, 7], {"text": "plants:dye_black"}], ["tools:wooden_bench", [4, 7], {"text": "plants:dye_black"}], ["tools:barrel", [7, -8]], ["tools:barrel", [7, -5], {"text": "plants:dye_red"}], ["tools:barrel", [7, -2], {"text": "plants:dye_blue"}], ["tools:barrel", [7, 1], {"text": "plants:dye_green"}], ["tools:barrel", [7, 4], {"text": "plants:dye_yellow"}], ["tools:barrel", [7, 7], {"text": "plants:dye_black"}]]},
+	"dyed-chests": {"time": 0.45, "season": 1, "clearing": true, "clear_trees": [-12, -14, 12, 14], "weather": "clear", "hide": ["chunks: grass"], "put": [["tools:cupboard", [-5, -10]], ["tools:chest", [-2, -10]], ["tools:bookcase", [1, -10]], ["tools:wide_cupboard", [4, -10]], ["tools:cupboard", [-5, -6], {"text": "plants:dye_red"}], ["tools:chest", [-2, -6], {"text": "plants:dye_red"}], ["tools:bookcase", [1, -6], {"text": "plants:dye_red"}], ["tools:wide_cupboard", [4, -6], {"text": "plants:dye_red"}], ["tools:cupboard", [-5, -2], {"text": "plants:dye_blue"}], ["tools:chest", [-2, -2], {"text": "plants:dye_blue"}], ["tools:bookcase", [1, -2], {"text": "plants:dye_blue"}], ["tools:wide_cupboard", [4, -2], {"text": "plants:dye_blue"}], ["tools:cupboard", [-5, 2], {"text": "plants:dye_green"}], ["tools:chest", [-2, 2], {"text": "plants:dye_green"}], ["tools:bookcase", [1, 2], {"text": "plants:dye_green"}], ["tools:wide_cupboard", [4, 2], {"text": "plants:dye_green"}], ["tools:cupboard", [-5, 6], {"text": "plants:dye_yellow"}], ["tools:chest", [-2, 6], {"text": "plants:dye_yellow"}], ["tools:bookcase", [1, 6], {"text": "plants:dye_yellow"}], ["tools:wide_cupboard", [4, 6], {"text": "plants:dye_yellow"}], ["tools:cupboard", [-5, 10], {"text": "plants:dye_black"}], ["tools:chest", [-2, 10], {"text": "plants:dye_black"}], ["tools:bookcase", [1, 10], {"text": "plants:dye_black"}], ["tools:wide_cupboard", [4, 10], {"text": "plants:dye_black"}]]},
 	# The same trees with their feet against a bank a level higher, as by a river:
 	# bark down to the ground, not a block of wood.
 	"bank-trunks": {"time": 0.42, "season": 1, "clearing": true, "bank": true},
@@ -1446,6 +1478,17 @@ const SHOTS := {
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:snowshoes"], "settings": {"pixel_scale": 4}},
 	"snowshoes-thin": {"time": 0.42, "season": 3, "snow": 0.6, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "keys": [],
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:snowshoes"], "settings": {"pixel_scale": 4}},
+	"skates-glide": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:skates"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"walk": 1.0, "walk_way": [0, 1], "walk_stop": 40, "frames_every": 100, "frames_ms": 0, "settings": {"pixel_scale": 4}},
+	"skates-boots": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"walk": 1.0, "walk_way": [0, 1], "walk_stop": 40, "frames_every": 100, "frames_ms": 0, "settings": {"pixel_scale": 4}},
+	"skates-stand": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:iron_skates"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"settings": {"pixel_scale": 4}},
+	"skates-bag": {"time": 0.45, "season": 3, "bag": true, "slot": 0,
+		"fill": [["tools:skates", 1], ["tools:iron_skates", 1], ["tools:snowshoes", 1]]},
 	"snowshoes-bag": {"time": 0.45, "season": 3, "bag": true, "slot": 0,
 		"fill": [["tools:snowshoes", 1], ["tools:fur_boots", 1], ["tools:moccasins", 1]]},
 	# A tarred cloak in autumn rain (the "Tarred cloak" bundle), close up, standing and walking east;
@@ -1473,6 +1516,18 @@ const SHOTS := {
 	# brim and ribbon.
 	"straw-hat": {"time": 0.55, "season": 1, "weather": "clear", "place": "desert", "hide": ["chunks: grass"],
 		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "settings": {"pixel_scale": 4}},
+	# Wreaths and bouquets (queue 2г item 3): a wreath of wild flowers on the head, a vase of flowers fresh
+	# on one table and gone over on the other, picked wild flowers and a bouquet on the ground.
+	"bouquets": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"],
+		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "zoom": 3.0,
+		"put": [["tools:table", [-3.0, -2.5], {"top": ["tools:table_vase", "", "", "tools:table_vase"]}],
+			["tools:table", [1.5, -2.5], {"top": ["tools:wilted_vase", "", "", "tools:wilted_vase"]}]],
+		"drops": ["plants:wild_flowers", "plants:bouquet", "plants:wild_flowers", "plants:bouquet"]},
+	# Autumn's mushrooms (Plants `autumn`, Clock.autumn_wave) in their pens of the test world's garden: in the middle of
+	# autumn, at its start (the first, small), in summer (none); honey fungus by stumps: `stumps-g0-s2-r`.
+	"ground-autumn-pens": {"time": 0.45, "season": 2, "season_part": 0.5, "weather": "clear", "at": [191, -11], "settings": {"pixel_scale": 4}},
+	"ground-autumn-pens-early": {"time": 0.45, "season": 2, "season_part": 0.12, "weather": "clear", "at": [191, -11], "settings": {"pixel_scale": 4}},
+	"ground-autumn-pens-summer": {"time": 0.45, "season": 1, "season_part": 0.5, "weather": "clear", "at": [191, -11], "settings": {"pixel_scale": 4}},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
@@ -1529,6 +1584,37 @@ const SHOTS := {
 	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
 		"frames_every": 90, "frames_ms": 0},
+	# Training (tools/training): straw targets with arrows and sling stones stuck in them and a straw dummy beside the
+	# player; grass hidden. `training-turned`: the same seen from the east (turned targets).
+	"training": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "put": [["tools:straw_target", [-4.0, -3.0], {"stuck": ["tools:arrow", "tools:arrow", "tools:arrow"]}],
+		["tools:straw_target", [0.0, -3.0], {"stuck": ["tools:arrow", "tools:sling_stone", "tools:arrow", "tools:sling_stone", "tools:arrow", "tools:arrow"]}],
+		["tools:straw_dummy", [3.0, -2.0]]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"training-turned": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "turn": 2, "put": [["tools:straw_target", [-3.0, -3.0], {"stuck": ["tools:arrow", "tools:arrow", "tools:arrow"]}],
+		["tools:straw_dummy", [2.0, -2.0]]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	# The scarecrow (tools/scarecrow) among ripe beds of wheat and carrots; grass hidden. `-pumpkin` the look with a
+	# pumpkin head; `-tall` on a phone held upright.
+	"scarecrow": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hud": false,
+		"settings": {"pixel_scale": 4}, "ripe_beds": [[-1, -7, 4, 4, "plants:grain"], [5, -7, 4, 4, "plants:carrot_seeds"]],
+		"put": [["tools:scarecrow", [3.5, -5.5]]], "find_margin": 9, "clear_trees": [-14, -14, 14, 8]},
+	"scarecrow-pumpkin": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "ripe_beds": [[-1, -7, 4, 4, "plants:grain"], [5, -7, 4, 4, "plants:carrot_seeds"]],
+		"put": [["plants:pumpkin_scarecrow", [3.5, -5.5]]], "find_margin": 9, "clear_trees": [-14, -14, 14, 8]},
+	"scarecrow-phone": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true,
+		"ripe_beds": [[-1, -7, 4, 4, "plants:grain"], [5, -7, 4, 4, "plants:carrot_seeds"]],
+		"put": [["tools:scarecrow", [3.5, -5.5]]], "find_margin": 9, "clear_trees": [-14, -14, 14, 8]},
+	# Crows pecking a patch of carrots out of a scarecrow's reach, the wheat by the scarecrow left alone; `-tall` the
+	# same on a phone held upright.
+	"scarecrow-crows": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true,
+		"ripe_beds": [[-10, -8, 4, 4, "plants:grain"], [4, -8, 4, 4, "plants:carrot_seeds"]],
+		"put": [["tools:scarecrow", [-5.5, -6.5]]], "find_margin": 12, "clear_trees": [-16, -14, 16, 8],
+		"beasts": [["animals:crow", 4.6, -4.3, "peck"], ["animals:crow", 6.4, -4.5, "peck"], ["animals:crow", 8.6, -6.0, "peck"], ["animals:crow", 5.5, -8.6, "peck"]]},
+	"scarecrow-close": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:scarecrow", [-2.0, -1.0]], ["plants:pumpkin_scarecrow", [2.0, -1.0]], ["tools:scarecrow", [-2.0, -6.0], {"turn": 1}]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
 	# A kite (tools/kite) flown on a meadow, the wind blowing to the north-east: `kite-fly` frames for a GIF (run with
@@ -1864,6 +1950,11 @@ const SHOTS := {
 	"vat-tabs-legs": {"time": 0.42, "season": 1, "touch": true, "vat": true,
 		"vat_more": ["tools:leg_wraps", "tools:bast_shoes", "tools:bracelet", "tools:leather_hat", "tools:kilt"], "vat_tab": "legs"},
 	"vat-world": {"time": 0.42, "season": 1, "touch": true, "vat": true, "shut": true},
+	# Furniture set down near the vat, dyed where it stands (queue 2г item 9): the tab «Рядом» and «Все».
+	"vat-near": {"time": 0.42, "season": 1, "touch": true, "vat": true, "vat_tab": "near", "put": [["tools:rug", [-3, 2], {"text": "plants:dye_green"}],
+		["tools:wooden_chair", [3, 2]], ["tools:barrel", [-2, -3], {"text": "plants:dye_blue"}], ["tools:stool", [4, -2]]]},
+	"vat-near-all": {"time": 0.42, "season": 1, "touch": true, "vat": true, "put": [["tools:rug", [-3, 2], {"text": "plants:dye_green"}],
+		["tools:wooden_chair", [3, 2]], ["tools:barrel", [-2, -3], {"text": "plants:dye_blue"}], ["tools:stool", [4, -2]]]},
 	"craft-unknown": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true},
 	"craft-free": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true, "free": true},
 	"craft-free-tools": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true, "free": true, "recipe": "materials:log_wall"},
@@ -2135,6 +2226,13 @@ const SHOTS := {
 	"ui-book-skill": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "@core:chopping"]}},
 	"ui-book-smithing": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"smith": 2}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "materials:copper_ore", "materials:charcoal", "tools:forge", "materials:copper_bar", "materials:planks", "resources:sand"], "tab": "world", "card": ["guide", "@core:smithing"]}},
 	"ui-book-hardiness": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "@core:hardiness"]}},
+	# Fish by hours and seasons (backlog 2г.15): at dawn in summer the fish list marks those biting, the pike's card
+	# tells its hours and seasons, a catfish only seen asks to be caught, the article opens with the first catch.
+	"ui-book-fish": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures"}},
+	"ui-book-pike": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:pike"]}},
+	"ui-book-burbot": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:burbot"]}},
+	"ui-book-catfish": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:catfish"]}},
+	"ui-book-fish-hours": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "events": ["fish"], "tab": "world", "card": ["guide", "animals:fish_hours"]}},
 	"ui-book-plants": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants"}},
 	"ui-book-oak": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:oak"]}},
 	"ui-book-raspberry": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:raspberry"]}},

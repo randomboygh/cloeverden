@@ -1,0 +1,16 @@
+# Item of the "Greenhouse" bundle of the "Tools and crafting" mod (backlog 2g item 21): glass panes in a plank frame
+# on four by four cells, set down over beds and taken back into the bag like a tent. `greenhouse`: the crops on the
+# beds of its square live through the winter and grow there at that share of their pace, in the warm seasons
+# `greenhouse_warm` times faster than outside (ActionsFarm, Placed.greenhouse_over); no rain falls on them (they are watered by hand) and no snow lies there. Bodies walk in at its
+# doorway: only the lower part of its frame is solid (PlacedStore.GREENHOUSE_SOLID). Fields are as for the core
+# items (content/core/data/items.yaml).
+- id: greenhouse
+  title: "[tools.items.greenhouse]"
+  description: "[tools.items.greenhouse.about]"
+  weight: 20.0
+  stack: 1
+  icon: greenhouse
+  model: greenhouse
+  prop: greenhouse
+  greenhouse: 0.5
+  greenhouse_warm: 1.25

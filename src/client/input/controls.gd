@@ -336,6 +336,12 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_stroke(button, pos, true)
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
+	var aim: Variant = _training_aim(target)
+	if aim != null:
+		# A bow, a sling or a spear at a straw target shoots at it; a weapon or the bare hand at a straw dummy strikes
+		# it (WorldActions.dig_at), held as long as the finger is.
+		_start_stroke(button, pos, true, aim)
+		return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
 		# Hands and a sword at a bush work as at any cell, as the action button does: what is
 		# worth most there and round it first (WorldActions.dig_at, tap_choice).
@@ -1221,6 +1227,18 @@ func shot_at(pos: Vector2) -> Variant:
 			best_d = d
 			best = Vector3i((a.pos / CELL).floor())
 	return best
+
+
+## The cell a tap on training thing `target` (Placed.trains) works at: a target's middle with a weapon that shoots,
+## a dummy's with a weapon or the bare hand; null for anything else.
+func _training_aim(target: Dictionary) -> Variant:
+	if not target.has("prop") or not Placed.trains(target.prop):
+		return null
+	var arm := Tools.weapon(held())
+	var mid := Vector3i((Placed.center(target.prop) / CELL).floor())
+	if Placed.is_target(target.prop):
+		return mid if Tools.shoots(arm) else null
+	return mid if not arm.is_empty() or tool_record().tool == "hand" else null
 
 
 ## Works at `cell`, tapped on its face `normal`, with the hand in use (see

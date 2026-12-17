@@ -75,7 +75,7 @@ func update(delta: float) -> void:
 	if inventory.heavy and stride > STILL and stride < STRIDE_MAX and share >= CARRY_FROM:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
 	body.load_scale = inventory.speed_factor() * vitals.speed_factor()
-	body.snow_grip = float(Items.get_item(inventory.gear.feet).get("snow_walk", 0.0)) if Items.has(inventory.gear.get("feet", "")) else 0.0
+	fit_feet(body)
 	body.swim_scale = skills.boost("swim")
 	vitals.swim_effort = skills.effort("swim")
 	body.vessel = vessel_pace()
@@ -392,3 +392,12 @@ func from_dict(d: Dictionary) -> void:
 			if st is Array and st.size() >= 2 and Items.has(Items.canon(str(st[0]))):
 				lost.append([Items.canon(str(st[0])), int(st[1])])
 		death.lost = lost
+
+
+## Sets on body `b` what is worn on the feet does to its walking (Items `snow_walk`: snowshoes; `skate`,
+## `skate_land`: skates): here in update, and on the client by Main for its own body.
+func fit_feet(b) -> void:
+	var feet: Dictionary = Items.get_item(inventory.gear.feet) if Items.has(inventory.gear.get("feet", "")) else {}
+	b.snow_grip = float(feet.get("snow_walk", 0.0))
+	b.skate = float(feet.get("skate", 0.0))
+	b.skate_land = float(feet.get("skate_land", 1.0))

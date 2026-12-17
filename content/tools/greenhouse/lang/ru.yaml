@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/greenhouse/bundle.yaml
+"[tools.greenhouse.bundle]": "Парник"
+
+# content/tools/greenhouse/data/items.yaml
+"[tools.items.greenhouse]": "Парник"
+"[tools.items.greenhouse.about]": "Стёкла в дощатой раме, ставится над грядками. Под ним растёт чуть быстрее летом и даже зимой, только вдвое медленнее. Дождь внутрь не попадает: поливай грядки сам."
+
+# content/tools/greenhouse/data/recipes.yaml
+"[tools.recipes.greenhouse]": "Парник"

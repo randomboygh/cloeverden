@@ -262,6 +262,40 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	_fresh = true
 
 
+## A skate's blade drew a line on the ice from world point `a` to `b`, `off_a` and `off_b`
+## world units to the right of the way there (left when negative): a groove a texel wide,
+## bluer than the ice (the rim's shaded b, RIM_SHADE), on the clock of the prints on ice. Nothing off
+## ice or out of the map.
+func scratch(a: Vector3, b: Vector3, off_a: float, off_b: float) -> void:
+	if absf(b.x - focus.x) > REACH or absf(b.z - focus.z) > REACH or _kind(b) != ICE:
+		return
+	var way := Vector2(b.x - a.x, b.z - a.z)
+	var length := way.length()
+	if length < 0.0001:
+		return
+	var right := Vector2(-way.y, way.x) / length
+	var stamp := int(fmod(snow_elapsed, WRAP))
+	var mark := Color8(ICE << 5 | posmod(roundi(b.y / CELL), 32), stamp, RIM_SHADE)
+	var texels := PackedInt32Array()
+	var steps := maxi(1, ceili(length * TEXELS))
+	for i in steps + 1:
+		var t := float(i) / steps
+		var p := Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), t) + right * lerpf(off_a, off_b, t)
+		var w := Vector2i(floori(p.x * TEXELS), floori(p.y * TEXELS))
+		if w.x < _window.x or w.y < _window.y or w.x >= _window.x + MAP or w.y >= _window.y + MAP:
+			continue
+		var at := Vector2i(posmod(w.x, MAP), posmod(w.y, MAP))
+		if _is_chip(image.get_pixelv(at)):
+			continue
+		image.set_pixelv(at, mark)
+		texels.append(at.y * MAP + at.x)
+	if texels.is_empty():
+		return
+	_living_snow.append([snow_elapsed + LIFE[ICE], stamp, texels])
+	_dirty = true
+	_fresh = true
+
+
 ## Marks the texels beside the print `texels` (map texels, packed) as its rim (kind and
 ## level `r`, made at `stamp`), where no print lies, and adds them to `texels`, to clear
 ## with the print: a soft blue line round it (b RIM_SHADE) but on its south side, toward

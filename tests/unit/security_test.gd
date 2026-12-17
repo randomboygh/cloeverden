@@ -52,6 +52,7 @@ func run() -> void:
 	_test_mend()
 	_test_dye()
 	_test_redye()
+	_test_redye_thing()
 	_test_silent_sockets()
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
@@ -484,6 +485,13 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.TOP_TAP, [far_table.cell, far_table.cell]) == false and req._rule(Protocol.TOP_TAP, [far_table.cell]) == null
 		and req._rule(Protocol.TOP_TAP, [far_table.cell, "x"]) == null, "a table out of reach takes nothing, a tap with no cell is refused")
 	_check(req._rule(Protocol.TOP_TAP, [sign.cell, sign.cell]) == false, "a sign is no table")
+	# What sticks in a straw target (Protocol.PROP_PLUCK): only a cell, only a target in reach.
+	var far_target: Dictionary = p[0].placed.put("tools:straw_target", Vector3i(28, 2, 28))
+	p[0].placed.stick(far_target, "tools:arrow")
+	_check(req._rule(Protocol.PROP_PLUCK, ["x"]) == null and req._rule(Protocol.PROP_PLUCK, [far_target.cell]) == false
+		and req._rule(Protocol.PROP_PLUCK, [sign.cell]) == false and a.inventory.count("tools:arrow") == 0,
+		"no arrows taken for a cell that is no cell, a target out of reach or no target")
+	_check(req.PACED.has(Protocol.PROP_PLUCK), "taking arrows out of a target takes the hands' time")
 	_check(req.PACED.has(Protocol.TOP_TAP), "setting a thing on a table takes the hands' time")
 	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
 	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))
@@ -1486,6 +1494,54 @@ func _test_redye() -> void:
 	_check(a.wear(at) and inv.slots[at] == null and inv.gear.get("body", "") != "", "the tunic is worn, out of the bag")
 	_check(req.handle(Protocol.request(Protocol.REDYE, 313, [at, dye]))[1] != true and inv.count(dye) == 1,
 		"what is worn is not dyed: its slot of the bag is empty")
+
+
+## A thing set down dyed anew where it stands over the socket (queue 2г item 9): only one that can be
+## dyed, within its `dye_reach` of a vat by the player, for one portion of a dye of the bag (ash to
+## wash it), a cell and a dye of the right type; it keeps its dye when taken up and set down again.
+func _test_redye_thing() -> void:
+	var p := _socket_player()
+	var a = p[2]
+	var req = p[1].link.requests
+	var inv = a.inventory
+	var placed = p[0].placed
+	var dye := "plants:dye_blue"
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	inv.add(dye, 2)
+	var rug: Dictionary = placed.put("tools:rug", Vector3i(12, 2, 8))
+	var far: Dictionary = placed.put("tools:stool", Vector3i(30, 2, 8))
+	var torch: Dictionary = placed.put("tools:barrel", Vector3i(12, 2, 11))
+	_check(not rug.is_empty() and not far.is_empty() and not torch.is_empty(), "a rug, a stool far off and a barrel stand")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 400, [rug.cell, dye]))[1] == false and inv.count(dye) == 2,
+		"no dyeing a rug with no vat near")
+	_check(not placed.put("plants:dye_vat", Vector3i(9, 2, 9)).is_empty(), "a vat stands by the player")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 401, [far.cell, dye]))[1] == false and inv.count(dye) == 2,
+		"nor a stool beyond the vat's reach")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 402, [Vector3i(9, 2, 9), dye]))[1] == false,
+		"nor the vat itself, which cannot be dyed")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 403, [rug.cell, "plants:dye_red"]))[1] == false,
+		"nor with a dye not in the bag")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 404, [rug.cell, "nothing:at_all"]))[1] == null
+		and req.handle(Protocol.request(Protocol.REDYE_THING, 405, [[12, 2, 8], dye]))[1] == null
+		and req.handle(Protocol.request(Protocol.REDYE_THING, 406, [rug.cell, 3]))[1] == null, "nor with a cell or dye of the wrong type")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 407, [rug.cell, dye]))[1] == true and inv.count(dye) == 1
+		and placed.at(rug.cell).get("text", "") == dye, "the rug near the vat is dyed blue for one dye")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 408, [rug.cell, dye]))[1] == false and inv.count(dye) == 1,
+		"dyeing it the colour it is takes nothing")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 409, [torch.cell, dye]))[1] == true and inv.count(dye) == 0,
+		"the barrel is painted too")
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 410, [rug.cell, ""]))[1] == false, "washing it needs ash")
+	inv.add("plants:ash", 1)
+	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 411, [rug.cell, ""]))[1] == true and inv.count("plants:ash") == 0
+		and placed.at(rug.cell).get("text", "") == "", "with ash the rug is washed back to its own colours")
+	# The barrel's dye goes into the bag with it and comes back when it is set down again.
+	var barrel: Dictionary = placed.at(torch.cell)
+	_check(placed.take_up(a, barrel), "the blue barrel is taken up")
+	var at: int = inv.slots.find(inv.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:barrel").front())
+	_check(at >= 0 and Inventory.dye_of(inv.slots[at]) == dye, "in the bag it is still blue")
+	_check(placed.record(placed.put("tools:barrel", Vector3i(14, 2, 11), {"text": dye})).get("text", "") == dye
+		and placed.put("tools:stool", Vector3i(16, 2, 11), {"text": "tools:torch"}).get("text", "") == "",
+		"a save keeps a thing's dye; a text that is no dye is dropped")
 
 
 ## Connections that never say hello (2026-11-27 audit NET-2): behind a tunnel every one

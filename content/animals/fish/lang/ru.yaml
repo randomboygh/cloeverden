@@ -11,6 +11,8 @@
 "[animals.creatures.cod]": "Треска"
 "[animals.creatures.parrotfish]": "Рыба-попугай"
 "[animals.creatures.catfish]": "Сом"
+"[animals.creatures.burbot]": "Налим"
+"[animals.creatures.tench]": "Линь"
 
 # content/animals/fish/data/items.yaml
 "[animals.items.roach]": "Плотва"
@@ -25,6 +27,10 @@
 "[animals.items.parrotfish.about]": "Пёстрая рыба тёплого моря. Её жарят на костре."
 "[animals.items.catfish]": "Сом"
 "[animals.items.catfish.about]": "Большая рыба тёплых болот и рек. Её жарят на костре."
+"[animals.items.burbot]": "Налим"
+"[animals.items.burbot.about]": "Северная рыба холодной воды, клюёт зимними ночами. Её жарят на костре."
+"[animals.items.tench]": "Линь"
+"[animals.items.tench.about]": "Неспешная золотисто-зелёная рыба летних болот и заводей. Её жарят на костре."
 "[animals.items.perch]": "Окунь"
 "[animals.items.perch.about]": "Полосатая рыба рек и озёр. Его жарят на костре."
 "[animals.items.roasted_fish]": "Жареная рыба"
@@ -37,4 +43,8 @@
 "[animals.recipes.roasted_fish_from_cod]": "Жареная рыба"
 "[animals.recipes.roasted_fish_from_parrotfish]": "Жареная рыба"
 "[animals.recipes.roasted_fish_from_catfish]": "Жареная рыба"
+"[animals.recipes.roasted_fish_from_burbot]": "Жареная рыба"
+"[animals.recipes.roasted_fish_from_tench]": "Жареная рыба"
+"[animals.guide.fish_hours]": "Клёв по часам"
+"[animals.guide.fish_hours.about]": "Каждая рыба клюёт в свои часы: одна на заре и в сумерках, другая днём, сом и налим ночью. Не в свой час клёв вялый: впятеро реже. Иные водятся только в свой сезон: лосось летом и осенью, линь летом, налим осенью и зимой. Когда рыба поймана, её карточка в книге скажет, когда она клюёт и в какой сезон."
 "[animals.recipes.roasted_fish_from_perch]": "Жареная рыба"

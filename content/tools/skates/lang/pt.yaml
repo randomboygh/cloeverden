@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Patins"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Patins de osso"
+"[tools.items.skates.about]": "Lâminas de osso polido amarradas sob os pés. No gelo firme de um lago congelado deslizas muito mais depressa e continuas a deslizar quando paras de impulsionar; em terra andas devagar sobre as lâminas. O gelo fino junto à margem também se parte sob os patins."
+"[tools.items.iron_skates]": "Patins de ferro"
+"[tools.items.iron_skates.about]": "Lâminas de ferro forjado amarradas sob os pés. No gelo firme são mais rápidos que os de osso; em terra andas devagar sobre as lâminas. O gelo fino junto à margem também se parte sob eles."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Patins de osso"
+"[tools.recipes.iron_skates]": "Patins de ferro"

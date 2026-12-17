@@ -14,6 +14,10 @@ var foliage := {}
 ## Vector3i -> true for voxels that glow while the thing's fire burns (the coals of a forge, the
 ## mouth of a kiln): drawn as cold soot while it is out (cold).
 var glowing := {}
+## Vector3i -> true for voxels of glass (a greenhouse's panes): world.gdshader leaves out most
+## of their texels in a fixed pattern of the screen (GLASS_VOXEL), so what is behind them shows,
+## and they cast no shadow.
+var glass := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
@@ -23,16 +27,41 @@ var capped := {}
 const FOLIAGE_ALPHA := 128
 ## In a model's PNG a voxel that glows while its fire burns (glowing) has this alpha.
 const GLOW_ALPHA := 200
+## In a model's PNG a voxel of glass (see glass) has this alpha.
+const GLASS_ALPHA := 160
 ## The colour a glowing voxel takes while its fire is out: cold soot.
 const COLD := Color(0.17, 0.15, 0.14)
 
 
-func set_voxel(p: Vector3i, c: Color, is_foliage := false, is_glow := false) -> void:
+func set_voxel(p: Vector3i, c: Color, is_foliage := false, is_glow := false, is_glass := false) -> void:
 	voxels[p] = c
 	if is_foliage:
 		foliage[p] = true
 	if is_glow:
 		glowing[p] = true
+	if is_glass:
+		glass[p] = true
+
+
+## Sets voxel `p` as voxel `from` of model `m` is: its colour and what it is (foliage, glowing, glass).
+func set_like(p: Vector3i, m, from: Vector3i) -> void:
+	set_voxel(p, m.voxels[from], m.foliage.has(from), m.glowing.has(from), m.glass.has(from))
+
+
+## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL).
+func _flag(p: Vector3i) -> int:
+	if foliage.has(p):
+		return ChunkMesher.FOLIAGE_VOXEL
+	if glowing.has(p):
+		return ChunkMesher.GLOW_VOXEL
+	return ChunkMesher.GLASS_VOXEL if glass.has(p) else 0
+
+
+## Whether voxel `p`'s face toward `p + dir` is hidden: by a voxel there, but one of glass
+## hides only glass (the frame behind a pane, mostly left out, shows its own face).
+func _hidden(p: Vector3i, dir: Vector3i) -> bool:
+	var q := p + dir
+	return voxels.has(q) and (not glass.has(q) or glass.has(p))
 
 
 ## A copy of the model with its fire out: its glowing voxels cold soot (COLD), a little
@@ -43,7 +72,32 @@ func cold():
 		var c: Color = voxels[p]
 		if glowing.has(p):
 			c = COLD.lerp(Color(0.3, 0.27, 0.25), clampf(c.get_luminance() - 0.4, 0.0, 0.5))
-		out.set_voxel(p, c, foliage.has(p))
+		out.set_voxel(p, c, foliage.has(p), false, glass.has(p))
+	return out
+
+
+## A copy of the model dyed: each voxel of a colour in `cloth` (an item's `model_cloth`, its first
+## the main one) takes the middle of dye shades `shades` (Items.dye_shades), as much lighter or
+## darker as it is than the main colour, so the cloth's folds and the wood's grain still read;
+## `strength` of the dye's colour (an item's `dye_strength`), the rest the voxel's own.
+func dyed(cloth: Array, shades: Array, strength := 1.0):
+	if cloth.is_empty() or shades.size() != 3:
+		return self
+	var main: float = maxf((cloth[0] as Color).get_luminance(), 0.01)
+	var to := {}
+	for c: Color in cloth:
+		var k: float = c.get_luminance() / main
+		var s: Color = shades[1]
+		# Lighter than the main colour: towards the light shade; darker: towards the dark one.
+		var d: Color = s.lerp(shades[0], clampf((k - 1.0) * 2.0, 0.0, 1.0)) if k >= 1.0 \
+				else s.lerp(shades[2], clampf((1.0 - k) * 2.0, 0.0, 1.0))
+		d = c.lerp(d, strength)
+		d.a = 1.0
+		to[c.to_rgba32() | 0xff] = d
+	var out = new()
+	for p: Vector3i in voxels:
+		var c: Color = voxels[p]
+		out.set_voxel(p, to.get(c.to_rgba32() | 0xff, c), foliage.has(p), glowing.has(p))
 	return out
 
 
@@ -66,8 +120,9 @@ static func from_image(img: Image, centred: bool):
 					continue
 				var leaf := c.a8 <= FOLIAGE_ALPHA
 				var glow := c.a8 == GLOW_ALPHA
+				var pane := c.a8 == GLASS_ALPHA
 				c.a = 1.0
-				m.set_voxel(Vector3i(x, y, z) - shift, c, leaf, glow)
+				m.set_voxel(Vector3i(x, y, z) - shift, c, leaf, glow, pane)
 	return m
 
 
@@ -96,6 +151,8 @@ func to_image(centred: bool) -> Image:
 			c.a8 = FOLIAGE_ALPHA
 		elif glowing.has(p):
 			c.a8 = GLOW_ALPHA
+		elif glass.has(p):
+			c.a8 = GLASS_ALPHA
 		img.set_pixel(q.y * size + q.x, q.z, c)
 	return img
 
@@ -117,7 +174,7 @@ func cut_below(rows: int):
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
-		out.set_voxel(p, voxels[p], foliage.has(p), glowing.has(p))
+		out.set_like(p, self, p)
 		if voxels.has(p + Vector3i.UP) and p.y + 1 >= rows:
 			out.capped[p] = true
 	return out
@@ -133,13 +190,13 @@ func build_mesh() -> ArrayMesh:
 		var base := Vector3(p.x, p.y, p.z)
 		for d in 6:
 			var dir: Vector3i = ChunkMesher.DIRS[d]
-			if voxels.has(p + dir):
+			if _hidden(p, dir):
 				continue
 			var face: Dictionary = faces[d]
 			var pts := []
 			for c in face.corners:
 				pts.append(base + c)
-			var flag := ChunkMesher.FOLIAGE_VOXEL if foliage.has(p) else (ChunkMesher.GLOW_VOXEL if glowing.has(p) else 0)
+			var flag := _flag(p)
 			# The world shader doubles the colour by its alpha (a snowdrift's relief shade,
 			# see world.gdshader): half alpha keeps the voxel's own colour.
 			var col: Color = voxels[p]
@@ -171,10 +228,13 @@ func build_merged_mesh(shape_only := false) -> ArrayMesh:
 		var layers := {}
 		for key in voxels:
 			var p: Vector3i = key
-			if voxels.has(p + dir):
+			if shape_only and glass.has(p):
+				# Glass casts no shadow: the sun comes in.
+				continue
+			if _hidden(p, dir):
 				continue
 			var col: Color = voxels[p]
-			var flag := ChunkMesher.FOLIAGE_VOXEL if foliage.has(p) else (ChunkMesher.GLOW_VOXEL if glowing.has(p) else 0)
+			var flag := _flag(p)
 			if dir == Vector3i.UP and capped.has(p):
 				col = Color(col.r * ChunkMesher.CAP_SHADE.r, col.g * ChunkMesher.CAP_SHADE.g, col.b * ChunkMesher.CAP_SHADE.b)
 			col.a = flag

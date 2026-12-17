@@ -1,0 +1,10 @@
+# Recipe of the "Greenhouse" bundle: glass ("Materials", the "Glass" bundle) in a frame of planks bound with cord at
+# the workbench; Farming level 4 (backlog 2g item 21).
+- id: greenhouse
+  title: "[tools.recipes.greenhouse]"
+  makes: greenhouse
+  skill: farm
+  level: 4
+  needs: {materials:glass: 12, materials:planks: 8, materials:cord: 4}
+  at: workbench
+  time: 20

@@ -9,6 +9,16 @@
   grows: field
   grow_days: 3
   gives: {peas: 6}
+  giant: giant_peas
+  giant_chance: 0.01
 - id: flowers
   patch: true
   finds+: {peas: 0.04}
+# Giant pea pod (kind giant, as the giant turnip in plants/turnip): four ripe pea beds side by side grown together.
+- id: giant_peas
+  kind: giant
+  title: "[plants.plants.giant_peas]"
+  sprite: giant_peas
+  across: 2
+  sway: 0.05
+  gives: {peas: 30}

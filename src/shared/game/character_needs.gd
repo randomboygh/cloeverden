@@ -89,7 +89,8 @@ func _roofed(p: Vector3) -> bool:
 	var c := (p / WorldData.CELL).floor()
 	if world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1:
 		return true
-	return placed != null and not placed.shelter_at(p).is_empty()
+	return placed != null and (not placed.shelter_at(p).is_empty() \
+		or not placed.greenhouse_at(int(c.x), int(c.y), int(c.z)).is_empty())
 
 
 ## The food in the bag spoils, slower in winter and under a roof (Inventory.spoil_rate).

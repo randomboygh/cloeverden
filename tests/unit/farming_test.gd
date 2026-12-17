@@ -7,7 +7,9 @@ extends "res://tests/unit/test_case.gd"
 ## faster until it is reaped; the farming mode's marks (Plans.mark, Plans.farm) are
 ## drawn on the ground and worked with the tools of the bag; every wild plant now and then
 ## gives seeds sown into a crop of it, a water lily's on still water, a cactus's on bare
-## ground (both unwatered), spores in the shade of the crowns.
+## ground (both unwatered), spores in the shade of the crowns; a bed the birds pecked gives
+## less when reaped and keeps the mark in a chunk's save; under a greenhouse crops are
+## sown and grow in winter at its share of their pace, faster in summer, and rain stays off.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -33,6 +35,9 @@ func run() -> void:
 	_test_far_beds()
 	_test_fertilise()
 	_test_sown_wild()
+	_test_greenhouse()
+	_test_giants()
+	_test_pecked()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -876,3 +881,166 @@ func _test_sown_wild() -> void:
 	w.set_cell(floor.x, 6, floor.z, Mat.LEAVES)
 	_check(actions.plant_at(who, spores, floor) and actions.crop_on(floor) == "plants:sown_mushrooms",
 		"spores are sown under the crowns")
+
+
+## A greenhouse (tools/greenhouse, backlog 2g item 21) set down over beds: crops are sown under
+## it in winter and grow there at its `greenhouse` share of their pace, in summer at its
+## `greenhouse_warm`; rain wets the open beds but not those under glass; winter still kills the
+## crops outside; the bodies walk in (its roof is not solid) and are under a roof there.
+func _test_greenhouse() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var rec := Items.get_item("tools:greenhouse")
+	var winter: float = rec.get("greenhouse", 0.0)
+	var warm: float = rec.get("greenhouse_warm", 1.0)
+	_check(winter > 0.0 and winter < 1.0 and warm > 1.0, "a greenhouse grows slower in winter, faster in summer: %.2f %.2f" % [winter, warm])
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	actions.placed = placed
+	_check(Placed.size_of("tools:greenhouse") == 4, "a greenhouse takes four by four cells")
+	who.item = "tools:stone_hoe"
+	var inside := Vector3i(10, 1, 10)
+	var outside := Vector3i(16, 1, 10)
+	for c: Vector3i in [inside, outside]:
+		actions.dig_at(who, c, Vector3i.UP)
+	var e := placed.put("tools:greenhouse", Vector3i(9, 2, 9))
+	_check(Placed.is_greenhouse(e) and placed.greenhouse_over(inside) == winter and placed.greenhouse_over(inside, false) == warm
+		and placed.greenhouse_over(outside) == 0.0, "the bed in its square is under glass, the other not")
+	_check(w.blocker_top(10, 2, 10) <= 0.0 and w.blocker_top(9, 2, 10) > 0.0,
+		"its inside is walked into, its walls are solid: %.2f %.2f" % [w.blocker_top(10, 2, 10), w.blocker_top(9, 2, 10)])
+	# Rain stays off the beds under glass.
+	actions.grow_fields(0.0, 0.5)
+	_check(w.get_cell(inside.x, inside.y, inside.z) == Mat.BED and w.get_cell(outside.x, outside.y, outside.z) == Mat.BED_WET,
+		"rain wets the bed outside, not the one under glass")
+	# Winter: sown under glass, not outside.
+	who.inventory.add(GRAIN, 4)
+	who.item = GRAIN
+	clock.season = Clock.WINTER
+	_check(not actions.plant_at(who, GRAIN, outside) and who.said[-1].contains("winter"), "nobody sows outside in winter")
+	_check(actions.plant_at(who, GRAIN, inside) and actions.crop_on(inside) == WHEAT, "grain is sown under glass in winter")
+	actions.wet(inside, clock.now() + 1000.0)
+	var days: float = Plants.BY_ID[WHEAT].grow_days
+	actions.grow_fields(days * 0.25, 0.0)
+	_check(actions.crop_on(inside) == WHEAT and is_equal_approx(actions.growth(inside), 0.25 * winter),
+		"wheat under glass lives through the winter, slower: %.3f" % actions.growth(inside))
+	# Summer: faster under glass than outside.
+	clock.season = 1
+	actions.plant_at(who, GRAIN, outside)
+	actions.wet(outside, clock.now() + 1000.0)
+	var was := actions.growth(inside)
+	actions.grow_fields(days * 0.2, 0.0)
+	_check(is_equal_approx(actions.growth(outside), 0.2) and is_equal_approx(actions.growth(inside) - was, 0.2 * warm),
+		"in summer it grows faster under glass: %.3f vs %.3f" % [actions.growth(inside) - was, actions.growth(outside)])
+	clock.season = Clock.WINTER
+	actions.grow_fields(0.01, 0.0)
+	_check(actions.crop_on(outside) == "" and actions.crop_on(inside) == WHEAT, "winter kills the crop outside only")
+	# A body inside is under a roof; taken away, the bed is open again.
+	_check(not placed.greenhouse_at(10, 2, 10).is_empty() and placed.greenhouse_at(14, 2, 10).is_empty(),
+		"a body in its square is under it")
+	placed._remove(e)
+	actions.grow_fields(0.01, 0.0)
+	_check(actions.crop_on(inside) == "", "taken away, its crops die in winter")
+
+
+## Four ripe turnip beds side by side grow into a giant turnip at the turnip's chance (here
+## made sure), drawn once over the four, kept with the chunk, reaped at once for its own
+## gives; three beds, or a chance of 0, never do; a bed of it lost breaks it.
+func _test_giants() -> void:
+	const TURNIP := "plants:turnip"
+	var crop: Dictionary = Plants.BY_ID[TURNIP]
+	var was: float = crop.giant_chance
+	_check(was > 0.0 and was <= 0.1 and Plants.kind_of(crop.giant) == Plants.KINDS.GIANT
+		and not Plants.custom(crop.giant).is_empty(), "the turnip has a rare giant, drawn as a custom frame")
+	for chance in [0.0, 1.0]:
+		crop.giant_chance = chance
+		var setup := _world()
+		var w: WorldData = setup[0]
+		var clock: Clock = setup[1]
+		var actions: WorldActions = setup[2]
+		var who: Who = setup[3]
+		who.inventory.add("plants:turnip_seeds", 10)
+		var square: Array[Vector3i] = [Vector3i(8, 1, 8), Vector3i(9, 1, 8), Vector3i(8, 1, 9), Vector3i(9, 1, 9), Vector3i(12, 1, 8), Vector3i(13, 1, 8), Vector3i(12, 1, 9)]
+		for c in square:
+			who.item = "tools:stone_hoe"
+			actions.dig_at(who, c, Vector3i.UP)
+			actions.plant_at(who, "plants:turnip_seeds", c)
+			actions.wet(c, clock.now() + 100.0)
+		actions.grow_fields(crop.grow_days, 0.0)
+		var root: Variant = w.giant_root(square[3])
+		if chance == 0.0:
+			_check(root == null and actions.ripe_at(square[0]) and actions.giant_on(square[0]) == "",
+				"with no chance four ripe beds stay four turnips")
+			continue
+		_check(root == square[0] and actions.giant_on(square[2]) == crop.giant and w.giant_root(square[5]) == null,
+			"four ripe beds grow into a giant turnip, three do not: %s" % [root])
+		var cards := PackedFloat32Array()
+		var rng := RandomNumberGenerator.new()
+		var drawn := Foliage._crop(cards, 8, 1, 8, w.field_at(square[0]), rng, w)
+		_check(drawn == int(Plants.custom(crop.giant).across) and int(cards[12]) == Grass.CUSTOM + Plants.custom(crop.giant).first
+			and Foliage._crop(cards, 9, 1, 9, w.field_at(square[3]), rng, w) == 0,
+			"the giant is drawn once, from its root, its cards side by side (%d)" % drawn)
+		var copy := WorldData.new(16, Vector2i(32, 32))
+		copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(WorldData.chunk_key(8, 8)))))
+		_check(copy.giant_root(square[1]) == square[0], "a giant comes back with its chunk")
+		who.item = ""
+		actions.dig_at(who, square[3], Vector3i.UP)
+		var turnips := 0
+		for key: Vector2i in w.drops:
+			for d: Array in w.drops[key]:
+				turnips += WorldActions.count(d) if d[0] == "plants:turnip" else 0
+		var empty := true
+		for i in 4:
+			empty = empty and actions.crop_on(square[i]) == "" and Mat.is_bed(w.get_cell(square[i].x, 1, square[i].z))
+		_check(empty and turnips >= Plants.BY_ID[crop.giant].gives["plants:turnip"],
+			"a tap reaps the whole giant at once, for its own gives (%d turnips)" % turnips)
+		# Grown again and one of its beds' crop lost: the other three are turnips again.
+		for i in 4:
+			w.set_field(square[i], [TURNIP, 0.0, clock.now() + 100.0])
+		actions.grow_fields(crop.grow_days, 0.0)
+		w.field_at(square[1])[0] = ""
+		_check(w.giant_root(square[0]) == null and actions.giant_on(square[0]) == "", "a giant with a bed lost is no longer one")
+	crop.giant_chance = was
+## Ripe wheat pecked by birds (ActionsFarm.peck) gives about its share less grain when reaped, the mark keeps in a
+## chunk's save, and a bed is pecked only once.
+func _test_pecked() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	who.inventory.add(GRAIN, 40)
+	var rows := [[], []]
+	who.item = "tools:stone_hoe"
+	for i in 2:
+		for x in range(4, 28):
+			var c := Vector3i(x, 1, 4 + i * 8)
+			actions.dig_at(who, c, Vector3i.UP)
+			actions.plant_at(who, GRAIN, c)
+			actions.wet(c, clock.now() + 100.0)
+			rows[i].append(c)
+	actions.grow_fields(Plants.BY_ID[WHEAT].grow_days, 0.0)
+	_check(actions.peckable(rows[1][0]) and not actions.peckable(Vector3i(2, 1, 4)), "a ripe bed can be pecked, grass not")
+	for c: Vector3i in rows[1]:
+		actions.peck(c, 0.5)
+	var bed: Vector3i = rows[1][0]
+	_check(not actions.peckable(bed) and WorldActions.pecked_of(w.field_at(bed)) == 0.5 and actions.ripe_at(bed),
+		"a pecked bed keeps its ripe crop and is not pecked again: %s" % [w.field_at(bed)])
+	var copy := WorldData.new(16, Vector2i(32, 32))
+	var key := WorldData.chunk_key(bed.x, bed.z)
+	_check(copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key)))) and WorldActions.pecked_of(copy.field_at(bed)) == 0.5,
+		"the chunk keeps the bed pecked")
+	var got := [0, 0]
+	who.item = ""
+	for i in 2:
+		w.drops.clear()
+		for c: Vector3i in rows[i]:
+			actions.dig_at(who, c, Vector3i.UP)
+		for k: Vector2i in w.drops:
+			for d: Array in w.drops[k]:
+				got[i] += WorldActions.count(d) if d[0] == GRAIN else 0
+	_check(got[1] > 0 and got[1] < got[0] * 0.75 and got[1] > got[0] * 0.25,
+		"pecked beds give about half the grain: %d against %d" % [got[1], got[0]])

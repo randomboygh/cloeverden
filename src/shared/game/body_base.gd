@@ -94,6 +94,10 @@ const FLOAT_SPEED := 4.0
 ## On ice the body picks up and loses speed this slowly (cells a second, per second),
 ## so it glides on after the stick is let go.
 const ICE_GRIP := 14.0
+## On skates (skate > 0) a push of the stick picks speed up SKATE_PUSH times as fast as
+## ICE_GRIP, and let go the body coasts, losing it SKATE_COAST times as fast.
+const SKATE_PUSH := 1.5
+const SKATE_COAST := 0.35
 ## Snow lying (Clock.snow) slows walking from SNOW_DEEP.x, by up to SNOW_SLOW at
 ## SNOW_DEEP.y; a fresh trail takes TRAIL_EASE of that off. Trails last TRAIL_DAYS, and
 ## falling snow fills them faster.
@@ -168,6 +172,11 @@ var weather_scale := 1.0
 ## The share of the slowing of deep snow what is on the feet takes off (Items `snow_walk`:
 ## snowshoes), set by its owner (Character.update).
 var snow_grip := 0.0
+## Skates on the feet (Items `skate`, set by Character.update): how many times faster the
+## body goes on ice, 0 without them; and what is left of the pace on the ground with them
+## on (`skate_land`: walking on blades).
+var skate := 0.0
+var skate_land := 1.0
 ## Playtest switch: a press of jump in the air jumps again, to climb out of a deep
 ## pit by pressing it over and over.
 var air_jumps := false

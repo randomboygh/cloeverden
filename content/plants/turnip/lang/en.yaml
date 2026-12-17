@@ -12,3 +12,4 @@
 
 # content/plants/turnip/data/plants.yaml
 "[plants.plants.turnip]": "Turnip"
+"[plants.plants.giant_turnip]": "Giant turnip"

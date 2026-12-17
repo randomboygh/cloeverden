@@ -1,0 +1,17 @@
+# Recipes of the "Skates" bundle: bones ("Animals", the "Game animals" bundle) ground flat into runners, strapped with
+# hide and cord ("Materials"), by hand. Crafting level 2 opens them.
+- id: skates
+  title: "[tools.recipes.skates]"
+  makes: skates
+  level: 2
+  needs: {animals:bone: 2, animals:hide: 1, materials:cord: 1}
+  time: 10
+# Iron skates: an iron bar ("Materials", the "Iron" bundle) forged into two blades at the anvil, strapped with hide;
+# with iron's other tools at Smithing 7.
+- id: iron_skates
+  title: "[tools.recipes.iron_skates]"
+  makes: iron_skates
+  level: 7
+  needs: {materials:iron_bar: 1, animals:hide: 1}
+  at: anvil
+  time: 6

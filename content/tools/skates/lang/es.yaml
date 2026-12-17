@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Patines"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Patines de hueso"
+"[tools.items.skates.about]": "Cuchillas de hueso pulido atadas bajo los pies. Sobre el hielo firme de un lago helado te deslizas mucho más rápido y sigues avanzando al dejar de impulsarte; en tierra caminas despacio sobre las cuchillas. El hielo fino de la orilla también se rompe bajo los patines."
+"[tools.items.iron_skates]": "Patines de hierro"
+"[tools.items.iron_skates.about]": "Cuchillas de hierro forjado atadas bajo los pies. Sobre hielo firme son más rápidos que los de hueso; en tierra caminas despacio sobre las cuchillas. El hielo fino de la orilla también se rompe bajo ellos."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Patines de hueso"
+"[tools.recipes.iron_skates]": "Patines de hierro"

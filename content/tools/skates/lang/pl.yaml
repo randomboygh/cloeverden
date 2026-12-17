@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Łyżwy"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Kościane łyżwy"
+"[tools.items.skates.about]": "Płozy z wygładzonej kości przywiązane pod stopy. Po twardym lodzie zamarzniętego jeziora suniesz dużo szybciej i jedziesz dalej, gdy przestajesz się odpychać; po ziemi idziesz powoli na płozach. Cienki lód przy brzegu łamie się także pod łyżwami."
+"[tools.items.iron_skates]": "Żelazne łyżwy"
+"[tools.items.iron_skates.about]": "Kute żelazne płozy przywiązane pod stopy. Po twardym lodzie szybsze od kościanych; po ziemi idziesz powoli na płozach. Cienki lód przy brzegu łamie się także pod nimi."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Kościane łyżwy"
+"[tools.recipes.iron_skates]": "Żelazne łyżwy"

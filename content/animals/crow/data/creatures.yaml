@@ -28,6 +28,10 @@
   flock: [3, 6]
   roost: trees
   likes: [plants:ears]
+  # Comes down on a ripe bed it sees and pecks it 10 seconds: half of that bed's harvest is gone; a scarecrow keeps
+  # it off (backlog 2г item 19, the user's pick 2026-12-17).
+  pecks: 10.0
+  peck_takes: 0.5
   calls: crow
   alarm: crow
   health: 3

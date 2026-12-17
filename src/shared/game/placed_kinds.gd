@@ -144,6 +144,18 @@ static func rest_of(id: String) -> int:
 	return ON_GROUND
 
 
+## The voxel levels item `item` bears things at, lowest first: its `tabletop` and its `shelves`; [] for none.
+static func top_levels(item: String) -> Array:
+	var rec := Items.get_item(item)
+	var top: int = rec.get("tabletop", 0)
+	if top <= 0:
+		return []
+	var levels: Array = [top]
+	for y in rec.get("shelves", []):
+		levels.append(int(y))
+	return levels
+
+
 ## The cells a side of the square thing `item` (an item id with a `prop`) takes.
 static func size_of(item: String) -> int:
 	return sizes.get(Items.get_item(item).get("prop", "none"), 2)
@@ -373,11 +385,18 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "text" for a sign written, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "text" for a sign written or a thing dyed, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
 const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "honey": 0.01, "bloom": 0.01}
+
+
+## What thing `id` on a table goes back into the bag as: its `cleared_to` (a wilted vase emptied, its pot), else
+## itself.
+static func taken_as(id: String) -> String:
+	var to: String = Items.get_item(id).get("cleared_to", "")
+	return Items.get_item(to).id if to != "" else id
 
 
 static func record(e: Dictionary) -> Dictionary:
@@ -401,8 +420,12 @@ static func record(e: Dictionary) -> Dictionary:
 		d.wreath = e.wreath
 	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):
 		d.top = e.top.duplicate()
+		if e.get("top_since", []).any(func(t: float) -> bool: return t >= 0.0):
+			d.top_since = e.top_since.map(func(t: float) -> float: return snappedf(t, 0.001))
 	else:
 		d.erase("top_lit")
+	if not e.get("stuck", []).is_empty():
+		d.stuck = e.stuck.duplicate()
 	if e.get("text", "") != "":
 		d.text = e.text
 	if e.has("grave"):
@@ -482,7 +505,8 @@ static func is_sign(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("sign_lines", 0) > 0
 
 
-## Text `text` as sign `item` holds it (a canvas: its picture, Picture.clean): each line a player typed made safe
+## Text `text` as sign `item` holds it (a canvas: its picture, Picture.clean; a thing that can be dyed, Items.dyeable:
+## its dye's id): each line a player typed made safe
 ## (Protocol.clean_text's rules: no control or hiding marks) and cut to its `sign_width`
 ## letters, at most `sign_lines` lines, the empty lines at the end dropped. A line that
 ## is a whole key (Lang.is_key, the test world's signs, a bot's) of up to SIGN_KEY_MOST
@@ -491,6 +515,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Items.dyeable(item):
+		# A thing dyed keeps its dye's id ("" its own colours; a dye gone from the game too).
+		return Items.get_item(Items.canon(text)).id if text != "" and Items.is_dye(Items.canon(text)) else ""
 	var rec := Items.get_item(item)
 	var most: int = rec.get("sign_lines", 0)
 	var width: int = rec.get("sign_width", 20)
@@ -525,6 +552,11 @@ static func grave_record(g: Dictionary) -> Dictionary:
 	return {"name": Protocol.clean_text(str(g.get("name", "")), GRAVE_NAME), "cause": str(g.get("cause", "")).left(64),
 		"day": maxi(0, int(day)) if day is float or day is int else 0,
 		"days": maxf(0.0, float(days)) if days is float or days is int else 0.0, "life": counts}
+
+
+## True for a greenhouse (its item's `greenhouse`): the beds in its square grow in winter.
+static func is_greenhouse(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("greenhouse", 0.0) > 0.0
 
 
 ## True for a shelter (its item's `shelter`: a tent): a roof over the body in it.
@@ -673,6 +705,16 @@ static func is_vane(e: Dictionary) -> bool:
 ## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).
 static func is_chime(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("chime", 0.0) > 0.0
+
+
+## Whether `e` teaches a skill by blows or shots at it (its item's `trains`: a straw dummy, a straw target).
+static func trains(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("trains", "") != ""
+
+
+## Whether `e` is a target: shots hit it and stick in it (its item's `target`, how many).
+static func is_target(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("target", 0) > 0
 
 
 ## Whether `e` is a sundial (its item's `sundial`).

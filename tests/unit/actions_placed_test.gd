@@ -709,6 +709,7 @@ func _test_furniture() -> void:
 	_check(barrel.items.count(food) == 1 and chest.items.count(food) == 0,
 		"food in a barrel keeps when the same in a chest has gone off: %s" % food)
 	_test_table_things(w, placed)
+	_test_figurine_shelf(placed)
 
 
 ## What the chests hold spoils near a player every time (Placed.step_spoil), far from them a
@@ -840,7 +841,67 @@ func _test_table_things(w: WorldData, placed: Placed) -> void:
 	table = placed.at(Vector3i(10, 1, 20))
 	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
 		"the table taken up gives back the candlestick on it")
+	_test_table_wilt(placed)
 
+
+## A vase of flowers wilts on a table by itself (Placed.wilt, its `wilts` and `wilts_to`): stamped when first seen,
+## turned once its days are up, the day kept in the save; a jug never wilts.
+func _test_table_wilt(placed: Placed) -> void:
+	var vase := Items.get_item("tools:table_vase")
+	_check(vase.get("wilts", 0.0) > 0.0 and vase.get("wilts_to", "") == "tools:wilted_vase", "the vase of flowers wilts: %s" % [vase])
+	var table := placed.put("tools:table", Vector3i(30, 1, 20), {"top": ["tools:table_vase", "tools:table_jug", "", ""]})
+	_check(placed.wilt(10.0).is_empty(), "first seen, the vase is only stamped")
+	table = placed.at(Vector3i(30, 1, 20))
+	_check(table.top_since[0] == 10.0 and table.top_since[1] < 0.0, "the vase stamped, the jug not: %s" % [table.top_since])
+	var copy := Placed.new()
+	copy.world = WorldData.new(40, Vector2i(48, 48))
+	copy.read_footprints()
+	copy.from_list([Placed.record(table)])
+	_check(copy.at(Vector3i(30, 1, 20)).top_since[0] == 10.0, "the save keeps the day it was set: %s" % [Placed.record(table)])
+	_check(placed.wilt(10.0 + vase.wilts - 0.1).is_empty(), "before its days are up it stays fresh")
+	_check(placed.wilt(10.0 + vase.wilts).size() == 1, "its days up, the table changes")
+	table = placed.at(Vector3i(30, 1, 20))
+	_check(Placed.top_thing(table, 0) == "tools:wilted_vase" and Placed.top_thing(table, 1) == "tools:table_jug",
+		"the vase has wilted, the jug is as it was: %s" % [table.top])
+	_check(placed.wilt(100.0).is_empty() and Placed.top_thing(table, 0) == "tools:wilted_vase", "the wilted vase stays")
+	var who := Who.new()
+	who.position = Vector3(31.5, 1.0, 22.5) * WorldData.CELL
+	_check(placed.tap_top(who, table, Vector3i(30, 1, 20)) and who.inventory.count("tools:pot") == 1
+		and who.inventory.count("tools:wilted_vase") == 0, "taken off the table, the wilted vase gives back only its pot")
+
+
+
+## The figurines' shelf (Placed.top_levels, top_slot_for): one cell bearing a thing on each of its three boards;
+## a figurine in the hand goes on the lowest free one, an empty hand (or any on a full shelf) takes the highest
+## back; the save keeps all three.
+func _test_figurine_shelf(placed: Placed) -> void:
+	_check(placed.at(Vector3i(36, 1, 44)).is_empty(), "the shelf's cell is free")
+	var shelf := placed.put("tools:figurine_shelf", Vector3i(36, 1, 44))
+	_check(Placed.is_tabletop(shelf) and Placed.top_levels("tools:figurine_shelf") == [1, 9, 17] and Placed.top_slots(shelf) == 3,
+		"the shelf bears three things, one a board: %s" % [Placed.top_levels("tools:figurine_shelf")])
+	var who := Who.new()
+	who.position = Vector3(36.5, 1.0, 45.5) * WorldData.CELL
+	who.inventory.add("tools:figurine_hare", 2)
+	who.inventory.add("tools:figurine_bear", 2)
+	who.item = "tools:figurine_hare"
+	var c := Vector3i(36, 1, 44)
+	_check(placed.tap_top(who, shelf, c) and placed.tap_top(who, placed.at(c), c), "two hares go on the shelf")
+	who.item = "tools:figurine_bear"
+	_check(placed.tap_top(who, placed.at(c), c), "a bear goes on the top board")
+	shelf = placed.at(c)
+	_check(shelf.get("top", []) == ["tools:figurine_hare", "tools:figurine_hare", "tools:figurine_bear"]
+		and is_equal_approx(Placed.top_point(shelf, 2).y, (1 + 17 / 8.0) * WorldData.CELL),
+		"lowest first, the bear on the top board: %s" % [shelf.get("top", [])])
+	var copy := Placed.new()
+	copy.world = WorldData.new(40, Vector2i(48, 48))
+	copy.read_footprints()
+	copy.from_list([Placed.record(shelf)])
+	_check(copy.at(c).get("top", []) == shelf.top, "the save keeps all three")
+	_check(placed.tap_top(who, shelf, c) and who.inventory.count("tools:figurine_bear") == 2
+		and placed.at(c).get("top", []) == ["tools:figurine_hare", "tools:figurine_hare", ""],
+		"on a full shelf a tap takes the highest back, a figurine in the hand or not")
+	who.item = ""
+	_check(placed.tap_top(who, placed.at(c), c) and who.inventory.count("tools:figurine_hare") == 1, "an empty hand takes the next")
 
 
 ## Crafting takes the materials from the bag and the chests near that may be opened

@@ -61,6 +61,8 @@ uniform int material_bits[63];
 const vec3 SECTION = vec3(0.115, 0.112, 0.108);
 // The stone's grain: blocks of SECTION_GRAIN texels, each a tone of SECTION_TONES.
 const float SECTION_GRAIN = 3.0;
+// The share of a pane's texels drawn (see the glass in fragment): the rest show what is behind.
+const float GLASS_SHOWN = 0.25;
 const vec3 SECTION_TONES = vec3(0.78, 1.0, 1.16);
 // Where the section starts to darken and where it is black, as shares of the way from
 // the middle of the screen (where the camera keeps the player) to its corners; in
@@ -430,6 +432,12 @@ void fragment() {
 	int flag = a / 16384;
 	int tile = code == NO_MATERIAL ? NONE
 		: code * 3 + ((flag & 1) != 0 ? 1 : (world_normal.y < -0.5 ? 2 : 0));
+	// Glass (a voxel with flag 32, VoxelModel.glass: a greenhouse's panes) keeps only GLASS_SHOWN
+	// of its texels, in a fixed pattern of the picture's pixels, so every pane before and behind
+	// leaves out the same ones and what it covers shows through; the sun's light passes.
+	if (tile == NONE && (flag & 32) != 0 && (IN_SHADOW_PASS || bayer4(floor(grid_plane(world_pos) * TEXELS)) >= GLASS_SHOWN)) {
+		discard;
+	}
 	// A built cell's faces (ChunkMesher.BUILT_BLUE) and the things of voxels (placed, dropped)
 	// go above the build mode's cut of the floors; natural ground and snow drifts stay.
 	bool built = tile != NONE ? COLOR.b < 0.05 : !is_drift(packed.x, UV);

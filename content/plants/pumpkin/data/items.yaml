@@ -62,3 +62,16 @@
   icon: pumpkin_lantern_empty
   refills_to: pumpkin_lantern
   refill_with: tools:tallow_candle
+# A pumpkin scarecrow (backlog 2г item 19, prop: pumpkin_scarecrow, two by two cells): the scarecrow of tools/scarecrow
+# with a carved pumpkin for a head, no hat; in this bundle, as its head is a pumpkin (an old world without the pumpkin
+# lacks it too).
+- id: pumpkin_scarecrow
+  title: "[plants.items.pumpkin_scarecrow]"
+  description: "[plants.items.pumpkin_scarecrow.about]"
+  category: decor
+  weight: 12.0
+  stack: 1
+  icon: pumpkin_scarecrow
+  model: pumpkin_scarecrow
+  prop: pumpkin_scarecrow
+  scares_birds: 8.0

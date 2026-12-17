@@ -35,8 +35,8 @@ var lights: Array = []
 ## Saved with the world (to_list).
 var things: Array = []
 ## The things and lights of `things` and `lights` whose item keeps the animals off while
-## it burns (its `scares`; Wildlife._find_fires), kept as they come and go, so the
-## animals' look for fires does not go over every thing set down.
+## it burns (its `scares`; Wildlife._find_fires) and the scarecrows (`scares_birds`), kept
+## as they come and go, so the animals' look for fires does not go over every thing set down.
 var scarers: Array = []
 ## What the chest by the spawn holds (the first thing that stores placed).
 var chest_items = null
@@ -84,15 +84,17 @@ var seated: Array = []
 var stores: Array = []
 var catchers: Array = []
 var snows: Array = []
-## The traps set down (an item's `trap` or `fish_trap`), which the traps' step goes over
+## The traps set down (an item's `trap`, `fish_trap` or `night_catch`), which the traps' step goes over
 ## (2026-12-03 audit GAME-109).
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
 var hives: Array = []
+## The tables that bear things (an item's `tabletop`), which Placed.wilt goes over.
+var tables: Array = []
 ## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -104,6 +106,9 @@ const BLOW_REACH := 1.6
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
 ## The voxels of a shelter (a tent, an item's `shelter`) this low are solid: its floor.
 const SHELTER_FLOOR := 3
+## The voxels of a greenhouse (an item's `greenhouse`) this low are solid: its walls up to the
+## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside.
+const GREENHOUSE_SOLID := 16
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
 ## The boxes of a fire: only the logs in its middle, a cell square across its four
@@ -175,6 +180,12 @@ func read_footprints(anew := false) -> void:
 					if v.y < SHELTER_FLOOR:
 						floor_only.append(v)
 				voxels = floor_only
+			elif rec.get("greenhouse", 0.0) > 0.0:
+				var walls: Array[Vector3i] = []
+				for v: Vector3i in voxels:
+					if v.y < GREENHOUSE_SOLID:
+						walls.append(v)
+				voxels = walls
 			sizes[kind] = n
 			var all := []
 			var spots := []
@@ -326,15 +337,17 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
-## (see Placed.tap_top), `water` a rain catcher holds, `melt` how far snow has melted,
+## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `water` a rain catcher holds, `melt` how far snow has melted,
 ## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
 	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0:
-		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)))
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item):
+		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
+	if rec.get("target", 0) > 0:
+		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
@@ -387,15 +400,27 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	return e
 
 
+## What sticks in a target holding `most` (Placed.stick): the ids of `list` that are items, canon, `most` at most.
+static func _stuck_list(list: Variant, most: int) -> Array:
+	var out: Array = []
+	if list is Array:
+		for id: Variant in list:
+			if out.size() < most and id is String and Items.has(Items.canon(id)):
+				out.append(Items.get_item(Items.canon(id)).id)
+	return out
+
+
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
-## the lit ones `top_lit` (a bit a slot, only those with `top_light`); a case for insects its insects.
-func _set_top(e: Dictionary, top: Variant, top_lit: int) -> void:
+## the lit ones `top_lit` (a bit a slot, only those with `top_light`), and `top_since` the game day each was set
+## there (-1 not known yet; Placed.wilt); a case for insects its insects.
+func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) -> void:
 	var n := size_of(e.item)
 	# A case for insects (`pins`) holds insects in its places instead (Placed.tap_pin).
 	var pins := int(Items.get_item(e.item).get("pins", 0))
 	var things: Array = []
+	var stamps: Array = []
 	var lit := 0
-	for slot in (pins if pins > 0 else n * n):
+	for slot in (pins if pins > 0 else n * n * top_levels(e.item).size()):
 		var id := ""
 		if top is Array and slot < top.size() and top[slot] is String and Items.has(Items.canon(top[slot])):
 			var rec := Items.get_item(Items.canon(top[slot]))
@@ -406,8 +431,11 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int) -> void:
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:
 					lit |= 1 << slot
 		things.append(id)
+		var at: Variant = since[slot] if since is Array and slot < since.size() else -1.0
+		stamps.append(float(at) if id != "" and (at is float or at is int) and float(at) >= 0.0 else -1.0)
 	e.top = things
 	e.top_lit = lit
+	e.top_since = stamps
 
 
 ## Places what a world's plan sets down (TestGround.plan_things): [item, north-west cell,
@@ -424,7 +452,8 @@ func put_plan(t: Array) -> void:
 		turn = wall_turn(t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": str(more.get("text", "")),
-		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0))})
+		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
+		"top_since": more.get("top_since", [])})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
@@ -461,6 +490,10 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.grave = d.grave
 	if d.get("top") is Array:
 		more.top = d.top
+	if d.get("top_since") is Array:
+		more.top_since = d.top_since
+	if d.get("stuck") is Array:
+		more.stuck = d.stuck
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	return more
@@ -746,7 +779,8 @@ func put_light(item: String, cell: Vector3i, burnt := 0.0, turn := 0) -> Diction
 
 
 func _note_scarer(e: Dictionary) -> void:
-	if Items.get_item(e.item).get("scares", 0.0) > 0.0:
+	var item := Items.get_item(e.item)
+	if item.get("scares", 0.0) > 0.0 or item.get("scares_birds", 0.0) > 0.0:
 		scarers.append(e)
 
 
@@ -821,7 +855,10 @@ func _index(e: Dictionary) -> void:
 	if is_seat(e):
 		seated.append(e)
 		_add_to(_role_chunks.seated, chunk, e)
-	if e.items != null and (float(Items.get_item(e.item).get("trap", 0.0)) > 0.0 or float(Items.get_item(e.item).get("fish_trap", 0.0)) > 0.0):
+	if is_greenhouse(e):
+		_add_to(_role_chunks.greenhouses, chunk, e)
+	var rec := Items.get_item(e.item)
+	if e.items != null and (float(rec.get("trap", 0.0)) > 0.0 or float(rec.get("fish_trap", 0.0)) > 0.0 or rec.get("night_catch", "") != ""):
 		traps.append(e)
 		_add_to(_role_chunks.traps, chunk, e)
 	if e.items != null:
@@ -830,6 +867,8 @@ func _index(e: Dictionary) -> void:
 			hives.append(e)
 	if is_catcher(e):
 		catchers.append(e)
+	if e.has("top"):
+		tables.append(e)
 	if e.has("melt"):
 		snows.append(e)
 
@@ -842,7 +881,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, tables]:
 		_drop(list, e)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
@@ -863,7 +902,8 @@ func _reindex() -> void:
 	snows = []
 	traps = []
 	hives = []
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
+	tables = []
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 
