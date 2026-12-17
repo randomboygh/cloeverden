@@ -1,0 +1,8 @@
+# The knowledge book's article on message bottles: opened by the first storm, when the sea begins to wash things up
+# (fields as for the core's guide.yaml).
+- id: message_bottle
+  title: "[resources.guide.message_bottle]"
+  description: "[resources.guide.message_bottle.about]"
+  order: 47
+  opens: storm
+  item: message_bottle

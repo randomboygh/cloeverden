@@ -461,6 +461,13 @@ func _update_marks() -> void:
 				found = true
 				break
 		minimap.set_compass(found)
+		# The pieces of a map in the bag mark their crosses (Treasure).
+		var spots := []
+		for pair: Array in Treasure.spots_in(bag_now):
+			spots.append(pair[1])
+		minimap.set_treasure(spots)
+		if map_view.visible:
+			map_view.redraw()
 	var sacks: Array[Vector3] = game.character.sacks
 	# The rafts and boats on the water, but the one the player sits in.
 	var vessels := []
