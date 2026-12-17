@@ -1,0 +1,24 @@
+# Recipes of the "Insects" bundle: the net of two "Resources" branches bent into a pole and a hoop, its bag knotted of
+# "Materials" cord (Crafting level 1); a small frame of a plank (Crafting 2, two of them) and a case of planks and
+# cord at the workbench (Crafting 3) (decision 202, the user's pick 2026-12-17).
+- id: cord_net
+  title: "[animals.recipes.net]"
+  makes: cord_net
+  level: 1
+  needs: {resources:branch: 2, materials:cord: 3}
+  time: 5
+- id: insect_frame
+  title: "[animals.recipes.insect_frame]"
+  makes: insect_frame
+  count: 2
+  level: 2
+  needs: {materials:planks: 1}
+  at: tools:workbench
+  time: 4
+- id: insect_case
+  title: "[animals.recipes.insect_case]"
+  makes: insect_case
+  level: 3
+  needs: {materials:planks: 3, materials:cord: 1}
+  at: tools:workbench
+  time: 8

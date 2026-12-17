@@ -117,6 +117,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
+- Cases for insects (backlog 2г item 12, the bundle `animals/insects`: a case of 6 places, 3 in a row, and a frame
+  of one) — things with `pins` (and `pins_across`) hung on a wall like a canvas (`wall`). The insects pinned are
+  the record's `top`, a place an item with `insect` or "" (`_set_top` keeps only insects there, the case's `pins`
+  places). A tap (request `PIN_TAP` [cell], paced, `Placed.tap_pin`, where the land lets the tapper build) with an
+  insect in the hand pins it in the first empty place, else gives the last one pinned back into the bag
+  (`pin_action`: "pin", "unpin", ""); taken down, it gives them all back as a table does. `src/client/view/insect_case.gd`
+  stands each insect's flat model (its `model`, lying, head north) up on the cork back (`tools/art/voxel_insect_art.gd`
+  `insect_case`: places `SLOT` voxels each and a voxel over them, from `CASE_AT`), head up (no labels, user's pick 2026-12-17), and
+  puts a dark frame a voxel round and out, a glint of glass in a case's corner; `Props._model` keeps a model a set
+  of insects. Shot flags `insects-room` (`places.insect_room`), `insects-net`, `insects-bag`.
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in

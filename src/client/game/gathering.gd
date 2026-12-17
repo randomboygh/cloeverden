@@ -154,6 +154,13 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb_read]", [title])
 		if Placed.is_canvas(e):
 			return Lang.f("[lmb]", [title, "[paint_n2]"])
+		if Placed.is_case(e):
+			match Placed.pin_action(e, game.character.held()):
+				"pin":
+					return Lang.f("[lmb]", [title, "[pin_insect_n2]"])
+				"unpin":
+					return Lang.f("[lmb]", [title, "[unpin_insect_n2]"])
+			return title
 		if Placed.is_bed(e):
 			var v = game.character.vitals
 			return Lang.f("[lmb]", [title, "[go_to_sleep_n2]" if v.asleep or v.sleepy() else "[not_sleepy_n2]"])
@@ -237,6 +244,11 @@ func gather(target: Dictionary) -> bool:
 			game.player.facing = SpriteSheet.direction_of(Vector2(Placed.front_of(target.prop)))
 			return true
 		return false
+	if target.has("prop") and Placed.is_case(target.prop):
+		if Placed.pin_action(target.prop, game.character.held()) == "":
+			return false
+		var pinned = game.net.request(Protocol.PIN_TAP, [target.prop.cell])
+		return pinned.done and pinned.value is bool and pinned.value
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
 		return tapped.done and tapped.value is bool and tapped.value

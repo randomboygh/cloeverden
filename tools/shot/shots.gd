@@ -681,6 +681,15 @@ const SHOTS := {
 	# A pink rectangle saved in a gold frame: «Сохранить» green once the canvas holds it.
 	"paintings-window-saved": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "paint_dyes": [["plants:dye_red", 3], ["plants:dye_pink", 2], ["plants:dye_ochre", 1]], "paint_window": "tools:canvas_small", "paint_acts": {"frame": 5, "dye": "plants:dye_pink", "tool": 5, "solid": true, "strokes": [[[2, 2], [6, 5]]], "save": true}},
 	"paintings-west": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "turn": 2, "settings": {"pixel_scale": 4}},
+	# Insects (backlog 2г item 12): a case and frames of pinned insects on a room's wall; the net in the hand
+	# among butterflies on a summer meadow; the bag with the insects caught.
+	"insects-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "insect_room": true, "hold": ["", "animals:cord_net"], "settings": {"pixel_scale": 4}},
+	"insects-net": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hold": ["", "animals:cord_net"],
+		"beasts": [["animals:butterfly", 2, -1, "wander"], ["animals:butterfly", 3, 1, "wander", "free"], ["animals:butterfly", -2, -2, "wander", "free"], ["animals:butterfly", -3, 1, "wander"]], "settings": {"pixel_scale": 4}},
+	"insects-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["animals:cord_net", 1], ["animals:butterfly_white", 3], ["animals:butterfly_yellow", 2], ["animals:butterfly_orange", 1], ["animals:butterfly_blue", 2],
+			["animals:butterfly_purple", 1], ["animals:ladybird", 4], ["animals:stag_beetle", 1], ["animals:rose_chafer", 2], ["animals:grasshopper", 3], ["animals:dragonfly", 1],
+			["animals:insect_case", 1], ["animals:insect_frame", 2]], "slot": 1},
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},
 	"build-openings-dusk": {"time": 0.8, "season": 1, "moon": 0.0, "openings": "wall"},

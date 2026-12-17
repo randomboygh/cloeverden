@@ -276,6 +276,39 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
+	# An insect net: a pole with a willow hoop at its end, a pale bag of cord in it.
+	"net": {
+		"up": [
+			".ddd.",
+			"dsrsd",
+			"drsrd",
+			".dsd.",
+			"..w..",
+			"..w..",
+			"..w..",
+			"..W..",
+			"..w..",
+			"..g..",
+		],
+		"diagonal": [
+			".....dd.",
+			"....dssd",
+			"....dsrd",
+			"....ddd.",
+			"...w....",
+			"..w.....",
+			".W......",
+			"g.......",
+		],
+		"toward": [
+			".g.",
+			".w.",
+			"ddd",
+			"dsd",
+			"ddd",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
+	},
 	# An ice pick: a heavy pole with a stone chisel lashed to its end.
 	"ice_pick": {
 		"up": [

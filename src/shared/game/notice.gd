@@ -7,7 +7,7 @@ extends RefCounted
 ## animals tell by their `met` and `bit` signals, which the session passes on here. The
 ## events of their lives that open the book's articles (Knowledge.EVENTS: the first night,
 ## hunger, thirst, cold, wet clothes, rain, snow, a wound, tiredness, a death, a campfire or a
-## station had, autumn, winter, a fossil had, a storm, thin ice cracking underfoot, the signs of rain or a weather vane had) are looked at in the same beat.
+## station had, autumn, winter, a fossil had, an insect had, a storm, thin ice cracking underfoot, the signs of rain or a weather vane had) are looked at in the same beat.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -137,7 +137,7 @@ func _events(who, knows, clock) -> void:
 		if ev[e] and not knows.events.has(e):
 			knows.note("events", e, "seen")
 	if not knows.events.has("campfire") or not knows.events.has("station") or not knows.events.has("fossil") \
-			or not knows.events.has("weather_signs") or not knows.events.has("spoiled"):
+			or not knows.events.has("weather_signs") or not knows.events.has("spoiled") or not knows.events.has("insect"):
 		var ids: Array = knows.seen.keys()
 		var was: Array = _looked.get(knows.get_instance_id(), [0, ""])
 		var from: int = was[0]
@@ -156,6 +156,8 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "fossil", "seen")
 			if item.get("vane", false):
 				knows.note("events", "weather_signs", "seen")
+			if item.get("insect", false):
+				knows.note("events", "insect", "seen")
 			# What spoilt food turns into (Items.rots_to) in the bag: the article on cellars.
 			if _rotten().has(id):
 				knows.note("events", "spoiled", "seen")
