@@ -1368,6 +1368,11 @@ const SCHEMAS := {
 		# A custom plant that grows only on the ground of these materials, open or shaded,
 		# whatever its `grows` says (morels and fireweed on a burn).
 		"on": {"type": "list", "of": "ref:materials", "soft": true, "default": [], "rel": "lives_in"},
+		# A custom plant that grows only on grass over a vein of one of these ores (materials), lying at most
+		# `ore_depth` cells under its ground, on the share `cover` of such cells (Grass._over_ore): a sign
+		# of the ore to dig for (copperwort, rustwort).
+		"over_ore": {"type": "list", "of": "ref:materials", "soft": true, "default": [], "rel": "lives_in"},
+		"ore_depth": {"type": "int", "min": 1, "max": 32, "default": 8},
 	},
 }
 ## The links a reference field names (`rel` in its spec), read from the record that has

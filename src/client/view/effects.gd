@@ -451,3 +451,14 @@ func tree_shaken(at: Vector3, delay: float, from: Vector3) -> void:
 ## Hands shake the tree of column `col` (a tap on its crown), as tree_shaken.
 func tree_shaken_at(col: Vector2i, delay: float, from: Vector3) -> void:
 	trees.shake_by_hand(trees.trunk_point(col), delay, from)
+
+
+## Holds the air's effect `key` at `value` whatever the weather and the land (AirEffects.held, as «Эффекты экрана»
+## holds it; the benchmark's novelties), or lets it go when `value` is negative.
+func hold_air(key: String, value: float) -> void:
+	if air == null:
+		return
+	if value < 0.0:
+		air.held.erase(key)
+	else:
+		air.held[key] = value

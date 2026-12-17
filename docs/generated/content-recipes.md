@@ -20,7 +20,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Crafting (`craft`) | 259 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 71 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 84 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 89 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -458,6 +458,11 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fireweed tea `plants:fireweed_tea` | Fireweed tea ×2; by-product: Waterskin ×1 | Dried fireweed ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Herbalism 2 | 8 | 3. Pottery and early metalworking | — |
 | Herbal blend `plants:herbal_blend` | Herbal blend ×2; by-product: Waterskin ×1 | Dried thyme ×1, Dried mint ×1, Dried fireweed ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Herbalism 8 | 8 | 3. Pottery and early metalworking | — |
 | Healing balm `plants:healing_balm` | Healing balm ×1 | Nettle salve ×1, Dried thyme ×2, Moss ×2 | Clay pot ×1 | Campfire (or Fireplace) | — | 8 s | Herbalism 10 | 9 | 3. Pottery and early metalworking | — |
+| Blue-green dye `plants:dye_teal` | Blue-green dye ×2; by-product: Waterskin ×1 | Copperwort ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
+| Rust dye `plants:dye_rust` | Rust dye ×2; by-product: Waterskin ×1 | Rustwort ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
+| Slate dye `plants:dye_slate` | Slate dye ×2; by-product: Waterskin ×1 | Tinwort ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
+| Silver dye `plants:dye_silver` | Silver dye ×2; by-product: Waterskin ×1 | Silverweed ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
+| Gold dye `plants:dye_gold` | Gold dye ×2; by-product: Waterskin ×1 | Goldbloom ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
 | Rosehip tea `plants:rosehip_tea` | Rosehip tea ×2; by-product: Waterskin ×1 | Rose hip ×6, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Herbalism 3 | 8 | 3. Pottery and early metalworking | — |
 | Blueberry jam `plants:blueberry_jam` | Blueberry jam ×1 | Blueberry ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
 | Raspberry jam `plants:raspberry_jam` | Raspberry jam ×1 | Raspberry ×3, Honey ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |

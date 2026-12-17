@@ -22,3 +22,20 @@
   stack: 20
   model: iron_bar
   icon: iron_bar
+# Rustwort leaves, picked from the plant over iron ore: boiled into a dye ("Ore dyes" bundle of "Plants").
+- id: rustwort
+  title: "[materials.items.rustwort]"
+  weight: 0.02
+  stack: 30
+  spoils: 4
+  rots_to: core:rot
+  icon: rustwort
+# Rustwort seeds, found now and then on the wild plant: sown on a bed or the grass they grow anywhere (sown_rustwort).
+- id: rustwort_seeds
+  title: "[materials.items.rustwort_seeds]"
+  description: "[materials.items.rustwort_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: rustwort_seeds
+  icon: rustwort_seeds
+  crop: sown_rustwort

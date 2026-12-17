@@ -226,6 +226,35 @@ jobs:
           path: logs
           if-no-files-found: ignore
 
+  # A pull request's cost to the start, the chunks and the frame set against main's on the same runner, by turns
+  # (tools/perf_compare.py, tools/perf_probe.gd; the user's picks 2026-12-17): over 10 % slower is a warning in the
+  # summary, over 25 % fails the job (not a required check: the feature's thread finds out why before merging).
+  perf:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.build != 'false' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/godot
+        with:
+          templates: false
+      # Main's tree checked out after the PR's import (else it would be imported as a part of the PR's project),
+      # then moved out of it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: main-tree
+      - name: Import main's tree
+        # From the PR's import: only what differs is imported again.
+        run: |
+          mv main-tree "$RUNNER_TEMP/main-tree"
+          cp -r .godot "$RUNNER_TEMP/main-tree/"
+          find . -name '*.import' -not -path './.git/*' -exec cp --parents {} "$RUNNER_TEMP/main-tree/" \;
+          timeout 300 ~/godot/godot --headless --path "$RUNNER_TEMP/main-tree" --import > /dev/null 2>&1 || true
+      - name: Compare with main
+        run: python3 tools/perf_compare.py ~/godot/godot "$PWD" "$RUNNER_TEMP/main-tree" 3
+
   export:
     needs: changes
     # A failed `changes` still runs it (a skipped required check would pass).

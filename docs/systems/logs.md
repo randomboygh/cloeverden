@@ -202,6 +202,17 @@ together now). The runs:
   the wisps, reflections, glints, waves, steam, rings, the sky's fog and glow, the ground fog, the haze at the edge
   and the lower «Water» steps (`BenchPlans.WATER_NIGHT_HIDDEN`; the Huawei's 208 ms there, 2026-12-11; optimization
   queue row 1).
+- **New** («Новинки», the user's asks 2026-12-17: a run kept up to date with the latest things that may cost a frame,
+  that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
+  the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
+  bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
+  straw, the figurines' shelf; their lights lit). Their day is set against the forest's base; against it, group
+  «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
+  all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
+  costs), the novelties in a storm's wind (`BenchPlans.NOVELTIES`); then their night, against their day, each light
+  left out in turn and the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`), against their night. A
+  feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
+  lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.
 - **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on
   a PC) at the phones', and a walk of 30 s up the screen (north) from the forest through new land as with the keys
   held (`Controls.bench_move`) walking through everything (the playtest switch «Noclip», `Body.noclip`, where cheats

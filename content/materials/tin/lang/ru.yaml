@@ -15,3 +15,11 @@
 
 # content/materials/tin/data/recipes.yaml
 "[materials.recipes.tin_bar]": "Слиток олова"
+
+# content/materials/tin/data/plants.yaml
+"[materials.plants.tinwort]": "Оловянка"
+
+# content/materials/tin/data/items.yaml (ore flowers)
+"[materials.items.tinwort]": "Оловянка"
+"[materials.items.tinwort_seeds]": "Семена оловянки"
+"[materials.items.tinwort_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."
