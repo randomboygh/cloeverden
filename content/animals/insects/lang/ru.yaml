@@ -1,0 +1,42 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/insects/bundle.yaml
+"[animals.insects.bundle]": "Насекомые"
+
+# content/animals/insects/data/items.yaml
+"[animals.items.net]": "Сачок"
+"[animals.items.net.about]": "Лёгкий мешок из верёвки на обруче. Взмах на бабочку ловит её; по высокой траве, цветам или над водой иногда попадается жук, кузнечик или стрекоза."
+"[animals.items.butterfly_white]": "Капустница"
+"[animals.items.butterfly_white.about]": "Белая бабочка с чёрными кончиками крыльев, частая над лугами и огородами. Отпустите её или приколите в витрину."
+"[animals.items.butterfly_yellow]": "Лимонница"
+"[animals.items.butterfly_yellow.about]": "Лимонно-жёлтая бабочка, одна из первых весной. Отпустите её или приколите в витрину."
+"[animals.items.butterfly_orange]": "Крапивница"
+"[animals.items.butterfly_orange.about]": "Оранжевая бабочка с чёрными пятнами, любит крапиву и цветы. Отпустите её или приколите в витрину."
+"[animals.items.butterfly_blue]": "Голубянка"
+"[animals.items.butterfly_blue.about]": "Маленькая небесно-голубая бабочка солнечных лугов. Отпустите её или приколите в витрину."
+"[animals.items.butterfly_purple]": "Переливница"
+"[animals.items.butterfly_purple.about]": "Крупная тёмно-фиолетовая бабочка с белой полосой, редкая находка. Отпустите её или приколите в витрину."
+"[animals.items.ladybird]": "Божья коровка"
+"[animals.items.ladybird.about]": "Маленький красный жучок в чёрных точках, живёт в траве с весны до осени."
+"[animals.items.stag_beetle]": "Жук-олень"
+"[animals.items.stag_beetle.about]": "Большой жук с рогами, как у оленя. Редко попадается в траве летом, днём и ночью."
+"[animals.items.rose_chafer]": "Бронзовка"
+"[animals.items.rose_chafer.about]": "Блестящий зелёный жук, сидит на цветах весной и летом."
+"[animals.items.grasshopper]": "Кузнечик"
+"[animals.items.grasshopper.about]": "Зелёный прыгун высокой травы, стрекочет летом и осенью."
+"[animals.items.dragonfly]": "Стрекоза"
+"[animals.items.dragonfly.about]": "Быстрая синяя летунья над водой в летние дни."
+"[animals.items.insect_case]": "Витрина для насекомых"
+"[animals.items.insect_case.about]": "Витрина на стену на шесть мест. Тап с насекомым в руке прикалывает его, тап с другим снимает последнее."
+"[animals.items.insect_frame]": "Рамка для насекомого"
+"[animals.items.insect_frame.about]": "Маленькая рамка на стену на одно место. Тап с насекомым в руке прикалывает его, тап ещё раз снимает."
+
+# content/animals/insects/data/guide.yaml
+"[animals.guide.insects]": "Насекомые"
+"[animals.guide.insects.about]": "Сачок ловит бабочку взмахом на неё. По высокой траве, цветам или над водой он иногда находит жука, кузнечика или стрекозу: у каждого своё место и сезон, некоторые только днём. С насекомым в руке кнопка действия отпускает его. Насекомых прикалывают в витрину или рамку на стене: тап по ней с насекомым в руке."
+
+# content/animals/insects/data/recipes.yaml
+"[animals.recipes.net]": "Сачок"
+"[animals.recipes.insect_frame]": "Рамка для насекомого"
+"[animals.recipes.insect_case]": "Витрина для насекомых"

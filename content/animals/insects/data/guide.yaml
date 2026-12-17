@@ -1,0 +1,9 @@
+# The knowledge book's article on insects and the net: it opens with the first insect in the bag (an item's `insect`)
+# and lists the ones caught so far and how many of all there are (KnowledgeBook._insect_rows; fields as for the
+# core's guide.yaml).
+- id: insects
+  title: "[animals.guide.insects]"
+  description: "[animals.guide.insects.about]"
+  order: 46
+  opens: insect
+  item: butterfly_orange

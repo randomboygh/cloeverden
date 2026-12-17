@@ -268,6 +268,24 @@ const SCHEMAS := {
 		"tabletop": {"type": "int", "min": 0, "max": 15, "default": 0},
 		"on_table": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
+		# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a
+		# tool of class `net`); held, the action button lets it go, and a tap on a case (`pins`) pins it there.
+		# `insect_of` names the creature the net catches as it (its id, "animals:butterfly"), in its tint
+		# `insect_tint` (-1 any); else `insect_in` where a sweep of the net may find it ("grass": tall grass or a
+		# flower in front, "flowers": a flower, "water": over water), in `insect_seasons` ([] all year), by
+		# `insect_time` ("day", "night", "any"), at each sweep with the chance `insect_chance`.
+		"insect": {"type": "bool", "default": false},
+		"insect_of": {"type": "string", "default": ""},
+		"insect_tint": {"type": "int", "min": -1, "max": 15, "default": -1},
+		"insect_in": {"type": "enum", "values": ["none", "grass", "flowers", "water"], "default": "none"},
+		"insect_seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
+		"insect_time": {"type": "enum", "values": ["any", "day", "night"], "default": "day"},
+		"insect_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A case for insects hung on a wall (`wall`): `pins` places, `pins_across` of them in a row; a tap with
+		# an insect in the hand pins it in the first empty place, else takes the last one pinned back
+		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).
+		"pins": {"type": "int", "min": 0, "max": 12, "default": 0},
+		"pins_across": {"type": "int", "min": 1, "max": 6, "default": 1},
 		# A cross (core): set down by the world where a death's sack was once its days are up,
 		# telling who died there to those near, like a sign (Placed.put_grave); never in a bag.
 		"grave": {"type": "bool", "default": false},
@@ -1048,7 +1066,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

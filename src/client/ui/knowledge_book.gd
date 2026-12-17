@@ -1304,6 +1304,22 @@ func _article_card(id: String) -> void:
 	var rec := Content.find("guide", id)
 	_head_pic(article_picture(id), Lang.t(rec.get("title", "")))
 	_note(str(rec.get("description", "")), UiStyle.INK)
+	if rec.get("opens", "") == "insect":
+		_insect_rows()
+
+
+## The insects caught (the items with `insect` that have been in the bag), a row each, and how many of all there
+## are caught (the article on insects, backlog 2г item 12): the ones not caught yet are not named.
+func _insect_rows() -> void:
+	var all: Array = []
+	var caught: Array = []
+	for i: String in Items.IDS:
+		if Items.get_item(i).get("insect", false):
+			all.append(i)
+			if _knows.seen.has(i):
+				caught.append(i)
+	_item_rows("[book_insects_caught]", caught)
+	_note(Lang.f("[book_insects_of]", [caught.size(), all.size()]), UiStyle.INK)
 
 
 ## The card of skill `id`: what it is, how it grows, the character's level and what it does

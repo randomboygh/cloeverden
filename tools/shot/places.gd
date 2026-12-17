@@ -2417,3 +2417,50 @@ func gallery(w, at: Vector3) -> Vector3:
 		x += Placed.size_of(id) + 1
 	p.put("tools:canvas_small", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3})
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A room to show insects in (backlog 2г item 12): on flat ground at a forest's edge near `at`, 13×7 cells of
+## plank floor walled three high with logs, no roof; on its north wall (inside) a case with six insects pinned
+## and two frames, one with a butterfly and one bare. Returns where the player stands: in the room's middle, two
+## cells from the south wall.
+func insect_room(w, at: Vector3) -> Vector3:
+	var best := forest_edge(w, at, 4)
+	var h := best.y
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var r := Rect2i(best.x - 6, best.z - 4, 13, 7)
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + 6:
+			w.remove_bush(c)
+	var changed: Array[Vector3i] = []
+	for z in range(r.position.y - 3, r.end.y + 6):
+		for x in range(r.position.x - 3, r.end.x + 3):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				changed.append(Vector3i(x, top, z))
+	for z in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			for y in range(h, h + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					changed.append(Vector3i(x, y, z))
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			w.set_cell(x, h - 1, z, planks)
+			changed.append(Vector3i(x, h - 1, z))
+			if x == r.position.x or x == r.end.x - 1 or z == r.position.y or z == r.end.y - 1:
+				for y in range(h, h + 3):
+					w.set_cell(x, y, z, logs)
+					changed.append(Vector3i(x, y, z))
+	main.chunks.build_around()
+	for c in changed:
+		main.actions.cell_changed.emit(c)
+	var p = main.session.placed
+	var row := r.position.y + 1
+	p.put("animals:insect_frame", Vector3i(r.position.x + 2, h, row), {"turn": 0, "top": ["animals:butterfly_purple"]})
+	p.put("animals:insect_case", Vector3i(r.position.x + 5, h, row), {"turn": 0, "top": ["animals:butterfly_white",
+		"animals:butterfly_yellow", "animals:butterfly_orange", "animals:ladybird", "animals:stag_beetle", "animals:dragonfly"]})
+	p.put("animals:insect_frame", Vector3i(r.position.x + 10, h, row), {"turn": 0, "top": ["animals:rose_chafer"]})
+	p.put("animals:insect_frame", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3, "top": ["animals:butterfly_blue"]})
+	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
