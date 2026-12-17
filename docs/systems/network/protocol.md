@@ -72,11 +72,12 @@ length up to `CHAT_MAX` 160.
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
   `var_to_bytes` and zstd (the same as in the save), `forget` [key], `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
-  `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes]…] — who they are, when
+  `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
+  the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when
   that changed or they came into the zone, before their `people` [[number, place, gaze step, hands, the hand at work,
   flags (`MOVING` 1, `SWIMMING` 2, `ON_GROUND` 4), work: kind, length, count, where to, the line's float, the raft or
   boat under them, the gesture]…] (protocol version 4, audit NET-12; `Mirror` puts the two together into the
-  20-field entry `Others.take_people` reads) —
+  24-field entry `Others.take_people` reads) —
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
   `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
@@ -88,7 +89,7 @@ length up to `CHAT_MAX` 160.
   fit is answered `null`; through a socket and through the loop alike (`paced`) the hands' work goes at its pace: a request from `PACED`
   (dig, place, act, gather, plant, place a thing or light) adds the seconds of its swing, and one that comes
   when more than `WORK_AHEAD` 2 s of them lie ahead is refused (`{}` or `false`); a request of `SPARING`
-  (`team_name`, `land_rights`, `land_color`, `gesture`, `prop_ring`: each change of land is sent to every player, a bell is
+  (`team_name`, `land_rights`, `land_color`, `gesture`, `prop_ring`, `presence`: each change of land is sent to every player, a bell is
   heard far) is done at
   most `SPARING_TIMES` 6 times in `SPARING_WINDOW` 2 s, the rest answered `false` (audit NET-3); a dead player's request not in
   `WHILE_DEAD` is refused the same way; what looks wrong — the
