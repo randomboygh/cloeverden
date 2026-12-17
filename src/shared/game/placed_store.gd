@@ -337,7 +337,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
-## (see Placed.tap_top), `water` a rain catcher holds, `melt` how far snow has melted,
+## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `water` a rain catcher holds, `melt` how far snow has melted,
 ## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -345,6 +345,8 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		"turn": posmod(int(more.get("turn", 0)), 4)}
 	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
+	if rec.get("target", 0) > 0:
+		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
@@ -396,6 +398,16 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 			_rejoin_around(c)
 	added.emit(e)
 	return e
+
+
+## What sticks in a target holding `most` (Placed.stick): the ids of `list` that are items, canon, `most` at most.
+static func _stuck_list(list: Variant, most: int) -> Array:
+	var out: Array = []
+	if list is Array:
+		for id: Variant in list:
+			if out.size() < most and id is String and Items.has(Items.canon(id)):
+				out.append(Items.get_item(Items.canon(id)).id)
+	return out
 
 
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
@@ -480,6 +492,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.top = d.top
 	if d.get("top_since") is Array:
 		more.top_since = d.top_since
+	if d.get("stuck") is Array:
+		more.stuck = d.stuck
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	return more

@@ -482,6 +482,13 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.TOP_TAP, [far_table.cell, far_table.cell]) == false and req._rule(Protocol.TOP_TAP, [far_table.cell]) == null
 		and req._rule(Protocol.TOP_TAP, [far_table.cell, "x"]) == null, "a table out of reach takes nothing, a tap with no cell is refused")
 	_check(req._rule(Protocol.TOP_TAP, [sign.cell, sign.cell]) == false, "a sign is no table")
+	# What sticks in a straw target (Protocol.PROP_PLUCK): only a cell, only a target in reach.
+	var far_target: Dictionary = p[0].placed.put("tools:straw_target", Vector3i(28, 2, 28))
+	p[0].placed.stick(far_target, "tools:arrow")
+	_check(req._rule(Protocol.PROP_PLUCK, ["x"]) == null and req._rule(Protocol.PROP_PLUCK, [far_target.cell]) == false
+		and req._rule(Protocol.PROP_PLUCK, [sign.cell]) == false and a.inventory.count("tools:arrow") == 0,
+		"no arrows taken for a cell that is no cell, a target out of reach or no target")
+	_check(req.PACED.has(Protocol.PROP_PLUCK), "taking arrows out of a target takes the hands' time")
 	_check(req.PACED.has(Protocol.TOP_TAP), "setting a thing on a table takes the hands' time")
 	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
 	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))

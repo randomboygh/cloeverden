@@ -8,6 +8,7 @@ extends RefCounted
 ## themselves unless the setting is off. `game` is the Main node.
 
 const Items := preload("res://src/shared/content/items.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -190,6 +191,13 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb]", [title, "[read_the_weather_n2]"])
 		if Placed.is_sundial(e):
 			return Lang.f("[lmb]", [title, "[read_the_time_n2]"])
+		if Placed.is_target(e):
+			if Tools.shoots(Tools.weapon(game.character.held())):
+				return Lang.f("[lmb]", [title, "[shoot_it_n2]"])
+			var n: int = e.get("stuck", []).size()
+			return Lang.f("[lmb_take]", [Lang.f("[target_stuck]", [title, n])]) if n > 0 else title
+		if Placed.trains(e):
+			return Lang.f("[lmb]", [title, "[strike_it_n2]"])
 		if Placed.is_well(e):
 			return Lang.f("[lmb]", [title, "[draw_water_n2]"])
 		if Placed.is_catcher(e):
@@ -268,6 +276,13 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_sundial(target.prop):
 		game.hud.toast(sundial_reading(game.clock, game.sky.sun_light if game.get("sky") != null else 1.0))
 		return true
+	if target.has("prop") and Placed.is_target(target.prop):
+		# What sticks in a straw target goes back into the bag.
+		var plucked = game.net.request(Protocol.PROP_PLUCK, [target.prop.cell])
+		return plucked.done and plucked.value is bool and plucked.value
+	if target.has("prop") and Placed.trains(target.prop):
+		# A dummy is struck by a tap with a weapon or the bare hand (Controls.tap), not opened.
+		return false
 	if target.has("prop") and Placed.is_well(target.prop):
 		var up = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
 		if up.done and up.value is bool and up.value:

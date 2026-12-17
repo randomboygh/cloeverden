@@ -50,6 +50,11 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		return shoot(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
 	if Tools.can_fish(who.tool()):
 		return fish(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
+	var dummy: Dictionary = placed.training_at(cell) if placed != null else {}
+	if not dummy.is_empty() and not PlacedData.is_target(dummy):
+		# A straw dummy tapped is struck (strike: an animal in the way first).
+		var to: Vector3 = Placed.center(dummy) - who.position
+		return strike(who, true, Vector2(to.x, to.z))
 	if Tools.cuts_ice(who.tool()):
 		return cut_ice(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
 	var water := water_tapped(who, cell)

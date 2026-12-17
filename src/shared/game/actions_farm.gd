@@ -61,12 +61,10 @@ var _field_seen := {}
 var _rained_count := -1.0
 var _rained_at := 0.0
 var _field_walk := Sweep.new(FAR_FIELDS)
-## The things set down (Placed): the greenhouses over beds. Set by the session.
-var placed_store
 ## Whether any greenhouse stands (the beds' look asks for one only then).
 var _glass_on: bool:
 	get:
-		return placed_store != null and placed_store.has_greenhouses()
+		return placed != null and placed.has_greenhouses()
 
 
 ## A tap on `cell` with the hand in use, when it is farming work: a hoe tills, a can
@@ -371,7 +369,7 @@ func can_sow(item: Dictionary, cell: Vector3i) -> bool:
 ## The share of its pace the crop on bed `cell` grows at under a greenhouse (Placed.greenhouse_over),
 ## in winter or (`winter` false) in the warm seasons; 0 for none over it.
 func under_glass(cell: Vector3i, winter := true) -> float:
-	return placed_store.greenhouse_over(cell, winter) if placed_store != null else 0.0
+	return placed.greenhouse_over(cell, winter) if placed != null else 0.0
 
 
 ## Plants item `id` on `cell` (see ActionsBuild.plant_at): a crop's seeds go on a bed (sow).

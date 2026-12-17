@@ -897,7 +897,7 @@ func _test_greenhouse() -> void:
 	var placed := Placed.new()
 	placed.world = w
 	placed.read_footprints()
-	actions.placed_store = placed
+	actions.placed = placed
 	_check(Placed.size_of("tools:greenhouse") == 4, "a greenhouse takes four by four cells")
 	who.item = "tools:stone_hoe"
 	var inside := Vector3i(10, 1, 10)

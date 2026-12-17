@@ -567,6 +567,15 @@ const SCHEMAS := {
 		"chime_gale": {"type": "float", "min": 0.0, "default": 30.0},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
+		# A training thing set down (a straw dummy, a straw target): a blow at it (a dummy) or a shot that hits it (a
+		# target) teaches the skill of this work role ("": none) `train_share` of what the same at a beast would, only
+		# while that skill is below level `train_until` (Training).
+		"trains": {"type": "word", "default": ""},
+		"train_share": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		"train_until": {"type": "int", "min": 0, "max": 10, "default": 4},
+		# A target set down: shots hit it, and up to this many arrows or stones stick in it till a touch takes them
+		# back (0: not a target; Training).
+		"target": {"type": "int", "min": 0, "max": 12, "default": 0},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
 		# derives it from what the item does (Items.category).
 		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",
