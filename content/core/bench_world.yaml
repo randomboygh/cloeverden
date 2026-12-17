@@ -63,6 +63,14 @@ town:
 novelties:
   rows: [-9, -14, 4, 4, 5]
   margin: 10
+  # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
+  # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
+  veins:
+    - [materials:copper_ore, -12, 8, -9, 12]
+    - [materials:iron_ore, -6, 8, -3, 12]
+    - [materials:tin_ore, 0, 8, 3, 12]
+    - [materials:silver_ore, 6, 8, 9, 12]
+    - [materials:gold_ore, 12, 8, 15, 12]
   things:
     - [plants:frame_hive, {items: [[plants:bee_colony, 1]]}]
     - tools:wind_chime
