@@ -1055,6 +1055,8 @@
 "[field.items.empties_to.about]": "The vessel left after drinking"
 "[field.items.fills_to]": "Fills into"
 "[field.items.fills_to.about]": "What it becomes filled at water"
+"[field.items.fills_ponds]": "Fills ponds"
+"[field.items.fills_ponds.about]": "Poured into a dug pit, it fills the pit with water (a fish pond)"
 "[field.items.fills_salty_to]": "Fills at the sea into"
 "[field.items.fills_salty_to.about]": "What it becomes filled with sea water"
 "[field.items.holds]": "Holds water"

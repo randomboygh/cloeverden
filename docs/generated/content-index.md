@@ -172,7 +172,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:weather_vane` | Weather vane | Stations | A pole with an arrow that turns to the wind. Touch it to learn where the wind comes from and whether a storm is coming: it warns about half a day ahead. | `tools/weather_vane` | 1. Primitive tools | 0 / 2 | warnings: 1 |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 134 | ok |
-| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
+| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 8 | ok |
 | `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 7 | ok |
 | `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
 | `animals:cod` | Cod | Food | A sea fish of the cold coast. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
@@ -1342,7 +1342,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 34)
+## Knowledge book articles (`guide`, 35)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1390,6 +1390,7 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
 | `animals:fish_hours` | Fish bite in their hours |  | Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish bites five times more seldom. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it. | `animals/fish` | 1 / 0 | ok |
+| `animals:fish_pond` | A fish pond |  | Dig a closed pit and fill it with water from a full bucket: a level of the pit fills at once when as many buckets are poured as it has cells. Soon after the catch, while the fish is still alive (about a minute), hold it in your hand and let it out over the water with the action button: it swims there as yours and bites at any hour; a net scoops it out. River and lake fish go into fresh water, sea fish only into the sea; a trophy is not let go. In spring and summer a pair of one kind has young every three days while there is room: one fish to four cells of water. Dig the pond two cells deep: in water frozen shallower the fish die in winter. | `animals/fish` | 1 / 0 | ok |
 | `animals:insects` | Insects |  | A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand. | `animals/insects` | 1 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |
 | `tools:fireflies` | Fireflies |  | On calm spring and summer nights fireflies glow over grass, bushes and under the trees, thickest by the water. Swing an empty glass jar among them to catch some: they light it softly for two or three nights, then fly away. | `tools/firefly_jar` | 1 / 0 | ok |

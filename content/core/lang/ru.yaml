@@ -1055,6 +1055,8 @@
 "[field.items.empties_to.about]": "Какой сосуд остаётся после питья"
 "[field.items.fills_to]": "Наполняется в"
 "[field.items.fills_to.about]": "Во что превращается, набрав воды"
+"[field.items.fills_ponds]": "Наполняет пруд"
+"[field.items.fills_ponds.about]": "Выливается в выкопанную яму и наполняет её водой (садок для рыбы)"
 "[field.items.fills_salty_to]": "У моря наполняется в"
 "[field.items.fills_salty_to.about]": "Во что превращается, набрав морской воды"
 "[field.items.holds]": "Вмещает воды"
