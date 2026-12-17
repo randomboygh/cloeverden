@@ -39,7 +39,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   on it, a can and rain wet it like a bed, the crop keeps `WILD_QUALITY` (0.5) of its seed's quality, and when
   its sprout first grows on only `WILD_SPROUTS` (0.3) come up (`wild_sprouts`), the rest are lost; reaped or
   in winter its record goes; a crop's `grows` says where its seeds go (`sown_on`, `_sow_fits`; the seeds of every
-  wild plant, 2026-12-16: the wild plant's `finds` give `<plant>_seeds`, sown into `sown_<plant>` whose four stages
+  wild plant but the corals (`grows: seafloor`, animals: never sown), 2026-12-16: the wild plant's `finds` give `<plant>_seeds`, sown into `sown_<plant>` whose four stages
   `tools/make_sown_art.gd` draws from the wild plant's picture): `water` on the surface of still water no deeper than
   its `water_depth` (`float_spot`: not the sea's or a river's; a water lily), `bare` on open ground other than grass
   and a bed (`bare_spot`: sand, stone; a cactus), both never watered, always wet and always coming up (`dry_crop`),
