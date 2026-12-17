@@ -840,6 +840,33 @@ func _test_table_things(w: WorldData, placed: Placed) -> void:
 	table = placed.at(Vector3i(10, 1, 20))
 	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
 		"the table taken up gives back the candlestick on it")
+	_test_table_wilt(placed)
+
+
+## A vase of flowers wilts on a table by itself (Placed.wilt, its `wilts` and `wilts_to`): stamped when first seen,
+## turned once its days are up, the day kept in the save; a jug never wilts.
+func _test_table_wilt(placed: Placed) -> void:
+	var vase := Items.get_item("tools:table_vase")
+	_check(vase.get("wilts", 0.0) > 0.0 and vase.get("wilts_to", "") == "tools:wilted_vase", "the vase of flowers wilts: %s" % [vase])
+	var table := placed.put("tools:table", Vector3i(30, 1, 20), {"top": ["tools:table_vase", "tools:table_jug", "", ""]})
+	_check(placed.wilt(10.0).is_empty(), "first seen, the vase is only stamped")
+	table = placed.at(Vector3i(30, 1, 20))
+	_check(table.top_since[0] == 10.0 and table.top_since[1] < 0.0, "the vase stamped, the jug not: %s" % [table.top_since])
+	var copy := Placed.new()
+	copy.world = WorldData.new(40, Vector2i(48, 48))
+	copy.read_footprints()
+	copy.from_list([Placed.record(table)])
+	_check(copy.at(Vector3i(30, 1, 20)).top_since[0] == 10.0, "the save keeps the day it was set: %s" % [Placed.record(table)])
+	_check(placed.wilt(10.0 + vase.wilts - 0.1).is_empty(), "before its days are up it stays fresh")
+	_check(placed.wilt(10.0 + vase.wilts).size() == 1, "its days up, the table changes")
+	table = placed.at(Vector3i(30, 1, 20))
+	_check(Placed.top_thing(table, 0) == "tools:wilted_vase" and Placed.top_thing(table, 1) == "tools:table_jug",
+		"the vase has wilted, the jug is as it was: %s" % [table.top])
+	_check(placed.wilt(100.0).is_empty() and Placed.top_thing(table, 0) == "tools:wilted_vase", "the wilted vase stays")
+	var who := Who.new()
+	who.position = Vector3(31.5, 1.0, 22.5) * WorldData.CELL
+	_check(placed.tap_top(who, table, Vector3i(30, 1, 20)) and who.inventory.count("tools:pot") == 1
+		and who.inventory.count("tools:wilted_vase") == 0, "taken off the table, the wilted vase gives back only its pot")
 
 
 
