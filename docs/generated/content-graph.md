@@ -24,15 +24,15 @@ A new world starts by record `core:default` «Standard start».
 
 | Depth | Items |
 |---|---|
-| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Mushroom spores, Glowing mushroom spores, Morel spores, Peas, Raspberry, Reed seeds, Turnip seeds, Turnip, Wasp nest, Water lily seeds, Woad leaves, Woad seeds, Fiber, Moss, Moss spores, Peat, Salt, Snow, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Birch catkin, Bird cherry, Ceiba pod, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Puffball, Puffball spores, Driftwood, Seaweed, Pumpkin seeds, Pumpkin, Hare fluff, Flax seeds, Flax stems, Nettle leaves, Nettle seeds, Sundew leaves, Sundew seeds, Seed, Evening primrose flowers, Evening primrose seeds, Sunflower seeds, Clam, Pearl mussel, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip |
-| 1 | Campfire, Roast mushrooms, Cord, Bandage, Wattle, Woven hat, Bait, Pebbles, Torch, Raw meat, Hide, Bone, Baked pumpkin, Fluffy yarn, Linen thread, Flour, Flower wreath, Roasted seeds, Baked shellfish, Pearl, Ash, Apple juice, Turnip in brine, Carrot in brine |
-| 2 | Copper ore, Crystal, Poultice, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Spruce wreath, Spruce garland, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Insect net, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Roast meat, Salted meat, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Wind chime |
+| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Mushroom spores, Glowing mushroom spores, Morel spores, Honey fungus spores, Porcini spores, Chanterelle spores, Fly agaric spores, Peas, Raspberry, Reed seeds, Turnip seeds, Turnip, Wasp nest, Water lily seeds, Woad leaves, Woad seeds, Fiber, Moss, Moss spores, Peat, Salt, Snow, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Birch catkin, Bird cherry, Ceiba pod, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Puffball, Puffball spores, Driftwood, Seaweed, Pumpkin seeds, Pumpkin, Hare fluff, Flax seeds, Flax stems, Nettle leaves, Nettle seeds, Sundew leaves, Sundew seeds, Wild flowers, Seed, Evening primrose flowers, Evening primrose seeds, Sunflower seeds, Clam, Pearl mussel, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip |
+| 1 | Campfire, Roast mushrooms, Cord, Bandage, Wattle, Woven hat, Bait, Pebbles, Torch, Raw meat, Hide, Bone, Baked pumpkin, Fluffy yarn, Linen thread, Bouquet, Wreath of wild flowers, Flour, Flower wreath, Roasted seeds, Baked shellfish, Pearl, Ash, Apple juice, Turnip in brine, Carrot in brine |
+| 2 | Copper ore, Crystal, Poultice, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Spruce wreath, Spruce garland, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Insect net, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Roast meat, Salted meat, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Crayfish trap, Crayfish, Wind chime |
 | 3 | Log, Roast fish, Cut stone, Arrow, Drying rack, Fat, Tooth, Salted fish, Pipe, Shell beads, Bone amulet, Kiln, Hide rug, Hide on the wall, Stone axe, Bone needle, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Pearl necklace, Slate |
-| 4 | Brick, Charcoal, Planks, Log wall, Boundary post, Setts, Jerky, Leather, Puffball powder, Dried seaweed, Fur sleeping bag, Tallow candle, Fur hat, Tooth necklace, Poncho, Stone bench, Stone table, Raft, Flatbread, Roof tiles, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila |
-| 5 | Deck boards, Blueberry bush, Currant bush, Juniper bush, Madder root, Raspberry bush, Bush, Snowman, Banana plant, Weather vane, Insect case, Insect frame, Big chest, Bloomery, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Pumpkin lantern, Empty pumpkin lantern, Fireplace, Forge, Bellows, Hatch, Hatch 2×2, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Leather bag, Leather sling, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Rain barrel, Rain catcher, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Watering can, Watering can with water, Waterskin, Waterskin with water, Waterskin with sea water, Fermenting barrel, Cider, Sour turnip, Sour carrot, Vinegar, Rose hip bush, Log hive, Frame hive, Bee colony, Honeycomb, Well, Bucket, Bucket of water |
+| 4 | Brick, Charcoal, Planks, Log wall, Boundary post, Setts, Jerky, Leather, Puffball powder, Dried seaweed, Fur sleeping bag, Tallow candle, Fur hat, Tooth necklace, Poncho, Stone bench, Stone table, Raft, Flatbread, Straw dummy, Roof tiles, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila |
+| 5 | Deck boards, Blueberry bush, Currant bush, Juniper bush, Madder root, Raspberry bush, Bush, Snowman, Banana plant, Weather vane, Insect case, Insect frame, Big chest, Bloomery, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Pumpkin lantern, Empty pumpkin lantern, Fireplace, Forge, Bellows, Hatch, Hatch 2×2, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Leather bag, Leather sling, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Rain barrel, Rain catcher, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Straw target, Watering can, Watering can with water, Waterskin, Waterskin with water, Waterskin with sea water, Fermenting barrel, Cider, Sour turnip, Sour carrot, Vinegar, Rose hip bush, Log hive, Frame hive, Bee colony, Honeycomb, Well, Bucket, Bucket of water |
 | 6 | Cloth, Copper ingot, Smoked meat, Smoked fish, Compost, Glass, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Dye vat, Kvass wort, Kvass, Pickled mushrooms, Honey, Beeswax |
 | 7 | Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lantern, Tin ore, Glass jar, Fireflies in a jar, Copper hoe, Ice auger, Copper ring, Bed, Rug, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Clay pot, Crucible, Copper axe, Copper knife, Copper needle, Oil lamp, Empty oil lamp, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Jug, Mugs, Canvas tent, Wax candle, Mead wort, Mead, Honey gingerbread, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2 |
-| 8 | Tin ingot, Mushroom lamp, Bone glue, Tar, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Beer, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew |
+| 8 | Tin ingot, Mushroom lamp, Bone glue, Tar, Nettle salve, Roasted acorns, Vase of flowers, Wilted flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Beer, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup |
 | 9 | Bronze ingot, Rowing boat, Composite bow, Lantern, Empty lantern, Tar torch, Tarred cloak, Green roof tiles, Healing balm |
 | 10 | Iron ore, Gold ore, Platinum ore, Silver ore, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword |
 | 11 | Bloom, Gold ingot, Platinum ingot, Silver ingot |
@@ -48,8 +48,8 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 
 | Item | Depth | Where from | Where to |
 |---|---|---|---|
-| Campfire `core:campfire` | 1 | recipe: Campfire | station of recipes: Roast mushrooms, Poultice, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast meat, Baked pumpkin, Bone glue, Nettle salve, Roasted acorns, Sundew glue, Primrose tea, Roasted seeds, Boil sea water, Baked clams, Baked mussels, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boil sea water in a pot; burns: put out and lit with fuel |
-| Rot `core:rot` | 0 | special source; spoil: Blueberry, Prickly pear fruit, Cranberry, Currant, Carrot, Mushroom, Glowing mushroom, Roast mushrooms, Morels, Raspberry, Turnip, Woad leaves, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Roast fish, Apple, Banana, Cherries, Rowan, Raw meat, Roast meat, Salted meat, Salted fish, Puffball, Seaweed, Pumpkin, Baked pumpkin, Nettle leaves, Evening primrose flowers, Primrose tea, Clam, Pearl mussel, Baked shellfish, Clam chowder, Meat stew, Fish soup, Kvass wort, Apple juice, Beer wort, Turnip in brine, Carrot in brine, Kvass, Cider, Beer, Sour turnip, Sour carrot, Pickled mushrooms, Thyme sprigs, Mint sprigs, Thyme tea, Mint tea, Fireweed leaves, Fireweed tea, Herbal blend, Rose hip, Rosehip tea, Mead wort, Mead, Honey gingerbread, Vegetable stew, Mushroom stew | into recipes: Compost from rot |
+| Campfire `core:campfire` | 1 | recipe: Campfire | station of recipes: Roast mushrooms, Roast honey fungus, Roast porcini, Roast chanterelles, Poultice, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast meat, Baked pumpkin, Bone glue, Nettle salve, Roasted acorns, Sundew glue, Primrose tea, Roasted seeds, Boil sea water, Baked clams, Baked mussels, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew, Boil sea water in a pot, Boiled crayfish, Crayfish soup; burns: put out and lit with fuel |
+| Rot `core:rot` | 0 | special source; spoil: Blueberry, Prickly pear fruit, Cranberry, Currant, Carrot, Mushroom, Glowing mushroom, Roast mushrooms, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Raspberry, Turnip, Woad leaves, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Roast fish, Apple, Banana, Cherries, Rowan, Raw meat, Roast meat, Salted meat, Salted fish, Puffball, Seaweed, Pumpkin, Baked pumpkin, Nettle leaves, Wild flowers, Bouquet, Evening primrose flowers, Primrose tea, Clam, Pearl mussel, Baked shellfish, Clam chowder, Meat stew, Fish soup, Kvass wort, Apple juice, Beer wort, Turnip in brine, Carrot in brine, Kvass, Cider, Beer, Sour turnip, Sour carrot, Pickled mushrooms, Thyme sprigs, Mint sprigs, Thyme tea, Mint tea, Fireweed leaves, Fireweed tea, Herbal blend, Rose hip, Rosehip tea, Mead wort, Mead, Honey gingerbread, Vegetable stew, Mushroom stew, Crayfish, Boiled crayfish, Crayfish soup | into recipes: Compost from rot |
 | Cross `core:grave` | 0 | special source | station |
 | Stone cross `core:grave_stone_cross` | 0 | special source | station |
 | Headstone `core:grave_headstone` | 0 | special source | station |
@@ -59,7 +59,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Cloth `materials:cloth` | 6 | recipe: Coarse cloth, Cloth from yarn, Linen cloth | into recipes: Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lanterns, Bed, Rug, Stone bed, Iron chair, Iron bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Tar torch, Tarred cloak, Canvas tent |
 | Copper ore `materials:copper_ore` | 2 | dig: Copper ore | into recipes: Copper ingot |
 | Copper ingot `materials:copper_bar` | 6 | recipe: Copper ingot | mends: Copper hoe, Ice auger, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Copper sword; into recipes: Copper hoe, Ice auger, Copper ring, Bronze ingot, Copper axe, Copper knife, Lantern, Copper needle, Compass, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Wind chime |
-| Planks `materials:planks` | 4 | recipe: Plank of driftwood, Planks; dig: Planks | mends: Wooden shovel; into recipes: Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Copper hoe, Iron hoe, Ice auger, Drum, Gusli, Loom, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Deck boards, Copper axe, Bronze axe, Iron axe, Steel axe, Bell, Rowing boat, Copper knife, Bronze knife, Iron knife, Steel knife, Copper pickaxe, Bronze pickaxe, Iron pickaxe, Steel pickaxe, Rain barrel, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Wooden shovel, Copper shovel, Bronze shovel, Iron shovel, Steel shovel, Sign, Signpost, Wall board, Bronze spear, Iron spear, Copper sword, Bronze sword, Iron sword, Steel sword, Bread in a bowl, Framed flower, Hand quern, Watering can, Dye vat, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2; block: Planks |
+| Planks `materials:planks` | 4 | recipe: Plank of driftwood, Planks; dig: Planks | mends: Wooden shovel; into recipes: Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Copper hoe, Iron hoe, Ice auger, Drum, Gusli, Loom, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Deck boards, Copper axe, Bronze axe, Iron axe, Steel axe, Bell, Rowing boat, Copper knife, Bronze knife, Iron knife, Steel knife, Copper pickaxe, Bronze pickaxe, Iron pickaxe, Steel pickaxe, Rain barrel, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Wooden shovel, Copper shovel, Bronze shovel, Iron shovel, Steel shovel, Sign, Signpost, Wall board, Bronze spear, Iron spear, Copper sword, Bronze sword, Iron sword, Steel sword, Bread in a bowl, Framed flower, Hand quern, Straw target, Watering can, Dye vat, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2; block: Planks |
 | Deck boards `materials:boardwalk` | 5 | recipe: Deck boards; dig: Boardwalk | block: Boardwalk |
 | Blueberry `plants:blueberry` | 0 | gather: Blueberry | feeds_on: Black grouse; into recipes: Violet dye, Blueberry jam, Dried blueberries; food |
 | Blueberry bush `plants:blueberry_bush` | 5 | dig out: Blueberry | plants: Blueberry |
@@ -78,7 +78,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Meadow herb seeds `plants:herbs_seeds` | 0 | mow: Herbs | grows: Herbs |
 | Flower seeds `plants:flowers_seeds` | 0 | mow: Flowers | grows: Flowers |
 | Carrot seeds `plants:carrot_seeds` | 0 | mow: Carrot, Herbs | grows: Carrot |
-| Carrot `plants:carrot` | 0 | mow: Carrot; melt: Snowman | feeds_on: Hare; into recipes: Snowman, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Carrot in brine, Vegetable stew; food |
+| Carrot `plants:carrot` | 0 | mow: Carrot; melt: Snowman | feeds_on: Hare; into recipes: Snowman, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup; food |
 | Juniper bush `plants:juniper_bush` | 5 | dig out: Juniper | plants: Juniper |
 | Madder root `plants:madder_root` | 5 | dig out: Madder | into recipes: Red dye |
 | Madder seeds `plants:madder_seeds` | 0 | mow: Madder | grows: Madder |
@@ -86,25 +86,33 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Monstera seeds `plants:monstera_seeds` | 0 | mow: Monstera | grows: Monstera |
 | Mushroom `plants:mushroom` | 0 | mow: Mushrooms | into recipes: Roast mushrooms, Pickled mushrooms, Dried mushrooms, Mushroom stew; food |
 | Glowing mushroom `plants:glow_mushroom` | 0 | mow: Glowing mushrooms | into recipes: Mushroom lamp; food |
-| Roast mushrooms `plants:fried_mushrooms` | 1 | recipe: Roast mushrooms | food; cures |
+| Roast mushrooms `plants:fried_mushrooms` | 1 | recipe: Roast mushrooms, Roast honey fungus, Roast porcini, Roast chanterelles | food; cures |
 | Morels `plants:morel` | 0 | mow: Morels | into recipes: Dried morels; food |
+| Honey fungus `plants:honey_fungus` | 0 | mow: Honey fungus | into recipes: Roast honey fungus, Pickled honey fungus, Dried honey fungus, Honey fungus stew; food |
+| Porcini `plants:porcini` | 0 | mow: Porcini | into recipes: Roast porcini, Dried porcini, Porcini stew; food |
+| Chanterelles `plants:chanterelle` | 0 | mow: Chanterelles | into recipes: Roast chanterelles, Pickled chanterelles, Dried chanterelles, Chanterelle stew; food |
+| Fly agaric `plants:fly_agaric` | 0 | mow: Fly agaric | food |
 | Mushroom spores `plants:mushrooms_seeds` | 0 | mow: Mushrooms | grows: Mushrooms |
 | Glowing mushroom spores `plants:glow_mushrooms_seeds` | 0 | mow: Glowing mushrooms | grows: Glowing mushrooms |
 | Morel spores `plants:morel_seeds` | 0 | mow: Morels | grows: Morels |
+| Honey fungus spores `plants:honey_fungus_seeds` | 0 | mow: Honey fungus | grows: Honey fungus |
+| Porcini spores `plants:porcini_seeds` | 0 | mow: Porcini | grows: Porcini |
+| Chanterelle spores `plants:chanterelle_seeds` | 0 | mow: Chanterelles | grows: Chanterelles |
+| Fly agaric spores `plants:fly_agaric_seeds` | 0 | mow: Fly agaric | grows: Fly agaric |
 | Peas `plants:peas` | 0 | mow: Peas, Flowers | into recipes: Vegetable stew; grows: Peas; food |
 | Raspberry `plants:raspberry` | 0 | gather: Raspberry | feeds_on: Black grouse; into recipes: Pink dye of raspberries, Raspberry jam, Dried raspberries; food |
 | Raspberry bush `plants:raspberry_bush` | 5 | dig out: Raspberry | plants: Raspberry |
 | Reed seeds `plants:reeds_seeds` | 0 | mow: Reed | grows: Reed |
 | Bush `plants:shrub_bush` | 5 | dig out: Bush | plants: Bush |
 | Turnip seeds `plants:turnip_seeds` | 0 | mow: Turnip, Tall grass | grows: Turnip |
-| Turnip `plants:turnip` | 0 | mow: Turnip | feeds_on: Hare; into recipes: Meat stew, Turnip in brine, Vegetable stew, Mushroom stew; food |
+| Turnip `plants:turnip` | 0 | mow: Turnip | feeds_on: Hare; into recipes: Meat stew, Turnip in brine, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew; food |
 | Wasp nest `plants:wasp_nest` | 0 | gather: Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Fan palm, Linden, Mangrove, Maple, Oak, Palm, Poplar, Red maple, Rowan, Willow | fuel |
 | Water lily seeds `plants:water_lily_seeds` | 0 | mow: Water lily | grows: Water lily |
 | Woad leaves `plants:woad_leaves` | 0 | mow: Woad | into recipes: Blue dye |
 | Woad seeds `plants:woad_seeds` | 0 | mow: Woad | grows: Woad |
 | Crystal `resources:crystal` | 2 | dig: Crystal | into recipes: Crystal pendant, Gold circlet; block: Crystal |
-| Fiber `resources:fiber` | 0 | dig: Grass; mow: Grass, Cactus, Cattail, Clover, Fern, Tall grass, Herbs, Sedge, Madder, Shy mimosa, Monstera, Reed, Nettle | into recipes: Cord, Bandage, Campfire, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Sling, Torch, Woven pouch, Arrows, Compost from grass, Grass bedding, Tallow candle, Bone-tipped arrows, Flower wreath, Smoker, Wax candle |
-| Cord `materials:cord` | 1 | recipe: Cord | mends: Fishing rod, Sling, Insect net, Wooden bow, Stone hoe, Winter rod, Stone axe, Stone pickaxe, Stone scythe, Stone sickle, Stone sword; into recipes: Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Weather vane, Woven pouch, Workbench, Insect net, Insect case, Big chest, Wooden bow, Hood, Linen shirt, Kilt, Linen trousers, Drying rack, Smokehouse, Compost bin, Grass bedding, Fur sleeping bag, Canvas backpack, Bellows, Glass jar, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Stone hoe, Ice pick, Winter rod, Drum, Gusli, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Leather bag, Leather sling, Loom, Coarse cloth, Barrel, Hide on the wall, Brine tub, Door wreath, Wall shelf, Stone axe, Bell, Raft, Flint knife, Stone pickaxe, Wooden pickaxe, Amber pendant, Crystal pendant, Rain barrel, Rain catcher, Stone scythe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Stone sword, Tarred cloak, Hide tent, Canvas tent, Watering can, Waterskin, Pearl necklace, Dye vat, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Wind chime, Wind chime of shells |
+| Fiber `resources:fiber` | 0 | dig: Grass; mow: Grass, Cactus, Cattail, Clover, Fern, Tall grass, Herbs, Sedge, Madder, Shy mimosa, Monstera, Reed, Nettle | into recipes: Cord, Bandage, Campfire, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Sling, Torch, Woven pouch, Arrows, Compost from grass, Grass bedding, Tallow candle, Bone-tipped arrows, Bouquet, Wreath of wild flowers, Flower wreath, Straw target, Straw dummy, Smoker, Wax candle |
+| Cord `materials:cord` | 1 | recipe: Cord | mends: Fishing rod, Sling, Insect net, Wooden bow, Stone hoe, Winter rod, Stone axe, Stone pickaxe, Stone scythe, Stone sickle, Stone sword; into recipes: Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Weather vane, Woven pouch, Workbench, Insect net, Insect case, Big chest, Wooden bow, Hood, Linen shirt, Kilt, Linen trousers, Drying rack, Smokehouse, Compost bin, Grass bedding, Fur sleeping bag, Canvas backpack, Bellows, Glass jar, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Stone hoe, Ice pick, Winter rod, Drum, Gusli, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Leather bag, Leather sling, Loom, Coarse cloth, Barrel, Hide on the wall, Brine tub, Door wreath, Wall shelf, Stone axe, Bell, Raft, Flint knife, Stone pickaxe, Wooden pickaxe, Amber pendant, Crystal pendant, Rain barrel, Rain catcher, Stone scythe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Stone sword, Tarred cloak, Hide tent, Canvas tent, Straw target, Straw dummy, Watering can, Waterskin, Pearl necklace, Dye vat, Fermenting barrel, Log hive, Frame hive, Crayfish trap, Well, Bucket, Wind chime, Wind chime of shells |
 | Moss `plants:moss` | 0 | mow: Moss | into recipes: Bandage, Poultice, Healing balm |
 | Bandage `plants:bandage` | 1 | recipe: Bandage | into recipes: Poultice; cures |
 | Poultice `plants:poultice` | 2 | recipe: Poultice | cures |
@@ -128,9 +136,9 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Murex snail `materials:murex` | 0 | dig: Sand | into recipes: Purple dye |
 | Stone `resources:stone` | 0 | dig: Scree, Stone, Deep rock, Basalt | mends: Ice pick; into recipes: Pebbles, Cut stone, Bloomery, Smokehouse, Fireplace, Forge, Ice pick, Kiln, Brine tub, Potter's wheel, Slate, Well; block: Stone |
 | Flint `resources:flint` | 0 | dig: Land, Sand, Scree | mends: Stone hoe, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword; into recipes: Fishing rod, Arrows, Stone hoe, Winter rod, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword |
-| Branch `resources:branch` | 0 | gather: Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Oak, Palm, Pine, Poplar, Red maple, Rowan, Spruce, Willow, Blueberry, Currant, Juniper, Raspberry, Bush, Banana, Rose hip; melt: Snowman | mends: Wooden pickaxe, Wooden scythe, Wooden sword; into recipes: Campfire, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Wattle, Snowman, Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Torch, Live trap, Workbench, Insect net, Arrows, Drying rack, Roast meat, Compost bin, Floating lanterns, Stone hoe, Ice pick, Winter rod, Pipe, Loom, Hide on the wall, Door wreath, Potter's wheel, Bone glue, Sundew glue, Stone axe, Bone-tipped arrows, Flint knife, Stone pickaxe, Wooden pickaxe, Rain catcher, Stone scythe, Wooden scythe, Wooden shovel, Stone sickle, Copper sickle, Iron sickle, Sign, Signpost, Snowshoes, Flint spear, Wooden sword, Stone sword, Hand quern, Tar torch, Hide tent, Canvas tent, Baked clams, Baked mussels, Fermenting barrel, Frame hive, Smoker; fuel |
-| Log `resources:log` | 3 | fell: Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Oak, Palm, Pine, Poplar, Red maple, Rowan, Spruce, Willow; dig: Log | into recipes: Log wall, Boundary post, Weather vane, Anvil, Charcoal, Tar, Planks, Raft, Log hive, Well; block: Log; fuel |
-| Roach `animals:roach` | 2 | fish: Roach | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
+| Branch `resources:branch` | 0 | gather: Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Oak, Palm, Pine, Poplar, Red maple, Rowan, Spruce, Willow, Blueberry, Currant, Juniper, Raspberry, Bush, Banana, Rose hip; melt: Snowman | mends: Wooden pickaxe, Wooden scythe, Wooden sword; into recipes: Campfire, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Wattle, Snowman, Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Torch, Live trap, Workbench, Insect net, Arrows, Drying rack, Roast meat, Compost bin, Floating lanterns, Stone hoe, Ice pick, Winter rod, Pipe, Loom, Hide on the wall, Door wreath, Potter's wheel, Bone glue, Sundew glue, Stone axe, Bone-tipped arrows, Flint knife, Stone pickaxe, Wooden pickaxe, Rain catcher, Stone scythe, Wooden scythe, Wooden shovel, Stone sickle, Copper sickle, Iron sickle, Sign, Signpost, Snowshoes, Flint spear, Wooden sword, Stone sword, Hand quern, Tar torch, Hide tent, Canvas tent, Baked clams, Baked mussels, Fermenting barrel, Frame hive, Smoker, Crayfish trap; fuel |
+| Log `resources:log` | 3 | fell: Acacia, Apple tree, Birch, Bird cherry, Ceiba, Cherry, Dead tree, Fan palm, Fir, Larch, Linden, Mangrove, Maple, Oak, Palm, Pine, Poplar, Red maple, Rowan, Spruce, Willow; dig: Log | into recipes: Log wall, Boundary post, Weather vane, Anvil, Charcoal, Tar, Planks, Raft, Straw dummy, Log hive, Well; block: Log; fuel |
+| Roach `animals:roach` | 2 | fish: Roach | into recipes: Crayfish trap, Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Pike `animals:pike` | 2 | fish: Pike | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Salmon `animals:salmon` | 2 | fish: Salmon | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Cod `animals:cod` | 2 | fish: Cod | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
@@ -138,7 +146,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Catfish `animals:catfish` | 2 | fish: Catfish | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Burbot `animals:burbot` | 2 | fish: Burbot | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Tench `animals:tench` | 2 | fish: Tench | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
-| Perch `animals:perch` | 2 | fish: Perch | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
+| Perch `animals:perch` | 2 | fish: Perch | into recipes: Crayfish trap, Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Roast fish `animals:roasted_fish` | 3 | recipe: Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish | food; cures |
 | Log wall `materials:log_wall` | 4 | recipe: Log wall; dig: Log wall | block: Log wall |
 | Wattle `materials:wattle` | 1 | recipe: Wattle; dig: Wattle | block: Wattle |
@@ -183,7 +191,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Fiber tunic `tools:fiber_tunic` | 2 | recipe: Fiber tunic | — |
 | Fish trap `tools:fish_trap` | 2 | recipe: Fish trap | stores things: 4 slots |
 | Fishing rod `tools:fishing_rod` | 2 | recipe: Fishing rod | tool: fishing rod |
-| Bait `tools:bait` | 1 | recipe: Bait, Bait from a mussel | into recipes: Fishing rod, Winter rod, Fish trap |
+| Bait `tools:bait` | 1 | recipe: Bait, Bait from a mussel | into recipes: Fishing rod, Winter rod, Fish trap, Crayfish trap |
 | Ladder `tools:ladder` | 2 | recipe: Ladder | station |
 | Sling `tools:cord_sling` | 2 | recipe: Sling | tool: sling |
 | Pebbles `tools:sling_stone` | 1 | recipe: Pebbles | into recipes: Sling, Leather sling |
@@ -194,7 +202,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Caught hare `tools:live_rabbit` | 0 | trap: Hare | — |
 | Weather vane `tools:weather_vane` | 5 | recipe: Weather vane | station |
 | Woven pouch `tools:wicker_bag` | 2 | recipe: Woven pouch | — |
-| Workbench `tools:workbench` | 2 | recipe: Workbench | station of recipes: Insect frame, Insect case, Cut stone, Setts, Big chest, Bloomery, Wooden bow, Arrows, Cellar bin, Chest, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Door, Door 2×2, Door 2×3, Gate 3×3, Drying rack, Smokehouse, Plank of driftwood, Compost bin, Fireplace, Forge, Anvil, Bellows, Glass jar, Hatch, Hatch 2×2, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Copper hoe, Ice auger, Drum, Gusli, Copper ring, Kiln, Loom, Poncho, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Hide rug, Hide on the wall, Brine tub, Stone bench, Stone table, Stone bed, Dutch stove, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Stone axe, Planks, Deck boards, Copper axe, Bronze axe, Bell, Rowing boat, Composite bow, Bone-tipped arrows, Copper knife, Bronze knife, Lantern, Copper needle, Bronze needle, Stone pickaxe, Copper pickaxe, Bronze pickaxe, Rain barrel, Rain catcher, Stone scythe, Copper scythe, Bronze scythe, Wooden shovel, Copper shovel, Bronze shovel, Copper sickle, Wall board, Bronze spear, Sundial, Stone sword, Copper sword, Bronze sword, Bread in a bowl, Framed flower, Hand quern, Tarred cloak, Watering can, Dye vat, Slate, Fermenting barrel, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2; tools are mended here |
+| Workbench `tools:workbench` | 2 | recipe: Workbench | station of recipes: Insect frame, Insect case, Cut stone, Setts, Big chest, Bloomery, Wooden bow, Arrows, Cellar bin, Chest, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Door, Door 2×2, Door 2×3, Gate 3×3, Drying rack, Smokehouse, Plank of driftwood, Compost bin, Fireplace, Forge, Anvil, Bellows, Glass jar, Hatch, Hatch 2×2, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Copper hoe, Ice auger, Drum, Gusli, Copper ring, Kiln, Loom, Poncho, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Hide rug, Hide on the wall, Brine tub, Stone bench, Stone table, Stone bed, Dutch stove, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Stone axe, Planks, Deck boards, Copper axe, Bronze axe, Bell, Rowing boat, Composite bow, Bone-tipped arrows, Copper knife, Bronze knife, Lantern, Copper needle, Bronze needle, Stone pickaxe, Copper pickaxe, Bronze pickaxe, Rain barrel, Rain catcher, Stone scythe, Copper scythe, Bronze scythe, Wooden shovel, Copper shovel, Bronze shovel, Copper sickle, Wall board, Bronze spear, Sundial, Stone sword, Copper sword, Bronze sword, Bread in a bowl, Framed flower, Hand quern, Tarred cloak, Straw target, Straw dummy, Watering can, Dye vat, Slate, Fermenting barrel, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2; tools are mended here |
 | Insect net `animals:cord_net` | 2 | recipe: Insect net | tool: insect net |
 | Cabbage white `animals:butterfly_white` | 2 | net: Butterfly | pinned_in: Insect case, Insect frame |
 | Brimstone `animals:butterfly_yellow` | 2 | net: Butterfly | pinned_in: Insect case, Insect frame |
@@ -225,10 +233,10 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Door 2×2 `tools:door_2x2` | 5 | recipe: Door 2×2 | station |
 | Door 2×3 `tools:door_2x3` | 5 | recipe: Door 2×3 | station |
 | Gate 3×3 `tools:door_3x3` | 5 | recipe: Gate 3×3 | station |
-| Drying rack `tools:drying_rack` | 3 | recipe: Drying rack | station of recipes: Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried blueberries, Dried raspberries, Dried currants, Dried cranberries, Dried cherries, Dried rowan berries, Dried rosehips, Dried mushrooms, Dried morels, Apple pastila, Cranberry pastila, Rowan pastila |
+| Drying rack `tools:drying_rack` | 3 | recipe: Drying rack | station of recipes: Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried blueberries, Dried raspberries, Dried currants, Dried cranberries, Dried cherries, Dried rowan berries, Dried rosehips, Dried mushrooms, Dried morels, Dried honey fungus, Dried porcini, Dried chanterelles, Apple pastila, Cranberry pastila, Rowan pastila |
 | Small carcass `animals:small_carcass` | 0 | hunt: Wild cat, Crow, Duck, Fox, Black grouse, Hedgehog, Owl, Hare, Squirrel; spoil: Carcass | into recipes: Butcher a small carcass |
 | Carcass `animals:carcass` | 0 | hunt: Bear, Boar, Deer, Wolf | into recipes: Butcher a carcass |
-| Raw meat `animals:raw_meat` | 1 | recipe: Butcher a small carcass, Butcher a carcass | into recipes: Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat in vinegar; food |
+| Raw meat `animals:raw_meat` | 1 | recipe: Butcher a small carcass, Butcher a carcass | into recipes: Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat in vinegar; food |
 | Roast meat `animals:roasted_meat` | 2 | recipe: Roast meat | food; cures |
 | Hide `animals:hide` | 1 | by-product: Butcher a small carcass, Butcher a carcass | into recipes: Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Drum, Hide rug, Hide on the wall, Snowshoes, Hide tent |
 | Bone `animals:bone` | 1 | by-product: Butcher a small carcass, Butcher a carcass | into recipes: Bone amulet, Bone glue, Composite bow, Bone-tipped arrows, Bone needle |
@@ -350,7 +358,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Narrow canvas `tools:canvas_mini_tall` | 7 | recipe: Narrow canvas | station |
 | Potter's wheel `tools:potters_wheel` | 5 | recipe: Potter's wheel | station of recipes: Raw pot, Raw crucible, Raw oil lamp |
 | Raw pot `tools:raw_pot` | 6 | recipe: Raw pot | into recipes: Clay pot, Jug, Mugs |
-| Clay pot `tools:pot` | 7 | recipe: Clay pot | into recipes: Vase of flowers, Smoker; kept in the bag by recipes: Bone glue, Tar, Nettle salve, Roasted acorns, Sundew glue, Primrose tea, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boil sea water in a pot |
+| Clay pot `tools:pot` | 7 | recipe: Clay pot; empty: Wilted flowers | into recipes: Vase with a bouquet, Vase of flowers, Smoker; kept in the bag by recipes: Bone glue, Tar, Nettle salve, Roasted acorns, Sundew glue, Primrose tea, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew, Boil sea water in a pot, Boiled crayfish, Crayfish soup |
 | Bone glue `materials:bone_glue` | 8 | recipe: Bone glue, Sundew glue | mends: Composite bow; into recipes: Composite bow |
 | Raw crucible `materials:raw_crucible` | 6 | recipe: Raw crucible | into recipes: Crucible |
 | Crucible `materials:crucible` | 7 | recipe: Crucible | kept in the bag by recipes: Bronze ingot, Steel ingot |
@@ -434,8 +442,12 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Jug `tools:table_jug` | 7 | recipe: Jug | — |
 | Mugs `tools:table_cups` | 7 | recipe: Mugs | — |
 | Bread in a bowl `tools:table_bread` | 5 | recipe: Bread in a bowl | — |
-| Vase of flowers `tools:table_vase` | 8 | recipe: Vase of flowers | — |
+| Vase of flowers `tools:table_vase` | 8 | recipe: Vase with a bouquet, Vase of flowers | — |
 | Candlestick `tools:table_candle` | 14 | recipe: Candlestick | — |
+| Wilted flowers `tools:wilted_vase` | 8 | spoil: Vase of flowers | — |
+| Wild flowers `plants:wild_flowers` | 0 | mow: Flowers | into recipes: Bouquet, Wreath of wild flowers |
+| Bouquet `plants:bouquet` | 1 | recipe: Bouquet | into recipes: Vase with a bouquet |
+| Wreath of wild flowers `plants:wild_wreath` | 1 | recipe: Wreath of wild flowers | — |
 | Seed `plants:grain` | 0 | mow: Ears, Wheat | feeds_on: Duck; into recipes: Flour, Flour on the quern, Beer wort; grows: Wheat |
 | Flour `plants:flour` | 1 | recipe: Flour, Flour on the quern, Acorn flour | into recipes: Flatbread, Honey gingerbread |
 | Flatbread `plants:flatbread` | 4 | recipe: Flatbread | feeds_on: Duck; into recipes: Bread in a bowl, Kvass wort; food; cures |
@@ -452,10 +464,12 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Tarred cloak `tools:tarred_cloak` | 9 | recipe: Tarred cloak | — |
 | Hide tent `tools:hide_tent` | 2 | recipe: Hide tent | station |
 | Canvas tent `tools:tent` | 7 | recipe: Canvas tent | station |
+| Straw target `tools:straw_target` | 5 | recipe: Straw target | station |
+| Straw dummy `tools:straw_dummy` | 4 | recipe: Straw dummy | station |
 | Watering can `tools:watering_can` | 5 | recipe: Watering can; empty: Watering can with water | — |
 | Watering can with water `tools:watering_can_full` | 5 | fill: Watering can | tool: watering can with water |
-| Waterskin `tools:waterskin` | 5 | recipe: Waterskin; empty: Waterskin with water; by-product: Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew | — |
-| Waterskin with water `tools:waterskin_full` | 5 | fill: Waterskin; recipe: Boil sea water, Boil sea water in a pot | into recipes: Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew |
+| Waterskin `tools:waterskin` | 5 | recipe: Waterskin; empty: Waterskin with water; by-product: Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew, Boiled crayfish, Crayfish soup | — |
+| Waterskin with water `tools:waterskin_full` | 5 | fill: Waterskin; recipe: Boil sea water, Boil sea water in a pot | into recipes: Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew, Boiled crayfish, Crayfish soup |
 | Waterskin with sea water `tools:waterskin_sea` | 5 | fill: Waterskin | into recipes: Boil sea water, Boil sea water in a pot |
 | Clam `animals:clam` | 0 | dig: Sand | into recipes: Baked clams, Clam chowder; food |
 | Pearl mussel `animals:mussel` | 0 | dig: Sand | into recipes: Baked mussels, Mussel chowder, Bait from a mussel; food |
@@ -494,8 +508,8 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Beer `plants:beer` | 8 | ferment: Beer wort | food |
 | Sour turnip `plants:sour_turnip` | 5 | ferment: Turnip in brine | food; cures |
 | Sour carrot `plants:sour_carrot` | 5 | ferment: Carrot in brine | food; cures |
-| Vinegar `plants:vinegar` | 5 | ferment: Cider | into recipes: Pickled mushrooms, Meat in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar |
-| Pickled mushrooms `plants:pickled_mushrooms` | 6 | recipe: Pickled mushrooms | food |
+| Vinegar `plants:vinegar` | 5 | ferment: Cider | into recipes: Pickled mushrooms, Pickled honey fungus, Pickled chanterelles, Meat in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar |
+| Pickled mushrooms `plants:pickled_mushrooms` | 6 | recipe: Pickled mushrooms, Pickled honey fungus, Pickled chanterelles | food |
 | Thyme sprigs `plants:thyme` | 0 | mow: Wild thyme | into recipes: Dried thyme |
 | Mint sprigs `plants:mint` | 0 | mow: Mint | into recipes: Dried mint |
 | Dried thyme `plants:dried_thyme` | 4 | recipe: Dried thyme | into recipes: Thyme tea, Herbal blend, Healing balm |
@@ -533,10 +547,14 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Mead `plants:mead` | 7 | ferment: Mead wort | food |
 | Honey gingerbread `plants:honey_gingerbread` | 7 | recipe: Honey gingerbread | food; cures |
 | Dried berries `plants:dried_berries` | 4 | recipe: Dried blueberries, Dried raspberries, Dried currants, Dried cranberries, Dried cherries, Dried rowan berries, Dried rosehips | food |
-| Dried mushrooms `plants:dried_mushrooms` | 4 | recipe: Dried mushrooms, Dried morels | food |
+| Dried mushrooms `plants:dried_mushrooms` | 4 | recipe: Dried mushrooms, Dried morels, Dried honey fungus, Dried porcini, Dried chanterelles | food |
 | Pastila `plants:pastila` | 4 | recipe: Apple pastila, Cranberry pastila, Rowan pastila | food; cures |
 | Vegetable stew `plants:vegetable_stew` | 8 | recipe: Vegetable stew | food; cures |
-| Mushroom stew `plants:mushroom_stew` | 8 | recipe: Mushroom stew | food; cures |
+| Mushroom stew `plants:mushroom_stew` | 8 | recipe: Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew | food; cures |
+| Crayfish trap `tools:crayfish_trap` | 2 | recipe: Crayfish trap | stores things: 4 slots |
+| Crayfish `tools:crayfish` | 2 | trap: Crayfish trap | into recipes: Boiled crayfish, Crayfish soup |
+| Boiled crayfish `tools:boiled_crayfish` | 8 | recipe: Boiled crayfish | food; cures |
+| Crayfish soup `tools:crayfish_soup` | 8 | recipe: Crayfish soup | food; cures |
 | Well `tools:well` | 5 | recipe: Well | station |
 | Bucket `tools:bucket` | 5 | recipe: Bucket; empty: Bucket of water | kept in the bag by recipes: Well |
 | Bucket of water `tools:bucket_full` | 5 | fill: Bucket | — |
@@ -558,27 +576,30 @@ chains (by the ways that give the depths), through stations and tools too.
 | Charcoal `materials:charcoal` | Snowman, Copper ingot, Glass, Bloom, Iron ingot, Tin ingot, Gold ingot, Platinum ingot, Silver ingot, Bronze ingot, Steel ingot, Black dye | Snowman, Copper ingot, Glass, Black dye, Tin ingot, Bronze ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Lantern, Compass, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Dutch stove, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Tin ore, Empty lantern, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Mushroom lamp |
 | Cloth `materials:cloth` | Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lanterns, Bed, Rug, Stone bed, Iron chair, Iron bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Tar torch, Tarred cloak, Canvas tent | Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lantern, Bed, Rug, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Canvas tent, Tar torch, Tarred cloak, Iron chair, Iron bed |
 | Copper ingot `materials:copper_bar` | Copper hoe, Ice auger, Copper ring, Bronze ingot, Copper axe, Copper knife, Lantern, Copper needle, Compass, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Wind chime | Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Lantern, Bronze ingot, Compass, Tin ore, Empty lantern, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Tin ingot, Iron ore, Gold ore, Platinum ore, Silver ore, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Dutch stove, Steel ingot, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword |
-| Planks `materials:planks` | Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Copper hoe, Iron hoe, Ice auger, Drum, Gusli, Loom, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Deck boards, Copper axe, Bronze axe, Iron axe, Steel axe, Bell, Rowing boat, Copper knife, Bronze knife, Iron knife, Steel knife, Copper pickaxe, Bronze pickaxe, Iron pickaxe, Steel pickaxe, Rain barrel, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Wooden shovel, Copper shovel, Bronze shovel, Iron shovel, Steel shovel, Sign, Signpost, Wall board, Bronze spear, Iron spear, Copper sword, Bronze sword, Iron sword, Steel sword, Bread in a bowl, Framed flower, Hand quern, Watering can, Dye vat, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2 | Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Drum, Gusli, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Deck boards, Rain barrel, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Watering can, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Copper hoe, Ice auger, Bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper pickaxe, Copper scythe, Copper shovel, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Bronze axe, Bell, Bronze knife, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Watering can with water, Bucket of water, Tin ore, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Smoked meat, Smoked fish, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Pickled mushrooms, Honey, Beeswax, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lantern, Stone bed, Canvas tent, Tar torch, Tarred cloak, Iron chair, Iron bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Bronze ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Oil lamp, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Wax candle, Bone glue, Tar, Nettle salve, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Vegetable stew, Mushroom stew, Healing balm, Steel ingot, Bronze needle, Anvil, Dutch stove, Safe, Iron needle, Iron sickle, Candlestick, Lantern, Green roof tiles, Steel needle, Compass, Empty lantern |
+| Planks `materials:planks` | Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Copper hoe, Iron hoe, Ice auger, Drum, Gusli, Loom, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Deck boards, Copper axe, Bronze axe, Iron axe, Steel axe, Bell, Rowing boat, Copper knife, Bronze knife, Iron knife, Steel knife, Copper pickaxe, Bronze pickaxe, Iron pickaxe, Steel pickaxe, Rain barrel, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Wooden shovel, Copper shovel, Bronze shovel, Iron shovel, Steel shovel, Sign, Signpost, Wall board, Bronze spear, Iron spear, Copper sword, Bronze sword, Iron sword, Steel sword, Bread in a bowl, Framed flower, Hand quern, Straw target, Watering can, Dye vat, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2 | Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Drum, Gusli, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Deck boards, Rain barrel, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Straw target, Watering can, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Copper hoe, Ice auger, Bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper pickaxe, Copper scythe, Copper shovel, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Bronze axe, Bell, Bronze knife, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Watering can with water, Bucket of water, Tin ore, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Smoked meat, Smoked fish, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Pickled mushrooms, Honey, Beeswax, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lantern, Stone bed, Canvas tent, Tar torch, Tarred cloak, Iron chair, Iron bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Bronze ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Oil lamp, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Wax candle, Bone glue, Tar, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Healing balm, Steel ingot, Bronze needle, Anvil, Dutch stove, Safe, Iron needle, Iron sickle, Candlestick, Wilted flowers, Lantern, Green roof tiles, Steel needle, Compass, Empty lantern |
 | Blueberry `plants:blueberry` | Violet dye, Blueberry jam, Dried blueberries | Dried berries, Violet dye, Blueberry jam |
 | Cranberry `plants:cranberry` | Pink dye, Cranberry jam, Dried cranberries, Cranberry pastila | Pink dye, Cranberry jam |
 | Currant `plants:currant` | Currant jam, Dried currants | Currant jam |
-| Carrot `plants:carrot` | Snowman, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Carrot in brine, Vegetable stew | Carrot in brine, Snowman, Clam chowder, Meat stew, Fish soup, Vegetable stew, Sour carrot |
+| Carrot `plants:carrot` | Snowman, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup | Carrot in brine, Snowman, Clam chowder, Meat stew, Fish soup, Vegetable stew, Crayfish soup, Sour carrot |
 | Mushroom `plants:mushroom` | Roast mushrooms, Pickled mushrooms, Dried mushrooms, Mushroom stew | Roast mushrooms, Dried mushrooms, Pickled mushrooms, Mushroom stew |
+| Honey fungus `plants:honey_fungus` | Roast honey fungus, Pickled honey fungus, Dried honey fungus, Honey fungus stew | — |
+| Porcini `plants:porcini` | Roast porcini, Dried porcini, Porcini stew | — |
+| Chanterelles `plants:chanterelle` | Roast chanterelles, Pickled chanterelles, Dried chanterelles, Chanterelle stew | — |
 | Raspberry `plants:raspberry` | Pink dye of raspberries, Raspberry jam, Dried raspberries | Raspberry jam |
-| Turnip `plants:turnip` | Meat stew, Turnip in brine, Vegetable stew, Mushroom stew | Turnip in brine, Meat stew, Vegetable stew, Mushroom stew, Sour turnip |
+| Turnip `plants:turnip` | Meat stew, Turnip in brine, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew | Turnip in brine, Meat stew, Vegetable stew, Mushroom stew, Sour turnip |
 | Crystal `resources:crystal` | Crystal pendant, Gold circlet | Crystal pendant, Gold circlet |
-| Fiber `resources:fiber` | Cord, Bandage, Campfire, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Sling, Torch, Woven pouch, Arrows, Compost from grass, Grass bedding, Tallow candle, Bone-tipped arrows, Flower wreath, Smoker, Wax candle | Cord, Bandage, Woven hat, Flower wreath, Campfire, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Sling, Torch, Woven pouch, Grass bedding, Arrow, Tallow candle, Smoker, Wax candle, Ash, Spruce wreath, Spruce garland, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Live trap, Workbench, Insect net, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Wind chime, Drying rack, Shell beads, Bone amulet, Hide on the wall, Stone axe, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Pearl necklace, Fur sleeping bag, Fur hat, Tooth necklace, Boundary post, Weather vane, Insect case, Big chest, Wooden bow, Smokehouse, Compost bin, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Leather bag, Leather sling, Loom, Barrel, Brine tub, Wall shelf, Raft, Rain barrel, Rain catcher, Watering can, Waterskin, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Cloth, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Glass jar, Canvas tent, Dye vat, Tarred cloak, Bell, Crystal pendant, Poultice, Pumpkin lantern, Floating lantern, Candlestick, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Copper ore, Crystal, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Log, Watering can with water, Waterskin with water, Waterskin with sea water, Bucket of water, Fireflies in a jar, Grey dye, Empty pumpkin lantern, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Bandana, Bed, Rug, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Tar torch, Iron chair, Iron bed, Mushroom lamp, Roast fish, Salted fish, Smoked fish, Fish soup, Cut stone, Kiln, Hide rug, Slate, Setts, Planks, Poncho, Stone bench, Stone table, Insect frame, Bloomery, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Fireplace, Forge, Hatch, Hatch 2×2, Table, Stool, Cupboard, Wide cupboard, Chair, Bench, Bookcase, Wide bookcase, Potter's wheel, Deck boards, Wooden shovel, Wall board, Bread in a bowl, Framed flower, Hand quern, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Lantern, Bronze axe, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Anvil, Dutch stove, Fat, Tooth, Pipe, Bone needle, Copper ingot, Gold circlet, White dye, Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila, Log wall, Charcoal, Tar, Smoked meat, Compost, Kvass wort, Clam chowder, Meat stew, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Tin ore, Empty lantern, Iron ore, Gold ore, Platinum ore, Silver ore, Pickled mushrooms, Honey, Beeswax, Sign, Signpost, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Nettle salve, Bronze ingot, Compass, Healing balm, Snowman, Glass, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Green roof tiles, Brick, Flatbread, Roof tiles, Clay pot, Crucible, Empty oil lamp, Jug, Mugs, Honey gingerbread, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Gold block, Platinum block, Silver block, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Gold goblet, Silver goblet, Iron sickle, Pearl ring, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Oil lamp, Bone glue, Roasted acorns, Primrose tea, Vase of flowers |
-| Cord `materials:cord` | Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Weather vane, Woven pouch, Workbench, Insect net, Insect case, Big chest, Wooden bow, Hood, Linen shirt, Kilt, Linen trousers, Drying rack, Smokehouse, Compost bin, Grass bedding, Fur sleeping bag, Canvas backpack, Bellows, Glass jar, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Stone hoe, Ice pick, Winter rod, Drum, Gusli, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Leather bag, Leather sling, Loom, Coarse cloth, Barrel, Hide on the wall, Brine tub, Door wreath, Wall shelf, Stone axe, Bell, Raft, Flint knife, Stone pickaxe, Wooden pickaxe, Amber pendant, Crystal pendant, Rain barrel, Rain catcher, Stone scythe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Stone sword, Tarred cloak, Hide tent, Canvas tent, Watering can, Waterskin, Pearl necklace, Dye vat, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Wind chime, Wind chime of shells | Spruce wreath, Spruce garland, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Insect net, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Wind chime, Drying rack, Shell beads, Bone amulet, Hide on the wall, Stone axe, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Pearl necklace, Fur sleeping bag, Fur hat, Tooth necklace, Boundary post, Weather vane, Insect case, Big chest, Wooden bow, Smokehouse, Compost bin, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Leather bag, Leather sling, Loom, Barrel, Brine tub, Wall shelf, Raft, Rain barrel, Rain catcher, Watering can, Waterskin, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Cloth, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Glass jar, Canvas tent, Dye vat, Tarred cloak, Bell, Crystal pendant, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Copper ore, Crystal, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Log, Watering can with water, Waterskin with water, Waterskin with sea water, Bucket of water, Fireflies in a jar, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Bandana, Floating lantern, Bed, Rug, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Tar torch, Iron chair, Iron bed, Mushroom lamp, Roast fish, Salted fish, Smoked fish, Fish soup, Cut stone, Arrow, Kiln, Hide rug, Slate, Setts, Planks, Poncho, Stone bench, Stone table, Insect frame, Bloomery, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Fireplace, Forge, Hatch, Hatch 2×2, Table, Stool, Cupboard, Wide cupboard, Chair, Bench, Bookcase, Wide bookcase, Potter's wheel, Deck boards, Wooden shovel, Wall board, Bread in a bowl, Framed flower, Hand quern, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Lantern, Bronze axe, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Anvil, Dutch stove, Fat, Tooth, Pipe, Bone needle, Pumpkin lantern, Copper ingot, Gold circlet, White dye, Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila, Log wall, Charcoal, Tar, Smoked meat, Compost, Kvass wort, Clam chowder, Meat stew, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Tin ore, Empty lantern, Iron ore, Gold ore, Platinum ore, Silver ore, Empty pumpkin lantern, Pickled mushrooms, Honey, Beeswax, Sign, Signpost, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Tallow candle, Nettle salve, Bronze ingot, Compass, Healing balm, Snowman, Glass, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Green roof tiles, Brick, Flatbread, Roof tiles, Clay pot, Crucible, Empty oil lamp, Jug, Mugs, Honey gingerbread, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Gold block, Platinum block, Silver block, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Gold goblet, Silver goblet, Iron sickle, Candlestick, Pearl ring, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Wax candle, Oil lamp, Bone glue, Roasted acorns, Primrose tea, Vase of flowers, Smoker |
+| Fiber `resources:fiber` | Cord, Bandage, Campfire, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Sling, Torch, Woven pouch, Arrows, Compost from grass, Grass bedding, Tallow candle, Bone-tipped arrows, Bouquet, Wreath of wild flowers, Flower wreath, Straw target, Straw dummy, Smoker, Wax candle | Cord, Bandage, Woven hat, Bouquet, Wreath of wild flowers, Flower wreath, Campfire, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Sling, Torch, Woven pouch, Grass bedding, Arrow, Tallow candle, Straw target, Straw dummy, Smoker, Wax candle, Ash, Spruce wreath, Spruce garland, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Live trap, Workbench, Insect net, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Crayfish trap, Wind chime, Drying rack, Shell beads, Bone amulet, Hide on the wall, Stone axe, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Pearl necklace, Fur sleeping bag, Fur hat, Tooth necklace, Boundary post, Weather vane, Insect case, Big chest, Wooden bow, Smokehouse, Compost bin, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Leather bag, Leather sling, Loom, Barrel, Brine tub, Wall shelf, Raft, Rain barrel, Rain catcher, Watering can, Waterskin, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Cloth, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Glass jar, Canvas tent, Dye vat, Tarred cloak, Bell, Crystal pendant, Poultice, Vase of flowers, Pumpkin lantern, Floating lantern, Candlestick, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Copper ore, Crystal, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Crayfish, Log, Watering can with water, Waterskin with water, Waterskin with sea water, Bucket of water, Fireflies in a jar, Wilted flowers, Grey dye, Empty pumpkin lantern, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Bandana, Bed, Rug, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Tar torch, Iron chair, Iron bed, Mushroom lamp, Roast fish, Salted fish, Smoked fish, Fish soup, Cut stone, Kiln, Hide rug, Slate, Setts, Planks, Poncho, Stone bench, Stone table, Insect frame, Bloomery, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Fireplace, Forge, Hatch, Hatch 2×2, Table, Stool, Cupboard, Wide cupboard, Chair, Bench, Bookcase, Wide bookcase, Potter's wheel, Deck boards, Wooden shovel, Wall board, Bread in a bowl, Framed flower, Hand quern, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Lantern, Bronze axe, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Anvil, Dutch stove, Fat, Tooth, Pipe, Bone needle, Copper ingot, Gold circlet, White dye, Boiled crayfish, Crayfish soup, Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila, Log wall, Charcoal, Tar, Smoked meat, Compost, Kvass wort, Clam chowder, Meat stew, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Tin ore, Empty lantern, Iron ore, Gold ore, Platinum ore, Silver ore, Pickled mushrooms, Honey, Beeswax, Sign, Signpost, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Nettle salve, Bronze ingot, Compass, Healing balm, Snowman, Glass, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Green roof tiles, Brick, Flatbread, Roof tiles, Clay pot, Crucible, Empty oil lamp, Jug, Mugs, Honey gingerbread, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Gold block, Platinum block, Silver block, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Gold goblet, Silver goblet, Iron sickle, Pearl ring, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Oil lamp, Bone glue, Roasted acorns, Primrose tea |
+| Cord `materials:cord` | Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Weather vane, Woven pouch, Workbench, Insect net, Insect case, Big chest, Wooden bow, Hood, Linen shirt, Kilt, Linen trousers, Drying rack, Smokehouse, Compost bin, Grass bedding, Fur sleeping bag, Canvas backpack, Bellows, Glass jar, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Stone hoe, Ice pick, Winter rod, Drum, Gusli, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Leather bag, Leather sling, Loom, Coarse cloth, Barrel, Hide on the wall, Brine tub, Door wreath, Wall shelf, Stone axe, Bell, Raft, Flint knife, Stone pickaxe, Wooden pickaxe, Amber pendant, Crystal pendant, Rain barrel, Rain catcher, Stone scythe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Stone sword, Tarred cloak, Hide tent, Canvas tent, Straw target, Straw dummy, Watering can, Waterskin, Pearl necklace, Dye vat, Fermenting barrel, Log hive, Frame hive, Crayfish trap, Well, Bucket, Wind chime, Wind chime of shells | Spruce wreath, Spruce garland, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Insect net, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Crayfish trap, Wind chime, Drying rack, Shell beads, Bone amulet, Hide on the wall, Stone axe, Stone pickaxe, Amber pendant, Stone scythe, Stone sword, Pearl necklace, Fur sleeping bag, Fur hat, Tooth necklace, Boundary post, Weather vane, Insect case, Big chest, Wooden bow, Smokehouse, Compost bin, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Leather bag, Leather sling, Loom, Barrel, Brine tub, Wall shelf, Raft, Rain barrel, Rain catcher, Straw target, Straw dummy, Watering can, Waterskin, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Cloth, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Glass jar, Canvas tent, Dye vat, Tarred cloak, Bell, Crystal pendant, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Copper ore, Crystal, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Crayfish, Log, Watering can with water, Waterskin with water, Waterskin with sea water, Bucket of water, Fireflies in a jar, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Bandana, Floating lantern, Bed, Rug, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Tar torch, Iron chair, Iron bed, Mushroom lamp, Roast fish, Salted fish, Smoked fish, Fish soup, Cut stone, Arrow, Kiln, Hide rug, Slate, Setts, Planks, Poncho, Stone bench, Stone table, Insect frame, Bloomery, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Fireplace, Forge, Hatch, Hatch 2×2, Table, Stool, Cupboard, Wide cupboard, Chair, Bench, Bookcase, Wide bookcase, Potter's wheel, Deck boards, Wooden shovel, Wall board, Bread in a bowl, Framed flower, Hand quern, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Lantern, Bronze axe, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Anvil, Dutch stove, Fat, Tooth, Pipe, Bone needle, Pumpkin lantern, Copper ingot, Gold circlet, White dye, Boiled crayfish, Crayfish soup, Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila, Log wall, Charcoal, Tar, Smoked meat, Compost, Kvass wort, Clam chowder, Meat stew, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Tin ore, Empty lantern, Iron ore, Gold ore, Platinum ore, Silver ore, Empty pumpkin lantern, Pickled mushrooms, Honey, Beeswax, Sign, Signpost, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Tallow candle, Nettle salve, Bronze ingot, Compass, Healing balm, Snowman, Glass, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Green roof tiles, Brick, Flatbread, Roof tiles, Clay pot, Crucible, Empty oil lamp, Jug, Mugs, Honey gingerbread, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Gold block, Platinum block, Silver block, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Gold goblet, Silver goblet, Iron sickle, Candlestick, Pearl ring, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Wax candle, Oil lamp, Bone glue, Roasted acorns, Vase of flowers, Primrose tea, Smoker, Wilted flowers |
 | Moss `plants:moss` | Bandage, Poultice, Healing balm | Bandage, Poultice, Healing balm |
 | Salt `resources:salt` | Salted meat, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Turnip in brine, Carrot in brine | Turnip in brine, Carrot in brine, Salted meat, Salted fish, Sour turnip, Sour carrot |
 | Sand `resources:sand` | Glass, Raw crucible | Glass, Raw crucible, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Lantern, Compass, Crucible, Fireflies in a jar, Empty lantern, Mushroom lamp, Bronze ingot, Steel ingot, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Iron ore, Gold ore, Platinum ore, Silver ore, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Dutch stove, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick |
-| Clay `resources:clay` | Bloomery, Cellar bin, Smokehouse, Fireplace, Forge, Kiln, Brick, Dutch stove, Raw pot, Raw crucible, Raw oil lamp, Roof tiles | Kiln, Brick, Roof tiles, Bloomery, Cellar bin, Smokehouse, Fireplace, Forge, Raw pot, Raw crucible, Raw oil lamp, Dutch stove, Green roof tiles, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Flatbread, Charcoal, Tar, Honey gingerbread, Bloom, Steel ingot, Smoked meat, Smoked fish, Copper ingot, Glass, Tin ingot, Bronze ingot, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Oil lamp, Bone glue, Nettle salve, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Healing balm, Bread in a bowl, Kvass wort, Snowman, Rowing boat, Lantern, Tar torch, Tarred cloak, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Compass, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Beer, Kvass, Empty lantern, Tin ore, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Mushroom lamp |
+| Clay `resources:clay` | Bloomery, Cellar bin, Smokehouse, Fireplace, Forge, Kiln, Brick, Dutch stove, Raw pot, Raw crucible, Raw oil lamp, Roof tiles | Kiln, Brick, Roof tiles, Bloomery, Cellar bin, Smokehouse, Fireplace, Forge, Raw pot, Raw crucible, Raw oil lamp, Dutch stove, Green roof tiles, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Flatbread, Charcoal, Tar, Honey gingerbread, Bloom, Steel ingot, Smoked meat, Smoked fish, Copper ingot, Glass, Tin ingot, Bronze ingot, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Oil lamp, Bone glue, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Healing balm, Bread in a bowl, Kvass wort, Snowman, Rowing boat, Lantern, Tar torch, Tarred cloak, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Compass, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Wilted flowers, Beer, Kvass, Empty lantern, Tin ore, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Mushroom lamp |
 | Seashell `materials:seashell` | Shell beads, Wind chime of shells | Wind chime, Shell beads |
-| Stone `resources:stone` | Pebbles, Cut stone, Bloomery, Smokehouse, Fireplace, Forge, Ice pick, Kiln, Brine tub, Potter's wheel, Slate, Well | Pebbles, Ice pick, Cut stone, Kiln, Slate, Bloomery, Smokehouse, Fireplace, Forge, Brine tub, Potter's wheel, Well, Setts, Stone bench, Stone table, Hand quern, Stone bed, Sundial, Brick, Flatbread, Roof tiles, Charcoal, Clay pot, Crucible, Empty oil lamp, Jug, Mugs, Tar, Honey gingerbread, Green roof tiles, Bloom, Steel ingot, Smoked meat, Smoked fish, Copper ingot, Glass, Tin ingot, Bronze ingot, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Raw pot, Raw crucible, Raw oil lamp, Oil lamp, Sunflower oil, Dutch stove, Bread in a bowl, Kvass wort, Snowman, Black dye, Bone glue, Nettle salve, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Fish soup, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Healing balm, Rowing boat, Lantern, Tar torch, Tarred cloak, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Copper sword, Compass, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Kvass, Beer, Empty lantern, Tin ore, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Mushroom lamp |
-| Flint `resources:flint` | Fishing rod, Arrows, Stone hoe, Winter rod, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword | Fishing rod, Stone hoe, Winter rod, Flint knife, Stone sickle, Flint spear, Arrow, Stone axe, Stone pickaxe, Stone scythe, Stone sword, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Log, Roast fish, Salted fish, Smoked fish, Fish soup, Fat, Tooth, Pipe, Shell beads, Bone amulet, Bone needle, Amber pendant, Pearl necklace, Tooth necklace, Pumpkin lantern, Planks, Log wall, Deck boards, Log hive, Boundary post, Weather vane, Charcoal, Raft, Well, Tar, Anvil, Empty pumpkin lantern, Leather, Tallow candle, Nettle salve, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Drum, Gusli, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Rain barrel, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Watering can, Fermenting barrel, Frame hive, Bucket, Copper hoe, Ice auger, Bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper pickaxe, Copper scythe, Copper shovel, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Bronze axe, Bell, Bronze knife, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Honeycomb, Bee colony, Snowman, Copper ingot, Glass, Black dye, Tin ingot, Bronze ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Lantern, Tar torch, Tarred cloak, Fur sleeping bag, Fur hat, Poncho, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Waterskin, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Canvas tent, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Watering can with water, Bucket of water, Tin ore, Iron ore, Gold ore, Platinum ore, Silver ore, Empty lantern, Gold block, Platinum block, Silver block, Iron chair, Iron bed, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Crystal pendant, Gold circlet, Gold goblet, Silver goblet, Iron sickle, Candlestick, Pearl ring, Compass, Rain catcher, Composite bow, Floating lantern, Healing balm, Waterskin with water, Waterskin with sea water, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honey, Beeswax, Copper ring, Copper needle, Copper sickle, Sundial, Glass jar, Bronze needle, Dutch stove, Smoked meat, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Fireflies in a jar, Kvass wort, Clam chowder, Meat stew, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Pickled mushrooms, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Honey gingerbread, Wax candle, Mushroom lamp, Stone bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Green roof tiles, Oil lamp, Bone glue, Roasted acorns, Primrose tea, Vase of flowers, Smoker |
-| Branch `resources:branch` | Campfire, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Wattle, Snowman, Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Torch, Live trap, Workbench, Insect net, Arrows, Drying rack, Roast meat, Compost bin, Floating lanterns, Stone hoe, Ice pick, Winter rod, Pipe, Loom, Hide on the wall, Door wreath, Potter's wheel, Bone glue, Sundew glue, Stone axe, Bone-tipped arrows, Flint knife, Stone pickaxe, Wooden pickaxe, Rain catcher, Stone scythe, Wooden scythe, Wooden shovel, Stone sickle, Copper sickle, Iron sickle, Sign, Signpost, Snowshoes, Flint spear, Wooden sword, Stone sword, Hand quern, Tar torch, Hide tent, Canvas tent, Baked clams, Baked mussels, Fermenting barrel, Frame hive, Smoker | Campfire, Wattle, Spruce wreath, Spruce garland, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Torch, Live trap, Workbench, Insect net, Roast meat, Stone hoe, Ice pick, Winter rod, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Baked shellfish, Pearl, Arrow, Drying rack, Pipe, Hide on the wall, Stone axe, Stone pickaxe, Stone scythe, Stone sword, Roast fish, Boundary post, Compost bin, Loom, Potter's wheel, Rain catcher, Wooden shovel, Sign, Signpost, Hand quern, Fermenting barrel, Frame hive, Snowman, Floating lantern, Copper sickle, Canvas tent, Bone glue, Smoker, Tar torch, Iron sickle, Ash, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Copper ore, Crystal, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Log, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Pearl necklace, Pearl ring, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Composite bow, Grey dye, Salted fish, Smoked fish, Fish soup, Cut stone, Kiln, Hide rug, Slate, Setts, Planks, Fur hat, Poncho, Stone bench, Stone table, Insect frame, Insect case, Big chest, Bloomery, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Fireplace, Forge, Bellows, Hatch, Hatch 2×2, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Deck boards, Rain barrel, Wall board, Bread in a bowl, Framed flower, Watering can, Well, Bucket, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Glass jar, Copper hoe, Ice auger, Copper ring, Bed, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Sundial, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Lantern, Tarred cloak, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Anvil, Dutch stove, Fat, Tooth, Shell beads, Bone amulet, Bone needle, Amber pendant, Tooth necklace, Pumpkin lantern, Copper ingot, Crystal pendant, Gold circlet, White dye, Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila, Log wall, Log hive, Weather vane, Charcoal, Raft, Tar, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Watering can with water, Bucket of water, Fireflies in a jar, Tin ore, Empty lantern, Iron ore, Gold ore, Platinum ore, Silver ore, Empty pumpkin lantern, Pickled mushrooms, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Mushroom lamp, Tallow candle, Nettle salve, Bronze ingot, Compass, Leather bag, Leather sling, Waterskin, Canvas backpack, Thyme tea, Herbal blend, Healing balm, Mint tea, Fireweed tea, Honeycomb, Bee colony, Glass, Black dye, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Iron chair, Iron bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Brick, Flatbread, Roof tiles, Honey gingerbread, Green roof tiles, Smoked meat, Gold block, Platinum block, Silver block, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Gold goblet, Silver goblet, Candlestick, Fur sleeping bag, Waterskin with water, Waterskin with sea water, Oil lamp, Honey, Beeswax, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Yellow dye, Pink dye, Violet dye, Brown dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Kvass wort, Mead wort, Wax candle |
-| Log `resources:log` | Log wall, Boundary post, Weather vane, Anvil, Charcoal, Tar, Planks, Raft, Log hive, Well | Log wall, Boundary post, Weather vane, Charcoal, Raft, Log hive, Well, Tar, Anvil, Snowman, Copper ingot, Glass, Black dye, Tin ingot, Bronze ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Honeycomb, Bee colony, Rowing boat, Lantern, Tar torch, Tarred cloak, Empty lantern, Gold block, Platinum block, Silver block, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Steel axe, Iron knife, Steel knife, Iron needle, Steel needle, Iron pickaxe, Steel pickaxe, Gold ring, Silver ring, Crystal pendant, Gold circlet, Gold goblet, Silver goblet, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron sickle, Iron spear, Iron sword, Steel sword, Candlestick, Pearl ring, Compass, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Dutch stove, Honey, Beeswax, Tin ore, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Mushroom lamp, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Wax candle, Mead |
-| Roach `animals:roach` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | Roast fish, Salted fish, Smoked fish, Fish soup |
+| Stone `resources:stone` | Pebbles, Cut stone, Bloomery, Smokehouse, Fireplace, Forge, Ice pick, Kiln, Brine tub, Potter's wheel, Slate, Well | Pebbles, Ice pick, Cut stone, Kiln, Slate, Bloomery, Smokehouse, Fireplace, Forge, Brine tub, Potter's wheel, Well, Setts, Stone bench, Stone table, Hand quern, Stone bed, Sundial, Brick, Flatbread, Roof tiles, Charcoal, Clay pot, Crucible, Empty oil lamp, Jug, Mugs, Tar, Honey gingerbread, Green roof tiles, Bloom, Steel ingot, Smoked meat, Smoked fish, Copper ingot, Glass, Tin ingot, Bronze ingot, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Raw pot, Raw crucible, Raw oil lamp, Oil lamp, Sunflower oil, Dutch stove, Bread in a bowl, Kvass wort, Snowman, Black dye, Bone glue, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Healing balm, Rowing boat, Lantern, Tar torch, Tarred cloak, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Copper sword, Compass, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Kvass, Wilted flowers, Beer, Empty lantern, Tin ore, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Mushroom lamp |
+| Flint `resources:flint` | Fishing rod, Arrows, Stone hoe, Winter rod, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword | Fishing rod, Stone hoe, Winter rod, Flint knife, Stone sickle, Flint spear, Arrow, Stone axe, Stone pickaxe, Stone scythe, Stone sword, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Log, Roast fish, Salted fish, Smoked fish, Fish soup, Fat, Tooth, Pipe, Shell beads, Bone amulet, Bone needle, Amber pendant, Pearl necklace, Tooth necklace, Pumpkin lantern, Planks, Log wall, Deck boards, Log hive, Boundary post, Weather vane, Charcoal, Raft, Straw dummy, Well, Tar, Anvil, Empty pumpkin lantern, Leather, Tallow candle, Nettle salve, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Drum, Gusli, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Rain barrel, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Straw target, Watering can, Fermenting barrel, Frame hive, Bucket, Copper hoe, Ice auger, Bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper pickaxe, Copper scythe, Copper shovel, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Bronze axe, Bell, Bronze knife, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Honeycomb, Bee colony, Snowman, Copper ingot, Glass, Black dye, Tin ingot, Bronze ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Lantern, Tar torch, Tarred cloak, Fur sleeping bag, Fur hat, Poncho, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Waterskin, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Canvas tent, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Watering can with water, Bucket of water, Tin ore, Iron ore, Gold ore, Platinum ore, Silver ore, Empty lantern, Gold block, Platinum block, Silver block, Iron chair, Iron bed, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Crystal pendant, Gold circlet, Gold goblet, Silver goblet, Iron sickle, Candlestick, Pearl ring, Compass, Rain catcher, Composite bow, Floating lantern, Healing balm, Waterskin with water, Waterskin with sea water, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honey, Beeswax, Copper ring, Copper needle, Copper sickle, Sundial, Glass jar, Bronze needle, Dutch stove, Smoked meat, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Fireflies in a jar, Kvass wort, Clam chowder, Meat stew, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Pickled mushrooms, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Honey gingerbread, Wax candle, Mushroom lamp, Stone bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Green roof tiles, Oil lamp, Bone glue, Roasted acorns, Vase of flowers, Primrose tea, Smoker, Wilted flowers |
+| Branch `resources:branch` | Campfire, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Wattle, Snowman, Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Torch, Live trap, Workbench, Insect net, Arrows, Drying rack, Roast meat, Compost bin, Floating lanterns, Stone hoe, Ice pick, Winter rod, Pipe, Loom, Hide on the wall, Door wreath, Potter's wheel, Bone glue, Sundew glue, Stone axe, Bone-tipped arrows, Flint knife, Stone pickaxe, Wooden pickaxe, Rain catcher, Stone scythe, Wooden scythe, Wooden shovel, Stone sickle, Copper sickle, Iron sickle, Sign, Signpost, Snowshoes, Flint spear, Wooden sword, Stone sword, Hand quern, Tar torch, Hide tent, Canvas tent, Baked clams, Baked mussels, Fermenting barrel, Frame hive, Smoker, Crayfish trap | Campfire, Wattle, Spruce wreath, Spruce garland, Fence, Wicket, Gate, Fish trap, Fishing rod, Ladder, Bird snare, Torch, Live trap, Workbench, Insect net, Roast meat, Stone hoe, Ice pick, Winter rod, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Snowshoes, Flint spear, Wooden sword, Hide tent, Baked shellfish, Pearl, Crayfish trap, Arrow, Drying rack, Pipe, Hide on the wall, Stone axe, Stone pickaxe, Stone scythe, Stone sword, Roast fish, Boundary post, Compost bin, Loom, Potter's wheel, Rain catcher, Wooden shovel, Sign, Signpost, Hand quern, Fermenting barrel, Frame hive, Snowman, Floating lantern, Copper sickle, Canvas tent, Bone glue, Smoker, Tar torch, Iron sickle, Ash, Perch, Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Copper ore, Crystal, Ice, Ammonite, Fossil bone, Leaf imprint, Geode, Chalk, Crayfish, Log, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Pearl necklace, Pearl ring, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Composite bow, Grey dye, Salted fish, Smoked fish, Fish soup, Cut stone, Kiln, Hide rug, Slate, Setts, Planks, Fur hat, Poncho, Stone bench, Stone table, Insect frame, Insect case, Big chest, Bloomery, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Fireplace, Forge, Bellows, Hatch, Hatch 2×2, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Drum, Gusli, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Deck boards, Rain barrel, Wall board, Bread in a bowl, Framed flower, Straw target, Straw dummy, Watering can, Well, Bucket, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Glass jar, Copper hoe, Ice auger, Copper ring, Bed, Stone bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Sundial, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Lantern, Tarred cloak, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Anvil, Dutch stove, Fat, Tooth, Shell beads, Bone amulet, Bone needle, Amber pendant, Tooth necklace, Pumpkin lantern, Copper ingot, Crystal pendant, Gold circlet, White dye, Boiled crayfish, Crayfish soup, Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried berries, Dried mushrooms, Pastila, Log wall, Log hive, Weather vane, Charcoal, Raft, Tar, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Watering can with water, Bucket of water, Fireflies in a jar, Tin ore, Empty lantern, Iron ore, Gold ore, Platinum ore, Silver ore, Empty pumpkin lantern, Pickled mushrooms, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Mushroom lamp, Tallow candle, Nettle salve, Bronze ingot, Compass, Leather bag, Leather sling, Waterskin, Canvas backpack, Thyme tea, Herbal blend, Healing balm, Mint tea, Fireweed tea, Honeycomb, Bee colony, Glass, Black dye, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Iron chair, Iron bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Brick, Flatbread, Roof tiles, Honey gingerbread, Green roof tiles, Smoked meat, Gold block, Platinum block, Silver block, Safe, Iron needle, Steel needle, Gold ring, Silver ring, Gold goblet, Silver goblet, Candlestick, Fur sleeping bag, Waterskin with water, Waterskin with sea water, Oil lamp, Honey, Beeswax, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Yellow dye, Pink dye, Violet dye, Brown dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Kvass wort, Mead wort, Wilted flowers, Wax candle |
+| Log `resources:log` | Log wall, Boundary post, Weather vane, Anvil, Charcoal, Tar, Planks, Raft, Straw dummy, Log hive, Well | Log wall, Boundary post, Weather vane, Charcoal, Raft, Straw dummy, Log hive, Well, Tar, Anvil, Snowman, Copper ingot, Glass, Black dye, Tin ingot, Bronze ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Steel ingot, Honeycomb, Bee colony, Rowing boat, Lantern, Tar torch, Tarred cloak, Empty lantern, Gold block, Platinum block, Silver block, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Steel axe, Iron knife, Steel knife, Iron needle, Steel needle, Iron pickaxe, Steel pickaxe, Gold ring, Silver ring, Crystal pendant, Gold circlet, Gold goblet, Silver goblet, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron sickle, Iron spear, Iron sword, Steel sword, Candlestick, Pearl ring, Compass, Copper hoe, Ice auger, Copper ring, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Sundial, Copper sword, Glass jar, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Dutch stove, Honey, Beeswax, Tin ore, Fireflies in a jar, Iron ore, Gold ore, Platinum ore, Silver ore, Mushroom lamp, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Wax candle, Mead |
+| Roach `animals:roach` | Crayfish trap, Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | Roast fish, Salted fish, Smoked fish, Fish soup |
 | Pike `animals:pike` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
 | Salmon `animals:salmon` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
 | Cod `animals:cod` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
@@ -586,22 +607,22 @@ chains (by the ways that give the depths), through stations and tools too.
 | Catfish `animals:catfish` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
 | Burbot `animals:burbot` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
 | Tench `animals:tench` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
-| Perch `animals:perch` | Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
+| Perch `animals:perch` | Crayfish trap, Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar | — |
 | Apple `plants:apple` | Apple juice, Apple jam, Apple pastila, Cranberry pastila, Rowan pastila | Apple juice, Pastila, Apple jam, Cider, Vinegar, Pickled mushrooms |
 | Cherries `plants:cherry` | Cherry jam, Dried cherries | Cherry jam |
 | Acorn `plants:acorn` | Roasted acorns, Brown dye | Roasted acorns, Brown dye |
 | Rowan `plants:rowan` | Spruce wreath, Spruce garland, Rowan jam, Dried rowan berries, Rowan pastila | Spruce wreath, Spruce garland, Rowan jam |
 | Cone `plants:cone` | Spruce wreath, Spruce garland | Spruce wreath, Spruce garland |
-| Bait `tools:bait` | Fishing rod, Winter rod, Fish trap | — |
+| Bait `tools:bait` | Fishing rod, Winter rod, Fish trap, Crayfish trap | — |
 | Pebbles `tools:sling_stone` | Sling, Leather sling | — |
 | Cut stone `materials:cut_stone` | Setts, Stone bench, Stone table, Stone bed, Sundial, Hand quern | Setts, Stone bench, Stone table, Hand quern, Stone bed, Sundial, Sunflower oil |
 | Arrow `tools:arrow` | Wooden bow, Composite bow | — |
-| Raw meat `animals:raw_meat` | Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat in vinegar | Roast meat, Salted meat, Jerky, Smoked meat, Meat stew |
-| Hide `animals:hide` | Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Drum, Hide rug, Hide on the wall, Snowshoes, Hide tent | Snowshoes, Hide tent, Hide rug, Hide on the wall, Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Drum, Bellows, Leather trousers, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Canvas backpack, Composite bow, Waterskin with water, Waterskin with sea water, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Kvass, Beer, Mead, Green roof tiles |
-| Bone `animals:bone` | Bone amulet, Bone glue, Composite bow, Bone-tipped arrows, Bone needle | Bone amulet, Bone needle, Bone glue, Composite bow, Fur sleeping bag, Fur hat, Poncho, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Waterskin, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Canvas tent, Tarred cloak, Waterskin with water, Waterskin with sea water, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Kvass, Beer, Mead, Green roof tiles |
-| Fat `animals:fat` | Leather, Tallow candle, Nettle salve | Leather, Tallow candle, Nettle salve, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Canvas backpack, Composite bow, Pumpkin lantern, Floating lantern, Candlestick, Healing balm, Waterskin with water, Waterskin with sea water, Empty pumpkin lantern, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Kvass, Beer, Mead, Green roof tiles |
-| Leather `materials:leather` | Canvas backpack, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Composite bow, Rain catcher, Waterskin | Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Canvas backpack, Composite bow, Waterskin with water, Waterskin with sea water, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Kvass, Beer, Mead, Green roof tiles |
-| Driftwood `resources:driftwood` | Plank of driftwood, Wind chime of shells | Wind chime, Planks, Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Drum, Gusli, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Deck boards, Rain barrel, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Watering can, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Copper hoe, Ice auger, Bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper pickaxe, Copper scythe, Copper shovel, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Bronze axe, Bell, Bronze knife, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Watering can with water, Bucket of water, Tin ore, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Smoked meat, Smoked fish, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Pickled mushrooms, Honey, Beeswax, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lantern, Stone bed, Canvas tent, Tar torch, Tarred cloak, Iron chair, Iron bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Bronze ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Oil lamp, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Wax candle, Bone glue, Tar, Nettle salve, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Vegetable stew, Mushroom stew, Healing balm, Steel ingot, Bronze needle, Anvil, Dutch stove, Safe, Iron needle, Iron sickle, Candlestick, Lantern, Green roof tiles, Steel needle, Compass, Empty lantern |
+| Raw meat `animals:raw_meat` | Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat in vinegar | Roast meat, Salted meat, Jerky, Smoked meat, Meat stew |
+| Hide `animals:hide` | Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Drum, Hide rug, Hide on the wall, Snowshoes, Hide tent | Snowshoes, Hide tent, Hide rug, Hide on the wall, Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Drum, Bellows, Leather trousers, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Canvas backpack, Composite bow, Waterskin with water, Waterskin with sea water, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Kvass, Beer, Mead, Green roof tiles |
+| Bone `animals:bone` | Bone amulet, Bone glue, Composite bow, Bone-tipped arrows, Bone needle | Bone amulet, Bone needle, Bone glue, Composite bow, Fur sleeping bag, Fur hat, Poncho, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Waterskin, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Canvas tent, Tarred cloak, Waterskin with water, Waterskin with sea water, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Kvass, Beer, Mead, Green roof tiles |
+| Fat `animals:fat` | Leather, Tallow candle, Nettle salve | Leather, Tallow candle, Nettle salve, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Canvas backpack, Composite bow, Pumpkin lantern, Floating lantern, Candlestick, Healing balm, Waterskin with water, Waterskin with sea water, Empty pumpkin lantern, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Kvass, Beer, Mead, Green roof tiles |
+| Leather `materials:leather` | Canvas backpack, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Composite bow, Rain catcher, Waterskin | Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Canvas backpack, Composite bow, Waterskin with water, Waterskin with sea water, Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Kvass, Beer, Mead, Green roof tiles |
+| Driftwood `resources:driftwood` | Plank of driftwood, Wind chime of shells | Wind chime, Planks, Weather vane, Insect frame, Insect case, Big chest, Wooden bow, Cellar bin, Chest, Door, Door 2×2, Door 2×3, Gate 3×3, Smokehouse, Compost bin, Bellows, Hatch, Hatch 2×2, Drum, Gusli, Loom, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Wall shelf, Potter's wheel, Deck boards, Rain barrel, Wooden shovel, Sign, Signpost, Wall board, Bread in a bowl, Framed flower, Hand quern, Straw target, Watering can, Fermenting barrel, Log hive, Frame hive, Well, Bucket, Copper hoe, Ice auger, Bed, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Copper axe, Copper knife, Copper pickaxe, Copper scythe, Copper shovel, Copper sword, Dye vat, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2, Rowing boat, Bronze axe, Bell, Bronze knife, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron hoe, Iron axe, Steel axe, Iron knife, Steel knife, Iron pickaxe, Steel pickaxe, Iron scythe, Steel scythe, Iron shovel, Steel shovel, Iron spear, Iron sword, Steel sword, Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush, Madder root, Watering can with water, Bucket of water, Tin ore, Iron ore, Gold ore, Platinum ore, Silver ore, Composite bow, Cider, Sour turnip, Sour carrot, Vinegar, Kvass, Beer, Mead, Honeycomb, Bee colony, Smoked meat, Smoked fish, Compost, Cloth, Rug, Raw pot, Raw crucible, Raw oil lamp, Red dye, Sunflower oil, Tin ingot, Bloom, Gold ingot, Platinum ingot, Silver ingot, Pickled mushrooms, Honey, Beeswax, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Canvas backpack, Floating lantern, Stone bed, Canvas tent, Tar torch, Tarred cloak, Iron chair, Iron bed, Clay pot, Jug, Mugs, Crucible, Empty oil lamp, Bronze ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Oil lamp, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Wax candle, Bone glue, Tar, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Healing balm, Steel ingot, Bronze needle, Anvil, Dutch stove, Safe, Iron needle, Iron sickle, Candlestick, Wilted flowers, Lantern, Green roof tiles, Steel needle, Compass, Empty lantern |
 | Seaweed `resources:seaweed` | Dried seaweed, Compost from seaweed | Dried seaweed |
 | Tallow candle `tools:tallow_candle` | Empty pumpkin lantern, Pumpkin lantern, Floating lanterns, Candlestick | Pumpkin lantern, Floating lantern, Candlestick, Empty pumpkin lantern |
 | Pumpkin `plants:pumpkin` | Baked pumpkin, Pumpkin lantern | Baked pumpkin, Pumpkin lantern, Empty pumpkin lantern |
@@ -610,28 +631,30 @@ chains (by the ways that give the depths), through stations and tools too.
 | Gold ingot `materials:gold_bar` | Gold block, Gold ring, Gold circlet, Gold goblet | Gold block, Gold ring, Gold circlet, Gold goblet |
 | Silver ingot `materials:silver_bar` | Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring | Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring |
 | Fluffy yarn `animals:wool_yarn` | Cloth from yarn, Poncho | Poncho |
-| Raw pot `tools:raw_pot` | Clay pot, Jug, Mugs | Clay pot, Jug, Mugs, Bone glue, Tar, Nettle salve, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Healing balm, Beer, Composite bow, Rowing boat, Lantern, Tar torch, Tarred cloak, Green roof tiles, Empty lantern |
-| Clay pot `tools:pot` | Vase of flowers, Smoker | Bone glue, Tar, Nettle salve, Roasted acorns, Primrose tea, Vase of flowers, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Healing balm, Beer, Composite bow, Rowing boat, Lantern, Tar torch, Tarred cloak, Green roof tiles, Empty lantern |
+| Raw pot `tools:raw_pot` | Clay pot, Jug, Mugs | Clay pot, Jug, Mugs, Bone glue, Tar, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Healing balm, Wilted flowers, Beer, Composite bow, Rowing boat, Lantern, Tar torch, Tarred cloak, Green roof tiles, Empty lantern |
+| Clay pot `tools:pot` | Vase with a bouquet, Vase of flowers, Smoker | Bone glue, Tar, Nettle salve, Roasted acorns, Vase of flowers, Primrose tea, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Smoker, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Healing balm, Wilted flowers, Beer, Composite bow, Rowing boat, Lantern, Tar torch, Tarred cloak, Green roof tiles, Empty lantern |
 | Bronze ingot `materials:bronze_bar` | Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword | Bronze axe, Bell, Bronze knife, Bronze needle, Bronze pickaxe, Bronze scythe, Bronze shovel, Bronze spear, Bronze sword, Iron ore, Gold ore, Platinum ore, Silver ore, Bloom, Gold ingot, Platinum ingot, Silver ingot, Iron ingot, Gold block, Gold ring, Gold circlet, Gold goblet, Platinum block, Silver block, Silver ring, Crystal pendant, Silver goblet, Pearl ring, Anvil, Dutch stove, Steel ingot, Iron hoe, Iron chair, Iron bed, Safe, Iron axe, Iron knife, Iron needle, Iron pickaxe, Iron scythe, Iron shovel, Iron sickle, Iron spear, Iron sword, Candlestick, Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword, Compass |
 | Steel ingot `materials:steel_bar` | Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword | Steel axe, Steel knife, Steel needle, Steel pickaxe, Steel scythe, Steel shovel, Steel sword |
 | Tar `materials:tar` | Rowing boat, Lantern, Tar torch, Tarred cloak | Rowing boat, Lantern, Tar torch, Tarred cloak, Empty lantern |
 | Nettle leaves `plants:nettle_leaves` | Nettle salve, Green dye | Nettle salve, Green dye, Healing balm, Green roof tiles |
+| Wild flowers `plants:wild_flowers` | Bouquet, Wreath of wild flowers | Bouquet, Wreath of wild flowers, Vase of flowers, Wilted flowers |
 | Seed `plants:grain` | Flour, Flour on the quern, Beer wort | Flour, Beer wort, Beer, Flatbread, Honey gingerbread, Bread in a bowl, Kvass wort, Kvass |
 | Flour `plants:flour` | Flatbread, Honey gingerbread | Flatbread, Honey gingerbread, Bread in a bowl, Kvass wort, Kvass |
 | Flatbread `plants:flatbread` | Bread in a bowl, Kvass wort | Bread in a bowl, Kvass wort, Kvass |
-| Evening primrose flowers `plants:evening_primrose` | Primrose tea, Flower wreath, Framed flower, Vase of flowers, Yellow dye | Flower wreath, Framed flower, Primrose tea, Vase of flowers, Yellow dye |
+| Evening primrose flowers `plants:evening_primrose` | Primrose tea, Flower wreath, Framed flower, Vase of flowers, Yellow dye | Flower wreath, Framed flower, Primrose tea, Yellow dye |
 | Sunflower seeds `plants:sunflower_seeds` | Roasted seeds, Sunflower oil | Roasted seeds, Sunflower oil |
-| Waterskin with water `tools:waterskin_full` | Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew | Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Kvass, Beer, Mead, Green roof tiles |
+| Waterskin with water `tools:waterskin_full` | Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew, Boiled crayfish, Crayfish soup | Dye vat, Kvass wort, Clam chowder, Meat stew, Fish soup, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Rosehip tea, Mead wort, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup, Kvass, Beer, Mead, Green roof tiles |
 | Waterskin with sea water `tools:waterskin_sea` | Boil sea water, Boil sea water in a pot | — |
 | Clam `animals:clam` | Baked clams, Clam chowder | Baked shellfish, Clam chowder |
 | Pearl mussel `animals:mussel` | Baked mussels, Mussel chowder, Bait from a mussel | Pearl, Pearl necklace, Pearl ring |
 | Pearl `animals:pearl` | Pearl necklace, Pearl ring | Pearl necklace, Pearl ring |
-| Vinegar `plants:vinegar` | Pickled mushrooms, Meat in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar | Pickled mushrooms |
+| Vinegar `plants:vinegar` | Pickled mushrooms, Pickled honey fungus, Pickled chanterelles, Meat in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar | Pickled mushrooms |
 | Dried thyme `plants:dried_thyme` | Thyme tea, Herbal blend, Healing balm | Thyme tea, Herbal blend, Healing balm |
 | Dried mint `plants:dried_mint` | Mint tea, Herbal blend | Mint tea, Herbal blend |
 | Dried fireweed `plants:dried_fireweed` | Fireweed tea, Herbal blend | Fireweed tea, Herbal blend |
 | Rose hip `plants:rosehip` | Rosehip tea, Rose hip jam, Dried rosehips | Rosehip tea, Rose hip jam |
 | Honey `plants:honey` | Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread | Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Mead wort, Honey gingerbread, Mead |
+| Crayfish `tools:crayfish` | Boiled crayfish, Crayfish soup | Boiled crayfish, Crayfish soup |
 
 ## Tools and harvest
 
@@ -732,6 +755,7 @@ same as in the game). What is the same for several records is one line.
 | Cactus | mow | Fiber, Cactus seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Carrot | mow | Carrot, Carrot seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Cattail, Cattail | mow | Fiber, Cattail seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Chanterelles, Chanterelles | mow | Chanterelles, Chanterelle spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Clover, Clover | mow | Fiber, Clover seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Cranberry, Cranberry | mow | Cranberry, Cranberry seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Ears, Wheat | mow | Seed | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
@@ -739,11 +763,13 @@ same as in the game). What is the same for several records is one line.
 | Fern, Fern | mow | Fiber, Fern spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Fireweed, Fireweed | mow | Fireweed leaves, Fireweed seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Flax, Flax | mow | Flax stems, Flax seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
-| Flowers | mow | Herb seeds, Flower seeds, Peas | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
-| Flowers | mow | Herb seeds, Flower seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Flowers | mow | Herb seeds, Wild flowers, Flower seeds, Peas | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Flowers | mow | Herb seeds, Flower seeds, Wild flowers | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Fly agaric, Fly agaric | mow | Fly agaric, Fly agaric spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Glowing mushrooms, Glowing mushrooms | mow | Glowing mushroom, Glowing mushroom spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Herbs | mow | Fiber, Meadow herb seeds, Carrot seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Herbs | mow | Fiber, Meadow herb seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Honey fungus, Honey fungus | mow | Honey fungus, Honey fungus spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Madder | dig out | Madder root | Wooden shovel, Copper shovel, Bronze shovel, Iron shovel, Steel shovel |
 | Madder, Madder | mow | Fiber, Madder seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Shy mimosa, Shy mimosa | mow | Fiber, Mimosa seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
@@ -755,6 +781,7 @@ same as in the game). What is the same for several records is one line.
 | Nettle, Nettle | mow | Fiber, Nettle leaves, Nettle seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Oak sapling | mow | Acorn | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Peas | mow | Peas | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Porcini, Porcini | mow | Porcini, Porcini spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Giant puffball, Giant puffball | mow | Puffball, Puffball spores | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Pumpkin | mow | Pumpkin, Pumpkin seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Reed, Reed | mow | Fiber, Reed seeds | hands, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
@@ -775,12 +802,12 @@ same as in the game). What is the same for several records is one line.
 
 | Station | Class | Depth | Recipes | Also |
 |---|---|---|---|---|
-| Hands, no station | — | 0 | Cord, Bandage, Campfire, Log wall, Wattle, Snowman, Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Bait, Ladder, Sling, Pebbles, Bird snare, Torch, Live trap, Weather vane, Woven pouch, Workbench, Insect net, Butcher a small carcass, Butcher a carcass, Salted meat, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Grass bedding, Fur sleeping bag, Tallow candle, Pumpkin lantern, Canvas backpack, Floating lanterns, Mushroom lamp, Stone hoe, Ice pick, Winter rod, Pipe, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Leather bag, Leather sling, Fluffy yarn, Linen thread, Door wreath, Raft, Flint knife, Bone needle, Wooden pickaxe, Amber pendant, Wooden scythe, Stone sickle, Sign, Signpost, Snowshoes, Flint spear, Wooden sword, Flour, Flower wreath, Vase of flowers, Tar torch, Hide tent, Canvas tent, Waterskin, Bait from a mussel, Pearl necklace, Kvass wort, Turnip in brine, Carrot in brine, Apple juice, Pickled mushrooms, Meat in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Log hive, Smoker, Honey and wax, Wax candle, Mead wort, Wind chime of shells | — |
-| Campfire `core:campfire` | `campfire` | 0 | Roast mushrooms, Poultice, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast meat, Baked pumpkin, Bone glue, Nettle salve, Roasted acorns, Sundew glue, Primrose tea, Roasted seeds, Boil sea water, Baked clams, Baked mussels, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boil sea water in a pot | burns: put out and lit with fuel |
+| Hands, no station | — | 0 | Cord, Bandage, Campfire, Log wall, Wattle, Snowman, Spruce wreath, Spruce garland, Boundary post, Fence, Wicket, Gate, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Bait, Ladder, Sling, Pebbles, Bird snare, Torch, Live trap, Weather vane, Woven pouch, Workbench, Insect net, Butcher a small carcass, Butcher a carcass, Salted meat, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Salted fish, Grass bedding, Fur sleeping bag, Tallow candle, Pumpkin lantern, Canvas backpack, Floating lanterns, Mushroom lamp, Stone hoe, Ice pick, Winter rod, Pipe, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Leather bag, Leather sling, Fluffy yarn, Linen thread, Door wreath, Raft, Flint knife, Bone needle, Wooden pickaxe, Amber pendant, Wooden scythe, Stone sickle, Sign, Signpost, Snowshoes, Flint spear, Wooden sword, Bouquet, Wreath of wild flowers, Vase with a bouquet, Flour, Flower wreath, Vase of flowers, Tar torch, Hide tent, Canvas tent, Waterskin, Bait from a mussel, Pearl necklace, Kvass wort, Turnip in brine, Carrot in brine, Apple juice, Pickled mushrooms, Pickled honey fungus, Pickled chanterelles, Meat in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Fish in vinegar, Log hive, Smoker, Honey and wax, Wax candle, Mead wort, Crayfish trap, Wind chime of shells | — |
+| Campfire `core:campfire` | `campfire` | 0 | Roast mushrooms, Roast honey fungus, Roast porcini, Roast chanterelles, Poultice, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast fish, Roast meat, Baked pumpkin, Bone glue, Nettle salve, Roasted acorns, Sundew glue, Primrose tea, Roasted seeds, Boil sea water, Baked clams, Baked mussels, Clam chowder, Mussel chowder, Meat stew, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Fish soup, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Rosehip tea, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Porcini stew, Honey fungus stew, Chanterelle stew, Boil sea water in a pot, Boiled crayfish, Crayfish soup | burns: put out and lit with fuel |
 | Weather vane `tools:weather_vane` | `vane` | 5 | — | — |
-| Workbench `tools:workbench` | `workbench` | 2 | Insect frame, Insect case, Cut stone, Setts, Big chest, Bloomery, Wooden bow, Arrows, Cellar bin, Chest, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Door, Door 2×2, Door 2×3, Gate 3×3, Drying rack, Smokehouse, Plank of driftwood, Compost bin, Fireplace, Forge, Anvil, Bellows, Glass jar, Hatch, Hatch 2×2, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Copper hoe, Ice auger, Drum, Gusli, Copper ring, Kiln, Loom, Poncho, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Hide rug, Hide on the wall, Brine tub, Stone bench, Stone table, Stone bed, Dutch stove, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Stone axe, Planks, Deck boards, Copper axe, Bronze axe, Bell, Rowing boat, Composite bow, Bone-tipped arrows, Copper knife, Bronze knife, Lantern, Copper needle, Bronze needle, Stone pickaxe, Copper pickaxe, Bronze pickaxe, Rain barrel, Rain catcher, Stone scythe, Copper scythe, Bronze scythe, Wooden shovel, Copper shovel, Bronze shovel, Copper sickle, Wall board, Bronze spear, Sundial, Stone sword, Copper sword, Bronze sword, Bread in a bowl, Framed flower, Hand quern, Tarred cloak, Watering can, Dye vat, Slate, Fermenting barrel, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2 | tools are mended here |
+| Workbench `tools:workbench` | `workbench` | 2 | Insect frame, Insect case, Cut stone, Setts, Big chest, Bloomery, Wooden bow, Arrows, Cellar bin, Chest, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Door, Door 2×2, Door 2×3, Gate 3×3, Drying rack, Smokehouse, Plank of driftwood, Compost bin, Fireplace, Forge, Anvil, Bellows, Glass jar, Hatch, Hatch 2×2, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Copper hoe, Ice auger, Drum, Gusli, Copper ring, Kiln, Loom, Poncho, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Hide rug, Hide on the wall, Brine tub, Stone bench, Stone table, Stone bed, Dutch stove, Bookcase, Wide bookcase, Wall shelf, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Stone axe, Planks, Deck boards, Copper axe, Bronze axe, Bell, Rowing boat, Composite bow, Bone-tipped arrows, Copper knife, Bronze knife, Lantern, Copper needle, Bronze needle, Stone pickaxe, Copper pickaxe, Bronze pickaxe, Rain barrel, Rain catcher, Stone scythe, Copper scythe, Bronze scythe, Wooden shovel, Copper shovel, Bronze shovel, Copper sickle, Wall board, Bronze spear, Sundial, Stone sword, Copper sword, Bronze sword, Bread in a bowl, Framed flower, Hand quern, Tarred cloak, Straw target, Straw dummy, Watering can, Dye vat, Slate, Fermenting barrel, Frame hive, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2 | tools are mended here |
 | Bloomery `tools:bloomery` | `bloomery` | 5 | Bloom, Steel ingot | burns: put out and lit with fuel |
-| Drying rack `tools:drying_rack` | `drying_rack` | 3 | Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried blueberries, Dried raspberries, Dried currants, Dried cranberries, Dried cherries, Dried rowan berries, Dried rosehips, Dried mushrooms, Dried morels, Apple pastila, Cranberry pastila, Rowan pastila | — |
+| Drying rack `tools:drying_rack` | `drying_rack` | 3 | Jerky, Leather, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed, Dried blueberries, Dried raspberries, Dried currants, Dried cranberries, Dried cherries, Dried rowan berries, Dried rosehips, Dried mushrooms, Dried morels, Dried honey fungus, Dried porcini, Dried chanterelles, Apple pastila, Cranberry pastila, Rowan pastila | — |
 | Smokehouse `animals:smokehouse` | `smokehouse` | 5 | Smoked meat, Smoked fish, Smoked fish, Smoked fish, Smoked fish, Smoked fish, Smoked fish, Smoked fish, Smoked fish, Smoked fish | burns: put out and lit with fuel |
 | Compost bin `plants:compost_bin` | `compost_bin` | 5 | Compost from rot, Compost from seaweed, Compost from grass | — |
 | Fireplace `tools:fireplace` | `fireplace` | 5 | — | burns: put out and lit with fuel; stands in for: Campfire |
@@ -796,6 +823,8 @@ same as in the game). What is the same for several records is one line.
 | Rain catcher `tools:rain_catcher` | `rain_catcher` | 5 | — | — |
 | Sundial `tools:sundial` | `sundial` | 7 | — | — |
 | Hand quern `plants:quern` | `quern` | 5 | Flour on the quern, Acorn flour, Sunflower oil | — |
+| Straw target `tools:straw_target` | `target` | 5 | — | — |
+| Straw dummy `tools:straw_dummy` | `dummy` | 4 | — | — |
 | Dye vat `plants:dye_vat` | `dye_vat` | 6 | — | — |
 | Well `tools:well` | `well` | 5 | — | — |
 | Wind chime `tools:wind_chime` | `chime` | 2 | — | — |
@@ -819,6 +848,7 @@ intermediate, things made on the way; stations and tools, those this way cannot 
 | Apple juice `plants:apple_juice` | 1 | Apple | — | — | — |
 | Baked pumpkin `plants:baked_pumpkin` | 1 | Pumpkin | — | — | — |
 | Bandage `plants:bandage` | 1 | Moss, Fiber | — | — | — |
+| Bouquet `plants:bouquet` | 1 | Wild flowers, Fiber | — | — | — |
 | Carrot in brine `plants:brined_carrot` | 1 | Carrot, Salt | — | — | — |
 | Turnip in brine `plants:brined_turnip` | 1 | Turnip, Salt | — | — | — |
 | Flour `plants:flour` | 1 | Seed | — | — | — |
@@ -826,6 +856,7 @@ intermediate, things made on the way; stations and tools, those this way cannot 
 | Roast mushrooms `plants:fried_mushrooms` | 1 | Mushroom | — | — | — |
 | Linen thread `plants:linen_thread` | 1 | Flax stems | — | — | — |
 | Roasted seeds `plants:roasted_seeds` | 1 | Sunflower seeds | — | — | — |
+| Wreath of wild flowers `plants:wild_wreath` | 1 | Wild flowers, Fiber | — | — | — |
 | Bait `tools:bait` | 1 | Land | — | — | — |
 | Woven hat `tools:fiber_hat` | 1 | Fiber | — | — | — |
 | Pebbles `tools:sling_stone` | 1 | Stone | — | — | — |
@@ -839,6 +870,7 @@ intermediate, things made on the way; stations and tools, those this way cannot 
 | Bast shoes `tools:bast_shoes` | 2 | Fiber | Cord | — | — |
 | Braided bracelet `tools:bracelet` | 2 | Fiber | Cord | — | — |
 | Sling `tools:cord_sling` | 2 | Fiber | Cord | — | — |
+| Crayfish trap `tools:crayfish_trap` | 2 | Branch, Fiber | Cord | — | — |
 | Door wreath `tools:door_wreath` | 2 | Branch, Fiber | Cord | — | — |
 | Fence `tools:fence` | 2 | Branch, Fiber | Cord | — | — |
 | Fiber tunic `tools:fiber_tunic` | 2 | Fiber | Cord | — | — |
@@ -913,6 +945,7 @@ intermediate, things made on the way; stations and tools, those this way cannot 
 | Raft `tools:raft` | 4 | Log, Fiber, Flint, Branch | Cord | Workbench | Stone axe |
 | Stone bench `tools:stone_bench` | 4 | Stone, Branch, Fiber | Cut stone, Cord | Workbench | Wooden pickaxe |
 | Stone table `tools:stone_table` | 4 | Stone, Branch, Fiber | Cut stone, Cord | Workbench | Wooden pickaxe |
+| Straw dummy `tools:straw_dummy` | 4 | Log, Fiber, Flint, Branch | Cord | Workbench | Stone axe |
 | Tallow candle `tools:tallow_candle` | 4 | Fiber, Carcass, Flint, Branch | Fat, Cord | — | Flint knife |
 | Tooth necklace `tools:tooth_necklace` | 4 | Carcass, Fiber, Flint, Branch | Tooth, Cord | — | Flint knife |
 | Insect case `animals:insect_case` | 5 | Driftwood, Fiber, Branch, Flint | Planks, Cord | Workbench | Stone axe |
@@ -966,6 +999,7 @@ intermediate, things made on the way; stations and tools, those this way cannot 
 | Sign `tools:sign` | 5 | Branch, Driftwood, Flint, Fiber | Planks, Cord | Workbench | Stone axe |
 | Signpost `tools:signpost` | 5 | Branch, Driftwood, Flint, Fiber | Planks, Cord | Workbench | Stone axe |
 | Stool `tools:stool` | 5 | Driftwood, Branch, Flint, Fiber | Planks, Cord | Workbench | Stone axe |
+| Straw target `tools:straw_target` | 5 | Fiber, Driftwood, Branch, Flint | Cord, Planks | Workbench | Stone axe |
 | Table `tools:table` | 5 | Driftwood, Branch, Flint, Fiber | Planks, Cord | Workbench | Stone axe |
 | Bread in a bowl `tools:table_bread` | 5 | Driftwood, Branch, Seed, Flint, Stone, Clay, Fiber | Planks, Flatbread, Flour, Cord | Workbench, Kiln | Stone axe |
 | Wall shelf `tools:wall_shelf` | 5 | Driftwood, Fiber, Branch, Flint | Planks, Cord | Workbench | Stone axe |
@@ -1076,8 +1110,10 @@ intermediate, things made on the way; stations and tools, those this way cannot 
 | Smoker `plants:smoker` | 8 | Fiber, Branch, Clay, Stone, Driftwood, Flint | Clay pot, Raw pot, Planks, Cord | Kiln, Potter's wheel, Workbench | Stone axe |
 | Thyme tea `plants:thyme_tea` | 8 | Waterskin with water, Thyme sprigs, Clay, Branch, Fiber, Stone, Small carcass, Carcass, Flint, Driftwood | Dried thyme, Clay pot, Waterskin, Raw pot, Leather, Cord, Hide, Fat, Bone, Planks | Drying rack, Kiln, Potter's wheel, Workbench | Bone needle, Flint knife, Stone axe |
 | Vegetable stew `plants:vegetable_stew` | 8 | Turnip, Carrot, Peas, Waterskin with water, Clay, Fiber, Stone, Small carcass, Carcass, Branch, Flint, Driftwood | Clay pot, Waterskin, Raw pot, Leather, Cord, Hide, Fat, Bone, Planks | Kiln, Potter's wheel, Drying rack, Workbench | Bone needle, Flint knife, Stone axe |
+| Boiled crayfish `tools:boiled_crayfish` | 8 | Crayfish, Waterskin with water, Branch, Clay, Fiber, Stone, Small carcass, Carcass, Flint, Driftwood | Clay pot, Waterskin, Raw pot, Cord, Leather, Hide, Fat, Bone, Planks | Crayfish trap, Kiln, Potter's wheel, Drying rack, Workbench | Bone needle, Flint knife, Stone axe |
+| Crayfish soup `tools:crayfish_soup` | 8 | Crayfish, Carrot, Waterskin with water, Branch, Clay, Fiber, Stone, Small carcass, Carcass, Flint, Driftwood | Clay pot, Waterskin, Raw pot, Cord, Leather, Hide, Fat, Bone, Planks | Crayfish trap, Kiln, Potter's wheel, Drying rack, Workbench | Bone needle, Flint knife, Stone axe |
 | Mushroom lamp `tools:glow_lamp` | 8 | Glowing mushroom, Sand, Fiber, Branch, Log, Stone, Clay, Flint | Glass jar, Glass, Cord, Charcoal, Brick | Workbench, Forge, Kiln | Stone axe |
-| Vase of flowers `tools:table_vase` | 8 | Evening primrose flowers, Clay, Stone, Branch, Driftwood, Fiber, Flint | Clay pot, Raw pot, Planks, Cord | Kiln, Potter's wheel, Workbench | Stone axe |
+| Vase of flowers `tools:table_vase` | 8 | Wild flowers, Fiber, Clay, Stone, Branch, Driftwood, Flint | Clay pot, Bouquet, Raw pot, Planks, Cord | Kiln, Potter's wheel, Workbench | Stone axe |
 | Bronze ingot `materials:bronze_bar` | 9 | Copper ore, Tin ore, Log, Stone, Clay, Sand, Branch, Flint, Fiber, Driftwood | Copper ingot, Tin ingot, Charcoal, Crucible, Raw crucible, Brick, Cord, Planks | Forge, Kiln, Workbench, Potter's wheel | Wooden pickaxe, Copper pickaxe, Stone axe |
 | Green roof tiles `materials:roof_green` | 9 | Clay, Nettle leaves, Waterskin with water, Stone, Branch, Fiber, Small carcass, Carcass, Flint, Driftwood | Roof tiles, Green dye, Clay pot, Waterskin, Raw pot, Leather, Cord, Hide, Fat, Bone, Planks | Kiln, Workbench, Potter's wheel, Drying rack | Bone needle, Flint knife, Stone axe |
 | Healing balm `plants:healing_balm` | 9 | Moss, Nettle leaves, Thyme sprigs, Carcass, Clay, Branch, Stone, Flint, Fiber, Driftwood | Nettle salve, Dried thyme, Clay pot, Fat, Raw pot, Cord, Planks | Drying rack, Kiln, Potter's wheel, Workbench | Flint knife, Stone axe |
@@ -1149,13 +1185,13 @@ from the smaller depth to the larger.
 
 Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things made from them by hand. Chains of up to 2 steps from the start.
 
-- Materials: Rot, Wasp nest, Woad leaves, Fiber, Moss, Seashell, Feather, Ochre, Murex snail, Flint, Branch, Small carcass, Carcass, Driftwood, Hare fluff, Flax stems, Nettle leaves, Sundew leaves, Evening primrose flowers, Thyme sprigs, Mint sprigs, Fireweed leaves, Bait, Pebbles, Hide, Bone, Fluffy yarn, Linen thread, Flour, Pearl, Turnip in brine, Carrot in brine.
-- Food: Blueberry, Prickly pear fruit, Cranberry, Currant, Carrot, Mushroom, Glowing mushroom, Morels, Peas, Raspberry, Turnip, Apple, Banana, Cherries, Coconut, Rowan, Puffball, Seaweed, Pumpkin, Sunflower seeds, Clam, Pearl mussel, Rose hip, Roast mushrooms, Raw meat, Baked pumpkin, Roasted seeds, Baked shellfish, Apple juice, Roast meat, Salted meat.
+- Materials: Rot, Wasp nest, Woad leaves, Fiber, Moss, Seashell, Feather, Ochre, Murex snail, Flint, Branch, Small carcass, Carcass, Driftwood, Hare fluff, Flax stems, Nettle leaves, Sundew leaves, Wild flowers, Evening primrose flowers, Thyme sprigs, Mint sprigs, Fireweed leaves, Bait, Pebbles, Hide, Bone, Fluffy yarn, Linen thread, Bouquet, Flour, Pearl, Turnip in brine, Carrot in brine.
+- Food: Blueberry, Prickly pear fruit, Cranberry, Currant, Carrot, Mushroom, Glowing mushroom, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Peas, Raspberry, Turnip, Apple, Banana, Cherries, Coconut, Rowan, Puffball, Seaweed, Pumpkin, Sunflower seeds, Clam, Pearl mussel, Rose hip, Roast mushrooms, Raw meat, Baked pumpkin, Roasted seeds, Baked shellfish, Apple juice, Roast meat, Salted meat.
 - Healing: Bandage, Poultice.
-- Clothes and bags: Woven hat, Flower wreath.
+- Clothes and bags: Woven hat, Wreath of wild flowers, Flower wreath.
 - Construction: Stairs.
 - Blocks: Peat, Salt, Snow, Land, Sand, Clay, Stone, Wattle.
-- Planting: Cactus seeds, Cattail seeds, Clover seeds, Cranberry seeds, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom spores, Glowing mushroom spores, Morel spores, Reed seeds, Turnip seeds, Water lily seeds, Woad seeds, Moss spores, Acacia pod, Apple seeds, Birch catkin, Bird cherry, Ceiba pod, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan seeds, Cone, Willow catkin, Puffball spores, Pumpkin seeds, Flax seeds, Nettle seeds, Sundew seeds, Seed, Evening primrose seeds, Thyme seeds, Mint seeds, Fireweed seeds.
+- Planting: Cactus seeds, Cattail seeds, Clover seeds, Cranberry seeds, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Flower seeds, Carrot seeds, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom spores, Glowing mushroom spores, Morel spores, Honey fungus spores, Porcini spores, Chanterelle spores, Fly agaric spores, Reed seeds, Turnip seeds, Water lily seeds, Woad seeds, Moss spores, Acacia pod, Apple seeds, Birch catkin, Bird cherry, Ceiba pod, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan seeds, Cone, Willow catkin, Puffball spores, Pumpkin seeds, Flax seeds, Nettle seeds, Sundew seeds, Seed, Evening primrose seeds, Thyme seeds, Mint seeds, Fireweed seeds.
 - Decor: Cross, Stone cross, Headstone, Cairn, Amber.
 
 ### 1. Primitive tools `core:primitive`
@@ -1163,14 +1199,14 @@ Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things
 Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. Chains of up to 6 steps from the start.
 
 - Tools: Fishing rod, Sling, **Insect net**, Stone hoe, Ice pick, Winter rod, Flint knife, Wooden pickaxe, Wooden scythe, Stone sickle, Flint spear, Wooden sword, Stone axe, Bone needle, Stone pickaxe, Stone scythe, Stone sword, Wooden bow, Wooden shovel, Watering can with water.
-- Stations: **Campfire**, **Fish trap**, **Bird snare**, **Live trap**, **Workbench**, Weather vane, Smokehouse, Compost bin, Potter's wheel, Rain barrel, Hand quern, Log hive, Frame hive, Well.
-- Materials: **Caught hare**, **Cord**, Ash, Chalk, **Cabbage white**, **Brimstone**, **Small tortoiseshell**, **Common blue**, **Purple emperor**, **Ladybird**, **Stag beetle**, **Rose chafer**, **Grasshopper**, **Dragonfly**, Arrow, Fat, Tooth, **Raft**, Madder root, Watering can, Vinegar, Bee colony, Bucket, Bucket of water, Compost, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Beeswax.
+- Stations: **Campfire**, **Fish trap**, **Bird snare**, **Live trap**, **Workbench**, **Crayfish trap**, Weather vane, Smokehouse, Compost bin, Potter's wheel, Rain barrel, Hand quern, Log hive, Frame hive, Well.
+- Materials: **Caught hare**, **Cord**, Ash, Chalk, **Cabbage white**, **Brimstone**, **Small tortoiseshell**, **Common blue**, **Purple emperor**, **Ladybird**, **Stag beetle**, **Rose chafer**, **Grasshopper**, **Dragonfly**, Crayfish, Arrow, Fat, Tooth, **Raft**, Madder root, Watering can, Vinegar, Bee colony, Bucket, Bucket of water, Compost, Raw pot, Raw crucible, Raw oil lamp, Sunflower oil, Beeswax.
 - Food: Roach, Pike, Salmon, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Roast fish, Salted fish, Cider, Sour turnip, Sour carrot, Honeycomb, Smoked meat, Smoked fish, Pickled mushrooms, Honey.
 - Light: **Torch**, Tallow candle, Pumpkin lantern, Empty pumpkin lantern.
 - Clothes and bags: Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Woven pouch, Braided bracelet, Feather ornament, Shell beads, Bone amulet, Amber pendant, Pearl necklace, Tooth necklace.
 - Construction: **Fence**, **Wicket**, **Gate**, **Ladder**, **Boundary post**, Door, Door 2×2, Door 2×3, Gate 3×3, Hatch, Hatch 2×2.
 - Blocks: Crystal, Ice, Log, Cut stone, Slate, Planks, Log wall, Setts, Deck boards.
-- Furniture: Grass bedding, Stone bench, Stone table, Big chest, Cellar bin, Chest, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Fermenting barrel.
+- Furniture: Grass bedding, Stone bench, Stone table, Straw dummy, Big chest, Cellar bin, Chest, Table, Stool, Cupboard, Wide cupboard, Barrel, Chair, Bench, Brine tub, Bookcase, Wide bookcase, Straw target, Fermenting barrel.
 - Planting: Blueberry bush, Currant bush, Juniper bush, Raspberry bush, Bush, Banana plant, Rose hip bush.
 - Music: **Pipe**, **Drum**, **Gusli**.
 - Decor: Ammonite, Fossil bone, Leaf imprint, Geode, Spruce wreath, Spruce garland, Door wreath, Wind chime, Hide rug, Hide on the wall, **Insect case**, **Insect frame**, Wall shelf, Sign, Signpost, Wall board, Framed flower.
@@ -1196,13 +1232,13 @@ Kiln, brick, charcoal, forge, copper and copper tools. Chains of up to 10 steps 
 - Tools: Copper hoe, Ice auger, Copper axe, Copper knife, Copper needle, Copper pickaxe, Copper scythe, Copper shovel, Copper sickle, Copper sword, Composite bow.
 - Stations: **Kiln**, Fireplace, **Forge**, **Bellows**.
 - Materials: **Copper ore**, Charcoal, Copper ingot, Glass, Kvass wort, Tin ore, Glass jar, Clay pot, Crucible, Tin ingot, Bone glue, Tar, Primrose tea, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Smoker, **Rowing boat**.
-- Food: Flatbread, Kvass, Honey gingerbread, Roasted acorns, Clam chowder, Meat stew, Fish soup, Beer, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew.
+- Food: Flatbread, Kvass, Honey gingerbread, Roasted acorns, Clam chowder, Meat stew, Fish soup, Beer, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Vegetable stew, Mushroom stew, Boiled crayfish, Crayfish soup.
 - Healing: Nettle salve, Fireweed tea, Herbal blend, Rosehip tea, Healing balm.
 - Light: Fireflies in a jar, Oil lamp, Empty oil lamp, Mushroom lamp, Lantern, Empty lantern, Tar torch.
 - Clothes and bags: Copper ring, **Tarred cloak**.
 - Construction: Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2.
 - Blocks: Brick, Roof tiles, Green roof tiles.
-- Decor: Snowman, Bread in a bowl, Sundial, Jug, Mugs, Vase of flowers.
+- Decor: Snowman, Bread in a bowl, Sundial, Jug, Mugs, Vase of flowers, Wilted flowers.
 
 ### 4. Bronze `core:alloy`
 
@@ -1293,9 +1329,12 @@ flowchart LR
     b130["Wooden sword"]
     b131["Stone sword"]
     b136["Hand quern"]
-    b140["Watering can with water"]
-    b146["Well"]
-    b147["Wind chime"]
+    b140["Straw target"]
+    b141["Straw dummy"]
+    b142["Watering can with water"]
+    b148["Crayfish trap"]
+    b149["Well"]
+    b150["Wind chime"]
   end
   subgraph e2["2. Wood, bone and leather"]
     b1["Cloth"]
@@ -1331,11 +1370,11 @@ flowchart LR
     b125["Snowshoes"]
     b138["Hide tent"]
     b139["Canvas tent"]
-    b141["Waterskin"]
-    b142["Waterskin with water"]
-    b143["Waterskin with sea water"]
-    b144["Dye vat"]
-    b145["Wax candle"]
+    b143["Waterskin"]
+    b144["Waterskin with water"]
+    b145["Waterskin with sea water"]
+    b146["Dye vat"]
+    b147["Wax candle"]
   end
   subgraph e3["3. Pottery and early metalworking"]
     b2["Copper ore"]
@@ -1595,15 +1634,18 @@ flowchart LR
   b1 --> b139
   b97 --> b139
   b83 --> b140
-  b40 --> b141
-  b97 --> b141
-  b141 --> b142
-  b141 --> b143
-  b83 --> b144
-  b142 --> b144
-  b83 --> b145
+  b83 --> b141
+  b83 --> b142
+  b40 --> b143
+  b97 --> b143
+  b143 --> b144
+  b143 --> b145
   b83 --> b146
-  b3 --> b147
+  b144 --> b146
+  b83 --> b147
+  b3 --> b148
+  b83 --> b149
+  b3 --> b150
 ```
 
 ## Diagram of the recipes
@@ -1619,1635 +1661,1717 @@ flowchart LR
   n1 --> n0
   n2[["Campfire"]]
   n2 -.-> n0
-  n3["Cord"]
-  n4(["Fiber"])
-  n4 --> n3
-  n5["Bandage"]
-  n6(["Moss"])
-  n6 --> n5
-  n4 --> n5
-  n7["Poultice"]
-  n6 --> n7
-  n5 --> n7
-  n2 -.-> n7
-  n8(["Branch"])
-  n8 --> n2
-  n4 --> n2
-  n9["Roast fish"]
-  n10(["Roach"])
-  n10 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n11(["Pike"])
-  n11 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n12(["Salmon"])
-  n12 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n13(["Cod"])
-  n13 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n14(["Parrotfish"])
-  n14 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n15(["Catfish"])
-  n15 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n16(["Burbot"])
-  n16 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n17(["Tench"])
-  n17 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n18(["Perch"])
-  n18 --> n9
-  n8 --> n9
-  n2 -.-> n9
-  n19["Log wall"]
-  n20(["Log"])
-  n20 --> n19
-  n21{{"axe (any)"}}
-  n21 -.-> n19
-  n22["Wattle"]
-  n8 --> n22
-  n23[["Snowman"]]
-  n24(["Snow"])
-  n24 --> n23
-  n8 --> n23
-  n25["Charcoal"]
-  n25 --> n23
-  n26(["Carrot"])
-  n26 --> n23
-  n27[["Spruce wreath"]]
-  n8 --> n27
-  n28(["Cone"])
-  n28 --> n27
-  n29(["Rowan"])
-  n29 --> n27
-  n3 --> n27
-  n30[["Spruce garland"]]
-  n8 --> n30
-  n28 --> n30
-  n29 --> n30
-  n3 --> n30
-  n31[["Boundary post"]]
-  n20 --> n31
-  n8 --> n31
-  n3 --> n31
-  n32[["Fence"]]
-  n8 --> n32
-  n3 --> n32
-  n33[["Wicket"]]
-  n8 --> n33
-  n3 --> n33
-  n34[["Gate"]]
-  n8 --> n34
-  n3 --> n34
-  n35["Woven hat"]
-  n4 --> n35
-  n36["Straw hat"]
-  n4 --> n36
-  n3 --> n36
-  n37["Grass cape"]
-  n4 --> n37
-  n3 --> n37
-  n38["Leg wraps"]
-  n4 --> n38
-  n3 --> n38
-  n39["Bast shoes"]
-  n4 --> n39
-  n3 --> n39
-  n40["Fiber tunic"]
-  n4 --> n40
-  n3 --> n40
-  n41[["Fish trap"]]
-  n8 --> n41
-  n3 --> n41
-  n42["Fishing rod"]
-  n8 --> n42
-  n3 --> n42
-  n43(["Flint"])
-  n43 --> n42
-  n44["Bait"]
-  n45(["Land"])
-  n45 --> n44
-  n46[["Ladder"]]
-  n8 --> n46
-  n3 --> n46
-  n47["Sling"]
-  n3 --> n47
-  n4 --> n47
-  n48["Pebbles"]
-  n49(["Stone"])
-  n49 --> n48
-  n50[["Bird snare"]]
-  n8 --> n50
-  n3 --> n50
-  n51["Torch"]
-  n8 --> n51
-  n4 --> n51
-  n52[["Live trap"]]
-  n8 --> n52
-  n3 --> n52
-  n53[["Weather vane"]]
-  n20 --> n53
-  n54["Planks"]
-  n54 --> n53
-  n3 --> n53
-  n55["Woven pouch"]
-  n4 --> n55
-  n3 --> n55
-  n56[["Workbench"]]
-  n8 --> n56
-  n3 --> n56
-  n57["Insect net"]
-  n8 --> n57
-  n3 --> n57
-  n58[["Insect frame"]]
-  n54 --> n58
-  n56 -.-> n58
-  n59[["Insect case"]]
-  n54 --> n59
-  n3 --> n59
-  n56 -.-> n59
-  n60["Cut stone"]
-  n49 --> n60
-  n56 -.-> n60
-  n61{{"pickaxe (any)"}}
-  n61 -.-> n60
-  n62["Setts"]
-  n60 --> n62
-  n56 -.-> n62
-  n61 -.-> n62
-  n63[["Big chest"]]
-  n54 --> n63
-  n3 --> n63
-  n56 -.-> n63
-  n64[["Bloomery"]]
-  n65(["Clay"])
-  n65 --> n64
-  n49 --> n64
-  n66["Brick"]
-  n66 --> n64
-  n56 -.-> n64
-  n67["Wooden bow"]
-  n54 --> n67
-  n3 --> n67
-  n56 -.-> n67
-  n68["Arrow"]
-  n8 --> n68
-  n43 --> n68
-  n4 --> n68
-  n56 -.-> n68
-  n69[["Cellar bin"]]
-  n54 --> n69
-  n65 --> n69
-  n56 -.-> n69
-  n70[["Chest"]]
-  n54 --> n70
-  n56 -.-> n70
-  n71["Bandana"]
-  n72["Cloth"]
-  n72 --> n71
-  n56 -.-> n71
-  n73{{"bone needle (any)"}}
-  n73 -.-> n71
-  n74["Hood"]
-  n72 --> n74
-  n3 --> n74
-  n56 -.-> n74
-  n73 -.-> n74
-  n75["Linen shirt"]
-  n72 --> n75
-  n3 --> n75
-  n56 -.-> n75
-  n73 -.-> n75
-  n76["Kilt"]
-  n72 --> n76
-  n3 --> n76
-  n56 -.-> n76
-  n73 -.-> n76
-  n77["Linen trousers"]
-  n72 --> n77
-  n3 --> n77
-  n56 -.-> n77
-  n73 -.-> n77
-  n78[["Door"]]
-  n54 --> n78
-  n56 -.-> n78
-  n79[["Door 2×2"]]
-  n54 --> n79
-  n56 -.-> n79
-  n80[["Door 2×3"]]
-  n54 --> n80
-  n56 -.-> n80
-  n81[["Gate 3×3"]]
-  n54 --> n81
-  n56 -.-> n81
-  n82[["Drying rack"]]
-  n8 --> n82
-  n3 --> n82
-  n56 -.-> n82
-  n83["Raw meat"]
-  n84(["Small carcass"])
-  n84 --> n83
-  n85["Bone"]
-  n84 --> n85
-  n86["Hide"]
-  n84 --> n86
-  n87(["Carcass"])
-  n87 --> n83
+  n3(["Honey fungus"])
+  n3 --> n0
+  n2 -.-> n0
+  n4(["Porcini"])
+  n4 --> n0
+  n2 -.-> n0
+  n5(["Chanterelles"])
+  n5 --> n0
+  n2 -.-> n0
+  n6["Cord"]
+  n7(["Fiber"])
+  n7 --> n6
+  n8["Bandage"]
+  n9(["Moss"])
+  n9 --> n8
+  n7 --> n8
+  n10["Poultice"]
+  n9 --> n10
+  n8 --> n10
+  n2 -.-> n10
+  n11(["Branch"])
+  n11 --> n2
+  n7 --> n2
+  n12["Roast fish"]
+  n13(["Roach"])
+  n13 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n14(["Pike"])
+  n14 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n15(["Salmon"])
+  n15 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n16(["Cod"])
+  n16 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n17(["Parrotfish"])
+  n17 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n18(["Catfish"])
+  n18 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n19(["Burbot"])
+  n19 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n20(["Tench"])
+  n20 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n21(["Perch"])
+  n21 --> n12
+  n11 --> n12
+  n2 -.-> n12
+  n22["Log wall"]
+  n23(["Log"])
+  n23 --> n22
+  n24{{"axe (any)"}}
+  n24 -.-> n22
+  n25["Wattle"]
+  n11 --> n25
+  n26[["Snowman"]]
+  n27(["Snow"])
+  n27 --> n26
+  n11 --> n26
+  n28["Charcoal"]
+  n28 --> n26
+  n29(["Carrot"])
+  n29 --> n26
+  n30[["Spruce wreath"]]
+  n11 --> n30
+  n31(["Cone"])
+  n31 --> n30
+  n32(["Rowan"])
+  n32 --> n30
+  n6 --> n30
+  n33[["Spruce garland"]]
+  n11 --> n33
+  n31 --> n33
+  n32 --> n33
+  n6 --> n33
+  n34[["Boundary post"]]
+  n23 --> n34
+  n11 --> n34
+  n6 --> n34
+  n35[["Fence"]]
+  n11 --> n35
+  n6 --> n35
+  n36[["Wicket"]]
+  n11 --> n36
+  n6 --> n36
+  n37[["Gate"]]
+  n11 --> n37
+  n6 --> n37
+  n38["Woven hat"]
+  n7 --> n38
+  n39["Straw hat"]
+  n7 --> n39
+  n6 --> n39
+  n40["Grass cape"]
+  n7 --> n40
+  n6 --> n40
+  n41["Leg wraps"]
+  n7 --> n41
+  n6 --> n41
+  n42["Bast shoes"]
+  n7 --> n42
+  n6 --> n42
+  n43["Fiber tunic"]
+  n7 --> n43
+  n6 --> n43
+  n44[["Fish trap"]]
+  n11 --> n44
+  n6 --> n44
+  n45["Fishing rod"]
+  n11 --> n45
+  n6 --> n45
+  n46(["Flint"])
+  n46 --> n45
+  n47["Bait"]
+  n48(["Land"])
+  n48 --> n47
+  n49[["Ladder"]]
+  n11 --> n49
+  n6 --> n49
+  n50["Sling"]
+  n6 --> n50
+  n7 --> n50
+  n51["Pebbles"]
+  n52(["Stone"])
+  n52 --> n51
+  n53[["Bird snare"]]
+  n11 --> n53
+  n6 --> n53
+  n54["Torch"]
+  n11 --> n54
+  n7 --> n54
+  n55[["Live trap"]]
+  n11 --> n55
+  n6 --> n55
+  n56[["Weather vane"]]
+  n23 --> n56
+  n57["Planks"]
+  n57 --> n56
+  n6 --> n56
+  n58["Woven pouch"]
+  n7 --> n58
+  n6 --> n58
+  n59[["Workbench"]]
+  n11 --> n59
+  n6 --> n59
+  n60["Insect net"]
+  n11 --> n60
+  n6 --> n60
+  n61[["Insect frame"]]
+  n57 --> n61
+  n59 -.-> n61
+  n62[["Insect case"]]
+  n57 --> n62
+  n6 --> n62
+  n59 -.-> n62
+  n63["Cut stone"]
+  n52 --> n63
+  n59 -.-> n63
+  n64{{"pickaxe (any)"}}
+  n64 -.-> n63
+  n65["Setts"]
+  n63 --> n65
+  n59 -.-> n65
+  n64 -.-> n65
+  n66[["Big chest"]]
+  n57 --> n66
+  n6 --> n66
+  n59 -.-> n66
+  n67[["Bloomery"]]
+  n68(["Clay"])
+  n68 --> n67
+  n52 --> n67
+  n69["Brick"]
+  n69 --> n67
+  n59 -.-> n67
+  n70["Wooden bow"]
+  n57 --> n70
+  n6 --> n70
+  n59 -.-> n70
+  n71["Arrow"]
+  n11 --> n71
+  n46 --> n71
+  n7 --> n71
+  n59 -.-> n71
+  n72[["Cellar bin"]]
+  n57 --> n72
+  n68 --> n72
+  n59 -.-> n72
+  n73[["Chest"]]
+  n57 --> n73
+  n59 -.-> n73
+  n74["Bandana"]
+  n75["Cloth"]
+  n75 --> n74
+  n59 -.-> n74
+  n76{{"bone needle (any)"}}
+  n76 -.-> n74
+  n77["Hood"]
+  n75 --> n77
+  n6 --> n77
+  n59 -.-> n77
+  n76 -.-> n77
+  n78["Linen shirt"]
+  n75 --> n78
+  n6 --> n78
+  n59 -.-> n78
+  n76 -.-> n78
+  n79["Kilt"]
+  n75 --> n79
+  n6 --> n79
+  n59 -.-> n79
+  n76 -.-> n79
+  n80["Linen trousers"]
+  n75 --> n80
+  n6 --> n80
+  n59 -.-> n80
+  n76 -.-> n80
+  n81[["Door"]]
+  n57 --> n81
+  n59 -.-> n81
+  n82[["Door 2×2"]]
+  n57 --> n82
+  n59 -.-> n82
+  n83[["Door 2×3"]]
+  n57 --> n83
+  n59 -.-> n83
+  n84[["Gate 3×3"]]
+  n57 --> n84
+  n59 -.-> n84
+  n85[["Drying rack"]]
+  n11 --> n85
+  n6 --> n85
+  n59 -.-> n85
+  n86["Raw meat"]
+  n87(["Small carcass"])
   n87 --> n86
-  n87 --> n85
-  n88["Fat"]
+  n88["Bone"]
   n87 --> n88
-  n89["Tooth"]
+  n89["Hide"]
   n87 --> n89
-  n90{{"knife (any)"}}
-  n90 -.-> n83
-  n91["Roast meat"]
-  n83 --> n91
-  n8 --> n91
-  n2 -.-> n91
-  n92["Jerky"]
-  n83 --> n92
-  n82 -.-> n92
-  n93["Salted meat"]
-  n83 --> n93
-  n94["Salt"]
-  n94 --> n93
-  n95["Salted fish"]
-  n10 --> n95
-  n94 --> n95
-  n11 --> n95
-  n94 --> n95
-  n12 --> n95
-  n94 --> n95
-  n13 --> n95
-  n94 --> n95
-  n14 --> n95
-  n94 --> n95
-  n15 --> n95
-  n94 --> n95
-  n16 --> n95
-  n94 --> n95
-  n17 --> n95
-  n94 --> n95
-  n18 --> n95
-  n94 --> n95
-  n96[["Smokehouse"]]
-  n49 --> n96
-  n65 --> n96
-  n54 --> n96
-  n3 --> n96
-  n56 -.-> n96
-  n97["Smoked meat"]
-  n83 --> n97
-  n96 -.-> n97
-  n98["Smoked fish"]
-  n10 --> n98
-  n96 -.-> n98
-  n11 --> n98
-  n96 -.-> n98
-  n12 --> n98
-  n96 -.-> n98
+  n90(["Carcass"])
+  n90 --> n86
+  n90 --> n89
+  n90 --> n88
+  n91["Fat"]
+  n90 --> n91
+  n92["Tooth"]
+  n90 --> n92
+  n93{{"knife (any)"}}
+  n93 -.-> n86
+  n94["Roast meat"]
+  n86 --> n94
+  n11 --> n94
+  n2 -.-> n94
+  n95["Jerky"]
+  n86 --> n95
+  n85 -.-> n95
+  n96["Salted meat"]
+  n86 --> n96
+  n97["Salt"]
+  n97 --> n96
+  n98["Salted fish"]
   n13 --> n98
-  n96 -.-> n98
+  n97 --> n98
   n14 --> n98
-  n96 -.-> n98
+  n97 --> n98
   n15 --> n98
-  n96 -.-> n98
+  n97 --> n98
   n16 --> n98
-  n96 -.-> n98
+  n97 --> n98
   n17 --> n98
-  n96 -.-> n98
+  n97 --> n98
   n18 --> n98
-  n96 -.-> n98
-  n99["Leather"]
-  n86 --> n99
-  n88 --> n99
-  n82 -.-> n99
-  n100["Puffball powder"]
-  n101(["Puffball"])
-  n101 --> n100
-  n82 -.-> n100
-  n102(["Driftwood"])
-  n102 --> n54
-  n56 -.-> n54
-  n21 -.-> n54
-  n103["Dried seaweed"]
-  n104(["Seaweed"])
+  n97 --> n98
+  n19 --> n98
+  n97 --> n98
+  n20 --> n98
+  n97 --> n98
+  n21 --> n98
+  n97 --> n98
+  n99[["Smokehouse"]]
+  n52 --> n99
+  n68 --> n99
+  n57 --> n99
+  n6 --> n99
+  n59 -.-> n99
+  n100["Smoked meat"]
+  n86 --> n100
+  n99 -.-> n100
+  n101["Smoked fish"]
+  n13 --> n101
+  n99 -.-> n101
+  n14 --> n101
+  n99 -.-> n101
+  n15 --> n101
+  n99 -.-> n101
+  n16 --> n101
+  n99 -.-> n101
+  n17 --> n101
+  n99 -.-> n101
+  n18 --> n101
+  n99 -.-> n101
+  n19 --> n101
+  n99 -.-> n101
+  n20 --> n101
+  n99 -.-> n101
+  n21 --> n101
+  n99 -.-> n101
+  n102["Leather"]
+  n89 --> n102
+  n91 --> n102
+  n85 -.-> n102
+  n103["Puffball powder"]
+  n104(["Puffball"])
   n104 --> n103
-  n82 -.-> n103
-  n105[["Compost bin"]]
-  n54 --> n105
-  n8 --> n105
-  n3 --> n105
-  n56 -.-> n105
-  n106["Compost"]
-  n107(["Rot"])
+  n85 -.-> n103
+  n105(["Driftwood"])
+  n105 --> n57
+  n59 -.-> n57
+  n24 -.-> n57
+  n106["Dried seaweed"]
+  n107(["Seaweed"])
   n107 --> n106
-  n105 -.-> n106
-  n104 --> n106
-  n105 -.-> n106
-  n4 --> n106
-  n105 -.-> n106
-  n108[["Grass bedding"]]
-  n4 --> n108
-  n3 --> n108
-  n109[["Fur sleeping bag"]]
-  n86 --> n109
-  n3 --> n109
-  n73 -.-> n109
-  n110["Tallow candle"]
-  n88 --> n110
-  n4 --> n110
-  n111["Baked pumpkin"]
-  n112(["Pumpkin"])
-  n112 --> n111
-  n2 -.-> n111
-  n113["Pumpkin lantern"]
-  n112 --> n113
-  n110 --> n113
-  n90 -.-> n113
-  n114["Canvas backpack"]
-  n72 --> n114
-  n99 --> n114
-  n3 --> n114
-  n73 -.-> n114
-  n115[["Fireplace"]]
-  n66 --> n115
-  n49 --> n115
-  n65 --> n115
-  n56 -.-> n115
-  n116["Floating lantern"]
-  n72 --> n116
-  n8 --> n116
-  n110 --> n116
-  n117[["Forge"]]
-  n66 --> n117
-  n49 --> n117
-  n65 --> n117
-  n56 -.-> n117
-  n118["Copper ingot"]
-  n119(["Copper ore"])
-  n119 --> n118
-  n25 --> n118
-  n117 -.-> n118
-  n120["Glass"]
-  n121(["Sand"])
-  n121 --> n120
-  n25 --> n120
-  n117 -.-> n120
-  n122["Bloom"]
-  n123(["Iron ore"])
-  n123 --> n122
-  n25 --> n122
-  n64 -.-> n122
-  n124["Iron ingot"]
-  n122 --> n124
-  n25 --> n124
-  n117 -.-> n124
-  n125["Tin ingot"]
-  n126(["Tin ore"])
+  n85 -.-> n106
+  n108[["Compost bin"]]
+  n57 --> n108
+  n11 --> n108
+  n6 --> n108
+  n59 -.-> n108
+  n109["Compost"]
+  n110(["Rot"])
+  n110 --> n109
+  n108 -.-> n109
+  n107 --> n109
+  n108 -.-> n109
+  n7 --> n109
+  n108 -.-> n109
+  n111[["Grass bedding"]]
+  n7 --> n111
+  n6 --> n111
+  n112[["Fur sleeping bag"]]
+  n89 --> n112
+  n6 --> n112
+  n76 -.-> n112
+  n113["Tallow candle"]
+  n91 --> n113
+  n7 --> n113
+  n114["Baked pumpkin"]
+  n115(["Pumpkin"])
+  n115 --> n114
+  n2 -.-> n114
+  n116["Pumpkin lantern"]
+  n115 --> n116
+  n113 --> n116
+  n93 -.-> n116
+  n117["Canvas backpack"]
+  n75 --> n117
+  n102 --> n117
+  n6 --> n117
+  n76 -.-> n117
+  n118[["Fireplace"]]
+  n69 --> n118
+  n52 --> n118
+  n68 --> n118
+  n59 -.-> n118
+  n119["Floating lantern"]
+  n75 --> n119
+  n11 --> n119
+  n113 --> n119
+  n120[["Forge"]]
+  n69 --> n120
+  n52 --> n120
+  n68 --> n120
+  n59 -.-> n120
+  n121["Copper ingot"]
+  n122(["Copper ore"])
+  n122 --> n121
+  n28 --> n121
+  n120 -.-> n121
+  n123["Glass"]
+  n124(["Sand"])
+  n124 --> n123
+  n28 --> n123
+  n120 -.-> n123
+  n125["Bloom"]
+  n126(["Iron ore"])
   n126 --> n125
-  n25 --> n125
-  n117 -.-> n125
-  n127[["Anvil"]]
-  n124 --> n127
-  n20 --> n127
-  n56 -.-> n127
-  n128["Gold ingot"]
-  n129(["Gold ore"])
+  n28 --> n125
+  n67 -.-> n125
+  n127["Iron ingot"]
+  n125 --> n127
+  n28 --> n127
+  n120 -.-> n127
+  n128["Tin ingot"]
+  n129(["Tin ore"])
   n129 --> n128
-  n25 --> n128
-  n117 -.-> n128
-  n130["Gold block"]
-  n128 --> n130
-  n127 -.-> n130
-  n131["Platinum ingot"]
-  n132(["Platinum ore"])
+  n28 --> n128
+  n120 -.-> n128
+  n130[["Anvil"]]
+  n127 --> n130
+  n23 --> n130
+  n59 -.-> n130
+  n131["Gold ingot"]
+  n132(["Gold ore"])
   n132 --> n131
-  n25 --> n131
-  n117 -.-> n131
-  n133["Platinum block"]
+  n28 --> n131
+  n120 -.-> n131
+  n133["Gold block"]
   n131 --> n133
-  n127 -.-> n133
-  n134["Silver ingot"]
-  n135(["Silver ore"])
+  n130 -.-> n133
+  n134["Platinum ingot"]
+  n135(["Platinum ore"])
   n135 --> n134
-  n25 --> n134
-  n117 -.-> n134
-  n136["Silver block"]
+  n28 --> n134
+  n120 -.-> n134
+  n136["Platinum block"]
   n134 --> n136
-  n127 -.-> n136
-  n137[["Bellows"]]
-  n99 --> n137
-  n54 --> n137
-  n3 --> n137
-  n56 -.-> n137
-  n138["Glass jar"]
-  n120 --> n138
-  n3 --> n138
-  n56 -.-> n138
-  n139["Mushroom lamp"]
-  n138 --> n139
-  n140(["Glowing mushroom"])
-  n140 --> n139
-  n141[["Hatch"]]
-  n54 --> n141
-  n56 -.-> n141
-  n142[["Hatch 2×2"]]
-  n54 --> n142
-  n56 -.-> n142
-  n143["Fur hat"]
-  n86 --> n143
-  n3 --> n143
-  n56 -.-> n143
-  n73 -.-> n143
-  n144["Fur coat"]
-  n86 --> n144
-  n99 --> n144
-  n3 --> n144
-  n56 -.-> n144
-  n73 -.-> n144
-  n145["Leather trousers"]
-  n99 --> n145
-  n3 --> n145
-  n56 -.-> n145
-  n73 -.-> n145
-  n146["Fur boots"]
-  n86 --> n146
-  n99 --> n146
-  n3 --> n146
-  n56 -.-> n146
-  n73 -.-> n146
-  n147["Leather hat"]
-  n99 --> n147
-  n3 --> n147
-  n56 -.-> n147
-  n73 -.-> n147
-  n148["Leather vest"]
-  n99 --> n148
-  n3 --> n148
-  n56 -.-> n148
-  n73 -.-> n148
-  n149["Leather apron"]
-  n99 --> n149
-  n3 --> n149
-  n56 -.-> n149
-  n73 -.-> n149
-  n150["Sandals"]
-  n99 --> n150
-  n3 --> n150
-  n56 -.-> n150
-  n73 -.-> n150
-  n151["Moccasins"]
-  n99 --> n151
-  n3 --> n151
-  n56 -.-> n151
-  n73 -.-> n151
-  n152["High boots"]
-  n99 --> n152
-  n3 --> n152
-  n56 -.-> n152
-  n73 -.-> n152
-  n153["Stone hoe"]
-  n43 --> n153
-  n8 --> n153
-  n3 --> n153
-  n154["Copper hoe"]
-  n118 --> n154
-  n54 --> n154
-  n56 -.-> n154
-  n155["Iron hoe"]
-  n124 --> n155
-  n54 --> n155
-  n127 -.-> n155
-  n156["Ice pick"]
-  n8 --> n156
-  n49 --> n156
-  n3 --> n156
-  n157["Ice auger"]
-  n118 --> n157
-  n54 --> n157
-  n56 -.-> n157
-  n158["Winter rod"]
-  n8 --> n158
-  n3 --> n158
-  n43 --> n158
-  n159["Pipe"]
-  n8 --> n159
-  n90 -.-> n159
-  n160["Drum"]
-  n54 --> n160
-  n86 --> n160
-  n3 --> n160
-  n56 -.-> n160
-  n161["Gusli"]
-  n54 --> n161
-  n3 --> n161
-  n56 -.-> n161
-  n162["Shell beads"]
-  n163(["Seashell"])
-  n163 --> n162
-  n3 --> n162
-  n90 -.-> n162
-  n164["Tooth necklace"]
-  n89 --> n164
-  n3 --> n164
-  n90 -.-> n164
-  n165["Bone amulet"]
-  n85 --> n165
-  n3 --> n165
-  n90 -.-> n165
-  n166["Braided bracelet"]
-  n3 --> n166
-  n167["Copper ring"]
-  n118 --> n167
-  n56 -.-> n167
-  n168["Feather ornament"]
-  n169(["Feather"])
-  n169 --> n168
-  n3 --> n168
-  n170[["Kiln"]]
-  n49 --> n170
-  n65 --> n170
-  n56 -.-> n170
-  n65 --> n66
-  n170 -.-> n66
-  n20 --> n25
-  n170 -.-> n25
-  n171["Leather bag"]
-  n99 --> n171
-  n3 --> n171
-  n73 -.-> n171
-  n172["Leather sling"]
-  n99 --> n172
-  n3 --> n172
-  n73 -.-> n172
-  n173[["Loom"]]
-  n54 --> n173
-  n8 --> n173
-  n3 --> n173
-  n56 -.-> n173
-  n3 --> n72
-  n173 -.-> n72
-  n174["Fluffy yarn"]
-  n175(["Hare fluff"])
-  n175 --> n174
-  n174 --> n72
-  n173 -.-> n72
-  n176["Poncho"]
-  n174 --> n176
-  n56 -.-> n176
-  n73 -.-> n176
-  n177["Linen thread"]
-  n178(["Flax stems"])
+  n130 -.-> n136
+  n137["Silver ingot"]
+  n138(["Silver ore"])
+  n138 --> n137
+  n28 --> n137
+  n120 -.-> n137
+  n139["Silver block"]
+  n137 --> n139
+  n130 -.-> n139
+  n140[["Bellows"]]
+  n102 --> n140
+  n57 --> n140
+  n6 --> n140
+  n59 -.-> n140
+  n141["Glass jar"]
+  n123 --> n141
+  n6 --> n141
+  n59 -.-> n141
+  n142["Mushroom lamp"]
+  n141 --> n142
+  n143(["Glowing mushroom"])
+  n143 --> n142
+  n144[["Hatch"]]
+  n57 --> n144
+  n59 -.-> n144
+  n145[["Hatch 2×2"]]
+  n57 --> n145
+  n59 -.-> n145
+  n146["Fur hat"]
+  n89 --> n146
+  n6 --> n146
+  n59 -.-> n146
+  n76 -.-> n146
+  n147["Fur coat"]
+  n89 --> n147
+  n102 --> n147
+  n6 --> n147
+  n59 -.-> n147
+  n76 -.-> n147
+  n148["Leather trousers"]
+  n102 --> n148
+  n6 --> n148
+  n59 -.-> n148
+  n76 -.-> n148
+  n149["Fur boots"]
+  n89 --> n149
+  n102 --> n149
+  n6 --> n149
+  n59 -.-> n149
+  n76 -.-> n149
+  n150["Leather hat"]
+  n102 --> n150
+  n6 --> n150
+  n59 -.-> n150
+  n76 -.-> n150
+  n151["Leather vest"]
+  n102 --> n151
+  n6 --> n151
+  n59 -.-> n151
+  n76 -.-> n151
+  n152["Leather apron"]
+  n102 --> n152
+  n6 --> n152
+  n59 -.-> n152
+  n76 -.-> n152
+  n153["Sandals"]
+  n102 --> n153
+  n6 --> n153
+  n59 -.-> n153
+  n76 -.-> n153
+  n154["Moccasins"]
+  n102 --> n154
+  n6 --> n154
+  n59 -.-> n154
+  n76 -.-> n154
+  n155["High boots"]
+  n102 --> n155
+  n6 --> n155
+  n59 -.-> n155
+  n76 -.-> n155
+  n156["Stone hoe"]
+  n46 --> n156
+  n11 --> n156
+  n6 --> n156
+  n157["Copper hoe"]
+  n121 --> n157
+  n57 --> n157
+  n59 -.-> n157
+  n158["Iron hoe"]
+  n127 --> n158
+  n57 --> n158
+  n130 -.-> n158
+  n159["Ice pick"]
+  n11 --> n159
+  n52 --> n159
+  n6 --> n159
+  n160["Ice auger"]
+  n121 --> n160
+  n57 --> n160
+  n59 -.-> n160
+  n161["Winter rod"]
+  n11 --> n161
+  n6 --> n161
+  n46 --> n161
+  n162["Pipe"]
+  n11 --> n162
+  n93 -.-> n162
+  n163["Drum"]
+  n57 --> n163
+  n89 --> n163
+  n6 --> n163
+  n59 -.-> n163
+  n164["Gusli"]
+  n57 --> n164
+  n6 --> n164
+  n59 -.-> n164
+  n165["Shell beads"]
+  n166(["Seashell"])
+  n166 --> n165
+  n6 --> n165
+  n93 -.-> n165
+  n167["Tooth necklace"]
+  n92 --> n167
+  n6 --> n167
+  n93 -.-> n167
+  n168["Bone amulet"]
+  n88 --> n168
+  n6 --> n168
+  n93 -.-> n168
+  n169["Braided bracelet"]
+  n6 --> n169
+  n170["Copper ring"]
+  n121 --> n170
+  n59 -.-> n170
+  n171["Feather ornament"]
+  n172(["Feather"])
+  n172 --> n171
+  n6 --> n171
+  n173[["Kiln"]]
+  n52 --> n173
+  n68 --> n173
+  n59 -.-> n173
+  n68 --> n69
+  n173 -.-> n69
+  n23 --> n28
+  n173 -.-> n28
+  n174["Leather bag"]
+  n102 --> n174
+  n6 --> n174
+  n76 -.-> n174
+  n175["Leather sling"]
+  n102 --> n175
+  n6 --> n175
+  n76 -.-> n175
+  n176[["Loom"]]
+  n57 --> n176
+  n11 --> n176
+  n6 --> n176
+  n59 -.-> n176
+  n6 --> n75
+  n176 -.-> n75
+  n177["Fluffy yarn"]
+  n178(["Hare fluff"])
   n178 --> n177
-  n177 --> n72
-  n173 -.-> n72
-  n179[["Table"]]
-  n54 --> n179
-  n56 -.-> n179
-  n180[["Stool"]]
-  n54 --> n180
-  n56 -.-> n180
-  n181[["Bed"]]
-  n54 --> n181
-  n72 --> n181
-  n56 -.-> n181
-  n182[["Cupboard"]]
-  n54 --> n182
-  n56 -.-> n182
-  n183[["Wide cupboard"]]
-  n54 --> n183
-  n56 -.-> n183
-  n184[["Barrel"]]
-  n54 --> n184
-  n3 --> n184
-  n56 -.-> n184
-  n185[["Rug"]]
-  n72 --> n185
-  n173 -.-> n185
-  n186[["Chair"]]
-  n54 --> n186
-  n56 -.-> n186
-  n187[["Bench"]]
-  n54 --> n187
-  n56 -.-> n187
-  n188[["Hide rug"]]
-  n86 --> n188
-  n56 -.-> n188
-  n189[["Hide on the wall"]]
-  n86 --> n189
-  n8 --> n189
-  n3 --> n189
-  n56 -.-> n189
-  n190[["Brine tub"]]
-  n54 --> n190
-  n3 --> n190
-  n49 --> n190
-  n56 -.-> n190
-  n191[["Stone bench"]]
-  n60 --> n191
-  n56 -.-> n191
-  n192[["Stone table"]]
-  n60 --> n192
-  n56 -.-> n192
-  n193[["Stone bed"]]
-  n60 --> n193
-  n72 --> n193
-  n56 -.-> n193
-  n194[["Iron chair"]]
-  n124 --> n194
-  n72 --> n194
-  n127 -.-> n194
-  n195[["Iron bed"]]
-  n124 --> n195
-  n72 --> n195
-  n127 -.-> n195
-  n196[["Safe"]]
-  n124 --> n196
-  n127 -.-> n196
-  n197[["Dutch stove"]]
-  n66 --> n197
-  n124 --> n197
-  n65 --> n197
-  n56 -.-> n197
-  n198["Door wreath"]
-  n8 --> n198
-  n3 --> n198
-  n199[["Bookcase"]]
-  n54 --> n199
-  n56 -.-> n199
-  n200[["Wide bookcase"]]
-  n54 --> n200
-  n56 -.-> n200
-  n201[["Wall shelf"]]
-  n54 --> n201
-  n3 --> n201
-  n56 -.-> n201
-  n202[["Small canvas"]]
-  n72 --> n202
-  n54 --> n202
-  n56 -.-> n202
-  n203[["Wide canvas"]]
-  n72 --> n203
-  n54 --> n203
-  n56 -.-> n203
-  n204[["Tall canvas"]]
-  n72 --> n204
-  n54 --> n204
-  n56 -.-> n204
-  n205[["Large canvas"]]
-  n72 --> n205
-  n54 --> n205
-  n56 -.-> n205
-  n206[["Tiny canvas"]]
-  n72 --> n206
-  n54 --> n206
-  n56 -.-> n206
-  n207[["Strip canvas"]]
-  n72 --> n207
-  n54 --> n207
-  n56 -.-> n207
-  n208[["Narrow canvas"]]
-  n72 --> n208
-  n54 --> n208
-  n56 -.-> n208
-  n209[["Potter's wheel"]]
-  n54 --> n209
-  n49 --> n209
-  n8 --> n209
-  n56 -.-> n209
-  n210["Raw pot"]
-  n65 --> n210
-  n209 -.-> n210
-  n211["Clay pot"]
-  n210 --> n211
-  n170 -.-> n211
-  n212["Bone glue"]
-  n85 --> n212
-  n8 --> n212
-  n2 -.-> n212
-  n211 -.-> n212
-  n213["Raw crucible"]
-  n65 --> n213
-  n121 --> n213
-  n209 -.-> n213
-  n214["Crucible"]
+  n177 --> n75
+  n176 -.-> n75
+  n179["Poncho"]
+  n177 --> n179
+  n59 -.-> n179
+  n76 -.-> n179
+  n180["Linen thread"]
+  n181(["Flax stems"])
+  n181 --> n180
+  n180 --> n75
+  n176 -.-> n75
+  n182[["Table"]]
+  n57 --> n182
+  n59 -.-> n182
+  n183[["Stool"]]
+  n57 --> n183
+  n59 -.-> n183
+  n184[["Bed"]]
+  n57 --> n184
+  n75 --> n184
+  n59 -.-> n184
+  n185[["Cupboard"]]
+  n57 --> n185
+  n59 -.-> n185
+  n186[["Wide cupboard"]]
+  n57 --> n186
+  n59 -.-> n186
+  n187[["Barrel"]]
+  n57 --> n187
+  n6 --> n187
+  n59 -.-> n187
+  n188[["Rug"]]
+  n75 --> n188
+  n176 -.-> n188
+  n189[["Chair"]]
+  n57 --> n189
+  n59 -.-> n189
+  n190[["Bench"]]
+  n57 --> n190
+  n59 -.-> n190
+  n191[["Hide rug"]]
+  n89 --> n191
+  n59 -.-> n191
+  n192[["Hide on the wall"]]
+  n89 --> n192
+  n11 --> n192
+  n6 --> n192
+  n59 -.-> n192
+  n193[["Brine tub"]]
+  n57 --> n193
+  n6 --> n193
+  n52 --> n193
+  n59 -.-> n193
+  n194[["Stone bench"]]
+  n63 --> n194
+  n59 -.-> n194
+  n195[["Stone table"]]
+  n63 --> n195
+  n59 -.-> n195
+  n196[["Stone bed"]]
+  n63 --> n196
+  n75 --> n196
+  n59 -.-> n196
+  n197[["Iron chair"]]
+  n127 --> n197
+  n75 --> n197
+  n130 -.-> n197
+  n198[["Iron bed"]]
+  n127 --> n198
+  n75 --> n198
+  n130 -.-> n198
+  n199[["Safe"]]
+  n127 --> n199
+  n130 -.-> n199
+  n200[["Dutch stove"]]
+  n69 --> n200
+  n127 --> n200
+  n68 --> n200
+  n59 -.-> n200
+  n201["Door wreath"]
+  n11 --> n201
+  n6 --> n201
+  n202[["Bookcase"]]
+  n57 --> n202
+  n59 -.-> n202
+  n203[["Wide bookcase"]]
+  n57 --> n203
+  n59 -.-> n203
+  n204[["Wall shelf"]]
+  n57 --> n204
+  n6 --> n204
+  n59 -.-> n204
+  n205[["Small canvas"]]
+  n75 --> n205
+  n57 --> n205
+  n59 -.-> n205
+  n206[["Wide canvas"]]
+  n75 --> n206
+  n57 --> n206
+  n59 -.-> n206
+  n207[["Tall canvas"]]
+  n75 --> n207
+  n57 --> n207
+  n59 -.-> n207
+  n208[["Large canvas"]]
+  n75 --> n208
+  n57 --> n208
+  n59 -.-> n208
+  n209[["Tiny canvas"]]
+  n75 --> n209
+  n57 --> n209
+  n59 -.-> n209
+  n210[["Strip canvas"]]
+  n75 --> n210
+  n57 --> n210
+  n59 -.-> n210
+  n211[["Narrow canvas"]]
+  n75 --> n211
+  n57 --> n211
+  n59 -.-> n211
+  n212[["Potter's wheel"]]
+  n57 --> n212
+  n52 --> n212
+  n11 --> n212
+  n59 -.-> n212
+  n213["Raw pot"]
+  n68 --> n213
+  n212 -.-> n213
+  n214["Clay pot"]
   n213 --> n214
-  n170 -.-> n214
-  n215["Bronze ingot"]
-  n118 --> n215
-  n125 --> n215
-  n25 --> n215
-  n117 -.-> n215
+  n173 -.-> n214
+  n215["Bone glue"]
+  n88 --> n215
+  n11 --> n215
+  n2 -.-> n215
   n214 -.-> n215
-  n216["Steel ingot"]
+  n216["Raw crucible"]
+  n68 --> n216
   n124 --> n216
-  n25 --> n216
-  n64 -.-> n216
-  n214 -.-> n216
-  n217["Tar"]
-  n20 --> n217
-  n20 --> n25
-  n170 -.-> n217
-  n211 -.-> n217
-  n218["Nettle salve"]
-  n219(["Nettle leaves"])
-  n219 --> n218
-  n88 --> n218
-  n2 -.-> n218
-  n211 -.-> n218
-  n220["Roasted acorns"]
-  n221(["Acorn"])
-  n221 --> n220
-  n2 -.-> n220
-  n211 -.-> n220
-  n222(["Sundew leaves"])
-  n222 --> n212
-  n8 --> n212
-  n2 -.-> n212
-  n211 -.-> n212
-  n223["Stone axe"]
-  n43 --> n223
-  n8 --> n223
-  n3 --> n223
-  n56 -.-> n223
-  n20 --> n54
-  n56 -.-> n54
-  n21 -.-> n54
-  n224["Deck boards"]
-  n54 --> n224
-  n56 -.-> n224
-  n21 -.-> n224
-  n225["Copper axe"]
-  n118 --> n225
-  n54 --> n225
-  n56 -.-> n225
-  n226["Bronze axe"]
-  n215 --> n226
-  n54 --> n226
-  n56 -.-> n226
-  n227["Iron axe"]
-  n124 --> n227
-  n54 --> n227
-  n127 -.-> n227
-  n228["Steel axe"]
-  n216 --> n228
-  n54 --> n228
-  n127 -.-> n228
-  n229[["Bell"]]
-  n215 --> n229
-  n54 --> n229
-  n3 --> n229
-  n56 -.-> n229
-  n230["Raft"]
-  n20 --> n230
-  n3 --> n230
-  n231["Rowing boat"]
-  n54 --> n231
-  n217 --> n231
-  n56 -.-> n231
-  n232["Composite bow"]
-  n67 --> n232
-  n85 --> n232
-  n212 --> n232
-  n99 --> n232
-  n56 -.-> n232
-  n8 --> n68
-  n85 --> n68
-  n4 --> n68
-  n56 -.-> n68
-  n233["Flint knife"]
-  n43 --> n233
-  n8 --> n233
-  n3 --> n233
-  n234["Copper knife"]
-  n118 --> n234
-  n54 --> n234
-  n56 -.-> n234
-  n235["Bronze knife"]
+  n212 -.-> n216
+  n217["Crucible"]
+  n216 --> n217
+  n173 -.-> n217
+  n218["Bronze ingot"]
+  n121 --> n218
+  n128 --> n218
+  n28 --> n218
+  n120 -.-> n218
+  n217 -.-> n218
+  n219["Steel ingot"]
+  n127 --> n219
+  n28 --> n219
+  n67 -.-> n219
+  n217 -.-> n219
+  n220["Tar"]
+  n23 --> n220
+  n23 --> n28
+  n173 -.-> n220
+  n214 -.-> n220
+  n221["Nettle salve"]
+  n222(["Nettle leaves"])
+  n222 --> n221
+  n91 --> n221
+  n2 -.-> n221
+  n214 -.-> n221
+  n223["Roasted acorns"]
+  n224(["Acorn"])
+  n224 --> n223
+  n2 -.-> n223
+  n214 -.-> n223
+  n225(["Sundew leaves"])
+  n225 --> n215
+  n11 --> n215
+  n2 -.-> n215
+  n214 -.-> n215
+  n226["Stone axe"]
+  n46 --> n226
+  n11 --> n226
+  n6 --> n226
+  n59 -.-> n226
+  n23 --> n57
+  n59 -.-> n57
+  n24 -.-> n57
+  n227["Deck boards"]
+  n57 --> n227
+  n59 -.-> n227
+  n24 -.-> n227
+  n228["Copper axe"]
+  n121 --> n228
+  n57 --> n228
+  n59 -.-> n228
+  n229["Bronze axe"]
+  n218 --> n229
+  n57 --> n229
+  n59 -.-> n229
+  n230["Iron axe"]
+  n127 --> n230
+  n57 --> n230
+  n130 -.-> n230
+  n231["Steel axe"]
+  n219 --> n231
+  n57 --> n231
+  n130 -.-> n231
+  n232[["Bell"]]
+  n218 --> n232
+  n57 --> n232
+  n6 --> n232
+  n59 -.-> n232
+  n233["Raft"]
+  n23 --> n233
+  n6 --> n233
+  n234["Rowing boat"]
+  n57 --> n234
+  n220 --> n234
+  n59 -.-> n234
+  n235["Composite bow"]
+  n70 --> n235
+  n88 --> n235
   n215 --> n235
-  n54 --> n235
-  n56 -.-> n235
-  n236["Iron knife"]
-  n124 --> n236
-  n54 --> n236
-  n127 -.-> n236
-  n237["Steel knife"]
-  n216 --> n237
-  n54 --> n237
-  n127 -.-> n237
-  n238["Lantern"]
-  n120 --> n238
-  n118 --> n238
-  n217 --> n238
-  n56 -.-> n238
-  n239["Bone needle"]
-  n85 --> n239
-  n90 -.-> n239
-  n240["Copper needle"]
-  n118 --> n240
-  n56 -.-> n240
-  n241["Bronze needle"]
-  n215 --> n241
-  n56 -.-> n241
-  n242["Iron needle"]
-  n124 --> n242
-  n127 -.-> n242
-  n243["Steel needle"]
-  n216 --> n243
-  n127 -.-> n243
-  n244["Compass"]
-  n242 --> n244
-  n118 --> n244
-  n120 --> n244
-  n127 -.-> n244
-  n245["Raw oil lamp"]
-  n65 --> n245
-  n209 -.-> n245
-  n246["Empty oil lamp"]
-  n245 --> n246
-  n170 -.-> n246
-  n247["Stone pickaxe"]
-  n43 --> n247
-  n8 --> n247
-  n3 --> n247
-  n56 -.-> n247
-  n248["Wooden pickaxe"]
-  n8 --> n248
-  n3 --> n248
-  n249["Copper pickaxe"]
-  n118 --> n249
-  n54 --> n249
-  n56 -.-> n249
-  n250["Bronze pickaxe"]
-  n215 --> n250
-  n54 --> n250
-  n56 -.-> n250
-  n251["Iron pickaxe"]
-  n124 --> n251
-  n54 --> n251
-  n127 -.-> n251
-  n252["Steel pickaxe"]
-  n216 --> n252
-  n54 --> n252
-  n127 -.-> n252
-  n253["Amber pendant"]
-  n254[["Amber"]]
-  n254 --> n253
-  n3 --> n253
-  n90 -.-> n253
-  n255["Gold ring"]
-  n128 --> n255
-  n127 -.-> n255
-  n256["Silver ring"]
-  n134 --> n256
-  n127 -.-> n256
-  n257["Crystal pendant"]
-  n258(["Crystal"])
-  n258 --> n257
-  n134 --> n257
-  n3 --> n257
-  n127 -.-> n257
-  n259["Gold circlet"]
-  n128 --> n259
-  n258 --> n259
-  n127 -.-> n259
-  n260["Gold goblet"]
-  n128 --> n260
-  n127 -.-> n260
-  n261["Silver goblet"]
-  n134 --> n261
-  n127 -.-> n261
-  n262[["Rain barrel"]]
-  n54 --> n262
-  n3 --> n262
-  n56 -.-> n262
-  n263[["Rain catcher"]]
-  n8 --> n263
-  n99 --> n263
-  n3 --> n263
-  n56 -.-> n263
-  n264["Stone scythe"]
-  n43 --> n264
-  n8 --> n264
-  n3 --> n264
-  n56 -.-> n264
-  n265["Wooden scythe"]
-  n8 --> n265
-  n3 --> n265
-  n266["Copper scythe"]
-  n118 --> n266
-  n54 --> n266
-  n56 -.-> n266
-  n267["Bronze scythe"]
-  n215 --> n267
-  n54 --> n267
-  n56 -.-> n267
-  n268["Iron scythe"]
-  n124 --> n268
-  n54 --> n268
-  n127 -.-> n268
-  n269["Steel scythe"]
-  n216 --> n269
-  n54 --> n269
-  n127 -.-> n269
-  n270["Wooden shovel"]
-  n54 --> n270
-  n8 --> n270
-  n56 -.-> n270
-  n271["Copper shovel"]
-  n118 --> n271
-  n54 --> n271
-  n56 -.-> n271
-  n272["Bronze shovel"]
-  n215 --> n272
-  n54 --> n272
-  n56 -.-> n272
-  n273["Iron shovel"]
-  n124 --> n273
-  n54 --> n273
-  n127 -.-> n273
-  n274["Steel shovel"]
-  n216 --> n274
-  n54 --> n274
-  n127 -.-> n274
-  n275["Stone sickle"]
-  n43 --> n275
-  n8 --> n275
-  n3 --> n275
-  n276["Copper sickle"]
-  n118 --> n276
-  n8 --> n276
-  n56 -.-> n276
-  n277["Iron sickle"]
-  n124 --> n277
-  n8 --> n277
-  n127 -.-> n277
-  n278[["Sign"]]
-  n54 --> n278
-  n8 --> n278
-  n279[["Signpost"]]
-  n54 --> n279
-  n8 --> n279
-  n280[["Wall board"]]
-  n54 --> n280
-  n56 -.-> n280
-  n281["Snowshoes"]
-  n8 --> n281
-  n86 --> n281
-  n3 --> n281
-  n282["Flint spear"]
-  n8 --> n282
-  n43 --> n282
-  n3 --> n282
-  n283["Bronze spear"]
-  n215 --> n283
-  n54 --> n283
-  n56 -.-> n283
-  n284["Iron spear"]
-  n124 --> n284
-  n54 --> n284
-  n127 -.-> n284
-  n285[["Sundial"]]
-  n60 --> n285
-  n118 --> n285
-  n56 -.-> n285
-  n286["Wooden sword"]
-  n8 --> n286
-  n3 --> n286
-  n287["Stone sword"]
-  n43 --> n287
-  n8 --> n287
-  n3 --> n287
-  n56 -.-> n287
-  n288["Copper sword"]
-  n118 --> n288
-  n54 --> n288
-  n56 -.-> n288
-  n289["Bronze sword"]
-  n215 --> n289
-  n54 --> n289
-  n56 -.-> n289
-  n290["Iron sword"]
-  n124 --> n290
-  n54 --> n290
-  n127 -.-> n290
-  n291["Steel sword"]
-  n216 --> n291
-  n54 --> n291
-  n127 -.-> n291
-  n292["Jug"]
-  n210 --> n292
-  n170 -.-> n292
-  n293["Mugs"]
-  n210 --> n293
-  n170 -.-> n293
-  n294["Candlestick"]
-  n124 --> n294
-  n110 --> n294
-  n127 -.-> n294
-  n295["Flour"]
-  n296(["Seed"])
-  n296 --> n295
-  n297["Flatbread"]
-  n295 --> n297
-  n170 -.-> n297
-  n298["Bread in a bowl"]
-  n54 --> n298
-  n297 --> n298
-  n56 -.-> n298
-  n299["Primrose tea"]
-  n300(["Evening primrose flowers"])
-  n300 --> n299
-  n2 -.-> n299
-  n211 -.-> n299
-  n301["Flower wreath"]
-  n300 --> n301
-  n4 --> n301
-  n302[["Framed flower"]]
-  n300 --> n302
-  n54 --> n302
-  n56 -.-> n302
-  n303["Vase of flowers"]
-  n211 --> n303
-  n300 --> n303
-  n304[["Hand quern"]]
-  n60 --> n304
-  n54 --> n304
-  n8 --> n304
-  n56 -.-> n304
-  n296 --> n295
-  n304 -.-> n295
-  n220 --> n295
-  n304 -.-> n295
-  n305["Roasted seeds"]
-  n306(["Sunflower seeds"])
-  n306 --> n305
-  n2 -.-> n305
-  n307["Sunflower oil"]
-  n306 --> n307
-  n304 -.-> n307
-  n308["Tar torch"]
-  n8 --> n308
-  n72 --> n308
-  n217 --> n308
-  n309["Tarred cloak"]
-  n72 --> n309
-  n217 --> n309
-  n3 --> n309
-  n56 -.-> n309
-  n73 -.-> n309
-  n310[["Hide tent"]]
-  n86 --> n310
-  n3 --> n310
-  n8 --> n310
-  n311[["Canvas tent"]]
-  n72 --> n311
-  n3 --> n311
-  n8 --> n311
-  n73 -.-> n311
-  n312["Watering can"]
-  n54 --> n312
-  n3 --> n312
-  n56 -.-> n312
-  n313["Waterskin"]
-  n99 --> n313
-  n3 --> n313
-  n73 -.-> n313
-  n314["Waterskin with water"]
-  n315(["Waterskin with sea water"])
-  n315 --> n314
-  n2 -.-> n314
-  n316["Baked shellfish"]
-  n317(["Clam"])
-  n317 --> n316
-  n8 --> n316
-  n2 -.-> n316
-  n318(["Pearl mussel"])
-  n318 --> n316
-  n8 --> n316
-  n319["Pearl"]
-  n318 --> n319
-  n8 --> n319
-  n2 -.-> n316
-  n320["Clam chowder"]
-  n317 --> n320
-  n26 --> n320
-  n314 --> n320
-  n317 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n320
-  n211 -.-> n320
-  n318 --> n320
-  n26 --> n320
-  n314 --> n320
-  n318 --> n313
-  n26 --> n313
-  n314 --> n313
-  n318 --> n319
-  n26 --> n319
-  n314 --> n319
-  n2 -.-> n320
-  n211 -.-> n320
-  n318 --> n44
-  n318 --> n319
-  n90 -.-> n44
-  n321["Pearl necklace"]
-  n319 --> n321
-  n3 --> n321
-  n90 -.-> n321
-  n322["Pearl ring"]
-  n319 --> n322
-  n134 --> n322
-  n127 -.-> n322
-  n323["Meat stew"]
-  n83 --> n323
-  n324(["Turnip"])
-  n324 --> n323
-  n26 --> n323
-  n314 --> n323
-  n83 --> n313
-  n324 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n323
-  n211 -.-> n323
-  n325["Fish soup"]
-  n10 --> n325
-  n26 --> n325
-  n314 --> n325
-  n10 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n11 --> n325
-  n26 --> n325
-  n314 --> n325
-  n11 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n12 --> n325
-  n26 --> n325
-  n314 --> n325
-  n12 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n13 --> n325
-  n26 --> n325
-  n314 --> n325
-  n13 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n14 --> n325
-  n26 --> n325
-  n314 --> n325
-  n14 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n15 --> n325
-  n26 --> n325
-  n314 --> n325
-  n15 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n16 --> n325
-  n26 --> n325
-  n314 --> n325
-  n16 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n17 --> n325
-  n26 --> n325
-  n314 --> n325
-  n17 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n18 --> n325
-  n26 --> n325
-  n314 --> n325
-  n18 --> n313
-  n26 --> n313
-  n314 --> n313
-  n2 -.-> n325
-  n211 -.-> n325
-  n326["Black dye"]
-  n25 --> n326
-  n314 --> n326
-  n25 --> n313
-  n314 --> n313
-  n2 -.-> n326
-  n211 -.-> n326
-  n327["Yellow dye"]
-  n300 --> n327
-  n314 --> n327
-  n300 --> n313
-  n314 --> n313
-  n2 -.-> n327
-  n211 -.-> n327
-  n328["Pink dye"]
-  n329(["Cranberry"])
-  n329 --> n328
-  n314 --> n328
-  n329 --> n313
-  n314 --> n313
+  n102 --> n235
+  n59 -.-> n235
+  n11 --> n71
+  n88 --> n71
+  n7 --> n71
+  n59 -.-> n71
+  n236["Flint knife"]
+  n46 --> n236
+  n11 --> n236
+  n6 --> n236
+  n237["Copper knife"]
+  n121 --> n237
+  n57 --> n237
+  n59 -.-> n237
+  n238["Bronze knife"]
+  n218 --> n238
+  n57 --> n238
+  n59 -.-> n238
+  n239["Iron knife"]
+  n127 --> n239
+  n57 --> n239
+  n130 -.-> n239
+  n240["Steel knife"]
+  n219 --> n240
+  n57 --> n240
+  n130 -.-> n240
+  n241["Lantern"]
+  n123 --> n241
+  n121 --> n241
+  n220 --> n241
+  n59 -.-> n241
+  n242["Bone needle"]
+  n88 --> n242
+  n93 -.-> n242
+  n243["Copper needle"]
+  n121 --> n243
+  n59 -.-> n243
+  n244["Bronze needle"]
+  n218 --> n244
+  n59 -.-> n244
+  n245["Iron needle"]
+  n127 --> n245
+  n130 -.-> n245
+  n246["Steel needle"]
+  n219 --> n246
+  n130 -.-> n246
+  n247["Compass"]
+  n245 --> n247
+  n121 --> n247
+  n123 --> n247
+  n130 -.-> n247
+  n248["Raw oil lamp"]
+  n68 --> n248
+  n212 -.-> n248
+  n249["Empty oil lamp"]
+  n248 --> n249
+  n173 -.-> n249
+  n250["Stone pickaxe"]
+  n46 --> n250
+  n11 --> n250
+  n6 --> n250
+  n59 -.-> n250
+  n251["Wooden pickaxe"]
+  n11 --> n251
+  n6 --> n251
+  n252["Copper pickaxe"]
+  n121 --> n252
+  n57 --> n252
+  n59 -.-> n252
+  n253["Bronze pickaxe"]
+  n218 --> n253
+  n57 --> n253
+  n59 -.-> n253
+  n254["Iron pickaxe"]
+  n127 --> n254
+  n57 --> n254
+  n130 -.-> n254
+  n255["Steel pickaxe"]
+  n219 --> n255
+  n57 --> n255
+  n130 -.-> n255
+  n256["Amber pendant"]
+  n257[["Amber"]]
+  n257 --> n256
+  n6 --> n256
+  n93 -.-> n256
+  n258["Gold ring"]
+  n131 --> n258
+  n130 -.-> n258
+  n259["Silver ring"]
+  n137 --> n259
+  n130 -.-> n259
+  n260["Crystal pendant"]
+  n261(["Crystal"])
+  n261 --> n260
+  n137 --> n260
+  n6 --> n260
+  n130 -.-> n260
+  n262["Gold circlet"]
+  n131 --> n262
+  n261 --> n262
+  n130 -.-> n262
+  n263["Gold goblet"]
+  n131 --> n263
+  n130 -.-> n263
+  n264["Silver goblet"]
+  n137 --> n264
+  n130 -.-> n264
+  n265[["Rain barrel"]]
+  n57 --> n265
+  n6 --> n265
+  n59 -.-> n265
+  n266[["Rain catcher"]]
+  n11 --> n266
+  n102 --> n266
+  n6 --> n266
+  n59 -.-> n266
+  n267["Stone scythe"]
+  n46 --> n267
+  n11 --> n267
+  n6 --> n267
+  n59 -.-> n267
+  n268["Wooden scythe"]
+  n11 --> n268
+  n6 --> n268
+  n269["Copper scythe"]
+  n121 --> n269
+  n57 --> n269
+  n59 -.-> n269
+  n270["Bronze scythe"]
+  n218 --> n270
+  n57 --> n270
+  n59 -.-> n270
+  n271["Iron scythe"]
+  n127 --> n271
+  n57 --> n271
+  n130 -.-> n271
+  n272["Steel scythe"]
+  n219 --> n272
+  n57 --> n272
+  n130 -.-> n272
+  n273["Wooden shovel"]
+  n57 --> n273
+  n11 --> n273
+  n59 -.-> n273
+  n274["Copper shovel"]
+  n121 --> n274
+  n57 --> n274
+  n59 -.-> n274
+  n275["Bronze shovel"]
+  n218 --> n275
+  n57 --> n275
+  n59 -.-> n275
+  n276["Iron shovel"]
+  n127 --> n276
+  n57 --> n276
+  n130 -.-> n276
+  n277["Steel shovel"]
+  n219 --> n277
+  n57 --> n277
+  n130 -.-> n277
+  n278["Stone sickle"]
+  n46 --> n278
+  n11 --> n278
+  n6 --> n278
+  n279["Copper sickle"]
+  n121 --> n279
+  n11 --> n279
+  n59 -.-> n279
+  n280["Iron sickle"]
+  n127 --> n280
+  n11 --> n280
+  n130 -.-> n280
+  n281[["Sign"]]
+  n57 --> n281
+  n11 --> n281
+  n282[["Signpost"]]
+  n57 --> n282
+  n11 --> n282
+  n283[["Wall board"]]
+  n57 --> n283
+  n59 -.-> n283
+  n284["Snowshoes"]
+  n11 --> n284
+  n89 --> n284
+  n6 --> n284
+  n285["Flint spear"]
+  n11 --> n285
+  n46 --> n285
+  n6 --> n285
+  n286["Bronze spear"]
+  n218 --> n286
+  n57 --> n286
+  n59 -.-> n286
+  n287["Iron spear"]
+  n127 --> n287
+  n57 --> n287
+  n130 -.-> n287
+  n288[["Sundial"]]
+  n63 --> n288
+  n121 --> n288
+  n59 -.-> n288
+  n289["Wooden sword"]
+  n11 --> n289
+  n6 --> n289
+  n290["Stone sword"]
+  n46 --> n290
+  n11 --> n290
+  n6 --> n290
+  n59 -.-> n290
+  n291["Copper sword"]
+  n121 --> n291
+  n57 --> n291
+  n59 -.-> n291
+  n292["Bronze sword"]
+  n218 --> n292
+  n57 --> n292
+  n59 -.-> n292
+  n293["Iron sword"]
+  n127 --> n293
+  n57 --> n293
+  n130 -.-> n293
+  n294["Steel sword"]
+  n219 --> n294
+  n57 --> n294
+  n130 -.-> n294
+  n295["Jug"]
+  n213 --> n295
+  n173 -.-> n295
+  n296["Mugs"]
+  n213 --> n296
+  n173 -.-> n296
+  n297["Candlestick"]
+  n127 --> n297
+  n113 --> n297
+  n130 -.-> n297
+  n298["Bouquet"]
+  n299(["Wild flowers"])
+  n299 --> n298
+  n7 --> n298
+  n300["Wreath of wild flowers"]
+  n299 --> n300
+  n7 --> n300
+  n301["Vase of flowers"]
+  n214 --> n301
+  n298 --> n301
+  n302["Flour"]
+  n303(["Seed"])
+  n303 --> n302
+  n304["Flatbread"]
+  n302 --> n304
+  n173 -.-> n304
+  n305["Bread in a bowl"]
+  n57 --> n305
+  n304 --> n305
+  n59 -.-> n305
+  n306["Primrose tea"]
+  n307(["Evening primrose flowers"])
+  n307 --> n306
+  n2 -.-> n306
+  n214 -.-> n306
+  n308["Flower wreath"]
+  n307 --> n308
+  n7 --> n308
+  n309[["Framed flower"]]
+  n307 --> n309
+  n57 --> n309
+  n59 -.-> n309
+  n214 --> n301
+  n307 --> n301
+  n310[["Hand quern"]]
+  n63 --> n310
+  n57 --> n310
+  n11 --> n310
+  n59 -.-> n310
+  n303 --> n302
+  n310 -.-> n302
+  n223 --> n302
+  n310 -.-> n302
+  n311["Roasted seeds"]
+  n312(["Sunflower seeds"])
+  n312 --> n311
+  n2 -.-> n311
+  n313["Sunflower oil"]
+  n312 --> n313
+  n310 -.-> n313
+  n314["Tar torch"]
+  n11 --> n314
+  n75 --> n314
+  n220 --> n314
+  n315["Tarred cloak"]
+  n75 --> n315
+  n220 --> n315
+  n6 --> n315
+  n59 -.-> n315
+  n76 -.-> n315
+  n316[["Hide tent"]]
+  n89 --> n316
+  n6 --> n316
+  n11 --> n316
+  n317[["Canvas tent"]]
+  n75 --> n317
+  n6 --> n317
+  n11 --> n317
+  n76 -.-> n317
+  n318[["Straw target"]]
+  n7 --> n318
+  n6 --> n318
+  n57 --> n318
+  n59 -.-> n318
+  n319[["Straw dummy"]]
+  n23 --> n319
+  n7 --> n319
+  n6 --> n319
+  n59 -.-> n319
+  n320["Watering can"]
+  n57 --> n320
+  n6 --> n320
+  n59 -.-> n320
+  n321["Waterskin"]
+  n102 --> n321
+  n6 --> n321
+  n76 -.-> n321
+  n322["Waterskin with water"]
+  n323(["Waterskin with sea water"])
+  n323 --> n322
+  n2 -.-> n322
+  n324["Baked shellfish"]
+  n325(["Clam"])
+  n325 --> n324
+  n11 --> n324
+  n2 -.-> n324
+  n326(["Pearl mussel"])
+  n326 --> n324
+  n11 --> n324
+  n327["Pearl"]
+  n326 --> n327
+  n11 --> n327
+  n2 -.-> n324
+  n328["Clam chowder"]
+  n325 --> n328
+  n29 --> n328
+  n322 --> n328
+  n325 --> n321
+  n29 --> n321
+  n322 --> n321
   n2 -.-> n328
-  n211 -.-> n328
-  n330(["Raspberry"])
-  n330 --> n328
-  n314 --> n328
-  n330 --> n313
-  n314 --> n313
+  n214 -.-> n328
+  n326 --> n328
+  n29 --> n328
+  n322 --> n328
+  n326 --> n321
+  n29 --> n321
+  n322 --> n321
+  n326 --> n327
+  n29 --> n327
+  n322 --> n327
   n2 -.-> n328
-  n211 -.-> n328
-  n331["Violet dye"]
-  n332(["Blueberry"])
+  n214 -.-> n328
+  n326 --> n47
+  n326 --> n327
+  n93 -.-> n47
+  n329["Pearl necklace"]
+  n327 --> n329
+  n6 --> n329
+  n93 -.-> n329
+  n330["Pearl ring"]
+  n327 --> n330
+  n137 --> n330
+  n130 -.-> n330
+  n331["Meat stew"]
+  n86 --> n331
+  n332(["Turnip"])
   n332 --> n331
-  n314 --> n331
-  n332 --> n313
-  n314 --> n313
+  n29 --> n331
+  n322 --> n331
+  n86 --> n321
+  n332 --> n321
+  n29 --> n321
+  n322 --> n321
   n2 -.-> n331
-  n211 -.-> n331
-  n333["Brown dye"]
-  n221 --> n333
-  n314 --> n333
-  n221 --> n313
-  n314 --> n313
+  n214 -.-> n331
+  n333["Fish soup"]
+  n13 --> n333
+  n29 --> n333
+  n322 --> n333
+  n13 --> n321
+  n29 --> n321
+  n322 --> n321
   n2 -.-> n333
-  n211 -.-> n333
-  n334["White dye"]
-  n335(["Chalk"])
-  n335 --> n334
-  n314 --> n334
-  n335 --> n313
-  n314 --> n313
+  n214 -.-> n333
+  n14 --> n333
+  n29 --> n333
+  n322 --> n333
+  n14 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n15 --> n333
+  n29 --> n333
+  n322 --> n333
+  n15 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n16 --> n333
+  n29 --> n333
+  n322 --> n333
+  n16 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n17 --> n333
+  n29 --> n333
+  n322 --> n333
+  n17 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n18 --> n333
+  n29 --> n333
+  n322 --> n333
+  n18 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n19 --> n333
+  n29 --> n333
+  n322 --> n333
+  n19 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n20 --> n333
+  n29 --> n333
+  n322 --> n333
+  n20 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n21 --> n333
+  n29 --> n333
+  n322 --> n333
+  n21 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n333
+  n214 -.-> n333
+  n334["Black dye"]
+  n28 --> n334
+  n322 --> n334
+  n28 --> n321
+  n322 --> n321
   n2 -.-> n334
-  n211 -.-> n334
-  n336["Grey dye"]
-  n337(["Ash"])
+  n214 -.-> n334
+  n335["Yellow dye"]
+  n307 --> n335
+  n322 --> n335
+  n307 --> n321
+  n322 --> n321
+  n2 -.-> n335
+  n214 -.-> n335
+  n336["Pink dye"]
+  n337(["Cranberry"])
   n337 --> n336
-  n314 --> n336
-  n337 --> n313
-  n314 --> n313
+  n322 --> n336
+  n337 --> n321
+  n322 --> n321
   n2 -.-> n336
-  n211 -.-> n336
-  n338["Green dye"]
-  n219 --> n338
-  n314 --> n338
-  n219 --> n313
-  n314 --> n313
-  n2 -.-> n338
-  n211 -.-> n338
-  n339["Ochre dye"]
-  n340(["Ochre"])
+  n214 -.-> n336
+  n338(["Raspberry"])
+  n338 --> n336
+  n322 --> n336
+  n338 --> n321
+  n322 --> n321
+  n2 -.-> n336
+  n214 -.-> n336
+  n339["Violet dye"]
+  n340(["Blueberry"])
   n340 --> n339
-  n314 --> n339
-  n340 --> n313
-  n314 --> n313
+  n322 --> n339
+  n340 --> n321
+  n322 --> n321
   n2 -.-> n339
-  n211 -.-> n339
-  n341["Red dye"]
-  n342(["Madder root"])
-  n342 --> n341
-  n314 --> n341
-  n342 --> n313
-  n314 --> n313
+  n214 -.-> n339
+  n341["Brown dye"]
+  n224 --> n341
+  n322 --> n341
+  n224 --> n321
+  n322 --> n321
   n2 -.-> n341
-  n211 -.-> n341
-  n343["Blue dye"]
-  n344(["Woad leaves"])
-  n344 --> n343
-  n314 --> n343
-  n344 --> n313
-  n314 --> n313
-  n2 -.-> n343
-  n211 -.-> n343
-  n345["Purple dye"]
-  n346(["Murex snail"])
-  n346 --> n345
-  n314 --> n345
-  n346 --> n313
-  n314 --> n313
-  n2 -.-> n345
-  n211 -.-> n345
-  n347[["Dye vat"]]
-  n54 --> n347
-  n3 --> n347
-  n314 --> n347
-  n54 --> n313
-  n3 --> n313
-  n314 --> n313
-  n56 -.-> n347
-  n348["Roof tiles"]
-  n65 --> n348
-  n170 -.-> n348
-  n349["Green roof tiles"]
-  n348 --> n349
-  n338 --> n349
-  n170 -.-> n349
-  n350["Slate"]
-  n49 --> n350
-  n56 -.-> n350
-  n61 -.-> n350
-  n351[["Fermenting barrel"]]
-  n54 --> n351
-  n8 --> n351
-  n3 --> n351
-  n56 -.-> n351
-  n352["Kvass wort"]
-  n297 --> n352
-  n314 --> n352
-  n297 --> n313
-  n314 --> n313
-  n353["Turnip in brine"]
-  n324 --> n353
-  n94 --> n353
-  n354["Carrot in brine"]
-  n26 --> n354
-  n94 --> n354
-  n355["Apple juice"]
-  n356(["Apple"])
-  n356 --> n355
-  n357["Beer wort"]
-  n296 --> n357
-  n314 --> n357
-  n296 --> n313
-  n314 --> n313
-  n2 -.-> n357
-  n211 -.-> n357
-  n358["Pickled mushrooms"]
-  n1 --> n358
-  n359(["Vinegar"])
-  n359 --> n358
-  n360["Dried thyme"]
-  n361(["Thyme sprigs"])
-  n361 --> n360
-  n82 -.-> n360
-  n362["Dried mint"]
-  n363(["Mint sprigs"])
-  n363 --> n362
-  n82 -.-> n362
-  n364["Thyme tea"]
-  n360 --> n364
-  n314 --> n364
-  n360 --> n313
-  n314 --> n313
-  n2 -.-> n364
-  n211 -.-> n364
-  n365["Mint tea"]
-  n362 --> n365
-  n314 --> n365
-  n362 --> n313
-  n314 --> n313
+  n214 -.-> n341
+  n342["White dye"]
+  n343(["Chalk"])
+  n343 --> n342
+  n322 --> n342
+  n343 --> n321
+  n322 --> n321
+  n2 -.-> n342
+  n214 -.-> n342
+  n344["Grey dye"]
+  n345(["Ash"])
+  n345 --> n344
+  n322 --> n344
+  n345 --> n321
+  n322 --> n321
+  n2 -.-> n344
+  n214 -.-> n344
+  n346["Green dye"]
+  n222 --> n346
+  n322 --> n346
+  n222 --> n321
+  n322 --> n321
+  n2 -.-> n346
+  n214 -.-> n346
+  n347["Ochre dye"]
+  n348(["Ochre"])
+  n348 --> n347
+  n322 --> n347
+  n348 --> n321
+  n322 --> n321
+  n2 -.-> n347
+  n214 -.-> n347
+  n349["Red dye"]
+  n350(["Madder root"])
+  n350 --> n349
+  n322 --> n349
+  n350 --> n321
+  n322 --> n321
+  n2 -.-> n349
+  n214 -.-> n349
+  n351["Blue dye"]
+  n352(["Woad leaves"])
+  n352 --> n351
+  n322 --> n351
+  n352 --> n321
+  n322 --> n321
+  n2 -.-> n351
+  n214 -.-> n351
+  n353["Purple dye"]
+  n354(["Murex snail"])
+  n354 --> n353
+  n322 --> n353
+  n354 --> n321
+  n322 --> n321
+  n2 -.-> n353
+  n214 -.-> n353
+  n355[["Dye vat"]]
+  n57 --> n355
+  n6 --> n355
+  n322 --> n355
+  n57 --> n321
+  n6 --> n321
+  n322 --> n321
+  n59 -.-> n355
+  n356["Roof tiles"]
+  n68 --> n356
+  n173 -.-> n356
+  n357["Green roof tiles"]
+  n356 --> n357
+  n346 --> n357
+  n173 -.-> n357
+  n358["Slate"]
+  n52 --> n358
+  n59 -.-> n358
+  n64 -.-> n358
+  n359[["Fermenting barrel"]]
+  n57 --> n359
+  n11 --> n359
+  n6 --> n359
+  n59 -.-> n359
+  n360["Kvass wort"]
+  n304 --> n360
+  n322 --> n360
+  n304 --> n321
+  n322 --> n321
+  n361["Turnip in brine"]
+  n332 --> n361
+  n97 --> n361
+  n362["Carrot in brine"]
+  n29 --> n362
+  n97 --> n362
+  n363["Apple juice"]
+  n364(["Apple"])
+  n364 --> n363
+  n365["Beer wort"]
+  n303 --> n365
+  n322 --> n365
+  n303 --> n321
+  n322 --> n321
   n2 -.-> n365
-  n211 -.-> n365
-  n366["Dried fireweed"]
-  n367(["Fireweed leaves"])
+  n214 -.-> n365
+  n366["Pickled mushrooms"]
+  n1 --> n366
+  n367(["Vinegar"])
   n367 --> n366
-  n82 -.-> n366
-  n368["Fireweed tea"]
-  n366 --> n368
-  n314 --> n368
-  n366 --> n313
-  n314 --> n313
-  n2 -.-> n368
-  n211 -.-> n368
-  n369["Herbal blend"]
-  n360 --> n369
-  n362 --> n369
-  n366 --> n369
-  n314 --> n369
-  n360 --> n313
-  n362 --> n313
-  n366 --> n313
-  n314 --> n313
-  n2 -.-> n369
-  n211 -.-> n369
-  n370["Healing balm"]
-  n218 --> n370
-  n360 --> n370
-  n6 --> n370
-  n2 -.-> n370
-  n211 -.-> n370
-  n83 --> n93
-  n359 --> n93
-  n10 --> n95
-  n359 --> n95
-  n11 --> n95
-  n359 --> n95
-  n12 --> n95
-  n359 --> n95
-  n13 --> n95
-  n359 --> n95
-  n14 --> n95
-  n359 --> n95
-  n15 --> n95
-  n359 --> n95
-  n16 --> n95
-  n359 --> n95
-  n17 --> n95
-  n359 --> n95
-  n18 --> n95
-  n359 --> n95
-  n371["Rosehip tea"]
-  n372(["Rose hip"])
-  n372 --> n371
-  n314 --> n371
-  n372 --> n313
-  n314 --> n313
-  n2 -.-> n371
-  n211 -.-> n371
-  n373[["Log hive"]]
-  n20 --> n373
-  n54 --> n373
-  n3 --> n373
-  n21 -.-> n373
-  n374[["Frame hive"]]
-  n54 --> n374
-  n8 --> n374
-  n3 --> n374
-  n56 -.-> n374
-  n375["Smoker"]
-  n211 --> n375
-  n4 --> n375
-  n8 --> n375
-  n376["Honey"]
-  n377(["Honeycomb"])
-  n377 --> n376
-  n378["Beeswax"]
-  n377 --> n378
-  n379["Wax candle"]
-  n378 --> n379
-  n4 --> n379
-  n380["Blueberry jam"]
-  n332 --> n380
-  n376 --> n380
-  n2 -.-> n380
-  n211 -.-> n380
-  n381["Raspberry jam"]
-  n330 --> n381
-  n376 --> n381
-  n2 -.-> n381
-  n211 -.-> n381
-  n382["Currant jam"]
-  n383(["Currant"])
-  n383 --> n382
-  n376 --> n382
-  n2 -.-> n382
-  n211 -.-> n382
-  n384["Cranberry jam"]
-  n329 --> n384
-  n376 --> n384
-  n2 -.-> n384
-  n211 -.-> n384
-  n385["Rose hip jam"]
-  n372 --> n385
-  n376 --> n385
-  n2 -.-> n385
-  n211 -.-> n385
-  n386["Rowan jam"]
-  n29 --> n386
-  n376 --> n386
-  n2 -.-> n386
-  n211 -.-> n386
-  n387["Cherry jam"]
-  n388(["Cherries"])
-  n388 --> n387
-  n376 --> n387
-  n2 -.-> n387
-  n211 -.-> n387
-  n389["Apple jam"]
-  n356 --> n389
-  n376 --> n389
+  n3 --> n366
+  n367 --> n366
+  n5 --> n366
+  n367 --> n366
+  n368["Dried thyme"]
+  n369(["Thyme sprigs"])
+  n369 --> n368
+  n85 -.-> n368
+  n370["Dried mint"]
+  n371(["Mint sprigs"])
+  n371 --> n370
+  n85 -.-> n370
+  n372["Thyme tea"]
+  n368 --> n372
+  n322 --> n372
+  n368 --> n321
+  n322 --> n321
+  n2 -.-> n372
+  n214 -.-> n372
+  n373["Mint tea"]
+  n370 --> n373
+  n322 --> n373
+  n370 --> n321
+  n322 --> n321
+  n2 -.-> n373
+  n214 -.-> n373
+  n374["Dried fireweed"]
+  n375(["Fireweed leaves"])
+  n375 --> n374
+  n85 -.-> n374
+  n376["Fireweed tea"]
+  n374 --> n376
+  n322 --> n376
+  n374 --> n321
+  n322 --> n321
+  n2 -.-> n376
+  n214 -.-> n376
+  n377["Herbal blend"]
+  n368 --> n377
+  n370 --> n377
+  n374 --> n377
+  n322 --> n377
+  n368 --> n321
+  n370 --> n321
+  n374 --> n321
+  n322 --> n321
+  n2 -.-> n377
+  n214 -.-> n377
+  n378["Healing balm"]
+  n221 --> n378
+  n368 --> n378
+  n9 --> n378
+  n2 -.-> n378
+  n214 -.-> n378
+  n86 --> n96
+  n367 --> n96
+  n13 --> n98
+  n367 --> n98
+  n14 --> n98
+  n367 --> n98
+  n15 --> n98
+  n367 --> n98
+  n16 --> n98
+  n367 --> n98
+  n17 --> n98
+  n367 --> n98
+  n18 --> n98
+  n367 --> n98
+  n19 --> n98
+  n367 --> n98
+  n20 --> n98
+  n367 --> n98
+  n21 --> n98
+  n367 --> n98
+  n379["Rosehip tea"]
+  n380(["Rose hip"])
+  n380 --> n379
+  n322 --> n379
+  n380 --> n321
+  n322 --> n321
+  n2 -.-> n379
+  n214 -.-> n379
+  n381[["Log hive"]]
+  n23 --> n381
+  n57 --> n381
+  n6 --> n381
+  n24 -.-> n381
+  n382[["Frame hive"]]
+  n57 --> n382
+  n11 --> n382
+  n6 --> n382
+  n59 -.-> n382
+  n383["Smoker"]
+  n214 --> n383
+  n7 --> n383
+  n11 --> n383
+  n384["Honey"]
+  n385(["Honeycomb"])
+  n385 --> n384
+  n386["Beeswax"]
+  n385 --> n386
+  n387["Wax candle"]
+  n386 --> n387
+  n7 --> n387
+  n388["Blueberry jam"]
+  n340 --> n388
+  n384 --> n388
+  n2 -.-> n388
+  n214 -.-> n388
+  n389["Raspberry jam"]
+  n338 --> n389
+  n384 --> n389
   n2 -.-> n389
-  n211 -.-> n389
-  n390["Mead wort"]
-  n376 --> n390
-  n314 --> n390
-  n376 --> n313
-  n314 --> n313
-  n391["Honey gingerbread"]
-  n295 --> n391
-  n376 --> n391
-  n170 -.-> n391
-  n392["Dried berries"]
-  n332 --> n392
-  n82 -.-> n392
-  n330 --> n392
-  n82 -.-> n392
-  n383 --> n392
-  n82 -.-> n392
-  n329 --> n392
-  n82 -.-> n392
-  n388 --> n392
-  n82 -.-> n392
-  n29 --> n392
-  n82 -.-> n392
-  n372 --> n392
-  n82 -.-> n392
-  n393["Dried mushrooms"]
-  n1 --> n393
-  n82 -.-> n393
-  n394(["Morels"])
-  n394 --> n393
-  n82 -.-> n393
-  n395["Pastila"]
-  n356 --> n395
-  n82 -.-> n395
-  n356 --> n395
-  n329 --> n395
-  n82 -.-> n395
-  n356 --> n395
-  n29 --> n395
-  n82 -.-> n395
-  n396["Vegetable stew"]
-  n324 --> n396
-  n26 --> n396
-  n397(["Peas"])
-  n397 --> n396
-  n314 --> n396
-  n324 --> n313
-  n26 --> n313
-  n397 --> n313
-  n314 --> n313
-  n2 -.-> n396
-  n211 -.-> n396
-  n398["Mushroom stew"]
-  n1 --> n398
-  n324 --> n398
-  n314 --> n398
-  n1 --> n313
-  n324 --> n313
-  n314 --> n313
-  n2 -.-> n398
-  n211 -.-> n398
-  n315 --> n314
-  n315 --> n94
-  n2 -.-> n314
-  n211 -.-> n314
-  n399[["Well"]]
-  n49 --> n399
-  n20 --> n399
-  n54 --> n399
-  n3 --> n399
-  n56 -.-> n399
-  n400["Bucket"]
-  n54 --> n400
-  n3 --> n400
-  n56 -.-> n400
-  n401[["Wind chime"]]
-  n118 --> n401
-  n54 --> n401
+  n214 -.-> n389
+  n390["Currant jam"]
+  n391(["Currant"])
+  n391 --> n390
+  n384 --> n390
+  n2 -.-> n390
+  n214 -.-> n390
+  n392["Cranberry jam"]
+  n337 --> n392
+  n384 --> n392
+  n2 -.-> n392
+  n214 -.-> n392
+  n393["Rose hip jam"]
+  n380 --> n393
+  n384 --> n393
+  n2 -.-> n393
+  n214 -.-> n393
+  n394["Rowan jam"]
+  n32 --> n394
+  n384 --> n394
+  n2 -.-> n394
+  n214 -.-> n394
+  n395["Cherry jam"]
+  n396(["Cherries"])
+  n396 --> n395
+  n384 --> n395
+  n2 -.-> n395
+  n214 -.-> n395
+  n397["Apple jam"]
+  n364 --> n397
+  n384 --> n397
+  n2 -.-> n397
+  n214 -.-> n397
+  n398["Mead wort"]
+  n384 --> n398
+  n322 --> n398
+  n384 --> n321
+  n322 --> n321
+  n399["Honey gingerbread"]
+  n302 --> n399
+  n384 --> n399
+  n173 -.-> n399
+  n400["Dried berries"]
+  n340 --> n400
+  n85 -.-> n400
+  n338 --> n400
+  n85 -.-> n400
+  n391 --> n400
+  n85 -.-> n400
+  n337 --> n400
+  n85 -.-> n400
+  n396 --> n400
+  n85 -.-> n400
+  n32 --> n400
+  n85 -.-> n400
+  n380 --> n400
+  n85 -.-> n400
+  n401["Dried mushrooms"]
+  n1 --> n401
+  n85 -.-> n401
+  n402(["Morels"])
+  n402 --> n401
+  n85 -.-> n401
   n3 --> n401
-  n56 -.-> n401
-  n163 --> n401
-  n102 --> n401
-  n3 --> n401
-  n402[["Window"]]
-  n54 --> n402
-  n120 --> n402
-  n56 -.-> n402
-  n403[["Window 1×2"]]
-  n54 --> n403
-  n120 --> n403
-  n56 -.-> n403
-  n404[["Window 2×1"]]
-  n54 --> n404
-  n120 --> n404
-  n56 -.-> n404
-  n405[["Window 2×2"]]
-  n54 --> n405
-  n120 --> n405
-  n56 -.-> n405
-  n406[["Window 3×2"]]
-  n54 --> n406
-  n120 --> n406
-  n56 -.-> n406
+  n85 -.-> n401
+  n4 --> n401
+  n85 -.-> n401
+  n5 --> n401
+  n85 -.-> n401
+  n403["Pastila"]
+  n364 --> n403
+  n85 -.-> n403
+  n364 --> n403
+  n337 --> n403
+  n85 -.-> n403
+  n364 --> n403
+  n32 --> n403
+  n85 -.-> n403
+  n404["Vegetable stew"]
+  n332 --> n404
+  n29 --> n404
+  n405(["Peas"])
+  n405 --> n404
+  n322 --> n404
+  n332 --> n321
+  n29 --> n321
+  n405 --> n321
+  n322 --> n321
+  n2 -.-> n404
+  n214 -.-> n404
+  n406["Mushroom stew"]
+  n1 --> n406
+  n332 --> n406
+  n322 --> n406
+  n1 --> n321
+  n332 --> n321
+  n322 --> n321
+  n2 -.-> n406
+  n214 -.-> n406
+  n4 --> n406
+  n332 --> n406
+  n322 --> n406
+  n4 --> n321
+  n332 --> n321
+  n322 --> n321
+  n2 -.-> n406
+  n214 -.-> n406
+  n3 --> n406
+  n332 --> n406
+  n322 --> n406
+  n3 --> n321
+  n332 --> n321
+  n322 --> n321
+  n2 -.-> n406
+  n214 -.-> n406
+  n5 --> n406
+  n332 --> n406
+  n322 --> n406
+  n5 --> n321
+  n332 --> n321
+  n322 --> n321
+  n2 -.-> n406
+  n214 -.-> n406
+  n323 --> n322
+  n323 --> n97
+  n2 -.-> n322
+  n214 -.-> n322
+  n407[["Crayfish trap"]]
+  n11 --> n407
+  n6 --> n407
+  n408["Boiled crayfish"]
+  n409(["Crayfish"])
+  n409 --> n408
+  n322 --> n408
+  n409 --> n321
+  n322 --> n321
+  n2 -.-> n408
+  n214 -.-> n408
+  n410["Crayfish soup"]
+  n409 --> n410
+  n29 --> n410
+  n322 --> n410
+  n409 --> n321
+  n29 --> n321
+  n322 --> n321
+  n2 -.-> n410
+  n214 -.-> n410
+  n411[["Well"]]
+  n52 --> n411
+  n23 --> n411
+  n57 --> n411
+  n6 --> n411
+  n59 -.-> n411
+  n412["Bucket"]
+  n57 --> n412
+  n6 --> n412
+  n59 -.-> n412
+  n413[["Wind chime"]]
+  n121 --> n413
+  n57 --> n413
+  n6 --> n413
+  n59 -.-> n413
+  n166 --> n413
+  n105 --> n413
+  n6 --> n413
+  n414[["Window"]]
+  n57 --> n414
+  n123 --> n414
+  n59 -.-> n414
+  n415[["Window 1×2"]]
+  n57 --> n415
+  n123 --> n415
+  n59 -.-> n415
+  n416[["Window 2×1"]]
+  n57 --> n416
+  n123 --> n416
+  n59 -.-> n416
+  n417[["Window 2×2"]]
+  n57 --> n417
+  n123 --> n417
+  n59 -.-> n417
+  n418[["Window 3×2"]]
+  n57 --> n418
+  n123 --> n418
+  n59 -.-> n418
 ```
