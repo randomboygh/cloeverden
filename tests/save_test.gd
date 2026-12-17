@@ -771,6 +771,21 @@ func _photo_mode(main: Node) -> void:
 	await _frames(2)
 	_check(is_equal_approx(ph.crop.size.x, ph.crop.size.y), "a square picture's crop is square: %s" % ph.crop)
 	_check(view.grade_mat.get_shader_parameter("photo_on") == true, "a filter colours the world")
+	# The photo's own sky: winter at once on this screen, through the server's snapshots, the world's untouched.
+	var clock = main.clock
+	var season: int = clock.season
+	var other: int = (season + 2) % 4
+	ph.season = other
+	ph.weather = ph.WEATHER_IDS.find("rain")
+	ph.sun = 2
+	ph._apply_sky()
+	await _frames(2)
+	clock.from_snapshot(main.session.clock.snapshot())
+	_check(clock.season == other and clock.rain + clock.snowing > 0.2 and absf(clock.sun_time() - 0.5) < 0.01,
+		"the photo's sky lays its season, weather and hour over the server's: %d %.2f %.2f" % [clock.season, clock.rain + clock.snowing,
+			clock.sun_time()])
+	_check(main.session.clock.season == season, "the photo's sky leaves the world's season as it was")
+	_check(main.sky.grass.is_equal_approx(main.sky.GRASS[other]), "the photo's season colours the grass at once")
 	if ph.alone():
 		ph.toggle_freeze()
 		_check(Engine.time_scale == 0.0 and view.real_time, "«Замереть» stops the world, the camera on the real time")
@@ -781,6 +796,7 @@ func _photo_mode(main: Node) -> void:
 	_check(view.target_height == height and posmod(view.turn_steps, view.TURNS) == turn,
 		"leaving the photo mode puts back the zoom and the turn")
 	_check(view.grade_mat.get_shader_parameter("photo_on") == false, "leaving the photo mode drops its filter")
+	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
 
 
 func _every_window(main: Node) -> void:

@@ -24,6 +24,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const PhotoStrip := preload("res://src/client/ui/photo_strip.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
 const FrameShader := preload("res://shaders/photo_frame.gdshader")
 
 ## World units the free camera may go from the player: about two chunks, so the screen stays
@@ -104,6 +105,14 @@ const FILTERS := [
 	["[photo_filter_silver]", {"sat": 0.0, "contrast": 0.95, "bright": 0.97, "fade": 0.06, "tint": Vector3(1.0, 0.99, 0.97)}],
 	["[photo_filter_sepia]", {"sepia": 1.0, "contrast": 0.95, "fade": 0.03}],
 ]
+## The photo's own sky (RemoteClock.set_look, on this screen only, at once: Sky.settle): the hours by
+## the sun's time (Clock.sun_time: 0.25 sunrise, 0.5 noon, 0.75 sunset), the seasons and the weathers
+## (Clock.WEATHERS ids), each with «as in the world» first (-1 in sun, season, weather).
+const SUNS := [["[photo_sun_dawn]", 0.265], ["[photo_sun_morning]", 0.36], ["[photo_sun_noon]", 0.5],
+	["[photo_sun_evening]", 0.64], ["[photo_sun_sunset]", 0.735], ["[photo_sun_night]", 0.0]]
+const WEATHER_IDS := ["clear", "partly_cloudy", "cloudy", "fog", "rain", "downpour", "storm", "snow", "blizzard"]
+## The moon of the photo's night: nearly full, so the land shows.
+const NIGHT_MOON := 0.85
 ## Seconds the line over the picture (a frame's name, where a picture went) stays.
 const NOTE_TIME := 3.0
 const FLASH_TIME := 0.35
@@ -120,6 +129,12 @@ var filter := 0
 var aspect := 0
 ## The world stands still (Engine.time_scale 0, «Замереть»).
 var frozen := false
+## The photo's sky (see SUNS): an index in SUNS, a season (Clock.SPRING..WINTER), an index in
+## WEATHER_IDS; -1 each: as in the world.
+var sun := -1
+var season := -1
+var weather := -1
+var _after_rain := 0.0
 var _time_before := 1.0
 ## The pixel size (ZOOMS index) and the camera's turn and tilt before the mode: put back after it.
 var zoom := 2
@@ -134,7 +149,7 @@ var _ui: Control
 var _bar: VBoxContainer
 ## The choices of a frame, a filter or proportions, over the buttons; which is open ("" none).
 var _list: PanelContainer
-var _list_flow: HFlowContainer
+var _list_box: VBoxContainer
 var _list_of := ""
 ## The filters' strip of small pictures (PhotoStrip), in its own panel.
 var _strip_panel: PanelContainer
@@ -209,11 +224,9 @@ func _build_bar() -> void:
 	_list = PanelContainer.new()
 	_list.add_theme_stylebox_override("panel", UiStyle.panel())
 	_list.visible = false
-	_list_flow = HFlowContainer.new()
-	_list_flow.custom_minimum_size.x = LIST_WIDTH
-	_list_flow.add_theme_constant_override("h_separation", 4)
-	_list_flow.add_theme_constant_override("v_separation", 4)
-	_list.add_child(_list_flow)
+	_list_box = VBoxContainer.new()
+	_list_box.add_theme_constant_override("separation", 6)
+	_list.add_child(_list_box)
 	_bar.add_child(_list)
 	_strip_panel = PanelContainer.new()
 	_strip_panel.add_theme_stylebox_override("panel", UiStyle.panel())
@@ -239,6 +252,7 @@ func _build_bar() -> void:
 	_button(take, "photo_frame", "[photo_frames]", _toggle_list.bind("frame"))
 	_button(take, "photo_filter", "[photo_filters]", _toggle_list.bind("filter"))
 	_button(take, "photo_aspect", "[photo_aspects]", _toggle_list.bind("aspect"))
+	_button(take, "sun_cloud", "[photo_sky]", _toggle_list.bind("sky"))
 	_share_button = _button(take, "share", "[photo_share]", share)
 	_share_button.visible = false
 	var shutter := Kit.framed_button("photo", "[photo_take]", shoot, Vector2(64, 40))
@@ -283,6 +297,10 @@ func enter() -> void:
 		if absf(ZOOMS[i] - size_now) < absf(ZOOMS[zoom] - size_now):
 			zoom = i
 	view.free_at = _player_eye()
+	sun = -1
+	season = -1
+	weather = -1
+	_after_rain = game.sky.after_rain
 	if _strip.get_child_count() == 0:
 		_strip.fill(FILTERS.map(func(f: Array) -> Array:
 			var u := look_uniforms(f[1])
@@ -312,6 +330,10 @@ func leave() -> void:
 	view.tilt_by(_tilt_before - view.tilt_steps)
 	_set_zoom(game.settings.pixel_size())
 	view.set_grade("photo_on", false)
+	if sun >= 0 or season >= 0 or weather >= 0:
+		game.clock.set_look({})
+		game.sky.settle()
+		game.sky.after_rain = _after_rain
 	game.hud.visible = true
 	Journal.info("ui", "photo mode off")
 	closed.emit()
@@ -404,26 +426,55 @@ func _set_zoom(pixel_size: float) -> void:
 		view.on_screen_resized()
 
 
-## Opens the list of choices `what` ("frame", "filter", "aspect") over the buttons, or closes it:
+## Opens the list of choices `what` ("frame", "filter", "aspect", "sky") over the buttons, or closes it:
 ## the filters as a strip of small pictures (PhotoStrip), the rest as named buttons.
 func _toggle_list(what: String) -> void:
 	_list_of = "" if _list_of == what else what
-	_list.visible = _list_of in ["frame", "aspect"]
+	_list.visible = _list_of in ["frame", "aspect", "sky"]
 	_strip_panel.visible = _list_of == "filter"
 	if _list.visible:
 		_fill_list()
 
 
 func _fill_list() -> void:
-	for c in _list_flow.get_children():
+	for c in _list_box.get_children():
+		_list_box.remove_child(c)
 		c.queue_free()
+	if _list_of == "sky":
+		var world := "[photo_sky_world]"
+		_choices("clock", [world] + SUNS.map(func(x: Array) -> String: return x[0]), sun + 1, _set_sun)
+		_choices("season", [world] + Clock.SEASONS, season + 1, _set_season)
+		_choices("sun_cloud", [world] + WEATHER_IDS.map(func(id: String) -> String:
+			return Clock.WEATHERS[_weather_index(id)].name), weather + 1, _set_weather)
+		return
 	var names: Array = FRAMES if _list_of == "frame" else ASPECT_NAMES
-	var chosen: int = frame if _list_of == "frame" else aspect
+	_choices("", names, frame if _list_of == "frame" else aspect, _choose)
+
+
+## A row of buttons `names` (after an icon `icon`, "" none), the `chosen` one lit; a press calls
+## `pick` with its number and fills the list again.
+func _choices(icon: String, names: Array, chosen: int, pick: Callable) -> void:
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size.x = minf(LIST_WIDTH, game.hud.size.x - 24.0)
+	flow.add_theme_constant_override("h_separation", 4)
+	flow.add_theme_constant_override("v_separation", 4)
+	if icon != "":
+		var mark := TextureRect.new()
+		mark.texture = UiStyle.icon_alone(icon)
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mark.custom_minimum_size = Vector2(18, 28)
+		mark.modulate = UiStyle.INK
+		flow.add_child(mark)
 	for i in names.size():
-		var b := Kit.button(names[i], _choose.bind(i))
+		var b := Kit.button(names[i], func() -> void:
+			pick.call(i)
+			_fill_list())
 		if i == chosen:
 			UiStyle.accent(b)
-		_list_flow.add_child(b)
+		flow.add_child(b)
+	_list_box.add_child(flow)
 
 
 func _choose(i: int) -> void:
@@ -431,7 +482,82 @@ func _choose(i: int) -> void:
 		_set_frame(i)
 	else:
 		_set_aspect(i)
-	_fill_list()
+
+
+func _set_sun(i: int) -> void:
+	sun = i - 1
+	_apply_sky()
+
+
+func _set_season(i: int) -> void:
+	season = i - 1
+	_apply_sky()
+
+
+func _set_weather(i: int) -> void:
+	weather = i - 1
+	_apply_sky()
+
+
+static func _weather_index(id: String) -> int:
+	for i in Clock.WEATHERS.size():
+		if Clock.WEATHERS[i].id == id:
+			return i
+	return 0
+
+
+## The clock's fields the photo's sky lays over the world's (RemoteClock.look): the season mid-way
+## (its colours, the leaves; snow lying in winter), the weather settled as it falls at its height
+## (Clock.settle_weather; the ground wet under rain), the hour by the sun of that season's day (`sun_at`
+## sun time, -1 the world's).
+static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int) -> Dictionary:
+	var look := {}
+	var c := Clock.new()
+	c.season_days = clock.season_days
+	c.real_season = clock.world_value(&"real_season")
+	c.season = clock.world_value(&"season")
+	c.season_clock = clock.world_value(&"season_clock")
+	c.time_of_day = clock.world_value(&"time_of_day")
+	# Another season keeps the light of the hour: the sun where it stands now, not the clock's hour
+	# (a winter morning at a summer morning's hour would still be dark).
+	if sun_at < 0.0 and season_pick >= 0:
+		sun_at = c.sun_time()
+	if season_pick >= 0:
+		c.real_season = false
+		c.season = season_pick
+		c.season_clock = c.season_days * 0.5
+		var winter := season_pick == Clock.WINTER
+		look.merge({&"real_season": false, &"season": season_pick, &"season_clock": c.season_clock,
+			&"snow": 1.0 if winter else 0.0, &"leaf_fall": 0.0, &"puddles": 0.0, &"wet": 0.0})
+	if weather_pick >= 0:
+		c.real_wind = -1.0
+		c.wind_pin = -1.0
+		c.set_weather(weather_pick)
+		c.settle_weather()
+		for f: StringName in [&"weather", &"rain", &"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze",
+				&"storm_wind", &"clouds"]:
+			look[f] = c.get(f)
+		var wet := c.rain > 0.2
+		look[&"wet"] = 1.0 if wet else 0.0
+		look[&"puddles"] = c.rain if wet else 0.0
+		if c.snowing > 0.5 and not look.has(&"snow"):
+			look[&"snow"] = maxf(clock.world_value(&"snow"), 0.5)
+	if sun_at >= 0.0:
+		look[&"time_of_day"] = c.time_at_sun(sun_at)
+		if absf(sun_at - 0.5) > 0.3:
+			look[&"moon_pin"] = NIGHT_MOON
+	return look
+
+
+## Lays the photo's sky over the world's and lets the sky take it at once: the season's colours,
+## the snow on the ground and the snow, rain or sand already falling (Effects.fill_next).
+func _apply_sky() -> void:
+	var sun_at: float = SUNS[sun][1] if sun >= 0 else -1.0
+	var w := _weather_index(WEATHER_IDS[weather]) if weather >= 0 else -1
+	game.clock.set_look(sky_look(game.clock, sun_at, season, w))
+	game.sky.settle()
+	if game.effects != null:
+		game.effects.fill_next = true
 
 
 ## Takes the picture: the buttons and the shade round the crop hide for a frame, the crop is read
@@ -557,7 +683,8 @@ func _fit() -> void:
 	_ui.scale = hud.scale
 	_ui.size = hud.size
 	var room := minf(LIST_WIDTH, hud.size.x - 24.0)
-	_list_flow.custom_minimum_size.x = room
+	for flow: Control in _list_box.get_children():
+		flow.custom_minimum_size.x = room
 	_strip.custom_minimum_size.x = room
 	if _strip_panel.visible:
 		# The middle of the world's image, a square half its height.

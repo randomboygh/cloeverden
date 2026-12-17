@@ -168,13 +168,20 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	if shot.has("photo"):
 		# The photo mode (PhotoMode): {frame, filter, aspect, zoom (a step of ZOOMS), move [x, z] world
 		# units of the free camera from the player, buttons false to hide them, list "frame" / "filter" /
-		# "aspect" open, freeze true, shoot true to save its PNG}.
+		# "aspect" / "sky" open, freeze true, shoot true to save its PNG, sky [sun, season, weather] (indices
+		# as PhotoMode's, -1 as in the world), each_sky [[sun, season, weather], ...]: photo-sky-NN.png
+		# each, taken `sky_frames` frames (10) after the pick}.
 		var p: Dictionary = shot.photo
 		main.hud.open_photo()
 		var ph = main.hud.photo
 		ph._set_frame(int(p.get("frame", 0)))
 		ph._set_filter(int(p.get("filter", 0)))
 		ph._set_aspect(int(p.get("aspect", 0)))
+		if p.has("sky"):
+			ph.sun = int(p.sky[0])
+			ph.season = int(p.sky[1])
+			ph.weather = int(p.sky[2])
+			ph._apply_sky()
 		if p.get("freeze", false):
 			ph.toggle_freeze()
 		if p.has("list"):
@@ -196,6 +203,16 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				for i in 4:
 					await process_frame
 				root.get_texture().get_image().save_png(out_dir.path_join("photo-filter-%02d.png" % f))
+		if p.has("each_sky"):
+			for n in p.each_sky.size():
+				var k: Array = p.each_sky[n]
+				ph.sun = int(k[0])
+				ph.season = int(k[1])
+				ph.weather = int(k[2])
+				ph._apply_sky()
+				for i in int(p.get("sky_frames", 10)):
+					await process_frame
+				root.get_texture().get_image().save_png(out_dir.path_join("photo-sky-%02d.png" % n))
 		if p.get("shoot", false):
 			await ph.shoot()
 			for i in 20:

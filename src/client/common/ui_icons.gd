@@ -1738,6 +1738,17 @@ const ICONS := {
 		".wwww..w.",
 		"..wwwww..",
 	],
+	"season": [
+		".....wwww",
+		"...wwwwww",
+		"..wwwww.w",
+		".wwww..ww",
+		".www..www",
+		".w..wwww.",
+		"..wwwww..",
+		".w.......",
+		"w........",
+	],
 	"photo_aspect": [
 		"www...www",
 		"w.......w",
