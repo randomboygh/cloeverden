@@ -26,8 +26,8 @@ const Switch := preload("res://src/client/ui/kit/switch.gd")
 ## How far a finger may move between the press and the lift of a tap on a switch's
 ## name, in UI pixels (DragScroll's deadzone: further, the list scrolls).
 const TAP_WOBBLE := 6.0
-## The shade under a row's value, between its arrows.
-const VALUE_SHADE := Color(0, 0, 0, 0.22)
+## The shade under a row's value, between its arrows: the colour of a switch's off track.
+const VALUE_SHADE := UiStyle.WELL_SHADE
 ## The pairs of values that make a row a switch: [off, on].
 const SWITCHES := [["[off]", "[on]"], ["[hidden]", "[shown]"]]
 
