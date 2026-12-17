@@ -297,6 +297,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			if int(g[0]) == i:
 				main.session.clock.real_wind = float(g[1])
 				main.session.clock.storm_wind = float(g[1])
+		if shot.has("photo") and shot.photo.has("cycle"):
+			# The photo mode's filter changes through the clip: `cycle` [every, [filter, ...]] (PhotoMode.FILTERS).
+			var cy: Array = shot.photo.cycle
+			if i % int(cy[0]) == 0:
+				main.hud.photo._set_filter(int(cy[1][(i / int(cy[0])) % cy[1].size()]))
 		if shot.has("spin_step"):
 			# The camera a step further round (held in its smooth turn, see `spin`), the culling
 			# boxes holding the views ahead the way it turns (CameraRig._spin_on).
@@ -468,7 +473,8 @@ func _clear_after(shot: Dictionary) -> void:
 ## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
-## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building).
+## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "train" [dx, dz] shoots at the straw target
+## or strikes the straw dummy that many cells off; "haste" [scale] the hands work that much faster from there (a time-lapse of building).
 func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 	match str(act[2]):
 		"build":
@@ -495,6 +501,15 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 			var foot := WorldData.level_of(logs & -logs)
 			var side := Vector2(_chop_from - best).normalized()
 			main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(roundi(side.x), 0, roundi(side.y)))
+		"train":
+			# [dx, dz]: a shot at the straw target (a bow or a sling in hand) or a blow at the straw dummy that many
+			# cells off the player's first place, as a tap on it does (Controls._training_aim, dig_at).
+			if first:
+				_chop_from = Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+			if main.controls.cooldown > 0.0:
+				return
+			var c := _chop_from + Vector2i(int(act[3]), int(act[4]))
+			main.controls.dig_at(Vector3i(c.x, int(main.world.surface_y(c.x, c.y)), c.y), Vector3i(0, 0, 1))
 		"die":
 			if first:
 				main.player.death_force = str(act[3]) if act.size() > 3 else ""
