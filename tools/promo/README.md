@@ -106,3 +106,4 @@ Shot keys the weekly shots added:
 | `stock` [[item, count], ...] | things put in the bag (the materials a blueprint takes) |
 | `trodden` [half, sway, south] | the trodden path's third number: how many cells south of the player it runs (2; 0 under their feet) |
 | `put` [..., {"moths": true}] | a fire on the nearest spot whose fire draws moths (one fire in three does) |
+| `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
