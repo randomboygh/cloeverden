@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/pumpkin/bundle.yaml
+"[plants.pumpkin.bundle]": "Pumpkin"
+
+# content/plants/pumpkin/data/items.yaml
+"[plants.items.pumpkin_seeds]": "Pumpkin seeds"
+"[plants.items.pumpkin_seeds.about]": "Flat pale seeds of the wild pumpkin. Sow them on a bed in spring."
+"[plants.items.pumpkin]": "Pumpkin"
+"[plants.items.pumpkin.about]": "A big heavy orange pumpkin. Keeps all winter; baked by the fire it feeds more."
+"[plants.items.baked_pumpkin]": "Baked pumpkin"
+"[plants.items.baked_pumpkin.about]": "A sweet soft slice baked by the fire. Warms a little."
+
+# content/plants/pumpkin/data/plants.yaml
+"[plants.plants.wild_pumpkin]": "Wild pumpkin"
+"[plants.plants.pumpkin]": "Pumpkin"
+
+# content/plants/pumpkin/data/recipes.yaml
+"[plants.recipes.baked_pumpkin]": "Baked pumpkin"

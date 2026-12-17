@@ -26,7 +26,9 @@ after death). A swing that did something returns `{"swing", "work", "time", "at"
 **Data.** Farming: materials of the roles `bed` / `bed_wet` (the bundle `resources/soil`), items with `crop`
 (grain), plants of the kind `crop` (`grows: field`, `grow_days`, `mown`, the frames of the stages; wheat — the
 bundle `plants/ears`, turnip, carrot, peas — `plants/turnip`, `plants/carrot`, `plants/peas`, sowing flax —
-`plants/flax`; their seeds are found by cutting wild plants: the field `finds`, `Plants.harvest`), saplings of
+`plants/flax`, pumpkin and sunflower (two cells wide, `across: 2`) — `plants/pumpkin`, `plants/sunflower`; their
+seeds are found by cutting wild plants: the field `finds`, `Plants.harvest`; the pumpkin's and the sunflower's are
+picked off their wild kin in the steppe), saplings of
 the kind `sapling` (`tree` — the species it grows into; an acorn and a cone — their `crop`; every other tree's seed
 names its species in the item's `tree`, `Items._tree_crops` gives it the sapling of that species or one with the same
 leaves, and `sow` keeps the species in the record's fourth field; a fruit eaten now and then leaves its seed,
