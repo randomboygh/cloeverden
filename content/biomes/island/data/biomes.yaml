@@ -10,7 +10,7 @@
   where: island
   zone: temperate
   stone_below: -0.7
-  trees: {plants:pine: 0.7, plants:birch: 0.15, plants:oak: 0.15}
+  trees: {plants:pine: 0.55, plants:birch: 0.15, plants:oak: 0.3}
   tree_chance: 0.35
   groves: 0.6
   bushes: {plants:blueberry: 0.3, plants:raspberry: 0.2, plants:shrub: 0.5}
@@ -24,7 +24,8 @@
   top: sand
   clay_above: 0.35
   clay_as: grass
-  trees: {plants:palm: 0.85, plants:fan_palm: 0.15}
+  # Palms' shares over all biomes stay under the oak's: Trees.first(BROAD) is the commonest broad tree.
+  trees: {plants:palm: 0.6, plants:fan_palm: 0.4}
   tree_chance: 0.3
   trees_on: [sand]
   bushes: {plants:banana: 0.4, plants:shrub: 0.6}
