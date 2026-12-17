@@ -149,6 +149,17 @@ const ICONS := {
 		".b..b..b.",
 		"....b....",
 	],
+	# A skate (the fact chips of skates: faster on ice).
+	"skate": [
+		"..bb.....",
+		"..bb.....",
+		"..bbb....",
+		"..bbbbb..",
+		".bbbbbbb.",
+		".........",
+		"..b...b.b",
+		"bbbbbbbbb",
+	],
 	# A roof over the head (the person tab's state: under a roof).
 	"roof": [
 		"....a....",

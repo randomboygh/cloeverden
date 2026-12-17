@@ -1,0 +1,29 @@
+# Items of the "Skates" bundle of the "Tools and crafting" mod: runners of polished bone strapped under the boots
+# with strips of hide. skate - how many times faster one goes on the ice of frozen water in them (Body.skate: a push
+# gathers speed sooner and let go one coasts on); skate_land - the share of the pace left walking on the ground on
+# the blades. They take the feet's slot, so they warm less than boots. Thin ice gives way under skates too (Ice).
+- id: skates
+  title: "[tools.items.skates]"
+  description: "[tools.items.skates.about]"
+  era: core:bone_leather
+  weight: 0.8
+  stack: 1
+  icon: skates
+  wear_on: feet
+  look: skates
+  warmth: 1
+  skate: 1.8
+  skate_land: 0.6
+# Iron skates: a forged blade, faster on ice.
+- id: iron_skates
+  title: "[tools.items.iron_skates]"
+  description: "[tools.items.iron_skates.about]"
+  era: core:iron
+  weight: 1.2
+  stack: 1
+  icon: iron_skates
+  wear_on: feet
+  look: iron_skates
+  warmth: 1
+  skate: 2.2
+  skate_land: 0.6

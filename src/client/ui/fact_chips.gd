@@ -186,7 +186,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.food(id) <= 0.0:
 			_risk(id, fresh, drink)
 		groups.append(["[drinking]", drink])
-	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0 or it.get("rain_guard", 0.0) > 0.0 \
+	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0 or it.get("skate", 0.0) > 0.0 or it.get("rain_guard", 0.0) > 0.0 \
 			or it.get("sun_guard", 0.0) > 0.0:
 		var clothing := []
 		if it.get("warmth", 0.0) > 0.0:
@@ -194,6 +194,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		# Snowshoes: how much less deep snow slows and tires (Body.snow_grip).
 		if it.get("snow_walk", 0.0) > 0.0:
 			clothing.append([UiStyle.icon("snow"), "-%d%%" % roundi(it.snow_walk * 100.0), false, "[deep_snow_slows_and_tires_less]"])
+		# Skates: how much faster on ice (Body.skate).
+		if it.get("skate", 0.0) > 0.0:
+			clothing.append([UiStyle.icon("skate"), "+%d%%" % roundi((it.skate - 1.0) * 100.0), false, "[faster_on_ice]"])
 		# A tarred cloak: how much less rain and snow wet the body (Character.rain_guard).
 		if it.get("rain_guard", 0.0) > 0.0:
 			clothing.append([UiStyle.icon("rain"), "-%d%%" % roundi(it.rain_guard * 100.0), false, "[rain_wets_less]"])

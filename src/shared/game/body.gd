@@ -25,8 +25,16 @@ func speed_at(at: Vector3) -> float:
 		return _ghost_pace()
 	var surface := _water_surface(p)
 	if surface == -INF or world.frozen_at(floori(p.x), floori(p.z)):
-		return _pace(0.0) * (ground_pace(p) if on_ground else 1.0)
+		return _pace(0.0) * (ground_pace(p) if on_ground else 1.0) * skate_pace(p)
 	return _pace(maxf(0.0, surface - p.y), _bog(p))
+
+
+## What skates (skate) make of the pace of the body at `p` (in cells) out of water: `skate`
+## on ice, `skate_land` on the ground; 1 without them or in the air.
+func skate_pace(p: Vector3) -> float:
+	if skate <= 0.0 or not on_ground:
+		return 1.0
+	return skate if on_ice(p) else skate_land
 
 
 ## How much quicker the ground under the feet at `p` (in cells) is walked on (its
@@ -128,9 +136,14 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	_pull_up = 0.0
 	bumped = Vector3.INF
 	if on_ice(p):
-		glide = glide.move_toward(dir * speed, ICE_GRIP * delta)
+		if skate > 0.0:
+			# On skates: quicker, a push gathers speed faster and let go the body coasts on.
+			var grip := ICE_GRIP * (SKATE_PUSH if dir.length_squared() > 0.01 else SKATE_COAST)
+			glide = glide.move_toward(dir * speed * skate, grip * delta)
+		else:
+			glide = glide.move_toward(dir * speed, ICE_GRIP * delta)
 	else:
-		glide = dir * speed
+		glide = dir * speed * (skate_pace(p) if water_depth <= 0.0 else 1.0)
 	p = _move_flat(p, delta, jump, reach)
 	_leave_trail(p)
 	return _rise_fall(p, surface, delta, jump) * CELL

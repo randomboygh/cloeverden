@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Pattini"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Pattini d'osso"
+"[tools.items.skates.about]": "Lame d'osso levigato legate sotto i piedi. Sul ghiaccio solido di un lago gelato scivoli molto più veloce e prosegui per inerzia quando smetti di spingere; a terra cammini lentamente sulle lame. Il ghiaccio sottile vicino alla riva si rompe anche sotto i pattini."
+"[tools.items.iron_skates]": "Pattini di ferro"
+"[tools.items.iron_skates.about]": "Lame di ferro forgiato legate sotto i piedi. Sul ghiaccio solido sono più veloci di quelli d'osso; a terra cammini lentamente sulle lame. Il ghiaccio sottile vicino alla riva si rompe anche sotto di loro."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Pattini d'osso"
+"[tools.recipes.iron_skates]": "Pattini di ferro"

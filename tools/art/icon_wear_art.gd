@@ -214,6 +214,20 @@ const ART := {
 		"............",
 		"............",
 	]],
+	"skates": [["boot", "bone"], [
+		"............",
+		"...cbba.....",
+		"...cbba.....",
+		"...cbba.....",
+		"...cbbaa....",
+		"...cbbbbba..",
+		"..ccbbbbbba.",
+		"..aaaaaaaaa.",
+		"..,g,,,,g,,h",
+		".hhggggggggh",
+		"..ffffffff..",
+		"............",
+	]],
 	"snowshoes": [["bark", "hide"], [
 		"............",
 		"..cb....cb..",
@@ -571,6 +585,7 @@ const ART := {
 }
 
 const VARIANTS := {
+	"iron_skates": ["skates", {"bone": "steel"}],
 	"leather_trousers": ["linen_trousers", {"linen": "tan"}],
 	"gold_ring": ["copper_ring", {"copper": "gold"}],
 	"silver_ring": ["copper_ring", {"copper": "silver"}],

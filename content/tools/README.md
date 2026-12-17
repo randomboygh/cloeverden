@@ -6,7 +6,7 @@ Bags for the back (a wicker satchel +8 cells, a leather bag +16, a canvas backpa
 `bag_slots`). Clothes of fiber made by hand (a woven hat, a straw hat whose shade takes `sun_guard` degrees of the sun's heat off, a grass cape, a fiber tunic, leg wraps, bast shoes: `wear_on`
 head/body/legs/feet and `warmth`, how many degrees warmer one is in it) and warm clothes of hides and leather, sewn
 with a needle at the workbench (a fur hat, a fur coat, leather trousers, mukluks, a leather hat, a leather vest, a
-leather apron, sandals, moccasins, high boots); light clothes of cloth sewn the same way (`cloth_clothes`: a bandana, a hood,
+leather apron, sandals, moccasins, high boots); skates (`skates`: bone ones by hand at Crafting 2, iron ones at the anvil at Smithing 7) worn on the feet go `skate` times faster on the ice of frozen water and coast on, while on the ground one walks at `skate_land` of the pace; light clothes of cloth sewn the same way (`cloth_clothes`: a bandana, a hood,
 a linen shirt, a kilt, linen trousers); jewellery worn only for its looks, no warmth (`jewellery`: shell beads, a string
 of teeth, a bone amulet, a bracelet, a copper ring, a feather in the hair). A waterskin of leather: an empty one (`fills_to`)
 is filled at fresh water, a full one (`drink`, `empties_to`, `holds` 60, drunk in gulps) is drunk from; at the sea it

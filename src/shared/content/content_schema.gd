@@ -459,6 +459,10 @@ const SCHEMAS := {
 		# Worn on the feet: the share of the slowing of deep snow it takes off (snowshoes), and so
 		# of the toil of walking in it (Body.snow_grip, Character.update).
 		"snow_walk": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn on the feet: skates. How many times faster the body goes on ice (0: not skates), and the share of
+		# the pace left walking on the ground in them (Body.skate, Body.skate_land, Character.update).
+		"skate": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		"skate_land": {"type": "float", "min": 0.1, "max": 1.0, "default": 1.0},
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
 		# of what is worn counts, Character._warm); none in water.
 		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},

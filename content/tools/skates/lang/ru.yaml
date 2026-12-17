@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Коньки"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Костяные коньки"
+"[tools.items.skates.about]": "Полозья из гладкой кости, привязанные под ноги. По крепкому льду замёрзшего озера катишься гораздо быстрее и скользишь дальше, перестав отталкиваться; по земле идёшь на лезвиях медленно. Тонкий лёд у кромки проламывается и под коньками."
+"[tools.items.iron_skates]": "Железные коньки"
+"[tools.items.iron_skates.about]": "Кованые железные лезвия, привязанные под ноги. По крепкому льду быстрее костяных; по земле идёшь на лезвиях медленно. Тонкий лёд у кромки проламывается и под ними."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Костяные коньки"
+"[tools.recipes.iron_skates]": "Железные коньки"

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Skates"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Bone skates"
+"[tools.items.skates.about]": "Runners of polished bone strapped under the feet. On the firm ice of a frozen lake you glide much faster and coast on when you stop pushing; on the ground you walk slowly on the blades. Thin ice by the edge breaks under skates too."
+"[tools.items.iron_skates]": "Iron skates"
+"[tools.items.iron_skates.about]": "Forged iron blades strapped under the feet. On firm ice they are faster than bone skates; on the ground you walk slowly on the blades. Thin ice by the edge breaks under them too."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Bone skates"
+"[tools.recipes.iron_skates]": "Iron skates"

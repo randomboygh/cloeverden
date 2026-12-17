@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/skates/bundle.yaml
+"[tools.skates.bundle]": "Schlittschuhe"
+
+# content/tools/skates/data/items.yaml
+"[tools.items.skates]": "Knochenschlittschuhe"
+"[tools.items.skates.about]": "Kufen aus glattem Knochen, unter die Füße gebunden. Auf dem festen Eis eines zugefrorenen Sees gleitest du viel schneller und rollst weiter, wenn du nicht mehr abstößt; an Land gehst du langsam auf den Kufen. Dünnes Eis am Rand bricht auch unter Schlittschuhen."
+"[tools.items.iron_skates]": "Eiserne Schlittschuhe"
+"[tools.items.iron_skates.about]": "Geschmiedete Eisenkufen, unter die Füße gebunden. Auf festem Eis schneller als Knochenschlittschuhe; an Land gehst du langsam auf den Kufen. Dünnes Eis am Rand bricht auch unter ihnen."
+
+# content/tools/skates/data/recipes.yaml
+"[tools.recipes.skates]": "Knochenschlittschuhe"
+"[tools.recipes.iron_skates]": "Eiserne Schlittschuhe"

@@ -235,6 +235,14 @@ func _test_snowshoes() -> void:
 	ch.inventory.take_off("feet")
 	ch.update(0.1)
 	_check(ch.body.snow_grip == 0.0, "taken off, they do not")
+	ch.give("tools:skates", 1)
+	ch.inventory.wear(ch.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == "tools:skates"))
+	ch.update(0.1)
+	_check(is_equal_approx(ch.body.skate, 1.8) and is_equal_approx(ch.body.skate_land, 0.6) and ch.body.snow_grip == 0.0,
+		"skates worn set the body's pace on ice and on the ground")
+	ch.inventory.take_off("feet")
+	ch.update(0.1)
+	_check(ch.body.skate == 0.0 and ch.body.skate_land == 1.0, "taken off, the feet walk as ever")
 
 
 ## Bags worn on the back: more slots, taken off with what they hold, swapped, saved.

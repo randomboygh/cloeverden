@@ -277,6 +277,7 @@ func _process(delta: float) -> void:
 		character.jump_off(controls.jump() and playing)
 		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor()
 		player.body.swim_scale = character.skills.boost("swim")
+		character.fit_feet(player.body)
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
 		player.body.flow = character.flow
