@@ -6,6 +6,7 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const PlacedData := preload("res://src/shared/game/placed.gd")
 const ClockScript := preload("res://src/shared/game/clock.gd")
+const Shellfish := preload("res://src/shared/game/shellfish.gd")
 
 ## Snow lying at least this deep (Clock.snow, or WorldCells.peak_snow on the heights) is
 ## gathered by hand off the top of any open ground, as the fibre is off the grass.
@@ -144,6 +145,8 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 				roots[item] = roots.get(item, 0) + root[item]
 		# Read before the cell is cleared: the world grew it (WorldData.is_natural, kept in the save).
 		var wild: bool = world.is_natural(c.x, c.y, c.z)
+		# Sand at the water's edge breathing bubbles today holds a shellfish (Shellfish).
+		var shell := Shellfish.at(world, c.x, c.y, c.z, clock.day) if grown and clock is ClockScript else ""
 		if wild and Mat.is_laid(was):
 			# A road taken up leaves the earth it was laid into, in its slope.
 			world.set_material(c.x, c.y, c.z, Mat.DIRT)
@@ -174,6 +177,10 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			if Dice.unit() < finds[id] and found_here(id, c):
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
+		if shell != "":
+			var n: Array = Items.get_item(shell).get("burrows_count", [1, 1])
+			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
+			keys[WorldData.chunk_key(c.x, c.z)] = true
 	for key in keys:
 		drops_changed.emit(key)
 	var done := _work(skilled(who, "dig", swing, float(fresh) / cells.size()), "",

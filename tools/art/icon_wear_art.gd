@@ -396,6 +396,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A silver ring with a pearl (animals/shellfish).
+	"pearl_ring": [["silver", "pearl"], [
+		"............",
+		".....gh.....",
+		"....fghg....",
+		"...cfggfb...",
+		"..cb.ff.ba..",
+		"..cb....ba..",
+		"..cb....ba..",
+		"..cb....ba..",
+		"...bb..aa...",
+		"....baaa....",
+		"............",
+		"............",
+	]],
 	"gold_circlet": [["gold", "purple"], [
 		"............",
 		"............",
@@ -559,6 +574,7 @@ const VARIANTS := {
 	"leather_trousers": ["linen_trousers", {"linen": "tan"}],
 	"gold_ring": ["copper_ring", {"copper": "gold"}],
 	"silver_ring": ["copper_ring", {"copper": "silver"}],
+	"pearl_necklace": ["shell_beads", {"beads": "pearl"}],
 	# The empty slots of the character (see slot_body).
 	"slot_head": ["leather_hat", {"hidebrown": "ghost"}],
 	"slot_legs": ["linen_trousers", {"linen": "ghost"}],

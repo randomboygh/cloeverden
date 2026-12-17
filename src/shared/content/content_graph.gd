@@ -170,6 +170,9 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# Dug up with the wet sand at the water's edge where it breathes bubbles (Shellfish).
+		if float(item.get("burrows", 0.0)) > 0.0 and Mat.BEACH >= 0:
+			_way("items/" + id, "dig", "materials/" + Mat.IDS[Mat.BEACH])
 		# Caught with a net (ActionsCatch): off its creature, or swept out of the grass, flowers or water.
 		if item.get("insect", false):
 			var of: String = item.get("insect_of", "")
