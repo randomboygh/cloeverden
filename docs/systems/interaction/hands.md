@@ -50,7 +50,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
   `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
   the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
-  off; the nag on a green crop says «fertilised»; the client shows crumbs on such a bed, the fertiliser's model `<model>_bed`, Props.show_fed); `front_farm` / `farm_in_front` — the same with the action
+  off; the nag on a green crop says «fertilised»; the client shows crumbs on such a bed, the fertiliser's model `<model>_bed`, Props.show_fed); giant crops (ideas 2г item 20): when a bed's
+  crop ripens, each square of four ripe beds of it round it (2×2 in one chunk, one level, `_giant_fits`) rolls the
+  crop's `giant_chance` (by the square and the day, `try_giant`) and the first that wins becomes its `giant` (a plant
+  of kind `giant`): the four records get a seventh field, their part (`WorldData.GIANT_PARTS`, `giant_root` checks the
+  four still hold together); Foliage draws the giant's frame once from the root over the middle of the four, a tap
+  on any of them reaps all four for the giant's own `gives` (`giant_on`, `reap`); `front_farm` / `farm_in_front` — the same with the action
   button, `front_kind` «till», «water», «reap» (bare hands look for a crop to reap only when a chunk round the body
   has a field, `_fields_round`: the button's label asks four times a second); `step_fields` / `grow_fields` — a step of the session once per
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a

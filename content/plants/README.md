@@ -53,12 +53,14 @@ content/plants/
                         (kind: crop) from grain on a garden bed, a picture per frame for each growth stage
   turnip/, carrot/,     "Turnip", "Carrot", "Peas": crops (kind: crop) from seeds on a garden bed, a picture per frame for
   peas/                 each stage; seeds are sometimes found when cutting tall grass, herbs and flowers (the `finds` patch),
-                        the ripe ones give a harvest and seeds
+                        the ripe ones give a harvest and seeds; four ripe turnip or carrot beds side by side now and
+                        then grow into a giant one (kind: giant, the crop's `giant`, `giant_chance`)
   pumpkin/              "Pumpkin": a crop two cells wide (across: 2) from pumpkin seeds, picked off the wild pumpkin
                         of the steppe, savanna and forest steppe; the pumpkin keeps all winter, baked by the campfire
                         into slices (cooking 1); carved with a knife round a candle in autumn into a pumpkin lantern
                         (crafting 1), whose face glows (`glow_inside`); burned down it is an empty one a new candle lights
-                        (`refill_with`). Pictures: tools/art/plants/pumpkin_sunflower.py, the lantern tools/art/voxel_seasonal_art.gd
+                        (`refill_with`); a giant pumpkin as the giant turnip. Pictures: tools/art/plants/pumpkin_sunflower.py,
+                        the lantern tools/art/voxel_seasonal_art.gd, the giants tools/art/plants/giant_crops.py
   sunflower/            "Sunflower": a tall crop two cells wide from sunflower seeds, picked off the wild sunflower of
                         the steppe and forest steppe; seeds are eaten, roasted by the campfire (cooking 1) or pressed at
                         the quern into sunflower oil (cooking 2), which refills a lamp or lantern (lamp_oil)
