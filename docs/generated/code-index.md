@@ -128,6 +128,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/net/remote_workshop.gd`: The client's copy of the player's workshop (plan/architecture/server.md): the queue, the pause and the knowledge as the server's events give them (Protocol.SHOP, YOU).
 - `src/client/net/server_link.gd`: The game's way onto a server (С3.2, С5.2, decisions 153 and 189), kept apart from the scene Main builds: which server to join and as whom (`join`, set by «Присоединиться», `--join` or a test), the…
 - `src/client/net/server_list.gd`: What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и экраны»), in `user://servers.cfg`: the key each server gave the player (by address, sent back in HELLO so the…
+- `src/client/net/server_time.gd`: The server's clock as this device reads it (Protocol.TIME): every few seconds the client asks the server its time and times the answer; of the last KEEP answers the quickest tells best where the…
 - `src/client/net/socket.gd`: The client's connection to a server over the network (plan/architecture/server.md, С3): a WebSocket the Connection's bytes go through (its transport), polled each frame for what came in…
 - `src/client/net/updates.gd`: A newer build of the game and what it brings, for «Что нового» (the main menu's dot on the button, the update's changes on top of the page, «Обновить»), and the changes that came since the build run…
 
@@ -732,7 +733,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 | Folder | Loads scripts from |
 |---|---|
 | `src/client` | `src/client/audio`, `src/client/common`, `src/client/game`, `src/client/input`, `src/client/net`, `src/client/ui`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
-| `src/client/audio` | `src/client/common`, `src/client/input`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
+| `src/client/audio` | `src/client/common`, `src/client/input`, `src/client/net`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
 | `src/client/common` | `src/shared/content`, `src/shared/log` |
 | `src/client/game` | `src/client/common`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/net`, `src/shared/world` |
 | `src/client/input` | `src/client/common`, `src/client/game`, `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |

@@ -20,6 +20,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   are set by `Mirror` straight into the world's copy, giving `actions.cell_changed` once per column, from its
   lowest cell (as the server does at its side after a felling); `taken` → `actions.taken`; `drops` with a list
   → `world.drops`. The server's materials in another order — `material_map` (`Mat.remap`), as with a save.
+- `src/client/net/server_time.gd` — the server's clock as the client reads it (`Protocol.TIME` timed; the quickest of
+  the last 8 answers gives the offset); `Instruments.clock` starts the melodies heard by it ([audio.md](../audio.md)).
 - `src/client/net/socket.gd` — the client's socket to a server over the network: `WebSocketPeer` as the
   `Connection`'s transport (`net`; the replies come later, through `Reply.then`), `open(ws://…)`, `hello(name,
   key, password)` — the first request (what is sent before opening waits in a queue), `poll()` every frame
