@@ -120,6 +120,7 @@ func _test_wildlife() -> void:
 	_test_birds(w, person)
 	_test_swimmers(w)
 	_test_fishing(w)
+	_test_trophy_fish(w)
 	_test_climbers(w, person)
 	_test_biomes(w)
 	_test_shore(w)
@@ -505,6 +506,8 @@ func _test_fishing(w: WorldData) -> void:
 	_check(who.inventory.count("animals:roach") == 1 and fish.gone and not life.animals.has(fish) and not who.line.is_finite()
 		and not who.bite and done.has("shot") and done.shot[0] == "animals:roach",
 		"the second press takes that very fish out of the water into the bag")
+	_check(who.said.any(func(l: String) -> bool: return l.begins_with("Roach, ") and l.ends_with(" kg")),
+		"and tells its weight (%s)" % [who.said])
 	actions.fish(who)
 	fishing.step(0.05)
 	actions.fish(who)
@@ -532,6 +535,88 @@ func _test_fishing(w: WorldData) -> void:
 			w.set_cell(x, 3, z, Mat.AIR)
 			w.set_cell(x, 4, z, Mat.AIR)
 			w.set_cell(x, 5, z, Mat.GRASS)
+
+
+## Trophy fish (backlog 2г item 16): each fish pulled out weighs within its `catch_weight`, oftener light, a skilled
+## angler's heavier; one of its `trophy` weight or more keeps its weight and angler and hangs on a trophy board, a
+## heavier one taking its place; the angler's best of each kind is kept in the book.
+func _test_trophy_fish(w: WorldData) -> void:
+	const Fishing := preload("res://src/shared/game/fishing.gd")
+	var pike := Items.get_item("animals:pike")
+	_check(Fishing.roll_weight("animals:pike", 0.0, 0.0) == roundi(pike.catch_weight[0] * 1000.0)
+		and Fishing.roll_weight("animals:pike", 0.0, 1.0) == roundi(pike.catch_weight[1] * 1000.0)
+		and Fishing.roll_weight("tools:stone_axe", 0.0, 0.5) == 0,
+		"a fish weighs from the lightest to the heaviest of its kind; a thing that is no fish nothing")
+	_check(Fishing.roll_weight("animals:pike", 1.0, 0.5) > Fishing.roll_weight("animals:pike", 0.0, 0.5)
+		and Fishing.roll_weight("animals:pike", 0.0, 0.5) < roundi((pike.catch_weight[0] + pike.catch_weight[1]) * 500.0),
+		"most fish are lighter than the middle of the range, and skill makes them heavier")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var trophies := 0
+	for i in 2000:
+		if Fishing.is_trophy("animals:pike", Fishing.roll_weight("animals:pike", 0.0, rng.randf())):
+			trophies += 1
+	_check(trophies > 120 and trophies < 280, "about a tenth of the catch is a trophy (%d of 2000)" % trophies)
+	var text := Fishing.trophy_text(9840, "Ann|\nBob")
+	_check(Fishing.trophy_grams(text) == 9840 and not Fishing.trophy_angler(text).contains("|")
+		and Fishing.trophy_grams("x|y") == 0 and Fishing.clean_trophy("animals:pike", "abc") == ""
+		and Fishing.clean_trophy("tools:stone_axe", "100|Ann") == "", "a trophy's text keeps its grams and a safe name")
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var cell := Vector3i(70, 8, 30)
+	var e := placed.put("animals:trophy_board", cell, {"turn": 0, "text": "animals:pike|-5|Ann"})
+	_check(Placed.is_trophy_board(e) and e.text == "" and Placed.trophy_of(e).is_empty(), "a board takes no made-up trophy")
+	e = placed.put("animals:trophy_board", cell + Vector3i(4, 0, 0), {"turn": 0, "text": "tools:stone_axe|500|Ann"})
+	_check(e.text == "", "nor a thing that is no fish")
+	var who := Who.new()
+	who.inventory.add("animals:pike", 2)
+	who.inventory.add("animals:pike", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(9500, "Ann"))
+	who.inventory.add("animals:pike", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(10200, "Ann"))
+	who.item = "animals:pike"
+	e = placed.at(cell)
+	_check(Placed.trophy_action(e, "animals:pike", who.inventory) == "hang" and Placed.trophy_action(e, "", who.inventory) == ""
+		and Placed.trophy_action(e, "animals:roach", who.inventory) == "", "an empty board takes a trophy of the fish in the hand")
+	_check(placed.tap_trophy(who, e), "a tap hangs it")
+	e = placed.at(cell)
+	var on := Placed.trophy_of(e)
+	_check(on.fish == "animals:pike" and on.grams == 10200 and on.angler == "Ann" and who.inventory.count("animals:pike") == 3,
+		"the heaviest trophy of that fish goes on the board, with its weight and angler")
+	_check(Placed.trophy_action(e, "animals:pike", who.inventory) == "lighter" and not placed.tap_trophy(who, e)
+		and Placed.trophy_of(placed.at(cell)).grams == 10200, "a lighter trophy does not take its place")
+	who.inventory.add("animals:pike", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(11000, "Bob"))
+	_check(placed.tap_trophy(who, placed.at(cell)) and Placed.trophy_of(placed.at(cell)).angler == "Bob"
+		and Placed.best_trophy(who.inventory, "animals:pike") >= 0
+		and Fishing.trophy_grams(Inventory.text_of(who.inventory.slots[Placed.best_trophy(who.inventory, "animals:pike")])) == 10200,
+		"a heavier one does, the one there back into the bag as it was")
+	var big := Inventory.stack("animals:catfish", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(47250, "Ann"))
+	_check(Inventory.is_trophy(big) and is_equal_approx(Inventory.stack_weight(big), 47.25)
+		and not Inventory.is_trophy(Inventory.stack("animals:catfish", 2)), "a trophy weighs in the bag what it was caught at")
+	var saved := Placed.record(placed.at(cell))
+	var again := Placed.new()
+	again.world = w
+	again.read_footprints()
+	again.from_list([saved])
+	_check(Placed.trophy_of(again.at(cell)).grams == 11000, "a save keeps the board's trophy")
+	who.item = ""
+	_check(Placed.trophy_action(placed.at(cell), "", who.inventory) == "take" and placed.tap_trophy(who, placed.at(cell))
+		and Placed.trophy_of(placed.at(cell)).is_empty() and who.inventory.count("animals:pike") == 5,
+		"an empty hand takes it down")
+	who.item = "animals:pike"
+	placed.tap_trophy(who, placed.at(cell))
+	var taken := placed.take_up(who, placed.at(cell))
+	var board_text := "?"
+	for st in who.inventory.slots:
+		if st != null and st[0] == "animals:trophy_board":
+			board_text = Inventory.text_of(st)
+	_check(taken and board_text == "" and who.inventory.count("animals:pike") == 5
+		and Placed.best_trophy(who.inventory, "animals:pike") >= 0, "a board taken down gives its fish back apart")
+	var k := Knowledge.new()
+	_check(k.note("records", "animals:pike", "4200") and not k.note("records", "animals:pike", "3000")
+		and k.note("records", "animals:pike", "5000") and k.records["animals:pike"] == 5000, "the book keeps the heaviest of a kind")
+	var k2 := Knowledge.new()
+	k2.from_dict(JSON.parse_string(JSON.stringify(k.to_dict())))
+	_check(k2.records.get("animals:pike", 0) == 5000, "and a save keeps it")
 
 
 ## Winter fishing (the user's ask of 2026-11-15): an ice pick cuts a hole in the frozen

@@ -35,6 +35,8 @@
 "[animals.items.perch.about]": "Полосатая рыба рек и озёр. Его жарят на костре."
 "[animals.items.roasted_fish]": "Жареная рыба"
 "[animals.items.roasted_fish.about]": "Рыба, зажаренная на костре. Сытная."
+"[animals.items.trophy_board]": "Доска для трофея"
+"[animals.items.trophy_board.about]": "Деревянный щит на стену — гордость рыбака. Тап с рыбой в руке вешает самый тяжёлый её трофей из сумки; более тяжёлый займёт его место. Пустой рукой трофей снимается."
 
 # content/animals/fish/data/recipes.yaml
 "[animals.recipes.roasted_fish_from_roach]": "Жареная рыба"
@@ -48,3 +50,4 @@
 "[animals.guide.fish_hours]": "Клёв по часам"
 "[animals.guide.fish_hours.about]": "Каждая рыба клюёт в свои часы: одна на заре и в сумерках, другая днём, сом и налим ночью. Не в свой час клёв вялый: впятеро реже. Иные водятся только в свой сезон: лосось летом и осенью, линь летом, налим осенью и зимой. Когда рыба поймана, её карточка в книге скажет, когда она клюёт и в какой сезон."
 "[animals.recipes.roasted_fish_from_perch]": "Жареная рыба"
+"[animals.recipes.trophy_board]": "Доска для трофея"

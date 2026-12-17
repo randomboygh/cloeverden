@@ -106,7 +106,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			inv.take_all()
 			var things: Array = shot.fill
 			for i in mini(things.size(), inv.slots.size()):
-				inv.slots[i] = Inventory.stack(things[i][0], things[i][1])
+				# A third field is the stack's text (a trophy fish's weight and angler, a sign's words).
+				inv.slots[i] = Inventory.stack(things[i][0], things[i][1], 0, null, Inventory.NORMAL, things[i][2] if things[i].size() > 2 else "")
 			inv.changed.emit()
 			slot = shot.get("slot", 0)
 			await process_frame

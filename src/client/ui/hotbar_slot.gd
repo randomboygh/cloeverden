@@ -96,6 +96,16 @@ var grade := -1:
 		if v != grade:
 			grade = v
 			queue_redraw()
+## A small gold star in the well's top left corner: a trophy fish (Inventory.is_trophy, backlog 2г item 16).
+var star := false:
+	set(v):
+		if v != star:
+			star = v
+			queue_redraw()
+## The star's pixels (5×5, its top row first) and its colours.
+const STAR_PIXELS := ["..#..", ".###.", "#####", ".###.", ".#.#."]
+const STAR_GOLD := Color(1.0, 0.82, 0.3)
+const STAR_EDGE := Color(0.25, 0.15, 0.05)
 ## Poor, plain, normal, good, excellent: a colour and how much of it lies at the well's
 ## edges (the better, the more the edges glow).
 const GRADE_TINTS := [[Color(0.85, 0.35, 0.25), 0.10], [Color(0.6, 0.6, 0.6), 0.06],
@@ -318,6 +328,8 @@ func _draw() -> void:
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
 			(INACTIVE if inactive else Color.WHITE) * faded)
+	if star:
+		_draw_star(Vector2(4.0, 4.0), faded)
 	var font := UiStyle.font()
 	var fs := UiStyle.FONT_SIZE
 	if fill >= 0.0:
@@ -341,6 +353,22 @@ func _draw() -> void:
 	if number != "":
 		var w := UiStyle.text_width(number, fs, font)
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
+
+
+## The trophy's star (STAR_PIXELS) with its top left at `at`, a dark pixel round it.
+func _draw_star(at: Vector2, faded: Color) -> void:
+	var white := UiAtlas.white()
+	for pass_i in 2:
+		for y in STAR_PIXELS.size():
+			var row: String = STAR_PIXELS[y]
+			for x in row.length():
+				if row[x] != "#":
+					continue
+				var r := Rect2(at + Vector2(x, y), Vector2.ONE)
+				if pass_i == 0:
+					draw_texture_rect(white, r.grow(1.0), false, STAR_EDGE * faded)
+				else:
+					draw_texture_rect(white, r, false, STAR_GOLD * faded)
 
 
 ## Text with a one-pixel dark outline so it reads over any icon.

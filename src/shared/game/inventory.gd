@@ -969,12 +969,28 @@ static func stack_weight(s) -> float:
 	if s == null:
 		return 0.0
 	var w: float = Items.weight(s[0]) * s[1]
+	# A trophy fish weighs what it was caught at (its text, Fishing.trophy_text; the user's pick 2026-12-17).
+	if is_trophy(s):
+		w = trophy_grams(text_of(s)) / 1000.0 * s[1]
 	# What a bag or chest holds weighs with it, and what a bag in it holds too.
 	if held(s) != null:
 		for h in s[3].get("slots", []):
 			if h is Array and h.size() >= 2:
 				w += stack_weight(h)
 	return w
+
+
+## The grams of a trophy fish's text ("<grams>|<angler>", Fishing.trophy_text), 0 for one that is none.
+static func trophy_grams(text: String) -> int:
+	var cut := text.find("|")
+	var g := text.left(cut) if cut >= 0 else ""
+	return int(g) if g.is_valid_int() and int(g) > 0 else 0
+
+
+## Whether stack `s` (a slot's array, or null) is a trophy fish (backlog 2г item 16): a fish with a `trophy` weight
+## whose text holds the grams it was caught at.
+static func is_trophy(s) -> bool:
+	return s != null and Items.get_item(s[0]).get("trophy", 0.0) > 0.0 and trophy_grams(text_of(s)) > 0
 
 
 ## How much of the carrying limit is used: 1 at the limit.

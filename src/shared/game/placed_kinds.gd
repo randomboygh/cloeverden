@@ -12,6 +12,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Fishing := preload("res://src/shared/game/fishing.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -515,6 +516,12 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Items.get_item(item).get("trophy_board", false):
+		# A trophy board's text is its fish: "<fish id>|<grams>|<angler>" (trophy_of), "" empty.
+		var cut := text.find("|")
+		var fish := Items.canon(text.left(cut)) if cut > 0 else ""
+		var kept := Fishing.clean_trophy(fish, text.substr(cut + 1)) if Items.has(fish) else ""
+		return Items.get_item(fish).id + "|" + kept if kept != "" else ""
 	if Items.dyeable(item):
 		# A thing dyed keeps its dye's id ("" its own colours; a dye gone from the game too).
 		return Items.get_item(Items.canon(text)).id if text != "" and Items.is_dye(Items.canon(text)) else ""
@@ -530,6 +537,56 @@ static func sign_text(item: String, text: String) -> String:
 	while not lines.is_empty() and lines[-1] == "":
 		lines.pop_back()
 	return "\n".join(lines)
+
+
+## True for a trophy board (an item with `trophy_board`, backlog 2г item 16): it holds one trophy fish, kept as its
+## text (sign_text, Placed.tap_trophy).
+static func is_trophy_board(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.get("item", "")).get("trophy_board", false)
+
+
+## The fish on trophy board `e`: {"fish": its item id, "grams", "angler"}, {} for none.
+static func trophy_of(e: Dictionary) -> Dictionary:
+	var text: String = e.get("text", "")
+	var cut := text.find("|")
+	if not is_trophy_board(e) or cut <= 0:
+		return {}
+	var trophy := text.substr(cut + 1)
+	return {"fish": text.left(cut), "grams": Fishing.trophy_grams(trophy), "angler": Fishing.trophy_angler(trophy)}
+
+
+## The slot of bag `inv` with the heaviest trophy of fish `fish` (Fishing.trophy_text), -1 for none.
+static func best_trophy(inv, fish: String) -> int:
+	var best := -1
+	var most := 0
+	if fish == "" or not Items.has(fish) or Items.get_item(fish).get("trophy", 0.0) <= 0.0:
+		return -1
+	for i in inv.slots.size():
+		var s = inv.slots[i]
+		if s == null or s[0] != Items.get_item(fish).id:
+			continue
+		var g := Fishing.trophy_grams(Fishing.clean_trophy(s[0], _slot_text(s)))
+		if g > most:
+			most = g
+			best = i
+	return best
+
+
+## A bag slot's text (Inventory.text_of).
+static func _slot_text(s) -> String:
+	return s[5] if s != null and s.size() > 5 and s[5] is String else ""
+
+
+## What a tap holding `held` with bag `inv` does on trophy board `e`: "hang" (the heaviest trophy of the fish in
+## the hand onto it, the one there back into the bag), "lighter" (that trophy is no heavier than the one there),
+## "take" (an empty hand takes the one there back) or "" (nothing).
+static func trophy_action(e: Dictionary, held: String, inv) -> String:
+	var on := trophy_of(e)
+	var i := best_trophy(inv, held) if held != "" and inv != null else -1
+	if i >= 0:
+		var g := Fishing.trophy_grams(_slot_text(inv.slots[i]))
+		return "hang" if on.is_empty() or g > int(on.grams) else "lighter"
+	return "take" if held == "" and not on.is_empty() else ""
 
 
 ## True for a cross (an item with `grave`): it tells who died there (see put_grave).

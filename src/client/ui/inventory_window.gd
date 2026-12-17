@@ -47,6 +47,7 @@ const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Fishing := preload("res://src/shared/game/fishing.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
@@ -1259,6 +1260,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.inactive = unarmed
 		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3
+		cell.star = Inventory.is_trophy(s)
 
 
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the
@@ -1279,9 +1281,14 @@ func _show_info(inv) -> void:
 		# The count only for more than one.
 		# Where it lies the window shows by itself: no «в сундуке» after the name.
 		var dye := Inventory.dye_of(s)
+		# A trophy fish (backlog 2г item 16): its weight and its angler.
+		var grams := Fishing.trophy_grams(Inventory.text_of(s)) if Items.get_item(id).get("trophy", 0.0) > 0.0 else 0
+		var angler := Fishing.trophy_angler(Inventory.text_of(s))
+		var trophy := (Lang.f("[trophy_in_bag]", [grams / 1000.0, angler]) if angler != "" \
+			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else Lang.t("[with_writing]") if Inventory.text_of(s) != "" else ""]
+				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" else ""]
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,

@@ -564,6 +564,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A trophy board: a dark wooden shield, a pike mounted on it, its head to the east, a brass plate under it.
+	"trophy_board": [["wood", "pike", "gold"], [
+		"............",
+		"..abbbbbba..",
+		".abbbffbbba.",
+		".aeggggg#ga.",
+		".aefffffffa.",
+		".abbebebbba.",
+		".abbbbbbbba.",
+		".abbbbbbbba.",
+		".abbjkkjbba.",
+		"..abbbbbba..",
+		"...aaaaaa...",
+		"............",
+	]],
 	"fish_trap": [["straw", "wood", "cord"], [
 		"............",
 		".........cg.",
