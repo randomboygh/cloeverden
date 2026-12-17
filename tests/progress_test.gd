@@ -91,6 +91,9 @@ var lucky := {}
 ## fire leaves when it burns down, the root dug up under a plant (tests/unit/actions_test.gd
 ## plays both), what a storm washes up (clock_test); given when needed.
 var given := {}
+## Of those, what only comes now and then on the side of a recipe that makes something else (a
+## pearl in a mussel): given rather than got by making that recipe over and over.
+var by_luck := {}
 ## The empty vessel of each filled one (see _vessel_of).
 var vessels := {}
 ## The part of the recipes made, "" for all (see _part).
@@ -268,6 +271,19 @@ func _raw() -> Dictionary:
 			var got: String = Items.get_item(it).get(field, "")
 			if got != "":
 				given[Items.get_item(got).get("id", got)] = "what bees bring into a %s" % Items.title(it)
+	# Dug up from the wet sand at the water's edge where it breathes bubbles today (Shellfish,
+	# actions_test plays it): given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		if float(Items.get_item(it).get("burrows", 0.0)) > 0.0:
+			given[it] = "dug up where the wet sand bubbles"
+	# What only now and then comes out on the side of a recipe and is made by none (a pearl in a mussel,
+	# content_test checks the chance): given, as luck. Got by making the recipe over and over, six
+	# pearls took forty mussel chowders and the run timed out (CI 2026-12-17, #1398).
+	for r: Dictionary in Crafting.RECIPES:
+		for a: Dictionary in r.also:
+			if float(a.chance) < 0.5 and not Crafting.RECIPES.any(func(o: Dictionary) -> bool: return o.makes == a.item):
+				given[a.item] = "now and then on the side of %s" % r.title
+				by_luck[a.item] = true
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"
@@ -566,7 +582,7 @@ func _obtain_more(id: String, n: int) -> bool:
 			var at: int = inv.slots.find_custom(func(st) -> bool: return st != null and st[0] == vessel)
 			if at < 0 or inv.pour(at, id, 1 << 20) <= 0:
 				return _fail("%s is not filled" % Items.title(vessel))
-		elif not r.is_empty():
+		elif not r.is_empty() and not by_luck.has(id):
 			if not await _craft(r, ceili(float(n - inv.count(id)) / _yield(r, id))):
 				return false
 		elif lucky.has(id):

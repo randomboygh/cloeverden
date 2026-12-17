@@ -1,0 +1,34 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/shellfish/bundle.yaml
+"[animals.shellfish.bundle]": "Shellfish and pearls"
+
+# content/animals/shellfish/data/items.yaml
+"[animals.items.clam]": "Clam"
+"[animals.items.clam.about]": "A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw."
+"[animals.items.mussel]": "Pearl mussel"
+"[animals.items.mussel.about]": "A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl."
+"[animals.items.baked_clams]": "Baked shellfish"
+"[animals.items.baked_clams.about]": "Clams or mussels baked in their shells over the coals."
+"[animals.items.clam_chowder]": "Clam chowder"
+"[animals.items.clam_chowder.about]": "Shellfish boiled with a carrot into a thick soup. Fills you up, and a hot bowl warms you for a while."
+"[animals.items.pearl]": "Pearl"
+"[animals.items.pearl.about]": "A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring."
+"[animals.items.pearl_necklace]": "Pearl necklace"
+"[animals.items.pearl_necklace.about]": "Six pearls on a cord. Worn for its looks."
+"[animals.items.pearl_ring]": "Pearl ring"
+"[animals.items.pearl_ring.about]": "A silver ring with a pearl. Worn for its looks."
+
+# content/animals/shellfish/data/recipes.yaml
+"[animals.recipes.baked_clams_from_clam]": "Baked clams"
+"[animals.recipes.baked_clams_from_mussel]": "Baked mussels"
+"[animals.recipes.clam_chowder_from_clam]": "Clam chowder"
+"[animals.recipes.clam_chowder_from_mussel]": "Mussel chowder"
+"[animals.recipes.bait_from_mussel]": "Bait from a mussel"
+"[animals.recipes.pearl_necklace]": "Pearl necklace"
+"[animals.recipes.pearl_ring]": "Pearl ring"
+
+# content/animals/shellfish/data/guide.yaml
+"[animals.guide.shellfish]": "Shellfish in the sand"
+"[animals.guide.shellfish.about]": "On wet sand right at the water's edge, look for cells where little bubbles come up: a shellfish breathes under them. Dig such a cell with a shovel and it comes out with the sand. Clams live by the sea, pearl mussels by lakes and rivers; the bubbles move to new places every day. Bake them on a campfire, boil a chowder in a pot, or cut a mussel up for fishing bait. Now and then a mussel holds a pearl: six make a necklace, and one set in silver at the anvil makes a ring."

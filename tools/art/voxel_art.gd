@@ -6,6 +6,7 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
+const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
@@ -96,6 +97,10 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"spruce_wreath":
+			return SeasonalArt.spruce_wreath()
+		"spruce_garland":
+			return SeasonalArt.spruce_garland()
 		"rain_barrel":
 			return rain_barrel()
 		"well":
@@ -413,6 +418,16 @@ static func drop(model: String) -> VoxelModel:
 			return _stew(Color(0.66, 0.4, 0.2), Color(0.44, 0.24, 0.14), Color(0.9, 0.5, 0.2))
 		"fish_soup":
 			return _stew(Color(0.86, 0.72, 0.36), Color(0.9, 0.86, 0.74), Color(0.9, 0.5, 0.2))
+		"clam_chowder":
+			return _stew(Color(0.9, 0.84, 0.68), Color(0.86, 0.7, 0.5), Color(0.9, 0.5, 0.2))
+		"clam":
+			return _clam(Color(0.8, 0.72, 0.56), Color(0.6, 0.46, 0.32))
+		"mussel":
+			return _mussel()
+		"pearl":
+			return _pearl()
+		"baked_clams":
+			return _baked_clams()
 		"kvass":
 			return _mug(Color(0.42, 0.24, 0.14), false)
 		"cider":
@@ -451,6 +466,12 @@ static func drop(model: String) -> VoxelModel:
 			return _glow_lamp(true)
 		"glow_lamp_empty":
 			return _glow_lamp(false)
+		"pumpkin_lantern":
+			return SeasonalArt.pumpkin_lantern()
+		"pumpkin_lantern_empty":
+			return SeasonalArt.pumpkin_lantern(false)
+		"floating_lantern":
+			return SeasonalArt.floating_lantern()
 		"firefly_jar":
 			return _firefly_jar()
 	return null
@@ -3362,3 +3383,64 @@ static func _gingerbread() -> VoxelModel:
 			var glaze := (x + z) % 2 == 0 and absi(x) + absi(z) < 4
 			m.set_voxel(Vector3i(x, 1, z), Color(0.94, 0.92, 0.86) if glaze else dough)
 	return m
+
+
+## A sea clam lying shut (animals/shellfish): a low rounded shell of `shell`, banded with
+## `band` across, its hinge's hump at the back.
+static func _clam(shell: Color, band: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for z in range(-2, 2):
+		for x in range(-2, 3):
+			if (absi(x) == 2 and (z == -2 or z == 1)):
+				continue
+			m.set_voxel(Vector3i(x, 0, z), (band if z == 0 else shell) * 0.85)
+			if absi(x) < 2 and z > -2:
+				m.set_voxel(Vector3i(x, 1, z), band if z == 0 else shell)
+	m.set_voxel(Vector3i(0, 1, -2), shell * 0.9)
+	return m
+
+
+## A freshwater pearl mussel lying long (animals/shellfish): dark brown-black, a little
+## sheen of mother-of-pearl at its open lip.
+static func _mussel() -> VoxelModel:
+	var m := VoxelModel.new()
+	var dark := Color(0.24, 0.22, 0.2)
+	var lit := Color(0.36, 0.32, 0.27)
+	for x in range(-3, 4):
+		for z in range(-1, 1):
+			if absi(x) == 3 and z == -1:
+				continue
+			m.set_voxel(Vector3i(x, 0, z), dark)
+			if absi(x) < 3:
+				m.set_voxel(Vector3i(x, 1, z), lit if z == -1 else dark)
+	m.set_voxel(Vector3i(-3, 0, -1), Color(0.86, 0.84, 0.88))
+	return m
+
+
+## A pearl: a little white ball with a pink glimmer.
+static func _pearl() -> VoxelModel:
+	var m := VoxelModel.new()
+	m.set_voxel(Vector3i(0, 0, 0), Color(0.86, 0.82, 0.86))
+	m.set_voxel(Vector3i(-1, 0, 0), Color(0.8, 0.76, 0.82))
+	m.set_voxel(Vector3i(0, 0, -1), Color(0.8, 0.76, 0.82))
+	m.set_voxel(Vector3i(-1, 0, -1), Color(0.74, 0.7, 0.76))
+	m.set_voxel(Vector3i(0, 1, 0), Color(0.98, 0.95, 0.96))
+	m.set_voxel(Vector3i(-1, 1, -1), Color(0.9, 0.86, 0.9))
+	return m
+
+
+## Shellfish baked open (animals/shellfish): three half shells, each with its orange meat.
+static func _baked_clams() -> VoxelModel:
+	var m := VoxelModel.new()
+	var shell := Color(0.72, 0.62, 0.46)
+	var meat := Color(0.9, 0.56, 0.3)
+	for at: Vector2i in [Vector2i(-2, -1), Vector2i(2, -2), Vector2i(0, 2)]:
+		for z in range(-1, 1):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(at.x + x, 0, at.y + z), shell * 0.85)
+		m.set_voxel(Vector3i(at.x, 1, at.y - 1), shell)
+		m.set_voxel(Vector3i(at.x - 1, 1, at.y), shell)
+		m.set_voxel(Vector3i(at.x, 1, at.y), meat)
+		m.set_voxel(Vector3i(at.x - 1, 1, at.y - 1), meat * 0.9)
+	return m
+

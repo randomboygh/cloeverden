@@ -1,0 +1,10 @@
+# Floating lanterns are made by hand in summer only (`seasons`), two from a candle cut in half. Crafting level 2
+# opens them (decision 202). Recipe fields are in docs/DATA_MODEL.md.
+- id: floating_lantern
+  title: "[tools.recipes.floating_lantern]"
+  makes: floating_lantern
+  count: 2
+  level: 2
+  needs: {materials:cloth: 1, resources:branch: 2, tallow_candle: 1}
+  time: 5
+  seasons: [summer]

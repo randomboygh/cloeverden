@@ -82,7 +82,7 @@ static func of_item(item: Dictionary, centred: bool, suffix := "") -> VoxelModel
 
 ## The model of light `item` set down standing on a cell (Placed.lights), centred on the
 ## origin, the ground at 0: its model as it lies on the ground when it stands already (a
-## candle, a lantern), else stood up on its long side, the end with more voxels (a
+## candle, a lantern, a pumpkin lantern: not more than twice as wide as high), else stood up on its long side, the end with more voxels (a
 ## torch's head) on top; a bundle without a model.
 static func standing(item: Dictionary) -> VoxelModel:
 	var key := "standing|%s" % item.get("id", "")
@@ -98,7 +98,7 @@ static func standing(item: Dictionary) -> VoxelModel:
 		hi = hi.max(p)
 	var size := hi - lo + Vector3i.ONE
 	var out := m
-	if size.y < maxi(size.x, size.z):
+	if size.y * 2 < maxi(size.x, size.z):
 		var along_x := size.x >= size.z
 		var a0 := lo.x if along_x else lo.z
 		var a1 := hi.x if along_x else hi.z
