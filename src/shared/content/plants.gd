@@ -58,6 +58,10 @@ static var TRUNK_SHARE := 0.0
 ## each [its first frame, its frames, the share by a standing trunk, by a stump or a lying one, its biomes (none:
 ## anywhere)] (Grass._by_trunk).
 static var AT_TRUNKS: Array = []
+## The wild custom plants that grow only over ore (their `over_ore`: copperwort, rustwort), each [its first frame,
+## its frames, its `cover`, the ores' material ids, its `ore_depth`, its biomes (none: anywhere)]
+## (Grass._over_ore); they keep out of the other custom plants' rules.
+static var OVER_ORE: Array = []
 ## The custom plants that stop a body (`solid`: a cactus), id -> record; empty when no
 ## loaded plant does (Grass.solid_plant, Body), and whether all of them grow on `bare`
 ## ground (then none stands on grass).
@@ -88,6 +92,7 @@ static func refresh() -> void:
 	SEED_ITEMS = {}
 	CROSSES = {}
 	AT_TRUNKS = []
+	OVER_ORE = []
 	var frames := 0
 	for r in Content.records("plants"):
 		if r.get("rings", 0.0) > 0.0:
@@ -113,6 +118,9 @@ static func refresh() -> void:
 			if r.kind == KINDS.CUSTOM and (r.get("trunks", 0.0) > 0.0 or stumps > 0.0):
 				AT_TRUNKS.append([c.first, int(r.get("frames", 1)), float(r.get("trunks", 0.0)),
 					stumps if stumps >= 0.0 else float(r.get("trunks", 0.0)), r.get("biomes", [])])
+			if r.kind == KINDS.CUSTOM and not r.get("over_ore", []).is_empty():
+				OVER_ORE.append([c.first, int(r.get("frames", 1)), float(r.get("cover", 0.3)), r.over_ore,
+					int(r.get("ore_depth", 8)), r.get("biomes", [])])
 			if r.get("solid", false) and r.kind == KINDS.CUSTOM:
 				SOLID[r.id] = r
 				SOLID_BARE = SOLID_BARE and r.get("grows", "") == "bare"

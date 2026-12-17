@@ -908,7 +908,7 @@ func _test_dye_sources() -> void:
 	for r: Dictionary in Crafting.RECIPES:
 		if Items.is_dye(r.makes):
 			dyes[r.makes] = true
-	_check(dyes.size() == 12, "all twelve dyes are boiled of something: %d" % dyes.size())
+	_check(dyes.size() == 17, "all seventeen dyes are boiled of something: %d" % dyes.size())
 
 
 ## Shellfish in the sand (Shellfish, backlog 2г.1): the wet sand a few cells from a lake breathes

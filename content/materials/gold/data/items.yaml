@@ -19,3 +19,20 @@
   weight: 4.0
   stack: 20
   place: gold_block
+# Goldbloom, picked from the plant over gold ore: boiled into a dye ("Ore dyes" bundle of "Plants").
+- id: goldbloom
+  title: "[materials.items.goldbloom]"
+  weight: 0.02
+  stack: 30
+  spoils: 4
+  rots_to: core:rot
+  icon: goldbloom
+# Goldbloom seeds, found now and then on the wild plant: sown on a bed or the grass they grow anywhere (sown_goldbloom).
+- id: goldbloom_seeds
+  title: "[materials.items.goldbloom_seeds]"
+  description: "[materials.items.goldbloom_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: goldbloom_seeds
+  icon: goldbloom_seeds
+  crop: sown_goldbloom

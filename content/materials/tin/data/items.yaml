@@ -12,3 +12,20 @@
   stack: 20
   model: tin_bar
   icon: tin_bar
+# Tinwort, picked from the plant over tin ore: boiled into a dye ("Ore dyes" bundle of "Plants").
+- id: tinwort
+  title: "[materials.items.tinwort]"
+  weight: 0.02
+  stack: 30
+  spoils: 4
+  rots_to: core:rot
+  icon: tinwort
+# Tinwort seeds, found now and then on the wild plant: sown on a bed or the grass they grow anywhere (sown_tinwort).
+- id: tinwort_seeds
+  title: "[materials.items.tinwort_seeds]"
+  description: "[materials.items.tinwort_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: tinwort_seeds
+  icon: tinwort_seeds
+  crop: sown_tinwort

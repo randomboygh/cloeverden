@@ -19,3 +19,11 @@
 # content/materials/silver/data/recipes.yaml
 "[materials.recipes.silver_bar]": "Silver ingot"
 "[materials.recipes.silver_block]": "Silver block"
+
+# content/materials/silver/data/plants.yaml
+"[materials.plants.silverweed]": "Silverweed"
+
+# content/materials/silver/data/items.yaml (ore flowers)
+"[materials.items.silverweed]": "Silverweed"
+"[materials.items.silverweed_seeds]": "Silverweed seeds"
+"[materials.items.silverweed_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."

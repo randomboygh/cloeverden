@@ -1,0 +1,31 @@
+# Copperwort (kind custom, fields as for the fern in content/plants/fern): a low tuft of verdigris blue-green leaves
+# with small violet flowers, that grows only on grass over a vein of copper ore at most `ore_depth` cells down
+# (over_ore, Grass._over_ore), on `cover` of such cells, open or under crowns (its `grows` unused): a sign of the ore
+# to dig for. Picked, it gives its leaves for the blue-green dye (the "Ore dyes" bundle of "Plants"); now and then its
+# seeds, sown anywhere (sown_copperwort). Its picture by tools/art/plants/ore_flowers.py.
+- id: copperwort
+  kind: custom
+  title: "[materials.plants.copperwort]"
+  sprite: copperwort
+  frames: 2
+  grows: meadow
+  cover: 0.5
+  over_ore: [copper_ore]
+  ore_depth: 8
+  pick: true
+  gives: {copperwort: 2}
+  finds: {copperwort_seeds: 0.2}
+  chance: 0.8
+  winter: false
+  sway: 0.3
+# Copperwort sown from its seeds (copperwort_seeds, found now and then on the wild one): a crop on a bed or untilled
+# ground, anywhere, ore or not; its picture by tools/make_sown_art.gd.
+- id: sown_copperwort
+  kind: crop
+  title: "[materials.plants.copperwort]"
+  sprite: sown_copperwort
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {copperwort: 2, copperwort_seeds: 2}
+  pick: true

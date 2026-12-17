@@ -19,7 +19,7 @@ const HandArt := preload("res://tools/hand_art.gd")
 
 const W := PixelTextures.PLANT_W
 const H := PixelTextures.PLANT_H
-## The wild plants whose seeds are sown: plant id (of the plants mod) -> [its bundle, the
+## The wild plants whose seeds are sown: plant id (of the plants mod, or with its own mod) -> [its bundle, the
 ## ramp of its seeds' icon (IconArt.RAMPS), the column of the plant texture drawn for a
 ## plant of the engine's own kinds (-1 for a custom plant: its first frame), whether that
 ## column is a grass mask (alpha the blade, coloured MASK_GREEN here)].
@@ -54,6 +54,12 @@ const SOWN := {
 	"chanterelle": ["mushrooms", "orange", -1, false],
 	"fly_agaric": ["mushrooms", "red", -1, false],
 	"moss": ["moss", "moss", 22, false],
+	# The plants over ore, in the bundles of their ores (a key with a mod: that mod's plant and bundle).
+	"materials:copperwort": ["copper", "copper", -1, false],
+	"materials:rustwort": ["iron", "iron", -1, false],
+	"materials:tinwort": ["tin", "tin", -1, false],
+	"materials:silverweed": ["silver", "silver", -1, false],
+	"materials:goldbloom": ["gold", "gold", -1, false],
 }
 ## The sown flowers' other colours (backlog 2г item 32, crossed on the beds): colour -> [the head's base, light
 ## and dark (for the yellow flower's three), the ramp of its seeds (IconArt.RAMPS)]; each is the yellow
@@ -84,17 +90,20 @@ func _init() -> void:
 		if not only.is_empty() and not name in only:
 			continue
 		var row: Array = SOWN[name]
-		var wild: Variant = _wild(atlas, name, row)
+		var id := name if ":" in name else "plants:" + name
+		var mod := id.get_slice(":", 0)
+		var bare := id.get_slice(":", 1)
+		var wild: Variant = _wild(atlas, id, row)
 		if wild == null:
-			print("no picture of plants:%s" % name)
+			print("no picture of %s" % id)
 			continue
-		var tint: bool = Plants.BY_ID.get("plants:" + name, {}).get("tint", "") == "grass"
+		var tint: bool = Plants.BY_ID.get(id, {}).get("tint", "") == "grass"
 		var stages: Array[Image] = [_sprout(wild, 0, tint), _sprout(wild, 1, tint), _smaller(wild, YOUNG), wild]
 		var sheet := Image.create_empty(wild.get_width() * stages.size(), H, false, Image.FORMAT_RGBA8)
 		for k in stages.size():
 			sheet.blit_rect(stages[k], Rect2i(0, 0, wild.get_width(), H), Vector2i(k * wild.get_width(), 0))
-		_save(sheet, "res://content/plants/%s/sprites/plants/sown_%s.png" % [row[0], name])
-		_save(_seed_model(IconArt.RAMPS[row[1]]), "res://content/plants/%s/models/%s_seeds.png" % [row[0], name])
+		_save(sheet, "res://content/%s/%s/sprites/plants/sown_%s.png" % [mod, row[0], bare])
+		_save(_seed_model(IconArt.RAMPS[row[1]]), "res://content/%s/%s/models/%s_seeds.png" % [mod, row[0], bare])
 		if name == "flowers":
 			for colour: String in FLOWER_COLOURS:
 				var c: Array = FLOWER_COLOURS[colour]
@@ -115,14 +124,14 @@ func _recoloured(img: Image, from: Array, to: Array) -> Image:
 	return out
 
 
-## The first frame of wild plant `name` (row of SOWN) out of the plant texture `atlas`, null
+## The first frame of wild plant `id` (row of SOWN) out of the plant texture `atlas`, null
 ## for none.
-func _wild(atlas: Image, name: String, row: Array) -> Variant:
+func _wild(atlas: Image, id: String, row: Array) -> Variant:
 	var column: int = row[2]
 	if column >= 0:
 		var img := atlas.get_region(Rect2i(column * W, 0, W, H))
 		return _coloured(img) if row[3] else img
-	var c: Dictionary = Plants.custom("plants:" + name)
+	var c: Dictionary = Plants.custom(id)
 	if c.is_empty():
 		return null
 	return atlas.get_region(Rect2i((PixelTextures.PLANTS + int(c.first)) * W, 0, W * int(c.get("across", 1)), H))

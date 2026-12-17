@@ -19,3 +19,11 @@
 # content/materials/silver/data/recipes.yaml
 "[materials.recipes.silver_bar]": "Серебряный слиток"
 "[materials.recipes.silver_block]": "Серебряный блок"
+
+# content/materials/silver/data/plants.yaml
+"[materials.plants.silverweed]": "Серебрянка"
+
+# content/materials/silver/data/items.yaml (ore flowers)
+"[materials.items.silverweed]": "Серебрянка"
+"[materials.items.silverweed_seeds]": "Семена серебрянки"
+"[materials.items.silverweed_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."

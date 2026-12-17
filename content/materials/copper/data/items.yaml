@@ -12,3 +12,20 @@
   stack: 20
   model: copper_bar
   icon: copper_bar
+# Copperwort leaves, picked from the plant over copper ore: boiled into a dye ("Ore dyes" bundle of "Plants").
+- id: copperwort
+  title: "[materials.items.copperwort]"
+  weight: 0.02
+  stack: 30
+  spoils: 4
+  rots_to: core:rot
+  icon: copperwort
+# Copperwort seeds, found now and then on the wild plant: sown on a bed or the grass they grow anywhere (sown_copperwort).
+- id: copperwort_seeds
+  title: "[materials.items.copperwort_seeds]"
+  description: "[materials.items.copperwort_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: copperwort_seeds
+  icon: copperwort_seeds
+  crop: sown_copperwort

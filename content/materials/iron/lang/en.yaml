@@ -18,3 +18,12 @@
 # content/materials/iron/data/recipes.yaml
 "[materials.recipes.iron_bloom]": "Bloom"
 "[materials.recipes.iron_bar]": "Iron ingot"
+
+
+# content/materials/iron/data/plants.yaml
+"[materials.plants.rustwort]": "Rustwort"
+
+# content/materials/iron/data/items.yaml (ore flowers)
+"[materials.items.rustwort]": "Rustwort"
+"[materials.items.rustwort_seeds]": "Rustwort seeds"
+"[materials.items.rustwort_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."

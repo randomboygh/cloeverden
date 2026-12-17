@@ -19,3 +19,20 @@
   weight: 4.0
   stack: 20
   place: silver_block
+# Silverweed, picked from the plant over silver ore: boiled into a dye ("Ore dyes" bundle of "Plants").
+- id: silverweed
+  title: "[materials.items.silverweed]"
+  weight: 0.02
+  stack: 30
+  spoils: 4
+  rots_to: core:rot
+  icon: silverweed
+# Silverweed seeds, found now and then on the wild plant: sown on a bed or the grass they grow anywhere (sown_silverweed).
+- id: silverweed_seeds
+  title: "[materials.items.silverweed_seeds]"
+  description: "[materials.items.silverweed_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: silverweed_seeds
+  icon: silverweed_seeds
+  crop: sown_silverweed

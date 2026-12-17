@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+
+# content/plants/ore_dyes/bundle.yaml
+"[plants.ore_dyes.bundle]": "Ore dyes"
+
+# content/plants/ore_dyes/data/items.yaml
+"[plants.items.dye_teal]": "Blue-green dye"
+"[plants.items.dye_teal.about]": "Boiled of copperwort leaves: dyes clothes and beads blue-green."
+"[plants.items.dye_rust]": "Rust dye"
+"[plants.items.dye_rust.about]": "Boiled of rustwort leaves: dyes clothes and beads rust red."
+"[plants.items.dye_slate]": "Slate dye"
+"[plants.items.dye_slate.about]": "Boiled of tinwort blades: dyes clothes and beads slate blue-grey."
+"[plants.items.dye_silver]": "Silver dye"
+"[plants.items.dye_silver.about]": "Boiled of silverweed leaves: dyes clothes and beads silvery grey."
+"[plants.items.dye_gold]": "Gold dye"
+"[plants.items.dye_gold.about]": "Boiled of goldbloom flowers: dyes clothes and beads deep gold."
+
+# content/plants/ore_dyes/data/recipes.yaml
+"[plants.recipes.dye_teal]": "Blue-green dye"
+"[plants.recipes.dye_rust]": "Rust dye"
+"[plants.recipes.dye_slate]": "Slate dye"
+"[plants.recipes.dye_silver]": "Silver dye"
+"[plants.recipes.dye_gold]": "Gold dye"
