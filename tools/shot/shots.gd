@@ -1055,6 +1055,16 @@ const SHOTS := {
 		"frames_every": 40, "frames_ms": 0},
 	# Shellfish in the wet sand (Shellfish, backlog 2г.1): the bubbles over the cells breathing on the day
 	# (of the next 40) with the most near the player, by the sea and by a lake; one dug up; grass hidden.
+	# The message bottle (backlog 2г item 29): the bottle washed up among the flotsam, the traveller's little chest
+	# dug up beside a chest for its size; grass hidden.
+	"bottle-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"lay": [["resources:message_bottle", [-3, 2]], ["resources:driftwood", [-6, 4]], ["resources:seaweed", [6, 5]],
+			["materials:seashell", [-2, 5]]], "settings": {"pixel_scale": 4},
+		"put": [["resources:treasure_box", [-3.0, -2.0], {"near": 3}], ["tools:chest", [1.0, -3.0], {"near": 3}]]},
+	"bottle-bag": {"time": 0.42, "season": 1, "bag": true, "give": "resources:message_bottle"},
+	"bottle-note": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:traveller_note"},
+	"bottle-minimap": {"time": 0.42, "season": 1, "place": "beach", "hide": ["chunks: grass"], "bag": true, "bottle_open": true, "bag_closed": true},
+	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
 	"shellfish-lake": {"time": 0.42, "season": 1, "weather": "clear", "place": "river", "hide": ["chunks: grass", "chunks: trees"], "warm": true,

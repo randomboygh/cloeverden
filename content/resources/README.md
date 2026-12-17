@@ -23,6 +23,9 @@ content/resources/
   flotsam/              "Flotsam": what a storm washes up on the sea's sandy shore (`washes_up`, Storms.wash_up):
                         driftwood (fuel; a plank at the workbench with an axe) and seaweed (food; dried on the rack),
                         the knowledge book's article on storms
+  bottle/               "Message bottle": a bottle a storm now and then washes up (`washes_up`), opened in the bag
+                        (`opens_to`) into the empty bottle (a vessel for water), a traveller's note (`notes`) and a
+                        piece of a map (`treasure_map`) whose cross marks the traveller's chest buried there (`loot`); Treasure
   snow/                 "Snow": snow lying all year round (role: snow), the ground of the ice waste and glaciers, and ice
                         (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe
   peat/                 "Peat": the brown ground of peat bogs (role: peat) with a texture; dug with a shovel, peat
