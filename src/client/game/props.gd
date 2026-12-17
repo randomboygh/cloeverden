@@ -28,6 +28,7 @@ const InsectCase := preload("res://src/client/view/insect_case.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
+const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -157,6 +158,8 @@ var _own_sack := Vector3.INF
 
 ## The bees of the hives set down (Bees).
 var bees
+## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
+var bubbles
 ## The wasps of the nests shaken off trees (WaspSwarms).
 var wasps
 ## The wind chimes and the sundials set down (GardenDecor).
@@ -166,6 +169,7 @@ var decor
 func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
+	bubbles = ClamBubbles.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 
@@ -643,7 +647,8 @@ static func sprite_view(turn: int) -> int:
 
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
-## once it moves (_recut); the bees of the hives fly (Bees); once the camera has turned, the things drawn as pictures show
+## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
+## bubbles (ClamBubbles); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
@@ -653,6 +658,7 @@ func update() -> void:
 	if not _vanes.is_empty():
 		_turn_vanes()
 	bees.update()
+	bubbles.update()
 	wasps.update()
 	decor.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:

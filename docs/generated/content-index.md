@@ -14,7 +14,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 ## Mods and bundles
 
 - `core` Core
-- `animals` Animals: `animals/bear` Bear, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/cat` Wild cat, `animals/crow` Crow, `animals/deer` Deer, `animals/duck` Duck, `animals/fish` Fish, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/insects` Insects, `animals/owl` Owl, `animals/perch` Perch, `animals/rabbit` Hare, `animals/salting` Salting, `animals/smoking` Smoking, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/wolf` Wolf, `animals/wool` Fluff
+- `animals` Animals: `animals/bear` Bear, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/cat` Wild cat, `animals/crow` Crow, `animals/deer` Deer, `animals/duck` Duck, `animals/fish` Fish, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/insects` Insects, `animals/owl` Owl, `animals/perch` Perch, `animals/rabbit` Hare, `animals/salting` Salting, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/wolf` Wolf, `animals/wool` Fluff
 - `biomes` Biomes: `biomes/alpine_meadow` Alpine meadow, `biomes/beach` Shore, `biomes/birch_grove` Birch grove, `biomes/cave` Cave, `biomes/crystal_cave` Crystal cave, `biomes/deep_cave` Deep cave, `biomes/desert` Desert, `biomes/flooded_cave` Flooded cave, `biomes/floodplain` Floodplain, `biomes/forest` Forest, `biomes/forest_steppe` Forest steppe, `biomes/glacier` Glacier, `biomes/ice_waste` Ice waste, `biomes/jungle` Jungle, `biomes/lava_cave` Lava cave, `biomes/mangrove` Mangroves, `biomes/maple_wood` Maple wood, `biomes/meadow` Meadow, `biomes/mushroom_cave` Mushroom cave, `biomes/oasis` Oasis, `biomes/peat_bog` Peat bog, `biomes/pine_wood` Pine forest, `biomes/plateau` Plateau, `biomes/red_rocks` Red rocks, `biomes/rock` Rocks, `biomes/rocky_desert` Rocky desert, `biomes/salt_flat` Salt flat, `biomes/savanna` Savanna, `biomes/sea` Sea, `biomes/steppe` Steppe, `biomes/stony_tundra` Stony tundra, `biomes/swamp` Swamp, `biomes/taiga` Taiga, `biomes/tropical_beach` Tropical shore, `biomes/tropical_sea` Tropical sea, `biomes/tundra` Tundra, `biomes/volcanic` Volcanic land
 - `materials` Materials: `materials/bone_glue` Bone glue, `materials/brick` Brick, `materials/bronze` Bronze, `materials/charcoal` Charcoal, `materials/cloth` Cloth, `materials/copper` Copper, `materials/cord` Cord, `materials/cut_stone` Cut stone, `materials/finds` Finds, `materials/glass` Glass, `materials/gold` Gold, `materials/iron` Iron, `materials/leather` Leather, `materials/log_wall` Log wall, `materials/planks` Planks, `materials/platinum` Platinum, `materials/roof_tiles` Roof tiles, `materials/silver` Silver, `materials/steel` Steel, `materials/tar` Tar, `materials/tin` Tin, `materials/wattle` Wattle
 - `music` Music
@@ -23,12 +23,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 489)
+## Items (`items`, 496)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
-| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 61 | ok |
-| `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 63 | ok |
+| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 65 | ok |
+| `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 67 | ok |
 | `core:grave` | Cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_stone_cross` | Stone cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_headstone` | Headstone | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
@@ -57,7 +57,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:herbs_seeds` | Meadow herb seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:flowers_seeds` | Flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:carrot_seeds` | Carrot seeds | Planting | Small ribbed seeds. Sow them on a bed in spring. | `plants/carrot` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:carrot` | Carrot | Food | A sweet orange root. | `plants/carrot` | 0. Survival without tools | 1 / 14 | ok |
+| `plants:carrot` | Carrot | Food | A sweet orange root. | `plants/carrot` | 0. Survival without tools | 1 / 16 | ok |
 | `plants:juniper_bush` | Juniper bush | Planting |  | `plants/juniper` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:madder_root` | Madder root | Materials |  | `plants/madder` | 1. Primitive tools | 0 / 2 | ok |
 | `plants:madder_seeds` | Madder seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/madder` | 0. Survival without tools | 1 / 2 | ok |
@@ -83,7 +83,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 3 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 46 | ok |
-| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 107 | ok |
+| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 108 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 5 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
@@ -107,7 +107,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 17 | ok |
 | `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 22 | ok |
-| `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 96 | ok |
+| `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 98 | ok |
 | `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 32 | ok |
 | `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
 | `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
@@ -160,7 +160,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:fiber_tunic` | Fiber tunic | Clothes and bags | A long shirt of woven fiber, belted with cord. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:fish_trap` | Fish trap | Stations | A basket of rods with a funnel mouth. Set it on the bottom in water one cell deep: fish swim in by themselves, much more often with bait inside. It holds three fish, and they stay fresh in it. | `tools/fish_trap` | 1. Primitive tools | 2 / 1 | ok |
 | `tools:fishing_rod` | Fishing rod | Tools | A flexible rod with a line and a flint hook. Cast it into the water and wait for a bite. | `tools/fishing_rod` | 1. Primitive tools | 2 / 2 | ok |
-| `tools:bait` | Bait | Materials | Worms dug from the ground. They go on the hook, and fish bite much more often. | `tools/fishing_rod` | 0. Survival without tools | 0 / 4 | ok |
+| `tools:bait` | Bait | Materials | Worms dug from the ground. They go on the hook, and fish bite much more often. | `tools/fishing_rod` | 0. Survival without tools | 0 / 5 | ok |
 | `tools:ladder` | Ladder | Construction | A ladder section one cell high. Placed against a wall, section over section; you climb up and down it. | `tools/ladder` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:cord_sling` | Sling | Tools | A cord strap: throws pebbles farther than a hand. | `tools/sling` | 1. Primitive tools | 2 / 1 | ok |
 | `tools:sling_stone` | Pebbles | Materials | Round pebbles for a sling. | `tools/sling` | 0. Survival without tools | 0 / 3 | ok |
@@ -244,7 +244,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:iron_bar` | Iron ingot | Materials | A dark, strong metal. It makes the anvil and iron tools. | `materials/iron` | 5. Iron | 1 / 28 | ok |
 | `materials:tin_ore` | Tin ore | Materials | A dark heavy ore with light grains. A copper pickaxe mines it. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `materials:tin_bar` | Tin ingot | Materials | A soft silvery metal. With copper it makes bronze. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
-| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 33 | ok |
+| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 34 | ok |
 | `materials:gold_ore` | Gold ore | Materials | Quartz with yellow veins of gold. A bronze pickaxe mines it. | `materials/gold` | 4. Bronze | 0 / 2 | ok |
 | `materials:gold_bar` | Gold ingot | Materials | A heavy, soft yellow metal. Ingots are put together into gold blocks. | `materials/gold` | 4. Bronze | 0 / 5 | ok |
 | `materials:gold_block` | Gold block | Blocks | A shiny yellow block for buildings. | `materials/gold` | 5. Iron | 1 / 2 | ok |
@@ -252,7 +252,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:platinum_bar` | Platinum ingot | Materials | A heavy metal that is hard to melt: the forge smelts it long, with double charcoal. Ingots are put together into platinum blocks. | `materials/platinum` | 4. Bronze | 0 / 2 | ok |
 | `materials:platinum_block` | Platinum block | Blocks | A heavy grey-white block for buildings. | `materials/platinum` | 5. Iron | 1 / 2 | ok |
 | `materials:silver_ore` | Silver ore | Materials | A grey rock with white specks of native silver. A bronze pickaxe mines it. | `materials/silver` | 4. Bronze | 0 / 2 | ok |
-| `materials:silver_bar` | Silver ingot | Materials | A soft white metal. Ingots are put together into silver blocks. | `materials/silver` | 4. Bronze | 0 / 5 | ok |
+| `materials:silver_bar` | Silver ingot | Materials | A soft white metal. Ingots are put together into silver blocks. | `materials/silver` | 4. Bronze | 0 / 6 | ok |
 | `materials:silver_block` | Silver block | Blocks | A smooth light metal block for buildings. | `materials/silver` | 5. Iron | 1 / 2 | ok |
 | `tools:bellows` | Bellows | Stations | Two boards with pleated leather between them. Set down beside a forge or a bloomery, they blow into its fire: smelting goes one and a half times faster and the charcoal lasts longer. | `tools/bellows` | 3. Pottery and early metalworking | 3 / 1 | ok |
 | `tools:glow_lamp` | Mushroom lamp | Light | Glowing mushrooms in a glass jar. A dim cold light with no fire: no wind or rain puts it out, but it fades as the mushrooms wither. | `tools/glow_lamp` | 3. Pottery and early metalworking | 1 / 1 | ok |
@@ -327,7 +327,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:canvas_mini_tall` | Narrow canvas | Decor | A narrow canvas two cells tall. Hang it on a wall and paint a picture 8 by 16 points with dyes. | `tools/paintings` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:potters_wheel` | Potter's wheel | Stations |  | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
 | `tools:raw_pot` | Raw pot | Materials | A pot shaped of clay. It still has to be fired in a kiln. | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
-| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 48 | ok |
+| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 50 | ok |
 | `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
 | `materials:raw_crucible` | Raw crucible | Materials | A thick-walled bowl of clay with sand. It still has to be fired in a kiln. | `materials/bronze` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:crucible` | Crucible | Materials | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 3 | ok |
@@ -431,9 +431,16 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:tent` | Canvas tent | Furniture | Canvas on poles. Inside it the rain and snow do not wet you, it is warmer, and you sleep on the hay as fast as under a roof. Light to carry. Fold it back into the bag in the build mode. | `tools/tent` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:watering_can` | Watering can | Materials | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:watering_can_full` | Watering can with water | Tools | Waters the beds. The water lasts for ten cells. | `tools/watering_can` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 34 | ok |
-| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 35 | ok |
+| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 36 | ok |
+| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 37 | ok |
 | `tools:waterskin_sea` | Waterskin with sea water | Materials | Salty, not for drinking. Boil it on a campfire: right in the waterskin half boils off, in a clay pot little. | `tools/waterskin` | 2. Wood, bone and leather | 1 / 3 | ok |
+| `animals:clam` | Clam | Food | A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
+| `animals:mussel` | Pearl mussel | Food | A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
+| `animals:baked_clams` | Baked shellfish | Food | Clams or mussels baked in their shells over the coals. | `animals/shellfish` | 0. Survival without tools | 1 / 2 | ok |
+| `animals:clam_chowder` | Clam chowder | Food | Shellfish boiled with a carrot into a thick soup. Fills you up, and a hot bowl warms you for a while. | `animals/shellfish` | 3. Pottery and early metalworking | 1 / 2 | ok |
+| `animals:pearl` | Pearl | Materials | A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring. | `animals/shellfish` | 0. Survival without tools | 0 / 5 | ok |
+| `animals:pearl_necklace` | Pearl necklace | Clothes and bags | Six pearls on a cord. Worn for its looks. | `animals/shellfish` | 1. Primitive tools | 0 / 1 | ok |
+| `animals:pearl_ring` | Pearl ring | Clothes and bags | A silver ring with a pearl. Worn for its looks. | `animals/shellfish` | 5. Iron | 0 / 1 | warnings: 1 |
 | `animals:meat_stew` | Meat stew | Food | Meat boiled with a turnip and a carrot. Fills more than roast meat, heals a little and warms you for a long while. | `animals/stew` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `animals:fish_soup` | Fish soup | Food | Fish boiled with a carrot. Fills more than roast fish, and a hot bowl warms you for a while. | `animals/stew` | 3. Pottery and early metalworking | 1 / 7 | ok |
 | `plants:dye_black` | Black dye | Materials | Boiled of charcoal: dyes clothes and beads black. | `plants/dyes` | 3. Pottery and early metalworking | 0 / 1 | ok |
@@ -517,7 +524,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction | A big glass window, two cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction | A window the whole wall wide, three cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 
-## Recipes (`recipes`, 373)
+## Recipes (`recipes`, 380)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -806,6 +813,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:watering_can` | Watering can | Materials |  | `tools/watering_can` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:waterskin` | Waterskin | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:waterskin_full_from_waterskin_sea` | Boil sea water | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `animals:baked_clams_from_clam` | Baked clams | Food |  | `animals/shellfish` | 0. Survival without tools | 4 / 0 | ok |
+| `animals:baked_clams_from_mussel` | Baked mussels | Food |  | `animals/shellfish` | 0. Survival without tools | 5 / 0 | ok |
+| `animals:clam_chowder_from_clam` | Clam chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 7 / 0 | ok |
+| `animals:clam_chowder_from_mussel` | Mussel chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 8 / 0 | ok |
+| `animals:bait_from_mussel` | Bait from a mussel | Materials |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
+| `animals:pearl_necklace` | Pearl necklace | Clothes and bags |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
+| `animals:pearl_ring` | Pearl ring | Clothes and bags |  | `animals/shellfish` | 5. Iron | 4 / 0 | ok |
 | `animals:meat_stew` | Meat stew | Food |  | `animals/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
 | `animals:fish_soup_from_roach` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
 | `animals:fish_soup_from_pike` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
@@ -1234,7 +1248,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 32)
+## Knowledge book articles (`guide`, 33)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1284,6 +1298,7 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `animals:insects` | Insects |  | A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand. | `animals/insects` | 1 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |
 | `tools:fireflies` | Fireflies |  | On calm spring and summer nights fireflies glow over grass, bushes and under the trees, thickest by the water. Swing an empty glass jar among them to catch some: they light it softly for two or three nights, then fly away. | `tools/firefly_jar` | 1 / 0 | ok |
+| `animals:shellfish` | Shellfish in the sand |  | On wet sand right at the water's edge, look for cells where little bubbles come up: a shellfish breathes under them. Dig such a cell with a shovel and it comes out with the sand. Clams live by the sea, pearl mussels by lakes and rivers; the bubbles move to new places every day. Bake them on a campfire, boil a chowder in a pot, or cut a mussel up for fishing bait. Now and then a mussel holds a pearl: six make a necklace, and one set in silver at the anvil makes a ring. | `animals/shellfish` | 1 / 0 | ok |
 | `plants:fermenting` | Fermenting |  | A fermenting barrel turns stores into food that keeps. Put wort, juice or roots in brine in it: in a few days they become kvass, beer, cider or sour roots, and the strip on the cell shows how far they have got. Taken out early, they wait and go off as food. Cider left in the barrel a week sours into vinegar for pickles. | `plants/fermenting` | 1 / 0 | ok |
 | `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |
 | `plants:beekeeping` | Beekeeping |  | Set a hive down among flowers. In spring and summer bees settle in it by themselves within a day or two. The more flowers and blooming trees around (lindens, apple and cherry trees), the faster it fills with honeycombs; in autumn little, in winter none. Open it with a smoker or a burning torch in hand, or the bees sting. A honeycomb pressed by hand gives honey and wax. | `plants/beekeeping` | 1 / 0 | ok |

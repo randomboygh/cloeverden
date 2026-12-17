@@ -1,0 +1,34 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/shellfish/bundle.yaml
+"[animals.shellfish.bundle]": "Моллюски и жемчуг"
+
+# content/animals/shellfish/data/items.yaml
+"[animals.items.clam]": "Морской моллюск"
+"[animals.items.clam.about]": "Двустворчатый моллюск, выкопанный из мокрого песка там, где выходят пузырьки. Печёным или в похлёбке лучше, чем сырым."
+"[animals.items.mussel]": "Перловица"
+"[animals.items.mussel.about]": "Пресноводная мидия из песка у озера или реки, где выходят пузырьки. Изредка в ней находят жемчужину."
+"[animals.items.baked_clams]": "Печёные моллюски"
+"[animals.items.baked_clams.about]": "Моллюски, запечённые в раковинах на углях."
+"[animals.items.clam_chowder]": "Похлёбка из моллюсков"
+"[animals.items.clam_chowder.about]": "Моллюски, сваренные с морковью в густой суп. Сытно, а горячая миска надолго согревает."
+"[animals.items.pearl]": "Жемчужина"
+"[animals.items.pearl.about]": "Гладкая мерцающая жемчужина, изредка попадается в перловице. Идёт на ожерелье или в кольцо."
+"[animals.items.pearl_necklace]": "Жемчужное ожерелье"
+"[animals.items.pearl_necklace.about]": "Шесть жемчужин на шнурке. Носят для красоты."
+"[animals.items.pearl_ring]": "Кольцо с жемчужиной"
+"[animals.items.pearl_ring.about]": "Серебряное кольцо с жемчужиной. Носят для красоты."
+
+# content/animals/shellfish/data/recipes.yaml
+"[animals.recipes.baked_clams_from_clam]": "Печёные моллюски"
+"[animals.recipes.baked_clams_from_mussel]": "Печёные перловицы"
+"[animals.recipes.clam_chowder_from_clam]": "Похлёбка из моллюсков"
+"[animals.recipes.clam_chowder_from_mussel]": "Похлёбка из перловиц"
+"[animals.recipes.bait_from_mussel]": "Наживка из перловицы"
+"[animals.recipes.pearl_necklace]": "Жемчужное ожерелье"
+"[animals.recipes.pearl_ring]": "Кольцо с жемчужиной"
+
+# content/animals/shellfish/data/guide.yaml
+"[animals.guide.shellfish]": "Моллюски в песке"
+"[animals.guide.shellfish.about]": "На мокром песке у самой кромки воды ищите клетки, где выходят пузырьки: под ними дышит моллюск. Копните такую клетку лопатой, и он выйдет вместе с песком. Морские моллюски живут у моря, перловицы у озёр и рек; каждый день пузырьки появляются на новых местах. Запеките их на костре, сварите похлёбку в котелке или порежьте перловицу на наживку. Изредка в перловице находят жемчужину: из шести выйдет ожерелье, а одна, вправленная в серебро на наковальне, станет кольцом."

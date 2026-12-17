@@ -640,6 +640,50 @@ func _settle(shot: Dictionary) -> void:
 					taken.append(c)
 					main.session.placed.put(put[0], c, {"turn": int(put[1])})
 					break
+	# Things lying on the ground off where the player stands (`lay`: [item, [east, south] cells]…), as dropped.
+	for l: Array in shot.get("lay", []):
+		var at: Vector3 = main.player.position + Vector3(l[1][0], 0.0, l[1][1]) * main.CELL
+		var cell := Vector3i((at / main.CELL).floor())
+		at.y = main.world.surface_y(cell.x, cell.z) * main.CELL
+		main.world.heap_drop(l[0], at, 1, 0.0)
+		main.session.actions.drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))
+	# Shellfish in the wet sand (Shellfish): `shellfish` days ahead looked over for the one with the most
+	# cells breathing within 24 cells of the player, the clock set to it and the player moved 3 cells north of
+	# the one nearest; `shellfish_dig` digs that one as the player would (its shellfish left in the pit).
+	if shot.has("shellfish"):
+		var feet := Vector3i((main.player.position / main.CELL).floor())
+		var best := [0, main.session.clock.day, []]
+		for d in range(main.session.clock.day, main.session.clock.day + int(shot.shellfish)):
+			var found: Array[Vector3i] = []
+			for dz in range(-24, 25):
+				for dx in range(-24, 25):
+					var y: int = main.world.surface_y(feet.x + dx, feet.z + dz) - 1
+					if y > 0 and Shellfish.at(main.world, feet.x + dx, y, feet.z + dz, d) != "":
+						found.append(Vector3i(feet.x + dx, y, feet.z + dz))
+			if found.size() > best[0]:
+				best = [found.size(), d, found]
+		main.session.clock.day = best[1]
+		main.clock.day = best[1]
+		print("shellfish: day %d, %d cells breathing" % [best[1], best[0]])
+		if best[0] > 0:
+			var cells: Array = best[2]
+			cells.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
+				return Vector2(a.x - feet.x, a.z - feet.z).length() < Vector2(b.x - feet.x, b.z - feet.z).length())
+			var c: Vector3i = cells[0]
+			# Off it on the dry side, north first (the camera's way).
+			var stand := Vector2i(c.x, c.z - 3)
+			for o: Vector2i in [Vector2i(0, -3), Vector2i(-3, -1), Vector2i(3, -1), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(0, 3)]:
+				var y: int = main.world.surface_y(c.x + o.x, c.z + o.y)
+				if y > 0 and main.world.get_cell(c.x + o.x, y - 1, c.z + o.y) != Mat.WATER:
+					stand = Vector2i(c.x + o.x, c.z + o.y)
+					break
+			print("shellfish: at ", c, " player at ", stand)
+			main.player.position = Vector3(stand.x + 0.5, main.world.surface_y(stand.x, stand.y), stand.y + 0.5) * main.CELL
+			main.host.player.position = main.player.position
+			main.chunks.build_around()
+			if shot.get("shellfish_dig", false):
+				var dug: Array[Vector3i] = [c]
+				main.session.actions.dig(main.host.player, dug, 0.5, "")
 	# Lights floating on open water (floating lanterns): [item, [x, z] cells from the player]; each on the top
 	# water cell of that column (Placed.stands_light), the nearest such column within 14 cells when it is ground.
 	for put: Array in shot.get("put_float", []):
