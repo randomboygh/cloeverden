@@ -11,6 +11,8 @@
 "[animals.creatures.cod]": "Cod"
 "[animals.creatures.parrotfish]": "Parrotfish"
 "[animals.creatures.catfish]": "Catfish"
+"[animals.creatures.burbot]": "Burbot"
+"[animals.creatures.tench]": "Tench"
 
 # content/animals/fish/data/items.yaml
 "[animals.items.roach]": "Roach"
@@ -25,6 +27,10 @@
 "[animals.items.parrotfish.about]": "A bright fish of the warm sea. It's roasted on a campfire."
 "[animals.items.catfish]": "Catfish"
 "[animals.items.catfish.about]": "A big fish of warm swamps and rivers. It's roasted on a campfire."
+"[animals.items.burbot]": "Burbot"
+"[animals.items.burbot.about]": "A cold-water fish of the north that bites on winter nights. It's roasted on a campfire."
+"[animals.items.tench]": "Tench"
+"[animals.items.tench.about]": "A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire."
 "[animals.items.perch]": "Perch"
 "[animals.items.perch.about]": "A striped fish of rivers and lakes. It's roasted on a campfire."
 "[animals.items.roasted_fish]": "Roast fish"
@@ -37,4 +43,8 @@
 "[animals.recipes.roasted_fish_from_cod]": "Roast fish"
 "[animals.recipes.roasted_fish_from_parrotfish]": "Roast fish"
 "[animals.recipes.roasted_fish_from_catfish]": "Roast fish"
+"[animals.recipes.roasted_fish_from_burbot]": "Roast fish"
+"[animals.recipes.roasted_fish_from_tench]": "Roast fish"
+"[animals.guide.fish_hours]": "Fish bite in their hours"
+"[animals.guide.fish_hours.about]": "Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish comes to the float only now and then. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it."
 "[animals.recipes.roasted_fish_from_perch]": "Roast fish"

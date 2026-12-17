@@ -1986,6 +1986,8 @@ const VARIANTS := {
 	"parrotfish": ["roach", {"fish": "parrot", "finred": "pink", "white": "glow"}],
 	"catfish": ["roach", {"fish": "catfish", "finred": "catfish", "white": "bone"}],
 	"boiled_crayfish": ["crayfish", {"crayfish": "crayred"}],
+	"burbot": ["roach", {"fish": "burbot", "finred": "burbot", "white": "fish"}],
+	"tench": ["roach", {"fish": "tench", "finred": "tench", "white": "bone"}],
 	"roasted_fish": ["roach", {"fish": "roast", "finred": "roast", "white": "bread"}],
 	"bush_rosehip": ["bush", {"moss": "red"}],
 	"bush_raspberry": ["bush", {"moss": "raspberry"}],

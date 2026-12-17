@@ -1124,7 +1124,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

@@ -123,3 +123,44 @@
   bites: [dusk, night]
   seasons: [spring, summer, autumn]
   biomes: [biomes:birch_grove, biomes:desert, biomes:floodplain, biomes:forest, biomes:forest_steppe, biomes:jungle, biomes:mangrove, biomes:maple_wood, biomes:meadow, biomes:red_rocks, biomes:salt_flat, biomes:savanna, biomes:steppe, biomes:swamp]
+- id: burbot
+  title: "[animals.creatures.burbot]"
+  mass: 1.0
+  diet: [plants]
+  speed: 2.0
+  sight: 4
+  human_wariness: 0.5
+  fire_wariness: 0.0
+  active: night
+  count: 3
+  brood: 3
+  sprite: burbot
+  frames: 6
+  walk: 4
+  views: 3
+  swims: true
+  catch: burbot
+  bites: [night]
+  seasons: [autumn, winter]
+  biomes: [biomes:birch_grove, biomes:glacier, biomes:peat_bog, biomes:pine_wood, biomes:stony_tundra, biomes:swamp, biomes:taiga, biomes:tundra]
+- id: tench
+  title: "[animals.creatures.tench]"
+  mass: 0.6
+  diet: [plants]
+  speed: 2.0
+  sight: 4
+  human_wariness: 0.6
+  fire_wariness: 0.0
+  active: any
+  count: 4
+  brood: 3
+  sprite: tench
+  frames: 6
+  walk: 4
+  views: 3
+  swims: true
+  flock: [2, 3]
+  catch: tench
+  bites: [dawn, dusk]
+  seasons: [summer]
+  biomes: [biomes:birch_grove, biomes:floodplain, biomes:forest, biomes:forest_steppe, biomes:maple_wood, biomes:meadow, biomes:peat_bog, biomes:swamp]

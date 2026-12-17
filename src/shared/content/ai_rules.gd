@@ -15,6 +15,9 @@ static var SPECIES := {}
 ## The items some species leaves as its carcass when killed (id -> true): what cutting up
 ## a beast takes (Workshop.yield_role).
 static var CARCASSES := {}
+## The items a fish becomes when caught on a line (its `catch`, id -> true): the knowledge
+## book's article on fish biting opens with the first (Notice).
+static var CATCHES := {}
 
 
 ## The species the main menu shows on the game's name (the first marked `menu`), empty when
@@ -33,10 +36,13 @@ static func _static_init() -> void:
 static func refresh() -> void:
 	SPECIES = {}
 	CARCASSES = {}
+	CATCHES = {}
 	for r in Content.records("creatures"):
 		SPECIES[r.id] = r
 		if r.get("carcass", "") != "":
 			CARCASSES[r.carcass] = true
+		if r.get("catch", "") != "" and r.get("swims", false):
+			CATCHES[r.catch] = true
 
 
 ## What is wrong with the loaded creatures for the engine, if anything.

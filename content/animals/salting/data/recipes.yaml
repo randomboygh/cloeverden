@@ -63,6 +63,24 @@
   level: 1
   process: refine
   time: 3
+- id: salted_fish_from_burbot
+  title: "[animals.recipes.salted_fish_from_burbot]"
+  makes: salted_fish
+  count: 2
+  needs: {burbot: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_tench
+  title: "[animals.recipes.salted_fish_from_tench]"
+  makes: salted_fish
+  count: 2
+  needs: {tench: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
 - id: salted_fish_from_perch
   title: "[animals.recipes.salted_fish_from_perch]"
   makes: salted_fish

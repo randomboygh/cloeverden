@@ -1331,7 +1331,7 @@ func _bites_mark(b: Button, id: String) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.offset_left = -WIDTH * 0.5
-	l.offset_right = -6
+	l.offset_right = -18
 	l.offset_top = 0
 	l.offset_bottom = 0
 	b.add_child(l)
