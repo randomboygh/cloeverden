@@ -68,3 +68,21 @@
   needs: {mushroom: 4, vinegar: 1}
   process: refine
   time: 4
+- id: pickled_mushrooms_from_honey_fungus
+  title: "[plants.recipes.pickled_mushrooms_from_honey_fungus]"
+  makes: pickled_mushrooms
+  skill: cook
+  level: 4
+  count: 4
+  needs: {honey_fungus: 4, vinegar: 1}
+  process: refine
+  time: 4
+- id: pickled_mushrooms_from_chanterelle
+  title: "[plants.recipes.pickled_mushrooms_from_chanterelle]"
+  makes: pickled_mushrooms
+  skill: cook
+  level: 4
+  count: 4
+  needs: {chanterelle: 4, vinegar: 1}
+  process: refine
+  time: 4

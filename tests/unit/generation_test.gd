@@ -1238,6 +1238,9 @@ func _test_custom_plants() -> void:
 					if c.get("kind", "") != Plants.KINDS.CUSTOM:
 						continue
 					seen[id] = true
+					# (One that comes up against trunks, honey fungus, stands there in the open too, as the mushrooms do.)
+					if c.cover <= 0.0 and Grass.trunk_way(w, x, y, z) != Vector3i.ZERO:
+						continue
 					if (c.grows == "shade" and not shaded) or (c.grows == "meadow" and shaded) \
 							or (c.grows == "woods" and not shaded and not Grass._near_crown(w, x, z)):
 						wrong[id] = true

@@ -1500,6 +1500,11 @@ const SHOTS := {
 		"put": [["tools:table", [-3.0, -2.5], {"top": ["tools:table_vase", "", "", "tools:table_vase"]}],
 			["tools:table", [1.5, -2.5], {"top": ["tools:wilted_vase", "", "", "tools:wilted_vase"]}]],
 		"drops": ["plants:wild_flowers", "plants:bouquet", "plants:wild_flowers", "plants:bouquet"]},
+	# Autumn's mushrooms (Plants `autumn`, Clock.autumn_wave) in their pens of the test world's garden: in the middle of
+	# autumn, at its start (the first, small), in summer (none); honey fungus by stumps: `stumps-g0-s2-r`.
+	"ground-autumn-pens": {"time": 0.45, "season": 2, "season_part": 0.5, "weather": "clear", "at": [191, -11], "settings": {"pixel_scale": 4}},
+	"ground-autumn-pens-early": {"time": 0.45, "season": 2, "season_part": 0.12, "weather": "clear", "at": [191, -11], "settings": {"pixel_scale": 4}},
+	"ground-autumn-pens-summer": {"time": 0.45, "season": 1, "season_part": 0.5, "weather": "clear", "at": [191, -11], "settings": {"pixel_scale": 4}},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the

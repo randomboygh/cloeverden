@@ -8,3 +8,24 @@
   at: core:campfire
   process: cook
   time: 4
+- id: fried_mushrooms_from_honey_fungus
+  title: "[plants.recipes.fried_mushrooms_from_honey_fungus]"
+  makes: fried_mushrooms
+  needs: {honey_fungus: 4}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: fried_mushrooms_from_porcini
+  title: "[plants.recipes.fried_mushrooms_from_porcini]"
+  makes: fried_mushrooms
+  needs: {porcini: 2}
+  at: core:campfire
+  process: cook
+  time: 4
+- id: fried_mushrooms_from_chanterelle
+  title: "[plants.recipes.fried_mushrooms_from_chanterelle]"
+  makes: fried_mushrooms
+  needs: {chanterelle: 4}
+  at: core:campfire
+  process: cook
+  time: 4

@@ -1211,6 +1211,9 @@ const SCHEMAS := {
 		# It comes up only after rain (Clock.shrooms; a puffball): grows on a soaked ground
 		# once the rain stops, each place a little sooner or later, and goes after some dry days.
 		"after_rain": {"type": "bool", "default": false},
+		# It comes up only in autumn, in a wave (Clock.autumn_wave): place by place from the first
+		# days of autumn, and goes at its end (honey fungus, porcini).
+		"autumn": {"type": "bool", "default": false},
 		# How far the tips of a custom plant, a crop or a sapling sway in the wind, as a share
 		# of a grass tuft's (grass.gdshader, PixelTextures.sway_texel); 0 stiff (a cactus, a puffball).
 		"sway": {"type": "float", "min": 0.0, "max": 2.0, "default": 1.0},
@@ -1232,8 +1235,11 @@ const SCHEMAS := {
 		# grows on (Grass._forest_floor; glowing mushrooms; a mushroom cave has its own count).
 		"forest_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.55},
 		# Of the ground cells beside a trunk (a tree's, a stump's, on their four sides, its foot at their level), the
-		# share where it comes up against the bark (Grass.at_trunk; mushrooms); 0 never.
+		# share where it comes up against the bark (Grass.at_trunk; mushrooms, and a custom plant: honey fungus); 0 never.
 		"trunks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A custom plant: the same share beside a stump or a trunk lying in the woods, in place of `trunks`
+		# (Grass.trunk_way; honey fungus); -1 as `trunks`.
+		"stumps": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
 		# A crop (kind crop, sown on a bed from an item with `crop`): the days it grows in
 		# the warm seasons on a wet bed until it is ripe (its last frame), and whether a
 		# scythe cuts it (grain, flax), not only hands and a sickle.
