@@ -62,7 +62,8 @@ def put(frame, x0, y0, rows):
 
 
 def pumpkin(w, h, ripe=True):
-    """A ribbed pumpkin w x h px: a body, a lit upper left, dark ribs and bottom, a stem on top."""
+    """A ribbed pumpkin w x h px: a body lit on top, dark ribs, sides and bottom, a stem on top (lit from above, the
+    same on both sides: the plants are drawn mirrored at random, grass.gdshader)."""
     body, light, rib = ("5", "6", "7") if ripe else ("0", "+", "2")
     rows = []
     cx, cy = (w - 1) / 2.0, (h - 1) / 2.0 + 0.5
@@ -74,11 +75,11 @@ def pumpkin(w, h, ripe=True):
                 row += "."
                 continue
             ribs = {int(round(cx - w / 4.0)), int(round(cx + w / 4.0))} if w >= 7 else set()
-            if y == h - 1 or (dx * dx + dy * dy > 0.7 and dx > 0.2):
+            if y == h - 1 or (dx * dx + dy * dy > 0.7 and abs(dx) > 0.5 and dy > -0.3):
                 row += rib
             elif x in ribs and y > 1:
                 row += rib
-            elif dx < 0 and dy < 0.1:
+            elif abs(dx) < 0.5 and dy < 0.1:
                 row += light
             else:
                 row += body
@@ -214,7 +215,7 @@ WILD_PUMPKIN = [
              "..33...322......",
              ".3223..211....33",
              ".2211...1....322",
-             "..11.........211"), 4, 20, ["5665", "5755", ".77."]),
+             "..11.........211"), 4, 20, ["5665", "7557", ".77."]),
     put(grid("................",
              "....33....33....",
              "...3223..3223...",
@@ -223,7 +224,7 @@ WILD_PUMPKIN = [
              "..33..4...4..33.",
              ".3223.4....43223",
              ".2211..4....2211",
-             "..11....4....11."), 7, 20, ["665", "575", "77."]),
+             "..11....4....11."), 7, 20, ["565", "757", ".7."]),
 ]
 
 

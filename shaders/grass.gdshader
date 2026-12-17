@@ -12,6 +12,8 @@
 // INSTANCE_CUSTOM: x = plant 0..28 (and the mods' after them), y = brightness, z = sway phase and thinning draw,
 // w = the shift aside of a card of a wide plant, or the height of tall grass, or FOOT_MARK for a plant round a
 // tree's foot (foliage.gd).
+// About half the plants are drawn mirrored left to right, by where they stand (mirrored): the same for every player,
+// as their pictures are lit from above, the same on both sides (tools/art/plants/).
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled;
 // Grass, flowers and ears are low: the player's silhouette does not show behind them
@@ -196,6 +198,12 @@ int kind_of(int plant) {
 	return plant < 4 ? GRASS : (plant < 8 ? FLOWER : (plant < 10 ? EAR : (plant < 12 ? REED : (plant < 14 ? HERB : (plant < 18 ? LOW : TALL)))));
 }
 
+// Whether the plant rooted at `p` is drawn mirrored left to right: by its place in the world, in 1/16 of a unit, so
+// the plants of one bed (each its own root) differ while the cards of a wide plant (one root) stay one picture.
+bool mirrored(vec3 p) {
+	return hash12(floor(p.xz * 16.0) + 0.5) < 0.5;
+}
+
 // Where the point is in the picture, for the dither of the light rings (light_texel).
 varying vec2 light_xz;
 // Where the point is drawn (sheared), to tell which light shines on it (light_hidden).
@@ -206,6 +214,9 @@ void vertex() {
 	kind = kind_of(int(custom.x + 0.5));
 	root = VERTEX - vec3((UV.x - 0.5) * WIDTH, (1.0 - UV.y) * HEIGHT, 0.0) * (kind == HALO ? HALO_SCALE : 1.0);
 	fog_root = root;
+	// A halo and a spore are drawn without the picture; a mirrored wide plant's cards swap sides too (`aside`).
+	bool flip = kind != HALO && kind != SPORE && mirrored(root);
+	float aside = flip ? -INSTANCE_CUSTOM.w : INSTANCE_CUSTOM.w;
 	bool lying = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).r > 0.5;
 	if (lying) {
 		// A plant floating on the water (Plants `grows: water`, water lilies): its card lies
@@ -216,7 +227,7 @@ void vertex() {
 		// floats back slowly as the stamp ages (trodden).
 		float drift = round(sin(game_time * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
 		vec2 parted = round(trodden(root, true) * PART_TEXELS) / TEXELS;
-		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + INSTANCE_CUSTOM.w + drift + parted.x, 0.02 + custom.z * 0.02,
+		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + aside + drift + parted.x, 0.02 + custom.z * 0.02,
 			(UV.y - 0.5) * FLAT_ROWS / TEXELS + parted.y);
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
 		snow_here = 0.0;
@@ -236,7 +247,7 @@ void vertex() {
 			// tree's, in front of it (on the trunk's column fog_at takes the trunk's top for ground).
 			fog_root = root - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
 		} else {
-			VERTEX.x += INSTANCE_CUSTOM.w;
+			VERTEX.x += aside;
 		}
 		// The quad is as tall as the tall grass; the other plants fill two thirds of it, so
 		// their tips bend as far as tall tips do.
@@ -349,6 +360,9 @@ void vertex() {
 	light_xz = VERTEX.xz;
 	drawn = VERTEX;
 	NORMAL = vec3(0.0, 1.0, 0.0);
+	if (flip) {
+		UV.x = 1.0 - UV.x;
+	}
 }
 
 void fragment() {
@@ -481,7 +495,7 @@ void fragment() {
 		if (kind == GRASS) {
 			// Grass trodden down where a print lies under it (tracks.gd), darkened like
 			// the ground before the fog falls on it.
-			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH, root.y, root.z));
+			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
 		}
 	}
 	col *= 1.0 - 0.3 * sky * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));

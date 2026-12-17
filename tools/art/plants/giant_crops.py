@@ -4,8 +4,9 @@ together into one huge one (ActionsFarm, plants of kind `giant`). Each is one fr
 (across: 2; user pick 2026-12-17: half the first draft's size), standing over the middle of its 2x2 beds: a giant
 turnip (a purple and white bulb half out of the ground under a crown of big leaves), a giant carrot (a fat orange
 shoulder out of the ground under a feathery top), a giant pumpkin (a ribbed orange ball among vine leaves), a
-giant pea pod lying on the ground, and a giant sunflower (a head as wide as the frame on a short thick stalk). Lit from the upper left, in
-the colours of the crops' own sprites. Run from the repo:
+giant pea pod lying on the ground, and a giant sunflower (a head as wide as the frame on a short thick stalk). Lit from
+above, the same on both sides (the plants are drawn mirrored at random, grass.gdshader), in the colours of the crops'
+own sprites. Run from the repo:
     python3 tools/art/plants/giant_crops.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -62,7 +63,8 @@ def soil(img, x0, x1, y=H - 1):
 
 def broad_leaf(img, x, y, length, angle, width=0.42):
     """A broad leaf from its foot x, y, `length` px long, tilted `angle` degrees from upright (minus to the
-    left): an ellipse with a midrib, lit on the side toward the light (the upper left), dark on the other."""
+    left): an ellipse with a midrib, lit on its upper edge (the light comes from above), dark on its lower one; an
+    upright leaf's edges are both the leaf's own green."""
     a = math.radians(angle)
     ux, uy = math.sin(a), -math.cos(a)
     for py in range(H):
@@ -78,7 +80,9 @@ def broad_leaf(img, x, y, length, angle, width=0.42):
                 continue
             if abs(side) < 0.6 and t < 0.85:
                 c = LEAF_LIT if t > 0.15 else STALK
-            elif side * (1 if angle >= 0 else 1) < 0:
+            elif abs(ux) < 0.2:
+                c = LEAF
+            elif side * ux < 0:
                 c = LEAF_LIT if abs(side) > half - 1.0 and t > 0.3 else LEAF
             else:
                 c = LEAF_DARK if abs(side) > half - 1.2 else LEAF
@@ -94,10 +98,10 @@ def turnip():
 
     def paint(dx, dy):
         if dy < 0.05 + 0.15 * math.sin(dx * 6.0):
-            if dx * dx + dy * dy > 0.7 and dx > 0.1:
+            if dx * dx + dy * dy > 0.7 and abs(dx) > 0.45:
                 return purple_dark
-            return purple_lit if -dx * 0.7 - dy * 0.6 > 0.4 else purple
-        return white_shade if dx > 0.35 or dx * dx + dy * dy > 0.75 else white
+            return purple_lit if abs(dx) < 0.4 and dy < -0.45 else purple
+        return white_shade if abs(dx) > 0.55 or dx * dx + dy * dy > 0.75 else white
     ellipse(img, 8.0, 19.0, 6.5, 5.0, paint, bottom=H - 1)
     put(img, 7, 14, STALK)
     put(img, 8, 14, STALK)
@@ -112,20 +116,21 @@ def carrot():
     top_dark, top, top_lit = (52, 104, 46, 255), (78, 146, 58, 255), (130, 190, 84, 255)
     for ang, n in ((-50, 6), (-18, 8), (18, 8), (50, 6)):
         a = math.radians(ang)
+        out = 1 if ang > 0 else -1
         for k in range(n):
             xi, yi = int(round(8 + math.sin(a) * k)), int(round(15 - math.cos(a) * k))
             put(img, xi, yi, top_dark if k < 2 else top)
             if k >= 2 and k % 2 == 0:
-                put(img, xi - 1, yi, top_lit)
-                put(img, xi + 1, yi - 1, top)
+                put(img, xi - out, yi, top_lit)
+                put(img, xi + out, yi - 1, top)
         put(img, int(round(8 + math.sin(a) * n)), int(round(15 - math.cos(a) * n)), top_lit)
 
     def paint(dx, dy):
-        if dx > 0.5 or dx * dx + dy * dy > 0.8 and dx > 0.0:
+        if abs(dx) > 0.6:
             return orange_dark
         if dy > -0.6 and int((dy + 1.0) * 4.0) % 3 == 0:
-            return ring if dx < 0.3 else orange_dark
-        return orange_lit if dx < -0.2 and dy < 0.1 else orange
+            return ring
+        return orange_lit if abs(dx) < 0.3 else orange
     ellipse(img, 8.0, 23.0, 5.0, 8.0, paint, top=15, bottom=H - 1)
     soil(img, 2, 14)
     return img
@@ -140,13 +145,13 @@ def pumpkin():
 
     def paint(dx, dy):
         s = dx / max(0.3, math.sqrt(max(0.0, 1.0 - dy * dy)))
-        if dy > 0.75 or dx * dx + dy * dy > 0.8 and dx > 0.15:
+        if dy > 0.75 or dx * dx + dy * dy > 0.8 and abs(dx) > 0.5 and dy > -0.3:
             return rib
         if min(abs(s - r) for r in ribs) < 0.09 and abs(dy) < 0.8:
-            return shade if dx < 0 else rib
-        if dx > 0.4 or dy > 0.45:
+            return shade if dy < 0.2 else rib
+        if abs(dx) > 0.6 or dy > 0.45:
             return shade
-        if dx < 0.0 and dy < 0.2 and min(abs(s - r) for r in ribs) > 0.15:
+        if abs(dx) < 0.55 and dy < 0.1 and min(abs(s - r) for r in ribs) > 0.15:
             return light
         return body
     ellipse(img, 8.0, 18.5, 7.5, 5.5, paint, bottom=H)
@@ -168,10 +173,9 @@ def peas():
             y = 22 - k
             put(img, x, y, pod_dark if k == 0 or x in (1, 14) else (pod_lit if k == h - 1 else pod))
     for x in (2, 5, 8, 11):
-        for dx, dy, c in ((0, 0, pea), (1, 0, pea_dark), (2, 0, pea_dark), (0, -1, pea_lit), (1, -1, pea),
-                          (2, -1, pea_dark), (0, -2, pea_lit), (1, -2, pea_lit), (2, -2, pea)):
-            if not (dy == -2 and dx == 2) and not (dy == -2 and dx == 0 and False):
-                put(img, x + dx, 19 + dy, c)
+        for dx, dy, c in ((0, 0, pea_dark), (1, 0, pea_dark), (2, 0, pea_dark), (0, -1, pea), (1, -1, pea_lit),
+                          (2, -1, pea), (1, -2, pea_lit)):
+            put(img, x + dx, 19 + dy, c)
     put(img, 0, 22, STALK)
     put(img, 0, 21, STALK)
     broad_leaf(img, 14, 22, 4, 50, 0.5)
@@ -193,7 +197,7 @@ def sunflower():
         if r < 0.55:
             return seeds_lit if (int((dx + 1) * 6) + int((dy + 1) * 6)) % 2 == 0 and r < 0.4 else seeds
         ang = math.atan2(dy, dx)
-        return petal_dark if math.sin(ang * 8.0) < -0.3 or dx > 0.4 else petal
+        return petal_dark if math.sin(ang * 8.0) < -0.3 or dy > 0.45 else petal
     ellipse(img, 8.0, 7.0, 7.8, 7.0, paint)
     return img
 

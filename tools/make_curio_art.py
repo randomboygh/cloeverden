@@ -55,8 +55,8 @@ MIMOSA = [
 
 # Giant puffball: a white ball on the grass, big and small.
 PUFFBALL = [
-    low("..7776..", ".777666.", ".7766668", ".6666688", "..66888."),
-    low("...76...", "..7666..", "..66688.", "...888.."),
+    low("..7777..", ".677776.", ".666666.", ".866668.", "..8888.."),
+    low("...77...", "..6776..", "..8668..", "...88..."),
 ]
 
 # Sundew: a red rosette, each leaf tipped with a drop of dew; a stalk of flowers.
