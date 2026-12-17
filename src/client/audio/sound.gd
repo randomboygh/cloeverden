@@ -567,6 +567,8 @@ func _process(delta: float) -> void:
 		if ear != _ear:
 			_ear = ear
 			_listener.global_transform = ear
+	if game.instruments != null:
+		game.instruments.time_server()
 	if unlocked and game.player != null and game.world != null:
 		music.update(delta)
 		if game.instruments != null:
