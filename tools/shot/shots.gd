@@ -21,7 +21,7 @@ const SHOTS := {
 	"photo-filters-all": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"photo": {"buttons": false, "quiet": true, "each_filter": true}},
 	"photo-sky": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
-		"photo": {"list": "sky", "quiet": true}},
+		"photo": {"list": "sky", "quiet": true, "sky": [5, 3, -1, 1]}},
 	# The photo's own sky, each pick 10 frames after it: winter, autumn, spring at sunset, rain,
 	# a storm at evening, fog at dawn, a blizzard, a moonlit winter night, and back to the world's.
 	"photo-sky-all": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,

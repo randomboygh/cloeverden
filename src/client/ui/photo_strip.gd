@@ -11,7 +11,7 @@ const ThumbShader := preload("res://shaders/photo_thumb.gdshader")
 
 signal picked(index: int)
 
-## UI pixels: a picture's side, the gap between two, the name's height under it.
+## UI pixels: a picture's side (`side`, SIDE unless set before fill), the gap between two, the name's height under it.
 const SIDE := 52.0
 const GAP := 6.0
 const NAME_H := 14.0
@@ -20,6 +20,7 @@ const DEADZONE := 6.0
 const FRICTION := 4.0
 const WHEEL_STEP := 60.0
 
+var side := SIDE
 var _tiles: Array[Control] = []
 var _mats: Array[ShaderMaterial] = []
 var _marks: Array[Panel] = []
@@ -31,14 +32,15 @@ var _dragging := false
 var _last_touch_ms := -100000
 
 
-func _init() -> void:
+func _init(tile_side := SIDE) -> void:
+	side = tile_side
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(0.0, SIDE + NAME_H + 4.0)
+	custom_minimum_size = Vector2(0.0, side + NAME_H + 4.0)
 
 
 ## Makes a picture for each of `looks` ([name, the uniforms of its look (PhotoMode.look_uniforms)]),
-## all of `image` (the world's image).
+## all of `image` (the world's image); an entry [name, Texture2D] shows that picture instead.
 func fill(looks: Array, image: Texture2D) -> void:
 	for t in _tiles:
 		t.queue_free()
@@ -48,20 +50,23 @@ func fill(looks: Array, image: Texture2D) -> void:
 	for i in looks.size():
 		var tile := Control.new()
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.size = Vector2(SIDE, SIDE + NAME_H)
+		tile.size = Vector2(side, side + NAME_H)
 		var pic := TextureRect.new()
-		pic.texture = image
+		var own: bool = looks[i][1] is Texture2D
+		pic.texture = looks[i][1] if own else image
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_SCALE
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pic.size = Vector2(SIDE, SIDE)
+		pic.size = Vector2(side, side)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var m := ShaderMaterial.new()
-		m.shader = ThumbShader
-		var u: Dictionary = looks[i][1]
-		for k: String in u:
-			m.set_shader_parameter(k, u[k])
-		pic.material = m
+		if not own:
+			var m := ShaderMaterial.new()
+			m.shader = ThumbShader
+			var u: Dictionary = looks[i][1]
+			for k: String in u:
+				m.set_shader_parameter(k, u[k])
+			pic.material = m
+			_mats.append(m)
 		tile.add_child(pic)
 		var mark := Panel.new()
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,20 +75,19 @@ func fill(looks: Array, image: Texture2D) -> void:
 		box.set_border_width_all(2)
 		box.border_color = UiStyle.ACCENT
 		mark.add_theme_stylebox_override("panel", box)
-		mark.size = Vector2(SIDE, SIDE)
+		mark.size = Vector2(side, side)
 		tile.add_child(mark)
 		var name := UiStyle.label(looks[i][0], UiStyle.INK)
 		name.add_theme_font_size_override("font_size", 8)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name.clip_text = true
-		name.position = Vector2(-GAP * 0.5, SIDE + 1.0)
-		name.size = Vector2(SIDE + GAP, NAME_H)
+		name.position = Vector2(-GAP * 0.5, side + 1.0)
+		name.size = Vector2(side + GAP, NAME_H)
 		name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		name.add_theme_constant_override("outline_size", 3)
 		tile.add_child(name)
 		add_child(tile)
 		_tiles.append(tile)
-		_mats.append(m)
 		_marks.append(mark)
 	choose(chosen)
 
@@ -93,11 +97,11 @@ func choose(i: int) -> void:
 	chosen = i
 	for k in _marks.size():
 		_marks[k].visible = k == i
-	var x := i * (SIDE + GAP)
+	var x := i * (side + GAP)
 	if x - offset < 0.0:
 		offset = x
-	elif x + SIDE - offset > size.x:
-		offset = x + SIDE - size.x
+	elif x + side - offset > size.x:
+		offset = x + side - size.x
 	_place()
 
 
@@ -108,14 +112,14 @@ func set_region(r: Vector4) -> void:
 
 
 func _length() -> float:
-	return maxf(0.0, _tiles.size() * (SIDE + GAP) - GAP)
+	return maxf(0.0, _tiles.size() * (side + GAP) - GAP)
 
 
 func _place() -> void:
 	offset = clampf(offset, 0.0, maxf(0.0, _length() - size.x))
-	var left := 0.0 if _length() > size.x else floorf((size.x - _length()) * 0.5)
+	var left := 0.0
 	for i in _tiles.size():
-		_tiles[i].position = Vector2(roundf(left + i * (SIDE + GAP) - offset), 2.0)
+		_tiles[i].position = Vector2(roundf(left + i * (side + GAP) - offset), 2.0)
 
 
 func _process(delta: float) -> void:
@@ -170,10 +174,10 @@ func _press(down: bool, x: float) -> void:
 	if _press_x == INF:
 		return
 	if not _dragging:
-		var left := 0.0 if _length() > size.x else floorf((size.x - _length()) * 0.5)
+		var left := 0.0
 		var at := x - left + offset
-		var i := floori(at / (SIDE + GAP))
-		if i >= 0 and i < _tiles.size() and at - i * (SIDE + GAP) <= SIDE:
+		var i := floori(at / (side + GAP))
+		if i >= 0 and i < _tiles.size() and at - i * (side + GAP) <= side:
 			choose(i)
 			picked.emit(i)
 	_press_x = INF

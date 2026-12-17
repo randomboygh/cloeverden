@@ -502,11 +502,19 @@ func _sun_path(on: bool, sky, clock, indoor: bool) -> void:
 		_give(mat, "sun_path_color", Vector3(snappedf(c.r, 0.02), snappedf(c.g, 0.02), snappedf(c.b, 0.02)))
 
 
+## Nothing on the screen's edges while it is set (the photo mode, Effects.clear_screen).
+var screen_clear := false
+
+
 ## Snowflakes stuck round the screen's edges while it snows outside, frost creeping in
 ## from them in a hard frost, snow settling on the hotbar; all thaw slowly in the warm.
 func _screen_snow(delta: float, on: bool, clock, indoor: bool) -> void:
 	var view = game.view
 	if view == null:
+		return
+	# The photo mode's pictures are of the world, not of the screen's glass (Effects.clear_screen).
+	if screen_clear:
+		_give(view.grade_mat, "frost_state", Vector4.ZERO)
 		return
 	var outside: bool = on and not indoor
 	var snowing: float = clock.snowing if outside and clock.snowing > 0.15 else 0.0

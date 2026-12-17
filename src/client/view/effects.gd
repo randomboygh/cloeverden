@@ -484,3 +484,9 @@ func _fill_falling() -> void:
 			p.preprocess = p.lifetime
 			p.restart()
 			_filled_air.append(p)
+
+
+## Keeps the screen's glass clear (no flakes or frost on its edges) while `on`: the photo mode.
+func clear_screen(on: bool) -> void:
+	if air != null:
+		air.screen_clear = on

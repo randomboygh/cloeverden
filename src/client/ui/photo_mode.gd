@@ -24,6 +24,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const PhotoStrip := preload("res://src/client/ui/photo_strip.gd")
+const SkyTiles := preload("res://src/client/ui/photo_sky_tiles.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const FrameShader := preload("res://shaders/photo_frame.gdshader")
 
@@ -111,8 +112,14 @@ const FILTERS := [
 const SUNS := [["[photo_sun_dawn]", 0.265], ["[photo_sun_morning]", 0.36], ["[photo_sun_noon]", 0.5],
 	["[photo_sun_evening]", 0.64], ["[photo_sun_sunset]", 0.735], ["[photo_sun_night]", 0.0]]
 const WEATHER_IDS := ["clear", "partly_cloudy", "cloudy", "fog", "rain", "downpour", "storm", "snow", "blizzard"]
-## The moon of the photo's night: nearly full, so the land shows.
+## The moon's phases by the light they give (Clock.moon_pin: 0 new .. 1 full).
+const MOONS := [["[photo_moon_new]", 0.0], ["[photo_moon_crescent]", 0.25], ["[photo_moon_half]", 0.5],
+	["[photo_moon_gibbous]", 0.75], ["[photo_moon_full]", 1.0]]
+## The moon of the photo's night when none is picked: nearly full, so the land shows.
 const NIGHT_MOON := 0.85
+## UI pixels a side of the sky's small pictures (a little smaller than the filters': four strips stand
+## one over another).
+const SKY_SIDE := 44.0
 ## Seconds the line over the picture (a frame's name, where a picture went) stays.
 const NOTE_TIME := 3.0
 const FLASH_TIME := 0.35
@@ -130,10 +137,11 @@ var aspect := 0
 ## The world stands still (Engine.time_scale 0, «Замереть»).
 var frozen := false
 ## The photo's sky (see SUNS): an index in SUNS, a season (Clock.SPRING..WINTER), an index in
-## WEATHER_IDS; -1 each: as in the world.
+## WEATHER_IDS, an index in MOONS; -1 each: as in the world.
 var sun := -1
 var season := -1
 var weather := -1
+var moon := -1
 var _after_rain := 0.0
 var _time_before := 1.0
 ## The pixel size (ZOOMS index) and the camera's turn and tilt before the mode: put back after it.
@@ -154,6 +162,9 @@ var _list_of := ""
 ## The filters' strip of small pictures (PhotoStrip), in its own panel.
 var _strip_panel: PanelContainer
 var _strip: PhotoStrip
+## The sky's four strips (hours, seasons, weathers, moons), in one panel.
+var _sky_panel: PanelContainer
+var _sky_strips: Array[PhotoStrip] = []
 var _freeze_button: Button
 var _share_button: Button
 var _caption: Label
@@ -235,6 +246,18 @@ func _build_bar() -> void:
 	_strip.picked.connect(_set_filter)
 	_strip_panel.add_child(_strip)
 	_bar.add_child(_strip_panel)
+	_sky_panel = PanelContainer.new()
+	_sky_panel.add_theme_stylebox_override("panel", UiStyle.panel())
+	_sky_panel.visible = false
+	var strips := VBoxContainer.new()
+	strips.add_theme_constant_override("separation", 2)
+	_sky_panel.add_child(strips)
+	for pick: Callable in [_set_sun, _set_season, _set_weather, _set_moon]:
+		var strip := PhotoStrip.new(SKY_SIDE)
+		strip.picked.connect(pick)
+		strips.add_child(strip)
+		_sky_strips.append(strip)
+	_bar.add_child(_sky_panel)
 	var view := _row()
 	var turn_left := _button(view, "turn_right", "[turn_the_world_left_hold]", Callable())
 	var turn_right := _button(view, "turn_left", "[turn_the_world_right_hold]", Callable())
@@ -285,6 +308,7 @@ func enter() -> void:
 	_bar.visible = true
 	_list.visible = false
 	_strip_panel.visible = false
+	_sky_panel.visible = false
 	_list_of = ""
 	_fingers.clear()
 	_press_at = Vector2.INF
@@ -300,7 +324,10 @@ func enter() -> void:
 	sun = -1
 	season = -1
 	weather = -1
+	moon = -1
 	_after_rain = game.sky.after_rain
+	if game.effects != null:
+		game.effects.clear_screen(true)
 	if _strip.get_child_count() == 0:
 		_strip.fill(FILTERS.map(func(f: Array) -> Array:
 			var u := look_uniforms(f[1])
@@ -330,7 +357,9 @@ func leave() -> void:
 	view.tilt_by(_tilt_before - view.tilt_steps)
 	_set_zoom(game.settings.pixel_size())
 	view.set_grade("photo_on", false)
-	if sun >= 0 or season >= 0 or weather >= 0:
+	if game.effects != null:
+		game.effects.clear_screen(false)
+	if sun >= 0 or season >= 0 or weather >= 0 or moon >= 0:
 		game.clock.set_look({})
 		game.sky.settle()
 		game.sky.after_rain = _after_rain
@@ -427,49 +456,48 @@ func _set_zoom(pixel_size: float) -> void:
 
 
 ## Opens the list of choices `what` ("frame", "filter", "aspect", "sky") over the buttons, or closes it:
-## the filters as a strip of small pictures (PhotoStrip), the rest as named buttons.
+## the filters and the sky as strips of small pictures (PhotoStrip), the rest as named buttons.
 func _toggle_list(what: String) -> void:
 	_list_of = "" if _list_of == what else what
-	_list.visible = _list_of in ["frame", "aspect", "sky"]
+	_list.visible = _list_of in ["frame", "aspect"]
 	_strip_panel.visible = _list_of == "filter"
+	_sky_panel.visible = _list_of == "sky"
 	if _list.visible:
 		_fill_list()
+	if _sky_panel.visible:
+		_fill_sky()
+
+
+## The sky's strips, made once: first the world's own look (the live picture), then the drawn
+## pictures of each choice (PhotoSkyTiles).
+func _fill_sky() -> void:
+	if _sky_strips[0].get_child_count() == 0:
+		var world := ["[photo_sky_world]", {"photo_on": false}]
+		var image: Texture2D = game.view.image_texture()
+		_sky_strips[0].fill([world] + SUNS.map(func(x: Array) -> Array: return [x[0], SkyTiles.hour(x[1])]), image)
+		_sky_strips[1].fill([world] + range(4).map(func(i: int) -> Array: return [Clock.SEASONS[i], SkyTiles.season(i)]),
+			image)
+		_sky_strips[2].fill([world] + WEATHER_IDS.map(func(id: String) -> Array:
+			return [Clock.WEATHERS[_weather_index(id)].name, SkyTiles.weather(id)]), image)
+		_sky_strips[3].fill([world] + MOONS.map(func(x: Array) -> Array: return [x[0], SkyTiles.moon(x[1])]), image)
+	var picks := [sun, season, weather, moon]
+	for i in 4:
+		_sky_strips[i].choose(picks[i] + 1)
 
 
 func _fill_list() -> void:
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)
 		c.queue_free()
-	if _list_of == "sky":
-		var world := "[photo_sky_world]"
-		_choices("clock", [world] + SUNS.map(func(x: Array) -> String: return x[0]), sun + 1, _set_sun)
-		_choices("season", [world] + Clock.SEASONS, season + 1, _set_season)
-		_choices("sun_cloud", [world] + WEATHER_IDS.map(func(id: String) -> String:
-			return Clock.WEATHERS[_weather_index(id)].name), weather + 1, _set_weather)
-		return
 	var names: Array = FRAMES if _list_of == "frame" else ASPECT_NAMES
-	_choices("", names, frame if _list_of == "frame" else aspect, _choose)
-
-
-## A row of buttons `names` (after an icon `icon`, "" none), the `chosen` one lit; a press calls
-## `pick` with its number and fills the list again.
-func _choices(icon: String, names: Array, chosen: int, pick: Callable) -> void:
+	var chosen: int = frame if _list_of == "frame" else aspect
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size.x = minf(LIST_WIDTH, game.hud.size.x - 24.0)
 	flow.add_theme_constant_override("h_separation", 4)
 	flow.add_theme_constant_override("v_separation", 4)
-	if icon != "":
-		var mark := TextureRect.new()
-		mark.texture = UiStyle.icon_alone(icon)
-		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		mark.custom_minimum_size = Vector2(18, 28)
-		mark.modulate = UiStyle.INK
-		flow.add_child(mark)
 	for i in names.size():
 		var b := Kit.button(names[i], func() -> void:
-			pick.call(i)
+			_choose(i)
 			_fill_list())
 		if i == chosen:
 			UiStyle.accent(b)
@@ -499,6 +527,11 @@ func _set_weather(i: int) -> void:
 	_apply_sky()
 
 
+func _set_moon(i: int) -> void:
+	moon = i - 1
+	_apply_sky()
+
+
 static func _weather_index(id: String) -> int:
 	for i in Clock.WEATHERS.size():
 		if Clock.WEATHERS[i].id == id:
@@ -510,7 +543,7 @@ static func _weather_index(id: String) -> int:
 ## (its colours, the leaves; snow lying in winter), the weather settled as it falls at its height
 ## (Clock.settle_weather; the ground wet under rain), the hour by the sun of that season's day (`sun_at`
 ## sun time, -1 the world's).
-static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int) -> Dictionary:
+static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int, moon_light := -1.0) -> Dictionary:
 	var look := {}
 	var c := Clock.new()
 	c.season_days = clock.season_days
@@ -546,6 +579,8 @@ static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int) 
 		look[&"time_of_day"] = c.time_at_sun(sun_at)
 		if absf(sun_at - 0.5) > 0.3:
 			look[&"moon_pin"] = NIGHT_MOON
+	if moon_light >= 0.0:
+		look[&"moon_pin"] = moon_light
 	return look
 
 
@@ -554,7 +589,9 @@ static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int) 
 func _apply_sky() -> void:
 	var sun_at: float = SUNS[sun][1] if sun >= 0 else -1.0
 	var w := _weather_index(WEATHER_IDS[weather]) if weather >= 0 else -1
-	game.clock.set_look(sky_look(game.clock, sun_at, season, w))
+	game.clock.set_look(sky_look(game.clock, sun_at, season, w, MOONS[moon][1] if moon >= 0 else -1.0))
+	for i in _sky_strips.size():
+		_sky_strips[i].choose([sun, season, weather, moon][i] + 1)
 	game.sky.settle()
 	if game.effects != null:
 		game.effects.fill_next = true
@@ -686,11 +723,16 @@ func _fit() -> void:
 	for flow: Control in _list_box.get_children():
 		flow.custom_minimum_size.x = room
 	_strip.custom_minimum_size.x = room
-	if _strip_panel.visible:
+	for strip in _sky_strips:
+		strip.custom_minimum_size.x = room
+	if _strip_panel.visible or _sky_panel.visible:
 		# The middle of the world's image, a square half its height.
 		var img: Vector2 = Vector2(game.view.image_size)
 		var side := minf(img.x, img.y) * 0.5
-		_strip.set_region(Vector4((img.x - side) * 0.5 / img.x, (img.y - side) * 0.5 / img.y, side / img.x, side / img.y))
+		var region := Vector4((img.x - side) * 0.5 / img.x, (img.y - side) * 0.5 / img.y, side / img.x, side / img.y)
+		_strip.set_region(region)
+		for strip in _sky_strips:
+			strip.set_region(region)
 	_bar.size = Vector2.ZERO
 	var bar := _bar.get_combined_minimum_size()
 	_bar.size = bar
