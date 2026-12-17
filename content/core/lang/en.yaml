@@ -3363,6 +3363,7 @@
 "[there_is_no_wall_in]": "There is no wall in front of you"
 "[needs_a_level_space_in]": "Needs a level %d×%d space in front of you"
 "[needs_shallow_water_in]": "Needs water one cell deep in front of you"
+"[needs_open_water_in_front]": "Needs open water in front of you"
 "[no_room_for_stairs_in]": "No room for stairs in front of you"
 "[no_room_here]": "No room here: %s"
 "[cross_removed]": "Cross removed"

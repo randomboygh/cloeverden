@@ -328,6 +328,12 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
+		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
+		"glow_inside": {"type": "bool", "default": false},
+		# A light set down on open water, not on the ground (a floating lantern): it rests on the top cell of
+		# unfrozen water with air over it (Placed._light_fits), bobs there, and goes out when the water freezes.
+		"floats": {"type": "bool", "default": false},
 		# Burning (a fire, a light set down or in a hand), it keeps the animals that fear fire
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},

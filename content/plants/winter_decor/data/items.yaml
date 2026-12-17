@@ -1,0 +1,26 @@
+# The winter decor of a house (backlog 2г item 6): a spruce wreath and a spruce garland of twigs, cones (the
+# "Spruce" bundle) and rowan berries (the "Rowan" bundle), bound with cord. Furniture ("Tools") hung flat on a wall
+# (`wall`) like a framed flower, the garland two cells wide; they keep all year. Fields as for the core's items
+# (content/core/data/items.yaml).
+- id: spruce_wreath
+  title: "[plants.items.spruce_wreath]"
+  description: "[plants.items.spruce_wreath.about]"
+  weight: 0.6
+  stack: 4
+  icon: spruce_wreath
+  model: spruce_wreath
+  prop: spruce_wreath
+  furniture: true
+  wall: true
+  category: decor
+- id: spruce_garland
+  title: "[plants.items.spruce_garland]"
+  description: "[plants.items.spruce_garland.about]"
+  weight: 1.0
+  stack: 4
+  icon: spruce_garland
+  model: spruce_garland
+  prop: spruce_garland
+  furniture: true
+  wall: true
+  category: decor

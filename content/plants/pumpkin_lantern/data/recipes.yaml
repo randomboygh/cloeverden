@@ -1,0 +1,10 @@
+# A pumpkin is carved with a knife in autumn, when they are ripe (`seasons`, like the snowman in winter), a candle
+# put inside. Crafting level 1 opens it (decision 202). Recipe fields are in docs/DATA_MODEL.md.
+- id: pumpkin_lantern
+  title: "[plants.recipes.pumpkin_lantern]"
+  makes: pumpkin_lantern
+  level: 1
+  needs: {pumpkin: 1, tools:tallow_candle: 1}
+  tools: [knife]
+  time: 6
+  seasons: [autumn]

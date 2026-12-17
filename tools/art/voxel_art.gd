@@ -6,6 +6,7 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
+const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -91,6 +92,10 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"spruce_wreath":
+			return SeasonalArt.spruce_wreath()
+		"spruce_garland":
+			return SeasonalArt.spruce_garland()
 		"rain_barrel":
 			return rain_barrel()
 		"well":
@@ -438,6 +443,10 @@ static func drop(model: String) -> VoxelModel:
 			return _glow_lamp(true)
 		"glow_lamp_empty":
 			return _glow_lamp(false)
+		"pumpkin_lantern":
+			return SeasonalArt.pumpkin_lantern()
+		"floating_lantern":
+			return SeasonalArt.floating_lantern()
 	return null
 
 

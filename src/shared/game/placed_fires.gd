@@ -188,7 +188,8 @@ func _in_rain(e: Dictionary) -> bool:
 ## The lights and the fires burn `delta` seconds in a rain of strength `rain` (0 for
 ## none, 1 a downpour; Clock.WEATHERS): a light that has burned its Items.burns is gone
 ## (one with Items.burns_to, a lantern, stands empty in its place),
-## and so is one whose cell was filled or the ground under it dug (it goes out); a fire
+## and so is one whose cell was filled or the ground under it dug (one floating: its water
+## gone or frozen over; it goes out); a fire
 ## goes out once its fuel has burned, or after RAIN_OUT seconds in the rain under the
 ## open sky in a heavy rain (see _in_rain); a campfire in the open in a wind of `wind`
 ## (Clock.storm_wind) burns faster and goes out in a downpour sooner (WIND_BURN, WIND_WET;
@@ -216,7 +217,7 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 			continue
 		# Only a chunk made whole is asked: one still being generated reads air under it.
 		var chunk = world.chunk_at(c.x, c.z)
-		if chunk != null and chunk.final and (world.get_cell(c.x, c.y, c.z) != Mat.AIR or not world.is_solid(c.x, c.y - 1, c.z)):
+		if chunk != null and chunk.final and not stands_light(c, floats_light(e)):
 			_remove(e)
 
 

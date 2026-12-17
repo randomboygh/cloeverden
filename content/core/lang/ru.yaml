@@ -3363,6 +3363,7 @@
 "[there_is_no_wall_in]": "Перед собой нет стены"
 "[needs_a_level_space_in]": "Нужно ровное место %d×%d перед собой"
 "[needs_shallow_water_in]": "Нужна вода глубиной в одну клетку перед собой"
+"[needs_open_water_in_front]": "Нужна открытая вода перед собой"
 "[no_room_for_stairs_in]": "Перед собой нет места для ступеней"
 "[no_room_here]": "Здесь нет места: %s"
 "[cross_removed]": "Крест убран"
