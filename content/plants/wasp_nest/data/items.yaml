@@ -1,0 +1,20 @@
+# Items of the "Wasp nest" bundle of the "Plants" mod (backlog 2г.2): a grey paper nest that now and then falls off
+# a broadleaf tree shaken by hand in leaf outside winter (`shaken_off`, a share of the shakes); its wasps come out
+# and chase the nearest one near it for `swarm_time` seconds, stinging one they reach once in `swarm_gap` seconds
+# (`swarm_hurt` health and the illness `swarm_stung`; Wasps). Run off or swim and they turn back. The empty nest is
+# dry paper: good kindling (fuel). Fields as for the core's items.
+- id: wasp_nest
+  title: "[plants.items.wasp_nest]"
+  description: "[plants.items.wasp_nest.about]"
+  weight: 0.1
+  stack: 10
+  icon: wasp_nest
+  model: wasp_nest
+  fuel: true
+  fuel_time: 90
+  lies_days: 3
+  shaken_off: 0.02
+  swarm_time: 12
+  swarm_gap: 2.5
+  swarm_hurt: 3
+  swarm_stung: wasp_stings

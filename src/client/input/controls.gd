@@ -381,6 +381,8 @@ func _gather(target: Dictionary) -> void:
 		game.player.work("", cooldown, target.at)
 		if target.has("bush") or target.has("tree"):
 			game.effects.burst(target.at, Mat.LEAVES, cooldown * STRIKE)
+		if target.has("tree") and target.tree is Vector2i and game.effects.trees != null:
+			game.effects.tree_shaken_at(target.tree, cooldown * STRIKE, game.player.position)
 		game.sound.play_later(0.0 if target.has("drop") else cooldown * STRIKE, _gather_sound(target), target.at)
 
 
@@ -1158,6 +1160,9 @@ func _did(done: Variant) -> bool:
 				Vibration.hit(game, done.time * STRIKE)
 			else:
 				Vibration.play(game, "block", done.time * STRIKE)
+			# Hands shake a tree: its crown sways, leaves and what it had fall off (backlog 2г.2).
+			if done.get("shake", false) and game.effects.trees != null:
+				game.effects.tree_shaken(done.at, done.time * STRIKE, game.player.position)
 			# A tree shudders and drops a few leaves as the axe meets its trunk.
 			if done.stuff == Mat.LOG and not done.has("placed") and game.effects.trees != null:
 				game.effects.tree_hit(done.at, done.time * STRIKE, game.player.position)

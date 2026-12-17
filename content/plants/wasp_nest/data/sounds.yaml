@@ -1,0 +1,6 @@
+# The angry buzz of the wasps of a nest shaken off a tree (sounds/wasps_1.wav…, tools/make_sounds.gd), heard
+# by one near the swarm while it is out (WaspSwarms); the code asks for it by the name wasps.
+- id: wasps
+  title: "[plants.sounds.wasps]"
+  variants: 3
+  volume: 0.55
