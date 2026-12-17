@@ -267,10 +267,10 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
 				game.instruments.take_mine(args[0])
 		Protocol.MUSIC:
-			if args is Array and args.size() == 6 and args[0] is int and args[1] is String and args[2] is Dictionary \
+			if args is Array and args.size() == 7 and args[0] is int and args[1] is String and args[2] is Dictionary \
 					and args[3] is String and args[4] is float and args[4] >= 0.0 and args[4] < 3600.0 \
-					and args[5] is int and game.instruments != null:
-				game.instruments.heard(args[0], args[1], args[2], args[3], args[4], args[5])
+					and args[5] is int and args[6] is float and is_finite(args[6]) and game.instruments != null:
+				game.instruments.heard(args[0], args[1], args[2], args[3], args[4], args[5], args[6])
 		Protocol.MUSIC_STOP:
 			if args is Array and args.size() == 1 and args[0] is int and game.instruments != null:
 				game.instruments.stopped(args[0])

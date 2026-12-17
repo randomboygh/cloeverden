@@ -105,8 +105,18 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   save, `Character.melodies`; a new character gets the bundles' `melodies` records, `Music.presets`, once:
   `melodies_given`; an old save's empty slots are dropped). `PlayerLink._music_events` tells every player the
   melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began and whose melody it plays along with,
-  `MUSIC_STOP`), live keys held and let
+  `MUSIC_STOP`; also the server's second it began at, `since`), live keys held and let
   go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device).
+- In time on every device: the client reads the server's clock (`src/client/net/server_time.gd`, `Instruments.clock`:
+  a `TIME` request every 1 s for the first 4 answers, then every 10 s; of the last 8 the quickest gives the offset,
+  half its way there, half back) and starts a melody at `since` on its own clock, so every listener, and a player
+  joined to a melody, are at the same step whatever the network's delay; a melody heard before the clock is known
+  starts by the message's seconds and is put right once it is (`_retime`, never back a step); more than
+  `Instruments.MOST_SKEW` (2 s) apart, the message's seconds win. `Instruments` keeps real time (`ServerTime.now`), not
+  the frames' sum, so a game paused (its menu, the app in the background) or a slow frame does not shift a melody:
+  the notes missed (`LATE`, 0.25 s) are left out. Single player's server is in the same process: `since` as it is.
+  Left: a note sounds at the frame it is due (±1 frame) and after the device's audio buffer; live keys come as the
+  network brings them.
 - A melody's note is [step, row, length, sign, loudness]: a row of a white key from C4 (`Melody.semi_of`), C3..C7
   (`LOWEST_ROW`..`HIGHEST_ROW`), a sharp or a flat of it (user 2026-12-15: a black key is a white row's sign, drawn on
   the note's head in the editor) and a level of `Melody.LOUD` (ppp..fff, `MF` when not given); the last two are left

@@ -6,11 +6,16 @@ extends RefCounted
 ## the note's pitch, from where the player stands, quieter with the distance; a pipe's
 ## note is cut at its end (CUT of its length, faded over FADE), the others ring out.
 ## The player's own melodies (Protocol.MELODIES) are kept here for the music window.
+## A melody is timed by the server's clock (ServerTime, `clock`): it is at the same step on
+## every device, whatever the network's delay, the frame rate, or the game paused or in the
+## background meanwhile (this module's time is real time, not the frames' sum); notes
+## missed while nothing was drawn are left out, the melody goes on where it is.
 ## Nothing sounds before the first tap (Sound.unlocked). A module of Main (Main.instruments).
 
 const Melody := preload("res://src/shared/game/melody.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const ServerTime := preload("res://src/client/net/server_time.gd")
 
 ## The voices notes are played by (the oldest one is taken when all sound).
 const VOICES := 24
@@ -22,6 +27,11 @@ const FULL := 3.0
 const FARTHEST := Music.HEARD * 0.5
 ## The longest a key is heard held (a let-go lost with a player gone).
 const MOST_HOLD := 12.0
+## The most seconds a melody's start by the server's clock may differ from the one told by
+## the seconds since it started (a clock read wrong, a server started anew): then the latter.
+const MOST_SKEW := 2.0
+## A note this late (seconds) is not struck any more: it was missed (no frames meanwhile).
+const LATE := 0.25
 ## The id of the melody listened to in the editor.
 const LISTEN := -1
 
@@ -31,6 +41,8 @@ signal changed
 signal mine_changed
 
 var game
+## The server's clock as this device reads it.
+var clock := ServerTime.new()
 ## The player's own melodies (Music.mine), [] before the server tells them.
 var mine: Array = []
 ## The melodies heard, by player id (LISTEN the one listened to): {"item", "melody",
@@ -41,6 +53,7 @@ var _voices: Array[AudioStreamPlayer3D] = []
 var _held: Array = []
 ## The keys held live (`hold`): "id:semi" → [voice, its volume, the time it was struck].
 var _keys := {}
+## This module's time: real seconds (ServerTime.now), as of the last call.
 var _time := 0.0
 ## Until when the player's own figure keeps the pose of a live note, and its instrument.
 var _pose_until := -1.0
@@ -67,23 +80,29 @@ func take_mine(list: Array) -> void:
 
 
 ## Player `id` plays `melody` (Melody.clean'd here again) on item `item`, its track
-## `part`, `elapsed` seconds in, along with player `lead`'s (0: their own).
-func heard(id: int, item: String, melody: Variant, part: String, elapsed: float, lead := 0) -> void:
+## `part`, `elapsed` seconds in, along with player `lead`'s (0: their own), started at the
+## server's second `since` (NAN: not told, the melody starts `elapsed` before now).
+func heard(id: int, item: String, melody: Variant, part: String, elapsed: float, lead := 0, since := NAN) -> void:
+	_time = ServerTime.now()
 	var m: Variant = Melody.clean(melody)
 	if m == null or not Items.has(item):
 		return
 	if not m.tracks.has(part):
 		part = "main"
 	var beat: float = m.beat
-	var step := maxi(0, ceili(elapsed / beat - 0.001))
+	var start := _time - elapsed
+	var by_clock := _local_of(since)
+	if is_finite(by_clock) and absf(by_clock - start) <= MOST_SKEW:
+		start = by_clock
+	var step := maxi(0, ceili((_time - start) / beat - 0.001))
 	# The track's notes by the step they start at: a long melody's step finds its own at once.
 	var at_step := {}
 	for n: Array in m.tracks[part]:
 		if not at_step.has(n[0]):
 			at_step[n[0]] = []
 		at_step[n[0]].append(n)
-	shows[id] = {"item": item, "melody": m, "part": part, "start": _time - elapsed, "step": step, "lead": lead,
-		"at_step": at_step}
+	shows[id] = {"item": item, "melody": m, "part": part, "start": start, "step": step, "lead": lead,
+		"at_step": at_step, "since": since, "timed": is_finite(by_clock) or not is_finite(since)}
 	changed.emit()
 
 
@@ -110,6 +129,7 @@ func live(id: int, item: String, semi: int, on: bool) -> void:
 ## Player `id` (LISTEN: the editor's grid) holds a key of semitone `semi` above C4 on
 ## `item`: it sounds until `release` (at most MOST_HOLD seconds).
 func hold(id: int, item: String, semi: int) -> void:
+	_time = ServerTime.now()
 	if not Items.has(item) or semi < Melody.LOWEST_SEMI or semi > Melody.HIGHEST_SEMI:
 		return
 	release(id, semi)
@@ -121,6 +141,7 @@ func hold(id: int, item: String, semi: int) -> void:
 
 ## Player `id`'s key of semitone `semi` let go: its note fades out (FADE).
 func release(id: int, semi: int) -> void:
+	_time = ServerTime.now()
 	var k := _key(id, semi)
 	if _keys.has(k):
 		var h: Array = _keys[k]
@@ -164,6 +185,7 @@ func lead_near() -> int:
 
 ## The player's own figure plays `item`'s pose for Music.LIVE_POSE seconds (a live note).
 func pose_live(item: String) -> void:
+	_time = ServerTime.now()
 	_pose_until = _time + Music.LIVE_POSE
 	_pose_item = item
 
@@ -182,20 +204,36 @@ func playing() -> bool:
 func step_of(id: int) -> int:
 	if not shows.has(id):
 		return -1
+	_time = ServerTime.now()
 	var s: Dictionary = shows[id]
 	return clampi(floori((_time - float(s.start)) / float(s.melody.beat)), 0, int(s.melody.steps) - 1)
 
 
+## Asks the server's clock when due (ServerTime); every frame, the sound locked or not.
+func time_server() -> void:
+	clock.update(game.net if game.host == null else null)
+
+
+## The server's second `since` on this module's clock, NAN when not known (nor told).
+## Single player's server runs in this process, on this very clock.
+func _local_of(since: float) -> float:
+	if not is_finite(since):
+		return NAN
+	return since if game.host != null else clock.local_of(since)
+
+
 ## Sounds the notes due; every frame.
-func update(delta: float) -> void:
-	_time += delta
+func update(_delta: float) -> void:
+	_time = ServerTime.now()
 	for id: int in shows.keys():
 		var s: Dictionary = shows[id]
 		var m: Dictionary = s.melody
 		var beat: float = m.beat
+		if not s.timed:
+			_retime(s)
 		var at := _where(id)
 		while int(s.step) < int(m.steps) and float(s.start) + float(s.step) * beat <= _time:
-			if _time - (float(s.start) + float(s.step) * beat) < 0.25:
+			if _time - (float(s.start) + float(s.step) * beat) < LATE:
 				for n: Array in s.at_step.get(s.step, []):
 					note(s.item, n, beat, at, id)
 			s.step = int(s.step) + 1
@@ -215,6 +253,19 @@ func update(delta: float) -> void:
 			_held.remove_at(i)
 		elif left < 1.0:
 			v.volume_db = linear_to_db(maxf(0.0001, float(h[2]) * left))
+
+
+## A melody heard before the server's clock was known, timed by it once it is: from the
+## step it is at by it (never back, a note is not struck twice).
+func _retime(s: Dictionary) -> void:
+	var by_clock := _local_of(float(s.since))
+	if not is_finite(by_clock):
+		return
+	s.timed = true
+	if absf(by_clock - float(s.start)) > MOST_SKEW:
+		return
+	s.start = by_clock
+	s.step = maxi(int(s.step), ceili((_time - by_clock) / float(s.melody.beat) - 0.001))
 
 
 ## The player's own figure plays its instrument while its melody plays or a live note was

@@ -16,7 +16,9 @@ extends RefCounted
 ## 3: the client says PING when it has said nothing for a while (2026-11-27 audit NET-14).
 ## 4: who another player is (PERSON) apart from how they move (PEOPLE), the bag in YOU
 ## only when it changed (audit NET-12).
-const VERSION := 4
+## 5: the server's clock (TIME) and a melody's start by it in MUSIC, so every client hears
+## it at the same moment.
+const VERSION := 5
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -161,6 +163,9 @@ const PLAY_MELODY := "play_melody"
 const PLAY_JOIN := "play_join"
 const PLAY_STOP := "play_stop"
 const PLAY_NOTE := "play_note"
+## The server's clock: [] → its seconds (Time.get_ticks_msec / 1000), answered at once;
+## a client times the answer to tell the server's moments on its own clock (ServerTime).
+const TIME := "time"
 ## Work in a group (Crews, decision 210): joins the work player [id] does now (felling,
 ## digging, building, a station's job) within Crews.REACH, or leaves it when helping it
 ## already.
@@ -512,7 +517,8 @@ const RANG := "rang"
 ## (Music.mine).
 const MELODIES := "melodies"
 ## A player within Music.HEARD of this one plays a melody: [id, item, melody, track,
-## seconds since it started, whose melody they play along with (0 their own)]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
+## seconds since it started, whose melody they play along with (0 their own), the server's
+## second it started at (Music `since`, on the clock of TIME)]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
 ## [id, item, semitone, on]
 ## (MUSIC_NOTE). The player's own too, so their window shows what plays.
 const MUSIC := "music"

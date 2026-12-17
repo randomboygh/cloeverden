@@ -752,6 +752,12 @@ func _test_requests_music() -> void:
 		and req._rule(Protocol.PLAY_STOP, []) == false, "it stops, once")
 	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
+	var told: Variant = req._rule(Protocol.TIME, [])
+	_check(told is float and absf(float(told) - Time.get_ticks_msec() / 1000.0) < 0.1,
+		"the server's clock is told, as its melodies are timed: %s" % [told])
+	_check(req._rule(Protocol.TIME, [1.0]) == null, "but not to a question that does not fit")
+	_check(req.WHILE_DEAD.has(Protocol.TIME) and not req.SPARING.has(Protocol.TIME) and not req.PACED.has(Protocol.TIME),
+		"the clock is told to the dead too, and costs no hands' time")
 	a.inventory.remove("tools:pipe", 1)
 	a.hands = ["", ""]
 	req._sparing_times.clear()
