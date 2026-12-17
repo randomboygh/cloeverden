@@ -188,3 +188,17 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   drawn once fit every form roughly). `Figure.dressed(gear, looks)` names the form's layers
   `forms/<form>/<layer>`; a figure takes its form from them (`Figure.form_of`) for the fists and the hands'
   places (`Figure.anchors(form)`), so tools are held where its hands are.
+
+**Whether another player looks at the game** (`src/shared/game/presence.gd`, `src/client/presence_watch.gd`).
+The client tells the server (request `presence` [why, ago], when it changes, at once when the game goes to the
+background) why the player does not look: `hidden` (the game minimised or its page hidden, `Away`; also set by the
+server when the connection is lost and the character lingers), `typing` (`Hud.typing`), `menu` (a system window over
+the world, `Hud.system_menu_open`: the pause menu, the settings, the book, the map, the editor; not the bag, crafting
+or a chest), `idle` (no key, tap or mouse for `Presence.IDLE_AFTER` 60 s, `CameraRig.idle`). The server keeps it on
+the character (`presence`, `presence_at` on its clock; not saved; `""` again on rejoin) and sends it in the `person`
+entry. Over another's figure (`Player.set_away`, `Others`): `menu` three small clouds go round the head, the far
+half behind it (set back from the camera by `CLOUD_BEHIND`); `typing` three dots wave over the name; `idle` and
+`hidden` look alike: no icon, the figure fades by the ordered dither of its texels (sprite.gdshader `fade`,
+`Player.away_fade`: a fifth by the second minute, at most `FADE_MOST` 70 %), and after `Presence.TIMER_AFTER` a clock
+and the minutes under the name (`[min]`, `[h_min]`). User's picks 2026-12-17 (library
+`cloeverden-builds/multiplayer/away/`).

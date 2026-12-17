@@ -29,6 +29,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
+const Presence := preload("res://src/shared/game/presence.gd")
 
 const CELL := WorldData.CELL
 ## Seconds behind the server's snapshots the figures are drawn.
@@ -42,6 +43,8 @@ const NAME_SIZE := 8
 const NAME_OVER := 0.275
 ## How near a tap's ray passes a figure to pick it, in world units.
 const PICK_REACH := 0.4
+## UI pixels between the clock and the time under a name (Presence).
+const CLOCK_GAP := 2.0
 ## Seconds a line said shows over the head, and how wide its balloon wraps (UI px).
 const SAY_TIME := 6.0
 const SAY_WIDTH := 150
@@ -65,8 +68,9 @@ static var _balloon_box: StyleBox
 var game
 ## The performance statistics (PerfPanel), told how long the figures take a frame.
 var perf
-## id -> {"figure": PlayerScript, "label": Label (the name), "line": PanelContainer (the
-## balloon of what they said, its Label "said", "until" it goes), "head": the point over the
+## id -> {"figure": PlayerScript, "label": Label (the name), "time": Label (how long they
+## have not looked at the game, `minutes` it says), "clock": the clock before
+## that time, "line": PanelContainer (the balloon of what they said, its Label "said", "until" it goes), "head": the point over the
 ## head (world), "snaps": [[time, entry], …],
 ## "work_n": the last work count shown, "hands": the hands shown, "left|right|active",
 ## "gear": what is worn and the looks shown, "light": the brightest light in their hands ("" none),
@@ -97,7 +101,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -111,6 +115,25 @@ func take_people(list: Array) -> void:
 		if one.label.text != str(e[1]):
 			one.label.text = str(e[1])
 		one.label.modulate = UiStyle.TEAM if e.size() > 14 and e[14] == true else Color.WHITE
+		_take_presence(one, e)
+
+
+## Whether the player of entry `e` looks at the game (its last fields, Presence): their
+## figure shows it, from the moment the server says on this device's clock.
+func _take_presence(one: Dictionary, e: Array) -> void:
+	var why: String = e[22] if e.size() > 23 and e[22] is String and e[22] in Presence.STATES else ""
+	var f = one.figure
+	if why == f.away:
+		return
+	var now := Time.get_ticks_usec() / 1000000.0
+	var since := now
+	var clock = game.get("instruments").clock if game != null and game.get("instruments") != null else null
+	if why != "" and clock != null and e[23] is float:
+		var local: float = clock.local_of(e[23])
+		if not is_nan(local):
+			since = minf(local, now)
+	f.set_away(why, since)
+	one.minutes = -1
 
 
 ## How far the player's body at `at` makes way out of the others in `delta` seconds, in
@@ -134,6 +157,8 @@ func take_gone(id: int) -> void:
 	people.erase(id)
 	one.figure.queue_free()
 	one.label.queue_free()
+	one.time.queue_free()
+	one.clock.queue_free()
 	one.line.queue_free()
 	for flame: CPUParticles3D in one.flames:
 		flame.queue_free()
@@ -218,8 +243,22 @@ func _make(at: Vector3) -> Dictionary:
 	label.add_theme_constant_override("outline_size", 4)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layer_made().add_child(label)
+	# How long they have not looked at the game, under the name (Presence).
+	var time := UiStyle.label()
+	time.add_theme_color_override("font_color", UiStyle.MUTED)
+	time.add_theme_color_override("font_outline_color", UiStyle.EDGE)
+	time.add_theme_constant_override("outline_size", 4)
+	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	time.visible = false
+	_layer_made().add_child(time)
+	# Before the time, a clock.
+	var clock := TextureRect.new()
+	clock.texture = UiStyle.outlined(UiStyle.icon("clock"))
+	clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clock.visible = false
+	_layer_made().add_child(clock)
 	var out := _make_line()
-	out.merge({"figure": f, "label": label, "head": at,
+	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
 		"flames": [], "flicker": 1.0, "print_at": at, "left": false,
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL))})
@@ -279,12 +318,42 @@ func _place_labels() -> void:
 		label.reset_size()
 		var at: Vector2 = (game.view.screen_of(one.head) - t.origin) / t.get_scale()
 		label.position = (at - Vector2(label.size.x * 0.5, label.size.y)).floor()
+		if _time_shown(one):
+			# The name goes up over the time away.
+			# The clock and the time in a row under it, the row's middle under the name's.
+			var time: Label = one.time
+			var clock: TextureRect = one.clock
+			time.reset_size()
+			clock.reset_size()
+			var wide := clock.size.x + CLOCK_GAP + time.size.x
+			time.position = (at - Vector2(wide * 0.5 - clock.size.x - CLOCK_GAP, time.size.y)).floor()
+			clock.position = Vector2(floorf(at.x - wide * 0.5), floorf(at.y - time.size.y * 0.5 - clock.size.y * 0.5))
+			label.position.y -= time.size.y
 		_place_line(one, at.x, label.position.y, now)
 	# The player's own, over their head where a name would stand.
 	if not _own.is_empty() and _own.line.visible and game.player != null:
 		var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
 		var at: Vector2 = (game.view.screen_of(head) - t.origin) / t.get_scale()
 		_place_line(_own, at.x, floorf(at.y), now)
+
+
+## Whether the time `one` has not looked at the game shows under their name, after a clock
+## (left alone or gone from the game Presence.TIMER_AFTER seconds): its words change once a
+## minute.
+func _time_shown(one: Dictionary) -> bool:
+	var f = one.figure
+	var time: Label = one.time
+	var gone: float = Time.get_ticks_usec() / 1000000.0 - f.away_since
+	var shown: bool = (f.away == "idle" or f.away == "hidden") and gone >= Presence.TIMER_AFTER
+	time.visible = shown
+	one.clock.visible = shown
+	if not shown:
+		return false
+	var minutes := maxi(1, floori(gone / 60.0))
+	if minutes != one.minutes:
+		one.minutes = minutes
+		time.text = Lang.line("[min]", [minutes]) if minutes < 60 else Lang.line("[h_min]", [minutes / 60, minutes % 60])
+	return true
 
 
 ## Puts the balloon of `one` (if it shows, till its time is up) with its middle at `x`, its

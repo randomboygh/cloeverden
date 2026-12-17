@@ -83,6 +83,10 @@ func set_away(on: bool) -> void:
 	if chunks != null:
 		chunks.forget_gap()
 	Journal.info("app", "sent to the background: muted" if on else "back from the background: sound on")
+	# The others see it before a hidden page stops drawing frames (PresenceWatch).
+	var presence = game.get("presence")
+	if presence != null:
+		presence.step(true)
 	if on:
 		_pause()
 

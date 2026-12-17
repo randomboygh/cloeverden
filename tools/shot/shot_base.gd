@@ -165,6 +165,21 @@ func _fake_team(main: Node, what: String) -> void:
 				Vector3.INF, {}, p[3]])
 		main.others.take_people(people)
 		return
+	if what == "away":
+		# Others in a row before the player, each not looking at the game for a reason of
+		# their own (Presence, Player.away), and one looking: left alone 1.5 minutes, gone
+		# from the game 4, gone 15, in a menu, writing.
+		var whys := ["idle", "hidden", "hidden", "menu", "typing", ""]
+		var ago := [95.0, 250.0, 900.0, 0.0, 0.0, 0.0]
+		var names := ["Боря", "Вова", "Гена", "Даша", "Женя", "Зоя"]
+		for i in whys.size():
+			var pos: Vector3 = at + Vector3(-3.75 + 2.5 * i, 0.0, -3.5)
+			people.append([10 + i, names[i], pos, Vector2i(0, 1), ["", ""], 0, false, false, true, "", 0.0, 0,
+				Vector3.INF, {}, false])
+		main.others.take_people(people)
+		for i in whys.size():
+			main.others.people[10 + i].figure.set_away(whys[i], Time.get_ticks_usec() / 1000000.0 - ago[i])
+		return
 	for p: Array in [[2, "Боря", Vector3(2.0, 0.0, 5.5), true], [3, "Вова", Vector3(-2.5, 0.0, 6.0), false]]:
 		# With torches they stand apart, each in a light of their own.
 		var pos: Vector3 = at + (p[2] * Vector3(2.5, 0.0, 0.4) if what == "torches" else p[2])

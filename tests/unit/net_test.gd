@@ -19,6 +19,7 @@ const ServerLink := preload("res://src/client/net/server_link.gd")
 const Bot := preload("res://src/client/input/bot.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const PlayerLinkScript := preload("res://src/server/player_link.gd")
+const Presence := preload("res://src/shared/game/presence.gd")
 
 
 func run() -> void:
@@ -95,11 +96,18 @@ func _test_people_split() -> void:
 	var first := _events(a.flush())
 	var persons: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	var moves: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
-	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye]]
+	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0]]
 		and moves.size() == 1 and moves[0][1][0].size() == 14 and first.find(persons[0]) < first.find(moves[0]),
 		"a player is told who another is, then how they move: %s" % [persons])
 	var you: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
 	_check(you.size() == 1 and you[0][1].has("inventory") and you[0][1].has("state"), "joining brings the bag and the state")
+	# Whether one looks at the game goes with who they are, not with every move (Presence).
+	Presence.tell(b.who, "menu", 0.0, 10.0)
+	var looked := _events(a.flush())
+	_check(looked.any(func(e: Array) -> bool: return e[0] == Protocol.PERSON and e[1][0][6] == "menu" and e[1][0][7] == 10.0)
+		and not looked.any(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE), "a window opened is told as who they are: %s" % [looked])
+	Presence.tell(b.who, "", 0.0, 11.0)
+	_events(a.flush())
 	b.who.teleport(Vector3(6.0, 1.0, 4.0))
 	var walked := _events(a.flush())
 	_check(walked.any(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE and e[1][0][1] == Vector3(6.0, 1.0, 4.0))
@@ -110,7 +118,7 @@ func _test_people_split() -> void:
 	var m := Mirror.new(null)
 	_check(m.take_moves(moves[0][1]).is_empty(), "a move of one not known yet waits for who they are")
 	var whole: Array = m.take_persons(persons[0][1])
-	_check(whole.size() == 1 and whole[0].size() == 22 and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
+	_check(whole.size() == 1 and whole[0].size() == 24 and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
 		and whole[0][8] == (moves[0][1][0][5] & Protocol.ON_GROUND != 0), "the game puts who and how together: %s" % [whole])
 	a.leave()
 	b.leave()

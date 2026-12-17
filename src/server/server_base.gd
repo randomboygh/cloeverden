@@ -7,6 +7,7 @@ extends RefCounted
 const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
+const Presence := preload("res://src/shared/game/presence.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const Config := preload("res://src/server/config.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")

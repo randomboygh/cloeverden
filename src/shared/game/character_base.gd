@@ -155,6 +155,10 @@ var riding := ""
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
+## Why the player does not look at the game ("" looks; Presence.STATES) and since when (the
+## server's seconds); not kept in the save.
+var presence := ""
+var presence_at := 0.0
 ## Whether the kite in the hand in use is launched (Kites; reeled in once it leaves the hand).
 var kite_up := false
 ## The player's melodies (Music, up to Melody.MOST_MELODIES, Melody.clean each): kept in

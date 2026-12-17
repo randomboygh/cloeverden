@@ -117,6 +117,7 @@ func _open_world_or_server() -> void:
 	add_child(sound)
 	# Before the save: its page listener comes first (Away.PAGE).
 	away = Away.new(self)
+	presence = PresenceWatch.new(self)
 	save = SaveGame.new(self)
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":

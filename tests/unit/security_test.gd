@@ -19,6 +19,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Music := preload("res://src/shared/game/music.gd")
@@ -372,6 +373,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_presence()
 	_test_requests_kite()
 	_test_requests_bell()
 	_test_requests_music()
@@ -634,6 +636,25 @@ func _test_requests_far_water() -> void:
 		"no drawing from a well out of reach")
 	_check(req._rule(Protocol.GESTURE, ["dance_forever"]) == false and a.gesture == "" and req._rule(Protocol.GESTURE, [3]) == null,
 		"no gesture of a name that is none, or of no name")
+
+
+## Whether a player looks at the game (Presence) is a state of a short list, said seldom:
+## no other name, no time that is none or far in the past, nothing but a string and a float.
+func _test_requests_presence() -> void:
+	_check(req._rule(Protocol.PRESENCE, ["afk_forever", 1.0]) == false and a.presence == ""
+		and req._rule(Protocol.PRESENCE, ["menu"]) == null and req._rule(Protocol.PRESENCE, [1, 1.0]) == null
+		and req._rule(Protocol.PRESENCE, ["menu", NAN]) == false and a.presence == "",
+		"no presence of a name that is none, without its time, or with a time that is none")
+	var now := Time.get_ticks_msec() / 1000.0
+	_check(req._rule(Protocol.PRESENCE, ["idle", 1.0e9]) == true and a.presence == "idle"
+		and a.presence_at >= now - Presence.MOST_AGO - 1.0, "a player left alone says since when, at most MOST_AGO back")
+	_check(req._rule(Protocol.PRESENCE, ["idle", 70.0]) == false, "the same state again changes nothing")
+	_check(req.SPARING.has(Protocol.PRESENCE), "it is told to the others near: spared")
+	_check(req._rule(Protocol.PRESENCE, ["", 0.0]) == true and a.presence == "" and a.presence_at == 0.0, "and back to the game")
+	Presence.lost(a, now)
+	_check(a.presence == "hidden" and a.presence_at == now, "a connection lost shows the character gone from the game")
+	Presence.back(a)
+	_check(a.presence == "", "and coming back shows them looking")
 
 
 func _test_requests_gesture() -> void:

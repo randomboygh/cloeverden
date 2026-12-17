@@ -18,7 +18,8 @@ extends RefCounted
 ## only when it changed (audit NET-12).
 ## 5: the server's clock (TIME) and a melody's start by it in MUSIC, so every client hears
 ## it at the same moment.
-const VERSION := 5
+## 6: whether another player looks at the game (PRESENCE, the PERSON entry's presence).
+const VERSION := 6
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -180,6 +181,9 @@ const CREW_JOIN := "crew_join"
 const KITE := "kite"
 ## Makes a gesture: [name] (Gestures.LIST; "" stops the one going, Gestures.make).
 const GESTURE := "gesture"
+## Why the player does not look at the game now, when that changed: [why, ago] (Presence:
+## STATES, the seconds it has been so).
+const PRESENCE := "presence"
 ## Draws a shape of the blueprint with the block held, or takes the ghost off the box
 ## round it: [kind, from, to, height, thickness, erase, form, level] (Plans.draw; the form
 ## of the blocks, WorldData.forms: a cube, a slope or stairs and the side they rise toward,
@@ -453,7 +457,8 @@ const STEP := "step"
 ## Who the other players in the zone are, when that changed or they came into it (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn
-## (Inventory.gear_dye: {slot: dye id})], …].
+## (Inventory.gear_dye: {slot: dye id}), why they do not look at the game ("" they do,
+## Presence.STATES), since when (the server's seconds, TIME)], …].
 const PERSON := "person"
 ## How the other players in the zone move, those that changed since last told (С3.3; 20 a
 ## second over a socket): [[id, position, facing step, hands, active hand, flags (MOVING,

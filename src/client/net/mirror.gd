@@ -110,7 +110,8 @@ var _moves := {}
 func take_persons(list: Array) -> Array:
 	var out := []
 	for p: Variant in list:
-		if p is Array and p.size() == 6 and p[0] is int and p[2] is Dictionary and p[4] is Dictionary and p[5] is Dictionary:
+		if p is Array and p.size() == 8 and p[0] is int and p[2] is Dictionary and p[4] is Dictionary and p[5] is Dictionary \
+				and p[6] is String and (p[7] is float or p[7] is int):
 			_persons[p[0]] = p
 			if _moves.has(p[0]):
 				out.append(_entry(_moves[p[0]]))
@@ -135,7 +136,7 @@ func _entry(m: Array) -> Array:
 	var flags: int = m[5]
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
-		flags & Protocol.KITE_UP != 0, str(m[13])]
+		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7])]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
