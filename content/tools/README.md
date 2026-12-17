@@ -72,6 +72,9 @@ content/tools/
   paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24 (cloth and planks at the workbench), made
                                 with a picture (`canvas_picture`), hung on a wall and painted at a touch with the dyes' shades
                                 (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)
+  woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
+                                with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
+                                the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)
   boundary_post/                the post that claims land for its owner and their team (`claims`)
   tableware/                    things set on a table (a jug, mugs, bread, a vase, a candlestick lit by a tap: `on_table`, `top_light`)
                                 a bundle per item:

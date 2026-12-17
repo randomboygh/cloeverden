@@ -8,6 +8,9 @@ extends "res://tests/unit/test_case.gd"
 ## rectangles and ovals, a brush wider, fill, undo and redo; «Сохранить» green once the canvas holds
 ## the picture, the cross asking a second tap over changes; the grid beside the rest on a wide screen.
 ## A canvas comes from the workbench painted with its picture (`canvas_picture`).
+## Woven rugs (backlog 2г item 25): canvases that lie on the floor, woven with a pattern at the loom; an old
+## rug (dyed or not) gets its pattern in its dye; a bare one keeps a ";"; tapped onto the side of a wall in the
+## build mode it hangs there, and taken down it is the rug again with its pattern.
 
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/paint_window.gd")
@@ -27,6 +30,8 @@ func run() -> void:
 	_test_picture_grid()
 	_test_paint_window()
 	_test_made_painted()
+	_test_rugs()
+	_test_rug_on_wall()
 
 
 func _test_text() -> void:
@@ -395,3 +400,60 @@ func _test_made_painted() -> void:
 		if st != null and st[0] == "tools:canvas_mini" and Inventory.text_of(st) == Picture.made("tools:canvas_mini"):
 			painted += st[1]
 	_check(painted == 4, "four tiny canvases made of a cloth and a plank, painted with their picture: %d" % painted)
+
+
+const RUGS := ["tools:rug", "tools:rug_mat", "tools:rug_wide", "tools:rug_large", "tools:rug_runner"]
+
+
+func _test_rugs() -> void:
+	for id: String in RUGS:
+		var made := Picture.made(id)
+		var hung := Placed.put_as(id, 0)
+		_check(Picture.lies(id) and Picture.is_rug(id) and made.contains(";") and Picture.dyes_used(id, made).size() >= 2
+			and hung != id and not Picture.lies(hung) and Picture.is_rug(hung) and Picture.size_of(hung) == Picture.size_of(id)
+			and Placed.taken_down_as(hung) == id and Placed.put_as(id, -1) == id,
+			"%s lies on the floor woven with a pattern, and hangs on a wall as %s" % [id, hung])
+		var r := Crafting.get_recipe(id)
+		_check(not r.is_empty() and Items.get_item(r.at).id == "tools:loom", "%s is woven on the loom" % id)
+	_check(Picture.size_of("tools:rug_mat") == Vector2i(16, 8) and Picture.size_of("tools:rug") == Vector2i(16, 16),
+		"the little rug is two cells by one, the rug two by two")
+	_check(Picture.clean("tools:rug", "") == Picture.made("tools:rug"), "an old rug gets its pattern")
+	var green := Picture.clean("tools:rug", "plants:dye_green")
+	_check(Picture.dyes_used("tools:rug", green).has("plants:dye_green") and not Picture.dyes_used("tools:rug", green).has("plants:dye_red")
+		and Picture.read("tools:rug", green).points == Picture.read("tools:rug", Picture.made("tools:rug")).points,
+		"an old rug dyed in a vat keeps its colour in the pattern: %s" % [Picture.dyes_used("tools:rug", green)])
+	_check(Picture.clean("tools:rug", ";" + ".".repeat(256)) == ";" and Picture.clean("tools:rug", ";") == ";"
+		and Picture.clean("tools:canvas_small", "") == "", "a rug woven bare keeps a \";\", a canvas stays empty")
+	var w := _flat(32)
+	var placed := _placed(w)
+	var e: Dictionary = placed.put("tools:rug", Vector3i(10, 1, 10), {"text": "plants:dye_blue"})
+	_check(Placed.is_canvas(e) and Picture.dyes_used(e.item, e.text).has("plants:dye_blue") and placed.cells_of(e).size() == 4,
+		"an old dyed rug set down from a save: a canvas of four cells, its pattern in its dye")
+
+
+func _test_rug_on_wall() -> void:
+	var w := _flat(32)
+	for x in range(6, 16):
+		for y in range(1, 4):
+			w.set_cell(x, y, 9, Mat.STONE)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 13.5) * WorldData.CELL
+	var made := Picture.made("tools:rug_wide")
+	who.inventory.add("tools:rug_wide", 1, 0, {}, Inventory.NORMAL, made)
+	_check(placed.put_at(who, "tools:rug_wide", Vector3i(10, 1, 10), 40, 0, false, 2), "a rug tapped onto the side of a wall")
+	var e: Dictionary = placed.things[-1]
+	var cells: Array = placed.cells_of(e)
+	_check(e.item == "tools:rug_wide_hung" and e.text == made and who.inventory.count("tools:rug_wide") == 0
+		and cells.all(func(c: Vector3i) -> bool: return c.z == 10),
+		"hangs on it with its pattern, along the wall: %s %s" % [e.item, cells])
+	_check(placed.take_up(who, e) and placed.things.is_empty() and who.inventory.count("tools:rug_wide") == 1
+		and who.inventory.count("tools:rug_wide_hung") == 0, "taken down it is the rug again")
+	var slot := -1
+	for i in who.inventory.slots.size():
+		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "tools:rug_wide":
+			slot = i
+	_check(slot >= 0 and Inventory.text_of(who.inventory.slots[slot]) == made, "with its pattern")
+	who.position = Vector3(20.5, 1.0, 22.5) * WorldData.CELL
+	_check(placed.put_at(who, "tools:rug_wide", Vector3i(20, 1, 20), 40) and placed.things[-1].item == "tools:rug_wide",
+		"tapped onto the floor it lies there")

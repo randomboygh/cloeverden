@@ -31,6 +31,7 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const CELL := WorldData.CELL
 const CHUNK := WorldData.CHUNK
@@ -449,9 +450,16 @@ func _needs_of(r: Dictionary, out: Dictionary) -> void:
 
 ## Makes recipe `r` `times` times at the camp: its station set down, its tools, its
 ## materials and what it keeps got first.
+## More than the queue holds (CraftQueue.MAX_JOBS: 24 cord for the six cloth of the large rug) is
+## made in batches, as a player queues it again.
 func _craft(r: Dictionary, times: int) -> bool:
 	crafting.append(r)
-	var ok: bool = await _craft_now(r, times)
+	var ok := true
+	var left := times
+	while ok and left > 0:
+		var batch := mini(left, CraftQueue.MAX_JOBS)
+		ok = await _craft_now(r, batch)
+		left -= batch
 	crafting.pop_back()
 	return ok
 

@@ -259,6 +259,14 @@ const SCHEMAS := {
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;
 		# tools/make_paintings.gd writes it from tools/art/painting_art.gd); "" bare.
 		"canvas_picture": {"type": "string", "default": ""},
+		# A canvas not hung on a wall (not `wall`) lies flat on the floor, a woven rug (backlog 2г
+		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
+		# frame a fringe of this colour at its short ends (Picture.fringe_of); none by default.
+		"canvas_fringe": {"type": "color", "default": null},
+		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
+		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
+		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears
@@ -568,7 +576,7 @@ const SCHEMAS := {
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
-		# A dye vat's reach in cells: the things set down that can be dyed (furniture, a rug) this near it are
+		# A dye vat's reach in cells: the things set down that can be dyed (furniture, a stool) this near it are
 		# dyed anew or washed where they stand (Workshop.placed_to_redye).
 		"dye_reach": {"type": "float", "min": 0.0, "max": 16.0, "default": 6.0},
 		# A fire (`fuel_max`) that burns down to the end leaves these on its cell (ash;

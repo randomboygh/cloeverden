@@ -1,0 +1,31 @@
+# Recipes of the "Woven rugs" bundle: "Materials" cloth (linen or coarse) on the loom, a cloth for every two cells;
+# opened by the Crafting level (decision 202). The pattern's paint is the dyes, spent as it is painted (Placed.paint).
+# All the recipe fields are in docs/DATA_MODEL.md.
+- id: rug_mat
+  title: "[tools.recipes.rug_mat]"
+  makes: rug_mat
+  level: 1
+  needs: {materials:cloth: 1}
+  at: loom
+  time: 4
+- id: rug_wide
+  title: "[tools.recipes.rug_wide]"
+  makes: rug_wide
+  level: 2
+  needs: {materials:cloth: 3}
+  at: loom
+  time: 6
+- id: rug_large
+  title: "[tools.recipes.rug_large]"
+  makes: rug_large
+  level: 3
+  needs: {materials:cloth: 6}
+  at: loom
+  time: 9
+- id: rug_runner
+  title: "[tools.recipes.rug_runner]"
+  makes: rug_runner
+  level: 1
+  needs: {materials:cloth: 2}
+  at: loom
+  time: 5
