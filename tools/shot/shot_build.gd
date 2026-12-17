@@ -4,6 +4,30 @@ extends "res://tools/shot/shot_bag.gd"
 
 
 ## The build mode, the saplings and the farming mode.
+## A map to show on a book's page (24 × 24 points): meadow, a river from the north, a road, a pine wood and a red
+## cross where something is buried.
+static func sample_map() -> String:
+	var dyes := PackedStringArray(["plants:dye_green", "plants:dye_blue", "plants:dye_ochre", "plants:dye_red", "plants:dye_brown"])
+	var points := PackedByteArray()
+	points.resize(24 * 24)
+	for y in 24:
+		for x in 24:
+			var p := 0
+			var river := 6 + int(2.0 * sin(y * 0.45)) + y / 6
+			if absi(x - river) <= 1:
+				p = 1 + 3 * 1 + (0 if x == river else 1)
+			elif y == 15 and x > river:
+				p = 1 + 3 * 4 + 1
+			elif x >= 15 and y <= 9 and (x + y) % 3 != 0:
+				p = 1 + 3 * 0 + 2
+			elif (x * 7 + y * 5) % 11 == 0:
+				p = 1 + 3 * 0 + 0
+			if (x - 18 == y - 19 or x - 18 == 19 - y) and absi(x - 18) <= 2:
+				p = 1 + 3 * 3 + 1
+			points[y * 24 + x] = p
+	return Picture.write(dyes, points)
+
+
 func _build_and_farm(shot: Dictionary) -> void:
 	if shot.has("build_mode"):
 		# The build mode with blocks and parts of a house in the bag, planks chosen, and
@@ -478,6 +502,69 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		for i in 3:
 			await process_frame
 		main.hud.open_sign(main.placed.at(places.sign_cell))
+	if shot.has("book_window"):
+		# A book in the bag opened (BookWindow): `book_window` {cover, title, body, map: a sample map drawn,
+		# by: 0 the player's own (written), -1 a blank book, else another's, parts: [[by, author, text]] the text
+		# in several writers' parts instead of `body`, tab: 1 the text, draw: the cover's painter, see below}.
+		var b: Dictionary = shot.book_window
+		var by := int(b.get("by", 0))
+		var inv = main.host.player.inventory
+		if by < 0:
+			inv.add("tools:blank_book", 1, 0, null, Inventory.NORMAL, str(b.get("cover", "")))
+		else:
+			var author := str(b.get("author", "Randomboy"))
+			var parts: Array = [{"by": by, "author": author, "text": str(b.get("body", ""))}]
+			if b.has("parts"):
+				parts = b.parts.map(func(p: Array) -> Dictionary: return {"by": p[0], "author": p[1], "text": p[2]})
+			inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make_parts("tools:book", str(b.get("cover", "")), by,
+				author, str(b.get("title", "")), parts, sample_map() if b.get("map", false) else ""))
+		for i in 3:
+			await process_frame
+		var slot := -1
+		for i in inv.slots.size():
+			if inv.slots[i] != null and Books.any_book(inv.slots[i][0]):
+				slot = i
+		main.hud.open_written(slot)
+		for i in 3:
+			await process_frame
+		if int(b.get("tab", 0)) > 0:
+			main.hud.sign_window.show_tab(int(b.tab))
+		for i in 3:
+			await process_frame
+		if b.has("draw"):
+			# `draw`: the cover in the painter, its colour `draw` (a dye id, "" its own) chosen there.
+			main.hud.sign_window.draw_map()
+			for i in 4:
+				await process_frame
+			var m = main.hud.sign_window._map
+			m.set_frame(maxi(m._covers.find(str(b.draw)), 0))
+			for i in 3:
+				await process_frame
+	if shot.has("bookcase_window"):
+		# The list of the books on the nearest bookcase (BookshelfWindow), the written books `bookcase_window` gives
+		# ([[cover, title]]) in the bag first.
+		var inv = main.host.player.inventory
+		for b: Array in shot.bookcase_window:
+			inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))
+		for i in 3:
+			await process_frame
+		var near := {}
+		for e: Dictionary in main.placed.things:
+			if Placed.is_bookcase(e) and (near.is_empty() or Vector3(e.cell).distance_to(main.player.position / main.CELL)
+					< Vector3(near.cell).distance_to(main.player.position / main.CELL)):
+				near = e
+		main.hud.open_bookcase(near)
+		for i in 6:
+			await process_frame
+		if shot.has("bookcase_sample"):
+			# `bookcase_sample` k: sample book k read over the list; `book_tab` its tab.
+			main.hud.sign_window.read_sample(int(shot.bookcase_sample))
+			for i in 4:
+				await process_frame
+			if int(shot.get("book_tab", 0)) > 0:
+				main.hud.sign_window._reading.show_tab(int(shot.book_tab))
+			for i in 3:
+				await process_frame
 	if shot.has("paint_window"):
 		# The window of the gallery's canvas `paint_window` (an item id) painted (places.gallery),
 		# the dyes `paint_dyes` ([id, count]) in the bag first (the client's copy takes them a frame later).

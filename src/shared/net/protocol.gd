@@ -151,6 +151,12 @@ const SIGN_TURN := "sign_turn"
 const PIN_TAP := "pin_tap"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
+## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
+## picture] (Books.write); sets the written book of a slot on a bookcase: [the bookcase's cell, slot]
+## (Placed.shelve); takes a book off a bookcase into the bag: [cell, its place there] (Placed.unshelve).
+const BOOK_WRITE := "book_write"
+const BOOK_SHELVE := "book_shelve"
+const BOOK_TAKE := "book_take"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]

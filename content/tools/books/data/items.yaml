@@ -1,0 +1,42 @@
+# Items of the "Books" bundle of the "Tools and crafting" mod (backlog 2г item 27, user's picks 2026-12-17): a blank
+# book, its leather cover dyed like cloth (`cloth`), is written in a window of its own: a title, a text and a page
+# drawn with the dyes' shades (a map). Written, it becomes the book (`writes_to`): its words, its page and who wrote
+# it kept as the slot's text (src/shared/game/books.gd); only the writer changes it. Set on a bookcase (the
+# furniture's `book_spots`) it stands there as a spine in its cover's colour, read by anyone near.
+- id: blank_book
+  title: "[tools.items.blank_book]"
+  description: "[tools.items.blank_book.about]"
+  era: core:bone_leather
+  weight: 0.4
+  stack: 1
+  icon: blank_book
+  model: blank_book
+  cloth: ["#bc7e48", "#965a30", "#6e3c20"]
+  writes_to: book
+- id: book
+  title: "[tools.items.book]"
+  description: "[tools.items.book.about]"
+  era: core:bone_leather
+  weight: 0.4
+  stack: 1
+  icon: book
+  model: book
+  book: true
+  cover: ["#bc7e48", "#965a30", "#6e3c20"]
+  canvas_width: 24
+  canvas_height: 24
+  # Read in every bookcase, never taken (Books.samples): what a book can hold. Covers drawn in
+  # tools/art/books/sample_books.py (run it and paste its lines after a change; --png DIR to look at them).
+  book_samples:
+    - title: "[tools.book_samples.paper]"
+      description: "[tools.book_samples.paper.text]"
+      cover: plants:dye_ochre
+      picture: "plants:dye_brown,plants:dye_ochre,plants:dye_white,plants:dye_yellow,plants:dye_grey,plants:dye_black,plants:dye_red;22222222222222222222222224444444444444444444444224....................4224....................4224.........777777778..4224a.4..a...7777777778d4224.a4.a4...7777777777d4224a.a4a.4..77.gggg.g7d4224.5.5.5...7777777777d4224..555....77ggg.gg77d4224..5.5....7777777777d4224..555....77g.gggg.7d4224..555....7777777777d4224..lll....77gggg.777d4224..555....7777777777d4224..5.5....77gg.gggg7d4224.5.5.5...7777777777d4224.55.55...77.gg77777d42245.5.5.5..7777777777d4224.........7777777777d4224.........ddddddddddd4224....................42244444444444444444444442222222222222222222222222"
+    - title: "[tools.book_samples.fir]"
+      description: "[tools.book_samples.fir.text]"
+      cover: plants:dye_blue
+      picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_green,plants:dye_grey,plants:dye_red,plants:dye_brown;333333333333333333333333333333333333334333377333334333333333333333777833333333333534333333778833333333333b3333333338833333333343bbc33333333333333333333bbbcc333334333333333333bbbbccc3333333333333333333bbc3333333333e333333333bbbcc33333333e433333433bbbbccc33333333e3333333bbbbbcccc333333ff333333333bbbcc33333377ff33333333bbbbccc333377ii33333333bbbbbcccc3377iiii333333bbbbbbccccc7iiiiiii3333333bbbbccc3iiiiiiiiii33333bbbbbcccc3kkkkkkkk33333bbbbbbccccckllkkkkk3333bbbbbbbccccckkkkk45k3333333333k33333kllkk54k3777777777777777kkkkkkkk7888888777777777777777777777777777777788888888888"
+    - title: "[tools.book_samples.lake]"
+      description: "[tools.book_samples.lake.text]"
+      cover: plants:dye_green
+      picture: "plants:dye_brown,plants:dye_blue,plants:dye_green,plants:dye_red,plants:dye_black;33333333333333333333333331111111111111111111111331....................1331.......44444.....8..1331..8...45555544..899.1331.899.4555655554..2..1331..2..4555555564.....1331....45565555554...b.1331.....455555554....e.1331......4455544....eee1331........444.......e.1331.........2..........1331...8.....2..........1331..899.........8.....1331...2......2..899....1331...........2..2.....1331....................1331........8...2.....8.1331..8....899...2...8991331.899....2......b.b2.1331..2.............b...1331...............b.b..13311111111111111111111113333333333333333333333333"

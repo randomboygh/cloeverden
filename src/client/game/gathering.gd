@@ -157,6 +157,8 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb_read]", [title])
 		if Placed.is_canvas(e):
 			return Lang.f("[lmb]", [title, "[paint_n2]"])
+		if Placed.is_bookcase(e):
+			return Lang.f("[lmb]", [title, "[books_n2]"])
 		if Placed.is_trophy_board(e):
 			match Placed.trophy_action(e, game.character.held(), game.character.inventory):
 				"hang":
@@ -250,6 +252,9 @@ func gather(target: Dictionary) -> bool:
 		return rung.done and rung.value is bool and rung.value
 	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop)):
 		game.hud.open_sign(target.prop)
+		return true
+	if target.has("prop") and Placed.is_bookcase(target.prop):
+		game.hud.open_bookcase(target.prop)
 		return true
 	if target.has("prop") and Placed.is_bed(target.prop):
 		var lain = game.net.request(Protocol.LIE_IN, [target.prop.cell])

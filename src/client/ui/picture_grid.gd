@@ -38,6 +38,8 @@ var brush := 1
 var solid := false
 ## The frame's colour round the grid.
 var frame := Color("#5c3820")
+## Whether lines are drawn between the points (off: the picture only, a book's cover read).
+var lines := true
 ## The pictures before each stroke, the last last (`undo`); those undone (`redo`).
 var history: Array[PackedByteArray] = []
 var future: Array[PackedByteArray] = []
@@ -83,7 +85,7 @@ func _draw() -> void:
 	for y in size_points.y:
 		for x in size_points.x:
 			draw_rect(Rect2(o + Vector2(x, y) * c, Vector2(c, c)), colour_of(points[y * size_points.x + x]))
-	if c < 4:
+	if c < 4 or not lines:
 		return
 	for i in size_points.x + 1:
 		draw_line(o + Vector2(i * c, 0), o + Vector2(i * c, size_points.y * c), LINE_8 if i % 8 == 0 else LINE)

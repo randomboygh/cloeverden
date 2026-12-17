@@ -1,0 +1,11 @@
+# Paper (backlog 2г item 27, user's pick 2В): fibre of reeds and grass ("Resources") beaten wet and dried in sheets
+# on the "Tools" drying rack. It goes into books ("Tools", the "Books" bundle). Fields as for the core's items
+# (content/core/data/items.yaml).
+- id: paper
+  title: "[materials.items.paper]"
+  description: "[materials.items.paper.about]"
+  era: core:bone_leather
+  weight: 0.05
+  stack: 50
+  model: paper
+  icon: paper

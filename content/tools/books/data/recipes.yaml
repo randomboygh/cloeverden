@@ -1,0 +1,9 @@
+# Recipe of the "Books" bundle: sheets of paper ("Materials", the "Paper" bundle) sewn into a leather cover with a
+# cloth spine at the workbench; its cover is dyed like cloth (the dye picked at the craft or the dye vat).
+- id: blank_book
+  title: "[tools.recipes.blank_book]"
+  makes: blank_book
+  level: 1
+  needs: {materials:paper: 6, materials:leather: 1, materials:cloth: 1}
+  at: workbench
+  time: 6

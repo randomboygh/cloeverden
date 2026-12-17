@@ -11,7 +11,7 @@ extends RefCounted
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 ## The requests whose arguments are the player's own words: the journal tells them without.
-const OWN_WORDS := [Protocol.CHAT, Protocol.SIGN_WRITE]
+const OWN_WORDS := [Protocol.CHAT, Protocol.SIGN_WRITE, Protocol.BOOK_WRITE]
 ## The requests the journal never tells: the pickup's, asked by itself every half second
 ## and always answered true (what it took shows as the messages «+1 …»); it filled half of
 ## a copied journal (2026-12-11); the clock's (ServerTime), every few seconds.

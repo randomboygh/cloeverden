@@ -148,6 +148,26 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
   (`tools/art/voxel_art.gd` `trophy_board`) in the colours of its own model; `SignLabels` tells its fish, weight and
   angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
+- Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
+  `src/shared/game/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
+  [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`
+  item, its text the slot's (`Books.SEP` between cover's dye, author's number and name, title ≤ `TITLE_MOST`, the
+  text, the cover's Picture text of the book's `canvas_width` × `canvas_height`). The text is the writers' parts
+  (`Books.PART`/`PART_MARK`: number, name, text; `parts_of`, at most `PARTS_MOST`, `BODY_MOST` letters in all):
+  whoever holds the book writes and changes only their own part, added at the end; the author (who wrote it first)
+  alone names it, draws and recolours its cover (free, as a painting's frame) and takes others' parts away. A new
+  dye on the cover costs a portion as a canvas's does (`Inventory.TEXT_MOST` holds `Books.MOST_TEXT`). A bookcase
+  (`book_spots`: x, y, front, height of each spine; `Placed.is_bookcase`, `book_room`) keeps the books' texts in its
+  record's `books`: `Placed.shelve` (request `book_shelve` [cell, slot]) and `unshelve` (`book_take` [cell, place])
+  where the land lets one build; taken up, it gives them back. Every bookcase also shows the Library: the read-only
+  `book_samples` of the book item (`Books.samples`, written by `GAME_AUTHOR`, covers from
+  `tools/art/books/sample_books.py`). `Props._with_books` draws a spine a book in its cover's colour on the shelves
+  the models leave empty (`tools/art/voxel_furniture_art.gd` `bookcase`, `wall_shelf`). A tap on a bookcase opens
+  `src/client/ui/bookshelf_window.gd` (its books and the Library to read, the bag's to set there); a book opens
+  in `book_window.gd` (a full window tinted in its cover's colour, `UiStyle.tinted_panel`; tabs «Обложка» first,
+  «Текст»; «Место», «Дата», «Подпись» put text in at the caret; the cover drawn and recoloured in
+  `book_map_window.gd`, the paint window). Shot flags `books`, `books-shelf-window`, `books-cover`, `books-write`,
+  `books-write-other`, `books-read`, `books-read-text`, `books-blank`, `books-draw-cover`, `books-sample*`.
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; one
