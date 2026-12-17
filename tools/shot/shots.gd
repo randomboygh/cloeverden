@@ -320,6 +320,16 @@ const SHOTS := {
 		"put": [["tools:glow_lamp", [2, 1]], ["tools:oil_lamp", [-2, -3]], ["tools:lantern", [3, -3]]]},
 	"glow-lamp-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 1,
 		"fill": [["tools:glow_lamp", 3], ["tools:glow_lamp_empty", 2], ["plants:glow_mushroom", 8], ["tools:oil_lamp", 1], ["tools:lantern", 1]]},
+	# Fireflies in a jar: an empty glass jar in the hand by a lake on a summer night, where the fireflies gather
+	# (the button says «Catch fireflies»); the full jar in the hand; set down beside a mushroom lamp and a lantern;
+	# the bag; the jar burning down in the hand, the fireflies flying off (frames).
+	"firefly-catch": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "place": "lake", "shore": true, "settings": {"pixel_scale": 3}, "hands": {"tool": "tools:glow_lamp_empty", "facing": "s"}},
+	"firefly-jar-hand": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "place": "lake", "shore": true, "settings": {"pixel_scale": 3}, "hands": {"tool": "tools:firefly_jar", "facing": "s"}},
+	"firefly-jar-night": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
+		"settings": {"pixel_scale": 3}, "put": [["tools:firefly_jar", [2, 1]], ["tools:glow_lamp", [-2, 1]]]},
+	"firefly-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 1,
+		"fill": [["tools:firefly_jar", 3], ["tools:glow_lamp_empty", 2], ["tools:glow_lamp", 1], ["plants:glow_mushroom", 4]]},
+	"firefly-release": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "place": "lake", "shore": true, "settings": {"pixel_scale": 3}, "hands": {"tool": "tools:glow_lamp_empty", "facing": "s"}, "release": true, "frames_every": 14, "frames_ms": 300},
 	# Fog on the ground: a light morning one in the low places and over water, a thick
 	# morning one, the weather's fog and thick fog, and fog without the setting.
 	"fog-morning": {"time": 0.27, "season": 1, "morning_fog": 1},

@@ -157,7 +157,10 @@ character's copy on the client learns about burning once per `BURN_TELL` seconds
 on the panel shows the remainder by a strip (`HotbarSlot.fill`), the bag — by time. A cold light (`cold_light`, the
 mushroom lamp: glowing mushrooms in a glass jar) burns the same way, but shines steady in its colour with no flame
 (`Items.flame`, `Hands.look`), no shorter in water, and scares nothing; faded, its empty jar is not refilled with
-lamp oil but filled again with fresh mushrooms by a recipe.
+lamp oil but filled again with fresh mushrooms by a recipe. Fireflies in a jar (`blinks`) are a cold light caught,
+not made (`catches_to` of the empty jar, see interaction/hands.md); their motes blink on the glass
+(`Effects.flame_style`), and burned down to the empty jar they fly off out of it (`Effects.release_fireflies`, from
+`Props._arrive` set down and from `Sky` in the hand).
 
 Stamina (`Vitals`): work priced from `WORK_COST` makes the body busy for `BUSY` seconds, rest at that time is
 `WORK_REST` of `REST`: strength is spent on work, not on time (a steel axe tires in 15 s in a row, a stone one

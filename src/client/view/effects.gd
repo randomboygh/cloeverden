@@ -296,8 +296,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		blizzard.emitting = outside and clock.snowing > 0.8
 		sand.emitting = outside and clock.sand > 0.3
 		gale.emitting = outside and season == 2 and wind > 0.8 and sky.leaf_amount > 0.57
-		fireflies.emitting = enabled and daylight < 0.3 and (season == 0 or season == 1) and calm \
-			and not fireflies.emission_points.is_empty()
+		fireflies.emitting = enabled and clock.fireflies_out() and not fireflies.emission_points.is_empty()
 		pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
 		_slow_light(sky)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3

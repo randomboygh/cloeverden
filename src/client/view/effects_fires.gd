@@ -132,9 +132,10 @@ func torch_flame() -> CPUParticles3D:
 
 ## Makes `flame` (a torch_flame) burn as a flame again, or, with `cold` the colour of a cold light (an item's
 ## `cold_light`: glowing mushrooms in a jar), a few slow motes of that glow drifting up round it. Changed only when
-## it differs from what it shows (its meta `cold`).
-func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
-	var key: Variant = cold if cold is Color else null
+## it differs from what it shows (its meta `cold`). With `blink` (Items.blinks: fireflies) the motes crawl on the
+## jar's glass blinking on and off instead.
+func flame_style(flame: CPUParticles3D, cold: Variant, blink := false) -> void:
+	var key: Variant = [cold, blink] if cold is Color else null
 	# One without the meta is a flame as torch_flame made it (a null default is no default to get_meta: it errors).
 	var was: Variant = flame.get_meta(&"cold") if flame.has_meta(&"cold") else null
 	if was == key:
@@ -151,7 +152,19 @@ func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
 		flame.gravity = Vector3(0.0, 0.4, 0.0)
 		flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
 		return
-	var c: Color = key
+	var c: Color = cold
+	if blink:
+		flame.amount = 7
+		flame.lifetime = 2.2
+		flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+		flame.emission_sphere_radius = COLD_MOTES * 0.8
+		flame.spread = 180.0
+		flame.initial_velocity_min = 0.0
+		flame.initial_velocity_max = 0.03
+		flame.gravity = Vector3.ZERO
+		flame.color_ramp = _ramp([Color(c.lightened(0.5), 0.0), Color(c.lightened(0.5), 1.0), Color(c, 0.15),
+			Color(c.lightened(0.4), 1.0), Color(c, 0.0)])
+		return
 	flame.amount = 12
 	flame.lifetime = 1.4
 	# On a shell round the jar, so the jar's own body does not hide them.
@@ -395,9 +408,9 @@ func fire_strength(rec: Dictionary, share: float) -> void:
 ## for remove_lamp. `placed` is its record in Placed.lights: the less of it is left to
 ## burn, the dimmer (Sky.charge_gain). `cold` (an item's `cold_light`, glowing mushrooms):
 ## motes of glow in place of the flame (flame_style), a steady light of that colour.
-func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null) -> Dictionary:
+func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null, blink := false) -> Dictionary:
 	var flame := torch_flame()
-	flame_style(flame, cold)
+	flame_style(flame, cold, blink)
 	flame.position = at
 	flame.emitting = true
 	var light := OmniLight3D.new()
@@ -609,11 +622,11 @@ const FLAME_BEHIND := 0.3
 ## The torches' flames burn at world points `at` (where the sprite draws their
 ## brightest pixels, see Player.flames_at) while `lit`, those of `behind` behind the
 ## body (Player.flames_behind); with `cold` (the colour of a cold light held) as its motes of glow (flame_style).
-func hold_flames(at: Array, lit: bool, behind: Array = [], cold: Variant = null) -> void:
+func hold_flames(at: Array, lit: bool, behind: Array = [], cold: Variant = null, blink := false) -> void:
 	torch_lit = lit
 	for i in torch_flames.size():
 		var flame := torch_flames[i]
-		flame_style(flame, cold)
+		flame_style(flame, cold, blink)
 		var on: bool = lit and i < at.size() and at[i].is_finite()
 		flame_behind(flame, i < behind.size() and behind[i])
 		if on:
