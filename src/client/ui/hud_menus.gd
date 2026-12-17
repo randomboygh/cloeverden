@@ -71,6 +71,16 @@ func open_sign(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
+## Opens the window that reads the thing of slot array `s` in the bag (Treasure.reads): a
+## note's words, the way to a map's cross. It stands in the sign window's place.
+func open_note(s: Array) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = NoteWindow.new(game, s)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## The pictures of the music window's tracks: each instrument's, the first item playing it.
 static func instrument_pictures() -> Dictionary:
 	var pics := {}

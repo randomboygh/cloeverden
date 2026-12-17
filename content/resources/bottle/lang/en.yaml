@@ -1,0 +1,31 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/bottle/bundle.yaml
+"[resources.bottle.bundle]": "Message bottle"
+
+# content/resources/bottle/data/guide.yaml
+"[resources.guide.message_bottle]": "Message in a bottle"
+"[resources.guide.message_bottle.about]": "Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first."
+
+# content/resources/bottle/data/items.yaml
+"[resources.items.message_bottle]": "Bottle with a message"
+"[resources.items.message_bottle.about]": "A corked bottle the sea brought ashore, a rolled note inside. Open it in the bag."
+"[resources.items.glass_bottle]": "Glass bottle"
+"[resources.items.glass_bottle.about]": "An empty green bottle. Take it in the hand and touch fresh water to fill it."
+"[resources.items.glass_bottle_full]": "Bottle of water"
+"[resources.items.glass_bottle_full.about]": "Fresh water to drink on the way."
+"[resources.items.traveller_note]": "Traveller's note"
+"[resources.items.traveller_note.about]": "A note from a traveller who walked here long ago. Read it in the bag."
+"[resources.items.treasure_map]": "Piece of a map"
+"[resources.items.treasure_map.about]": "A torn piece of an old map with a red cross on it. While it is in the bag, the cross shows on the minimap: dig there with a shovel."
+"[resources.items.treasure_box]": "Traveller's chest"
+"[resources.items.treasure_box.about]": "A little old chest a traveller buried long ago. Set it down to keep things in it."
+"[resources.notes.1]": "To whoever finds this: I walked these shores for many summers and grew too old to carry all I gathered. I buried a little of it inland. Follow the map, it is yours now. Avel"
+"[resources.notes.2]": "The sea took my boat this spring. I stayed, built a hut of driftwood and learned that one can live on shellfish and patience. I hid what I no longer need. Avel"
+"[resources.notes.3]": "Last night the wolves sang beyond the hills. I did not fear them: they were only telling each other where they were. I marked my hiding place on the map. Avel"
+"[resources.notes.4]": "I counted the rings of an old oak the storm felled: three hundred winters. The land is older than all our troubles. Dig where the cross is. Avel"
+"[resources.notes.5]": "My friend and I parted at the river. If you find this, perhaps you are my friend, or perhaps a stranger: either way, the little chest is for you. Avel"
+"[resources.notes.6]": "I have stopped counting days. I count the first snow, the first cranes, the first strawberries. Under the cross lies a small gift. Avel"
+"[resources.notes.7]": "Whoever walks here after me: be gentle with the land. It feeds those who take only what they need. I left you something to start with. Avel"
+"[resources.notes.8]": "This is my last bottle. Tomorrow I go north, past the mountains, and I will not come back. Thank you for reading a wanderer's words. Avel"

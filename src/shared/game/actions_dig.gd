@@ -7,6 +7,7 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const PlacedData := preload("res://src/shared/game/placed.gd")
 const ClockScript := preload("res://src/shared/game/clock.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
+const Treasure := preload("res://src/shared/game/treasure.gd")
 
 ## Snow lying at least this deep (Clock.snow, or WorldCells.peak_snow on the heights) is
 ## gathered by hand off the top of any open ground, as the fibre is off the grass.
@@ -180,6 +181,9 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		if shell != "":
 			var n: Array = Items.get_item(shell).get("burrows_count", [1, 1])
 			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
+			keys[WorldData.chunk_key(c.x, c.z)] = true
+		# Where a piece of a map in the bag marks the spot, the traveller's chest comes up (Treasure).
+		if Treasure.dug(who, c, world, at) != "":
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 	for key in keys:
 		drops_changed.emit(key)

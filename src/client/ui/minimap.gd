@@ -55,6 +55,8 @@ const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := Color(0.1, 0.1, 0.12)
+## The cross of a piece of a map (draw_treasure).
+const TREASURE := Color("#e0483a")
 ## The wind rose a compass shows in the top right corner (see rose_image): its side in pixels,
 ## how many ways it turns (one picture each, made once), and the colours of each ray's lit
 ## and shaded halves: the north red, the south blue, east and west light, the four between
@@ -97,6 +99,9 @@ var homes: Array = []
 ## (call_at, draw_calls).
 var calls: Array = []
 var compass := false
+## The spots the pieces of a map in the player's bag mark (Treasure.spots_in): a red cross
+## each, kept at the edge while beyond it (set_treasure, draw_treasure).
+var treasure: Array = []
 ## The wind rose's pictures by turn (see draw_homes).
 var _roses := {}
 var sea := 0
@@ -437,6 +442,28 @@ func set_compass(on: bool) -> void:
 	if on != compass:
 		compass = on
 		_top.queue_redraw()
+
+
+## The crosses of the maps in the bag (columns, see treasure).
+func set_treasure(spots: Array) -> void:
+	if spots != treasure:
+		treasure = spots
+		_top.queue_redraw()
+
+
+## Draws the crosses of the maps in the bag (treasure) over a map drawn as draw_ground
+## does: red, outlined dark, `r` pixels from the middle to a tip, kept at the edge while
+## beyond it.
+func draw_treasure(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, r := 3, turn := 0.0) -> void:
+	for at: Vector2i in treasure:
+		var p := to_screen(Vector2(at), rect, centre, zoom, turn)
+		var box := Rect2(p - Vector2(r + 1, r + 1), Vector2(2 * r + 3, 2 * r + 3))
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		var c := box.position + Vector2(r + 1, r + 1)
+		for ink: Array in [[1, UiStyle.DARK_INK], [0, TREASURE]]:
+			for k in range(-r, r + 1):
+				for d: Vector2 in [Vector2(k, k), Vector2(k, -k)]:
+					canvas.draw_rect(Rect2(c + d - Vector2(ink[0], ink[0]), Vector2(1 + 2 * ink[0], 1 + 2 * ink[0])), ink[1])
 
 
 ## With a compass (set_compass), over a map drawn as draw_ground does: the dots of
@@ -876,6 +903,7 @@ func _draw_top(l: Control) -> void:
 	draw_rose(l, inner, t)
 	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
+	draw_treasure(l, inner, Vector2(player_cell), 1.0, 3, t)
 	draw_mates(l, inner, Vector2(player_cell), 1.0, false, 1.0, t)
 	draw_homes(l, inner, Vector2(player_cell), 1.0, t)
 	draw_calls(l, inner, Vector2(player_cell), 1.0, 1, t, true)

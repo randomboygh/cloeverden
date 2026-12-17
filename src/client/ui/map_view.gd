@@ -528,6 +528,7 @@ func _draw_top(l: Control) -> void:
 	minimap.draw_land(l, rect, centre, zoom())
 	minimap.draw_marks(l, rect, centre, zoom(), true)
 	minimap.draw_markers(l, rect, centre, zoom(), true, editing)
+	minimap.draw_treasure(l, rect, centre, zoom(), 4)
 	if editing == -1:
 		# The spot a new marker would go.
 		var s := Minimap.to_screen(Vector2(_new_cell), rect, centre, zoom())

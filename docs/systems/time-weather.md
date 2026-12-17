@@ -99,7 +99,7 @@ device's time, the season by the calendar and real weather.
   a day of full wind, and every item with `washes_up` (driftwood and seaweed of `resources/flotsam`, a seashell and
   amber of `materials/finds`) comes with that chance (`WorldActions.wash_up`, at most `WASH_MOST` a chunk). It is a
   drop with its day to go (`now + washed_days`), so `expire_sacks` takes it back as it does a death's sack; the
-  content graph counts it as a source (`wash`). The first storm (`Notice.STORM`) opens the book's article `storm`.
+  content graph counts it as a source (`wash`). Rarely the sea brings a message bottle (`resources/bottle`): opened in the bag it gives a note and a piece of a map whose cross lies `treasure_map` cells away on dry land the world grew, laid out by the generator, where the chest is buried (`src/shared/game/treasure.gd`, `WorldData.buried`; whoever digs there first finds it). The first storm (`Notice.STORM`) opens the book's article `storm`.
 - `src/shared/game/wildfire.gd` — lightning and the forest fire (session step `step_fires`, server runner step
   «fires»). In a weather with `lightning` out of winter (a thunderstorm, the summer's `dry_storm` «Dry thunderstorm»:
   wind and lightning, hardly any rain) lightning strikes about `STRIKES` times a game day round each player, within

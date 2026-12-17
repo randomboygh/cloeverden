@@ -121,6 +121,20 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			# The client's copy of the bag takes it with the next frame.
 			await process_frame
 			await process_frame
+		if shot.get("bottle_open", false):
+			# A message bottle opened in the bag (Treasure.open): its note, map and empty bottle.
+			var inv = main.host.player.inventory
+			inv.add("resources:message_bottle", 1)
+			for i in inv.slots.size():
+				if inv.slots[i] != null and inv.slots[i][0] == "resources:message_bottle":
+					Treasure.open(main.host.player, i, main.world, main.session.territory, main.session.gen)
+					break
+			await process_frame
+			await process_frame
+			if shot.has("read"):
+				for i in inv.slots.size():
+					if inv.slots[i] != null and inv.slots[i][0] == shot.read:
+						slot = i
 		if shot.has("worn"):
 			# The tool in the slot worn by so many swings: the panel's spanner shows.
 			var inv = main.host.player.inventory
@@ -131,6 +145,16 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 		if slot >= 0:
 			main.hud.bag.tap_slot(slot)
+		if shot.get("bag_closed", false):
+			# The bag shut again: the minimap with what the bag holds marked on it.
+			main.hud.toggle_bag()
+			await process_frame
+			await process_frame
+		if shot.has("read"):
+			# «Читать» on it: the note's words, the way to the map's cross (NoteWindow).
+			main.hud.open_note(main.character.inventory.slots[slot])
+			await process_frame
+			await process_frame
 		if shot.has("kind"):
 			main.hud.bag._kinds.pick(shot.kind)
 		if shot.get("destroy", false):

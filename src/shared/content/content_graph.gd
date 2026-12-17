@@ -46,6 +46,7 @@ const LINKS := {
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use", "items.refill_with": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.wilts_to": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.lies_as": "empties",
+	"items.opens_to": "gives", "items.treasure": "use", "items.loot": "use",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
@@ -68,7 +69,7 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 ## `fertilises` (put on a bed, compost), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
 ## `hive` (a beehive, Hives), `calms_bees` (held at a hive).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "fertilises", "note_sound", "ferments_to", "hive", "calms_bees"]
+	"dye", "on_table", "wreath", "compass", "fertilises", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
 ## blow into another station (`blows`), a beehive (`hive`): no warning when no recipe is made at it (see _stations).
@@ -89,7 +90,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
-	"wash": "washed up by a storm on", "tread": "trodden from", "net": "caught with a net from"}
+	"wash": "washed up by a storm on", "open": "opened from", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from"}
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
 ## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
@@ -171,6 +172,9 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# Dug up where a piece of a map shows, with the map in the bag (Treasure).
+		if item.get("treasure", "") != "" and Items.has(item.treasure):
+			_way("items/" + item.treasure, "treasure", "items/" + id)
 		# Dug up with the wet sand at the water's edge where it breathes bubbles (Shellfish).
 		if float(item.get("burrows", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "dig", "materials/" + Mat.IDS[Mat.BEACH])
@@ -646,7 +650,7 @@ static func _has_function(item: Dictionary, fields: Array = FUNCTIONS) -> bool:
 	for f: String in fields:
 		var v: Variant = item.get(f)
 		if v is String and v != "" and v != "none" or v is bool and v or (v is float or v is int) and v > 0 \
-				or v is Array and not v.is_empty():
+				or v is Array and not v.is_empty() or v is Dictionary and not v.is_empty():
 			return true
 	return item.get("bedding", 1.0) > 1.0
 

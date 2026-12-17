@@ -11,6 +11,7 @@ const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
+const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -72,6 +73,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return chest()
 		"cellar_bin":
 			return cellar_bin()
+		"treasure_box":
+			return BottleArt.treasure_box()
 		"greenhouse":
 			return greenhouse()
 		"forge":
@@ -183,6 +186,8 @@ static func drop(model: String) -> VoxelModel:
 			return InsectArt.net()
 		"vane_arrow":
 			return vane_arrow()
+		"message_bottle":
+			return BottleArt.message_bottle()
 		"chime_swing":
 			return GardenArt.chime_swing()
 		"sundial_shadow":

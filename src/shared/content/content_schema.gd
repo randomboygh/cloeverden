@@ -552,6 +552,21 @@ const SCHEMAS := {
 		"burrows_by": {"type": "enum", "values": ["sea", "fresh"], "default": "sea"},
 		# How many of it such a cell gives when dug ([least, most]).
 		"burrows_count": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 10, "default": [1, 1]},
+		# A thing opened from the bag (the message bottle, Treasure.open): what it gives instead
+		# of itself; none: it is not opened.
+		"opens_to": {"type": "amounts", "of": "ref:items", "default": {}, "rel": "becomes", "via": "open"},
+		# A note that comes with its words (Treasure.open): the texts one of which it is given
+		# with, kept as its slot's text and read in the bag.
+		"notes": {"type": "list", "of": "string", "default": []},
+		# A piece of a map (Treasure.open): given with a spot this many cells away, [least,
+		# most], kept as its slot's text and marked on its holder's minimap and map; `treasure`
+		# is buried there (WorldData.buried), found by whoever digs there first.
+		"treasure_map": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 1000, "default": []},
+		"treasure": {"type": "ref:items", "soft": true, "default": "", "rel": "produces"},
+		# A chest found full (Treasure.fill): `loot_count` things, [least, most], each picked
+		# by these shares, a thing of a bundle left out of the world skipped.
+		"loot": {"type": "shares", "of": "ref:items", "soft": true, "default": {}, "rel": "produces"},
+		"loot_count": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 20, "default": [1, 1]},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
@@ -1357,7 +1372,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

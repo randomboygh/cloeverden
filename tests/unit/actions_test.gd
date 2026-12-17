@@ -6,6 +6,7 @@ extends "res://tests/unit/test_case.gd"
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
+const Treasure := preload("res://src/shared/game/treasure.gd")
 
 
 func run() -> void:
@@ -28,6 +29,7 @@ func run() -> void:
 	_test_snowman_melts()
 	_test_dye_sources()
 	_test_shellfish()
+	_test_message_bottle()
 
 
 func _test_felling() -> void:
@@ -959,3 +961,84 @@ func _test_shellfish() -> void:
 	actions.dig(who, [spot] as Array[Vector3i], 1.0)
 	_check(first >= 2 and first <= 3 and mussels.call() == first, "the cell breathing gives its 2–3 mussels when dug, sand put back none: %d, %d" % [first, mussels.call()])
 
+
+## The message bottle (Treasure, backlog 2г item 29): opened in the bag it gives the empty
+## bottle, a note with one of its texts and a piece of a map with a spot its `treasure_map`
+## away; a spot is on dry land, never in the water; dug there with the map in the bag the
+## traveller's chest comes up holding its 3–5 things and the map is spent, dug elsewhere
+## nothing.
+func _test_message_bottle() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			for y in 20:
+				w.set_cell(x, y, z, Mat.STONE)
+			if x < 24:
+				w.set_cell(x, 20, z, Mat.DIRT)
+				w.set_natural(x, 20, z, true)
+			else:
+				w.set_cell(x, 20, z, Mat.WATER)
+	var who := Who.new()
+	who.position = Vector3(12.5, 21.0, 24.5) * WorldData.CELL
+	who.inventory.add("resources:message_bottle", 1)
+	_check(Treasure.open(who, 0, w, null, null), "a bottle opens")
+	var note := -1
+	var map := -1
+	for i in who.inventory.slots.size():
+		var s = who.inventory.slots[i]
+		if s != null and s[0] == "resources:traveller_note":
+			note = i
+		elif s != null and s[0] == "resources:treasure_map":
+			map = i
+	_check(who.inventory.count("resources:message_bottle") == 0 and who.inventory.count("resources:glass_bottle") == 1
+		and note >= 0 and map >= 0, "the bottle gives the empty bottle, a note and a piece of a map: %s" % [who.inventory.slots])
+	var notes: Array = Items.get_item("resources:traveller_note").notes
+	_check(note >= 0 and Inventory.text_of(who.inventory.slots[note]) in notes, "the note comes with one of its texts")
+	var reach: Array = Items.get_item("resources:treasure_map").treasure_map
+	var at = Treasure.spot_of(who.inventory.slots[map]) if map >= 0 else null
+	var far := (Vector2(at) - Vector2(12, 24)).length() if at != null else -1.0
+	_check(at != null and far >= reach[0] - 1 and far <= reach[1] + 1, "the map's spot is %s cells away: %s" % [reach, far])
+	# On land half dry, half water: the spots are on the dry side, above the sea.
+	var dry := true
+	for k in 20:
+		var spot := Treasure.spot(w, null, null, Vector2i(12, 24), [4, 10])
+		dry = dry and spot.x < 24 and spot.x >= 0
+	_check(dry, "a spot is on dry land the world grew, never in the water")
+	_check(at != null and w.buried.get(at, "") == "resources:treasure_box", "opening the bottle buries the chest at the map's spot")
+	# Dug at a chest buried: it comes up with its things into the digger's bag, a map of the spot is spent.
+	w.buried.clear()
+	var cell := Vector3i(10, 20, 20)
+	w.buried[Vector2i(10, 20)] = "resources:treasure_box"
+	who.inventory.slots[map] = Inventory.stack("resources:treasure_map", 1, 0, null, Inventory.NORMAL, "10,20")
+	var actions := WorldActions.new(w, Clock.new(), Rules.new())
+	actions.dig(who, [Vector3i(16, 20, 30)] as Array[Vector3i], 1.0)
+	_check(who.inventory.count("resources:treasure_map") == 1 and who.inventory.count("resources:treasure_box") == 0,
+		"dug away from the cross, nothing comes up and the map stays")
+	actions.dig(who, [cell] as Array[Vector3i], 1.0)
+	var box := -1
+	for i in who.inventory.slots.size():
+		var s = who.inventory.slots[i]
+		if s != null and s[0] == "resources:treasure_box":
+			box = i
+	var held = who.inventory.contents(box) if box >= 0 else null
+	var things := 0
+	if held is Dictionary:
+		var inv := Inventory.new(4)
+		inv.from_dict(held)
+		for s in inv.slots:
+			things += int(s[1]) if s != null else 0
+	var count: Array = Items.get_item("resources:treasure_box").loot_count
+	_check(box >= 0 and who.inventory.count("resources:treasure_map") == 0 and things >= count[0] and things <= count[1]
+		and w.buried.is_empty(), "dug at the cross, the traveller's chest comes up with %d things (%s) and the map is spent" % [things, count])
+	# Whoever digs first finds it, map or not (the user's pick 2026-12-17); once dug, never again.
+	var other := Who.new()
+	w.buried[Vector2i(5, 5)] = "resources:treasure_box"
+	actions.dig(other, [Vector3i(6, 20, 5)] as Array[Vector3i], 1.0)
+	actions.dig(other, [Vector3i(5, 20, 5)] as Array[Vector3i], 1.0)
+	_check(other.inventory.count("resources:treasure_box") == 1, "one with no map digging there first finds the chest, once")
+	var saved := Treasure.to_saved(w)
+	w.buried[Vector2i(7, 9)] = "resources:treasure_box"
+	saved = Treasure.to_saved(w)
+	w.buried.clear()
+	Treasure.from_saved(w, saved + [["x", 1, "y"], [1, 2]])
+	_check(w.buried == {Vector2i(7, 9): "resources:treasure_box"}, "the chests buried are saved with the world, junk left out")
