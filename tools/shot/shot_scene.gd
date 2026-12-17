@@ -245,6 +245,8 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.player.position.x += shot.get("pan", 0) * CELL
 	if shot.has("giant_beds"):
 		places.giant_beds(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(0, 0, 48), shot.giant_beds)
+	if shot.has("weed_beds"):
+		places.weed_beds(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(0, 0, 48), shot.weed_beds)
 	if shot.has("stumps"):
 		# North-west of the spawn, as the pictured trees.
 		main.player.position = places.stumps(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),

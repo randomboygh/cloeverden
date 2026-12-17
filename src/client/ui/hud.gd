@@ -339,6 +339,8 @@ func _build_windows() -> void:
 	_tip_label = UiStyle.label()
 	_tip.add_child(_tip_label)
 	_tip.visible = false
+	action_tip = ActionTip.new()
+	add_child(action_tip)
 
 	_loading = _panel(self)
 	_loading_label = UiStyle.label()

@@ -143,6 +143,9 @@ const DEFAULTS := {
 	"ui_size": 2,
 	"control_size": 2,
 	"show_help": true,
+	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
+	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
+	"action_hints": true,
 	# The chat and the gestures in single player too (Hud.show_social); on a server
 	# they always show.
 	"solo_social": false,
