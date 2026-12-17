@@ -243,6 +243,53 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 	return true
 
 
+## How many cells up from its floor a training thing is hit by a blow or a shot (a dummy, a target).
+const TRAINING_HIGH := 3
+
+
+## The training thing (Placed.trains) filling cell `c`'s column within TRAINING_HIGH cells over its floor, {} for none:
+## what a blow or a shot through `c` meets (ActionsFight).
+func training_at(c: Vector3i) -> Dictionary:
+	for e: Dictionary in near(Vector2i(c.x, c.z), Vector2i(c.x, c.z)):
+		if not trains(e) or c.y < e.cell.y or c.y >= e.cell.y + TRAINING_HIGH:
+			continue
+		for k: Vector3i in cells_of(e):
+			if k.x == c.x and k.z == c.z:
+				return e
+	return {}
+
+
+## Shot `ammo` sticks in target `e` (Placed.is_target): false when it holds as many as its item's `target` already. The
+## target is set down anew with it, so every copy hears of it (removed, added) and draws it there (Props).
+func stick(e: Dictionary, ammo: String) -> bool:
+	var stuck: Array = e.get("stuck", [])
+	if not is_target(e) or stuck.size() >= int(Items.get_item(e.item).target):
+		return false
+	_renew_with(e, "stuck", stuck + [ammo])
+	return true
+
+
+## `who` takes back what sticks in target `e` into the bag (what does not fit lies at the feet). False with nothing
+## there.
+func pluck(who, e: Dictionary) -> bool:
+	var stuck: Array = e.get("stuck", [])
+	if stuck.is_empty():
+		return false
+	for id: String in stuck:
+		Inventory.give_or_lay(who, id, 1)
+	_renew_with(e, "stuck", [])
+	return true
+
+
+## Sets thing `e` down anew where it stands as its record says (a save's), with `key` of it set to `value`.
+func _renew_with(e: Dictionary, key: String, value: Variant) -> void:
+	var more := more_of(record(e))
+	more[key] = value
+	_forget(e)
+	put(e.item, e.cell, more)
+	world.note_edit(e.cell.x, e.cell.z)
+
+
 ## Sets a grave (one of the items with `grave` by chance: a cross, a headstone, a cairn;
 ## none without one) facing the camera's first turn (south) down where a death's sack
 ## lay at `at` (world units), saying who died there (`grave`, Character.grave_of): in the
@@ -326,7 +373,7 @@ func turn_sign(who, e: Dictionary) -> bool:
 func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
-		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0)})
+		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0), "stuck": e.get("stuck", [])})
 	world.note_edit(e.cell.x, e.cell.z)
 
 

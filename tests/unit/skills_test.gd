@@ -11,6 +11,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 func run() -> void:
@@ -27,6 +28,7 @@ func run() -> void:
 	_test_rebalance()
 	_test_herbalism()
 	_test_aim()
+	_test_training()
 
 
 ## Strength adds an even share of its `carry` to the carrying limit at each level, and a
@@ -437,3 +439,77 @@ func _test_aim() -> void:
 	who.vitals.stamina = who.vitals.MAX
 	who.skills.gain("hunt", Skills.need(Skills.of_role("hunt"), 10))
 	_check(ActionsFight.miss_chance(who, 1.0) < far * 0.5, "a skilled hunter misses far less")
+
+
+## Training things (backlog 2g item 13): a blow at a straw dummy and a shot that hits a straw target teach Hunting
+## half of what the same at a beast would, only below its `train_until` level; an arrow sticks in the target (as many
+## as its `target`, the rest fall at its foot), a save keeps them, a touch takes them back into the bag.
+func _test_training() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	var clock := Clock.new()
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = clock
+	actions.wildlife = life
+	actions.placed = placed
+	var who := Survivor.new()
+	who.at = Vector3(10.5, 1.0, 10.5) * WorldData.CELL
+	var dummy := placed.put("tools:straw_dummy", Vector3i(10, 1, 9))
+	var rec := Items.get_item("tools:straw_dummy")
+	_check(Placed.trains(dummy) and not Placed.is_target(dummy) and rec.trains == "hunt" and rec.train_share == 0.5
+		and rec.train_until == 4, "the dummy teaches Hunting at half, up to level 4")
+	var hunt := Skills.of_role("hunt")
+	var done := actions.strike(who)
+	var fist: float = Tools.of("").swing
+	_check(done.get("hit", false) and is_equal_approx(who.skills.points_of(hunt.id), fist * 0.5),
+		"a fist at the dummy teaches half a blow's points (%.2f)" % who.skills.points_of(hunt.id))
+	who.hands[0] = "tools:stone_axe"
+	_check(actions.strike(who).is_empty(), "an axe does not strike the dummy")
+	who.hands[0] = ""
+	who.skills.gain("hunt", Skills.need(hunt, 4) - who.skills.points_of(hunt.id))
+	var at_four: float = who.skills.points_of(hunt.id)
+	_check(actions.strike(who).get("hit", false) and who.skills.points_of(hunt.id) == at_four,
+		"at level 4 the dummy teaches nothing more")
+	placed.fall_apart(dummy)
+	# A target ahead to the north; a sure shot each time.
+	var points := SkillSet.new()
+	who.skills.take(points.to_dict(), false)
+	placed.put("tools:straw_target", Vector3i(10, 1, 3))
+	who.hands[0] = "tools:wooden_bow"
+	who.inventory.add("tools:wooden_bow", 1)
+	who.inventory.add("tools:arrow", 8)
+	_steady_shot(who)
+	done = actions.shoot(who)
+	var target: Dictionary = placed.at(Vector3i(10, 1, 3))
+	var bow: float = Items.get_item("tools:wooden_bow").swing
+	_check(done.get("hit", false) and target.get("stuck", []) == ["tools:arrow"] and who.inventory.count("tools:arrow") == 7
+		and is_equal_approx(who.skills.points_of(hunt.id), bow * 0.5),
+		"an arrow hits the target, sticks in it and teaches half (%s, %.2f)" % [target.get("stuck"), who.skills.points_of(hunt.id)])
+	for i in 6:
+		_steady_shot(who)
+		actions.shoot(who)
+	target = placed.at(Vector3i(10, 1, 3))
+	var lying := 0
+	for key: Variant in w.drops:
+		for d: Array in w.drops[key]:
+			lying += 1 if d[0] == "tools:arrow" else 0
+	_check(target.stuck.size() == 6 and lying == 1, "six stick in it, the seventh falls at its foot (%d, %d)" % [target.stuck.size(), lying])
+	var saved: Dictionary = Placed.record(target)
+	var copy := _placed(_flat(40))
+	copy.from_list([saved])
+	_check(copy.at(Vector3i(10, 1, 3)).get("stuck", []).size() == 6, "a save keeps the arrows stuck in it")
+	var had: int = who.inventory.count("tools:arrow")
+	_check(placed.pluck(who, target) and who.inventory.count("tools:arrow") == had + 6
+		and placed.at(Vector3i(10, 1, 3)).get("stuck", []).is_empty(), "a touch takes the arrows back into the bag")
+	_check(not placed.pluck(who, placed.at(Vector3i(10, 1, 3))), "with nothing in it a touch takes nothing")
+
+
+## Reseeds the dice so the next shot of `who` does not miss.
+func _steady_shot(_who) -> void:
+	for seed_i in 1000:
+		Dice.reseed(seed_i)
+		if Dice.unit() > 0.98:
+			Dice.reseed(seed_i)
+			return

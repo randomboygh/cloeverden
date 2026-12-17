@@ -3,6 +3,7 @@ extends "res://src/shared/game/actions_gather.gd"
 ## a player or an animal in front, and a shot of the weapon in hand.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Placed := preload("res://src/shared/game/placed_kinds.gd")
 ## The wait after the action button found nothing to do, in seconds.
 const IDLE_SWING := 0.3
 ## The animals (Wildlife) blows land on; null where there are none (a client's copy of
@@ -12,6 +13,8 @@ var wildlife
 ## blows and shots at them; none in a copy.
 var fights
 var people: Array = []
+## The things placed (Placed), for the training things a blow or a shot meets; null in a copy.
+var placed
 
 
 ## Nothing to work: the hand in use swings at the air (toward `at`, if finite), without
@@ -53,7 +56,9 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	if wildlife == null:
 		return {}
 	var a = wildlife.in_front(at, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
-	if a == null or not who.act("swing", "hunt"):
+	if a == null:
+		return _strike_dummy(who, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
+	if not who.act("swing", "hunt"):
 		return {}
 	var arm := Tools.weapon(who.held())
 	var t: Dictionary = arm if not arm.is_empty() else who.tool()
@@ -71,6 +76,52 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	# The animal struck, so the client draws it flinching (Creatures.flinch).
 	done.animal = a.id
 	return done
+
+
+## A blow of the hand in use of `who` (a weapon or the bare hand) at a straw dummy (Placed.trains, not a target) along
+## `way` within `reach` world units past the body: it teaches the dummy's skill (train). {} with none there or another
+## tool in the hand.
+func _strike_dummy(who, way: Vector2, reach: float) -> Dictionary:
+	var e := _dummy_ahead(who.position, way, reach)
+	var arm := Tools.weapon(who.held())
+	if e.is_empty() or arm.is_empty() and who.tool().tool != "hand":
+		return {}
+	var role: String = Items.get_item(e.item).trains
+	if not who.act("swing", role):
+		return {}
+	var t: Dictionary = arm if not arm.is_empty() else who.tool()
+	if t.tool != "hand":
+		who.use_tool()
+	var sk = who.get("skills")
+	train(who, e, t.swing)
+	var done := _work(t.swing * (sk.pace(role) if sk != null else 1.0), "", Placed.center(e))
+	done.hit = true
+	return done
+
+
+## The training thing that is no target (a dummy) along `way` from `at` within `reach` world units, {} for none.
+func _dummy_ahead(at: Vector3, way: Vector2, reach: float) -> Dictionary:
+	if placed == null or way == Vector2.ZERO:
+		return {}
+	var dir := way.normalized()
+	var steps := maxi(1, ceili((reach + CELL) / (CELL * 0.5)))
+	for i in range(1, steps + 1):
+		var p := at + Vector3(dir.x, 0.0, dir.y) * (CELL * 0.5 * i)
+		var e: Dictionary = placed.training_at(_cell_at(p + Vector3(0.0, CELL * 0.5, 0.0)))
+		if not e.is_empty() and not Placed.is_target(e):
+			return e
+	return {}
+
+
+## `who` trains at thing `e` (Placed.trains) for `seconds` of the same work at a beast: its skill gets its item's
+## `train_share` of them, only while below level `train_until`. False when it teaches nothing now.
+static func train(who, e: Dictionary, seconds: float) -> bool:
+	var rec := Items.get_item(e.item)
+	var sk = who.get("skills")
+	if sk == null or rec.get("trains", "") == "" or sk.level_of(rec.trains) >= int(rec.get("train_until", 0)):
+		return false
+	sk.gain(rec.trains, seconds * float(rec.get("train_share", 0.0)))
+	return true
 
 
 ## Animal `a` takes a blow of `power` from `who`, meeting it in `lands` seconds (see
@@ -220,6 +271,8 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	var steps := maxi(1, ceili(from.distance_to(to) / (CELL * 0.5)))
 	var end := to
 	var column := Vector2i(_cell_at(a.pos).x, _cell_at(a.pos).z) if a != null else Vector2i(1 << 30, 0)
+	# A straw target on the way takes the shot (Placed.is_target), as a beast does: it may miss it too.
+	var target := {}
 	for i in range(1, steps + 1):
 		var c := _cell_at(from.lerp(to, float(i) / steps))
 		if Vector2i(c.x, c.z) == column:
@@ -227,6 +280,13 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 		var m: int = world.get_cell(c.x, c.y, c.z)
 		if Mat.is_solid(m) and m != Mat.LEAVES:
 			end = from.lerp(to, float(i - 1) / steps)
+			a = null
+			foe = null
+			break
+		var e: Dictionary = placed.training_at(c) if placed != null else {}
+		if not e.is_empty() and Placed.is_target(e) and Dice.unit() >= miss_chance(who, from.distance_to(Placed.center(e)) / maxf(reach, 0.01)):
+			end = from.lerp(to, float(i - 1) / steps)
+			target = e
 			a = null
 			foe = null
 			break
@@ -248,11 +308,16 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	if a != null:
 		_wound(who, a, _blow(who, "hunt", item.power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, item.power, at)
-	world.add_drop(ammo, land, Dice.angle(), data)
-	drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))
+	if not target.is_empty():
+		train(who, target, item.swing)
+		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
+		land = fall_through(_cell_at(end))
+	if target.is_empty() or ammo == item.id or not placed.stick(target, ammo):
+		world.add_drop(ammo, land, Dice.angle(), data)
+		drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))
 	var done := _work(item.swing, "", end)
-	done.hit = a != null or struck
-	var flies_to := end if up else land
+	done.hit = a != null or struck or not target.is_empty()
+	var flies_to := end if up or not target.is_empty() else land
 	done.shot = [ammo, from, flies_to, from.distance_to(flies_to) / SHOT_SPEED]
 	if a != null:
 		done.animal = a.id

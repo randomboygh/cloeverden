@@ -373,7 +373,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "text" for a sign written, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "stuck" what sticks in a target (Placed.stick), "text" for a sign written, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -403,6 +403,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.top = e.top.duplicate()
 	else:
 		d.erase("top_lit")
+	if not e.get("stuck", []).is_empty():
+		d.stuck = e.stuck.duplicate()
 	if e.get("text", "") != "":
 		d.text = e.text
 	if e.has("grave"):
@@ -668,6 +670,16 @@ static func is_vane(e: Dictionary) -> bool:
 ## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).
 static func is_chime(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("chime", 0.0) > 0.0
+
+
+## Whether `e` teaches a skill by blows or shots at it (its item's `trains`: a straw dummy, a straw target).
+static func trains(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("trains", "") != ""
+
+
+## Whether `e` is a target: shots hit it and stick in it (its item's `target`, how many).
+static func is_target(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("target", 0) > 0
 
 
 ## Whether `e` is a sundial (its item's `sundial`).

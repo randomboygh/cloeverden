@@ -20,7 +20,10 @@ bedding; the body in one is under a roof (no rain or snow wets it, warmer, sleep
 sleeper, and it is no place to come back at. A weather vane (`vane`, one cell) turns its arrow to where the wind
 comes from; a touch tells the wind and warns of a downpour, thunderstorm, hail or blizzard about half a day ahead. Garden decor: a wind
 chime (`chime`, one cell) swings its tubes in the wind and rings softly, heard only near it, the more often the harder it
-blows; a sundial (`sundial`, 2×2, never turned) casts a shadow that follows the sun, and a touch tells the hour. Farming: a hoe (stone, copper, iron;
+blows; a sundial (`sundial`, 2×2, never turned) casts a shadow that follows the sun, and a touch tells the hour. Training: a straw
+target (2×2) takes shots of a bow, a sling or a spear, and a straw dummy (one cell) blows of a weapon or the fists; both
+teach Hunting at half a beast's points up to level 4 (`trains`, `train_share`, `train_until`); arrows and stones stick in
+the target (`target`, up to 6) till a touch takes them back. Farming: a hoe (stone, copper, iron;
 `tool: hoe`, `area` cells per swing) digs grass and earth into a bed, a watering can (an empty one is filled at fresh
 water, a full one is `tool: can`, `durability` waterings, `empties_to`) waters a bed, a sickle (`tool: sickle`) reaps
 ripe crops from several beds per swing. Stone, wooden, copper, bronze, iron and steel axe, pickaxe, shovel, sword and scythe, torch and tar
@@ -41,6 +44,7 @@ content/tools/
   weather_vane/                  a pole on one cell: its arrow turns to the wind, a touch tells the wind and a storm about half a day ahead (`vane`)
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)
+  training/                     a straw target (2×2) and a straw dummy (one cell) that teach Hunting (`trains`, `target`)
   bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/

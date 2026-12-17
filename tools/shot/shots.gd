@@ -1471,6 +1471,17 @@ const SHOTS := {
 	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
 		"frames_every": 90, "frames_ms": 0},
+	# Training (tools/training): straw targets with arrows and sling stones stuck in them and a straw dummy beside the
+	# player; grass hidden. `training-turned`: the same seen from the east (turned targets).
+	"training": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "put": [["tools:straw_target", [-4.0, -3.0], {"stuck": ["tools:arrow", "tools:arrow", "tools:arrow"]}],
+		["tools:straw_target", [0.0, -3.0], {"stuck": ["tools:arrow", "tools:sling_stone", "tools:arrow", "tools:sling_stone", "tools:arrow", "tools:arrow"]}],
+		["tools:straw_dummy", [3.0, -2.0]]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	"training-turned": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "turn": 2, "put": [["tools:straw_target", [-3.0, -3.0], {"stuck": ["tools:arrow", "tools:arrow", "tools:arrow"]}],
+		["tools:straw_dummy", [2.0, -2.0]]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	"vane-turn": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 3,
 		"wind": PI * 0.75, "gust": 0.3, "put": [["tools:weather_vane", [3.0, -3.0]], ["tools:weather_vane", [-3.0, -2.0]]]},
 	# The evening before a storm: a red sunset; beside it an ordinary one.
