@@ -16,9 +16,6 @@ const SACK_DARK := Color(0.52, 0.4, 0.26)
 const STITCH := Color(0.22, 0.16, 0.12)
 const PAINT_RED := Color(0.72, 0.2, 0.16)
 const PAINT_WHITE := Color(0.9, 0.88, 0.8)
-const PAINT_BLACK := Color(0.16, 0.15, 0.15)
-const PAINT_BLUE := Color(0.25, 0.45, 0.72)
-const PAINT_GOLD := Color(0.95, 0.78, 0.25)
 
 ## The middle of the target's face (voxels): Props could stick what hit it round here.
 const TARGET_MIDDLE := Vector3(7.5, 15.5, 9.0)
@@ -27,9 +24,8 @@ const TARGET_RADIUS := 6.5
 
 
 ## A straw target on two by two cells, facing south: a round mat of coiled straw three voxels thick, leaning a little back,
-## on two front legs and a back prop; the face painted in rings (`look` "plain": red rings on the straw,
-## "bright": gold, red, blue, black and white).
-static func target(look := "plain") -> VoxelModel:
+## on two front legs and a back prop; the face painted in red and white rings.
+static func target() -> VoxelModel:
 	var m := VoxelModel.new()
 	var mid := TARGET_MIDDLE
 	# The legs: two in front, splayed, a prop behind them to the north.
@@ -56,7 +52,7 @@ static func target(look := "plain") -> VoxelModel:
 			var straw: Color = [STRAW, STRAW_LIGHT, STRAW_DARK][coil]
 			for z in range(7 - back, 10 - back):
 				m.set_voxel(Vector3i(x, y, z), STRAW_DARK if d > r - 1.0 else straw)
-			m.set_voxel(Vector3i(x, y, 10 - back), _face(look, d, r, straw))
+			m.set_voxel(Vector3i(x, y, 10 - back), _face(d, r, straw))
 	# A cord bound round the rim, top and bottom.
 	for y in [int(mid.y + r), int(mid.y - r) + 1]:
 		m.set_voxel(Vector3i(7, y, 10 if y < mid.y else 9), CORD)
@@ -64,26 +60,16 @@ static func target(look := "plain") -> VoxelModel:
 	return m
 
 
+## The rings of a target's face (the user's pick of eight, 2026-12-17: red and white): bands from the middle out, each
+## [its outer radius in voxels, its colour]; past the last one the straw.
+const RINGS := [[1.2, PAINT_RED], [2.4, PAINT_WHITE], [3.6, PAINT_RED], [4.8, PAINT_WHITE], [5.9, PAINT_RED]]
+
+
 ## The colour of a target's face `d` voxels from its middle.
-static func _face(look: String, d: float, r: float, straw: Color) -> Color:
-	if look == "bright":
-		if d < 1.2:
-			return PAINT_GOLD
-		if d < 2.4:
-			return PAINT_RED
-		if d < 3.6:
-			return PAINT_BLUE
-		if d < 4.8:
-			return PAINT_BLACK
-		if d < r - 0.6:
-			return PAINT_WHITE
-		return STRAW_DARK
-	if d < 1.2:
-		return PAINT_RED
-	if d > 2.4 and d < 3.4:
-		return PAINT_RED
-	if d > 4.8 and d < 5.6:
-		return PAINT_RED
+static func _face(d: float, r: float, straw: Color) -> Color:
+	for band: Array in RINGS:
+		if d < band[0]:
+			return band[1]
 	return STRAW_DARK if d > r - 0.6 else straw
 
 

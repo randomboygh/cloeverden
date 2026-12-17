@@ -15,19 +15,6 @@
   train_share: 0.5
   train_until: 4
   target: 6
-- id: straw_target_bright
-  title: "[tools.items.straw_target]"
-  description: "[tools.items.straw_target.about]"
-  category: furniture
-  weight: 8.0
-  stack: 1
-  icon: target
-  model: target_bright
-  prop: target_bright
-  trains: hunt
-  train_share: 0.5
-  train_until: 4
-  target: 6
 - id: straw_dummy
   title: "[tools.items.straw_dummy]"
   description: "[tools.items.straw_dummy.about]"

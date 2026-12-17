@@ -92,8 +92,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
-		"target", "target_bright":
-			return TrainingArt.target("bright" if (model + kind).ends_with("bright") else "plain")
+		"target":
+			return TrainingArt.target()
 		"dummy":
 			return TrainingArt.dummy()
 		"rain_barrel":
