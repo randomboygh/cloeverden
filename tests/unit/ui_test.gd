@@ -123,6 +123,14 @@ func _test_bench_freezes() -> void:
 	_check(Benchmark._marks(r).begins_with(" · 1 freezes over 112 ms, 140 ms: 140 chunks"),
 		"and the report says when the line was raised: %s" % Benchmark._marks(r))
 	_check(Benchmark._summed([]).fps == 0.0 and Benchmark._summed([]).frames == 0, "no frames, no rate")
+	# A freeze's marks say what they say (their frame's PerfPanel.marks_now, cut), the tap's not: the case names it.
+	var tapped: Array = row.call(88.1, "browser")
+	tapped[7] = ["rest: input", "tap"]
+	tapped.append_array([0.0, 0.0, {"rest: input": "85.3 of 88.1 ms", "tap": "lift bag/hand1"}])
+	fast[-1] = tapped
+	var said := Benchmark._marks(Benchmark._summed(fast))
+	_check(said == " · 1 freezes, 88 ms: 88 browser after rest: input 85.3 of 88.1 ms, tap",
+		"a freeze's line tells what its marks say: %s" % said)
 	_test_bench_screen_rate()
 
 
@@ -337,6 +345,21 @@ func _test_bench_ever_light() -> void:
 	plain.free()
 	_check(graphics.has(name) and graphics.find("forest, day") < graphics.find(name) and not general.has(name)
 		and not other.has(name), "the light of no energy put out in the graphics' run alone: %s / %s" % [graphics, other])
+	# And by the campfire at night in the shadows' run, where from «высокое» every light casts its own shadow (a PC's
+	# GPU +6 ms there from v0.5.1379 to v0.5.1434).
+	var fire := "fire, night: light of no energy off"
+	lit = Benchmark.new(_BenchLitGame.new())
+	lit._cheats = true
+	lit._kinds = ["shadows"]
+	var shadows: Array = names_of.call(lit)
+	lit.free()
+	plain = Benchmark.new(_BenchGame.new())
+	plain._cheats = true
+	plain._kinds = ["shadows"]
+	var plain_shadows: Array = names_of.call(plain)
+	plain.free()
+	_check(shadows.has(fire) and shadows.find("fire, night") < shadows.find(fire) and not shadows.has(name)
+		and not plain_shadows.has(fire), "the campfire's night without it in the shadows' run: %s" % [shadows])
 
 
 ## The benchmark's cases with the shaders changed (BenchShaders): the stencil marks taken out of every shader, the
@@ -571,11 +594,46 @@ func _test_bench_switches() -> void:
 	perf._frame_at = 2001100
 	perf._rest_split(136.3)
 	var unstamped := perf.marks_now()
-	perf.free()
+	perf._marks.clear()
 	_check(deferred == {"rest: physics": "71.0 of 74.0 ms"} and input == {"rest: input": "69.0 of 74.0 ms"}
 		and end == {"rest: frame end": "74.0 of 74.0 ms"} and usual.is_empty() and unstamped.is_empty(),
 		"a long time between the frames says where it went, a usual one or one mostly before the stamps nothing: %s %s %s %s %s"
 		% [deferred, input, end, usual, unstamped])
+	# A tap's handler timed (begin_handler) is a piece of its own: when it took the time, its own mark tells it with its
+	# longest steps (the time in none as «other»); a quick one is not marked, and the input's time is without it.
+	perf._input_at = 2001000
+	perf._physics_at = 2070000
+	perf._frame_at = 2074000
+	perf.handled("bag tap", 2002000, 2068000, {"window": 1000, "figure": 60000, "hotbar": 500, "action name": 20})
+	perf._rest_split(74.0)
+	var slow_tap := perf.marks_now()
+	perf._marks.clear()
+	perf.handled("bag tap", 2002000, 2003000, {"window": 900})
+	perf._rest_split(74.0)
+	var quick_tap := perf.marks_now()
+	perf._marks.clear()
+	_check(slow_tap == {"bag tap": "66.0 ms: figure 60.0, other 4.5, window 1.0"}
+		and quick_tap == {"rest: input": "68.0 of 74.0 ms"},
+		"a tap's handler that took the time tells its steps, a quick one leaves the input's: %s %s" % [slow_tap, quick_tap])
+	# Its steps are timed without the steps inside them, only while a handler is timed.
+	perf.step_in("window")
+	var idle: bool = perf._open_steps.is_empty()
+	perf.begin_handler("bag tap")
+	perf._handling_from -= 20000
+	perf.step_in("window")
+	perf._open_steps[-1][1] -= 10000
+	perf.step_in("figure")
+	perf._open_steps[-1][1] -= 6000
+	perf.step_out()
+	perf.step_out()
+	var steps: Dictionary = perf._steps.duplicate()
+	perf.end_handler()
+	var told: String = perf.marks_now().get("bag tap", "")
+	perf._marks.clear()
+	_check(idle and steps.figure >= 6000 and steps.window >= 4000 and steps.window < 6000 and perf._handler[2] == "bag tap"
+		and perf._handling == "" and told.begins_with("20.") and told.contains("figure 6.") and told.contains("window 4."),
+		"a handler's steps are timed each without those inside it: %s %s" % [steps, told])
+	perf.free()
 
 
 ## The saved-worlds list says when a world was played in words.

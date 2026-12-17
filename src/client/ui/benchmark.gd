@@ -102,6 +102,10 @@ const SIDE_MS := 700
 ## freeze, set apart, and most cases came out at 0 fps.
 const FREEZE_MS := 50.0
 const FREEZE_TIMES := 2.0
+## What a mark says in a freeze's line is cut to this many characters (_said); the tap's mark (PerfPanel.TAP) says the
+## control under it, which the case names already, so its say is left out.
+const SAID_MOST := 60
+const TAP_MARK := "tap"
 ## The parts of the game's code held to the chunks' budgets (Main: the world made round the players, the chunks
 ## built): «budgeted» in a case's line (_budgeted).
 const BUDGETED := ["world", "chunks"]
@@ -1423,7 +1427,7 @@ static func _summed(rows: Array) -> Dictionary:
 		total += ms
 		if ms > freeze_at:
 			freeze_total += ms
-			freezes.append([ms, row[6], row[7]])
+			freezes.append([ms, row[6], row[7], _said(row[7], row[10] if row.size() > 10 else {})])
 			continue
 		smooth += 1
 		smooth_total += ms
@@ -1765,7 +1769,7 @@ func _delta(r: Dictionary, base: Dictionary) -> String:
 
 
 ## The freezes timed, if any: how many, how long in all, and the longest few, each with
-## its biggest part and what came before it ("1210 drawing after shaders").
+## its biggest part and what came before it, with what each mark says ("1210 drawing after shaders 3 in 1180 ms").
 static func _marks(r: Dictionary) -> String:
 	if r.freezes == 0:
 		return ""
@@ -1773,10 +1777,22 @@ static func _marks(r: Dictionary) -> String:
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var each := []
 	for f: Array in list.slice(0, 3):
-		each.append("%d %s%s" % [roundi(f[0]), f[1] if f[1] != "" else "?", " after " + ", ".join(f[2]) if not f[2].is_empty() else ""])
+		var told: Array = f[3] if f.size() > 3 else f[2]
+		each.append("%d %s%s" % [roundi(f[0]), f[1] if f[1] != "" else "?", " after " + ", ".join(told) if not told.is_empty() else ""])
 	var over: float = r.get("freeze_at", FREEZE_MS)
 	return " · %d freezes%s, %d ms: %s" % [r.freezes, " over %d ms" % roundi(over) if over > FREEZE_MS else "",
 		roundi(r.freeze_ms), "; ".join(each)]
+
+
+## The marks `names` of a freeze, each with what it says in `said` (its frame's PerfPanel.marks_now) cut to SAID_MOST
+## characters: «rest: input 85.3 of 88.1 ms» tells how much of the freeze the input took (a PC's tap in the bag,
+## 2026-12-17). Not the tap's: the control under it, which the case names already.
+static func _said(names: Array, said: Dictionary) -> Array:
+	var out := []
+	for m: String in names:
+		var what: String = said.get(m, "") if m != TAP_MARK else ""
+		out.append(m + (" " + what.left(SAID_MOST) if what != "" else ""))
+	return out
 
 
 static func _look(r: Dictionary, base: Dictionary) -> String:
