@@ -53,6 +53,9 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				return session.music.join(who, _player(args[0]), _now())
 		Protocol.PLAY_STOP:
 			return session.music.stop(who)
+		Protocol.TIME:
+			if args.is_empty():
+				return _now()
 		Protocol.KITE:
 			return Kites.toggle(who)
 		Protocol.CREW_JOIN:

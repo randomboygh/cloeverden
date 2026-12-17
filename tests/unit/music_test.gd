@@ -9,6 +9,8 @@ const Character := preload("res://src/shared/game/character.gd")
 const NoteGrid := preload("res://src/client/ui/note_grid.gd")
 const PianoKeys := preload("res://src/client/ui/piano_keys.gd")
 const MusicWindow := preload("res://src/client/ui/music_window.gd")
+const Instruments := preload("res://src/client/audio/instruments.gd")
+const ServerTime := preload("res://src/client/net/server_time.gd")
 
 
 ## Someone holding a thing, as a rule asks of them.
@@ -38,6 +40,21 @@ class Musician:
 		return false
 
 
+## The game as Instruments asks of it: over a socket (no host), the sound still locked.
+class Game:
+	var host = null
+	var net = null
+	var player = null
+	var others = null
+	var sound := {"unlocked": false, "mute": true}
+	var link := Link.new()
+
+
+class Link:
+	func my_id(_none: int) -> int:
+		return 1
+
+
 ## The fires set down, as Music asks of Placed.
 class Fires:
 	var fires: Array = []
@@ -52,6 +69,8 @@ class Fires:
 func run() -> void:
 	_test_presets()
 	_test_play_and_join()
+	_test_server_time()
+	_test_heard_in_time()
 	_test_fire_rest()
 	_test_saved()
 	_test_grid()
@@ -103,6 +122,65 @@ func _test_play_and_join() -> void:
 	var end := 10.0 + Melody.seconds(music.playing[1].melody) + 1.0
 	music.step(players, end, null)
 	_check(music.playing.is_empty() and lead.gesture == "", "the melody ends at its end")
+
+
+## The server's clock as a client reads it: the quickest answer of the last ones is believed
+## (half the way there, half back), the slow ones' jitter counts for nothing.
+func _test_server_time() -> void:
+	var c := ServerTime.new()
+	_check(not c.known() and is_nan(c.local_of(5.0)), "not known before an answer")
+	# The server's clock is 100 s ahead; the network takes 40 ms each way, now and then 300.
+	c.take(10.0, 10.6, 110.3)
+	c.take(20.0, 20.08, 120.04)
+	c.take(30.0, 30.5, 130.1)
+	_check(c.known() and is_equal_approx(c.offset(), 100.0), "the quickest answer tells the offset: %s" % c.offset())
+	_check(is_equal_approx(c.local_of(150.0), 50.0), "a server's second on this clock")
+	for i in ServerTime.KEEP:
+		c.take(40.0 + i, 40.2 + i, 140.1 + i + 0.05)
+	_check(c.samples.size() == ServerTime.KEEP and is_equal_approx(c.offset(), 100.05),
+		"only the last %d answers are kept: %s" % [ServerTime.KEEP, c.offset()])
+	c.take(5.0, 4.0, 1.0)
+	_check(c.samples.size() == ServerTime.KEEP and is_equal_approx(c.offset(), 100.05), "an answer before its question is none")
+
+
+## Two clients hear a melody and one joined to it at the same step whatever their delay:
+## its start comes from the server's clock, not from when the message came; one heard
+## before the clock was known is put right once it is; a game paused meanwhile goes on
+## where the melody is (real time, not frames).
+func _test_heard_in_time() -> void:
+	var parent := Node.new()
+	var m: Dictionary = Music.presets()[0]
+	var now := ServerTime.now()
+	var starts := []
+	# The server's clock 1000 s ahead of each client; one 30 ms away, the other 400 ms.
+	for delay in [0.03, 0.4]:
+		var g := Game.new()
+		var ins = Instruments.new(g, parent)
+		ins.clock.take(now - 1.0, now - 1.0 + 2.0 * delay, 1000.0 + now - 1.0 + delay)
+		# The lead began 3 s ago by the server; the message says so `delay` late.
+		ins.heard(7, "tools:pipe", m, "main", 3.0 - delay, 0, 1000.0 + now - 3.0)
+		# A mate joined them later: the same start, told later still.
+		ins.heard(8, "tools:drum", m, "drum", 3.0 - delay, 7, 1000.0 + now - 3.0)
+		starts.append([ins.shows[7].start, ins.shows[8].start, ins.step_of(7), ins.step_of(8)])
+	_check(absf(starts[0][0] - (now - 3.0)) < 0.001 and absf(starts[1][0] - (now - 3.0)) < 0.001,
+		"the melody started at the same moment on both clients, whatever their delay: %s" % [starts])
+	_check(starts[0][0] == starts[0][1] and starts[1][0] == starts[1][1] and absi(starts[0][2] - starts[1][3]) <= 1,
+		"the one joined to it plays the same step as the lead: %s" % [starts])
+	var late := Instruments.new(Game.new(), parent)
+	late.heard(7, "tools:pipe", m, "main", 1.0, 0, 1000.0 + now - 1.4)
+	_check(not late.shows[7].timed and absf(late.shows[7].start - (now - 1.0)) < 0.01,
+		"before the server's clock is known the message's seconds time it")
+	late.clock.take(now - 0.02, now, 1000.0 + now - 0.01)
+	late.update(0.0)
+	_check(late.shows[7].timed and absf(late.shows[7].start - (now - 1.4)) < 0.01,
+		"once it is known the melody is put where it is by it: %s" % late.shows[7].start)
+	var paused := Instruments.new(Game.new(), parent)
+	paused.heard(7, "tools:pipe", m, "main", 0.0)
+	var start: float = paused.shows[7].start
+	paused.update(10.0)
+	paused.update(0.0)
+	_check(paused.shows[7].start == start, "frames' times do not move it: real time does")
+	parent.free()
 
 
 func _test_fire_rest() -> void:
