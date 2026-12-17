@@ -287,7 +287,7 @@ func take_up(who, e: Dictionary) -> bool:
 		Inventory.give_or_lay(who, e.wreath, 1)
 	for id: String in e.get("top", []):
 		if id != "":
-			Inventory.give_or_lay(who, id, 1)
+			Inventory.give_or_lay(who, taken_as(id), 1)
 	# A door or a window taken out of a wall leaves ghost blocks of the wall's in its hole
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}

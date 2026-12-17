@@ -1016,6 +1016,8 @@
 "[field.items.wilts.about]": "Game days it stays fresh on a table before it wilts by itself."
 "[field.items.wilts_to]": "Wilted"
 "[field.items.wilts_to.about]": "What it becomes on a table once wilted."
+"[field.items.cleared_to]": "Taken off as"
+"[field.items.cleared_to.about]": "Taken off a table, it goes back into the bag as this."
 "[field.items.grave]": "Grave"
 "[field.items.grave.about]": "A cross where someone died"
 "[field.items.spoils]": "Spoils"

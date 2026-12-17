@@ -380,6 +380,13 @@ static func beside(n: int) -> Array[Vector3i]:
 const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "honey": 0.01, "bloom": 0.01}
 
 
+## What thing `id` on a table goes back into the bag as: its `cleared_to` (a wilted vase emptied, its pot), else
+## itself.
+static func taken_as(id: String) -> String:
+	var to: String = Items.get_item(id).get("cleared_to", "")
+	return Items.get_item(to).id if to != "" else id
+
+
 static func record(e: Dictionary) -> Dictionary:
 	var c: Vector3i = e.cell
 	var d := {"item": e.item, "cell": [c.x, c.y, c.z]}

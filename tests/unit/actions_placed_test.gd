@@ -863,6 +863,10 @@ func _test_table_wilt(placed: Placed) -> void:
 	_check(Placed.top_thing(table, 0) == "tools:wilted_vase" and Placed.top_thing(table, 1) == "tools:table_jug",
 		"the vase has wilted, the jug is as it was: %s" % [table.top])
 	_check(placed.wilt(100.0).is_empty() and Placed.top_thing(table, 0) == "tools:wilted_vase", "the wilted vase stays")
+	var who := Who.new()
+	who.position = Vector3(31.5, 1.0, 22.5) * WorldData.CELL
+	_check(placed.tap_top(who, table, Vector3i(30, 1, 20)) and who.inventory.count("tools:pot") == 1
+		and who.inventory.count("tools:wilted_vase") == 0, "taken off the table, the wilted vase gives back only its pot")
 
 
 

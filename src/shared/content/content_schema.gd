@@ -290,6 +290,8 @@ const SCHEMAS := {
 		# by itself (Placed.wilt); 0 never.
 		"wilts": {"type": "float", "min": 0.0, "default": 0.0},
 		"wilts_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# Taken off a table, it goes back into the bag as this instead (a wilted vase emptied gives its pot).
+		"cleared_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# A cross (core): set down by the world where a death's sack was once its days are up,
 		# telling who died there to those near, like a sign (Placed.put_grave); never in a bag.
 		"grave": {"type": "bool", "default": false},

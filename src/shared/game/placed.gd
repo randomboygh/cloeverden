@@ -292,7 +292,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 	elif Items.get_item(there).get("top_light", 0.0) > 0.0:
 		lit ^= 1 << slot
 	else:
-		if who.give(there, 1) < 1:
+		if who.give(taken_as(there), 1) < 1:
 			who.nag("full", "[the_bag_is_full]")
 			return false
 		top[slot] = ""

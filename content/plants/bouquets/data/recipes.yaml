@@ -1,5 +1,5 @@
 # A bouquet of wild flowers tied with fibre, a wreath of wild flowers, a vase of
-# flowers of a bouquet in a fired pot, and the pot back from a vase whose flowers wilted (tools/tableware).
+# flowers of a bouquet in a fired pot (tools/tableware; wilted, its pot comes back off the table).
 - id: bouquet
   title: "[plants.recipes.bouquet]"
   makes: bouquet
@@ -19,8 +19,3 @@
   level: 1
   needs: {tools:pot: 1, bouquet: 1}
   time: 2
-- id: pot_from_wilted_vase
-  title: "[plants.recipes.pot_from_wilted_vase]"
-  makes: tools:pot
-  needs: {tools:wilted_vase: 1}
-  time: 1

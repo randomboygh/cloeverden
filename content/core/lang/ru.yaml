@@ -1016,6 +1016,8 @@
 "[field.items.wilts.about]": "Сколько игровых дней стоит свежим на столе, пока само не завянет."
 "[field.items.wilts_to]": "Увядшее"
 "[field.items.wilts_to.about]": "Во что превращается на столе, когда завянет."
+"[field.items.cleared_to]": "Со стола возвращается как"
+"[field.items.cleared_to.about]": "Снятое со стола, возвращается в сумку вот этим."
 "[field.items.grave]": "Могила"
 "[field.items.grave.about]": "Крест на месте смерти"
 "[field.items.spoils]": "Портится"
