@@ -1697,16 +1697,6 @@ const ICONS := {
 		"ww........",
 	],
 	# Bandage: a cross.
-	# A book open, its lines (the bag's «Читать» / «Писать», Books).
-	"act_read": [
-		"wwww.wwww",
-		"w..w.w..w",
-		"wwww.wwww",
-		"w..w.w..w",
-		"wwww.wwww",
-		".www.www.",
-		"....w....",
-	],
 	"act_heal": [
 		"...www...",
 		"...www...",

@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 256 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 71 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Crafting (`craft`) | 257 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 72 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 89 | Campfire, Smokehouse, Kiln |
 
@@ -81,6 +81,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Compost bin `plants:compost_bin` | Compost bin ×1 | Planks ×6, Branch ×4, Cord ×2 | — | Workbench | — | 10 s | Farm 2 | 5 | 1. Primitive tools | — |
 | Grass bedding `tools:grass_mat` | Grass bedding ×1 | Fiber ×10, Cord ×2 | — | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | — | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
+| Blank book `tools:blank_book` | Blank book ×1 | Paper ×6, Leather ×1, Cloth ×1 | — | Workbench | — | 6 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | — | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
 | Pumpkin lantern `plants:pumpkin_lantern` | Pumpkin lantern ×1 | Pumpkin ×1, Tallow candle ×1 | — | hands | knife | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Pumpkin scarecrow `plants:pumpkin_scarecrow` | Pumpkin scarecrow ×1 | Planks ×2, Fiber ×6, Cloth ×2, Pumpkin ×1 | — | Workbench | — | 12 s | Farm 2 | 7 | 2. Wood, bone and leather | — |
@@ -303,6 +304,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Salted fish `animals:salted_fish_from_tench` | Salted fish ×2 | Tench ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_burbot`, Salted fish `animals:salted_fish_from_perch`, Fish in vinegar `plants:salted_fish_from_roach`, Fish in vinegar `plants:salted_fish_from_pike`, Fish in vinegar `plants:salted_fish_from_salmon`, Fish in vinegar `plants:salted_fish_from_cod`, Fish in vinegar `plants:salted_fish_from_parrotfish`, Fish in vinegar `plants:salted_fish_from_catfish`, Fish in vinegar `plants:salted_fish_from_burbot`, Fish in vinegar `plants:salted_fish_from_tench`, Fish in vinegar `plants:salted_fish_from_perch` |
 | Salted fish `animals:salted_fish_from_perch` | Salted fish ×2 | Perch ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_burbot`, Salted fish `animals:salted_fish_from_tench`, Fish in vinegar `plants:salted_fish_from_roach`, Fish in vinegar `plants:salted_fish_from_pike`, Fish in vinegar `plants:salted_fish_from_salmon`, Fish in vinegar `plants:salted_fish_from_cod`, Fish in vinegar `plants:salted_fish_from_parrotfish`, Fish in vinegar `plants:salted_fish_from_catfish`, Fish in vinegar `plants:salted_fish_from_burbot`, Fish in vinegar `plants:salted_fish_from_tench`, Fish in vinegar `plants:salted_fish_from_perch` |
 | Leather `materials:leather` | Leather ×1 | Hide ×1, Fat ×1 | — | Drying rack | — | 12 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
+| Paper `materials:paper` | Paper ×2 | Fiber ×4 | — | Drying rack | — | 8 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
 | Puffball powder `plants:puffball_powder` | Puffball powder ×2 | Puffball ×1 | — | Drying rack | — | 8 s | Herbalism 4 | 4 | 2. Wood, bone and leather | — |
 | Plank of driftwood `resources:planks_from_driftwood` | Planks ×1 | Driftwood ×1 | — | Workbench | axe | 2 s | — | 4 | 1. Primitive tools | Planks `tools:planks` |
 | Dried seaweed `resources:dried_seaweed` | Dried seaweed ×1 | Seaweed ×2 | — | Drying rack | — | 6 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
