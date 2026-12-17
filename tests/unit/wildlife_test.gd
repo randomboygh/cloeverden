@@ -135,6 +135,7 @@ func _test_wildlife() -> void:
 	_test_net(w)
 	_test_fish_trap(w)
 	_test_crayfish_trap(w)
+	_test_ponds(w)
 	_test_attacks(w)
 	_test_clover()
 
@@ -1980,3 +1981,107 @@ func _test_clover() -> void:
 		if to != null and life._loved_at(rabbit, to):
 			found += 1
 	_check(found >= 15, "a rabbit looking about goes to the clover (%d of 20)" % found)
+
+
+## A fish pond (backlog 2г item 18): a pit filled bucket by bucket, a level at once; a caught fish let out swims
+## there as the player's, bites at any hour, is scooped out with a net, has young in spring with room, and dies
+## in water frozen shallow. A sea fish goes into no pond, a trophy is not let go.
+func _test_ponds(w: WorldData) -> void:
+	const Fishing := preload("res://src/shared/game/fishing.gd")
+	var px := 120
+	var pz := 40
+	for z in range(pz - 4, pz + 10):
+		for x in range(px - 4, px + 10):
+			for y in range(2, 5):
+				w.set_cell(x, y, z, Mat.DIRT)
+	for z in range(pz, pz + 4):
+		for x in range(px, px + 4):
+			w.set_cell(x, 5, z, Mat.AIR)
+			w.set_cell(x, 4, z, Mat.AIR)
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	life.density = 0.0
+	var who := Who.new()
+	who.position = Vector3(px + 1.5, 6.0, pz + 4.5) * WorldData.CELL
+	who.facing = Vector2i(0, -1)
+	life.people = [who]
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	actions.people = [who]
+	who.item = "tools:bucket_full"
+	_check(actions.pit_cells(who).size() == 16 and actions.pond_kind(who) == "pour", "the pit's bottom level in front takes water")
+	var emptied := 0
+	for i in 32:
+		who.inventory.add("tools:bucket_full", 1)
+		actions.pour(who)
+		emptied += who.inventory.remove("tools:bucket", 1)
+		if i == 14:
+			_check(w.get_cell(px, 4, pz) == Mat.AIR, "a level waits for all its buckets")
+		if i == 15:
+			_check(w.get_cell(px, 4, pz) == Mat.WATER and w.get_cell(px + 3, 4, pz + 3) == Mat.WATER
+				and w.get_cell(px, 5, pz) == Mat.AIR, "and then fills at once")
+	_check(w.get_cell(px + 2, 5, pz + 1) == Mat.WATER and emptied == 32
+		and who.inventory.count("tools:bucket_full") == 0, "two levels make a pond two cells deep, the buckets empty")
+	who.inventory.add("tools:bucket_full", 1)
+	_check(actions.pond_kind(who) == "", "a full pit takes no more")
+	_check(actions.made_water(px, 5, pz) and not actions.made_water(px, 6, pz), "a pond's water is a player's")
+	who.inventory.remove("tools:bucket_full", 1)
+	who.item = "animals:cod"
+	who.inventory.add("animals:cod", 1)
+	actions.release_fish(who)
+	_check(who.inventory.count("animals:cod") == 1 and life.animals.is_empty(), "a sea fish is not let into a pond")
+	who.item = "animals:pike"
+	who.inventory.add("animals:pike", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(9500, "Ann"))
+	actions.release_fish(who)
+	_check(who.inventory.count("animals:pike") == 1 and life.animals.is_empty(), "nor a trophy")
+	who.item = "animals:perch"
+	who.inventory.add("animals:perch", 1, Inventory.ROTTEN / 2)
+	_check(actions.pond_kind(who) == "", "nor a fish caught long ago: it is no longer alive")
+	who.inventory.remove("animals:perch", 1)
+	who.item = "animals:roach"
+	who.inventory.add("animals:roach", 2)
+	_check(actions.pond_kind(who) == "release", "a roach in the hand is let out over the water")
+	actions.release_fish(who)
+	actions.release_fish(who)
+	_check(who.inventory.count("animals:roach") == 0 and life.animals.size() == 2, "two roach let out")
+	var a = life.animals[0]
+	_check(WorldActions.pond_fish(a) and a.stay.is_finite() and Fishing.hours_chance(a, life.clock) == 1.0,
+		"a fish of the pond stays there and bites at any hour")
+	for i in 200:
+		life.update(0.05)
+	var inside := true
+	for f in life.animals:
+		var c := Vector2i(floori(f.pos.x / WorldData.CELL), floori(f.pos.z / WorldData.CELL))
+		inside = inside and c.x >= px and c.x < px + 4 and c.y >= pz and c.y < pz + 4
+	_check(inside, "the fish swim in the pond")
+	var kept: Array = life.tamed_list()
+	_check(kept.size() == 2 and kept[0].stay != null, "a save keeps them")
+	life.clock.season = 0
+	actions.step_ponds(WorldActions.POND_EVERY)
+	_check(life.animals.size() == 2, "no young the day they are let out")
+	life.clock.day += 4
+	actions.step_ponds(WorldActions.POND_EVERY)
+	_check(life.animals.size() == 3 and WorldActions.pond_fish(life.animals[2]), "a pair has a young one in spring")
+	life.clock.day += 4
+	actions.step_ponds(WorldActions.POND_EVERY)
+	_check(life.animals.size() == 4, "and another")
+	life.clock.day += 4
+	actions.step_ponds(WorldActions.POND_EVERY)
+	_check(life.animals.size() == 4, "but no more than one fish to four cells of water")
+	var f = life.animals[0]
+	f.pos = who.position + Vector3(0.0, -0.6, -0.8)
+	who.item = "animals:cord_net"
+	actions.net_swing(who)
+	_check(f.gone and who.inventory.count("animals:roach") == 1 and life.animals.size() == 3, "a net scoops a fish out")
+	life.clock.season = 3
+	w.water_frozen = true
+	actions.step_ponds(WorldActions.POND_EVERY)
+	_check(life.animals.size() == 3, "fish winter under the ice two cells deep")
+	for z in range(pz, pz + 4):
+		for x in range(px, px + 4):
+			w.set_cell(x, 5, z, Mat.AIR)
+	actions.step_ponds(WorldActions.POND_EVERY)
+	w.water_frozen = false
+	_check(life.animals.is_empty(), "and die in water frozen a cell deep")

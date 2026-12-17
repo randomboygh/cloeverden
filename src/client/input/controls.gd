@@ -652,6 +652,11 @@ func action_name() -> String:
 		return game.farm.button_name()
 	if game.crew != null and game.crew.offered():
 		return game.crew.word(game.crew.shown()[1]) if not game.crew.shown().is_empty() else "[stop]"
+	match _pond_kind():
+		"pour":
+			return "[pour_water]"
+		"release":
+			return "[release]"
 	match use_of():
 		"place":
 			return "[build]"
@@ -1280,6 +1285,11 @@ func _can_place(cell: Vector3i) -> bool:
 ## The action button: works in front of the player with the hand in use (see
 ## WorldActions.act_in_front); a workbench or a campfire is set down, food eaten.
 func act_in_front() -> void:
+	# A full bucket over a pit, a fish over water: the server's pond work (WorldActions.pond_work), not a drink or a meal.
+	if _pond_kind() != "":
+		cooldown = WorldActions.IDLE_SWING
+		game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
+		return
 	match use_of():
 		"prop":
 			game.build.enter(held())
@@ -1302,6 +1312,13 @@ func act_in_front() -> void:
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
+
+
+## What the action button does with a pond in front (WorldActions.pond_kind): "pour", "release" or "".
+func _pond_kind() -> String:
+	if game.actions == null or game.character == null or held() == "" or use_of() != "eat":
+		return ""
+	return game.actions.pond_kind(game.character)
 
 
 ## What the action button would do to a beast's body before the feet (WorldActions.take_body):

@@ -55,6 +55,9 @@ func act_in_front(who, top: int) -> Dictionary:
 			if plant(who, who.held()):
 				return _work(FRONT_PLACE_SWING, "reach", Vector3.INF)
 			return {"swing": IDLE_SWING}
+	var pond := pond_work(who)
+	if not pond.is_empty():
+		return pond
 	var afloat := boat(who)
 	if not afloat.is_empty():
 		return afloat
@@ -310,6 +313,9 @@ func front_kind(who) -> String:
 			return "build" if plans != null and plans.builds(who) else "place"
 		"plant", "sow":
 			return "plant"
+	var pond := pond_kind(who)
+	if pond != "":
+		return pond
 	var afloat := boat_kind(who)
 	if afloat != "":
 		return afloat

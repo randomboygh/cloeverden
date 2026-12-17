@@ -452,7 +452,7 @@ func step_players(delta: float) -> void:
 ## players every time, the far ones now and then, GAME-10); nature grows
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
-## herds have their young (WorldActions.step_herds) and the baited traps catch
+## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
 ## (WorldActions.step_traps), the hives fill with honey (Hives.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
@@ -467,6 +467,7 @@ func step_things(delta: float) -> void:
 	actions.step_nature(d)
 	actions.step_spring()
 	actions.step_herds(d)
+	actions.step_ponds(d)
 	actions.step_traps(d)
 	hives.step(d)
 	wasps.step(d, players)

@@ -617,3 +617,21 @@ func _shove(a: Animal, spec: Dictionary, by: Vector2) -> bool:
 		return false
 	a.pos = Vector3(x, y, z)
 	return true
+
+
+## A tamed animal kept by its owner (WildlifeSpawn._keep_by_owner); a fish of a pond (ActionsPond) swims only over
+## the water round where it was let out, never pressed against the bank.
+func _keep_by_owner(a: Animal) -> void:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	if not spec.swims or not a.stay.is_finite():
+		super(a)
+		return
+	a.state = "wander"
+	a.cause = "owner"
+	if a.idle > 0.0 or a.pos.distance_to(a.target) >= 0.3 and a.target.distance_to(a.stay) <= TAME_ROAM:
+		return
+	if rng.randf() < 0.4:
+		a.idle = rng.randf_range(LINGER.x, LINGER.y)
+		return
+	var spot: Variant = _place(spec, a.stay, TAME_ROAM, false)
+	a.target = spot if spot != null else a.pos

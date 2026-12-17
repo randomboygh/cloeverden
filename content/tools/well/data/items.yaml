@@ -28,3 +28,4 @@
   drink: 200
   holds: 200
   empties_to: bucket
+  fills_ponds: true

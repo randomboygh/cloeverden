@@ -6,3 +6,10 @@
   order: 46
   opens: fish
   item: pike
+# A fish pond (backlog 2г item 18, ActionsPond): opens with the first fish caught too.
+- id: fish_pond
+  title: "[animals.guide.fish_pond]"
+  description: "[animals.guide.fish_pond.about]"
+  order: 47
+  opens: fish
+  item: roach
