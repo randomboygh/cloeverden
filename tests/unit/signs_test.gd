@@ -556,6 +556,10 @@ func _test_bookcase() -> void:
 	who.inventory.add("tools:wall_shelf", 0)
 	_check(placed.take_up(who, placed.at(e.cell)) and who.inventory.count("tools:book") == 5 and who.inventory.count("tools:wall_shelf") == 1,
 		"taken up, the shelf gives its books back")
+	again.put_plan(["tools:bookcase", Vector3i(20, 1, 20), 0, -1.0, {"books": ["plants:dye_red", "", "plants:dye_blue"]}])
+	var planned: Array = again.at(Vector3i(20, 1, 20)).get("books", [])
+	_check(planned.size() == 3 and Books.read(planned[0]).cover == "plants:dye_red" and Books.read(planned[2]).title == "3",
+		"a planned bookcase (the benchmark's novelties) stands with its books: %s" % [planned])
 
 
 func _slot_of(who, id: String) -> int:

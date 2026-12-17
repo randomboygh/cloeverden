@@ -467,11 +467,21 @@ func put_plan(t: Array) -> void:
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": str(more.get("text", "")),
 		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
-		"top_since": more.get("top_since", [])})
+		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", []))})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
 				e.items.add(Items.get_item(s[0]).id, int(s[1]))
+
+
+## A planned bookcase's books (`books`: their covers' dyes, BenchLand's rows) as book texts, titled by number.
+static func _plan_books(item: String, dyes: Variant) -> Array:
+	var out := []
+	if not dyes is Array or Items.get_item(item).get("book_spots", []).is_empty() or Books.written_item() == "":
+		return out
+	for d: Variant in dyes:
+		out.append(Books.make(Books.written_item(), str(d), 0, "", str(out.size() + 1), "", ""))
+	return out
 
 
 ## Puts back the things of a save (see to_list).
