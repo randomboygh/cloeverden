@@ -1310,6 +1310,11 @@ const SHOTS := {
 	# The crops of the bed beside each other, their four stages: turnip and carrot to compare, pumpkin, sunflower.
 	"crop-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	# The sown flowers in their seven colours (backlog 2г item 32, crossing), their four stages: yellow, white and red
+	# from the wild, then orange, pink, violet and blue of crossing.
+	"flower-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:sown_flowers", "plants:sown_flowers_white", "plants:sown_flowers_red", "plants:sown_flowers_orange",
+			"plants:sown_flowers_pink", "plants:sown_flowers_violet", "plants:sown_flowers_blue"]},
 	# Giant crops (ideas 2г item 20): for turnip, carrot, pumpkin, peas and sunflower four ripe beds grown into a giant, the
 	# same four as they are beside it (places.giant_beds).
 	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},

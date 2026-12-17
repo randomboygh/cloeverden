@@ -41,3 +41,53 @@
   model: flowers_seeds
   icon: flowers_seeds
   crop: sown_flowers
+- id: flowers_seeds_white
+  title: "[plants.items.flowers_seeds_white]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds_white
+  icon: flowers_seeds_white
+  crop: sown_flowers_white
+  found_in: [biomes:alpine_meadow, biomes:birch_grove, biomes:floodplain]
+- id: flowers_seeds_red
+  title: "[plants.items.flowers_seeds_red]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds_red
+  icon: flowers_seeds_red
+  crop: sown_flowers_red
+  found_in: [biomes:steppe, biomes:forest_steppe, biomes:savanna]
+- id: flowers_seeds_pink
+  title: "[plants.items.flowers_seeds_pink]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds_pink
+  icon: flowers_seeds_pink
+  crop: sown_flowers_pink
+- id: flowers_seeds_orange
+  title: "[plants.items.flowers_seeds_orange]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds_orange
+  icon: flowers_seeds_orange
+  crop: sown_flowers_orange
+- id: flowers_seeds_violet
+  title: "[plants.items.flowers_seeds_violet]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds_violet
+  icon: flowers_seeds_violet
+  crop: sown_flowers_violet
+- id: flowers_seeds_blue
+  title: "[plants.items.flowers_seeds_blue]"
+  description: "[plants.items.flowers_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: flowers_seeds_blue
+  icon: flowers_seeds_blue
+  crop: sown_flowers_blue

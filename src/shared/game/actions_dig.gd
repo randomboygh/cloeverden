@@ -390,6 +390,10 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 			world.set_turf(c, null)
 			world.set_material(c.x, c.y, c.z, to)
 			_changed(c)
+		# A find of the plants with `found_in` comes only in those biomes (white and red flowers' seeds).
+		for id: String in gives.keys():
+			if not Items.get_item(id).get("found_in", []).is_empty() and not found_here(id, c):
+				gives.erase(id)
 		if not gives.is_empty() and _extra(who, "gather"):
 			var first: String = gives.keys()[0]
 			gives[first] += 1

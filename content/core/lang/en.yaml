@@ -2015,6 +2015,8 @@
 "[field.plants.giant.about]": "What four ripe beds side by side now and then grow into"
 "[field.plants.giant_chance]": "Giant chance"
 "[field.plants.giant_chance.about]": "Chance four ripe beds grow into the giant"
+"[field.plants.crosses]": "Crosses"
+"[field.plants.crosses.about]": "What it crosses into, ripe and watered beside another crop: with, makes, chance a day"
 "[field.plants.tree]": "Tree"
 "[field.plants.tree.about]": "The tree a sapling becomes"
 "[field.plants.young]": "Young"
@@ -3365,6 +3367,8 @@
 "[put_fertiliser_on_a_bed]": "Put fertiliser on a bed"
 "[this_bed_is_fertilised]": "This bed is fertilised already"
 "[the_watering_can_is_empty]": "The watering can is empty: fill it with water"
+"[flowers_crossed_sprout]": "The flowers crossed: a sprout of a new shade came up beside them"
+"[flowers_crossed_seed]": "The flowers crossed: seeds of a new shade fell beside them (sow them on a free bed)"
 
 # src/shared/game/actions_fight.gd
 "[nothing_to_shoot_needs]": "Nothing to shoot: needs “%s”"

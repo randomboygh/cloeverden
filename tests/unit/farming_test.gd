@@ -9,7 +9,8 @@ extends "res://tests/unit/test_case.gd"
 ## gives seeds sown into a crop of it, a water lily's on still water, a cactus's on bare
 ## ground (both unwatered), spores in the shade of the crowns; a bed the birds pecked gives
 ## less when reaped and keeps the mark in a chunk's save; under a greenhouse crops are
-## sown and grow in winter at its share of their pace, faster in summer, and rain stays off.
+## sown and grow in winter at its share of their pace, faster in summer, and rain stays off;
+## two ripe flowers of colours that cross, side by side and watered, make a third.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -37,6 +38,7 @@ func run() -> void:
 	_test_sown_wild()
 	_test_greenhouse()
 	_test_giants()
+	_test_crossing()
 	_test_pecked()
 
 
@@ -1004,6 +1006,67 @@ func _test_giants() -> void:
 		w.field_at(square[1])[0] = ""
 		_check(w.giant_root(square[0]) == null and actions.giant_on(square[0]) == "", "a giant with a bed lost is no longer one")
 	crop.giant_chance = was
+## Red and yellow flowers ripe side by side, one watered, cross into orange at their chance (here made sure):
+## a sprout on a free bed by them, once a bed a day; with no free bed its seeds fall by them; rain crosses them
+## too; unripe ones or a chance of 0 never do; wild flowers give the seeds of the three first colours.
+func _test_crossing() -> void:
+	const RED := "plants:sown_flowers_red"
+	const YELLOW := "plants:sown_flowers"
+	const ORANGE := "plants:sown_flowers_orange"
+	var pair: Array = Plants.CROSSES.get(RED, {}).get(YELLOW, [])
+	_check(pair.size() == 2 and pair[0] == ORANGE and Plants.cross(YELLOW, RED) == pair and pair[1] > 0.0 and pair[1] <= 0.1
+		and Plants.cross(RED, RED).is_empty() and Plants.cross("plants:sown_flowers_violet", "plants:sown_flowers_white")[0]
+		== "plants:sown_flowers_blue", "red and yellow cross into orange both ways, rarely; violet and white into blue")
+	var finds: Dictionary = Plants.BY_ID[Plants.FLOWERS].finds
+	_check(finds.has("plants:flowers_seeds") and finds.has("plants:flowers_seeds_white") and finds.has("plants:flowers_seeds_red"),
+		"wild flowers give seeds of yellow, white and red flowers")
+	var was: float = pair[1]
+	for chance in [0.0, 1.0]:
+		pair[1] = chance
+		var setup := _world()
+		var w: WorldData = setup[0]
+		var clock: Clock = setup[1]
+		var actions: WorldActions = setup[2]
+		var who: Who = setup[3]
+		var red := Vector3i(9, 1, 9)
+		var yellow := Vector3i(10, 1, 9)
+		var free := Vector3i(11, 1, 10)
+		for c: Vector3i in [red, yellow, free]:
+			who.item = "tools:stone_hoe"
+			actions.dig_at(who, c, Vector3i.UP)
+		w.set_field(red, [RED, 1.0, 0.0])
+		w.set_field(yellow, [YELLOW, 1.0, 0.0])
+		who.inventory.add("tools:watering_can_full", 1)
+		_check(actions.cross(who, red) == "", "flowers not yet in bloom do not cross")
+		w.set_field(red, [RED, 10.0, 0.0])
+		w.set_field(yellow, [YELLOW, 10.0, 0.0])
+		actions.water(who, [red], "tools:watering_can_full")
+		if chance == 0.0:
+			_check(actions.crop_on(free) == "", "with no chance the flowers never cross")
+			continue
+		_check(actions.crop_on(free) == ORANGE and not actions.ripe_at(free) and who.said[-1] == Lang.t("[flowers_crossed_sprout]"),
+			"red and yellow in bloom, watered, put an orange sprout on the free bed by them: %s" % [w.field_at(free)])
+		w.set_field(free, ["", 0.0, 0.0])
+		actions.water(who, [red], "tools:watering_can_full")
+		_check(actions.crop_on(free) == "", "a bed crosses once a day")
+		clock.day += 1
+		w.set_field(free, ["plants:sown_flowers_white", 0.0, 0.0])
+		actions.water(who, [red], "tools:watering_can_full")
+		var seeds := 0
+		for key: Vector2i in w.drops:
+			for d: Array in w.drops[key]:
+				seeds += WorldActions.count(d) if d[0] == "plants:flowers_seeds_orange" else 0
+		_check(seeds == 1 and who.said[-1] == Lang.t("[flowers_crossed_seed]"), "with no free bed the cross's seeds fall by the pair")
+		# The rain waters them too: the next day it puts a sprout on a bed freed again.
+		clock.day += 1
+		w.set_field(free, ["", 0.0, 0.0])
+		w.set_field(red, [RED, 10.0, 0.0])
+		w.set_field(yellow, [YELLOW, 10.0, 0.0])
+		actions.grow_fields(0.01, 1.0)
+		_check(actions.crop_on(free) == ORANGE, "rain on flowers in bloom crosses them too")
+	pair[1] = was
+
+
 ## Ripe wheat pecked by birds (ActionsFarm.peck) gives about its share less grain when reaped, the mark keeps in a
 ## chunk's save, and a bed is pecked only once.
 func _test_pecked() -> void:
