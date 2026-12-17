@@ -34,6 +34,7 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+const PointerWords := preload("res://src/client/input/pointer_words.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -56,6 +57,14 @@ var jump_held := false
 var show_help := true
 var tip_clock := 0.0
 var mouse_pos := Vector2(-1, -1)
+## The hint by the pointer of what the mouse's buttons and the action key do (PointerWords): shown after the pointer
+## stays WORDS_WAIT_MS in one frame of the cursor (with the same hands), when `action_hints` (the setting
+## «Подсказки действий»); the hint key shows it at once either way.
+var action_hints := true
+var words
+const WORDS_WAIT_MS := 1000
+var _words_key := []
+var _words_since := 0
 var last_touch_ms := -100000
 ## Touch indices now on the screen.
 var fingers := {}
@@ -112,6 +121,7 @@ var _gui_took_keys := false
 func _init(g) -> void:
 	game = g
 	look = LookSwipe.new(g)
+	words = PointerWords.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -338,7 +348,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_stroke(button, pos, true)
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
-	var aim: Variant = _training_aim(target)
+	var aim: Variant = training_aim(target)
 	if aim != null:
 		# A bow, a sling or a spear at a straw target shoots at it; a weapon or the bare hand at a straw dummy strikes
 		# it (WorldActions.dig_at), held as long as the finger is.
@@ -356,6 +366,9 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			prop_press = {"prop": target.prop, "button": button}
 			return
 		_gather(target)
+		return
+	if pond_at(pos) != "":
+		_pond_click(pos)
 		return
 	match use:
 		"place":
@@ -654,28 +667,14 @@ func action_name() -> String:
 		return game.farm.button_name()
 	if game.crew != null and game.crew.offered():
 		return game.crew.word(game.crew.shown()[1]) if not game.crew.shown().is_empty() else "[stop]"
-	match _pond_kind():
+	match pond_kind():
 		"pour":
 			return "[pour_water]"
 		"release":
 			return "[release]"
-	match use_of():
-		"place":
-			return "[build]"
-		"plant", "sow":
-			return "[plant]"
-		"prop":
-			return "[place]"
-		"eat":
-			return "[drink]" if Items.food(held()) <= 0.0 else "[eat]"
-		"heal":
-			return "[bandage_up]"
-		"play":
-			if game.instruments != null and game.instruments.mine_playing():
-				return "[finish_playing]"
-			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
-		"kite":
-			return "[reel_in_kite]" if game.character.kite_up else "[fly_kite]"
+	var said := use_word()
+	if said != "":
+		return said
 	var item := Items.get_item(held()) if held() != "" else {}
 	var tool: String = item.get("tool", "none")
 	var kind := ""
@@ -752,6 +751,29 @@ func action_name() -> String:
 			return "[shoot]"
 	# Bare hands, and what works as them (a knife, a needle, a torch, a stick).
 	return "[gather]"
+
+
+## The word of what the hand in use does wherever it is used (see use_of: built, planted, set down, eaten,
+## played...), "" for a tool or the bare hand, whose work is what is tapped or in front.
+func use_word() -> String:
+	match use_of():
+		"place":
+			return "[build]"
+		"plant", "sow":
+			return "[plant]"
+		"prop":
+			return "[place]"
+		"eat":
+			return "[drink]" if Items.food(held()) <= 0.0 else "[eat]"
+		"heal":
+			return "[bandage_up]"
+		"play":
+			if game.instruments != null and game.instruments.mine_playing():
+				return "[finish_playing]"
+			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
+		"kite":
+			return "[reel_in_kite]" if game.character.kite_up else "[fly_kite]"
+	return ""
 
 
 ## The action button's label follows what is in front (action_name), this often in
@@ -1248,7 +1270,7 @@ func shot_at(pos: Vector2) -> Variant:
 
 ## The cell a tap on training thing `target` (Placed.trains) works at: a target's middle with a weapon that shoots,
 ## a dummy's with a weapon or the bare hand; null for anything else.
-func _training_aim(target: Dictionary) -> Variant:
+func training_aim(target: Dictionary) -> Variant:
 	if not target.has("prop") or not Placed.trains(target.prop):
 		return null
 	var arm := Tools.weapon(held())
@@ -1298,7 +1320,7 @@ func _can_place(cell: Vector3i) -> bool:
 ## WorldActions.act_in_front); a workbench or a campfire is set down, food eaten.
 func act_in_front() -> void:
 	# A full bucket over a pit, a fish over water: the server's pond work (WorldActions.pond_work), not a drink or a meal.
-	if _pond_kind() != "":
+	if pond_kind() != "":
 		cooldown = WorldActions.IDLE_SWING
 		game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
 		return
@@ -1326,8 +1348,46 @@ func act_in_front() -> void:
 	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
 
 
+## What a click at screen point `pos` does with a pond (pond_kind: "pour", "release" or "") with the player turned
+## to the cell under it, a cell or two away: a full bucket poured into the pit there, a live fish let out into the
+## water (the user's pick 2026-12-17: the mouse does it as the action button does). With `keep` the player is left
+## turned that way when there is pond work, else the way they faced is put back.
+func pond_at(pos: Vector2, keep := false) -> String:
+	if game.actions == null or game.character == null or game.player == null or held() == "" or use_of() != "eat":
+		return ""
+	var hit := pick(pos)
+	if hit.is_empty():
+		return ""
+	# The open cell before the face under the pointer: a pit's floor is mostly hidden by its near rim, its far wall shows.
+	var at: Vector3i = hit.cell + hit.normal
+	var p: Vector3 = game.player.position / CELL
+	var to := Vector2(at.x + 0.5 - p.x, at.z + 0.5 - p.z)
+	if to.length() < POND_CLICK_NEAR or to.length() > POND_CLICK_FAR:
+		return ""
+	var was: String = game.player.facing
+	game.player.facing = SpriteSheet.direction_of(to)
+	var kind := pond_kind()
+	if not keep or kind == "":
+		game.player.facing = was
+	return kind
+
+
+## How far from the player's middle, in cells, a click with a bucket or a fish may be for pond work (pond_at).
+const POND_CLICK_NEAR := 0.3
+const POND_CLICK_FAR := 2.5
+
+
+## A click at `pos` with pond work there (pond_at): the player turns to it, the server hears the new way at once
+## (it judges the pit in front by it), then the action button's pond work goes.
+func _pond_click(pos: Vector2) -> void:
+	if cooldown > 0.0 or pond_at(pos, true) == "":
+		return
+	game.mirror.send_input()
+	act_in_front()
+
+
 ## What the action button does with a pond in front (WorldActions.pond_kind): "pour", "release" or "".
-func _pond_kind() -> String:
+func pond_kind() -> String:
 	if game.actions == null or game.character == null or held() == "" or use_of() != "eat":
 		return ""
 	return game.actions.pond_kind(game.character)
@@ -1478,9 +1538,20 @@ func update_tip(delta: float) -> void:
 		return
 	tip_clock = 0.0
 	_show_preview(mouse_pos, stroke.dig if not stroke.is_empty() else use_of() != "place")
-	# The hint over the ground only with the playtest switch: the frame shows what the
-	# hand would work on, the buttons' hints name the rest (the user's pick, 2026-11-11).
+	# The cell hint over the ground only with the playtest switch; else the words of the mouse's buttons and the
+	# action key once the pointer has stayed a second in one frame, or at once while the hint key (Alt) is held
+	# (the user's picks 2026-12-17; «Подсказки действий» off: only with the key).
 	game.hud.show_tip(mouse_pos, _tip_text(mouse_pos) if game.settings.debug_tips else "")
+	var frame: Array = game.cursor.framed()
+	var key := [frame, hands.duplicate(), active, mode().on]
+	var now := Time.get_ticks_msec()
+	if key != _words_key:
+		_words_key = key
+		_words_since = now
+	var due := Keys.held("action_hint") or action_hints and now - _words_since >= WORDS_WAIT_MS
+	var shown: bool = due and not frame.is_empty() and stroke.is_empty() and not mode().on \
+		and not game.settings.debug_tips and not game.hud.covers(mouse_pos)
+	game.hud.show_action_tip(words.at(mouse_pos) if shown else {})
 
 
 ## The hint for screen point `pos`: the thing to gather there, else the cell and what the
@@ -1496,7 +1567,7 @@ func _tip_text(pos: Vector2) -> String:
 		var m: int = game.world.get_cell(cell.x, cell.y, cell.z)
 		lines.append(Lang.f("[level_n2]", [Mat.NAMES[m], cell.y]))
 		for h in 2:
-			lines.append(Lang.f("[lmb_s]" if h == 0 else "[rmb_s]", [_hint(h, cell, m)]))
+			lines.append(Lang.f("[lmb_s]" if h == 0 else "[rmb_s]", [words.cell_word(h, cell)[0]]))
 	if game.settings.debug_tips:
 		if not target.is_empty():
 			lines.append(Lang.f("[target]", [", ".join(target.keys())]))
@@ -1530,40 +1601,3 @@ func _debug_lines(cell: Vector3i, normal: Vector3i) -> Array:
 		actions.mow_targets(who, [cell] as Array[Vector3i], t).size() if mow else 0,
 		"[yes_n2]" if Tools.can_dig(t, m) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
 	return out
-
-
-## What hand `hand` would do at `cell` of material `m`, for the hint.
-func _hint(hand: int, cell: Vector3i, m: int) -> String:
-	var use := use_of(hand)
-	match use:
-		"place":
-			return "[place_n2]"
-		"plant", "sow":
-			return "[plant_n2]"
-		"prop":
-			return "[place_in_front_n2]"
-		"eat":
-			return "[drink_n2]" if Items.food(held(hand)) <= 0.0 else "[eat_n2]"
-		"heal":
-			return "[bandage]"
-		"play":
-			return "[play_n2]"
-	var t := tool_record(hand)
-	if game.actions.too_far(game.character, cell, t.reach):
-		return "[too_far_n3]"
-	var tree: Variant = game.actions.tree_of(cell)
-	if tree != null and t.tool == "axe":
-		return "[chop_n2]"
-	if tree != null and t.tool == "hand":
-		return "[break_off_branches]"
-	if m == Mat.LOG and tree != null:
-		return "[needs_an_axe_n2]"
-	if Tools.mows(t) and game.actions.can_mow(cell, t):
-		var picked: String = game.actions.picking(cell)
-		if t.tool == "hand" and picked != "":
-			return Lang.f("[gather_n2]", [Lang.t(picked).to_lower()])
-		return "[mow_n2]" if t.tool == "scythe" else ("[cut_grass]" if t.tool == "sword" else "[pull_grass]")
-	if Tools.can_dig(t, m):
-		var slow: bool = t.tool == "hand" and Mat.RECORDS[m].dig == "shovel"
-		return Lang.f("[dig_n2]", [("[slowly_by_hand]" if slow else "")])
-	return Lang.t(Tools.why_not(t, m)).to_lower()

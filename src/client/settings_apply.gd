@@ -154,6 +154,7 @@ func apply() -> void:
 	if sky != null:
 		sky.set_shadow_map(sun_map())
 	game.controls.show_help = values.show_help
+	game.controls.action_hints = values.action_hints
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())
 	RenderingServer.global_shader_parameter_set("layer_line", float(layer_line()))
