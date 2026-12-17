@@ -1103,6 +1103,27 @@ func walls(w, at: Vector3) -> Vector3:
 	return (Vector3(spot) + Vector3(-6.5, 0.0, 2.5)) * CELL
 
 
+## A cellar dug `depth` cells into flat ground (backlog 2g item 8): a room six cells by five
+## under a ceiling of planks at the ground's level, a chest and a cellar bin at its north
+## wall (or, `open`, the two on the open ground beside the spot, nothing dug). Returns where
+## the player stands: on the room's floor south of them.
+func cellar(w, at: Vector3, depth := 6, open := false) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var x0 := spot.x - 3
+	var z0 := spot.z - 2
+	var floor_y := spot.y if open else spot.y - depth
+	if not open:
+		for z in range(z0, z0 + 5):
+			for x in range(x0, x0 + 6):
+				for y in range(floor_y, spot.y):
+					w.set_cell(x, y, z, planks if y == spot.y - 1 else Mat.AIR)
+	var p = main.session.placed
+	p.put("tools:chest", Vector3i(x0, floor_y, z0))
+	p.put("tools:cellar_bin", Vector3i(x0 + 3, floor_y, z0))
+	return Vector3(x0 + 2.5, floor_y, z0 + 3.5) * CELL
+
+
 ## Doors and windows of every size in a brick wall on flat ground near `at`, from the
 ## west: a door 2×3, a door 2×2 open, a door 1×2, windows 1×2, 2×1, 2×2 and 3×2; before
 ## its east end a fireplace burning, a wide cupboard, a barrel and a cupboard. Returns

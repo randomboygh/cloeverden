@@ -43,6 +43,9 @@ var _wait := 0.0
 ## events of the things seen (campfire, station, fossil): `seen` keeps the order items came
 ## in, so only the new ones are looked at, not every item once a second (audit GAME-110).
 var _looked := {}
+## The items food rots into (_rotten) and the content they were found for.
+var _rot := {}
+var _rot_for = null
 
 
 ## `seconds` passed: every EVERY the players look around (see the top). `session` gives
@@ -134,7 +137,7 @@ func _events(who, knows, clock) -> void:
 		if ev[e] and not knows.events.has(e):
 			knows.note("events", e, "seen")
 	if not knows.events.has("campfire") or not knows.events.has("station") or not knows.events.has("fossil") \
-			or not knows.events.has("weather_signs"):
+			or not knows.events.has("weather_signs") or not knows.events.has("spoiled"):
 		var ids: Array = knows.seen.keys()
 		var was: Array = _looked.get(knows.get_instance_id(), [0, ""])
 		var from: int = was[0]
@@ -153,6 +156,22 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "fossil", "seen")
 			if item.get("vane", false):
 				knows.note("events", "weather_signs", "seen")
+			# What spoilt food turns into (Items.rots_to) in the bag: the article on cellars.
+			if _rotten().has(id):
+				knows.note("events", "spoiled", "seen")
+
+
+## The items spoilt food turns into (Items.rots_to of any item) -> true, found again when
+## the content is read anew.
+func _rotten() -> Dictionary:
+	if not is_same(_rot_for, Items.BY_ID):
+		_rot_for = Items.BY_ID
+		_rot = {}
+		for id: String in Items.IDS:
+			var into := Items.rots_to(id)
+			if into != "":
+				_rot[into] = true
+	return _rot
 
 
 func _plants(who, knows, world) -> void:
