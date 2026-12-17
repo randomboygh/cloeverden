@@ -278,7 +278,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		var item := Items.with_prop(kind)
 		if picture != "" and Items.dyeable(item) and Items.is_dye(picture):
 			# Dyed (Placed.sign_text keeps a dyeable thing's dye as its text).
-			m = m.dyed(Items.get_item(item).get("model_cloth", []), Items.dye_shades(picture))
+			var rec := Items.get_item(item)
+			m = m.dyed(rec.get("model_cloth", []), Items.dye_shades(picture), rec.get("dye_strength", 0.75))
 		if cold:
 			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
 			m = m.cold()

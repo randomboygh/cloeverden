@@ -39,7 +39,16 @@ dyed, and one portion of it goes with the job's materials, a cancel gives it bac
 `CraftPanel._show_vat`, in place of the kinds' tabs a column of where they are worn, «Все» first, `_wear_tabs`,
 `wear_kinds`): `REDYE [slot, dye]` → `Workshop.redye` (a vat near, a dye of the bag other than the
 thing's, a portion a thing; dye "" washes it back to its own colours with the vat's `washes`, ash) →
-`Inventory.set_dye` (a bag cell: what is worn is not in one). On the figure
+`Inventory.set_dye` (a bag cell: what is worn is not in one). Furniture and decor are dyed too (queue 2г item 9, the
+user's picks 2026-12-17: cloth and wooden furniture, chests, the barrel, the wall shelf, the iron chair's cushion):
+an item with `cloth` (its icon's colours) and `model_cloth` (the colours of its model that take the dye, the main
+one first) keeps its dye as a placed thing's `text` (`Placed.sign_text`; saved, sent, given back to the bag when
+taken up, a chest with things too); `VoxelModel.dyed` turns those voxels to the dye's middle shade, lighter or
+darker as each is against the main colour, mixed `dye_strength` into their own (wood 0.3, cloth 0.75), and
+`ItemIcons.dyed` mixes the icon the same. A thing set down within the vat's `dye_reach` (6 cells) of a vat by the
+player is listed in the vat's tab too (its own tab «Рядом», `CraftPanel.NEAR_TAB`; `Workshop.placed_to_redye`) and
+dyed where it stands: `REDYE_THING [cell, dye]` → `Workshop.redye_placed` (one portion of the dye or of ash,
+the right to build there) → `Placed.dye`. On the figure
 `make_sprites.gd` draws the cloth of a dyeable look (its `WORN` colours must be its `cloth`) in key colours
 (`Figure.dye_key`: red 254, blue 1, green the slot's number in `Figure.DYE_SLOTS` × 3 + the shade; a look of
 three colours has no trim, so all of it takes the dye), and the shader shows `dye_to` at that number

@@ -9,5 +9,6 @@
   model: big_chest
   cloth: ["#d0924f", "#a8643a", "#7c3e24"]
   model_cloth: ["#6d3f1f", "#774522", "#804a25", "#7e4924", "#62391c", "#462712"]
+  dye_strength: 0.3
   prop: chest
   storage: 40

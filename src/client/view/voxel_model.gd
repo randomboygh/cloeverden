@@ -47,15 +47,11 @@ func cold():
 	return out
 
 
-## How much of a dye's colour a dyed voxel takes (dyed); the rest stays its own, so painted wood still
-## reads as wood.
-const DYE_STRENGTH := 0.75
-
-
 ## A copy of the model dyed: each voxel of a colour in `cloth` (an item's `model_cloth`, its first
 ## the main one) takes the middle of dye shades `shades` (Items.dye_shades), as much lighter or
-## darker as it is than the main colour, so the cloth's folds and the wood's grain still read.
-func dyed(cloth: Array, shades: Array):
+## darker as it is than the main colour, so the cloth's folds and the wood's grain still read;
+## `strength` of the dye's colour (an item's `dye_strength`), the rest the voxel's own.
+func dyed(cloth: Array, shades: Array, strength := 1.0):
 	if cloth.is_empty() or shades.size() != 3:
 		return self
 	var main: float = maxf((cloth[0] as Color).get_luminance(), 0.01)
@@ -66,7 +62,7 @@ func dyed(cloth: Array, shades: Array):
 		# Lighter than the main colour: towards the light shade; darker: towards the dark one.
 		var d: Color = s.lerp(shades[0], clampf((k - 1.0) * 2.0, 0.0, 1.0)) if k >= 1.0 \
 				else s.lerp(shades[2], clampf((1.0 - k) * 2.0, 0.0, 1.0))
-		d = c.lerp(d, DYE_STRENGTH)
+		d = c.lerp(d, strength)
 		d.a = 1.0
 		to[c.to_rgba32() | 0xff] = d
 	var out = new()

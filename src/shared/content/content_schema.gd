@@ -499,7 +499,10 @@ const SCHEMAS := {
 		# three colours of its cloth, light, middle and dark, as its icon and its `look` are
 		# drawn in (the trim keeps its own); a dye takes their place (Inventory.dye_of).
 		"cloth": {"type": "list", "of": "color", "len": 3, "default": []},
+		# The colours of its model (`model`) that a dye takes (VoxelModel.dyed), the main one first; and how much of
+		# the dye's colour they take (painted wood keeps its grain).
 		"model_cloth": {"type": "list", "of": "color", "default": []},
+		"dye_strength": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.75},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
@@ -535,6 +538,9 @@ const SCHEMAS := {
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
+		# A dye vat's reach in cells: the things set down that can be dyed (furniture, a rug) this near it are
+		# dyed anew or washed where they stand (Workshop.placed_to_redye).
+		"dye_reach": {"type": "float", "min": 0.0, "max": 16.0, "default": 6.0},
 		# A fire (`fuel_max`) that burns down to the end leaves these on its cell (ash;
 		# WorldActions.leave_ashes); one put out by rain or a hand leaves none.
 		"ashes": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "burn"},

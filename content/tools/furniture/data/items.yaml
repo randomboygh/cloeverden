@@ -13,6 +13,7 @@
   model: table
   cloth: ["#e2b470", "#c48c50", "#9a6436"]
   model_cloth: ["#926b42", "#a17649", "#815e3a", "#755635", "#604227"]
+  dye_strength: 0.3
   prop: table
   furniture: true
   tabletop: 6
@@ -25,6 +26,7 @@
   model: stool
   cloth: ["#e2b470", "#c48c50", "#9a6436"]
   model_cloth: ["#977044", "#a67b4b", "#88653d", "#6a492a", "#604227"]
+  dye_strength: 0.3
   prop: stool
   furniture: true
   seat: 2.0
@@ -49,6 +51,7 @@
   model: cupboard
   cloth: ["#d0924f", "#a8643a", "#7c3e24"]
   model_cloth: ["#714f30", "#956940", "#855e39", "#7e5936", "#7a5634", "#634226", "#523720"]
+  dye_strength: 0.3
   prop: cupboard
   furniture: true
   storage: 24
@@ -61,6 +64,7 @@
   model: wide_cupboard
   cloth: ["#d0924f", "#a8643a", "#7c3e24"]
   model_cloth: ["#714f30", "#956940", "#855e39", "#7e5936", "#7a5634", "#634226", "#523720"]
+  dye_strength: 0.3
   prop: wide_cupboard
   furniture: true
   storage: 48
@@ -71,6 +75,9 @@
   stack: 1
   icon: barrel
   model: barrel
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#896037", "#76522f", "#9a6b3d", "#7b5631"]
+  dye_strength: 0.3
   prop: barrel
   furniture: true
   storage: 8
@@ -99,6 +106,7 @@
   model: wooden_chair
   cloth: ["#e2b470", "#c48c50", "#9a6436"]
   model_cloth: ["#b0814f", "#a37749", "#734f2e", "#6b492b"]
+  dye_strength: 0.3
   prop: wooden_chair
   furniture: true
   seat: 2.5
@@ -110,6 +118,8 @@
   stack: 1
   icon: iron_chair
   model: iron_chair
+  cloth: ["#ffc8a8", "#f06c54", "#5a1424"]
+  model_cloth: ["#aa4437"]
   prop: iron_chair
   furniture: true
   seat: 2.5
@@ -122,6 +132,7 @@
   model: wooden_bench
   cloth: ["#e2b470", "#c48c50", "#9a6436"]
   model_cloth: ["#b0814f", "#8a653e", "#734f2e", "#6b492b", "#624427"]
+  dye_strength: 0.3
   prop: wooden_bench
   furniture: true
   seat: 2.5
@@ -245,6 +256,7 @@
   model: bookcase
   cloth: ["#d0924f", "#a8643a", "#7c3e24"]
   model_cloth: ["#7d5836", "#94683f", "#6a4b2e", "#735131", "#49301c"]
+  dye_strength: 0.3
   prop: bookcase
   furniture: true
   category: furniture
@@ -257,6 +269,7 @@
   model: wide_bookcase
   cloth: ["#d0924f", "#a8643a", "#7c3e24"]
   model_cloth: ["#7d5836", "#94683f", "#6a4b2e", "#735131", "#49301c"]
+  dye_strength: 0.3
   prop: wide_bookcase
   furniture: true
   category: furniture
@@ -267,6 +280,9 @@
   stack: 4
   icon: wall_shelf
   model: wall_shelf
+  cloth: ["#d0924f", "#a8643a", "#7c3e24"]
+  model_cloth: ["#a37749", "#6b492b", "#5b3d28", "#724c33"]
+  dye_strength: 0.3
   prop: wall_shelf
   furniture: true
   wall: true
