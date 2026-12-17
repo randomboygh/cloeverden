@@ -34,6 +34,7 @@
   kind: custom
   title: "[plants.plants.morel]"
   sprite: morel
+  mirror: false
   frames: 2
   on: [resources:old_burn]
   cover: 0.12
@@ -51,6 +52,7 @@
   kind: custom
   title: "[plants.plants.honey_fungus]"
   sprite: honey_fungus
+  mirror: false
   frames: 2
   grows: shade
   cover: 0
@@ -67,6 +69,7 @@
   kind: custom
   title: "[plants.plants.porcini]"
   sprite: porcini
+  mirror: false
   frames: 2
   grows: shade
   cover: 0.015
@@ -85,6 +88,7 @@
   kind: custom
   title: "[plants.plants.chanterelle]"
   sprite: chanterelle
+  mirror: false
   frames: 2
   grows: shade
   cover: 0.03
@@ -103,6 +107,7 @@
   kind: custom
   title: "[plants.plants.fly_agaric]"
   sprite: fly_agaric
+  mirror: false
   frames: 2
   grows: shade
   cover: 0.012
@@ -140,6 +145,7 @@
   kind: crop
   title: "[plants.plants.morel]"
   sprite: sown_morel
+  mirror: false
   frames: 4
   grows: shade
   grow_days: 4
@@ -151,6 +157,7 @@
   kind: crop
   title: "[plants.plants.honey_fungus]"
   sprite: sown_honey_fungus
+  mirror: false
   frames: 4
   grows: shade
   grow_days: 4
@@ -162,6 +169,7 @@
   kind: crop
   title: "[plants.plants.porcini]"
   sprite: sown_porcini
+  mirror: false
   frames: 4
   grows: shade
   grow_days: 5
@@ -173,6 +181,7 @@
   kind: crop
   title: "[plants.plants.chanterelle]"
   sprite: sown_chanterelle
+  mirror: false
   frames: 4
   grows: shade
   grow_days: 4
@@ -184,6 +193,7 @@
   kind: crop
   title: "[plants.plants.fly_agaric]"
   sprite: sown_fly_agaric
+  mirror: false
   frames: 4
   grows: shade
   grow_days: 4

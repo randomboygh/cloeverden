@@ -5,6 +5,7 @@
   kind: custom
   title: "[plants.plants.water_lily]"
   sprite: water_lily
+  mirror: false
   across: 2
   frames: 6
   grows: water
@@ -20,6 +21,7 @@
   kind: crop
   title: "[plants.plants.water_lily]"
   sprite: sown_water_lily
+  mirror: false
   frames: 4
   across: 2
   grows: water

@@ -48,21 +48,22 @@ HONEY = [
 
 # Porcini: a big bun cap on a fat stem, then a young one, its cap hardly wider than its stem.
 PORCINI = [
-    low("..7887..", ".778877.", "67777776", ".999999.", "..+00+..", ".+0000+.", ".+0000+.", "..+00+.."),
-    low("...88...", "..7887..", "..9999..", "..+00+..", "..+00+..", "...00..."),
+    low("..887...", ".887776.", "88777766", ".999999.", "..000+..", ".0000++.", ".0000++.", "..00++.."),
+    low("...87...", "..8776..", "..9999..", "..00++..", "..00++..", "...0+..."),
 ]
 
 # Chanterelles: a pair of funnels with wavy rims, then one bigger.
 CHANTERELLE = [
-    low("bbbb....", "aeea.bb.", ".ee.bbbb", ".aa.aeea", ".aa..ee.", ".....aa."),
-    low("..bbbb..", ".abbbba.", "..eaae..", "...ee...", "...aa..."),
+    low("bba.....", "aaae.bb.", ".ae.aaae", ".ae..ae.", "..e..e.."),
+    low("..bbaa..", ".baaaae.", "..eaae..", "...ae...", "...ee..."),
 ]
 
 # Fly agaric: an open cap over a skirted stem with a bulb at its foot, then a young round one.
 FLY_AGARIC = [
-    low("..iwii..", ".hiihwh.", "jhwhhhhj", ".yyyyyy.", "...ww...", "..xwwx..", "...ww...", "...ww...", "..xwwx.."),
-    low("...ii...", "..hiwh..", "..jhhj..", "..ywwy..", "...ww...", "..xwwx.."),
+    low("..iwi...", ".iihwhj.", "wihhhhjw", ".yyyyyy.", "...wx...", "..wwwx..", "...wx...", "...wx...", "..wwxx.."),
+    low("...wi...", "..ihiw..", "..hhhj..", "..ywwy..", "...wx...", "..wwx..."),
 ]
+
 
 def main():
     for name, frames in (("honey_fungus", HONEY), ("porcini", PORCINI), ("chanterelle", CHANTERELLE),

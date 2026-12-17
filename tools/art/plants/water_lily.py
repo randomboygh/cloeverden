@@ -4,8 +4,7 @@ on still water (Plants `grows: water`, grass.gdshader lays the card flat).
 
 Each frame is `across` 2 columns of 8 px (16 px wide) and 24 px tall; only its lower
 16 rows show (grass.gdshader FLAT_ROWS), as the water's surface seen from above, north
-up: round pads with a notch cut to the middle, lit from the north (the same on both sides: the plants
-are drawn mirrored at random, grass.gdshader), a darker rim
+up: round pads with a notch cut to the middle, lit from the north-west, a darker rim
 where they meet the water; two of the six frames carry a flower (white, pink). Run from the repo root:
     python3 tools/art/plants/water_lily.py
 """
@@ -56,10 +55,10 @@ def _pad(img, ox, cx, cy, r, notch, rng):
             d = math.hypot(dx, dy)
             if d > r:
                 continue
-            col = PAD_OLD if old and d > r - 1.2 and dy > 0 else PAD
-            if d > r - 1.0 and dy > 0.45:
+            col = PAD_OLD if old and d > r - 1.2 and (dx + dy) > 0 else PAD
+            if d > r - 1.0 and dx + dy > 0.6:
                 col = PAD_DARK
-            elif d > r - 1.2 and dy < -0.45:
+            elif d > r - 1.2 and dx + dy < -0.6:
                 col = PAD_LIGHT
             img.putpixel((ox + x, TOP + y), col + (255,))
     # The notch: a slit a texel wide from near the middle out through the rim.
@@ -75,8 +74,8 @@ def _pad(img, ox, cx, cy, r, notch, rng):
 def flower(img, ox, cx, cy, kind):
     petal, shade = (PETAL, PETAL_SHADE) if kind == "white" else (PINK, PINK_SHADE)
     x0, y0 = int(cx), int(cy)
-    pts = {(0, -1): petal, (-1, 0): petal, (1, 0): petal, (0, 1): shade, (-1, -1): petal, (1, -1): petal,
-           (-1, 1): shade, (1, 1): shade, (0, -2): petal, (-2, 0): petal, (2, 0): petal, (0, 2): shade}
+    pts = {(0, -1): petal, (-1, 0): petal, (1, 0): shade, (0, 1): shade, (-1, -1): petal, (1, -1): petal,
+           (-1, 1): shade, (1, 1): shade, (0, -2): petal, (-2, 0): petal, (2, 0): shade, (0, 2): shade}
     for (dx, dy), c in pts.items():
         img.putpixel((ox + x0 + dx, TOP + y0 + dy), c + (255,))
     img.putpixel((ox + x0, TOP + y0), HEART + (255,))

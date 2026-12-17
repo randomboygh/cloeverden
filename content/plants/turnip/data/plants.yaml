@@ -6,6 +6,7 @@
   kind: crop
   title: "[plants.plants.turnip]"
   sprite: turnip
+  mirror: false
   frames: 4
   grows: field
   grow_days: 5
@@ -22,6 +23,7 @@
   kind: giant
   title: "[plants.plants.giant_turnip]"
   sprite: giant_turnip
+  mirror: false
   across: 2
   sway: 0.15
   gives: {turnip: 12, turnip_seeds: 6}

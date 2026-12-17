@@ -5,6 +5,7 @@
   kind: custom
   title: "[plants.plants.puffball]"
   sprite: puffball
+  mirror: false
   frames: 2
   grows: meadow
   cover: 0.0375
@@ -25,6 +26,7 @@
   kind: crop
   title: "[plants.plants.puffball]"
   sprite: sown_puffball
+  mirror: false
   frames: 4
   grows: shade
   grow_days: 3

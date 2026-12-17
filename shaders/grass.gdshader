@@ -12,8 +12,8 @@
 // INSTANCE_CUSTOM: x = plant 0..28 (and the mods' after them), y = brightness, z = sway phase and thinning draw,
 // w = the shift aside of a card of a wide plant, or the height of tall grass, or FOOT_MARK for a plant round a
 // tree's foot (foliage.gd).
-// About half the plants are drawn mirrored left to right, by where they stand (mirrored): the same for every player,
-// as their pictures are lit from above, the same on both sides (tools/art/plants/).
+// About half the plants are drawn mirrored left to right, by where they stand (mirrored): the same for every player;
+// not a mod's plant whose picture has its light drawn on one side (Plants `mirror: false`).
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled;
 // Grass, flowers and ears are low: the player's silhouette does not show behind them
@@ -215,7 +215,9 @@ void vertex() {
 	root = VERTEX - vec3((UV.x - 0.5) * WIDTH, (1.0 - UV.y) * HEIGHT, 0.0) * (kind == HALO ? HALO_SCALE : 1.0);
 	fog_root = root;
 	// A halo and a spore are drawn without the picture; a mirrored wide plant's cards swap sides too (`aside`).
-	bool flip = kind != HALO && kind != SPORE && mirrored(root);
+	// A mod's plant with a light drawn on one side keeps it (Plants `mirror: false`, the third looks texel's green).
+	bool flip = kind != HALO && kind != SPORE && mirrored(root)
+		&& !(kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).g > 0.5);
 	float aside = flip ? -INSTANCE_CUSTOM.w : INSTANCE_CUSTOM.w;
 	bool lying = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).r > 0.5;
 	if (lying) {

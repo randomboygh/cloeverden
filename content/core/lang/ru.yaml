@@ -1981,6 +1981,8 @@
 "[field.plants.frames.about]": "Кадров в картинке"
 "[field.plants.across]": "Ширина"
 "[field.plants.across.about]": "Карточек в ряд на кадр"
+"[field.plants.mirror]": "Отражать"
+"[field.plants.mirror.about]": "Рисовать часть зеркально для разнообразия; выкл., если свет нарисован с одной стороны"
 "[field.plants.grows]": "Растёт"
 "[field.plants.grows.about]": "Где растёт"
 "[field.plants.near_water]": "У воды"

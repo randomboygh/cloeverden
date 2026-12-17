@@ -8,6 +8,7 @@
   kind: custom
   title: "[plants.plants.cactus]"
   sprite: cactus
+  mirror: false
   across: 2
   frames: 3
   # Too stiff to sway in the wind.
@@ -31,6 +32,7 @@
   kind: crop
   title: "[plants.plants.cactus]"
   sprite: sown_cactus
+  mirror: false
   frames: 4
   across: 2
   grows: bare

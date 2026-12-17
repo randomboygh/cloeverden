@@ -6,6 +6,7 @@
   kind: crop
   title: "[plants.plants.pumpkin]"
   sprite: pumpkin
+  mirror: false
   across: 2
   sway: 0.3
   frames: 4
@@ -20,6 +21,7 @@
   kind: custom
   title: "[plants.plants.wild_pumpkin]"
   sprite: wild_pumpkin
+  mirror: false
   across: 2
   sway: 0.3
   frames: 2
@@ -35,6 +37,7 @@
   kind: giant
   title: "[plants.plants.giant_pumpkin]"
   sprite: giant_pumpkin
+  mirror: false
   across: 2
   sway: 0.05
   gives: {pumpkin: 6, pumpkin_seeds: 9}
