@@ -34,6 +34,9 @@ static var GLACIER := -1
 ## The volcanic land of new worlds (where: volcanic, see LandLayout._volcanic), -1 when no
 ## loaded bundle gives it.
 static var VOLCANIC := -1
+## The land of the far islands of new worlds (where: island, islands 1); its variants (a
+## tropical island, a rocky one) by the column's climate, as a beach's. -1 when no bundle gives it.
+static var ISLAND := -1
 ## The climate biomes, most specific first (see pick).
 static var CLIMATE: Array = []
 ## Biomes of a relief with a warmth or moisture window of their own (a tropical beach,
@@ -67,6 +70,7 @@ static func refresh(only: Variant = null) -> void:
 	ALPINE = -1
 	GLACIER = -1
 	VOLCANIC = -1
+	ISLAND = -1
 	CLIMATE = []
 	VARIANTS = {}
 	CAVES = [[], []]
@@ -115,6 +119,8 @@ static func refresh(only: Variant = null) -> void:
 				PLATEAU = i
 			"swamp":
 				SWAMP = i
+			"island":
+				ISLAND = i
 			"alpine":
 				ALPINE = i
 			"glacier":
@@ -134,7 +140,7 @@ static func refresh(only: Variant = null) -> void:
 ## plays with its own, swapping the tables round the layout of each frame.
 static func tables() -> Array:
 	return [RECORDS, IDS, SEA, BEACH, ROCK, PLATEAU, SWAMP, ALPINE, GLACIER, CLIMATE, VARIANTS, CAVES, CAVE_SHARES, VOLCANIC, SNOWLESS_FROM,
-		_pick_ids, _pick_win]
+		_pick_ids, _pick_win, ISLAND]
 
 
 ## Puts back tables `t` (see tables).
@@ -156,6 +162,7 @@ static func use(t: Array) -> void:
 	SNOWLESS_FROM = t[14]
 	_pick_ids = t[15]
 	_pick_win = t[16]
+	ISLAND = t[17]
 
 
 ## Whether biome `a` comes before `c`: the smaller window first, the first loaded on a tie.

@@ -936,6 +936,15 @@ func _vein(x: int, y: int, z: int) -> int:
 	return Mat.vein_at((h & 0xFFFF) / 65536.0, ore)
 
 
+## The ore of the vein at cell x, y, z in the rock of a far island: as _vein, by the ores'
+## `island_veins` (gold, silver and platinum more often).
+func _isle_vein(x: int, y: int, z: int) -> int:
+	if Mat.ORES.size() < 2:
+		return ore
+	var h := hash(Vector4i(x >> VEIN_SHIFT, y >> VEIN_SHIFT, z >> VEIN_SHIFT, world_seed))
+	return Mat.island_vein_at((h & 0xFFFF) / 65536.0, ore)
+
+
 ## Writes the cells of one row of the chunk from the laid-out columns: stone with ore,
 ## a few cells of dirt (not under stone tops) or of the top's own (Mat.layers), the top, water up to its level, and
 ## caves under dry land away from water.
@@ -997,6 +1006,7 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		if settings.cave_shape == 0:
 			caves = _slice(n_caves, CHUNK, sy)
 		ores = _slice(n_ores, CHUNK, sy)
+	var isle_bytes: PackedByteArray = lay.island
 	for lx in CHUNK:
 		var j := (row + MARGIN) * WINDOW + lx + MARGIN
 		var col := (row << WorldData.SHIFT) | lx
@@ -1009,7 +1019,15 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		var dirt := height if rocky else maxi(0, height - 4)
 		var bed := maxi(0, height - Mat.layers[top])
 		var i := col
-		if want:
+		# The rock of a far island: its ores more often, the rarer ones more (see _isle_vein).
+		var isle_rock: bool = isle_bytes[j] >= ISLE_ROCK
+		var vein_t := ore_t - ISLAND_ORE_EASE if isle_rock else ore_t
+		if want and isle_rock:
+			for y in dirt:
+				if y >= stone_below or ores[(y >> 1) * CHUNK + lx] > vein_t:
+					cells[i] = _isle_vein(x_first + lx, y, z) if ores[(y >> 1) * CHUNK + lx] > vein_t else Mat.STONE
+				i += layer
+		elif want:
 			for y in stone_below:
 				if ores[(y >> 1) * CHUNK + lx] > ore_t:
 					cells[i] = _vein(x_first + lx, y, z)
@@ -1034,7 +1052,10 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			var wob: int = shape[j] >> 6
 			for y in range(maxi(0, sea - 2), height):
 				cells[col + y * layer] = bands[((y + wob) >> 1) % bands.size()]
-		cells[i] = _vein(x_first + lx, height, z) if rocky and want and ores[(height >> 1) * CHUNK + lx] > ore_top_t else top
+		if isle_rock and rocky and want and ores[(height >> 1) * CHUNK + lx] > ore_top_t - ISLAND_ORE_EASE:
+			cells[i] = _isle_vein(x_first + lx, height, z)
+		else:
+			cells[i] = _vein(x_first + lx, height, z) if rocky and want and ores[(height >> 1) * CHUNK + lx] > ore_top_t else top
 		if flags[j] & SHEER_TOP:
 			natural[i] = WorldData.WILD | WorldData.SHEER
 		var y := height + 1

@@ -50,9 +50,11 @@ content/materials/
                            (patches of the materials' `finds`; never in a block a player put there); set down as curios.
                            Sources of dyes: chalk in stone, ochre in clay and sand, murex snails in sand, each only in
                            the biomes of its `found_in` (plateau, rocks, shore; red rocks, savanna, desert; tropical beach)
+  coral/                   "Coral": the reef floor of warm far islands (role: coral, mined as stone) and coral plants on it
+                           (`grows: seafloor`, picked from the surface); beads and a pendant at the jeweller, a coral on a table
   steel/                   "Steel": a steel ingot from iron with charcoal in a crucible, in the bloomery
   silver/, gold/,          "Silver", "Gold", "Platinum": rare ores as cells (role: ore; veins 0.3, 0.2, 0.12;
-  platinum/                all three are taken by a bronze pickaxe), ingots (all smelted in
+  platinum/                all three are taken by a bronze pickaxe; `island_veins` — their share in the rock of far islands), ingots (all smelted in
                            the forge, platinum for longer and with double charcoal) and blocks of three ingots at the anvil
 ```
 

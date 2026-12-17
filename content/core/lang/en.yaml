@@ -795,6 +795,8 @@
 "[field.materials.role.about]": "What the world uses it for (beach, ore, trunk…)"
 "[field.materials.veins]": "Veins"
 "[field.materials.veins.about]": "An ore's share of the veins in rock"
+"[field.materials.island_veins]": "Island veins"
+"[field.materials.island_veins.about]": "An ore's share of the veins in the rock of far islands (-1: as Veins)"
 "[field.materials.priority]": "Priority"
 "[field.materials.priority.about]": "Which material wins where two meet"
 "[field.materials.ground]": "Ground"

@@ -120,6 +120,19 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   is over `CLAY_SOIL`; a wooded mountainside shows scree where the steep noise is over `STEEP_STONE` and
   stone over `STEEP_ROCK`. The woods' darker grass is their `tints` (every world). Test
   `generation_test._test_grounds`.
+- With the setting `islands` 1 (new worlds; 0 — old ones; the user's picks 2026-12-17) rare groups of one to three far
+  islands rise out of the open sea (`_lattice_row`, `_island_at`, `_find_islands`, cached in `islands` by square): one
+  square of `ISLAND_GRID` cells in `1 / ISLAND_CHANCE` holds a group, its middle at least `ISLAND_OFFSHORE` cells from
+  any land of the continent noise (checked on `ISLAND_RINGS` rings), each island a stretched, wobbling ellipse
+  `ISLAND_REACH` cells across that rises from the sea floor by `ISLAND_STEEP` and replaces the coast value where it is
+  higher (no rivers or lakes on it). The window keeps `island` per column: `ISLE_REEF` in the shallows round it,
+  `ISLE_LAND` + the share toward its middle on its land (lifted up to `ISLAND_RISE` levels inland, no swamp). Its biome
+  is the record with `where: island` by warmth (temperate pines, tropical palms on white sand, cold scree); from
+  `ISLAND_ROCK` of the way in a stony knoll of one to four levels (`ISLE_ROCK`, by the shape and hills noise) whose
+  stone holds the rare ores by their `island_veins` share, `ISLAND_ORE_EASE` points easier than the ore noise elsewhere
+  (`Mat.island_vein_at`, `world_gen._isle_vein`). Warm reef shallows (`ISLAND_REEF_WARM`, at most `ISLAND_REEF_DEEP`
+  levels down) get the `coral` role material on their floor, raised to `ISLAND_REEF_TOP` below the sea, on which the
+  coral plants grow (`grows: seafloor`, [world-data.md](world-data.md)). Test `generation_test._test_islands`.
 - A body walks out of whatever it falls into (it climbs one level, `tools/escape_map.gd` checks a patch):
   ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a

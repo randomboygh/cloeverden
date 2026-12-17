@@ -832,7 +832,7 @@ func _test_fertilise() -> void:
 		and actions.crop_on(bed) == "", "reaping the crop uses the fertiliser up")
 
 
-## Every wild plant but the low grass, the ears, wild flax (sown already) and the wild kin
+## Every wild plant but the low grass, the ears, wild flax (sown already), the corals and the wild kin
 ## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) now and then
 ## gives seeds or spores, sown into a crop of four stages that gives them back; a water
 ## lily's go on still water and a cactus's on bare ground, both growing unwatered, spores
@@ -842,6 +842,8 @@ func _test_sown_wild() -> void:
 		var p: Dictionary = Plants.BY_ID[id]
 		if p.kind in [Plants.KINDS.CROP, Plants.KINDS.SAPLING, Plants.KINDS.TUFT, Plants.KINDS.EARS, Plants.KINDS.WEED] or id == "plants:flax":
 			continue
+		if Plants.custom(id).get("grows", "") == "seafloor":
+			continue  # corals are animals on the reef floor: they give no seeds
 		if p.gives.keys().any(func(item: String) -> bool: return Plants.is_crop(Items.get_item(item).get("crop", ""))):
 			continue
 		var seeds := ""

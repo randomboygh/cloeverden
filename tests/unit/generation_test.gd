@@ -39,6 +39,7 @@ func run() -> void:
 	_test_tropics()
 	_test_biome_bytes()
 	_test_sea_water()
+	_test_islands()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1306,10 +1307,11 @@ func _test_custom_plants() -> void:
 		var want: Array = []
 		for r: Array in Grass._rules:
 			var in_biomes: PackedByteArray = r[1]
-			if r[0] != Grass.WATER and (in_biomes.is_empty() or in_biomes[b] != 0):
+			if r[0] != Grass.WATER and r[0] != Grass.SEAFLOOR and (in_biomes.is_empty() or in_biomes[b] != 0):
 				want.append(r)
 		lists_ok = lists_ok and Grass._rules_in[b] == want
-	var anywhere: Array = Grass._rules.filter(func(r: Array) -> bool: return r[0] != Grass.WATER and (r[1] as PackedByteArray).is_empty())
+	var anywhere: Array = Grass._rules.filter(func(r: Array) -> bool: return r[0] != Grass.WATER and r[0] != Grass.SEAFLOOR \
+		and (r[1] as PackedByteArray).is_empty())
 	_check(lists_ok and Grass._rules_anywhere == anywhere, "each biome tries the plants that grow in it, in their order, and only those")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
@@ -1538,6 +1540,80 @@ func _test_sea_water() -> void:
 		and counts[2][0] > 0, "the sea's water is marked, a lake's and a river's are not (%s)" % [counts])
 
 
+## Far islands (islands 1): some squares of the open sea hold one, far from the continents;
+## its middle is dry land with no river nor lake, the sea all round it; it is laid out the same
+## by any window over it; and a world without the setting has open sea there.
+func _test_islands() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1}
+	var off := WorldGen.new(20261018, 48, opts, false)
+	opts.islands = 1
+	var gen := WorldGen.new(20261018, 48, opts, false)
+	var found := []
+	var groups := 0
+	for gx in range(-6, 6):
+		for gz in range(-6, 6):
+			var group: Array = gen._find_islands(Vector2i(gx, gz))
+			groups += 1 if not group.is_empty() else 0
+			found.append_array(group)
+	_check(groups >= 2 and groups <= 30 and found.size() <= groups * WorldGen.ISLAND_MOST,
+		"a few squares of the sea hold a group of far islands (%d of 144, %d islands)" % [groups, found.size()])
+	if found.is_empty():
+		return
+	var c: PackedFloat32Array = found[0]
+	var x := int(c[0])
+	var z := int(c[1])
+	var lay := gen.lay_out(x - 48, z - 48, 96, 96)
+	var mid := 48 * 96 + 48
+	_check(lay.heights[mid] >= gen.sea and lay.water[mid] < 0, "an island's middle is dry land")
+	var rim := true
+	for j in [0, 95, 95 * 96, 96 * 96 - 1]:
+		rim = rim and lay.feature[j] == WorldGen.OCEAN
+	_check(rim, "the open sea lies all round an island")
+	var inland := 0
+	for j in lay.water.size():
+		if lay.water[j] >= 0 and lay.feature[j] != WorldGen.OCEAN:
+			inland += 1
+	_check(inland == 0, "no river nor lake on an island (%d columns)" % inland)
+	var part := gen.lay_out(x - 7, z - 5, 20, 16)
+	var same := true
+	for lz in 16:
+		for lx in 20:
+			same = same and part.heights[lz * 20 + lx] == lay.heights[(lz + 43) * 96 + lx + 41] \
+				and part.water[lz * 20 + lx] == lay.water[(lz + 43) * 96 + lx + 41]
+	_check(same, "an island is laid out the same by any window over it")
+	var sea := off.lay_out(x - 2, z - 2, 4, 4)
+	_check(sea.feature[10] == WorldGen.OCEAN, "a world without far islands has open sea there")
+	# A warm island's reef: coral floor in its shallows, corals on it picked from the water's surface.
+	var reef := Vector2i.ZERO
+	var found_reef := false
+	for isle: PackedFloat32Array in found:
+		if found_reef:
+			break
+		var l := gen.lay_out(int(isle[0]) - 48, int(isle[1]) - 48, 96, 96)
+		for j in l.tops.size():
+			if Mat.CORALS.has(l.tops[j]):
+				reef = Vector2i(int(isle[0]) - 48 + j % 96, int(isle[1]) - 48 + j / 96)
+				found_reef = true
+				break
+	_check(found_reef, "a warm far island has a coral reef in its shallows")
+	if not found_reef:
+		return
+	var key := WorldData.chunk_key(reef.x, reef.y) - Vector2i(1, 1)
+	gen.generate_area(key, key + Vector2i(3, 3))
+	var w: WorldData = gen.world
+	var picks := 0
+	var x0 := key.x * WorldData.CHUNK
+	var z0 := key.y * WorldData.CHUNK
+	for cz in range(z0, z0 + WorldData.CHUNK * 3):
+		for cx in range(x0, x0 + WorldData.CHUNK * 3):
+			var bits: int = w.water_col(cx, cz)
+			if bits != 0 and w.sea(cx, WorldData.top_level(bits), cz) \
+					and Grass.floating(w, cx, WorldData.top_level(bits), cz).has("materials:coral"):
+				picks += 1
+	_check(picks > 0, "corals on the reef floor are picked from the sea's surface (%d cells)" % picks)
+
+
 ## No snow lies all year on the hills of a hot land (a desert's), even where they rise
 ## over the snow line and are of another biome (the user's spot of 2026-11-20).
 func _test_snowless_desert() -> void:
@@ -1659,6 +1735,7 @@ func _test_bench_world() -> void:
 		var crowns := 0
 		var water := 0
 		var ears := 0
+		var corals := 0
 		var n := 0
 		for dz in range(-24, 25, 2):
 			for dx in range(-24, 25, 2):
@@ -1670,12 +1747,13 @@ func _test_bench_world() -> void:
 				crowns += int(w.leaf_col(x, z) != 0)
 				water += int(_bench_wet(w, x, z))
 				ears += int(Grass.ear_field_at(w, x, _bench_top(w, x, z), z))
+				corals += int(_bench_wet(w, x, z) and Grass.sea_floor_under(w, x, _bench_top(w, x, z), z) >= 0)
 		var dry := not _bench_wet(w, p.x, p.y)
 		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
-			and (not name in ["water", "sea"] or water > n * 0.2) and (name in ["water", "sea"] or water == 0) \
-			and (name != "field" or ears > n * 0.4)
+			and (not name in ["water", "sea", "reef"] or water > n * 0.2) and (name in ["water", "sea", "reef"] or water == 0) \
+			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1)
 		if not ok:
-			wrong.append("%s %s: dry %s, crowns %d, water %d, ears %d of %d" % [name, p, dry, crowns, water, ears, n])
+			wrong.append("%s %s: dry %s, crowns %d, water %d, ears %d, corals %d of %d" % [name, p, dry, crowns, water, ears, corals, n])
 	var things: Array = gen.plan_things()
 	for t: Array in things:
 		var c: Vector3i = t[1]

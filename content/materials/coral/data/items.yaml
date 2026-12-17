@@ -1,0 +1,33 @@
+# Items of the "Corals" bundle: a piece of coral broken off a reef round a far island, strung into beads or hung on
+# a cord as a pendant (worn for their looks, as the "Jewellery" bundle's things), or set on a table as a branch of
+# coral (as the "Tableware" bundle's things, `on_table`). Fields as for the core's items (content/core/data/items.yaml).
+- id: coral
+  title: "[materials.items.coral]"
+  description: "[materials.items.coral.about]"
+  weight: 0.1
+  stack: 30
+  icon: coral
+- id: coral_beads
+  title: "[materials.items.coral_beads]"
+  description: "[materials.items.coral_beads.about]"
+  weight: 0.05
+  stack: 1
+  icon: coral_beads
+  wear_on: neck
+  look: coral_beads
+- id: coral_pendant
+  title: "[materials.items.coral_pendant]"
+  description: "[materials.items.coral_pendant.about]"
+  weight: 0.03
+  stack: 1
+  icon: coral_pendant
+  wear_on: neck
+  look: coral_pendant
+- id: table_coral
+  title: "[materials.items.table_coral]"
+  description: "[materials.items.table_coral.about]"
+  weight: 0.6
+  stack: 4
+  icon: table_coral
+  model: table_coral
+  on_table: true
