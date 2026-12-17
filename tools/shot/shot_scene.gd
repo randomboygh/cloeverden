@@ -2,6 +2,9 @@ extends "res://tools/shot/shot_touch.gd"
 ## The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
+var shell_cell := Vector3i.ZERO
+
 
 ## The clock, the weather and the settings a shot sets.
 func _set_sky(shot: Dictionary) -> void:
@@ -698,9 +701,15 @@ func _settle(shot: Dictionary) -> void:
 			cells.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 				return Vector2(a.x - feet.x, a.z - feet.z).length() < Vector2(b.x - feet.x, b.z - feet.z).length())
 			var c: Vector3i = cells[0]
+			shell_cell = c
 			# Off it on the dry side, north first (the camera's way).
 			var stand := Vector2i(c.x, c.z - 3)
-			for o: Vector2i in [Vector2i(0, -3), Vector2i(-3, -1), Vector2i(3, -1), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(0, 3)]:
+			# `shellfish_by` N: N cells off it instead (1: right by it, to dig it with the hands' reach).
+			var offs: Array[Vector2i] = [Vector2i(0, -3), Vector2i(-3, -1), Vector2i(3, -1), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(0, 3)]
+			if shot.has("shellfish_by"):
+				var n := int(shot.shellfish_by)
+				offs = [Vector2i(0, -n), Vector2i(-n, 0), Vector2i(n, 0), Vector2i(0, n)]
+			for o: Vector2i in offs:
 				var y: int = main.world.surface_y(c.x + o.x, c.z + o.y)
 				if y > 0 and main.world.get_cell(c.x + o.x, y - 1, c.z + o.y) != Mat.WATER:
 					stand = Vector2i(c.x + o.x, c.z + o.y)
