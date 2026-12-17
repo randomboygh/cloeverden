@@ -113,6 +113,19 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   the figure holds the rod stretched out (the blow frame `slash`), `src/client/view/fishing_line.gd` draws the
   line (white, with a one-sided translucent dark edge so it shows over any water) from the rod's tip (`SpriteSheet.tips`) and the float, diving at a bite
   (`shaders/fishing_line.gdshader`).
+- Fish ponds (`src/shared/game/actions_pond.gd`, a part of the hands' chain; backlog 2г item 18, the user's picks
+  2026-12-17): a full vessel with `fills_ponds` (the well's bucket) held, the action button pours it into the pit in
+  front (`pit_cells`: the lowest open level of the column ahead and the air cells joined to it, on ground or water,
+  closed all round, at most `POND_MOST` 64); the level turns to water at once when as many are poured as it has
+  cells (`_poured`, not saved). A caught fish in the hand (`fish_kind`: a swimmer's `catch`, never a trophy) is let
+  out over the water in front (`release_fish`, the client's action button sends `FRONT` instead of eating it:
+  `Controls._pond_kind`): `Wildlife.release` as the player's own (`owner`, `stay` where it went in; saved with the
+  tame ones), a sea fish (`sea_fish`: a biome of its `where: sea`) only into the sea, the others only into fresh
+  water (`made_water`: a player's water is fresh). A fish of a pond (`pond_fish`) bites at any hour
+  (`Fishing.hours_chance`), a net scoops it out (`net_swing`). `step_ponds` (the session's step) every `POND_EVERY`:
+  in water frozen shallower than `POND_WINTER_DEEP` 2 they die; in spring and summer a pair of one kind and owner
+  within `HERD_REACH` has a young one every `POND_BREED_DAYS` 3, while the pond (`pond_columns`) has `POND_ROOM` 4
+  surface cells for each fish. The book's article `animals:fish_pond`. Test `wildlife_test._test_ponds`.
 - Fire (`_find_fires` once per `FIRE_EVERY` 0.5 s over `Placed.scarers`, the things and lights whose item
   `scares`, kept as they are put and taken; `_fire_near`): burning campfires and fireplaces, placed
   lights and light in people's hands keep beasts with `fire_wariness` from 0.5 away for the `scares` of their

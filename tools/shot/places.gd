@@ -2524,3 +2524,14 @@ func trophy_room(w, at: Vector3) -> Vector3:
 	p.put("animals:trophy_board", Vector3i(mid - 4, h + 1, row), {"turn": 0, "text": "animals:catfish|47250|randomboy"})
 	p.put("animals:trophy_board", Vector3i(mid + 4, h + 1, row), {"turn": 0})
 	return (Vector3(best.x, h, row + 3) + Vector3(0.0, 0.0, 0.5)) * CELL
+
+
+## A pit dug by the player (backlog 2г item 18): `spec` [east, south of its north-west cell from `feet`, width, length
+## south, cells deep, filled with water (a pond) or not (an empty pit)] in the ground at `feet`'s level.
+func pond(w, feet: Vector3i, spec: Array) -> void:
+	var h: int = w.surface_y(feet.x, feet.z)
+	for z in range(feet.z + int(spec[1]), feet.z + int(spec[1]) + int(spec[3])):
+		for x in range(feet.x + int(spec[0]), feet.x + int(spec[0]) + int(spec[2])):
+			for d in int(spec[4]):
+				w.set_cell(x, h - 1 - d, z, Mat.WATER if spec[5] else Mat.AIR)
+			main.chunks.on_cell_changed(Vector3i(x, h - 1, z))
