@@ -249,7 +249,7 @@ func _test_fish_hours() -> void:
 	var spec: Dictionary = AiRules.SPECIES["animals:pike"]
 	_check(clock.day_part() == "day" and is_equal_approx(Fishing.hours_chance(pike, clock), float(spec.off_hours))
 		and Fishing.hours_chance(roach, clock) == 1.0 and not Fishing.bites_now(spec, clock),
-		"at noon a pike bites only now and then, a roach as ever")
+		"at noon a pike does not bite, a roach does")
 	clock.time_of_day = clock.time_at_sun(0.25)
 	_check(clock.day_part() == "dawn" and Fishing.hours_chance(pike, clock) == 1.0 and Fishing.bites_now(spec, clock)
 		and Fishing.hours_chance(pike, null) == 1.0, "at dawn the pike bites")

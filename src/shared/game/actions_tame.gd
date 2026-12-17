@@ -450,7 +450,7 @@ func step_fish_traps(traps: Dictionary) -> void:
 			if d < best_d:
 				best = a
 				best_d = d
-		# Out of its hours of biting a fish comes only now and then (Fishing.hours_chance).
+		# Out of its hours of biting a fish comes only by its `off_hours` (Fishing.hours_chance).
 		if best != null and _trap_rng.randf() >= FishingScript.hours_chance(best, clock):
 			best = null
 		if best != null:

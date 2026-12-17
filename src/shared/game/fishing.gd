@@ -10,7 +10,7 @@ extends RefCounted
 ## off. A line is reeled in by itself when its angler walks off or puts the rod away,
 ## sleeps or dies, or the water freezes. A fish bites in its own hours (its `bites`, parts of
 ## the day: Clock.day_part); out of them it comes only its `off_hours` of the times
-## (hours_chance). The time a line was in the water teaches fishing
+## (hours_chance; none by default). The time a line was in the water teaches fishing
 ## too, CAST_POINTS a second up to CAST_MOST seconds a cast, paid when it comes out (a catch
 ## gives the skill's `each` besides). A step of the session (Session.step_things).
 
@@ -196,7 +196,7 @@ static func hours_chance(a, clock) -> float:
 	var bites: Array = spec.get("bites", [])
 	if bites.is_empty() or clock == null or clock.day_part() in bites:
 		return 1.0
-	return float(spec.get("off_hours", 0.2))
+	return float(spec.get("off_hours", 0.0))
 
 
 ## Whether fish species `spec` is about and in its hours of biting at the time of `clock`
@@ -225,7 +225,7 @@ func fish_around(at: Vector3, reach := LURE_REACH) -> Array:
 
 
 func _lure(line: Line) -> void:
-	# The nearest that is in its hours of biting comes (one out of them only now and then).
+	# The nearest that is in its hours of biting comes (one out of them only by its `off_hours`).
 	var fish = null
 	for a in fish_around(line.at):
 		if rng.randf() < hours_chance(a, wildlife.clock):

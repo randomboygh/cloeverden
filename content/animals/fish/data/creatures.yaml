@@ -2,7 +2,7 @@
 # under a lake, river or pool lies the land biome around it, in the sea — sea or tropical_sea). In winter it swims under the ice.
 # catch — what the fish turns into in the bag when it is pulled out with a rod: a real fish swims up to the float
 # from the water nearby, and the caught one leaves the water body. bites — the parts of the day it bites in (out of them
-# off_hours as often), seasons — the seasons it is about in (none listed: the whole year). The fields are the same as for all creatures (content/core/data/creatures.yaml).
+# off_hours as often, none by default), seasons — the seasons it is about in (none listed: the whole year). The fields are the same as for all creatures (content/core/data/creatures.yaml).
 - id: roach
   title: "[animals.creatures.roach]"
   mass: 0.3
