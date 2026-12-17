@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/crayfish_trap/bundle.yaml
+"[tools.crayfish_trap.bundle]": "Crayfish trap"
+
+# content/tools/crayfish_trap/data/items.yaml
+"[tools.items.crayfish_trap]": "Crayfish trap"
+"[tools.items.crayfish_trap.about]": "A drum of net on hoops with a funnel at each end. Set it on the bottom of a river or a lake one cell deep: at night crayfish crawl in by themselves, two or three by morning with bait (worms, raw meat or fish), seldom without. It holds eight, and they stay alive in it."
+"[tools.items.crayfish]": "Crayfish"
+"[tools.items.crayfish.about]": "A live crayfish from a trap. Not eaten raw: boil it in a pot by a campfire. It keeps only a day out of the water."
+"[tools.items.boiled_crayfish]": "Boiled crayfish"
+"[tools.items.boiled_crayfish.about]": "Red from the pot, salty and sweet. A small, tasty bite."
+"[tools.items.crayfish_soup]": "Crayfish soup"
+"[tools.items.crayfish_soup.about]": "A red broth of crayfish and carrot. Filling and warming."
+
+# content/tools/crayfish_trap/data/recipes.yaml
+"[tools.recipes.crayfish_trap]": "Crayfish trap"
+"[tools.recipes.boiled_crayfish]": "Boiled crayfish"
+"[tools.recipes.crayfish_soup]": "Crayfish soup"

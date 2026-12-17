@@ -27,6 +27,11 @@ extends "res://src/shared/game/actions_nature.gd"
 ## and one that swims into it stays in it as its `catch`, up to `fish_holds`; far from every
 ## player the fish of the water's biome are caught by chance (step_far_fish). Frozen over, it
 ## catches nothing. What it holds does not spoil (the item's `keeps`).
+## A crayfish trap (an item's `night_catch`, backlog 2г.17), set down on the bottom of fresh water
+## a cell deep, fills by itself in the dark hours, near players and far alike (step_night_traps): over
+## the night's share of the time since the last look a catch comes as by chance, `night_mean` in a
+## whole night with one of its `night_bait` in it (one eaten a catch), `night_bare` of that without,
+## up to `night_holds`. Frozen over, it catches nothing; it is not set down in the sea (Placed).
 ## A snare (backlog 2в.8) is a trap whose item is `trap_picky`: it calls only the kinds whose
 ## `trap_in` names it, with their `trap_bait`, and one caught there dies in its noose: its
 ## body lies in the snare (a drop with `body`, as after a hunt), and the snare is full while
@@ -56,6 +61,9 @@ const FISH_LURE := 0.3
 const FISH_BARE := 0.05
 const FISH_BARE_DAYS := 4.0
 const FishingScript := preload("res://src/shared/game/fishing.gd")
+## The most days of darkness a crayfish trap counts at one look (a long sleep or a world left
+## for weeks fills it anyway).
+const NIGHT_DAYS_MOST := 30.0
 
 ## Which of each owner's tame ones last had a young one, by animal id: when (days).
 var _bred := {}
@@ -72,6 +80,8 @@ var _trap_biome := {}
 var _trap_water := {}
 ## The time of the clock (days) at the last look at the far fish traps, -1 before the first.
 var _fish_at := -1.0
+## The time of the clock (days) at the last look at the crayfish traps, -1 before the first.
+var _night_at := -1.0
 
 
 ## The number `who` is known by as an owner (Player.id; 0 for one without).
@@ -303,8 +313,11 @@ func step_traps(seconds: float) -> void:
 	_trap_wait = TRAP_EVERY
 	var traps := {}
 	var fish_traps := {}
+	var night_traps: Array = []
 	for e: Dictionary in wildlife.placed.traps:
-		if is_fish_trap(e):
+		if is_night_trap(e):
+			night_traps.append(e)
+		elif is_fish_trap(e):
 			fish_traps[e.cell] = e
 		else:
 			traps[e.cell] = e
@@ -349,6 +362,7 @@ func step_traps(seconds: float) -> void:
 			_lured[cell] = {"a": best, "t": 0.0}
 	step_far_traps(traps)
 	step_fish_traps(fish_traps)
+	step_night_traps(night_traps)
 
 
 ## The traps `traps` (by cell) far from every player catch by chance over the days of
@@ -512,6 +526,79 @@ func _fish_put_in(e: Dictionary, catch: String) -> bool:
 	if bait != "":
 		e.items.remove(bait, 1)
 	return true
+
+
+## Whether trap `e` is a crayfish trap (its item's `night_catch`).
+static func is_night_trap(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("night_catch", "") != ""
+
+
+## How many of its `night_catch` crayfish trap `e` holds.
+static func night_in(e: Dictionary) -> int:
+	return e.items.count(Items.get_item(e.item).night_catch) if e.items != null else 0
+
+
+## The days of darkness between the clock's times `from` and `to` (days): the hours before sunrise
+## and after sunset of each day between them, by today's length of the day.
+func dark_days(from: float, to: float) -> float:
+	if to <= from:
+		return 0.0
+	from = maxf(from, to - NIGHT_DAYS_MOST)
+	var rise: float = clock.sunrise() / 24.0
+	var down: float = clock.sunset() / 24.0
+	var dark := 0.0
+	for d in range(floori(from), floori(to) + 1):
+		for span: Vector2 in [Vector2(d, d + rise), Vector2(d + down, d + 1.0)]:
+			dark += maxf(minf(span.y, to) - maxf(span.x, from), 0.0)
+	return dark
+
+
+## The crayfish traps `traps` looked at (see the top): over the darkness since the last look each
+## takes a Poisson count of catches; one comes for certain while a bait is in it (eating it), else
+## `night_bare` of the times, while it has room.
+func step_night_traps(traps: Array) -> void:
+	var now: float = clock.now()
+	var dark := 0.0 if _night_at < 0.0 else dark_days(_night_at, now)
+	_night_at = now
+	if dark <= 0.0:
+		return
+	var night: float = maxf(1.0 - (clock.sunset() - clock.sunrise()) / 24.0, 0.05)
+	for e: Dictionary in traps:
+		if e.items == null or world.frozen_at(e.cell.x, e.cell.z):
+			continue
+		var rec := Items.get_item(e.item)
+		var mean: float = float(rec.get("night_mean", 2.0)) * dark / night
+		for i in _poisson(mean):
+			if night_in(e) >= int(rec.get("night_holds", 6)):
+				break
+			var bait := _night_bait(e)
+			if bait == "" and _trap_rng.randf() >= float(rec.get("night_bare", 0.25)):
+				continue
+			if e.items.add(rec.night_catch, 1) < 1:
+				break
+			if bait != "":
+				e.items.remove(bait, 1)
+
+
+## One of the baits of crayfish trap `e` lying in it, "" for none.
+static func _night_bait(e: Dictionary) -> String:
+	for bait: String in Items.get_item(e.item).get("night_bait", []):
+		if e.items.count(bait) > 0:
+			return bait
+	return ""
+
+
+## A count drawn by chance with mean `mean` (Knuth's way; few catches a night).
+func _poisson(mean: float) -> int:
+	if mean <= 0.0:
+		return 0
+	var limit := exp(-minf(mean, 30.0))
+	var k := 0
+	var p := _trap_rng.randf()
+	while p > limit and k < 64:
+		k += 1
+		p *= _trap_rng.randf()
+	return k
 
 
 ## Whether no player is within SPAWN_REACH of trap `e`, so no animal lives around it.

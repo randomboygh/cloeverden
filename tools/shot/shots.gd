@@ -1059,6 +1059,14 @@ const SHOTS := {
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
 	"fish-trap-side": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
+	# Crayfish traps on the bottom of a lake a cell deep, turned different ways (a fish trap beside them to
+	# compare), the live and boiled crayfish lying on the bank; at dusk; grass hidden.
+	"crayfish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"put_wet": [["tools:crayfish_trap", 0], ["tools:crayfish_trap", 1], ["tools:fish_trap", 0]]},
+	"crayfish-items": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"drops": ["tools:crayfish", "tools:crayfish", "tools:boiled_crayfish", "tools:boiled_crayfish", "tools:crayfish_trap"]},
+	"crayfish-trap-dusk": {"time": 0.8, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"put_wet": [["tools:crayfish_trap", 0], ["tools:crayfish_trap", 1], ["tools:crayfish_trap", 2]]},
 	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
 	"fire-calm": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 0.0, "wind": 0.0, "find": "meadow",
 		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},

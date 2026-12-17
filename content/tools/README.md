@@ -58,6 +58,7 @@ content/tools/
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
   fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap`), more often with bait (`fish_bait`), holds three fresh (`fish_holds`, `keeps`)
+  crayfish_trap/                a crayfish trap (by hand from branches and rope, fishing 3): set on the bottom of fresh water a cell deep, crayfish crawl in at night (`night_catch`), more with bait (`night_bait`); boiled crayfish and crayfish soup in a pot on a campfire
   snare/                        a bird snare (by hand from branches and rope, hunting 2): a picky trap (`trap_picky`) that calls only the birds whose `trap_in` names it, with their `trap_bait` (berries for the black grouse, grain or flatbread for the duck); the caught bird dies in the noose and lies in it as a hunt's body
   stairs/ door/ window/ hatch/ ladder/ fence/   building: a staircase, doors 1×2, 2×2, 2×3, 3×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
                                 hatches 1×1 and 2×2, a ladder, a fence with a wicket and a gate

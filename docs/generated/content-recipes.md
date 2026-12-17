@@ -17,10 +17,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 230 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 231 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 70 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 72 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -247,6 +247,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Frame hive `plants:frame_hive` | Frame hive ×1 | Planks ×8, Branch ×2, Cord ×1 | — | Workbench | — | 16 s | Building 2 | 5 | 1. Primitive tools | — |
 | Smoker `plants:smoker` | Smoker ×1 | Clay pot ×1, Fiber ×3, Branch ×1 | — | hands | — | 4 s | Craftsmanship 1 | 8 | 3. Pottery and early metalworking | — |
 | Wax candle `plants:wax_candle` | Wax candle ×1 | Beeswax ×1, Fiber ×1 | — | hands | — | 3 s | Craftsmanship 1 | 7 | 1. Primitive tools | — |
+| Crayfish trap `tools:crayfish_trap` | Crayfish trap ×1 | Branch ×6, Cord ×3 | — | hands | — | 8 s | Fishing 3 | 2 | 1. Primitive tools | — |
 | Well `tools:well` | Well ×1 | Stone ×16, Log ×2, Planks ×6, Cord ×3 | — | Workbench | — | 16 s | Digging 2 | 5 | 1. Primitive tools | — |
 | Bucket `tools:bucket` | Bucket ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Wind chime `tools:wind_chime` | Wind chime ×1 | Copper ingot ×1, Planks ×2, Cord ×1 | — | Workbench | — | 8 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | Wind chime of shells `tools:wind_chime_from_seashell` |
@@ -423,3 +424,5 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Vegetable stew `plants:vegetable_stew` | Vegetable stew ×2; by-product: Waterskin ×1 | Turnip ×1, Carrot ×1, Peas ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Mushroom stew `plants:mushroom_stew` | Mushroom stew ×2; by-product: Waterskin ×1 | Mushroom ×4, Turnip ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Boil sea water in a pot `tools:waterskin_full_from_pot` | Waterskin with water ×1; by-product: Salt ×1 (50%) | Waterskin with sea water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Boil sea water `tools:waterskin_full_from_waterskin_sea` |
+| Boiled crayfish `tools:boiled_crayfish` | Boiled crayfish ×5; by-product: Waterskin ×1 | Crayfish ×5, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 1 | 8 | 3. Pottery and early metalworking | — |
+| Crayfish soup `tools:crayfish_soup` | Crayfish soup ×2; by-product: Waterskin ×1 | Crayfish ×5, Carrot ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |

@@ -148,6 +148,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return InsectArt.insect_case(Items.get_item(Items.with_prop(kind)))
 		"fish_trap":
 			return fish_trap()
+		"crayfish_trap":
+			return crayfish_trap()
 		"rug":
 			return rug()
 		"sign":
@@ -352,6 +354,10 @@ static func drop(model: String) -> VoxelModel:
 			return _salve(Color(0.55, 0.66, 0.68), Color(0.8, 0.56, 0.26))
 		"coconut":
 			return _coconut()
+		"crayfish":
+			return _crayfish(Color(0.34, 0.34, 0.22), Color(0.5, 0.48, 0.3))
+		"boiled_crayfish":
+			return _crayfish(Color(0.74, 0.24, 0.14), Color(0.92, 0.46, 0.26))
 		"roach":
 			return _fish(Color(0.55, 0.58, 0.6), Color(0.78, 0.8, 0.8), Color(0.6, 0.25, 0.18))
 		"perch":
@@ -431,6 +437,8 @@ static func drop(model: String) -> VoxelModel:
 			return _pearl()
 		"baked_clams":
 			return _baked_clams()
+		"crayfish_soup":
+			return _stew(Color(0.84, 0.44, 0.24), Color(0.78, 0.24, 0.14), Color(0.9, 0.5, 0.2))
 		"kvass":
 			return _mug(Color(0.42, 0.24, 0.14), false)
 		"cider":
@@ -1649,6 +1657,54 @@ static func fish_trap() -> VoxelModel:
 	return m
 
 
+## A crayfish trap on two by two cells drawn as pixel art in voxels, lit from the west: a drum of
+## net (a cord mesh with holes) on three wooden hoops, lying on the bottom along north and south,
+## a net funnel going in at each end to a dark mouth; in water a cell deep the top of its hoops
+## rises out, and a cord from its middle hoop goes up to a red and white float, to find it by.
+static func crayfish_trap() -> VoxelModel:
+	var m := VoxelModel.new()
+	var net := Color(0.42, 0.4, 0.3)
+	var net_lit := Color(0.56, 0.53, 0.4)
+	var net_shade := Color(0.3, 0.28, 0.21)
+	var hoop := Color(0.3, 0.2, 0.11)
+	var hoop_lit := Color(0.46, 0.31, 0.17)
+	var inside := Color(0.16, 0.14, 0.1)
+	var cord := Color(0.84, 0.8, 0.68)
+	var red := Color(0.8, 0.22, 0.16)
+	var white := Color(0.92, 0.9, 0.84)
+	var mid := Vector2(8.0, 4.6)
+	var r := 4.8
+	for z in range(1, 15):
+		var is_hoop := z in [1, 8, 14]
+		for y in range(0, 10):
+			for x in range(3, 13):
+				var d := Vector2(x + 0.5 - mid.x, y + 0.5 - mid.y)
+				var l := d.length()
+				if l > r or l < r - 1.0:
+					continue
+				if is_hoop:
+					m.set_voxel(Vector3i(x, y, z), hoop_lit if d.x < 0.0 else hoop)
+				elif (x + y + z) % 2 == 0:
+					m.set_voxel(Vector3i(x, y, z), net_lit if d.x < -1.0 else (net_shade if d.x > 1.0 else net))
+	# The funnels: a ring of net a step inside each end hoop, closing in to a dark mouth.
+	for z: int in [2, 13]:
+		for y in range(0, 10):
+			for x in range(3, 13):
+				var l := Vector2(x + 0.5 - mid.x, y + 0.5 - mid.y).length()
+				if l < r - 1.0 and l >= 1.6:
+					m.set_voxel(Vector3i(x, y, z), net_shade)
+				elif l < 1.6:
+					m.set_voxel(Vector3i(x, y, z + (1 if z == 2 else -1)), inside)
+	# The cord from the top of the middle hoop up to the float lying on the water.
+	m.set_voxel(Vector3i(8, 10, 8), cord)
+	for x in range(7, 10):
+		for z in range(7, 10):
+			if x == 8 or z == 8:
+				m.set_voxel(Vector3i(x, 11, z), white if z == 8 and x == 8 else red)
+	m.set_voxel(Vector3i(8, 12, 8), red)
+	return m
+
+
 ## A woven rug on two by two cells, one voxel thick: a red field with a pale border
 ## and stripes, a fringe at the ends.
 static func rug() -> VoxelModel:
@@ -2401,6 +2457,38 @@ static func _fish(back: Color, belly: Color, fin: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(-5, 0, -2), fin)
 	m.set_voxel(Vector3i(-5, 0, 2), fin)
 	m.set_voxel(Vector3i(0, 0, -2), fin)
+	return m
+
+
+## A crayfish lying, head to +x: a shell of segments, the tail ending in a fan, two claws held
+## forward on their arms, four legs a side, feelers and black eyes.
+static func _crayfish(body: Color, light: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	var dark := body * 0.78
+	for x in range(-4, 3):
+		var wide := 1 if x >= 0 else 0
+		for z in range(-wide, wide + 1):
+			m.set_voxel(Vector3i(x, 0, z), light if z == 0 and x % 2 == 0 else body)
+		if x >= -1 and x <= 1:
+			m.set_voxel(Vector3i(x, 1, 0), body)
+	for z in range(-1, 2):
+		m.set_voxel(Vector3i(-5, 0, z), dark)
+	m.set_voxel(Vector3i(-6, 0, -1), dark)
+	m.set_voxel(Vector3i(-6, 0, 1), dark)
+	for side: int in [-1, 1]:
+		for x in [-1, 0, 1]:
+			m.set_voxel(Vector3i(x, 0, side * 2), dark)
+		m.set_voxel(Vector3i(3, 0, side), body)
+		m.set_voxel(Vector3i(4, 0, side * 2), body)
+		m.set_voxel(Vector3i(5, 0, side * 2), light)
+		m.set_voxel(Vector3i(6, 0, side * 2), light)
+		m.set_voxel(Vector3i(6, 0, side * 3), body)
+		m.set_voxel(Vector3i(7, 0, side * 3), body)
+		m.set_voxel(Vector3i(7, 0, side), dark)
+		m.set_voxel(Vector3i(2, 1, side), Color(0.06, 0.06, 0.06))
+	m.set_voxel(Vector3i(3, 0, 0), body)
+	m.set_voxel(Vector3i(4, 0, 0), dark)
+	m.set_voxel(Vector3i(5, 0, 0), dark)
 	return m
 
 
