@@ -459,6 +459,12 @@ static func drop(model: String) -> VoxelModel:
 			return _clam(Color(0.8, 0.72, 0.56), Color(0.6, 0.46, 0.32))
 		"mussel":
 			return _mussel()
+		"gold_pan":
+			return _gold_pan()
+		"copper_gold_pan":
+			return _gold_pan(Color(0.74, 0.42, 0.26), Color(0.88, 0.58, 0.38))
+		"gold_grain":
+			return _gold_grain()
 		"pearl":
 			return _pearl()
 		"baked_clams":
@@ -3616,3 +3622,36 @@ static func _baked_clams() -> VoxelModel:
 		m.set_voxel(Vector3i(at.x - 1, 1, at.y - 1), meat * 0.9)
 	return m
 
+
+
+## A gold pan lying (tools/gold_pan): a wide shallow round bowl of `wood` (wooden; copper for the
+## copper pan), its rim of `rim` a voxel higher, wet grey river sand in its hollow with two flecks of gold.
+static func _gold_pan(wood := Color(0.62, 0.42, 0.25), rim := Color(0.74, 0.53, 0.32)) -> VoxelModel:
+	var m := VoxelModel.new()
+	var sand := Color(0.56, 0.51, 0.41)
+	for z in range(-4, 5):
+		for x in range(-4, 5):
+			var r := Vector2(x, z).length()
+			if r > 4.4:
+				continue
+			m.set_voxel(Vector3i(x, 0, z), wood * 0.85)
+			if r > 3.3:
+				m.set_voxel(Vector3i(x, 1, z), rim)
+			elif r < 2.6:
+				m.set_voxel(Vector3i(x, 1, z), sand * (0.92 if (x + z) % 3 == 0 else 1.0))
+	m.set_voxel(Vector3i(1, 1, -1), Color(0.98, 0.82, 0.36))
+	m.set_voxel(Vector3i(-1, 1, 1), Color(0.9, 0.7, 0.28))
+	return m
+
+
+## Grains of gold (tools/gold_pan): three little yellow lumps.
+static func _gold_grain() -> VoxelModel:
+	var m := VoxelModel.new()
+	var gold := Color(0.95, 0.76, 0.3)
+	var lit := Color(1.0, 0.9, 0.5)
+	m.set_voxel(Vector3i(0, 0, 0), gold)
+	m.set_voxel(Vector3i(0, 1, 0), lit)
+	m.set_voxel(Vector3i(-2, 0, 1), gold * 0.9)
+	m.set_voxel(Vector3i(1, 0, 2), gold)
+	m.set_voxel(Vector3i(2, 0, -1), gold * 0.85)
+	return m

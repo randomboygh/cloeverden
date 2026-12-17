@@ -444,3 +444,36 @@ func _gather() -> void:
 	main.host.player.vitals.stamina = 45.0
 	main.host.player.vitals.satiety = 35.0
 	main.hud.refresh_counts()
+
+
+## Gold panning (backlog 2г item 31): the player faces the river beside them (the first way with river water
+## within ActionsWater.PAN_REACH), takes the gold pan in hand and presses the action button once, the shot's
+## frames taken while the pan washes (Engine.time_scale `slow`).
+func _pan_wash(slow: float) -> void:
+	var who = main.host.player
+	var actions = main.session.actions
+	var at: Vector3 = main.player.position
+	var way := Vector2.ZERO
+	# Sideways or toward the camera first, so the pan is seen in the hands.
+	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(1, 1).normalized(), Vector2(-1, 1).normalized(), Vector2(0, 1),
+			Vector2(1, -1).normalized(), Vector2(-1, -1).normalized(), Vector2(0, -1)]:
+		if actions.water_ahead(at, d, actions.PAN_REACH, true).is_finite():
+			way = d
+			break
+	if way == Vector2.ZERO:
+		print("pan_wash: no water within reach at %v" % at)
+		return
+	if who.inventory.count("tools:gold_pan") == 0:
+		who.give("tools:gold_pan", 1)
+	await process_frame
+	await process_frame
+	main.controls.put_in_hand("tools:gold_pan", -1, false)
+	main.player.facing = SpriteSheet.direction_of(way)
+	who.facing = Vector2i(roundi(way.x), roundi(way.y))
+	for i in 6:
+		await process_frame
+	print("pan_wash: front kind %s" % actions.front_kind(who))
+	Engine.time_scale = slow
+	main.controls.cooldown = 0.0
+	main.controls.act_in_front()
+	await process_frame

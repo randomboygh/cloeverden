@@ -282,6 +282,12 @@ func _raw() -> Dictionary:
 	for it: String in Items.IDS:
 		if float(Items.get_item(it).get("burrows", 0.0)) > 0.0:
 			given[it] = "dug up where the wet sand bubbles"
+	# The rare find of a river washed out with a pan (`pan_lode`, ActionsWater.pan_wash, actions_water_test
+	# plays it): given. A pan's other finds (flint, clay) the world gives anyway.
+	for pan: String in Items.IDS:
+		var lode: String = Items.get_item(pan).get("pan_lode", "")
+		if lode != "":
+			given[lode] = "washed out of a river with a pan"
 	# What only now and then comes out on the side of a recipe and is made by none (a pearl in a mussel,
 	# content_test checks the chance): given, as luck. Got by making the recipe over and over, six
 	# pearls took forty mussel chowders and the run timed out (CI 2026-12-17, #1398).

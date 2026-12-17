@@ -148,6 +148,7 @@
 
 # content/animals/insects/data/items.yaml
 "[tool.net]": "сачок"
+"[tool.pan]": "лоток"
 
 # content/tools/hoe/data/items.yaml
 "[tool.hoe]": "тяпка"
@@ -290,6 +291,8 @@
 "[have_a_drink]": "Попить"
 "[fill_with_water]": "Набрать воды"
 "[catch_fireflies]": "Поймать светлячков"
+"[wash_sand]": "Промыть песок"
+"[pan_in_a_river]": "Золото моют в реке: встаньте к ней лицом."
 "[hit]": "Бить"
 "[pick_up]": "Подобрать"
 "[chop]": "Рубить"
@@ -1147,6 +1150,14 @@
 "[field.items.catches_to.about]": "Пустая банка: во что превращается, когда ночью в неё поймали светлячков"
 "[field.items.catch_chance]": "Шанс поймать"
 "[field.items.catch_chance.about]": "Доля взмахов, которые ловят светлячков"
+"[field.items.pans]": "Находки в лотке"
+"[field.items.pans.about]": "Что находит промывка этим лотком в реке, у каждой находки свой шанс за промывку"
+"[field.items.pan_lode]": "Редкая находка реки"
+"[field.items.pan_lode.about]": "Находка, которой больше в реках высоко над морем и которая на участке реки кончается до следующего дня"
+"[field.items.pan_rise]": "Богатая высота"
+"[field.items.pan_rise.about]": "На сколько клеток над морем стоит вода там, где редкая находка вдвое вероятнее"
+"[field.items.pan_spot]": "Редких находок в день"
+"[field.items.pan_spot.about]": "Сколько редких находок даёт участок реки за игровой день"
 "[field.items.scares]": "Отпугивает"
 "[field.items.scares.about]": "На сколько отпугивает боящихся огня зверей"
 "[field.items.vessel]": "Лодка"

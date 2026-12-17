@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/gold_pan/bundle.yaml
+"[tools.gold_pan.bundle]": "Gold panning"
+
+# content/tools/gold_pan/data/guide.yaml
+"[tools.guide.gold_panning]": "Gold panning"
+"[tools.guide.gold_panning.about]": "Gold washes out of the hills into the rivers. Carve a pan of a log with a knife, stand facing a river with it in hand and wash the sand of its bed. Most washes leave nothing; now and then a grain of gold is left at the bottom, sometimes a flint or a lump of clay. Rivers high in the hills hold more gold than those near the sea, and a stretch of river gives only a few grains a day, so walk along it. Six grains melt with charcoal into a gold bar in the forge."
+
+# content/tools/gold_pan/data/items.yaml
+"[tools.items.gold_pan]": "Gold pan"
+"[tools.items.gold_pan.about]": "A wide shallow bowl carved of wood. Hold it facing a river and wash the sand of its bed: now and then grains of gold are left at the bottom. Rivers in the hills are richer than those near the sea, and a stretch of river runs out of gold for the day after a few grains."
+"[tools.items.copper_gold_pan]": "Copper gold pan"
+"[tools.items.copper_gold_pan.about]": "A wide shallow pan beaten of copper. It washes river sand for gold like the wooden one, a little quicker, and wears out far slower."
+"[tools.items.gold_grain]": "Grains of gold"
+"[tools.items.gold_grain.about]": "Tiny lumps of gold washed out of river sand. Six of them melt into a gold bar in the forge."
+
+# content/tools/gold_pan/data/recipes.yaml
+"[tools.recipes.gold_pan]": "Gold pan"
+"[tools.recipes.gold_pan_from_planks]": "Gold pan of planks"
+"[tools.recipes.copper_gold_pan]": "Copper gold pan"
+"[tools.recipes.gold_bar_from_gold_grain]": "Gold bar from grains"

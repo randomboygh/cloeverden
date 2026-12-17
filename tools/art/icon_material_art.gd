@@ -286,6 +286,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# Grains of gold washed out of river sand with a pan (tools/gold_pan).
+	"gold_grain": [["gold"], [
+		"............",
+		"............",
+		"............",
+		"............",
+		"......cd....",
+		".....bcb....",
+		"...cd.ab....",
+		"...bb.......",
+		"......bc....",
+		".......a....",
+		"............",
+		"............",
+	]],
 	# A pearl from a mussel (animals/shellfish).
 	"pearl": [["pearl"], [
 		"............",

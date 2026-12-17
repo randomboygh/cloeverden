@@ -46,7 +46,7 @@ const LINKS := {
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use", "items.refill_with": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.wilts_to": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.lies_as": "empties",
-	"items.opens_to": "gives", "items.treasure": "use", "items.loot": "use",
+	"items.opens_to": "gives", "items.treasure": "use", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
@@ -91,7 +91,8 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
-	"wash": "washed up by a storm on", "open": "opened from", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from"}
+	"wash": "washed up by a storm on", "open": "opened from", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
+	"pan": "washed out of a river with"}
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
 ## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
@@ -189,6 +190,9 @@ func _make_ways() -> void:
 					if not uses.has("items/" + id):
 						uses["items/" + id] = []
 					uses["items/" + id].append(["pinned_in", "placed/" + case])
+		# A pan (a tool of class `pan`) washes them out of a river's sand (ActionsWater.pan_wash).
+		for found: String in (item.get("pans", {}) as Dictionary).keys():
+			_way("items/" + found, "pan", "", ["tool/" + str(item.tool)])
 		# A shake of a broadleaf tree in leaf now and then drops it (a wasp nest, ActionsGather._from_tree).
 		if float(item.get("shaken_off", 0.0)) > 0.0:
 			for t: Dictionary in Content.records("trees"):

@@ -147,6 +147,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		hits.set_process(true)
 	if shot.has("strike_animal"):
 		await _strike_animal(str(shot.strike_animal), shot.get("kill", false))
+	if shot.has("pan_wash"):
+		await _pan_wash(float(shot.get("slow", 1.0)))
 	if shot.has("cast"):
 		await _cast(shot.cast == "bite")
 	if shot.has("pit"):

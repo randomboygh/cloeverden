@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/gold_pan/bundle.yaml
+"[tools.gold_pan.bundle]": "Промывка золота"
+
+# content/tools/gold_pan/data/guide.yaml
+"[tools.guide.gold_panning]": "Промывка золота"
+"[tools.guide.gold_panning.about]": "Золото вымывается из холмов в реки. Вырежьте ножом лоток из бревна, встаньте с ним лицом к реке и промывайте песок со дна. Чаще всего в лотке пусто; изредка на дне остаётся крупинка золота, иногда кремень или комок глины. В реках высоко в холмах золота больше, чем у моря, а участок реки даёт за день лишь несколько крупинок, так что идите вдоль реки. Шесть крупинок с углём плавятся в горне в золотой слиток."
+
+# content/tools/gold_pan/data/items.yaml
+"[tools.items.gold_pan]": "Лоток для золота"
+"[tools.items.gold_pan.about]": "Широкая неглубокая чаша, вырезанная из дерева. Встаньте лицом к реке и промывайте песок со дна: изредка на дне остаются крупинки золота. В реках среди холмов золота больше, чем у моря, а участок реки после нескольких крупинок пустеет до следующего дня."
+"[tools.items.copper_gold_pan]": "Медный лоток для золота"
+"[tools.items.copper_gold_pan.about]": "Широкий неглубокий лоток, выкованный из меди. Промывает речной песок, как деревянный, чуть быстрее и изнашивается гораздо медленнее."
+"[tools.items.gold_grain]": "Крупинки золота"
+"[tools.items.gold_grain.about]": "Мелкие комочки золота, вымытые из речного песка. Шесть крупинок плавятся в горне в золотой слиток."
+
+# content/tools/gold_pan/data/recipes.yaml
+"[tools.recipes.gold_pan]": "Лоток для золота"
+"[tools.recipes.gold_pan_from_planks]": "Лоток из досок"
+"[tools.recipes.copper_gold_pan]": "Медный лоток для золота"
+"[tools.recipes.gold_bar_from_gold_grain]": "Золотой слиток из крупинок"

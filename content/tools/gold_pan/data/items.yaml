@@ -1,0 +1,49 @@
+# Items of the "Gold panning" bundle of the "Tools and crafting" mod (backlog 2г item 31, decision 213): a wooden pan
+# and a copper one (`tool: pan`) and the grains of gold it washes out. Held over a river, the action button scoops the bed's sand and
+# swirls it (WorldActions.pan_wash, the swing's seconds of the pan's `swing`, teaching Digging): each wash finds each
+# of `pans` by its chance (more with Digging's `yield`). The pan's `pan_lode` is the rare find of the river: its chance
+# grows with the water's height over the sea (`pan_rise` cells over it doubles it, at the sea it is halved), and a
+# stretch of river gives no more than `pan_spot` of it a game day (ActionsWater.PAN_STRETCH cells square).
+- id: gold_pan
+  title: "[tools.items.gold_pan]"
+  description: "[tools.items.gold_pan.about]"
+  era: core:primitive
+  weight: 0.8
+  stack: 1
+  icon: gold_pan
+  model: gold_pan
+  tool: pan
+  swing: 3.0
+  anim: dig
+  durability: 120
+  repair: {resources:log: 1}
+  pans: {gold_grain: 0.08, resources:flint: 0.04, resources:clay: 0.04}
+  pan_lode: gold_grain
+  pan_rise: 24
+  pan_spot: 3
+# The copper pan: the same washes, a little quicker, and it wears far slower.
+- id: copper_gold_pan
+  title: "[tools.items.copper_gold_pan]"
+  description: "[tools.items.copper_gold_pan.about]"
+  era: core:iron
+  weight: 1.0
+  stack: 1
+  icon: copper_gold_pan
+  model: copper_gold_pan
+  tool: pan
+  swing: 2.5
+  anim: dig
+  durability: 400
+  repair: {materials:copper_bar: 1}
+  pans: {gold_grain: 0.08, resources:flint: 0.04, resources:clay: 0.04}
+  pan_lode: gold_grain
+  pan_rise: 24
+  pan_spot: 3
+- id: gold_grain
+  title: "[tools.items.gold_grain]"
+  description: "[tools.items.gold_grain.about]"
+  era: core:primitive
+  weight: 0.02
+  stack: 50
+  icon: gold_grain
+  model: gold_grain

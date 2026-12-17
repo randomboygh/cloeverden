@@ -697,6 +697,9 @@ const SHOTS := {
 	# Insects (backlog 2г item 12): a case and frames of pinned insects on a room's wall; the net in the hand
 	# among butterflies on a summer meadow; the bag with the insects caught.
 	"insects-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "insect_room": true, "hold": ["", "animals:cord_net"], "settings": {"pixel_scale": 4}},
+	# Gold panning (tools/gold_pan): the player by a river washes its sand in the pan; grass hidden.
+	"gold-pan": {"time": 0.42, "season": 1, "weather": "clear", "place": "river", "hide": ["chunks: grass", "chunks: trees"], "warm": true, "xray": false,
+		"pan_wash": true, "frames_every": 12, "frames_ms": 0, "settings": {"pixel_scale": 4}},
 	"insects-net": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true, "hold": ["", "animals:cord_net"],
 		"beasts": [["animals:butterfly", 2, -1, "wander"], ["animals:butterfly", 3, 1, "wander", "free"], ["animals:butterfly", -2, -2, "wander", "free"], ["animals:butterfly", -3, 1, "wander"]], "settings": {"pixel_scale": 4}},
 	"insects-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,

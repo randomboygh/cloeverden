@@ -2,6 +2,22 @@ extends RefCounted
 ## The pictures of tools and weapons, lights, fishing and hunting gear, drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 
 const ART := {
+	# A gold pan (tools/gold_pan): a wide shallow bowl carved of wood, wet river sand in it with a
+	# glint of gold.
+	"gold_pan": [["wood", "riversand", "gold"], [
+		"............",
+		"............",
+		"............",
+		"...cccccc...",
+		".ccgghggffb.",
+		"cbggfkfgfeba",
+		"cbgffffjfeba",
+		".abeeffeeaa.",
+		"..abbbbbba..",
+		"...aaaaaa...",
+		"............",
+		"............",
+	]],
 	# The insect net, a case for six insects and a frame for one (content/animals/insects).
 	"net": [["wood", "black", "linen"], [
 		"........ii..",
@@ -860,6 +876,7 @@ const ART := {
 }
 
 const VARIANTS := {
+	"copper_gold_pan": ["gold_pan", {"wood": "copper"}],
 	"copper_axe": ["axe", {"stone": "copper", "cord": "copper"}],
 	"bronze_axe": ["axe", {"stone": "bronze", "cord": "bronze"}],
 	"iron_axe": ["axe", {"stone": "iron", "cord": "iron"}],

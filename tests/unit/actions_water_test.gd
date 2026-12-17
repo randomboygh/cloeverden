@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The hands and water: holding water, drinking, the sea's water, bushes by water, the rain
-## catcher and the well; fireflies caught into a jar.
+## catcher and the well; fireflies caught into a jar; gold washed out of a river with a pan.
 
 
 func run() -> void:
@@ -11,6 +11,7 @@ func run() -> void:
 	_test_rain_catcher()
 	_test_well()
 	_test_fireflies()
+	_test_gold_pan()
 
 
 ## Stairs (a thing of one cell with `steps`) are set down in the cell in front, turned
@@ -314,3 +315,50 @@ func _test_fireflies() -> void:
 	clock.rain = 0.0
 	who.at = Vector3(20.5, 2.0, 5.5) * WorldData.CELL
 	_check(actions.front_kind(who) != "catch", "nor over bare stone")
+
+
+## A gold pan held facing a river washes its sand (backlog 2г item 31): now and then grains of gold, flint or clay;
+## a stretch of river gives no more than the pan's `pan_spot` grains a game day, again the next; the grains are
+## likelier high over the sea; with no water in front the pan finds nothing.
+func _test_gold_pan() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.WATER if z <= 11 else Mat.DIRT)
+	var clock := Clock.new()
+	var rules := Rules.new()
+	rules.tool_wear = false
+	var actions := WorldActions.new(w, clock, rules)
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.give("tools:gold_pan", 1)
+	who.hands = ["tools:gold_pan", ""]
+	var pan := Items.get_item("tools:gold_pan")
+	_check(actions.front_kind(who) == "pan" and Tools.role_of("tools:gold_pan") == "dig", "a pan held faces the river to wash, as Digging's work")
+	var wash := func(n: int) -> void:
+		for i in n:
+			who.vitals.energy = Vitals.MAX
+			who.vitals.stamina = Vitals.MAX
+			actions.act_in_front(who, 40)
+	wash.call(400)
+	var grains: int = who.inventory.count("tools:gold_grain")
+	_check(grains == int(pan.pan_spot) and who.inventory.count("resources:flint") > 0 and who.inventory.count("resources:clay") > 0,
+		"washes find flint and clay now and then, and the stretch's grains of gold for the day: %d grains" % grains)
+	clock.day += 1
+	wash.call(400)
+	_check(who.inventory.count("tools:gold_grain") == grains + int(pan.pan_spot), "the next day the stretch gives its grains again")
+	var water := Vector3(10.5, 2.0, 11.5) * WorldData.CELL
+	clock.day += 1
+	var low := actions.pan_chance(who, pan, "tools:gold_grain", water)
+	w.sea_level = 1 - int(pan.pan_rise)
+	var high := actions.pan_chance(who, pan, "tools:gold_grain", water)
+	_check(is_equal_approx(high, low * WorldActions.PAN_HIGH / WorldActions.PAN_LOW) and is_equal_approx(low, float(pan.pans["tools:gold_grain"]) * WorldActions.PAN_LOW * (1.0 + who.skills.extra_chance("dig"))),
+		"a river high over the sea is richer in gold than one at its level: %.3f against %.3f" % [high, low])
+	var had: int = who.inventory.count("resources:flint") + who.inventory.count("resources:clay") + who.inventory.count("tools:gold_grain")
+	who.at = Vector3(10.5, 2.0, 30.5) * WorldData.CELL
+	wash.call(50)
+	_check(who.inventory.count("resources:flint") + who.inventory.count("resources:clay") + who.inventory.count("tools:gold_grain") == had,
+		"with no river in front the pan finds nothing")
+	_check(Crafting.get_recipe("tools:gold_bar_from_gold_grain").makes == "materials:gold_bar", "six grains melt into a gold bar in the forge")
