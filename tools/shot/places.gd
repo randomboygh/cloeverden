@@ -1103,6 +1103,27 @@ func walls(w, at: Vector3) -> Vector3:
 	return (Vector3(spot) + Vector3(-6.5, 0.0, 2.5)) * CELL
 
 
+## A cellar dug `depth` cells into flat ground (backlog 2g item 8): a room six cells by five
+## under a ceiling of planks at the ground's level, a chest and a cellar bin at its north
+## wall (or, `open`, the two on the open ground beside the spot, nothing dug). Returns where
+## the player stands: on the room's floor south of them.
+func cellar(w, at: Vector3, depth := 6, open := false) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var x0 := spot.x - 3
+	var z0 := spot.z - 2
+	var floor_y := spot.y if open else spot.y - depth
+	if not open:
+		for z in range(z0, z0 + 5):
+			for x in range(x0, x0 + 6):
+				for y in range(floor_y, spot.y):
+					w.set_cell(x, y, z, planks if y == spot.y - 1 else Mat.AIR)
+	var p = main.session.placed
+	p.put("tools:chest", Vector3i(x0, floor_y, z0))
+	p.put("tools:cellar_bin", Vector3i(x0 + 3, floor_y, z0))
+	return Vector3(x0 + 2.5, floor_y, z0 + 3.5) * CELL
+
+
 ## Doors and windows of every size in a brick wall on flat ground near `at`, from the
 ## west: a door 2×3, a door 2×2 open, a door 1×2, windows 1×2, 2×1, 2×2 and 3×2; before
 ## its east end a fireplace burning, a wide cupboard, a barrel and a cupboard. Returns
@@ -2395,4 +2416,51 @@ func gallery(w, at: Vector3) -> Vector3:
 		p.put(id, Vector3i(x, h, row), {"turn": 0, "text": Picture.made(id)})
 		x += Placed.size_of(id) + 1
 	p.put("tools:canvas_small", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3})
+	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## A room to show insects in (backlog 2г item 12): on flat ground at a forest's edge near `at`, 13×7 cells of
+## plank floor walled three high with logs, no roof; on its north wall (inside) a case with six insects pinned
+## and two frames, one with a butterfly and one bare. Returns where the player stands: in the room's middle, two
+## cells from the south wall.
+func insect_room(w, at: Vector3) -> Vector3:
+	var best := forest_edge(w, at, 4)
+	var h := best.y
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var r := Rect2i(best.x - 6, best.z - 4, 13, 7)
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + 6:
+			w.remove_bush(c)
+	var changed: Array[Vector3i] = []
+	for z in range(r.position.y - 3, r.end.y + 6):
+		for x in range(r.position.x - 3, r.end.x + 3):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				changed.append(Vector3i(x, top, z))
+	for z in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			for y in range(h, h + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					changed.append(Vector3i(x, y, z))
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			w.set_cell(x, h - 1, z, planks)
+			changed.append(Vector3i(x, h - 1, z))
+			if x == r.position.x or x == r.end.x - 1 or z == r.position.y or z == r.end.y - 1:
+				for y in range(h, h + 3):
+					w.set_cell(x, y, z, logs)
+					changed.append(Vector3i(x, y, z))
+	main.chunks.build_around()
+	for c in changed:
+		main.actions.cell_changed.emit(c)
+	var p = main.session.placed
+	var row := r.position.y + 1
+	p.put("animals:insect_frame", Vector3i(r.position.x + 2, h, row), {"turn": 0, "top": ["animals:butterfly_purple"]})
+	p.put("animals:insect_case", Vector3i(r.position.x + 5, h, row), {"turn": 0, "top": ["animals:butterfly_white",
+		"animals:butterfly_yellow", "animals:butterfly_orange", "animals:ladybird", "animals:stag_beetle", "animals:dragonfly"]})
+	p.put("animals:insect_frame", Vector3i(r.position.x + 10, h, row), {"turn": 0, "top": ["animals:rose_chafer"]})
+	p.put("animals:insect_frame", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3, "top": ["animals:butterfly_blue"]})
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL

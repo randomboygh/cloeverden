@@ -180,9 +180,9 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 23 and Mods.bundles("plants").size() == 66
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 24 and Mods.bundles("plants").size() == 66
 		and Mods.bundles("resources") == ["resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
-		and Mods.bundles("materials").size() == 22 and Mods.bundles("tools").size() == 74 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
+		and Mods.bundles("materials").size() == 22 and Mods.bundles("tools").size() == 75 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
 	for i in Content.loaded.size():
 		for need in Content.deps(Content.loaded[i]):
@@ -199,7 +199,7 @@ func _test_mods_closure() -> void:
 		"a bundle's closure is it with what it cannot do without, in load order (a soft reference binds nothing, `requires` does): %s" % [ears])
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
-	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 23), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
+	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 24), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 66)", "a set is summed up by mods")
 
 
@@ -359,7 +359,7 @@ func _test_old_worlds() -> void:
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
 		"resources/flotsam", "animals/salting", "animals/stew", "plants/stew", "tools/oil_lamp", "tools/glow_lamp", "tools/snowshoes", "tools/tarred_cloak", "plants/quern", "tools/bellows", "tools/precious", "tools/compass", "tools/bell", "animals/smoking", "tools/fish_trap", "plants/compost", "plants/dried_fruit", "tools/instruments", "tools/tent", "tools/weather_vane",
-		"plants/fermenting", "plants/marinade", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/training"]
+		"plants/fermenting", "plants/marinade", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/training"]
 	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and not b in since)
 	_check(adds == Mods.OLD_ADDITIVE and since.all(func(b: String) -> bool: return Mods.additive(b)),
 		"OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])

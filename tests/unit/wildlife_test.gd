@@ -130,6 +130,7 @@ func _test_wildlife() -> void:
 	_test_taming(w)
 	_test_trap(w)
 	_test_snare(w)
+	_test_net(w)
 	_test_fish_trap(w)
 	_test_attacks(w)
 	_test_clover()
@@ -1446,6 +1447,68 @@ func _test_trap(w: WorldData) -> void:
 ## lies in the snare as a body, a berry eaten; with a body in it the snare calls no other; a
 ## live trap does not call the birds, the snare not the hare; far from players a duck is
 ## caught only with water within the snare's reach.
+## The insect net (backlog 2г item 12, ActionsCatch): a swing at a butterfly in front takes it out of the world into
+## the bag as the insect of its tint; a sweep over nothing finds nothing; held, the action button lets the insect go
+## and a butterfly of its tint flies again; a case on a wall pins insects in its places and gives the last one back.
+func _test_net(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	_alone(life)
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	life.clock.season = 1
+	var who := Owner.new()
+	who.position = Vector3(60.0, 6.0, 40.0) * WorldData.CELL
+	who.position.y = life.ground(who.position.x, who.position.z)
+	who.facing = Vector2i(0, 1)
+	life.people = []
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	_check(Tools.of("animals:cord_net").get("tool", "") == "net" and WorldActions.insect_of("animals:butterfly", 3) == "animals:butterfly_blue"
+		and WorldActions.insect_of("animals:butterfly", 0) == "animals:butterfly_white" and WorldActions.insect_of("animals:rabbit", 0) == "",
+		"the net is a tool of the world, and each butterfly's tint is its own insect")
+	var at := who.position + Vector3(0.0, 0.4, 0.6)
+	var fly := _animal(life, "animals:butterfly", at)
+	fly.health = AiRules.SPECIES["animals:butterfly"].health
+	fly.tint = 3
+	who.item = "animals:cord_net"
+	who.inventory.add("animals:cord_net", 1)
+	var done := actions.act_in_front(who, 0)
+	_check(done.has("work") and fly.gone and who.inventory.count("animals:butterfly_blue") == 1,
+		"a swing of the net at a butterfly in front catches it into the bag as its insect")
+	var far := _animal(life, "animals:butterfly", who.position + Vector3(0.0, 0.4, -1.2))
+	far.health = 1
+	actions.act_in_front(who, 0)
+	_check(not far.gone and who.inventory.count("animals:butterfly_white") == 0, "one behind the back is not caught")
+	life.animals.erase(far)
+	who.item = "animals:butterfly_blue"
+	var before := life.animals.size()
+	done = actions.act_in_front(who, 0)
+	var flown: Wildlife.Animal = life.animals[-1] if life.animals.size() > before else null
+	_check(not done.is_empty() and who.inventory.count("animals:butterfly_blue") == 0 and flown != null
+		and flown.kind == "animals:butterfly" and flown.tint == 3 and flown.owner < 0,
+		"held, the action button lets the butterfly go, wild, in its tint")
+	life.animals.clear()
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var e := placed.put("animals:insect_frame", Vector3i(60, 8, 30), {"turn": 0})
+	who.inventory.add("animals:ladybird", 2)
+	who.item = "animals:ladybird"
+	_check(Placed.is_case(e) and Placed.pin_action(e, "animals:ladybird") == "pin" and Placed.pin_action(e, "") == "",
+		"a frame takes an insect from the hand and has none to give")
+	_check(placed.tap_pin(who, e), "a tap with the insect pins it")
+	e = placed.at(Vector3i(60, 8, 30))
+	_check(e.top == ["animals:ladybird"] and who.inventory.count("animals:ladybird") == 1
+		and Placed.pin_action(e, "animals:ladybird") == "unpin", "the frame holds it, and a full one gives it back at a tap")
+	_check(placed.tap_pin(who, e) and who.inventory.count("animals:ladybird") == 2 and placed.at(Vector3i(60, 8, 30)).top == [""],
+		"the last pinned goes back into the bag")
+	var c := placed.put("animals:insect_case", Vector3i(50, 8, 30), {"turn": 0, "top": ["animals:dragonfly", "tools:stone_axe", "animals:ladybird"]})
+	_check(c.top.size() == 6 and c.top[0] == "animals:dragonfly" and c.top[1] == "" and c.top[2] == "animals:ladybird",
+		"a case keeps only insects in its six places")
+	_check(Placed.record(c).top == c.top, "and its record carries them")
+
+
 func _test_snare(w: WorldData) -> void:
 	var life := Wildlife.new()
 	life.world = w

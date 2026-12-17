@@ -25,6 +25,7 @@ const Creatures := preload("res://src/client/game/creatures.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
 const TargetLook := preload("res://src/client/game/target_look.gd")
 const PaintingModel := preload("res://src/client/view/painting_model.gd")
+const InsectCase := preload("res://src/client/view/insect_case.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
@@ -266,6 +267,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if Picture.is_canvas(Items.with_prop(kind)):
 			# A canvas: its picture and its frame (one model a picture).
 			m = PaintingModel.painted(m, Items.with_prop(kind), picture)
+		var pinned: bool = int(Items.get_item(Items.with_prop(kind)).get("pins", 0)) > 0
+		if pinned:
+			# A case for insects: the insects pinned in it and its frame (one model a set of insects).
+			m = InsectCase.cased(m, Items.with_prop(kind), top)
 		if cold:
 			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
 			m = m.cold()
@@ -276,7 +281,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_water(m, water)
 		if wreath != "":
 			m = _with_wreath(m, wreath)
-		if not top.is_empty():
+		if not top.is_empty() and not pinned:
 			m = _with_top(m, kind, top)
 		if not stuck.is_empty():
 			# Arrows and stones stuck in a straw target (Placed.stick).

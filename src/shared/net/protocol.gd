@@ -142,6 +142,8 @@ const PROP_PLUCK := "prop_pluck"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
+## Pins the insect in the hand into a case on a wall, or takes the last one pinned back: [cell] (Placed.tap_pin).
+const PIN_TAP := "pin_tap"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place

@@ -490,6 +490,14 @@ func _test_requests_table() -> void:
 		"no arrows taken for a cell that is no cell, a target out of reach or no target")
 	_check(req.PACED.has(Protocol.PROP_PLUCK), "taking arrows out of a target takes the hands' time")
 	_check(req.PACED.has(Protocol.TOP_TAP), "setting a thing on a table takes the hands' time")
+	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
+	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))
+	a.inventory.add("animals:ladybird", 1)
+	_check(req._rule(Protocol.PIN_TAP, [far_case.cell]) == false and req._rule(Protocol.PIN_TAP, ["x"]) == null
+		and req._rule(Protocol.PIN_TAP, []) == null and a.inventory.count("animals:ladybird") == 1,
+		"a case out of reach pins nothing, a tap with no cell is refused")
+	_check(req._rule(Protocol.PIN_TAP, [sign.cell]) == false, "a sign is no case")
+	_check(req.PACED.has(Protocol.PIN_TAP), "pinning an insect takes the hands' time")
 	_check(req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 4]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, -1]) == null
 		and req._rule(Protocol.PROP_MOVE, [sign.cell, "x", 1]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell]) == null,
 		"a thing is not moved with a turn out of bounds or a place that is no cell")

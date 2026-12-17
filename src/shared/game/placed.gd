@@ -212,6 +212,63 @@ static func top_lit(e: Dictionary, slot: int) -> bool:
 	return slot >= 0 and int(e.get("top_lit", 0)) & (1 << slot) != 0
 
 
+## Cases for insects (backlog 2г item 12): a thing hung on a wall whose item has `pins` holds that many insects
+## (items with `insect`) pinned, kept in its record as `top` like a table's things (InsectCase draws them).
+
+## True for a case for insects (an item with `pins`).
+static func is_case(e: Dictionary) -> bool:
+	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("pins", 0)) > 0
+
+
+## What a tap of `who` holding `held` on case `e` does: "pin" (the insect in the hand into its first empty place),
+## "unpin" (the last one pinned back into the bag) or "" (nothing: no insect in the hand and none pinned, or full).
+static func pin_action(e: Dictionary, held: String) -> String:
+	var top: Array = e.get("top", [])
+	var most := int(Items.get_item(e.item).get("pins", 0))
+	var used := 0
+	for id in top:
+		if str(id) != "":
+			used += 1
+	if held != "" and Items.get_item(held).get("insect", false) and used < most:
+		return "pin"
+	return "unpin" if used > 0 else ""
+
+
+## `who` taps case `e`, where the land lets them build (pin_action): the insect in the hand in use is pinned in
+## its first empty place, else the last one pinned goes back into the bag. The case is set down anew with it, so
+## every copy hears of it (removed, added). True if anything changed.
+func tap_pin(who, e: Dictionary) -> bool:
+	if not is_case(e) or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var held: String = who.held() if who != null else ""
+	var most := int(Items.get_item(e.item).get("pins", 0))
+	var top: Array = e.get("top", []).duplicate()
+	top.resize(most)
+	for i in most:
+		if top[i] == null:
+			top[i] = ""
+	match pin_action(e, held):
+		"pin":
+			if who.inventory.remove(held, 1) < 1:
+				return false
+			top[top.find("")] = Items.get_item(held).id
+		"unpin":
+			var last := -1
+			for i in most:
+				if str(top[i]) != "":
+					last = i
+			if who.give(top[last], 1) < 1:
+				who.nag("full", "[the_bag_is_full]")
+				return false
+			top[last] = ""
+		_:
+			return false
+	_forget(e)
+	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top})
+	world.note_edit(e.cell.x, e.cell.z)
+	return true
+
+
 ## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
 ## use and the slot there empty, it is set there; a thing there with `top_light` is lit or put out; another
 ## goes back into the bag. The table is set down anew with it, so every copy hears of it (removed, added).

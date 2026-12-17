@@ -119,8 +119,8 @@ multiplies all points (`SkillSet.rate`).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars, 3 the copper tools, 4 platinum and the bellows,
 5 bronze and its tools, 6 the iron bloom, 7 iron, its tools and the anvil, 8 rings, the crystal pendant, the gold and
 silver blocks, the iron bed and chair, the compass, 9 steel, 10 the goblets, the circlet, the platinum block and the
-safe. Crafting: 1 the straw target and dummy, the wind chime of shells, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the copper wind chime, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, 3
-dyes, bone glue, the bloomery, the fireplace, the tarred cloak, 4 the lantern, glow lamps, the laid table, 5 the
+safe. Crafting: 1 the straw target and dummy, the wind chime of shells, the insect net, leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 the copper wind chime, the cellar bin, the kiln's pottery and bricks, the forge, the smokehouse, the straw hat, the insect frame, 3
+the insect case, dyes, bone glue, the bloomery, the fireplace, the tarred cloak, 4 the lantern, glow lamps, the laid table, 5 the
 large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
 nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, baked pumpkin, roasted seeds, 2 stews, pastila, sunflower oil, 3 smoking and the marinade, 4 flatbread, beer wort,

@@ -81,6 +81,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and Placed.is_target(e) and placed.pluck(who, e)
+		Protocol.PIN_TAP:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.is_case(e) and placed.tap_pin(who, e)
 		Protocol.SIGN_WRITE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= SIGN_MAX:
 				var e: Dictionary = _near(args[0])

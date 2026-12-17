@@ -1,4 +1,4 @@
-extends "res://src/shared/game/actions_tame.gd"
+extends "res://src/shared/game/actions_catch.gd"
 ## Rafts and boats (plan/backlog.md; decision 178, answer 4Б). An item with `vessel` held
 ## in the hand is launched by the action button facing open water near the feet: it
 ## leaves the bag and floats there (Vessels), and the one who held it sits in it and rows

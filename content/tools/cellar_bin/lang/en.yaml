@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/cellar_bin/bundle.yaml
+"[tools.cellar_bin.bundle]": "Cellar bin"
+
+# content/tools/cellar_bin/data/items.yaml
+"[tools.items.cellar_bin]": "Cellar bin"
+"[tools.items.cellar_bin.about]": "A plank bin plastered with clay that holds the cold. Food in it keeps longer than in a chest, longest at the bottom of a deep cellar."
+
+# content/tools/cellar_bin/data/recipes.yaml
+"[tools.recipes.cellar_bin]": "Cellar bin"
