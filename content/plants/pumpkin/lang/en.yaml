@@ -19,6 +19,7 @@
 # content/plants/pumpkin/data/plants.yaml
 "[plants.plants.wild_pumpkin]": "Wild pumpkin"
 "[plants.plants.pumpkin]": "Pumpkin"
+"[plants.plants.giant_pumpkin]": "Giant pumpkin"
 
 # content/plants/pumpkin/data/recipes.yaml
 "[plants.recipes.baked_pumpkin]": "Baked pumpkin"

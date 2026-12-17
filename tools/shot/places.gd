@@ -1833,6 +1833,38 @@ func sown_beds(w, at: Vector3i, only: Array = []) -> void:
 	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## The giant crops (ideas 2г item 20) on flat bare earth at `at`, north of the player: for
+## each crop of `crops` west to east a square of four ripe wet beds grown into its giant
+## (WorldData.giant_root) and beside it, east, the same four beds of it as they ripen.
+func giant_beds(w, at: Vector3i, crops: Array) -> void:
+	var h: int = w.surface_y(at.x, at.z)
+	for z in range(at.z - 16, at.z + 8):
+		for x in range(at.x - 16, at.x + 16):
+			for y in w.size_y:
+				w.set_cell(x, y, z, Mat.DIRT if y < h else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - at.x) < 26 and key.y - at.z > -30 and key.y - at.z < 20:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if absi(b.x - at.x) <= 16 and b.z - at.z >= -16 and b.z - at.z <= 8:
+			w.remove_bush(b)
+	for i in crops.size():
+		var c: Dictionary = Plants.BY_ID[crops[i]]
+		var x0: int = at.x + (i - crops.size() / 2) * 7 - 2
+		for k in 8:
+			var cell := Vector3i(x0 + k % 4, h - 1, at.z - 6 + k / 4)
+			w.set_cell(cell.x, cell.y, cell.z, Mat.BED_WET)
+			var f := [c.id, c.grow_days * 2.0, 1.0e9]
+			if k % 4 < 2:
+				f.append_array(["", 50, 1.0, WorldData.GIANT_PARTS.find(Vector3i(k % 4, 0, k / 4)) + 1])
+			w.set_field(cell, f)
+	for z in range(at.z - 24, at.z + 16, 8):
+		for x in range(at.x - 30, at.x + 30, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A flat bare plate of sand at `at`, wider than a crown, with nothing on it but a row
 ## of trees of `species` (ids of trees.yaml) 22 cells apart, north of the player, at
 ## their full size: for looking at trees' shapes and light alone. The air over it is cleared up to the world's top.

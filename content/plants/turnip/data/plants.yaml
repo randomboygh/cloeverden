@@ -10,6 +10,18 @@
   grows: field
   grow_days: 5
   gives: {turnip: 2, turnip_seeds: 2}
+  giant: giant_turnip
+  giant_chance: 0.03
 - id: tall_grass
   patch: true
   finds+: {turnip_seeds: 0.03}
+# Giant turnip (kind giant, ideas 2г item 20): now and then four ripe turnip beds side by side (2x2) grow together into
+# one huge turnip (the turnip's giant_chance, rolled when the last of them ripens; ActionsFarm.try_giant), drawn over
+# the middle of the four (sprites/plants/giant_turnip.png, one frame four cards wide); reaped it gives this.
+- id: giant_turnip
+  kind: giant
+  title: "[plants.plants.giant_turnip]"
+  sprite: giant_turnip
+  across: 4
+  sway: 0.15
+  gives: {turnip: 12, turnip_seeds: 6}

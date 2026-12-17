@@ -20,7 +20,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## семена», 2026-12-16): `water` on the surface of still water (a water lily), `bare` on open
 ## ground other than grass (a cactus on sand or stone), both growing without watering;
 ## `shade` on a bed or untilled ground under the crowns or by them (mushrooms, moss); else
-## on a bed or untilled ground anywhere.
+## on a bed or untilled ground anywhere. Now and then four ripe beds of one crop side by side
+## (a square of 2x2 in one chunk) grow together into its giant (ideas 2г item 20, try_giant),
+## reaped at once for the giant's own `gives`.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -761,6 +763,65 @@ func wild_sprouts(cell: Vector3i, crop: String) -> bool:
 	return rng.randf() < WILD_SPROUTS
 
 
+# --- Giant crops -------------------------------------------------------------------------
+
+
+## Bed `cell` has just ripened: the squares of four ripe beds of its crop round it (all in
+## its chunk, at its level, none a part of a giant yet) each roll the crop's `giant_chance`
+## (by the square and the day), and the first that wins grows into the crop's giant
+## (WorldData.giant_root: its records get their parts); whether one did.
+func try_giant(cell: Vector3i) -> bool:
+	var f: Variant = world.field_at(cell)
+	if f == null:
+		return false
+	var c: Dictionary = Plants.BY_ID.get(f[0], {})
+	var chance: float = c.get("giant_chance", 0.0)
+	if chance <= 0.0 or not Plants.BY_ID.has(c.get("giant", "")):
+		return false
+	var key := WorldData.chunk_key(cell.x, cell.z)
+	for part: Vector3i in WorldData.GIANT_PARTS:
+		var root := cell - part
+		if not _giant_fits(root, f[0], key):
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([root, f[0], clock.day, "giant"])
+		if rng.randf() >= chance:
+			continue
+		for i in WorldData.GIANT_PARTS.size():
+			var at: Vector3i = root + WorldData.GIANT_PARTS[i]
+			var g: Array = world.field_at(at)
+			while g.size() < 6:
+				g.append(["", Quality.NORMAL, 1.0][g.size() - 3])
+			if g.size() < 7:
+				g.append(i + 1)
+			else:
+				g[6] = i + 1
+			world.note_edit(at.x, at.z)
+		looks_changed.emit(key)
+		return true
+	return false
+
+
+## Whether the four beds from `root` (WorldData.GIANT_PARTS) are beds of ripe crop `crop`
+## in chunk `key` at one level, none a part of a giant.
+func _giant_fits(root: Vector3i, crop: String, key: Vector2i) -> bool:
+	for part: Vector3i in WorldData.GIANT_PARTS:
+		var at := root + part
+		if WorldData.chunk_key(at.x, at.z) != key or not Mat.is_bed(world.get_cell(at.x, at.y, at.z)):
+			return false
+		var g: Variant = world.field_at(at)
+		if g == null or g[0] != crop or not Plants.ripe(crop, g[1]) or g.size() > 6 and int(g[6]) > 0:
+			return false
+	return true
+
+
+## The giant crop bed `cell` is a part of (its plant id), "" for none (WorldData.giant_root).
+func giant_on(cell: Vector3i) -> String:
+	if world.giant_root(cell) == null:
+		return ""
+	return Plants.BY_ID.get(crop_on(cell), {}).get("giant", "")
+
+
 # --- Reaping ------------------------------------------------------------------------------
 
 
@@ -789,12 +850,24 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	var keys := {}
 	var gave := false
 	for c in cells:
-		var f: Array = world.field_at(c)
+		var f: Variant = world.field_at(c)
+		if f == null or f[0] == "":
+			# A bed of a giant reaped with another of its beds in this swing.
+			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([c, clock.day])
-		var gives := Plants.harvest([f[0]], rng)
+		var giant := giant_on(c)
+		var gives := Plants.harvest([giant if giant != "" else f[0]], rng)
 		var q := crop_quality(who, f, rng.randf_range(-1.0, 1.0))
-		world.set_field(c, ["", 0.0, f[2]] if Mat.is_bed(world.get_cell(c.x, c.y, c.z)) else null)
+		var lies := c
+		if giant != "":
+			# The whole giant comes in at once, lying at its root.
+			lies = world.giant_root(c)
+			for part: Vector3i in WorldData.GIANT_PARTS:
+				var at: Vector3i = lies + part
+				world.set_field(at, ["", 0.0, world.field_at(at)[2]])
+		else:
+			world.set_field(c, ["", 0.0, f[2]] if Mat.is_bed(world.get_cell(c.x, c.y, c.z)) else null)
 		keys[WorldData.chunk_key(c.x, c.z)] = true
 		if gives.is_empty():
 			continue
@@ -957,6 +1030,8 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		var before := Plants.stage(f[0], f[1])
 		f[1] += days * fed_of(f)
 		changed = changed or days > 0.0
+		if bed and Plants.ripe(f[0], f[1]):
+			try_giant(cell)
 		if Plants.stage(f[0], f[1]) != before:
 			looks = true
 			# A wild sowing comes up or is lost when its sprout first grows on.
