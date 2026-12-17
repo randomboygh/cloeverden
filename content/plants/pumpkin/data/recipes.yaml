@@ -1,0 +1,12 @@
+# Recipes of the "Pumpkin" bundle: a pumpkin cut and baked by the campfire into slices that feed more than the raw
+# pumpkin and warm a little. Cooking level 1 opens it, like drying and salting (decision 202). Recipe fields are in
+# docs/DATA_MODEL.md.
+- id: baked_pumpkin
+  title: "[plants.recipes.baked_pumpkin]"
+  makes: baked_pumpkin
+  level: 1
+  count: 3
+  needs: {pumpkin: 1}
+  at: core:campfire
+  process: cook
+  time: 5

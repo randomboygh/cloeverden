@@ -1790,13 +1790,14 @@ func orchard(w, at: Vector3i) -> void:
 ## The crops sown from the wild plants' seeds (tools/make_sown_art.gd: `plants:sown_*`) on
 ## flat bare earth at `at` (nothing wild grows on it), a column 2 cells apart west to east
 ## for each, its four stages in rows 2 cells apart north of the player: on a wet bed, a
-## water lily's on a pool of water, a cactus's on sand.
-func sown_beds(w, at: Vector3i) -> void:
+## water lily's on a pool of water, a cactus's on sand. `only`: these crops instead (ids), 3 cells apart.
+func sown_beds(w, at: Vector3i, only: Array = []) -> void:
 	var h: int = w.surface_y(at.x, at.z)
 	var crops := []
 	for c: Dictionary in Plants.CUSTOM:
-		if c.kind == Plants.KINDS.CROP and c.id.begins_with("plants:sown_") and c.id != "plants:sown_flax":
+		if c.kind == Plants.KINDS.CROP and (c.id in only if not only.is_empty() else c.id.begins_with("plants:sown_") and c.id != "plants:sown_flax"):
 			crops.append(c)
+	var step := 3 if not only.is_empty() else 2
 	var half := crops.size() + 6
 	var sand := Mat.index("resources:sand")
 	for z in range(at.z - 16, at.z + 8):
@@ -1815,7 +1816,7 @@ func sown_beds(w, at: Vector3i) -> void:
 			w.remove_bush(b)
 	for i in crops.size():
 		var c: Dictionary = crops[i]
-		var x: int = at.x + (i - crops.size() / 2) * 2
+		var x: int = at.x + (i - crops.size() / 2) * step
 		for stage in 4:
 			var cell := Vector3i(x, h - 1, at.z - 4 - stage * 2)
 			match c.get("grows", "field"):

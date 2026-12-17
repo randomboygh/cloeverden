@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/sunflower/bundle.yaml
+"[plants.sunflower.bundle]": "Подсолнух"
+
+# content/plants/sunflower/data/items.yaml
+"[plants.items.sunflower_seeds]": "Семечки подсолнуха"
+"[plants.items.sunflower_seeds.about]": "Полосатые семечки. Их грызут, сеют на грядку, жарят или давят из них масло."
+"[plants.items.roasted_seeds]": "Жареные семечки"
+"[plants.items.roasted_seeds.about]": "Горсть семечек, поджаренных у огня. Сытно."
+"[plants.items.sunflower_oil]": "Подсолнечное масло"
+"[plants.items.sunflower_oil.about]": "Золотистое масло, выжатое на жерновах. Заправляет пустую лампу или фонарь."
+
+# content/plants/sunflower/data/plants.yaml
+"[plants.plants.wild_sunflower]": "Дикий подсолнух"
+"[plants.plants.sunflower]": "Подсолнух"
+
+# content/plants/sunflower/data/recipes.yaml
+"[plants.recipes.roasted_seeds]": "Жареные семечки"
+"[plants.recipes.sunflower_oil]": "Подсолнечное масло"

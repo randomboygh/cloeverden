@@ -63,9 +63,9 @@ extends "res://src/shared/world/world_gen.gd"
 ##   grove      x 100..131, z 14..37    oaks and spruces over moss, then mushrooms, then
 ##                                      glowing mushrooms, west to east (GROVE_FLOOR)
 ##   mountain   x 98..142,  z 42..86    a peak of scree and stone up into the snow
-##   farm       x 64..75,   z 16..27    rows of beds a row of grass apart (FARM): dry, wet,
+##   farm       x 64..79,   z 16..27    rows of beds a row of grass apart (FARM): dry, wet,
 ##                                      then each loaded crop (two columns each) at each stage;
-##                                      east of it, x 77.., the saplings, one a column every 4
+##                                      east of it, x 81.., the saplings, one a column every 4
 ##                                      cells, their stages north to south (SAPLINGS)
 ##   camp       x 60..91,   z -30..-13  for FPS and freezes: things lying on every cell
 ##                                      (the plan's camp_drops), death's sacks, a row of chests,
@@ -91,9 +91,9 @@ const GROUNDS := ["[steps]", "[pits]", "[cave]", "[star_cave]", "[bushes]", "[fo
 
 const STEPS := [0, 1, 0, 2, 0, 3, 0, 5]
 ## The farm: beds in rows along x, a row of grass between them (see farm_bed).
-const FARM := Rect2i(64, 16, 12, 12)
+const FARM := Rect2i(64, 16, 16, 12)
 ## The saplings east of the farm (see farm_bed): a sapling a column, a stage a row.
-const SAPLINGS := Rect2i(77, 17, 12, 12)
+const SAPLINGS := Rect2i(81, 17, 12, 12)
 
 ## The plant garden: rows of pens from GARDEN_X, the trees' from GARDEN_Z, each pen
 ## its inner side of cells plus a wall (a row's stride), the walls a cell high. A tree's
