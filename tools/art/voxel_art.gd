@@ -110,7 +110,7 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return FigurineArt.shelf()
 		"scarecrow":
 			return ScarecrowArt.scarecrow()
-		"scarecrow_pumpkin":
+		"pumpkin_scarecrow":
 			return ScarecrowArt.scarecrow(true)
 		"rain_barrel":
 			return rain_barrel()

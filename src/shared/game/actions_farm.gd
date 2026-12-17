@@ -22,7 +22,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## `shade` on a bed or untilled ground under the crowns or by them (mushrooms, moss); else
 ## on a bed or untilled ground anywhere. Now and then four ripe beds of one crop side by side
 ## (a square of 2x2 in one chunk) grow together into its giant (ideas 2г item 20, try_giant),
-## reaped at once for the giant's own `gives`.
+## reaped at once for the giant's own `gives`. Birds that peck (a creature's `pecks`, crows) come
+## down on a ripe crop and take a share of its harvest (peck, pecked_of: the record's eighth
+## field), unless a scarecrow keeps that bed (Wildlife; backlog 2г item 19).
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -858,6 +860,13 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 		rng.seed = hash([c, clock.day])
 		var giant := giant_on(c)
 		var gives := Plants.harvest([giant if giant != "" else f[0]], rng)
+		var keep := 1.0 - pecked_of(f)
+		if keep < 1.0:
+			# What the birds pecked off (peck) is not there to reap.
+			for id: String in gives.keys():
+				gives[id] = floori(gives[id] * keep + rng.randf())
+				if gives[id] <= 0:
+					gives.erase(id)
 		var q := crop_quality(who, f, rng.randf_range(-1.0, 1.0))
 		var lies := c
 		if giant != "":
@@ -887,6 +896,56 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	if t.tool != "hand":
 		_wear(who, tool)
 	return done
+
+
+# --- The birds at the ripe beds (backlog 2г item 19) ------------------------------------
+
+
+## The share of bed record `f`'s harvest the birds pecked off (its eighth field; peck), 0 for none.
+static func pecked_of(f: Array) -> float:
+	return float(f[7]) if f.size() > 7 else 0.0
+
+
+## Whether a bird can peck at `cell`: a ripe crop there (on a bed or sown wild), not pecked yet, open to the sky
+## over it.
+func peckable(cell: Vector3i) -> bool:
+	var f: Variant = world.field_at(cell)
+	if f == null or f[0] == "" or Plants.is_sapling(f[0]) or pecked_of(f) > 0.0 or not Plants.ripe(f[0], f[1]):
+		return false
+	return world.roof_level(cell.x, cell.z) <= cell.y
+
+
+## The nearest bed within `reach` world units of `at` that a bird can peck (peckable) and `kept` (a Callable of
+## the cell) does not keep it off, null for none.
+func bird_bed(at: Vector3, reach: float, kept: Callable) -> Variant:
+	var lo := Vector2i(floori((at.x - reach) / CELL) >> WorldData.SHIFT, floori((at.z - reach) / CELL) >> WorldData.SHIFT)
+	var hi := Vector2i(floori((at.x + reach) / CELL) >> WorldData.SHIFT, floori((at.z + reach) / CELL) >> WorldData.SHIFT)
+	var best: Variant = null
+	var best_d := reach * reach
+	for kz in range(lo.y, hi.y + 1):
+		for kx in range(lo.x, hi.x + 1):
+			for cell: Vector3i in world.fields_in(Vector2i(kx, kz)):
+				var d := Vector2((cell.x + 0.5) * CELL - at.x, (cell.z + 0.5) * CELL - at.z).length_squared()
+				if d < best_d and peckable(cell) and not kept.call(cell):
+					best = cell
+					best_d = d
+	return best
+
+
+## A bird has pecked ripe bed `cell`: `share` of its harvest is gone (pecked_of), padding the record's fourth to
+## seventh fields (no tree, the normal quality, no fertiliser, no giant).
+func peck(cell: Vector3i, share: float) -> void:
+	var f: Variant = world.field_at(cell)
+	if f == null or share <= 0.0:
+		return
+	var pad := ["", Quality.NORMAL, 1.0, 0]
+	while f.size() < 7:
+		f.append(pad[f.size() - 3])
+	if f.size() < 8:
+		f.append(share)
+	else:
+		f[7] = share
+	world.note_edit(cell.x, cell.z)
 
 
 # --- The year of the beds -----------------------------------------------------------------

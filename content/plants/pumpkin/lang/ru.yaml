@@ -15,6 +15,8 @@
 "[plants.items.pumpkin_lantern.about]": "Пустая тыква с вырезанным лицом и свечой внутри. Её лицо светится в осенней темноте, пока не догорит свеча."
 "[plants.items.pumpkin_lantern_empty]": "Пустой тыквенный фонарь"
 "[plants.items.pumpkin_lantern_empty.about]": "Резная тыква, в которой догорела свеча. Вставьте новую сальную свечу, чтобы снова зажечь."
+"[plants.items.pumpkin_scarecrow]": "Пугало с тыквой"
+"[plants.items.pumpkin_scarecrow.about]": "Пугало с головой из резной тыквы. Вороны не садятся на спелые грядки в 8 клетках от него и улетают прочь."
 
 # content/plants/pumpkin/data/plants.yaml
 "[plants.plants.wild_pumpkin]": "Дикая тыква"
@@ -24,3 +26,4 @@
 # content/plants/pumpkin/data/recipes.yaml
 "[plants.recipes.baked_pumpkin]": "Печёная тыква"
 "[plants.recipes.pumpkin_lantern]": "Тыквенный фонарь"
+"[plants.recipes.pumpkin_scarecrow]": "Пугало с тыквой"

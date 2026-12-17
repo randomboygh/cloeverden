@@ -7,7 +7,8 @@ extends "res://tests/unit/test_case.gd"
 ## faster until it is reaped; the farming mode's marks (Plans.mark, Plans.farm) are
 ## drawn on the ground and worked with the tools of the bag; every wild plant now and then
 ## gives seeds sown into a crop of it, a water lily's on still water, a cactus's on bare
-## ground (both unwatered), spores in the shade of the crowns.
+## ground (both unwatered), spores in the shade of the crowns; a bed the birds pecked gives
+## less when reaped and keeps the mark in a chunk's save.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -34,6 +35,7 @@ func run() -> void:
 	_test_fertilise()
 	_test_sown_wild()
 	_test_giants()
+	_test_pecked()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -937,3 +939,43 @@ func _test_giants() -> void:
 		w.field_at(square[1])[0] = ""
 		_check(w.giant_root(square[0]) == null and actions.giant_on(square[0]) == "", "a giant with a bed lost is no longer one")
 	crop.giant_chance = was
+## Ripe wheat pecked by birds (ActionsFarm.peck) gives about its share less grain when reaped, the mark keeps in a
+## chunk's save, and a bed is pecked only once.
+func _test_pecked() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	who.inventory.add(GRAIN, 40)
+	var rows := [[], []]
+	who.item = "tools:stone_hoe"
+	for i in 2:
+		for x in range(4, 28):
+			var c := Vector3i(x, 1, 4 + i * 8)
+			actions.dig_at(who, c, Vector3i.UP)
+			actions.plant_at(who, GRAIN, c)
+			actions.wet(c, clock.now() + 100.0)
+			rows[i].append(c)
+	actions.grow_fields(Plants.BY_ID[WHEAT].grow_days, 0.0)
+	_check(actions.peckable(rows[1][0]) and not actions.peckable(Vector3i(2, 1, 4)), "a ripe bed can be pecked, grass not")
+	for c: Vector3i in rows[1]:
+		actions.peck(c, 0.5)
+	var bed: Vector3i = rows[1][0]
+	_check(not actions.peckable(bed) and WorldActions.pecked_of(w.field_at(bed)) == 0.5 and actions.ripe_at(bed),
+		"a pecked bed keeps its ripe crop and is not pecked again: %s" % [w.field_at(bed)])
+	var copy := WorldData.new(16, Vector2i(32, 32))
+	var key := WorldData.chunk_key(bed.x, bed.z)
+	_check(copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key)))) and WorldActions.pecked_of(copy.field_at(bed)) == 0.5,
+		"the chunk keeps the bed pecked")
+	var got := [0, 0]
+	who.item = ""
+	for i in 2:
+		w.drops.clear()
+		for c: Vector3i in rows[i]:
+			actions.dig_at(who, c, Vector3i.UP)
+		for k: Vector2i in w.drops:
+			for d: Array in w.drops[k]:
+				got[i] += WorldActions.count(d) if d[0] == GRAIN else 0
+	_check(got[1] > 0 and got[1] < got[0] * 0.75 and got[1] > got[0] * 0.25,
+		"pecked beds give about half the grain: %d against %d" % [got[1], got[0]])
