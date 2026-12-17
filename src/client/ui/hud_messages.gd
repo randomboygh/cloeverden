@@ -136,6 +136,20 @@ func _fit_toast(p: PanelContainer) -> void:
 	l.custom_minimum_size.x = room if wrap else 0.0
 
 
+## The hint of what the hands do (ActionTip, PointerWords.at's `words`; {} hides it) next to the mouse pointer at
+## `screen_pos` (screen pixels), kept inside the screen.
+func show_action_tip(screen_pos: Vector2, words: Dictionary) -> void:
+	if touch:
+		words = {}
+	action_tip.show_words(words)
+	if not action_tip.visible:
+		return
+	var p := ((screen_pos - position) / scale.x + Vector2(12, 8)).floor()
+	p.x = minf(p.x, size.x - action_tip.size.x - 2)
+	p.y = minf(p.y, size.y - action_tip.size.y - 2)
+	action_tip.position = p
+
+
 ## Hint next to the mouse pointer (`screen_pos` in screen pixels); empty text hides it.
 func show_tip(screen_pos: Vector2, text: String, on_touch := false) -> void:
 	_tip.visible = text != "" and (on_touch or not touch)

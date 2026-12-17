@@ -1049,6 +1049,9 @@ func _interface_rows() -> Array:
 			["[key_hints]", ["[off]", "[on]"],
 				func() -> int: return int(s.values.show_help),
 				func(i: int) -> void: s.set_value("show_help", i == 1)],
+			["[action_hints]", ["[off]", "[on]"],
+				func() -> int: return int(s.values.action_hints),
+				func(i: int) -> void: s.set_value("action_hints", i == 1)],
 			{"action": "[keys_title]", "do": func() -> void: open("keys", "settings")},
 		])
 	return rows

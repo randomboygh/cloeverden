@@ -1,0 +1,142 @@
+extends RefCounted
+## The words of the hint by the mouse pointer (the user's picks 2026-12-17): what each mouse button would do with
+## its hand at the point under the pointer, as a click there does (Controls.tap: the left button the left hand, the
+## right one the right hand), and what the action key does in front (Controls.action_name, the touch screen's action
+## button) when that differs; a word that cannot be done names why, drawn red (Hud.show_action_tip). Controls asks
+## for them (update_tip) once the pointer stays a second in one frame of the cursor, or at once while the hint key is
+## held. `game` is the Main node.
+
+const Mat := preload("res://src/shared/content/materials.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+
+var game
+
+
+func _init(g) -> void:
+	game = g
+
+
+## The hint for screen point `pos`: {"title": the name of the thing there ("" for ground), "rows": [[the key
+## ("lmb", "rmb" or "act"), its word (translated, with a capital), whether it can be done]]}; {} for nothing to say.
+func at(pos: Vector2) -> Dictionary:
+	var c = game.controls
+	if game.world == null or game.character == null or game.gathering == null:
+		return {}
+	if game.others != null and game.others.anyone():
+		var ray: Array = c.ray(pos)
+		if not game.others.person_at(ray[0] * WorldData.CELL, ray[1]).is_empty():
+			return {}
+	var title := ""
+	var rows := []
+	for h in 2:
+		var w := hand_word(h, pos)
+		if w[0] == "":
+			continue
+		if title == "":
+			title = w[2]
+		rows.append(["lmb" if h == 0 else "rmb", _capital(w[0]), w[1]])
+	var front := _capital(c.action_name())
+	if front != "" and not rows.any(func(r: Array) -> bool: return r[1] == front):
+		rows.append(["act", front, true])
+	if rows.is_empty():
+		return {}
+	return {"title": title, "rows": rows}
+
+
+## What a click of hand `hand` at screen point `pos` would do, in the order Controls.tap goes: [the word (a key or
+## a text), whether it can be done, the name of the thing clicked ("" for a cell)]. The hand is made the hand in use
+## while it is looked at (everything asked reads that hand), and put back.
+func hand_word(hand: int, pos: Vector2) -> Array:
+	var c = game.controls
+	var was: int = c.active
+	c.active = hand
+	var out := _word(pos)
+	c.active = was
+	return out
+
+
+func _word(pos: Vector2) -> Array:
+	var c = game.controls
+	if c.shot_at(pos) != null:
+		return ["[shoot]", true, ""]
+	var target: Dictionary = game.gathering.target_at(pos)
+	if c.training_aim(target) != null:
+		var act: Array = game.gathering.act_of(target)
+		return [act[1], true, act[0]]
+	var use: String = c.use_of()
+	if not target.is_empty() and (target.has("bush") and c.tool_record().tool in ["hand", "sword"]
+			or use in ["tool", "hand"] or not target.has("bush")):
+		var act: Array = game.gathering.act_of(target)
+		return [act[1], act[2], act[0]]
+	match c.pond_at(pos):
+		"pour":
+			return ["[pour_water]", true, ""]
+		"release":
+			return ["[release]", true, ""]
+	var said: String = c.use_word()
+	if said != "":
+		return [said, true, ""]
+	var hit: Dictionary = c.pick(pos)
+	if hit.is_empty():
+		return ["", true, ""]
+	var w := _cell_word(hit.cell)
+	return [w[0], w[1], ""]
+
+
+## What hand `hand` would do at `cell` with a tool or the bare hand: [its word, whether it can be done].
+func cell_word(hand: int, cell: Vector3i) -> Array:
+	var c = game.controls
+	var was: int = c.active
+	c.active = hand
+	var out := _cell_word(cell)
+	c.active = was
+	return out
+
+
+## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a drink or a
+## vessel filled from the water there, a tree chopped or its branches broken off, grass cut, digging; [its word,
+## whether it can be done], with why not when not.
+func _cell_word(cell: Vector3i) -> Array:
+	var c = game.controls
+	var actions = game.actions
+	var who = game.character
+	var t: Dictionary = c.tool_record()
+	var m: int = game.world.get_cell(cell.x, cell.y, cell.z)
+	if Tools.shoots(Tools.weapon(c.held())):
+		return ["[shoot]", true]
+	if Tools.can_fish(t):
+		return ["[reel_in]" if game.character.line_cast() else "[cast]", true]
+	if Tools.cuts_ice(t):
+		return ["[cut_ice]", true]
+	var water: Vector3 = actions.water_tapped(who, cell)
+	if water.is_finite():
+		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()
+		return ["[fill_with_water]" if fills else "[have_a_drink]", true]
+	if cell.y <= 0 or m == Mat.AIR:
+		return ["", true]
+	if actions.too_far(who, cell, t.reach):
+		return ["[too_far_n3]", false]
+	var tree: Variant = actions.tree_of(cell)
+	if tree != null and t.tool == "axe":
+		return ["[chop_n2]", true]
+	if tree != null and t.tool == "hand":
+		return ["[break_off_branches]", true]
+	if m == Mat.LOG and tree != null:
+		return ["[needs_an_axe_n2]", false]
+	if Tools.mows(t) and actions.can_mow(cell, t):
+		var picked: String = actions.picking(cell)
+		if t.tool == "hand" and picked != "":
+			return [Lang.f("[gather_n2]", [Lang.t(picked).to_lower()]), true]
+		return ["[mow_n2]" if t.tool == "scythe" else ("[cut_grass]" if t.tool == "sword" else "[pull_grass]"), true]
+	if Tools.can_dig(t, m):
+		var slow: bool = t.tool == "hand" and Mat.RECORDS[m].dig == "shovel"
+		return [Lang.f("[dig_n2]", [("[slowly_by_hand]" if slow else "")]), true]
+	return [Lang.t(Tools.why_not(t, m)).to_lower(), false]
+
+
+## `word` translated, its first letter a capital ("" stays "").
+static func _capital(word: String) -> String:
+	var s := Lang.t(word).strip_edges()
+	return s.left(1).to_upper() + s.substr(1)

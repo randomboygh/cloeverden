@@ -11,6 +11,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const ActionTip := preload("res://src/client/ui/action_tip.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
@@ -158,6 +159,8 @@ var action_button: Button
 var _jump: Button
 var _keys: PanelContainer
 var _tip: PanelContainer
+## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).
+var action_tip: ActionTip
 var _tip_label: Label
 var _loading: PanelContainer
 var _loading_label: Label
