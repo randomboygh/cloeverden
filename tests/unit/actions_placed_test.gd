@@ -36,6 +36,7 @@ func run() -> void:
 	_test_recipe_fields()
 	_test_furniture()
 	_test_spoil_walk()
+	_test_cellar()
 	_test_craft_from_chests()
 
 
@@ -737,6 +738,53 @@ func _test_spoil_walk() -> void:
 	placed.step_spoil(0.0, false, Placed.SPOIL_FAR, [who])
 	_check(chests.all(func(e: Dictionary) -> bool: return e.items.count(food) == 0),
 		"the far chests catch up the days gone by when their turn comes")
+
+
+## A cellar (backlog 2g item 8): a chest in the open spoils at the full pace, under a roof at
+## Inventory.ROOF_RATE, at the bottom of a pit covered by a hatch the colder the deeper
+## (Placed.cellar_depth, keep_rate); a pit open to the sky keeps nothing; a cliff on one side
+## or a house's built walls are no cellar.
+func _test_cellar() -> void:
+	var w := _flat(48)
+	# Earth eight cells thick over the bottom (levels 1..8 wild), a pit dug down to level 1 in it.
+	for z in range(4, 44):
+		for x in range(4, 44):
+			for y in range(1, 9):
+				w.set_cell(x, y, z, Mat.DIRT)
+				w.set_natural(x, y, z, true)
+	var placed := _placed(w)
+	var pit := Vector3i(20, 1, 20)
+	for y in range(1, 9):
+		w.set_cell(pit.x, y, pit.z, Mat.AIR)
+	var chest := placed.put("tools:chest", pit)
+	_check(not chest.is_empty() and placed.cellar_depth(pit) == Inventory.CELLAR_DEPTH and not placed.covered(pit)
+		and is_equal_approx(placed.keep_rate(chest), 1.0), "a chest at the bottom of an open pit keeps food no longer")
+	placed.put("tools:hatch", Vector3i(pit.x, 8, pit.z))
+	_check(placed.covered(pit) and is_equal_approx(placed.keep_rate(chest), Inventory.DEEP_RATE),
+		"closed by a hatch, a pit as deep as CELLAR_DEPTH keeps food at DEEP_RATE: %s" % placed.keep_rate(chest))
+	# A shallow pit, two cells, under a roof of planks.
+	var low := Vector3i(30, 7, 30)
+	for y in range(7, 9):
+		w.set_cell(low.x, y, low.z, Mat.AIR)
+	w.set_cell(low.x, 10, low.z, Mat.STONE)
+	var shallow := placed.put("tools:chest", low)
+	var rate: float = placed.keep_rate(shallow)
+	_check(placed.cellar_depth(low) == 2 and rate < Inventory.ROOF_RATE and rate > Inventory.DEEP_RATE,
+		"a pit two cells deep keeps food a little longer than a roof alone: %s" % rate)
+	var bin := placed.put("tools:cellar_bin", Vector3i(20, 9, 30))
+	_check(not bin.is_empty() and is_equal_approx(placed.keep_rate(bin), Items.get_item("tools:cellar_bin").keeps),
+		"a cellar bin in the open keeps food longer than a chest by its own `keeps`")
+	# On the open ground under a roof (built walls round it are not earth).
+	var flat := _flat(24)
+	var home := _placed(flat)
+	var spot := Vector3i(10, 1, 10)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		for y in range(1, 4):
+			flat.set_cell(spot.x + d.x, y, spot.z + d.y, Mat.STONE)
+	flat.set_cell(spot.x, 4, spot.z, Mat.STONE)
+	var house := home.put("tools:chest", spot)
+	_check(home.cellar_depth(spot) == 0 and is_equal_approx(home.keep_rate(house), Inventory.ROOF_RATE),
+		"a chest in a house keeps food at ROOF_RATE, built walls are no cellar")
 
 
 ## Things on a table (Placed.tap_top): held in the hand a tap sets one on the cell tapped, one a cell; the

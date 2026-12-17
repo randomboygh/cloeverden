@@ -57,6 +57,8 @@ const SOUNDS := {
 	"wind_chime": ["tools/wind_chime", 4, false],
 	# The hum of a beehive near (plants/beekeeping, Bees).
 	"bees": ["plants/beekeeping", 3, false],
+	# The angry buzz of a wasp nest's swarm (plants/wasp_nest, WaspSwarms).
+	"wasps": ["plants/wasp_nest", 3, false],
 	"mow": ["tools/scythe", 3, false],
 	"place": ["sounds/player", 3, false],
 	"pickup": ["sounds/player", 2, false],
@@ -261,6 +263,25 @@ func _bees(_v: int) -> PackedFloat32Array:
 			return clampf(t / 0.35, 0.0, 1.0) * clampf((length - t) / 0.5, 0.0, 1.0) * (0.75 + 0.25 * sin(t * 23.0 + ph)))
 		b = _add(b, buzz, rng.randf_range(0.4, 0.8), at * 0.3)
 	return Synth.fade(Synth.normalize(Synth.lowpass(b, 2400.0), 0.35), 0.05, 0.3)
+
+
+## The angry drone of a swarm of wasps, two and a half seconds (the user's pick А, 2026-12-17): ten wasps
+## at once, each a buzzing tone of its own (a wingbeat with bright harmonics, its pitch wavering), swelling
+## and sinking on its own, over a breath of rasping noise.
+func _wasps(_v: int) -> PackedFloat32Array:
+	var span := 2.5
+	var b := Synth.silence(span)
+	var harmonics := [[1.0, 1.0, 0.0], [2.0, 0.75, 0.0], [3.0, 0.55, 0.0], [4.0, 0.42, 0.0], [5.0, 0.3, 0.0], [6.0, 0.22, 0.0], [8.0, 0.12, 0.0]]
+	for k in 10:
+		var hz := rng.randf_range(170.0, 250.0)
+		var wob := rng.randf_range(2.0, 6.0)
+		var swell := rng.randf_range(1.0, 3.0)
+		var ph := rng.randf() * TAU
+		var w := Synth.tone(span, func(t: float) -> float: return hz + sin(t * wob + ph) * 9.0, harmonics)
+		w = Synth.shape(w, func(t: float, _length: float) -> float: return 0.6 + 0.4 * sin(t * swell + ph))
+		b = Synth.mix(b, w, rng.randf_range(0.5, 1.0))
+	b = Synth.mix(b, Synth.bandpass(Synth.white(span, rng), 900.0, 1.2), 0.15)
+	return Synth.fade(Synth.normalize(Synth.lowpass(b, 3000.0), 0.4), 0.15, 0.4)
 
 
 func _cricket(v: int) -> PackedFloat32Array:

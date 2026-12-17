@@ -106,6 +106,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
+	if shot.has("shake_tree"):
+		await _shake_tree(int(shot.shake_tree), float(shot.get("slow", 1.0)), shot.get("nest", false))
 	if shot.has("crew"):
 		await _crew(shot.crew)
 	if shot.has("fell_chop"):

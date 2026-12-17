@@ -23,6 +23,16 @@ const BODY_CONE := 0.35
 const TAKE_SWING := 0.25
 ## Cells a crown spreads round its trunk at most, with the slack (gathering from a tree).
 const TREE_SPREAD := 6
+## Things shaken off a crown land this far from its trunk's middle (cells, least and most).
+const SHAKE_FROM := 0.8
+const SHAKE_TO := 2.4
+## How far round from the side of the one shaking they land (radians either way).
+const SHAKE_SIDE := 1.3
+## Milliseconds a thing shaken off is not taken by itself (pick_up_near), so it is seen falling and lying
+## first; a wasp nest waits while its swarm is out (its `swarm_time`).
+const SHAKEN_WAIT_MS := 1500
+## Where things shaken off lie -> until when (Time.get_ticks_msec) they are not taken by themselves.
+var _settling := {}
 ## What is taken by themselves (the setting «Автоподбор»): everything, only things the
 ## bag already has, only food, nothing. The sack of a death is taken in all but the last.
 enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }
@@ -50,6 +60,8 @@ signal spores(at: Vector3)
 signal drops_changed(key: Vector2i)
 ## A thing lying at `from` flew into the bag of `by` by itself (see pick_up_near).
 signal taken(id: String, from: Vector3, by: Object)
+## A thing `id` that is `shaken_off` (a wasp nest) fell off a tree shaken, to lie at `at` (Wasps.stir).
+signal shaken_off(id: String, at: Vector3)
 ## Damage each tree being chopped has taken, by its trunk's column (not saved).
 var chops := {}
 ## Past this many trees chopped part-way, those gone are forgotten (audit GAME-112).
@@ -299,7 +311,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false) -> void:
 			var took := false
 			for i in range(list.size() - 1, -1, -1):
 				var d: Array = list[i]
-				if d[1].distance_to(feet) > PICKUP or _is_held_back(held_back, d[1]) or is_body(d):
+				if d[1].distance_to(feet) > PICKUP or _is_held_back(held_back, d[1]) or is_body(d) or _settling_at(d[1]):
 					continue
 				var most := -1
 				if d[0] == Items.SACK:
@@ -625,41 +637,104 @@ func _scatter(cell: Vector3i, id: String, n: int, q := Quality.NORMAL, until := 
 	drops_changed.emit(WorldData.chunk_key(floori(p.x / CELL), floori(p.z / CELL)))
 
 
-## Hands at a standing tree: its ripe fruit while it has any left this year, else in
-## autumn its seeds while it has any, else a twig (the species' `twig`) while it has any;
-## they go into the bag.
+## Hands at a standing tree shake it (backlog 2г.2, the user's pick: shaking, not picking): its species'
+## `shake` [least, most] things fall off its crown (one more with the gathering skill's luck) of what it has
+## left this year, the first there is of: its ripe fruit, in autumn its seeds, its twigs (as the action
+## button ranks them, _gives); they lie under the crown their `lies_days` (lies_until). A crown in leaf outside winter now and then drops a thing that is
+## `shaken_off` (a wasp nest) instead, at that item's chance a shake; its swarm comes out (Wasps).
 func _from_tree(who, col: Vector2i) -> bool:
 	if not world.trees.has(col) or not has_crown(col):
 		return false
 	var s: Dictionary = Trees.SPECIES[world.trees[col]]
-	if tree_fruits_left(col, s) > 0:
-		if not who.act("gather", "gather"):
-			return false
-		if not _give_gathered(who, s.fruit, 2 if _extra(who, "gather") else 1, _got(who, "gather")):
-			return false
-		world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
-		world.note_light(col.x, col.y)
-		return true
-	var seeds := _tree_seeds_left(col, s) > 0
-	if not seeds and s.twig == "":
-		who.nag("tree", Lang.line("[nothing_to_take_from_it]", [s.title]))
-		return false
-	if not seeds and _tree_twigs_left(col, s) <= 0:
-		who.nag("tree", Lang.line("[nothing_more_until_spring]", [s.title]))
+	var left := [tree_fruits_left(col, s), _tree_seeds_left(col, s), _tree_twigs_left(col, s) if s.twig != "" else 0]
+	if left[0] + left[1] + left[2] <= 0:
+		if s.fruit == "" and s.seed == "" and s.twig == "":
+			who.nag("tree", Lang.line("[nothing_to_take_from_it]", [s.title]))
+		else:
+			who.nag("tree", Lang.line("[nothing_more_until_spring]", [s.title]))
 		return false
 	if not who.act("gather", "gather"):
 		return false
-	var id: String = s.seed if seeds else s.twig
-	var n := 2 if _extra(who, "gather") else 1
-	# A herbalist now and then gets a seed more (SkillSet.seed_luck).
-	if seeds and Dice.unit() < _seed_luck(who) - 1.0:
-		n += 1
-	if not _give_gathered(who, id, n, _got(who, "gather")):
-		return false
-	var map: Dictionary = world.tree_seeds if seeds else world.tree_twigs
-	map[col] = map.get(col, 0) + 1
+	var q := _got(who, "gather")
+	var shake: Array = s.shake
+	var n := int(Dice.between(float(shake[0]), float(shake[1]) + 0.999)) + (1 if _extra(who, "gather") else 0)
+	for i in maxi(1, n):
+		var k := 0 if left[0] > 0 else (1 if left[1] > 0 else 2)
+		if left[k] <= 0:
+			break
+		left[k] -= 1
+		var id: String = [s.fruit, s.seed, s.twig][k]
+		var map: Dictionary = [world.tree_fruits, world.tree_seeds, world.tree_twigs][k]
+		map[col] = map.get(col, 0) + 1
+		var many := 1
+		# A herbalist now and then finds a seed more (SkillSet.seed_luck), not counted off the tree.
+		if k == 1 and Dice.unit() < _seed_luck(who) - 1.0:
+			many += 1
+		_fall_off(col, id, many, q, who.position)
+	if _in_leaf(col, s):
+		for id: String in Items.shaken_off():
+			if Dice.unit() < float(Items.get_item(id).shaken_off):
+				var at := _fall_off(col, id, 1, Quality.NORMAL, who.position)
+				if at.is_finite():
+					shaken_off.emit(id, at)
+				break
 	world.note_light(col.x, col.y)
 	return true
+
+
+## Whether the crown of tree `col` (species `s`) is in leaf: broad leaves, a living tree, not winter.
+func _in_leaf(_col: Vector2i, s: Dictionary) -> bool:
+	return s.leaves == Trees.BROAD and not s.get("dead", false) and clock.season != WINTER
+
+
+## Lays `n` of `id` of quality `q` fallen off the crown of tree `col` shaken by one standing at `by` (world
+## units) on the ground under its edge, at random on that one's side of the trunk (SHAKE_SIDE either way: the
+## crown hides what lies behind its trunk), not on a trunk nor into water, else by the trunk's foot; where it
+## lies, INF if nowhere.
+func _fall_off(col: Vector2i, id: String, n: int, q: int, by: Vector3) -> Vector3:
+	if id == "":
+		return Vector3.INF
+	var at := Vector3.INF
+	var toward := Vector2(by.x / CELL - col.x - 0.5, by.z / CELL - col.y - 0.5)
+	var side := toward.angle() if toward.length() > 0.01 else Dice.angle()
+	for i in 6:
+		var a := side + Dice.between(-SHAKE_SIDE, SHAKE_SIDE)
+		var off := Vector2(cos(a), sin(a)) * Dice.between(SHAKE_FROM, SHAKE_TO)
+		var x := col.x + 0.5 + off.x
+		var z := col.y + 0.5 + off.y
+		if world.log_col(floori(x), floori(z)) != 0 or world.chunk_at(floori(x), floori(z)) == null:
+			continue
+		var y: int = world.surface_y(floori(x), floori(z))
+		if y > 0 and world.water_col(floori(x), floori(z)) == 0:
+			at = Vector3(x, y, z) * CELL
+			break
+	if not at.is_finite():
+		var logs: int = world.log_col(col.x, col.y)
+		if logs == 0:
+			return Vector3.INF
+		at = Vector3(col.x + 0.5, WorldData.level_of(logs & -logs), col.y + 1.1) * CELL
+	world.heap_drop(id, at, n, Dice.angle(), q, lies_until(id))
+	if _settling.size() > 64:
+		_settling_at(Vector3.INF)
+	var swarm := float(Items.get_item(id).get("swarm_time", 0.0)) * 1000.0
+	_settling[at] = Time.get_ticks_msec() + maxi(SHAKEN_WAIT_MS, roundi(swarm))
+	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
+	return at
+
+
+## Whether a thing shaken off lying at `at` is still not taken by itself (SHAKEN_WAIT_MS); forgets the ones
+## whose wait is over.
+func _settling_at(at: Vector3) -> bool:
+	if _settling.is_empty():
+		return false
+	var now := Time.get_ticks_msec()
+	var waits := false
+	for p: Vector3 in _settling.keys():
+		if int(_settling[p]) <= now:
+			_settling.erase(p)
+		elif p.distance_to(at) < 0.05:
+			waits = true
+	return waits
 
 
 ## The wind breaks a branch off the tree with its trunk in `col` while it has any left

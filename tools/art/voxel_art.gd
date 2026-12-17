@@ -66,6 +66,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return kiln()
 		"chest":
 			return chest()
+		"cellar_bin":
+			return cellar_bin()
 		"forge":
 			return forge()
 		"loom":
@@ -270,6 +272,8 @@ static func drop(model: String) -> VoxelModel:
 			return _swarm()
 		"honeycomb":
 			return _honeycomb()
+		"wasp_nest":
+			return _wasp_nest()
 		"honey":
 			return _honey_pot()
 		"beeswax":
@@ -1802,6 +1806,41 @@ static func chest() -> VoxelModel:
 	return m
 
 
+## A cellar bin (backlog 2g item 8): a low box plastered with raw clay, grey and mottled,
+## on a plank plinth with wooden corner posts and a rim, under a flat lid of planks running
+## front to back with a wooden grip on top.
+static func cellar_bin() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.56, 0.38, 0.22)
+	var seam := Color(0.34, 0.22, 0.12)
+	var clay := Color(0.6, 0.56, 0.47)
+	for y in range(0, 7):
+		for z in range(3, 13):
+			for x in range(1, 15):
+				if x > 1 and x < 14 and z > 3 and z < 12 and y > 0:
+					continue
+				var post: bool = (x == 1 or x == 14) and (z == 3 or z == 12)
+				var c := clay * (0.9 + 0.1 * float((x * 5 + y * 3 + z * 7) % 3))
+				if (x * 11 + y * 7 + z * 13) % 17 == 0:
+					c = clay * 0.8
+				if post or y == 0 or y == 6:
+					c = wood * (0.9 if y == 0 else 1.0)
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The lid, a voxel wider than the box all round, its planks front to back.
+	for z in range(2, 14):
+		for x in range(0, 16):
+			var c := wood * (1.08 if (x / 3) % 2 == 0 else 1.0)
+			if x % 3 == 2:
+				c = seam
+			m.set_voxel(Vector3i(x, 7, z), c)
+	# The grip: a bar along x on two blocks.
+	for x in range(5, 11):
+		m.set_voxel(Vector3i(x, 9, 8), wood * 1.15)
+	for x in [5, 10]:
+		m.set_voxel(Vector3i(x, 8, 8), wood * 0.85)
+	return m
+
+
 ## A log almost two cells long along x and thick (6 voxels across, rounded), its cut ends
 ## light with darker rings.
 static func _log() -> VoxelModel:
@@ -3142,6 +3181,23 @@ static func _swarm() -> VoxelModel:
 				if Vector2(x + 0.5, z + 0.5).length() > r:
 					continue
 				m.set_voxel(Vector3i(x, y, z), band if (x + y + z) % 2 == 0 else dark)
+	return m
+
+
+## A wasp nest: a squat grey paper ball in bands of lighter and darker paper, the dark way in low at its front.
+static func _wasp_nest() -> VoxelModel:
+	var m := VoxelModel.new()
+	var paper := Color(0.7, 0.66, 0.58)
+	# A squat ball 6 wide, 4 high, 5 deep, its layers in bands up its sides.
+	for y in range(0, 4):
+		for z in range(-3, 2):
+			for x in range(-3, 3):
+				var d := Vector3((x + 0.5) / 3.0, (y - 1.6) / 2.2, (z + 1.0) / 2.6)
+				if d.length() <= 1.0:
+					m.set_voxel(Vector3i(x, y, z), paper * (1.0 if y % 2 == 0 else 0.84))
+	# The dark way in, low at the front.
+	m.set_voxel(Vector3i(-1, 0, 1), Color(0.16, 0.14, 0.16))
+	m.set_voxel(Vector3i(0, 0, 1), Color(0.2, 0.17, 0.18))
 	return m
 
 

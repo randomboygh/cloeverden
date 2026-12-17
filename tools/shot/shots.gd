@@ -684,6 +684,11 @@ const SHOTS := {
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},
 	"build-openings-dusk": {"time": 0.8, "season": 1, "moon": 0.0, "openings": "wall"},
+	# A cellar (backlog 2g item 8): the bag by a chest and a cellar bin at the bottom of a pit six cells deep
+	# under planks, their strips saying how much longer food keeps; the two on open ground for their look.
+	"cellar-bag": {"time": 0.4, "season": 1, "cellar": 6, "bag": true, "storage_at": 0},
+	"cellar-bag-shallow": {"time": 0.4, "season": 1, "cellar": 2, "bag": true, "storage_at": 0},
+	"cellar-bin": {"time": 0.4, "season": 1, "cellar": 0, "cellar_open": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"build-openings-bag": {"time": 0.4, "season": 1, "openings": "storage", "bag": true},
 	"build-openings-bag-barrel": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 2},
 	"build-openings-bag-cupboard": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 3},
@@ -1627,6 +1632,12 @@ const SHOTS := {
 	"snow-gust": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "gust": 2.0, "wind": PI / 4,
 		"hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 150},
 	"snow-brush": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "brush_walk": 120, "brush_steps": 70},
+	# Shaking a tree with bare hands (backlog 2г.2): an apple tree in late summer drops its apples, an oak in
+	# summer a wasp nest (its chance made certain) whose swarm whirls out at the player; grass hidden.
+	"shake-apple": {"time": 0.42, "season": 1, "season_part": 0.9, "weather": "clear", "clearing": true, "trees": ["plants:apple", "plants:spruce"],
+		"shake_tree": -1, "slow": 0.5, "frames_every": 50, "frames_ms": 60, "hud": false, "settings": {"pixel_scale": 4}},
+	"shake-nest": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "trees": ["plants:oak", "plants:spruce"],
+		"shake_tree": -1, "nest": true, "slow": 0.5, "frames_every": 80, "frames_ms": 100, "hud": false, "settings": {"pixel_scale": 4}},
 	"chop-spruce": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": 1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	# An animal struck with the sword (Creatures.flinch): it flinches as the blade meets it,

@@ -41,6 +41,15 @@ const SHAKE_PX := 3.0
 const SHAKE_HZ := 6.0
 const SHAKE_DAMP := 4.5
 const SHAKE_TIME := 0.8
+## A shake by hand (backlog 2г.2, ActionsGather._from_tree): the top leans SHAKE_HAND times SHAKE_PX
+## first, HAND_HZ times a second to and fro, dying away by HAND_DAMP over HAND_TIME; HAND_LEAVES times a
+## blow's leaves come off. What falls off the crown drops from it for SHAKEN_MS after the shake (Props).
+const SHAKE_HAND := 1.6
+const HAND_HZ := 4.5
+const HAND_DAMP := 2.2
+const HAND_TIME := 1.6
+const HAND_LEAVES := 1.5
+const SHAKEN_MS := 2500
 ## Leaves off a crown in full leaf at one blow, more in autumn; a conifer drops a few
 ## needles. Their flight (seconds), their pull down (less the air's hold, damping) and
 ## how hard they leave the crown.
@@ -121,8 +130,14 @@ const STUMP_BARE := 0.7
 
 var game
 var fx
-## [seconds left, trunk cell, the one who struck's position] of blows not yet landed.
+## [seconds left, trunk cell, the one who struck's position, a shake by hand] of blows not yet landed.
 var _waiting := []
+## Column -> [the time a hand shook its tree (msec, Time.get_ticks_msec), its foot, how high its crown hangs
+## over it (world units)]: what falls off it then drops from there (shaken_over).
+var _shaken := {}
+## Hands shook a tree whose foot is `foot` (shake_by_hand): what came under it a moment before drops
+## from its crown too (Props, whose drops may have come before the shake was told).
+signal shaken(foot: Vector3)
 ## [foot of the trunk, sign of the first lean, seconds since] of the trees shaking.
 var _shaking := []
 ## Whether the material was last left with a shake on it.
@@ -153,8 +168,55 @@ func _init(g, effects) -> void:
 func hit(at: Vector3, delay: float, from: Vector3) -> void:
 	if not at.is_finite() or _waiting.size() >= SHAKES * 2:
 		return
-	_waiting.append([delay, Vector3i((at / CELL).floor()), from])
+	_waiting.append([delay, Vector3i((at / CELL).floor()), from, false])
 	set_process(true)
+
+
+## Hands shake the tree whose trunk holds world point `at` in `delay` seconds, from world point `from`
+## (backlog 2г.2): its crown sways wider and longer than under the axe and sheds more leaves (and snow);
+## what falls off it drops from its crown (shaken_over). Anything but a living tree's trunk is left alone.
+func shake_by_hand(at: Vector3, delay: float, from: Vector3) -> void:
+	if not at.is_finite() or _waiting.size() >= SHAKES * 2:
+		return
+	var tree := _tree_of(Vector3i((at / CELL).floor()))
+	if tree.is_empty() or not crowned(game.world, tree[0]):
+		return
+	var col: Vector2i = tree[0]
+	var logs: int = game.world.log_col(col.x, col.y)
+	var foot := Vector3(col.x + 0.5, WorldData.level_of(logs & -logs), col.y + 0.5) * CELL
+	var top := float(WorldData.top_level(logs) + 1) * CELL
+	if _shaken.size() > 16:
+		_shaken.clear()
+	_shaken[col] = [Time.get_ticks_msec() + int(delay * 1000.0), foot, maxf(top - foot.y, CELL * 2.0)]
+	shaken.emit(foot)
+	_waiting.append([delay, Vector3i((at / CELL).floor()), from, true])
+	set_process(true)
+
+
+## How high over world point `at` (on the ground) a thing that just came there falls from: the crown of a
+## tree shaken by hand within SHAKEN_MS whose foot is near, and in how many seconds it starts to fall
+## ([height, delay] in world units and seconds); [] for none (Props.show_drops).
+func shaken_over(at: Vector3) -> Array:
+	var now := Time.get_ticks_msec()
+	for col: Vector2i in _shaken:
+		var s: Array = _shaken[col]
+		var foot: Vector3 = s[1]
+		if now - int(s[0]) > SHAKEN_MS or Vector2(at.x - foot.x, at.z - foot.z).length() > SHAKEN_REACH * CELL:
+			continue
+		return [float(s[2]) + foot.y - at.y, maxf(0.0, float(int(s[0]) - now) / 1000.0)]
+	return []
+
+
+## The middle of the lowest log of the trunk of tree `col` (world units), INF for none.
+func trunk_point(col: Vector2i) -> Vector3:
+	var logs: int = game.world.log_col(col.x, col.y)
+	if logs == 0:
+		return Vector3.INF
+	return Vector3(col.x + 0.5, WorldData.level_of(logs & -logs) + 0.5, col.y + 0.5) * CELL
+
+
+## How far from a shaken trunk's middle (cells) a thing that came is taken for one shaken off it.
+const SHAKEN_REACH := 3.0
 
 
 ## The tree of column `col` (its look `i`, its foot at `foot`: TreeVolumes.standing) was felled:
@@ -312,7 +374,10 @@ func _process(delta: float) -> void:
 		w[0] -= delta
 		if w[0] <= 0.0:
 			_waiting.remove_at(i)
-			_land(w[1], w[2])
+			if w[3]:
+				_shake_lands(w[1], w[2])
+			else:
+				_land(w[1], w[2])
 	if _shaking.is_empty() and not _set:
 		# Nothing falls, waits or shakes: asleep until a blow, a fall or a shake wakes it.
 		if _waiting.is_empty() and _falling.is_empty() and not _fall_set:
@@ -404,6 +469,20 @@ func _land(cell: Vector3i, from: Vector3) -> void:
 		game.tracks.chips(foot, BLOW_CHIPS, BLOW_CHIPS_REACH, Vector2(from.x - foot.x, from.z - foot.z))
 
 
+## The hands shaking the tree whose trunk holds `cell` (shake_by_hand) pull its crown, from `from`.
+func _shake_lands(cell: Vector3i, from: Vector3) -> void:
+	var tree := _tree_of(cell)
+	if tree.is_empty() or not crowned(game.world, tree[0]):
+		return
+	var col: Vector2i = tree[0]
+	var logs: int = game.world.log_col(col.x, col.y)
+	var foot := Vector3(col.x + 0.5, WorldData.level_of(logs & -logs), col.y + 0.5) * CELL
+	var side := Vector2(foot.x - from.x, foot.z - from.z).dot(PixelView.right)
+	sway(foot, SHAKE_HAND if side >= 0.0 else -SHAKE_HAND, HAND_HZ, HAND_DAMP, HAND_TIME, 0.0)
+	_drop_leaves(col, int(tree[1]), HAND_LEAVES)
+	snow.chop(col, int(tree[1]), from)
+
+
 ## The crown of the tree whose trunk's foot is `foot` shakes, `power` of an axe's blow, leaning
 ## first away from `from` along the screen. A light shake (below a blow) leaves one going on alone.
 func shake(foot: Vector3, from: Vector3, power: float) -> void:
@@ -419,7 +498,7 @@ func shake(foot: Vector3, from: Vector3, power: float) -> void:
 
 
 ## A few leaves of tree `col` of `species` off its crown, by the season.
-func _drop_leaves(col: Vector2i, species: int) -> void:
+func _drop_leaves(col: Vector2i, species: int, more := 1.0) -> void:
 	var look := _leaf_look(col, species)
 	if look.is_empty():
 		return
@@ -446,7 +525,7 @@ func _drop_leaves(col: Vector2i, species: int) -> void:
 	for k in range(low + 1, 63):
 		if leaves & (1 << k) != 0:
 			high = k
-	var p := _leaf_emitter(look, look.n)
+	var p := _leaf_emitter(look, maxi(1, roundi(look.n * more)))
 	# Off the lower half of the crown at its edge toward the camera, drifting out toward
 	# it, so they are seen falling, not hidden behind the leaves.
 	var toward := -PixelView.up

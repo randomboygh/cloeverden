@@ -386,6 +386,15 @@ const SCHEMAS := {
 		"hive_stung": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
 		# Held in the hand, it keeps the bees of a hive opened from stinging (a smoker, a burning torch).
 		"calms_bees": {"type": "bool", "default": false},
+		# A wasp nest (Wasps, backlog 2г.2): the chance a shake of a tree in leaf outside winter drops it
+		# instead of nothing (ActionsGather._from_tree); fallen, its swarm is out `swarm_time` seconds, chasing
+		# the nearest one near the nest and stinging one it reaches once in `swarm_gap` seconds: `swarm_hurt`
+		# health and the illness `swarm_stung`.
+		"shaken_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"swarm_time": {"type": "float", "min": 0.0, "default": 0.0},
+		"swarm_gap": {"type": "float", "min": 0.5, "default": 3.0},
+		"swarm_hurt": {"type": "float", "min": 0.0, "default": 2.0},
+		"swarm_stung": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
 		# A light is used up as it burns: once lit in a hand, one of the stack burns this
 		# many seconds and is gone (Character.burning); 0 burns for ever.
 		"burns": {"type": "float", "min": 0.0, "default": 0.0},
@@ -654,6 +663,9 @@ const SCHEMAS := {
 		# The chance a felled tree leaves its `seed` under its crown, and how many then ([least, most]).
 		"seed_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		"seed_fall": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [2, 4]},
+		# Shaken by hand (ActionsGather._from_tree): how many things fall off its crown at a shake ([least,
+		# most]), each of what it has left this year (ripe fruit, in autumn its seeds, its twigs).
+		"shake": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 3]},
 		# The grounds besides grass, bare ground and a bed its seed takes root on (planted or by itself):
 		# sand (the material of role beach), clay (role bank) and the rest as a biome's `trees_on`.
 		"roots_on": {"type": "list", "of": "enum", "values": ["stone", "sand", "clay", "snow", "peat", "salt"], "default": []},
@@ -1037,7 +1049,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew"]},
+			"weather_signs", "ill", "crew", "spoiled"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

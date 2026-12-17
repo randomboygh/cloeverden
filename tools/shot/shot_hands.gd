@@ -132,6 +132,38 @@ func _chop_tree(side: int, slow: float) -> void:
 	await process_frame
 
 
+## The player with bare hands beside the nearest tree on side `side` of them (-1 west, 1 east), south of
+## its trunk, shakes it (backlog 2г.2: the crown sways, what it has falls off it); with `nest` a wasp nest
+## falls too (its chance made certain for the shot) and its swarm comes out. The game runs at `slow` of its pace.
+func _shake_tree(side: int, slow: float, nest: bool) -> void:
+	var w = main.world
+	var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var best := Vector2i.ZERO
+	var best_d := 1 << 30
+	for col: Vector2i in w.trees:
+		var d := (col - from).length_squared()
+		if d < best_d and w.log_col(col.x, col.y) != 0 and signi(col.x - from.x) == side:
+			best_d = d
+			best = col
+	var logs: int = w.log_col(best.x, best.y)
+	var foot := WorldData.level_of(logs & -logs)
+	main.player.position = Vector3(best.x + 0.5, foot, best.y + 2 + 0.5) * CELL
+	main.player.position.y = w.surface_y(best.x, best.y + 2) * CELL
+	main.host.player.position = main.player.position
+	main.controls.put_in_hand("", -1, false)
+	main.render_toggles.set_hidden("chunks: grass", true)
+	for i in 20:
+		await process_frame
+	if nest:
+		for id: String in Items.shaken_off():
+			Items.get_item(id).shaken_off = 1.0
+	main.player.facing = "n"
+	Engine.time_scale = slow
+	main.controls.cooldown = 0.0
+	main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(0, 0, 1))
+	await process_frame
+
+
 ## Work in a group (Crew): Боря fells the nearest tree west of the player with an axe, his
 ## swing every `c.swing` seconds; the player stands south-east of the trunk with the axe of
 ## `hands`, the action button lilac with «Рубить» (Crew.take). With `c.helping` the player

@@ -165,6 +165,16 @@ static func washed_up() -> Array[String]:
 	return out
 
 
+## The ids of the items that now and then fall off a tree shaken in leaf (`shaken_off`, a wasp nest,
+## ActionsGather._from_tree), in load order; empty for none.
+static func shaken_off() -> Array[String]:
+	var out: Array[String] = []
+	for id in IDS:
+		if float(BY_ID[id].get("shaken_off", 0.0)) > 0.0:
+			out.append(id)
+	return out
+
+
 ## The items a tree burnt down by a forest fire leaves by its stump, id -> how many
 ## (`after_fire`, Wildfire), in load order.
 static func after_fire() -> Dictionary:
