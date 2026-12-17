@@ -35,8 +35,8 @@ var lights: Array = []
 ## Saved with the world (to_list).
 var things: Array = []
 ## The things and lights of `things` and `lights` whose item keeps the animals off while
-## it burns (its `scares`; Wildlife._find_fires), kept as they come and go, so the
-## animals' look for fires does not go over every thing set down.
+## it burns (its `scares`; Wildlife._find_fires) and the scarecrows (`scares_birds`), kept
+## as they come and go, so the animals' look for fires does not go over every thing set down.
 var scarers: Array = []
 ## What the chest by the spawn holds (the first thing that stores placed).
 var chest_items = null
@@ -779,7 +779,8 @@ func put_light(item: String, cell: Vector3i, burnt := 0.0, turn := 0) -> Diction
 
 
 func _note_scarer(e: Dictionary) -> void:
-	if Items.get_item(e.item).get("scares", 0.0) > 0.0:
+	var item := Items.get_item(e.item)
+	if item.get("scares", 0.0) > 0.0 or item.get("scares_birds", 0.0) > 0.0:
 		scarers.append(e)
 
 

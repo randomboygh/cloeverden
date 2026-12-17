@@ -1,0 +1,15 @@
+# Scarecrow (backlog 2г item 19, prop: scarecrow, two by two cells): a pole with a crossbar dressed in an old patched
+# shirt, its arms out wide, straw out of the cuffs and from under the hem, a stuffed sack head under a straw hat (one
+# with a pumpkin head is in the bundle plants/pumpkin). The birds that peck the ripe
+# beds (a creature's `pecks`, crows) keep off the beds within `scares_birds` cells of it and fly off from there
+# (Wildlife._pecks, _scarecrow_near). Fields are as for the core items (content/core/data/items.yaml).
+- id: scarecrow
+  title: "[tools.items.scarecrow]"
+  description: "[tools.items.scarecrow.about]"
+  category: decor
+  weight: 10.0
+  stack: 1
+  icon: scarecrow
+  model: scarecrow
+  prop: scarecrow
+  scares_birds: 8.0

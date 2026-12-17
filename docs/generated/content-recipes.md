@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 243 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 245 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 71 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 84 | Campfire, Smokehouse, Kiln |
@@ -82,6 +82,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | — | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | — | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
 | Pumpkin lantern `plants:pumpkin_lantern` | Pumpkin lantern ×1 | Pumpkin ×1, Tallow candle ×1 | — | hands | knife | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Pumpkin scarecrow `plants:pumpkin_scarecrow` | Pumpkin scarecrow ×1 | Planks ×2, Fiber ×6, Cloth ×2, Pumpkin ×1 | — | Workbench | — | 12 s | Farm 2 | 7 | 2. Wood, bone and leather | — |
 | Canvas backpack `tools:canvas_backpack` | Canvas backpack ×1 | Cloth ×4, Leather ×2, Cord ×2 | — | hands | bone needle (wear 3) | 14 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Carved hare `tools:figurine_hare` | Carved hare ×1 | Log ×1 | — | hands | knife | 6 s | Craftsmanship 1 | 4 | 1. Primitive tools | — |
 | Carved duck `tools:figurine_duck` | Carved duck ×1 | Log ×1 | — | hands | knife | 6 s | Craftsmanship 2 | 4 | 1. Primitive tools | — |
@@ -205,6 +206,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | — | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | — | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Rain catcher `tools:rain_catcher` | Rain catcher ×1 | Branch ×4, Leather ×2, Cord ×2 | — | Workbench | — | 8 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
+| Scarecrow `tools:scarecrow` | Scarecrow ×1 | Planks ×2, Fiber ×10, Cloth ×2 | — | Workbench | — | 12 s | Farm 2 | 7 | 2. Wood, bone and leather | — |
 | Stone scythe `tools:stone_scythe` | Stone scythe ×1 | Flint ×2, Branch ×2, Cord ×2 | — | Workbench | — | 6 s | — | 3 | 1. Primitive tools | — |
 | Wooden scythe `tools:wooden_scythe` | Wooden scythe ×1 | Branch ×3, Cord ×2 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper scythe `tools:copper_scythe` | Copper scythe ×1 | Copper ingot ×2, Planks ×2 | — | Workbench | — | 7 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |

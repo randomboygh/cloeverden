@@ -1,0 +1,10 @@
+# Recipe of the "Scarecrow" bundle at the workbench: a pole and a crossbar of planks, a shirt of cloth, straw stuffing;
+# Farming level 2, beside the compost (the user's pick 2026-12-17).
+- id: scarecrow
+  title: "[tools.recipes.scarecrow]"
+  makes: scarecrow
+  skill: farm
+  level: 2
+  needs: {materials:planks: 2, resources:fiber: 10, materials:cloth: 2}
+  at: workbench
+  time: 12

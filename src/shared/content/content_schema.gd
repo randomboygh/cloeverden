@@ -567,6 +567,9 @@ const SCHEMAS := {
 		# the warm seasons (user pick 2026-12-17: a little faster than outside).
 		"greenhouse": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"greenhouse_warm": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.0},
+		# A scarecrow set down: the birds that peck ripe beds (a creature's `pecks`) keep off the beds within this
+		# many cells of it and fly off from there (Placed.is_scarecrow; 0: not a scarecrow).
+		"scares_birds": {"type": "float", "min": 0.0, "default": 0.0},
 		# A weather vane set down: its arrow shows where the wind comes from, and a tap tells the
 		# wind and a storm the weather holds ahead (Clock.storm_in; Placed.is_vane).
 		"vane": {"type": "bool", "default": false},
@@ -665,6 +668,10 @@ const SCHEMAS := {
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
 		"loves": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		# A bird that pecks the ripe beds it sees (crows): it comes down on one and pecks this many seconds, and then
+		# `peck_takes` of that bed's harvest is gone; never a bed a scarecrow keeps (an item's `scares_birds`). 0: never.
+		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
+		"peck_takes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"calls": {"type": "sound", "default": ""},
 		"alarm": {"type": "sound", "default": ""},
