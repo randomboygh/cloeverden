@@ -561,6 +561,12 @@ const SCHEMAS := {
 		# a roof does (Character._roofed, Placed.shelter_at); bodies walk in, only its floor is
 		# solid; a bed in it is no place to come back at after death (Character.find_respawns).
 		"shelter": {"type": "bool", "default": false},
+		# A greenhouse set down (backlog 2g item 21): the crops on the beds of its square live through
+		# the winter and grow there at this share of their pace; no rain or snow falls on them
+		# (ActionsFarm, Placed.greenhouse_over). 0 is none. `greenhouse_warm`: the pace there in
+		# the warm seasons (user pick 2026-12-17: a little faster than outside).
+		"greenhouse": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"greenhouse_warm": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.0},
 		# A scarecrow set down: the birds that peck ripe beds (a creature's `pecks`) keep off the beds within this
 		# many cells of it and fly off from there (Placed.is_scarecrow; 0: not a scarecrow).
 		"scares_birds": {"type": "float", "min": 0.0, "default": 0.0},

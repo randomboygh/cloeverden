@@ -554,6 +554,11 @@ static func grave_record(g: Dictionary) -> Dictionary:
 		"days": maxf(0.0, float(days)) if days is float or days is int else 0.0, "life": counts}
 
 
+## True for a greenhouse (its item's `greenhouse`): the beds in its square grow in winter.
+static func is_greenhouse(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("greenhouse", 0.0) > 0.0
+
+
 ## True for a shelter (its item's `shelter`: a tent): a roof over the body in it.
 static func is_shelter(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("shelter", false)

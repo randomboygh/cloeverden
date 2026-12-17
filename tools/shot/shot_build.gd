@@ -397,6 +397,66 @@ func _build_and_farm(shot: Dictionary) -> void:
 			await process_frame
 
 
+## A greenhouse (backlog 2g item 21) over a 4x4 patch of beds north of the player, sown with
+## wheat, carrots, peas and pumpkins and grown `greenhouse` of their days; east of it a 4x4
+## patch outside, sown the same before the season (in winter: bare, its crops lost). In winter
+## the crops under glass are sown there (the rules allow it) and live through a step of the beds.
+func _greenhouse(shot: Dictionary) -> void:
+	if not shot.has("greenhouse"):
+		return
+	var who = main.host.player
+	var sa = main.session.actions
+	var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+	for i in 60:
+		if main.world.surface_y(col.x, col.y) > 0:
+			break
+		await process_frame
+	var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+	var seeds := ["plants:grain", "plants:carrot_seeds", "plants:peas", "plants:pumpkin_seeds"]
+	for id: String in seeds:
+		who.inventory.add(id, 20)
+	var corner := feet + Vector3i(-2, 0, -6)
+	var winter: bool = sa.clock.season == 3
+	var grown := float(shot.greenhouse)
+	for side in [0, 1]:
+		if side == 1 and shot.get("greenhouse_alone", false):
+			continue
+		for dz in 4:
+			for dx in 4:
+				var cell := corner + Vector3i(dx + side * 6, 0, dz)
+				cell.y = main.world.surface_y(cell.x, cell.z) - 1
+				sa.till(who, [cell] as Array[Vector3i], "tools:stone_hoe")
+	var gh: Dictionary = main.session.placed.put("tools:greenhouse", corner + Vector3i(0, 1, 0))
+	print("greenhouse: set at %s, over a bed %.2f" % [gh.cell, main.session.placed.greenhouse_over(corner)])
+	for side in [0, 1]:
+		if side == 1 and shot.get("greenhouse_alone", false):
+			continue
+		for dz in 4:
+			for dx in 4:
+				var cell := corner + Vector3i(dx + side * 6, 0, dz)
+				cell.y = main.world.surface_y(cell.x, cell.z) - 1
+				var item: Dictionary = Items.get_item(seeds[dz])
+				var season: int = sa.clock.season
+				if side == 1:
+					sa.clock.season = 1
+				if sa.can_sow(item, cell):
+					sa.sow(who, item, cell)
+				sa.clock.season = season
+				var f: Variant = main.world.field_at(cell)
+				if f != null and f[0] != "":
+					f[1] = Plants.BY_ID[f[0]].get("grow_days", 1.0) * grown * (0.7 + 0.3 * ((dx * 7 + dz * 3) % 4) / 3.0)
+				sa.wet(cell, sa.clock.now() + 100.0)
+	sa.grow_fields(0.05, 0.0)
+	var alive := 0
+	for dz in 4:
+		for dx in 4:
+			var cell := corner + Vector3i(dx, 0, dz)
+			alive += 1 if sa.crop_on(cell) != "" else 0
+	print("greenhouse: %d of 16 crops under glass alive (winter %s)" % [alive, winter])
+	for i in 30:
+		await process_frame
+
+
 ## Gestures, the windows of signs and the death screen.
 func _gesture_and_death(shot: Dictionary) -> void:
 	if shot.has("melody"):

@@ -71,6 +71,9 @@ var low_texture: ImageTexture
 var water_factors := PackedColorArray()
 var dirty := false
 var biomes_dirty := false
+## Columns a thing set down roofs over (a greenhouse, Props): Vector2i(x, z) -> the roof's
+## level plus one, as the map's r, kept when the column's cells change.
+var covers := {}
 
 
 ## An empty map, to be filled chunk by chunk.
@@ -147,9 +150,12 @@ func fill_chunk(w, key: Vector2i) -> void:
 		var sloped: PackedInt64Array = c.sloped
 		var cells: PackedByteArray = c.cells
 		var all: int = w.all_bits
+		var covered := not covers.is_empty()
 		for col in n * n:
 			var top: int = w.top_level(~(air[col] | leaf[col]) & all)
 			data[col * 4] = w.top_level(~(air[col] | water[col] | leaf[col]) & all) + 1
+			if covered:
+				data[col * 4] = maxi(data[col * 4], covers.get(Vector2i(key.x * n + col % n, key.y * n + col / n), 0))
 			data[col * 4 + 1] = (CROWN if leaf[col] != 0 else 0) | (top_bits(cells[(top << WorldData.LAYER_SHIFT) | col], sloped[col], top) if top >= 0 else 0)
 			data[col * 4 + 2] = top + 1
 			data[col * 4 + 3] = 255 if top >= 0 and water[col] & (1 << top) else deep_code(c, col, top)
@@ -230,7 +236,8 @@ func touch(w, cell: Vector3i) -> void:
 	var crown := bits / 255.0
 	var water := 1.0 if top >= 0 and w.water_col(cell.x, cell.z) & (1 << top) else \
 			(deep_code(c, ((cell.z & w.MASK) << w.SHIFT) | (cell.x & w.MASK), top) / 255.0 if c != null else 0.0)
-	image.set_pixel(cell.x & MASK, cell.z & MASK, Color((w.roof_level(cell.x, cell.z) + 1) / 255.0, crown,
+	var r: int = maxi(w.roof_level(cell.x, cell.z) + 1, covers.get(Vector2i(cell.x, cell.z), 0))
+	image.set_pixel(cell.x & MASK, cell.z & MASK, Color(r / 255.0, crown,
 		(top + 1) / 255.0, water))
 	dirty = true
 	var lx := (cell.x & MASK) / LOW
@@ -242,6 +249,22 @@ func touch(w, cell: Vector3i) -> void:
 	var was := low_image.get_pixel(lx, lz)
 	was.r = low_mean(tops) / 255.0
 	low_image.set_pixel(lx, lz, was)
+
+
+## Roofs columns `cols` (Vector2i x, z) over at level `roof` (a greenhouse's top: no snow or rain
+## under it), or, `roof` -1, takes that roof off them again; the world `w`'s own roofs stay.
+func cover(w, cols: Array, roof: int) -> void:
+	for c: Vector2i in cols:
+		if roof < 0:
+			covers.erase(c)
+		else:
+			covers[c] = roof + 1
+		if image == null:
+			continue
+		var px := image.get_pixel(c.x & MASK, c.y & MASK)
+		px.r = maxi(w.roof_level(c.x, c.y) + 1 if w != null else 0, covers.get(c, 0)) / 255.0
+		image.set_pixel(c.x & MASK, c.y & MASK, px)
+		dirty = true
 
 
 ## Fills g, b, a of the chunk's blocks in `lows` (RGBA, a texel per LOW by LOW columns)

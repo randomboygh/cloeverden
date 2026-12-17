@@ -25,6 +25,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## reaped at once for the giant's own `gives`. Birds that peck (a creature's `pecks`, crows) come
 ## down on a ripe crop and take a share of its harvest (peck, pecked_of: the record's eighth
 ## field), unless a scarecrow keeps that bed (Wildlife; backlog 2г item 19).
+## Under a greenhouse (a thing set down whose item has `greenhouse`, Placed.greenhouse_over;
+## backlog 2g item 21) the crops are sown and grow in winter too, at that share of their pace,
+## in the warm seasons at its `greenhouse_warm` (faster), and no rain wets those beds.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -62,6 +65,10 @@ var _field_seen := {}
 var _rained_count := -1.0
 var _rained_at := 0.0
 var _field_walk := Sweep.new(FAR_FIELDS)
+## Whether any greenhouse stands (the beds' look asks for one only then).
+var _glass_on: bool:
+	get:
+		return placed != null and placed.has_greenhouses()
 
 
 ## A tap on `cell` with the hand in use, when it is farming work: a hoe tills, a can
@@ -360,7 +367,13 @@ func can_sow(item: Dictionary, cell: Vector3i) -> bool:
 		return can_root(cell, _seed_tree(item)) and clock.season != WINTER
 	if not Plants.is_crop(item.get("crop", "")):
 		return false
-	return clock.season != WINTER and _sow_fits(item.crop, cell)
+	return (clock.season != WINTER or under_glass(cell) > 0.0) and _sow_fits(item.crop, cell)
+
+
+## The share of its pace the crop on bed `cell` grows at under a greenhouse (Placed.greenhouse_over),
+## in winter or (`winter` false) in the warm seasons; 0 for none over it.
+func under_glass(cell: Vector3i, winter := true) -> float:
+	return placed.greenhouse_over(cell, winter) if placed != null else 0.0
 
 
 ## Plants item `id` on `cell` (see ActionsBuild.plant_at): a crop's seeds go on a bed (sow).
@@ -378,7 +391,7 @@ func plant_at(who, id: String, cell: Vector3i) -> bool:
 	if who.inventory.count(item.id) == 0:
 		who.nag("no_seed", Lang.line("[not_in_the_bag]", [Items.title(id)]))
 		return false
-	if clock.season == WINTER:
+	if clock.season == WINTER and (sapling or under_glass(cell) <= 0.0):
 		who.nag("winter", "[no_sowing_in_winter_wait]")
 		return false
 	if too_far(who, cell, Tools.PLACE_REACH) or not can_sow(item, cell):
@@ -1066,7 +1079,9 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			looks = looks or f[0] != ""
 			changed = true
 			continue
-		if rained >= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
+		# Under glass a crop lives through the winter, slower; no rain reaches it.
+		var glass := under_glass(cell, winter) if winter or rained >= 0.0 or _glass_on else 0.0
+		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
 			f[2] = rained + WET_DAYS
 			changed = true
 		var is_wet: bool = f[2] > now or dry_crop(f[0])
@@ -1075,7 +1090,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if f[0] == "":
 			continue
 		var up := cell + Vector3i.UP
-		if winter or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
+		if winter and glass <= 0.0 or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
 			if bed:
 				f[0] = ""
 				f[1] = 0.0
@@ -1087,7 +1102,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if not is_wet or Plants.ripe(f[0], f[1]):
 			continue
 		var before := Plants.stage(f[0], f[1])
-		f[1] += days * fed_of(f)
+		f[1] += days * fed_of(f) * (glass if glass > 0.0 else 1.0)
 		changed = changed or days > 0.0
 		if bed and Plants.ripe(f[0], f[1]):
 			try_giant(cell)

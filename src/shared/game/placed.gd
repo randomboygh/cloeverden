@@ -596,6 +596,32 @@ func shelter_at(p: Vector3) -> Dictionary:
 	return e if not e.is_empty() and is_shelter(e) else {}
 
 
+## The greenhouse (an item's `greenhouse`) over column `x`, `z` standing on level `y` (the
+## level over a bed's cell, or a body's feet), {} for none.
+func greenhouse_at(x: int, y: int, z: int) -> Dictionary:
+	for e: Dictionary in near_role("greenhouses", Vector2i(x, z), Vector2i(x, z)):
+		var at: Vector3i = e.cell
+		var n := size_of(e.item)
+		if x >= at.x and x < at.x + n and z >= at.z and z < at.z + n and y == at.y:
+			return e
+	return {}
+
+
+## Whether any greenhouse is set down.
+func has_greenhouses() -> bool:
+	return not _role_chunks.greenhouses.is_empty()
+
+
+## How fast the crops on bed `cell` grow under a greenhouse, as a share of their pace (ActionsFarm):
+## in `winter` its item's `greenhouse`, else its `greenhouse_warm`; 0 for none over it.
+func greenhouse_over(cell: Vector3i, winter := true) -> float:
+	var e := greenhouse_at(cell.x, cell.y + 1, cell.z)
+	if e.is_empty():
+		return 0.0
+	var rec := Items.get_item(e.item)
+	return float(rec.greenhouse) if winter else float(rec.get("greenhouse_warm", 1.0))
+
+
 ## Where a body sits on seat `e` (world units): in the cell nearest `near` that has a seat (a
 ## bench's nearest place), over the middle of the seat there (in front of a chair's back), on
 ## its top (the seat's boxes are as high as it, _seat_boxes). Its middle, as a bed's, for a

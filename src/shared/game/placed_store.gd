@@ -94,7 +94,7 @@ var tables: Array = []
 ## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -106,6 +106,9 @@ const BLOW_REACH := 1.6
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
 ## The voxels of a shelter (a tent, an item's `shelter`) this low are solid: its floor.
 const SHELTER_FLOOR := 3
+## The voxels of a greenhouse (an item's `greenhouse`) this low are solid: its walls up to the
+## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside.
+const GREENHOUSE_SOLID := 16
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
 ## The boxes of a fire: only the logs in its middle, a cell square across its four
@@ -177,6 +180,12 @@ func read_footprints(anew := false) -> void:
 					if v.y < SHELTER_FLOOR:
 						floor_only.append(v)
 				voxels = floor_only
+			elif rec.get("greenhouse", 0.0) > 0.0:
+				var walls: Array[Vector3i] = []
+				for v: Vector3i in voxels:
+					if v.y < GREENHOUSE_SOLID:
+						walls.append(v)
+				voxels = walls
 			sizes[kind] = n
 			var all := []
 			var spots := []
@@ -846,6 +855,8 @@ func _index(e: Dictionary) -> void:
 	if is_seat(e):
 		seated.append(e)
 		_add_to(_role_chunks.seated, chunk, e)
+	if is_greenhouse(e):
+		_add_to(_role_chunks.greenhouses, chunk, e)
 	var rec := Items.get_item(e.item)
 	if e.items != null and (float(rec.get("trap", 0.0)) > 0.0 or float(rec.get("fish_trap", 0.0)) > 0.0 or rec.get("night_catch", "") != ""):
 		traps.append(e)
@@ -892,7 +903,7 @@ func _reindex() -> void:
 	traps = []
 	hives = []
 	tables = []
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

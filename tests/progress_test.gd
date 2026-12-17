@@ -44,8 +44,12 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
-## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place).
-const PLACE_ROUNDS := 4
+## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place). The
+## rounds of one thing are counted over the whole way: cranberries sought for the jam took 5
+## of a bank plant's 8 trips of 4 rounds, so for the dyes late in the run the last 3 found
+## none and the spiral of _trip missed the water (CI of #1416 twice); 8 rounds go on to
+## places farther out (the last ring starting ~2900 cells away).
+const PLACE_ROUNDS := 8
 ## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
 ## looking for clay after it, so the whole way has room for a few more recipes that send it out.
 const ALL_TRIPS := 128
@@ -948,6 +952,11 @@ func _hunt(id: String) -> bool:
 		prey.pos if prey != null else Vector3.ZERO, main.host.player.position])
 
 
+## The fishing window round the camp and where it was laid out (`_fish`).
+var _fish_lay := {}
+var _fish_lay_at := Vector2i.ZERO
+
+
 ## Fish `id`: from the layout of the land round the camp, the nearest shore by water of a
 ## biome where a fish that is caught as it lives, the player carried there, bait on the
 ## hook, and the rod cast into the water with the action button; once a fish bites at
@@ -971,7 +980,12 @@ func _fish(id: String) -> bool:
 	const N := 400
 	var x0 := floori(camp.x / CELL) - N * STEP / 2
 	var z0 := floori(camp.z / CELL) - N * STEP / 2
-	var lay: Dictionary = main.gen.lay_out(x0, z0, N, N, STEP)
+	# The window round the camp is laid out once a run: 3-4 s a lay-out on CI, and the
+	# hunting part fishes some 40 times (#1416 timed out at 1500 s).
+	if _fish_lay.is_empty() or _fish_lay_at != Vector2i(x0, z0):
+		_fish_lay = main.gen.lay_out(x0, z0, N, N, STEP)
+		_fish_lay_at = Vector2i(x0, z0)
+	var lay: Dictionary = _fish_lay
 	var shores := []
 	for j in N * N:
 		if lay.water[j] >= 0:

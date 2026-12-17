@@ -8,7 +8,8 @@ extends "res://tests/unit/test_case.gd"
 ## drawn on the ground and worked with the tools of the bag; every wild plant now and then
 ## gives seeds sown into a crop of it, a water lily's on still water, a cactus's on bare
 ## ground (both unwatered), spores in the shade of the crowns; a bed the birds pecked gives
-## less when reaped and keeps the mark in a chunk's save.
+## less when reaped and keeps the mark in a chunk's save; under a greenhouse crops are
+## sown and grow in winter at its share of their pace, faster in summer, and rain stays off.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -34,6 +35,7 @@ func run() -> void:
 	_test_far_beds()
 	_test_fertilise()
 	_test_sown_wild()
+	_test_greenhouse()
 	_test_giants()
 	_test_pecked()
 
@@ -879,6 +881,69 @@ func _test_sown_wild() -> void:
 	w.set_cell(floor.x, 6, floor.z, Mat.LEAVES)
 	_check(actions.plant_at(who, spores, floor) and actions.crop_on(floor) == "plants:sown_mushrooms",
 		"spores are sown under the crowns")
+
+
+## A greenhouse (tools/greenhouse, backlog 2g item 21) set down over beds: crops are sown under
+## it in winter and grow there at its `greenhouse` share of their pace, in summer at its
+## `greenhouse_warm`; rain wets the open beds but not those under glass; winter still kills the
+## crops outside; the bodies walk in (its roof is not solid) and are under a roof there.
+func _test_greenhouse() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var rec := Items.get_item("tools:greenhouse")
+	var winter: float = rec.get("greenhouse", 0.0)
+	var warm: float = rec.get("greenhouse_warm", 1.0)
+	_check(winter > 0.0 and winter < 1.0 and warm > 1.0, "a greenhouse grows slower in winter, faster in summer: %.2f %.2f" % [winter, warm])
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	actions.placed = placed
+	_check(Placed.size_of("tools:greenhouse") == 4, "a greenhouse takes four by four cells")
+	who.item = "tools:stone_hoe"
+	var inside := Vector3i(10, 1, 10)
+	var outside := Vector3i(16, 1, 10)
+	for c: Vector3i in [inside, outside]:
+		actions.dig_at(who, c, Vector3i.UP)
+	var e := placed.put("tools:greenhouse", Vector3i(9, 2, 9))
+	_check(Placed.is_greenhouse(e) and placed.greenhouse_over(inside) == winter and placed.greenhouse_over(inside, false) == warm
+		and placed.greenhouse_over(outside) == 0.0, "the bed in its square is under glass, the other not")
+	_check(w.blocker_top(10, 2, 10) <= 0.0 and w.blocker_top(9, 2, 10) > 0.0,
+		"its inside is walked into, its walls are solid: %.2f %.2f" % [w.blocker_top(10, 2, 10), w.blocker_top(9, 2, 10)])
+	# Rain stays off the beds under glass.
+	actions.grow_fields(0.0, 0.5)
+	_check(w.get_cell(inside.x, inside.y, inside.z) == Mat.BED and w.get_cell(outside.x, outside.y, outside.z) == Mat.BED_WET,
+		"rain wets the bed outside, not the one under glass")
+	# Winter: sown under glass, not outside.
+	who.inventory.add(GRAIN, 4)
+	who.item = GRAIN
+	clock.season = Clock.WINTER
+	_check(not actions.plant_at(who, GRAIN, outside) and who.said[-1].contains("winter"), "nobody sows outside in winter")
+	_check(actions.plant_at(who, GRAIN, inside) and actions.crop_on(inside) == WHEAT, "grain is sown under glass in winter")
+	actions.wet(inside, clock.now() + 1000.0)
+	var days: float = Plants.BY_ID[WHEAT].grow_days
+	actions.grow_fields(days * 0.25, 0.0)
+	_check(actions.crop_on(inside) == WHEAT and is_equal_approx(actions.growth(inside), 0.25 * winter),
+		"wheat under glass lives through the winter, slower: %.3f" % actions.growth(inside))
+	# Summer: faster under glass than outside.
+	clock.season = 1
+	actions.plant_at(who, GRAIN, outside)
+	actions.wet(outside, clock.now() + 1000.0)
+	var was := actions.growth(inside)
+	actions.grow_fields(days * 0.2, 0.0)
+	_check(is_equal_approx(actions.growth(outside), 0.2) and is_equal_approx(actions.growth(inside) - was, 0.2 * warm),
+		"in summer it grows faster under glass: %.3f vs %.3f" % [actions.growth(inside) - was, actions.growth(outside)])
+	clock.season = Clock.WINTER
+	actions.grow_fields(0.01, 0.0)
+	_check(actions.crop_on(outside) == "" and actions.crop_on(inside) == WHEAT, "winter kills the crop outside only")
+	# A body inside is under a roof; taken away, the bed is open again.
+	_check(not placed.greenhouse_at(10, 2, 10).is_empty() and placed.greenhouse_at(14, 2, 10).is_empty(),
+		"a body in its square is under it")
+	placed._remove(e)
+	actions.grow_fields(0.01, 0.0)
+	_check(actions.crop_on(inside) == "", "taken away, its crops die in winter")
 
 
 ## Four ripe turnip beds side by side grow into a giant turnip at the turnip's chance (here

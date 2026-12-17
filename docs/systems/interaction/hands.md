@@ -55,7 +55,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   crop's `giant_chance` (by the square and the day, `try_giant`) and the first that wins becomes its `giant` (a plant
   of kind `giant`): the four records get a seventh field, their part (`WorldData.GIANT_PARTS`, `giant_root` checks the
   four still hold together); Foliage draws the giant's frame once from the root over the middle of the four, a tap
-  on any of them reaps all four for the giant's own `gives` (`giant_on`, `reap`); `front_farm` / `farm_in_front` — the same with the action
+  on any of them reaps all four for the giant's own `gives` (`giant_on`, `reap`); a greenhouse (an item with `greenhouse`, "Tools" `greenhouse/`, 4×4, set down over beds and taken back like a tent)
+  keeps its square's crops through the winter: `under_glass` (`Placed.greenhouse_over`, by the role `greenhouses` of its index) is
+  its `greenhouse` share of the pace in winter (sowing there is allowed), its `greenhouse_warm` in the warm seasons, and
+  rain does not wet those beds; only its frame up to the eaves is solid (`GREENHOUSE_SOLID`), a body inside is roofed
+  (`Character._roofed`); the client roofs its columns on the roof map (`RoofMap.cover`, no snow or rain there) and draws its
+  panes as glass (`VoxelModel.glass`, PNG alpha `GLASS_ALPHA`, face flag `GLASS_VOXEL`: world.gdshader keeps `GLASS_SHOWN` of
+  their texels in a fixed pattern of the picture's pixels and none in the sun's shadow); `front_farm` / `farm_in_front` — the same with the action
   button, `front_kind` «till», «water», «reap» (bare hands look for a crop to reap only when a chunk round the body
   has a field, `_fields_round`: the button's label asks four times a second); `step_fields` / `grow_fields` — a step of the session once per
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a
