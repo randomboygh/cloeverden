@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/pumpkin/bundle.yaml
+"[plants.pumpkin.bundle]": "Тыква"
+
+# content/plants/pumpkin/data/items.yaml
+"[plants.items.pumpkin_seeds]": "Семена тыквы"
+"[plants.items.pumpkin_seeds.about]": "Плоские светлые семечки дикой тыквы. Посейте их на грядку весной."
+"[plants.items.pumpkin]": "Тыква"
+"[plants.items.pumpkin.about]": "Большая тяжёлая оранжевая тыква. Лежит всю зиму; запечённая у огня сытнее."
+"[plants.items.baked_pumpkin]": "Печёная тыква"
+"[plants.items.baked_pumpkin.about]": "Сладкий мягкий ломоть, запечённый у огня. Немного греет."
+
+# content/plants/pumpkin/data/plants.yaml
+"[plants.plants.wild_pumpkin]": "Дикая тыква"
+"[plants.plants.pumpkin]": "Тыква"
+
+# content/plants/pumpkin/data/recipes.yaml
+"[plants.recipes.baked_pumpkin]": "Печёная тыква"

@@ -194,7 +194,7 @@ func _test_reap() -> void:
 		"a scythe does not cut a crop that is not `mown`, hands do")
 
 
-## Turnip, carrot, peas and flax are sown like grain, grow on a wet bed and give their
+## Turnip, carrot, peas, flax, pumpkin and sunflower are sown like grain, grow on a wet bed and give their
 ## crop and seeds back.
 func _test_crops() -> void:
 	var setup := _world()
@@ -202,8 +202,8 @@ func _test_crops() -> void:
 	var clock: Clock = setup[1]
 	var actions: WorldActions = setup[2]
 	var who: Who = setup[3]
-	var seeds := ["plants:turnip_seeds", "plants:carrot_seeds", "plants:peas", "plants:flax_seeds"]
-	var gives := ["plants:turnip", "plants:carrot", "plants:peas", "plants:flax_stalks"]
+	var seeds := ["plants:turnip_seeds", "plants:carrot_seeds", "plants:peas", "plants:flax_seeds", "plants:pumpkin_seeds", "plants:sunflower_seeds"]
+	var gives := ["plants:turnip", "plants:carrot", "plants:peas", "plants:flax_stalks", "plants:pumpkin", "plants:sunflower_seeds"]
 	who.item = "tools:stone_hoe"
 	var beds: Array[Vector3i] = []
 	for i in seeds.size():
@@ -819,7 +819,8 @@ func _test_fertilise() -> void:
 		and actions.crop_on(bed) == "", "reaping the crop uses the fertiliser up")
 
 
-## Every wild plant but the low grass, the ears and wild flax (sown already) now and then
+## Every wild plant but the low grass, the ears, wild flax (sown already) and the wild kin
+## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) now and then
 ## gives seeds or spores, sown into a crop of four stages that gives them back; a water
 ## lily's go on still water and a cactus's on bare ground, both growing unwatered, spores
 ## only in the shade of the crowns (ActionsFarm.sown_on).
@@ -827,6 +828,8 @@ func _test_sown_wild() -> void:
 	for id: String in Plants.BY_ID:
 		var p: Dictionary = Plants.BY_ID[id]
 		if p.kind in [Plants.KINDS.CROP, Plants.KINDS.SAPLING, Plants.KINDS.TUFT, Plants.KINDS.EARS] or id == "plants:flax":
+			continue
+		if p.gives.keys().any(func(item: String) -> bool: return Plants.is_crop(Items.get_item(item).get("crop", ""))):
 			continue
 		var seeds := ""
 		for item: String in p.get("finds", {}):

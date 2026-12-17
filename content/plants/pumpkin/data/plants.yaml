@@ -1,0 +1,30 @@
+# Pumpkin — a crop (kind crop, grows field, like the turnip): a vine two cells wide (across: 2) that grows on a wet
+# bed in spring, summer and autumn grow_days days, one frame per stage (sprites/plants/pumpkin.png: two seed
+# leaves, broad leaves, yellow flowers with small green fruit, a big ripe pumpkin); it is picked by hand or with a
+# sickle. The first seeds come from the wild pumpkin below.
+- id: pumpkin
+  kind: crop
+  title: "[plants.plants.pumpkin]"
+  sprite: pumpkin
+  across: 2
+  sway: 0.3
+  frames: 4
+  grows: field
+  grow_days: 7
+  gives: {pumpkin: 1, pumpkin_seeds: 3}
+# Wild pumpkin (kind: custom, fields as for the evening primrose): a low vine with small orange gourds, two cells
+# wide, now and then in the steppe, the savanna and the forest steppe; picked by hand for its seeds.
+- id: wild_pumpkin
+  kind: custom
+  title: "[plants.plants.wild_pumpkin]"
+  sprite: wild_pumpkin
+  across: 2
+  sway: 0.3
+  frames: 2
+  grows: meadow
+  cover: 0.02
+  clumps: 0.3
+  pick: true
+  gives: {pumpkin_seeds: 3}
+  winter: false
+  biomes: [biomes:steppe, biomes:forest_steppe, biomes:savanna]
