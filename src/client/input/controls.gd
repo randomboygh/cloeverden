@@ -660,6 +660,8 @@ func action_name() -> String:
 			return "[have_a_drink]"
 		"fill":
 			return "[fill_with_water]"
+		"catch":
+			return "[catch_fireflies]"
 		"hit":
 			return "[hit]"
 		"take":

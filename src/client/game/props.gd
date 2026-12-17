@@ -800,6 +800,11 @@ func _arrive(e: Dictionary, node: Node3D) -> void:
 		return
 	var was: Array = _gone.get(e.cell, [])
 	_gone.erase(e.cell)
+	# Fireflies in a jar burned down to the empty jar: they fly off out of it.
+	if not was.is_empty() and Items.blinks(was[0]) and Items.burns_to(was[0]) == e.item \
+			and Time.get_ticks_msec() - int(was[2]) < RENEW_MS:
+		game.effects.release_fireflies(Placed.center(e))
+		return
 	if not was.is_empty() and was[0] == e.item and Time.get_ticks_msec() - int(was[2]) < RENEW_MS:
 		if was[1] != e.get("turn", 0):
 			game.sound.play("place", Placed.center(e))
@@ -1091,7 +1096,7 @@ func _add_lamp(e: Dictionary) -> void:
 	# pumpkin, `glow_inside`) low in its middle, a flame over the top.
 	var cold: Variant = Items.cold_light(e.item)
 	var lift := top * 0.5 if cold is Color else (top * 0.4 if item.get("glow_inside", false) else top + 0.03)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold)
+	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item))
 
 
 func _on_lit_changed(e: Dictionary) -> void:

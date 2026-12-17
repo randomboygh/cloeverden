@@ -352,6 +352,14 @@ const SCHEMAS := {
 		# A light set down on open water, not on the ground (a floating lantern): it rests on the top cell of
 		# unfrozen water with air over it (Placed._light_fits), bobs there, and goes out when the water freezes.
 		"floats": {"type": "bool", "default": false},
+		# A cold light of live things (fireflies): its motes blink on the glass of the jar instead of drifting up
+		# (Effects.flame_style), and burned down they fly off out of it (Items.blinks).
+		"blinks": {"type": "bool", "default": false},
+		# An empty jar held at night where fireflies fly (Clock.fireflies_out, over grass, bushes and crowns): the
+		# action button swings it and, `catch_chance` of the swings, it becomes this full one
+		# (WorldActions.catch_fireflies).
+		"catches_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"catch_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		# Burning (a fire, a light set down or in a hand), it keeps the animals that fear fire
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},

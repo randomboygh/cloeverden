@@ -351,6 +351,17 @@ func daylight() -> float:
 	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0)
 
 
+## Daylight under which the fireflies come out (fireflies_out).
+const FIREFLY_DARK := 0.3
+
+
+## Whether the fireflies are out now: a night of spring or summer with no rain, snow, blowing sand or storm. The
+## client draws them then (Effects), and an empty jar catches them (WorldActions.catch_fireflies).
+func fireflies_out() -> bool:
+	return daylight() < FIREFLY_DARK and (season == SPRING or season == SPRING + 1) and rain < 0.15 \
+		and snowing < 0.15 and sand < 0.3 and storm_wind < 1.5
+
+
 ## The share of the day the sun is up today: long in summer, short in winter, by the
 ## season and how far it has gone (or the device's date with real_season).
 func day_share() -> float:

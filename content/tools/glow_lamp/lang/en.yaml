@@ -7,9 +7,9 @@
 # content/tools/glow_lamp/data/items.yaml
 "[tools.items.glow_lamp]": "Mushroom lamp"
 "[tools.items.glow_lamp.about]": "Glowing mushrooms in a glass jar. A dim cold light with no fire: no wind or rain puts it out, but it fades as the mushrooms wither."
-"[tools.items.glow_lamp_empty]": "Empty mushroom lamp"
-"[tools.items.glow_lamp_empty.about]": "A glass jar whose mushrooms have faded. Fill it with fresh glowing mushrooms."
+"[tools.items.glow_lamp_empty]": "Glass jar"
+"[tools.items.glow_lamp_empty.about]": "A glass jar with a cord to carry it by. Fill it with glowing mushrooms, or catch fireflies into it on a summer night by the water."
 
 # content/tools/glow_lamp/data/recipes.yaml
-"[tools.recipes.glow_lamp_empty]": "Empty mushroom lamp"
+"[tools.recipes.glow_lamp_empty]": "Glass jar"
 "[tools.recipes.glow_lamp]": "Mushroom lamp"

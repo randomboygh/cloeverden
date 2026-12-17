@@ -430,6 +430,22 @@ const ART := {
 		"...cbbbaa...",
 		"............",
 	]],
+	# Fireflies in a jar: the glass jar with a cord, grass on its bottom (`moss`), bright specks of fireflies here
+	# and there on the glass.
+	"firefly_jar": [["silver", "firefly", "cord", "moss"], [
+		"............",
+		".....jk.....",
+		"....j..k....",
+		"...ijjjkk...",
+		"...cdddbb...",
+		"..cdbbhbba..",
+		"..cbgbbbha..",
+		"..chbbbgba..",
+		"..cbbgbbba..",
+		"..cnbonbna..",
+		"...cbbbaa...",
+		"............",
+	]],
 	"leather_sling": [["cord", "leather"], [
 		"............",
 		".c..........",

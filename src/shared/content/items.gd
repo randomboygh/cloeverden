@@ -395,6 +395,17 @@ static func cold_light(id: String) -> Variant:
 	return get_item(id).get("cold_light")
 
 
+## True for cold light `id` of live things (its `blinks`: fireflies in a jar): its motes blink on the glass, and
+## burned down they fly off.
+static func blinks(id: String) -> bool:
+	return id != "" and bool(get_item(id).get("blinks", false))
+
+
+## What empty jar `id` becomes with fireflies caught into it (its `catches_to`), "" when it catches none.
+static func catches_to(id: String) -> String:
+	return str(get_item(id).get("catches_to", "")) if id != "" else ""
+
+
 ## How far the faint glow of `id` worn reaches (its `worn_light`: a crystal pendant), 0 for none.
 static func worn_light(id: String) -> float:
 	return get_item(id).get("worn_light", 0.0) if id != "" else 0.0
