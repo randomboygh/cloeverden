@@ -2,8 +2,9 @@ extends "res://src/shared/game/actions_catch.gd"
 ## Fish ponds (backlog 2г item 18, decision 213; the user's picks 2026-12-17): a pit dug in the ground is filled
 ## with water a full bucket at a time (an item with `fills_ponds`): the action button pours it into the pit in front,
 ## and a level of the pit turns to water at once when as many buckets are poured into it as it has cells (water has
-## no physics, so a level fills whole and never stands as a wall beside air). A fish caught alive (a creature's
-## `catch` item, not a trophy) held in the hand is let out into the water in front by the action button: it swims
+## no physics, so a level fills whole and never stands as a wall beside air). A fish caught a little while ago (a
+## creature's `catch` item, alive for ALIVE_DAYS of its spoiling, not a trophy) held in the hand is let out into the
+## water in front by the action button: it swims
 ## there as the player's own (`Animal.owner`, staying where it was let out, saved with the tame ones) and bites at
 ## any hour (Fishing.hours_chance); a net scoops it out again (net_swing). A fish of the sea goes only into the sea,
 ## a river's or a lake's only into fresh water; a dug pond's water is fresh. In spring and summer a pair of one kind
@@ -22,6 +23,9 @@ const POND_COUNT := 256
 ## Game days between two young of one fish, and the seasons (Clock.season) they come in.
 const POND_BREED_DAYS := 3.0
 const POND_SEASONS := [0, 1]
+## How long a caught fish stays alive in the bag, in game days of its spoiling (Inventory.spoil: slower in the cold
+## and under a roof): a quarter of a day (a minute of play) to carry it to a pond (the user's pick 2Б).
+const ALIVE_DAYS := 0.25
 ## Seconds of play between two looks at the ponds' fish.
 const POND_EVERY := 5.0
 ## Water under the ice shallower than this many cells: the fish of a pond die there.
@@ -42,7 +46,7 @@ func pond_kind(who) -> String:
 		return ""
 	if Items.get_item(held).get("fills_ponds", false):
 		return "pour" if not pit_cells(who).is_empty() else ""
-	if fish_kind(held) != "" and release_water(who).is_finite():
+	if fish_kind(held) != "" and live_slot(who.inventory, held) >= 0 and release_water(who).is_finite():
 		return "release"
 	return ""
 
@@ -204,7 +208,7 @@ func release_fish(who) -> Dictionary:
 		who.nag("pond", "[this_fish_lives_in_the_sea]" if fresh else "[this_fish_lives_in_fresh_water]")
 		return {"swing": IDLE_SWING}
 	if not _take_plain(who, held):
-		who.nag("pond", "[a_trophy_is_not_let_go]")
+		who.nag("pond", "[the_fish_is_no_longer_alive]")
 		return {"swing": IDLE_SWING}
 	var a = wildlife.release(kind, water, owner_id(who))
 	a.stay = a.pos
@@ -215,16 +219,26 @@ func release_fish(who) -> Dictionary:
 	return _work(DRINK_SWING, "", water, Mat.WATER)
 
 
-## Takes one of fish `id` out of the bag of `who` that is not a trophy, from the last stacks first; false if
-## there is none.
-static func _take_plain(who, id: String) -> bool:
-	var inv = who.inventory
+## The slot of a live fish `id` in bag `inv` (see ALIVE_DAYS), not a trophy, the last first; -1 for none.
+static func live_slot(inv, id: String) -> int:
+	var lasts := Items.spoils(id)
 	for i in range(inv.slots.size() - 1, -1, -1):
 		var s = inv.slots[i]
-		if s != null and s[0] == id and Inventory.held(s) == null and not Inventory.is_trophy(s):
-			inv.take_slot(i, 1)
-			return true
-	return false
+		if s == null or s[0] != id or Inventory.held(s) != null or Inventory.is_trophy(s):
+			continue
+		var age: int = s[2] if s.size() > 2 else 0
+		if lasts <= 0.0 or age < Inventory.ROTTEN * ALIVE_DAYS / lasts:
+			return i
+	return -1
+
+
+## Takes one live fish `id` (live_slot) out of the bag of `who`; false if there is none.
+static func _take_plain(who, id: String) -> bool:
+	var i := live_slot(who.inventory, id)
+	if i < 0:
+		return false
+	who.inventory.take_slot(i, 1)
+	return true
 
 
 ## Whether animal `a` is a fish of a pond: a swimmer some player let out (it has an owner).

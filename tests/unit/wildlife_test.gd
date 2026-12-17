@@ -2036,6 +2036,10 @@ func _test_ponds(w: WorldData) -> void:
 	who.inventory.add("animals:pike", 1, 0, null, Inventory.NORMAL, Fishing.trophy_text(9500, "Ann"))
 	actions.release_fish(who)
 	_check(who.inventory.count("animals:pike") == 1 and life.animals.is_empty(), "nor a trophy")
+	who.item = "animals:perch"
+	who.inventory.add("animals:perch", 1, Inventory.ROTTEN / 2)
+	_check(actions.pond_kind(who) == "", "nor a fish caught long ago: it is no longer alive")
+	who.inventory.remove("animals:perch", 1)
 	who.item = "animals:roach"
 	who.inventory.add("animals:roach", 2)
 	_check(actions.pond_kind(who) == "release", "a roach in the hand is let out over the water")
