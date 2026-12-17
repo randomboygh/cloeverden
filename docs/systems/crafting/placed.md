@@ -129,6 +129,18 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
   canvas with its fringe and no frame (user's pick 6Б); taken down the twin goes into the bag as its `lies_as`
   (`taken_down_as`) with its pattern. Shot flags `rugs`, `rugs-west`, `rugs-window` (`places.rug_room`).
+- Team banners (backlog 2г item 26, the bundle `tools/banner`: a banner 16×12 on a pole, a great one 24×16 on a taller
+  one, a wall flag 12×8 on a rod out of a wall; user's picks 2026-12-17) — canvases with `banner`: neither hung as a
+  painting nor lying as a rug (`Picture.lies` is false), they come bare from the workbench and are painted at a tap as
+  a canvas is (`Placed.paint`, the paint window). `Placed._set_down` sets one only where the setter may build and on
+  land claimed (`Territory.claim_at`; else `[a_banner_stands_only_on_your_land]`). The model is the pole
+  (`tools/art/voxel_garden_art.gd` `banner`, `wall_flag`); its cloth is drawn apart (`src/client/view/banner_model.gd`:
+  the picture a voxel thick, columns pushed across by a wave growing to the free end, 3 strengths × 6 phases, in still
+  air folded by the pole and sagging) and hung by `GardenDecor` from the item's `banner_hoist` (turned with the thing),
+  turned downwind (`KiteView.air_at`: none under a roof; a wall flag swings at most `WALL_SWING` from straight out of
+  its wall), its phase running faster the harder it blows. The minimap and the map draw each as a little flag in the
+  colour of the land's owner (`Minimap.draw_banners`), for everyone. Shot flags `banners`, `banners-calm`,
+  `banners-gale`, `banners-west`, `banners-south`, `banner-sizes`, `banner-sizes-north`, `banner-wave`, `banner-map`.
 - Cases for insects (backlog 2г item 12, the bundle `animals/insects`: a case of 6 places, 3 in a row, and a frame
   of one) — things with `pins` (and `pins_across`) hung on a wall like a canvas (`wall`). The insects pinned are
   the record's `top`, a place an item with `insect` or "" (`_set_top` keeps only insects there, the case's `pins`

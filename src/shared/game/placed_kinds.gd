@@ -787,6 +787,11 @@ static func is_vane(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("vane", false)
 
 
+## Whether `e` is a banner (its item's `banner`): a canvas whose cloth the wind blows out from its pole.
+static func is_banner(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("banner", false)
+
+
 ## Whether `e` is a wind chime (its item's `chime`: heard within that many cells).
 static func is_chime(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("chime", 0.0) > 0.0

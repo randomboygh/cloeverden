@@ -56,6 +56,12 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		if sized[0] == "hatch":
 			return hatch(w)
 		return door(w, h) if sized[0] == "door" else window(w, h)
+	if kind == "banner":
+		return GardenArt.banner()
+	if kind == "banner_large":
+		return GardenArt.banner(GardenArt.BANNER_LARGE_TOP)
+	if kind == "banner_small":
+		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
 	match kind:

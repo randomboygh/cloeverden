@@ -224,6 +224,10 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
 		return false
+	# A banner stands only on land claimed (backlog 2г item 26: on one's own land; territory.may has let them build).
+	if item.get("banner", false) and territory != null and territory.claim_at(spot).is_empty():
+		who.nag("put", "[a_banner_stands_only_on_your_land]")
+		return false
 	if not who.act("place"):
 		return false
 	var cut := {}

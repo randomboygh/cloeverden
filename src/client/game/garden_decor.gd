@@ -3,7 +3,8 @@ extends RefCounted
 ## swing with the wind and ring softly near the player, the harder it blows the more often (a short "wind_chime"
 ## sound, no loop), and the sundials (an item's `sundial`), whose shadow turns with the sun and lengthens as it goes
 ## down, none at night or under thick clouds; and the lights floating on water (an item's `floats`: a floating
-## lantern), which bob on its waves. Their models are drawn apart from the thing's (VoxelProps.of_item:
+## lantern), which bob on its waves; and the banners' cloths (an item's `banner`, BannerModel), blown out downwind
+## from their poles and waving the faster the harder it blows. Their models are drawn apart from the thing's (VoxelProps.of_item:
 ## `<model>_swing`, `<model>_shadow`, tools/art/voxel_garden_art.gd) and put on its node. Owned by Props, which
 ## tells it of the things as they come and go.
 
@@ -12,6 +13,8 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const BannerModel := preload("res://src/client/view/banner_model.gd")
+const KiteView := preload("res://src/client/view/kite_view.gd")
 
 const CELL := WorldData.CELL
 ## Where a chime's tubes hang from in its post's voxels (VoxelGardenArt.chime: the hook under the arm's end), and
@@ -42,6 +45,23 @@ const THICK_CLOUDS := 0.85
 const BOB := 1.0 / 16.0
 const BOB_SPEED := 1.6
 const BOB_WIND := 0.8
+## Where a banner's cloth's first column and top row start from where it hangs (its item's `banner_hoist`).
+const CLOTH_SHIFT := Vector3(1.0, -1.0, -0.5)
+## The winds over which a banner waves as in a breeze and as in a gale (BannerModel's strengths: in still air it
+## hangs in folds).
+const BREEZE := 0.2
+const GALE := 0.95
+## The phases of its wave a second in still air and how many more in a wind of 1; how far it veers from the wind
+## (radians) and how fast.
+const WAVE_STILL := 1.2
+const WAVE_WIND := 7.0
+const VEER := 0.12
+const VEER_SPEED := 0.6
+## How far a flag on a wall swings from straight out of it at most (radians): further its cloth would go into it.
+const WALL_SWING := 1.45
+## How fast a banner swings round to the wind (shares of the way a second).
+const BANNER_TURN := 1.5
+
 ## The box a moving part is culled by, in its own voxels round its pivot: wide, for the view's shear (as the
 ## vanes' arrows, Props.VANE_BOX).
 const PART_BOX := AABB(Vector3(-320.0, -320.0, -320.0), Vector3(640.0, 640.0, 640.0))
@@ -53,6 +73,9 @@ var props
 var _chimes := {}
 ## The sundials set down, by cell: {pivot, mesh}.
 var _dials := {}
+## The banners set down, by cell: {pivot, frames (BannerModel's meshes [strength][phase]), shown (the mesh shown),
+## way (the angle it blows to now), phase, out (the angle straight out of the wall a flag on a wall is on, else NAN)}.
+var _banners := {}
 ## The lights floating on water, by cell: {node, rest (where it stands still), off (its last bob)}.
 var _floats := {}
 var _last := -1.0
@@ -70,6 +93,8 @@ func add(e: Dictionary, node: MeshInstance3D) -> void:
 		var pivot := _part(node, item, "_swing", CHIME_HOOK, Vector3(-0.5, -CHIME_DROP, -0.5))
 		if pivot != null:
 			_chimes[e.cell] = {"e": e, "pivot": pivot, "wait": randf() * 4.0}
+	elif Placed.is_banner(e):
+		_add_banner(e, node)
 	elif Placed.is_sundial(e):
 		var pivot := _part(node, item, "_shadow", DIAL_MIDDLE, Vector3.ZERO)
 		if pivot != null:
@@ -86,6 +111,7 @@ func add_float(e: Dictionary, node: MeshInstance3D) -> void:
 func remove(cell: Vector3i) -> void:
 	_chimes.erase(cell)
 	_dials.erase(cell)
+	_banners.erase(cell)
 	_floats.erase(cell)
 
 
@@ -111,7 +137,7 @@ func _part(node: MeshInstance3D, item: Dictionary, suffix: String, at: Vector3, 
 
 ## Each frame: the chimes swing and ring, the sundials' shadows follow the sun.
 func update() -> void:
-	if _chimes.is_empty() and _dials.is_empty() and _floats.is_empty():
+	if _chimes.is_empty() and _dials.is_empty() and _floats.is_empty() and _banners.is_empty():
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var delta := 0.0 if _last < 0.0 else minf(now - _last, 0.5)
@@ -132,12 +158,76 @@ func update() -> void:
 			_dials.erase(cell)
 			continue
 		_turn_dial(pivot)
+	for cell: Vector3i in _banners.keys():
+		var b: Dictionary = _banners[cell]
+		if not is_instance_valid(b.pivot):
+			_banners.erase(cell)
+			continue
+		_wave(b, cell, now, delta, clock)
 	for cell: Vector3i in _floats.keys():
 		var f: Dictionary = _floats[cell]
 		if not is_instance_valid(f.node):
 			_floats.erase(cell)
 			continue
 		_bob(f, cell, now, clock)
+
+
+## Hangs banner `e`'s cloth (BannerModel: every strength and phase, one shown at a time) from the top of its pole
+## `node`.
+func _add_banner(e: Dictionary, node: MeshInstance3D) -> void:
+	var item := Items.get_item(e.item)
+	var h: Array = item.get("banner_hoist", [4.0, 30.0, 4.0])
+	var at := Vector3(h[0], h[1], h[2])
+	# Turned with its model about the middle of its square (Placed.turn_voxels), the way out of its wall too.
+	var side := float(Placed.sizes.get(item.get("prop", ""), 2) * 8)
+	var out := Vector2(0.0, 1.0)
+	for i in posmod(int(e.get("turn", 0)), 4):
+		at = Vector3(side - at.z, at.y, at.x)
+		out = Vector2(-out.y, out.x)
+	var pivot := Node3D.new()
+	pivot.position = at
+	var frames := []
+	for row: Array in BannerModel.frames(e.item, e.get("text", "")):
+		var meshes := []
+		for m in row:
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = props.meshes.of(m)
+			mesh.material_override = game.world_mat
+			mesh.layers = PixelView.LAYER_THINGS
+			mesh.position = CLOTH_SHIFT
+			mesh.custom_aabb = PART_BOX
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.visible = false
+			pivot.add_child(mesh)
+			meshes.append(mesh)
+		frames.append(meshes)
+	node.add_child(pivot)
+	var clock = game.clock
+	var way: float = clock.wind_angle if clock != null else 0.0
+	_banners[e.cell] = {"pivot": pivot, "frames": frames, "shown": null, "way": way,
+		"phase": randf() * BannerModel.FRAMES, "out": out.angle() if item.get("wall", false) else NAN}
+
+
+## Blows banner `b` at `cell` out with the wind felt there (KiteView.air_at: none under a roof): swung round to where
+## it blows, waving the faster the harder it blows, its wave as strong as the wind.
+func _wave(b: Dictionary, cell: Vector3i, t: float, delta: float, clock) -> void:
+	var pivot: Node3D = b.pivot
+	var air := KiteView.air_at(clock, game.world, pivot.global_position)
+	var k := clampf(delta * BANNER_TURN, 0.0, 1.0)
+	var to := clock.wind_angle as float + sin(t * VEER_SPEED + cell.x * 0.7 + cell.z * 1.1) * VEER * minf(air, 1.0)
+	if not is_nan(b.out):
+		to = b.out + clampf(wrapf(to - b.out, -PI, PI), -WALL_SWING, WALL_SWING)
+	b.way = b.way + wrapf(to - b.way, -PI, PI) * k
+	# The cloth lies along its x: turned so that x points where the wind blows to (x east, z south).
+	pivot.basis = Basis(Vector3.UP, -b.way)
+	b.phase = fposmod(b.phase + delta * (WAVE_STILL + WAVE_WIND * minf(air, 2.0)), BannerModel.FRAMES)
+	var s := 2 if air >= GALE else 1 if air >= BREEZE else 0
+	var shown: MeshInstance3D = b.frames[s][int(b.phase) % BannerModel.FRAMES]
+	if shown != b.shown:
+		if b.shown != null and is_instance_valid(b.shown):
+			b.shown.visible = false
+		shown.visible = true
+		b.shown = shown
 
 
 ## Bobs floating light `f` (add_float) on the water, a little more in a wind; not while the build mode carries it

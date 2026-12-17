@@ -43,6 +43,7 @@ content/tools/
   bellows/                      set beside a forge or a bloomery: work there faster, its charcoal lasts longer (`blows`)
   compass/                      kept in the bag: own things and land stay at the minimap's edge, the north shown (`compass`)
   weather_vane/                  a pole on one cell: its arrow turns to the wind, a touch tells the wind and a storm about half a day ahead (`vane`)
+  banner/                       team banners: a cloth 16×12 on a pole, a great one 24×16, a wall flag 12×8 on a rod; set down on land claimed, painted like canvases, blowing out with the wind (`banner`, `banner_hoist`)
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   kite/                         in the hand, a tap launches it: it flies downwind, higher in a stronger wind, falls in still air (`kite_*`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)

@@ -682,6 +682,8 @@ func _place(id: String) -> bool:
 	if Placed.rest_of(id) == Placed.IN_WATER:
 		# A fish trap goes into water a cell deep: a pond dug round a spot off the camp.
 		shifts = [Vector3(0, 0, -14), Vector3(14, 0, 0)]
+	if Items.get_item(id).get("banner", false):
+		_claim_camp()
 	for attempt in 2:
 		if attempt > 0:
 			print("no room for %s yet: %s" % [Items.title(id), _camp_report()])
@@ -707,6 +709,23 @@ func _place(id: String) -> bool:
 					print("set down %s" % Items.title(id))
 					return true
 	return _fail("%s cannot be set down at the camp: %s" % [Items.title(id), _camp_report()])
+
+
+## Claims the land round the camp for the player, as a player would with a boundary post and painted squares, for a
+## banner (it stands only on land claimed, Placed._set_down): every square within the shifts _place tries.
+func _claim_camp() -> void:
+	var t = main.session.territory
+	var c := Vector3i((camp / CELL).floor())
+	if t == null or not t.claim_at(c).is_empty():
+		return
+	var who = main.host.player
+	var id: int = t.add_claim(who.get("id") if who.get("id") is int else 0, {"cell": c}, "camp")
+	var sq: Vector2i = t.square_of(c)
+	var all := []
+	for dz in range(-7, 8):
+		for dx in range(-7, 8):
+			all.append(sq + Vector2i(dx, dz))
+	t._assign(all, id)
 
 
 ## Builds a stone wall two cells high two cells east of `at` (world units) where the

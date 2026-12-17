@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 257 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 260 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 72 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 89 | Campfire, Smokehouse, Kiln |
@@ -59,6 +59,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Insect net `animals:cord_net` | Insect net ×1 | Branch ×2, Cord ×3 | — | hands | — | 5 s | Craftsmanship 1 | 2 | 1. Primitive tools | — |
 | Insect frame `animals:insect_frame` | Insect frame ×2 | Planks ×1 | — | Workbench | — | 4 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Insect case `animals:insect_case` | Insect case ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 8 s | Craftsmanship 3 | 5 | 1. Primitive tools | — |
+| Wall flag `tools:banner_small` | Wall flag ×1 | Cloth ×1, Planks ×1, Cord ×1 | — | Workbench | — | 4 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
+| Team banner `tools:banner` | Team banner ×1 | Log ×1, Cloth ×2, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
+| Great banner `tools:banner_large` | Great banner ×1 | Log ×2, Cloth ×4, Cord ×2 | — | Workbench | — | 8 s | Craftsmanship 3 | 7 | 2. Wood, bone and leather | — |
 | Big chest `tools:big_chest` | Big chest ×1 | Planks ×14, Cord ×2 | — | Workbench | — | 16 s | — | 5 | 1. Primitive tools | — |
 | Bloomery `tools:bloomery` | Bloomery ×1 | Clay ×8, Stone ×10, Brick ×6 | — | Workbench | — | 14 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
 | Wooden bow `tools:wooden_bow` | Wooden bow ×1 | Planks ×1, Cord ×2 | — | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |

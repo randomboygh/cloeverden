@@ -1,0 +1,52 @@
+# Items of the "Team banner" bundle of the "Tools and crafting" mod (backlog 2г item 26; user's picks 2026-12-17: three
+# sizes, the small one on a wall, cloths come bare): cloths on poles (props `banner`, `banner_large`) set down on land
+# their setter may build on, and a small flag on a rod out of a wall (`wall`), painted at a tap with the dyes' shades
+# as a canvas is (`canvas_width`, `canvas_height`, Picture, Placed.paint). The cloth blows out with the wind and waves
+# the more the harder it blows (`banner`, hung from `banner_hoist`; BannerModel, GardenDecor). A banner on its land
+# shows on the map in its team's colour. Fields as for the canvases (content/tools/paintings/data/items.yaml).
+- id: banner_small
+  title: "[tools.items.banner_small]"
+  description: "[tools.items.banner_small.about]"
+  era: core:bone_leather
+  weight: 1.0
+  stack: 5
+  icon: banner_small
+  model: banner_small
+  prop: banner_small
+  category: decor
+  wall: true
+  banner: true
+  banner_hoist: [4.0, 21.0, 7.5]
+  canvas_width: 12
+  canvas_height: 8
+  canvas_frames: ["#6a4a2c"]
+- id: banner
+  title: "[tools.items.banner]"
+  description: "[tools.items.banner.about]"
+  era: core:bone_leather
+  weight: 3.0
+  stack: 1
+  icon: banner
+  model: banner
+  prop: banner
+  category: decor
+  banner: true
+  banner_hoist: [4.0, 30.0, 4.0]
+  canvas_width: 16
+  canvas_height: 12
+  canvas_frames: ["#6a4a2c"]
+- id: banner_large
+  title: "[tools.items.banner_large]"
+  description: "[tools.items.banner_large.about]"
+  era: core:bone_leather
+  weight: 5.0
+  stack: 1
+  icon: banner_large
+  model: banner_large
+  prop: banner_large
+  category: decor
+  banner: true
+  banner_hoist: [4.0, 38.0, 4.0]
+  canvas_width: 24
+  canvas_height: 16
+  canvas_frames: ["#6a4a2c"]

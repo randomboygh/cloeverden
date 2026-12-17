@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/banner/bundle.yaml
+"[tools.banner.bundle]": "Знамя команды"
+
+# content/tools/banner/data/items.yaml
+"[tools.items.banner]": "Знамя команды"
+"[tools.items.banner.about]": "Полотнище на высоком древке. Поставьте его на своей земле и коснитесь, чтобы нарисовать на нём свой знак красками. Развевается по ветру: чем сильнее ветер, тем сильнее полощет. Ваша земля видна на карте в цвете команды."
+"[tools.items.banner_large]": "Большое знамя"
+"[tools.items.banner_large.about]": "Большое полотнище на очень высоком древке, видно издалека. Поставьте его на своей земле и коснитесь, чтобы нарисовать на нём свой знак красками. Развевается по ветру. Ваша земля видна на карте в цвете команды."
+"[tools.items.banner_small]": "Флажок на стену"
+"[tools.items.banner_small.about]": "Небольшое полотнище на древке из стены. Коснитесь, чтобы нарисовать на нём свой знак красками. Развевается по ветру."
+
+# content/tools/banner/data/recipes.yaml
+"[tools.recipes.banner]": "Знамя команды"
+"[tools.recipes.banner_large]": "Большое знамя"
+"[tools.recipes.banner_small]": "Флажок на стену"

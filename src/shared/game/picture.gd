@@ -69,7 +69,8 @@ static func shade_colour(dye: String, shade: int) -> Color:
 ## Whether canvas `item` lies flat on the floor (a woven rug, backlog 2г item 25: not `wall`):
 ## its picture on its top face, the top row at the far (north) edge, a fringe for a frame.
 static func lies(item: String) -> bool:
-	return is_canvas(item) and not Items.get_item(item).get("wall", false)
+	var rec := Items.get_item(item)
+	return is_canvas(item) and not rec.get("wall", false) and not rec.get("banner", false)
 
 
 ## The colour of the fringe at the short ends of a canvas lying on the floor (its `canvas_fringe`),

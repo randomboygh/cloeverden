@@ -270,6 +270,7 @@
 # src/client/input/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Nothing to replace here: tap a built block of another material"
 "[a_blueprint_cant_be_drawn]": "A blueprint can't be drawn inside blocks"
+"[a_banner_stands_only_on_your_land]": "A banner stands only on your own land"
 "[uneven_ground_nothing_under_the]": "Uneven ground: nothing under the red cells"
 
 # src/client/input/build_mode.gd
@@ -1020,6 +1021,10 @@
 "[field.items.book_spots.about]": "Four numbers a book: x, y, front z and height of its spine in the bookcase's model"
 "[field.items.book_samples]": "Sample books"
 "[field.items.book_samples.about]": "Books every bookcase shows, read only: title, description (the text), cover (a dye), picture"
+"[field.items.banner]": "Banner"
+"[field.items.banner.about]": "Its canvas is a cloth hung from the top of its pole (or a wall rod) that blows out with the wind; on land the setter may build on"
+"[field.items.banner_hoist]": "Where the cloth hangs"
+"[field.items.banner_hoist.about]": "The point of its model the cloth hangs from, in voxels: x east, y up, z south (the pole's top, a rod's end)"
 "[field.items.wreath]": "Door wreath"
 "[field.items.wreath.about]": "Held in the hand, a tap on a door hangs it on the door."
 "[field.items.tabletop]": "Table top"

@@ -86,3 +86,5 @@ novelties:
     - tools:straw_dummy
     - tools:rug_wide
     - [tools:wide_bookcase, {books: [plants:dye_red, "", plants:dye_blue, plants:dye_green, plants:dye_yellow, plants:dye_black, plants:dye_white, plants:dye_purple, plants:dye_ochre, "", plants:dye_pink, plants:dye_brown, plants:dye_grey, plants:dye_red, plants:dye_green, plants:dye_blue]}]
+    - tools:banner
+    - tools:banner_large

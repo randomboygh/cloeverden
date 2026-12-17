@@ -270,6 +270,7 @@
 # src/client/input/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Здесь нечего заменить: коснитесь построенного блока другого материала"
 "[a_blueprint_cant_be_drawn]": "Внутри блоков чертёж не рисуется"
+"[a_banner_stands_only_on_your_land]": "Знамя ставится только на своей земле"
 "[uneven_ground_nothing_under_the]": "Неровная поверхность: под красными клетками пусто"
 
 # src/client/input/build_mode.gd
@@ -1020,6 +1021,10 @@
 "[field.items.book_spots.about]": "По четыре числа на книгу: x, y, передний z и высота корешка в модели шкафа"
 "[field.items.book_samples]": "Книги-примеры"
 "[field.items.book_samples.about]": "Книги, которые показывает каждый шкаф, только для чтения: title, description (текст), cover (краситель), picture"
+"[field.items.banner]": "Знамя"
+"[field.items.banner.about]": "Его холст — полотнище на верхушке древка (или на древке из стены), которое развевается по ветру; ставится там, где можно строить"
+"[field.items.banner_hoist]": "Где крепится полотнище"
+"[field.items.banner_hoist.about]": "Точка модели, к которой крепится полотнище, в вокселях: x на восток, y вверх, z на юг (верхушка древка, конец кронштейна)"
 "[field.items.wreath]": "Венок на дверь"
 "[field.items.wreath.about]": "В руке: нажатие на дверь вешает его на дверь."
 "[field.items.tabletop]": "Столешница"
