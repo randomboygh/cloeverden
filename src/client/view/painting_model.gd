@@ -32,12 +32,18 @@ static func painted(m, item: String, text: String):
 	var points: PackedByteArray = pic.points
 	if Picture.lies(item):
 		return _rug(out, item, size, pic)
-	var frame := Picture.frame_colour(item, pic.frame)
 	for row in size.y:
 		for x in size.x:
 			# Row 0 is the picture's top.
 			var c := Picture.colour_of(points[row * size.x + x], pic.dyes, BARE)
 			out.set_voxel(Vector3i(x, at + size.y - 1 - row, FACE), c)
+	if Picture.is_rug(item):
+		# A rug hung on a wall (user's pick 6Б): its fringe hangs at its short ends, no frame.
+		var top := at + size.y - 1
+		_fringe(out, item, size, func(i: int, k: int, far: bool) -> Vector3i: return Vector3i(size.x + k if far else -1 - k, top - i, FACE),
+			func(i: int, k: int, far: bool) -> Vector3i: return Vector3i(i, top + 1 + k if far else at - 1 - k, FACE))
+		return out
+	var frame := Picture.frame_colour(item, pic.frame)
 	for y in range(at - 1, at + size.y + 1):
 		for x in range(-1, size.x + 1):
 			if x >= 0 and x < size.x and y >= at and y < at + size.y:
@@ -51,25 +57,29 @@ static func painted(m, item: String, text: String):
 ## Model `out` of a woven rug (Picture.lies) of `size` points with picture `pic` (Picture.read)
 ## woven into its top face, row 0 at the far (north) edge, and a fringe at its short ends: every
 ## other thread two voxels long out of the model's square (drawn, takes no cell), in its
-## `canvas_fringe` colour.
+## `canvas_fringe` colour (_fringe). Hung on a wall a rug has the same fringe and no frame.
 static func _rug(out, item: String, size: Vector2i, pic: Dictionary):
 	var points: PackedByteArray = pic.points
 	for row in size.y:
 		for x in size.x:
 			out.set_voxel(Vector3i(x, 0, row), Picture.colour_of(points[row * size.x + x], pic.dyes, BARE))
+	_fringe(out, item, size, func(i: int, k: int, far: bool) -> Vector3i: return Vector3i(size.x + k if far else -1 - k, 0, i),
+		func(i: int, k: int, far: bool) -> Vector3i: return Vector3i(i, 0, size.y + k if far else -1 - k))
+	return out
+
+
+## The fringe of rug `item` of `size` points put on model `out`: along the long side the threads run,
+## so it is at the short ends, every other thread FRINGE_LONG voxels out of the rug. `side_at` (a row
+## `i`, a voxel `k` out, the far end or the near one) places a thread of the side ends (a rug wider
+## than long), `end_at` (a column) of the top and bottom ends.
+static func _fringe(out, item: String, size: Vector2i, side_at: Callable, end_at: Callable) -> void:
 	var fringe := Picture.fringe_of(item)
 	if fringe.a <= 0.0:
-		return out
-	# Along the long side the threads run, so the fringe is at the short ends.
+		return
 	var across := size.x >= size.y
 	var length := size.y if across else size.x
 	for i in range(0, length, 2):
 		var c := fringe if i % 4 == 0 else fringe.darkened(FRINGE_DARK)
 		for k in FRINGE_LONG:
-			if across:
-				out.set_voxel(Vector3i(-1 - k, 0, i), c)
-				out.set_voxel(Vector3i(size.x + k, 0, i), c)
-			else:
-				out.set_voxel(Vector3i(i, 0, -1 - k), c)
-				out.set_voxel(Vector3i(i, 0, size.y + k), c)
-	return out
+			for far in [false, true]:
+				out.set_voxel(side_at.call(i, k, far) if across else end_at.call(i, k, far), c)

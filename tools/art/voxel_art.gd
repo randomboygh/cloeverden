@@ -30,7 +30,7 @@ const PLATINUM := Color(0.66, 0.68, 0.71)
 
 ## The furniture is drawn this much darker than its wood: in its own colours a plank table
 ## on a plank floor was hardly told apart from it (user's pick, 2026-11-23).
-const FURNITURE := ["table", "stool", "wooden_bed", "cupboard", "wide_cupboard", "barrel", "rug"]
+const FURNITURE := ["table", "stool", "wooden_bed", "cupboard", "wide_cupboard", "barrel"]
 const FURNITURE_SHADE := 0.9
 
 
@@ -160,8 +160,6 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return fish_trap()
 		"crayfish_trap":
 			return crayfish_trap()
-		"rug":
-			return rug()
 		"sign":
 			return sign_board()
 		"signpost":
@@ -1730,26 +1728,6 @@ static func crayfish_trap() -> VoxelModel:
 			if x == 8 or z == 8:
 				m.set_voxel(Vector3i(x, 11, z), white if z == 8 and x == 8 else red)
 	m.set_voxel(Vector3i(8, 12, 8), red)
-	return m
-
-
-## A woven rug on two by two cells, one voxel thick: a red field with a pale border
-## and stripes, a fringe at the ends.
-static func rug() -> VoxelModel:
-	var m := VoxelModel.new()
-	var red := Color(0.66, 0.24, 0.2)
-	var pale := Color(0.86, 0.78, 0.58)
-	var blue := Color(0.28, 0.36, 0.52)
-	for z in range(2, 14):
-		for x in range(1, 15):
-			var c := red
-			if x == 1 or x == 14 or z == 2 or z == 13:
-				c = pale
-			elif z == 4 or z == 11:
-				c = blue
-			elif (x + z) % 6 == 0 and z > 4 and z < 11:
-				c = pale * 0.95
-			m.set_voxel(Vector3i(x, 0, z), c)
 	return m
 
 

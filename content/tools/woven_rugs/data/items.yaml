@@ -3,22 +3,41 @@
 # bundle (Picture, Placed.paint): a point a voxel, a pixel of the world. A canvas that is not `wall` lies (Picture.lies):
 # `canvas_width` × `canvas_height` points on its top face, a fringe of `canvas_fringe` at its short ends; it comes
 # woven with a pattern (`canvas_picture`, tools/art/painting_art.gd, tools/make_paintings.gd). A rug taken up keeps
-# its pattern in the bag.
-- id: rug_small
-  title: "[tools.items.rug_small]"
-  description: "[tools.items.rug_small.about]"
+# its pattern in the bag. Set down at a tap on the side of a wall in the build mode it hangs there as its `hangs_as`
+# (`<rug>_hung`, `wall`, never in a bag: taken down it is its `lies_as` again). The 2×2 rug is the "Furniture" one.
+- id: rug_mat
+  title: "[tools.items.rug_mat]"
+  description: "[tools.items.rug_mat.about]"
   era: core:bone_leather
-  weight: 1.5
+  weight: 0.8
   stack: 4
-  icon: rug_small
-  model: rug_small
-  prop: rug_small
+  icon: rug_mat
+  model: rug_mat
+  prop: rug_mat
   furniture: true
   category: decor
+  hangs_as: rug_mat_hung
   canvas_width: 16
-  canvas_height: 16
+  canvas_height: 8
   canvas_fringe: "#dcd0b0"
-  canvas_picture: "plants:dye_red,plants:dye_ochre,plants:dye_black,plants:dye_white;88888888888888888535353535353538838888888888885885822284482228388382284aa4822858858284aaaa48283883884aa88aa488588584aa8448aa48388384aa8448aa485885884aa88aa48838838284aaaa4828588582284aa48228388382228448222858858888888888883883535353535353588888888888888888"
+  canvas_picture: "plants:dye_red,plants:dye_ochre,plants:dye_black,plants:dye_white;8888888888888888822222288522222882222284485222288222284aa48522288222584aa4822228822225844822222882222258822222288888888888888888"
+- id: rug_mat_hung
+  title: "[tools.items.rug_mat]"
+  description: "[tools.items.rug_mat.about]"
+  era: core:bone_leather
+  weight: 0.8
+  stack: 4
+  icon: rug_mat
+  model: rug_mat_hung
+  prop: rug_mat_hung
+  furniture: true
+  wall: true
+  category: decor
+  lies_as: rug_mat
+  canvas_width: 16
+  canvas_height: 8
+  canvas_at: 8
+  canvas_fringe: "#dcd0b0"
 - id: rug_wide
   title: "[tools.items.rug_wide]"
   description: "[tools.items.rug_wide.about]"
@@ -30,10 +49,28 @@
   prop: rug_wide
   furniture: true
   category: decor
+  hangs_as: rug_wide_hung
   canvas_width: 24
   canvas_height: 16
   canvas_fringe: "#dcd0b0"
   canvas_picture: "plants:dye_red,plants:dye_ochre,plants:dye_black,plants:dye_blue,plants:dye_white,plants:dye_green;ccccccccccccccccccccccccc5335533553355335533553cccccccccccccccccccccccccc2288222222882222228822cc2844822228448222284482cc84hh482284bb482284hh48cc4hhhh4884bbbb4884hhhh4cchhddhh44bbddbb44hhddhhcchhddhh44bbddbb44hhddhhcc4hhhh4884bbbb4884hhhh4cc84hh482284bb482284hh48cc2844822228448222284482cc2288222222882222228822cccccccccccccccccccccccccc5335533553355335533553ccccccccccccccccccccccccc"
+- id: rug_wide_hung
+  title: "[tools.items.rug_wide]"
+  description: "[tools.items.rug_wide.about]"
+  era: core:bone_leather
+  weight: 2.2
+  stack: 4
+  icon: rug_wide
+  model: rug_wide_hung
+  prop: rug_wide_hung
+  furniture: true
+  wall: true
+  category: decor
+  lies_as: rug_wide
+  canvas_width: 24
+  canvas_height: 16
+  canvas_at: 4
+  canvas_fringe: "#dcd0b0"
 - id: rug_large
   title: "[tools.items.rug_large]"
   description: "[tools.items.rug_large.about]"
@@ -45,10 +82,28 @@
   prop: rug_large
   furniture: true
   category: decor
+  hangs_as: rug_large_hung
   canvas_width: 32
   canvas_height: 24
   canvas_fringe: "#dcd0b0"
   canvas_picture: "plants:dye_red,plants:dye_ochre,plants:dye_black,plants:dye_blue,plants:dye_white;888888888888888888888888888888888555c555c555c555c555c555c555c55885c555c555c555c555c555c555c5555885cc5ccc5ccc5ccc5ccc5ccc5ccc55588c5588888888888888888888888855c8855c8bbb4222222522222224bbb8c55885cc8bb422222258822222224bb8cc58855c8b42222225844825222224b8c5588c5584222252884444885222224855c8855c82222588444dd44488222228c55885cc8222584444dbbd4444825228cc58855c85288444ddbbbbdd44488528c5588c5582588444ddbbbbdd4448825855c8855c8225284444dbbd4444852228c55885cc82222288444dd44488522228cc58855c842222258844448825222248c5588c558b42222252844852222224b855c8855c8bb422222228852222224bb8c55885cc8bbb4222222252222224bbb8cc58855c888888888888888888888888c55885cc5ccc5ccc5ccc5ccc5ccc5ccc555885c555c555c555c555c555c555c555588555c555c555c555c555c555c555c55888888888888888888888888888888888"
+- id: rug_large_hung
+  title: "[tools.items.rug_large]"
+  description: "[tools.items.rug_large.about]"
+  era: core:bone_leather
+  weight: 4.0
+  stack: 4
+  icon: rug_large
+  model: rug_large_hung
+  prop: rug_large_hung
+  furniture: true
+  wall: true
+  category: decor
+  lies_as: rug_large
+  canvas_width: 32
+  canvas_height: 24
+  canvas_at: 0
+  canvas_fringe: "#dcd0b0"
 - id: rug_runner
   title: "[tools.items.rug_runner]"
   description: "[tools.items.rug_runner.about]"
@@ -60,7 +115,25 @@
   prop: rug_runner
   furniture: true
   category: decor
+  hangs_as: rug_runner_hung
   canvas_width: 32
   canvas_height: 8
   canvas_fringe: "#dcd0b0"
   canvas_picture: "plants:dye_red,plants:dye_ochre,plants:dye_black,plants:dye_blue;88888888888888888888888888888888c..2..c..2..c..2..c..2..c..2..c...242...242...242...242...242....24.42.24.42.24.42.24.42.24.42.224.2.424.2.424.2.424.2.424.2.4244.2.2.4.2.2.4.2.2.4.2.2.4.2.2.4.c2...2c2...2c2...2c2...2c2...2c288888888888888888888888888888888"
+- id: rug_runner_hung
+  title: "[tools.items.rug_runner]"
+  description: "[tools.items.rug_runner.about]"
+  era: core:bone_leather
+  weight: 1.4
+  stack: 4
+  icon: rug_runner
+  model: rug_runner_hung
+  prop: rug_runner_hung
+  furniture: true
+  wall: true
+  category: decor
+  lies_as: rug_runner
+  canvas_width: 32
+  canvas_height: 8
+  canvas_at: 8
+  canvas_fringe: "#dcd0b0"

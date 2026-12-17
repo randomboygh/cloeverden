@@ -5,17 +5,17 @@
 "[tools.woven_rugs.bundle]": "Woven rugs"
 
 # content/tools/woven_rugs/data/items.yaml
-"[tools.items.rug_small]": "Patterned rug"
-"[tools.items.rug_small.about]": "A square rug woven on the loom, two cells by two. Lay it on the floor and tap it to weave in your own pattern of 16 by 16 points with dyes."
-"[tools.items.rug_wide]": "Wide patterned rug"
-"[tools.items.rug_wide.about]": "A rug three cells by two. Lay it on the floor and tap it to weave in your own pattern of 24 by 16 points with dyes."
-"[tools.items.rug_large]": "Large patterned rug"
-"[tools.items.rug_large.about]": "A big rug for a whole room, four cells by three. Lay it on the floor and tap it to weave in your own pattern of 32 by 24 points with dyes."
+"[tools.items.rug_mat]": "Little rug"
+"[tools.items.rug_mat.about]": "A small rug two cells by one, for a doorway or a bedside. Lay it on the floor and tap it to weave in your own pattern of 16 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there."
+"[tools.items.rug_wide]": "Wide rug"
+"[tools.items.rug_wide.about]": "A rug three cells by two. Lay it on the floor and tap it to weave in your own pattern of 24 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there."
+"[tools.items.rug_large]": "Large rug"
+"[tools.items.rug_large.about]": "A big rug for a whole room, four cells by three. Lay it on the floor and tap it to weave in your own pattern of 32 by 24 points with dyes. Tap the side of a wall with it in the build mode to hang it there."
 "[tools.items.rug_runner]": "Runner rug"
-"[tools.items.rug_runner.about]": "A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes."
+"[tools.items.rug_runner.about]": "A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there."
 
 # content/tools/woven_rugs/data/recipes.yaml
-"[tools.recipes.rug_small]": "Patterned rug"
-"[tools.recipes.rug_wide]": "Wide patterned rug"
-"[tools.recipes.rug_large]": "Large patterned rug"
+"[tools.recipes.rug_mat]": "Little rug"
+"[tools.recipes.rug_wide]": "Wide rug"
+"[tools.recipes.rug_large]": "Large rug"
 "[tools.recipes.rug_runner]": "Runner rug"

@@ -392,6 +392,21 @@ static func beside(n: int) -> Array[Vector3i]:
 const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "honey": 0.01, "bloom": 0.01}
 
 
+## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
+## side tapped, -1 the top or none): a rug tapped onto the side of a wall hangs there as its
+## `hangs_as` (user's pick 2026-12-17, 6Б), else itself.
+static func put_as(id: String, face: int) -> String:
+	var to: String = Items.get_item(id).get("hangs_as", "")
+	return Items.get_item(to).id if face >= 0 and to != "" and Items.has(to) else Items.get_item(id).id
+
+
+## What thing `id` set down goes back into the bag as: a rug hung on a wall as its `lies_as` (put_as), else
+## itself.
+static func taken_down_as(id: String) -> String:
+	var to: String = Items.get_item(id).get("lies_as", "")
+	return Items.get_item(to).id if to != "" and Items.has(to) else id
+
+
 ## What thing `id` on a table goes back into the bag as: its `cleared_to` (a wilted vase emptied, its pot), else
 ## itself.
 static func taken_as(id: String) -> String:

@@ -263,6 +263,10 @@ const SCHEMAS := {
 		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
 		# frame a fringe of this colour at its short ends (Picture.fringe_of); none by default.
 		"canvas_fringe": {"type": "color", "default": null},
+		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
+		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
+		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears

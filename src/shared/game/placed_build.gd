@@ -71,6 +71,8 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	if not in_reach(who, aim):
 		who.nag("put", "[too_far]")
 		return false
+	# A rug tapped onto the side of a wall hangs there (put_as); the bag's rug is what is taken.
+	item = Items.get_item(put_as(item.id, face))
 	var found := put_spot(who, item.id, aim, top, view, kept, face)
 	var spot: Variant = found[0]
 	var turn: int = found[1]
@@ -277,8 +279,10 @@ func take_up(who, e: Dictionary) -> bool:
 		return false
 	var inv = who.inventory
 	var full: bool = e.items != null and not e.items.is_empty()
-	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them.
-	if (inv.add(e.item, 1, 0, e.items.to_dict(), Inventory.NORMAL, e.get("text", "")) if full else who.give(e.item, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
+	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them. A rug hung on a wall
+	# is a rug again (taken_down_as), its pattern kept.
+	var back := taken_down_as(e.item)
+	if (inv.add(back, 1, 0, e.items.to_dict(), Inventory.NORMAL, e.get("text", "")) if full else who.give(back, 1, 0, Inventory.NORMAL, e.get("text", ""))) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	if full:

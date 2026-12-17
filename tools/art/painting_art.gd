@@ -12,7 +12,7 @@ const FRAMES := {"tools:canvas_small": 1, "tools:canvas_wide": 0, "tools:canvas_
 	"tools:canvas_mini": 2, "tools:canvas_mini_wide": 7, "tools:canvas_mini_tall": 6}
 
 ## The woven rugs (backlog 2г item 25) and the pattern each comes woven with (see _woven).
-const RUGS := ["tools:rug_small", "tools:rug_wide", "tools:rug_large", "tools:rug_runner"]
+const RUGS := ["tools:rug", "tools:rug_mat", "tools:rug_wide", "tools:rug_large", "tools:rug_runner"]
 
 
 ## A picture to show on canvas `id` (Picture text): a sunset over the sea on the small one,
@@ -149,14 +149,17 @@ static func _painted(id: String, x: int, y: int, size: Vector2i) -> int:
 	return 0
 
 
-## The pattern rug `id` comes woven with (Picture text): folk patterns in red, ochre, black and
-## blue on the bare linen: a stepped diamond in a border on the square rug, three diamonds on the
-## wide one, a medallion with corner pieces in a double border on the large one, zigzags on the
-## runner.
+## The pattern rug `id` comes woven with (Picture text): the old red rug's (a pale border, blue
+## stripes, pale dots; its red is the first dye, so an old rug dyed in a vat keeps its colour,
+## Picture.clean), and folk patterns in red, ochre, black and blue on the bare linen: a stepped
+## diamond on the little rug, three diamonds on the wide one, a medallion with corner pieces in a
+## double border on the large one, zigzags on the runner.
 static func _rug(id: String) -> String:
 	var size := Picture.size_of(id)
 	var dyes := PackedStringArray(["plants:dye_red", "plants:dye_ochre", "plants:dye_black", "plants:dye_blue",
 		"plants:dye_white", "plants:dye_green"])
+	if id == "tools:rug":
+		dyes = PackedStringArray(["plants:dye_red", "plants:dye_blue"])
 	var pts := PackedByteArray()
 	pts.resize(size.x * size.y)
 	for y in size.y:
@@ -177,21 +180,29 @@ static func _woven(id: String, x: int, y: int, size: Vector2i) -> int:
 	# Distance in from the nearest edge.
 	var edge := mini(mini(x, size.x - 1 - x), mini(y, size.y - 1 - y))
 	match id:
-		"tools:rug_small":
+		"tools:rug":
+			# The old red rug (tools/art/voxel_art.gd drew it so before it was woven to a pattern):
+			# its red is dye 0, its blue dye 1 (RED, OCHRE here).
+			if edge == 0:
+				return 0
+			if y == 2 or y == size.y - 3:
+				return d.call(OCHRE, 1)
+			if (x + y) % 6 == 0 and y > 2 and y < size.y - 3:
+				return 0
+			return d.call(RED, 1)
+		"tools:rug_mat":
 			if edge == 0:
 				return d.call(BLACK, 1)
-			if edge == 1:
-				return d.call(OCHRE, 1) if (x + y) % 2 == 0 else d.call(RED, 2)
-			if edge == 2:
-				return d.call(BLACK, 1)
-			# A stepped diamond in the middle: rings by the city-block distance.
-			var r := absi(x * 2 - 15) / 2 + absi(y * 2 - 15) / 2
-			if r == 0 or r == 4:
-				return d.call(OCHRE, 0)
-			if r == 1 or r == 5:
-				return d.call(BLACK, 1)
-			if r == 2 or r == 3:
+			# A stepped diamond in the middle, rings by the city-block distance, on red.
+			var r := absi(x * 2 - 15) / 2 + absi(y * 2 - 7) / 2
+			if r == 0:
 				return d.call(WHITE, 0)
+			if r == 1:
+				return d.call(OCHRE, 0)
+			if r == 2:
+				return d.call(BLACK, 1)
+			if r == 3 and (x + y) % 2 == 0:
+				return d.call(OCHRE, 1)
 			return d.call(RED, 1)
 		"tools:rug_wide":
 			if edge == 0:

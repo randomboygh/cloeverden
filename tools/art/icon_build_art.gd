@@ -788,17 +788,17 @@ const ART := {
 		"............",
 	]],
 	# Woven rugs (backlog 2г item 25): a patterned rug lying flat, fringed at its ends.
-	"rug_small": [["linen", "red", "ochre", "black"], [
+	"rug_mat": [["linen", "red", "ochre", "black"], [
+		"............",
 		"............",
 		"............",
 		"............",
 		".nnnnnnnnnn.",
-		"cnfffkkfffnc",
-		".nffkggkffn.",
-		"cnfkgccgkfnc",
-		".nffkggkffn.",
-		"cnfffkkfffnc",
+		"cnffkggkffnc",
+		".nfkgccgkfn.",
+		"cnffkggkffnc",
 		".nnnnnnnnnn.",
+		"............",
 		"............",
 		"............",
 	]],
