@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 234 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 242 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 71 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 84 | Campfire, Smokehouse, Kiln |
@@ -83,6 +83,14 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | — | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
 | Pumpkin lantern `plants:pumpkin_lantern` | Pumpkin lantern ×1 | Pumpkin ×1, Tallow candle ×1 | — | hands | knife | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Canvas backpack `tools:canvas_backpack` | Canvas backpack ×1 | Cloth ×4, Leather ×2, Cord ×2 | — | hands | bone needle (wear 3) | 14 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
+| Carved hare `tools:figurine_hare` | Carved hare ×1 | Log ×1 | — | hands | knife | 6 s | Craftsmanship 1 | 4 | 1. Primitive tools | — |
+| Carved duck `tools:figurine_duck` | Carved duck ×1 | Log ×1 | — | hands | knife | 6 s | Craftsmanship 2 | 4 | 1. Primitive tools | — |
+| Carved horse `tools:figurine_horse` | Carved horse ×1 | Log ×1 | — | hands | knife | 8 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
+| Carved figure `tools:figurine_person` | Carved figure ×1 | Log ×1 | — | hands | knife | 8 s | Craftsmanship 4 | 4 | 1. Primitive tools | — |
+| Carved fox `tools:figurine_fox` | Carved fox ×1 | Log ×1 | — | hands | knife | 10 s | Craftsmanship 5 | 4 | 1. Primitive tools | — |
+| Carved deer `tools:figurine_deer` | Carved deer ×1 | Log ×1 | — | hands | knife | 10 s | Craftsmanship 6 | 4 | 1. Primitive tools | — |
+| Carved bear `tools:figurine_bear` | Carved bear ×1 | Log ×1 | — | hands | knife | 12 s | Craftsmanship 7 | 4 | 1. Primitive tools | — |
+| Figurine shelf `tools:figurine_shelf` | Figurine shelf ×1 | Planks ×3 | — | Workbench | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Fireplace `tools:fireplace` | Fireplace ×1 | Brick ×8, Stone ×4, Clay ×2 | — | Workbench | — | 10 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
 | Floating lanterns `tools:floating_lantern` | Floating lantern ×2 | Cloth ×1, Branch ×2, Tallow candle ×1 | — | hands | — | 5 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Forge `tools:forge` | Forge ×1 | Brick ×12, Stone ×8, Clay ×4 | — | Workbench | — | 12 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
