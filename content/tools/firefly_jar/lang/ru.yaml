@@ -1,0 +1,13 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/firefly_jar/bundle.yaml
+"[tools.firefly_jar.bundle]": "Светлячки в банке"
+
+# content/tools/firefly_jar/data/items.yaml
+"[tools.items.firefly_jar]": "Светлячки в банке"
+"[tools.items.firefly_jar.about]": "Светлячки, пойманные летней ночью у воды. Две-три ночи мягко мигают, потом улетают, а банка остаётся пустой."
+
+# content/tools/firefly_jar/data/guide.yaml
+"[tools.guide.fireflies]": "Светлячки"
+"[tools.guide.fireflies.about]": "Тихими весенними и летними ночами над травой, кустами и под деревьями светятся светлячки, гуще всего у воды. Взмахни среди них пустой стеклянной банкой и поймаешь несколько: две-три ночи они мягко светят, потом улетают."
