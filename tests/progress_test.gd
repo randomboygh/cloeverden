@@ -44,8 +44,12 @@ const MAX_SWINGS := 6000
 const WANT_AHEAD := 4
 ## Trips further out when nothing wanted is near.
 const MAX_TRIPS := 16
-## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place).
-const PLACE_ROUNDS := 4
+## Rounds of trips to the places of a plant, bush or tree species (see _to_next_place). The
+## rounds of one thing are counted over the whole way: cranberries sought for the jam took 5
+## of a bank plant's 8 trips of 4 rounds, so for the dyes late in the run the last 3 found
+## none and the spiral of _trip missed the water (CI of #1416 twice); 8 rounds go on to
+## places farther out (the last ring starting ~2900 cells away).
+const PLACE_ROUNDS := 8
 ## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
 ## looking for clay after it, so the whole way has room for a few more recipes that send it out.
 const ALL_TRIPS := 128
