@@ -146,6 +146,9 @@
 # content/tools/fishing_rod/data/items.yaml
 "[tool.rod]": "удочка"
 
+# content/animals/insects/data/items.yaml
+"[tool.net]": "сачок"
+
 # content/tools/hoe/data/items.yaml
 "[tool.hoe]": "тяпка"
 
@@ -191,6 +194,10 @@
 "[not_sleepy_n2]": "спать не хочется"
 "[sit_down_n2]": "сесть"
 "[set_on_the_table_n2]": "поставить на стол"
+"[pin_insect_n2]": "приколоть насекомое"
+"[unpin_insect_n2]": "снять насекомое"
+"[book_insects_caught]": "Пойманы"
+"[book_insects_of]": "Поймано %d из %d."
 "[put_out_n2]": "погасить"
 "[light_n2]": "зажечь"
 "[hang_the_wreath_n2]": "повесить венок"
@@ -987,6 +994,24 @@
 "[field.items.on_table.about]": "В руке: нажатие на стол ставит вещь на ту клетку, куда нажали."
 "[field.items.top_light]": "Свет на столе"
 "[field.items.top_light.about]": "Стоит на столе: нажатие зажигает или гасит; горит и светит на это расстояние."
+"[field.items.insect]": "Насекомое"
+"[field.items.insect.about]": "Живое насекомое, пойманное сачком: в руке кнопка действия отпускает его; тап по витрине прикалывает его туда."
+"[field.items.insect_of]": "Ловится с"
+"[field.items.insect_of.about]": "Существо, которое сачок ловит как это насекомое (его id); пусто, если его находят в траве, цветах или над водой."
+"[field.items.insect_tint]": "Окраска"
+"[field.items.insect_tint.about]": "В какой окраске существа оно ловится; -1 в любой."
+"[field.items.insect_in]": "Где найти"
+"[field.items.insect_in.about]": "Где взмах сачка находит его: высокая трава, цветы или вода."
+"[field.items.insect_seasons]": "Сезоны"
+"[field.items.insect_seasons.about]": "В какие сезоны его находит взмах; пусто: круглый год."
+"[field.items.insect_time]": "Время суток"
+"[field.items.insect_time.about]": "Когда его находит взмах: днём, ночью или в любое время."
+"[field.items.insect_chance]": "Шанс"
+"[field.items.insect_chance.about]": "Шанс, что взмах сачка там найдёт его."
+"[field.items.pins]": "Места для насекомых"
+"[field.items.pins.about]": "Витрина на стене: сколько насекомых можно в неё приколоть; 0, если нисколько."
+"[field.items.pins_across]": "Мест в ряду"
+"[field.items.pins_across.about]": "Сколько мест витрины стоит в одном ряду."
 "[field.items.grave]": "Могила"
 "[field.items.grave.about]": "Крест на месте смерти"
 "[field.items.spoils]": "Портится"

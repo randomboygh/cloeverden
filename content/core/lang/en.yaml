@@ -146,6 +146,9 @@
 # content/tools/fishing_rod/data/items.yaml
 "[tool.rod]": "fishing rod"
 
+# content/animals/insects/data/items.yaml
+"[tool.net]": "insect net"
+
 # content/tools/hoe/data/items.yaml
 "[tool.hoe]": "hoe"
 
@@ -191,6 +194,10 @@
 "[not_sleepy_n2]": "not sleepy"
 "[sit_down_n2]": "sit down"
 "[set_on_the_table_n2]": "set on the table"
+"[pin_insect_n2]": "pin the insect"
+"[unpin_insect_n2]": "take the insect back"
+"[book_insects_caught]": "Caught"
+"[book_insects_of]": "Caught %d of %d."
 "[put_out_n2]": "put out"
 "[light_n2]": "light"
 "[hang_the_wreath_n2]": "hang the wreath"
@@ -987,6 +994,24 @@
 "[field.items.on_table.about]": "Held in the hand, a tap on a table sets it on the cell tapped."
 "[field.items.top_light]": "Light on a table"
 "[field.items.top_light.about]": "Standing on a table, a tap lights it or puts it out; while lit it lights this far."
+"[field.items.insect]": "Insect"
+"[field.items.insect.about]": "A live insect caught with a net: held, the action button lets it go; a tap on a case pins it there."
+"[field.items.insect_of]": "Caught off"
+"[field.items.insect_of.about]": "The creature a net catches as this insect (its id); empty if it is swept out of the grass, flowers or water."
+"[field.items.insect_tint]": "Tint"
+"[field.items.insect_tint.about]": "Which of the creature's tints it is caught in; -1 any."
+"[field.items.insect_in]": "Swept from"
+"[field.items.insect_in.about]": "Where a sweep of the net finds it: tall grass, flowers or water."
+"[field.items.insect_seasons]": "Seasons"
+"[field.items.insect_seasons.about]": "The seasons a sweep finds it in; none: all year."
+"[field.items.insect_time]": "Time of day"
+"[field.items.insect_time.about]": "When a sweep finds it: by day, by night or any time."
+"[field.items.insect_chance]": "Chance"
+"[field.items.insect_chance.about]": "The chance a sweep of the net there finds it."
+"[field.items.pins]": "Places for insects"
+"[field.items.pins.about]": "A case on a wall: how many insects can be pinned in it; 0 for none."
+"[field.items.pins_across]": "Places in a row"
+"[field.items.pins_across.about]": "How many of the case's places stand in a row."
 "[field.items.grave]": "Grave"
 "[field.items.grave.about]": "A cross where someone died"
 "[field.items.spoils]": "Spoils"

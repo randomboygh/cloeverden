@@ -61,6 +61,10 @@ func act_in_front(who, top: int) -> Dictionary:
 	var t: Dictionary = who.tool()
 	if Tools.can_fish(t):
 		return fish(who)
+	if nets(who):
+		return net_swing(who)
+	if is_insect(who.held()):
+		return let_go(who)
 	if Tools.cuts_ice(t):
 		return cut_ice(who)
 	if fireflies_near(who):
@@ -183,6 +187,10 @@ func _fillable(who, water: Vector3) -> bool:
 ## cell itself (a tree there, the grass on it, digging).
 func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	var t: Dictionary = who.tool()
+	if nets(who):
+		# A net swings toward the cell tapped: at a butterfly there, or a sweep of the grass, flowers or water.
+		var toward := Vector2(cell.x + 0.5 - who.position.x / CELL, cell.z + 0.5 - who.position.z / CELL)
+		return net_swing(who, toward if toward.length() > 0.05 else Vector2.ZERO)
 	if Tools.shoots(Tools.weapon(who.held())) or Tools.can_fish(t) or Tools.cuts_ice(t) or water_tapped(who, cell).is_finite():
 		return super(who, cell, normal)
 	var done := _tap_animal(who, cell)
@@ -218,6 +226,8 @@ func _tap_animal(who, cell: Vector3i) -> Dictionary:
 	var dir := Vector2(aim.x - who.position.x, aim.z - who.position.z)
 	if dir.length() < 0.05:
 		dir = Vector2.ZERO
+	if nets(who):
+		return net_swing(who, dir)
 	if not tend_kind(who, dir) in ["", "release"]:
 		var tending := tend(who, dir)
 		if not tending.is_empty():
