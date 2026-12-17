@@ -183,8 +183,12 @@ static func drop(model: String) -> VoxelModel:
 			return FurnitureArt.compost_heap()
 		"compost_bed":
 			return FurnitureArt.compost_crumbs()
-		"table_jug", "table_cups", "table_bread", "table_vase", "table_candle", "gold_goblet", "silver_goblet":
+		"table_jug", "table_cups", "table_bread", "table_vase", "wilted_vase", "table_candle", "gold_goblet", "silver_goblet":
 			return FurnitureArt.table_thing(model)
+		"wild_flowers":
+			return _wild_flowers()
+		"bouquet":
+			return _bouquet()
 		"log":
 			return _log()
 		"branch":
@@ -1945,6 +1949,54 @@ static func _log() -> VoxelModel:
 
 
 ## A branch with three twigs, leaves at their ends.
+## The colours of wild flowers' heads (a picked handful, a bouquet).
+const FLOWER_HEADS := [Color(0.86, 0.3, 0.26), Color(0.95, 0.85, 0.32), Color(0.96, 0.95, 0.9), Color(0.6, 0.45, 0.82),
+	Color(0.9, 0.5, 0.7)]
+
+
+## A loose handful of picked wild flowers lying on the ground: a few green stems, heads of many colours.
+static func _wild_flowers() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stem := Color(0.32, 0.52, 0.24)
+	for s: Array in [[Vector3i(-3, 0, 1), Vector3i(1, 0, 0)], [Vector3i(-2, 0, -2), Vector3i(1, 0, 1)],
+			[Vector3i(-3, 0, 3), Vector3i(1, 0, -1)]]:
+		var p: Vector3i = s[0]
+		for i in 5:
+			m.set_voxel(p + s[1] * i, stem * (0.9 if i % 2 == 0 else 1.0))
+	var heads := [Vector3i(2, 1, 1), Vector3i(2, 1, 3), Vector3i(1, 1, -1), Vector3i(3, 0, 2), Vector3i(2, 0, -1)]
+	for i in heads.size():
+		m.set_voxel(heads[i], FLOWER_HEADS[i % FLOWER_HEADS.size()])
+	return m
+
+
+## A bouquet lying on its side: stems gathered and tied with a band of fibre, a round fan of heads of many
+## colours among leaves at its top end (east).
+static func _bouquet() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stem := Color(0.3, 0.5, 0.22)
+	var band := Color(0.72, 0.62, 0.36)
+	for x in range(-6, 1):
+		for z in range(-1, 1):
+			m.set_voxel(Vector3i(x, 0, z), stem * (0.88 if z < 0 else 1.0))
+	for z in range(-1, 1):
+		m.set_voxel(Vector3i(-3, 0, z), band)
+		m.set_voxel(Vector3i(-3, 1, z), band * 1.08)
+	var leaf := Color(0.36, 0.58, 0.26)
+	var i := 0
+	for z in range(-4, 4):
+		for x in range(1, 6):
+			var d := Vector2(x - 2.5, z + 0.5).length()
+			if d > 3.2:
+				continue
+			var y := 1 if d < 1.8 else 0
+			if (x * 3 + z * 5) % 4 == 0:
+				m.set_voxel(Vector3i(x, y, z), leaf * (0.85 if z > 0 else 1.0), true)
+			else:
+				m.set_voxel(Vector3i(x, y, z), FLOWER_HEADS[i % FLOWER_HEADS.size()] * (0.88 if z > 1 else 1.0))
+				i += 1
+	return m
+
+
 static func _branch() -> VoxelModel:
 	var m := VoxelModel.new()
 	var twig := Color(0.3, 0.21, 0.14)

@@ -1,0 +1,21 @@
+# A bouquet of wild flowers tied with fibre, a wreath of wild flowers, a vase of
+# flowers of a bouquet in a fired pot (tools/tableware; wilted, its pot comes back off the table).
+- id: bouquet
+  title: "[plants.recipes.bouquet]"
+  makes: bouquet
+  skill: gather
+  needs: {wild_flowers: 5, resources:fiber: 1}
+  time: 2
+- id: wild_wreath
+  title: "[plants.recipes.wild_wreath]"
+  makes: wild_wreath
+  skill: gather
+  needs: {wild_flowers: 6, resources:fiber: 1}
+  time: 4
+- id: table_vase_from_bouquet
+  title: "[plants.recipes.table_vase_from_bouquet]"
+  makes: tools:table_vase
+  skill: gather
+  level: 1
+  needs: {tools:pot: 1, bouquet: 1}
+  time: 2

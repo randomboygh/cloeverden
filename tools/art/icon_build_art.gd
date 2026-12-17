@@ -1237,6 +1237,21 @@ const ART := {
 		"....bbaa....",
 		"............",
 	]],
+	# The vase of flowers gone over: bent brown stems, dull heads hanging over the rim, a petal fallen.
+	"wilted_vase": [["blue", "fibre", "tea", "linen"], [
+		"............",
+		"............",
+		"............",
+		"..i...nm....",
+		".jji.gff.op.",
+		"..f..ff.fo..",
+		"....cddbf...",
+		"...cdcbba...",
+		"...ccbbba...",
+		"...cbbbaa...",
+		"....bbaa.j..",
+		"............",
+	]],
 	"table_candle": [["iron", "linen", "fire"], [
 		"............",
 		".....kl.....",

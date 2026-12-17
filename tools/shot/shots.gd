@@ -1481,6 +1481,13 @@ const SHOTS := {
 	# brim and ribbon.
 	"straw-hat": {"time": 0.55, "season": 1, "weather": "clear", "place": "desert", "hide": ["chunks: grass"],
 		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "settings": {"pixel_scale": 4}},
+	# Wreaths and bouquets (queue 2г item 3): a wreath of wild flowers on the head, a vase of flowers fresh
+	# on one table and gone over on the other, picked wild flowers and a bouquet on the ground.
+	"bouquets": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"],
+		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "zoom": 3.0,
+		"put": [["tools:table", [-3.0, -2.5], {"top": ["tools:table_vase", "", "", "tools:table_vase"]}],
+			["tools:table", [1.5, -2.5], {"top": ["tools:wilted_vase", "", "", "tools:wilted_vase"]}]],
+		"drops": ["plants:wild_flowers", "plants:bouquet", "plants:wild_flowers", "plants:bouquet"]},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the

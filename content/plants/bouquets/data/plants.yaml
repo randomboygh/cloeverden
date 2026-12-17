@@ -1,0 +1,8 @@
+# Bouquets (queue 2г item 3): the flowers cut on a patch of wild or sown flowers are picked as a handful of wild
+# flowers (`gives+`, patches of the grass bundle's records).
+- id: flowers
+  patch: true
+  gives+: {wild_flowers: 1}
+- id: sown_flowers
+  patch: true
+  gives+: {wild_flowers: 2}
