@@ -1,0 +1,15 @@
+{
+  "about": "The themed weekly video «Cosy home» of 2026-12-18 (PRs #1352-#1439 split into six videos by theme; tools/promo/README.md, The weekly video). Shots in 2026-12-18-home.gd.",
+  "week": ["2026-12-08", "2026-12-18"],
+  "scenes": [
+    {"shot": "home-books", "seconds": 5.5, "kind": "new", "title": "Write and shelve your own books", "prs": [1424]},
+    {"shot": "home-rugs", "seconds": 5.5, "kind": "new", "title": "Weave patterned rugs", "prs": [1421]},
+    {"shot": "home-paintings", "seconds": 5.5, "kind": "new", "title": "Paint pictures for your walls", "prs": [1382]},
+    {"shot": "home-figurines", "seconds": 5.5, "kind": "new", "title": "Carve figurines", "prs": [1412]},
+    {"shot": "home-dye", "seconds": 5.5, "kind": "new", "title": "Dye furniture where it stands", "prs": [1404]},
+    {"shot": "home-flowers", "seconds": 8.0, "kind": "new", "title": "Flower wreaths and bouquets", "prs": [1401]}
+  ],
+  "caption_y": 0.7,
+  "music": {"theme": "summer"},
+  "end": {"seconds": 4.0, "subtitle": "Cosy home", "line": "Dec 8 - 18"}
+}

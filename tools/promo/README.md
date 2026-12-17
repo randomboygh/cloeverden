@@ -26,6 +26,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `music` | the game's music theme (`tools/music_preview.gd`): its pieces by `seeds`, one after another (each some 25-35 s, the next coming in over the last `join` seconds of the one before), where in them the teaser starts, its fades |
 | `teaser` | the scenes in order: a clip shot and how many seconds of it show (the clip has a few frames more) |
 | `titles` | the short titles over the scenes, each with its seconds on the teaser's clock |
+| `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture) |
 | `end` | the end card from `from` seconds (after the last scene has had a scene's time): the logo, `subtitle` (the slogan), an optional `platforms` line under it and an optional `link` |
 | `screenshots` | the still shots, in order (`screenshots/NN-name-kind.png`) |
 | `key_art`, `key_art_player` | the key art's shot; where the player stands in it, a share of its height from the top (the shot is rendered taller and its top cut out, so what stands north of the player shows under the title) |
@@ -87,6 +88,7 @@ final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (l
 | `week` | the first and the last day the video covers |
 | `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from) |
 | `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's |
+| `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture) |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
 
 Shot keys the weekly shots added:

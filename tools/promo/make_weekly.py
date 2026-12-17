@@ -40,7 +40,7 @@ def load(date: str) -> dict:
     cfg.setdefault("fade", 0.5)
     m = cfg.setdefault("music", {})
     # A tune of its own every week: two pieces (each some 25-35 s) seeded by the date unless the file names them.
-    seed = int(date.replace("-", "")) % 100000
+    seed = int("".join(c for c in date if c.isdigit())[:8]) % 100000  # a themed week: 2026-12-18-home
     m.setdefault("seeds", [seed, seed + 1])
     m.setdefault("theme", "day")
     for k, v in (("join", 3.0), ("from", 0.5), ("fade_in", 0.3), ("fade_out", 2.5)):
@@ -165,7 +165,7 @@ def frame_at(cfg: dict, scenes: list, layers: dict, f: int, cache: dict) -> Imag
     for s0, dur, _, scene in scenes:
         # The last scene's caption gives way to the end card.
         b = s0 + dur - fade if scene is not last[3] else min(s0 + dur, end_from(cfg, scenes)) - 0.2
-        promo.put(img, layers[id(scene)], W / 2, H * CAPTION_Y, promo.ease(t, s0 + 0.25, b))
+        promo.put(img, layers[id(scene)], W / 2, H * cfg.get("caption_y", CAPTION_Y), promo.ease(t, s0 + 0.25, b))
     t_end = end_from(cfg, scenes)
     if t >= t_end:
         logo, sub, line = layers["end"]

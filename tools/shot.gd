@@ -297,6 +297,18 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			if int(g[0]) == i:
 				main.session.clock.real_wind = float(g[1])
 				main.session.clock.storm_wind = float(g[1])
+		# `redye`: [[frame, dx, dz, dye], ...], the thing set down nearest that many cells off the player dyed at that
+		# frame as a vat near dyes it (Placed.dye, Workshop.redye_placed): furniture dyed where it stands.
+		for rd: Array in shot.get("redye", []):
+			if int(rd[0]) == i:
+				var aim: Vector3 = main.player.position / main.CELL + Vector3(rd[1], 0.0, rd[2])
+				var near_e: Dictionary = {}
+				for e: Dictionary in main.session.placed.things:
+					if near_e.is_empty() or main.session.placed.center(e).distance_to(aim * main.CELL) \
+							< main.session.placed.center(near_e).distance_to(aim * main.CELL):
+						near_e = e
+				if not near_e.is_empty():
+					main.session.placed.dye(main.host.player, near_e, str(rd[3]))
 		if shot.has("spin_step"):
 			# The camera a step further round (held in its smooth turn, see `spin`), the culling
 			# boxes holding the views ahead the way it turns (CameraRig._spin_on).
