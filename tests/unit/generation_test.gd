@@ -38,6 +38,7 @@ func run() -> void:
 	_test_tropics()
 	_test_biome_bytes()
 	_test_sea_water()
+	_test_islands()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1484,6 +1485,50 @@ func _test_sea_water() -> void:
 		counts.append([water, sea])
 	_check(counts[0][1] > counts[0][0] / 2 and counts[1][1] == 0 and counts[2][1] == 0 and counts[1][0] > 0
 		and counts[2][0] > 0, "the sea's water is marked, a lake's and a river's are not (%s)" % [counts])
+
+
+## Far islands (islands 1): some squares of the open sea hold one, far from the continents;
+## its middle is dry land with no river nor lake, the sea all round it; it is laid out the same
+## by any window over it; and a world without the setting has open sea there.
+func _test_islands() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1}
+	var off := WorldGen.new(20261018, 48, opts, false)
+	opts.islands = 1
+	var gen := WorldGen.new(20261018, 48, opts, false)
+	var found := []
+	for gx in range(-6, 6):
+		for gz in range(-6, 6):
+			var c: Array = gen._find_island(Vector2i(gx, gz))
+			if not c.is_empty():
+				found.append(c)
+	_check(found.size() >= 3 and found.size() <= 40, "a few squares of the sea hold a far island (%d of 144)" % found.size())
+	if found.is_empty():
+		return
+	var c: Array = found[0]
+	var x := int(c[0])
+	var z := int(c[1])
+	var lay := gen.lay_out(x - 48, z - 48, 96, 96)
+	var mid := 48 * 96 + 48
+	_check(lay.heights[mid] >= gen.sea and lay.water[mid] < 0, "an island's middle is dry land")
+	var rim := true
+	for j in [0, 95, 95 * 96, 96 * 96 - 1]:
+		rim = rim and lay.feature[j] == WorldGen.OCEAN
+	_check(rim, "the open sea lies all round an island")
+	var inland := 0
+	for j in lay.water.size():
+		if lay.water[j] >= 0 and lay.feature[j] != WorldGen.OCEAN:
+			inland += 1
+	_check(inland == 0, "no river nor lake on an island (%d columns)" % inland)
+	var part := gen.lay_out(x - 7, z - 5, 20, 16)
+	var same := true
+	for lz in 16:
+		for lx in 20:
+			same = same and part.heights[lz * 20 + lx] == lay.heights[(lz + 43) * 96 + lx + 41] \
+				and part.water[lz * 20 + lx] == lay.water[(lz + 43) * 96 + lx + 41]
+	_check(same, "an island is laid out the same by any window over it")
+	var sea := off.lay_out(x - 2, z - 2, 4, 4)
+	_check(sea.feature[10] == WorldGen.OCEAN, "a world without far islands has open sea there")
 
 
 ## No snow lies all year on the hills of a hot land (a desert's), even where they rise

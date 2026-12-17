@@ -64,16 +64,17 @@ const CANYON := 4
 ## out of a hillside a level over its two opposite neighbours (see _hillsides); edges: 0 as
 ## before, 1 two climate biomes meet in a band of patches, not on a line (see edge_fray); grounds: 0
 ## as before, 1 the ground follows the biome more (moss in woods, clay by fresh water, stone on steep
-## mountainsides, see _cover_row). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
+## mountainsides, see _cover_row); islands: 0 as before, 1 rare islands far out in the open sea (see
+## ISLAND_GRID). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
 ## shores, hillsides, edges and grounds 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
 const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
 	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0, "edges": 0, "grounds": 0}
+	"hillsides": 0, "edges": 0, "grounds": 0, "islands": 0}
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides", "edges", "grounds"]
+	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "islands"]
 var size_scale: Array
 var water_share: Array
 ## Where the mountain noise starts and ends raising mountains.
@@ -333,6 +334,20 @@ var pool_shore: float
 ## the distance from its rim), by how much its outline wobbles (a share of its reach),
 ## how deep its crater sinks under the rim and how near the coast a cone shrinks away.
 const VOLCANO_FREQ := 0.0003
+## Far islands (islands 1, see _island_at): each square of ISLAND_GRID cells holds one at most,
+## with the chance ISLAND_CHANCE, where its middle lies ISLAND_OFFSHORE cells or more out to
+## sea; it reaches ISLAND_REACH cells from its middle (its outline wobbling by ISLAND_WOBBLE of
+## that), and its land rises ISLAND_STEEP times as fast from its shore as a coast's.
+const ISLAND_GRID := 512
+const ISLAND_CHANCE := 0.3
+const ISLAND_OFFSHORE := 150.0
+const ISLAND_REACH := [14.0, 30.0]
+const ISLAND_WOBBLE := 0.3
+## How much longer than wide an island may be.
+const ISLAND_STRETCH := 1.7
+const ISLAND_STEEP := 3.0
+## How far out from an island its sea floor rises towards it (cells).
+const ISLAND_FADE := 40.0
 const CONE_GRID := 128
 const CONE_INSIDE := 0.06
 const CONE_POWER := 1.3
@@ -422,6 +437,8 @@ var edge_grid := -1
 ## The cones of volcanic land by grid square (see _cone_at): [x, z, rise, reach,
 ## crater share], or [] for a square without one.
 var cones := {}
+## The far islands by grid square (see _find_island), or [] for a square without one.
+var islands := {}
 ## The slow noises sampled on the lattice: continents, rivers (along its zero lines)
 ## and lakes (over its high spots).
 var n_land: FastNoiseLite
