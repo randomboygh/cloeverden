@@ -598,7 +598,9 @@ func _check_hands() -> void:
 	var changed := false
 	for h in 2:
 		if hands[h] != "" and inv.count(hands[h]) == 0:
-			hands[h] = ""
+			# The last empty jar caught fireflies: the hand keeps the full one (Items.catches_to).
+			var caught := Items.catches_to(hands[h])
+			hands[h] = caught if caught != "" and inv.count(caught) > 0 else ""
 			changed = true
 	if hands[0] != "" and hands[0] == hands[1] and _kept_in_hand(hands[0]) and inv.count(hands[0]) < 2:
 		hands[1 - active] = ""
