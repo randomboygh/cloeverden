@@ -693,6 +693,11 @@ const SHOTS := {
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},
 	"build-openings-dusk": {"time": 0.8, "season": 1, "moon": 0.0, "openings": "wall"},
+	# A cellar (backlog 2g item 8): the bag by a chest and a cellar bin at the bottom of a pit six cells deep
+	# under planks, their strips saying how much longer food keeps; the two on open ground for their look.
+	"cellar-bag": {"time": 0.4, "season": 1, "cellar": 6, "bag": true, "storage_at": 0},
+	"cellar-bag-shallow": {"time": 0.4, "season": 1, "cellar": 2, "bag": true, "storage_at": 0},
+	"cellar-bin": {"time": 0.4, "season": 1, "cellar": 0, "cellar_open": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"build-openings-bag": {"time": 0.4, "season": 1, "openings": "storage", "bag": true},
 	"build-openings-bag-barrel": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 2},
 	"build-openings-bag-cupboard": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 3},

@@ -175,7 +175,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			print("person sheet built in %d frames" % waited)
 			for i in 5:
 				await process_frame
-	if shot.get("openings", "") == "storage":
+	if shot.get("openings", "") == "storage" or shot.has("cellar") and shot.get("bag", false):
 		# The storage by the player, a few things in each, their strips in the bag's list.
 		for e: Dictionary in main.session.placed.things:
 			if e.items != null:
