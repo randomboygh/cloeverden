@@ -449,6 +449,8 @@ static func drop(model: String) -> VoxelModel:
 			return _glow_lamp(true)
 		"glow_lamp_empty":
 			return _glow_lamp(false)
+		"firefly_jar":
+			return _firefly_jar()
 	return null
 
 
@@ -3131,6 +3133,32 @@ static func _glow_lamp(full: bool) -> VoxelModel:
 	m.set_voxel(Vector3i(1, 8, -1), cord)
 	m.set_voxel(Vector3i(-1, 9, 0), cord)
 	m.set_voxel(Vector3i(0, 9, -1), cord)
+	return m
+
+
+## Fireflies in a jar: the mushroom lamp's glass jar (_glow_lamp) lit faintly yellow-green from inside, a few
+## blades of grass on its bottom and the fireflies, bright specks here and there on the glass, shining by themselves.
+static func _firefly_jar() -> VoxelModel:
+	var m := _glow_lamp(false)
+	var glass := Color(0.6, 0.76, 0.76)
+	var lit := Color(0.78, 0.88, 0.38)
+	var grass := Color(0.36, 0.56, 0.24)
+	var bug := Color(0.95, 1.0, 0.55)
+	for y in range(1, 7):
+		var r := 2.2 if y == 6 else 2.9
+		for z in range(-3, 3):
+			for x in range(-3, 3):
+				var d := Vector2(x + 0.5, z + 0.5).length()
+				if d > r:
+					continue
+				var shade := 0.85 if x <= -2 or z >= 1 else 1.0
+				var col := glass.lerp(lit, 0.7) * shade
+				if y <= 2 and (x * 3 + z * 5 + y) % 3 == 0:
+					col = glass.lerp(grass, 0.75 if y == 1 else 0.55) * shade
+				# The specks: on the glass shell, two or three at each height, here and there round it.
+				elif d > 1.9 and y <= 5 and (x * 7 + y * 11 + z * 3 + 3) % 5 == 0:
+					col = bug
+				m.set_voxel(Vector3i(x, y, z), col, false, y <= 5)
 	return m
 
 

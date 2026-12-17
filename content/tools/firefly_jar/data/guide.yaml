@@ -1,0 +1,7 @@
+# The knowledge book's article on fireflies: it opens with the first night (fields as for the core's guide.yaml).
+- id: fireflies
+  title: "[tools.guide.fireflies]"
+  description: "[tools.guide.fireflies.about]"
+  order: 43
+  opens: night
+  item: firefly_jar
