@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/books/bundle.yaml
+"[tools.books.bundle]": "Books"
+
+# content/tools/books/data/items.yaml
+"[tools.items.blank_book]": "Blank book"
+"[tools.items.blank_book.about]": "Write a recipe, a story or a map in it, then put it on a bookcase for others to read."
+"[tools.items.book]": "Book"
+"[tools.items.book.about]": "A book written by hand. Whoever holds it can write on in it; its writer can remove others' text. On a bookcase anyone nearby can read it."
+"[tools.book_samples.paper]": "How to make paper"
+"[tools.book_samples.paper.text]": "Gather grass and fibre, as much as you can carry.\nLay the fibre on a drying rack: four bunches give two sheets.\nSix sheets, a piece of leather and a scrap of cloth make a blank book at the workbench.\nDye the cloth first: the cloth's colour is the cover's."
+"[tools.book_samples.fir]": "The tale of the old fir"
+"[tools.book_samples.fir.text]": "An old fir grew at the edge of the forest. Hares hid under it in winter, birds sang in it in summer.\nOne day a traveller came with an axe. He looked at the fir for a long time, then sat down at its roots and lit a fire.\nHis house has stood there ever since, and the fir still grows.\nIf you find it, leave a cone at its roots for luck."
+"[tools.book_samples.lake]": "The way to the lake"
+"[tools.book_samples.lake.text]": "From the old fir go north along the path.\nPast three spruces the path turns towards the water.\nRoach bite on the lake shore, and the water there is clean to drink.\nThe red cross on the cover is my camp. Come and get warm."
+
+# content/tools/books/data/recipes.yaml
+"[tools.recipes.blank_book]": "Blank book"

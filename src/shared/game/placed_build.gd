@@ -296,6 +296,11 @@ func take_up(who, e: Dictionary) -> bool:
 	for id: String in e.get("top", []) + e.get("stuck", []):
 		if id != "":
 			Inventory.give_or_lay(who, taken_as(id), 1)
+	# The books on a bookcase go into the bag with their words (Placed.shelve).
+	var book := Books.written_item()
+	for t: String in e.get("books", []):
+		if book != "":
+			Inventory.give_or_lay(who, book, 1, 0, Inventory.NORMAL, t)
 	# A door or a window taken out of a wall leaves ghost blocks of the wall's in its hole
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}
@@ -343,7 +348,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)

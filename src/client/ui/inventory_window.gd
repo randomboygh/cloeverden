@@ -42,6 +42,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -94,6 +95,7 @@ const USES := {
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
 	"farm": ["act_plant", "[garden_farming_mode]"], "launch": ["act_place", "[launch_on_the_water]"], "off": ["take", "[take_off]"], "free": ["take", "[free_the_hand]"],
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
+	"write_book": ["act_read", "[write_in_the_book]"],
 }
 
 var game
@@ -474,7 +476,9 @@ func _build_use() -> void:
 			_use_worn()
 			return
 		var id: String = taken_from.slots[_at][0]
-		if Items.wear_on(id) != "":
+		if Books.any_book(id):
+			game.hud.open_written(_at)
+		elif Items.wear_on(id) != "":
 			# Worn, it leaves the bag for its slot of the figure, which is chosen then: the
 			# button turns to «Снять».
 			game.net.request(Protocol.WEAR, [_at])
@@ -1294,7 +1298,10 @@ func _show_info(inv) -> void:
 			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) else ""]
+				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) and not Books.is_book(id) else ""]
+		if Books.title_of(s) != "":
+			# A written book by its title (Books).
+			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
@@ -1315,7 +1322,11 @@ func _show_info(inv) -> void:
 	var wear: bool = s != null and Items.wear_on(s[0]) != ""
 	var vessel: bool = s != null and _launchable(s[0])
 	var refuel: bool = s != null and Items.refills_to(s[0]) != ""
-	if refuel:
+	if s != null and Books.any_book(s[0]):
+		# A book is written in its window (BookWindow) by whoever holds it (Books.may_write).
+		_show_use("write_book")
+		_use.disabled = not mine
+	elif refuel:
 		_show_use("refuel")
 		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
 	elif s != null and (Treasure.opens(s[0]) or Treasure.reads(s[0])):

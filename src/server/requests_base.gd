@@ -18,12 +18,18 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
 const SIGN_MAX := 600
 ## The longest picture a canvas is sent to be painted with (Picture.MOST_TEXT).
 const PAINT_MAX := Picture.MOST_TEXT
+## The longest title and text a book is sent to be written with (Books cuts them to its).
+const BOOK_TITLE_MAX := Books.TITLE_MOST * 4
+const BOOK_BODY_MAX := Books.BODY_MOST * 2
+## A cover's dye named in BOOK_WRITE: an item id, so long at most.
+const BOOK_DYE_MAX := 64
 ## Letters a line of chat keeps at most; lines in a while at most.
 const CHAT_MAX := 160
 const CHAT_LINES := 5
@@ -39,7 +45,7 @@ const REVIVE_NEAR := 1.0
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP,
-	Protocol.PROP_PLUCK]
+	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).

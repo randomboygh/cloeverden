@@ -10,6 +10,7 @@ extends RefCounted
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -122,11 +123,11 @@ static func of_item(id: String) -> Texture2D:
 
 
 ## The picture of stack `s` (a bag slot's array, Inventory.slots; null: none): its item's,
-## in the colours of its dye when it is dyed (dyed).
+## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of).
 static func of_stack(s) -> Texture2D:
 	if s == null:
 		return null
-	var dye := Inventory.dye_of(s)
+	var dye := Books.cover_of(s) if Books.is_book(s[0]) else Inventory.dye_of(s)
 	return dyed(s[0], dye) if dye != "" else of_item(s[0])
 
 
@@ -138,7 +139,8 @@ static func dyed(id: String, dye: String) -> Texture2D:
 	if _cache.has(key):
 		return _cache[key]
 	var img := image_of(id)
-	var cloth := Items.cloth(id)
+	# A written book's cover takes its dye as cloth does (Books).
+	var cloth: Array = Items.cloth(id) if not Items.cloth(id).is_empty() else Items.get_item(id).get("cover", [])
 	var shades := Items.dye_shades(dye)
 	if img == null or cloth.size() != 3 or shades.size() != 3:
 		return of_item(id)

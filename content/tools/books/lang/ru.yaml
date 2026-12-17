@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/books/bundle.yaml
+"[tools.books.bundle]": "Книги"
+
+# content/tools/books/data/items.yaml
+"[tools.items.blank_book]": "Пустая книга"
+"[tools.items.blank_book.about]": "Запишите в неё рецепт, историю или карту и поставьте на книжный шкаф, чтобы читали другие."
+"[tools.items.book]": "Книга"
+"[tools.items.book.about]": "Книга, написанная от руки. Дописать в неё может любой, у кого она в сумке, а автор может убрать чужой текст. На книжном шкафу её прочтёт любой рядом."
+"[tools.book_samples.paper]": "Как сделать бумагу"
+"[tools.book_samples.paper.text]": "Нарви травы и волокна, сколько унесёшь.\nРазложи волокно на сушилке: из четырёх пучков выйдут два листа.\nШесть листов, кусок кожи и лоскут ткани — и на верстаке выйдет пустая книга.\nКрась ткань заранее: какого цвета ткань, такого и обложка."
+"[tools.book_samples.fir]": "Сказка о старой ели"
+"[tools.book_samples.fir.text]": "На краю леса росла старая ель. Зимой под ней прятались зайцы, летом пели птицы.\nОднажды пришёл путник с топором. Он долго смотрел на ель, а потом сел у её корней и развёл костёр.\nС тех пор там стоит его дом, а ель всё растёт.\nЕсли найдёшь её, оставь у корней шишку на удачу."
+"[tools.book_samples.lake]": "Дорога к озеру"
+"[tools.book_samples.lake.text]": "От старой ели иди на север по тропе.\nЗа тремя ёлками тропа повернёт к воде.\nНа берегу озера ловится плотва, а вода там чистая — можно напиться.\nКрасный крест на обложке — моя стоянка. Заходи погреться."
+
+# content/tools/books/data/recipes.yaml
+"[tools.recipes.blank_book]": "Пустая книга"

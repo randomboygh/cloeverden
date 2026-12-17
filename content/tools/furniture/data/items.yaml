@@ -265,9 +265,10 @@
   icon: door_wreath
   model: door_wreath
   wreath: true
-# A bookcase and a wall shelf (2026-11-29): open plank shelves with rows of books; books are not items, the spines
-# are drawn in the model. They store nothing (the user's pick, 2026-11-29): a touch picks them up; the wall shelf
-# hangs flat on a wall like the wall hide.
+# A bookcase and a wall shelf (2026-11-29): open plank shelves with a few books drawn in the model; the wall shelf
+# hangs flat on a wall like the wall hide. Written books ("Tools", the "Books" bundle, backlog 2г item 27) stand in
+# the room left on their lower shelves (`book_spots`: x, y, front, height of each spine, Placed.shelve): a touch
+# opens the list of them to read; whoever may build there sets them there and takes them back.
 - id: bookcase
   title: "[tools.items.bookcase]"
   description: "[tools.items.bookcase.about]"
@@ -279,6 +280,7 @@
   model_cloth: ["#7d5836", "#94683f", "#6a4b2e", "#735131", "#49301c"]
   dye_strength: 0.3
   prop: bookcase
+  book_spots: [3, 1, 5, 4, 4, 1, 5, 4, 5, 1, 5, 4, 6, 1, 5, 4, 3, 6, 5, 4, 4, 6, 5, 4, 5, 6, 5, 4, 6, 6, 5, 4]
   furniture: true
   category: furniture
 - id: wide_bookcase
@@ -292,6 +294,7 @@
   model_cloth: ["#7d5836", "#94683f", "#6a4b2e", "#735131", "#49301c"]
   dye_strength: 0.3
   prop: wide_bookcase
+  book_spots: [3, 1, 5, 4, 4, 1, 5, 4, 5, 1, 5, 4, 6, 1, 5, 4, 11, 1, 5, 4, 12, 1, 5, 4, 13, 1, 5, 4, 14, 1, 5, 4, 3, 6, 5, 4, 4, 6, 5, 4, 5, 6, 5, 4, 6, 6, 5, 4, 11, 6, 5, 4, 12, 6, 5, 4, 13, 6, 5, 4, 14, 6, 5, 4]
   furniture: true
   category: furniture
 - id: wall_shelf
@@ -305,5 +308,6 @@
   model_cloth: ["#a37749", "#6b492b", "#5b3d28", "#724c33"]
   dye_strength: 0.3
   prop: wall_shelf
+  book_spots: [0, 10, 2, 3, 1, 10, 2, 3, 2, 10, 2, 3, 3, 10, 2, 3]
   furniture: true
   wall: true

@@ -337,7 +337,8 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
-## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `water` a rain catcher holds, `melt` how far snow has melted,
+## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
+## books' texts on a bookcase (Placed.shelve), `water` a rain catcher holds, `melt` how far snow has melted,
 ## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -347,6 +348,8 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
 	if rec.get("target", 0) > 0:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
+	if not rec.get("book_spots", []).is_empty():
+		e.books = _book_list(more.get("books", []), book_room(item))
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
@@ -407,6 +410,17 @@ static func _stuck_list(list: Variant, most: int) -> Array:
 		for id: Variant in list:
 			if out.size() < most and id is String and Items.has(Items.canon(id)):
 				out.append(Items.get_item(Items.canon(id)).id)
+	return out
+
+
+## The books on a bookcase holding `most` (Placed.shelve): the texts of `list` that are written books'
+## (Books.read), `most` at most, each as long as a book may be.
+static func _book_list(list: Variant, most: int) -> Array:
+	var out: Array = []
+	if list is Array:
+		for t: Variant in list:
+			if out.size() < most and t is String and t != "":
+				out.append(t.left(Books.MOST_TEXT))
 	return out
 
 
@@ -494,6 +508,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.top_since = d.top_since
 	if d.get("stuck") is Array:
 		more.stuck = d.stuck
+	if d.get("books") is Array:
+		more.books = d.books
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	return more

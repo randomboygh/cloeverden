@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/paper/bundle.yaml
+"[materials.paper.bundle]": "Paper"
+
+# content/materials/paper/data/items.yaml
+"[materials.items.paper]": "Paper"
+"[materials.items.paper.about]": "Sheets of fibre beaten wet and dried on a drying rack. Books are sewn from it."
+
+# content/materials/paper/data/recipes.yaml
+"[materials.recipes.paper]": "Paper"

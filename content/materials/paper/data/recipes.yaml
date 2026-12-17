@@ -1,0 +1,11 @@
+# Recipe of the "Paper" bundle: fibre ("Resources") dried in sheets on the "Tools" drying rack; the recipe lies here,
+# as leather's does, so that the drying rack does not depend on paper.
+- id: paper
+  title: "[materials.recipes.paper]"
+  makes: paper
+  count: 2
+  level: 1
+  needs: {resources:fiber: 4}
+  at: tools:drying_rack
+  process: refine
+  time: 8

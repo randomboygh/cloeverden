@@ -23,6 +23,8 @@ const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const SignWindow := preload("res://src/client/ui/sign_window.gd")
+const BookWindow := preload("res://src/client/ui/book_window.gd")
+const BookshelfWindow := preload("res://src/client/ui/bookshelf_window.gd")
 const PaintWindow := preload("res://src/client/ui/paint_window.gd")
 const NoteWindow := preload("res://src/client/ui/note_window.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
@@ -96,7 +98,8 @@ var feedback: BodyFeedback
 var bag: InventoryWindow
 ## The chat on a server (hidden in single player), and its button.
 var chat: ChatBox
-## The window of a sign tapped (SignWindow) or of a canvas (PaintWindow), null while none is open.
+## The window of a sign tapped (SignWindow), of a canvas (PaintWindow), of a bookcase (BookshelfWindow) or of
+## a book (BookWindow), null while none is open.
 var sign_window: Control = null
 ## The music window of the instrument in the hand (MusicWindow), null while none is open,
 ## and that instrument's item.

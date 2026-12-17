@@ -74,6 +74,26 @@ func open_sign(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
+## Opens the list of the books on bookcase `e` (Placed.is_bookcase, BookshelfWindow).
+func open_bookcase(e: Dictionary) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = BookshelfWindow.new(game, e)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
+## Opens the book in slot `i` of the bag to read or write (BookWindow), the bag closed.
+func open_written(i: int) -> void:
+	if sign_window != null:
+		sign_window.close()
+	if bag.visible:
+		bag.toggle()
+	sign_window = BookWindow.of_slot(game, i)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the window that reads the thing of slot array `s` in the bag (Treasure.reads): a
 ## note's words, the way to a map's cross. It stands in the sign window's place.
 func open_note(s: Array) -> void:
