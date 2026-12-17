@@ -79,6 +79,9 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.player.position = places.strata(main.world, main.player.position)
 	if shot.has("openings"):
 		main.player.position = places.openings(main.world, main.player.position, shot.openings == "storage")
+	if shot.has("cellar"):
+		main.player.position = places.cellar(main.world, main.player.position, shot.cellar, shot.get("cellar_open", false))
+		main.chunks.build_around()
 	if shot.get("fences", false):
 		main.player.position = places.fences(main.world, main.player.position)
 	if shot.has("signs"):

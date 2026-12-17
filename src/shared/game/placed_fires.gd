@@ -288,12 +288,58 @@ func _spoil_since(e: Dictionary, step: float) -> void:
 	_spoil_chest(e, _spoil_days - since)
 
 
-## What chest `e` holds spoils `days` at the full pace of the season (slower under a roof,
-## and by its item's `keeps`).
+## What chest `e` holds spoils `days` at the full pace of the season (slower under a roof
+## and deeper under the ground, keep_rate).
 func _spoil_chest(e: Dictionary, days: float) -> void:
+	e.items.spoil(days, keep_rate(e))
+
+
+## The pace what chest `e` holds spoils at, as a share of the full pace of the season:
+## under cover (a roof, a cave's vault, a hatch over a pit) Inventory.ROOF_RATE, and the
+## deeper in the ground (cellar_depth) the colder, down to Inventory.DEEP_RATE at
+## Inventory.CELLAR_DEPTH; by its item's `keeps` too. The window of a chest shows it.
+func keep_rate(e: Dictionary) -> float:
 	var c: Vector3i = e.cell
-	var roofed: bool = world.chunk_at(c.x, c.z) != null and world.roof_level(c.x, c.z) > c.y
-	e.items.spoil(days, Inventory.spoil_rate(false, roofed) * Items.get_item(e.item).get("keeps", 1.0))
+	var keeps: float = Items.get_item(e.item).get("keeps", 1.0)
+	if world == null or world.chunk_at(c.x, c.z) == null or not covered(c):
+		return keeps
+	return Inventory.cellar_rate(cellar_depth(c)) * keeps
+
+
+## True when something keeps rain and sun off cell `c`: a cell over it (a roof, the vault
+## of a cave or a cellar) or a hatch over the pit it stands in, within twice
+## Inventory.CELLAR_DEPTH cells.
+func covered(c: Vector3i) -> bool:
+	if world.roof_level(c.x, c.z) > c.y:
+		return true
+	for y in range(c.y + 1, c.y + 1 + 2 * Inventory.CELLAR_DEPTH):
+		# A hatch of two cells by two names its north-west cell.
+		for d: Vector2i in [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+			var h := at(Vector3i(c.x + d.x, y, c.z + d.y))
+			if not h.is_empty() and Items.get_item(h.item).get("hatch", false):
+				return true
+	return false
+
+
+## How deep in the ground cell `c` lies, in cells up to Inventory.CELLAR_DEPTH: the earth
+## and rock over it (a cave's vault), or as high as the earth rises round it on two sides at
+## least, the walls of the pit or the room it stands in (the first cell that is not air each
+## way, within Inventory.CELLAR_ROOM cells). One side only is a slope or a cliff; a house's
+## walls are built, not earth.
+func cellar_depth(c: Vector3i) -> int:
+	var most := Inventory.CELLAR_DEPTH
+	var sides := []
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var high := 0
+		for k in range(1, Inventory.CELLAR_ROOM + 1):
+			var x := c.x + d.x * k
+			var z := c.z + d.y * k
+			if world.get_cell(x, c.y, z) != Mat.AIR:
+				high = world.earth_above(x, z, c.y - 1, most)
+				break
+		sides.append(high)
+	sides.sort()
+	return maxi(world.earth_above(c.x, c.z, c.y, most), sides[2])
 
 
 ## Rain catcher `e` gathers `delta` seconds of a rain of strength `rain` under the open

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/cellar_bin/bundle.yaml
+"[tools.cellar_bin.bundle]": "Ларь для погреба"
+
+# content/tools/cellar_bin/data/items.yaml
+"[tools.items.cellar_bin]": "Ларь для погреба"
+"[tools.items.cellar_bin.about]": "Дощатый ларь, обмазанный глиной, держит холод. Еда в нём хранится дольше, чем в сундуке, а дольше всего на дне глубокого погреба."
+
+# content/tools/cellar_bin/data/recipes.yaml
+"[tools.recipes.cellar_bin]": "Ларь для погреба"

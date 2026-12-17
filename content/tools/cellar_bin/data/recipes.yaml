@@ -1,0 +1,9 @@
+# Recipe of the "Cellar bin" bundle: planks ("Materials") plastered with raw clay ("Resources", soil) at the
+# workbench; Crafting level 2 (decision 202).
+- id: cellar_bin
+  title: "[tools.recipes.cellar_bin]"
+  makes: cellar_bin
+  level: 2
+  needs: {materials:planks: 8, resources:clay: 6}
+  at: workbench
+  time: 14
