@@ -560,7 +560,22 @@ static func _by_kind(known: Array) -> Array:
 	for i in known.size():
 		keyed.append([order.find(Items.category(known[i].makes)), i, known[i]])
 	keyed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
-	return keyed.map(func(k: Array) -> Dictionary: return k[2])
+	var out: Array = keyed.map(func(k: Array) -> Dictionary: return k[2])
+	# The dyes' recipes in the palette's order (by colour), in the places the dyes held.
+	var makes: Array = out.map(func(r: Dictionary) -> String: return r.makes)
+	var by_colour := Picture.dyes_in_order(makes)
+	var by_item := {}
+	for r: Dictionary in out:
+		if not by_item.has(r.makes):
+			by_item[r.makes] = []
+		by_item[r.makes].append(r)
+	var sorted := []
+	var used := {}
+	for m: String in by_colour:
+		var k: int = used.get(m, 0)
+		used[m] = k + 1
+		sorted.append(by_item[m][k])
+	return sorted
 
 
 ## _by_kind of `known`, kept while the recipes known are the same.
