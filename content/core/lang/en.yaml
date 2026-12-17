@@ -2090,7 +2090,7 @@
 "[satiety]": "Satiety"
 "[d]": "%s d."
 "[freshness_spoils_in_longer_in]": "Freshness: spoils in %s, longer in the cold and under a roof"
-"[food_keeps_x_longer]": "Food keeps ×%s longer"
+"[food_keeps_longer_here]": "Food keeps this many times longer here than in a chest in the open"
 "[health_n2]": "Health"
 "[golden_health_for_min]": "Golden health over the full bar for %d min: lost first"
 "[feels_warmer_for_min]": "The cold is felt less for %d min, never hotter than comfortable"
