@@ -26,6 +26,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Opens at | Depth | Era | Alternatives |
 |---|---|---|---|---|---|---|---|---|---|---|
+| Coral beads `materials:coral_beads` | Coral beads ×1 | Piece of coral ×6, Cord ×1 | — | hands | knife | 6 s | Craftsmanship 3 | 3 | 1. Primitive tools | — |
+| Coral pendant `materials:coral_pendant` | Coral pendant ×1 | Piece of coral ×2, Cord ×1 | — | hands | knife | 4 s | Craftsmanship 2 | 3 | 1. Primitive tools | — |
+| Coral on a stand `materials:table_coral` | Coral on a stand ×1 | Piece of coral ×3, Planks ×1 | — | hands | knife | 4 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Bandage `plants:bandage` | Bandage ×1 | Moss ×2, Fiber ×2 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Poultice `plants:poultice` | Poultice ×1 | Moss ×3, Bandage ×1 | — | Campfire (or Fireplace) | — | 4 s | Herbalism 1 | 2 | 0. Survival without tools | — |
 | Campfire `resources:campfire` | Campfire ×1 | Branch ×5, Fiber ×5 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |

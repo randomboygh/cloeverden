@@ -56,7 +56,10 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   `near_water`, `water_cover`: sedge on the banks), on still water (`grows: water`, `on_water`: water lilies on a
   lake's, a pond's or a swamp's shallows up to `water_depth` cells deep, not the sea's or a river's; biomes by the
   land past the lake's sea biome and beach, `shore_biome`; the client's `foliage._float` lays them flat, grass.gdshader
-  `lying`); a frame `across` cards wide is one kind, its first
+  `lying`); on the floor of the sea under water (`grows: seafloor`: corals on the reef of far islands, at most `water_depth`
+  cells under the surface, on the grounds `on` names; `Grass.on_floor`, `sea_floor_under`; `foliage._column` stands them
+  on the floor among the grass cards, hidden with «chunks: grass»; picked from the water's surface through
+  `Grass.floating`); a frame `across` cards wide is one kind, its first
   column, which `foliage._column` draws as that many cards by `Plants.ACROSS`; fairy rings of the plant with
   `rings` on the open grass, one in that share of the `RING_GRID` squares, `fairy_ring`, `in_ring`; a plant with
   `group_grid` only in groups, one at most per square that wide: big ones in a share `groves`, small ones in `groups`,

@@ -1255,10 +1255,11 @@ func _test_custom_plants() -> void:
 		var want: Array = []
 		for r: Array in Grass._rules:
 			var in_biomes: PackedByteArray = r[1]
-			if r[0] != Grass.WATER and (in_biomes.is_empty() or in_biomes[b] != 0):
+			if r[0] != Grass.WATER and r[0] != Grass.SEAFLOOR and (in_biomes.is_empty() or in_biomes[b] != 0):
 				want.append(r)
 		lists_ok = lists_ok and Grass._rules_in[b] == want
-	var anywhere: Array = Grass._rules.filter(func(r: Array) -> bool: return r[0] != Grass.WATER and (r[1] as PackedByteArray).is_empty())
+	var anywhere: Array = Grass._rules.filter(func(r: Array) -> bool: return r[0] != Grass.WATER and r[0] != Grass.SEAFLOOR \
+		and (r[1] as PackedByteArray).is_empty())
 	_check(lists_ok and Grass._rules_anywhere == anywhere, "each biome tries the plants that grow in it, in their order, and only those")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
@@ -1531,6 +1532,34 @@ func _test_islands() -> void:
 	_check(same, "an island is laid out the same by any window over it")
 	var sea := off.lay_out(x - 2, z - 2, 4, 4)
 	_check(sea.feature[10] == WorldGen.OCEAN, "a world without far islands has open sea there")
+	# A warm island's reef: coral floor in its shallows, corals on it picked from the water's surface.
+	var reef := Vector2i.ZERO
+	var found_reef := false
+	for isle: PackedFloat32Array in found:
+		if found_reef:
+			break
+		var l := gen.lay_out(int(isle[0]) - 48, int(isle[1]) - 48, 96, 96)
+		for j in l.tops.size():
+			if Mat.CORALS.has(l.tops[j]):
+				reef = Vector2i(int(isle[0]) - 48 + j % 96, int(isle[1]) - 48 + j / 96)
+				found_reef = true
+				break
+	_check(found_reef, "a warm far island has a coral reef in its shallows")
+	if not found_reef:
+		return
+	var key := WorldData.chunk_key(reef.x, reef.y) - Vector2i(1, 1)
+	gen.generate_area(key, key + Vector2i(3, 3))
+	var w: WorldData = gen.world
+	var picks := 0
+	var x0 := key.x * WorldData.CHUNK
+	var z0 := key.y * WorldData.CHUNK
+	for cz in range(z0, z0 + WorldData.CHUNK * 3):
+		for cx in range(x0, x0 + WorldData.CHUNK * 3):
+			var bits: int = w.water_col(cx, cz)
+			if bits != 0 and w.sea(cx, WorldData.top_level(bits), cz) \
+					and Grass.floating(w, cx, WorldData.top_level(bits), cz).has("materials:coral"):
+				picks += 1
+	_check(picks > 0, "corals on the reef floor are picked from the sea's surface (%d cells)" % picks)
 
 
 ## No snow lies all year on the hills of a hot land (a desert's), even where they rise

@@ -47,8 +47,8 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 ### Twins (6)
 
 - Traveller's note `resources:traveller_note`, Piece of a map `resources:treasure_map`
+- Coral beads `materials:coral_beads`, Shell beads `tools:shell_beads`, Amber pendant `tools:amber_pendant`
 - Cabbage white `animals:butterfly_white`, Brimstone `animals:butterfly_yellow`, Small tortoiseshell `animals:butterfly_orange`, Common blue `animals:butterfly_blue`, Purple emperor `animals:butterfly_purple`, Ladybird `animals:ladybird`, Stag beetle `animals:stag_beetle`, Rose chafer `animals:rose_chafer`, Grasshopper `animals:grasshopper`, Dragonfly `animals:dragonfly`
-- Shell beads `tools:shell_beads`, Amber pendant `tools:amber_pendant`
 - Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`
 - Wreath of wild flowers `plants:wild_wreath`, Flower wreath `plants:flower_wreath`
 - Thyme tea `plants:thyme_tea`, Mint tea `plants:mint_tea`
