@@ -166,6 +166,23 @@ pause and refitting after it (back from the background) stays under it. A system
   and out over `DREAM_OUT`; the moon «Go to sleep» —
   on the HUD's clock), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the top edge of the hotbar and of the weight panel, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
 
+**Photo mode** (backlog 2г item 28): `photo_mode.gd` (`PhotoMode`, made at its first use by `Hud.open_photo` in the
+HUD's layer beside it), opened by «Photo mode» in the pause menu after «Knowledge book» or the key `photo` (P,
+`keys.gd`); not over the death screen, asleep or behind the main menu. The HUD hides (`hud.visible`), the cursor frame
+too; the player stands still (`Main`: `playing` is false while `Hud.photo_on`) and the world goes on. The camera is let go
+of the player: `CameraRig.free_at`, the point the view follows (and turns round, `_eye`) instead of the player, moved by a
+finger or the mouse dragged over the world and by the walk keys, at most `REACH` (12 units) from the player, the screen
+kept within the chunks a phone builds round the player. It turns and tilts as the usual view and zooms through `ZOOMS`
+(pixel sizes, `CameraRig.target_height`; two fingers pinched, the wheel, ±); leaving puts back the turn, tilt and pixel
+size of before. A frame (`photo_frame.gdshader`, a rect over the whole screen drawn in the world's big pixels: polaroid
+with the season and day in its wide strip, film along the long sides, old photo — choosing it sets sepia while no filter
+is chosen —, vignette) and a filter (grade.gdshader `photo_filter`: black and white, sepia, warm). The shutter (Space,
+Enter) hides the buttons for a frame and reads the screen, frame and all, into a PNG (`photo_file.gd`: the browser
+downloads it, Android puts it into Pictures/<the game> through MediaStore, `AndroidFiles.to_pictures`, a computer into
+the system's Pictures/<the game>, else `user://photos`). A tap on the world hides and shows the buttons (H). Escape, the
+phone's back, P or the cross leave. Its keys reach nothing else. Review shots `photo-ui`, `photo-polaroid`,
+`photo-film`, `photo-old`, `photo-vignette`, `photo-bw`, `photo-shoot` (shot key `photo`).
+
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
 the crafting tab's recipe and by a finger (or the mouse) held still for `HotbarSlot.HOLD_MS` on a thing in the

@@ -121,6 +121,9 @@ var safe_clock := 0.0
 var _web := OS.has_feature("web")
 ## Screen-plane point the camera follows smoothly (see PixelView.screen_plane).
 var cam_target := Vector2.ZERO
+## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
+## player; Vector3.INF follows the player.
+var free_at := Vector3.INF
 ## The height (world units) the camera follows the player at: it eases after the feet more slowly than the camera
 ## glides across, so a step down or a jump does not jerk the whole picture (in the 3/4 view a drop moves the player
 ## down the screen, the same way as walking south: walking south off a bank into a river the picture lurched at the
@@ -912,8 +915,11 @@ func screen_of(p: Vector3) -> Vector2:
 	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
 
 
-## The point over the player the camera follows: the head's height off eye_y.
+## The point over the player the camera follows: the head's height off eye_y (the photo
+## mode's free point instead, free_at).
 func _eye() -> Vector3:
+	if free_at.is_finite():
+		return free_at
 	var p: Vector3 = game.player.position
 	return Vector3(p.x, (p.y if is_nan(eye_y) else eye_y) + 0.5, p.z)
 
@@ -944,6 +950,8 @@ func update(delta: float) -> void:
 	_glide(delta)
 	ease_eye(delta)
 	var target: Vector2 = PixelView.screen_plane(_eye()) + _reel(delta, player)
+	if free_at.is_finite():
+		target = PixelView.screen_plane(free_at)
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
 	var snapped := PixelView.snap_grid(cam_target)
 	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT

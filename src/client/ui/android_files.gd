@@ -64,18 +64,31 @@ static func downloads(folder: String) -> String:
 ## Copies file `from` (user:// or another path of the game's own) into the shared Downloads,
 ## folder `folder`, as `name`, through MediaStore; whether all of it was written.
 static func to_downloads(from: String, folder: String, name: String) -> bool:
+	return _to_shared(from, "android.provider.MediaStore$Downloads", "Download/%s/" % folder, name, MIME)
+
+
+## Copies picture `from` (a PNG of the game's own, the photo mode's) into the phone's shared
+## Pictures, folder `folder`, as `name`, through MediaStore, where the gallery shows it; whether
+## all of it was written.
+static func to_pictures(from: String, folder: String, name: String) -> bool:
+	return _to_shared(from, "android.provider.MediaStore$Images$Media", "Pictures/%s/" % folder, name, "image/png")
+
+
+## Copies file `from` into MediaStore collection `collection` (a class with getContentUri),
+## at `relative` (a RELATIVE_PATH), as `name` of type `mime`; whether all of it was written.
+static func _to_shared(from: String, collection: String, relative: String, name: String, mime: String) -> bool:
 	var resolver = _resolver()
 	if resolver == null:
 		return false
 	var values = JavaClassWrapper.wrap("android.content.ContentValues").ContentValues()
 	values.put("_display_name", name)
-	values.put("mime_type", MIME)
-	values.put("relative_path", "Download/%s/" % folder)
-	var place = JavaClassWrapper.wrap("android.provider.MediaStore$Downloads").getContentUri("external")
-	if _failed("the Downloads collection", place):
+	values.put("mime_type", mime)
+	values.put("relative_path", relative)
+	var place = JavaClassWrapper.wrap(collection).getContentUri("external")
+	if _failed("the shared collection", place):
 		return false
 	var uri = resolver.insert(place, values)
-	if _failed("a new file in the Downloads", uri):
+	if _failed("a new shared file", uri):
 		return false
 	var output = resolver.openOutputStream(uri)
 	if _failed("writing the new file", output):

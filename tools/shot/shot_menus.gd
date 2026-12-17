@@ -165,6 +165,29 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		main.hud.visible = false
 		await process_frame
 		await process_frame
+	if shot.has("photo"):
+		# The photo mode (PhotoMode): {frame, filter, zoom (a step of ZOOMS), move [x, z] world units
+		# of the free camera from the player, buttons false to hide them, shoot true to save its PNG}.
+		var p: Dictionary = shot.photo
+		main.hud.open_photo()
+		var ph = main.hud.photo
+		for i in int(p.get("frame", 0)):
+			ph.next_frame()
+		ph._set_filter(int(p.get("filter", ph.filter)))
+		if p.has("zoom"):
+			ph.zoom_by(int(p.zoom) - ph.zoom)
+		if p.has("move"):
+			main.view.free_at += Vector3(float(p.move[0]), 0.0, float(p.move[1]))
+		if not p.get("buttons", true):
+			ph._show_buttons(false)
+		if p.get("quiet", false):
+			ph._note_left = 0.01
+		for i in 40:
+			await process_frame
+		if p.get("shoot", false):
+			await ph.shoot()
+			for i in 20:
+				await process_frame
 	if not main.effects.lamps.is_empty():
 		# The lights set down light the world (their flicker clock is stopped above),
 		# and the drawn fire shadows make their maps, a few rows a frame.
