@@ -114,7 +114,8 @@ const AGAIN_AFTER := 8
 ## The novelties' cases besides their day (set against the forest's day) and night (against their day): [name, what
 ## the case changes]. A feature thread whose thing may cost a frame in a way the day or the night does not show (a
 ## wind, an effect held) adds its case here; one that told nothing over a few device runs leaves.
-const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}]]
+const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
+	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}]]

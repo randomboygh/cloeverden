@@ -61,6 +61,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -832,6 +833,14 @@ func _apply(c: Dictionary) -> bool:
 	for k: String in c.get("held", {}):
 		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
 		game.effects.hold_air(k, c.held[k])
+	if c.has("photo_filter"):
+		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
+		for f: Array in PhotoMode.FILTERS:
+			if f[0] == c.photo_filter:
+				var u := PhotoMode.look_uniforms(f[1])
+				u["photo_on"] = true
+				for k: String in u:
+					game.view.set_grade(k, u[k])
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
@@ -984,6 +993,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.every_frame = false
 	for k: String in c.get("held", {}):
 		game.effects.hold_air(k, -1.0)
+	if c.has("photo_filter"):
+		game.view.set_grade("photo_on", false)
 	if c.has("leave_out"):
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, false)
 	if _vsync >= 0:
