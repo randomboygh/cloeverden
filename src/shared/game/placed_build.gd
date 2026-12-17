@@ -216,6 +216,10 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	var inv = who.inventory
 	if territory != null and not territory.may(who, spot, "build"):
 		return false
+	# A crayfish trap (`night_catch`) catches in fresh water only: not set down in the sea's.
+	if item.get("night_catch", "") != "" and world.sea(spot.x, spot.y, spot.z):
+		who.nag("put", "[needs_fresh_water_not_the_sea]")
+		return false
 	if item.claims and territory != null and not territory.can_claim(who, spot):
 		return false
 	if not who.act("place"):
@@ -283,7 +287,7 @@ func take_up(who, e: Dictionary) -> bool:
 		Inventory.give_or_lay(who, e.wreath, 1)
 	for id: String in e.get("top", []):
 		if id != "":
-			Inventory.give_or_lay(who, id, 1)
+			Inventory.give_or_lay(who, taken_as(id), 1)
 	# A door or a window taken out of a wall leaves ghost blocks of the wall's in its hole
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}
@@ -331,7 +335,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
+		"top_since": e.get("top_since", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)

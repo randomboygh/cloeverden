@@ -288,6 +288,12 @@ func _raw() -> Dictionary:
 			if float(a.chance) < 0.5 and not Crafting.RECIPES.any(func(o: Dictionary) -> bool: return o.makes == a.item):
 				given[a.item] = "now and then on the side of %s" % r.title
 				by_luck[a.item] = true
+	# A crayfish trap set in water fills by itself over the nights (`night_catch`, wildlife_test plays it):
+	# given, unless the world gives it some other way too.
+	for it: String in Items.IDS:
+		var caught: String = Items.get_item(it).get("night_catch", "")
+		if caught != "":
+			given[Items.get_item(caught).get("id", caught)] = "what crawls into a %s at night" % Items.title(it)
 	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
 	for id: String in Items.washed_up():
 		given[id] = "washed up by a storm"

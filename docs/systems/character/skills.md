@@ -114,12 +114,13 @@ safe. Crafting: 1 the pumpkin lantern (autumn), the wind chime of shells, the in
 the insect case, dyes, bone glue, the bloomery, the fireplace, the tarred cloak, the pearl necklace, 4 the lantern, glow lamps, the laid table, 5 the
 large canvas and the gusli, 6 the copper ring, 7 the boat, 8 the composite bow, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea, 4 puffball powder, 6
-nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, baked pumpkin, roasted seeds, 2 stews and chowders, pastila, sunflower oil, 3 smoking and the marinade, 4 flatbread, beer wort,
+nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 1 salting, drying, brining, honey from combs, baked pumpkin, roasted seeds, boiled crayfish, 2 stews and chowders, pastila, sunflower oil, 3 smoking, the marinade and crayfish soup, 4 flatbread, beer wort,
 apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows. Gathering: 1 the door wreath and
 the spruce wreath (winter), 2 the spruce garland (winter).
-Gathering: 1 the wicker bag, bracelet, door wreath, 2 the grass cape and bast shoes, 3 the vase and flower frame.
+Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the vase with a bouquet, 2 the grass cape and
+bast shoes, 3 the vase and flower frame.
 Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture, 4 the sundial.
-Fishing 2 the trap, winter rod and ice auger; Hunting 2 the snare; Farming 2 compost, 4 the greenhouse. The character tab's hint names
+Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost, 4 the greenhouse. The character tab's hint names
 what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
 and how many more): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a

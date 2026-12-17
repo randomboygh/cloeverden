@@ -1059,6 +1059,14 @@ const SHOTS := {
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
 	"fish-trap-side": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
+	# Crayfish traps on the bottom of a lake a cell deep, turned different ways (a fish trap beside them to
+	# compare), the live and boiled crayfish lying on the bank; at dusk; grass hidden.
+	"crayfish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"put_wet": [["tools:crayfish_trap", 0], ["tools:crayfish_trap", 1], ["tools:fish_trap", 0]]},
+	"crayfish-items": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"drops": ["tools:crayfish", "tools:crayfish", "tools:boiled_crayfish", "tools:boiled_crayfish", "tools:crayfish_trap"]},
+	"crayfish-trap-dusk": {"time": 0.8, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "zoom": 2.0,
+		"put_wet": [["tools:crayfish_trap", 0], ["tools:crayfish_trap", 1], ["tools:crayfish_trap", 2]]},
 	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
 	"fire-calm": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 0.0, "wind": 0.0, "find": "meadow",
 		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},
@@ -1481,6 +1489,13 @@ const SHOTS := {
 	# brim and ribbon.
 	"straw-hat": {"time": 0.55, "season": 1, "weather": "clear", "place": "desert", "hide": ["chunks: grass"],
 		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "settings": {"pixel_scale": 4}},
+	# Wreaths and bouquets (queue 2г item 3): a wreath of wild flowers on the head, a vase of flowers fresh
+	# on one table and gone over on the other, picked wild flowers and a bouquet on the ground.
+	"bouquets": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"],
+		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals"], "face": "s", "zoom": 3.0,
+		"put": [["tools:table", [-3.0, -2.5], {"top": ["tools:table_vase", "", "", "tools:table_vase"]}],
+			["tools:table", [1.5, -2.5], {"top": ["tools:wilted_vase", "", "", "tools:wilted_vase"]}]],
+		"drops": ["plants:wild_flowers", "plants:bouquet", "plants:wild_flowers", "plants:bouquet"]},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the

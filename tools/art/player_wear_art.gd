@@ -49,6 +49,17 @@ const WREATH := [
 	"..3........3..",
 ]
 
+## A wreath of wild flowers: a thicker green band (tones 1, 2) set close with heads of three colours (3 red, 4
+## yellow, 5 violet), a few standing up over the hair.
+const WILD_WREATH := [
+	"..............",
+	"..............",
+	"...3..4..5....",
+	"...435345434..",
+	"..2414151413..",
+	"..5........4..",
+]
+
 ## A thin gold circlet round the head over the brow, a stone (the trim's tones) set in its middle
 ## in front (CIRCLET), the plain band from behind (CIRCLET_BACK).
 const CIRCLET := [
@@ -109,6 +120,7 @@ const SHAPES := {
 	"sun_hat": {"s": SUN_BRIM, "se": SUN_BRIM, "e": SUN_BRIM, "ne": SUN_BRIM, "n": SUN_BRIM},
 	"dome_hat": {"s": DOME, "se": DOME, "e": DOME, "ne": DOME, "n": DOME},
 	"wreath": {"s": WREATH, "se": WREATH, "e": WREATH, "ne": WREATH, "n": WREATH},
+	"wild_wreath": {"s": WILD_WREATH, "se": WILD_WREATH, "e": WILD_WREATH, "ne": WILD_WREATH, "n": WILD_WREATH},
 	"circlet": {"s": CIRCLET, "se": CIRCLET_SIDE, "e": CIRCLET_SIDE, "ne": CIRCLET_BACK, "n": CIRCLET_BACK},
 	# A kerchief over the top of the head, its hem on the forehead, knotted behind with the
 	# ends hanging.

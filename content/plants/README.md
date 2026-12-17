@@ -126,6 +126,10 @@ content/plants/
   wasp_nest/            "Wasp nest": now and then (`shaken_off`) falls off a broadleaf tree shaken by hand in leaf; its
                         swarm comes out as it lands and chases and stings one near (`wasp_stings`, Wasps) till its time
                         is out, unless one walks off or swims; empty, it is kindling (fuel); the swarm's buzz `wasps`
+  bouquets/             "Bouquets": a flower patch (wild or sown) cut gives wild flowers, which wilt in the bag in 2 days;
+                        a bouquet of them (fibre-tied) and a pied wreath of wild flowers for the head (gathering 0); a pot
+                        and a bouquet make the vase of flowers (gathering 1), which wilts on a table in 3 days (`wilts`)
+                        into the wilted vase; taken off the table it gives the pot back
   marinade/             "Marinade": meat and fish of "Animals" kept with vinegar instead of salt (cooking level 2)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
