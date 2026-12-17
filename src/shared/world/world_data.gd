@@ -18,6 +18,9 @@ var _patches := {}
 ## How many patches _patches holds (emptied whole past PATCHES_MOST).
 var _patch_count := 0
 const PATCHES_MOST := 4096
+## The traveller's chests buried where a piece of a map marks them (Treasure): column ->
+## true, dug up by whoever digs there first; saved with the world ("buried" of world.json).
+var buried := {}
 ## Corner bits of a slope mask: which corners of the cell's top are at full height.
 ## North is -z. FULL is a whole cube.
 const NW := 1

@@ -41,6 +41,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Treasure := preload("res://src/shared/game/treasure.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -92,6 +93,7 @@ const USES := {
 	"place": ["act_place", "[place_nearby]"], "plant": ["act_plant", "[plant_in_front]"],
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
 	"farm": ["act_plant", "[garden_farming_mode]"], "launch": ["act_place", "[launch_on_the_water]"], "off": ["take", "[take_off]"], "free": ["take", "[free_the_hand]"],
+	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 }
 
 var game
@@ -484,6 +486,10 @@ func _build_use() -> void:
 			game.net.request(Protocol.EAT, [_at])
 		elif Items.refills_to(id) != "":
 			game.net.request(Protocol.REFUEL, [_at])
+		elif Treasure.opens(id):
+			game.net.request(Protocol.OPEN, [_at])
+		elif Treasure.reads(id):
+			game.hud.open_note(taken_from.slots[_at].duplicate())
 		elif FarmMode.farms_with(id):
 			close()
 			game.farm.enter(id)
@@ -1288,7 +1294,7 @@ func _show_info(inv) -> void:
 			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" else ""]
+				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) else ""]
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
@@ -1312,6 +1318,10 @@ func _show_info(inv) -> void:
 	if refuel:
 		_show_use("refuel")
 		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
+	elif s != null and (Treasure.opens(s[0]) or Treasure.reads(s[0])):
+		# A bottle is opened, a note or a piece of a map read (Treasure).
+		_show_use("open" if Treasure.opens(s[0]) else "read")
+		_use.disabled = not mine and Treasure.opens(s[0])
 	else:
 		_show_use("wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
 		_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \

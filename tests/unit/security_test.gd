@@ -378,6 +378,7 @@ func _test_requests() -> void:
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
+	_test_requests_open()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	host = null
 	a = null
@@ -1730,3 +1731,22 @@ func _test_every_request_junk() -> void:
 	s.tick(0.1)
 	_check(r.handle([Protocol.EAT, seq + 1, ["x"]]) is Array, "the session goes on after it")
 	host.stop()
+
+
+## A bottle is opened only from the bag's own slots: no slot out of the bag, no slot that
+## holds nothing to open; a bottle opens into its note, map and empty bottle (Treasure).
+func _test_requests_open() -> void:
+	req._sparing_times.clear()
+	a.give("materials:tar", 1)
+	_check(req._rule(Protocol.OPEN, [999]) == null and req._rule(Protocol.OPEN, ["0"]) == null and req._rule(Protocol.OPEN, [-1]) == null,
+		"no opening of a slot out of the bag, or of no slot")
+	var tar: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "materials:tar")[0])
+	_check(req._rule(Protocol.OPEN, [tar]) == false and a.inventory.count("materials:tar") == 1, "tar is nothing to open")
+	a.inventory.remove("materials:tar", 1)
+	a.give("resources:message_bottle", 1)
+	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "resources:message_bottle")[0])
+	_check(req._rule(Protocol.OPEN, [i]) == true and a.inventory.count("resources:message_bottle") == 0
+		and a.inventory.count("resources:treasure_map") == 1 and a.inventory.count("resources:traveller_note") == 1,
+		"a bottle in the bag opens into its note and map")
+	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:glass_bottle"]:
+		a.inventory.remove(id, a.inventory.count(id))

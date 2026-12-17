@@ -36,6 +36,7 @@ const Currents := preload("res://src/shared/world/currents.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const Treasure := preload("res://src/shared/game/treasure.gd")
 
 ## The parts of world.json only a server writes and reads (ServerStore): the teams and the
 ## fights. Single player leaves them in the file as a server saved them (WA-020).
@@ -277,6 +278,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"herds": wildlife.herds_to_dict(),
 		"vessels": actions.vessels.to_list(),
 		"ice_holes": ice.to_saved(),
+		"buried": Treasure.to_saved(world),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 	}
@@ -321,6 +323,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		actions.vessels.from_list(meta.vessels)
 	if meta.get("ice_holes") is Array:
 		ice.from_saved(meta.ice_holes)
+	Treasure.from_saved(world, meta.get("buried"))
 	world.lights_from_list(meta.get("nature"))
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)

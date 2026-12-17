@@ -1598,6 +1598,32 @@ const ICONS := {
 	# The wide button of the inventory window, one picture for each thing it does (drawn
 	# white, shown dark on the amber button).
 	# Take in hand: a hand closing round a grip.
+	# Open: a bottle, its cork popped off over it (Treasure).
+	"act_open": [
+		"...a.a....",
+		"....a.....",
+		"...a.a....",
+		"....ww....",
+		"....ww....",
+		"...wwww...",
+		"..wwwwww..",
+		"..wwwwww..",
+		"..wwwwww..",
+		"..wwwwww..",
+	],
+	# Read: a sheet with lines of writing, its corner folded.
+	"act_read": [
+		".wwwwww...",
+		".w....ww..",
+		".w.ww.www.",
+		".w......w.",
+		".w.wwww.w.",
+		".w......w.",
+		".w.wwww.w.",
+		".w......w.",
+		".w.ww...w.",
+		".wwwwwwww.",
+	],
 	"act_take": [
 		"..w.w.w...",
 		"..w.w.w.w.",

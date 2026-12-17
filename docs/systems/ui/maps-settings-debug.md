@@ -12,6 +12,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
   a bell the player or a teammate rang (`Protocol.RANG`, `Main.bell_rang`) is a small bronze bell kept at the edge for its
   `bell_call` seconds, on the full map too — `call_at`, `draw_calls`, `BELL_MARK`;
+  a red cross for each piece of a map in the bag (Treasure.spots_in, set by Hud with the compass's check), kept at the
+  edge while beyond it, on the full map too — `set_treasure`, `draw_treasure`, `TREASURE`;
   the minimap turns with the camera, the way it looks always up (`turn`): the ground and the land are drawn as
   wide as the map's diagonal on layers turned round the middle, which the ground shader clips to the upright
   map (`place_turning`, uniforms `turn`, `pivot`, `plain`), the marks over them placed by `to_screen(..., turn)`;

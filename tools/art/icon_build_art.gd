@@ -100,6 +100,21 @@ const ART := {
 		"..aaaaaaaa..",
 		"............",
 	]],
+	# The traveller's little chest (resources/bottle): smaller than the chest, a brass lock.
+	"treasure_box": [["wood", "iron", "gold"], [
+		"............",
+		"............",
+		"...cddddb...",
+		"..cdccccbb..",
+		"..ccbbbbba..",
+		"..AAAkkAAA..",
+		"..cbbjkbba..",
+		"..cbbbbbba..",
+		"..bbbbbbaa..",
+		"...aaaaaa...",
+		"............",
+		"............",
+	]],
 	"cellar_bin": [["wood", "rawclay"], [
 		"............",
 		"............",
