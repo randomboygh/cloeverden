@@ -1,0 +1,43 @@
+# The dyes of the plants over ore (ideas 2г item 30, user picks 2В and «краски из всех пяти»), each of its plant
+# in the bundle of its ore in "Materials": blue-green of copperwort leaves, rust of rustwort leaves, slate of tinwort
+# blades, silver of silverweed leaves, gold of goldbloom flowers. Fields as for the dyes in content/plants/dyes.
+- id: dye_teal
+  title: "[plants.items.dye_teal]"
+  description: "[plants.items.dye_teal.about]"
+  weight: 0.1
+  stack: 10
+  icon: dye_teal
+  dye: ["#64b0a4", "#43877d", "#2a5c56"]
+  paint: ["#78e8d4", "#2cb4a0", "#147068"]
+- id: dye_rust
+  title: "[plants.items.dye_rust]"
+  description: "[plants.items.dye_rust.about]"
+  weight: 0.1
+  stack: 10
+  icon: dye_rust
+  dye: ["#c87444", "#9c522c", "#6c361c"]
+  paint: ["#f89058", "#d05a28", "#8c3418"]
+- id: dye_slate
+  title: "[plants.items.dye_slate]"
+  description: "[plants.items.dye_slate.about]"
+  weight: 0.1
+  stack: 10
+  icon: dye_slate
+  dye: ["#8c9eb4", "#68798f", "#475466"]
+  paint: ["#a8c0e0", "#7088b0", "#44587c"]
+- id: dye_silver
+  title: "[plants.items.dye_silver]"
+  description: "[plants.items.dye_silver.about]"
+  weight: 0.1
+  stack: 10
+  icon: dye_silver
+  dye: ["#dde2e8", "#b4bcc6", "#848c98"]
+  paint: ["#f4f8fc", "#c8d0dc", "#94a0b0"]
+- id: dye_gold
+  title: "[plants.items.dye_gold]"
+  description: "[plants.items.dye_gold.about]"
+  weight: 0.1
+  stack: 10
+  icon: dye_gold
+  dye: ["#ffc82c", "#d89412", "#9a620a"]
+  paint: ["#ffe050", "#ffb000", "#c87800"]

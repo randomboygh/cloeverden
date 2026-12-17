@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+
+# content/plants/ore_dyes/bundle.yaml
+"[plants.ore_dyes.bundle]": "Краски из рудных трав"
+
+# content/plants/ore_dyes/data/items.yaml
+"[plants.items.dye_teal]": "Бирюзовая краска"
+"[plants.items.dye_teal.about]": "Сварена из листьев медянки: красит одежду и бусы в бирюзовый."
+"[plants.items.dye_rust]": "Ржавая краска"
+"[plants.items.dye_rust.about]": "Сварена из листьев ржавницы: красит одежду и бусы в ржаво-рыжий."
+"[plants.items.dye_slate]": "Сизая краска"
+"[plants.items.dye_slate.about]": "Сварена из стеблей оловянки: красит одежду и бусы в сизый."
+"[plants.items.dye_silver]": "Серебристая краска"
+"[plants.items.dye_silver.about]": "Сварена из листьев серебрянки: красит одежду и бусы в серебристый."
+"[plants.items.dye_gold]": "Золотая краска"
+"[plants.items.dye_gold.about]": "Сварена из цветов златоцвета: красит одежду и бусы в золотой."
+
+# content/plants/ore_dyes/data/recipes.yaml
+"[plants.recipes.dye_teal]": "Бирюзовая краска"
+"[plants.recipes.dye_rust]": "Ржавая краска"
+"[plants.recipes.dye_slate]": "Сизая краска"
+"[plants.recipes.dye_silver]": "Серебристая краска"
+"[plants.recipes.dye_gold]": "Золотая краска"

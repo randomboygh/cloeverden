@@ -30,6 +30,7 @@ func run() -> void:
 	_test_pictured_shadow()
 	_test_bushes()
 	_test_custom_plants()
+	_test_over_ore()
 	_test_plant_tables()
 	_test_water_lilies()
 	_test_curious_plants()
@@ -983,6 +984,54 @@ func _woods() -> Dictionary:
 	return {"world": gen.world, "keys": keys}
 
 
+## The plants over ore (Plants.OVER_ORE: copperwort, rustwort) grow on grass only over a vein of their ore lying at
+## most their `ore_depth` under it, on about their `cover` of such cells, and stop showing once the vein is dug out.
+func _test_over_ore() -> void:
+	var cu := Mat.index("materials:copper_ore")
+	var fe := Mat.index("materials:iron_ore")
+	_check(Plants.BY_ID.has("materials:copperwort") and Plants.BY_ID.has("materials:rustwort") and cu >= 0 and fe >= 0,
+		"copperwort and rustwort are loaded with their ores")
+	var w: WorldData = _woods().world
+	var cells: Array[Vector3i] = []
+	for c: WorldData.Chunk in w.chunks.values():
+		if cells.size() >= 400:
+			break
+		for dz in 16:
+			for dx in 16:
+				var x: int = c.key.x * 16 + dx
+				var z: int = c.key.y * 16 + dz
+				var y := w.surface_y(x, z) - 1
+				if w.get_cell(x, y, z) != Mat.GRASS or w.get_cell(x, y - 6, z) != Mat.STONE or cells.size() >= 400:
+					continue
+				var bare := true
+				for k in range(1, 9):
+					bare = bare and w.get_cell(x, y - k, z) not in [cu, fe]
+				if bare:
+					cells.append(Vector3i(x, y, z))
+	_check(cells.size() == 400, "grass over stone to try: %d" % cells.size())
+	var none := true
+	for c: Vector3i in cells:
+		var on := Grass.plants_on(w, c.x, c.y, c.z)
+		none = none and not "materials:copperwort" in on and not "materials:rustwort" in on
+	_check(none, "no copperwort or rustwort grows where no ore is under it")
+	for c: Vector3i in cells:
+		w.set_cell(c.x, c.y - 6, c.z, cu)
+	var grown := 0
+	for c: Vector3i in cells:
+		if "materials:copperwort" in Grass.plants_on(w, c.x, c.y, c.z):
+			grown += 1
+	var cover: float = Plants.BY_ID["materials:copperwort"].cover
+	_check(absf(grown / 400.0 - cover) < 0.1, "copperwort grows on about its cover over copper: %d of 400" % grown)
+	for c: Vector3i in cells:
+		w.set_cell(c.x, c.y - 6, c.z, Mat.STONE)
+	var deep := 0
+	for c: Vector3i in cells:
+		w.set_cell(c.x, c.y - 12, c.z, cu)
+		if "materials:copperwort" in Grass.plants_on(w, c.x, c.y, c.z):
+			deep += 1
+	_check(deep == 0, "copper deeper than its ore_depth shows nothing: %d" % deep)
+
+
 func _test_bushes() -> void:
 	var w: WorldData = _woods().world
 	var kinds := {}
@@ -1240,6 +1289,9 @@ func _test_custom_plants() -> void:
 					seen[id] = true
 					# (One that comes up against trunks, honey fungus, stands there in the open too, as the mushrooms do.)
 					if c.cover <= 0.0 and Grass.trunk_way(w, x, y, z) != Vector3i.ZERO:
+						continue
+					# (One over ore, copperwort, grows on any grass over its vein, open or shaded, whatever its `grows`.)
+					if not c.get("over_ore", []).is_empty():
 						continue
 					if (c.grows == "shade" and not shaded) or (c.grows == "meadow" and shaded) \
 							or (c.grows == "woods" and not shaded and not Grass._near_crown(w, x, z)):

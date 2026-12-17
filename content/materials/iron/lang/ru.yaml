@@ -18,3 +18,12 @@
 # content/materials/iron/data/recipes.yaml
 "[materials.recipes.iron_bloom]": "Крица"
 "[materials.recipes.iron_bar]": "Железный слиток"
+
+
+# content/materials/iron/data/plants.yaml
+"[materials.plants.rustwort]": "Ржавница"
+
+# content/materials/iron/data/items.yaml (ore flowers)
+"[materials.items.rustwort]": "Ржавница"
+"[materials.items.rustwort_seeds]": "Семена ржавницы"
+"[materials.items.rustwort_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."

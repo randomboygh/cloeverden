@@ -19,3 +19,11 @@
 # content/materials/gold/data/recipes.yaml
 "[materials.recipes.gold_bar]": "Золотой слиток"
 "[materials.recipes.gold_block]": "Золотой блок"
+
+# content/materials/gold/data/plants.yaml
+"[materials.plants.goldbloom]": "Златоцвет"
+
+# content/materials/gold/data/items.yaml (ore flowers)
+"[materials.items.goldbloom]": "Златоцвет"
+"[materials.items.goldbloom_seeds]": "Семена златоцвета"
+"[materials.items.goldbloom_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."

@@ -15,3 +15,11 @@
 
 # content/materials/tin/data/recipes.yaml
 "[materials.recipes.tin_bar]": "Tin ingot"
+
+# content/materials/tin/data/plants.yaml
+"[materials.plants.tinwort]": "Tinwort"
+
+# content/materials/tin/data/items.yaml (ore flowers)
+"[materials.items.tinwort]": "Tinwort"
+"[materials.items.tinwort_seeds]": "Tinwort seeds"
+"[materials.items.tinwort_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."

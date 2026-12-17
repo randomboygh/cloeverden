@@ -323,6 +323,19 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.has("pond"):
 		# A fish pond dug by the player (backlog 2г item 18): places.pond.
 		places.pond(main.world, Vector3i((main.player.position / CELL).floor()), shot.pond)
+	if shot.has("ore_under"):
+		# Veins laid under the grass for the plants over ore (Grass._over_ore): [ore, x0, z0, x1, z1] each, the cells
+		# from the player, the ore 6 cells under each grass top of that square.
+		main.chunks.build_around()
+		var at := Vector3i((main.player.position / CELL).floor())
+		for v: Array in shot.ore_under:
+			var ore := Mat.index(v[0])
+			for z in range(at.z + int(v[2]), at.z + int(v[4]) + 1):
+				for x in range(at.x + int(v[1]), at.x + int(v[3]) + 1):
+					var y: int = main.world.surface_y(x, z) - 1
+					if main.world.get_cell(x, y, z) == Mat.GRASS:
+						main.world.set_cell(x, y - 6, z, ore)
+						main.actions.cell_changed.emit(Vector3i(x, y - 6, z))
 	if shot.has("plant"):
 		# Trees grown where they stand on the ground found: [species, cells east, cells south]
 		# of the player (natural ground, unlike a `clearing`).

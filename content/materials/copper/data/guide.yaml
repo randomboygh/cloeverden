@@ -1,0 +1,8 @@
+# The knowledge book's article on the plants over ore (copperwort here, the others in the bundles of their ores): open from
+# the start, so that they are looked for (fields as for the core's guide.yaml).
+- id: ore_flowers
+  title: "[materials.guide.ore_flowers]"
+  description: "[materials.guide.ore_flowers.about]"
+  order: 47
+  opens: start
+  item: copper_ore

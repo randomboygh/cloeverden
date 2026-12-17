@@ -1,0 +1,62 @@
+# Each dye is boiled as the dyes bundle's are: three portions of its leaves with a full waterskin in a clay pot on
+# the core's campfire, two portions of dye and the waterskin back empty.
+- id: dye_teal
+  title: "[plants.recipes.dye_teal]"
+  makes: dye_teal
+  skill: craft
+  level: 3
+  count: 2
+  needs: {materials:copperwort: 3, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: dye_rust
+  title: "[plants.recipes.dye_rust]"
+  makes: dye_rust
+  skill: craft
+  level: 3
+  count: 2
+  needs: {materials:rustwort: 3, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: dye_slate
+  title: "[plants.recipes.dye_slate]"
+  makes: dye_slate
+  skill: craft
+  level: 3
+  count: 2
+  needs: {materials:tinwort: 3, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: dye_silver
+  title: "[plants.recipes.dye_silver]"
+  makes: dye_silver
+  skill: craft
+  level: 3
+  count: 2
+  needs: {materials:silverweed: 3, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: dye_gold
+  title: "[plants.recipes.dye_gold]"
+  makes: dye_gold
+  skill: craft
+  level: 3
+  count: 2
+  needs: {materials:goldbloom: 3, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6

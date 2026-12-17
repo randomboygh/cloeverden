@@ -64,6 +64,8 @@ const GROW_NONE := 5
 const GROW_PLANT := 16
 ## Salt of the hash that tells which cells beside a trunk grow its mushrooms (at_trunk).
 const TRUNK_SALT := Vector3i(0, 4099, 0)
+## The same for the plants over ore (_over_ore).
+const ORE_SALT := Vector3i(0, 6151, 0)
 ## A stump holding more than this many cells round its middle (WorldData.trunk_hold) grows its mushrooms two cells
 ## off too (trunk_way).
 const THICK_STUMP := 1.5
@@ -404,8 +406,35 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 	if not Plants.CUSTOM.is_empty():
 		_custom(w, x, y, z, m, tier, by_water, out, rng, near)
 	if m == Mat.GRASS:
+		if not Plants.OVER_ORE.is_empty():
+			_over_ore(w, x, y, z, out, near)
 		_by_trunk(w, x, y, z, out, near)
 	return loaded(out)
+
+
+## The plants that grow only on grass over ore (Plants.OVER_ORE: copperwort over copper, rustwort over iron), added
+## to `out`: each on its `cover` of the cells with one of its ores at most its `ore_depth` cells under the top y, the
+## cells as they are now (dug out, the vein no longer shows). Rolled by the cell's own hash, not `rng`, so the other
+## plants of the cell stay where they were before these were loaded.
+static func _over_ore(w, x: int, y: int, z: int, out: Array[int], near: Around) -> void:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	var c = w.chunk_at(x, z)
+	if c == null:
+		return
+	var cells: PackedByteArray = c.cells
+	var col := ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)
+	for i in _ore_rules.size():
+		var r: Array = _ore_rules[i]
+		var h := hash(Vector3i(x, y, z) + ORE_SALT * (i + 1))
+		if float(h % 10007) / 10007.0 >= r[2] or not _in_biomes(w, x, z, r[5], near):
+			continue
+		var ores: PackedByteArray = r[3]
+		for k in range(maxi(0, y - r[4]), y):
+			var m: int = cells[(k << WorldData.LAYER_SHIFT) | col]
+			if m < ores.size() and ores[m] != 0:
+				out.append(CUSTOM + r[0] + (h >> 16) % r[1])
+				break
 
 
 ## The mushrooms beside a trunk (see at_trunk), added to `out` last, and the mods' own plants that come up against
@@ -679,6 +708,9 @@ static var _rules_biomes: Array = []
 static var _water_plants := false
 ## The farthest `near_water` of the mods' plants (see Around).
 static var _most_reach := 0
+## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
+## ores), ore_depth, its biomes].
+static var _ore_rules: Array[Array] = []
 
 
 static func _compile_custom() -> void:
@@ -687,9 +719,19 @@ static func _compile_custom() -> void:
 	_rules_biomes = Biomes.RECORDS
 	_water_plants = false
 	_most_reach = 0
+	_ore_rules = []
+	for t: Array in Plants.OVER_ORE:
+		var ores := PackedByteArray()
+		ores.resize(Mat.RECORDS.size())
+		for id: String in t[3]:
+			var m := Mat.index(id)
+			if m >= 0:
+				ores[m] = 1
+		_ore_rules.append([t[0], t[1], t[2], ores, t[4], t[5]])
 	for c: Dictionary in Plants.CUSTOM:
-		# A crop or a sapling grows only where it was sown (WorldData.fields), whatever its `grows`.
-		if c.kind != Plants.KINDS.CUSTOM:
+		# A crop or a sapling grows only where it was sown (WorldData.fields), whatever its `grows`; a plant over ore
+		# only there (_over_ore).
+		if c.kind != Plants.KINDS.CUSTOM or not c.get("over_ore", []).is_empty():
 			continue
 		_water_plants = _water_plants or c.grows == "water"
 		var in_biomes := PackedByteArray()
