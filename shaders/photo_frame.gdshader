@@ -44,14 +44,14 @@ void fragment() {
 		float y = q.y < band ? q.y : (q.y >= n.y - band ? n.y - 1.0 - q.y : -1.0);
 		if (y >= 0.0) {
 			c = vec4(FILM, 1.0);
-			float hole_h = max(2.0, floor(band * 0.45));
-			float hole_w = max(2.0, floor(band * 0.55));
+			float hole_h = max(2.0, floor(band * 0.5));
+			float hole_w = max(2.0, floor(band * 0.6));
 			float step = hole_w * 2.0;
 			float at = mod(q.x + floor(step * 0.25), step);
 			float top = floor((band - hole_h) * 0.5);
 			if (at < hole_w && y >= top && y < top + hole_h) {
-				// Rounded corners: the hole's corner pixels stay dark.
-				bool corner = (at == 0.0 || at == hole_w - 1.0) && (y == top || y == top + hole_h - 1.0);
+				// Rounded corners: the hole's corner pixels stay dark (on holes big enough to show it).
+				bool corner = hole_h >= 6.0 && (at == 0.0 || at == hole_w - 1.0) && (y == top || y == top + hole_h - 1.0);
 				if (!corner) {
 					c = vec4(HOLE, 1.0);
 				}
