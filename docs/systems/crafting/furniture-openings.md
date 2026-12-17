@@ -47,7 +47,13 @@ day each thing was first seen there (-1 not yet, stamped at the next look), in i
 thing's model (its item's `model`, as it lies on the ground) on the top, `_add_top_lamps` gives a lit one a flame and
 a light (`Effects.add_lamp`, as far as its `top_light`). Their models are drawn by
 `tools/art/voxel_furniture_art.gd` (called by `VoxelArt.prop`), the stone and iron pictures are VARIANTS of the
-wooden ones in `icon_build_art.gd`.
+wooden ones in `icon_build_art.gd`. **Carved figurines** (backlog 2г item 14, bundle `tools/figurines`): seven
+figurines (hare, duck, horse, figure, fox, deer, bear) carved by hand of a log with a knife, opening at Crafting 1 to
+7, are `on_table` things; their shelf (`figurine_shelf`, one cell, planks at the workbench) has `tabletop` 1 and
+`shelves` [9, 17]: the levels over it it bears things at too (`Placed.top_levels`; slots go level by level, the cells
+of the lowest first). A tap with a thing for a table in the hand sets it on the lowest free slot of the cell, else
+takes back (or lights) the highest thing there (`Placed.top_slot_for`, also for the hint, `Gathering.top_action`).
+Their models are drawn by `tools/art/voxel_figurine_art.gd` (side views as letter rows, each of its own wood).
 
 **Snowman** (2026-11-23; the bundle `plants/snowman`) — furniture on one cell rolled by hand from snow (6),
 branches (2), charcoal and a carrot. It is not a voxel model but a flat picture (the item's `picture`:

@@ -144,6 +144,18 @@ static func rest_of(id: String) -> int:
 	return ON_GROUND
 
 
+## The voxel levels item `item` bears things at, lowest first: its `tabletop` and its `shelves`; [] for none.
+static func top_levels(item: String) -> Array:
+	var rec := Items.get_item(item)
+	var top: int = rec.get("tabletop", 0)
+	if top <= 0:
+		return []
+	var levels: Array = [top]
+	for y in rec.get("shelves", []):
+		levels.append(int(y))
+	return levels
+
+
 ## The cells a side of the square thing `item` (an item id with a `prop`) takes.
 static func size_of(item: String) -> int:
 	return sizes.get(Items.get_item(item).get("prop", "none"), 2)

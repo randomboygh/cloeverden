@@ -1,0 +1,33 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/figurines/bundle.yaml
+"[tools.figurines.bundle]": "Carved figurines"
+
+# content/tools/figurines/data/items.yaml
+"[tools.items.figurine_hare]": "Carved hare"
+"[tools.items.figurine_hare.about]": "A little hare carved of lime wood, its long ears laid back. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_duck]": "Carved duck"
+"[tools.items.figurine_duck.about]": "A plump wooden duck with a burnt-in eye. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_horse]": "Carved horse"
+"[tools.items.figurine_horse.about]": "A wooden horse with a dark mane, like an old toy. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_person]": "Carved figure"
+"[tools.items.figurine_person.about]": "A small carved person in a belted shirt. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_fox]": "Carved fox"
+"[tools.items.figurine_fox.about]": "A wooden fox with a bushy tail. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_deer]": "Carved deer"
+"[tools.items.figurine_deer.about]": "A wooden deer with branching antlers. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_bear]": "Carved bear"
+"[tools.items.figurine_bear.about]": "A heavy wooden bear, the hardest of the figurines to carve. Hold it and touch a table or a figurine shelf to stand it there."
+"[tools.items.figurine_shelf]": "Figurine shelf"
+"[tools.items.figurine_shelf.about]": "A small open shelf of planks with three boards. Hold a figurine or another small thing and touch the shelf to stand it there."
+
+# content/tools/figurines/data/recipes.yaml
+"[tools.recipes.figurine_hare]": "Carved hare"
+"[tools.recipes.figurine_duck]": "Carved duck"
+"[tools.recipes.figurine_horse]": "Carved horse"
+"[tools.recipes.figurine_person]": "Carved figure"
+"[tools.recipes.figurine_fox]": "Carved fox"
+"[tools.recipes.figurine_deer]": "Carved deer"
+"[tools.recipes.figurine_bear]": "Carved bear"
+"[tools.recipes.figurine_shelf]": "Figurine shelf"

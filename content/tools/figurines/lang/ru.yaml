@@ -1,0 +1,33 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/figurines/bundle.yaml
+"[tools.figurines.bundle]": "Резные фигурки"
+
+# content/tools/figurines/data/items.yaml
+"[tools.items.figurine_hare]": "Резной заяц"
+"[tools.items.figurine_hare.about]": "Маленький заяц из липы, уши прижаты к спине. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_duck]": "Резная утка"
+"[tools.items.figurine_duck.about]": "Пухлая деревянная утка с выжженным глазом. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_horse]": "Резной конёк"
+"[tools.items.figurine_horse.about]": "Деревянный конёк с тёмной гривой, как старинная игрушка. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_person]": "Резной человечек"
+"[tools.items.figurine_person.about]": "Маленький резной человечек в подпоясанной рубахе. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_fox]": "Резная лиса"
+"[tools.items.figurine_fox.about]": "Деревянная лиса с пушистым хвостом. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_deer]": "Резной олень"
+"[tools.items.figurine_deer.about]": "Деревянный олень с ветвистыми рогами. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_bear]": "Резной медведь"
+"[tools.items.figurine_bear.about]": "Тяжёлый деревянный медведь, самая трудная из фигурок. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.figurine_shelf]": "Полка для фигурок"
+"[tools.items.figurine_shelf.about]": "Небольшая открытая полка из досок на три яруса. Возьмите фигурку или другую мелочь в руку и коснитесь полки, чтобы поставить её туда."
+
+# content/tools/figurines/data/recipes.yaml
+"[tools.recipes.figurine_hare]": "Резной заяц"
+"[tools.recipes.figurine_duck]": "Резная утка"
+"[tools.recipes.figurine_horse]": "Резной конёк"
+"[tools.recipes.figurine_person]": "Резной человечек"
+"[tools.recipes.figurine_fox]": "Резная лиса"
+"[tools.recipes.figurine_deer]": "Резной олень"
+"[tools.recipes.figurine_bear]": "Резной медведь"
+"[tools.recipes.figurine_shelf]": "Полка для фигурок"
