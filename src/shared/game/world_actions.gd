@@ -304,7 +304,7 @@ func _tree_in_reach(who, col: Vector2i) -> bool:
 
 ## What the action button would do in front of `who` now (see act_in_front), changing
 ## nothing, for its label: "build" (the blueprint), "place", "plant", "fish", "pan" (a gold pan washes), "ice" (a hole cut), "drink", "fill" (a vessel at the
-## water), "shoot", "hit" (a player or an animal there), "take" (a beast's body, body_ahead), "till", "water", "reap" (farming,
+## water), "shoot", "hit" (a player or an animal there), "take" (a beast's body, body_ahead), "till", "water", "weed", "reap" (farming,
 ## front_farm), "chop", "gather" (a tree or a bush), "mow", "dig", or "" for a swing at
 ## the air.
 func front_kind(who) -> String:

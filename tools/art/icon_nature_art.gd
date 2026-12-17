@@ -1431,6 +1431,21 @@ const ART := {
 		"..aaaaaaaa..",
 		"............",
 	]],
+	# Weeds pulled from a bed (plants/weeds): two yellow heads over toothed leaves, the root with a clod of earth.
+	"weeds": [["leaf", "yellow", "soil"], [
+		"............",
+		"..fg....gf..",
+		"..ef.c..fe..",
+		"...b.cc.b...",
+		".cb.bcbb.bc.",
+		".bcb.bbcbcb.",
+		"..bcbbbcb...",
+		"...abbba....",
+		"....jbk.....",
+		"...jkajk....",
+		"....i.i.....",
+		"............",
+	]],
 	"compost": [["soil", "leaf", "straw"], [
 		"............",
 		"............",

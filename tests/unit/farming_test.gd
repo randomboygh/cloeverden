@@ -10,7 +10,9 @@ extends "res://tests/unit/test_case.gd"
 ## ground (both unwatered), spores in the shade of the crowns; a bed the birds pecked gives
 ## less when reaped and keeps the mark in a chunk's save; under a greenhouse crops are
 ## sown and grow in winter at its share of their pace, faster in summer, and rain stays off;
-## two ripe flowers of colours that cross, side by side and watered, make a third.
+## two ripe flowers of colours that cross, side by side and watered, make a third;
+## weeds come up on beds by themselves, slow the crop as they grow, die in winter, stay when
+## the crop is reaped and in a chunk's save, and are weeded by hand or with a hoe for weeds.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -40,6 +42,7 @@ func run() -> void:
 	_test_giants()
 	_test_crossing()
 	_test_pecked()
+	_test_weeds()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -51,7 +54,10 @@ func _world() -> Array:
 			w.set_cell(x, 1, z, Mat.GRASS)
 	var clock := Clock.new()
 	clock.season = 1
-	var actions := WorldActions.new(w, clock, Rules.new())
+	var rules := Rules.new()
+	# Weeds come up at random: the tests that count days keep them off (_test_weeds turns them on).
+	rules.weeds = false
+	var actions := WorldActions.new(w, clock, rules)
 	var who := Who.new()
 	who.position = Vector3(10.5, 2.0, 10.5) * WorldData.CELL
 	return [w, clock, actions, who]
@@ -834,7 +840,7 @@ func _test_fertilise() -> void:
 func _test_sown_wild() -> void:
 	for id: String in Plants.BY_ID:
 		var p: Dictionary = Plants.BY_ID[id]
-		if p.kind in [Plants.KINDS.CROP, Plants.KINDS.SAPLING, Plants.KINDS.TUFT, Plants.KINDS.EARS] or id == "plants:flax":
+		if p.kind in [Plants.KINDS.CROP, Plants.KINDS.SAPLING, Plants.KINDS.TUFT, Plants.KINDS.EARS, Plants.KINDS.WEED] or id == "plants:flax":
 			continue
 		if p.gives.keys().any(func(item: String) -> bool: return Plants.is_crop(Items.get_item(item).get("crop", ""))):
 			continue
@@ -1107,3 +1113,82 @@ func _test_pecked() -> void:
 				got[i] += WorldActions.count(d) if d[0] == GRAIN else 0
 	_check(got[1] > 0 and got[1] < got[0] * 0.75 and got[1] > got[0] * 0.25,
 		"pecked beds give about half the grain: %d against %d" % [got[1], got[0]])
+
+
+func _test_weeds() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	actions.rules.weeds = true
+	var weed: Dictionary = Plants.BY_ID.get(Plants.WEED, {})
+	_check(not weed.is_empty() and weed.get("slows", 1.0) < 1.0 and weed.get("sprouts", 0.0) > 0.0,
+		"the weeds bundle gives a plant of kind weed that slows crops")
+	if weed.is_empty():
+		return
+	var beds: Array[Vector3i] = []
+	who.item = "tools:stone_hoe"
+	for x in range(8, 13):
+		var c := Vector3i(x, 1, 8)
+		actions.dig_at(who, c, Vector3i.UP)
+		beds.append(c)
+	var bed := beds[2]
+	actions.grow_fields(0.0, 0.0)
+	_check(WorldActions.weeds_of(w.field_at(bed)) == 0.0, "a bed just tilled has no weeds")
+	actions.grow_fields(40.0, 0.0)
+	var weedy := 0
+	for c in beds:
+		weedy += 1 if actions.can_weed(c) else 0
+	_check(weedy == beds.size(), "weeds come up by themselves on empty beds: %d of %d" % [weedy, beds.size()])
+	_check(WorldActions.weed_pace(w.field_at(bed)) == 1.0, "a sprout of weeds does not slow a crop yet")
+	actions.grow_fields(weed.grow_days, 0.0)
+	_check(Plants.ripe(Plants.WEED, WorldActions.weeds_of(w.field_at(bed)))
+		and is_equal_approx(WorldActions.weed_pace(w.field_at(bed)), weed.slows), "grown weeds slow a crop to their `slows`")
+	# Sown under grown weeds, a crop grows at their pace; the weeds stay with the seed.
+	who.inventory.add(GRAIN, 5)
+	actions.plant_at(who, GRAIN, bed)
+	actions.wet(bed, clock.now() + 100.0)
+	actions.grow_fields(1.0, 0.0)
+	_check(actions.crop_on(bed) == WHEAT and is_equal_approx(w.field_at(bed)[1], weed.slows),
+		"wheat under grown weeds grows %.2f days in one: %s" % [weed.slows, w.field_at(bed)])
+	var rng := RandomNumberGenerator.new()
+	_check(Foliage._weeds(PackedFloat32Array(), bed.x, bed.y, bed.z, w.field_at(bed), rng) == 3,
+		"grown weeds are drawn as three cards between the crop's rows")
+	# The action button weeds; bare hands pull the grown weeds for what they give, the crop stays.
+	who.item = ""
+	who.position = (Vector3(bed) + Vector3(0.5, 1.0, 1.5)) * WorldData.CELL
+	who.facing = Vector2i(0, -1)
+	var kind := actions.front_kind(who)
+	w.drops.clear()
+	var done := actions.dig_at(who, bed, Vector3i.UP)
+	var got := 0
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			got += WorldActions.count(d) if d[0] == "plants:weeds" else 0
+	_check(done.has("swing") and not actions.can_weed(bed) and actions.crop_on(bed) == WHEAT and got >= 1,
+		"hands weed a bed: %d weeds on it, the wheat stays (button: %s)" % [got, kind])
+	# A hoe weeds too; young weeds give nothing.
+	var young := beds[0]
+	var f: Array = w.field_at(young)
+	f[8] = WorldActions.WEED_START
+	who.item = "tools:stone_hoe"
+	w.drops.clear()
+	_check(actions.dig_at(who, young, Vector3i.UP).has("swing") and not actions.can_weed(young) and w.drops.is_empty(),
+		"a hoe weeds a bed; young weeds give nothing")
+	# Reaping leaves the weeds; the chunk keeps them; winter takes them.
+	actions.grow_fields(40.0, 0.0)
+	actions.wet(bed, clock.now() + 100.0)
+	actions.grow_fields(Plants.BY_ID[WHEAT].grow_days * 3.0, 0.0)
+	_check(actions.ripe_at(bed) and actions.can_weed(bed), "the wheat ripens among new weeds")
+	who.item = ""
+	_check(actions.front_kind(who) == "reap", "the action button reaps a ripe crop among weeds first")
+	actions.dig_at(who, bed, Vector3i.UP)
+	_check(actions.crop_on(bed) == "" and actions.can_weed(bed), "hands reap a ripe crop first and leave the weeds on the bed")
+	var copy := WorldData.new(16, Vector2i(32, 32))
+	var key := WorldData.chunk_key(bed.x, bed.z)
+	_check(copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key))))
+		and WorldActions.weeds_of(copy.field_at(bed)) == WorldActions.weeds_of(w.field_at(bed)), "the chunk keeps the weeds")
+	clock.season = Clock.WINTER
+	actions.grow_fields(0.1, 0.0)
+	_check(not actions.can_weed(bed) and Mat.is_bed(w.get_cell(bed.x, bed.y, bed.z)), "winter takes the weeds, the bed stays")
