@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 537)
+## Items (`items`, 543)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -51,11 +51,17 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:currant` | Currant | Food |  | `plants/currant` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:currant_bush` | Currant bush | Planting |  | `plants/currant` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:fern_seeds` | Fern spores | Planting | Fine brown dust from under the fronds. Sow it on a bed or right on the grass in spring. | `plants/fern` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:grass_seeds` | Herb seeds | Planting |  | `plants/grass` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:grass_seeds` | Herb seeds | Planting |  | `plants/grass` | 0. Survival without tools | 1 / 9 | ok |
 | `plants:sedge_seeds` | Sedge seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:tall_grass_seeds` | Tall grass seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:herbs_seeds` | Meadow herb seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:flowers_seeds` | Flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:flowers_seeds` | Yellow flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:flowers_seeds_white` | White flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 4 / 2 | ok |
+| `plants:flowers_seeds_red` | Red flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 4 / 3 | ok |
+| `plants:flowers_seeds_pink` | Pink flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 1 | ok |
+| `plants:flowers_seeds_orange` | Orange flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 1 | ok |
+| `plants:flowers_seeds_violet` | Violet flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 1 | ok |
+| `plants:flowers_seeds_blue` | Blue flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:carrot_seeds` | Carrot seeds | Planting | Small ribbed seeds. Sow them on a bed in spring. | `plants/carrot` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:carrot` | Carrot | Food | A sweet orange root. | `plants/carrot` | 0. Survival without tools | 1 / 20 | ok |
 | `plants:juniper_bush` | Juniper bush | Planting |  | `plants/juniper` | 1. Primitive tools | 1 / 1 | ok |
@@ -445,7 +451,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:table_vase` | Vase of flowers | Decor | A blue vase with field flowers. Set it on a table. | `tools/tableware` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:table_candle` | Candlestick | Decor | An iron candlestick with a candle. Set it on a table; a tap lights it or puts it out. | `tools/tableware` | 5. Iron | 0 / 1 | ok |
 | `tools:wilted_vase` | Wilted flowers | Decor | A vase whose flowers have wilted. Take it off the table to get the pot back. | `tools/tableware` | 3. Pottery and early metalworking | 1 / 1 | ok |
-| `plants:wild_flowers` | Wild flowers | Materials | Picked on a flower patch. Tie them into a bouquet or a wreath before they wilt. | `plants/bouquets` | 0. Survival without tools | 1 / 4 | ok |
+| `plants:wild_flowers` | Wild flowers | Materials | Picked on a flower patch. Tie them into a bouquet or a wreath before they wilt. | `plants/bouquets` | 0. Survival without tools | 1 / 10 | ok |
 | `plants:bouquet` | Bouquet | Materials | Wild flowers tied with fibre. Put it in a pot for a vase on a table; it wilts in a few days. | `plants/bouquets` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:wild_wreath` | Wreath of wild flowers | Clothes and bags | A bright wreath of wild flowers. Only for beauty. | `plants/bouquets` | 0. Survival without tools | 0 / 1 | warnings: 1 |
 | `plants:grain` | Seed | Planting |  | `plants/ears` | 0. Survival without tools | 1 / 6 | ok |
@@ -1084,7 +1090,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:banana` | Banana |  |  | `plants/banana` | 3 / 2 | ok |
 | `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 5 | ok |
 
-## Plants (`plants`, 79)
+## Plants (`plants`, 85)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1100,13 +1106,19 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_fern` | Fern | crop |  | `plants/fern` | 2 / 1 | ok |
 | `plants:tuft` | Grass | tuft |  | `plants/grass` | 1 / 2 | ok |
 | `plants:tall_grass` | Tall grass | tall_grass |  | `plants/grass`; patches: `plants/turnip` | 3 / 1 | ok |
-| `plants:flowers` | Flowers | flowers |  | `plants/grass`; patches: `plants/peas`, `plants/bouquets` | 4 / 2 | ok |
+| `plants:flowers` | Flowers | flowers |  | `plants/grass`; patches: `plants/peas`, `plants/bouquets` | 6 / 2 | ok |
 | `plants:herbs` | Herbs | herbs |  | `plants/grass`; patches: `plants/carrot` | 3 / 0 | ok |
 | `plants:sedge` | Sedge | custom |  | `plants/grass` | 2 / 0 | ok |
 | `plants:sown_sedge` | Sedge | crop |  | `plants/grass` | 2 / 1 | ok |
 | `plants:sown_tall_grass` | Tall grass | crop |  | `plants/grass` | 2 / 1 | ok |
 | `plants:sown_herbs` | Herbs | crop |  | `plants/grass` | 2 / 1 | ok |
-| `plants:sown_flowers` | Flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 1 | ok |
+| `plants:sown_flowers` | Yellow flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 2 | ok |
+| `plants:sown_flowers_white` | White flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 3 | ok |
+| `plants:sown_flowers_red` | Red flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 7 / 1 | ok |
+| `plants:sown_flowers_pink` | Pink flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 5 / 2 | ok |
+| `plants:sown_flowers_orange` | Orange flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 3 | ok |
+| `plants:sown_flowers_violet` | Violet flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 5 / 2 | ok |
+| `plants:sown_flowers_blue` | Blue flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 2 | ok |
 | `plants:carrot` | Carrot | crop |  | `plants/carrot` | 3 / 1 | ok |
 | `plants:giant_carrot` | Giant carrot | giant |  | `plants/carrot` | 2 / 1 | ok |
 | `plants:madder` | Madder | custom |  | `plants/madder` | 5 / 0 | ok |
@@ -1203,17 +1215,17 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `biomes:alpine_meadow` | Alpine meadow | alpine |  | `biomes/alpine_meadow` | 4 / 6 | ok |
+| `biomes:alpine_meadow` | Alpine meadow | alpine |  | `biomes/alpine_meadow` | 4 / 7 | ok |
 | `biomes:beach` | Shore | beach |  | `biomes/beach` | 0 / 3 | ok |
-| `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 9 / 20 | ok |
+| `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 9 / 21 | ok |
 | `biomes:cave` | Cave | cave |  | `biomes/cave` | 0 / 0 | ok |
 | `biomes:crystal_cave` | Crystal cave | cave |  | `biomes/crystal_cave` | 1 / 0 | ok |
 | `biomes:deep_cave` | Deep cave | cave |  | `biomes/deep_cave` | 2 / 0 | ok |
 | `biomes:desert` | Desert | climate |  | `biomes/desert` | 2 / 4 | ok |
 | `biomes:flooded_cave` | Flooded cave | cave |  | `biomes/flooded_cave` | 0 / 0 | ok |
-| `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 6 / 14 | ok |
+| `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 6 / 15 | ok |
 | `biomes:forest` | Forest | climate |  | `biomes/forest` | 11 / 23 | ok |
-| `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 18 | ok |
+| `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 19 | ok |
 | `biomes:glacier` | Glacier | glacier |  | `biomes/glacier` | 0 / 3 | ok |
 | `biomes:ice_waste` | Ice waste | climate |  | `biomes/ice_waste` | 0 / 2 | ok |
 | `biomes:jungle` | Jungle | climate |  | `biomes/jungle` | 6 / 6 | ok |
@@ -1230,9 +1242,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 5 | ok |
 | `biomes:rocky_desert` | Rocky desert | climate |  | `biomes/rocky_desert` | 1 / 1 | ok |
 | `biomes:salt_flat` | Salt flat | climate |  | `biomes/salt_flat` | 0 / 2 | ok |
-| `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 7 | ok |
+| `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 8 | ok |
 | `biomes:sea` | Sea | sea |  | `biomes/sea` | 0 / 1 | ok |
-| `biomes:steppe` | Steppe | climate |  | `biomes/steppe` | 2 / 12 | ok |
+| `biomes:steppe` | Steppe | climate |  | `biomes/steppe` | 2 / 13 | ok |
 | `biomes:stony_tundra` | Stony tundra | climate |  | `biomes/stony_tundra` | 3 / 3 | ok |
 | `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 13 | ok |
 | `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 18 | ok |
@@ -1348,7 +1360,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 35)
+## Knowledge book articles (`guide`, 36)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1394,6 +1406,7 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your own stamina and your tool wears; you learn the skill of the work, and what it gives goes as usual. Press it again to stop. | `core` | 1 / 0 | ok |
 | `core:cellar` | Cellar |  | Food keeps longer in a chest under a roof, and longer still in the cold of the ground: dig a pit, set a chest at its bottom and close it with a hatch. The deeper, the colder, up to five times longer at six cells down. A cave keeps food too; in winter everything keeps longer. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
+| `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |
 | `resources:message_bottle` | Message in a bottle |  | Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first. | `resources/bottle` | 1 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
 | `animals:fish_hours` | Fish bite in their hours |  | Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish bites five times more seldom. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it. | `animals/fish` | 1 / 0 | ok |
