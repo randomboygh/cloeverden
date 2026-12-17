@@ -366,6 +366,10 @@ func _novelty_cases() -> Array:
 	out.append(_case("new", "novelties", "novelties, day: all left out", "novelties", {"leave_out": ids}))
 	for id: String in ids:
 		out.append(_case("new", "novelties", "novelties, day: %s left out" % id, "novelties", {"leave_out": [id]}))
+	# The coral reef of a far island (its corals stand among the grass cards): against the forest's day, then with
+	# the grass and the corals hidden, against it.
+	out.append(_case("new", "places", "coral reef, day", "reef", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "coral reef, day: grass and corals hidden", "reef", {"hide": ["chunks: grass"]}))
 	if not _cheats:
 		return out
 	for n: Array in NOVELTIES:

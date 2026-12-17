@@ -209,7 +209,9 @@ together now). The runs:
   straw, the figurines' shelf; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
-  costs), the novelties in a storm's wind (`BenchPlans.NOVELTIES`); then their night, against their day, each light
+  costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
+  its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
+  (`BenchPlans.NOVELTIES`); then their night, against their day, each light
   left out in turn and the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`), against their night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
   lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.

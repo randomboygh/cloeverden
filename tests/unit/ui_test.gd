@@ -271,7 +271,7 @@ func _test_bench_kinds() -> void:
 		and names.call(water).has("moon's path on water hidden") and names.call(water).has("water effects off"),
 		"the water's run times the lake by day, then at night with each of what may cost there off: %s" % [names.call(water)])
 	# The novelties (the run «Новинки», the user's ask 2026-12-17): their day and night, all of them left out, then each
-	# kind of thing in turn, so the one that costs is found however many came at once.
+	# kind of thing in turn, so the one that costs is found however many came at once; a far island's coral reef.
 	var new: Array = plan_of.call(["new"])
 	var nn: Array = names.call(new)
 	var kinds_of := {}
@@ -280,7 +280,8 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place == "novelties")
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef"])
+		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
 	# The base timed again every few cases set against it, at its place by day.

@@ -7,7 +7,7 @@
 # is still what its name says (a change of the generator moves them: look for them again with tools/map.gd).
 
 seed: 14
-settings: {size: 1, water: 1, mountains: 1, rivers: 1, biomes: 1, caves: 0, relief: 1, climate: 1, cave_shape: 2, landscape: 1, slopes: 1, shores: 1}
+settings: {size: 1, water: 1, mountains: 1, rivers: 1, biomes: 1, caves: 0, relief: 1, climate: 1, cave_shape: 2, landscape: 1, slopes: 1, shores: 1, islands: 1}
 # Where the player comes in: the meadow (the run times the building of the world on its way to the forest).
 spawn: [776, 72]
 # The places of the cases, each a dry column where the player stands, the camera looking north as it comes:
@@ -16,7 +16,8 @@ spawn: [776, 72]
 # the edge of a birch grove; the field, a campfire burning in the middle of a field of ears in a clearing of
 # the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`); the
 # town, rows of things placed in a clearing of a wood on a gentle hill (`town`); the novelties, the latest things of
-# the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»).
+# the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»); the reef, the beach of a
+# warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»).
 places:
   forest: [784, -96]
   meadow: [776, 72]
@@ -26,6 +27,7 @@ places:
   field: [768, 294]
   town: [1080, 262]
   novelties: [1080, 16]
+  reef: [148, 852]
 # The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
 # the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:
