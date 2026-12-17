@@ -15,7 +15,8 @@ spawn: [776, 72]
 # south shore, the lake to the north; the sea, an inlet of it north and west; the fire, a campfire burning at
 # the edge of a birch grove; the field, a campfire burning in the middle of a field of ears in a clearing of
 # the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`); the
-# town, rows of things placed in a clearing of a wood on a gentle hill (`town`).
+# town, rows of things placed in a clearing of a wood on a gentle hill (`town`); the novelties, the latest things of
+# the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»).
 places:
   forest: [784, -96]
   meadow: [776, 72]
@@ -24,6 +25,7 @@ places:
   fire: [888, 112]
   field: [768, 294]
   town: [1080, 262]
+  novelties: [1080, 16]
 # The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
 # the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:
@@ -52,3 +54,26 @@ town:
     - tools:wide_bookcase
     - tools:door_2x3
     - tools:loom
+# The novelties (the run «Новинки», the user's ask 2026-12-17: the latest things of the game that may cost a frame,
+# kept up to date): rows of them round the place «novelties», as the town's (`rows`: the first thing's cells east and
+# south of the place, how many in a row, how many rows, the cells from one to the next, wide enough for the largest).
+# A thing is its item, or [item, {items: [[item, count]]}] for what it holds (a hive with its bees). A thing a feature
+# thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
+# wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
+novelties:
+  rows: [-9, -14, 4, 4, 5]
+  margin: 10
+  things:
+    - [plants:frame_hive, {items: [[plants:bee_colony, 1]]}]
+    - tools:wind_chime
+    - plants:pumpkin_lantern
+    - tools:greenhouse
+    - tools:firefly_jar
+    - tools:rug_large
+    - [plants:log_hive, {items: [[plants:bee_colony, 1]]}]
+    - tools:scarecrow
+    - tools:sundial
+    - tools:figurine_shelf
+    - tools:straw_target
+    - tools:straw_dummy
+    - tools:rug_wide

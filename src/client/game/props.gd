@@ -215,6 +215,30 @@ func _hidden(d: Array) -> bool:
 	return d[0] == Items.SACK and _own_sack.is_finite() and d[1] is Vector3 and (d[1] as Vector3).distance_to(_own_sack) < 0.05 * CELL
 
 
+## The things of items `ids` set down within `reach` world units of `at` (lights too) taken out of the drawing as
+## if gone, with all the client does for them (their lights, bees, chimes, vanes), or drawn again when `out` is
+## false: the benchmark's novelties left out one at a time. The world keeps them. Returns how many.
+func leave_out(placed, ids: Array, at: Vector3, reach: float, out: bool) -> int:
+	var n := 0
+	for e: Dictionary in placed.things + placed.lights:
+		if (Vector3(e.cell) * CELL).distance_to(at) > reach:
+			continue
+		if e.item in ids:
+			n += 1
+		elif out or not Placed.is_light(e):
+			continue
+		else:
+			# The other lights round taken away too, to come back in the order they were set down: the lights' real
+			# shadows go by that order (Effects), and a light come back last took another's (+24 calls by the jars).
+			_on_removed(e)
+		if out:
+			_on_removed(e)
+		else:
+			_on_added(e, true)
+		_gone.erase(e.cell)
+	return n
+
+
 ## The things placed are in the world (SaveGame.restore_world put the save into the
 ## server's session, or a server far away sent them: Protocol.PROPS); the copy drawn here
 ## got them by events. What burns starts warming the player.
