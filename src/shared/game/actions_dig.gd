@@ -68,7 +68,9 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 			return chop(who, trunk_cell(who, tree))
 		if Tools.can_gather(t):
 			if gather(who, {"tree": tree}):
-				return _work(skilled(who, "gather", t.swing), "", (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL, Mat.LEAVES)
+				var done := _work(skilled(who, "gather", t.swing), "reach", (Vector3(trunk_cell(who, tree)) + Vector3(0.5, 0.5, 0.5)) * CELL, Mat.LEAVES)
+				done.shake = true
+				return done
 			return {}
 		if m == Mat.LOG:
 			who.nag("tool", "[trees_are_chopped_with_an]")

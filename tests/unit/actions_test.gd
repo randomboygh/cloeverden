@@ -124,10 +124,20 @@ func _test_tree_fruit() -> void:
 	var ripe := roundi(s.fruits * Bushes.BERRY_AMOUNT[1])
 	_check(ripe > 0 and actions.tree_fruits_left(col, s) == ripe, "in summer it bears %d fruit" % ripe)
 	_check(actions.useful(who, {"tree": col}), "bare hands can gather from it")
-	_check(actions.gather(who, {"tree": col}) and who.inventory.count(s.fruit) >= 1
-		and w.tree_fruits.get(col, 0) == 1, "hands pick its fruit first")
-	_check(who.inventory.count(s.twig) == 0, "and not a twig while fruit is left")
-	_check(actions.tree_fruits_left(col, s) == ripe - 1, "one fewer hangs on the tree")
+	# Hands shake it (backlog 2г.2): its fruit falls under the crown, none into the bag.
+	_check(actions.gather(who, {"tree": col}) and who.inventory.count(s.fruit) == 0, "hands shake the tree")
+	var shaken := _lying(w, s.fruit)
+	_check(shaken >= mini(ripe, s.shake[0]) and shaken <= mini(ripe, s.shake[1] + 1) and w.tree_fruits.get(col, 0) == shaken,
+		"its fruit falls first, %d of it" % shaken)
+	_check(_lying(w, s.twig) == 0 or shaken >= ripe, "and not a twig while fruit is left")
+	_check(actions.tree_fruits_left(col, s) == ripe - shaken, "so many fewer hang on the tree")
+	var near := true
+	for key in w.drops:
+		for d: Array in w.drops[key]:
+			near = near and Vector2(d[1].x / WorldData.CELL - 24.5, d[1].z / WorldData.CELL - 24.5).length() <= WorldActions.SHAKE_TO + 0.7
+	_check(near, "it lies under the crown")
+	for key in w.drops.keys():
+		w.drops.erase(key)
 	# No seeds fall (a cherry's seed is its fruit), so the fallen fruit is counted alone.
 	var chance: float = s.seed_chance
 	s.seed_chance = 0.0
@@ -139,9 +149,19 @@ func _test_tree_fruit() -> void:
 		for d: Array in w.drops[key]:
 			if d[0] == s.fruit:
 				fallen += WorldActions.count(d)
-	_check(fallen >= mini(ripe - 1, Felling.FRUIT_FALLS.x) and fallen <= mini(ripe - 1, Felling.FRUIT_FALLS.y),
+	_check(fallen >= mini(ripe - shaken, Felling.FRUIT_FALLS.x) and fallen <= mini(ripe - shaken, Felling.FRUIT_FALLS.y),
 		"a felled fruit tree drops some of the fruit left on it (%d)" % fallen)
 	_check(not actions.useful(who, {"tree": col}), "and nothing is left to pick off its stump")
+
+
+## How many of `id` lie on the ground of world `w`.
+static func _lying(w, id: String) -> int:
+	var n := 0
+	for key in w.drops:
+		for d: Array in w.drops[key]:
+			if d[0] == id:
+				n += WorldActions.count(d)
+	return n
 
 
 ## What the action button picks round the body: the most worth gathering first, then digging
