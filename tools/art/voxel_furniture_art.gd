@@ -537,6 +537,8 @@ static func _table_thing(model: String) -> VoxelModel:
 			return table_bread()
 		"table_vase":
 			return table_vase()
+		"table_coral":
+			return table_coral()
 		"wilted_vase":
 			return wilted_vase()
 		"table_candle":
@@ -633,6 +635,25 @@ static func table_vase() -> VoxelModel:
 	m.set_voxel(Vector3i(4, 6, 4), Color(0.95, 0.85, 0.3))
 	m.set_voxel(Vector3i(5, 5, 2), Color(0.95, 0.95, 0.92))
 	m.set_voxel(Vector3i(3, 6, 5), Color(0.62, 0.42, 0.8))
+	return m
+
+
+## A branch of coral on a small wooden stand: a flat plank foot, a stout trunk and arms forking up, pink with
+## paler tips (materials/coral).
+static func table_coral() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.6, 0.4, 0.22)
+	for x in range(2, 7):
+		for z in range(3, 6):
+			m.set_voxel(Vector3i(x, 0, z), wood)
+	var coral := Color(0.88, 0.38, 0.47)
+	var tip := Color(0.97, 0.66, 0.7)
+	for p: Vector3i in [Vector3i(4, 1, 4), Vector3i(4, 2, 4), Vector3i(4, 3, 4), Vector3i(3, 3, 4), Vector3i(5, 3, 4),
+			Vector3i(3, 4, 4), Vector3i(2, 4, 4), Vector3i(5, 4, 4), Vector3i(6, 4, 4), Vector3i(4, 4, 5), Vector3i(4, 5, 5),
+			Vector3i(4, 4, 3), Vector3i(2, 5, 4), Vector3i(6, 5, 4), Vector3i(4, 5, 3)]:
+		m.set_voxel(p, coral, true)
+	for p: Vector3i in [Vector3i(2, 6, 4), Vector3i(6, 6, 4), Vector3i(4, 6, 5), Vector3i(4, 6, 3), Vector3i(3, 5, 4)]:
+		m.set_voxel(p, tip, true)
 	return m
 
 

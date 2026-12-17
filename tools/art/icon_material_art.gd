@@ -301,6 +301,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A branching piece of coral broken off a far island's reef (materials/coral).
+	"coral": [["coral"], [
+		"............",
+		"...c....c...",
+		"...cb..cd...",
+		"....b.cb..d.",
+		".d..bcb..cb.",
+		".cb.cb..cb..",
+		"..cbcb.cb...",
+		"...cbbcb....",
+		"....cbba....",
+		"....cbba....",
+		"...cbbbaa...",
+		"............",
+	]],
 	# A pearl from a mussel (animals/shellfish).
 	"pearl": [["pearl"], [
 		"............",

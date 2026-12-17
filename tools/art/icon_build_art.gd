@@ -1464,6 +1464,21 @@ const ART := {
 		".bbbbbbbbbb.",
 		".a........a.",
 	]],
+	# A branch of coral from a far island's reef set upright on a small wooden stand (materials/coral).
+	"table_coral": [["coral", "planks"], [
+		"............",
+		"...c...c....",
+		"...cb.cd..d.",
+		".d..bcb..cb.",
+		".cb.cb..cb..",
+		"..cbcb.cb...",
+		"...cbbcb....",
+		"....cbba....",
+		"....cbba....",
+		"..ghhhggff..",
+		"..fggggffe..",
+		"............",
+	]],
 	"table_vase": [["blue", "leaf", "red", "yellow"], [
 		"............",
 		"...kj..op...",

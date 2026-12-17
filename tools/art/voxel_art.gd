@@ -198,7 +198,7 @@ static func drop(model: String) -> VoxelModel:
 			return FurnitureArt.compost_heap()
 		"compost_bed":
 			return FurnitureArt.compost_crumbs()
-		"table_jug", "table_cups", "table_bread", "table_vase", "wilted_vase", "table_candle", "gold_goblet", "silver_goblet":
+		"table_jug", "table_cups", "table_bread", "table_vase", "wilted_vase", "table_candle", "table_coral", "gold_goblet", "silver_goblet":
 			return FurnitureArt.table_thing(model)
 		"wild_flowers":
 			return _wild_flowers()
