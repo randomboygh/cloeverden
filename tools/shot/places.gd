@@ -2451,6 +2451,55 @@ func gallery(w, at: Vector3) -> Vector3:
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## A room to show the woven rugs in (backlog 2г item 25): on flat ground at a forest's edge near `at`, 18×12
+## cells of plank floor walled three high with logs, no roof; four rugs hung on its north wall and on its floor
+## the five woven with the patterns they are made with (Picture.made), and an old rug dyed green. Returns where the player stands: in the room's middle, two cells from the south wall.
+func rug_room(w, at: Vector3) -> Vector3:
+	var best := forest_edge(w, at, 4)
+	var h := best.y
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var r := Rect2i(best.x - 9, best.z - 8, 18, 12)
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + 6:
+			w.remove_bush(c)
+	var changed: Array[Vector3i] = []
+	for z in range(r.position.y - 3, r.end.y + 6):
+		for x in range(r.position.x - 3, r.end.x + 3):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				changed.append(Vector3i(x, top, z))
+	for z in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			for y in range(h, h + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					changed.append(Vector3i(x, y, z))
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			w.set_cell(x, h - 1, z, planks)
+			changed.append(Vector3i(x, h - 1, z))
+			if x == r.position.x or x == r.end.x - 1 or z == r.position.y or z == r.end.y - 1:
+				for y in range(h, h + 3):
+					w.set_cell(x, y, z, logs)
+					changed.append(Vector3i(x, y, z))
+	main.chunks.build_around()
+	for c in changed:
+		main.actions.cell_changed.emit(c)
+	var p = main.session.placed
+	var x0 := r.position.x
+	var z0 := r.position.y
+	for put: Array in [["tools:rug_large_hung", 1, 1, 0], ["tools:rug_hung", 6, 1, 0], ["tools:rug_runner_hung", 9, 1, 0],
+			["tools:rug_mat_hung", 14, 1, 0], ["tools:rug_large", 1, 3, 0], ["tools:rug_wide", 6, 3, 0],
+			["tools:rug", 13, 3, 0], ["tools:rug_mat", 6, 6, 0], ["tools:rug_runner", 10, 6, 0]]:
+		var lies: String = Placed.taken_down_as(put[0])
+		p.put(put[0], Vector3i(x0 + put[1], h, z0 + put[2]), {"turn": put[3], "text": Picture.made(lies)})
+	# An old rug dyed green in a vat before rugs were woven to a pattern: its pattern in green (Picture.clean).
+	p.put("tools:rug", Vector3i(x0 + 10, h, z0 + 3), {"turn": 0, "text": "plants:dye_green"})
+	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A room of plank floor walled three high with logs, no roof, 13×7 cells on flat ground at a forest's edge near
 ## `at` (insect_room, trophy_room): [its rect, its floor level, the spot it was built round].
 func _log_room(w, at: Vector3) -> Array:

@@ -1509,12 +1509,12 @@ func _test_redye_thing() -> void:
 	var dye := "plants:dye_blue"
 	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
 	inv.add(dye, 2)
-	var rug: Dictionary = placed.put("tools:rug", Vector3i(12, 2, 8))
+	var rug: Dictionary = placed.put("tools:wooden_chair", Vector3i(12, 2, 8))
 	var far: Dictionary = placed.put("tools:stool", Vector3i(30, 2, 8))
 	var torch: Dictionary = placed.put("tools:barrel", Vector3i(12, 2, 11))
-	_check(not rug.is_empty() and not far.is_empty() and not torch.is_empty(), "a rug, a stool far off and a barrel stand")
+	_check(not rug.is_empty() and not far.is_empty() and not torch.is_empty(), "a chair, a stool far off and a barrel stand")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 400, [rug.cell, dye]))[1] == false and inv.count(dye) == 2,
-		"no dyeing a rug with no vat near")
+		"no dyeing a chair with no vat near")
 	_check(not placed.put("plants:dye_vat", Vector3i(9, 2, 9)).is_empty(), "a vat stands by the player")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 401, [far.cell, dye]))[1] == false and inv.count(dye) == 2,
 		"nor a stool beyond the vat's reach")
@@ -1526,7 +1526,7 @@ func _test_redye_thing() -> void:
 		and req.handle(Protocol.request(Protocol.REDYE_THING, 405, [[12, 2, 8], dye]))[1] == null
 		and req.handle(Protocol.request(Protocol.REDYE_THING, 406, [rug.cell, 3]))[1] == null, "nor with a cell or dye of the wrong type")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 407, [rug.cell, dye]))[1] == true and inv.count(dye) == 1
-		and placed.at(rug.cell).get("text", "") == dye, "the rug near the vat is dyed blue for one dye")
+		and placed.at(rug.cell).get("text", "") == dye, "the chair near the vat is dyed blue for one dye")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 408, [rug.cell, dye]))[1] == false and inv.count(dye) == 1,
 		"dyeing it the colour it is takes nothing")
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 409, [torch.cell, dye]))[1] == true and inv.count(dye) == 0,
@@ -1534,7 +1534,7 @@ func _test_redye_thing() -> void:
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 410, [rug.cell, ""]))[1] == false, "washing it needs ash")
 	inv.add("plants:ash", 1)
 	_check(req.handle(Protocol.request(Protocol.REDYE_THING, 411, [rug.cell, ""]))[1] == true and inv.count("plants:ash") == 0
-		and placed.at(rug.cell).get("text", "") == "", "with ash the rug is washed back to its own colours")
+		and placed.at(rug.cell).get("text", "") == "", "with ash the chair is washed back to its own colours")
 	# The barrel's dye goes into the bag with it and comes back when it is set down again.
 	var barrel: Dictionary = placed.at(torch.cell)
 	_check(placed.take_up(a, barrel), "the blue barrel is taken up")

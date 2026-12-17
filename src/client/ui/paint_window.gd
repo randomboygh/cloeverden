@@ -384,7 +384,8 @@ func clear() -> void:
 
 ## The picture in the grid as a canvas keeps it.
 func picture_text() -> String:
-	return Picture.write(_palette, grid.points, frame)
+	# Made safe as the canvas keeps it (a bare rug keeps a ";", Picture.clean).
+	return Picture.clean(item, Picture.write(_palette, grid.points, frame))
 
 
 ## Text `text` of this canvas as bytes of the game's palette (a dye not in it: bare).

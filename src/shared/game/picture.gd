@@ -66,6 +66,19 @@ static func shade_colour(dye: String, shade: int) -> Color:
 	return Color(s[clampi(shade, 0, 2)]) if s.size() == 3 else Color.WHITE
 
 
+## Whether canvas `item` lies flat on the floor (a woven rug, backlog 2г item 25: not `wall`):
+## its picture on its top face, the top row at the far (north) edge, a fringe for a frame.
+static func lies(item: String) -> bool:
+	return is_canvas(item) and not Items.get_item(item).get("wall", false)
+
+
+## The colour of the fringe at the short ends of a canvas lying on the floor (its `canvas_fringe`),
+## transparent for none.
+static func fringe_of(item: String) -> Color:
+	var c = Items.get_item(item).get("canvas_fringe")
+	return c if c is Color else Color(0, 0, 0, 0)
+
+
 ## The colours canvas `item`'s frame may be chosen in (its `canvas_frames`; one dark wood if none).
 static func frames_of(item: String) -> Array[Color]:
 	var out: Array[Color] = []
@@ -141,10 +154,38 @@ static func write(dyes: PackedStringArray, points: PackedByteArray, frame := 0) 
 ## Text `text` made safe for canvas `item`: read and written again (see write), "" for an
 ## item that is no canvas.
 static func clean(item: String, text: String) -> String:
-	if not is_canvas(item) or text == "":
+	if not is_canvas(item):
+		return ""
+	if is_rug(item) and not text.contains(";"):
+		# A rug from before rugs were woven to a pattern (user's pick 5Б): "" or the dye a vat dyed it.
+		return _rewoven(item, text)
+	if text == "":
 		return ""
 	var r := read(item, text.left(MOST_TEXT))
-	return write(r.dyes, r.points, r.frame)
+	var out := write(r.dyes, r.points, r.frame)
+	# A rug woven bare keeps a ";", so that it is not taken for an old one.
+	return ";" if out == "" and is_rug(item) else out
+
+
+## Whether canvas `item` is a woven rug (a `canvas_fringe`; on the floor or hung on a wall): its
+## bare picture is ";", a text with no ";" is a rug's from before it was a canvas (clean).
+static func is_rug(item: String) -> bool:
+	return is_canvas(item) and fringe_of(item).a > 0.0
+
+
+## The picture of a rug from before rugs were woven to a pattern (clean), with text `old`
+## ("" or the dye it was dyed with): the pattern it is made with (`canvas_picture`), the pattern's
+## first dye that dye.
+static func _rewoven(item: String, old: String) -> String:
+	var made := str(Items.get_item(item).get("canvas_picture", ""))
+	if not made.contains(";"):
+		return ";"
+	var r := read(item, made)
+	var dyes: PackedStringArray = r.dyes
+	var dye := Items.canon(old)
+	if old != "" and Items.is_dye(dye) and dyes.size() > 0 and not dyes.has(Items.get_item(dye).id):
+		dyes[0] = Items.get_item(dye).id
+	return clean(item, write(dyes, r.points, r.frame))
 
 
 ## The picture canvas `item` comes painted with from the workbench (its `canvas_picture`, made
