@@ -29,6 +29,11 @@ extends "res://src/shared/game/actions_build.gd"
 ## Under a greenhouse (a thing set down whose item has `greenhouse`, Placed.greenhouse_over;
 ## backlog 2g item 21) the crops are sown and grow in winter too, at that share of their pace,
 ## in the warm seasons at its `greenhouse_warm` (faster), and no rain wets those beds.
+## Weeds (the plant of kind weed, Plants.WEED; ideas 2г item 33) come up by themselves on a bed,
+## sown or not, at their `sprouts` a day in the warm seasons (`under_glass` of it under a greenhouse),
+## grow through their frames in `grow_days` and slow the crop to `slows` of its pace as they grow
+## (weed_pace); winter takes them. Bare hands or a hoe weed them (weed; a ripe crop is reaped first): grown, they give their
+## `gives` (pulled weeds). The days they have grown are the record's ninth field (weeds_of).
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -55,6 +60,8 @@ const WILD_QUALITY := 0.5
 ## FAR_FIELDS seconds, each catching up the days gone by since its last look (GAME-10).
 const NEAR_FIELDS := 3
 const FAR_FIELDS := 30.0
+## The days weeds that have just come up count as grown (more than none: weeds_of).
+const WEED_START := 0.01
 
 ## The four sides of a bed a crop crosses with the crop beside it (cross).
 const SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
@@ -102,6 +109,9 @@ func farm_at(who, cell: Vector3i) -> Variant:
 			return {}
 		if Tools.can_water(t):
 			return water(who, farm_cells(who, cell, t, func(c: Vector3i) -> bool: return can_water(c)))
+		# A ripe crop is reaped first (the weeds stay), else weeds are weeded before the nag on a green crop.
+		if weeds_with(t) and can_weed(cell) and not can_reap(cell, t):
+			return weed(who, farm_cells(who, cell, t, func(c: Vector3i) -> bool: return can_weed(c) and not can_reap(c, t)))
 		var crop := crop_on(cell)
 		if crop != "":
 			var c: Dictionary = Plants.BY_ID.get(crop, {})
@@ -148,8 +158,8 @@ func farm_in_front(who) -> Dictionary:
 
 
 ## The farming work in front of `who` and its cell, [kind, cell], null for none: "till"
-## (a hoe, ground it tills), "water" (a can with water, a dry bed), "reap" (a ripe crop
-## the hand in use reaps); in the order of Tools.sector, the ground under each column.
+## (a hoe, ground it tills), "water" (a can with water, a dry bed), "weed" (a bed with weeds,
+## bare hands or a hoe), "reap" (a ripe crop the hand in use reaps); in the order of Tools.sector, the ground under each column.
 func front_farm(who) -> Variant:
 	var t: Dictionary = who.tool()
 	var till := Tools.can_till(t)
@@ -168,11 +178,15 @@ func front_farm(who) -> Variant:
 			if till:
 				if can_till(c):
 					return ["till", c]
+				if can_weed(c):
+					return ["weed", c]
 			elif waters:
 				if world.get_cell(c.x, c.y, c.z) == Mat.BED or wild_crop(c) and not wet_at(c):
 					return ["water", c]
 			elif can_reap(c, t):
 				return ["reap", c]
+			elif weeds_with(t) and can_weed(c):
+				return ["weed", c]
 	return null
 
 
@@ -432,6 +446,7 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 		record.append_array(["", q])
 	if f != null and not Plants.is_sapling(item.crop):
 		_set_fed(record, fed_of(f))
+		_set_weeds(record, weeds_of(f))
 	world.set_field(cell, record)
 	skilled(who, "farm", item.sow_swing)
 	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
@@ -506,7 +521,10 @@ static func fed_of(f: Array) -> float:
 ## (no tree, the normal quality); a pace of 1 takes it off.
 static func _set_fed(record: Array, fed: float) -> void:
 	if fed <= 1.0:
-		if record.size() > 5:
+		if record.size() > 8:
+			# The fields after it stay (weeds_of).
+			record[5] = 1.0
+		elif record.size() > 5:
 			record.resize(5)
 		return
 	if record.size() < 4:
@@ -961,7 +979,12 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 				var at: Vector3i = lies + part
 				world.set_field(at, ["", 0.0, world.field_at(at)[2]])
 		else:
-			world.set_field(c, ["", 0.0, f[2]] if Mat.is_bed(world.get_cell(c.x, c.y, c.z)) else null)
+			var left: Variant = null
+			if Mat.is_bed(world.get_cell(c.x, c.y, c.z)):
+				# The weeds stay on the bed reaped (weed takes them).
+				left = ["", 0.0, f[2]]
+				_set_weeds(left, weeds_of(f))
+			world.set_field(c, left)
 		keys[WorldData.chunk_key(c.x, c.z)] = true
 		if gives.is_empty():
 			continue
@@ -978,6 +1001,110 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	var done := _work(skilled(who, "farm", t.swing), "", (Vector3(cells[0]) + Vector3(0.5, 1.0, 0.5)) * CELL, Mat.GRASS)
 	# The client feels a crop come in (Vibration "catch").
 	done.reaped = gave
+	if t.tool != "hand":
+		_wear(who, tool)
+	return done
+
+
+# --- Weeds (ideas 2г item 33) -------------------------------------------------------------
+
+
+## The days the weeds on bed record `f` have grown (its ninth field), 0 for none.
+static func weeds_of(f: Array) -> float:
+	return float(f[8]) if f.size() > 8 else 0.0
+
+
+## Sets the days the weeds on bed record `record` have grown (weeds_of), padding its fourth to
+## eighth fields (no tree, the normal quality, no fertiliser, no giant, nothing pecked); 0 takes them off.
+static func _set_weeds(record: Array, days: float) -> void:
+	if days <= 0.0:
+		if record.size() > 8:
+			record.resize(8)
+		return
+	var pad := ["", Quality.NORMAL, 1.0, 0, 0.0]
+	while record.size() < 8:
+		record.append(pad[record.size() - 3])
+	if record.size() < 9:
+		record.append(days)
+	else:
+		record[8] = days
+
+
+## The share of its pace a crop keeps under the weeds of bed record `f`: 1 with none or a sprout,
+## down to the weeds' `slows` once they are grown, by their stage (frame) between.
+static func weed_pace(f: Array) -> float:
+	var days := weeds_of(f)
+	if days <= 0.0 or Plants.WEED == "":
+		return 1.0
+	var w: Dictionary = Plants.BY_ID[Plants.WEED]
+	var last: int = w.frames - 1
+	var grown: float = 1.0 if last <= 0 else float(Plants.stage(Plants.WEED, days)) / last
+	return lerpf(1.0, w.get("slows", 1.0), grown)
+
+
+## Whether the hand `t` weeds (bare hands, a hoe).
+static func weeds_with(t: Dictionary) -> bool:
+	return t.tool == "hand" or Tools.can_till(t)
+
+
+## Whether bed `cell` has weeds to weed.
+func can_weed(cell: Vector3i) -> bool:
+	if not world.in_bounds(cell.x, cell.y, cell.z) or not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
+		return false
+	var f: Variant = world.field_at(cell)
+	return f != null and weeds_of(f) > 0.0
+
+
+## The weeds of bed `cell` (record `f`) over `days`: in `cold` (winter, not under glass) they die;
+## those there grow on; a bed with none rolls the weeds' `sprouts` a day for them to come up
+## (`glass`: under a greenhouse, `under_glass` of it). Whether their look changed.
+func _grow_weeds(cell: Vector3i, f: Array, days: float, now: float, cold: bool, glass: bool) -> bool:
+	var had := weeds_of(f)
+	if Plants.WEED == "" or days <= 0.0 or rules != null and not rules.weeds and had <= 0.0:
+		return false
+	if cold:
+		_set_weeds(f, 0.0)
+		return had > 0.0
+	if had > 0.0:
+		_set_weeds(f, had + days)
+		return Plants.stage(Plants.WEED, had) != Plants.stage(Plants.WEED, had + days)
+	var w: Dictionary = Plants.BY_ID[Plants.WEED]
+	var chance: float = w.get("sprouts", 0.0) * (w.get("under_glass", 1.0) if glass else 1.0)
+	if chance <= 0.0:
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([cell, now, "weeds"])
+	if rng.randf() >= 1.0 - pow(1.0 - minf(chance, 1.0), days):
+		return false
+	_set_weeds(f, WEED_START)
+	return true
+
+
+## Weeds beds `cells` in one swing of the hand in use (or tool item `tool` of the bag): the grown
+## weeds give their `gives`, lying on the bed, the young ones nothing; the crop stays.
+func weed(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
+	cells = _allowed(who, cells, "harvest")
+	if cells.is_empty() or not who.act("gather", "farm"):
+		return {}
+	var keys := {}
+	for c in cells:
+		var f: Variant = world.field_at(c)
+		if f == null or weeds_of(f) <= 0.0:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([c, clock.now(), "weed"])
+		var gives := Plants.harvest([Plants.WEED], rng) if Plants.ripe(Plants.WEED, weeds_of(f)) else {}
+		_set_weeds(f, 0.0)
+		world.note_edit(c.x, c.z)
+		var key := WorldData.chunk_key(c.x, c.z)
+		keys[key] = true
+		for id in gives:
+			world.heap_drop(Items.get_item(id).get("id", id), floor_under(c + Vector3i.UP), gives[id], rng.randf() * TAU)
+	for key in keys:
+		looks_changed.emit(key)
+		drops_changed.emit(key)
+	var t: Dictionary = who.tool() if tool == null else Tools.of(tool)
+	var done := _work(skilled(who, "farm", t.swing), "", (Vector3(cells[0]) + Vector3(0.5, 1.0, 0.5)) * CELL, Mat.DIRT)
 	if t.tool != "hand":
 		_wear(who, tool)
 	return done
@@ -1162,6 +1289,11 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		var is_wet: bool = f[2] > now or dry_crop(f[0])
 		if bed:
 			_look_wet(cell, is_wet)
+			if _grow_weeds(cell, f, days, now, winter and glass <= 0.0, glass > 0.0):
+				looks = true
+				changed = true
+			elif weeds_of(f) > 0.0:
+				changed = changed or days > 0.0
 		if f[0] == "":
 			continue
 		var up := cell + Vector3i.UP
@@ -1177,7 +1309,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if not is_wet or Plants.ripe(f[0], f[1]):
 			continue
 		var before := Plants.stage(f[0], f[1])
-		f[1] += days * fed_of(f) * (glass if glass > 0.0 else 1.0)
+		f[1] += days * fed_of(f) * (glass if glass > 0.0 else 1.0) * weed_pace(f)
 		changed = changed or days > 0.0
 		if bed and Plants.ripe(f[0], f[1]):
 			try_giant(cell)

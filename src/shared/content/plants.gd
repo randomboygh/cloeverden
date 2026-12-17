@@ -18,9 +18,11 @@ const Content := preload("res://src/shared/content/content.gd")
 ## stage the same way, and grown it becomes its `tree` (a species of Trees). A frame may be
 ## `across` columns wide, drawn as that many cards side by side. A giant (kind `giant`) is
 ## the one frame four ripe beds of a crop grown together are drawn with (the crop's `giant`).
+## Weeds (kind `weed`, one record, WEED) come up by themselves on beds, drawn a frame a stage
+## between the crop's rows (ActionsFarm.weeds_of).
 const KINDS := {"TUFT": "tuft", "TALL": "tall_grass", "FLOWERS": "flowers", "HERBS": "herbs",
 	"EARS": "ears", "REEDS": "reeds", "MOSS": "moss", "MUSHROOMS": "mushrooms", "GLOW": "glow_mushrooms",
-	"CUSTOM": "custom", "CROP": "crop", "SAPLING": "sapling", "GIANT": "giant"}
+	"CUSTOM": "custom", "CROP": "crop", "SAPLING": "sapling", "GIANT": "giant", "WEED": "weed"}
 
 static var TUFT := ""
 static var TALL := ""
@@ -31,6 +33,7 @@ static var REEDS := ""
 static var MOSS := ""
 static var MUSHROOMS := ""
 static var GLOW := ""
+static var WEED := ""
 
 ## Id -> record from `content/*/data/plants.yaml` (see Content): id, title, kind, gives
 ## (item id -> how many), chance, finds (item id -> the chance of one besides), pick (picked by hand rather than cut, for the hint).
@@ -109,7 +112,7 @@ static func refresh() -> void:
 				if not CROSSES.has(pair[0]):
 					CROSSES[pair[0]] = {}
 				CROSSES[pair[0]][pair[1]] = [e.makes, float(e.get("chance", 0.1))]
-		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING, KINDS.GIANT]:
+		if r.kind in [KINDS.CUSTOM, KINDS.CROP, KINDS.SAPLING, KINDS.GIANT, KINDS.WEED]:
 			var c: Dictionary = r.duplicate()
 			c.first = frames
 			frames += columns(r)
@@ -136,6 +139,7 @@ static func refresh() -> void:
 	MOSS = of_kind(KINDS.MOSS)
 	MUSHROOMS = of_kind(KINDS.MUSHROOMS)
 	GLOW = of_kind(KINDS.GLOW)
+	WEED = of_kind(KINDS.WEED)
 	GLOW_WOOD = BY_ID.get(GLOW, {}).get("forest_chance", 0.55)
 	TRUNK_SHARE = BY_ID.get(MUSHROOMS, {}).get("trunks", 0.0)
 

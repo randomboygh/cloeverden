@@ -1,0 +1,12 @@
+# What weeding a bed gives (ActionsFarm.weed, the grown weeds' `gives`): a handful of pulled weeds, rotting in the
+# bag into rot as cut flowers wilt. Thrown into the compost bin they rot down into compost, or they are twisted
+# into fibre by hand (recipes.yaml). Fields as for the core's items.
+- id: weeds
+  title: "[plants.items.weeds]"
+  description: "[plants.items.weeds.about]"
+  weight: 0.05
+  stack: 30
+  spoils: 4
+  rots_to: core:rot
+  model: weeds
+  icon: weeds

@@ -708,6 +708,8 @@ func action_name() -> String:
 			return "[water_plants]"
 		"reap":
 			return "[reap]"
+		"weed":
+			return "[weed]"
 		"feed":
 			return "[feed]"
 		"shear":

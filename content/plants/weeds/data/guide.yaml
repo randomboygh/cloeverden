@@ -1,0 +1,7 @@
+# The knowledge book's article on weeds (fields as for the core's guide.yaml): open once a skill has grown.
+- id: weeds
+  title: "[plants.guide.weeds]"
+  description: "[plants.guide.weeds.about]"
+  order: 51
+  opens: skill
+  item: weeds
