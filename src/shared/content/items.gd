@@ -6,6 +6,7 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 
 ## What lies on the ground where someone died: a sack with their things, not an item.
 const SACK := "sack"
@@ -437,9 +438,20 @@ static func refills_to(id: String) -> String:
 	return get_item(id).get("refills_to", "")
 
 
+## What the player is told when there is nothing in the bag to refill empty light `id` with: a key, or a line
+## naming its own `refill_with` (Lang.line).
+static func no_refill(id: String) -> String:
+	var only: String = get_item(id).get("refill_with", "")
+	return Lang.line("[nothing_to_refill_it_needs]", [title(only)]) if only != "" else "[no_lamp_oil]"
+
+
 ## The lamp oil (`lamp_oil`: tar, fat) in bag `inv` to refill a light with, the one the bag
-## holds most of; "" when it holds none.
-static func lamp_oil_in(inv) -> String:
+## holds most of; "" when it holds none. Empty light `empty` with a `refill_with` (a carved pumpkin) takes only
+## that (a candle).
+static func lamp_oil_in(inv, empty := "") -> String:
+	var only: String = get_item(empty).get("refill_with", "") if empty != "" else ""
+	if only != "":
+		return only if inv.count(only) > 0 else ""
 	var best := ""
 	for id: String in IDS:
 		if get_item(id).get("lamp_oil", false) and inv.count(id) > (inv.count(best) if best != "" else 0):

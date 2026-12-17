@@ -346,6 +346,12 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
+		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
+		"glow_inside": {"type": "bool", "default": false},
+		# A light set down on open water, not on the ground (a floating lantern): it rests on the top cell of
+		# unfrozen water with air over it (Placed._light_fits), bobs there, and goes out when the water freezes.
+		"floats": {"type": "bool", "default": false},
 		# A cold light of live things (fireflies): its motes blink on the glass of the jar instead of drifting up
 		# (Effects.flame_style), and burned down they fly off out of it (Items.blinks).
 		"blinks": {"type": "bool", "default": false},
@@ -425,6 +431,8 @@ const SCHEMAS := {
 		"burns_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"refills_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"lamp_oil": {"type": "bool", "default": false},
+		# An empty light refilled with this item only (a candle into a carved pumpkin), not with lamp oil.
+		"refill_with": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
 		# Worn on the body (Inventory.wear): the slot it goes in; a bag on the back adds
 		# `bag_slots` to the slots of the bag the character always has.
 		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"], "default": ""},

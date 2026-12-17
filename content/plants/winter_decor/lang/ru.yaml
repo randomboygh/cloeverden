@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/winter_decor/bundle.yaml
+"[plants.winter_decor.bundle]": "Зимние украшения"
+
+# content/plants/winter_decor/data/items.yaml
+"[plants.items.spruce_wreath]": "Еловый венок"
+"[plants.items.spruce_wreath.about]": "Пышное кольцо из еловых веток с шишками и гроздьями рябины. Повесьте его на стену на зиму."
+"[plants.items.spruce_garland]": "Еловая гирлянда"
+"[plants.items.spruce_garland.about]": "Еловые ветки на шнуре с шишками и рябиной, длиной в две клетки. Повесьте её вдоль стены."
+
+# content/plants/winter_decor/data/recipes.yaml
+"[plants.recipes.spruce_wreath]": "Еловый венок"
+"[plants.recipes.spruce_garland]": "Еловая гирлянда"

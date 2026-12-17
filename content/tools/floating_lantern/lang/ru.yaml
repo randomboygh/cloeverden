@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/floating_lantern/bundle.yaml
+"[tools.floating_lantern.bundle]": "Плавучий фонарик"
+
+# content/tools/floating_lantern/data/items.yaml
+"[tools.items.floating_lantern]": "Плавучий фонарик"
+"[tools.items.floating_lantern.about]": "Свеча в тканевом абажуре на плотике из коры. Поставьте его на открытую воду летним вечером: он плывёт и светится, пока не догорит свеча."
+
+# content/tools/floating_lantern/data/recipes.yaml
+"[tools.recipes.floating_lantern]": "Плавучие фонарики"

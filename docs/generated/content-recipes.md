@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 221 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 225 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
@@ -31,6 +31,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Campfire `resources:campfire` | Campfire ×1 | Branch ×5, Fiber ×5 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Wattle `materials:wattle` | Wattle ×1 | Branch ×4 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Snowman `plants:snowman` | Snowman ×1 | Snow ×6, Branch ×2, Charcoal ×1, Carrot ×1 | — | hands | — | 6 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
+| Spruce wreath `plants:spruce_wreath` | Spruce wreath ×1 | Branch ×4, Cone ×2, Rowan ×3, Cord ×1 | — | hands | — | 5 s | Forage 1 | 2 | 1. Primitive tools | — |
+| Spruce garland `plants:spruce_garland` | Spruce garland ×1 | Branch ×6, Cone ×3, Rowan ×4, Cord ×2 | — | hands | — | 8 s | Forage 2 | 2 | 1. Primitive tools | — |
 | Boundary post `tools:boundary_post` | Boundary post ×1 | Log ×1, Branch ×2, Cord ×2 | — | hands | — | 6 s | — | 4 | 1. Primitive tools | — |
 | Fence `tools:fence` | Fence ×2 | Branch ×3, Cord ×1 | — | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Wicket `tools:wicket` | Wicket ×1 | Branch ×4, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
@@ -79,8 +81,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Grass bedding `tools:grass_mat` | Grass bedding ×1 | Fiber ×10, Cord ×2 | — | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | — | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | — | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
+| Pumpkin lantern `plants:pumpkin_lantern` | Pumpkin lantern ×1 | Pumpkin ×1, Tallow candle ×1 | — | hands | knife | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Canvas backpack `tools:canvas_backpack` | Canvas backpack ×1 | Cloth ×4, Leather ×2, Cord ×2 | — | hands | bone needle (wear 3) | 14 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Fireplace `tools:fireplace` | Fireplace ×1 | Brick ×8, Stone ×4, Clay ×2 | — | Workbench | — | 10 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
+| Floating lanterns `tools:floating_lantern` | Floating lantern ×2 | Cloth ×1, Branch ×2, Tallow candle ×1 | — | hands | — | 5 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Forge `tools:forge` | Forge ×1 | Brick ×12, Stone ×8, Clay ×4 | — | Workbench | — | 12 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
 | Anvil `tools:anvil` | Anvil ×1 | Iron ingot ×5, Log ×1 | — | Workbench | — | 10 s | Smithing 7 | 13 | 5. Iron | — |
 | Gold block `materials:gold_block` | Gold block ×1 | Gold ingot ×3 | — | Anvil | — | 5 s | Smithing 8 | 14 | 5. Iron | — |
@@ -345,7 +349,6 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Opens at | Depth | Era | Alternatives |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Roast mushrooms `plants:fried_mushrooms` | Roast mushrooms ×1 | Mushroom ×4 | — | Campfire (or Fireplace) | — | 4 s | — | 1 | 0. Survival without tools | — |
-| Baked pumpkin `plants:baked_pumpkin` | Baked pumpkin ×3 | Pumpkin ×1 | — | Campfire (or Fireplace) | — | 5 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Roast fish `animals:roasted_fish_from_roach` | Roast fish ×1 | Roach ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_pike`, Roast fish `animals:roasted_fish_from_salmon`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish`, Roast fish `animals:roasted_fish_from_perch` |
 | Roast fish `animals:roasted_fish_from_pike` | Roast fish ×1 | Pike ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_roach`, Roast fish `animals:roasted_fish_from_salmon`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish`, Roast fish `animals:roasted_fish_from_perch` |
 | Roast fish `animals:roasted_fish_from_salmon` | Roast fish ×1 | Salmon ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_roach`, Roast fish `animals:roasted_fish_from_pike`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish`, Roast fish `animals:roasted_fish_from_perch` |
@@ -362,6 +365,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Smoked fish `animals:smoked_fish_from_parrotfish` | Smoked fish ×2 | Parrotfish ×2 | — | Smokehouse | — | 15 s | Cook 3 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_catfish`, Smoked fish `animals:smoked_fish_from_perch` |
 | Smoked fish `animals:smoked_fish_from_catfish` | Smoked fish ×2 | Catfish ×2 | — | Smokehouse | — | 15 s | Cook 3 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_perch` |
 | Smoked fish `animals:smoked_fish_from_perch` | Smoked fish ×2 | Perch ×2 | — | Smokehouse | — | 15 s | Cook 3 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_catfish` |
+| Baked pumpkin `plants:baked_pumpkin` | Baked pumpkin ×3 | Pumpkin ×1 | — | Campfire (or Fireplace) | — | 5 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Bone glue `materials:bone_glue` | Bone glue ×1 | Bone ×3, Branch ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | Sundew glue `plants:bone_glue_from_sundew` |
 | Nettle salve `plants:nettle_salve` | Nettle salve ×1 | Nettle leaves ×4, Fat ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Herbalism 6 | 8 | 3. Pottery and early metalworking | — |
 | Roasted acorns `plants:roasted_acorns` | Roasted acorns ×1 | Acorn ×6 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |

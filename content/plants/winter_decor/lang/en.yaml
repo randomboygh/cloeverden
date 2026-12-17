@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/winter_decor/bundle.yaml
+"[plants.winter_decor.bundle]": "Winter decor"
+
+# content/plants/winter_decor/data/items.yaml
+"[plants.items.spruce_wreath]": "Spruce wreath"
+"[plants.items.spruce_wreath.about]": "A thick ring of spruce twigs with cones and rowan berries. Hang it on a wall for the winter."
+"[plants.items.spruce_garland]": "Spruce garland"
+"[plants.items.spruce_garland.about]": "Spruce twigs bound on a cord with cones and rowan berries, two cells long. Hang it along a wall."
+
+# content/plants/winter_decor/data/recipes.yaml
+"[plants.recipes.spruce_wreath]": "Spruce wreath"
+"[plants.recipes.spruce_garland]": "Spruce garland"
