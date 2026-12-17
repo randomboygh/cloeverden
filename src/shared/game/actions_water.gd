@@ -89,6 +89,68 @@ func _fills_salty(who) -> String:
 	return Items.get_item(held).get("fills_salty_to", "") if held != "" else ""
 
 
+# --- Fireflies -------------------------------------------------------------------------
+
+## How long a swing of the jar after fireflies takes, in seconds.
+const CATCH_SWING := 0.9
+## How long the answer of fireflies_near holds for the same spot and hand, msec: the action button's label asks it
+## every frame.
+const CATCH_CACHE_MS := 500
+var _catch_key: Array = []
+var _catch_until := 0
+var _catch_was := false
+
+
+## Swings the empty jar in the hand of `who` after the fireflies (fireflies_near): `catch_chance` of the swings it
+## becomes its full one (Items.catches_to), the rest of them the fireflies slip away.
+func catch_fireflies(who) -> Dictionary:
+	var held: String = who.held()
+	var into := Items.catches_to(held)
+	if into == "" or not who.act("swing"):
+		return {"swing": IDLE_SWING}
+	var at: Vector3 = who.position + Vector3(Vector2(who.facing_step()).x, 1.0, Vector2(who.facing_step()).y) * CELL * 0.6
+	if Dice.unit() < float(Items.get_item(held).get("catch_chance", 0.4)):
+		if not who.inventory.turn_one(held, into):
+			who.nag("bag_full", "[the_bag_is_full]")
+			return {"swing": IDLE_SWING}
+		_catch_key = []
+		var done := _work(CATCH_SWING, "", at)
+		done.caught = into
+		return done
+	return _work(CATCH_SWING, "", at)
+
+
+## Whether `who` holds an empty jar (Items.catches_to) where the fireflies fly now: they are out
+## (Clock.fireflies_out), the body is on land, and within FIREFLY_REACH cells there is ground they fly over
+## (WorldData.firefly_ground), as the client draws them (Effects._place_fireflies).
+func fireflies_near(who) -> bool:
+	var held: String = who.held()
+	if Items.catches_to(held) == "" or clock == null or not clock.has_method("fireflies_out"):
+		return false
+	var feet := Vector3i((who.position / CELL).floor())
+	var key := [feet, held]
+	var now := Time.get_ticks_msec()
+	if key == _catch_key and now < _catch_until:
+		return _catch_was
+	_catch_key = key
+	_catch_until = now + CATCH_CACHE_MS
+	_catch_was = clock.fireflies_out() and world.water_col(feet.x, feet.z) == 0 and _fireflies_round(feet)
+	return _catch_was
+
+
+## How far round the body fireflies must fly for a jar to catch them, cells.
+const FIREFLY_REACH := 2
+
+
+## Whether fireflies fly over some column within FIREFLY_REACH cells of cell `feet` (WorldData.firefly_ground).
+func _fireflies_round(feet: Vector3i) -> bool:
+	for dz in range(-FIREFLY_REACH, FIREFLY_REACH + 1):
+		for dx in range(-FIREFLY_REACH, FIREFLY_REACH + 1):
+			if world.firefly_ground(feet.x + dx, feet.z + dz):
+				return true
+	return false
+
+
 # --- Fishing ---------------------------------------------------------------------------
 
 ## How long a cast and a pull take, in seconds; how fast a catch flies to the angler, in

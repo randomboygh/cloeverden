@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The hands and water: holding water, drinking, the sea's water, bushes by water, the rain
-## catcher and the well.
+## catcher and the well; fireflies caught into a jar.
 
 
 func run() -> void:
@@ -10,6 +10,7 @@ func run() -> void:
 	_test_bush_by_water()
 	_test_rain_catcher()
 	_test_well()
+	_test_fireflies()
 
 
 ## Stairs (a thing of one cell with `steps`) are set down in the cell in front, turned
@@ -268,3 +269,48 @@ func _test_well() -> void:
 	var k: int = who.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "tools:bucket_full")
 	who.inventory.set_water(k, 50)
 	_check(placed.draw_from_well(who, e) and full.call("tools:bucket_full"), "a full bucket draws too and is topped up")
+
+
+## On a calm summer night the empty glass jar in the hand catches fireflies over grass (about 2 swings in 5);
+## not by day, in winter, in rain or over bare stone. The full jar is a cold blinking light that burns down to the
+## empty jar again.
+func _test_fireflies() -> void:
+	var w := WorldData.new(40, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS if x < 12 else Mat.STONE)
+	var clock := Clock.new()
+	clock.season = 1
+	clock.time_of_day = 0.0
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(5.5, 2.0, 5.5) * WorldData.CELL
+	who.give("tools:glow_lamp_empty", 2)
+	who.hands = ["tools:glow_lamp_empty", ""]
+	_check(clock.fireflies_out() and actions.front_kind(who) == "catch", "at night in summer over grass the jar catches fireflies")
+	var swings := 0
+	while who.inventory.count("tools:firefly_jar") == 0 and swings < 40:
+		who.vitals.energy = Vitals.MAX
+		actions.act_in_front(who, 40)
+		swings += 1
+	_check(who.inventory.count("tools:firefly_jar") == 1 and who.inventory.count("tools:glow_lamp_empty") == 1 and swings > 0,
+		"some swing catches them: one empty jar becomes a jar of fireflies")
+	_check(Items.cold_light("tools:firefly_jar") is Color and Items.blinks("tools:firefly_jar")
+		and Items.burns_to("tools:firefly_jar") == "tools:glow_lamp_empty", "the fireflies glow cold, blink and leave the jar empty")
+	actions._catch_key = []
+	clock.time_of_day = 0.5
+	_check(actions.front_kind(who) != "catch", "by day there are none")
+	actions._catch_key = []
+	clock.time_of_day = 0.0
+	clock.season = 3
+	_check(actions.front_kind(who) != "catch", "nor in winter")
+	actions._catch_key = []
+	clock.season = 1
+	clock.rain = 0.5
+	_check(actions.front_kind(who) != "catch", "nor in the rain")
+	actions._catch_key = []
+	clock.rain = 0.0
+	who.at = Vector3(20.5, 2.0, 5.5) * WorldData.CELL
+	_check(actions.front_kind(who) != "catch", "nor over bare stone")
