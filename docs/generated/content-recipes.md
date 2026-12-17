@@ -83,8 +83,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Platinum block `materials:platinum_block` | Platinum block ×1 | Platinum ingot ×3 | — | Anvil | — | 5 s | Smithing 10 | 14 | 5. Iron | — |
 | Silver block `materials:silver_block` | Silver block ×1 | Silver ingot ×3 | — | Anvil | — | 5 s | Smithing 8 | 14 | 5. Iron | — |
 | Bellows `tools:bellows` | Bellows ×1 | Leather ×2, Planks ×4, Cord ×1 | — | Workbench | — | 10 s | Smithing 4 | 5 | 2. Wood, bone and leather | — |
-| Empty mushroom lamp `tools:glow_lamp_empty` | Empty mushroom lamp ×1 | Glass ×2, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
-| Mushroom lamp `tools:glow_lamp` | Mushroom lamp ×1 | Empty mushroom lamp ×1, Glowing mushroom ×4 | — | hands | — | 2 s | Craftsmanship 4 | 8 | 3. Pottery and early metalworking | — |
+| Glass jar `tools:glow_lamp_empty` | Glass jar ×1 | Glass ×2, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
+| Mushroom lamp `tools:glow_lamp` | Mushroom lamp ×1 | Glass jar ×1, Glowing mushroom ×4 | — | hands | — | 2 s | Craftsmanship 4 | 8 | 3. Pottery and early metalworking | — |
 | Hatch `tools:hatch` | Hatch ×1 | Planks ×3 | — | Workbench | — | 4 s | — | 5 | 1. Primitive tools | — |
 | Hatch 2×2 `tools:hatch_2x2` | Hatch 2×2 ×1 | Planks ×10 | — | Workbench | — | 8 s | Building 1 | 5 | 1. Primitive tools | — |
 | Fur hat `tools:fur_hat` | Fur hat ×1 | Hide ×1, Cord ×1 | — | Workbench | bone needle (wear 1) | 6 s | — | 4 | 1. Primitive tools | — |
