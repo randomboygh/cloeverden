@@ -23,6 +23,7 @@ const Share := preload("res://src/client/common/share.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
+const PhotoStrip := preload("res://src/client/ui/photo_strip.gd")
 const FrameShader := preload("res://shaders/photo_frame.gdshader")
 
 ## World units the free camera may go from the player: about two chunks, so the screen stays
@@ -45,39 +46,63 @@ const ASPECTS := [0.0, 1.0, 4.0 / 3.0, 3.0 / 4.0, 3.0 / 2.0, 16.0 / 9.0, 9.0 / 1
 const ASPECT_NAMES := ["[photo_aspect_screen]", "1:1", "4:3", "3:4", "3:2", "16:9", "9:16"]
 ## Screen pixels kept free round a crop (the shade and its line show).
 const CROP_MARGIN := 8.0
-## The filters: looks the popular film LUTs give, made of grade.gdshader's photo_* (a colour
-## matrix by rows r g b, sat, contrast, gamma, a tint of the shadows and of the lights, gain, fade:
-## the blacks lifted). Keys left out stay as without a filter (FILTER_BASE).
-const FILTER_BASE := {"r": Vector3(1, 0, 0), "g": Vector3(0, 1, 0), "b": Vector3(0, 0, 1), "sat": 1.0,
-	"contrast": 1.0, "gamma": 1.0, "shadows": Vector3.ZERO, "lights": Vector3.ZERO, "gain": Vector3.ONE, "fade": 0.0}
+## The filters: the looks of the phones' photo apps (Instagram's set, as CSSgram writes them, and
+## Telegram's and the gallery's of HyperOS), each made of CSS-like steps: `sepia` and `hue` (degrees,
+## both into the colour matrix), `sat`, `contrast`, `gamma`, `bright` (and `tint`, a colour cast),
+## tints of the `shadows` and the `lights` (the apps' coloured overlays), `fade` (the blacks lifted)
+## and `vignette`. look_uniforms turns one into photo_look.gdshaderinc's uniforms.
 const FILTERS := [
 	["[photo_filter_none]", {}],
-	# Soft portrait film: warm, gentle, a little matte.
-	["[photo_filter_soft_film]", {"sat": 0.88, "contrast": 0.9, "lights": Vector3(0.05, 0.03, -0.02),
-		"gain": Vector3(1.05, 1.0, 0.92), "fade": 0.06}],
-	# Vivid slide film: saturated, deep, warm reds and dark blues.
-	["[photo_filter_vivid_film]", {"r": Vector3(1.06, 0.0, -0.06), "sat": 1.3, "contrast": 1.15,
-		"shadows": Vector3(0.0, -0.01, 0.03), "gain": Vector3(1.04, 1.0, 0.94)}],
-	# Green film: cool greens, teal shadows.
-	["[photo_filter_green_film]", {"r": Vector3(0.92, 0.08, 0.0), "g": Vector3(0.0, 1.03, 0.0),
-		"b": Vector3(0.0, 0.08, 0.96), "sat": 1.05, "contrast": 1.05, "shadows": Vector3(-0.03, 0.03, 0.07),
-		"lights": Vector3(0.02, 0.03, -0.01)}],
-	# Teal and orange, as the films' colour grading.
+	# Clarendon: more contrast and colour, cool lights.
+	["[photo_filter_clear]", {"contrast": 1.2, "sat": 1.35, "lights": Vector3(-0.02, 0.03, 0.06), "shadows": Vector3(0.0, 0.0, 0.02)}],
+	# Gingham: soft, a little lilac, matte.
+	["[photo_filter_gentle]", {"bright": 1.05, "hue": -10.0, "contrast": 0.85, "sat": 0.85, "fade": 0.08,
+		"lights": Vector3(0.03, 0.02, 0.04)}],
+	# Juno: warm and very saturated.
+	["[photo_filter_juicy]", {"sepia": 0.35, "contrast": 1.15, "bright": 1.12, "sat": 1.8}],
+	# Lark: light, cool shadows, the reds calmer.
+	["[photo_filter_light]", {"contrast": 0.9, "bright": 1.08, "sat": 0.95, "shadows": Vector3(0.04, 0.04, 0.08),
+		"fade": 0.04}],
+	# Valencia: warm, faded, a plum in the shadows.
+	["[photo_filter_honey]", {"sepia": 0.08, "contrast": 1.08, "bright": 1.08, "shadows": Vector3(0.05, 0.0, 0.04),
+		"tint": Vector3(1.03, 1.0, 0.94), "fade": 0.03}],
+	# X-Pro II: warm, hard, dark edges.
+	["[photo_filter_cross]", {"sepia": 0.3, "contrast": 1.25, "lights": Vector3(0.04, 0.04, 0.0), "vignette": 0.6}],
+	# Lo-Fi: deep contrast and colour, dark edges.
+	["[photo_filter_deep]", {"sat": 1.1, "contrast": 1.5, "vignette": 0.5}],
+	# Nashville: pink lights, blue lifted shadows.
+	["[photo_filter_peach]", {"sepia": 0.2, "contrast": 1.2, "bright": 1.05, "sat": 1.2,
+		"shadows": Vector3(0.0, 0.03, 0.08), "lights": Vector3(0.06, 0.0, -0.02), "tint": Vector3(1.04, 0.97, 0.94)}],
+	# 1977: a pink seventies print.
+	["[photo_filter_retro]", {"contrast": 1.1, "bright": 1.1, "sat": 1.3, "fade": 0.05,
+		"shadows": Vector3(0.1, 0.02, 0.07), "tint": Vector3(1.05, 0.97, 1.02)}],
+	# Amaro: bright, saturated, a little cooler.
+	["[photo_filter_vivid]", {"hue": -10.0, "contrast": 0.9, "bright": 1.1, "sat": 1.5, "fade": 0.03}],
+	# Rise: a warm glow, soft.
+	["[photo_filter_dawn]", {"bright": 1.05, "sepia": 0.2, "contrast": 0.9, "sat": 0.9,
+		"lights": Vector3(0.06, 0.04, 0.0), "fade": 0.05}],
+	# Hudson: bright and cool.
+	["[photo_filter_breeze]", {"bright": 1.15, "contrast": 0.9, "sat": 1.1, "tint": Vector3(0.92, 0.98, 1.06),
+		"shadows": Vector3(0.0, 0.02, 0.06)}],
+	# Aden: pastel, the hue turned.
+	["[photo_filter_pastel]", {"hue": -20.0, "contrast": 0.9, "sat": 0.85, "bright": 1.15, "fade": 0.06}],
+	# Reyes: washed-out vintage.
+	["[photo_filter_faded]", {"sepia": 0.22, "bright": 1.1, "contrast": 0.85, "sat": 0.75, "fade": 0.1}],
+	# Telegram's «Enhance», the gallery's «Яркий»: more colour and contrast.
+	["[photo_filter_bright]", {"sat": 1.25, "contrast": 1.1, "bright": 1.03}],
+	# The gallery's warm and cold.
+	["[photo_filter_warm]", {"sat": 1.05, "tint": Vector3(1.08, 1.0, 0.86)}],
+	["[photo_filter_cold]", {"sat": 0.9, "tint": Vector3(0.86, 0.96, 1.12), "shadows": Vector3(0.0, 0.02, 0.06)}],
+	# Teal and orange, the films' grade.
 	["[photo_filter_teal_orange]", {"sat": 1.1, "contrast": 1.1, "shadows": Vector3(-0.04, 0.03, 0.09),
 		"lights": Vector3(0.1, 0.03, -0.06)}],
-	# Faded vintage print.
-	["[photo_filter_faded]", {"sat": 0.7, "contrast": 0.85, "shadows": Vector3(0.03, 0.02, 0.05),
-		"gain": Vector3(1.05, 1.0, 0.88), "fade": 0.1}],
-	# Cross-processed: blue shadows, yellow-green lights, hard.
-	["[photo_filter_cross]", {"b": Vector3(0.0, 0.1, 0.8), "sat": 1.2, "contrast": 1.25,
-		"shadows": Vector3(0.0, 0.02, 0.1), "lights": Vector3(0.06, 0.08, -0.1)}],
-	["[photo_filter_golden]", {"sat": 1.1, "lights": Vector3(0.08, 0.04, -0.03), "gain": Vector3(1.12, 1.0, 0.78)}],
-	["[photo_filter_cold]", {"sat": 0.88, "shadows": Vector3(0.0, 0.02, 0.07), "gain": Vector3(0.86, 0.96, 1.12)}],
-	["[photo_filter_pastel]", {"sat": 0.75, "contrast": 0.8, "gamma": 0.85, "fade": 0.08}],
-	["[photo_filter_bw]", {"sat": 0.0, "contrast": 1.05}],
-	["[photo_filter_noir]", {"sat": 0.0, "contrast": 1.45, "gamma": 1.1}],
-	["[photo_filter_sepia]", {"sat": 0.0, "contrast": 0.95, "shadows": Vector3(0.04, 0.02, 0.0),
-		"gain": Vector3(1.07, 0.95, 0.78), "fade": 0.03}],
+	# Moon: black and white, bright.
+	["[photo_filter_bw]", {"sat": 0.0, "contrast": 1.1, "bright": 1.1}],
+	# Inkwell and the gallery's «Нуар»: hard black and white, dark edges.
+	["[photo_filter_noir]", {"sat": 0.0, "contrast": 1.45, "gamma": 1.1, "vignette": 0.4}],
+	# Willow: soft silver black and white.
+	["[photo_filter_silver]", {"sat": 0.0, "contrast": 0.95, "bright": 0.97, "fade": 0.06, "tint": Vector3(1.0, 0.99, 0.97)}],
+	["[photo_filter_sepia]", {"sepia": 1.0, "contrast": 0.95, "fade": 0.03}],
 ]
 ## Seconds the line over the picture (a frame's name, where a picture went) stays.
 const NOTE_TIME := 3.0
@@ -111,6 +136,9 @@ var _bar: VBoxContainer
 var _list: PanelContainer
 var _list_flow: HFlowContainer
 var _list_of := ""
+## The filters' strip of small pictures (PhotoStrip), in its own panel.
+var _strip_panel: PanelContainer
+var _strip: PhotoStrip
 var _freeze_button: Button
 var _share_button: Button
 var _caption: Label
@@ -187,6 +215,13 @@ func _build_bar() -> void:
 	_list_flow.add_theme_constant_override("v_separation", 4)
 	_list.add_child(_list_flow)
 	_bar.add_child(_list)
+	_strip_panel = PanelContainer.new()
+	_strip_panel.add_theme_stylebox_override("panel", UiStyle.panel())
+	_strip_panel.visible = false
+	_strip = PhotoStrip.new()
+	_strip.picked.connect(_set_filter)
+	_strip_panel.add_child(_strip)
+	_bar.add_child(_strip_panel)
 	var view := _row()
 	var turn_left := _button(view, "turn_right", "[turn_the_world_left_hold]", Callable())
 	var turn_right := _button(view, "turn_left", "[turn_the_world_right_hold]", Callable())
@@ -235,6 +270,7 @@ func enter() -> void:
 	_ui.visible = true
 	_bar.visible = true
 	_list.visible = false
+	_strip_panel.visible = false
 	_list_of = ""
 	_fingers.clear()
 	_press_at = Vector2.INF
@@ -247,6 +283,11 @@ func enter() -> void:
 		if absf(ZOOMS[i] - size_now) < absf(ZOOMS[zoom] - size_now):
 			zoom = i
 	view.free_at = _player_eye()
+	if _strip.get_child_count() == 0:
+		_strip.fill(FILTERS.map(func(f: Array) -> Array:
+			var u := look_uniforms(f[1])
+			u["photo_on"] = not (f[1] as Dictionary).is_empty()
+			return [f[0], u]), view.image_texture())
 	game.hud.visible = false
 	_freeze_button.visible = alone()
 	_share_button.visible = _can_share and not _last_png.is_empty()
@@ -315,11 +356,40 @@ func _set_frame(i: int) -> void:
 
 func _set_filter(i: int) -> void:
 	filter = i
-	var look: Dictionary = FILTERS[filter][1]
-	var view = game.view
-	view.set_grade("photo_on", filter > 0)
-	for k: String in FILTER_BASE:
-		view.set_grade("photo_" + k, look.get(k, FILTER_BASE[k]))
+	var u := look_uniforms(FILTERS[filter][1])
+	u["photo_on"] = filter > 0
+	for k: String in u:
+		game.view.set_grade(k, u[k])
+	if _strip.chosen != i:
+		_strip.choose(i)
+
+
+## The uniforms of photo_look.gdshaderinc for look `f` (an entry of FILTERS): sepia and hue turned
+## into the colour matrix (the CSS filters' own matrices), brightness and the cast into the gain.
+static func look_uniforms(f: Dictionary) -> Dictionary:
+	var a: float = f.get("sepia", 0.0)
+	var k := 1.0 - a
+	var sepia := Basis(Vector3(0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k),
+		Vector3(0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k),
+		Vector3(0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k))
+	var h := deg_to_rad(f.get("hue", 0.0))
+	var c := cos(h)
+	var s := sin(h)
+	var hue := Basis(Vector3(0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928),
+		Vector3(0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283),
+		Vector3(0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072))
+	# Rows: the hue first, then the sepia (a row of the product is a row of sepia times hue).
+	var rows: Array[Vector3] = []
+	for r in 3:
+		var sr: Vector3 = sepia[r]
+		rows.append(Vector3(sr.dot(Vector3(hue[0].x, hue[1].x, hue[2].x)), sr.dot(Vector3(hue[0].y, hue[1].y, hue[2].y)),
+			sr.dot(Vector3(hue[0].z, hue[1].z, hue[2].z))))
+	var tint: Vector3 = f.get("tint", Vector3.ONE)
+	return {"photo_r": rows[0], "photo_g": rows[1], "photo_b": rows[2], "photo_sat": f.get("sat", 1.0),
+		"photo_contrast": f.get("contrast", 1.0), "photo_gamma": f.get("gamma", 1.0),
+		"photo_shadows": f.get("shadows", Vector3.ZERO), "photo_lights": f.get("lights", Vector3.ZERO),
+		"photo_gain": tint * float(f.get("bright", 1.0)), "photo_fade": f.get("fade", 0.0),
+		"photo_vignette": f.get("vignette", 0.0)}
 
 
 func _set_aspect(i: int) -> void:
@@ -334,23 +404,21 @@ func _set_zoom(pixel_size: float) -> void:
 		view.on_screen_resized()
 
 
-## Opens the list of choices `what` ("frame", "filter", "aspect") over the buttons, or closes it.
+## Opens the list of choices `what` ("frame", "filter", "aspect") over the buttons, or closes it:
+## the filters as a strip of small pictures (PhotoStrip), the rest as named buttons.
 func _toggle_list(what: String) -> void:
-	if _list_of == what:
-		_list_of = ""
-		_list.visible = false
-		return
-	_list_of = what
-	_fill_list()
-	_list.visible = true
+	_list_of = "" if _list_of == what else what
+	_list.visible = _list_of in ["frame", "aspect"]
+	_strip_panel.visible = _list_of == "filter"
+	if _list.visible:
+		_fill_list()
 
 
 func _fill_list() -> void:
 	for c in _list_flow.get_children():
 		c.queue_free()
-	var names: Array = FRAMES if _list_of == "frame" else (ASPECT_NAMES if _list_of == "aspect" else
-		FILTERS.map(func(f: Array) -> String: return f[0]))
-	var chosen: int = frame if _list_of == "frame" else (aspect if _list_of == "aspect" else filter)
+	var names: Array = FRAMES if _list_of == "frame" else ASPECT_NAMES
+	var chosen: int = frame if _list_of == "frame" else aspect
 	for i in names.size():
 		var b := Kit.button(names[i], _choose.bind(i))
 		if i == chosen:
@@ -359,13 +427,10 @@ func _fill_list() -> void:
 
 
 func _choose(i: int) -> void:
-	match _list_of:
-		"frame":
-			_set_frame(i)
-		"filter":
-			_set_filter(i)
-		"aspect":
-			_set_aspect(i)
+	if _list_of == "frame":
+		_set_frame(i)
+	else:
+		_set_aspect(i)
 	_fill_list()
 
 
@@ -493,6 +558,12 @@ func _fit() -> void:
 	_ui.size = hud.size
 	var room := minf(LIST_WIDTH, hud.size.x - 24.0)
 	_list_flow.custom_minimum_size.x = room
+	_strip.custom_minimum_size.x = room
+	if _strip_panel.visible:
+		# The middle of the world's image, a square half its height.
+		var img: Vector2 = Vector2(game.view.image_size)
+		var side := minf(img.x, img.y) * 0.5
+		_strip.set_region(Vector4((img.x - side) * 0.5 / img.x, (img.y - side) * 0.5 / img.y, side / img.x, side / img.y))
 	_bar.size = Vector2.ZERO
 	var bar := _bar.get_combined_minimum_size()
 	_bar.size = bar
@@ -636,9 +707,8 @@ func _mouse(event: InputEventMouse) -> void:
 
 ## A tap on the world: closes the open list of choices, else hides or shows the buttons.
 func _tap() -> void:
-	if _list.visible:
-		_list.visible = false
-		_list_of = ""
+	if _list_of != "":
+		_toggle_list(_list_of)
 		return
 	_show_buttons(not _shown)
 
