@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/floating_lantern/bundle.yaml
+"[tools.floating_lantern.bundle]": "Floating lantern"
+
+# content/tools/floating_lantern/data/items.yaml
+"[tools.items.floating_lantern]": "Floating lantern"
+"[tools.items.floating_lantern.about]": "A candle in a cloth shade on a little raft of bark. Set it down on open water on a summer evening: it floats, glowing, until the candle burns down."
+
+# content/tools/floating_lantern/data/recipes.yaml
+"[tools.recipes.floating_lantern]": "Floating lanterns"

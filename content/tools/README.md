@@ -42,6 +42,8 @@ content/tools/
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   kite/                         in the hand, a tap launches it: it flies downwind, higher in a stronger wind, falls in still air (`kite_*`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)
+  floating_lantern/             a candle in a cloth shade on a raft, made in summer: set down only on open water, it bobs and
+                                glows (`floats`, `glow_inside`), burns out and is gone, goes out when the water freezes
   bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/

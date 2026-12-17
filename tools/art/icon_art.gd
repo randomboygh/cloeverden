@@ -113,6 +113,11 @@ const RAMPS := {
 	"glass": ["#0c3438", "#1c6a68", "#3aa49a", "#7cd8c8", "#e0fff8"],
 	"fossil": ["#3a3024", "#6a5c48", "#968670", "#bcae94", "#e4dac0"],
 	"shell": ["#5a3a34", "#a8786a", "#d8a898", "#f0d0c0", "#fff4ec"],
+	# Shellfish in the sand (animals/shellfish): a sea clam's pale shell, a pearl mussel's dark
+	# one, and a pearl's soft white with a pink glimmer.
+	"clam": ["#4e3e2e", "#9a8466", "#c8b48e", "#e6d8b4", "#fff6dc"],
+	"mussel": ["#16121a", "#2e2a2e", "#4a4440", "#6e6656", "#a89c80"],
+	"pearl": ["#5a5060", "#b0a4b4", "#dcd4dc", "#f6f0f2", "#ffffff"],
 	"ochre": ["#4a3018", "#8a5f2f", "#c08d46", "#e0b360", "#f8db93"],
 	"tarcloth": ["#16100a", "#342a1a", "#4e4028", "#6e5c3c", "#9a8660"],
 	"tar": ["#0c0806", "#1e1410", "#32241c", "#4e3a2c", "#a08870"],

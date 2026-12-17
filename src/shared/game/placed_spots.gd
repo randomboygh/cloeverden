@@ -643,21 +643,23 @@ func _in_open_door(c: Vector3i) -> bool:
 
 ## The cell in front of `who` a light can stand in (see _light_fits): one step ahead,
 ## else two, at the feet's level or a cell below or above; null if none.
-func light_spot(who, top: int) -> Variant:
+## A light that floats (`floats`: a floating lantern) goes on water, two cells down at most.
+func light_spot(who, top: int, floats := false) -> Variant:
 	var feet: Vector3i = who.feet()
 	var s: Vector2i = who.facing_step()
 	for ahead: int in [1, 2]:
-		for dy: int in [0, -1, 1]:
+		for dy: int in ([0, -1, -2, 1] if floats else [0, -1, 1]):
 			var c := Vector3i(feet.x + s.x * ahead, feet.y + dy, feet.z + s.y * ahead)
-			if _light_fits(who, c, top):
+			if _light_fits(who, c, top, {}, floats):
 				return c
 	return null
 
 
-## Whether a light can stand in `cell`: air over solid ground, no higher than `top`,
-## clear of `who`, of the things and of the other lights.
-func _light_fits(who, cell: Vector3i, top: int, own := {}) -> bool:
-	if cell.y > top or world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR or not world.is_solid(cell.x, cell.y - 1, cell.z):
+## Whether a light can stand in `cell`: air over solid ground (one that `floats`: the top
+## cell of open water, see stands_light), no higher than `top`, clear of `who`, of the
+## things and of the other lights.
+func _light_fits(who, cell: Vector3i, top: int, own := {}, floats := false) -> bool:
+	if cell.y > top or not stands_light(cell, floats):
 		return false
 	var there := light_at(cell)
 	if who.overlaps_cell(cell) or world.blockers.has(cell) or world.ladders.has(cell) or not there.is_empty() and not is_same(there, own):
@@ -668,8 +670,17 @@ func _light_fits(who, cell: Vector3i, top: int, own := {}) -> bool:
 ## The cell light `e` would stand in moved to `cell`: that cell, or the one below or above
 ## it that fits (its own cell counted free); null when there is none.
 func light_move_spot(who, e: Dictionary, cell: Vector3i) -> Variant:
+	var floats := floats_light(e)
 	for dy: int in [0, -1, 1]:
 		var c := cell + Vector3i(0, dy, 0)
-		if _light_fits(who, c, c.y, e):
+		if _light_fits(who, c, c.y, e, floats):
 			return c
 	return null
+
+
+## Whether a light may stand in `cell` as for the ground under it: air over solid ground, or for one
+## that `floats` the top cell of water not frozen over, with air over it (as a fish trap's, _wet).
+func stands_light(cell: Vector3i, floats := false) -> bool:
+	if floats:
+		return _wet(cell)
+	return world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR and world.is_solid(cell.x, cell.y - 1, cell.z)

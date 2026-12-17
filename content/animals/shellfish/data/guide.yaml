@@ -1,0 +1,8 @@
+# The knowledge book's article on shellfish: open from the start, so that the bubbles in the sand are looked for
+# (fields as for the core's guide.yaml).
+- id: shellfish
+  title: "[animals.guide.shellfish]"
+  description: "[animals.guide.shellfish.about]"
+  order: 46
+  opens: start
+  item: clam

@@ -1,0 +1,16 @@
+# The floating lantern of summer (backlog 2г item 6): a square of thin cloth ("Materials") on four twigs round a
+# tallow candle (the "Tallow candle" bundle), on a little raft. A light set down only on open water (`floats`: the
+# top cell of water not frozen over), where it bobs on the waves; its cloth glows from inside (`glow_inside`). It
+# burns out in a while and is gone, or goes out when the water freezes under it. Fields as for the core's items
+# (content/core/data/items.yaml).
+- id: floating_lantern
+  title: "[tools.items.floating_lantern]"
+  description: "[tools.items.floating_lantern.about]"
+  weight: 0.2
+  stack: 10
+  model: floating_lantern
+  icon: floating_lantern
+  light: 3.5
+  burns: 1200
+  glow_inside: true
+  floats: true
