@@ -1309,8 +1309,13 @@ func _article_card(id: String) -> void:
 ## The insects caught (the items with `insect` that have been in the bag), a row each, and how many of all there
 ## are caught (the article on insects, backlog 2г item 12): the ones not caught yet are not named.
 func _insect_rows() -> void:
-	var all := Items.IDS.filter(func(i: String) -> bool: return Items.get_item(i).get("insect", false))
-	var caught := all.filter(func(i: String) -> bool: return _knows.seen.has(i))
+	var all: Array = []
+	var caught: Array = []
+	for i: String in Items.IDS:
+		if Items.get_item(i).get("insect", false):
+			all.append(i)
+			if _knows.seen.has(i):
+				caught.append(i)
 	_item_rows("[book_insects_caught]", caught)
 	_note(Lang.f("[book_insects_of]", [caught.size(), all.size()]), UiStyle.INK)
 
