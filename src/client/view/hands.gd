@@ -50,9 +50,14 @@ func look(id: String) -> Dictionary:
 	if item.is_empty():
 		return {}
 	var trail: bool = item.get("trail", false)
+	var kite := {}
+	if item.get("kite_line", 0.0) > 0.0:
+		kite = {"line": item.kite_line, "lift": item.kite_lift, "full": item.kite_full, "low": item.kite_low,
+				"high": item.kite_high, "colours": item.kite_cloth}
 	if item.sprite != "":
 		return {"sprite": Content.asset(item, "sprites/held/%s.png" % item.sprite), "anim": item.anim,
-				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "trail": trail}
+				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "trail": trail, "kite": kite}
 	if not _pictures.has(id):
 		_pictures[id] = ItemIcons.image_of(id)
-	return {"icon": id, "picture": _pictures[id], "anim": item.anim, "light": item.get("light", 0.0) > 0.0, "trail": trail}
+	return {"icon": id, "picture": _pictures[id], "anim": item.anim, "light": item.get("light", 0.0) > 0.0, "trail": trail,
+			"kite": kite}

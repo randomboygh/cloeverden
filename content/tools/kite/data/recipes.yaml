@@ -1,0 +1,9 @@
+# Recipe of the "Kite" bundle: two branches for its cross ("Resources"), cloth stretched over them and a long cord
+# ("Materials"), at the workbench; Crafting level 2 (decision 202).
+- id: kite
+  title: "[tools.recipes.kite]"
+  makes: kite
+  level: 2
+  needs: {resources:branch: 2, materials:cloth: 2, materials:cord: 3}
+  at: workbench
+  time: 8

@@ -675,6 +675,21 @@ const ART := {
 		"........aaa.",
 		"............",
 	]],
+	# A kite (tools/kite): red and yellow cloth on a cross of sticks, its tail of bows trailing down and right.
+	"kite": [["red", "yellow", "wood", "cord"], [
+		".....j......",
+		"....cjg.....",
+		"...ccjgf....",
+		"..cbbjfff...",
+		".jjjjjjjjj..",
+		"..ffejbba...",
+		"...fejba....",
+		"....ejb.....",
+		".....j......",
+		"......n.....",
+		".....cnb....",
+		"........n...",
+	]],
 	# A compass: a copper case round a bone dial under glass, its needle red to the north
 	# and iron to the south.
 	"compass": [["copper", "bone", "red", "iron"], [

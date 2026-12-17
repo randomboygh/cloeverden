@@ -521,6 +521,16 @@ const SCHEMAS := {
 		"chime": {"type": "float", "min": 0.0, "default": 0.0},
 		"chime_calm": {"type": "float", "min": 0.0, "default": 3.0},
 		"chime_gale": {"type": "float", "min": 0.0, "default": 30.0},
+		# A kite held in the hand in use: it flies on a cord this long (world units; 0: not a kite) downwind of
+		# the one holding it, once the wind (Clock.storm_wind) reaches `kite_lift`, its cord at `kite_low` degrees
+		# over the ground, steeper with the wind up to `kite_high` at `kite_full`; in still air or under a roof it
+		# falls (KiteView). `kite_cloth`: the colours of its two pairs of panels.
+		"kite_line": {"type": "float", "min": 0.0, "default": 0.0},
+		"kite_lift": {"type": "float", "min": 0.0, "default": 0.25},
+		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
+		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
+		"kite_high": {"type": "float", "min": 0.0, "default": 65.0},
+		"kite_cloth": {"type": "list", "of": "color", "len": 2, "default": []},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
 		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
