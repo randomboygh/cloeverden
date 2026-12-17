@@ -122,6 +122,8 @@ uniform float crt_jitter = 0.0;
 uniform float crt_bleed = 0.0;
 uniform float crt_band = 0.0;
 uniform float crt_noise = 0.0;
+// The photo mode's filter (PhotoMode.FILTERS, photo_look.gdshaderinc).
+#include "res://shaders/photo_look.gdshaderinc"
 // The retro palette (crt.gd PALETTES, setting «Палитра»), 0 none: the colours brought to
 // it with ordered dithering by big pixels: 1 the NES's (55 colours), 2 black and white,
 // 3 CGA (black, cyan, magenta, white).
@@ -840,6 +842,9 @@ void fragment() {
 		float grain = crt_hash(floor(sp * crt_screen.xy / 2.0) + fract(TIME) * 91.0) - 0.5;
 		c += grain * (crt_noise + band * 0.5);
 		c *= edge;
+	}
+	if (photo_on) {
+		c = photo_look(c, UV);
 	}
 	c *= 1.0 - MENU_DARK * menu_blur;
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);

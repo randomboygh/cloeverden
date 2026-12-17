@@ -205,12 +205,14 @@ func _build_camera() -> void:
 		side[0].button_up.connect(func() -> void: game.view.release_turn(dir))
 	pad.call()
 	var tilt_down := _icon_button(camera_box, "tilt_down", "[tilt_the_camera_lower]", func() -> void: game.view.tilt_by(-1))
-	pad.call()
+	# The corner by the tilt down: the photo mode (PhotoMode).
+	var photo_button := _icon_button(camera_box, "photo", "[photo_mode]", open_photo)
+	photo_button.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_SIDE)
 	for b: Button in [tilt_up, tilt_down]:
 		b.custom_minimum_size = Vector2(DPAD_MIDDLE.x, DPAD_SIDE)
 	for b: Button in [turn_left, turn_right]:
 		b.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_MIDDLE.y)
-	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, camera_reset]:
+	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, camera_reset, photo_button]:
 		_see_through(b)
 
 

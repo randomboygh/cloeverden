@@ -29,6 +29,12 @@ var _biome_clock := 0.0
 ## How far the weather shown is the desert's, 0..1, and the world's values of FELT.
 var _dry := 0.0
 var _world := {}
+## The photo mode's own sky (PhotoMode, set_look): field → value laid over every snapshot and
+## frame, so the season, the weather and the hour it picks show at once on this screen only;
+## the world's clock goes on underneath, and its values come back as the look is lifted.
+var look := {}
+## The world's values of the fields `look` covers, as the server last gave them.
+var _under := {}
 
 
 ## Whether the server's first snapshot came: till then the time is the clock's own start, not the world's (the shaders'
@@ -37,10 +43,42 @@ func synced() -> bool:
 	return _synced
 
 
-## Takes the server's snapshot; the first one sets the season quietly.
+## Lays the photo mode's sky `l` (field → value, see `look`) over the world's, or lifts it ({}).
+func set_look(l: Dictionary) -> void:
+	_lift()
+	look = l
+	_lay()
+
+
+## The world's value of field `f`, under the photo mode's look.
+func world_value(f: StringName) -> Variant:
+	return _under.get(f, get(f))
+
+
+func _lift() -> void:
+	for f in _under:
+		set(f, _under[f])
+	_under.clear()
+
+
+func _lay() -> void:
+	for f in look:
+		_under[f] = get(f)
+		set(f, look[f])
+
+
+## Takes the server's snapshot; the first one sets the season quietly. The photo mode's look
+## is lifted for it (the snapshot's season is compared with the world's) and laid again.
 func from_snapshot(a: Array) -> bool:
+	_lift()
+	var ok := _take(a)
+	_lay()
+	return ok
+
+
+func _take(a: Array) -> bool:
 	if _synced:
-		if not super(a):
+		if not super.from_snapshot(a):
 			return false
 		_freeze()
 		_keep_world()
@@ -48,7 +86,7 @@ func from_snapshot(a: Array) -> bool:
 	var at := SNAPSHOT.find(&"season")
 	if at >= 0 and a.size() == SNAPSHOT.size() and (a[at] is int or a[at] is float):
 		season = int(a[at])
-	if not super(a):
+	if not super.from_snapshot(a):
 		return false
 	_synced = true
 	_freeze()
@@ -67,13 +105,14 @@ func _freeze() -> void:
 ## season waits for the server. The weather shown follows the biome under world point
 ## `at` (the player's place; INF: not known).
 func advance(delta: float, at := Vector3.INF) -> void:
+	_lift()
 	_feel(delta, at)
-	if real_time:
-		return
-	time_of_day += days(delta)
-	if time_of_day >= 1.0:
-		time_of_day -= 1.0
-		day += 1
+	if not real_time:
+		time_of_day += days(delta)
+		if time_of_day >= 1.0:
+			time_of_day -= 1.0
+			day += 1
+	_lay()
 
 
 ## The world's values of FELT the snapshot just brought; shown as they are or blended

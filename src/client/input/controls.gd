@@ -251,6 +251,8 @@ func unhandled_input(event: InputEvent) -> void:
 				game.settings.toggle_shadows()
 			"help":
 				game.settings.set_value("show_help", not show_help)
+			"photo":
+				game.hud.open_photo()
 	elif event is InputEventMouseMotion:
 		# While a finger is down only its own motion moves the stroke: a browser also sends
 		# mouse motion of its own for a touch (a long press), not always where the finger is.

@@ -299,6 +299,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		fireflies.emitting = enabled and clock.fireflies_out() and not fireflies.emission_points.is_empty()
 		pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
 		_slow_light(sky)
+		_fill_falling()
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:
@@ -462,3 +463,32 @@ func hold_air(key: String, value: float) -> void:
 		air.held.erase(key)
 	else:
 		air.held[key] = value
+
+
+## The next slow step fills the air with the weather falling now at once, as if it had fallen a while
+## (the photo mode's sky, PhotoMode): snow takes seconds to come down from the top of the view.
+var fill_next := false
+## The emitters restarted to fill the air, whose preprocess is let go on the slow step after.
+var _filled_air: Array[CPUParticles3D] = []
+
+
+func _fill_falling() -> void:
+	for p in _filled_air:
+		p.preprocess = 0.0
+	_filled_air.clear()
+	if not fill_next:
+		return
+	fill_next = false
+	for p: CPUParticles3D in [rain, downpour, hail, snowfall, blizzard, sand]:
+		if p != null and p.emitting:
+			p.preprocess = p.lifetime
+			p.restart()
+			_filled_air.append(p)
+
+
+## The photo mode holds the screen's glass while `on`: only `glass` is on it ({"drops", "flakes",
+## "frost": 0..1}; empty: clear), not the weather's drops, flakes and frost.
+func clear_screen(on: bool, glass := {}) -> void:
+	if air != null:
+		air.screen_clear = on
+		air.glass = glass

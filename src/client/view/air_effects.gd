@@ -437,6 +437,11 @@ func _rain_drops(delta: float, on: bool, clock, indoor: bool) -> void:
 		if _wet > 0.0:
 			want = maxf(want, 0.8)
 	want = maxf(want, held.get("drops", 0.0))
+	if screen_clear:
+		# The photo mode's glass, at once: no drops coming thin or running off.
+		want = glass.get("drops", 0.0)
+		_drops = want
+		_dry_at = -1.0
 	if want <= 0.0 and _drops > 0.0:
 		# The rain has stopped (or one went under a roof, into the water): no more drops
 		# come, the ones there run off. Those still running off from before keep running.
@@ -502,11 +507,24 @@ func _sun_path(on: bool, sky, clock, indoor: bool) -> void:
 		_give(mat, "sun_path_color", Vector3(snappedf(c.r, 0.02), snappedf(c.g, 0.02), snappedf(c.b, 0.02)))
 
 
+## The photo mode holds the screen's glass (Effects.clear_screen): only what it picks (`glass`:
+## "drops", "flakes", "frost", each 0..1) is on it, at once, whatever the weather.
+var screen_clear := false
+var glass := {}
+
+
 ## Snowflakes stuck round the screen's edges while it snows outside, frost creeping in
 ## from them in a hard frost, snow settling on the hotbar; all thaw slowly in the warm.
 func _screen_snow(delta: float, on: bool, clock, indoor: bool) -> void:
 	var view = game.view
 	if view == null:
+		return
+	if screen_clear:
+		_flakes = glass.get("flakes", 0.0)
+		_frost = glass.get("frost", 0.0)
+		var held_on := _flakes > 0.0 or _frost > 0.0
+		_snow_clock = _snow_clock + delta if held_on else 0.0
+		_give(view.grade_mat, "frost_state", Vector4(_snow_clock, _flakes, _frost, 0.0) if held_on else Vector4.ZERO)
 		return
 	var outside: bool = on and not indoor
 	var snowing: float = clock.snowing if outside and clock.snowing > 0.15 else 0.0

@@ -1056,6 +1056,15 @@ func _update_wind(delta: float) -> void:
 	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 
 
+## The clock was set by hand (the photo mode's sky, PhotoMode): the season's colours, the leaves, the snow
+## and the wet ground take it at once, not over minutes, and the light is worked out on the next frame.
+func settle() -> void:
+	red_sky = 0.0
+	_slow_weather(1000.0)
+	after_rain = 1.0 if game.clock.rain > 0.2 else 0.0
+	slow_now = true
+
+
 ## What the weather changes over minutes, `delta` seconds after it was last worked out (_update_weather).
 func _slow_weather(delta: float) -> void:
 	var clock = game.clock

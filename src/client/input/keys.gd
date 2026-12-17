@@ -48,6 +48,7 @@ const ACTIONS := [
 	["chat", "windows", "[key_chat]", [KEY_ENTER, KEY_KP_ENTER]],
 	["gestures", "windows", "[key_gestures]", [KEY_C]],
 	["help", "windows", "[key_help]", [KEY_H]],
+	["photo", "windows", "[key_photo]", [KEY_P]],
 	["stats", "windows", "[key_stats]", [KEY_F3]],
 	["cut_down", "camera", "[key_cut_down]", [KEY_Q, KEY_PAGEDOWN]],
 	["cut_up", "camera", "[key_cut_up]", [KEY_E, KEY_PAGEUP]],

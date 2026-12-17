@@ -165,6 +165,67 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		main.hud.visible = false
 		await process_frame
 		await process_frame
+	if shot.has("photo"):
+		# The photo mode (PhotoMode): {frame, filter, aspect, zoom (a step of ZOOMS), move [x, z] world
+		# units of the free camera from the player, buttons false to hide them, list "frame" / "filter" /
+		# "aspect" / "sky" open, freeze true, shoot true to save its PNG, glass (an index of GLASSES), screen [look, palette, pixel] (Crt's indices), sky [sun, season, weather, moon] (indices
+		# as PhotoMode's, -1 as in the world), each_sky [[sun, season, weather], ...]: photo-sky-NN.png
+		# each, taken `sky_frames` frames (10) after the pick}.
+		var p: Dictionary = shot.photo
+		main.hud.open_photo()
+		var ph = main.hud.photo
+		ph._set_frame(int(p.get("frame", 0)))
+		ph._set_filter(int(p.get("filter", 0)))
+		ph._set_aspect(int(p.get("aspect", 0)))
+		if p.has("sky"):
+			ph.sun = int(p.sky[0])
+			ph.season = int(p.sky[1])
+			ph.weather = int(p.sky[2])
+			ph.moon = int(p.sky[3]) if p.sky.size() > 3 else -1
+			ph._apply_sky()
+		if p.has("glass"):
+			ph._set_glass(int(p.glass))
+		if p.has("screen"):
+			ph.crt_look = int(p.screen[0])
+			ph.palette = int(p.screen[1])
+			ph.pixel = int(p.screen[2])
+			ph._apply_screen()
+		if p.get("freeze", false):
+			ph.toggle_freeze()
+		if p.has("list"):
+			ph._toggle_list(p.list)
+		if p.has("zoom"):
+			ph.zoom_by(int(p.zoom) - ph.zoom)
+		if p.has("move"):
+			main.view.free_at += Vector3(float(p.move[0]), 0.0, float(p.move[1]))
+		if not p.get("buttons", true):
+			ph._show_buttons(false)
+		if p.get("quiet", false):
+			ph._note_left = 0.01
+		for i in 40:
+			await process_frame
+		if p.get("each_filter", false):
+			# Every filter in turn: photo-filter-NN.png.
+			for f in ph.FILTERS.size():
+				ph._set_filter(f)
+				for i in 4:
+					await process_frame
+				root.get_texture().get_image().save_png(out_dir.path_join("photo-filter-%02d.png" % f))
+		if p.has("each_sky"):
+			for n in p.each_sky.size():
+				var k: Array = p.each_sky[n]
+				ph.sun = int(k[0])
+				ph.season = int(k[1])
+				ph.weather = int(k[2])
+				ph.moon = int(k[3]) if k.size() > 3 else -1
+				ph._apply_sky()
+				for i in int(p.get("sky_frames", 10)):
+					await process_frame
+				root.get_texture().get_image().save_png(out_dir.path_join("photo-sky-%02d.png" % n))
+		if p.get("shoot", false):
+			await ph.shoot()
+			for i in 20:
+				await process_frame
 	if not main.effects.lamps.is_empty():
 		# The lights set down light the world (their flicker clock is stopped above),
 		# and the drawn fire shadows make their maps, a few rows a frame.
