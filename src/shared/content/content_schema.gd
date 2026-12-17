@@ -396,6 +396,8 @@ const SCHEMAS := {
 		"burns_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"refills_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"lamp_oil": {"type": "bool", "default": false},
+		# An empty light refilled with this item only (a candle into a carved pumpkin), not with lamp oil.
+		"refill_with": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
 		# Worn on the body (Inventory.wear): the slot it goes in; a bag on the back adds
 		# `bag_slots` to the slots of the bag the character always has.
 		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"], "default": ""},

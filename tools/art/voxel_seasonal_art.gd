@@ -13,6 +13,8 @@ const STEM := Color(0.36, 0.42, 0.2)
 ## The candlelight through a carved face or a cloth: bright at the middle, deeper at its edges.
 const GLOW := Color(1.0, 0.84, 0.4)
 const GLOW_DEEP := Color(0.98, 0.6, 0.18)
+## The dark inside of a carved pumpkin whose candle has burned down.
+const HOLLOW := Color(0.22, 0.12, 0.07)
 const BARK := Color(0.52, 0.42, 0.32)
 const BARK_LIGHT := Color(0.86, 0.82, 0.72)
 const STICK := Color(0.42, 0.3, 0.18)
@@ -29,8 +31,9 @@ const CORD := Color(0.74, 0.62, 0.42)
 
 
 ## A pumpkin with a face carved in its front (south, +z), a candle burning inside: a ribbed round body nine
-## voxels across and six high, a short stem on its cut lid; the eyes, the nose and the toothy mouth glow.
-static func pumpkin_lantern() -> VoxelModel:
+## voxels across and six high, a short stem on its cut lid; the eyes, the nose and the toothy mouth glow;
+## `lit` false: burned down, the face dark holes.
+static func pumpkin_lantern(lit := true) -> VoxelModel:
 	var m := VoxelModel.new()
 	var face := {}
 	# Eyes (triangles), a nose and a mouth with two teeth, on the front, as [x, y] (x -4..4, y 0..5).
@@ -49,7 +52,10 @@ static func pumpkin_lantern() -> VoxelModel:
 				if y > 0 and y < 5 and d < r - 1.3:
 					continue
 				if z >= 3 and face.has(Vector2i(x, y)):
-					m.set_voxel(Vector3i(x, y, z), GLOW if absi(x) < 3 and y > 1 else GLOW_DEEP, false, true)
+					if lit:
+						m.set_voxel(Vector3i(x, y, z), GLOW if absi(x) < 3 and y > 1 else GLOW_DEEP, false, true)
+					else:
+						m.set_voxel(Vector3i(x, y, z), HOLLOW)
 					continue
 				# Ribs: darker grooves round the body, lighter on its upper half.
 				var angle := atan2(float(z), float(x))

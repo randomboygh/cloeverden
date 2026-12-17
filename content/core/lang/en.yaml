@@ -1070,6 +1070,10 @@
 "[field.items.light.about]": "How far its light reaches"
 "[field.items.cold_light]": "Cold light"
 "[field.items.cold_light.about]": "A light without fire: the colour it glows, steady, with no flame"
+"[field.items.glow_inside]": "Glows inside"
+"[field.items.glow_inside.about]": "Its flame burns inside its body, seen through the parts that glow (a pumpkin lantern)"
+"[field.items.floats]": "Floats"
+"[field.items.floats.about]": "Set down only on open water, where it bobs (a floating lantern)"
 "[field.items.scares]": "Scares"
 "[field.items.scares.about]": "Units fire-shy animals keep off"
 "[field.items.vessel]": "Boat"
@@ -1126,6 +1130,8 @@
 "[field.items.refills_to.about]": "An empty light: what it becomes refilled with one lamp oil from the bag"
 "[field.items.lamp_oil]": "Lamp oil"
 "[field.items.lamp_oil.about]": "One of it refills an empty light (a lantern)"
+"[field.items.refill_with]": "Refilled with"
+"[field.items.refill_with.about]": "The only item that refills it when empty, instead of lamp oil"
 "[field.items.wear_on]": "Worn on"
 "[field.items.wear_on.about]": "The body slot it goes in"
 "[field.items.warmth]": "Warmth"
@@ -3289,6 +3295,7 @@
 "[refuel_n2]": "refill"
 "[refuel_with_tar_or_fat]": "Refill with tar or fat"
 "[no_lamp_oil]": "Nothing to refill it with: needs tar, fat or oil"
+"[nothing_to_refill_it_needs]": "Nothing to refill it with: needs %s"
 "[refilled_with]": "%s refilled: −1 %s"
 
 # src/shared/game/character_needs.gd

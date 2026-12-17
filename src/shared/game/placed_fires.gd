@@ -146,9 +146,9 @@ func refuel_light(who, e: Dictionary) -> bool:
 		return false
 	if territory != null and not territory.may(who, e.cell, "build"):
 		return false
-	var oil := Items.lamp_oil_in(who.inventory)
+	var oil := Items.lamp_oil_in(who.inventory, e.item)
 	if oil == "" or who.inventory.remove(oil, 1) < 1:
-		who.nag("oil", "[no_lamp_oil]")
+		who.nag("oil", Items.no_refill(e.item))
 		return false
 	var c: Vector3i = e.cell
 	_remove(e)

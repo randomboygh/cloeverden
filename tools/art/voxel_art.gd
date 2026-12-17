@@ -445,6 +445,8 @@ static func drop(model: String) -> VoxelModel:
 			return _glow_lamp(false)
 		"pumpkin_lantern":
 			return SeasonalArt.pumpkin_lantern()
+		"pumpkin_lantern_empty":
+			return SeasonalArt.pumpkin_lantern(false)
 		"floating_lantern":
 			return SeasonalArt.floating_lantern()
 	return null

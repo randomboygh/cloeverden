@@ -31,6 +31,7 @@ func run() -> void:
 	_test_furnaces()
 	_test_bellows()
 	_test_lights()
+	_test_seasonal_lights()
 	_test_station_flags()
 	_test_recipe_fields()
 	_test_furniture()
@@ -466,6 +467,66 @@ func _test_lights() -> void:
 	_check(placed.light_at(at).item == "tools:glow_lamp_empty", "faded, the mushroom lamp stands empty")
 	who.give("animals:fat", 1)
 	_check(not placed.refuel_light(who, placed.light_at(at)), "fat does not refill a mushroom lamp")
+
+
+## The seasonal lights (backlog 2г item 6): a floating lantern goes only on open water, not on the ground, burns
+## out and is gone, and goes out when its water freezes; a pumpkin lantern burned down stands an empty carved
+## pumpkin that a tallow candle lights again, not lamp oil.
+func _test_seasonal_lights() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			# Ground to the south, a pond a cell deep from z 10 north.
+			w.set_cell(x, 1, z, Mat.WATER if z < 10 else Mat.DIRT)
+	# Made whole (a chunk still generated is not asked of what stands under a light).
+	for key in w.chunks:
+		w.chunks[key].final = true
+	var placed := Placed.new()
+	placed.world = w
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	var boat := "tools:floating_lantern"
+	_check(Placed.is_light_item(boat) and Items.get_item(boat).floats and Items.get_item(boat).glow_inside,
+		"a floating lantern is a light that floats and glows inside")
+	who.give(boat, 2)
+	_check(not placed.put_light_from_bag(who, boat, 40) and placed.lights.is_empty(), "not on the ground in front")
+	who.at = Vector3(10.5, 2.0, 10.5) * WorldData.CELL
+	_check(placed.put_light_from_bag(who, boat, 40) and placed.lights.size() == 1 and placed.lights[0].cell == Vector3i(10, 1, 9)
+		and Placed.floats_light(placed.lights[0]), "on the water's top cell in front, from the bank")
+	var e: Dictionary = placed.lights[0]
+	placed.step(10.0)
+	_check(placed.lights.size() == 1, "it floats there, burning")
+	w.water_frozen = true
+	placed.step(1.0)
+	_check(placed.lights.is_empty(), "the water frozen under it, it goes out")
+	w.water_frozen = false
+	_check(placed.put_light_from_bag(who, boat, 40), "set down again")
+	placed.step(Items.burns(boat) + 1.0)
+	_check(placed.lights.is_empty(), "burned out, it is gone: nothing is left on the water")
+	_check(placed.light_at(e.cell).is_empty(), "its cell is free")
+	# The pumpkin lantern on the bank.
+	var pumpkin := "plants:pumpkin_lantern"
+	var empty := "plants:pumpkin_lantern_empty"
+	who.at = Vector3(10.5, 2.0, 14.5) * WorldData.CELL
+	who.give(pumpkin, 1)
+	_check(placed.put_light_from_bag(who, pumpkin, 40), "a pumpkin lantern is set down on the ground")
+	var at: Vector3i = placed.lights[0].cell
+	placed.step(Items.burns(pumpkin) + 1.0)
+	_check(placed.light_at(at).item == empty, "burned down, it stands an empty carved pumpkin")
+	who.give("materials:tar", 1)
+	who.give("animals:fat", 1)
+	_check(not placed.refuel_light(who, placed.light_at(at)) and placed.light_at(at).item == empty, "tar or fat do not light it")
+	who.give("tools:tallow_candle", 1)
+	_check(placed.refuel_light(who, placed.light_at(at)) and placed.light_at(at).item == pumpkin
+		and who.inventory.count("tools:tallow_candle") == 0 and who.inventory.count("materials:tar") == 1,
+		"a tallow candle lights it again")
+	placed.take_up(who, placed.light_at(at))
+	_check(Crafting.get_recipe("plants:pumpkin_lantern").get("seasons", []) == ["autumn"]
+		and Crafting.get_recipe("tools:floating_lantern").get("seasons", []) == ["summer"]
+		and Crafting.get_recipe("plants:spruce_wreath").get("seasons", []) == ["winter"]
+		and Crafting.get_recipe("plants:spruce_garland").get("seasons", []) == ["winter"], "each is made in its own season")
 
 
 func _test_station_flags() -> void:

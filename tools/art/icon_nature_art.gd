@@ -1619,6 +1619,8 @@ const VARIANTS := {
 	"turnip_seeds": ["seeds", {"wheat": "roast"}],
 	"flax_seeds": ["seeds", {"wheat": "bronze"}],
 	"pumpkin_seeds": ["seeds", {"wheat": "linen"}],
+	# A pumpkin lantern burned down: its face dark.
+	"pumpkin_lantern_empty": ["pumpkin_lantern", {"fire": "roast"}],
 	"roasted_seeds": ["sunflower_seeds", {"black": "roast", "white": "wheat"}],
 	"sunflower_oil": ["vinegar", {"amber": "gold"}],
 	# The seeds and spores of the wild plants (tools/make_sown_art.gd SOWN, its ramps).

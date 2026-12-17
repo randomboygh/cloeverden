@@ -11,6 +11,10 @@
 "[plants.items.pumpkin.about]": "A big heavy orange pumpkin. Keeps all winter; baked by the fire it feeds more."
 "[plants.items.baked_pumpkin]": "Baked pumpkin"
 "[plants.items.baked_pumpkin.about]": "A sweet soft slice baked by the fire. Warms a little."
+"[plants.items.pumpkin_lantern]": "Pumpkin lantern"
+"[plants.items.pumpkin_lantern.about]": "A hollow pumpkin with a face cut in it and a candle inside. Its face glows in the autumn dark until the candle burns down."
+"[plants.items.pumpkin_lantern_empty]": "Empty pumpkin lantern"
+"[plants.items.pumpkin_lantern_empty.about]": "A carved pumpkin whose candle has burned down. Put a new tallow candle in it to light it again."
 
 # content/plants/pumpkin/data/plants.yaml
 "[plants.plants.wild_pumpkin]": "Wild pumpkin"
@@ -18,3 +22,4 @@
 
 # content/plants/pumpkin/data/recipes.yaml
 "[plants.recipes.baked_pumpkin]": "Baked pumpkin"
+"[plants.recipes.pumpkin_lantern]": "Pumpkin lantern"
