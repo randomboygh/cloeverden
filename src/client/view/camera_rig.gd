@@ -121,6 +121,8 @@ var safe_clock := 0.0
 var _web := OS.has_feature("web")
 ## Screen-plane point the camera follows smoothly (see PixelView.screen_plane).
 var cam_target := Vector2.ZERO
+## How far the reel swings the camera off cam_target this frame (_reel), in the screen plane.
+var cam_reeled := Vector2.ZERO
 ## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
 ## player; Vector3.INF follows the player.
 var free_at := Vector3.INF
@@ -192,7 +194,7 @@ const DREAM_IN := 3.0
 const DREAM_OUT := 2.0
 ## After strong drink (Vitals.sway): the figure reels from side to side across the way it
 ## goes (on the ground: going north it leans west and east) and the camera the other way, in
-## time with it (_reel); the picture blurs (grade.gdshader `drunk`), but slower than the reel comes on: its blur
+## time with it (_reel, added to the camera's eased line of the walk, not eased itself); the picture blurs (grade.gdshader `drunk`), but slower than the reel comes on: its blur
 ## creeps up over REEL_BLUR_EASE seconds to REEL_BLUR of the shader's most, and falls with the reel. `reel` 0..1 how strong it is now,
 ## eased in and out over REEL_EASE seconds; `_reel_phase` where in the swing they are: one
 ## swing in REEL_WALK seconds walking, REEL_STAND standing (the phase runs on, so the two
@@ -924,7 +926,7 @@ func first_person_ray(at: Vector2) -> Array:
 func screen_of(p: Vector3) -> Vector2:
 	if perspective:
 		return container.position + image_of(p) * view_scale
-	var offset := (PixelView.screen_plane(p) - cam_target) * PixelView.PIXELS_PER_UNIT
+	var offset := (PixelView.screen_plane(p) - cam_target - cam_reeled) * PixelView.PIXELS_PER_UNIT
 	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
 
 
@@ -966,12 +968,17 @@ func update(delta: float) -> void:
 		return
 	_glide(delta)
 	ease_eye(delta)
-	var target: Vector2 = PixelView.screen_plane(_eye()) + _reel(delta, player)
+	var target: Vector2 = PixelView.screen_plane(_eye())
+	var reeled := _reel(delta, player)
 	if free_at.is_finite():
 		target = PixelView.screen_plane(free_at)
+		reeled = Vector2.ZERO
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
-	var snapped := PixelView.snap_grid(cam_target)
-	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT
+	# The reel's swing rides on the eased line of the walk, not eased itself: in time with the figure (the owner's pick 2026-12-18).
+	cam_reeled = reeled
+	var aim := cam_target + reeled
+	var snapped := PixelView.snap_grid(aim)
+	var frac := (aim - snapped) * PixelView.PIXELS_PER_UNIT
 	if _shake_left > 0.0:
 		# Whole pixels of the camera, so the picture shakes on its grid and nothing past
 		# the rendered image shows.
