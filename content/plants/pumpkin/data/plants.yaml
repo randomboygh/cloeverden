@@ -8,7 +8,8 @@
   sprite: pumpkin
   mirror: false
   across: 2
-  sway: 0.3
+  # Heavy gourds and a low vine: it stands still in the wind.
+  sway: 0
   frames: 4
   grows: field
   grow_days: 7

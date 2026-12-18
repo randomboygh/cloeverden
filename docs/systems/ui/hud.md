@@ -249,7 +249,10 @@ opening a card reads it, and closing the book reads everything:
 `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
 was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
 and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
-(`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old). Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
+(`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
+world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
+holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row stays new for good; a section kept
+by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd` (`_every_window`, `_book_by_hold`, `_book_marks`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
