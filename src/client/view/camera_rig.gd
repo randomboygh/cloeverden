@@ -203,11 +203,11 @@ const REEL_EASE := 2.0
 const REEL_WALK := 1.6
 const REEL_STAND := 2.6
 const REEL_STILL := 0.6
-const REEL_FIGURE := 9.0
-const REEL_CAMERA := 6.0
+const REEL_FIGURE := 5.0
+const REEL_CAMERA := 5.0
 const REEL_FADE := 20.0
-const REEL_BLUR := 0.55
-const REEL_BLUR_EASE := 12.0
+const REEL_BLUR := 1.0
+const REEL_BLUR_EASE := 4.0
 var reel := 0.0
 var _reel_set := -1.0
 ## How blurred the picture is now for the reel, 0..REEL_BLUR (see `reel`).
