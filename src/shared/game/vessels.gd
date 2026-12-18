@@ -8,6 +8,8 @@ extends RefCounted
 ## Kept in the world's save (to_list); told to the clients by `changed` and `gone`.
 
 const Items := preload("res://src/shared/content/items.gd")
+const Body := preload("res://src/shared/game/body.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## A vessel was launched or moved (a move told once it went TELL_MOVE or turned TELL_TURN).
 signal changed(v: Dictionary)
@@ -56,14 +58,27 @@ static func seats(v: Dictionary) -> int:
 	return Items.get_item(v.get("item", "")).get("seats", 0)
 
 
-## The vessel nearest `at` (world units, across the ground) within `reach`, {} for none.
+## The hull of vessel item `item` that must lie on open water (Body.hull): its `hull` (half
+## the width, half the length, the bow's narrowing, cells), Body.HULL round for none.
+static func hull_of(item: String) -> Vector3:
+	var h: Array = Items.get_item(item).get("hull", []) if item != "" and Items.has(item) else []
+	return Vector3(h[0], h[1], h[2]) if h.size() == 3 else Vector3(Body.HULL, Body.HULL, 0.0)
+
+
+## The vessel nearest `at` (world units, across the ground) within `reach`, {} for none:
+## measured to the edge of its hull (hull_of, turned its way) and Body.HULL past it, so a
+## long boat is as near from its bow or its side as a small one from its middle.
 func near(at: Vector3, reach: float) -> Dictionary:
 	var best := {}
 	var best_d := reach
 	for v: Dictionary in list.values():
-		var d := Vector2(v.at.x - at.x, v.at.z - at.z).length()
-		if d <= best_d and absf(v.at.y - at.y) < 2.0:
-			best_d = d
+		var h := hull_of(v.item)
+		var d := Vector2(at.x - v.at.x, at.z - v.at.z) / WorldData.CELL
+		var ahead := Vector2(sin(v.turn), cos(v.turn))
+		var off := Vector2(maxf(0.0, absf(d.dot(Vector2(ahead.y, -ahead.x))) - h.x), maxf(0.0, absf(d.dot(ahead)) - h.y))
+		var far := (off.length() + Body.HULL if off != Vector2.ZERO else minf(d.length(), Body.HULL)) * WorldData.CELL
+		if far <= best_d and absf(v.at.y - at.y) < 2.0:
+			best_d = far
 			best = v
 	return best
 

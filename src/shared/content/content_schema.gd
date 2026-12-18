@@ -438,6 +438,7 @@ const SCHEMAS := {
 		"seats": {"type": "int", "min": 1, "default": 2},
 		"board_swing": {"type": "float", "min": 0.05, "default": 0.5},
 		"windage": {"type": "float", "min": 0.0, "default": 0.0},
+		"hull": {"type": "list", "of": "float", "len": 3, "min": 0.0, "max": 8.0, "default": []},
 		"oars": {"type": "int", "min": 0, "max": 2, "default": 0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
@@ -585,6 +586,10 @@ const SCHEMAS := {
 		# takes it back; 0: never washed up.
 		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
+		# Lying on the ground it glints now and then while someone walks near (a little star
+		# twinkling on its glass, the client's DropGlints): at most this many pixels over the
+		# ground; 0: no glint.
+		"glint": {"type": "int", "min": 0, "max": 16, "default": 0},
 		# A shellfish in the sand (Shellfish): the chance a cell of wet sand at the water's edge
 		# breathes bubbles with one of it on a given game day, dug up with the sand; it lives by
 		# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.

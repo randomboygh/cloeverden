@@ -32,6 +32,7 @@ const Books := preload("res://src/shared/game/books.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
+const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -163,6 +164,8 @@ var _own_sack := Vector3.INF
 var bees
 ## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
 var bubbles
+## The glints on the glass lying near the player (DropGlints).
+var glints
 ## The wasps of the nests shaken off trees (WaspSwarms).
 var wasps
 ## The wind chimes and the sundials set down (GardenDecor).
@@ -173,6 +176,7 @@ func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
+	glints = DropGlints.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 
@@ -724,7 +728,7 @@ static func sprite_view(turn: int) -> int:
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
-## bubbles (ClamBubbles); once the camera has turned, the things drawn as pictures show
+## bubbles (ClamBubbles), a bottle lying near glints (DropGlints); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
@@ -735,6 +739,7 @@ func update() -> void:
 		_turn_vanes()
 	bees.update()
 	bubbles.update()
+	glints.update()
 	wasps.update()
 	decor.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
@@ -1162,9 +1167,16 @@ func standing(e: Dictionary) -> bool:
 	if node == null or not is_instance_valid(node):
 		return true
 	if Placed.floats_light(e):
-		# One floating bobs about its place (GardenDecor._bob).
-		return node.position.distance_to(_rest(e)) <= 2.0 * GardenDecor.BOB * (1.0 + 2.0 * GardenDecor.BOB_WIND)
+		# One floating bobs about its place and glides aside before a boat (GardenDecor._bob).
+		return node.position.is_equal_approx(_rest(e) + decor.float_off(e.cell))
 	return node.position.is_equal_approx(_rest(e))
+
+
+## The flame and light of light `e` at `cell` moved `by` from where they stand, with its model (a floating
+## lantern parted by a boat, GardenDecor._bob).
+func shift_lamp(cell: Vector3i, by: Vector3) -> void:
+	if _lamps.has(cell):
+		game.effects.shift_lamp(_lamps[cell], by)
 
 
 ## Light `e` set down: its model standing in the middle of its cell and its flame on top

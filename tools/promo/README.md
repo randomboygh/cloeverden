@@ -110,3 +110,9 @@ Shot keys the weekly shots added:
 | `stock` [[item, count], ...] | things put in the bag (the materials a blueprint takes) |
 | `trodden` [half, sway, south] | the trodden path's third number: how many cells south of the player it runs (2; 0 under their feet) |
 | `put` [..., {"moths": true}] | a fire on the nearest spot whose fire draws moths (one fire in three does) |
+| `garden` {fence, wicket, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z], the tall grass and shrubby plants inside it and in the `cut` box mown |
+| `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
+| `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
+| `remesh` | every chunk round the view built again from what the world holds after the staging |
+| `giants` [[x, z], ...] | with `ripe_beds`: the four ripe beds from that cell grown into their crop's giant by the rules |
+| `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |

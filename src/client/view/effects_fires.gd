@@ -468,7 +468,7 @@ func _light_lamps(view: Vector2, sky) -> void:
 			var left := 1.0
 			if not e.is_empty() and Items.burns(e.item) > 0.0:
 				left = 1.0 - float(e.burnt) / Items.burns(e.item)
-			var energy: float = LAMP_ENERGY * sky.lamp_gain(rec.at.y, roofed(rec.at), DAY_LAMP) \
+			var energy: float = LAMP_ENERGY * sky.lamp_gain(rec.at.y, sheltered(rec.at), DAY_LAMP) \
 					* sky.charge_gain(left) * (1.0 if rec.cold else rng.randf_range(0.85, 1.05))
 			# With a real shadow (pick_shadow_fires) it burns lower, its twin lighting the rest.
 			light.light_energy = energy * (shadow_energy if light.shadow_enabled else 1.0)
@@ -593,7 +593,7 @@ func heat_map(size: int) -> ImageTexture:
 ## (`base`), brighter the darker round it (Sky.lamp_gain), less with a shadow
 ## (shadow_energy).
 func fire_energy(f: Dictionary, sky) -> float:
-	return f.base * (1.0 + FAN_BRIGHT * f.get("fan", 0.0)) * sky.lamp_gain(f.at.y + 0.6, roofed(f.at), DAY_LAMP) \
+	return f.base * (1.0 + FAN_BRIGHT * f.get("fan", 0.0)) * sky.lamp_gain(f.at.y + 0.6, sheltered(f.at), DAY_LAMP) \
 			* (shadow_energy if f.light.shadow_enabled else 1.0)
 
 
@@ -601,6 +601,38 @@ func fire_energy(f: Dictionary, sky) -> float:
 ## too, for the lights in other players' hands.
 func roofed(at: Vector3) -> bool:
 	return world != null and world.roof_level(floori(at.x / CELL), floori(at.z / CELL)) > floori(at.y / CELL)
+
+
+## How far round a light (cells) sheltered looks for the roof going on.
+const SHELTER_REACH := 2
+## How many of the eight cells SHELTER_REACH round a light must be roofed too for it to
+## be sheltered: a room's walls and roof all are, a porch's eaves only those behind.
+const SHELTER_MIN := 6
+
+
+## True when world point `at` is under a roof that goes on round it (a room, a cave),
+## not under eaves over sunlit ground: there a light burns as in the open (lamp_gain).
+## Others asks it too, for the lights in other players' hands.
+func sheltered(at: Vector3) -> bool:
+	if not roofed(at):
+		return false
+	var x := floori(at.x / CELL)
+	var y := floori(at.y / CELL)
+	var z := floori(at.z / CELL)
+	var n := 0
+	for i in 8:
+		var d: Vector2i = SHELTER_RING[i] * SHELTER_REACH
+		if world.roof_level(x + d.x, z + d.y) > y:
+			n += 1
+			if n >= SHELTER_MIN:
+				return true
+		elif i + 1 - n > 8 - SHELTER_MIN:
+			return false
+	return false
+
+
+const SHELTER_RING := [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
+		Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
 
 
 ## Draws `flame` (see torch_flame) behind the picture of the body that holds it while

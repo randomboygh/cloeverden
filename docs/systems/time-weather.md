@@ -58,8 +58,9 @@ device's time, the season by the calendar and real weather.
   (`kite_*` of an item, `content/tools/kite`) in the hand in use is launched and reeled in by a tap (`Protocol.KITE` →
   `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it flies
   on its cord downwind (`KiteView`, a child of each figure), its cord the steeper the stronger `storm_wind`
-  (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), sways more in a gale and falls in still air or under a
-  roof (`KiteView.air_at`); its `cloth` panels take a dye. The
+  (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), drifts slowly across the wind and up and down, now and
+  then tugged aside by a gust (eased in and out, then eased back; more often and harder the stronger the wind), and
+  falls in still air or under a roof (`KiteView.air_at`); its `cloth` panels take a dye. The
   first sign of rain or a vane had opens the book's article `weather_signs` (`Notice`).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day
@@ -99,7 +100,7 @@ device's time, the season by the calendar and real weather.
   a day of full wind, and every item with `washes_up` (driftwood and seaweed of `resources/flotsam`, a seashell and
   amber of `materials/finds`) comes with that chance (`WorldActions.wash_up`, at most `WASH_MOST` a chunk). It is a
   drop with its day to go (`now + washed_days`), so `expire_sacks` takes it back as it does a death's sack; the
-  content graph counts it as a source (`wash`). Rarely the sea brings a message bottle (`resources/bottle`): opened in the bag it gives a note and a piece of a map whose cross lies `treasure_map` cells away on dry land the world grew, laid out by the generator, where the chest is buried (`src/shared/game/treasure.gd`, `WorldData.buried`; whoever digs there first finds it). The first storm (`Notice.STORM`) opens the book's article `storm`.
+  content graph counts it as a source (`wash`). Rarely the sea brings a message bottle (`resources/bottle`): opened in the bag it gives a note and a piece of a map whose cross lies `treasure_map` cells away on dry land the world grew, laid out by the generator, where the chest is buried (`src/shared/game/treasure.gd`, `WorldData.buried`; whoever digs there first finds it). A thing lying there whose item has a `glint` (the bottle) twinkles now and then, a white star on its glass, while the player walks within `DropGlints.REACH` of it (`src/client/game/drop_glints.gd`, owned by `Props`; `Effects.glint`). The first storm (`Notice.STORM`) opens the book's article `storm`.
 - `src/shared/game/wildfire.gd` — lightning and the forest fire (session step `step_fires`, server runner step
   «fires»). In a weather with `lightning` out of winter (a thunderstorm, the summer's `dry_storm` «Dry thunderstorm»:
   wind and lightning, hardly any rain) lightning strikes about `STRIKES` times a game day round each player, within
