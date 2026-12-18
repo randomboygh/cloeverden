@@ -131,7 +131,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   tool of class `net` in the hand, or a tap anywhere with it (`dig_at`, toward the cell), swings the net
   (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
   in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
-  into the bag as that item and leaves the world (`Wildlife.take`); with none, a sweep over what is in front
+  into the bag as that item and leaves the world (`Wildlife.take`) not at the swing's start but as the net reaches it,
+  `NET_REACHES` (half) of the swing later (`step_nets`, a session step; the bag is checked then); with none, a sweep over what is in front
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
