@@ -32,7 +32,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `burnt` up to its `burns` and is gone, a lantern or an oil lamp (`burns_to`) stands empty in its place and `refuel_light` fills it
   there with one `lamp_oil` (tar, fat) from the bag, or with its `refill_with` (a candle into an empty pumpkin lantern); a light
   that `floats` (a floating lantern) is set down only on the top cell of open water (`stands_light`, `light_spot`) and goes
-  out when that water freezes or is gone; `step(delta, rain)` in the session's
+  out when that water freezes or is gone (drawn bobbing and drifting apart before a boat like the water lilies, `GardenDecor._bob`); `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
   remainder. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
@@ -206,4 +206,5 @@ trees within `hive_reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and 
 settled hive (`Requests._bag`) calls `Hives.disturb`: outside winter, without a `calms_bees` item in the hands (a
 light only lit), it stings with `hive_sting`: a wound and the illness `hive_stung`, once in `STING_GAP` seconds.
 The client draws bees round settled hives near the player by day (`src/client/game/bees.gd`, owned by `Props`:
-a cloud at the entrance, a few flying to flowers, the `bees` hum); the client knows a colony from the chest's items.
+a slow cloud at the entrance, a few flying to flowers on 20-second trips in steady colours, timed by the game's
+clock, the `bees` hum); the client knows a colony from the chest's items.
