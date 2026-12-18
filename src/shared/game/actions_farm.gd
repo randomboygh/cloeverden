@@ -34,6 +34,10 @@ extends "res://src/shared/game/actions_build.gd"
 ## grow through their frames in `grow_days` and slow the crop to `slows` of its pace as they grow
 ## (weed_pace); winter takes them. Bare hands or a hoe weed them (weed; a ripe crop is reaped first): grown, they give their
 ## `gives` (pulled weeds). The days they have grown are the record's ninth field (weeds_of).
+## A bed waters itself (auto_water, thread «Придумать автополив грядок», 2026-12-18): one within
+## DITCH_REACH cells of fresh water a little below it (a ditch dug to a lake or a river, a pond,
+## their shores; not the sea) is never dry, and a drip barrel (a rain catcher with `drips`) wets
+## the dry beds with a crop round it once a day, `drip_water` of its water each. Neither teaches farming.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -60,6 +64,13 @@ const WILD_QUALITY := 0.5
 ## FAR_FIELDS seconds, each catching up the days gone by since its last look (GAME-10).
 const NEAR_FIELDS := 3
 const FAR_FIELDS := 30.0
+## A bed or a wild crop this near fresh water (cells each way) is wet by itself, the water's top
+## at most DITCH_BELOW levels under the bed's (auto_water).
+const DITCH_REACH := 3
+const DITCH_BELOW := 2
+## How often a dry bed with no ditch or drip barrel by it is looked at again for one, in days;
+## a bed not looked at yet waits a share of it, so a world's beds are not all looked at at once.
+const AUTO_RECHECK := 0.1
 ## The days weeds that have just come up count as grown (more than none: weeds_of).
 const WEED_START := 0.01
 
@@ -80,6 +91,8 @@ var _field_seen := {}
 var _rained_count := -1.0
 var _rained_at := 0.0
 var _field_walk := Sweep.new(FAR_FIELDS)
+## The dry beds looked at for a ditch or a drip barrel by them: bed -> Clock.now of the next look (auto_water).
+var _auto_next := {}
 ## Whether any greenhouse stands (the beds' look asks for one only then).
 var _glass_on: bool:
 	get:
@@ -797,6 +810,73 @@ func _look_wet(cell: Vector3i, wet_now: bool) -> void:
 		cell_changed.emit(cell)
 
 
+# --- Watering by itself ------------------------------------------------------------------
+
+
+## Dry bed `cell` (its record `f`) waters itself, if it can (see the head of this part): by a
+## ditch, or by a drip barrel near that holds the water. True, the record wet for WET_DAYS,
+## when it did. A bed that cannot is looked at again only after AUTO_RECHECK.
+func auto_water(cell: Vector3i, f: Array, now: float) -> bool:
+	if not _auto_next.has(cell):
+		_auto_next[cell] = now + AUTO_RECHECK * fposmod(cell.x * 0.618 + cell.z * 0.382, 1.0)
+	if _auto_next[cell] > now:
+		return false
+	if not by_ditch(cell) and not (f[0] != "" and not Plants.ripe(f[0], f[1]) and _drip(cell)):
+		_auto_next[cell] = now + AUTO_RECHECK
+		return false
+	f[2] = now + WET_DAYS
+	_auto_next[cell] = f[2]
+	return true
+
+
+## Whether bed `cell` is by fresh water (DITCH_REACH, DITCH_BELOW): a ditch, a pond, a lake's
+## or a river's shore.
+func by_ditch(cell: Vector3i) -> bool:
+	for dy in range(0, -DITCH_BELOW - 1, -1):
+		var y := cell.y + dy
+		if y < 0:
+			break
+		for dz in range(-DITCH_REACH, DITCH_REACH + 1):
+			for dx in range(-DITCH_REACH, DITCH_REACH + 1):
+				if world.get_cell(cell.x + dx, y, cell.z + dz) == Mat.WATER and _fresh_cell(Vector3i(cell.x + dx, y, cell.z + dz)):
+					return true
+	return false
+
+
+## Whether water cell `c` is fresh: not the sea's, nor water at the sea's level that is no
+## river's (a ditch dug from the sea is salty; one dug from a lake or a river is not).
+func _fresh_cell(c: Vector3i) -> bool:
+	if world.sea(c.x, c.y, c.z):
+		return false
+	var top := c.y
+	while world.get_cell(c.x, top + 1, c.z) == Mat.WATER:
+		top += 1
+	if top != world.sea_level:
+		return true
+	var ch = world.chunk_at(c.x, c.z)
+	return ch != null and ch.natural[top * WorldData.LAYER + WorldData.col_of(c.x, c.z)] & WorldData.RIVER_WATER != 0
+
+
+## A drip barrel that reaches bed `cell` (its item's `drips`, at its ground's level or one up
+## or down) and holds its `drip_water` gives it that much: true when one did.
+func _drip(cell: Vector3i) -> bool:
+	if placed == null:
+		return false
+	for e: Dictionary in placed.catchers:
+		var item := Items.get_item(e.item)
+		var reach: int = item.get("drips", 0)
+		var c: Vector3i = e.cell
+		if reach <= 0 or absi(cell.x - c.x) > reach or absi(cell.z - c.z) > reach or absi(cell.y - (c.y - 1)) > 1:
+			continue
+		var cost: float = item.get("drip_water", 0.0)
+		if float(e.water) < cost:
+			continue
+		e.water = maxf(0.0, e.water - cost)
+		placed.water_changed.emit(e)
+		return true
+	return false
+
+
 # --- Crossing ---------------------------------------------------------------------------
 
 
@@ -1287,6 +1367,11 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			if bed and Plants.CROSSES.has(f[0]):
 				rain_crossed.append(cell)
 		var is_wet: bool = f[2] > now or dry_crop(f[0])
+		if not is_wet and auto_water(cell, f, now):
+			is_wet = true
+			changed = true
+			if bed and Plants.CROSSES.has(f[0]):
+				rain_crossed.append(cell)
 		if bed:
 			_look_wet(cell, is_wet)
 			if _grow_weeds(cell, f, days, now, winter and glass <= 0.0, glass > 0.0):

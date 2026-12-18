@@ -1,0 +1,10 @@
+# Recipe of the "Drip barrel" bundle: planks and rope ("Materials") with tar for the pipes, at the workbench, from
+# farming 3 (user pick 2026-12-18). Fields are in docs/DATA_MODEL.md.
+- id: drip_barrel
+  title: "[tools.recipes.drip_barrel]"
+  makes: drip_barrel
+  skill: farm
+  level: 3
+  needs: {materials:planks: 6, materials:cord: 2, materials:tar: 1}
+  at: workbench
+  time: 10

@@ -82,6 +82,7 @@ novelties:
     - tools:rug_large
     - [plants:log_hive, {items: [[plants:bee_colony, 1]]}]
     - tools:scarecrow
+    - tools:drip_barrel
     - tools:sundial
     - tools:figurine_shelf
     - tools:straw_target

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/drip_barrel/bundle.yaml
+"[tools.drip_barrel.bundle]": "Drip barrel"
+
+# content/tools/drip_barrel/data/items.yaml
+"[tools.items.drip_barrel]": "Drip barrel"
+"[tools.items.drip_barrel.about]": "A barrel on a stand with tarred pipes. Once a day it waters the planted beds within two cells of it. Rain fills it, or pour in a bucket or a watering can."
+
+# content/tools/drip_barrel/data/recipes.yaml
+"[tools.recipes.drip_barrel]": "Drip barrel"

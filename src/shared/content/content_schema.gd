@@ -368,6 +368,12 @@ const SCHEMAS := {
 		# (Vitals units; Placed.RAIN_CATCH), drunk from or drawn into an empty vessel there
 		# (Placed.draw_water).
 		"rain_water": {"type": "float", "min": 0.0, "default": 0.0},
+		# A rain catcher that waters beds (a drip barrel): the dry beds with a crop within this many
+		# cells of it each way, at its ground's level or one up or down, are wet once a day while it
+		# holds `drip_water` for each (ActionsFarm.auto_water); a vessel of water tapped on it pours
+		# in (Placed.draw_water). 0: it waters none.
+		"drips": {"type": "int", "min": 0, "max": 4, "default": 0},
+		"drip_water": {"type": "float", "min": 0.0, "default": 0.0},
 		# A well set down: endless fresh water, drawn up only with this item (empty or full)
 		# in the bag; a tap there drinks one's fill and tops up every vessel of the bag
 		# (Placed.draw_from_well).

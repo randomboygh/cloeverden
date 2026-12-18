@@ -12,7 +12,8 @@ extends "res://tests/unit/test_case.gd"
 ## sown and grow in winter at its share of their pace, faster in summer, and rain stays off;
 ## two ripe flowers of colours that cross, side by side and watered, make a third;
 ## weeds come up on beds by themselves, slow the crop as they grow, die in winter, stay when
-## the crop is reaped and in a chunk's save, and are weeded by hand or with a hoe for weeds.
+## the crop is reaped and in a chunk's save, and are weeded by hand or with a hoe for weeds;
+## beds by a ditch of fresh water, or round a drip barrel that holds water, water themselves.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -43,6 +44,7 @@ func run() -> void:
 	_test_crossing()
 	_test_pecked()
 	_test_weeds()
+	_test_auto_water()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -1209,3 +1211,78 @@ func _test_weeds() -> void:
 	clock.season = Clock.WINTER
 	actions.grow_fields(0.1, 0.0)
 	_check(not actions.can_weed(bed) and Mat.is_bed(w.get_cell(bed.x, bed.y, bed.z)), "winter takes the weeds, the bed stays")
+
+
+## Beds water themselves (ActionsFarm.auto_water): one within DITCH_REACH cells of fresh water at
+## most DITCH_BELOW levels under it is wet and grows, one further off stays dry; water at the sea's
+## level (a ditch dug from the sea) waters nothing; a drip barrel wets the beds with a crop within
+## its `drips`, spending its `drip_water` on each, and none once it is dry; a bed looked at in
+## vain waits AUTO_RECHECK before it is looked at again.
+func _test_auto_water() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	actions.placed = placed
+	var by := Vector3i(10, 1, 10)
+	var far := Vector3i(10, 1, 20)
+	var dripped := Vector3i(20, 1, 10)
+	var past := Vector3i(23, 1, 10)
+	var empty_bed := Vector3i(19, 1, 10)
+	who.inventory.add(GRAIN, 8)
+	for c: Vector3i in [by, far, dripped, past, empty_bed]:
+		who.position = (Vector3(c) + Vector3(0.5, 1.0, 1.5)) * WorldData.CELL
+		who.item = "tools:stone_hoe"
+		actions.dig_at(who, c, Vector3i.UP)
+		who.item = GRAIN
+		if c != empty_bed:
+			actions.plant_at(who, GRAIN, c)
+	_check([by, far, dripped, past].all(func(c: Vector3i) -> bool: return actions.crop_on(c) == WHEAT), "four beds sown")
+	# A ditch a level under the beds, DITCH_REACH east of the first.
+	w.set_cell(by.x + WorldActions.DITCH_REACH, 1, by.z, Mat.AIR)
+	w.set_cell(by.x + WorldActions.DITCH_REACH, 0, by.z, Mat.WATER)
+	var rec := Items.get_item("tools:drip_barrel")
+	var reach: int = rec.get("drips", 0)
+	var cost: float = rec.get("drip_water", 0.0)
+	_check(reach == 2 and cost > 0.0 and rec.rain_water >= cost * 24.0,
+		"a drip barrel reaches two cells each way and holds a day for the 24 beds round it")
+	var barrel := placed.put("tools:drip_barrel", Vector3i(18, 2, 10))
+	_check(Placed.is_drip(barrel) and Placed.is_catcher(barrel), "a drip barrel is a rain catcher that drips")
+	barrel.water = cost * 1.5
+	actions.grow_fields(0.0, 0.0)
+	clock.day += 1
+	var step := 0.05
+	actions.grow_fields(step, 0.0)
+	_check(actions.wet_at(by) and w.get_cell(by.x, by.y, by.z) == Mat.BED_WET and actions.growth(by) > 0.0,
+		"a bed by a ditch is wet and grows: %.3f" % actions.growth(by))
+	_check(not actions.wet_at(far) and actions.growth(far) == 0.0, "a bed far from the ditch stays dry")
+	_check(actions.wet_at(dripped) and not actions.wet_at(past) and not actions.wet_at(empty_bed),
+		"the drip barrel waters the sown bed in its reach, not one past it nor an empty one")
+	_check(is_equal_approx(barrel.water, cost * 0.5), "it spends its drip_water on the bed: %.1f" % barrel.water)
+	# A day on: the barrel too dry for another bed, the ditch still there.
+	clock.day += 1
+	actions.grow_fields(step, 0.0)
+	_check(actions.wet_at(by) and not actions.wet_at(dripped) and is_equal_approx(barrel.water, cost * 0.5),
+		"a barrel with less than drip_water waters nothing")
+	# Filled again, it waters the bed once AUTO_RECHECK has passed since it looked in vain.
+	barrel.water = cost
+	clock.time_of_day = fposmod(clock.time_of_day + WorldActions.AUTO_RECHECK * 0.5, 1.0)
+	actions.grow_fields(0.0, 0.0)
+	_check(not actions.wet_at(dripped), "a bed looked at in vain waits before it is looked at again")
+	clock.day += 1
+	actions.grow_fields(0.0, 0.0)
+	_check(actions.wet_at(dripped) and barrel.water == 0.0, "then the filled barrel waters it")
+	# Water at the sea's level that is no river's (a ditch dug from the sea) is salty.
+	var salt := Vector3i(26, w.sea_level, 26)
+	for y in range(2, w.sea_level + 1):
+		for c: Vector3i in [Vector3i(26, y, 26), Vector3i(26, y, 28)]:
+			w.set_cell(c.x, c.y, c.z, Mat.DIRT if y < w.sea_level else Mat.GRASS)
+	w.set_cell(26, w.sea_level, 27, Mat.WATER)
+	_check(not actions.by_ditch(salt), "water at the sea's level waters no bed")
+	w.set_cell(26, w.sea_level, 27, Mat.AIR)
+	w.set_cell(26, w.sea_level - 1, 27, Mat.WATER)
+	_check(actions.by_ditch(salt), "fresh water a level lower does")

@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The hands and water: holding water, drinking, the sea's water, bushes by water, the rain
-## catcher and the well; fireflies caught into a jar; gold washed out of a river with a pan.
+## catcher and the well; water poured into a drip barrel; fireflies caught into a jar; gold washed out of a river with a pan.
 
 
 func run() -> void:
@@ -10,6 +10,7 @@ func run() -> void:
 	_test_bush_by_water()
 	_test_rain_catcher()
 	_test_well()
+	_test_drip_barrel_pour()
 	_test_fireflies()
 	_test_gold_pan()
 
@@ -395,3 +396,41 @@ func _test_gold_pan() -> void:
 	_check(who.inventory.count("resources:flint") + who.inventory.count("resources:clay") + who.inventory.count("tools:gold_grain") == had,
 		"with no river in front the pan finds nothing")
 	_check(Crafting.get_recipe("tools:gold_bar_from_gold_grain").makes == "materials:gold_bar", "six grains melt into a gold bar in the forge")
+
+
+## A vessel of water tapped on a drip barrel (Placed.draw_water) pours in as much as it has room
+## for: a bucket emptied becomes an empty bucket, one left with water keeps the rest; a full
+## watering can pours CATCH_FILL; a full barrel takes nothing; an empty bucket draws from it.
+func _test_drip_barrel_pour() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var e := placed.put("tools:drip_barrel", Vector3i(20, 1, 20))
+	var most: float = Items.get_item("tools:drip_barrel").rain_water
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(20.5, 1.0, 19.5) * WorldData.CELL
+	var bucket := Items.holds("tools:bucket_full")
+	who.give("tools:bucket_full", 1)
+	who.hands = ["tools:bucket_full", ""]
+	_check(Placed.pours_into(who, "tools:bucket_full") and placed.draw_water(who, e)
+		and is_equal_approx(e.water, minf(most, bucket)), "a full bucket pours into an empty drip barrel: %.0f" % e.water)
+	var k: int = who.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "tools:bucket_full")
+	_check(bucket > most and k >= 0 and Inventory.water_left(who.inventory.slots[k]) == bucket - roundi(most),
+		"what the barrel had no room for stays in the bucket")
+	_check(not placed.draw_water(who, e) and who.said[-1].contains("full"), "a full barrel takes nothing")
+	e.water = 0.0
+	placed.draw_water(who, e)
+	_check(who.inventory.count("tools:bucket_full") == 0 and who.inventory.count("tools:bucket") == 1
+		and is_equal_approx(e.water, bucket - roundi(most)), "the bucket poured dry is an empty bucket")
+	who.hands = ["tools:bucket", ""]
+	_check(not Placed.pours_into(who, "tools:bucket") and placed.draw_water(who, e) and e.water == 0.0
+		and who.inventory.count("tools:bucket_full") == 1, "an empty bucket draws from it")
+	who.give("tools:watering_can_full", 1)
+	who.hands = ["tools:watering_can_full", ""]
+	_check(placed.draw_water(who, e) and is_equal_approx(e.water, Placed.CATCH_FILL)
+		and who.inventory.count("tools:watering_can") == 1, "a full watering can pours CATCH_FILL and is empty")
