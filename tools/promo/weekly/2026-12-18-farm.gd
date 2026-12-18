@@ -73,9 +73,9 @@ static var SHOTS := {
 		"clear_path": [2, 4, 3], "clear_trees": [-2, -14, 10, 6], "clear_leaves": true,
 		"garden": {"fence": [-4, -11, 7, -1], "wicket": [0, -1], "cut": [-14, -1, 9, 3]},
 		"pave": [["materials:path", -13, -2, -13, 0], ["materials:path", -13, 0, 8, 0]],
-		"ripe_beds": [[-4, -6, 1, 2, "plants:pumpkin_seeds"], [-2, -6, 2, 2, "plants:pumpkin_seeds"], [3, -6, 2, 2, "plants:sunflower_seeds"],
+		"ripe_beds": [[-2, -6, 1, 2, "plants:pumpkin_seeds"], [0, -6, 2, 2, "plants:pumpkin_seeds"], [3, -6, 2, 2, "plants:sunflower_seeds"],
 			[6, -6, 1, 2, "plants:sunflower_seeds"]],
-		"giants": [[-2, -6], [3, -6]],
+		"giants": [[0, -6], [3, -6]],
 		"put": [["tools:barrel", [-5.0, -2.0]], ["plants:compost_bin", [6.0, -2.0]]],
 		"frames_every": 130}),
 	# A greenhouse (#1416) in a fenced garden by the cabin in winter, snow falling, its beds green under the glass, the
