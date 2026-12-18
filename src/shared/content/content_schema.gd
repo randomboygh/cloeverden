@@ -1165,6 +1165,8 @@ const SCHEMAS := {
 		"river_wet": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.9},
 		"river_sink": {"type": "float", "min": 0.1, "max": 20.0, "default": 1.5},
 		"river_deep": {"type": "int", "min": 1, "max": 10, "default": 4},
+		"bank_shallow": {"type": "float", "min": 0.0, "max": 20.0, "default": 2.0},
+		"bank_run": {"type": "float", "min": 1.0, "max": 10.0, "default": 2.0},
 		"lakes_wider": {"type": "float", "min": 0.1, "max": 10.0, "default": 2.0},
 		"wet_fade_wide": {"type": "float", "min": 0.001, "max": 1.0, "default": 0.02},
 		"river_climb": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.85},

@@ -98,6 +98,11 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   river through land more than ten levels over its bed (a range's crest at a river's head, a plateau) runs in a
   canyon instead: its walls stay sheer and the land beyond keeps its height (dug into a valley, it left the
   walls standing as a stone ridge two columns thick).
+- With the setting `banks` 1 (new worlds; 0 — old ones) a river's water stays a level deep for `bank_shallow`
+  cells in from its bank before its bed sinks (a player wades there; at the sea's level, where the water is
+  flush with its cell, the bank's slope is the wading strip), the bank beside the water lies at the water's
+  level (not a level over it) and the valley beyond rises a level every `bank_run` columns, not every column:
+  a player panning gold walks down to the water instead of stepping off a ledge into a deep channel.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
   hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
   tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
