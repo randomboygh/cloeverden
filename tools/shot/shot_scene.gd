@@ -460,6 +460,8 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.chunks.build_around()
 	if shot.has("clear_path"):
 		_clear_path(shot)
+	if shot.has("mow"):
+		_mow(shot.mow)
 	if shot.get("remesh", false):
 		# Every chunk round the view built again from what the world holds now (a crown of a tree the cabin
 		# took away stayed drawn over the yard).
@@ -857,6 +859,19 @@ func _clear_trees(box: Array) -> void:
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
+
+
+## Tall grass cut short (as a sickle leaves it) in a box of cells off the player (shot key `mow` [x0, z0, x1, z1]),
+## so that no tall grass stands over the player's legs or what is set down there (places.cabin does the same).
+func _mow(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				main.chunks.on_cell_changed(Vector3i(x, top, z))
 
 
 ## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
