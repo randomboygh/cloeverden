@@ -47,13 +47,14 @@ static var SHOTS := {
 		"team": "away", "away": [["", 0.0, [2, 0], {"head": "tools:fur_hat", "body": "tools:tarred_cloak", "legs": "tools:leather_trousers",
 			"feet": "tools:fur_boots"}, {"build": "stocky", "skin": 7, "hair": "short", "hair_colour": 8, "eyes": 2, "face": "moustache"},
 			"Kai", "", [0, 1]]],
-		"photo": {"frame": 1, "list": "filter", "quiet": true, "cycle": [25, [0, 3, 9, 14, 6, 12]]}, "frames_every": 160}),
-	# Strong drink (#1368): after cider the walker reels across the way, the camera sways, the picture blurs.
-	"week-drunk": CLIP.merged({"time": 0.58, "season": 2, "weather": "clear", "find": "lawn", "find_margin": 7, "warm": true, "clear_trees": [-6, -8, 16, 10],
+		"photo": {"frame": 1, "aspect": 1, "list": "filter", "quiet": true, "cycle": [25, [0, 3, 9, 14, 6, 12]]}, "frames_every": 160}),
+	# Strong drink (#1368): after cider the walker goes south from the barrel reeling across the way, the camera swaying
+	# the other way (no `track`: it would hold the camera), the picture blurring.
+	"week-drunk": CLIP.merged({"time": 0.58, "season": 2, "weather": "clear", "find": "lawn", "find_margin": 10, "warm": true, "clear_trees": [-9, -6, 9, 26],
 		"looks": {"build": "normal", "skin": 9, "hair": "buzz", "hair_colour": 4, "eyes": 0, "face": "scar"},
 		"wear": ["tools:bandana", "tools:apron", "tools:linen_trousers", "tools:bast_shoes"],
-		"put": [["plants:fermenting_barrel", [0.0, -2.0]]],
-		"drunk": 3.04, "walk": 0.6, "walk_stop": 130, "clear_path": [2, 14, 2], "track": 1, "frames_every": 170}),
+		"put": [["plants:fermenting_barrel", [1.5, -1.0]]],
+		"drunk": 3.07, "walk": 0.6, "walk_way": [0, 1], "walk_stop": 110, "clear_path": [2, 20, 4], "frames_every": 170}),
 	# Instruments in sync (#1428): a band at sunset by a campfire, all in time; the end card comes over it.
 	"week-band": CLIP.merged({"time": 0.73, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 6, "warm": true,
 		"team": "band", "melody": "tools:pipe",

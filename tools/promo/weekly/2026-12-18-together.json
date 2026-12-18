@@ -67,5 +67,6 @@
     "seconds": 4.0,
     "subtitle": "Together",
     "line": "December 2026"
-  }
+  },
+  "fps": 24
 }
