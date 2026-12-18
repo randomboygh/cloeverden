@@ -25,8 +25,10 @@ const CHIME_DROP := 17.0
 ## and the least swing in still air.
 const CHIME_LEAN := 0.14
 const CHIME_SWING := 0.1
-const CHIME_SWING_SPEED := 3.2
+const CHIME_SWING_SPEED := 1.5
 const CHIME_STILL := 0.015
+## How much faster they swing in a wind of 1 (a share of CHIME_SWING_SPEED): slow and swaying even in a gale.
+const CHIME_SWING_WIND := 0.2
 ## The wind (Clock.storm_wind) under which a chime is silent, and the one its rings are most often at.
 const CHIME_QUIET := 0.08
 const CHIME_GALE := 1.6
@@ -51,10 +53,11 @@ const CLOTH_SHIFT := Vector3(1.0, -1.0, -0.5)
 ## hangs in folds).
 const BREEZE := 0.2
 const GALE := 0.95
-## The phases of its wave a second in still air and how many more in a wind of 1; how far it veers from the wind
+## The phases of its wave (BannerModel.FRAMES to a wave) a second in still air and how many more in a wind of 1
+## (slow and soft: a wave in ~2 s in a wind of 1, in ~1.3 s in a gale of 2); how far it veers from the wind
 ## (radians) and how fast.
-const WAVE_STILL := 1.2
-const WAVE_WIND := 7.0
+const WAVE_STILL := 2.4
+const WAVE_WIND := 3.6
 const VEER := 0.12
 const VEER_SPEED := 0.6
 ## How far a flag on a wall swings from straight out of it at most (radians): further its cloth would go into it.
@@ -248,7 +251,7 @@ func _swing(pivot: Node3D, cell: Vector3i, t: float, clock) -> void:
 	var blow: float = clampf(clock.storm_wind, 0.0, 2.5)
 	var to := Vector2(cos(clock.wind_angle), sin(clock.wind_angle))
 	var phase := cell.x * 1.3 + cell.z * 0.7
-	var lean := CHIME_LEAN * minf(blow, 1.5) + sin(t * CHIME_SWING_SPEED * (1.0 + 0.4 * blow) + phase) * (CHIME_STILL + CHIME_SWING * blow)
+	var lean := CHIME_LEAN * minf(blow, 1.5) + sin(t * CHIME_SWING_SPEED * (1.0 + CHIME_SWING_WIND * blow) + phase) * (CHIME_STILL + CHIME_SWING * blow)
 	var across := sin(t * CHIME_SWING_SPEED * 1.37 + phase * 2.0) * (CHIME_STILL + CHIME_SWING * 0.5 * blow)
 	# The bottom moves along the wind turned about the axis across it (up × the wind), and a little across.
 	var basis := Basis(Vector3(-to.y, 0.0, to.x), lean)

@@ -1687,7 +1687,7 @@ const SHOTS := {
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
-		"frames_every": 90, "frames_ms": 0},
+		"frames_every": 120, "frames_ms": 0},
 	# Team banners (tools/banner): three banners blowing out with a fresh wind to the east, the workbench's plain one and
 	# two painted; grass hidden. `banners-calm` drooping in still air, `banners-south` and `banners-west` blowing those ways, `banners-gale` stretched out flapping in a gale;
 	# `banner-wave` frames for a GIF of a cloth waving in a breeze (run with --fixed-fps 30).
@@ -1724,7 +1724,7 @@ const SHOTS := {
 		"wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8], "mine_land": [0.0, -3.0], "put": [["tools:banner", [-1.0, -3.0]]]},
 	"banner-wave": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
-		"put": [["tools:banner", [-1.0, -1.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}]], "frames_every": 40, "frames_ms": 0},
+		"put": [["tools:banner", [-1.0, -1.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}]], "frames_every": 120, "frames_ms": 0},
 	# Training (tools/training): straw targets with arrows and sling stones stuck in them and a straw dummy beside the
 	# player; grass hidden. `training-turned`: the same seen from the east (turned targets).
 	"training": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,

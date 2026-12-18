@@ -206,4 +206,5 @@ trees within `hive_reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and 
 settled hive (`Requests._bag`) calls `Hives.disturb`: outside winter, without a `calms_bees` item in the hands (a
 light only lit), it stings with `hive_sting`: a wound and the illness `hive_stung`, once in `STING_GAP` seconds.
 The client draws bees round settled hives near the player by day (`src/client/game/bees.gd`, owned by `Props`:
-a cloud at the entrance, a few flying to flowers, the `bees` hum); the client knows a colony from the chest's items.
+a slow cloud at the entrance, a few flying to flowers on 20-second trips in steady colours, timed by the game's
+clock, the `bees` hum); the client knows a colony from the chest's items.
