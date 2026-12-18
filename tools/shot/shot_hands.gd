@@ -1,6 +1,11 @@
 extends "res://tools/shot/shot_draw.gd"
+
 ## The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
 ## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## The trunk cell the act "shake" of a clip shakes (_shake_tree with `later`).
+var shake_at := Vector3i.ZERO
 
 
 func _craft(forge := false, weave := false, smith := false, dry := false) -> void:
@@ -142,7 +147,8 @@ func _chop_tree(side: int, slow: float) -> void:
 ## The player with bare hands beside the nearest tree on side `side` of them (-1 west, 1 east), south of
 ## its trunk, shakes it (backlog 2г.2: the crown sways, what it has falls off it); with `nest` a wasp nest
 ## falls too (its chance made certain for the shot) and its swarm comes out. The game runs at `slow` of its pace.
-func _shake_tree(side: int, slow: float, nest: bool) -> void:
+## With `later` the player only stands there: the act "shake" of the clip shakes it (`shake_at`).
+func _shake_tree(side: int, slow: float, nest: bool, later := false) -> void:
 	var w = main.world
 	var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
 	var best := Vector2i.ZERO
@@ -158,7 +164,17 @@ func _shake_tree(side: int, slow: float, nest: bool) -> void:
 	main.player.position.y = w.surface_y(best.x, best.y + 2) * CELL
 	main.host.player.position = main.player.position
 	main.controls.put_in_hand("", -1, false)
-	main.render_toggles.set_hidden("chunks: grass", true)
+	# The grass hidden, so what falls shows; in a clip of the video (`later`) the tall grass round the player cut short
+	# instead, as a sickle leaves it (it stood over their legs).
+	main.render_toggles.set_hidden("chunks: grass", not later)
+	if later:
+		var feet := Vector2i(best.x, best.y + 2)
+		for z in range(feet.y - 2, feet.y + 5):
+			for x in range(feet.x - 5, feet.x + 6):
+				var top: int = w.surface_y(x, z) - 1
+				if Grass.has_tall(w, Vector3i(x, top, z)):
+					w.set_turf(Vector3i(x, top, z), "")
+					main.chunks.on_cell_changed(Vector3i(x, top, z))
 	for i in 20:
 		await process_frame
 	if nest:
@@ -166,6 +182,10 @@ func _shake_tree(side: int, slow: float, nest: bool) -> void:
 			Items.get_item(id).shaken_off = 1.0
 	main.player.facing = "n"
 	Engine.time_scale = slow
+	if later:
+		# The shake itself comes inside the clip, at the frame of the act "shake" (shot.gd _clip_act).
+		shake_at = Vector3i(best.x, foot + 1, best.y)
+		return
 	main.controls.cooldown = 0.0
 	main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(0, 0, 1))
 	await process_frame

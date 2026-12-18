@@ -107,7 +107,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
 	if shot.has("shake_tree"):
-		await _shake_tree(int(shot.shake_tree), float(shot.get("slow", 1.0)), shot.get("nest", false))
+		await _shake_tree(int(shot.shake_tree), float(shot.get("slow", 1.0)), shot.get("nest", false),
+			shot.get("acts", []).any(func(a: Array) -> bool: return str(a[2]) == "shake"))
 	if shot.has("crew"):
 		await _crew(shot.crew)
 	if shot.has("fell_chop"):
@@ -442,7 +443,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "pixel_scale"]:
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "pixel_scale"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	await process_frame
 	await process_frame

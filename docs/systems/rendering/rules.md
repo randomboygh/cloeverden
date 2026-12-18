@@ -46,8 +46,10 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   darkens); by day there is no torch, and campfires and fires at `Effects.DAY_LAMP`, towards dusk
   (`DUSK_LIGHT` → `FULL_LIGHT`) full strength, towards full darkness (a moonless night, the depth of a cave)
   up to `DARK_GAIN` times brighter; under a roof no less than at dusk, so with depth the light only grows.
-  «Under a roof» for the player is any roof overhead, however high the vault (`ChunkStreamer.indoor`), for
-  campfires and fires — `WorldCells.roof_level` above their cell. A torch and a placed fire dim as they burn
+  «Under a roof» (`Effects.sheltered`, for the player's torch, others' lights, campfires and placed fires) is
+  `WorldCells.roof_level` above their cell and above at least `SHELTER_MIN` (6) of the 8 cells `SHELTER_REACH`
+  (2) round it: a room or a cave, not a porch's eaves over the sunlit yard (a lantern by the door lit it yellow
+  at noon). A torch and a placed fire dim as they burn
   down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
   `Player.light_of`), a campfire — by the remaining fuel (`Effects`
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
@@ -81,8 +83,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `cut_hides` / `gone_above` hide by dithering (`layer_alpha`, `bayer4` by the texels of the screen's plane)
   only a quarter of the view at the side: what is before the player and not below the line (`layer_line` of
   levels above the feet: 0 feet, +1 belt, +2 head) — by vertical slices of a cell across the camera's gaze
-  and by levels from the line upward, the lesser is taken; behind the player (and the ceiling above them) and
-  below the line everything is seen. The first layers are drawn with the density `layer_density`, the next
+  and by levels from the line upward, the lesser is taken; the slices count from `layer_back` slices behind
+  the player (setting «Cut behind», by default 4: under a roof the roof over the room's back and an upper
+  floor are thinned too); behind that (and the ceiling there) and below the line everything is seen. The first layers are drawn with the density `layer_density`, the next
   melt by the «stretch» of layers (`layer_fade`: x, y — the slices ahead, z, w — the levels from above; the
   test settings «Caves», by default the line +2, ahead the first 2 and the stretch 2, from above the first −2
   and the stretch 4, density 100 %, darkening 12 % per level). A face of the world is counted as the cell it

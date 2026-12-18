@@ -4,7 +4,8 @@ The problems found by the weekly audits that are not fixed yet, the most urgent 
 adds the new ones, checks the old ones again, closes those fixed and changes a priority when there is
 a reason; the history of each status stays in the weekly reports ([INDEX.md](INDEX.md)).
 
-Last checked: 2026-12-11 ([WEEKLY_AUDIT_2026-12-11.md](WEEKLY_AUDIT_2026-12-11.md)), at commit `33aa200` (#1249);
+Last checked: 2026-12-18 ([WEEKLY_AUDIT_2026-12-18.md](WEEKLY_AUDIT_2026-12-18.md)), at commit `3cc4fa3` (#1444);
+before it 2026-12-11 ([WEEKLY_AUDIT_2026-12-11.md](WEEKLY_AUDIT_2026-12-11.md)), at commit `33aa200` (#1249);
 before it 2026-12-04 ([WEEKLY_AUDIT_2026-12-04.md](WEEKLY_AUDIT_2026-12-04.md)), at commit `c8933da` (#1125);
 before it 2026-11-28 ([WEEKLY_AUDIT_2026-11-28.md](WEEKLY_AUDIT_2026-11-28.md)), at commit `e78f09f` (#958);
 before it 2026-11-14 ([WEEKLY_AUDIT_2026-11-14.md](WEEKLY_AUDIT_2026-11-14.md)), at commit `b35d371` with that audit's fixes in the working tree. The fixes went into `main` on top of `e395528`: of the
@@ -66,7 +67,7 @@ recommendations.
 - **Files and systems:** `tests/server_test.gd`
 - **Consequences:** Noise at exit; a real leak would hide among the three lines.
 - **Recommended fix:** Resolve or drop the pending requests before the server stops, free the UI node of the main scene the test builds.
-- **Status:** Open: backlog; first found 2026-11-14 (new); narrowed 2026-11-16; narrowed 2026-12-13 (the game's own leak at exit, the players ↔ wildfire cycle, fixed by `Session.close()`; the CanvasItem RID was a shader warm-up's canvas left when the game ended during the warm-up, freed now; left: the two suspended `await`s); due backlog.
+- **Status:** Open: backlog; first found 2026-11-14 (new); re-checked 2026-12-18 (`server_test` now ends only with «ObjectDB instances leaked at exit», the CanvasItem RID is gone; `run_tests` and `save_test` leak too: WA-070); narrowed 2026-11-16; narrowed 2026-12-13 (the game's own leak at exit, the players ↔ wildfire cycle, fixed by `Session.close()`; the CanvasItem RID was a shader warm-up's canvas left when the game ended during the warm-up, freed now; left: the two suspended `await`s); due backlog.
 
 ### WA-053 · Low · Content
 
@@ -76,7 +77,7 @@ recommendations.
 - **Files and systems:** `content/core`, `content/tools`, `content/plants`
 - **Consequences:** Harmless now.
 - **Recommended fix:** A design choice: a use for rot (compost), different rings, a different effect for each tea.
-- **Status:** Open: user decision; first found 2026-11-14 (new); changed 2026-12-04; due backlog.
+- **Status:** Open: user decision; first found 2026-11-14 (new); changed 2026-12-04; widened 2026-12-18 (`validate` now gives 21 warnings, none an error: dead ends `tools:blank_book`, `tools:book`, `tools:kite`; twelve placed things that are "the station of no recipe" (weather vane, three banners, greenhouse, bell, scarecrow, pumpkin scarecrow, sundial, straw target and dummy, wind chime); and six twin groups (the two traveller papers, the beads and pendant, the butterflies, the four rings, the wreaths, the teas) from the 2026-12 content waves; to be told apart by the owner as design, or silenced in the validator by a mark); due backlog.
 
 ### WA-066 · Low · Various
 
@@ -97,3 +98,33 @@ recommendations.
 - **Consequences:** An error line on the phone's console; harmless so far.
 - **Recommended fix:** Find which call meets a node outside the tree and guard it.
 - **Status:** Open: backlog; first found 2026-11-14 (new); due backlog.
+
+### WA-070 · Low · Tests
+
+- **Description:** `run_tests` and `save_test` leak at exit.
+- **Cause:** Not traced. WA-047 recorded that `run_tests` left nothing since 2026-11-16 and 2026-12-13; at this commit it does not.
+- **Confirmation:** Run 2026-12-18: `run_tests` ends with «ObjectDB instances leaked at exit» and «ERROR: 69 resources still in use at exit»; `save_test` with «ERROR: 4 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit» and the ObjectDB line (`--verbose` lists `placed.gd`, `world_gen.gd`, `world_store.gd`, `world_data.gd`, `land_layout.gd`, `world_actions.gd` scripts: a world kept by a reference cycle or a static). Logs of `run_all.sh`. The tests still pass.
+- **Files and systems:** `tests/run_tests.gd`, `tests/save_test.gd`, the game's close path (`Session.close()`)
+- **Consequences:** Noise at exit; a real leak would hide in it. The exit paths of #1314 and #1254 may have a hole that a later feature opened.
+- **Recommended fix:** `godot --headless --verbose --script res://tests/save_test.gd`, find what still holds the world's scripts (a `static var` of a new feature holding a node or a script, a signal connection), then free it in the close path.
+- **Status:** Open: backlog; first found 2026-12-18 (new); due backlog.
+
+### WA-071 · Low · Code
+
+- **Description:** `push_error` is used in `src/` where the rules ask for `Journal`.
+- **Cause:** Fifteen sites: `world_store.gd` (394, 435, 440, 496, 508, 525, 549: file write failures), `world_gen.gd` (582, 585, 608: job order), `test_ground.gd:289`, `demo_land.gd:70`, `content.gd:312`, `yaml.gd:10`, `remote_gen.gd:70`. The save writer runs `world_store` writes in a worker thread (#1311); `Journal` is thread-safe (mutexes).
+- **Confirmation:** `grep -rn push_error src` (the engine's logger hands them to the journal anyway, `journal_logger.gd`, so no line is lost; the loss is the category and the `detail`).
+- **Files and systems:** `src/shared/world/world_store.gd`, `src/shared/world/world_gen.gd`, the other sites above, `docs/systems/logs.md`
+- **Consequences:** The journal shows these under the category «engine» with a script frame, not «save» or «world»; `tests/script_errors.gd` may count them as failures, a `Journal.error` would not.
+- **Recommended fix:** Move them to `Journal.error("save", …)` / `("world", …)` with the path as `detail`, checking first how `script_errors.gd` and `save_test` read a write failure.
+- **Status:** Open: backlog; first found 2026-12-18 (new); due backlog.
+
+### WA-072 · Low · Tooling
+
+- **Description:** The engine prints «Unicode parsing error … Unexpected NUL character» four times in `--import` and `parse_check`.
+- **Cause:** Not found: no `.gd`, `.json`, `.yaml`, `.cfg`, `.md`, `.uid` file in the working tree holds a NUL byte (`grep -rlaP '\x00'`), and `git grep -I` finds none.
+- **Confirmation:** `/tmp` log of `godot --headless --path . --import` and `parse_check` 2026-12-18, 4 lines.
+- **Files and systems:** unknown (a resource or a `.godot` cache entry)
+- **Consequences:** None seen; noise.
+- **Recommended fix:** Run `--import --verbose` and see which resource is read when the line comes.
+- **Status:** Open: backlog; first found 2026-12-18 (new); due backlog.

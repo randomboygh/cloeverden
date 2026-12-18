@@ -138,15 +138,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
-  action button facing open water (`launch_spot`: the water column ahead within `LAUNCH_REACH`, the whole
-  hull `Body.HULL` on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
+  action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
+  hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
   the water — leaves the bag and floats (`Vessels`), the character sits in it and rows (`Character.riding`,
   `vessel`, `seat` 0; `front_kind` «launch»); facing a vessel with a free seat (the item's `seats`,
   `Vessels.seats`) — «board»: the first rows, the others ride (seat 1, `seat_at` — behind the rower); a launch,
   a boarding and a step ashore take the item's `board_swing` seconds; `step_boats` — a step of the session: the vessel
   follows the rower; once per `BOATS_EVERY` the seats are put in order (the rower left — the second starts
   rowing, no vessel — into the water), and from frozen water — to the nearest shore within `ASHORE_ROUND`;
-  facing the shore (`ashore_spot`) — «ashore», the vessel stays at the shore; a touch of an empty vessel
+  facing the shore (`ashore_spot`: ground `ASHORE_PAST` beyond the hull's edge that way, `Body.hull_reach`) — «ashore», the vessel stays at the shore;
+  a vessel is near (`Vessels.near`: boarding, a launch beside another) by the distance to its hull's edge; a touch of an empty vessel
   within `TAKE_REACH` — back into the bag (`take_vessel`, the request `vessel_take`); death leaves the vessel
   on the water; the vessels of the save are told one by one as they are put back (`Vessels.from_list` emits
   `changed`: in single player the client's link took the whole list before the save was read, and the moored
@@ -166,8 +167,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   waves spread in a wedge along the way it went (`Boats._trail`, `WaterEffects.boat_wakes`, `water.gdshader`
   `boat_waves`); the jump button afloat (`Character.jump_off` on the client, the request
   `vessel_jump`, `jump_off`, answer 3 of the backlog) leaps off onto the shore near (`jump_spot`: ahead as
-  `ashore_spot`, else dry ground or the shallows within `JUMP_SHORE` columns, `_wade_at`) or into open water
-  `JUMP_OUT` cells off, the vessel left moored; the client draws the move as a leap (`Player.leap_from`);
+  `ashore_spot`, else dry ground or the shallows within `JUMP_SHORE` columns round the hull, `_wade_at`) or into open water
+  `JUMP_OUT` cells past the hull's edge, the vessel left moored; the client draws the move as a leap (`Player.leap_from`);
   currents, answer 5А: `_feel_flow` in `step_boats` gives a body in water or on a vessel the river's current
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY`, within `DRIFT_CHUNKS` chunks of the players, sinks what lies over

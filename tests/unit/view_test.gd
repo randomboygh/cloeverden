@@ -488,7 +488,12 @@ func _test_tracks() -> void:
 	var after: float = Trample.parted(tr._age(again)) * float(ga / Trample.DIRS)
 	_check(ga % Trample.DIRS == gh % Trample.DIRS and absf(after - before) < 0.25,
 		"a pad passed again while gliding keeps its way and goes on from where it is (%.2f, %.2f)" % [before, after])
+	# A floating lantern reads the same push at its place (Trample.parted_at): out east of the path, none a level up.
+	var drift: Vector2 = tr.parted_at(Vector3(1.3, feet.y, 1.0))
+	_check(drift.x > 0.1 and absf(drift.y) < 0.01 and tr.parted_at(Vector3(1.3, feet.y + 3.0, 1.0)) == Vector2.ZERO,
+		"a floating lantern east of a boat's path drifts east, as the lilies there (%s)" % drift)
 	tr.elapsed += Trample.LIFE + 2.0
+	_check(tr.parted_at(Vector3(1.3, feet.y, 1.0)) == Vector2.ZERO, "a parted lantern floats back by LIFE")
 	tr._expire()
 	_check(tr._living.is_empty(), "parted lilies float back")
 	# A new print and its trodden grass go to the renderer within SOON, not with the next
@@ -569,6 +574,10 @@ func _test_cave_layers() -> void:
 	_check(at.call(0, 2, 2) == 0.25, "layers: the less of the two")
 	_check(is_equal_approx(CaveLayers.layer_share(1, -2, 4, 0.5), 0.125) and CaveLayers.layer_share(2, -2, 4, 0.5) == 0.0,
 		"layers: first layers below 0 start the fade before the first")
+	_check(CaveLayers.share(base + Vector3i(0, 0, -2), base, fade, 0.5, 0, 3) == 0.5
+		and CaveLayers.share(base + Vector3i(0, 0, -3), base, fade, 0.5, 0, 3) == 1.0
+		and CaveLayers.share(base + Vector3i(0, -1, -2), base, fade, 0.5, 0, 3) == 1.0,
+		"layers: the cut moved back thins the slices behind the player, not below the line")
 	PixelView.up = Vector2(-1.0, -1.0).normalized()
 	_check(at.call(1, 0, 0) == 0.5 and at.call(1, 0, 1) == 0.25, "layers: a diagonal view slices diagonally")
 	PixelView.up = up

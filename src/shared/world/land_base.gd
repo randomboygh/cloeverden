@@ -65,16 +65,17 @@ const CANYON := 4
 ## before, 1 two climate biomes meet in a band of patches, not on a line (see edge_fray); grounds: 0
 ## as before, 1 the ground follows the biome more (moss in woods, clay by fresh water, stone on steep
 ## mountainsides, see _cover_row); islands: 0 as before, 1 rare islands far out in the open sea (see
-## ISLAND_GRID). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
-## shores, hillsides, edges and grounds 0, what worlds
+## ISLAND_GRID); banks: 0 as before, 1 rivers with shallows by low banks and gentle valleys (see
+## bank_shallow). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
+## shores, hillsides, edges, grounds, islands and banks 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
 const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
 	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0, "edges": 0, "grounds": 0, "islands": 0}
+	"hillsides": 0, "edges": 0, "grounds": 0, "islands": 0, "banks": 0}
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "islands"]
+	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "islands", "banks"]
 var size_scale: Array
 var water_share: Array
 ## Where the mountain noise starts and ends raising mountains.
@@ -184,6 +185,12 @@ var river_wet: float
 var river_mouth_wide: float
 var river_sink: float
 var river_deep: int
+## Banks 1: a river's water stays a level deep (wading, or a swimmer's depth at the sea's
+## level) for bank_shallow cells in from its bank before its bed sinks, the bank beside it
+## lies at the water's level, and its valley rises a level every bank_run columns, so a
+## player walks down to the water and into it instead of stepping off a ledge.
+var bank_shallow: float
+var bank_run: float
 ## Landscape 1: the lake noise runs this many times slower (fewer, bigger lakes), and
 ## the land dries away from water wet_fade_wide a step of 16 cells instead of 0.04, so
 ## the biomes round every lake and river are not rings of their own.
