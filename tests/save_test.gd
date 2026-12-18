@@ -19,6 +19,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1185,6 +1186,27 @@ func _book_by_hold(main: Node) -> void:
 	await _frames(2)
 
 
+## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and
+## closing the book reads every row it shows, those a skill's level short too (a player 2026-12-18: the whole craft came
+## new, rows of the book stayed new for good).
+func _book_marks(main: Node) -> void:
+	var hud = main.hud
+	_check(main.workshop.knowledge_in and hud.bag.craft._marks_started,
+		"the craft tab's marks are started once the knowledge has come")
+	var book = hud.open_book_at("item", "resources:fiber")
+	await _frames(2)
+	_check(not book._knows.locked().is_empty(), "the test character has recipes a skill's level short")
+	book.close()
+	var marks := BookMarks.new(main)
+	var left := []
+	for k: String in book.TABS:
+		for id: String in book.ids_of(k):
+			if marks.any_new(book.keys_of(k, id)):
+				left.append("%s %s" % [k, id])
+	_check(left.is_empty(), "closing the book reads every row it shows: still new %s" % [left])
+	await _frames(2)
+
+
 ## The bag's cells shown again leave those that show the same as they are and follow every change of the others
 ## (optimization row 18, InventoryWindow._show_slots): a count, the slot chosen, a kind of thing chosen.
 func _bag_cells(main: Node) -> void:
@@ -1864,6 +1886,7 @@ func _run_clear_data() -> void:
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)
+	await _book_marks(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
