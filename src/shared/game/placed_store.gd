@@ -107,7 +107,9 @@ const BLOW_REACH := 1.6
 ## The voxels of a shelter (a tent, an item's `shelter`) this low are solid: its floor.
 const SHELTER_FLOOR := 3
 ## The voxels of a greenhouse (an item's `greenhouse`) this low are solid: its walls up to the
-## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside.
+## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside. Only
+## the voxels over the ground's of the same column count: the lintel over the doorway, standing
+## on nothing, filled the doorway's cells as a wall from the ground (a cell's box starts there).
 const GREENHOUSE_SOLID := 16
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
@@ -181,9 +183,13 @@ func read_footprints(anew := false) -> void:
 						floor_only.append(v)
 				voxels = floor_only
 			elif rec.get("greenhouse", 0.0) > 0.0:
+				var grounded := {}
+				for v: Vector3i in voxels:
+					if v.y == 0:
+						grounded[Vector2i(v.x, v.z)] = true
 				var walls: Array[Vector3i] = []
 				for v: Vector3i in voxels:
-					if v.y < GREENHOUSE_SOLID:
+					if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
 						walls.append(v)
 				voxels = walls
 			sizes[kind] = n

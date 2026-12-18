@@ -922,6 +922,21 @@ func _test_greenhouse() -> void:
 		and placed.greenhouse_over(outside) == 0.0, "the bed in its square is under glass, the other not")
 	_check(w.blocker_top(10, 2, 10) <= 0.0 and w.blocker_top(9, 2, 10) > 0.0,
 		"its inside is walked into, its walls are solid: %.2f %.2f" % [w.blocker_top(10, 2, 10), w.blocker_top(9, 2, 10)])
+	# Its doorway takes the two middle cells of its south wall, whole, under a lintel that is not
+	# a wall: a body walking north a little off a cell's middle goes in (the user's report,
+	# 2026-12-17: the doorway let nobody in).
+	_check(w.blocker_top(10, 2, 12) <= 0.0 and w.blocker_top(11, 2, 12) <= 0.0 and w.blocker_top(9, 2, 12) > 0.0
+		and w.blocker_top(12, 2, 12) > 0.0, "its doorway is open, the wall beside it solid: %.2f %.2f %.2f"
+		% [w.blocker_top(10, 2, 12), w.blocker_top(11, 2, 12), w.blocker_top(9, 2, 12)])
+	for x: float in [10.2, 11.8]:
+		var body := Body.new()
+		body.world = w
+		body.on_ground = true
+		body.move_input = Vector2(0, -1)
+		var at := Vector3(x, 2.0, 14.5) * WorldData.CELL
+		for i in 180:
+			at = body.step(at, 1.0 / 60.0, false)
+		_check(at.z / WorldData.CELL < 11.5, "a body walks in at its doorway from x %.1f: at z %.2f" % [x, at.z / WorldData.CELL])
 	# Rain stays off the beds under glass.
 	actions.grow_fields(0.0, 0.5)
 	_check(w.get_cell(inside.x, inside.y, inside.z) == Mat.BED and w.get_cell(outside.x, outside.y, outside.z) == Mat.BED_WET,
