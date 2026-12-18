@@ -1,0 +1,85 @@
+{
+  "about": "The themed video «By the water» of 2026-12-18: the water novelties of #1352-#1439 (tools/promo/README.md, The weekly video). Shots in 2026-12-18-water.gd.",
+  "week": [
+    "2026-12-01",
+    "2026-12-18"
+  ],
+  "scenes": [
+    {
+      "shot": "water-shell",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Dig shellfish, find pearls",
+      "prs": [
+        1398
+      ]
+    },
+    {
+      "shot": "water-pan",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Pan rivers for gold",
+      "prs": [
+        1429
+      ]
+    },
+    {
+      "shot": "water-bottle",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Bottles wash ashore with treasure maps",
+      "prs": [
+        1423
+      ]
+    },
+    {
+      "shot": "water-crayfish",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Set crayfish traps",
+      "prs": [
+        1413
+      ]
+    },
+    {
+      "shot": "water-pond",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Keep fish in a pond",
+      "prs": [
+        1422
+      ]
+    },
+    {
+      "shot": "water-skates",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Skate on frozen lakes",
+      "prs": [
+        1417
+      ]
+    },
+    {
+      "shot": "water-trophy",
+      "seconds": 8.0,
+      "kind": "new",
+      "title": "Hang your trophy fish",
+      "prs": [
+        1420
+      ]
+    }
+  ],
+  "music": {
+    "theme": "after_storm",
+    "seeds": [
+      31803,
+      31804
+    ]
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "By the water",
+    "line": "New in December"
+  },
+  "fps": 24
+}

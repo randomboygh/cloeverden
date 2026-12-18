@@ -480,9 +480,17 @@ func _clear_after(shot: Dictionary) -> void:
 ## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
-## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building).
+## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
+## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug.
 func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 	match str(act[2]):
+		"dig":
+			if main.controls.cooldown > 0.0 or main.world.get_cell(shell_cell.x, shell_cell.y, shell_cell.z) == Mat.AIR:
+				return
+			main.controls.dig_at(shell_cell, Vector3i(0, 1, 0))
+			main.player.work("", 500.0)
+		"swing":
+			main.player.work("", 500.0)
 		"build":
 			main.controls.build_step()
 		"haste":
