@@ -2789,7 +2789,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Drzewa ścina się siekierą"
-"[water_holds_this_ground]": "Tu opiera się woda: nie kopie się pod wodą ani przy brzegu"
+"[water_would_flood_too_far]": "Woda zalałaby tu za dużo: pustka za ścianą jest za duża"
 "[broke]": "Zepsuło się: %s"
 "[spores_in_the_eyes]": "Zarodniki purchawki w oczach: wszystko się rozmywa"
 

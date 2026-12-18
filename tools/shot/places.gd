@@ -2618,3 +2618,75 @@ func pond(w, feet: Vector3i, spec: Array) -> void:
 			for d in int(spec[4]):
 				w.set_cell(x, h - 1 - d, z, Mat.WATER if spec[5] else Mat.AIR)
 			main.chunks.on_cell_changed(Vector3i(x, h - 1, z))
+
+
+## A trench dug from the nearest water within 30 cells of `feet` out into the land, and the pit at its end, as a player
+## digs them: water fills them to its own level (ActionsDig.flood_cells, decision 214). `spec`: "len" cells, "depth"
+## cells under the water's top, "bend" cells before it turns (0 for straight), "pit" the pit's side, "wide" the
+## trench's width. The standing spot beside the pit.
+func water_trench(w, actions, feet: Vector3i, spec: Dictionary) -> Vector3:
+	var best := Vector3i.MAX
+	var way := Vector2i.ZERO
+	var n := int(spec.get("len", 8)) + int(spec.get("pit", 0)) + 1
+	# Flat bank a level over the water for the trench's length and a cell either side: south first (toward the
+	# camera), then east and west.
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var best_d := INF
+		var across := Vector2i(d.y, d.x)
+		for dz in range(-60, 61):
+			for dx in range(-60, 61):
+				var x := feet.x + dx
+				var z := feet.z + dz
+				var bits: int = w.water_col(x, z)
+				if bits == 0 or Vector2(dx, dz).length() >= best_d:
+					continue
+				var level: int = WorldData.top_level(bits)
+				if spec.get("sea", false) and not w.sea(x, level, z):
+					continue
+				var ok := true
+				for i in range(1, n + 1):
+					for k in range(-1, 2):
+						var c := Vector2i(x, z) + d * i + across * k
+						var top: int = w.surface_y(c.x, c.y) - 1
+						if top < level or top > level + int(spec.get("high", 2)) or w.water_col(c.x, c.y) != 0:
+							ok = false
+					if not ok:
+						break
+				if ok:
+					best = Vector3i(x, level, z)
+					best_d = Vector2(dx, dz).length()
+					way = d
+		if best != Vector3i.MAX:
+			break
+	if best == Vector3i.MAX:
+		return main.player.position
+	var level := best.y
+	var low: int = level - int(spec.get("depth", 2)) + 1
+	var cols := {}
+	var at := Vector2i(best.x, best.z)
+	var side := Vector2i(way.y, way.x) if way.x == 0 else Vector2i(way.y, -way.x)
+	var bend := int(spec.get("bend", 0))
+	for i in int(spec.get("len", 8)):
+		if bend > 0 and i == bend:
+			way = Vector2i(1, 0) if way.y != 0 else Vector2i(0, 1)
+		at += way
+		for k in int(spec.get("wide", 1)):
+			cols[at + side * k] = true
+	var pit := int(spec.get("pit", 0))
+	for dz in pit:
+		for dx in pit:
+			cols[at + way + Vector2i(dx - pit / 2, dz - pit / 2) + way * (pit / 2)] = true
+	var dug: Array[Vector3i] = []
+	for c: Vector2i in cols:
+		for y in range(w.surface_y(c.x, c.y) - 1, low - 1, -1):
+			if w.get_cell(c.x, y, c.y) != Mat.AIR:
+				w.set_cell(c.x, y, c.y, Mat.AIR)
+				actions.cell_changed.emit(Vector3i(c.x, y, c.y))
+				dug.append(Vector3i(c.x, y, c.y))
+	dug.reverse()
+	actions._flood(dug)
+	# South of the pit (the camera looks north), off the trench.
+	var stand := at + way * (1 + pit / 2) + Vector2i(pit / 2 + 3, 2)
+	if cols.has(stand) or w.water_col(stand.x, stand.y) != 0:
+		stand += Vector2i(3, 0)
+	return Vector3(stand.x + 0.5, w.surface_y(stand.x, stand.y), stand.y + 0.5) * CELL
