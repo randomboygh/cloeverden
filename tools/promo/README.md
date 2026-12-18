@@ -99,6 +99,9 @@ Shot keys the weekly shots added:
 | `wind_turn` [angle, from, to] | the wind turns smoothly from `wind` to that angle between those frames; the weather vanes follow |
 | `pave` [[material, x0, z0, x1, z1], ...] | boxes of cells off the player laid with paving, boardwalk or a path into the ground |
 | `walk_ease` [first, last] | the walker slows from its pace to a stop between those frames |
+| `walk_turns` [[frame, x, z], ...] | the walker pushes another way from each of those frames on |
+| `cam_hold` [x, z] | the camera stays put from the first frame, that many cells off the player |
+| `rink` [west, north, east, south] | a flat sheet of water (ice in winter) that many cells round the player, a cell under the level `y` |
 | `ice_deep` N | with `thin_ice`, thin ice with at least N levels of water under it (one falling through swims, not wades) |
 | `ice_from` [x, z] or N | with `thin_ice`, the player set that many cells off the thin ice; N: on thick ice N cells off, the walk turned back toward the thin ice |
 | `ice_break` F | at frame F the ice under the player gives way, the columns round the feet too |
