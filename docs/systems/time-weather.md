@@ -58,8 +58,9 @@ device's time, the season by the calendar and real weather.
   (`kite_*` of an item, `content/tools/kite`) in the hand in use is launched and reeled in by a tap (`Protocol.KITE` →
   `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it flies
   on its cord downwind (`KiteView`, a child of each figure), its cord the steeper the stronger `storm_wind`
-  (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), sways more in a gale and falls in still air or under a
-  roof (`KiteView.air_at`); its `cloth` panels take a dye. The
+  (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), drifts slowly across the wind and up and down, now and
+  then tugged aside by a gust (eased in and out, then eased back; more often and harder the stronger the wind), and
+  falls in still air or under a roof (`KiteView.air_at`); its `cloth` panels take a dye. The
   first sign of rain or a vane had opens the book's article `weather_signs` (`Notice`).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day
