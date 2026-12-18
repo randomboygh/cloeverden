@@ -1,20 +1,22 @@
 extends Control
 ## The photo mode's strip of filters (PhotoMode): a row of small square pictures, each the middle
 ## of the world's image now in the look of one filter (photo_thumb.gdshader, the live image, so
-## they change as the camera moves), its name under it, the chosen one framed. A finger or the
+## they change as the camera moves), the chosen one framed; the chosen one's name stands in
+## `caption` (a section strip's line over the strip, Kit.section) as «title: name», as the icon
+## tabs show only the chosen one's name. A finger or the
 ## mouse dragged along it scrolls it (and it glides on after a flick, slowing down), the wheel
 ## too; a tap on a picture picks it (`picked`). Its own input, not a ScrollContainer's: the
 ## pictures are no buttons that would take the drag.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const ThumbShader := preload("res://shaders/photo_thumb.gdshader")
 
 signal picked(index: int)
 
-## UI pixels: a picture's side (`side`, SIDE unless set before fill), the gap between two, the name's height under it.
+## UI pixels: a picture's side (`side`, SIDE unless set before fill), the gap between two.
 const SIDE := 52.0
-const GAP := 8.0
-const NAME_H := 14.0
+const GAP := 6.0
 ## How far a press goes before it is a drag; how fast a flick slows down (e times in 1/FRICTION s).
 const DEADZONE := 6.0
 const FRICTION := 4.0
@@ -25,6 +27,10 @@ var _tiles: Array[Control] = []
 var _mats: Array[ShaderMaterial] = []
 var _marks: Array[Panel] = []
 var chosen := 0
+## The line naming the chosen picture (a Label, null: none) and the strip's title in it.
+var caption: Label = null
+var title := ""
+var _names: Array[String] = []
 var offset := 0.0
 var _speed := 0.0
 var _press_x := INF
@@ -36,7 +42,7 @@ func _init(tile_side := SIDE) -> void:
 	side = tile_side
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(0.0, side + NAME_H + 4.0)
+	custom_minimum_size = Vector2(0.0, side + 4.0)
 
 
 ## Makes a picture for each of `looks` ([name, the uniforms of its look (PhotoMode.look_uniforms)]),
@@ -47,10 +53,12 @@ func fill(looks: Array, image: Texture2D) -> void:
 	_tiles.clear()
 	_mats.clear()
 	_marks.clear()
+	_names.clear()
 	for i in looks.size():
+		_names.append(looks[i][0])
 		var tile := Control.new()
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.size = Vector2(side, side + NAME_H)
+		tile.size = Vector2(side, side)
 		var pic := TextureRect.new()
 		var own: bool = looks[i][1] is Texture2D
 		pic.texture = looks[i][1] if own else image
@@ -77,15 +85,6 @@ func fill(looks: Array, image: Texture2D) -> void:
 		mark.add_theme_stylebox_override("panel", box)
 		mark.size = Vector2(side, side)
 		tile.add_child(mark)
-		var name := UiStyle.label(looks[i][0], UiStyle.INK)
-		name.add_theme_font_size_override("font_size", 8)
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.clip_text = true
-		name.position = Vector2(-GAP * 0.5, side + 1.0)
-		name.size = Vector2(side + GAP, NAME_H)
-		name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		name.add_theme_constant_override("outline_size", 3)
-		tile.add_child(name)
 		add_child(tile)
 		_tiles.append(tile)
 		_marks.append(mark)
@@ -97,6 +96,8 @@ func choose(i: int) -> void:
 	chosen = i
 	for k in _marks.size():
 		_marks[k].visible = k == i
+	if caption != null and i >= 0 and i < _names.size():
+		caption.text = Lang.line("[photo_pick]", [title, _names[i]])
 	var x := i * (side + GAP)
 	if x - offset < 0.0:
 		offset = x

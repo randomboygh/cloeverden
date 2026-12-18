@@ -29,6 +29,7 @@ const ScreenTiles := preload("res://src/client/ui/photo_screen_tiles.gd")
 const Crt := preload("res://src/client/view/crt.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const FrameShader := preload("res://shaders/photo_frame.gdshader")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
 
 ## World units the free camera may go from the player: about two chunks, so the screen stays
 ## within the chunks a phone builds round the player (ChunkStreamer PHONE_REACH, PLANTS_MARGIN).
@@ -129,6 +130,11 @@ const PALETTES := ["[photo_filter_none]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"]
 const PIXEL_NAMES := ["1×", "2×", "4×"]
 ## UI pixels a side of the small pictures of the filters and the sky: as big as the buttons (Kit.framed_button).
 const TILE_SIDE := 40.0
+## The strips' sections (Kit.section): an icon and the title its line names the chosen picture by.
+const FILTER_SECTION := ["photo_filter", "[photo_filter]"]
+const SKY_SECTIONS := [["clock", "[time_of_day]"], ["season", "[season]"], ["cloud", "[weather]"],
+	["moon", "[moon]"], ["drizzle", "[photo_glass]"]]
+const SCREEN_SECTIONS := [["device", "[screen_effect]"], ["sliders", "[palette]"], ["cells", "[retro_pixel]"]]
 ## Seconds the line over the picture (a frame's name, where a picture went) stays.
 const NOTE_TIME := 3.0
 const FLASH_TIME := 0.35
@@ -170,8 +176,10 @@ var _frame_mat: ShaderMaterial
 ## The buttons' layer, scaled as the HUD.
 var _ui: Control
 var _bar: VBoxContainer
-## The choices of a frame, a filter or proportions, over the buttons; which is open ("" none).
+## The choices of a frame or proportions, over the buttons; which is open ("" none, else
+## "frame", "filter", "aspect", "sky", "screen"), and the buttons that open each (lit while open).
 var _list: PanelContainer
+var _list_buttons := {}
 var _list_box: VBoxContainer
 var _list_of := ""
 ## The filters' strip of small pictures (PhotoStrip), in its own panel.
@@ -230,6 +238,9 @@ func _init(g) -> void:
 	_caption.add_theme_color_override("font_color", Color(0.25, 0.23, 0.2))
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_caption)
+	# The interface's theme (its pixel font, buttons, panels): the HUD has it, but this
+	# layer stands beside the HUD, not in it.
+	theme = UiStyle.theme()
 	_ui = Control.new()
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
@@ -254,15 +265,16 @@ func _build_bar() -> void:
 	_list.add_theme_stylebox_override("panel", UiStyle.panel())
 	_list.visible = false
 	_list_box = VBoxContainer.new()
-	_list_box.add_theme_constant_override("separation", 6)
+	_list_box.add_theme_constant_override("separation", 4)
 	_list.add_child(_list_box)
 	_bar.add_child(_list)
 	_strip_panel = PanelContainer.new()
 	_strip_panel.add_theme_stylebox_override("panel", UiStyle.panel())
 	_strip_panel.visible = false
-	_strip = PhotoStrip.new(TILE_SIDE)
-	_strip.picked.connect(_set_filter)
-	_strip_panel.add_child(_strip)
+	var filters := VBoxContainer.new()
+	filters.add_theme_constant_override("separation", 2)
+	_strip_panel.add_child(filters)
+	_strip = _strip_in(filters, FILTER_SECTION, _set_filter)
 	_bar.add_child(_strip_panel)
 	_sky_panel = PanelContainer.new()
 	_sky_panel.add_theme_stylebox_override("panel", UiStyle.panel())
@@ -270,11 +282,9 @@ func _build_bar() -> void:
 	var strips := VBoxContainer.new()
 	strips.add_theme_constant_override("separation", 2)
 	_sky_panel.add_child(strips)
-	for pick: Callable in [_set_sun, _set_season, _set_weather, _set_moon, _set_glass]:
-		var strip := PhotoStrip.new(TILE_SIDE)
-		strip.picked.connect(pick)
-		strips.add_child(strip)
-		_sky_strips.append(strip)
+	var sky_picks: Array[Callable] = [_set_sun, _set_season, _set_weather, _set_moon, _set_glass]
+	for i in sky_picks.size():
+		_sky_strips.append(_strip_in(strips, SKY_SECTIONS[i], sky_picks[i]))
 	_bar.add_child(_sky_panel)
 	_screen_panel = PanelContainer.new()
 	_screen_panel.add_theme_stylebox_override("panel", UiStyle.panel())
@@ -282,11 +292,9 @@ func _build_bar() -> void:
 	var screen_strips := VBoxContainer.new()
 	screen_strips.add_theme_constant_override("separation", 2)
 	_screen_panel.add_child(screen_strips)
-	for pick: Callable in [_set_crt_look, _set_palette, _set_pixel]:
-		var strip := PhotoStrip.new(TILE_SIDE)
-		strip.picked.connect(pick)
-		screen_strips.add_child(strip)
-		_screen_strips.append(strip)
+	var screen_picks: Array[Callable] = [_set_crt_look, _set_palette, _set_pixel]
+	for i in screen_picks.size():
+		_screen_strips.append(_strip_in(screen_strips, SCREEN_SECTIONS[i], screen_picks[i]))
 	_bar.add_child(_screen_panel)
 	var view := _row()
 	var turn_left := _button(view, "turn_right", "[turn_the_world_left_hold]", Callable())
@@ -302,11 +310,10 @@ func _build_bar() -> void:
 	_freeze_button = _button(view, "pause", "[photo_freeze]", toggle_freeze)
 	var take := _row()
 	_button(take, "close", "[photo_leave]", leave)
-	_button(take, "photo_frame", "[photo_frames]", _toggle_list.bind("frame"))
-	_button(take, "photo_filter", "[photo_filters]", _toggle_list.bind("filter"))
-	_button(take, "photo_aspect", "[photo_aspects]", _toggle_list.bind("aspect"))
-	_button(take, "sun_cloud", "[photo_sky]", _toggle_list.bind("sky"))
-	_button(take, "device", "[photo_screen]", _toggle_list.bind("screen"))
+	for l: Array in [["frame", "photo_frame", "[photo_frames]"], ["filter", "photo_filter", "[photo_filters]"],
+			["aspect", "photo_aspect", "[photo_aspects]"], ["sky", "sun_cloud", "[photo_sky]"],
+			["screen", "device", "[photo_screen]"]]:
+		_list_buttons[l[0]] = _button(take, l[1], l[2], _toggle_list.bind(l[0]))
 	_share_button = _button(take, "share", "[photo_share]", share)
 	_share_button.visible = false
 	var shutter := Kit.framed_button("photo", "[photo_take]", shoot, Vector2(64, 40))
@@ -328,6 +335,32 @@ func _button(parent: Node, icon: String, tip: String, action: Callable) -> Butto
 	return b
 
 
+## A strip of small pictures under its section strip (Kit.section: `section`'s icon and its title
+## with the chosen picture's name), in `parent`; a pick calls `pick`.
+func _strip_in(parent: Node, section: Array, pick: Callable) -> PhotoStrip:
+	var head := Kit.section(section[0], section[1], section[1])
+	parent.add_child(head)
+	var strip := PhotoStrip.new(TILE_SIDE)
+	strip.caption = head.get_child(2)
+	strip.title = section[1]
+	strip.picked.connect(pick)
+	parent.add_child(strip)
+	return strip
+
+
+## Lights the button that opened the list shown amber, as a chosen tab, the others framed again.
+func _light_lists() -> void:
+	for what: String in _list_buttons:
+		var b: Button = _list_buttons[what]
+		if what == _list_of:
+			UiStyle.accent(b)
+		else:
+			UiStyle.plain(b)
+			b.add_theme_stylebox_override("normal", UiStyle.panel())
+			b.add_theme_stylebox_override("hover", UiStyle.panel())
+		TabRow.dark_icon(b, what == _list_of)
+
+
 ## Into the photo mode: the HUD hides, the camera stays where it is and is let go of the player.
 func enter() -> void:
 	if on:
@@ -342,6 +375,7 @@ func enter() -> void:
 	_sky_panel.visible = false
 	_screen_panel.visible = false
 	_list_of = ""
+	_light_lists()
 	_fingers.clear()
 	_press_at = Vector2.INF
 	var view = game.view
@@ -506,6 +540,7 @@ func _toggle_list(what: String) -> void:
 	_strip_panel.visible = _list_of == "filter"
 	_sky_panel.visible = _list_of == "sky"
 	_screen_panel.visible = _list_of == "screen"
+	_light_lists()
 	if _list.visible:
 		_fill_list()
 	if _sky_panel.visible:
@@ -571,24 +606,53 @@ func _fill_sky() -> void:
 		_sky_strips[i].choose(picks[i])
 
 
+## The frames' or the proportions' list: a section strip, then the choices as rows of joined tabs
+## (TabRow.tabs, as many in a row as the room takes), the chosen one lit.
 func _fill_list() -> void:
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)
 		c.queue_free()
-	var names: Array = FRAMES if _list_of == "frame" else ASPECT_NAMES
-	var chosen: int = frame if _list_of == "frame" else aspect
-	var flow := HFlowContainer.new()
-	flow.custom_minimum_size.x = minf(LIST_WIDTH, game.hud.size.x - 24.0)
-	flow.add_theme_constant_override("h_separation", 4)
-	flow.add_theme_constant_override("v_separation", 4)
+	var frames := _list_of == "frame"
+	var names: Array = FRAMES if frames else ASPECT_NAMES
+	var chosen: int = frame if frames else aspect
+	_list_box.add_child(Kit.section("photo_frame" if frames else "photo_aspect", "",
+		"[photo_frames]" if frames else "[photo_aspects]"))
+	var room := _list_room()
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", -2)
+	# As few rows as the room takes, the choices shared evenly between them (5: three and two).
+	var widths: Array[float] = []
+	var lines := 1
+	var line := 0.0
+	for n: String in names:
+		widths.append(UiStyle.text_width(n) + 2.0 * TabRow.PAD)
+		if line > 0.0 and line + widths[-1] > room:
+			lines += 1
+			line = 0.0
+		line += widths[-1]
+	var per := ceili(names.size() / float(lines))
+	var row: HBoxContainer = null
+	var used := 0.0
 	for i in names.size():
-		var b := Kit.button(names[i], func() -> void:
+		var b := TabRow.small_button(names[i], func() -> void:
 			_choose(i)
 			_fill_list())
-		if i == chosen:
-			UiStyle.accent(b)
-		flow.add_child(b)
-	_list_box.add_child(flow)
+		b.custom_minimum_size.y = Kit.BUTTON_H
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		TabRow.light(b, i == chosen)
+		if row == null or row.get_child_count() >= per or used + widths[i] > room:
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", -2)
+			rows.add_child(row)
+			used = 0.0
+		row.add_child(b)
+		used += widths[i]
+	_list_box.add_child(rows)
+
+
+## UI pixels across the lists and the strips.
+func _list_room() -> float:
+	return minf(LIST_WIDTH, game.hud.size.x - 24.0)
 
 
 func _choose(i: int) -> void:
@@ -813,9 +877,8 @@ func _fit() -> void:
 	_ui.position = hud.position
 	_ui.scale = hud.scale
 	_ui.size = hud.size
-	var room := minf(LIST_WIDTH, hud.size.x - 24.0)
-	for flow: Control in _list_box.get_children():
-		flow.custom_minimum_size.x = room
+	var room := _list_room()
+	_list_box.custom_minimum_size.x = room
 	_strip.custom_minimum_size.x = room
 	for strip in _sky_strips + _screen_strips:
 		strip.custom_minimum_size.x = room
