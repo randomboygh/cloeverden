@@ -53,6 +53,15 @@ class FireSky:
 		return 1.0
 
 
+## Roofs over a rectangle of columns (a room, or a room and its eaves) for Effects.sheltered.
+class RoofWorld:
+	var roof := Rect2i()
+	var level := 5
+
+	func roof_level(x: int, z: int) -> int:
+		return level if roof.has_point(Vector2i(x, z)) else 0
+
+
 class FireClock:
 	var storm_wind := 0.0
 
@@ -207,6 +216,7 @@ func run() -> void:
 	_test_light_ranges()
 	_test_moving_layer()
 	_test_near_lamps()
+	_test_sheltered()
 	_test_moths()
 	_test_glow_lights()
 	_test_window_glow()
@@ -474,6 +484,24 @@ func _test_near_lamps() -> void:
 	_check(near.has(here), "a lamp set down at the view lights at once")
 	e.remove_lamp(here)
 	_check(not e._near_lamps(view).has(here), "and one taken out no more")
+	e.free()
+
+
+## A light in a room or a cave is sheltered (burns as at dusk by day, Sky.lamp_gain); one
+## under a porch's eaves over sunlit ground, or in the open, is not (the lantern that lit
+## the yard yellow at noon).
+func _test_sheltered() -> void:
+	var e = Effects.new()
+	var w := RoofWorld.new()
+	e.world = w
+	# A cabin's walls on x 0..9, z 0..5, its roof's eaves a cell out round them.
+	w.roof = Rect2i(-1, -1, 12, 8)
+	var at := func(x: int, z: int) -> Vector3: return Vector3(x + 0.5, 1.0, z + 0.5) * Effects.CELL
+	_check(e.sheltered(at.call(4, 3)), "a lamp in the middle of a room is sheltered")
+	_check(e.sheltered(at.call(1, 1)), "and one in its corner (walls and roof all round)")
+	_check(e.roofed(at.call(3, 6)) and not e.sheltered(at.call(3, 6)), "a lantern under the eaves by the door is roofed but not sheltered")
+	_check(not e.sheltered(at.call(3, 9)), "nor one in the open yard")
+	_check(not e.sheltered(at.call(4, 3) + Vector3(0.0, 6.0 * Effects.CELL, 0.0)), "nor one on the roof")
 	e.free()
 
 
