@@ -130,7 +130,8 @@ const STUMP_BARE := 0.7
 
 var game
 var fx
-## [seconds left, trunk cell, the one who struck's position, a shake by hand] of blows not yet landed.
+## [seconds left, trunk cell, the one who struck's position, a shake by hand, whether the blow decides the
+## way the tree falls (hit's `leads`)] of blows not yet landed.
 var _waiting := []
 ## Column -> [the time a hand shook its tree (msec, Time.get_ticks_msec), its foot, how high its crown hangs
 ## over it (world units)]: what falls off it then drops from there (shaken_over).
@@ -164,11 +165,13 @@ func _init(g, effects) -> void:
 
 ## A blow of the axe on the trunk at world point `at` lands in `delay` seconds, struck
 ## from world point `from`. Anything but a living tree's trunk there is left alone, and
-## so is a tree gone by then (the blow that felled it).
-func hit(at: Vector3, delay: float, from: Vector3) -> void:
+## so is a tree gone by then (the blow that felled it). `leads`: struck by the one the server fells the
+## tree away from (Felling.fell from ActionsGather.fell's `who`): false for a helper of a group's
+## felling (Crews), whose blow shakes the tree but leaves the way it falls to the lead's.
+func hit(at: Vector3, delay: float, from: Vector3, leads := true) -> void:
 	if not at.is_finite() or _waiting.size() >= SHAKES * 2:
 		return
-	_waiting.append([delay, Vector3i((at / CELL).floor()), from, false])
+	_waiting.append([delay, Vector3i((at / CELL).floor()), from, false, leads])
 	set_process(true)
 
 
@@ -189,7 +192,7 @@ func shake_by_hand(at: Vector3, delay: float, from: Vector3) -> void:
 		_shaken.clear()
 	_shaken[col] = [Time.get_ticks_msec() + int(delay * 1000.0), foot, maxf(top - foot.y, CELL * 2.0)]
 	shaken.emit(foot)
-	_waiting.append([delay, Vector3i((at / CELL).floor()), from, true])
+	_waiting.append([delay, Vector3i((at / CELL).floor()), from, true, true])
 	set_process(true)
 
 
@@ -220,7 +223,8 @@ const SHAKEN_REACH := 3.0
 
 
 ## The tree of column `col` (its look `i`, its foot at `foot`: TreeVolumes.standing) was felled:
-## it falls away from where the last blow came (from the player's own place when none was seen)
+## it falls away from where the last blow came (from the player's own place when none was seen;
+## in a group's felling the lead's last blow, as the server fells it: hit's `leads`)
 ## as its own mesh (TreeVolumes.falling_mesh), which tree_volume.gdshader turns over about its
 ## stump's cut (falls' y: the foot's + the cut; the chunk keeps the stump's part of the standing
 ## tree until rebuilt), its shadow with it.
@@ -377,7 +381,7 @@ func _process(delta: float) -> void:
 			if w[3]:
 				_shake_lands(w[1], w[2])
 			else:
-				_land(w[1], w[2])
+				_land(w[1], w[2], w[4])
 	if _shaking.is_empty() and not _set:
 		# Nothing falls, waits or shakes: asleep until a blow, a fall or a shake wakes it.
 		if _waiting.is_empty() and _falling.is_empty() and not _fall_set:
@@ -450,14 +454,16 @@ static func crowned(w, col: Vector2i) -> bool:
 			or Growth.young_look(w, col) >= 0
 
 
-func _land(cell: Vector3i, from: Vector3) -> void:
+func _land(cell: Vector3i, from: Vector3, leads := true) -> void:
 	var tree := _tree_of(cell)
 	if tree.is_empty():
 		return
 	var col: Vector2i = tree[0]
 	if _struck.size() > 64:
 		_struck.clear()
-	_struck[col] = from
+	# A helper's blow is the way only until the lead's is seen (the lead swings first).
+	if leads or not _struck.has(col):
+		_struck[col] = from
 	var logs: int = game.world.log_col(col.x, col.y)
 	var foot := Vector3(col.x + 0.5, WorldData.level_of(logs & -logs), col.y + 0.5) * CELL
 	if crowned(game.world, col):

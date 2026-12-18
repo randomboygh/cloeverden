@@ -51,6 +51,27 @@ static func palette() -> PackedStringArray:
 	return PackedStringArray(out)
 
 
+## Where dye `dye` stands among the dyes, for sorting any list of them (greys, then the wheel).
+static func rank(dye: String) -> float:
+	return _place(dye)
+
+
+## Items `ids` with the dyes among them put in the palette's order, each into a place a dye held:
+## the rest keep theirs (so a list sorted by kind stays so).
+static func dyes_in_order(ids: Array) -> Array:
+	var at := []
+	var dyes := []
+	for i in ids.size():
+		if Items.is_dye(ids[i]):
+			at.append(i)
+			dyes.append(ids[i])
+	dyes.sort_custom(func(a: String, b: String) -> bool: return _place(a) < _place(b))
+	var out := ids.duplicate()
+	for k in at.size():
+		out[at[k]] = dyes[k]
+	return out
+
+
 ## Where dye `dye` stands in the palette (see palette): a grey by its lightness, a colour after
 ## every grey by its hue.
 static func _place(dye: String) -> float:

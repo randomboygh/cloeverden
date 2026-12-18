@@ -45,6 +45,10 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var wide: bool = settings.get("landscape", 0) >= 1
 	var mouth_reach := river_mouth_wide if wide else river_mouth
 	var level_shores: bool = settings.get("shores", 0) >= 1
+	# Banks 1: a river keeps a band of shallows by its banks, its banks lie at its water's
+	# level and its valley rises a level every bank_run columns (see bank_shallow).
+	var gentle: bool = settings.get("banks", 0) >= 1
+	var isles: PackedByteArray = lay.island
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
 	for lx in range(from, w if to < 0 else to):
@@ -56,6 +60,9 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var height: int = r[0]
 		var kind: int = r[1]
 		var cut: int = r[4]
+		if isles[j] >= ISLE_LAND and height >= sea:
+			# A far island's land rises a few levels more towards its middle (see ISLAND_RISE).
+			height += int(round(ISLAND_RISE * smoothstep(0.0, 0.4, (isles[j] - ISLE_LAND) * 0.01)))
 		# Volcanic land: a cone over the land, its crater sunk into its top; no river
 		# nor lake lies on one.
 		var on_cone := false
@@ -117,6 +124,8 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		# The river's bed, also cut into the floor of the lake or the sea it flows
 		# into, so the channel runs on without a step until the floor is deeper.
 		var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / river_sink), 1, river_deep)
+		if gentle:
+			sink = clampi(1 + int(maxf(0.0, rw - d - bank_shallow) / river_sink), 1, river_deep if wide else 2)
 		var channel := level - sink if wet_bed and d <= rw else size_y
 		if height < sea:
 			wt = sea
@@ -168,7 +177,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 						sheer = false
 						feature = CANYON
 					else:
-						height = clampi(height, bed, bed + 1)
+						height = bed if gentle else clampi(height, bed, bed + 1)
 						sheer = false
 				elif canyon and d <= rf + 2.0:
 					# The canyon walls stay sheer.
@@ -178,7 +187,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 					# A valley: the ground beyond the bank rises a cell per cell at most.
 					# Beyond a canyon's walls the land keeps its height: dug down into a
 					# valley it left the walls standing as a ridge two columns thick.
-					height = mini(height, bed + 1 + int(d - rf))
+					height = mini(height, bed + 1 + int((d - rf) / (bank_run if gentle else 1.0)))
 			# The islands of a delta lie low between its arms.
 			if wt < 0 and fan > 0.0:
 				height = mini(height, sea + 1 + int(maxf(0.0, absf(side[j]) - fan) / 2.0))

@@ -76,6 +76,10 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var scree_t := _byte(steep_stone)
 	var rock_t := _byte(steep_rock)
 	var rows := _ground_rows()
+	# Islands 1: the far islands' reefs, land and rock (see lay.island).
+	var isles: PackedByteArray = lay.island
+	var hills_grid: PackedByteArray = grids[0]
+	var coral_t := _byte(ISLAND_CORAL)
 	for lx in range(from, w if to < 0 else to):
 		var j := lz * w + lx
 		var height: int = heights[j]
@@ -171,6 +175,13 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			b = _biome(Biomes.relief(Biomes.SEA, t, m) if zoned and feature == OCEAN else Biomes.SEA)
 			if feature != RIVER:
 				top = beach if soil[j] < soil_t else bank
+			if isles[j] == ISLE_REEF and feature == OCEAN and height >= sea - ISLAND_REEF_DEEP and t >= ISLAND_REEF_WARM \
+					and soil[j] > coral_t and not Mat.CORALS.is_empty():
+				# A reef round a far island in a warm sea: patches of its rubble (the corals stand on
+				# it, Grass.on_floor), each of the reef materials in patches of the dune noise.
+				top = Mat.CORALS[mini(Mat.CORALS.size() - 1, dunes[j] * Mat.CORALS.size() / 256)]
+				# A reef grows up towards the light: it lies ISLAND_REEF_TOP under the water.
+				height = maxi(height, sea - ISLAND_REEF_TOP)
 		elif feature == CANYON:
 			b = _biome(Biomes.BEACH)
 		elif cut == CANYON_FLOOR:
@@ -196,7 +207,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			# With climate 1 the beach of a warm coast may be a biome of its own (palms).
 			b = _biome(Biomes.relief(Biomes.BEACH, t, m) if zoned else Biomes.BEACH)
 			top = beach if soil[j] < soil_t else bank
-		elif kind == PLAIN and height <= sea + 4 and swamp[j] > swamp_t and wet <= 4 and t > 0.3:
+		elif kind == PLAIN and height <= sea + 4 and swamp[j] > swamp_t and wet <= 4 and t > 0.3 and isles[j] < ISLE_LAND:
 			# A swamp: wet ground a level or two above the sea, with pools (with climate
 			# 1 a hot one may be a biome of its own: mangroves). Ground higher than that
 			# keeps its height, and pools lie only where it is that low, so the ground
@@ -220,6 +231,17 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 					# New worlds: a grassy hummock a level over the wet ground.
 					height += 1
 			sheer = false
+		elif isles[j] >= ISLE_LAND and Biomes.ISLAND >= 0:
+			# A far island's land: its own biome by the climate (palms in the hot zone, a bare
+			# rocky one in the cold), and in its middle a knoll of rock, richer in ore.
+			b = Biomes.relief(Biomes.ISLAND, t, m) if zoned else Biomes.ISLAND
+			top = _patches(b, Biomes.top(b, grounds), soil[j])
+			if isles[j] >= ISLE_ROCK:
+				# Its levels by the way in and the crag noise, so it rises in uneven outcrops.
+				var knoll := 1 + clampi(int((isles[j] - ISLE_ROCK) * 0.01 / ISLAND_ROCK_STEP + (hills_grid[j] - 128) / 48.0), 0, 3)
+				height += knoll
+				top = Mat.STONE if steep[j] >= scree_t or knoll > 1 else scree
+				sheer = steep[j] >= steep_t
 		else:
 			# The climate's say: the loaded biome whose windows hold the warmth and the
 			# moisture, with its ground (sand in dunes, stone and clay showing through).

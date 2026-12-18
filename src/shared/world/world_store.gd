@@ -112,6 +112,10 @@ static func world_dir(seed_value: int, options: Dictionary) -> String:
 		digits += "e%d" % int(options.edges)
 	if int(options.get("grounds", 0)) != 0:
 		digits += "n%d" % int(options.grounds)
+	if int(options.get("islands", 0)) != 0:
+		digits += "i%d" % int(options.islands)
+	if int(options.get("banks", 0)) != 0:
+		digits += "b%d" % int(options.banks)
 	return "%s/%d-%s" % [root, seed_value, digits]
 
 

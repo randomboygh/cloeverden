@@ -1,4 +1,4 @@
-# Gold ore: rare veins in stone (role: ore, veins — the share of veins against other ores), a bronze pickaxe
+# Gold ore: rare veins in stone (role: ore, veins — the share of veins against other ores; island_veins — in the rock of far islands), a bronze pickaxe
 # and better takes it (hardness 4); a gold block — a block of ingots, placed like brick. Fields as for the
 # core's materials (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod.
 - id: gold_ore
@@ -7,6 +7,7 @@
   edge_size: 0.25
   role: ore
   veins: 0.2
+  island_veins: 1.0
   priority: 2
   side_fray: 5
   item: gold_ore

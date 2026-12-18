@@ -639,8 +639,9 @@ static func on_water(w, x: int, y: int, z: int, out: Array[int], rng: RandomNumb
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
 
-## The plants (ids) floating on water cell x, y, z (on_water: water lilies), none once they
-## were picked there (its WorldData.turf) or under another cell.
+## The plants (ids) floating on water cell x, y, z (on_water: water lilies) and standing on the sea's floor under
+## it (on_floor: corals, reached from the surface), none once they were picked there (its WorldData.turf) or under
+## another cell.
 static func floating(w, x: int, y: int, z: int) -> Array:
 	if w.get_cell(x, y + 1, z) != Mat.AIR or w.turf_at(Vector3i(x, y, z)) != null:
 		return []
@@ -648,10 +649,80 @@ static func floating(w, x: int, y: int, z: int) -> Array:
 	rng.seed = hash(Vector3i(x, y, z))
 	var kinds: Array[int] = []
 	on_water(w, x, y, z, kinds, rng)
+	var bed := sea_floor_under(w, x, y, z)
+	if bed >= 0:
+		rng.seed = hash(Vector3i(x, bed, z))
+		on_floor(w, x, bed, z, kinds, rng)
 	var out := []
 	for kind in kinds:
 		out.append(plant_of(kind))
 	return out
+
+
+## The level of the floor under sea water cell x, y, z where a plant of the sea's floor may grow on it (its
+## ground one of theirs, FLOOR_DEEPEST cells down at most), -1 for none.
+static func sea_floor_under(w, x: int, y: int, z: int) -> int:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	if not _floor_plants:
+		return -1
+	var ch = w.chunk_at(x, z)
+	if ch == null:
+		return -1
+	var col: int = WorldData.col_of(x, z)
+	if not ch.natural[y * WorldData.LAYER + col] & WorldData.SEA_WATER:
+		return -1
+	var water: int = ch.water[col]
+	var bed := y - 1
+	while bed >= 0 and y - bed <= FLOOR_DEEPEST and water & (1 << bed):
+		bed -= 1
+	if bed < 0 or y - bed > FLOOR_DEEPEST:
+		return -1
+	var m: int = ch.cells[bed * WorldData.LAYER + col]
+	return bed if m >= 0 and m < _floor_grounds.size() and _floor_grounds[m] != 0 else -1
+
+
+## What stands on the floor cell x, y, z under the sea (the sea's water over it up to the air), the plants that
+## grow on the sea's floor (`grows: seafloor`, corals on a reef) as kinds of Grass.CUSTOM: on their own ground
+## (`on`), as many cells under the surface as their `water_depth` at most, in their clumps and their `cover`.
+## Foliage draws them standing under the water; picked from the surface over them (floating).
+static func on_floor(w, x: int, y: int, z: int, out: Array[int], rng: RandomNumberGenerator) -> void:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	if not _floor_plants:
+		return
+	var ch = w.chunk_at(x, z)
+	if ch == null:
+		return
+	var col: int = WorldData.col_of(x, z)
+	var m: int = ch.cells[y * WorldData.LAYER + col]
+	if m < 0 or m >= _floor_grounds.size() or _floor_grounds[m] == 0:
+		return
+	var water: int = ch.water[col]
+	var depth := 0
+	while y + 1 + depth < 64 and water & (1 << (y + 1 + depth)):
+		depth += 1
+	if depth == 0 or not ch.natural[(y + 1) * WorldData.LAYER + col] & WorldData.SEA_WATER:
+		return
+	for r: Array in _rules:
+		if r[0] != SEAFLOOR or depth > r[11]:
+			continue
+		var ground: PackedByteArray = r[12]
+		if not ground.is_empty() and ground[m] == 0:
+			continue
+		var noise: FastNoiseLite = r[2]
+		if noise != null and noise.get_noise_2d(x, z) < r[3]:
+			continue
+		if rng.randf() >= r[4]:
+			continue
+		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
+
+
+## Whether some plant grows on the floor under the sea, on ground `m` (Foliage looks at such floors alone).
+static func floor_ground(m: int) -> bool:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	return _floor_plants and m >= 0 and m < _floor_grounds.size() and _floor_grounds[m] != 0
 
 
 ## How far out from a water column shore_biome looks for land, in cells.
@@ -682,7 +753,12 @@ const BANK := 3
 const BARE := 4
 ## On the surface of still water (on_water).
 const WATER := 5
-const GROWS := {"meadow": MEADOW, "shade": SHADE, "woods": WOODS, "bank": BANK, "bare": BARE, "water": WATER}
+## On the floor under the sea (on_floor: the corals of a reef).
+const SEAFLOOR := 6
+const GROWS := {"meadow": MEADOW, "shade": SHADE, "woods": WOODS, "bank": BANK, "bare": BARE, "water": WATER,
+	"seafloor": SEAFLOOR}
+## The deepest a plant grows under the sea (on_floor looks no deeper for its floor).
+const FLOOR_DEEPEST := 6
 ## Plants.CUSTOM as _custom reads it, made once for each load of the plants and the
 ## biomes (_custom runs for every grass cell a chunk's plants are built on): for each
 ## plant that grows wild, [where it grows, a byte per biome index (1 where it grows,
@@ -706,6 +782,10 @@ static var _rules_of: Array = []
 static var _rules_biomes: Array = []
 ## Whether some plant grows on water (on_water has nothing to do else).
 static var _water_plants := false
+## Whether some plant grows on the sea's floor (on_floor has nothing to do else), and the grounds they grow on
+## (a byte per material, 1 where one does): Foliage looks at a floor under the sea only where it is of these.
+static var _floor_plants := false
+static var _floor_grounds := PackedByteArray()
 ## The farthest `near_water` of the mods' plants (see Around).
 static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
@@ -718,6 +798,9 @@ static func _compile_custom() -> void:
 	_rules_of = Plants.CUSTOM
 	_rules_biomes = Biomes.RECORDS
 	_water_plants = false
+	_floor_plants = false
+	_floor_grounds = PackedByteArray()
+	_floor_grounds.resize(Mat.RECORDS.size())
 	_most_reach = 0
 	_ore_rules = []
 	for t: Array in Plants.OVER_ORE:
@@ -734,6 +817,11 @@ static func _compile_custom() -> void:
 		if c.kind != Plants.KINDS.CUSTOM or not c.get("over_ore", []).is_empty():
 			continue
 		_water_plants = _water_plants or c.grows == "water"
+		if c.grows == "seafloor":
+			_floor_plants = true
+			var on := _ground_of(c)
+			for m in on.size():
+				_floor_grounds[m] = _floor_grounds[m] | on[m]
 		var in_biomes := PackedByteArray()
 		if not c.biomes.is_empty():
 			in_biomes.resize(Biomes.IDS.size())
@@ -755,11 +843,11 @@ static func _compile_custom() -> void:
 		var list: Array[Array] = []
 		for r: Array in _rules:
 			var in_biomes: PackedByteArray = r[1]
-			if r[0] != WATER and (in_biomes.is_empty() or in_biomes[b] != 0):
+			if r[0] != WATER and r[0] != SEAFLOOR and (in_biomes.is_empty() or in_biomes[b] != 0):
 				list.append(r)
 		_rules_in.append(list)
 	for r: Array in _rules:
-		if r[0] != WATER and (r[1] as PackedByteArray).is_empty():
+		if r[0] != WATER and r[0] != SEAFLOOR and (r[1] as PackedByteArray).is_empty():
 			_rules_anywhere.append(r)
 	_rules_grass = []
 	for list: Array in _rules_in:
@@ -1046,7 +1134,7 @@ static func _one_plant(i: int, out: Array[int], rng: RandomNumberGenerator) -> v
 		"glow_mushrooms":
 			first = GLOW
 			count = 1
-		"custom", "crop", "sapling", "giant":
+		"custom", "crop", "sapling", "giant", "weed":
 			for c in Plants.CUSTOM:
 				if c.id == r.id:
 					first = CUSTOM + c.first

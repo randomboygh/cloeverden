@@ -64,6 +64,9 @@ content/plants/
   sunflower/            "Sunflower": a tall crop two cells wide from sunflower seeds, picked off the wild sunflower of
                         the steppe and forest steppe; seeds are eaten, roasted by the campfire (cooking 1) or pressed at
                         the quern into sunflower oil (cooking 2), which refills a lamp or lantern (lamp_oil)
+  weeds/                "Weeds": come up by themselves on beds in the warm seasons (kind: weed), slow the crop as they
+                        grow; weeded by hand or with a hoe (a ripe crop is reaped first), the grown ones give pulled weeds, compost at the compost bin
+                        (farming 2) or fibre by hand. Pictures: tools/art/plants/weeds.py
   reeds/                "Reeds"
   flax/                 "Flax": wild flax in glades on meadows, in the floodplain and forest steppe (kind: custom, the biomes field),
                         its stalks, linen thread (by hand) and linen cloth from it at the loom

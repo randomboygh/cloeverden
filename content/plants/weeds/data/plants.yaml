@@ -1,0 +1,17 @@
+# Weeds (ideas 2г item 33, kind weed: one record, asked for by its kind): they come up by themselves on a bed,
+# sown or not (a bed rolls `sprouts` a day in the warm seasons, `under_glass` of it under a greenhouse), grow `grow_days`
+# through their frames (sprites/plants/weeds.png: a sprout, a rosette, grown with yellow heads; tools/art/plants/
+# weeds.py) and, grown, slow the bed's crop to `slows` of its pace (less while young, in step); winter takes them.
+# Weeded by hand or with a hoe (ActionsFarm.weed; a ripe crop is reaped first); the grown ones give `gives`, the
+# young ones nothing.
+- id: weeds
+  kind: weed
+  title: "[plants.plants.weeds]"
+  sprite: weeds
+  frames: 3
+  grows: field
+  grow_days: 3
+  sprouts: 0.33
+  slows: 0.5
+  under_glass: 0.5
+  gives: {weeds: 1}

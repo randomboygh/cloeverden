@@ -21,6 +21,7 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const Picture := preload("res://src/shared/game/picture.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
@@ -176,6 +177,8 @@ var _growing := false
 var tab_button: Control
 ## Which recipes the player has seen (a new one's cell carries a dot until it is chosen).
 var _marks: BookMarks
+## The marks were started (_start_marks).
+var _marks_started := false
 
 
 func _init(g) -> void:
@@ -184,7 +187,7 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	_marks = BookMarks.new(game)
-	_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+	_start_marks()
 	# The tab hidden (another tab, the window shut): the new recipes it showed are seen.
 	visibility_changed.connect(_on_visibility_changed)
 	add_theme_constant_override("separation", 6)
@@ -438,6 +441,7 @@ func refresh_now() -> void:
 	_dirty = false
 	_growing = false
 	_refreshed_at = Engine.get_process_frames()
+	_start_marks()
 	if not is_visible_in_tree():
 		return
 	var shop = game.workshop
@@ -559,7 +563,22 @@ static func _by_kind(known: Array) -> Array:
 	for i in known.size():
 		keyed.append([order.find(Items.category(known[i].makes)), i, known[i]])
 	keyed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
-	return keyed.map(func(k: Array) -> Dictionary: return k[2])
+	var out: Array = keyed.map(func(k: Array) -> Dictionary: return k[2])
+	# The dyes' recipes in the palette's order (by colour), in the places the dyes held.
+	var makes: Array = out.map(func(r: Dictionary) -> String: return r.makes)
+	var by_colour := Picture.dyes_in_order(makes)
+	var by_item := {}
+	for r: Dictionary in out:
+		if not by_item.has(r.makes):
+			by_item[r.makes] = []
+		by_item[r.makes].append(r)
+	var sorted := []
+	var used := {}
+	for m: String in by_colour:
+		var k: int = used.get(m, 0)
+		used[m] = k + 1
+		sorted.append(by_item[m][k])
+	return sorted
 
 
 ## _by_kind of `known`, kept while the recipes known are the same.
@@ -625,10 +644,19 @@ func _on_visibility_changed() -> void:
 		Kit.dot(tab_button, any_new())
 
 
+## Starts the marks of a world never marked here (BookMarks.start) once its knowledge has
+## come: the panel is built with the HUD, before the world loads or the server answers.
+func _start_marks() -> void:
+	if not _marks_started and game.workshop != null and game.workshop.get("knowledge_in"):
+		_marks_started = true
+		_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+
+
 ## Whether a recipe known has not been seen yet (the dot on the tab «Крафт»).
 func any_new() -> bool:
 	if _marks == null or _free():
 		return false
+	_start_marks()
 	for r: Dictionary in game.workshop.recipes():
 		if _marks.is_new("r:" + r.id):
 			return true
@@ -660,8 +688,9 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		return
 	# At a vat (`had` the dye the thing is in now): only the dyes it is not in.
 	var dyes := [""] if had == "-" else []
-	for id: String in Items.IDS:
-		if Items.is_dye(id) and inv.count(id) > 0 and id != had:
+	# In the painter's order (greys, then the colours round the wheel), not the item order.
+	for id: String in Picture.palette():
+		if inv.count(id) > 0 and id != had:
 			dyes.append(id)
 	# No dye in the bag (only «own colours» to pick): the row is not shown (at a vat as it was).
 	if had == "-" and dyes.size() <= 1:

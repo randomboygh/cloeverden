@@ -1865,6 +1865,40 @@ func giant_beds(w, at: Vector3i, crops: Array) -> void:
 	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## Weeds on beds (ideas 2г item 33) on flat bare earth at `at`, north of the player: for each of `crops` west to
+## east (ids, "" an empty bed) a column of wet beds, its rows north to south with weeds of none, a sprout, a rosette
+## and grown (ActionsFarm.weeds_of); the crop half grown on the first two rows, ripe on the last two.
+func weed_beds(w, at: Vector3i, crops: Array) -> void:
+	var h: int = w.surface_y(at.x, at.z)
+	for z in range(at.z - 16, at.z + 8):
+		for x in range(at.x - 16, at.x + 16):
+			for y in w.size_y:
+				w.set_cell(x, y, z, Mat.DIRT if y < h else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - at.x) < 26 and key.y - at.z > -30 and key.y - at.z < 20:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if absi(b.x - at.x) <= 16 and b.z - at.z >= -16 and b.z - at.z <= 8:
+			w.remove_bush(b)
+	var weed: Dictionary = Plants.BY_ID.get(Plants.WEED, {})
+	var span: float = weed.get("grow_days", 3.0)
+	var weeds := [0.0, 0.01, span * 0.6, span * 1.01]
+	for i in crops.size():
+		var id: String = crops[i]
+		var c: Dictionary = Plants.BY_ID.get(id, {})
+		var x: int = at.x + (i - crops.size() / 2) * 2
+		for row in 4:
+			var cell := Vector3i(x, h - 1, at.z - 9 + row * 2)
+			w.set_cell(cell.x, cell.y, cell.z, Mat.BED_WET)
+			var grown: float = 0.0 if c.is_empty() else c.grow_days * (0.55 if row < 2 else 1.01)
+			w.set_field(cell, [id, grown, 1.0e9, "", 50, 1.0, 0, 0.0, weeds[row]])
+	for z in range(at.z - 24, at.z + 16, 8):
+		for x in range(at.x - 30, at.x + 30, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A flat bare plate of sand at `at`, wider than a crown, with nothing on it but a row
 ## of trees of `species` (ids of trees.yaml) 22 cells apart, north of the player, at
 ## their full size: for looking at trees' shapes and light alone. The air over it is cleared up to the world's top.
