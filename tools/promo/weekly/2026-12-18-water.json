@@ -80,5 +80,6 @@
     "seconds": 4.0,
     "subtitle": "By the water",
     "line": "New in December"
-  }
+  },
+  "fps": 24
 }
