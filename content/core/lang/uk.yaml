@@ -2789,7 +2789,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Дерево рубають сокирою"
-"[water_holds_this_ground]": "Тут тримається вода: під водою і біля берега копати не можна"
+"[water_would_flood_too_far]": "Вода заллє тут забагато: порожнина за стінкою завелика"
 "[broke]": "Зламалося: %s"
 "[spores_in_the_eyes]": "Спори дощовика потрапили в очі: усе пливе"
 

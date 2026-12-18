@@ -3410,7 +3410,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Trees are chopped with an axe"
-"[water_holds_this_ground]": "Water holds this ground: no digging under water or along the shore"
+"[water_would_flood_too_far]": "Water would pour in too far here: the hollow beyond is too big"
 "[broke]": "Broke: %s"
 "[spores_in_the_eyes]": "Puffball spores in your eyes: everything swims"
 
