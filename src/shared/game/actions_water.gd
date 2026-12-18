@@ -114,6 +114,12 @@ func catch_fireflies(who) -> Dictionary:
 			who.nag("bag_full", "[the_bag_is_full]")
 			return {"swing": IDLE_SWING}
 		_catch_key = []
+		# The last empty jar became the full one: the hand that held it keeps it (the client does the same,
+		# Controls._check_hands).
+		if who.inventory.count(held) == 0 and "hands" in who:
+			for h in 2:
+				if who.hands[h] == held:
+					who.hands[h] = into
 		var done := _work(CATCH_SWING, "", at)
 		done.caught = into
 		return done

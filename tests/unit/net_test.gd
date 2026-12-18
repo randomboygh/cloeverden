@@ -118,8 +118,14 @@ func _test_people_split() -> void:
 	var m := Mirror.new(null)
 	_check(m.take_moves(moves[0][1]).is_empty(), "a move of one not known yet waits for who they are")
 	var whole: Array = m.take_persons(persons[0][1])
-	_check(whole.size() == 1 and whole[0].size() == 24 and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
+	_check(whole.size() == 1 and whole[0].size() == 25 and not whole[0][24] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
 		and whole[0][8] == (moves[0][1][0][5] & Protocol.ON_GROUND != 0), "the game puts who and how together: %s" % [whole])
+	# A helper of another one's felling is told as one (HELPING): their blows leave the way the tree falls
+	# to the lead's (TreeHits.hit `leads`).
+	s.crews.helps[b.who.id] = a.who.id
+	var helping := _events(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
+	_check(helping.size() == 1 and helping[0][1][0][5] & Protocol.HELPING != 0
+		and m.take_moves(helping[0][1])[0][24] == true, "a helper is told as helping: %s" % [helping])
 	a.leave()
 	b.leave()
 

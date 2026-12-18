@@ -289,7 +289,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
-	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
+	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
+	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		# `gusts`: [[frame, wind], ...], the wind (the weathers' scale) set at once from that frame on (the kite).

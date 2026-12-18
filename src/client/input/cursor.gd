@@ -59,6 +59,12 @@ func _ready() -> void:
 	get_parent().add_child.call_deferred(_bodies)
 
 
+## What the frame goes round now (the cells framed with their faces, show_cells), empty when it is hidden: the hint
+## by the pointer waits while this stays the same (Controls.update_tip).
+func framed() -> Array:
+	return _shown if visible else []
+
+
 ## Frames `cells` (none hides the frame); `ok` false draws them red. A stroke's bodies
 ## (show_boxes) go: the frame takes their place, as when both were the same lines (a
 ## stroke let go ends with show_cells([]), user 2026-11-23).

@@ -1388,6 +1388,10 @@ const SHOTS := {
 	# same four as they are beside it (places.giant_beds).
 	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:peas", "plants:sunflower"]},
+	# Weeds on beds (ideas 2г item 33): an empty bed, carrot, turnip, peas and pumpkin, rows of none, a sprout, a
+	# rosette and grown weeds (places.weed_beds).
+	"weed-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"weed_beds": ["", "plants:carrot", "plants:turnip", "plants:peas", "plants:sunflower"]},
 	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},
@@ -1852,6 +1856,11 @@ const SHOTS := {
 	# 3x3 brush, a pit dug with the shovel and berries knocked off a bush with the sword
 	# lying about, the cursor frame on what the action button digs next.
 	"work": {"time": 0.42, "season": 1, "touch": true, "work": true},
+	# The hint by the mouse pointer of what each button and the action key do (PointerWords): a tree too far, the
+	# grass beside the player (an axe can't dig it), an apple and a drum in the hands.
+	"pointer-hint-far": {"time": 0.42, "season": 1, "clearing": true, "hold": ["", "tools:stone_axe"], "settle": true, "pointer": [800, 480]},
+	"pointer-hint-grass": {"time": 0.42, "season": 1, "clearing": true, "hold": ["", "tools:stone_axe"], "settle": true, "pointer": [905, 548]},
+	"pointer-hint-things": {"time": 0.42, "season": 1, "clearing": true, "hold": ["plants:apple", "tools:drum"], "settle": true, "pointer": [905, 548]},
 	"work-pc": {"time": 0.42, "season": 1, "work": true},
 	# What the hands hold, by the spawn: an axe in the left hand chopping facing east, the
 	# same standing facing us with a stone block in the right hand, a shovel winding up

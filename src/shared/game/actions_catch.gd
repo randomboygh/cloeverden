@@ -16,6 +16,8 @@ const NET_CONE := 0.5
 const NET_HIGH := 1.6
 ## The share of a swing's time that goes to Hunting as points.
 const NET_LEARN := 0.5
+## The share of a swing at which the net reaches the butterfly (frames 3-4 of the swing).
+const NET_REACHES := 0.5
 ## The daylight over which it is day for the insects of the day (Clock.daylight).
 const DAY_LIGHT := 0.3
 ## The seasons by Clock.season, as the insects' `insect_seasons` name them.
@@ -53,13 +55,8 @@ func net_swing(who, dir := Vector2.ZERO) -> Dictionary:
 	var swing := skilled(who, "hunt", t.swing, NET_LEARN)
 	var a = _netted(who, way)
 	if a != null:
-		var id := insect_of(a.kind, a.tint)
-		if who.give(id, 1) < 1:
-			who.nag("full", "[the_bag_is_full]")
-		else:
-			wildlife.take(a)
-			who.note("insects")
-			who.use_tool()
+		# It is taken as the net reaches it, not as the swing starts (step_nets).
+		_netting.append([who, a, swing * NET_REACHES])
 		return _work(swing, "", a.pos)
 	var found := _swept(who, way)
 	if found != "":
@@ -71,6 +68,41 @@ func net_swing(who, dir := Vector2.ZERO) -> Dictionary:
 	return _work(swing, "", at)
 
 
+## The butterflies a net swing is on its way to: [who, animal, seconds left till the net reaches it].
+var _netting: Array = []
+
+
+## Whether a swing of a net is already on its way to animal `a`.
+func _is_netting(a) -> bool:
+	for n: Array in _netting:
+		if n[1] == a:
+			return true
+	return false
+
+
+## The swings of nets that reach their butterfly: it goes into the bag of the one swinging when `seconds` pass
+## (NET_REACHES of the swing), and is not taken when the bag is full, or it is gone already (caught by
+## another, or the one swinging died).
+func step_nets(seconds: float) -> void:
+	for i in range(_netting.size() - 1, -1, -1):
+		var n: Array = _netting[i]
+		n[2] -= seconds
+		if n[2] > 0.0:
+			continue
+		_netting.remove_at(i)
+		var who = n[0]
+		var a = n[1]
+		if a.gone or wildlife == null or who.is_dead():
+			continue
+		var id := insect_of(a.kind, a.tint)
+		if id == "" or who.give(id, 1) < 1:
+			who.nag("full", "[the_bag_is_full]")
+			continue
+		wildlife.take(a)
+		who.note("insects")
+		who.use_tool()
+
+
 ## The animal in front of `who` along `way` that the net catches (some insect is caught off it), the nearest;
 ## null for none.
 func _netted(who, way: Vector2):
@@ -80,7 +112,7 @@ func _netted(who, way: Vector2):
 	var best = null
 	var best_d := INF
 	for a in wildlife.animals:
-		if a.gone or insect_of(a.kind, a.tint) == "":
+		if a.gone or insect_of(a.kind, a.tint) == "" or _is_netting(a):
 			continue
 		var d := Vector2(a.pos.x - mid.x, a.pos.z - mid.z)
 		if d.length() > NET_REACH + a.radius or absf(a.pos.y - mid.y) > NET_HIGH:

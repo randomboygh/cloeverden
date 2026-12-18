@@ -590,6 +590,8 @@ const VARIANTS := {
 	"gold_ring": ["copper_ring", {"copper": "gold"}],
 	"silver_ring": ["copper_ring", {"copper": "silver"}],
 	"pearl_necklace": ["shell_beads", {"beads": "pearl"}],
+	"coral_beads": ["shell_beads", {"beads": "coral"}],
+	"coral_pendant": ["amber_pendant", {"amber": "coral"}],
 	# The empty slots of the character (see slot_body).
 	"slot_head": ["leather_hat", {"hidebrown": "ghost"}],
 	"slot_legs": ["linen_trousers", {"linen": "ghost"}],

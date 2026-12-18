@@ -50,6 +50,9 @@ content/biomes/
                            the climate): basalt with black sand in hollows and ash drifts, cones of old volcanoes with lava
                            in their craters, hot springs with turquoise water; the grounds are in "Resources" → "Volcanic
                            rock", the lava in "Cave rock"
+  island/                  "Island", "Tropical island", "Rocky island" (where: island — far islands of new worlds with the
+                           setting `islands`; by warmth: pines and birches, palms on white sand, larches on scree); a stony
+                           knoll in the middle with rare ores
   cave/, mushroom_cave/,     Kinds of caves (where: cave) in the halls of new worlds, a region of a tier each: "Cave"
   crystal_cave/,           (bare stone), "Mushroom cave" (a mycelium floor, moss, glowing mushrooms), "Crystal cave"
   flooded_cave/,           (glowing crystals), "Flooded cave" (still water) in the upper tier; "Deep cave" (deep rock,

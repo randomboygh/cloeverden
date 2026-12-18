@@ -45,6 +45,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var wide: bool = settings.get("landscape", 0) >= 1
 	var mouth_reach := river_mouth_wide if wide else river_mouth
 	var level_shores: bool = settings.get("shores", 0) >= 1
+	var isles: PackedByteArray = lay.island
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
 	for lx in range(from, w if to < 0 else to):
@@ -56,6 +57,9 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var height: int = r[0]
 		var kind: int = r[1]
 		var cut: int = r[4]
+		if isles[j] >= ISLE_LAND and height >= sea:
+			# A far island's land rises a few levels more towards its middle (see ISLAND_RISE).
+			height += int(round(ISLAND_RISE * smoothstep(0.0, 0.4, (isles[j] - ISLE_LAND) * 0.01)))
 		# Volcanic land: a cone over the land, its crater sunk into its top; no river
 		# nor lake lies on one.
 		var on_cone := false

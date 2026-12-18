@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/weeds/bundle.yaml
+"[plants.weeds.bundle]": "Сорняки"
+
+# content/plants/weeds/data/plants.yaml
+"[plants.plants.weeds]": "Сорняки"
+
+# content/plants/weeds/data/items.yaml
+"[plants.items.weeds]": "Сорная трава"
+"[plants.items.weeds.about]": "Сорняки, выполотые с грядки вместе с корнями. В компостном ящике перепревают в компост, а ещё из них можно скрутить волокно."
+
+# content/plants/weeds/data/recipes.yaml
+"[plants.recipes.compost_from_weeds]": "Компост из сорняков"
+"[plants.recipes.fiber_from_weeds]": "Волокно из сорняков"
+
+# content/plants/weeds/data/guide.yaml
+"[plants.guide.weeds]": "Сорняки"
+"[plants.guide.weeds.about]": "Весной, летом и осенью на грядках сами собой появляются сорняки, на засеянных и на пустых, примерно раз в три дня. Взрослые вдвое замедляют рост урожая. Пропалывайте руками или мотыгой (спелый урожай сначала собирается): взрослые сорняки дают сорную траву для компостного ящика или на волокно. Зимой они пропадают, в парнике растут вдвое реже."

@@ -298,6 +298,19 @@ func _test_fireflies() -> void:
 		swings += 1
 	_check(who.inventory.count("tools:firefly_jar") == 1 and who.inventory.count("tools:glow_lamp_empty") == 1 and swings > 0,
 		"some swing catches them: one empty jar becomes a jar of fireflies")
+	# With the only jar, the hand keeps it once it is full.
+	var solo := Survivor.new()
+	solo.world = w
+	solo.at = Vector3(5.5, 2.0, 5.5) * WorldData.CELL
+	solo.give("tools:glow_lamp_empty", 1)
+	solo.hands = ["tools:glow_lamp_empty", ""]
+	swings = 0
+	while solo.inventory.count("tools:firefly_jar") == 0 and swings < 40:
+		solo.vitals.energy = Vitals.MAX
+		actions.act_in_front(solo, 40)
+		swings += 1
+	_check(solo.inventory.count("tools:firefly_jar") == 1 and solo.hands[0] == "tools:firefly_jar",
+		"the only empty jar caught the fireflies and the hand still holds it")
 	_check(Items.cold_light("tools:firefly_jar") is Color and Items.blinks("tools:firefly_jar")
 		and Items.burns_to("tools:firefly_jar") == "tools:glow_lamp_empty", "the fireflies glow cold, blink and leave the jar empty")
 	actions._catch_key = []

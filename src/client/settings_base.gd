@@ -143,6 +143,9 @@ const DEFAULTS := {
 	"ui_size": 2,
 	"control_size": 2,
 	"show_help": true,
+	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
+	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
+	"action_hints": true,
 	# The chat and the gestures in single player too (Hud.show_social); on a server
 	# they always show.
 	"solo_social": false,
@@ -254,6 +257,9 @@ const DEFAULTS := {
 	# New worlds have grounds that follow the biome more: moss in woods, clay by fresh water,
 	# stone on steep mountainsides (WorldGen grounds 1); worlds made before keep theirs (0).
 	"world_grounds": 1,
+	# New worlds have rare far islands out in the open sea (WorldGen islands 1); worlds made
+	# before keep their sea (0).
+	"world_islands": 1,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
@@ -571,7 +577,7 @@ func world_mods() -> Array:
 
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
-## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds.
+## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands.
 func world_options() -> Dictionary:
 	var out := {}
 	for k in LandLayout.SETTING_KEYS:

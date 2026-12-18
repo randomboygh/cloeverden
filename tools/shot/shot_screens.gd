@@ -450,6 +450,18 @@ func _open_screens(shot: Dictionary) -> void:
 		await process_frame
 		for h in 2:
 			main.controls.put_in_hand(shot.hold[h], h)
+	if shot.has("pointer"):
+		# The mouse pointer held at screen point `pointer` [x, y] (a 1920×1080 window): the cursor frame there and the
+		# hint of what the hands do (Hud.show_action_tip), without its second's wait.
+		var mp := Vector2(shot.pointer[0], shot.pointer[1])
+		main.controls.mouse_pos = mp
+		for i in 6:
+			main.controls.tip_clock = 10.0
+			main.controls.update_tip(0.1)
+			await process_frame
+		for i in 3:
+			main.hud.show_action_tip(main.controls.words.at(mp))
+			await process_frame
 	if shot.get("seats", false):
 		# A figure sitting on each seat (places.seat_people) and on the ground.
 		var people := []
