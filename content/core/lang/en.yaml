@@ -1159,6 +1159,8 @@
 "[field.items.light.about]": "How far its light reaches"
 "[field.items.cold_light]": "Cold light"
 "[field.items.cold_light.about]": "A light without fire: the colour it glows, steady, with no flame"
+"[field.items.candle_flame]": "Candle flame"
+"[field.items.candle_flame.about]": "Its flame is a candle's: a still teardrop that flickers, not a torch's rising sparks"
 "[field.items.glow_inside]": "Glows inside"
 "[field.items.glow_inside.about]": "Its flame burns inside its body, seen through the parts that glow (a pumpkin lantern)"
 "[field.items.floats]": "Floats"
