@@ -192,7 +192,8 @@ const DREAM_IN := 3.0
 const DREAM_OUT := 2.0
 ## After strong drink (Vitals.sway): the figure reels from side to side across the way it
 ## goes (on the ground: going north it leans west and east) and the camera the other way, in
-## time with it (_reel); the picture blurs harder than in a dream (grade.gdshader `drunk`). `reel` 0..1 how strong it is now,
+## time with it (_reel); the picture blurs (grade.gdshader `drunk`), but slower than the reel comes on: its blur
+## creeps up over REEL_BLUR_EASE seconds to REEL_BLUR of the shader's most, and falls with the reel. `reel` 0..1 how strong it is now,
 ## eased in and out over REEL_EASE seconds; `_reel_phase` where in the swing they are: one
 ## swing in REEL_WALK seconds walking, REEL_STAND standing (the phase runs on, so the two
 ## join smoothly); standing only the camera swings, REEL_STILL as wide. The figure swings REEL_FIGURE
@@ -202,11 +203,15 @@ const REEL_EASE := 2.0
 const REEL_WALK := 1.6
 const REEL_STAND := 2.6
 const REEL_STILL := 0.6
-const REEL_FIGURE := 3.0
-const REEL_CAMERA := 2.0
+const REEL_FIGURE := 9.0
+const REEL_CAMERA := 6.0
 const REEL_FADE := 20.0
+const REEL_BLUR := 0.55
+const REEL_BLUR_EASE := 12.0
 var reel := 0.0
 var _reel_set := -1.0
+## How blurred the picture is now for the reel, 0..REEL_BLUR (see `reel`).
+var _reel_blur := 0.0
 var _reel_phase := 0.0
 var _reel_wide := 0.0
 ## How much of the swing the figure takes: all of it walking, none standing (eased).
@@ -632,9 +637,11 @@ func _reel(delta: float, player) -> Vector2:
 		want = clampf(v.sway / REEL_FADE, 0.0, 1.0)
 	want = maxf(want, held.get("reel", 0.0))
 	reel = move_toward(reel, want, delta / REEL_EASE)
-	if grade_mat != null and (absf(reel - _reel_set) > 0.002 or (reel == 0.0 and _reel_set > 0.0)):
-		_reel_set = reel
-		grade_mat.set_shader_parameter("drunk", smoothstep(0.0, 1.0, reel))
+	var blur := smoothstep(0.0, 1.0, reel) * REEL_BLUR
+	_reel_blur = blur if blur < _reel_blur else move_toward(_reel_blur, blur, delta / REEL_BLUR_EASE)
+	if grade_mat != null and (absf(_reel_blur - _reel_set) > 0.002 or (_reel_blur == 0.0 and _reel_set > 0.0)):
+		_reel_set = _reel_blur
+		grade_mat.set_shader_parameter("drunk", _reel_blur)
 	if reel <= 0.0:
 		player.reel = Vector3.ZERO
 		_reel_phase = 0.0
