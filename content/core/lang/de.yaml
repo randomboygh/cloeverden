@@ -2789,7 +2789,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Bäume fällt man mit der Axt"
-"[water_holds_this_ground]": "Hier hält das Wasser: unter Wasser und am Ufer wird nicht gegraben"
+"[water_would_flood_too_far]": "Das Wasser würde hier zu weit fluten: der Hohlraum dahinter ist zu groß"
 "[broke]": "Kaputt: %s"
 "[spores_in_the_eyes]": "Bovistsporen in den Augen: alles verschwimmt"
 

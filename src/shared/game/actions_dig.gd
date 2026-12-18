@@ -29,17 +29,93 @@ func water_tapped(who, cell: Vector3i) -> Vector3:
 	return Vector3.INF
 
 
-## Whether water holds `cell` in place, so it may not be dug: water stands over it, or
-## beside it (the eight columns round it) at its level or higher. Water has no physics
-## yet, so a pit there would leave a wall of water standing in the air (the user's rule,
-## 2026-11-14: no digging under water nor a cell along the shore).
+## The most cells water fills at once when a pit or a trench is dug into it (decision 214,
+## the user's pick «А» 2026-12-18): a bigger hollow (a cave under a lake) is not dug.
+const FLOOD_MOST := 256
+## How many times the level of the water a hollow fills is raised to that of other water
+## the hollow meets (flood_cells).
+const FLOOD_ROUNDS := 3
+
+
+## Whether water holds `cell` in place, so it may not be dug: digging it would open a
+## hollow of more than FLOOD_MOST cells under the level of the water beside it, or one the
+## water would spill out of (over other water lower down, off the kept world).
 func water_holds(cell: Vector3i) -> bool:
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var bits: int = world.water_col(cell.x + dx, cell.z + dz)
-			if bits != 0 and WorldData.top_level(bits) >= cell.y:
-				return true
-	return false
+	return flood_cells(cell) == null
+
+
+## The cells water fills once `cell` is dug (with the cells of `open` dug too): every open
+## cell joined to it under the level of the water it touches (beside it or over it), that
+## level the top of that water; lakes, rivers and the sea do not sink. Empty when it
+## touches no water; null when the hollow is bigger than FLOOD_MOST or spills.
+func flood_cells(cell: Vector3i, open := {}) -> Variant:
+	var none: Array[Vector3i] = []
+	var level := -1
+	for d: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK, Vector3i.UP]:
+		level = maxi(level, _water_level(cell + d))
+	if level < cell.y:
+		return none
+	for _round in FLOOD_ROUNDS:
+		var out: Array[Vector3i] = []
+		var seen := {cell: true}
+		var todo: Array[Vector3i] = [cell]
+		var higher := level
+		while not todo.is_empty():
+			var c: Vector3i = todo.pop_back()
+			out.append(c)
+			if out.size() > FLOOD_MOST:
+				return null
+			for d: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK, Vector3i.DOWN, Vector3i.UP]:
+				var n: Vector3i = c + d
+				if seen.has(n) or n.y > level:
+					continue
+				var m: int = Mat.AIR if open.has(n) else world.get_cell(n.x, n.y, n.z)
+				if m == Mat.WATER:
+					higher = maxi(higher, _water_level(n))
+					continue
+				if m != Mat.AIR or not _floods(n):
+					continue
+				if not world.in_bounds(n.x, n.y, n.z) or n.y <= 0:
+					return null
+				# Open over water that is not its own: it would spill down there.
+				if world.get_cell(n.x, n.y - 1, n.z) == Mat.WATER and not open.has(n + Vector3i.DOWN):
+					return null
+				seen[n] = true
+				todo.append(n)
+		if higher == level:
+			return out
+		level = higher
+	return null
+
+
+## The top level of the water in cell `c` (its column's water run), -1 for none.
+func _water_level(c: Vector3i) -> int:
+	if world.get_cell(c.x, c.y, c.z) != Mat.WATER:
+		return -1
+	var y := c.y
+	while world.get_cell(c.x, y + 1, c.z) == Mat.WATER:
+		y += 1
+	return y
+
+
+## Whether open cell `c` takes water: nothing stands in it (a thing set down, a bush, a
+## ladder), which stays dry as a wall would.
+func _floods(c: Vector3i) -> bool:
+	return world.blocker_top(c.x, c.y, c.z) <= 0.0 and not world.bushes.has(c) and not world.ladders.has(c)
+
+
+## Fills with water the hollows the cells `dug` opened (flood_cells), as the pit fills at
+## once: the client gets the cells as it does any dug cell.
+func _flood(dug: Array[Vector3i]) -> void:
+	for c in dug:
+		if world.get_cell(c.x, c.y, c.z) != Mat.AIR:
+			continue
+		var cells: Variant = flood_cells(c)
+		if cells == null:
+			continue
+		for n: Vector3i in cells:
+			world.set_cell(n.x, n.y, n.z, Mat.WATER)
+			_changed(n)
 
 
 ## Works at `cell`, tapped on its face `normal`, with the hand in use: an axe chops the
@@ -84,7 +160,7 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	if Tools.mows(t) and can_mow(cell, t):
 		return mow_swing(who, mow_targets(who, [cell], t))
 	if Tools.can_dig(t, m) and water_holds(cell):
-		who.nag("water", "[water_holds_this_ground]")
+		who.nag("water", "[water_would_flood_too_far]")
 		return {}
 	if not Tools.can_dig(t, m):
 		# A sword digs nothing: at the ground it swings all the same, as at the air.
@@ -116,10 +192,26 @@ func dig_targets(who, order: Array[Vector3i], t: Dictionary, n := -1) -> Array[V
 ## cells' item goes into the bag of `who` (laid down when it is full) instead: a block the
 ## eraser marked taken down (Plans.build).
 func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag := false) -> Dictionary:
-	var dry: Array[Vector3i] = []
-	for c in _allowed(who, cells, "build"):
-		if not water_holds(c):
-			dry.append(c)
+	# Cells water would flood past FLOOD_MOST once dug with the rest of the swing are left
+	# (flood_cells); what the cells water fills give falls at the feet.
+	var dry: Array[Vector3i] = _allowed(who, cells, "build").duplicate()
+	var opened := {}
+	for c in dry:
+		opened[c] = true
+	var wet := {}
+	var again := true
+	while again:
+		again = false
+		wet.clear()
+		for c in dry:
+			var fills: Variant = flood_cells(c, opened)
+			if fills == null:
+				dry.erase(c)
+				opened.erase(c)
+				again = true
+				break
+			for n: Vector3i in fills:
+				wet[n] = true
 	cells = dry
 	if cells.is_empty() or not who.act("dig", "dig"):
 		return {}
@@ -155,7 +247,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		else:
 			world.set_cell(c.x, c.y, c.z, Mat.AIR)
 		_changed(c)
-		var at := floor_under(c)
+		var at := floor_under(c) if not wet.has(c) else floor_under(who.feet())
 		for id: String in roots:
 			world.heap_drop(Items.get_item(id).get("id", id), at, roots[id], Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
@@ -185,6 +277,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		# Where a piece of a map in the bag marks the spot, the traveller's chest comes up (Treasure).
 		if Treasure.dug(who, c, world, at) != "":
 			keys[WorldData.chunk_key(c.x, c.z)] = true
+	_flood(cells)
 	for key in keys:
 		drops_changed.emit(key)
 	var done := _work(skilled(who, "dig", swing, float(fresh) / cells.size()), "",

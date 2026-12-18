@@ -354,6 +354,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 					main.world.set_cell(x, y, z, Mat.STONE if y < h - 1 else (Mat.WATER if y == h - 1 else Mat.AIR))
 				main.chunks.on_cell_changed(Vector3i(x, h - 1, z))
 		main.player.position.y = h * CELL
+	if shot.has("water_trench"):
+		# A trench and a pit dug from the water near, filled to its level (places.water_trench).
+		main.player.position = places.water_trench(main.world, main.actions, Vector3i((main.player.position / CELL).floor()), shot.water_trench)
+		main.chunks.build_around()
 	if shot.has("ore_under"):
 		# Veins laid under the grass for the plants over ore (Grass._over_ore): [ore, x0, z0, x1, z1] each, the cells
 		# from the player, the ore 6 cells under each grass top of that square.
