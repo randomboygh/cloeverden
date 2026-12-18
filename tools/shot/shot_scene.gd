@@ -641,6 +641,10 @@ func _settle(shot: Dictionary) -> void:
 	for put: Array in shot.get("put", []):
 		var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
 		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(put[1][0], 0.0, put[1][1]) * main.CELL)
+		if shot.has("home"):
+			# Inside a home (under its roof): on the floor the player stands on, not on the roof over it.
+			var at: Vector3 = main.player.position / main.CELL + Vector3(put[1][0], 0.0, put[1][1])
+			spot = Vector3i(floori(at.x), floori(main.player.position.y / main.CELL + 0.01), floori(at.z))
 		# {near}: the nearest free spot within that many cells when the one named is taken (a tree's leaves, a slope).
 		for r in range(1, int(more.get("near", 0)) + 1):
 			for k in 8 * r:
