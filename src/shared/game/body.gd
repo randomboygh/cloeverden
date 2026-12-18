@@ -135,7 +135,10 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	var reach := ceilf(surface) + 1.0 if surface > -INF else -INF
 	_pull_up = 0.0
 	bumped = Vector3.INF
-	if on_ice(p):
+	if skate > 0.0 and not on_ground and water_depth <= 0.0:
+		# A jump on skates: the body flies on as it left the ground, neither faster nor slower.
+		pass
+	elif on_ice(p):
 		if skate > 0.0:
 			# On skates: quicker, a push gathers speed faster and let go the body coasts on.
 			var pushed := dir.length_squared() > 0.01

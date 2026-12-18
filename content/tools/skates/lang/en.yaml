@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Bone skates"
 "[tools.recipes.iron_skates]": "Iron skates"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Skating on ice"

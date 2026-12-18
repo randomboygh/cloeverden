@@ -38,6 +38,7 @@ func run() -> void:
 	_test_shown_hands()
 	_test_unpaid_jump()
 	_test_air_jumps_told()
+	_test_skate_claims()
 	_test_content_limits()
 	_test_trunk_claims()
 	_test_door_walked_into()
@@ -219,6 +220,48 @@ func _air_run(told: bool) -> int:
 		ins[13] = body.on_ground
 		a.take_input(ins)
 	return a.refused_moves - refused_at
+
+
+## Skating fast on ice (Body.skate, Body._carve) as a client does, sending INPUT every frame: speeding up, carving
+## round, jumping in the glide, coasting and braking, the server's body keeps up and takes every claim.
+func _test_skate_claims() -> void:
+	var w := WorldData.new(8, Vector2i(96, 96))
+	w.water_frozen = true
+	for z in 96:
+		for x in 96:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.WATER)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var host := LocalHost.new(s)
+	host.join()
+	var a = host.player
+	host.link.requests.may_cheat = false
+	var start := Vector3(10.5, 2.0, 10.5) * WorldData.CELL
+	a.teleport(start)
+	a.body.skate = 1.8
+	var body := BodyScript.new()
+	body.world = w
+	body.skate = 1.8
+	body.on_ground = true
+	var at := start
+	var dt := 1.0 / 60.0
+	var top := 0.0
+	var refused_at: int = a.refused_moves
+	for i in 300:
+		# East 1.2 s, south (a carve), a jump at 1.5 s, west (a carve), let go, then a push back east to brake.
+		body.move_input = Vector2(1, 0) if i < 72 else (Vector2(0, 1) if i < 130 else (Vector2(-1, 0) if i < 200 \
+			else (Vector2.ZERO if i < 240 else Vector2(1, 0))))
+		at = body.step(at, dt, i == 90)
+		top = maxf(top, body.glide.length())
+		a._claim_at = Time.get_ticks_msec() / 1000.0 - dt
+		a.body.skate = 1.8
+		var ins := _input(at, Vector3i((at / WorldData.CELL).floor()), ["", ""], false, Vector2i(0, 1))
+		ins[8] = body.jumped
+		ins[13] = body.on_ground
+		a.take_input(ins)
+	_check(top > 12.0 and a.refused_moves == refused_at and a.position.distance_to(at) < 0.5 * WorldData.CELL,
+		"a skater's claims at up to %.1f cells a second are all taken (%d refused, %.2f cells off)"
+		% [top, a.refused_moves - refused_at, a.position.distance_to(at) / WorldData.CELL])
 
 
 ## Mods a server sends cannot break the cells or the reader: past 255 materials the rest

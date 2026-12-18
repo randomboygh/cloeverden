@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Patines de hueso"
 "[tools.recipes.iron_skates]": "Patines de hierro"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Patinar sobre hielo"

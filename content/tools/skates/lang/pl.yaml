@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Kościane łyżwy"
 "[tools.recipes.iron_skates]": "Żelazne łyżwy"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Jazda na łyżwach"

@@ -459,7 +459,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			# corner was a hole through the ground, 2026-11-18), going down with the slope.
 			var exposed := sh[i + dy] >> 4 if cov[c[i + dy]] else 0
 			if exposed != 0:
-				var edges := _top_edges(c, cov, i, dy, dz, y == sea_level)
+				var edges := _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
 				var halves := _covered_halves(c, sh, cov, i, dy, dz, edges)
 				var tops := []
 				for k in 4:
@@ -498,7 +498,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var around := no_tiles
 				var color := CRACKED if cracked else white
 				if d == FACE_TOP:
-					edges = _top_edges(c, cov, i, dy, dz, y == sea_level)
+					edges = _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
 					var halves := _covered_halves(c, sh, cov, i, dy, dz, edges)
 					var a := _around_tiles(c, cov, i, dy, dz, sh)
 					if cuts != 0 or halves != 0:
@@ -552,7 +552,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			# The ground under a cut corner of the cell above shows there.
 			var exposed := sh[i + dy] >> 4 & ~cuts if cov[c[i + dy]] else 0
 			if exposed != 0:
-				var edges := _top_edges(c, cov, i, dy, dz, y == sea_level)
+				var edges := _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
 				# Under a bank's corner on the diagonal in the water, the bed's material
 				# as its level part's (Slopes.level_bed_material).
 				var bed := Slopes.level_bed_under(c, sh, i, dy, dz)
@@ -912,22 +912,25 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 ## wall below faces the camera and an outline where it faces away, see world.gdshader).
 ## `sea`: the top is at the sea's level, where the water beside stands flush with it
 ## (water_top), so no rim shows toward it: the sea's foam and surf outline it there.
-static func _top_edges(c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int, sea := false) -> int:
+## A curved slope rising beside (WorldData shapes) casts no contact shadow: it meets the
+## top softly (the user's pick, 2026-12-18).
+static func _top_edges(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int,
+		sea := false) -> int:
 	var edges := 0
 	if cov[c[i + dy - dz]]:
-		edges |= CONTACT << EDGE_N
+		edges |= CONTACT << EDGE_N if sh[i + dy - dz] & 15 == 0 else 0
 	elif not cov[c[i - dz]] and not (sea and c[i - dz] == WATER and c[i - dz + dy] == AIR):
 		edges |= DARK << EDGE_N
 	if cov[c[i + dy + dz]]:
-		edges |= CONTACT << EDGE_S
+		edges |= CONTACT << EDGE_S if sh[i + dy + dz] & 15 == 0 else 0
 	elif not cov[c[i + dz]] and not (sea and c[i + dz] == WATER and c[i + dz + dy] == AIR):
 		edges |= DARK << EDGE_S
 	if cov[c[i + dy - 1]]:
-		edges |= CONTACT << EDGE_W
+		edges |= CONTACT << EDGE_W if sh[i + dy - 1] & 15 == 0 else 0
 	elif not cov[c[i - 1]] and not (sea and c[i - 1] == WATER and c[i - 1 + dy] == AIR):
 		edges |= DARK << EDGE_W
 	if cov[c[i + dy + 1]]:
-		edges |= CONTACT << EDGE_E
+		edges |= CONTACT << EDGE_E if sh[i + dy + 1] & 15 == 0 else 0
 	elif not cov[c[i + 1]] and not (sea and c[i + 1] == WATER and c[i + 1 + dy] == AIR):
 		edges |= DARK << EDGE_E
 	return edges

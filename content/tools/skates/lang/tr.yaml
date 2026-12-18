@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Kemik paten"
 "[tools.recipes.iron_skates]": "Demir paten"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Buzda paten"

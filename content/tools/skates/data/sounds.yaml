@@ -1,0 +1,6 @@
+# A skate's push on ice (sounds/skate_N.wav, tools/make_sounds.gd), one a stride while the stick pushes
+# (Steps, src/client/audio/steps.gd); coasting is quiet.
+- id: skate
+  title: "[tools.sounds.skate]"
+  variants: 4
+  volume: 0.3
