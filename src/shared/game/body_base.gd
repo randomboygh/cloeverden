@@ -126,9 +126,13 @@ const WEATHER_FLOOR := 0.5
 ## a blizzard lands about a cell downwind).
 const AIR_DRIFT := 2.5
 ## Afloat on a vessel (see `vessel`) the feet are this far under the water surface (the
-## deck), and the hull reaches this far round the middle (cells): all of it on water.
+## deck), and a hull no item measures (see `hull`) reaches this far round the middle
+## (cells): all of it on water. The hull is looked at in points at most HULL_STEP apart.
 const DECK := 0.0
 const HULL := 0.45
+const HULL_STEP := 0.5
+## How far (cells) a hull turning beside the bank may push off it, nearest first (_pivot).
+const PIVOT_PUSH := [0.04, 0.08, 0.16, 0.24]
 ## A vessel under way (see _sail): it takes about SAIL_SPEED_UP seconds to reach its pace
 ## rowed, coasts on when the rowing stops, losing SAIL_DRAG of its pace a second, turns
 ## at most SAIL_TURN radians a second towards the way pushed (rowing on only as far as
@@ -198,6 +202,11 @@ var afloat := false
 var heading := 0.0
 ## Afloat: how much the wind takes the vessel (its item's `windage`), set by its owner.
 var windage := 0.0
+## Afloat: the hull that must lie on water, in cells: half its width, half its length
+## (along `heading`, round the feet) and how much of the front of that length narrows to
+## the bow's point (its item's `hull`, Character.hull; HULL round for none), set by its
+## owner.
+var hull := Vector3(HULL, HULL, 0.0)
 ## Afloat: how fast the hull hit the bank or a rock in the last step (cells a second),
 ## 0 for none; whoever reads it (the sound of steps) clears it.
 var bump := 0.0

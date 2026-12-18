@@ -29,14 +29,14 @@ const BOARD_REACH := 0.9
 const TAKE_REACH := 2.0
 ## Where the one carried sits behind the rower, in cells along the vessel.
 const BACK_SEAT := 0.6
-## How far ahead of a vessel the shore is looked for (cells), and how far round it when
-## the vessel no longer floats.
-const ASHORE_AHEAD := [1.0, 1.5]
+## How far past the edge of a vessel's hull in front (Body.hull_reach) the shore is looked
+## for (cells), and how far round it when the vessel no longer floats.
+const ASHORE_PAST := [0.55, 1.05, 1.55]
 const ASHORE_ROUND := 3
-## How far round the vessel (cells) a jump off it finds the shore, and how far off it a
-## jump into open water lands.
+## How far round the vessel's hull (cells, past Body.HULL round its middle) a jump off it
+## finds the shore, and how far past the hull's edge a jump into open water lands.
 const JUMP_SHORE := 2
-const JUMP_OUT := 1.5
+const JUMP_OUT := 1.0
 ## A spot in the shallows counts this much farther (cells) than one on dry ground.
 const WADE_FARTHER := 1.0
 ## Seconds between two looks at whether the vessels still float (step_boats), and
@@ -75,6 +75,19 @@ func _probe():
 	return _probe_body
 
 
+## The probe body (_probe) holding the hull of vessel item `item` pointing `turn` (radians).
+func _hull_probe(item: String, turn: float):
+	var probe = _probe()
+	probe.hull = VesselsScript.hull_of(item)
+	probe.heading = turn
+	return probe
+
+
+## Whether vessel `v` floats where it is, its whole hull on the water.
+func _afloat(v: Dictionary) -> bool:
+	return _hull_probe(v.item, v.turn).floats(v.at)
+
+
 ## The way `who` faces, of length 1 (ZERO for none).
 static func _way(who) -> Vector2:
 	var dir := Vector2(who.facing_step())
@@ -94,22 +107,26 @@ func boat_kind(who) -> String:
 	return ""
 
 
-## Where a vessel launched by `who` floats (the rower's feet, world units): the middle
-## of the first column of open water ahead (LAUNCH_REACH) that holds the whole hull,
-## with its surface within LAUNCH_DROP of the feet; INF for none.
-func launch_spot(who, way := Vector2.ZERO) -> Vector3:
+## Where a vessel launched by `who` floats (the rower's feet, world units): the first
+## spot ahead on the half-cell grid, the vessel held pointing that way (LAUNCH_REACH past
+## the hull's half length), with its whole hull on open water whose surface is within
+## LAUNCH_DROP of the feet; INF for none.
+func launch_spot(who, way := Vector2.ZERO, item := "") -> Vector3:
 	var dir := way.normalized() if way != Vector2.ZERO else _way(who)
 	if dir == Vector2.ZERO:
 		return Vector3.INF
+	if item == "":
+		item = who.held()
+	var probe = _hull_probe(item, atan2(dir.x, dir.y))
 	var p: Vector3 = who.position / CELL
 	var seen := {}
-	for i in range(1, int(LAUNCH_REACH * 2.0) + 1):
-		var c := Vector2(p.x, p.z) + dir * (i * 0.5)
+	for i in range(1, int((LAUNCH_REACH + probe.hull.y) * 2.0) + 1):
+		var c := (Vector2(p.x, p.z) + dir * (i * 0.5)).snapped(Vector2(0.5, 0.5))
+		if seen.has(c):
+			continue
+		seen[c] = true
 		var x := floori(c.x)
 		var z := floori(c.y)
-		if seen.has(Vector2i(x, z)):
-			continue
-		seen[Vector2i(x, z)] = true
 		var bits: int = world.water_col(x, z)
 		if bits == 0:
 			continue
@@ -119,23 +136,24 @@ func launch_spot(who, way := Vector2.ZERO) -> Vector3:
 		var surface: float = top + world.water_top(top)
 		if absf(surface - p.y) > LAUNCH_DROP:
 			continue
-		var at := Vector3(x + 0.5, surface - Body.DECK, z + 0.5) * CELL
-		if _probe().floats(at) and not _probe().blocked(at + Vector3(0.0, 0.05 * CELL, 0.0)) \
+		var at := Vector3(c.x, surface - Body.DECK, c.y) * CELL
+		if probe.floats(at) and not probe.blocked(at + Vector3(0.0, 0.05 * CELL, 0.0)) \
 				and vessels.near(at, CELL).is_empty():
 			return at
 	return Vector3.INF
 
 
 ## Where `who` can launch a vessel from the bag (the inventory's button): the water in
-## front first, else the nearest way round of the eight; [spot, way] or [] for none.
-func launch_near(who) -> Array:
+## front first, else the nearest way round of the eight, for vessel item `item` (the one
+## held for ""); [spot, way] or [] for none.
+func launch_near(who, item := "") -> Array:
 	var ways: Array[Vector2] = [_way(who)]
 	for i in 8:
 		ways.append(Vector2.from_angle(i * PI / 4.0))
 	for w: Vector2 in ways:
 		if w == Vector2.ZERO:
 			continue
-		var at := launch_spot(who, w)
+		var at := launch_spot(who, w, item)
 		if at.is_finite():
 			return [at, w.normalized()]
 	return []
@@ -146,7 +164,7 @@ func launch_near(who) -> Array:
 func launch_from_bag(who, item: String) -> bool:
 	if vessel_of(item) <= 0.0 or vessel_id(who) != 0 or who.is_dead() or who.inventory.count(item) < 1:
 		return false
-	var near := launch_near(who)
+	var near := launch_near(who, item)
 	if near.is_empty() or not _may(who, _cell_of(near[0]), "build"):
 		return false
 	_launch(who, item, near[0], near[1])
@@ -161,7 +179,7 @@ func boarded(who) -> Dictionary:
 		return {}
 	var ahead: Vector3 = who.position + Vector3(dir.x, 0.0, dir.y) * CELL
 	var v: Dictionary = vessels.near(ahead, BOARD_REACH)
-	if v.is_empty() or riders(v.id).size() >= VesselsScript.seats(v) or not _probe().floats(v.at):
+	if v.is_empty() or riders(v.id).size() >= VesselsScript.seats(v) or not _afloat(v):
 		return {}
 	return v
 
@@ -178,15 +196,22 @@ func riders(id: int) -> Array:
 	return out
 
 
-## Where `who` afloat steps ashore (feet, world units): ground in front (ASHORE_AHEAD)
-## a body stands on, up to two levels over the water; INF for none.
+## Where `who` afloat steps ashore (feet, world units): ground in front, just past the
+## hull's edge that way (ASHORE_PAST), a body stands on, up to two levels over the water;
+## INF for none.
 func ashore_spot(who) -> Vector3:
 	var dir := _way(who)
 	if dir == Vector2.ZERO:
 		return Vector3.INF
 	var p: Vector3 = who.position / CELL
-	for ahead: float in ASHORE_AHEAD:
-		var c := Vector2(p.x, p.z) + dir * ahead
+	var mid := Vector2(p.x, p.z)
+	var reach := Body.HULL
+	var v: Dictionary = vessels.of(vessel_id(who))
+	if not v.is_empty():
+		mid = Vector2(v.at.x, v.at.z) / CELL
+		reach = _hull_probe(v.item, v.turn).hull_reach(dir, v.turn)
+	for past: float in ASHORE_PAST:
+		var c := mid + dir * (reach + past)
 		var at := _stand_at(floori(c.x), floori(c.y), p.y)
 		if at.is_finite():
 			return at
@@ -209,8 +234,8 @@ func _stand_at(x: int, z: int, y: float) -> Vector3:
 
 ## Where `who` afloat leaps by the jump button (feet, world units): the shore in front
 ## (ashore_spot), else the nearest ground a body stands on, dry or in the shallows,
-## within JUMP_SHORE columns round, else open water JUMP_OUT cells off the way they face (or any way round); INF
-## for none.
+## within JUMP_SHORE columns round the hull, else open water JUMP_OUT cells past its edge the way they face (or any
+## way round); INF for none.
 func jump_spot(who) -> Vector3:
 	if vessel_id(who) == 0:
 		return Vector3.INF
@@ -218,10 +243,14 @@ func jump_spot(who) -> Vector3:
 	if at.is_finite():
 		return at
 	var p: Vector3 = who.position / CELL
+	var v: Dictionary = vessels.of(vessel_id(who))
+	var probe = _hull_probe(v.get("item", ""), v.get("turn", 0.0))
+	var mid := Vector2(v.at.x, v.at.z) / CELL if not v.is_empty() else Vector2(p.x, p.z)
+	var ring := JUMP_SHORE + ceili(maxf(probe.hull.x, probe.hull.y) - Body.HULL)
 	var best := INF
-	for dz in range(-JUMP_SHORE, JUMP_SHORE + 1):
-		for dx in range(-JUMP_SHORE, JUMP_SHORE + 1):
-			var spot := _wade_at(floori(p.x) + dx, floori(p.z) + dz, p.y)
+	for dz in range(-ring, ring + 1):
+		for dx in range(-ring, ring + 1):
+			var spot := _wade_at(floori(mid.x) + dx, floori(mid.y) + dz, p.y)
 			if not spot.is_finite():
 				continue
 			# Dry ground before the shallows a little farther.
@@ -237,7 +266,7 @@ func jump_spot(who) -> Vector3:
 	for w: Vector2 in ways:
 		if w == Vector2.ZERO:
 			continue
-		var c := Vector2(p.x, p.z) + w * JUMP_OUT
+		var c: Vector2 = mid + w * (probe.hull_reach(w, probe.heading) + JUMP_OUT)
 		var x := floori(c.x)
 		var z := floori(c.y)
 		var bits: int = world.water_col(x, z)
@@ -437,7 +466,7 @@ func step_boats(seconds: float, players: Array) -> void:
 		if who.seat != was:
 			_told(who)
 		taken.append(who.seat)
-		if not _probe().floats(v.at):
+		if not _afloat(v):
 			leave_boat(who, _shore_near(who.position))
 	for id: int in seats:
 		if not 0 in seats[id]:
