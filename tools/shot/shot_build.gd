@@ -416,6 +416,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 				sa.wet(cell, sa.clock.now() + 100.0)
 		for i in 4:
 			sa.grow_fields(most * 0.5, 0.0)
+		# A tended garden: the weeds that came up while the crops grew pulled (ActionsFarm.weed, without the swing).
+		for key: Vector2i in main.world.fields:
+			for cell: Vector3i in main.world.fields[key]:
+				var f: Variant = main.world.field_at(cell)
+				if f != null and sa.weeds_of(f) > 0.0:
+					sa._set_weeds(f, 0.0)
+			sa.looks_changed.emit(key)
 		var ripe := 0
 		for key: Vector2i in main.world.fields:
 			for cell: Vector3i in main.world.fields[key]:

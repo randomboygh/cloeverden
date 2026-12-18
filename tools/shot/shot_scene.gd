@@ -1001,7 +1001,8 @@ func _nearest(col: Vector2i, x: int, z: int, trunks: Dictionary) -> bool:
 
 ## `garden` {fence: [x0, z0, x1, z1], wicket: [x, z], cut: [x0, z0, x1, z1]}: a kitchen garden off the player (cells):
 ## a fence round the box with a wicket in it (as built from the bag: the links join), the tall grass and the shrubby
-## plants inside it and in `cut` mown short (they would stand over the beds, the fence and the player).
+## plants inside it and in `cut` mown short (they would stand over the beds, the fence and the player), the ground
+## inside the fence no higher than the player's feet.
 func _garden(g: Dictionary) -> void:
 	main.chunks.build_around()
 	var w = main.world
@@ -1019,6 +1020,16 @@ func _garden(g: Dictionary) -> void:
 	if not g.has("fence"):
 		return
 	var f: Array = g.fence
+	# Nothing standing up out of the ground inside the fence (a rock's pillar would rise among the beds).
+	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
+		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
+			for y in range(c.y, mini(c.y + 10, w.size_y)):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					main.chunks.on_cell_changed(Vector3i(x, y, z))
+			if w.get_cell(x, c.y - 1, z) == Mat.STONE:
+				w.set_cell(x, c.y - 1, z, Mat.GRASS)
+				main.chunks.on_cell_changed(Vector3i(x, c.y - 1, z))
 	var gate := Vector2i(c.x + int(g.wicket[0]), c.z + int(g.wicket[1])) if g.has("wicket") else Vector2i(1 << 30, 0)
 	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
 		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
