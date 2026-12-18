@@ -104,7 +104,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   each dye the new picture paints with and the old one did not is taken from the bag (the user's picks 3А, 5А),
   a missing one is told (`[paint_needs_dye]`) and nothing changes; the canvas is placed anew as a sign is. A
   canvas comes from the workbench painted with its `canvas_picture` (`Picture.made`, `Workshop._receive`; drawn in
-  `tools/art/painting_art.gd`, written into the data by `tools/make_paintings.gd`; user 2026-12-16: cleared and
+  `tools/art/painting_art.gd` as letter grids, a letter a dye shade, redrawn in more detail 2026-12-18; written into the data by `tools/make_paintings.gd`; user 2026-12-16: cleared and
   painted anew at will). Taken down it keeps its picture in the bag like a sign's words (`Inventory.TEXT_MOST` holds the largest). A point
   is a voxel and a pixel of the world: `src/client/view/painting_model.gd` lays the picture on the linen's face
   (z 0, one layer drawn by `tools/art/voxel_art.gd` `canvas`) and the frame a voxel round it and a voxel out
