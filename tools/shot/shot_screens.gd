@@ -474,11 +474,12 @@ func _open_screens(shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("team"):
 		band_dress = shot.get("band", [])
+		away_people = shot.get("away", [])
 		_fake_team(main, shot.team)
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame
-		if shot.team == "looks" or shot.has("band"):
+		if shot.team == "looks" or shot.has("band") or shot.has("away"):
 			# Their sheets in their looks are built a part a frame.
 			for i in 80:
 				await process_frame

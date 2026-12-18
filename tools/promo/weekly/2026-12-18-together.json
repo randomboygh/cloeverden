@@ -1,0 +1,72 @@
+{
+  "about": "The themed video «Together» of 2026-12-18 (PRs #1352-#1439, tools/promo/README.md, The weekly video). Shots in 2026-12-18-together.gd.",
+  "week": [
+    "2026-12-01",
+    "2026-12-18"
+  ],
+  "scenes": [
+    {
+      "shot": "week-crew",
+      "seconds": 6.0,
+      "kind": "new",
+      "title": "Work together, twice as fast",
+      "prs": [
+        1380
+      ]
+    },
+    {
+      "shot": "week-away",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "See who stepped away",
+      "prs": [
+        1439
+      ]
+    },
+    {
+      "shot": "week-training",
+      "seconds": 6.0,
+      "kind": "new",
+      "title": "Train on a target and a dummy",
+      "prs": [
+        1407
+      ]
+    },
+    {
+      "shot": "week-photo",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Photo mode",
+      "prs": [
+        1431
+      ]
+    },
+    {
+      "shot": "week-drunk",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Too much cider",
+      "prs": [
+        1368
+      ]
+    },
+    {
+      "shot": "week-band",
+      "seconds": 8.0,
+      "kind": "fixed",
+      "title": "Play in sync online",
+      "prs": [
+        1428
+      ]
+    }
+  ],
+  "music": {
+    "theme": "day"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "Together",
+    "line": "December 2026"
+  },
+  "fps": 24
+}

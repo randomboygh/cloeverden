@@ -221,19 +221,34 @@ func _crew(c: Dictionary) -> void:
 	var helping: bool = c.get("helping", false)
 	var pace: float = float(c.get("pace", 2.2)) if helping else 1.0
 	main.crew.take([[[2, "chop", trunk]], 2 if helping else 0, 1.0, 0])
-	_crew_pump(at, trunk, float(c.get("swing", 0.9)) / pace, helping)
+	var dress: Array = c.get("dress", [{}, {}])
+	_crew_pump(at, trunk, float(c.get("swing", 0.9)) / pace, helping, str(c.get("name", "Боря")), dress,
+		int(c.get("fell", 0)), Vector3i(best.x, foot + 1, best.y))
 	await process_frame
 
 
 ## Keeps Боря swinging at `trunk` every `swing` seconds from `at` (PEOPLE), and the player
-## along with him when `helping` (Crew.swing), for the rest of the run.
-func _crew_pump(at: Vector3, trunk: Vector3, swing: float, helping: bool) -> void:
+## along with him when `helping` (Crew.swing), for the rest of the run. `c` of `crew` may name him (`name`), dress him
+## (`dress` [gear, looks]) and fell the tree after `fell` swings (felled by him: it falls away from him, Actions.fell).
+func _crew_pump(at: Vector3, trunk: Vector3, swing: float, helping: bool, his_name := "Боря", dress: Array = [{}, {}],
+		fell := 0, cell := Vector3i.ZERO) -> void:
 	var n := 0
 	var axe := ["tools:stone_axe", ""]
 	while true:
 		n += 1
-		main.others.take_people([[2, "Боря", at, Vector2i(1, 0), axe, 0, false, false, true, "chop", swing, n, trunk, {},
-			true, Vector3.INF, "", "", {}]])
+		if fell > 0 and n > fell:
+			main.crew.take([[], 0, 1.0, 0])
+			main.others.take_people([[2, his_name, at, Vector2i(1, 0), axe, 0, false, false, true, "", 0.0, n, Vector3.INF,
+				dress[0], true, Vector3.INF, "", "", dress[1]]])
+			# Felled by him, the crew's lead, whose blows the crown saw last: it falls away from him, the logs too.
+			# (Character.position only reads the server player's `at`.)
+			var mine: Vector3 = main.host.player.at
+			main.host.player.at = at
+			main.actions.fell(main.host.player, cell)
+			main.host.player.at = mine
+			return
+		main.others.take_people([[2, his_name, at, Vector2i(1, 0), axe, 0, false, false, true, "chop", swing, n, trunk,
+			dress[0], true, Vector3.INF, "", "", dress[1]]])
 		if helping:
 			main.crew.swing(["", swing, trunk])
 		# Game time (frames of --fixed-fps add up to it as the run's do).

@@ -117,3 +117,7 @@ Shot keys the weekly shots added:
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
 | `giants` [[x, z], ...] | with `ripe_beds`: the four ripe beds from that cell grown into their crop's giant by the rules |
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
+| `away` [[why, ago, [x, z], gear, looks, name, state, facing], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds |
+| `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
+| `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
+| `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
