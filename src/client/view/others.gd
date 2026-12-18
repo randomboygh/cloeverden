@@ -560,7 +560,7 @@ func _light_hands(delta: float) -> void:
 			var glow: Color = one.figure.light_of(one.worn)
 			if torch.light_color != glow:
 				torch.light_color = glow
-			torch.light_energy = SkyView.WORN_ENERGY * game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
+			torch.light_energy = SkyView.WORN_ENERGY * game.sky.lamp_gain(p.y + CELL, game.effects.sheltered(p)) * (1.0 - game.effects.torch_off(p))
 			continue
 		# A cold light (Items.cold_light) shines steady in its own colour, as far in water, as the player's own.
 		var flame := Items.flame(one.light)
@@ -570,7 +570,7 @@ func _light_hands(delta: float) -> void:
 		var tint: Color = one.figure.light_of(one.light)
 		if torch.light_color != tint:
 			torch.light_color = tint
-		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
+		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.sheltered(p)) * (1.0 - game.effects.torch_off(p))
 		var energy: float = SkyView.TORCH_ENERGY * (one.flicker if flame else 1.0) * dark
 		# With a real shadow it burns lower in a pass of its own, its twin lighting the rest, as the player's own
 		# (Sky._update_torch).
