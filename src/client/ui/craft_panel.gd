@@ -177,6 +177,8 @@ var _growing := false
 var tab_button: Control
 ## Which recipes the player has seen (a new one's cell carries a dot until it is chosen).
 var _marks: BookMarks
+## The marks were started (_start_marks).
+var _marks_started := false
 
 
 func _init(g) -> void:
@@ -185,7 +187,7 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	_marks = BookMarks.new(game)
-	_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+	_start_marks()
 	# The tab hidden (another tab, the window shut): the new recipes it showed are seen.
 	visibility_changed.connect(_on_visibility_changed)
 	add_theme_constant_override("separation", 6)
@@ -439,6 +441,7 @@ func refresh_now() -> void:
 	_dirty = false
 	_growing = false
 	_refreshed_at = Engine.get_process_frames()
+	_start_marks()
 	if not is_visible_in_tree():
 		return
 	var shop = game.workshop
@@ -641,10 +644,19 @@ func _on_visibility_changed() -> void:
 		Kit.dot(tab_button, any_new())
 
 
+## Starts the marks of a world never marked here (BookMarks.start) once its knowledge has
+## come: the panel is built with the HUD, before the world loads or the server answers.
+func _start_marks() -> void:
+	if not _marks_started and game.workshop != null and game.workshop.get("knowledge_in"):
+		_marks_started = true
+		_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+
+
 ## Whether a recipe known has not been seen yet (the dot on the tab «Крафт»).
 func any_new() -> bool:
 	if _marks == null or _free():
 		return false
+	_start_marks()
 	for r: Dictionary in game.workshop.recipes():
 		if _marks.is_new("r:" + r.id):
 			return true

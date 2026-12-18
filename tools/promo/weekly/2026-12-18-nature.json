@@ -1,0 +1,16 @@
+{
+  "about": "Themed video «Nature» of 2026-12-18: the nature novelties of #1352-#1439 (tools/promo/README.md, The weekly video). Shots in 2026-12-18-nature.gd.",
+  "fps": 24,
+  "week": ["2026-12-08", "2026-12-18"],
+  "scenes": [
+    {"shot": "nature-nest", "seconds": 6.0, "kind": "new", "title": "Shake trees. Mind the wasps", "prs": [1403]},
+    {"shot": "nature-net", "seconds": 5.0, "kind": "new", "title": "Catch insects with a net", "prs": [1406]},
+    {"shot": "nature-fireflies", "seconds": 5.0, "kind": "new", "title": "Fireflies in a jar", "prs": [1405]},
+    {"shot": "nature-ore", "seconds": 4.5, "kind": "new", "title": "Flowers grow over ore", "prs": [1427]},
+    {"shot": "nature-mushrooms", "seconds": 5.0, "kind": "new", "title": "Autumn mushrooms", "prs": [1408]},
+    {"shot": "nature-leaves", "seconds": 5.0, "kind": "improved", "title": "Leaves fly with the wind", "prs": [1374]},
+    {"shot": "nature-aurora", "seconds": 8.0, "kind": "new", "title": "Northern lights", "prs": [1400]}
+  ],
+  "music": {"theme": "autumn", "seeds": [61228, 61229]},
+  "end": {"seconds": 4.0, "subtitle": "Nature", "line": "What's new: Dec 8 - 18"}
+}

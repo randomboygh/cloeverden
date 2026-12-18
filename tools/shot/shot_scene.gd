@@ -412,6 +412,19 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_clear_trees(shot.clear_trees)
 		if shot.get("clear_leaves", false):
 			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
+	if shot.has("felled"):
+		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
+		# again (honey fungus comes up by thick stumps in autumn).
+		var at := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		var w = main.world
+		var species := maxi(0, Trees.index(str(shot.get("stump_of", "plants:oak"))))
+		for s: Array in shot.felled:
+			var col := at + Vector2i(int(s[0]), int(s[1]))
+			var h: int = w.surface_y(col.x, col.y)
+			w.add_tree(col.x, col.y, species)
+			w.set_cell(col.x, h, col.y, Mat.LOG)
+			main.chunks.on_cell_changed(Vector3i(col.x, h, col.y))
+		main.chunks.build_around()
 	if shot.has("clear_path"):
 		_clear_path(shot)
 	if shot.get("remesh", false):

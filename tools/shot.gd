@@ -289,7 +289,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
-	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
+	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
+	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		# `gusts`: [[frame, wind], ...], the wind (the weathers' scale) set at once from that frame on (the kite).
@@ -495,6 +496,22 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 			var foot := WorldData.level_of(logs & -logs)
 			var side := Vector2(_chop_from - best).normalized()
 			main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(roundi(side.x), 0, roundi(side.y)))
+		"front":
+			# One press of the action button at the first frame, facing [3] ("e", "s", ...): a net swung at a
+			# butterfly, fireflies caught into a jar (WorldActions.act_in_front), as a tap does.
+			# [4]: only while that is still in the hand (a jar that caught its fireflies is pressed no more).
+			if first and (act.size() < 5 or main.controls.held() == str(act[4])):
+				if act.size() > 3:
+					main.player.facing = str(act[3])
+					main.host.player.facing = {"e": Vector2i(1, 0), "w": Vector2i(-1, 0), "n": Vector2i(0, -1),
+						"s": Vector2i(0, 1)}.get(str(act[3]), Vector2i(0, 1))
+				main.controls.cooldown = 0.0
+				main.controls.act_in_front()
+		"shake":
+			# The tree the shot stood the player by (`shake_tree`) shaken with bare hands at this frame.
+			if first:
+				main.controls.cooldown = 0.0
+				main.controls.dig_at(shake_at, Vector3i(0, 0, 1))
 		"die":
 			if first:
 				main.player.death_force = str(act[3]) if act.size() > 3 else ""
