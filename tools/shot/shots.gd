@@ -2143,6 +2143,9 @@ const SHOTS := {
 		"drunk": 6, "walk": 1.0, "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
 	"ferment-drunk-north": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "hud": false,
 		"drunk": 6, "walk": 1.0, "walk_way": [0, -1], "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
+	# The same walking from north to south (the user's look at the reel, 2026-12-17).
+	"ferment-drunk-south": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "hud": false,
+		"drunk": 6, "walk": 1.0, "walk_way": [0, 1], "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
 	"craft-loom": {"time": 0.42, "season": 1, "touch": true, "craft": true, "weave": true, "recipe": "plants:cloth"},
 	# Logs and branches lying on the ground, as a felled tree leaves them.
 	# Fruit fallen off a felled apple and cherry, beside an acorn and a branch for their size.

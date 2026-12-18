@@ -271,9 +271,14 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		var w = main.world
 		var p: Vector3 = main.player.position
 		for i in shot.drops.size():
+			# An item id (the row), or [item, x, z]: that many cells off the player (a watering can by a bed).
+			var d: Variant = shot.drops[i]
 			var at := p + Vector3(-1.5 + i * 0.6, 0.0, 1.0)
+			if d is Array:
+				at = p + Vector3(float(d[1]), 0.0, float(d[2])) * CELL
+				d = d[0]
 			var h: float = w.ground_height(at.x / CELL, at.z / CELL)
-			w.add_drop(shot.drops[i], Vector3(at.x, h * CELL if h >= 0.0 else at.y, at.z), i * 0.7)
+			w.add_drop(d, Vector3(at.x, h * CELL if h >= 0.0 else at.y, at.z), i * 0.7)
 			main.props.show_drops(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	if shot.has("wash_up"):
 		# The sea's shore after a storm (Storms.wash_up): `wash_up` days of a full wind on the
@@ -443,7 +448,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "pixel_scale"]:
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "pixel_scale"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	await process_frame
 	await process_frame
