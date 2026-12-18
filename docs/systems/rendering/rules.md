@@ -83,8 +83,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `cut_hides` / `gone_above` hide by dithering (`layer_alpha`, `bayer4` by the texels of the screen's plane)
   only a quarter of the view at the side: what is before the player and not below the line (`layer_line` of
   levels above the feet: 0 feet, +1 belt, +2 head) — by vertical slices of a cell across the camera's gaze
-  and by levels from the line upward, the lesser is taken; behind the player (and the ceiling above them) and
-  below the line everything is seen. The first layers are drawn with the density `layer_density`, the next
+  and by levels from the line upward, the lesser is taken; the slices count from `layer_back` slices behind
+  the player (setting «Cut behind», by default 4: under a roof the roof over the room's back and an upper
+  floor are thinned too); behind that (and the ceiling there) and below the line everything is seen. The first layers are drawn with the density `layer_density`, the next
   melt by the «stretch» of layers (`layer_fade`: x, y — the slices ahead, z, w — the levels from above; the
   test settings «Caves», by default the line +2, ahead the first 2 and the stretch 2, from above the first −2
   and the stretch 4, density 100 %, darkening 12 % per level). A face of the world is counted as the cell it

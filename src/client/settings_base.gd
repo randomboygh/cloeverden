@@ -184,6 +184,9 @@ const DEFAULTS := {
 	# Where the quarter that thins out starts (CaveLayers.LINES, index 10 = the feet;
 	# by default two levels over them).
 	"layer_line": 12,
+	# How many slices behind the player thin out too (CaveLayers.BACKS): under a roof the
+	# roof over the room's back is drawn over it (the user's ask, 2026-12-17).
+	"layer_back": 4,
 	# For the whole world (test settings «Пещеры»), how much darker each level under the
 	# sea's surface gets (CaveLayers.DEPTH_STEPS, 12 %).
 	"cut_depth": 2,
@@ -293,6 +296,7 @@ static func _index_limits() -> Dictionary:
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
 		"layer_above_from": CaveLayers.FIRSTS.size(), "layer_above_stretch": CaveLayers.STRETCHES.size(),
 		"layer_density": CaveLayers.DENSITIES.size(), "layer_line": CaveLayers.LINES.size(),
+		"layer_back": CaveLayers.BACKS.size(),
 		"cut_depth": CaveLayers.DEPTH_STEPS.size(),
 		"music_volume": volumes, "sound_volume": volumes, "nature_volume": volumes, "ui_volume": volumes}
 
@@ -528,6 +532,11 @@ func layer_density() -> float:
 
 func layer_line() -> int:
 	return CaveLayers.LINES[values.layer_line]
+
+
+## How many slices behind the player the view in layers thins out too.
+func layer_back() -> int:
+	return CaveLayers.BACKS[values.layer_back]
 
 
 ## How much darker each level under the sea's surface gets, down to black.
