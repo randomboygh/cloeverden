@@ -9,10 +9,10 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "sha
 	"settings": {"pixel_scale": 4}}
 
 ## The banners' cloths (tools/banner; Picture's text: dyes, then a digit a point), made-up neutral designs: a river
-## of two white waves on teal, a gold diamond on violet, green-white-rust bands with a white ring.
+## of two white waves on teal, a gold diamond on violet, three brown peaks on ochre.
 const TEAL_RIVER := "plants:dye_teal,plants:dye_white,plants:dye_ochre;222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222244442222222444442422224422224422224222224244442222222244442222222222222222222222222222222222222222222222222222222222222244442222222444442422224422224422224222224244442222222244442222222222222222222222222222222222222222222222222222222888888888888888888888888888888888888888888888888"
 const VIOLET_DIAMOND := "plants:dye_violet,plants:dye_gold;222222222222222222222222222222222222222442222222222222444422222222222445544222222222445555442222222244555544222222222445544222222222224444222222222222244222222222222222222222222222222222222222"
-const GREEN_BANDS := "plants:dye_green,plants:dye_white,plants:dye_rust;222442222222222222422422222222222242242222222222222442222222222244444444444444444444444444444444444444444444444444444444444444448888888888888888888888888888888888888888888888888888888888888888"
+const OCHRE_PEAKS := "plants:dye_ochre,plants:dye_brown;222222222222222222222222222222222222222222222222222222225222222222222222522222222222222555222222222522555552252222252555555525222255555555555552255555555555555555555555555555555555555555555555"
 
 static var SHOTS := {
 	# A kite (#1418) on a summer meadow: launched in a breeze, it climbs higher as the wind freshens.
@@ -41,7 +41,7 @@ static var SHOTS := {
 		"wear": ["tools:leather_hat", "tools:leather_vest", "tools:leather_trousers", "tools:fur_boots", "tools:tooth_necklace", "tools:hair_feather"],
 		"wind": 0.0, "gust": 1.0, "wind_turn": [PI * 0.3, 16, 120], "clear_trees": [-12, -12, 12, 8], "mow": [-8, -7, 8, 6],
 		"put": [["tools:banner_large", [-4.0, -3.0], {"text": TEAL_RIVER}], ["tools:banner", [0.0, -4.0], {"text": VIOLET_DIAMOND}],
-			["tools:banner", [4.0, -3.0], {"text": GREEN_BANDS}]],
+			["tools:banner", [4.0, -3.0], {"text": OCHRE_PEAKS}]],
 		"frames_every": 138}),
 	# A spruce wreath and a garland (#1411) on a log cabin's wall in winter; the player walks along it.
 	"yard-wreath": CLIP.merged({"time": 0.7, "season": 3, "snow": 0.8, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
