@@ -1039,6 +1039,7 @@ const SHOTS := {
 	# Things on the tables (Placed.tap_top): a laid wooden table, a stone one with a candlestick lit; by day and at night.
 	"table-things": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_jug"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
 	"table-things-night": {"time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_candle"], "top_lit": 9}], ["tools:stool", [-3.5, 0.0]]]},
+	"candle-flame-clip": {"frames_every": 24, "frames_ms": 0, "hud": false, "time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_candle"], "top_lit": 9}], ["tools:stool", [-3.5, 0.0]]]},
 	# Carved figurines (2г item 14) on their shelves and on a table, grass hidden: three shelves full, a fourth with
 	# two, a table with four.
 	"figurines": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [
@@ -1237,6 +1238,16 @@ const SHOTS := {
 	"fish-pond-release": {"time": 0.45, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "warm": true,
 		"pond": [-2, -4, 5, 3, 2, true], "pond_fish": [["animals:roach", 0, -3], ["animals:perch", 1, -2]], "touch": true,
 		"hands": {"tool": "animals:roach", "facing": "n", "stay": true}},
+	# Water poured into what is dug (decision 214): a trench from a lake, the sea and a river, each with a pit at its
+	# end, a bent one from a lake; summer noon, grass hidden.
+	"dig-water-lake": {"time": 0.45, "season": 1, "weather": "clear", "place": "lake", "hide": ["chunks: grass"], "warm": true, "xray": false,
+		"water_trench": {"len": 7, "depth": 2, "pit": 3, "high": 1}, "settings": {"pixel_scale": 4}},
+	"dig-water-bend": {"time": 0.45, "season": 1, "weather": "clear", "place": "lake", "hide": ["chunks: grass"], "warm": true, "xray": false,
+		"water_trench": {"len": 9, "depth": 1, "bend": 4, "pit": 3, "wide": 1}, "settings": {"pixel_scale": 4}},
+	"dig-water-sea": {"time": 0.45, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true, "xray": false,
+		"water_trench": {"len": 7, "depth": 2, "pit": 3, "sea": true}, "settings": {"pixel_scale": 4}},
+	"dig-water-river": {"time": 0.45, "season": 1, "weather": "clear", "place": "river", "hide": ["chunks: grass", "chunks: trees"], "warm": true, "xray": false,
+		"water_trench": {"len": 7, "depth": 2, "pit": 3, "high": 3}, "settings": {"pixel_scale": 4}},
 	"fish-depths": {"time": 0.42, "season": 1, "place": "lake", "depths": ["animals:roach", "animals:pike", "animals:salmon",
 		"animals:catfish"]},
 	# The same in winter: the lake frozen, the fish under its ice not shown.
@@ -2143,6 +2154,9 @@ const SHOTS := {
 		"drunk": 6, "walk": 1.0, "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
 	"ferment-drunk-north": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "hud": false,
 		"drunk": 6, "walk": 1.0, "walk_way": [0, -1], "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
+	# The same walking from north to south (the user's look at the reel, 2026-12-17).
+	"ferment-drunk-south": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "hud": false,
+		"drunk": 6, "walk": 1.0, "walk_way": [0, 1], "walk_stop": 120, "clear_path": [2, 14, 2], "frames_every": 220, "frames_ms": 0},
 	"craft-loom": {"time": 0.42, "season": 1, "touch": true, "craft": true, "weave": true, "recipe": "plants:cloth"},
 	# Logs and branches lying on the ground, as a felled tree leaves them.
 	# Fruit fallen off a felled apple and cherry, beside an acorn and a branch for their size.

@@ -134,13 +134,26 @@ func torch_flame() -> CPUParticles3D:
 ## `cold_light`: glowing mushrooms in a jar), a few slow motes of that glow drifting up round it. Changed only when
 ## it differs from what it shows (its meta `cold`). With `blink` (Items.blinks: fireflies) the motes crawl on the
 ## jar's glass blinking on and off instead.
-func flame_style(flame: CPUParticles3D, cold: Variant, blink := false) -> void:
-	var key: Variant = [cold, blink] if cold is Color else null
+func flame_style(flame: CPUParticles3D, cold: Variant, blink := false, candle := false, hand := false) -> void:
+	var key: Variant = [cold, blink] if cold is Color else ((&"candle_hand" if hand else &"candle") if candle else null)
 	# One without the meta is a flame as torch_flame made it (a null default is no default to get_meta: it errors).
 	var was: Variant = flame.get_meta(&"cold") if flame.has_meta(&"cold") else null
 	if was == key:
 		return
 	flame.set_meta(&"cold", key)
+	_candle_look(flame, key is StringName, key == &"candle_hand")
+	if key is StringName:
+		# A candle's: one still teardrop over the wick flickering through CANDLE_FLAME's pictures, a new one
+		# (a picture of its own to start at) as the last goes.
+		flame.amount = 1
+		flame.lifetime = CANDLE_FLICKER * CANDLE_FLAME.size()
+		flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
+		flame.spread = 0.0
+		flame.initial_velocity_min = 0.0
+		flame.initial_velocity_max = 0.0
+		flame.gravity = Vector3.ZERO
+		flame.color_ramp = _ramp([Color.WHITE, Color.WHITE])
+		return
 	if key == null:
 		flame.amount = 10
 		flame.lifetime = 0.35
@@ -175,6 +188,60 @@ func flame_style(flame: CPUParticles3D, cold: Variant, blink := false) -> void:
 	flame.initial_velocity_max = 0.12
 	flame.gravity = Vector3(0.0, 0.04, 0.0)
 	flame.color_ramp = _ramp([Color(c.lightened(0.6), 1.0), Color(c.lightened(0.3), 0.9), Color(c, 0.0)])
+
+
+## A candle's flame (Items.candle_flame), pictures of it as letters, its foot on the wick, two pixels wide at
+## heart over a candle two voxels across (a flame held in a hand stands half a pixel aside, its spot being a
+## pixel's middle, Player.flames_at): `w` its white heart,
+## `y` yellow, `o` orange, `r` its dim foot; shown one after another in turn, CANDLE_FLICKER seconds each.
+const CANDLE_FLAME := [
+	["....", ".o..", ".yo.", "oyyo", "owwo", ".yy.", ".rr."],
+	[".o..", ".o..", ".yo.", "oyyo", "owwo", ".yy.", ".rr."],
+	["o...", ".o..", ".yo.", "oyyo", "owwo", ".yy.", ".rr."],
+	["....", "..o.", ".oy.", "oyyo", "owwo", ".yy.", ".rr."],
+	["...o", "..o.", ".oy.", "oyyo", "owwo", ".yy.", ".rr."],
+	["....", "....", ".oo.", "oyyo", "owwo", ".yy.", ".rr."],
+]
+const CANDLE_FLICKER := 0.12
+const CANDLE_COLORS := {"w": Color(1.0, 1.0, 0.88), "y": Color(1.0, 0.86, 0.4), "o": Color(1.0, 0.56, 0.16),
+	"r": Color(0.8, 0.3, 0.1)}
+
+## The pictures of CANDLE_FLAME side by side (made once).
+static var _candle_shape: ImageTexture = null
+
+
+## Gives `flame` a candle's look (CANDLE_FLAME's pictures on a quad standing on its point, half a pixel aside in a
+## `hand`) or back a torch's (a pixel speck), its quad and material changed in place: each flame has its own (flame_behind).
+func _candle_look(flame: CPUParticles3D, candle: bool, hand: bool) -> void:
+	var quad := flame.mesh as QuadMesh
+	var mat := quad.material as ShaderMaterial
+	var rows: Array = CANDLE_FLAME[0]
+	if candle:
+		if _candle_shape == null:
+			var w: int = rows[0].length()
+			var img := Image.create_empty(w * CANDLE_FLAME.size(), rows.size(), false, Image.FORMAT_RGBA8)
+			img.fill(Color(0, 0, 0, 0))
+			for f in CANDLE_FLAME.size():
+				for y in rows.size():
+					for x in w:
+						var c: String = CANDLE_FLAME[f][y][x]
+						if CANDLE_COLORS.has(c):
+							img.set_pixel(f * w + x, y, CANDLE_COLORS[c])
+			_candle_shape = ImageTexture.create_from_image(img)
+		quad.size = Vector2(rows[0].length() * PX, rows.size() * PX)
+		quad.center_offset = Vector3(PX * 0.5 if hand else 0.0, rows.size() * PX * 0.5, 0.0)
+		mat.set_shader_parameter(&"shape", _candle_shape)
+		mat.set_shader_parameter(&"frames", CANDLE_FLAME.size())
+		mat.set_shader_parameter(&"flips", float(CANDLE_FLAME.size()))
+		flame.anim_offset_min = 0.0
+		flame.anim_offset_max = 1.0
+	elif mat.get_shader_parameter(&"frames") != 1:
+		quad.size = Vector2(PX, PX)
+		quad.center_offset = Vector3.ZERO
+		mat.set_shader_parameter(&"shape", null)
+		mat.set_shader_parameter(&"frames", 1)
+		mat.set_shader_parameter(&"flips", 0.0)
+		flame.anim_offset_max = 0.0
 
 
 ## How far from a cold light's middle its motes of glow start (flame_style), world units: just outside its jar.
@@ -407,10 +474,10 @@ func fire_strength(rec: Dictionary, share: float) -> void:
 ## round (an item's `light`): a small flame and a flickering light. Returns its record
 ## for remove_lamp. `placed` is its record in Placed.lights: the less of it is left to
 ## burn, the dimmer (Sky.charge_gain). `cold` (an item's `cold_light`, glowing mushrooms):
-## motes of glow in place of the flame (flame_style), a steady light of that colour.
-func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null, blink := false) -> Dictionary:
+## motes of glow in place of the flame (flame_style), a steady light of that colour; `candle`: a candle's flame.
+func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null, blink := false, candle := false) -> Dictionary:
 	var flame := torch_flame()
-	flame_style(flame, cold, blink)
+	flame_style(flame, cold, blink, candle)
 	flame.position = at
 	flame.emitting = true
 	var light := OmniLight3D.new()
@@ -654,11 +721,11 @@ const FLAME_BEHIND := 0.3
 ## The torches' flames burn at world points `at` (where the sprite draws their
 ## brightest pixels, see Player.flames_at) while `lit`, those of `behind` behind the
 ## body (Player.flames_behind); with `cold` (the colour of a cold light held) as its motes of glow (flame_style).
-func hold_flames(at: Array, lit: bool, behind: Array = [], cold: Variant = null, blink := false) -> void:
+func hold_flames(at: Array, lit: bool, behind: Array = [], cold: Variant = null, blink := false, candle := false) -> void:
 	torch_lit = lit
 	for i in torch_flames.size():
 		var flame := torch_flames[i]
-		flame_style(flame, cold, blink)
+		flame_style(flame, cold, blink, candle, true)
 		var on: bool = lit and i < at.size() and at[i].is_finite()
 		flame_behind(flame, i < behind.size() and behind[i])
 		if on:

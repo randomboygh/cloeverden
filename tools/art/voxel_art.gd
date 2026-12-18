@@ -1976,8 +1976,9 @@ static func cellar_bin() -> VoxelModel:
 
 ## A greenhouse on four by four cells (backlog 2g item 21): panes of glass (VoxelModel.glass,
 ## mostly see-through in the game) in a frame of planks, walls two cells high on a low
-## plank sill, a gable roof of glass with its ridge east to west, a doorway in the middle
-## of the front (south) wall. Only its frame up to the eaves is solid (Placed's
+## plank sill, a gable roof of glass with its ridge east to west, a doorway two cells wide
+## in the middle of the front (south) wall, on whole cells: a body lines up with a gap of
+## whole cells (Body's ASSIST), and a doorway astride two cells let nobody in. Only its frame up to the eaves is solid (Placed's
 ## GREENHOUSE_SOLID), so bodies walk in and the beds inside are farmed.
 static func greenhouse() -> VoxelModel:
 	var m := VoxelModel.new()
@@ -1988,7 +1989,7 @@ static func greenhouse() -> VoxelModel:
 	var eaves := 16
 	var ridge := 9
 	var mid := (n - 1) * 0.5
-	var door := [12, 19]
+	var door := [8, 23]
 	var door_top := 14
 	# The roof's height over row z: the ridge in the middle, the eaves at the north and south edges.
 	var roof := func(z: int) -> int:

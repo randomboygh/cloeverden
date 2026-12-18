@@ -1,5 +1,5 @@
 extends "res://src/client/view/effects_fires.gd"
-## Effects, part 4 (see effects.gd): the effects of a moment: bits off worked material,
+## Effects, part 4 (see effects.gd): the effects of a moment: bits off worked material, a glint on glass,
 ## tufts of fur and feathers off a beast struck, a puffball's spores, dust round a thing set down, the glow over a death's sack and
 ## the stars of a skill's new level.
 
@@ -50,6 +50,8 @@ const TUFT_DARK := 0.4
 const LEVEL_STARS := 14
 ## Specks of dust a thing set down raises per cell it stands on (dust).
 const DUST_BITS := 6
+## How long a glint on glass shines (seconds, see glint).
+const GLINT_TIME := 0.55
 
 ## Bits flying off what the hands work (see burst): the emitters, used in turn, and the
 ## bursts waiting for the strike, [seconds left, where, material] each.
@@ -305,6 +307,31 @@ func level_sparks(at: Vector3) -> void:
 	p.initial_velocity_max = 1.6
 	p.gravity = Vector3(0.0, -0.3, 0.0)
 	p.color_ramp = _ramp([Color(1.0, 0.92, 0.55, 1.0), Color(1.0, 0.82, 0.35, 1.0), Color(1.0, 0.7, 0.25, 0.0)])
+	var mat: ShaderMaterial = (p.mesh as QuadMesh).material
+	mat.set_shader_parameter("sky_only", 0.0)
+	mat.set_shader_parameter("shape", _star())
+	p.finished.connect(p.queue_free)
+	p.emitting = true
+
+
+## A glint on glass lying at world point `at` (DropGlints, a washed-up bottle as someone
+## walks near): one white star that flashes up, swells and is gone in a moment.
+func glint(at: Vector3) -> void:
+	if not enabled:
+		return
+	var p := _emitter(1, GLINT_TIME, Vector2(STAR.size(), STAR.size()) * PX, 2.4)
+	# Its middle on the glass, raised by half the star so the ground does not cut its lower arm.
+	p.position = at + Vector3(0.0, STAR.size() * 0.5 * PX, 0.0)
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
+	p.direction = Vector3.UP
+	p.initial_velocity_min = 0.0
+	p.initial_velocity_max = 0.0
+	p.gravity = Vector3.ZERO
+	p.scale_amount_curve = _curve([0.6, 1.0, 1.0, 0.6])
+	p.color_ramp = _ramp([Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 0.95, 1.0), Color(0.9, 0.97, 1.0, 0.8),
+		Color(0.8, 0.92, 1.0, 0.0)])
 	var mat: ShaderMaterial = (p.mesh as QuadMesh).material
 	mat.set_shader_parameter("sky_only", 0.0)
 	mat.set_shader_parameter("shape", _star())

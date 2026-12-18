@@ -58,6 +58,7 @@ func run() -> void:
 	_test_silent_sockets()
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
+	_test_flood_bounded()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -1810,3 +1811,31 @@ func _test_requests_open() -> void:
 		"a bottle in the bag opens into its note and map")
 	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:glass_bottle"]:
 		a.inventory.remove(id, a.inventory.count(id))
+
+
+## Water poured into what is dug (ActionsDig.flood_cells, decision 214) is bounded: a dig
+## asked for beside a hollow running off the kept world, or bigger than FLOOD_MOST, is
+## refused, so no request floods without end.
+func _test_flood_bounded() -> void:
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.WATER if x < 4 else Mat.DIRT)
+			w.set_cell(x, 2, z, Mat.DIRT if x >= 4 else Mat.AIR)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	# A tunnel from the shore to the world's edge: digging its end at the shore would spill off the world.
+	for x in range(5, 32):
+		w.set_cell(x, 1, 10, Mat.AIR)
+	_check(actions.flood_cells(Vector3i(4, 1, 10)) == null and actions.water_holds(Vector3i(4, 1, 10)),
+		"a hollow running off the kept world is not flooded, its wall not dug")
+	for x in range(5, 32):
+		w.set_cell(x, 1, 10, Mat.DIRT)
+	for z in range(12, 30):
+		for x in range(6, 30):
+			w.set_cell(x, 1, z, Mat.AIR)
+	w.set_cell(5, 1, 20, Mat.AIR)
+	var fills: Variant = actions.flood_cells(Vector3i(4, 1, 20))
+	_check(fills == null, "a hollow bigger than FLOOD_MOST is not flooded")
+	_check(actions.flood_cells(Vector3i(4, 1, 5)) is Array and actions.flood_cells(Vector3i(4, 1, 5)).size() == 1,
+		"a cell beside the water alone fills alone")

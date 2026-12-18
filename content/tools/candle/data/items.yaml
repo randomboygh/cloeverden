@@ -11,3 +11,4 @@
   light: 4.5
   scares: 1.5
   burns: 1800
+  candle_flame: true

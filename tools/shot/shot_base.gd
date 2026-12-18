@@ -50,6 +50,8 @@ var out_dir := "user://shots"
 var names: Array = []
 ## The band's two others (shot key `band`): [their clothes {slot: item}, their looks], each; none for bare figures.
 var band_dress: Array = []
+## The others of `team` "away" when the shot names them (`away`): [[why, ago, [x, z], gear, looks, name, state, facing], ...].
+var away_people: Array = []
 var phone := false
 var keys_only := false
 var magenta := false
@@ -164,6 +166,20 @@ func _fake_team(main: Node, what: String) -> void:
 			people.append([p[0], p[1], at + p[2], Vector2i(0, 1), ["tools:torch", ""], 0, false, false, true, "", 0.0, 0,
 				Vector3.INF, {}, p[3]])
 		main.others.take_people(people)
+		return
+	if what == "away" and not away_people.is_empty():
+		# The others the shot names (`away`), each where it says, dressed and in looks of their own, sitting or standing
+		# (`state`, "sit"), facing `facing` [x, z], not looking at the game for `why` since `ago` seconds ("" looks).
+		for i in away_people.size():
+			var o: Array = away_people[i]
+			var face: Array = o[7] if o.size() > 7 else [0, 1]
+			people.append([10 + i, str(o[5]), at + Vector3(float(o[2][0]), 0.0, float(o[2][1])) * CELL,
+				Vector2i(int(face[0]), int(face[1])), ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF, o[3], false,
+				Vector3.INF, "", str(o[6]) if o.size() > 6 else "", o[4]])
+		main.others.take_people(people)
+		for i in away_people.size():
+			main.others.people[10 + i].figure.set_away(str(away_people[i][0]),
+				Time.get_ticks_usec() / 1000000.0 - float(away_people[i][1]))
 		return
 	if what == "away":
 		# Others in a row before the player, each not looking at the game for a reason of

@@ -32,6 +32,7 @@ const Books := preload("res://src/shared/game/books.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
+const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -163,6 +164,8 @@ var _own_sack := Vector3.INF
 var bees
 ## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
 var bubbles
+## The glints on the glass lying near the player (DropGlints).
+var glints
 ## The wasps of the nests shaken off trees (WaspSwarms).
 var wasps
 ## The wind chimes and the sundials set down (GardenDecor).
@@ -173,6 +176,7 @@ func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
+	glints = DropGlints.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 
@@ -616,7 +620,7 @@ func _add_top_lamps(e: Dictionary) -> void:
 			for p: Vector3i in w.voxels:
 				top = maxi(top, p.y + 1)
 		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
-		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0))))
+		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, null, false, Items.candle_flame(Placed.top_thing(e, slot))))
 	if not recs.is_empty():
 		_top_lamps[e.cell] = recs
 
@@ -724,7 +728,7 @@ static func sprite_view(turn: int) -> int:
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
-## bubbles (ClamBubbles); once the camera has turned, the things drawn as pictures show
+## bubbles (ClamBubbles), a bottle lying near glints (DropGlints); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
@@ -735,6 +739,7 @@ func update() -> void:
 		_turn_vanes()
 	bees.update()
 	bubbles.update()
+	glints.update()
 	wasps.update()
 	decor.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
@@ -1200,7 +1205,8 @@ func _add_lamp(e: Dictionary) -> void:
 	# pumpkin, `glow_inside`) low in its middle, a flame over the top.
 	var cold: Variant = Items.cold_light(e.item)
 	var lift := top * 0.5 if cold is Color else (top * 0.4 if item.get("glow_inside", false) else top + 0.03)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item))
+	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
+		Items.candle_flame(e.item))
 
 
 func _on_lit_changed(e: Dictionary) -> void:

@@ -402,21 +402,45 @@ func _build_and_farm(shot: Dictionary) -> void:
 			var item: Dictionary = Items.get_item(patch[4])
 			most = maxf(most, Plants.BY_ID.get(item.get("crop", ""), {}).get("grow_days", 1.0))
 			who.inventory.add(patch[4], patch[2] * patch[3])
+			# A patch tilled in one swing (a swing a bed tires the hands out on big patches).
+			var cells: Array[Vector3i] = []
 			for dz in patch[3]:
 				for dx in patch[2]:
 					var cell := feet + Vector3i(patch[0] + dx, 0, patch[1] + dz)
 					cell.y = main.world.surface_y(cell.x, cell.z) - 1
-					sa.till(who, [cell] as Array[Vector3i], "tools:stone_hoe")
-					if sa.can_sow(item, cell):
-						sa.sow(who, item, cell)
-					sa.wet(cell, sa.clock.now() + 100.0)
+					cells.append(cell)
+			sa.till(who, cells, "tools:stone_hoe")
+			for cell: Vector3i in cells:
+				if sa.can_sow(item, cell):
+					sa.sow(who, item, cell)
+				sa.wet(cell, sa.clock.now() + 100.0)
 		for i in 4:
 			sa.grow_fields(most * 0.5, 0.0)
+		# A tended garden: the weeds that came up while the crops grew pulled (ActionsFarm.weed, without the swing).
+		for key: Vector2i in main.world.fields:
+			for cell: Vector3i in main.world.fields[key]:
+				var f: Variant = main.world.field_at(cell)
+				if f != null and sa.weeds_of(f) > 0.0:
+					sa._set_weeds(f, 0.0)
+			sa.looks_changed.emit(key)
 		var ripe := 0
 		for key: Vector2i in main.world.fields:
 			for cell: Vector3i in main.world.fields[key]:
 				ripe += 1 if sa.ripe_at(cell) else 0
 		print("ripe_beds: %d ripe" % ripe)
+		# `giants` [[dx, dz], ...]: the square of four ripe beds from that cell off the feet grown into
+		# its crop's giant by the rules (ActionsFarm.try_giant), its chance made sure for the shot.
+		for at: Array in shot.get("giants", []):
+			var cell := feet + Vector3i(at[0], 0, at[1])
+			cell.y = main.world.surface_y(cell.x, cell.z) - 1
+			var c: Dictionary = Plants.BY_ID.get(sa.crop_on(cell), {})
+			var chance: Variant = c.get("giant_chance")
+			c["giant_chance"] = 1.0
+			print("giants: %s at %s %s" % [c.get("id", "?"), cell, sa.try_giant(cell)])
+			if chance == null:
+				c.erase("giant_chance")
+			else:
+				c["giant_chance"] = chance
 		for i in 30:
 			await process_frame
 

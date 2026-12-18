@@ -2,6 +2,9 @@ extends "res://tools/shot/shot_touch.gd"
 ## The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
+var shell_cell := Vector3i.ZERO
+
 
 ## The clock, the weather and the settings a shot sets.
 func _set_sky(shot: Dictionary) -> void:
@@ -356,6 +359,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 					main.world.set_cell(x, y, z, Mat.STONE if y < h - 1 else (Mat.WATER if y == h - 1 else Mat.AIR))
 				main.chunks.on_cell_changed(Vector3i(x, h - 1, z))
 		main.player.position.y = h * CELL
+	if shot.has("water_trench"):
+		# A trench and a pit dug from the water near, filled to its level (places.water_trench).
+		main.player.position = places.water_trench(main.world, main.actions, Vector3i((main.player.position / CELL).floor()), shot.water_trench)
+		main.chunks.build_around()
 	if shot.has("ore_under"):
 		# Veins laid under the grass for the plants over ore (Grass._over_ore): [ore, x0, z0, x1, z1] each, the cells
 		# from the player, the ore 6 cells under each grass top of that square.
@@ -428,12 +435,21 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			for x in range(int(r[1]), int(r[3]) + 1):
 				for z in range(int(r[2]), int(r[4]) + 1):
 					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
+	if shot.has("garden"):
+		_garden(shot.garden)
+	if shot.get("no_lights", false):
+		# No lantern burning by day (the cabin's by its door).
+		for e: Dictionary in main.session.placed.lights.duplicate():
+			if Vector3(e.cell).distance_to(main.player.position / CELL) < 16.0:
+				main.session.placed._remove(e)
 	if shot.get("puddle", false):
 		main.player.position = _puddle_near(main.player.position)
 	if shot.get("gather", false):
 		_gather()
 	if shot.has("clear_trees"):
 		_clear_trees(shot.clear_trees)
+		if shot.get("clear_leaves", false):
+			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -449,6 +465,15 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.chunks.build_around()
 	if shot.has("clear_path"):
 		_clear_path(shot)
+	if shot.has("mow"):
+		_mow(shot.mow)
+	if shot.get("remesh", false):
+		# Every chunk round the view built again from what the world holds now (a crown of a tree the cabin
+		# took away stayed drawn over the yard).
+		var k := WorldData.chunk_key(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				main.chunks.remesh_chunk(k + Vector2i(dx, dz))
 	if shot.has("trodden"):
 		_tread_path(shot.trodden)
 
@@ -748,9 +773,15 @@ func _settle(shot: Dictionary) -> void:
 			cells.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 				return Vector2(a.x - feet.x, a.z - feet.z).length() < Vector2(b.x - feet.x, b.z - feet.z).length())
 			var c: Vector3i = cells[0]
+			shell_cell = c
 			# Off it on the dry side, north first (the camera's way).
 			var stand := Vector2i(c.x, c.z - 3)
-			for o: Vector2i in [Vector2i(0, -3), Vector2i(-3, -1), Vector2i(3, -1), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(0, 3)]:
+			# `shellfish_by` N: N cells off it instead (1: right by it, to dig it with the hands' reach).
+			var offs: Array[Vector2i] = [Vector2i(0, -3), Vector2i(-3, -1), Vector2i(3, -1), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(0, 3)]
+			if shot.has("shellfish_by"):
+				var n := int(shot.shellfish_by)
+				offs = [Vector2i(0, -n), Vector2i(-n, 0), Vector2i(n, 0), Vector2i(0, n)]
+			for o: Vector2i in offs:
 				var y: int = main.world.surface_y(c.x + o.x, c.z + o.y)
 				if y > 0 and main.world.get_cell(c.x + o.x, y - 1, c.z + o.y) != Mat.WATER:
 					stand = Vector2i(c.x + o.x, c.z + o.y)
@@ -843,6 +874,19 @@ func _clear_trees(box: Array) -> void:
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
+
+
+## Tall grass cut short (as a sickle leaves it) in a box of cells off the player (shot key `mow` [x0, z0, x1, z1]),
+## so that no tall grass stands over the player's legs or what is set down there (places.cabin does the same).
+func _mow(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
+				main.chunks.on_cell_changed(Vector3i(x, top, z))
 
 
 ## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
@@ -1029,3 +1073,65 @@ func _nearest(col: Vector2i, x: int, z: int, trunks: Dictionary) -> bool:
 				if k != col and at.distance_squared_to(k) < near:
 					return false
 	return true
+
+
+## `garden` {fence: [x0, z0, x1, z1], wicket: [x, z], open: bool, cut: [x0, z0, x1, z1]}: a kitchen garden off the player (cells):
+## a fence round the box with a wicket in it (as built from the bag: the links join; `open` leaves it open to walk through), the tall grass and the shrubby
+## plants inside it and in `cut` mown short (they would stand over the beds, the fence and the player), the ground
+## inside the fence no higher than the player's feet.
+func _garden(g: Dictionary) -> void:
+	main.chunks.build_around()
+	var w = main.world
+	var p = main.session.placed
+	var c := Vector3i((main.player.position / CELL).floor())
+	for box: Array in [g.get("fence", []), g.get("cut", [])]:
+		if box.is_empty():
+			continue
+		for x in range(c.x + int(box[0]) - 1, c.x + int(box[2]) + 2):
+			for z in range(c.z + int(box[1]) - 1, c.z + int(box[3]) + 2):
+				var top: int = w.surface_y(x, z) - 1
+				if Grass.has_tall(w, Vector3i(x, top, z)) or not Grass.solid_plant(w, x, top, z).is_empty():
+					w.set_turf(Vector3i(x, top, z), "")
+					main.chunks.on_cell_changed(Vector3i(x, top, z))
+	if not g.has("fence"):
+		return
+	var f: Array = g.fence
+	# Nothing standing up out of the ground inside the fence (a rock's pillar would rise among the beds).
+	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
+		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
+			for y in range(c.y, mini(c.y + 10, w.size_y)):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+					main.chunks.on_cell_changed(Vector3i(x, y, z))
+			if w.get_cell(x, c.y - 1, z) == Mat.STONE:
+				w.set_cell(x, c.y - 1, z, Mat.GRASS)
+				main.chunks.on_cell_changed(Vector3i(x, c.y - 1, z))
+	var gate := Vector2i(c.x + int(g.wicket[0]), c.z + int(g.wicket[1])) if g.has("wicket") else Vector2i(1 << 30, 0)
+	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
+		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
+			var edge_z := z == c.z + int(f[1]) or z == c.z + int(f[3])
+			if not edge_z and x != c.x + int(f[0]) and x != c.x + int(f[2]):
+				continue
+			var y: int = w.surface_y(x, z)
+			if Vector2i(x, z) == gate:
+				p.put("tools:wicket", Vector3i(x, y, z), {"turn": 0 if edge_z else 1, "open": bool(g.get("open", false))})
+			else:
+				p.put("tools:fence", Vector3i(x, y, z), {"turn": 0 if edge_z else 1})
+
+
+## `clear_leaves` true (with `clear_trees`) or a box of its own: the cells of leaves left in that box when its trees went (the crowns of trees
+## whose leaves were nearer a tree kept: a clump of them floated over the beds), the chunks drawn again.
+func _clear_leaves(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var n := 0
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			for y in w.size_y:
+				if w.get_cell(x, y, z) == Mat.LEAVES:
+					w.set_cell(x, y, z, Mat.AIR)
+					n += 1
+	for z in range(at.z + int(box[1]) - 8, at.z + int(box[3]) + 9, 8):
+		for x in range(at.x + int(box[0]) - 8, at.x + int(box[2]) + 9, 8):
+			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
+	Journal.info("shot", "cleared " + str(n) + " cells of leaves")

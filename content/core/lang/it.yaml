@@ -2789,7 +2789,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Gli alberi si abbattono con l'ascia"
-"[water_holds_this_ground]": "Qui si appoggia l'acqua: non si scava sott'acqua né sulla riva"
+"[water_would_flood_too_far]": "Qui l'acqua allagherebbe troppo: la cavità dietro è troppo grande"
 "[broke]": "Rotto: %s"
 "[spores_in_the_eyes]": "Spore di vescia negli occhi: tutto ondeggia"
 

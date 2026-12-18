@@ -1159,6 +1159,8 @@
 "[field.items.light.about]": "How far its light reaches"
 "[field.items.cold_light]": "Cold light"
 "[field.items.cold_light.about]": "A light without fire: the colour it glows, steady, with no flame"
+"[field.items.candle_flame]": "Candle flame"
+"[field.items.candle_flame.about]": "Its flame is a candle's: a still teardrop that flickers, not a torch's rising sparks"
 "[field.items.glow_inside]": "Glows inside"
 "[field.items.glow_inside.about]": "Its flame burns inside its body, seen through the parts that glow (a pumpkin lantern)"
 "[field.items.floats]": "Floats"
@@ -1281,6 +1283,8 @@
 "[field.items.after_fire.about]": "How many of it a tree burnt down by a forest fire leaves by its stump"
 "[field.items.washed_days]": "Lies on the shore"
 "[field.items.washed_days.about]": "How many game days a washed-up one lies before the sea takes it back"
+"[field.items.glint]": "Glints"
+"[field.items.glint.about]": "Lying on the ground, it twinkles now and then while someone walks near: how many pixels over the ground the glint is"
 "[field.items.burrows]": "Lives in the sand"
 "[field.items.burrows.about]": "The chance a cell of wet sand at the water's edge breathes bubbles with one of it on a game day; dug up with the sand"
 "[field.items.burrows_by]": "Lives by"
@@ -3408,7 +3412,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Trees are chopped with an axe"
-"[water_holds_this_ground]": "Water holds this ground: no digging under water or along the shore"
+"[water_would_flood_too_far]": "Water would pour in too far here: the hollow beyond is too big"
 "[broke]": "Broke: %s"
 "[spores_in_the_eyes]": "Puffball spores in your eyes: everything swims"
 

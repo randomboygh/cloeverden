@@ -402,6 +402,9 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
+		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
+		"candle_flame": {"type": "bool", "default": false},
 		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
 		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
 		"glow_inside": {"type": "bool", "default": false},
@@ -586,6 +589,10 @@ const SCHEMAS := {
 		# takes it back; 0: never washed up.
 		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
+		# Lying on the ground it glints now and then while someone walks near (a little star
+		# twinkling on its glass, the client's DropGlints): at most this many pixels over the
+		# ground; 0: no glint.
+		"glint": {"type": "int", "min": 0, "max": 16, "default": 0},
 		# A shellfish in the sand (Shellfish): the chance a cell of wet sand at the water's edge
 		# breathes bubbles with one of it on a given game day, dug up with the sand; it lives by
 		# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.

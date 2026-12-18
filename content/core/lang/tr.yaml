@@ -2789,7 +2789,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Ağaçlar baltayla kesilir"
-"[water_holds_this_ground]": "Burada su duruyor: su altında ve kıyıda kazılmaz"
+"[water_would_flood_too_far]": "Su burada çok fazla yayılır: arkadaki boşluk çok büyük"
 "[broke]": "Kırıldı: %s"
 "[spores_in_the_eyes]": "Gözüne puf mantarı sporları kaçtı: her şey yüzüyor"
 
