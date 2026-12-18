@@ -111,7 +111,7 @@ Shot keys the weekly shots added:
 | `trodden` [half, sway, south] | the trodden path's third number: how many cells south of the player it runs (2; 0 under their feet) |
 | `put` [..., {"moths": true}] | a fire on the nearest spot whose fire draws moths (one fire in three does) |
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
-| `garden` {fence, wicket, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z], the tall grass and shrubby plants inside it and in the `cut` box mown |
+| `garden` {fence, wicket, open, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
