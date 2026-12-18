@@ -13,8 +13,8 @@ static var SHOTS := {
 		"looks": {"build": "thin", "skin": 2, "hair": "ponytail", "hair_colour": 3, "eyes": 2, "face": "freckles"},
 		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:kilt", "tools:sandals", "animals:pearl_necklace"],
 		"shellfish": 40, "shellfish_by": 1, "hold": ["tools:wooden_shovel", ""], "acts": [[40, 76, "swing"], [77, 120, "dig"]], "frames_every": 124}),
-	# Gold panning (#1429): the player washes river sand in a pan.
-	"water-pan": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "place": "river", "warm": true,
+	# Gold panning (#1429): the player washes the sand of a hill river by the rapids in a pan, seen from the side.
+	"water-pan": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "place": "rapids", "warm": true,
 		"looks": {"build": "stocky", "skin": 6, "hair": "short", "hair_colour": 1, "eyes": 1, "face": "long_beard"},
 		"wear": ["tools:leather_hat", "tools:leather_vest", "tools:leather_trousers", "tools:high_boots", "tools:gold_ring"],
 		"turn": 2, "clear_trees": [-6, -10, 26, 10], "pan_wash": true, "acts": [[32, 32, "front"], [80, 80, "front"]], "frames_every": 124}),
