@@ -20,7 +20,7 @@
   canvas_height: 16
   canvas_at: 4
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_ochre,plants:dye_pink;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7777777777777777777777444477777777777444444777775555544444455555555554444445555555555444444555552222244444422222222222222222222222222244442222223333333333333333333333344333333333333333333333333333333333333333;1"
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_ochre,plants:dye_pink,plants:dye_violet,plants:dye_purple;ggggggggggggggggggggggggggggegegggjjjjjggggggeggjjjjeeeejjggggggdddddddddddjjjjdddddddddddeeeeedaaaaaa7444aaaaaaaaaaa477744aaaaallaa44777744abbakll2244444422222211222a44a22222222222224442221123222222ab4222223333112224a2223333333332ba233333333333333a3331133;1"
 - id: canvas_wide
   title: "[tools.items.canvas_wide]"
   description: "[tools.items.canvas_wide.about]"
@@ -37,7 +37,7 @@
   canvas_height: 16
   canvas_at: 4
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_grey;11111111111111111111111111111111111111aaaaa1111111111aaaaa1111111111aaaaaaaaa1111111aaaaaaa111111111aaaaaaaaa11111111aaaaa1111111111aaaaaaaaa1111111111111111111111111aaaaa11bbbbbbb11111111111111111111111bbeeeeeeebb1111111111111111111bbeeeeeeeeeeebb111111111111111bbee747777eeeeeeebb1111117111bbbee774777747eeeeeeeebbb77447bbeeee774777747777eeeeeee77747777747777479888887747eeeee77747787747777498888888847777477774889884777748888888888987747777889888888898888888888988884777789888888898888888888988888888889888888"
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_brown,plants:dye_red,plants:dye_black,plants:dye_grey,plants:dye_ochre,plants:dye_pink,plants:dye_violet;2222222222222222222222222222222222222aa22222222222222222222222221111aaaaa1aa1111111111111111111111aaaaaaaaaaa111111111111aaa1111111cccccccc111111c11111aaaaaaa11111111111111111aaccc1111ccccc1111111178711bbbaaaaccccc111111111b1111777878vvmmaamcncnnn111111bbvbbb7778889mmmmammnccnnnnnbbbbv77vvv7788897877mmmmnnnnnnnnnv77788vv77989978898777mnnnnnnn7aak8888788889f988988888777nn7778cc88888899999f888f88888ppd778888kk88899999999f99998888888ppd8888899994999499999999a9988888ppppd9g999999999999g99999949999999ppspd99a999"
 - id: canvas_tall
   title: "[tools.items.canvas_tall]"
   description: "[tools.items.canvas_tall.about]"
@@ -54,7 +54,7 @@
   canvas_height: 24
   canvas_at: 0
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_brown,plants:dye_red,plants:dye_black,plants:dye_ochre,plants:dye_pink;c3c3c3c3c3c3c3c33c3c3c3c3c3c3c3cc3c3c2222223c3c33c3c222222223c3cc3c322dddd22c3c33c322eddddd22c3cc3c2eedddddd23c33c32eedddddd2c3cc3c2ee8dd8dd23c33c32eedddddd2c3cc3c3eeddddddc3c33c3cee4444dd3c3cc3c3ceddddd3c3c33c3c3cdddd3c3c3cc3c3c3ddddc3c3c33c3c3cdddd3c3c3ccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cccc555555555555cc;5"
+  canvas_picture: "plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_brown,plants:dye_red,plants:dye_black,plants:dye_ochre,plants:dye_pink;h6666cccccc6666h6666cbbaabbc6666666cbaabbbbbc66666cbabbmmmmbbc6666cbbmmmmmmmmbc666cbmbbmmbbmbc6666cbmmimmimmcb6666cbmnmmjmnmbc6666cbmmmmmmmmcc6666cbbmmdddmbbc6666ccbmmmmmmcc66666ccbbjmmmjbcc6666cccbjmmjbccc66666cccjmmjccc666666ee7mmmmm7ee6666eed7j111j7dee66eedee7m1m7eefe66edeeee777eeffe6edeeefeeeeeeffeeedeeefeeeeeffeeeeeeeffeeeeefeeeeeeeffeeedeefeeeeeeefeeeedeeffeeeeeffeeeeeeeefeee;5"
 - id: canvas_large
   title: "[tools.items.canvas_large]"
   description: "[tools.items.canvas_large.about]"
@@ -71,7 +71,7 @@
   canvas_height: 24
   canvas_at: 0
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_violet,plants:dye_purple;afffffffffffffffffffffffffffffffffffffffafffffffffffffffffffffffffffffffffffffffafffffdddddffffffffffffffffffffffffffd44444dfffffffffffffffffffffffffd44444dfffffffafffffffffffffffffd44444dffff33333333333a333333333d44444d33333333333333333333933a3d44444d333333333a3333333333933333ddddda333333333933333a3339a9333333333333333333a993333933399a3333333333333333339a9333a993aa9933333333333333333399a3339a9399a99333a333333333iii9a99aii99aia99a9iiiiiiiiiiiaiiai99a99i9a99a9a99aiiiiiiiiiiiiiiiia99a9i99a9999a99aiiiiiiiiiiiiii99a99a9a99a9a99a99iiiiiiiiiiiiiia99a99a9bbbb9a99a9iiiiiabbbbiibb9a99abbbaaaabbbbiiiibbbbaaaabbaabbbbbaaaaaaaaaaabbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;3"
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_brown,plants:dye_black,plants:dye_grey,plants:dye_ochre,plants:dye_violet;rrrrrrrrrrrrarrrrrrrrrrrrrrrrrrrrrarrrrrrrrrrrrrrrrrrrrrrrrrrarrrrrrrrrrr4rrrrrrrrarrrr44444rrrrrrrrrrrarrrrrrrrrrrrrrraa454rrrrrrrrrrrrrrrrrrrarrrrrr4a44444rrr333333333333333333333344544543k3333333a333333333333a333445443k333333333333a333333433333444443j33333aa333333333333333a3333333j333333aaa33333333a3333333333333h3a33339b93333a33333333333333333h333qqaa9baqqaaaqqqqqqqqqqcccccccqqqqq99999qq9b9qbbabbbbbcaaaaaaacqqqq999b9qaa9bacaabccccaaaaaaaaacqbaaa9bba99999c999cacaaaaaaaaaacbaab99999999b9aa9baabffffffffffcc999999baaa9bb9999999fef44fefffcca9bafaa9999999afaa9baef44fefffaa999911199999b91199999fffffffffaaafaaaaaaaafaaaaaaaf111444111111a111111b111111111111111mmaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbmbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;3"
 - id: canvas_mini
   title: "[tools.items.canvas_mini]"
   description: "[tools.items.canvas_mini.about]"
@@ -88,7 +88,7 @@
   canvas_height: 8
   canvas_at: 12
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_red;11111111111cbc11111b5b11111cbc1111119111111199117889987888789788;2"
+  canvas_picture: "plants:dye_blue,plants:dye_green,plants:dye_red,plants:dye_black;1111111111198911119778911187c89111988991111951114511545165656566;2"
 - id: canvas_mini_wide
   title: "[tools.items.canvas_mini_wide]"
   description: "[tools.items.canvas_mini_wide.about]"
@@ -105,7 +105,7 @@
   canvas_height: 8
   canvas_at: 12
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_brown;111111c711111411111111c771114441111111c778114441111111c778811411111bbbbbbbb11111722227222272222722722227222272223333733337333373;7"
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_green,plants:dye_white,plants:dye_brown,plants:dye_black;1111111111115451111111f1111144451h1111fa11115451h1h11bfaa11111111111bbfaaa111891111eeeeeeee189992a22fffffff22a2333233a3332333323;7"
 - id: canvas_mini_tall
   title: "[tools.items.canvas_mini_tall]"
   description: "[tools.items.canvas_mini_tall.about]"
@@ -122,4 +122,4 @@
   canvas_height: 16
   canvas_at: 4
   canvas_frames: ["#5c3820", "#a8743c", "#dcc89c", "#2a2626", "#a0302a", "#d0a040", "#3c6040", "#3c5890"]
-  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_red,plants:dye_grey;11111111111cc1111514415115144151111bb111111bb111111771111117711111bbbb1111bbbb1111777711efeefeeffeefeefe222272222272222773333733;6"
+  canvas_picture: "plants:dye_blue,plants:dye_yellow,plants:dye_white,plants:dye_red,plants:dye_black,plants:dye_grey,plants:dye_violet;llllllll5llccll545e44e54llcccclllll79llll7lbcllllll79lllllbbccl7ll7779llllbbbcllll7e79lllghhhhilghhhhhii273237233233233333333333;6"
