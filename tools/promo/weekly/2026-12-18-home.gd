@@ -30,7 +30,7 @@ static var SHOTS := {
 			["tools:wall_shelf", [5.0, -4.0], {"books": [["plants:dye_green", "Notes"], ["plants:dye_red", "Letters"]]}],
 			["tools:table", [4.0, -1.0], {"top": ["tools:table_candle", "", "tools:table_cups", ""], "top_lit": 1}],
 			["tools:wooden_chair", [6.0, -1.0], {"turn": 3}], ["tools:chest", [-5.0, -1.0]]],
-		"frames_every": 165}),
+		"frames_every": 135}),
 	# Woven rugs (#1421): patterned rugs on the floor and on the north wall, the player standing on a runner.
 	"home-rugs": CLIP.merged({"time": 0.46, "at": [700, -900],
 		"looks": {"build": "stocky", "skin": 6, "hair": "short", "hair_colour": 1, "eyes": 1, "face": "beard"},
@@ -40,7 +40,7 @@ static var SHOTS := {
 			["tools:rug_mat_hung", [4.0, -4.0], {"text": "made"}], ["tools:rug_runner_hung", [6.0, -4.0], {"text": "made"}],
 			["tools:rug_large", [-1.0, -3.0], {"text": "made"}], ["tools:rug_runner", [0.0, 0.0], {"text": "made"}],
 			["tools:rug_mat", [5.0, -2.0], {"text": "made"}], ["tools:wooden_bench", [-5.0, -3.0]], ["tools:stool", [6.0, -2.0]]],
-		"frames_every": 165}),
+		"frames_every": 135}),
 	# Paintings (#1382): canvases painted with their pictures along the north wall, the painter before them.
 	"home-paintings": CLIP.merged({"time": 0.52, "at": [520, -900],
 		"looks": {"figure": "curvy", "skin": 8, "hair": "curls", "hair_colour": 7, "eyes": 3, "face": "freckles"},
@@ -50,7 +50,7 @@ static var SHOTS := {
 			["tools:canvas_wide", [0.0, -4.0], {"text": "made"}], ["tools:canvas_tall", [4.0, -4.0], {"text": "made"}],
 			["tools:canvas_mini_wide", [6.0, -4.0], {"text": "made"}], ["tools:canvas_small", [-6.0, -2.0], {"text": "made", "turn": 3}],
 			["tools:table", [5.0, -1.0], {"top": ["tools:table_jug", "", "", "tools:table_bread"]}], ["tools:stool", [3.0, -1.0]]],
-		"frames_every": 165}),
+		"frames_every": 135}),
 	# Carved figurines (#1412) on their shelves and on a table, in autumn light.
 	"home-figurines": CLIP.merged({"time": 0.58, "season": 2, "season_part": 0.4,
 		"looks": {"build": "normal", "skin": 4, "hair": "ponytail", "hair_colour": 10, "eyes": 5, "face": "moustache"},
@@ -62,7 +62,7 @@ static var SHOTS := {
 			["tools:figurine_shelf", [0.0, -4.0], {"top": ["tools:figurine_duck", "tools:figurine_fox", "tools:figurine_person"]}],
 			["tools:table", [1.0, -2.0], {"top": ["tools:figurine_horse", "tools:figurine_person", "tools:figurine_bear", "tools:figurine_fox"]}],
 			["tools:wooden_bench", [1.0, 0.0]], ["tools:cupboard", [4.0, -4.0]], ["tools:wooden_bed", [-6.0, -4.0]]],
-		"frames_every": 165}),
+		"frames_every": 135}),
 	# Furniture dyed where it stands (#1404): a dye vat by the wall, and the table, chairs, bench and chest taking
 	# its colour one after another.
 	"home-dye": CLIP.merged({"time": 0.64, "at": [500, -800],
@@ -74,7 +74,7 @@ static var SHOTS := {
 			["tools:wooden_bench", [4.0, 0.0]], ["tools:wooden_bed", [6.0, -4.0]]],
 		"redye": [[30, 3.0, -2.0, "plants:dye_red"], [45, 1.0, -2.0, "plants:dye_red"], [60, 5.0, -2.0, "plants:dye_red"],
 			[75, 4.0, 0.0, "plants:dye_red"], [100, -2.0, -4.0, "plants:dye_green"]],
-		"frames_every": 165}),
+		"frames_every": 135}),
 	# Wreaths and bouquets (#1401): in a wreath of wild flowers, vases of them on the tables, in golden evening light.
 	"home-flowers": CLIP.merged({"time": 0.70, "at": [450, -880],
 		"looks": {"build": "thin", "figure": "curvy", "skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 0},
@@ -84,5 +84,5 @@ static var SHOTS := {
 			["tools:wooden_chair", [-3.0, -2.0], {"turn": 1}], ["tools:wooden_chair", [1.0, -2.0], {"turn": 3}],
 			["tools:table", [4.0, -4.0], {"top": ["tools:table_vase", "", "tools:table_jug", ""]}],
 			["tools:wooden_bed", [-6.0, -4.0]], ["tools:rug", [3.0, 0.0]]],
-		"frames_every": 245}),
+		"frames_every": 196}),
 }
