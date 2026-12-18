@@ -208,7 +208,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		# A room of trophy fish (places.trophy_room): boards over and beside a fireplace on its north wall.
 		main.player.position = places.trophy_room(main.world, main.player.position)
 	if shot.get("cabin", false):
-		main.player.position = places.cabin(main.world, main.player.position)
+		# `cabin_front`: cells south of the door the player stands (negative inside, -3 the room's middle).
+		main.player.position = places.cabin(main.world, main.player.position) \
+			- Vector3(0.0, 0.0, (4 - shot.get("cabin_front", 4)) * CELL)
 		if shot.has("stump"):
 			# A stump `stump` cells (x east, z south) off the player, where a tree was felled.
 			places.stump(main.world, Vector2i((main.player.position / CELL).floor().x + shot.stump[0],

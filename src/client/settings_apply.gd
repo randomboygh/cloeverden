@@ -158,6 +158,7 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())
 	RenderingServer.global_shader_parameter_set("layer_line", float(layer_line()))
+	RenderingServer.global_shader_parameter_set("layer_back", float(layer_back()))
 	var view = game.view
 	if view != null and view.target_height != PixelView.TARGET_HEIGHT / pixel_size():
 		view.target_height = PixelView.TARGET_HEIGHT / pixel_size()

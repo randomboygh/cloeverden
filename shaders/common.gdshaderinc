@@ -83,6 +83,8 @@ global uniform float layer_density;
 // The level, from the player's feet, the quarter that thins out starts at (0 the feet,
 // 1 the waist, 2 the head, negative below the feet); the levels over it count from it.
 global uniform float layer_line;
+// How many slices behind the player thin out too (the cut moved back, CaveLayers.BACKS).
+global uniform float layer_back;
 global uniform float snow_amount;
 // Height (world units) above which snow lies all year: the tops of high mountains (see
 // WorldData.SNOW_LINE and peak_snow).
@@ -506,14 +508,15 @@ float layer_share(float i, float first, float stretch) {
 // (layer_line levels over their feet) thins out: by vertical slices across the way the
 // camera looks (one cell thick, counted from the player's own slice toward the camera;
 // on a diagonal view a step along either axis is a slice) and by the levels from the
-// line up (the line's own level the first), the less of the two. Behind the player
-// (the ceiling over them too) and below the line all stays.
+// line up (the line's own level the first), the less of the two; the slices count from
+// layer_back slices behind the player's own. Behind that (the ceiling there too) and
+// below the line all stays.
 // Mirrored by CaveLayers.share for picking cells.
 float layer_alpha(vec3 c) {
 	vec3 d = c - layer_view.yzw;
 	vec2 way = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
 	float above = d.y - layer_line + 1.0;
-	float front = floor(dot(d.xz, way) + 0.5);
+	float front = floor(dot(d.xz, way) + 0.5) + layer_back;
 	if (front < 0.5 || above < 0.5) {
 		return 1.0;
 	}
