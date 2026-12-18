@@ -186,7 +186,7 @@ const DEFAULTS := {
 	"layer_line": 12,
 	# How many slices behind the player thin out too (CaveLayers.BACKS): under a roof the
 	# roof over the room's back is drawn over it (the user's ask, 2026-12-17).
-	"layer_back": 3,
+	"layer_back": 4,
 	# For the whole world (test settings «Пещеры»), how much darker each level under the
 	# sea's surface gets (CaveLayers.DEPTH_STEPS, 12 %).
 	"cut_depth": 2,
