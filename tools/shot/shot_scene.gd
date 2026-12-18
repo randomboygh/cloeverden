@@ -177,12 +177,26 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	# rises onto the water in its first step.
 	if shot.has("ride"):
 		var hp = main.host.player
-		# On the water's surface, not at the bottom where in_water found the spot.
-		var surface: float = main.player.body._hull_surface(main.player.position / CELL)
+		# On the water's surface, not at the bottom where in_water found the spot, the
+		# nearest spot round it (6 cells) where the vessel's whole hull lies on the water.
+		var turn := 0.6
+		var body = main.player.body
+		body.hull = load("res://src/shared/game/vessels.gd").hull_of(shot.ride)
+		body.heading = turn
+		var from: Vector3 = main.player.position / CELL
+		var surface := INF
+		for r in 13:
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if is_finite(surface) or maxi(absi(dx), absi(dz)) != r:
+						continue
+					var q := from + Vector3(dx, 0.0, dz) * 0.5
+					surface = body._hull_surface(q)
+					if is_finite(surface):
+						main.player.position = q * CELL
 		if is_finite(surface):
 			main.player.position.y = surface * CELL
 		hp.teleport(main.player.position)
-		var turn := 0.6
 		var v: Dictionary = main.session.actions.vessels.launch(shot.ride, main.player.position, turn)
 		hp.riding = shot.ride
 		hp.vessel = v.id
@@ -208,7 +222,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		# A room of trophy fish (places.trophy_room): boards over and beside a fireplace on its north wall.
 		main.player.position = places.trophy_room(main.world, main.player.position)
 	if shot.get("cabin", false):
-		main.player.position = places.cabin(main.world, main.player.position)
+		# `cabin_front`: cells south of the door the player stands (negative inside, -3 the room's middle).
+		main.player.position = places.cabin(main.world, main.player.position) \
+			- Vector3(0.0, 0.0, (4 - shot.get("cabin_front", 4)) * CELL)
 		if shot.has("stump"):
 			# A stump `stump` cells (x east, z south) off the player, where a tree was felled.
 			places.stump(main.world, Vector2i((main.player.position / CELL).floor().x + shot.stump[0],

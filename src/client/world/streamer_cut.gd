@@ -463,7 +463,8 @@ func seen_through() -> Callable:
 		var density: float = game.settings.layer_density()
 		var base: Vector3i = layer_base
 		var line: int = game.settings.layer_line()
-		return func(c: Vector3i) -> bool: return CaveLayers.share(c, base, fade, density, line) < SEEN_SHARE
+		var back: int = game.settings.layer_back()
+		return func(c: Vector3i) -> bool: return CaveLayers.share(c, base, fade, density, line, back) < SEEN_SHARE
 	return Callable()
 
 

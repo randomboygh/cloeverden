@@ -1763,7 +1763,7 @@ const SHOTS := {
 	# tugs it about, then the wind drops and it falls.
 	"kite-fly": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hud": false,
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 0.0, "hands": {"tool": "tools:kite", "facing": "n", "launch": true},
-		"frames_every": 330, "frames_ms": 0, "gusts": [[30, 0.45], [140, 1.5], [240, 0.0]]},
+		"frames_every": 660, "frames_ms": 0, "gusts": [[30, 0.45], [270, 1.5], [570, 0.0]]},
 	"kite-breeze": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hud": false,
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 0.45, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
 	"kite-reeled": {"time": 0.42, "season": 1, "weather": "cloudy", "find": "meadow", "warm": true, "hud": true,

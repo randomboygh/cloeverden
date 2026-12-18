@@ -438,6 +438,7 @@ const SCHEMAS := {
 		"seats": {"type": "int", "min": 1, "default": 2},
 		"board_swing": {"type": "float", "min": 0.05, "default": 0.5},
 		"windage": {"type": "float", "min": 0.0, "default": 0.0},
+		"hull": {"type": "list", "of": "float", "len": 3, "min": 0.0, "max": 8.0, "default": []},
 		"oars": {"type": "int", "min": 0, "max": 2, "default": 0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.

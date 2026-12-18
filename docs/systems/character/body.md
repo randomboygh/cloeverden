@@ -47,7 +47,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `climb` by the height the client sent, `Player._take_claim`), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`), while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
   `air_drift`), the ground's pace on dry ground (`ground_pace`: the material's `pace`, a trodden path is quicker), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
   `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
-  (`DECK` under it), goes only on water where the hull `HULL` fits (`floats`, `_sail`), faster with the
+  (`DECK` under it), goes only on water where its whole hull fits (`hull`: half the width, half the length along
+  `heading` and the bow's narrowing, the item's `hull` via `Character.hull`, `HULL` round for none or the back
+  seat; looked at in points `HULL_STEP` apart, `_hull_points`; `floats`, `_sail`), so neither the bow nor the side
+  ever cuts into a bank; a turn that would swing the hull into the bank pushes it off by up to `PIVOT_PUSH`
+  (`_pivot`) or is not made; `hull_reach` — how far it reaches along a way (stepping ashore, a leap off), faster with the
   swimming skill, an overload of the rower's bag slows half as strongly as a step (`LOAD_AFLOAT`); movement
   with inertia (`_row`): the vessel looks along `heading` (set by boarding, `ActionsBoat._set_off`, on the
   client `main._set_off`), turns to the stick no faster than `SAIL_TURN`, speeds up in `SAIL_SPEED_UP` s,
