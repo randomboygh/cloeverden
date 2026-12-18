@@ -522,15 +522,27 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						flag = OPEN_TOP
 					if not cov[c[i - dy + f]] and not cov[c[i - dy]]:
 						edges |= DARK << EDGE_S
+					elif cov[c[i - dy + f]] and sh[i - dy + f] & 15 == 0:
+						# Level ground in front at the wall's foot: the corner it makes is
+						# shaded on the wall too, as on the ground (contact shadow).
+						edges |= CONTACT << EDGE_S
 					if not cov[c[i - s]] and not cov[c[i - s + f]] and not cov[c[i - s + f + dy]]:
 						edges |= DARK << EDGE_W
+					elif cov[c[i - s + f]]:
+						# A wall coming out toward the viewer beside: an inner corner.
+						edges |= CONTACT << EDGE_W
 					if not cov[c[i + s]] and not cov[c[i + s + f]] and not cov[c[i + s + f + dy]]:
 						edges |= DARK << EDGE_E
+					elif cov[c[i + s + f]]:
+						edges |= CONTACT << EDGE_E
+					if cov[c[i + dy + f]]:
+						# Something hangs over the cell in front: the top of the wall under it.
+						edges |= CONTACT << EDGE_N
 					around = float(_side_tiles(c, cov, i, dy, f, s))
 				if cuts != 0:
 					# A half of the side inside a diagonal cliff is drawn as its wall (see _cut_side).
 					var inside := _filled_halves(c, sh, cov, i + side_offsets[d], d) if d != FACE_BOTTOM else 0
-					var wall := Vector2(pack(tile, 0 if cov[c[i - dy]] else DARK << EDGE_S, SLOPE | flag), no_tiles) \
+					var wall := Vector2(pack(tile, _foot(c, sh, cov, i - dy), SLOPE | flag), no_tiles) \
 						if inside != 0 else Vector2.ZERO
 					_cut_side(solid, faces, d, base, cuts, white, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
 				else:
@@ -544,8 +556,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				# Under a bank's corner on the diagonal in the water, the bed's material
 				# as its level part's (Slopes.level_bed_material).
 				var bed := Slopes.level_bed_under(c, sh, i, dy, dz)
+				# A rounded wall above (soil, sand) casts no contact shadow on it, a straight one does.
+				var rounded := _diag_shapes(c, sh, cov, i + dy, dz, exposed, Mat.corner_shape[c[i + dy]])
 				_exposed_tops(solid, c, cov, i, dz, base, m, exposed, edges,
-					_covered_halves(c, sh, cov, i, dy, dz, edges), sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed)
+					_covered_halves(c, sh, cov, i, dy, dz, edges), sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed, rounded)
 	if built_from >= 0:
 		mark_built(solid, built_from)
 	return true
@@ -1014,6 +1028,14 @@ static func _filled_halves(c: PackedByteArray, sh: PackedByteArray, cov: PackedB
 	return out
 
 
+## The bottom edge's code of a wall standing on padded cell `under`: a contact shadow on
+## level ground, an outline over open air, none where a slope goes on down under it.
+static func _foot(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, under: int) -> int:
+	if not cov[c[under]]:
+		return DARK << EDGE_S
+	return CONTACT << EDGE_S if sh[under] & 15 == 0 else 0
+
+
 ## Diagonal walls of the cut corners of padded cell `i`, and water standing in them
 ## where the cell is beside water.
 static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, base: Vector3,
@@ -1026,10 +1048,14 @@ static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray
 	for k in 4:
 		if cuts & (1 << k) == 0:
 			continue
-		var edges := 0 if cov[c[i - dy]] else DARK << EDGE_S
+		var shape := shapes >> (2 * k) & 3
+		# A contact shadow only at the foot of a straight wall: a rounded one (soil, sand) meets
+		# the ground softly.
+		var foot := CONTACT << EDGE_S if shape == 0 else 0
+		var edges := 0 if on_slope else (foot if cov[c[i - dy]] else DARK << EDGE_S)
 		var flag := SLOPE | (0 if cov[c[i + dy]] else OPEN_TOP)
 		_diag_wall(buf, base - Vector3(0.0, skirt, 0.0), k, true, white, Vector2(pack(m * 3 + 1, edges, flag), no_tiles),
-			shapes >> (2 * k) & 3)
+			shape)
 	Water.cut_water(w, water, c, i, dy, base, cuts, shapes)
 
 
@@ -1047,7 +1073,8 @@ static func _fill_faces(buf: MeshBuffers, c: PackedByteArray, sh: PackedByteArra
 		var mf := c[i + o.x]
 		var open_top: bool = not cov[c[i + dy]] and sh[i + dy] >> 4 & (1 << k) == 0
 		var shape := _diag_shape(c, sh, cov, i, dz, k, _fill_shape(c, cov, i, dy, k))
-		_diag_wall(buf, base, k, false, white, Vector2(pack(mf * 3 + 1, 0, SLOPE | (OPEN_TOP if open_top else 0)), no_tiles),
+		var foot := CONTACT << EDGE_S if shape == 0 and cov[c[i - dy]] and sh[i - dy] & 15 == 0 else 0
+		_diag_wall(buf, base, k, false, white, Vector2(pack(mf * 3 + 1, foot, SLOPE | (OPEN_TOP if open_top else 0)), no_tiles),
 			shape)
 		# The top continues the ground around it: under a slope beside, the slope's.
 		if cov[c[i + o.x + dy]]:
@@ -1107,12 +1134,12 @@ static func _fill_shape(c: PackedByteArray, cov: PackedByteArray, i: int, dy: in
 ## the ground beside goes on into them, and a wall above (not a slope) shades their
 ## diagonal.
 static func _exposed_tops(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArray, i: int, dz: int, base: Vector3, m: int,
-		exposed: int, edges: int, halves: int, under_wall: bool, over: int) -> void:
+		exposed: int, edges: int, halves: int, under_wall: bool, over: int, shapes := 0) -> void:
 	var white := Color(1, 1, 1)
 	for k in 4:
 		if exposed & (1 << k) != 0:
 			_piece(buf, base, 1.0, k, CORNER, Vector3.UP, white,
-				_exposed_tile(c, cov, i, dz, m, k, edges, halves, under_wall, over))
+				_exposed_tile(c, cov, i, dz, m, k, edges, halves, under_wall and shapes >> (2 * k) & 3 == 0, over))
 
 
 ## The packed tile of the top of padded cell `i` under cut corner k of the cell above
