@@ -1,0 +1,72 @@
+{
+  "about": "Themed video «holidays and yard» of the big week 2026-12-08..18 (PRs #1352-#1439, six themed videos): seasonal lights and decor, garden decor, the kite and the team banner (tools/promo/README.md, The weekly video). Shots in 2026-12-18-yard.gd.",
+  "week": [
+    "2026-12-08",
+    "2026-12-18"
+  ],
+  "fps": 24,
+  "scenes": [
+    {
+      "shot": "yard-kite",
+      "seconds": 6.0,
+      "kind": "new",
+      "title": "Fly a kite",
+      "prs": [
+        1418
+      ]
+    },
+    {
+      "shot": "yard-pumpkins",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Carve pumpkin lanterns",
+      "prs": [
+        1411
+      ]
+    },
+    {
+      "shot": "yard-garden",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Wind chimes and a sundial",
+      "prs": [
+        1397
+      ]
+    },
+    {
+      "shot": "yard-wreath",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Hang a spruce wreath",
+      "prs": [
+        1411
+      ]
+    },
+    {
+      "shot": "yard-banner",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Raise your team's banner",
+      "prs": [
+        1430
+      ]
+    },
+    {
+      "shot": "yard-floating",
+      "seconds": 8.0,
+      "kind": "new",
+      "title": "Float lanterns on the lake",
+      "prs": [
+        1411
+      ]
+    }
+  ],
+  "music": {
+    "theme": "fire"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new: holidays and the yard",
+    "line": "Dec 8 - 18"
+  }
+}

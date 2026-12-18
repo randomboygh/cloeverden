@@ -18,12 +18,14 @@ func run() -> void:
 ## to rise away from the one who set them, solid by their steps; the next goes over air
 ## a level higher, and taking one up frees its cell; a chest set down looking east faces
 ## west and takes its turned cells.
-# Water has no physics yet: neither the ground under it nor a cell beside it at its level
-# or lower is dug (the user's rule, 2026-11-14), and the player is told why.
+# A pit or a trench dug to water fills to that water's level at once (decision 214, the
+# user's pick «А» 2026-12-18): the shore and the ground under water are dug, a trench
+# carries the water on, ground above the level stays dry, and a hollow bigger than
+# FLOOD_MOST (a cave under the lake) is not dug, the player told why.
 func _test_water_holds() -> void:
-	var w := WorldData.new(40, Vector2i(24, 24))
+	var w := WorldData.new(40, Vector2i(48, 24))
 	for z in 24:
-		for x in 24:
+		for x in 48:
 			var pond := x >= 4 and x <= 7 and z >= 4 and z <= 7
 			w.set_cell(x, 0, z, Mat.STONE)
 			w.set_cell(x, 1, z, Mat.DIRT)
@@ -34,18 +36,36 @@ func _test_water_holds() -> void:
 	var who := Who.new()
 	who.position = Vector3(9.5, 4.0, 5.5) * WorldData.CELL
 	who.item = "tools:wooden_shovel"
-	_check(actions.water_holds(Vector3i(5, 1, 5)) and actions.water_holds(Vector3i(8, 2, 5))
-		and actions.water_holds(Vector3i(8, 1, 5)) and actions.water_holds(Vector3i(8, 2, 8)),
-		"the ground under water and beside it, diagonals too, is held by the water")
-	_check(not actions.water_holds(Vector3i(9, 2, 5)) and not actions.water_holds(Vector3i(8, 3, 5)),
-		"a cell two away from the water or above its level is not")
+	_check(not actions.water_holds(Vector3i(8, 2, 5)) and actions.flood_cells(Vector3i(8, 2, 5)) == [Vector3i(8, 2, 5)],
+		"the shore cell at the water's level would fill alone")
+	_check(actions.flood_cells(Vector3i(9, 2, 5)).is_empty() and actions.flood_cells(Vector3i(8, 3, 5)).is_empty(),
+		"a cell two away from the water or above its level touches none")
+	_check(not actions.dig_at(who, Vector3i(8, 2, 5), Vector3i(1, 0, 0)).is_empty() and w.get_cell(8, 2, 5) == Mat.WATER,
+		"the shore is dug, and the water fills it at once")
+	_check(not actions.dig(who, [Vector3i(9, 2, 5)] as Array[Vector3i], 0.5).is_empty() and w.get_cell(9, 2, 5) == Mat.WATER,
+		"a trench carries the water on")
+	_check(not actions.dig(who, [Vector3i(9, 1, 5)] as Array[Vector3i], 0.5).is_empty() and w.get_cell(9, 1, 5) == Mat.WATER,
+		"the ground under the water is dug, and the water sinks into it")
+	_check(not actions.dig(who, [Vector3i(10, 3, 5)] as Array[Vector3i], 0.5).is_empty() and w.get_cell(10, 3, 5) == Mat.AIR,
+		"the bank above the water's level stays dry")
+	# A dry pit beside the trench fills with it once the wall between them is dug.
+	for c: Vector3i in [Vector3i(11, 2, 5), Vector3i(11, 1, 5), Vector3i(11, 2, 6)]:
+		w.set_cell(c.x, c.y, c.z, Mat.AIR)
+	_check(not actions.dig(who, [Vector3i(10, 2, 5)] as Array[Vector3i], 0.5).is_empty()
+		and w.get_cell(10, 2, 5) == Mat.WATER and w.get_cell(11, 1, 5) == Mat.WATER and w.get_cell(11, 2, 6) == Mat.WATER,
+		"a dry pit joined to the water fills with it, down to its bottom")
+	# A cave under the lake far bigger than FLOOD_MOST: its roof is not dug.
+	for z in range(4, 24):
+		for x in range(14, 48):
+			w.set_cell(x, 1, z, Mat.AIR)
+	w.set_cell(13, 1, 5, Mat.AIR)
+	who.position = Vector3(12.5, 4.0, 5.5) * WorldData.CELL
 	who.said.clear()
-	_check(actions.dig_at(who, Vector3i(8, 2, 5), Vector3i(1, 0, 0)).is_empty() and w.get_cell(8, 2, 5) == Mat.DIRT
-		and who.said.has(Lang.t("[water_holds_this_ground]")), "the shore is not dug, and the player is told why")
-	_check(actions.dig(who, [Vector3i(8, 1, 5)] as Array[Vector3i], 0.5).is_empty() and w.get_cell(8, 1, 5) == Mat.DIRT,
-		"dig itself (as flattening calls it) leaves the shore")
-	_check(not actions.dig_at(who, Vector3i(8, 3, 5), Vector3i.UP).is_empty() and w.get_cell(8, 3, 5) == Mat.AIR,
-		"the bank above the water's level is dug")
+	_check(actions.water_holds(Vector3i(12, 1, 5)) and actions.dig_at(who, Vector3i(12, 1, 5), Vector3i(1, 0, 0)).is_empty()
+		and w.get_cell(12, 1, 5) == Mat.DIRT and who.said.has(Lang.t("[water_would_flood_too_far]")),
+		"a wall between the water and a hollow bigger than FLOOD_MOST is not dug, and the player is told why")
+	_check(actions.dig(who, [Vector3i(12, 1, 5)] as Array[Vector3i], 0.5).is_empty() and w.get_cell(12, 1, 5) == Mat.DIRT,
+		"dig itself (as flattening calls it) leaves it")
 
 
 ## An empty hand drinks at the water in front, an empty waterskin is filled there, a

@@ -2789,7 +2789,7 @@
 
 # src/shared/game/actions_dig.gd
 "[trees_are_chopped_with_an]": "Les arbres s'abattent à la hache"
-"[water_holds_this_ground]": "L'eau s'appuie ici : pas de creusage sous l'eau ni sur la rive"
+"[water_would_flood_too_far]": "L'eau inonderait trop loin ici : le creux derrière est trop grand"
 "[broke]": "Cassé : %s"
 "[spores_in_the_eyes]": "Des spores de vesse-de-loup dans les yeux : tout se brouille"
 

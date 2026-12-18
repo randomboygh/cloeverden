@@ -13,6 +13,7 @@
   icon: message_bottle
   washes_up: 0.0006
   washed_days: 6
+  glint: 3
   opens_to: {glass_bottle: 1, traveller_note: 1, treasure_map: 1}
 - id: glass_bottle
   title: "[resources.items.glass_bottle]"

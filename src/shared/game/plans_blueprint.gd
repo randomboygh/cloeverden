@@ -968,8 +968,8 @@ func _dig_out(actions, who, c: Vector3i, keep := false) -> Dictionary:
 			changed.emit([c], "")
 		return {}
 	if actions.water_holds(c):
-		# Water has no physics yet: the ground it leans on stays (WorldActions.water_holds).
-		who.nag("water", "[water_holds_this_ground]")
+		# Digging it would flood a hollow too big (WorldActions.water_holds, flood_cells): it stays.
+		who.nag("water", "[water_would_flood_too_far]")
 		if not keep:
 			cells.erase(c)
 			changed.emit([c], "")
