@@ -210,7 +210,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
   `[you_need_the_tool_of_this_work]`), pays its stamina and the tool's wear at each of the lead's swings and
   learns the work's skill (at a station: the craft by the second); `helped` → `Protocol.CREW_SWING` swings its
-  figure along (`reach` at a station). The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
+  figure along (`reach` at a station); the others see a helper's moves with the flag `Protocol.HELPING`, so its
+  axe's blows shake the tree but leave the way it falls on screen to the lead's (`TreeHits.hit` `leads`), as the
+  server fells it away from the lead and drops its logs that way. The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
   `SPARING`), by any work of the helper's own (a request of `PACED`), when the lead stops for `LINGER`
   seconds, the helper goes out of reach, puts the tool away or tires. `PlayerLink` tells each player what they
   may join and do (`Protocol.CREW`, `joinable`); on the client `src/client/game/crew.gd` keeps it and

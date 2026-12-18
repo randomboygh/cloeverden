@@ -433,9 +433,11 @@ func _process(delta: float) -> void:
 			one.work_n = e[11]
 			if str(e[9]) != "":
 				f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
-				# Their axe on a tree: it shudders and drops leaves as the blade meets it.
+				# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's
+				# blow does not turn the way it falls: the server fells it away from the lead.
 				if str(e[9]) == "chop" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
-					game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at)
+					var helping: bool = e.size() > 24 and e[24] is bool and e[24]
+					game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at, not helping)
 				# Their hands at a tree's trunk: it sways and drops what it had (backlog 2г.2).
 				if str(e[9]) == "reach" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
 					game.effects.tree_shaken(e[12], float(e[10]) * TreeHits.STRIKE, at)

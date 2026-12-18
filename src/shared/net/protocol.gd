@@ -465,12 +465,14 @@ const PERSON := "person"
 ## SWIMMING, ON_GROUND), work kind, work length, work count, work at, where the float of
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
-## is up (flag KITE_UP)], …].
+## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
+## blows do not decide the way a tree falls (TreeHits.fall), the lead's do], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
 const ON_GROUND := 4
 const KITE_UP := 8
+const HELPING := 16
 ## Another player went out of the zone or the world: [id].
 const PERSON_GONE := "person_gone"
 ## A line of chat heard: [id of who said it (0 the server), their name, the text, said
