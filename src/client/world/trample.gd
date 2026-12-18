@@ -231,6 +231,25 @@ func part(at: Vector3, heading: Vector2, radius: float) -> void:
 	_fresh = true
 
 
+## Which way and how far (0..1 of the full drift) what floats at `at` (on the surface) is parted now: the
+## twin of trodden(p, true) in grass.gdshader, for a floating thing drawn apart from the grass (a floating
+## lantern, GardenDecor) to glide aside with the water lilies round it. Zero off the map or at another level.
+func parted_at(at: Vector3) -> Vector2:
+	var t := Vector2i(floori(at.x * TEXELS), floori(at.z * TEXELS))
+	if t.x < _window.x or t.y < _window.y or t.x >= _window.x + MAP or t.y >= _window.y + MAP:
+		return Vector2.ZERO
+	var was := image.get_pixelv(Vector2i(posmod(t.x, MAP), posmod(t.y, MAP)))
+	if was.a < 0.5:
+		return Vector2.ZERO
+	var d := fposmod(at.y / WorldData.CELL - roundf(was.b * 255.0) + 128.0, 256.0) - 128.0
+	var age := _age(was)
+	if absf(d) > 0.6 or age >= LIFE:
+		return Vector2.ZERO
+	var g := roundi(was.g * 255.0)
+	var angle := float(g % DIRS) * TAU / DIRS
+	return Vector2(cos(angle), sin(angle)) * float(g / DIRS) / 3.0 * parted(age)
+
+
 ## How far out (0..1) a pad parted `age` seconds ago is: gliding aside over PART_IN,
 ## out for HOLD, gliding back until LIFE, easing at both ends (trodden in grass.gdshader).
 static func parted(age: float) -> float:

@@ -3,7 +3,7 @@ extends RefCounted
 ## swing with the wind and ring softly near the player, the harder it blows the more often (a short "wind_chime"
 ## sound, no loop), and the sundials (an item's `sundial`), whose shadow turns with the sun and lengthens as it goes
 ## down, none at night or under thick clouds; and the lights floating on water (an item's `floats`: a floating
-## lantern), which bob on its waves; and the banners' cloths (an item's `banner`, BannerModel), blown out downwind
+## lantern), which bob on its waves and glide apart before a boat or a swimmer as the water lilies do; and the banners' cloths (an item's `banner`, BannerModel), blown out downwind
 ## from their poles and waving the faster the harder it blows. Their models are drawn apart from the thing's (VoxelProps.of_item:
 ## `<model>_swing`, `<model>_shadow`, tools/art/voxel_garden_art.gd) and put on its node. Owned by Props, which
 ## tells it of the things as they come and go.
@@ -47,6 +47,9 @@ const THICK_CLOUDS := 0.85
 const BOB := 1.0 / 16.0
 const BOB_SPEED := 1.6
 const BOB_WIND := 0.8
+## How far a floating light drifts aside where a boat or a swimmer parted the water at full strength, world units:
+## as far as a water lily (PART_TEXELS / TEXELS in grass.gdshader), read from the same map (Trample.parted_at).
+const FLOAT_PART := 12.0 / 16.0
 ## Where a banner's cloth's first column and top row start from where it hangs (its item's `banner_hoist`).
 const CLOTH_SHIFT := Vector3(1.0, -1.0, -0.5)
 ## The winds over which a banner waves as in a breeze and as in a gale (BannerModel's strengths: in still air it
@@ -79,7 +82,7 @@ var _dials := {}
 ## The banners set down, by cell: {pivot, frames (BannerModel's meshes [strength][phase]), shown (the mesh shown),
 ## way (the angle it blows to now), phase, out (the angle straight out of the wall a flag on a wall is on, else NAN)}.
 var _banners := {}
-## The lights floating on water, by cell: {node, rest (where it stands still), off (its last bob)}.
+## The lights floating on water, by cell: {node, rest (where it stands still), off (its last bob and drift aside).}
 var _floats := {}
 var _last := -1.0
 
@@ -107,7 +110,12 @@ func add(e: Dictionary, node: MeshInstance3D) -> void:
 
 ## Light `e` that floats (Placed.floats_light), drawn as `node` standing still, was set down: it bobs on the water.
 func add_float(e: Dictionary, node: MeshInstance3D) -> void:
-	_floats[e.cell] = {"node": node, "rest": node.position, "off": 0.0}
+	_floats[e.cell] = {"node": node, "rest": node.position, "off": Vector3.ZERO}
+
+
+## How far floating light at `cell` is off where it stands now (its bob and drift aside); zero for another thing.
+func float_off(cell: Vector3i) -> Vector3:
+	return _floats[cell].off if _floats.has(cell) else Vector3.ZERO
 
 
 ## The thing at `cell` was taken away.
@@ -233,17 +241,24 @@ func _wave(b: Dictionary, cell: Vector3i, t: float, delta: float, clock) -> void
 		b.shown = shown
 
 
-## Bobs floating light `f` (add_float) on the water, a little more in a wind; not while the build mode carries it
-## off its place (Props.hold_at), where it is left as it is held.
+## Bobs floating light `f` (add_float) on the water, a little more in a wind, and glides it aside where a boat or a
+## swimmer parts the water (Trample.parted_at, as the lilies round it), its flame with it; not while the build mode
+## carries it off its place (Props.hold_at), where it is left as it is held.
 func _bob(f: Dictionary, cell: Vector3i, t: float, clock) -> void:
 	var node: MeshInstance3D = f.node
-	if not node.position.is_equal_approx(f.rest + Vector3(0.0, f.off, 0.0)):
+	if not node.position.is_equal_approx(f.rest + f.off):
 		if node.position.is_equal_approx(f.rest):
-			f.off = 0.0
+			f.off = Vector3.ZERO
 		return
 	var blow: float = clampf(clock.storm_wind, 0.0, 2.0)
-	f.off = sin(t * BOB_SPEED + cell.x * 0.9 + cell.z * 1.7) * BOB * (1.0 + BOB_WIND * blow)
-	node.position = f.rest + Vector3(0.0, f.off, 0.0)
+	var bob := sin(t * BOB_SPEED + cell.x * 0.9 + cell.z * 1.7) * BOB * (1.0 + BOB_WIND * blow)
+	var tracks = game.get("tracks")
+	var aside: Vector2 = tracks.trample.parted_at(f.rest) * FLOAT_PART if tracks != null and tracks.trample != null else Vector2.ZERO
+	var was: Vector3 = f.off
+	f.off = Vector3(aside.x, bob, aside.y)
+	node.position = f.rest + f.off
+	if aside != Vector2(was.x, was.z):
+		props.shift_lamp(cell, Vector3(aside.x, 0.0, aside.y))
 
 
 ## Leans chime tubes `pivot` away from the wind and swings them about that, the more the harder it blows.
