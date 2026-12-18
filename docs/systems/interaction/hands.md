@@ -65,7 +65,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   reaping leave them; bare hands or a hoe weed them (`can_weed`, `weed`, the action button's «weed», `weeds_with`; a ripe
   crop is reaped first): the grown ones give their `gives` (pulled weeds: compost at the bin, fibre by hand), the young ones
   nothing; Foliage draws
-  two or three cards of their frame between the crop's rows (`_weeds`, `WEED_SPOTS`); only its frame up to the eaves is solid (`GREENHOUSE_SOLID`), a body inside is roofed
+  two or three cards of their frame between the crop's rows (`_weeds`, `WEED_SPOTS`); only its frame up to the eaves and standing on the ground is solid (`GREENHOUSE_SOLID`; the doorway, two whole cells wide, is walked through under its lintel), a body inside is roofed
   (`Character._roofed`); the client roofs its columns on the roof map (`RoofMap.cover`, no snow or rain there) and draws its
   panes as glass (`VoxelModel.glass`, PNG alpha `GLASS_ALPHA`, face flag `GLASS_VOXEL`: world.gdshader keeps `GLASS_SHOWN` of
   their texels in a fixed pattern of the picture's pixels and none in the sun's shadow); `front_farm` / `farm_in_front` — the same with the action
