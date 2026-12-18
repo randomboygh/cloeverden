@@ -98,6 +98,11 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   river through land more than ten levels over its bed (a range's crest at a river's head, a plateau) runs in a
   canyon instead: its walls stay sheer and the land beyond keeps its height (dug into a valley, it left the
   walls standing as a stone ridge two columns thick).
+- With the setting `banks` 1 (new worlds; 0 — old ones) a river's water stays a level deep for `bank_shallow`
+  cells in from its bank before its bed sinks (a player wades there; at the sea's level, where the water is
+  flush with its cell, the bank's slope is the wading strip), the bank beside the water lies at the water's
+  level (not a level over it) and the valley beyond rises a level every `bank_run` columns, not every column:
+  a player panning gold walks down to the water instead of stepping off a ledge into a deep channel.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
   hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
   tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
@@ -120,6 +125,19 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   is over `CLAY_SOIL`; a wooded mountainside shows scree where the steep noise is over `STEEP_STONE` and
   stone over `STEEP_ROCK`. The woods' darker grass is their `tints` (every world). Test
   `generation_test._test_grounds`.
+- With the setting `islands` 1 (new worlds; 0 — old ones; the user's picks 2026-12-17) rare groups of one to three far
+  islands rise out of the open sea (`_lattice_row`, `_island_at`, `_find_islands`, cached in `islands` by square): one
+  square of `ISLAND_GRID` cells in `1 / ISLAND_CHANCE` holds a group, its middle at least `ISLAND_OFFSHORE` cells from
+  any land of the continent noise (checked on `ISLAND_RINGS` rings), each island a stretched, wobbling ellipse
+  `ISLAND_REACH` cells across that rises from the sea floor by `ISLAND_STEEP` and replaces the coast value where it is
+  higher (no rivers or lakes on it). The window keeps `island` per column: `ISLE_REEF` in the shallows round it,
+  `ISLE_LAND` + the share toward its middle on its land (lifted up to `ISLAND_RISE` levels inland, no swamp). Its biome
+  is the record with `where: island` by warmth (temperate pines, tropical palms on white sand, cold scree); from
+  `ISLAND_ROCK` of the way in a stony knoll of one to four levels (`ISLE_ROCK`, by the shape and hills noise) whose
+  stone holds the rare ores by their `island_veins` share, `ISLAND_ORE_EASE` points easier than the ore noise elsewhere
+  (`Mat.island_vein_at`, `world_gen._isle_vein`). Warm reef shallows (`ISLAND_REEF_WARM`, at most `ISLAND_REEF_DEEP`
+  levels down) get the `coral` role material on their floor, raised to `ISLAND_REEF_TOP` below the sea, on which the
+  coral plants grow (`grows: seafloor`, [world-data.md](world-data.md)). Test `generation_test._test_islands`.
 - A body walks out of whatever it falls into (it climbs one level, `tools/escape_map.gd` checks a patch):
   ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a

@@ -521,6 +521,9 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		return
 	if look_way != Vector2.ZERO:
 		facing = SpriteSheet.direction_of(look_way)
+	elif body.skate > 0.0 and body.glide.length() > body.SKATE_CARVE_FROM:
+		# Skating fast: turned the way the glide carves (Body._carve), not snapped to the stick.
+		facing = SpriteSheet.direction_of(body.glide)
 	elif dir.length() > 0.1:
 		facing = SpriteSheet.direction_of(dir)
 	if work_kind != "":

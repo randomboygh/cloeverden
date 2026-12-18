@@ -154,9 +154,11 @@ func apply() -> void:
 	if sky != null:
 		sky.set_shadow_map(sun_map())
 	game.controls.show_help = values.show_help
+	game.controls.action_hints = values.action_hints
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())
 	RenderingServer.global_shader_parameter_set("layer_line", float(layer_line()))
+	RenderingServer.global_shader_parameter_set("layer_back", float(layer_back()))
 	var view = game.view
 	if view != null and view.target_height != PixelView.TARGET_HEIGHT / pixel_size():
 		view.target_height = PixelView.TARGET_HEIGHT / pixel_size()

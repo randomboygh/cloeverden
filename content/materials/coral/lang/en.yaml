@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/coral/bundle.yaml
+"[materials.coral.bundle]": "Corals"
+
+# content/materials/coral/data/guide.yaml
+"[materials.guide.far_islands]": "Far islands"
+"[materials.guide.far_islands.about]": "Far out in the open sea, out of sight of the coast, small islands lie by ones, twos and threes. On a warm sea palms grow there and a reef of corals lies round them; in the cold they are bare and rocky. In the rock in the middle of an island gold, silver and platinum are found more often. Corals are broken off by hand from a boat or swimming over them."
+
+# content/materials/coral/data/items.yaml
+"[materials.items.coral]": "Piece of coral"
+"[materials.items.coral.about]": "A branch of coral broken off a reef round a far island. Strung into beads or set on a table."
+"[materials.items.coral_beads]": "Coral beads"
+"[materials.items.coral_beads.about]": "Six pieces of coral on a cord. Worn for their looks."
+"[materials.items.coral_pendant]": "Coral pendant"
+"[materials.items.coral_pendant.about]": "A piece of coral on a cord. Worn for its looks."
+"[materials.items.table_coral]": "Coral on a stand"
+"[materials.items.table_coral.about]": "A branch of coral on a wooden stand. Set on a table for its looks."
+
+# content/materials/coral/data/materials.yaml
+"[materials.materials.reef]": "Reef"
+
+# content/materials/coral/data/plants.yaml
+"[materials.plants.coral]": "Coral"
+
+# content/materials/coral/data/recipes.yaml
+"[materials.recipes.coral_beads]": "Coral beads"
+"[materials.recipes.coral_pendant]": "Coral pendant"
+"[materials.recipes.table_coral]": "Coral on a stand"

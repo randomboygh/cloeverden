@@ -80,6 +80,7 @@ func update(delta: float) -> void:
 	vitals.swim_effort = skills.effort("swim")
 	body.vessel = vessel_pace()
 	body.windage = windage()
+	body.hull = hull()
 	# Swimming somewhere, or rowing, is the work of the skill of swimming.
 	if (body.swimming or riding != "") and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("swim", delta)

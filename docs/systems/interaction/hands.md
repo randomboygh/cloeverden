@@ -39,7 +39,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   on it, a can and rain wet it like a bed, the crop keeps `WILD_QUALITY` (0.5) of its seed's quality, and when
   its sprout first grows on only `WILD_SPROUTS` (0.3) come up (`wild_sprouts`), the rest are lost; reaped or
   in winter its record goes; a crop's `grows` says where its seeds go (`sown_on`, `_sow_fits`; the seeds of every
-  wild plant, 2026-12-16: the wild plant's `finds` give `<plant>_seeds`, sown into `sown_<plant>` whose four stages
+  wild plant but the corals (`grows: seafloor`, animals: never sown), 2026-12-16: the wild plant's `finds` give `<plant>_seeds`, sown into `sown_<plant>` whose four stages
   `tools/make_sown_art.gd` draws from the wild plant's picture): `water` on the surface of still water no deeper than
   its `water_depth` (`float_spot`: not the sea's or a river's; a water lily), `bare` on open ground other than grass
   and a bed (`bare_spot`: sand, stone; a cactus), both never watered, always wet and always coming up (`dry_crop`),
@@ -58,7 +58,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   on any of them reaps all four for the giant's own `gives` (`giant_on`, `reap`); a ripe crop watered by a can or by the rain (`_grow_beds` gathers the rained-on beds, `cross(null, …)`) beside a ripe crop it crosses with (a plant's `crosses`, read both ways into `Plants.CROSSES`: the sown flowers' seven colours, backlog 2г item 32) rolls the pair's `chance` once a bed a day (`cross`: by the cell, the other's and the day, up to twice with the whole farming skill, `CROSS_SKILL`; `_crossed` keeps the day), and a win puts a sprout of the cross on a free bed of the eight round either (`cross_spot`), else its seeds (`cross_seed`) on the ground between the two, with (to the one watering) the line `[flowers_crossed_sprout]` or `[flowers_crossed_seed]`; the first seeds of such a crop in the bag open the book's article `crossing` (Notice); a greenhouse (an item with `greenhouse`, "Tools" `greenhouse/`, 4×4, set down over beds and taken back like a tent)
   keeps its square's crops through the winter: `under_glass` (`Placed.greenhouse_over`, by the role `greenhouses` of its index) is
   its `greenhouse` share of the pace in winter (sowing there is allowed), its `greenhouse_warm` in the warm seasons, and
-  rain does not wet those beds; only its frame up to the eaves is solid (`GREENHOUSE_SOLID`), a body inside is roofed
+  rain does not wet those beds; weeds (ideas 2г item 33, the plant of kind `weed`, `Plants.WEED`, "Plants" `weeds/`) come up by
+  themselves on a bed, sown or not, at their `sprouts` a day in the warm seasons (`under_glass` of it under a greenhouse;
+  the rule `Rules.weeds` turns it off), the record's ninth field the days they have grown (`weeds_of`, `_set_weeds`,
+  `_grow_weeds`), and slow its crop by their stage down to their `slows` (`weed_pace`); winter takes them, sowing and
+  reaping leave them; bare hands or a hoe weed them (`can_weed`, `weed`, the action button's «weed», `weeds_with`; a ripe
+  crop is reaped first): the grown ones give their `gives` (pulled weeds: compost at the bin, fibre by hand), the young ones
+  nothing; Foliage draws
+  two or three cards of their frame between the crop's rows (`_weeds`, `WEED_SPOTS`); only its frame up to the eaves is solid (`GREENHOUSE_SOLID`), a body inside is roofed
   (`Character._roofed`); the client roofs its columns on the roof map (`RoofMap.cover`, no snow or rain there) and draws its
   panes as glass (`VoxelModel.glass`, PNG alpha `GLASS_ALPHA`, face flag `GLASS_VOXEL`: world.gdshader keeps `GLASS_SHOWN` of
   their texels in a fixed pattern of the picture's pixels and none in the sun's shadow); `front_farm` / `farm_in_front` — the same with the action
@@ -124,21 +131,23 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   tool of class `net` in the hand, or a tap anywhere with it (`dig_at`, toward the cell), swings the net
   (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
   in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
-  into the bag as that item and leaves the world (`Wildlife.take`); with none, a sweep over what is in front
+  into the bag as that item and leaves the world (`Wildlife.take`) not at the swing's start but as the net reaches it,
+  `NET_REACHES` (half) of the swing later (`step_nets`, a session step; the bag is checked then); with none, a sweep over what is in front
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
-  action button facing open water (`launch_spot`: the water column ahead within `LAUNCH_REACH`, the whole
-  hull `Body.HULL` on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
+  action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
+  hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
   the water — leaves the bag and floats (`Vessels`), the character sits in it and rows (`Character.riding`,
   `vessel`, `seat` 0; `front_kind` «launch»); facing a vessel with a free seat (the item's `seats`,
   `Vessels.seats`) — «board»: the first rows, the others ride (seat 1, `seat_at` — behind the rower); a launch,
   a boarding and a step ashore take the item's `board_swing` seconds; `step_boats` — a step of the session: the vessel
   follows the rower; once per `BOATS_EVERY` the seats are put in order (the rower left — the second starts
   rowing, no vessel — into the water), and from frozen water — to the nearest shore within `ASHORE_ROUND`;
-  facing the shore (`ashore_spot`) — «ashore», the vessel stays at the shore; a touch of an empty vessel
+  facing the shore (`ashore_spot`: ground `ASHORE_PAST` beyond the hull's edge that way, `Body.hull_reach`) — «ashore», the vessel stays at the shore;
+  a vessel is near (`Vessels.near`: boarding, a launch beside another) by the distance to its hull's edge; a touch of an empty vessel
   within `TAKE_REACH` — back into the bag (`take_vessel`, the request `vessel_take`); death leaves the vessel
   on the water; the vessels of the save are told one by one as they are put back (`Vessels.from_list` emits
   `changed`: in single player the client's link took the whole list before the save was read, and the moored
@@ -158,8 +167,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   waves spread in a wedge along the way it went (`Boats._trail`, `WaterEffects.boat_wakes`, `water.gdshader`
   `boat_waves`); the jump button afloat (`Character.jump_off` on the client, the request
   `vessel_jump`, `jump_off`, answer 3 of the backlog) leaps off onto the shore near (`jump_spot`: ahead as
-  `ashore_spot`, else dry ground or the shallows within `JUMP_SHORE` columns, `_wade_at`) or into open water
-  `JUMP_OUT` cells off, the vessel left moored; the client draws the move as a leap (`Player.leap_from`);
+  `ashore_spot`, else dry ground or the shallows within `JUMP_SHORE` columns round the hull, `_wade_at`) or into open water
+  `JUMP_OUT` cells past the hull's edge, the vessel left moored; the client draws the move as a leap (`Player.leap_from`);
   currents, answer 5А: `_feel_flow` in `step_boats` gives a body in water or on a vessel the river's current
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY`, within `DRIFT_CHUNKS` chunks of the players, sinks what lies over
@@ -203,7 +212,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
   `[you_need_the_tool_of_this_work]`), pays its stamina and the tool's wear at each of the lead's swings and
   learns the work's skill (at a station: the craft by the second); `helped` → `Protocol.CREW_SWING` swings its
-  figure along (`reach` at a station). The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
+  figure along (`reach` at a station); the others see a helper's moves with the flag `Protocol.HELPING`, so its
+  axe's blows shake the tree but leave the way it falls on screen to the lead's (`TreeHits.hit` `leads`), as the
+  server fells it away from the lead and drops its logs that way. The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
   `SPARING`), by any work of the helper's own (a request of `PACED`), when the lead stops for `LINGER`
   seconds, the helper goes out of reach, puts the tool away or tires. `PlayerLink` tells each player what they
   may join and do (`Protocol.CREW`, `joinable`); on the client `src/client/game/crew.gd` keeps it and

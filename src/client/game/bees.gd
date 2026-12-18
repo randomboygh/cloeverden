@@ -1,6 +1,6 @@
 extends RefCounted
 ## The bees of the hives (decision 210, backlog 2в.11; Hives): by day outside winter, out of
-## the rain, a cloud of bees whirls before the entrance of each settled hive near the player
+## the rain, a cloud of bees drifts slowly before the entrance of each settled hive near the player
 ## and a few fly off to the flowers round it (the clumps Grass.flower_clump finds within
 ## FLOWER_REACH cells), linger there and come back. Pixels only, no animals of the game: one
 ## MultiMesh of upright dots in the particles' material for every bee drawn, placed each frame
@@ -29,12 +29,17 @@ const FLOWER_SPOTS := 6
 ## The cloud's size round the entrance (world units across, up).
 const CLOUD_WIDE := 0.32
 const CLOUD_HIGH := 0.22
-## A flight to a flower: seconds out, at the flower and back.
-const TRIP := 9.0
+## How fast the cloud before an entrance drifts (radians a second: a slow, lazy whirl).
+const CLOUD_PACE := 0.9
+## A flight to a flower: the whole trip in seconds, and the parts of it spent on the way out
+## (up to OUT) and at the flower (up to BACK); the rest is the way home.
+const TRIP := 20.0
+const OUT := 0.3
+const BACK := 0.7
 ## Daylight under which the bees are home; rain over which they stay in.
 const DAY := 0.35
 const RAIN := 0.3
-## The colours of a bee's pixel: its yellow and its dark band, flickering as it flies.
+## The colours of the bees' pixels: their yellow and the dark of their bands.
 const YELLOW := Color(0.95, 0.74, 0.2)
 const DARK := Color(0.22, 0.16, 0.08)
 ## Seconds between two looks at which hives are near and settled.
@@ -51,8 +56,8 @@ var _out: Array = []
 var _look := 0.0
 var _hum := 0.0
 var _node: MultiMeshInstance3D
-## The time of the last frame drawn (seconds).
-var _last := -1.0
+## The bees' own clock (seconds of game time: it follows the game's pace and stops with it).
+var _t := 0.0
 var _mat: ShaderMaterial
 
 
@@ -77,9 +82,9 @@ func remove(cell: Vector3i) -> void:
 func update() -> void:
 	if _hives.is_empty() and _out.is_empty():
 		return
-	var now := Time.get_ticks_msec() / 1000.0
-	var delta := 0.0 if _last < 0.0 else minf(now - _last, 0.5)
-	_last = now
+	var delta := minf(game.world_root.get_process_delta_time(), 0.5)
+	_t += delta
+	var now := _t
 	_look -= delta
 	if _look <= 0.0:
 		_look = LOOK_EVERY
@@ -152,8 +157,9 @@ func _flowers(e: Dictionary) -> Array:
 	return spots
 
 
-## Every bee out at time `t`: the cloud whirling before each entrance, the flyers on their way
-## to a flower, at it, or back.
+## Every bee out at time `t`: the cloud drifting lazily before each entrance, the flyers on their
+## way to a flower, at it, or back. Each flyer takes its flower from the same trip count as its
+## phase, so it never jumps to another flower halfway.
 func _draw(t: float) -> void:
 	_ensure()
 	var mm := _node.multimesh
@@ -169,37 +175,44 @@ func _draw(t: float) -> void:
 		var seed := float(e.cell.x * 7 + e.cell.z * 13)
 		for k in CLOUD:
 			var s := seed + k * 1.7
-			var p := door + Vector3(sin(t * 2.3 + s) * CLOUD_WIDE * (0.5 + 0.5 * sin(s)),
-				absf(sin(t * 1.7 + s * 0.6)) * CLOUD_HIGH,
-				cos(t * 2.9 + s * 1.3) * CLOUD_WIDE * 0.6)
-			_put(mm, i, p, t, s)
+			var p := door + Vector3(sin(t * CLOUD_PACE * (0.8 + 0.3 * sin(s)) + s) * CLOUD_WIDE * (0.5 + 0.5 * sin(s)),
+				(0.5 + 0.5 * sin(t * CLOUD_PACE * 0.7 + s * 0.6)) * CLOUD_HIGH,
+				cos(t * CLOUD_PACE * 1.2 + s * 1.3) * CLOUD_WIDE * 0.6)
+			_put(mm, i, p, s)
 			i += 1
 		for k in FLYERS:
 			var s := seed + 31.0 + k * 5.3
-			var phase := fposmod(t / TRIP + float(k) / FLYERS + s * 0.01, 1.0)
-			var spot: Vector3 = spots[(k + int(t / TRIP)) % spots.size()]
+			var trip := t / TRIP + float(k) / FLYERS + fposmod(s * 0.01, 1.0)
+			var phase := trip - floorf(trip)
+			var spot: Vector3 = spots[(k + int(floorf(trip))) % spots.size()]
 			var p: Vector3
-			if phase < 0.35:
-				p = _fly(door, spot, phase / 0.35, s, t)
-			elif phase < 0.6:
-				p = spot + Vector3(sin(t * 3.1 + s) * 0.12, absf(sin(t * 2.2 + s)) * 0.08, cos(t * 2.7 + s) * 0.12)
+			if phase < OUT:
+				p = _fly(door, spot, phase / OUT, s, t)
+			elif phase < BACK:
+				# At the flower: a slow hover from one blossom of the clump to the next and back.
+				var f := (phase - OUT) / (BACK - OUT)
+				var a := s + floorf(f * 2.0) * 2.1
+				var g := smoothstep(0.0, 1.0, fposmod(f * 2.0, 1.0))
+				var hop := Vector3(cos(a), 0.0, sin(a)).lerp(Vector3(cos(a + 2.1), 0.0, sin(a + 2.1)), g) * 0.12
+				p = spot + hop + Vector3(0.0, 0.03 + 0.03 * sin(t * 1.5 + s), 0.0)
 			else:
-				p = _fly(spot, door, (phase - 0.6) / 0.4, s, t)
-			_put(mm, i, p, t, s)
+				p = _fly(spot, door, (phase - BACK) / (1.0 - BACK), s, t)
+			_put(mm, i, p, s)
 			i += 1
 
 
-## A bee between `a` and `b`, `f` of the way: a low arc with a wobble.
+## A bee between `a` and `b`, `f` of the way: a low arc, easing off and in, with a gentle sway.
 static func _fly(a: Vector3, b: Vector3, f: float, s: float, t: float) -> Vector3:
-	var p := a.lerp(b, f)
-	p.y += sin(f * PI) * 0.45 + sin(t * 9.0 + s) * 0.03
-	p.x += sin(t * 5.0 + s * 2.0) * 0.05
+	var p := a.lerp(b, smoothstep(0.0, 1.0, f))
+	p.y += sin(f * PI) * 0.45 + sin(t * 2.0 + s) * 0.02
+	p.x += sin(t * 1.3 + s * 2.0) * 0.03
 	return p
 
 
-func _put(mm: MultiMesh, i: int, p: Vector3, t: float, s: float) -> void:
+## Bee `s` at `p`, in its own steady colour (most yellow, some a darker amber): no blinking.
+func _put(mm: MultiMesh, i: int, p: Vector3, s: float) -> void:
 	mm.set_instance_transform(i, Transform3D(Basis(), p))
-	mm.set_instance_color(i, YELLOW if fposmod(t * 6.0 + s, 1.0) < 0.75 else DARK)
+	mm.set_instance_color(i, YELLOW if fposmod(s * 3.7, 1.0) < 0.7 else YELLOW.lerp(DARK, 0.4))
 	mm.set_instance_custom_data(i, Color(0.0, 0.0, 0.0, 0.0))
 
 

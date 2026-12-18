@@ -64,16 +64,18 @@ const CANYON := 4
 ## out of a hillside a level over its two opposite neighbours (see _hillsides); edges: 0 as
 ## before, 1 two climate biomes meet in a band of patches, not on a line (see edge_fray); grounds: 0
 ## as before, 1 the ground follows the biome more (moss in woods, clay by fresh water, stone on steep
-## mountainsides, see _cover_row). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
-## shores, hillsides, edges and grounds 0, what worlds
+## mountainsides, see _cover_row); islands: 0 as before, 1 rare islands far out in the open sea (see
+## ISLAND_GRID); banks: 0 as before, 1 rivers with shallows by low banks and gentle valleys (see
+## bank_shallow). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
+## shores, hillsides, edges, grounds, islands and banks 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
 const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
 	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0, "edges": 0, "grounds": 0}
+	"hillsides": 0, "edges": 0, "grounds": 0, "islands": 0, "banks": 0}
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides", "edges", "grounds"]
+	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "islands", "banks"]
 var size_scale: Array
 var water_share: Array
 ## Where the mountain noise starts and ends raising mountains.
@@ -183,6 +185,12 @@ var river_wet: float
 var river_mouth_wide: float
 var river_sink: float
 var river_deep: int
+## Banks 1: a river's water stays a level deep (wading, or a swimmer's depth at the sea's
+## level) for bank_shallow cells in from its bank before its bed sinks, the bank beside it
+## lies at the water's level, and its valley rises a level every bank_run columns, so a
+## player walks down to the water and into it instead of stepping off a ledge.
+var bank_shallow: float
+var bank_run: float
 ## Landscape 1: the lake noise runs this many times slower (fewer, bigger lakes), and
 ## the land dries away from water wet_fade_wide a step of 16 cells instead of 0.04, so
 ## the biomes round every lake and river are not rings of their own.
@@ -333,6 +341,49 @@ var pool_shore: float
 ## the distance from its rim), by how much its outline wobbles (a share of its reach),
 ## how deep its crater sinks under the rim and how near the coast a cone shrinks away.
 const VOLCANO_FREQ := 0.0003
+## Far islands (islands 1, see _island_at): each square of ISLAND_GRID cells holds a group of
+## one to ISLAND_MOST at most, with the chance ISLAND_CHANCE, where its middle lies ISLAND_OFFSHORE
+## cells or more out to sea (ISLAND_RINGS rings of the continent noise round its middle), the islands of a group up to ISLAND_SPREAD cells from it and
+## ISLAND_GROUP_SIZE times as big as one alone; an island reaches ISLAND_REACH cells from its
+## middle (its outline wobbling by ISLAND_WOBBLE of that, ISLAND_STRETCH times longer than wide
+## at most), and its land rises ISLAND_STEEP times as fast from its shore as a coast's; its sea
+## floor rises towards it from ISLAND_FADE cells out.
+const ISLAND_GRID := 640
+const ISLAND_CHANCE := 0.25
+const ISLAND_MOST := 3
+const ISLAND_OFFSHORE := 150.0
+const ISLAND_RINGS := 8
+const ISLAND_SPREAD := 75.0
+const ISLAND_GROUP_SIZE := 0.85
+const ISLAND_REACH := [16.0, 34.0]
+const ISLAND_WOBBLE := 0.3
+const ISLAND_STRETCH := 1.7
+const ISLAND_STEEP := 3.0
+const ISLAND_FADE := 40.0
+## What lay.island says of a column: none, the reef round an island (out to ISLAND_REEF cells
+## from its shore, where the sea is ISLAND_REEF_DEEP levels deep at most and the climate's warmth
+## ISLAND_REEF_WARM or more, its rubble (role coral, where the corals stand) in patches where the soil noise is over ISLAND_CORAL), or its
+## land, ISLE_LAND plus how far in from the shore in hundredths of the way to its middle. The land
+## rises ISLAND_RISE levels over the coast's, all of it by 40% of the way in; in from ISLAND_ROCK of
+## the way a knoll of rock rises a level more each ISLAND_ROCK_STEP, its ore ISLAND_ORE_EASE more
+## often than in other rock, its ores by `island_veins`.
+const ISLE_NONE := 0
+const ISLE_REEF := 1
+const ISLE_LAND := 2
+const ISLAND_RISE := 4.0
+const ISLAND_REEF := 14.0
+const ISLAND_REEF_DEEP := 6
+## How deep under the water a reef's corals stand.
+const ISLAND_REEF_TOP := 2
+const ISLAND_REEF_WARM := 0.5
+const ISLAND_CORAL := -0.15
+const ISLAND_ROCK := 0.6
+## lay.island of the rock (see ISLAND_ROCK).
+const ISLE_ROCK := ISLE_LAND + 60
+const ISLAND_ROCK_STEP := 0.15
+## How much the way in to the rock wobbles (a share of the way, by the shape noise).
+const ISLAND_ROCK_WOBBLE := 0.18
+const ISLAND_ORE_EASE := 18
 const CONE_GRID := 128
 const CONE_INSIDE := 0.06
 const CONE_POWER := 1.3
@@ -422,6 +473,8 @@ var edge_grid := -1
 ## The cones of volcanic land by grid square (see _cone_at): [x, z, rise, reach,
 ## crater share], or [] for a square without one.
 var cones := {}
+## The far islands by grid square (see _find_islands), [] for a square without them.
+var islands := {}
 ## The slow noises sampled on the lattice: continents, rivers (along its zero lines)
 ## and lakes (over its high spots).
 var n_land: FastNoiseLite

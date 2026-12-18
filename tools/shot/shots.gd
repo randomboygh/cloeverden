@@ -1388,6 +1388,10 @@ const SHOTS := {
 	# same four as they are beside it (places.giant_beds).
 	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:peas", "plants:sunflower"]},
+	# Weeds on beds (ideas 2г item 33): an empty bed, carrot, turnip, peas and pumpkin, rows of none, a sprout, a
+	# rosette and grown weeds (places.weed_beds).
+	"weed-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"weed_beds": ["", "plants:carrot", "plants:turnip", "plants:peas", "plants:sunflower"]},
 	"sown-beds-near": {"time": 0.42, "season": 1, "weather": "clear", "sown_beds": true, "hud": false, "pan": -12, "settings": {"pixel_scale": 4}},
 	"orchard-autumn": {"time": 0.42, "season": 2, "orchard": true},
 	"orchard-winter": {"time": 0.42, "season": 3, "orchard": true},
@@ -1574,6 +1578,13 @@ const SHOTS := {
 	"skates-glide": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:skates"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"walk": 1.0, "walk_way": [0, 1], "walk_stop": 40, "frames_every": 100, "frames_ms": 0, "settings": {"pixel_scale": 4}},
+	# Carving on skates (Body._carve): sped up southwards, then pushed east and back north, the glide swings round
+	# in arcs and the figure turns with it.
+	"skates-carve": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:skates"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"walk": 1.0, "walk_way": [1, 0], "walk_turns": [[20, 0, 1], [45, -1, 0], [75, 0, -1]], "walk_stop": 105,
+		"rink": [6, 6, 30, 26], "clear_trees": [-8, -8, 32, 28],
+		"cam_hold": [11, 9], "frames_every": 150, "frames_ms": 0, "settings": {"pixel_scale": 2}},
 	"skates-boots": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"walk": 1.0, "walk_way": [0, 1], "walk_stop": 40, "frames_every": 100, "frames_ms": 0, "settings": {"pixel_scale": 4}},
@@ -1676,7 +1687,7 @@ const SHOTS := {
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:sundial", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	"chime-swing": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.7, "put": [["tools:wind_chime", [0.0, -1.0]]], "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
-		"frames_every": 90, "frames_ms": 0},
+		"frames_every": 120, "frames_ms": 0},
 	# Team banners (tools/banner): three banners blowing out with a fresh wind to the east, the workbench's plain one and
 	# two painted; grass hidden. `banners-calm` drooping in still air, `banners-south` and `banners-west` blowing those ways, `banners-gale` stretched out flapping in a gale;
 	# `banner-wave` frames for a GIF of a cloth waving in a breeze (run with --fixed-fps 30).
@@ -1713,7 +1724,7 @@ const SHOTS := {
 		"wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8], "mine_land": [0.0, -3.0], "put": [["tools:banner", [-1.0, -3.0]]]},
 	"banner-wave": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
 		"settings": {"pixel_scale": 4}, "zoom": 3.0, "wind": 0.0, "gust": 0.6, "find_margin": 7, "clear_trees": [-12, -12, 12, 8],
-		"put": [["tools:banner", [-1.0, -1.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}]], "frames_every": 40, "frames_ms": 0},
+		"put": [["tools:banner", [-1.0, -1.0], {"text": "plants:dye_blue,plants:dye_yellow;222222222222222222222222222222222222222662222222222226255262222222222255552222222222655555562222222265555556222222222255552222222222262552622222222222266222222222222222222222222222222222222222"}]], "frames_every": 120, "frames_ms": 0},
 	# Training (tools/training): straw targets with arrows and sling stones stuck in them and a straw dummy beside the
 	# player; grass hidden. `training-turned`: the same seen from the east (turned targets).
 	"training": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
@@ -1752,7 +1763,7 @@ const SHOTS := {
 	# tugs it about, then the wind drops and it falls.
 	"kite-fly": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hud": false,
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 0.0, "hands": {"tool": "tools:kite", "facing": "n", "launch": true},
-		"frames_every": 330, "frames_ms": 0, "gusts": [[30, 0.45], [140, 1.5], [240, 0.0]]},
+		"frames_every": 660, "frames_ms": 0, "gusts": [[30, 0.45], [270, 1.5], [570, 0.0]]},
 	"kite-breeze": {"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true, "hud": false,
 		"settings": {"pixel_scale": 4}, "wind": -PI / 4, "gust": 0.45, "hands": {"tool": "tools:kite", "facing": "n", "launch": true}},
 	"kite-reeled": {"time": 0.42, "season": 1, "weather": "cloudy", "find": "meadow", "warm": true, "hud": true,
@@ -1852,6 +1863,11 @@ const SHOTS := {
 	# 3x3 brush, a pit dug with the shovel and berries knocked off a bush with the sword
 	# lying about, the cursor frame on what the action button digs next.
 	"work": {"time": 0.42, "season": 1, "touch": true, "work": true},
+	# The hint by the mouse pointer of what each button and the action key do (PointerWords): a tree too far, the
+	# grass beside the player (an axe can't dig it), an apple and a drum in the hands.
+	"pointer-hint-far": {"time": 0.42, "season": 1, "clearing": true, "hold": ["", "tools:stone_axe"], "settle": true, "pointer": [800, 480]},
+	"pointer-hint-grass": {"time": 0.42, "season": 1, "clearing": true, "hold": ["", "tools:stone_axe"], "settle": true, "pointer": [905, 548]},
+	"pointer-hint-things": {"time": 0.42, "season": 1, "clearing": true, "hold": ["plants:apple", "tools:drum"], "settle": true, "pointer": [905, 548]},
 	"work-pc": {"time": 0.42, "season": 1, "work": true},
 	# What the hands hold, by the spawn: an axe in the left hand chopping facing east, the
 	# same standing facing us with a stone block in the right hand, a shovel winding up

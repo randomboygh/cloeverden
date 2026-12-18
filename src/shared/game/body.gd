@@ -138,8 +138,12 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	if on_ice(p):
 		if skate > 0.0:
 			# On skates: quicker, a push gathers speed faster and let go the body coasts on.
-			var grip := ICE_GRIP * (SKATE_PUSH if dir.length_squared() > 0.01 else SKATE_COAST)
-			glide = glide.move_toward(dir * speed * skate, grip * delta)
+			var pushed := dir.length_squared() > 0.01
+			var grip := ICE_GRIP * (SKATE_PUSH if pushed else SKATE_COAST)
+			if pushed and glide.length() > SKATE_CARVE_FROM:
+				glide = _carve(glide, dir * speed * skate, grip * delta, delta)
+			else:
+				glide = glide.move_toward(dir * speed * skate, grip * delta)
 		else:
 			glide = glide.move_toward(dir * speed, ICE_GRIP * delta)
 	else:
@@ -147,6 +151,18 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	p = _move_flat(p, delta, jump, reach)
 	_leave_trail(p)
 	return _rise_fall(p, surface, delta, jump) * CELL
+
+
+## A skater's glide `v` (cells a second) pushed towards `want` for `delta` seconds: its heading
+## swings round towards the push along an arc, at most SKATE_CARVE / speed radians a second, and its
+## speed moves by up to `pick` towards the push's speed, or towards a stop while the push is more
+## than a right angle behind the heading. Slowed below SKATE_CARVE_FROM the caller swings it freely.
+static func _carve(v: Vector2, want: Vector2, pick: float, delta: float) -> Vector2:
+	var pace := v.length()
+	var angle := v.angle_to(want)
+	var most := SKATE_CARVE / pace * delta
+	var aim := want.length() if absf(angle) <= PI * 0.5 else 0.0
+	return (v / pace).rotated(clampf(angle, -most, most)) * move_toward(pace, aim, pick)
 
 
 ## The playtest's walk through everything (`noclip`, Cheats «noclip»): the body at `p` (cells) goes where the stick

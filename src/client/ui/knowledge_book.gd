@@ -650,7 +650,8 @@ static func facts_keys(prefix: String, id: String, facts: Dictionary) -> PackedS
 	return out
 
 
-## Every mark the book holds now, for the dot on its menu button.
+## Every mark the book holds now, for the dot on its menu button and what closing it reads:
+## every key keys_of gives a row (a key missing here would keep its row new for good).
 static func all_keys(g) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var knowledge = g.workshop.knowledge
@@ -665,6 +666,12 @@ static func all_keys(g) -> PackedStringArray:
 		if r.at != "":
 			out.append("i:" + r.at)
 	for id: String in knowledge.almost():
+		var at: String = Crafting.get_recipe(id).at
+		if at != "":
+			out.append("i:" + at)
+	# The recipes a skill's level short are shown too, under their things (keys_of: "a:").
+	for id: String in knowledge.locked():
+		out.append("a:" + id)
 		var at: String = Crafting.get_recipe(id).at
 		if at != "":
 			out.append("i:" + at)

@@ -785,6 +785,7 @@ func _cave_rows() -> Array:
 	]
 	# The view in layers (CaveLayers).
 	var settings := [["[line_height]", "layer_line", lines],
+		["[cut_behind]", "layer_back", CaveLayers.BACKS.map(func(v: int) -> String: return str(v))],
 		["[ahead_first_layers]", "layer_front_from", counts],
 		["[ahead_stretch]", "layer_front_stretch", stretches],
 		["[above_first_layers]", "layer_above_from", counts],
@@ -1049,6 +1050,9 @@ func _interface_rows() -> Array:
 			["[key_hints]", ["[off]", "[on]"],
 				func() -> int: return int(s.values.show_help),
 				func(i: int) -> void: s.set_value("show_help", i == 1)],
+			["[action_hints]", ["[off]", "[on]"],
+				func() -> int: return int(s.values.action_hints),
+				func(i: int) -> void: s.set_value("action_hints", i == 1)],
 			{"action": "[keys_title]", "do": func() -> void: open("keys", "settings")},
 		])
 	return rows

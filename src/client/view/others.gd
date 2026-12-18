@@ -101,7 +101,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -433,9 +433,11 @@ func _process(delta: float) -> void:
 			one.work_n = e[11]
 			if str(e[9]) != "":
 				f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
-				# Their axe on a tree: it shudders and drops leaves as the blade meets it.
+				# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's
+				# blow does not turn the way it falls: the server fells it away from the lead.
 				if str(e[9]) == "chop" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
-					game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at)
+					var helping: bool = e.size() > 24 and e[24] is bool and e[24]
+					game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at, not helping)
 				# Their hands at a tree's trunk: it sways and drops what it had (backlog 2г.2).
 				if str(e[9]) == "reach" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
 					game.effects.tree_shaken(e[12], float(e[10]) * TreeHits.STRIKE, at)
@@ -558,7 +560,7 @@ func _light_hands(delta: float) -> void:
 			var glow: Color = one.figure.light_of(one.worn)
 			if torch.light_color != glow:
 				torch.light_color = glow
-			torch.light_energy = SkyView.WORN_ENERGY * game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
+			torch.light_energy = SkyView.WORN_ENERGY * game.sky.lamp_gain(p.y + CELL, game.effects.sheltered(p)) * (1.0 - game.effects.torch_off(p))
 			continue
 		# A cold light (Items.cold_light) shines steady in its own colour, as far in water, as the player's own.
 		var flame := Items.flame(one.light)
@@ -568,7 +570,7 @@ func _light_hands(delta: float) -> void:
 		var tint: Color = one.figure.light_of(one.light)
 		if torch.light_color != tint:
 			torch.light_color = tint
-		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
+		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.sheltered(p)) * (1.0 - game.effects.torch_off(p))
 		var energy: float = SkyView.TORCH_ENERGY * (one.flicker if flame else 1.0) * dark
 		# With a real shadow it burns lower in a pass of its own, its twin lighting the rest, as the player's own
 		# (Sky._update_torch).

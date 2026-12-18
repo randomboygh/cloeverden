@@ -1162,9 +1162,16 @@ func standing(e: Dictionary) -> bool:
 	if node == null or not is_instance_valid(node):
 		return true
 	if Placed.floats_light(e):
-		# One floating bobs about its place (GardenDecor._bob).
-		return node.position.distance_to(_rest(e)) <= 2.0 * GardenDecor.BOB * (1.0 + 2.0 * GardenDecor.BOB_WIND)
+		# One floating bobs about its place and glides aside before a boat (GardenDecor._bob).
+		return node.position.is_equal_approx(_rest(e) + decor.float_off(e.cell))
 	return node.position.is_equal_approx(_rest(e))
+
+
+## The flame and light of light `e` at `cell` moved `by` from where they stand, with its model (a floating
+## lantern parted by a boat, GardenDecor._bob).
+func shift_lamp(cell: Vector3i, by: Vector3) -> void:
+	if _lamps.has(cell):
+		game.effects.shift_lamp(_lamps[cell], by)
 
 
 ## Light `e` set down: its model standing in the middle of its cell and its flame on top

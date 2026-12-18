@@ -178,6 +178,10 @@ func _make_game_modules() -> void:
 ## The server's loop is stopped with the scene.
 func _exit_tree() -> void:
 	Lang.drop()
+	# The things' meshes are held by a cycle (Props <-> main) that outlives the scene: freed by hand,
+	# else the renderer reports them leaked at exit.
+	if props != null:
+		props.meshes.clear()
 	if host != null and host.runner != null:
 		host.stop()
 	if link.socket != null:
@@ -282,6 +286,7 @@ func _process(delta: float) -> void:
 		character.fit_feet(player.body)
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
+		player.body.hull = character.hull()
 		player.body.flow = character.flow
 		player.riding = character.riding
 		player.rowing = character.seat == 0

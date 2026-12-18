@@ -40,7 +40,7 @@ def load(date: str) -> dict:
     cfg.setdefault("fade", 0.5)
     m = cfg.setdefault("music", {})
     # A tune of its own every week: two pieces (each some 25-35 s) seeded by the date unless the file names them.
-    seed = int("".join(c for c in date if c.isdigit())[:8]) % 100000  # a themed week: 2026-12-18-home
+    seed = int("".join(c for c in date if c.isdigit())[:8]) % 100000
     m.setdefault("seeds", [seed, seed + 1])
     m.setdefault("theme", "day")
     for k, v in (("join", 3.0), ("from", 0.5), ("fade_in", 0.3), ("fade_out", 2.5)):
