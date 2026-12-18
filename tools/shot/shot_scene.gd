@@ -697,6 +697,10 @@ func _settle(shot: Dictionary) -> void:
 				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
 				"text": str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
 					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))})
+			# {water}: what a rain catcher holds, a share of its most.
+			if more.has("water") and Placed.is_catcher(e):
+				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)
+				main.session.placed.water_changed.emit(e)
 			added_fires.append(e)
 			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):

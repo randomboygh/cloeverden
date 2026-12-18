@@ -1747,6 +1747,18 @@ const SHOTS := {
 		"settings": {"pixel_scale": 4}, "turn": 2, "put": [["tools:straw_target", [-3.0, -3.0], {"stuck": ["tools:arrow", "tools:arrow", "tools:arrow"]}],
 		["tools:straw_dummy", [2.0, -2.0]]],
 		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
+	# Beds that water themselves: a ditch and a drip barrel (tools/drip_barrel) among crops not watered by hand; grass
+	# hidden. `-phone` on a phone held upright.
+	"irrigation": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 2}, "irrigation": 0.6, "find_margin": 14, "clear_trees": [-16, -16, 16, 8]},
+	"irrigation-ditch": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "irrigation": 0.6, "irrigation_off": [4, 7], "find_margin": 14, "clear_trees": [-16, -16, 16, 8]},
+	"irrigation-barrel": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "irrigation": 0.6, "irrigation_off": [-6, 7], "find_margin": 14, "clear_trees": [-16, -16, 16, 8]},
+	"irrigation-close": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hide": ["chunks: grass", "player"], "hud": false,
+		"settings": {"pixel_scale": 4}, "zoom": 3.0, "put": [["tools:drip_barrel", [-1.0, -1.0], {"water": 0.8}], ["tools:rain_barrel", [2.0, -1.0], {"water": 0.8}],
+		["tools:drip_barrel", [-1.0, 2.0]]],
+		"find_margin": 7, "clear_trees": [-12, -12, 12, 8]},
 	# The scarecrow (tools/scarecrow) among ripe beds of wheat and carrots; grass hidden. `-pumpkin` the look with a
 	# pumpkin head; `-tall` on a phone held upright.
 	"scarecrow": {"time": 0.42, "season": 1, "weather": "clear", "find": "lawn", "warm": true, "hud": false,

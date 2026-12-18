@@ -64,11 +64,14 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   step), and one taken back by a tap carries the burnt part away into `Character.burning`; it goes out and
   vanishes if the cell was occupied or the ground under it was dug. The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.
-- Rain catchers (`rain_water`: a hide on posts `tools:rain_catcher` 240, a barrel `tools:rain_barrel` 120): a
+- Rain catchers (`rain_water`: a hide on posts `tools:rain_catcher` 240, a barrel `tools:rain_barrel` 120, a drip barrel
+  `tools:drip_barrel` 150): a
   record's `water`, saved; `Placed.step` fills it under the open sky in the rain (`RAIN_CATCH` a second in a
   downpour, `_catch_rain`), the copies learn it by `water_changed` (the event `prop_water` each `WATER_TELL`). A tap
   (`prop_drink`, paced, the land's «chests» right) drinks a gulp with an empty hand or fills the empty vessel in
-  hand or tops one up (`draw_water`); the hint shows how full it is; `Props._with_water` draws the water in the
+  hand or tops one up (`draw_water`); on a drip barrel (`drips`, `is_drip`) a vessel of fresh water that keeps an amount
+  or a full watering can pours in instead, as much as there is room for (`pours_into`, `_pour_in`; a can pours
+  `CATCH_FILL` by its wear), and the barrel waters the beds round it (ActionsFarm `auto_water`); the hint shows how full it is; `Props._with_water` draws the water in the
   hollow of the model (the voxels each layer shuts in), in `WATER_STEPS` steps.
 - Wells (`draws_with`: `tools:well`, 2×2, drawn with `tools:bucket`): no record of water, they never run dry. A tap
   (the same `prop_drink`, the «chests» right) with the bucket, empty or full, in the bag drinks one's fill and tops up

@@ -64,7 +64,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `_grow_weeds`), and slow its crop by their stage down to their `slows` (`weed_pace`); winter takes them, sowing and
   reaping leave them; bare hands or a hoe weed them (`can_weed`, `weed`, the action button's «weed», `weeds_with`; a ripe
   crop is reaped first): the grown ones give their `gives` (pulled weeds: compost at the bin, fibre by hand), the young ones
-  nothing; Foliage draws
+  nothing; beds water themselves (`auto_water`, thread «Придумать автополив грядок», 2026-12-18): a dry bed or wild crop
+  (not one that needs no water) within `DITCH_REACH` (3) cells each way of fresh water whose top is at most `DITCH_BELOW` (2)
+  levels under it is wet for `WET_DAYS` (`by_ditch`: a ditch dug to a lake or a river fills by itself, `actions_dig.gd`;
+  `_fresh_cell` counts water at the sea's level that is no river's as the sea's, so a ditch from the sea waters nothing),
+  else a drip barrel (a rain catcher whose item has `drips`, "Tools" `drip_barrel/`) within its `drips` cells, its
+  ground's level or one up or down, gives a sown bed not ripe yet its `drip_water` (`_drip`, `water_changed`); a bed
+  that found neither is looked at again only after `AUTO_RECHECK` days (`_auto_next`, a first look waits a share of it by
+  the cell, so a world's beds are not all searched at once); it teaches no skill, and a flower watered so crosses as
+  after rain; Foliage draws
   two or three cards of their frame between the crop's rows (`_weeds`, `WEED_SPOTS`); only its frame up to the eaves and standing on the ground is solid (`GREENHOUSE_SOLID`; the doorway, two whole cells wide, is walked through under its lintel), a body inside is roofed
   (`Character._roofed`); the client roofs its columns on the roof map (`RoofMap.cover`, no snow or rain there) and draws its
   panes as glass (`VoxelModel.glass`, PNG alpha `GLASS_ALPHA`, face flag `GLASS_VOXEL`: world.gdshader keeps `GLASS_SHOWN` of

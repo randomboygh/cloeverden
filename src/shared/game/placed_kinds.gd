@@ -782,6 +782,11 @@ static func is_catcher(e: Dictionary) -> bool:
 	return e.has("water")
 
 
+## Whether `e` is a drip barrel: a rain catcher that waters the beds round it (its item's `drips`).
+static func is_drip(e: Dictionary) -> bool:
+	return e.has("water") and Items.get_item(e.item).get("drips", 0) > 0
+
+
 ## Whether `e` is a weather vane (its item's `vane`).
 static func is_vane(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("vane", false)

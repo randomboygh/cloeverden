@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/drip_barrel/bundle.yaml
+"[tools.drip_barrel.bundle]": "Капельная бочка"
+
+# content/tools/drip_barrel/data/items.yaml
+"[tools.items.drip_barrel]": "Капельная бочка"
+"[tools.items.drip_barrel.about]": "Бочка на подставке с просмолёнными трубками. Раз в день поливает засеянные грядки в двух клетках вокруг. Наполняется дождём, или вылей в неё ведро или лейку."
+
+# content/tools/drip_barrel/data/recipes.yaml
+"[tools.recipes.drip_barrel]": "Капельная бочка"

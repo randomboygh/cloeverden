@@ -228,8 +228,12 @@ func act_of(target: Dictionary) -> Array:
 		if Placed.is_catcher(e):
 			var held: String = game.character.held()
 			var bag = game.character.inventory
-			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]),
-				"[fill_n2]" if held != "" and not bag.vessel_for(held, true).is_empty() else "[drink_n2]", true]
+			var word := "[drink_n2]"
+			if Placed.is_drip(e) and Placed.pours_into(game.character, held):
+				word = "[pour_in_n2]"
+			elif held != "" and not bag.vessel_for(held, true).is_empty():
+				word = "[fill_n2]"
+			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]), word, true]
 		return [title, "[craft_n2]", true]
 	if target.has("vessel"):
 		return [Lang.t(Items.title(game.boats.vessels[target.vessel].item)), "[pick_up_into_bag_n2]", true]
