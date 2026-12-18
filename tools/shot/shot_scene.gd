@@ -397,14 +397,30 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			for x in range(int(r[1]), int(r[3]) + 1):
 				for z in range(int(r[2]), int(r[4]) + 1):
 					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
+	if shot.has("garden"):
+		_garden(shot.garden)
+	if shot.get("no_lights", false):
+		# No lantern burning by day (the cabin's by its door).
+		for e: Dictionary in main.session.placed.lights.duplicate():
+			if Vector3(e.cell).distance_to(main.player.position / CELL) < 16.0:
+				main.session.placed._remove(e)
 	if shot.get("puddle", false):
 		main.player.position = _puddle_near(main.player.position)
 	if shot.get("gather", false):
 		_gather()
 	if shot.has("clear_trees"):
 		_clear_trees(shot.clear_trees)
+		if shot.get("clear_leaves", false):
+			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
 	if shot.has("clear_path"):
 		_clear_path(shot)
+	if shot.get("remesh", false):
+		# Every chunk round the view built again from what the world holds now (a crown of a tree the cabin
+		# took away stayed drawn over the yard).
+		var k := WorldData.chunk_key(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				main.chunks.remesh_chunk(k + Vector2i(dx, dz))
 	if shot.has("trodden"):
 		_tread_path(shot.trodden)
 
@@ -981,3 +997,54 @@ func _nearest(col: Vector2i, x: int, z: int, trunks: Dictionary) -> bool:
 				if k != col and at.distance_squared_to(k) < near:
 					return false
 	return true
+
+
+## `garden` {fence: [x0, z0, x1, z1], wicket: [x, z], cut: [x0, z0, x1, z1]}: a kitchen garden off the player (cells):
+## a fence round the box with a wicket in it (as built from the bag: the links join), the tall grass and the shrubby
+## plants inside it and in `cut` mown short (they would stand over the beds, the fence and the player).
+func _garden(g: Dictionary) -> void:
+	main.chunks.build_around()
+	var w = main.world
+	var p = main.session.placed
+	var c := Vector3i((main.player.position / CELL).floor())
+	for box: Array in [g.get("fence", []), g.get("cut", [])]:
+		if box.is_empty():
+			continue
+		for x in range(c.x + int(box[0]) - 1, c.x + int(box[2]) + 2):
+			for z in range(c.z + int(box[1]) - 1, c.z + int(box[3]) + 2):
+				var top: int = w.surface_y(x, z) - 1
+				if Grass.has_tall(w, Vector3i(x, top, z)) or not Grass.solid_plant(w, x, top, z).is_empty():
+					w.set_turf(Vector3i(x, top, z), "")
+					main.chunks.on_cell_changed(Vector3i(x, top, z))
+	if not g.has("fence"):
+		return
+	var f: Array = g.fence
+	var gate := Vector2i(c.x + int(g.wicket[0]), c.z + int(g.wicket[1])) if g.has("wicket") else Vector2i(1 << 30, 0)
+	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
+		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
+			var edge_z := z == c.z + int(f[1]) or z == c.z + int(f[3])
+			if not edge_z and x != c.x + int(f[0]) and x != c.x + int(f[2]):
+				continue
+			var y: int = w.surface_y(x, z)
+			if Vector2i(x, z) == gate:
+				p.put("tools:wicket", Vector3i(x, y, z), {"turn": 0 if edge_z else 1})
+			else:
+				p.put("tools:fence", Vector3i(x, y, z), {"turn": 0 if edge_z else 1})
+
+
+## `clear_leaves` true (with `clear_trees`) or a box of its own: the cells of leaves left in that box when its trees went (the crowns of trees
+## whose leaves were nearer a tree kept: a clump of them floated over the beds), the chunks drawn again.
+func _clear_leaves(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var n := 0
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			for y in w.size_y:
+				if w.get_cell(x, y, z) == Mat.LEAVES:
+					w.set_cell(x, y, z, Mat.AIR)
+					n += 1
+	for z in range(at.z + int(box[1]) - 8, at.z + int(box[3]) + 9, 8):
+		for x in range(at.x + int(box[0]) - 8, at.x + int(box[2]) + 9, 8):
+			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
+	Journal.info("shot", "cleared " + str(n) + " cells of leaves")
