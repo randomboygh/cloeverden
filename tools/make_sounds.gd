@@ -44,6 +44,7 @@ const SOUNDS := {
 	"land_snow": ["sounds/player", 2, false],
 	"splash": ["sounds/player", 2, false],
 	"ice_crack": ["sounds/player", 3, false],
+	"skate": ["tools/skates", 4, false],
 	"tool_break": ["sounds/player", 2, false],
 	# Work.
 	"chop": ["plants/wood", 3, false],
@@ -462,6 +463,19 @@ func _spray(length: float, hz: float) -> PackedFloat32Array:
 		var bub := Synth.env(Synth.tone(0.08, func(t: float) -> float: return f * (1.0 + t * 8.0)), 0.002, 0.02)
 		b = _add(b, bub, rng.randf_range(0.1, 0.4), rng.randf() * length * 0.6)
 	return Synth.normalize(b, 0.6)
+
+
+## A skate's push on ice (picked by the owner, 2026-12-18): a soft bite of the blade's edge, a band of hush sliding
+## up from round 1.5-1.8 kHz and a scrape of fine grains, fading over a third of a second.
+func _skate(_v: int) -> PackedFloat32Array:
+	var l := rng.randf_range(0.26, 0.32)
+	var hz := rng.randf_range(1500.0, 1800.0)
+	var bite := 0.03
+	var hush := Synth.bandpass(Synth.white(l, rng), func(t: float) -> float: return hz * (1.0 + 0.5 * t / l), 1.4)
+	hush = Synth.shape(Synth.normalize(hush, 1.0), func(t: float, ll: float) -> float: return minf(t / bite, 1.0) * exp(-t / (ll * 0.3)))
+	var grit := Synth.grains(l, 220.0, 0.006, hz * 2.2, 1.4, rng, 2.0)
+	grit = Synth.shape(Synth.normalize(grit, 1.0), func(t: float, ll: float) -> float: return minf(t / bite, 1.0) * exp(-t / (ll * 0.22)))
+	return Synth.normalize(Synth.lowpass(Synth.mix(hush, grit, 0.55), 5000.0), 0.6)
 
 
 func _step_water(_v: int) -> PackedFloat32Array:

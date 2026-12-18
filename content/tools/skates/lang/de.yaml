@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Knochenschlittschuhe"
 "[tools.recipes.iron_skates]": "Eiserne Schlittschuhe"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Schlittschuhlaufen"

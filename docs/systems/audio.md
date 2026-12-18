@@ -16,7 +16,7 @@ voices, steps, quiet music from notes.
 - `src/client/audio/nature.gd` — weather, water, a campfire, birds by day, an owl at night, crickets (a barely heard far chorus loop and now and then one or two near ones, each with its own place, pitch and pace, short songs and long rests, hushed when the player comes close); duller
   under a roof. Thunder (`thunder(strength, struck)`): late and quieter as the flash is far; with the bolt on
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
-- `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump.
+- `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`).
 - `src/client/audio/music.gd` — music as notes at moments: an evening by a campfire (8 s by a lit fire at
   night), a clear night under the stars (a minute standing still), the first snow of a winter, the sky clearing

@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Patins en os"
 "[tools.recipes.iron_skates]": "Patins en fer"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Patinage sur glace"

@@ -189,6 +189,22 @@ func _test_skate_carve() -> void:
 	player.step(1.0 / 60.0, false)
 	g = player.body.glide
 	_check(g.y > 11.0 and g.y < 12.0, "a push back brakes the glide without flipping it: %s" % g)
+	# A jump in the glide: in the air the speed and the way stay what they were, whatever the stick says.
+	player.position = Vector3(5.5, 4.5, 2.5) * WorldData.CELL
+	player.body.on_ground = true
+	player.body.velocity_y = 0.0
+	player.body.glide = Vector2(0, 12.0)
+	player.body.move_input = Vector2(0, 1)
+	player.step(1.0 / 60.0, true)
+	var left: Vector2 = player.body.glide
+	player.body.move_input = Vector2(1, 0)
+	var flew := []
+	for i in 12:
+		player.step(1.0 / 60.0, false)
+		if not player.body.on_ground:
+			flew.append(player.body.glide)
+	_check(flew.size() > 5 and left.length() > 11.5 and flew.all(func(v: Vector2) -> bool: return v.is_equal_approx(left)),
+		"a skater's jump keeps its speed in the air: %s" % [flew])
 	player.free()
 
 
