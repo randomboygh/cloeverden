@@ -1,5 +1,6 @@
 {
   "about": "Themed video «Nature» of 2026-12-18: the nature novelties of #1352-#1439 (tools/promo/README.md, The weekly video). Shots in 2026-12-18-nature.gd.",
+  "fps": 24,
   "week": ["2026-12-08", "2026-12-18"],
   "scenes": [
     {"shot": "nature-nest", "seconds": 6.0, "kind": "new", "title": "Shake trees. Mind the wasps", "prs": [1403]},

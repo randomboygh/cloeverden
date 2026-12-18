@@ -1,7 +1,7 @@
 extends RefCounted
 ## The shots of the themed video «Nature» of 2026-12-18 (the novelties of #1352-#1439, one of six themed videos):
 ## tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md,
-## «The weekly video»). Keys as in tools/shot/shots.gd; every scene a clip of 30 frames a second, HUD hidden, close.
+## «The weekly video»). Keys as in tools/shot/shots.gd; every scene a clip of 24 frames a second (the json's `fps`), HUD hidden, close.
 ## From summer through autumn to a winter night.
 
 ## What every scene has: a clip without the interface, the land settled first, close up (×7 on 9:16), shadows high.
@@ -31,8 +31,8 @@ static var SHOTS := {
 		"looks": {"build": "stocky", "skin": 6, "hair": "bob", "hair_colour": 0, "eyes": 1, "on_face": "glasses"},
 		"wear": ["tools:gold_circlet", "animals:poncho", "tools:linen_trousers", "tools:moccasins", "tools:crystal_pendant"],
 		"hands": {"tool": "tools:glow_lamp_empty", "other": "animals:cord_net", "facing": "s"},
-		"acts": [[30, 30, "front", "s", "tools:glow_lamp_empty"], [58, 58, "front", "s", "tools:glow_lamp_empty"],
-			[86, 86, "front", "s", "tools:glow_lamp_empty"], [114, 114, "front", "s", "tools:glow_lamp_empty"]],
+		"acts": [[24, 24, "front", "s", "tools:glow_lamp_empty"], [46, 46, "front", "s", "tools:glow_lamp_empty"],
+			[68, 68, "front", "s", "tools:glow_lamp_empty"], [90, 90, "front", "s", "tools:glow_lamp_empty"]],
 		"frames_every": 165}),
 	# Flowers over ore (#1427): a patch of goldbloom on a meadow, gold in the stone under it.
 	"nature-ore": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:goldbloom", "warm": true,
