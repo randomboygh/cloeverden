@@ -3,14 +3,44 @@ extends "res://src/shared/game/body_collide.gd"
 ## wind, rowing, running into things.
 
 ## True when a vessel under the body at `at` (world units) floats: open water, not
-## frozen, under the whole hull (HULL round the middle), at one level.
+## frozen, under the whole hull (`hull`, pointing `heading`), at one level.
 func floats(at: Vector3) -> bool:
 	return is_finite(_hull_surface(at / CELL))
 
 
-## The water surface under the whole hull of a vessel at `p` (cells), INF where some of
-## it is not on open water at the level of its middle's.
-func _hull_surface(p: Vector3) -> float:
+## The hull points last made (_hull_points) and the hull and way they are of.
+var _points_of := Vector4.INF
+var _points: PackedVector2Array = []
+
+
+## The points of the hull (`hull`) pointing `way` (radians, 0 south), round its middle in
+## cells (x east, y south): rows across it at most HULL_STEP apart from the stern to the
+## bow, each at most HULL_STEP between its points, narrowing along the bow.
+func _hull_points(way: float) -> PackedVector2Array:
+	var key := Vector4(hull.x, hull.y, hull.z, way)
+	if key == _points_of:
+		return _points
+	_points_of = key
+	_points.clear()
+	var ahead := Vector2(sin(way), cos(way))
+	var across := Vector2(ahead.y, -ahead.x)
+	var rows := maxi(1, ceili(2.0 * hull.y / HULL_STEP))
+	for i in rows + 1:
+		var along := lerpf(-hull.y, hull.y, float(i) / rows)
+		var wide := hull.x
+		if hull.z > 0.0 and along > hull.y - hull.z:
+			wide *= clampf((hull.y - along) / hull.z, 0.0, 1.0)
+		var n := ceili(2.0 * wide / HULL_STEP)
+		for k in n + 1:
+			var side := lerpf(-wide, wide, float(k) / n) if n > 0 else 0.0
+			_points.append(ahead * along + across * side)
+	return _points
+
+
+## The water surface under the whole hull of a vessel at `p` (cells) pointing `way`
+## (radians; NAN for `heading`), INF where some of it is not on open water at the level of
+## its middle's.
+func _hull_surface(p: Vector3, way := NAN) -> float:
 	if world.frozen_at(floori(p.x), floori(p.z)):
 		return INF
 	# The surface is looked for from a little under the feet (on the deck, DECK under it):
@@ -20,11 +50,18 @@ func _hull_surface(p: Vector3) -> float:
 	var surface := _water_surface(probe)
 	if surface == -INF:
 		return INF
-	for c: Vector2 in [Vector2(-HULL, -HULL), Vector2(HULL, -HULL), Vector2(-HULL, HULL), Vector2(HULL, HULL)]:
+	for c: Vector2 in _hull_points(heading if is_nan(way) else way):
 		var s := _water_surface(probe + Vector3(c.x, 0.0, c.y))
 		if absf(s - surface) > 0.01 or world.frozen_at(floori(p.x + c.x), floori(p.z + c.y)):
 			return INF
 	return surface
+
+
+## How far the hull (`hull`, pointing `way`) reaches from its middle along `dir` (of length
+## 1), in cells: what the ground must be beyond to be stepped onto from it.
+func hull_reach(dir: Vector2, way: float) -> float:
+	var ahead := Vector2(sin(way), cos(way))
+	return absf(dir.dot(ahead)) * hull.y + absf(dir.dot(Vector2(ahead.y, -ahead.x))) * hull.x
 
 
 ## The pace afloat, cells a second: the vessel's share of walking, the skill of swimming
@@ -50,7 +87,16 @@ func _sail(p: Vector3, delta: float) -> Vector3:
 	water_level = surface
 	murk = world.murk(floori(p.x), floori(surface - 0.1), floori(p.z))
 	in_bog = false
+	var was := heading
 	_row(move_input.limit_length(1.0), delta)
+	if heading != was and absf(_hull_surface(p) - surface) >= 0.01:
+		# Turning would swing the bow or the stern into the bank or a rock: the hull pushes
+		# off it a little (PIVOT_PUSH), or does not turn.
+		var off := _pivot(p, surface)
+		if off.is_finite():
+			p = off
+		else:
+			heading = was
 	var push := glide + shove + flow + _sail_wind()
 	shove = shove.move_toward(Vector2.ZERO, SHOVE_DRAG * delta)
 	for axis in 2:
@@ -65,6 +111,19 @@ func _sail(p: Vector3, delta: float) -> Vector3:
 			glide.y = _hit(glide.y)
 	nudge = Vector2.ZERO
 	return p
+
+
+## Where the hull at `p` (cells, on water at `surface`), turned to `heading`, lies all on
+## that water when pushed off the bank a little: the nearest of PIVOT_PUSH away from its
+## bow, to either side or ahead, clear of anything solid; INF for none.
+func _pivot(p: Vector3, surface: float) -> Vector3:
+	var ahead := Vector2(sin(heading), cos(heading))
+	for d: float in PIVOT_PUSH:
+		for w: Vector2 in [-ahead, Vector2(ahead.y, -ahead.x), Vector2(-ahead.y, ahead.x), ahead]:
+			var q := p + Vector3(w.x, 0.0, w.y) * d
+			if absf(_hull_surface(q) - surface) < 0.01 and not _collides(q + Vector3(0.0, 0.05, 0.0)):
+				return q
+	return Vector3.INF
 
 
 ## The speed `v` (cells a second, along one axis) of a hull that ran into something
