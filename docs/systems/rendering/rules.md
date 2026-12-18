@@ -14,6 +14,12 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);
   the texels on screen are counted through `screen_plane`.
+- Ambient occlusion is baked into the chunk mesh as the edge code `CONTACT` (`MeshFaces`, 2 bits an edge in
+  `UV2.x`), never a screen pass (Compatibility and Mobile have no SSAO) nor a texture (`world.gdshader` is at 12 of
+  13 samplers): `edge_tone` darkens AO in five texel steps from such an edge. `ChunkMesher` sets it on a top at a
+  wall's foot, on a wall's foot over level ground, on an inner vertical corner, on a wall's top under an overhang,
+  and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
+  none (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`).
 - The colour of soil and water by biome (white sand, the turquoise water of the tropics, the yellow grass of a
   savanna) is `biome_tint(mat, xz)` in `ground.gdshaderinc`: the column's biome from `biome_map`, the

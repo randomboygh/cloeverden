@@ -380,8 +380,9 @@ void edge_tone(int code, int d, bool top, inout vec3 m, inout vec3 a, inout vec3
 		a = a * vec3(1.16, 1.14, 1.06) + vec3(0.02);
 		sm *= SNOW_RIM;
 		sa = sa * SNOW_RIM + vec3(0.02);
-	} else if (code == 3 && d <= 1) {
-		ao = min(ao, d == 0 ? 0.6 : 0.8);
+	} else if (code == 3 && d <= 4) {
+		// Contact shadow: five texels out from the corner, in steps (pixel art, no blur).
+		ao = min(ao, d <= 0 ? 0.42 : (d == 1 ? 0.55 : (d == 2 ? 0.68 : (d == 3 ? 0.8 : 0.9))));
 	}
 }
 
