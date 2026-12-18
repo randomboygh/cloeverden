@@ -193,13 +193,13 @@ var _dream_set := -1.0
 const DREAM_IN := 3.0
 const DREAM_OUT := 2.0
 ## After strong drink (Vitals.sway): the figure reels from side to side across the way it
-## goes (on the ground: going north it leans west and east) and the camera the other way, in
+## goes (on the ground: going north it leans west and east) and the land on the screen the other way, in
 ## time with it (_reel, added to the camera's eased line of the walk, not eased itself); the picture blurs (grade.gdshader `drunk`), but slower than the reel comes on: its blur
 ## creeps up over REEL_BLUR_EASE seconds to REEL_BLUR of the shader's most, and falls with the reel. `reel` 0..1 how strong it is now,
 ## eased in and out over REEL_EASE seconds; `_reel_phase` where in the swing they are: one
 ## swing in REEL_WALK seconds walking, REEL_STAND standing (the phase runs on, so the two
-## join smoothly); standing only the camera swings, REEL_STILL as wide. The figure swings REEL_FIGURE
-## pixels' worth to each side at most, the camera REEL_CAMERA; Vitals.sway seconds left under
+## join smoothly); standing only the camera swings, REEL_STILL as wide. On the screen the figure swings REEL_FIGURE
+## pixels to each side at most and the land REEL_CAMERA the other way; Vitals.sway seconds left under
 ## REEL_FADE fade it out.
 const REEL_EASE := 2.0
 const REEL_WALK := 1.6
@@ -663,8 +663,10 @@ func _reel(delta: float, player) -> Vector2:
 		_reel_way = {"n": Vector2(0, -1), "s": Vector2(0, 1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}.get(player.facing, Vector2(0, 1))
 	var side := Vector3(-_reel_way.y, 0.0, _reel_way.x)
 	var swing := sin(_reel_phase) * smoothstep(0.0, 1.0, reel) * _reel_wide
-	player.reel = side * swing * _reel_body * REEL_FIGURE / PixelView.PIXELS_PER_UNIT
-	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * -swing * REEL_CAMERA / PixelView.PIXELS_PER_UNIT
+	# On the screen the figure goes REEL_FIGURE one way and the land REEL_CAMERA the other (the owner's pick
+	# 2026-12-18): the camera follows the figure's side, so the figure goes both ways' worth on the ground.
+	player.reel = side * swing * _reel_body * (REEL_FIGURE + REEL_CAMERA) / PixelView.PIXELS_PER_UNIT
+	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * swing * REEL_CAMERA / PixelView.PIXELS_PER_UNIT
 
 
 ## Starts or stops the drift of a view left alone: the culling boxes then hold the views
