@@ -1187,6 +1187,8 @@
 "[field.items.board_swing.about]": "Seconds launching or boarding takes"
 "[field.items.windage]": "Windage"
 "[field.items.windage.about]": "How much the wind pushes it"
+"[field.items.hull]": "Hull"
+"[field.items.hull.about]": "Half the width, half the length and the bow's taper, in cells: the part that must lie on open water"
 "[field.items.oars]": "Oars"
 "[field.items.oars.about]": "How it is rowed: 2 a pair of oars, 1 one short oar, 0 none"
 "[field.items.trap]": "Trap"

@@ -162,6 +162,8 @@ var _facts: FactChips
 var _use: Button
 ## When the launch button last looked for water (msec; -1: it is not the launch button now).
 var _launch_look := -1
+## The vessel the «launch» button is lit for (its hull must fit on the water near).
+var _launch_item := ""
 const LAUNCH_LOOK_MSEC := 250
 ## The pictures of the things in the bag are read while the window is shut (warm_icons),
 ## WARM_USEC a frame: the first look into a bag of 230 kinds of things read 230 pictures
@@ -1368,6 +1370,7 @@ func _show_info(inv) -> void:
 			and game.controls.held() == s[0]
 	_launch_look = -1
 	if vessel and mine:
+		_launch_item = s[0]
 		_check_launch()
 	_throw.get_child(0).disabled = not mine
 	_throw.get_child(1).disabled = not mine or s[1] < 2
@@ -1428,7 +1431,7 @@ func _fit_name() -> void:
 ## A raft or a boat goes on the water near, and only where there is some: the button
 ## «launch» is lit or not by that now.
 func _check_launch() -> void:
-	_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character).is_empty()
+	_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character, _launch_item).is_empty()
 	_launch_look = Time.get_ticks_msec()
 
 

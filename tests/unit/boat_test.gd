@@ -17,6 +17,7 @@ const Boats := preload("res://src/client/view/boats.gd")
 func run() -> void:
 	_test_content()
 	_test_launch_sail_ashore()
+	_test_boat_hull()
 	_test_launch_from_bag()
 	_test_sea_level()
 	_test_rowing_feel()
@@ -110,13 +111,17 @@ func _test_launch_sail_ashore() -> void:
 		low = minf(low, p.y)
 	_check(body.afloat and not body.swimming and is_equal_approx(low / WorldData.CELL, surface - Body.DECK),
 		"afloat it neither swims, sinks nor jumps")
-	_check(p.x / WorldData.CELL > 16.0 and p.x / WorldData.CELL <= 18.0 - Body.HULL + 0.01,
-		"it goes the length of the lake and stops at the bank: %s" % (p / WorldData.CELL))
+	var hull := Vessels.hull_of(RAFT)
+	_check(is_equal_approx(body.hull.y, hull.y) and hull.y > Body.HULL, "the body keeps the raft's whole hull to the water")
+	_check(p.x / WorldData.CELL > 16.0 and p.x / WorldData.CELL <= 18.0 - hull.y + 0.01,
+		"it goes the length of the lake and stops at the bank, its bow short of it: %s" % (p / WorldData.CELL))
 	body.move_input = Vector2(0.0, 1.0)
 	var q := p
 	for i in 100:
 		q = body.step(q, 0.05, false)
-	_check(q.z / WorldData.CELL <= 16.0 - Body.HULL + 0.01 and body.afloat, "the hull keeps to the water")
+	_check(q.z / WorldData.CELL <= 16.0 - hull.y + 0.01 and q.z / WorldData.CELL > 14.0 and body.afloat,
+		"turned beside the bank it pushes off it, and the hull keeps to the water: %s" % (q / WorldData.CELL))
+	p = q
 	ch.at = p
 	actions.step_boats(0.1, [ch])
 	var v: Dictionary = actions.vessels.of(ch.vessel)
@@ -134,6 +139,58 @@ func _test_launch_sail_ashore() -> void:
 	_check(actions.take_vessel(ch, v.id) and ch.inventory.count(RAFT) == 1 and actions.vessels.list.is_empty(),
 		"a moored raft is taken back up into the bag")
 	_check(not actions.take_vessel(ch, v.id), "and only once")
+
+
+## A boat's whole hull (its item's `hull`, 2 cells by 4.5) keeps to the water (user
+## 2026-12-17: a boat by a steep bank sat cut into it): launched far enough out, its bow
+## stops short of the bank, it turns beside the bank only by pushing off it, and one
+## standing on the bank boards it and steps ashore from its middle.
+func _test_boat_hull() -> void:
+	var w := _lake()
+	var ch := _rower(w, BOAT)
+	var actions := _actions(w, [ch])
+	var hull := Vessels.hull_of(BOAT)
+	_check(hull.y > 2.0 and hull.x > 0.8 and hull.z > 0.0, "the boat's hull is long and wide, its bow narrows: %s" % hull)
+	_check(actions.boat_kind(ch) == "launch" and not actions.boat(ch).is_empty() and ch.vessel != 0, "the boat is launched")
+	_check(ch.at.x / WorldData.CELL >= 4.0 + hull.y - 0.01, "far enough out for its stern to clear the bank: %s" % (ch.at / WorldData.CELL))
+	ch.update(0.1)
+	var body: Body = ch.body
+	_check(body.hull == hull, "the rower's body keeps the boat's hull")
+	var p := ch.at
+	var whole := true
+	body.move_input = Vector2(1.0, 0.0)
+	for i in 200:
+		p = body.step(p, 0.05, false)
+		whole = whole and _on_water(w, p, body)
+	_check(p.x / WorldData.CELL <= 18.0 - hull.y + 0.01 and p.x / WorldData.CELL > 18.0 - hull.y - 0.3,
+		"rowed at the bank, the bow stops short of it: %s" % (p / WorldData.CELL))
+	body.move_input = Vector2(0.0, 1.0)
+	for i in 200:
+		p = body.step(p, 0.05, false)
+		whole = whole and _on_water(w, p, body)
+	_check(absf(body.heading) < 0.05 and p.z / WorldData.CELL > 12.0, "it turned beside the bank and rowed on: %s" % (p / WorldData.CELL))
+	_check(whole and body.afloat, "and no part of the hull was ever over the bank")
+	ch.at = p
+	actions.step_boats(0.1, [ch])
+	ch.facing = Vector2i(1, 0)
+	_check(actions.boat_kind(ch) == "ashore", "the bank beside its middle: the rower can step ashore")
+	actions.boat(ch)
+	_check(ch.vessel == 0 and ch.at.x / WorldData.CELL >= 18.0, "ashore on the bank: %s" % (ch.at / WorldData.CELL))
+	ch.facing = Vector2i(-1, 0)
+	_check(actions.boat_kind(ch) == "board", "from the bank the boat beside it can be boarded")
+
+
+## Whether every corner and middle of the hull of `body` at `p` (world units) is over water.
+func _on_water(w: WorldData, p: Vector3, body: Body) -> bool:
+	var c := p / WorldData.CELL
+	var ahead := Vector2(sin(body.heading), cos(body.heading))
+	var across := Vector2(ahead.y, -ahead.x)
+	for a: float in [-1.0, 0.0, 1.0]:
+		for b: float in [-1.0, 0.0, 1.0]:
+			var q := Vector2(c.x, c.z) + ahead * (a * body.hull.y) + across * (b * body.hull.x * (1.0 if a < 1.0 else 0.0))
+			if w.get_cell(floori(q.x), floori(c.y - 0.1), floori(q.y)) != Mat.WATER:
+				return false
+	return true
 
 
 ## Counts what a character tells of its state (Character.state_changed).
@@ -168,7 +225,7 @@ func _test_launch_from_bag() -> void:
 	_check(actions.launch_near(dry).is_empty() and not actions.launch_from_bag(dry, BOAT) and dry.inventory.count(BOAT) == 1,
 		"no water near: nothing launched, the boat stays in the bag")
 	# Ashore again: told at once, so the client stops drawing it in the raft.
-	ch.at = Vector3(17.5, 2.0 + WorldData.WATER_TOP - Body.DECK, 8.5) * WorldData.CELL
+	ch.at = Vector3(17.0, 2.0 + WorldData.WATER_TOP - Body.DECK, 8.5) * WorldData.CELL
 	actions.step_boats(0.1, [ch])
 	ch.facing = Vector2i(1, 0)
 	var before := told.n
@@ -316,7 +373,7 @@ func _test_two_aboard() -> void:
 	_check(actions.boat_kind(c) != "board", "a third finds no seat")
 	_check(is_equal_approx(b.vessel_pace(), WorldActions.vessel_of(RAFT)), "the one carried goes at the vessel's pace")
 	a.facing = Vector2i(-1, 0)
-	a.at = Vector3(4.5, 2.5, a.at.z / WorldData.CELL) * WorldData.CELL
+	a.at = Vector3(5.0, 2.5, a.at.z / WorldData.CELL) * WorldData.CELL
 	_check(actions.boat_kind(a) == "ashore", "the rower near the bank can step ashore")
 	actions.boat(a)
 	_check(a.vessel == 0 and b.vessel == v.id and b.seat == 0, "the rower ashore, the one carried rows now")
@@ -371,7 +428,7 @@ func _test_jump_off() -> void:
 	actions.step_boats(0.1, [ch])
 	ch.facing = Vector2i(0, 1)
 	spot = actions.jump_spot(ch)
-	_check(spot.is_finite() and is_equal_approx(spot.z / WorldData.CELL, 8.5 + WorldActions.JUMP_OUT)
+	_check(spot.is_finite() and is_equal_approx(spot.z / WorldData.CELL, 8.5 + Vessels.hull_of(RAFT).x + WorldActions.JUMP_OUT)
 		and w.water_col(floori(spot.x / WorldData.CELL), floori(spot.z / WorldData.CELL)) != 0,
 		"in open water the leap is into the water the way the rower faces: %s" % (spot / WorldData.CELL))
 	_check(actions.jump_off(ch) and ch.vessel == 0 and actions.vessels.of(id).at.x / WorldData.CELL > 10.0,
@@ -509,7 +566,8 @@ func _test_currents() -> void:
 	actions.boat(ch)
 	actions.step_boats(0.1, [ch])
 	_check(ch.flow == Vector2(-3.0, 0.0) and ch.body.flow == ch.flow, "afloat, the rower feels the river: %s" % ch.flow)
-	var deck := ch.at
+	# From beside the bank, which the current cannot push them onto.
+	var deck := Vector3(4.5, ch.at.y / WorldData.CELL, 8.5) * WorldData.CELL
 	var raft := Body.new()
 	raft.world = w
 	raft.vessel = WorldActions.vessel_of(RAFT)
@@ -616,7 +674,7 @@ func _test_land_rights() -> void:
 		"but rides beside its owner rowing")
 	actions.leave_boat(b, Vector3(2.5, 3.0, 9.5) * WorldData.CELL)
 	a.facing = Vector2i(-1, 0)
-	a.at = Vector3(4.5, 2.5, a.at.z / WorldData.CELL) * WorldData.CELL
+	a.at = Vector3(5.0, 2.5, a.at.z / WorldData.CELL) * WorldData.CELL
 	actions.boat(a)
 	b.at = Vector3(3.0, 3.0, v.at.z / WorldData.CELL) * WorldData.CELL
 	_check(a.vessel == 0 and actions.boat_kind(b) == "board" and actions.boat(b).is_empty() and b.vessel == 0,

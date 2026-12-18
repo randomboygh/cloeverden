@@ -2,6 +2,9 @@ extends "res://src/shared/game/character_lights.gd"
 ## The character, part 3 (see character.gd): what hurts the body (fire, a hot cell, a plant that
 ## pricks, a fall), hardiness growing by it, the jump and the pace of a vessel ridden.
 
+const Vessels := preload("res://src/shared/game/vessels.gd")
+
+
 ## Hardiness grows by the health lost (Vitals.suffered) and the time spent in hardship.
 func _endure(delta: float) -> void:
 	var s := SkillSet.Skills.of_role("endure")
@@ -152,6 +155,13 @@ func forget_fall() -> void:
 ## How much the wind takes the vessel ridden (its item's `windage`, Body.windage); 0 on foot.
 func windage() -> float:
 	return float(Items.get_item(riding).get("windage", 0.0)) if riding != "" and Items.has(riding) else 0.0
+
+
+## The hull of the vessel rowed that must lie on water (Body.hull): its item's `hull` (half
+## the width, half the length, the bow's narrowing, cells); Body.HULL round carried on
+## the back seat (where the rower's hull is the one kept to the water) or for none.
+func hull() -> Vector3:
+	return Vessels.hull_of(riding if seat == 0 else "")
 
 
 ## The share of the walking pace the vessel ridden goes at (Body.vessel): the item's

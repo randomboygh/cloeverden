@@ -286,6 +286,7 @@ func _process(delta: float) -> void:
 		character.fit_feet(player.body)
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
+		player.body.hull = character.hull()
 		player.body.flow = character.flow
 		player.riding = character.riding
 		player.rowing = character.seat == 0
