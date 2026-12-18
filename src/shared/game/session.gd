@@ -469,6 +469,7 @@ func step_things(delta: float) -> void:
 	actions.step_herds(d)
 	actions.step_ponds(d)
 	actions.step_traps(d)
+	actions.step_nets(d)
 	hives.step(d)
 	wasps.step(d, players)
 	actions.step_boats(d, players)
