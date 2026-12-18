@@ -36,7 +36,7 @@ const FALL := 0.45
 const SWAY := 7.3
 ## A gust's tug: seconds to jerk the kite over (gathering speed and slowing at the end), and the shortest and longest seconds it takes
 ## to ease back; the seconds between tugs in a light breeze (fewer the harder it blows).
-const TUG_JERK := 0.45
+const TUG_JERK := 0.8
 const TUG_EASE := Vector2(2.0, 4.0)
 const TUG_EVERY := Vector2(6.0, 14.0)
 ## How fast across the screen (units a second) it must move to lean, and to stand up again.
@@ -198,7 +198,7 @@ func _tug(now: float, wind: float, gale: float, up: float) -> Vector2:
 		_tug_next = now + _rng.randf_range(TUG_EVERY.x, TUG_EVERY.y) / often
 		if up >= 1.0 and wind > 0.0:
 			_tug_from = v
-			var hard := 0.3 + 0.5 * wind + 0.7 * gale
+			var hard := 0.25 + 0.4 * wind + 0.55 * gale
 			var side := _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
 			_tug_to = Vector2(side * hard, _rng.randf_range(-0.8, 0.5) * hard)
 			_tug_at = now
