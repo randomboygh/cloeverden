@@ -1578,6 +1578,13 @@ const SHOTS := {
 	"skates-glide": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:skates"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"walk": 1.0, "walk_way": [0, 1], "walk_stop": 40, "frames_every": 100, "frames_ms": 0, "settings": {"pixel_scale": 4}},
+	# Carving on skates (Body._carve): sped up southwards, then pushed east and back north, the glide swings round
+	# in arcs and the figure turns with it.
+	"skates-carve": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:skates"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"walk": 1.0, "walk_way": [1, 0], "walk_turns": [[20, 0, 1], [45, -1, 0], [75, 0, -1]], "walk_stop": 105,
+		"rink": [6, 6, 30, 26], "clear_trees": [-8, -8, 32, 28],
+		"cam_hold": [11, 9], "frames_every": 150, "frames_ms": 0, "settings": {"pixel_scale": 2}},
 	"skates-boots": {"time": 0.45, "season": 3, "snow": 0.7, "weather": "clear", "at": [992, -895], "y": 21, "hide": ["chunks: grass"],
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"walk": 1.0, "walk_way": [0, 1], "walk_stop": 40, "frames_every": 100, "frames_ms": 0, "settings": {"pixel_scale": 4}},
