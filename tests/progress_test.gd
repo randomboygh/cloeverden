@@ -630,11 +630,14 @@ func _obtain_more(id: String, n: int) -> bool:
 
 
 ## The recipe that makes item `id`, else the one that gives the most of it on the side
-## (hide and bone from cutting up a carcass), {} for none.
+## (hide and bone from cutting up a carcass), {} for none. A thing the world gives (`raw`) is not
+## made of what the bot is only handed (`given`: fibre twisted of pulled weeds would skip cutting grass).
 func _recipe_for(id: String) -> Dictionary:
 	var best := {}
 	for r: Dictionary in order:
 		if r.makes == id:
+			if raw.has(id) and r.needs.keys().any(func(n: String) -> bool: return given.has(n)):
+				continue
 			return r
 		if not best.is_empty() and _yield(best, id) >= _yield(r, id):
 			continue
