@@ -64,7 +64,7 @@ static var SHOTS := {
 			["tools:wooden_bench", [1.0, 0.0]], ["tools:cupboard", [4.0, -4.0]], ["tools:wooden_bed", [-6.0, -4.0]]],
 		"frames_every": 135}),
 	# Furniture dyed where it stands (#1404): a dye vat by the wall, and the table, chairs, bench and chest taking
-	# its colour one after another.
+	# its colour all at once.
 	"home-dye": CLIP.merged({"time": 0.64, "at": [500, -800],
 		"looks": {"figure": "bust", "skin": 0, "hair": "long", "hair_colour": 5, "eyes": 4, "on_face": "earrings"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:linen_trousers", "tools:bast_shoes"],
@@ -72,17 +72,18 @@ static var SHOTS := {
 		"put": [["plants:dye_vat", [-5.0, -4.0]], ["tools:cupboard", [-2.0, -4.0]], ["tools:chest", [1.0, -4.0]],
 			["tools:table", [3.0, -2.0]], ["tools:wooden_chair", [1.0, -2.0], {"turn": 1}], ["tools:wooden_chair", [5.0, -2.0], {"turn": 3}],
 			["tools:wooden_bench", [4.0, 0.0]], ["tools:wooden_bed", [6.0, -4.0]]],
-		"redye": [[30, 3.0, -2.0, "plants:dye_red"], [45, 1.0, -2.0, "plants:dye_red"], [60, 5.0, -2.0, "plants:dye_red"],
-			[75, 4.0, 0.0, "plants:dye_red"], [100, -2.0, -4.0, "plants:dye_green"]],
+		"redye": [[50, 3.0, -2.0, "plants:dye_red"], [50, 1.0, -2.0, "plants:dye_red"], [50, 5.0, -2.0, "plants:dye_red"],
+			[50, 4.0, 0.0, "plants:dye_red"], [50, -2.0, -4.0, "plants:dye_red"], [50, 6.0, -4.0, "plants:dye_red"]],
 		"frames_every": 135}),
 	# Wreaths and bouquets (#1401): in a wreath of wild flowers, vases of them on the tables, in golden evening light.
 	"home-flowers": CLIP.merged({"time": 0.70, "at": [450, -880],
 		"looks": {"build": "thin", "figure": "curvy", "skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 0},
 		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:shell_beads"],
 		"face": "s",
-		"put": [["tools:table", [-1.0, -2.0], {"top": ["tools:table_vase", "tools:table_candle", "tools:table_bread", "tools:table_vase"], "top_lit": 1}],
+		"put": [["tools:table", [-1.0, -2.0], {"top": ["tools:table_vase", "tools:table_candle", "tools:table_bread", "tools:table_vase"], "top_lit": 2}],
 			["tools:wooden_chair", [-3.0, -2.0], {"turn": 1}], ["tools:wooden_chair", [1.0, -2.0], {"turn": 3}],
 			["tools:table", [4.0, -4.0], {"top": ["tools:table_vase", "", "tools:table_jug", ""]}],
 			["tools:wooden_bed", [-6.0, -4.0]], ["tools:rug", [3.0, 0.0]]],
 		"frames_every": 196}),
 }
+
