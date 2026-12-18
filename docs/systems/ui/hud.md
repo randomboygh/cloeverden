@@ -179,9 +179,12 @@ the player. It turns and tilts as the usual view and zooms through `ZOOMS` (pixe
 fingers pinched, the wheel, ±); leaving puts back the turn, tilt and pixel size of before. Lists of choices open over
 the buttons (`_toggle_list`): proportions (`ASPECTS`: the screen, 1:1, 4:3, 3:4, 3:2, 16:9, 9:16 — a crop, the screen
 shaded round it with a light line, `crop_of`) and frames (`photo_frame.gdshader`, drawn round the crop in the world's big
-pixels: polaroid with the season and day in its wide strip, film along the long sides, old photo, vignette) as named
-buttons; the rest as strips of small pictures as big as the buttons (`photo_strip.gd`, `PhotoStrip`: dragged, flicked,
-wheeled, a tap picks). Filters (`FILTERS`: 22 looks of the phones' photo apps — Instagram's set as CSSgram writes it,
+pixels: polaroid with the season and day in its wide strip, film along the long sides, old photo, vignette) as rows of
+joined tabs (`TabRow`, a button tall, the choices shared evenly between the fewest rows, the chosen lit); the rest as
+strips of small pictures as big as the buttons (`photo_strip.gd`, `PhotoStrip`: dragged, flicked, wheeled, a tap picks),
+each under a section strip (`Kit.section`: icon and «title: the chosen one», `[photo_pick]`; the pictures carry no names,
+as icon tabs). The button of the open list is lit amber. The layer stands beside the HUD, not in it, so it sets the UI
+theme itself (`UiStyle.theme`: the pixel font, the kit's buttons; without it the engine's own font showed). Filters (`FILTERS`: 22 looks of the phones' photo apps — Instagram's set as CSSgram writes it,
 Telegram's, HyperOS gallery's — made of `photo_look.gdshaderinc`'s `photo_*`: a colour matrix (sepia, hue), saturation,
 contrast, gamma, shadow and light tints, gain, matte, vignette; no LUT texture, the web's texture limit): each picture is
 the middle of the live world image through `photo_thumb.gdshader` (one tiny draw each). The sky (`_fill_sky`, five
