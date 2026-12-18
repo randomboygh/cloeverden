@@ -98,6 +98,11 @@ const ICE_GRIP := 14.0
 ## ICE_GRIP, and let go the body coasts, losing it SKATE_COAST times as fast.
 const SKATE_PUSH := 1.5
 const SKATE_COAST := 0.35
+## Faster than SKATE_CARVE_FROM (cells a second) a push on skates does not swing the glide round
+## at once: it carves an arc, turning no faster than SKATE_CARVE (cells a second per second
+## sideways, so the faster the wider the arc), and a push back against the glide brakes it.
+const SKATE_CARVE_FROM := 4.0
+const SKATE_CARVE := 30.0
 ## Snow lying (Clock.snow) slows walking from SNOW_DEEP.x, by up to SNOW_SLOW at
 ## SNOW_DEEP.y; a fresh trail takes TRAIL_EASE of that off. Trails last TRAIL_DAYS, and
 ## falling snow fills them faster.
