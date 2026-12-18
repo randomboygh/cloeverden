@@ -183,7 +183,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,
-  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; one
+  `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames burn under a roof too, and the cut takes a flame
+  whole by its foot, `particle.gdshader` `foot_cut`; one
   `glow_inside` burns low in its middle, seen through its glowing voxels; one that floats stands on the water's top and
   bobs, `GardenDecor._bob`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
   one pass with each lamp's distance once, `_near_lamps`, audit REND-102; the flames farther than

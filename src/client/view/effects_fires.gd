@@ -127,6 +127,12 @@ func torch_flame() -> CPUParticles3D:
 	torch_flame.gravity = Vector3(0.0, 0.4, 0.0)
 	torch_flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
 	_fogged(torch_flame)
+	# Under a roof too (an emitter's default is the weather's, sky only): a candle on a table in a house, a torch
+	# held indoors.
+	var mat := (torch_flame.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("sky_only", 0.0)
+	# The cut takes it whole by its foot (particle.gdshader `foot_cut`).
+	mat.set_shader_parameter("foot_cut", 1.0)
 	return torch_flame
 
 

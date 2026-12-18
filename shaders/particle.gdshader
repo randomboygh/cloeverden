@@ -37,8 +37,13 @@ uniform float shown = 2.0;
 // The share of the particles drawn (Effects._show_share: as many as the wind blows), each by its
 // own random, its animation offset (INSTANCE_CUSTOM.z, the emitter's anim_offset 0..1).
 uniform float share = 1.0;
+// 1 for flames (Effects.torch_flame): the cut takes a flame whole or not at all by its foot, the particle's own point,
+// so a candle's flame on a table indoors, reaching up into the level the cut over the player's head thins, keeps
+// its middle (the cut's dither tore texels out of it).
+uniform float foot_cut = 0.0;
 
 varying vec3 world_pos;
+varying flat vec3 foot;
 varying flat float frame;
 
 void vertex() {
@@ -46,6 +51,7 @@ void vertex() {
 	VERTEX = face_view(VERTEX, MODEL_MATRIX[3].xyz);
 	VERTEX.xz -= lean * (VERTEX.y - MODEL_MATRIX[3].y);
 	world_pos = VERTEX;
+	foot = MODEL_MATRIX[3].xyz;
 	VERTEX = shear(stand_tall(VERTEX, MODEL_MATRIX[3].xyz));
 	frame = frames > 1 ? mod(floor(INSTANCE_CUSTOM.z * float(frames) + INSTANCE_CUSTOM.y * flips), float(frames)) : 0.0;
 	// `behind`: the clip depth of a point that much farther along the view, its place on the
@@ -62,7 +68,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (gone_above(world_pos) || COLOR.a < 0.02) {
+	if (gone_above(foot_cut > 0.5 ? foot : world_pos) || COLOR.a < 0.02) {
 		discard;
 	}
 	if (sky_only > 0.5 && roofed(world_pos.xz, world_pos.y)) {
