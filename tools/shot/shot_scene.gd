@@ -1069,8 +1069,8 @@ func _nearest(col: Vector2i, x: int, z: int, trunks: Dictionary) -> bool:
 	return true
 
 
-## `garden` {fence: [x0, z0, x1, z1], wicket: [x, z], cut: [x0, z0, x1, z1]}: a kitchen garden off the player (cells):
-## a fence round the box with a wicket in it (as built from the bag: the links join), the tall grass and the shrubby
+## `garden` {fence: [x0, z0, x1, z1], wicket: [x, z], open: bool, cut: [x0, z0, x1, z1]}: a kitchen garden off the player (cells):
+## a fence round the box with a wicket in it (as built from the bag: the links join; `open` leaves it open to walk through), the tall grass and the shrubby
 ## plants inside it and in `cut` mown short (they would stand over the beds, the fence and the player), the ground
 ## inside the fence no higher than the player's feet.
 func _garden(g: Dictionary) -> void:
@@ -1108,7 +1108,7 @@ func _garden(g: Dictionary) -> void:
 				continue
 			var y: int = w.surface_y(x, z)
 			if Vector2i(x, z) == gate:
-				p.put("tools:wicket", Vector3i(x, y, z), {"turn": 0 if edge_z else 1})
+				p.put("tools:wicket", Vector3i(x, y, z), {"turn": 0 if edge_z else 1, "open": bool(g.get("open", false))})
 			else:
 				p.put("tools:fence", Vector3i(x, y, z), {"turn": 0 if edge_z else 1})
 

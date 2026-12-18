@@ -85,7 +85,8 @@ static var SHOTS := {
 		"looks": {"build": "thin", "skin": 0, "hair": "bob", "hair_colour": 3, "eyes": 5, "face": "blush"},
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"],
 		"clear_path": [2, 4, 3],
-		"garden": {"fence": [-4, -8, 9, -1], "wicket": [0, -1]},
+		"garden": {"fence": [-4, -8, 9, -1], "wicket": [0, -1], "open": true},
 		"pave": [["materials:path", -12, -2, -12, 0], ["materials:path", -12, 0, 2, 0], ["materials:path", 0, -2, 0, -1]],
-		"greenhouse": 0.6, "put": [["tools:barrel", [-5.0, -2.0]]], "frames_every": 202}),
+		"greenhouse": 0.6, "put": [["tools:barrel", [-5.0, -2.0]]],
+		"walk": 0.2, "walk_way": [0, -1], "walk_ease": [100, 140], "frames_every": 202}),
 }
