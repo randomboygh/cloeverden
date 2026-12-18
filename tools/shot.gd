@@ -321,6 +321,17 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# The walker slows from its pace to a stop between the frames `walk_ease` [first, last].
 			var we: Array = shot.walk_ease
 			walker.way = _walk_way * float(shot.walk) * (1.0 - smoothstep(float(we[0]), float(we[1]), float(i)))
+		if i == 0 and shot.get("cam_hold") is Array:
+			# The camera stays put from the first frame, `cam_hold` [x, z] cells off the player, and the walker
+			# crosses the picture (the arcs of a skater's carve show against the land).
+			main.view.free_at = main.player.position + Vector3(shot.cam_hold[0], 0.5, shot.cam_hold[1]) * Vector3(CELL, 1.0, CELL)
+			main.view.cam_target = PixelView.screen_plane(main.view.free_at)
+		if walker != null and shot.has("walk_turns"):
+			# The walker pushes another way from these frames on (`walk_turns`: [[frame, x, z], ...]).
+			for wt: Array in shot.walk_turns:
+				if int(wt[0]) == i:
+					_walk_way = Vector2(wt[1], wt[2]).normalized()
+					walker.way = _walk_way * float(shot.walk)
 		if walker != null and i == int(shot.get("walk_stop", -1)):
 			# The walker stops at this frame and stands for the rest (`walk_stop`).
 			walker.way = Vector2.ZERO

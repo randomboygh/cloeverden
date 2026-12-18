@@ -325,6 +325,19 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.has("pond"):
 		# A fish pond dug by the player (backlog 2г item 18): places.pond.
 		places.pond(main.world, Vector3i((main.player.position / CELL).floor()), shot.pond)
+	if shot.has("rink"):
+		# A flat sheet of water `rink` [west, north, east, south] cells round the player, a cell under its feet, on
+		# stone (at the shot's standing level `y`), everything over it cleared: frozen in winter, room to skate in arcs (shot `skates-carve`).
+		main.chunks.build_around()
+		var at := Vector3i((main.player.position / CELL).floor())
+		var h: int = int(shot.get("y", main.world.surface_y(at.x, at.z)))
+		var r: Array = shot.rink
+		for z in range(at.z - int(r[1]), at.z + int(r[3]) + 1):
+			for x in range(at.x - int(r[0]), at.x + int(r[2]) + 1):
+				for y in range(h - 6, mini(h + 16, main.world.size_y)):
+					main.world.set_cell(x, y, z, Mat.STONE if y < h - 1 else (Mat.WATER if y == h - 1 else Mat.AIR))
+				main.chunks.on_cell_changed(Vector3i(x, h - 1, z))
+		main.player.position.y = h * CELL
 	if shot.has("ore_under"):
 		# Veins laid under the grass for the plants over ore (Grass._over_ore): [ore, x0, z0, x1, z1] each, the cells
 		# from the player, the ore 6 cells under each grass top of that square.

@@ -84,6 +84,8 @@
   river_wet: 0.9
   river_sink: 1.5
   river_deep: 4
+  bank_shallow: 2.0
+  bank_run: 2.0
   lakes_wider: 2.0
   wet_fade_wide: 0.02
   river_climb: 0.85

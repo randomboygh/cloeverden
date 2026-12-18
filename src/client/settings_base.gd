@@ -260,6 +260,9 @@ const DEFAULTS := {
 	# New worlds have rare far islands out in the open sea (WorldGen islands 1); worlds made
 	# before keep their sea (0).
 	"world_islands": 1,
+	# New worlds have rivers with shallows by low banks and gentle valleys (WorldGen banks 1);
+	# worlds made before keep their banks (0).
+	"world_banks": 1,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
@@ -577,7 +580,7 @@ func world_mods() -> Array:
 
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
-## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands.
+## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands, banks.
 func world_options() -> Dictionary:
 	var out := {}
 	for k in LandLayout.SETTING_KEYS:
