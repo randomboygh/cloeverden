@@ -485,7 +485,7 @@ func _clear_after(shot: Dictionary) -> void:
 ## "build" holds the build mode's action button (Controls.build_step: a ghost cell built at the hands' pace);
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
-## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "train" [dx, dz] shoots at the straw target
+## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "drink" [mugs] drinks; "train" [dx, dz] shoots at the straw target
 ## or strikes the straw dummy that many cells off; "haste" [scale] the hands work that much faster from there (a time-lapse of building).
 func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 	match str(act[2]):
@@ -513,6 +513,10 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 			var foot := WorldData.level_of(logs & -logs)
 			var side := Vector2(_chop_from - best).normalized()
 			main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(roundi(side.x), 0, roundi(side.y)))
+		"drink":
+			# [mugs]: that much strong drink at this frame (Vitals.drink_strong): the reel and the blur come in from here.
+			if first:
+				main.host.player.vitals.drink_strong(float(act[3]))
 		"train":
 			# [dx, dz]: a shot at the straw target (a bow or a sling in hand) or a blow at the straw dummy that many
 			# cells off the player's first place, as a tap on it does (Controls._training_aim, dig_at).
