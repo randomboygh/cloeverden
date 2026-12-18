@@ -1,0 +1,23 @@
+# Recipes of the "Corals" bundle: pieces of coral strung on a cord with a knife into beads (crafting level 3, as the
+# pearl necklace) or into a pendant (level 2), and a branch of coral set on a wooden stand for a table (level 1).
+- id: coral_beads
+  title: "[materials.recipes.coral_beads]"
+  makes: coral_beads
+  level: 3
+  needs: {coral: 6, cord: 1}
+  tools: [knife]
+  time: 6
+- id: coral_pendant
+  title: "[materials.recipes.coral_pendant]"
+  makes: coral_pendant
+  level: 2
+  needs: {coral: 2, cord: 1}
+  tools: [knife]
+  time: 4
+- id: table_coral
+  title: "[materials.recipes.table_coral]"
+  makes: table_coral
+  level: 1
+  needs: {coral: 3, planks: 1}
+  tools: [knife]
+  time: 4

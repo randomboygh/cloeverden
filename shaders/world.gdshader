@@ -910,9 +910,12 @@ void fragment() {
 	float sun_part = sea_bright(world_pos.y);
 	vec3 lit_col = col * (1.0 - veiled.a);
 	ALBEDO = lit_col * sun_part;
-	// The build mode shades what the hand leaves alone (BuildMode.only): x the blocks,
-	// y the things set down (voxel models: no tile, not a drift).
-	ALBEDO *= tile == NONE && built ? build_dim.y : build_dim.x;
+	// The build mode shades what the hand leaves alone (BuildMode.only): x the blocks built,
+	// y the things set down (voxel models: no tile, not a drift). Natural ground is never
+	// shaded: with a thing chosen the whole land went dark round its grass (2026-12-18).
+	if (built) {
+		ALBEDO *= tile == NONE ? build_dim.y : build_dim.x;
+	}
 	lamp_gain = sea_undo(lit_col, sun_part);
 	EMISSION = veiled.rgb;
 	// A material that shines by itself (lava, crystals: Mat.GLOW_SHIFT) is lit however

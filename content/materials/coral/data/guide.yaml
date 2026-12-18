@@ -1,0 +1,8 @@
+# The knowledge book's article on far islands: open from the start, so that the open sea is worth sailing (fields as
+# for the core's guide.yaml).
+- id: far_islands
+  title: "[materials.guide.far_islands]"
+  description: "[materials.guide.far_islands.about]"
+  order: 48
+  opens: start
+  item: coral

@@ -439,9 +439,10 @@ func boat_wakes(list: Array) -> void:
 	water.boat_wakes(list)
 
 
-## A tree struck at `at` after `delay` s, from `from` (TreeHits.hit).
-func tree_hit(at: Vector3, delay: float, from: Vector3) -> void:
-	trees.hit(at, delay, from)
+## A tree struck at `at` after `delay` s, from `from`; `leads`: by the one whose blows decide the way it
+## falls (TreeHits.hit).
+func tree_hit(at: Vector3, delay: float, from: Vector3, leads := true) -> void:
+	trees.hit(at, delay, from, leads)
 
 
 ## Hands shake the tree whose trunk holds `at` in `delay` seconds, from `from` (TreeHits.shake_by_hand).

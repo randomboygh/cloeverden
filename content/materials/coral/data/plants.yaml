@@ -1,0 +1,16 @@
+# Corals (kind: custom, grows: seafloor): branching staghorn corals and round heads with a sea fan, pink, orange
+# and violet, standing on the reef's floor (`on`: the reef) under the sea round far islands, at most `water_depth`
+# cells under the water (Grass.on_floor). Broken off by hand from a boat or swimming over them (a tap on the water
+# above), they give a piece of coral; drawn by tools/art/plants/coral.py.
+- id: coral
+  kind: custom
+  title: "[materials.plants.coral]"
+  sprite: coral
+  frames: 6
+  grows: seafloor
+  water_depth: 3
+  cover: 0.55
+  clumps: 0.0
+  clump_size: 6.0
+  on: [reef]
+  gives: {coral: 1}

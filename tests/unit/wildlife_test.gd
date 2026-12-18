@@ -1593,8 +1593,13 @@ func _test_net(w: WorldData) -> void:
 	who.item = "animals:cord_net"
 	who.inventory.add("animals:cord_net", 1)
 	var done := actions.act_in_front(who, 0)
-	_check(done.has("work") and fly.gone and who.inventory.count("animals:butterfly_blue") == 1,
-		"a swing of the net at a butterfly in front catches it into the bag as its insect")
+	_check(done.has("work") and not fly.gone and who.inventory.count("animals:butterfly_blue") == 0,
+		"the butterfly is not taken as the swing starts")
+	actions.step_nets(done.swing * 0.25)
+	_check(not fly.gone, "nor before the net reaches it")
+	actions.step_nets(done.swing * 0.5)
+	_check(fly.gone and who.inventory.count("animals:butterfly_blue") == 1,
+		"a swing of the net at a butterfly in front catches it into the bag as the net reaches it")
 	var far := _animal(life, "animals:butterfly", who.position + Vector3(0.0, 0.4, -1.2))
 	far.health = 1
 	actions.act_in_front(who, 0)

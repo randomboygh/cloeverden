@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/coral/bundle.yaml
+"[materials.coral.bundle]": "Кораллы"
+
+# content/materials/coral/data/guide.yaml
+"[materials.guide.far_islands]": "Дальние острова"
+"[materials.guide.far_islands.about]": "Далеко в открытом море, где не видно берега, лежат небольшие острова — по одному, по два и по три. В тёплом море на них растут пальмы, а вокруг лежит коралловый риф; в холодном они голые и каменистые. В скале посреди острова чаще попадаются золото, серебро и платина. Кораллы отламывают руками с лодки или вплавь над ними."
+
+# content/materials/coral/data/items.yaml
+"[materials.items.coral]": "Кусочек коралла"
+"[materials.items.coral.about]": "Веточка коралла, отломанная с рифа у дальнего острова. Идёт на бусы или на стол."
+"[materials.items.coral_beads]": "Коралловые бусы"
+"[materials.items.coral_beads.about]": "Шесть кусочков коралла на шнурке. Носят для красоты."
+"[materials.items.coral_pendant]": "Коралловый кулон"
+"[materials.items.coral_pendant.about]": "Кусочек коралла на шнурке. Носят для красоты."
+"[materials.items.table_coral]": "Коралл на подставке"
+"[materials.items.table_coral.about]": "Веточка коралла на деревянной подставке. Ставят на стол для красоты."
+
+# content/materials/coral/data/materials.yaml
+"[materials.materials.reef]": "Риф"
+
+# content/materials/coral/data/plants.yaml
+"[materials.plants.coral]": "Коралл"
+
+# content/materials/coral/data/recipes.yaml
+"[materials.recipes.coral_beads]": "Коралловые бусы"
+"[materials.recipes.coral_pendant]": "Коралловый кулон"
+"[materials.recipes.table_coral]": "Коралл на подставке"
