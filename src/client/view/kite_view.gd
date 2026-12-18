@@ -34,9 +34,9 @@ const BOWS := 5
 const CLIMB := 0.35
 const FALL := 0.45
 const SWAY := 7.3
-## A gust's tug: seconds to jerk the kite over, and the shortest and longest seconds it takes
+## A gust's tug: seconds to jerk the kite over (gathering speed and slowing at the end), and the shortest and longest seconds it takes
 ## to ease back; the seconds between tugs in a light breeze (fewer the harder it blows).
-const TUG_JERK := 0.2
+const TUG_JERK := 0.45
 const TUG_EASE := Vector2(2.0, 4.0)
 const TUG_EVERY := Vector2(6.0, 14.0)
 ## How fast across the screen (units a second) it must move to lean, and to stand up again.
@@ -183,13 +183,14 @@ func fly(kite: Dictionary, hand: Vector3, feet: Vector3, air: float, to: Vector2
 
 ## The gust's tug at `now` (x across the wind, y up, units) in wind `wind` (0..1 of the
 ## kite's range) and gale `gale` (0..1 over it), the kite `up` (0..1) high enough to feel it:
-## a quick jerk to a random side and height, then a slow ease back.
+## a quick jerk to a random side and height, easing in and out, then a slow ease back.
 func _tug(now: float, wind: float, gale: float, up: float) -> Vector2:
 	var t := now - _tug_at
 	var v := Vector2.ZERO
 	if t < TUG_JERK:
 		var k := t / TUG_JERK
-		v = _tug_from.lerp(_tug_to, 1.0 - (1.0 - k) * (1.0 - k))
+		# Quick, but speeding up and slowing down smoothly (smootherstep).
+		v = _tug_from.lerp(_tug_to, k * k * k * (k * (6.0 * k - 15.0) + 10.0))
 	elif t < TUG_JERK + _tug_ease:
 		v = _tug_to * (0.5 + 0.5 * cos(PI * (t - TUG_JERK) / _tug_ease))
 	if now >= _tug_next:
@@ -199,7 +200,7 @@ func _tug(now: float, wind: float, gale: float, up: float) -> Vector2:
 			_tug_from = v
 			var hard := 0.3 + 0.5 * wind + 0.7 * gale
 			var side := _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
-			_tug_to = Vector2(side * hard, _rng.randf_range(-0.8, 1.0) * hard)
+			_tug_to = Vector2(side * hard, _rng.randf_range(-0.8, 0.5) * hard)
 			_tug_at = now
 			_tug_ease = _rng.randf_range(TUG_EASE.x, TUG_EASE.y)
 	return v
