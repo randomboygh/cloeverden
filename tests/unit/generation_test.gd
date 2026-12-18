@@ -40,6 +40,7 @@ func run() -> void:
 	_test_biome_bytes()
 	_test_sea_water()
 	_test_islands()
+	_test_banks()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1538,6 +1539,50 @@ func _test_sea_water() -> void:
 		counts.append([water, sea])
 	_check(counts[0][1] > counts[0][0] / 2 and counts[1][1] == 0 and counts[2][1] == 0 and counts[1][0] > 0
 		and counts[2][0] > 0, "the sea's water is marked, a lake's and a river's are not (%s)" % [counts])
+
+
+## Gentle banks (banks 1): by a river the dry columns beside its water lie at the water's level
+## and its water stays a level deep there (a player wades in, not off a ledge); without the
+## setting the same river has banks a level over the water or water deeper at the edge.
+func _test_banks() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1}
+	var stats := []
+	for banks in [0, 1]:
+		opts.banks = banks
+		var gen := WorldGen.new(20261018, 48, opts, false)
+		var near := Vector2i.ZERO
+		var edges := 0
+		var low := 0
+		var shallow := 0
+		var wet := 0
+		for k in 3:
+			var p: Vector2i = gen.find_place("river", near)
+			near = p + Vector2i(700, 400)
+			var n := 40
+			var lay := gen.lay_out(p.x - n / 2, p.y - n / 2, n, n)
+			for lz in range(1, n - 1):
+				for lx in range(1, n - 1):
+					var j := lz * n + lx
+					for o: int in [-1, 1, -n, n]:
+						var a := j + o
+						var river: bool = lay.water[a] >= 0 and lay.feature[a] == WorldGen.RIVER and lay.falls[a] == 0
+						if lay.water[j] < 0 and river and lay.feature[j] != WorldGen.CANYON:
+							edges += 1
+							low += 1 if lay.heights[j] == lay.water[a] else 0
+						if lay.water[j] >= 0 and lay.feature[j] == WorldGen.RIVER and lay.falls[j] == 0 and lay.water[a] < 0 \
+								and lay.heights[j] < lay.water[j]:
+							wet += 1
+							shallow += 1 if lay.water[j] - lay.heights[j] == 1 else 0
+		stats.append([edges, low, wet, shallow])
+	var old: Array = stats[0]
+	var new: Array = stats[1]
+	_check(new[0] > 20 and new[1] >= new[0] * 0.9,
+		"by a river with gentle banks the bank lies at the water's level (%d of %d)" % [new[1], new[0]])
+	_check(new[2] > 20 and new[3] >= new[2] * 0.9,
+		"and its water is a level deep at the bank (%d of %d)" % [new[3], new[2]])
+	_check(old[1] < old[0] * 0.8 or old[3] < old[2] * 0.8,
+		"without the setting the banks are higher or the edge deeper (%s)" % [old])
 
 
 ## Far islands (islands 1): some squares of the open sea hold one, far from the continents;
