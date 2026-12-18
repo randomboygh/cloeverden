@@ -639,7 +639,8 @@ func _update_light(delta: float, slow := true) -> void:
 func _update_torch(delta: float) -> void:
 	var player = game.player
 	# The darker round the player, the brighter: at night, deeper in a cave (lamp_gain).
-	var dark := lamp_gain(player.position.y + WorldData.CELL, game.chunks.indoor)
+	# Under a roof that goes on round (a room, a cave), not under a porch's eaves (Effects.sheltered).
+	var dark := lamp_gain(player.position.y + WorldData.CELL, game.effects.sheltered(player.position))
 	# (The fires near looked for only when it is dark at all: by day it is nothing.)
 	if dark > 0.0:
 		dark *= 1.0 - game.effects.torch_off(player.position)
@@ -710,7 +711,7 @@ func _hold_flames() -> void:
 ## light at dusk: the darker round it, the brighter. The light round it is the sky's
 ## (sky_light) darkened by the depth under the sea's surface as the shaders darken the
 ## colours (sea_bright, taken to linear as the renderer does, so a cave dims it about as
-## much as it looks); under a roof (`roofed`) it is at most dusk's. By day it is
+## much as it looks); under a roof going on round it (`roofed`, Effects.sheltered) it is at most dusk's. By day it is
 ## `day` (0 for a torch, Effects.DAY_LAMP for fires), at dusk 1, in full darkness DARK_GAIN.
 func lamp_gain(y: float, roofed: bool, day := 0.0) -> float:
 	var around := sky_light * pow(_sea_bright(y), 2.2)
