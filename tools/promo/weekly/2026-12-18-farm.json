@@ -1,0 +1,76 @@
+{
+  "about": "Themed video 1 of 6 for 2026-12-18, \u00abFarm\u00bb: the farming novelties of PRs #1352-#1439 (tools/promo/README.md, The weekly video). Shots in 2026-12-18-farm.gd.",
+  "week": [
+    "2026-12-15",
+    "2026-12-18"
+  ],
+  "scenes": [
+    {
+      "shot": "farm-pumpkin",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Grow pumpkins and sunflowers",
+      "prs": [
+        1402
+      ]
+    },
+    {
+      "shot": "farm-bees",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Keep bees for honey",
+      "prs": [
+        1390
+      ]
+    },
+    {
+      "shot": "farm-flowers",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Cross flowers for new colours",
+      "prs": [
+        1425
+      ]
+    },
+    {
+      "shot": "farm-crows",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Scarecrows keep crows away",
+      "prs": [
+        1415
+      ]
+    },
+    {
+      "shot": "farm-giant",
+      "seconds": 5.0,
+      "kind": "new",
+      "title": "Now and then a crop grows giant",
+      "prs": [
+        1414
+      ]
+    },
+    {
+      "shot": "farm-greenhouse",
+      "seconds": 8.0,
+      "kind": "new",
+      "title": "Grow crops in winter under glass",
+      "prs": [
+        1416
+      ]
+    }
+  ],
+  "music": {
+    "theme": "summer",
+    "seeds": [
+      21801,
+      21802
+    ]
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new: the farm",
+    "line": "Dec 15 - 18"
+  },
+  "fps": 24
+}
