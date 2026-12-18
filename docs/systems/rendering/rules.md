@@ -19,7 +19,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   13 samplers): `edge_tone` darkens AO in five texel steps from such an edge. `ChunkMesher` sets it on a top at a
   wall's foot, on a wall's foot over level ground, on an inner vertical corner, on a wall's top under an overhang,
   and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
-  none (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
+  none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`).
 - The colour of soil and water by biome (white sand, the turquoise water of the tropics, the yellow grass of a
   savanna) is `biome_tint(mat, xz)` in `ground.gdshaderinc`: the column's biome from `biome_map`, the
