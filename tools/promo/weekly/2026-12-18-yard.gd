@@ -15,12 +15,13 @@ const VIOLET_DIAMOND := "plants:dye_violet,plants:dye_gold;222222222222222222222
 const OCHRE_PEAKS := "plants:dye_ochre,plants:dye_brown;222222222222222222222222222222222222222222222222222222225222222222222222522222222222222555222222222522555552252222252555555525222255555555555552255555555555555555555555555555555555555555555555"
 
 static var SHOTS := {
-	# A kite (#1418) on a summer meadow: launched in a breeze, it climbs higher as the wind freshens.
+	# A kite (#1418) on a summer meadow: launched in a breeze, it climbs higher as the wind freshens (eased in small steps: a
+	# sudden change of the wind made the kite jump in one frame).
 	"yard-kite": CLIP.merged({"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true,
 		"looks": {"build": "thin", "figure": "straight", "skin": 2, "hair": "ponytail", "hair_colour": 6, "eyes": 2, "face": "freckles"},
 		"wear": ["tools:bandana", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals", "tools:shell_beads"],
 		"mow": [-8, -6, 8, 6], "wind": -PI / 4, "gust": 0.45, "hands": {"tool": "tools:kite", "facing": "n", "launch": true},
-		"gusts": [[32, 0.9], [80, 1.5]], "frames_every": 150}),
+		"gusts": [[20, 0.450], [22, 0.452], [24, 0.458], [26, 0.467], [28, 0.479], [30, 0.495], [32, 0.514], [34, 0.535], [36, 0.559], [38, 0.586], [40, 0.614], [42, 0.645], [44, 0.677], [46, 0.711], [48, 0.746], [50, 0.782], [52, 0.820], [54, 0.858], [56, 0.897], [58, 0.936], [60, 0.975], [62, 1.014], [64, 1.053], [66, 1.092], [68, 1.130], [70, 1.168], [72, 1.204], [74, 1.239], [76, 1.273], [78, 1.305], [80, 1.336], [82, 1.364], [84, 1.391], [86, 1.415], [88, 1.436], [90, 1.455], [92, 1.471], [94, 1.483], [96, 1.492], [98, 1.498], [100, 1.500]], "frames_every": 150}),
 	# Carved pumpkin lanterns (#1411) glowing on an autumn meadow at dusk round the player: three, not to light the whole glade.
 	"yard-pumpkins": CLIP.merged({"time": 0.8, "season": 2, "moon": 0.6, "weather": "clear", "find": "lawn", "find_margin": 6, "warm": true,
 		"clear_trees": [-10, -10, 10, 16], "mow": [-7, -6, 7, 6],
