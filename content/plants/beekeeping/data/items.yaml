@@ -90,6 +90,7 @@
   light: 5.0
   scares: 1.5
   burns: 3600
+  candle_flame: true
 - id: smoker
   title: "[plants.items.smoker]"
   description: "[plants.items.smoker.about]"

@@ -395,6 +395,11 @@ static func cold_light(id: String) -> Variant:
 	return get_item(id).get("cold_light")
 
 
+## True for candle `id` (its `candle_flame`): its flame a still flickering teardrop, not a torch's sparks.
+static func candle_flame(id: String) -> bool:
+	return id != "" and bool(get_item(id).get("candle_flame", false))
+
+
 ## True for cold light `id` of live things (its `blinks`: fireflies in a jar): its motes blink on the glass, and
 ## burned down they fly off.
 static func blinks(id: String) -> bool:

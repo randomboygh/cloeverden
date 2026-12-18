@@ -45,6 +45,7 @@
   model: table_candle
   on_table: true
   top_light: 4.5
+  candle_flame: true
 # The vase of flowers gone over on a table (tools:table_vase's `wilts_to`): taken off the table it is emptied, and
 # only its pot goes back into the bag (`cleared_to`), ready for a new bouquet (plants/bouquets).
 - id: wilted_vase

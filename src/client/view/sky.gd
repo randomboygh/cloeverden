@@ -704,7 +704,8 @@ var _held := ""
 ## The flames of the light held, where the hands hold them this frame (Player.flames_at).
 func _hold_flames() -> void:
 	var player = game.player
-	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(_held) if _held != "" else null, Items.blinks(_held))
+	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(_held) if _held != "" else null, Items.blinks(_held),
+		Items.candle_flame(_held))
 
 
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its

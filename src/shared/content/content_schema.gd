@@ -402,6 +402,9 @@ const SCHEMAS := {
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
 		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
 		"cold_light": {"type": "color", "default": null},
+		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
+		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
+		"candle_flame": {"type": "bool", "default": false},
 		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
 		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
 		"glow_inside": {"type": "bool", "default": false},

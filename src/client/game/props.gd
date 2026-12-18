@@ -620,7 +620,7 @@ func _add_top_lamps(e: Dictionary) -> void:
 			for p: Vector3i in w.voxels:
 				top = maxi(top, p.y + 1)
 		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
-		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0))))
+		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, null, false, Items.candle_flame(Placed.top_thing(e, slot))))
 	if not recs.is_empty():
 		_top_lamps[e.cell] = recs
 
@@ -1205,7 +1205,8 @@ func _add_lamp(e: Dictionary) -> void:
 	# pumpkin, `glow_inside`) low in its middle, a flame over the top.
 	var cold: Variant = Items.cold_light(e.item)
 	var lift := top * 0.5 if cold is Color else (top * 0.4 if item.get("glow_inside", false) else top + 0.03)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item))
+	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
+		Items.candle_flame(e.item))
 
 
 func _on_lit_changed(e: Dictionary) -> void:
