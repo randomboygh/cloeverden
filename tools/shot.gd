@@ -481,14 +481,9 @@ func _clear_after(shot: Dictionary) -> void:
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
 ## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
-## "front" does once what the action button does with the thing in hand (a live fish over a pond is let out);
 ## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug.
 func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 	match str(act[2]):
-		"front":
-			if first:
-				main.controls.cooldown = 0.0
-				main.controls.act_in_front()
 		"dig":
 			if main.controls.cooldown > 0.0 or main.world.get_cell(shell_cell.x, shell_cell.y, shell_cell.z) == Mat.AIR:
 				return
