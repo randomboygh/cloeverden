@@ -33,9 +33,11 @@ const SCHEMAS := {
 		# (2026-11-20); the fields stay so that the mods' data that has them still loads.
 		"edge": {"type": "enum", "values": ["sharp", "round", "bevel"], "default": "sharp"},
 		"edge_size": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
-		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss"], "default": "none"},
+		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "coral"], "default": "none"},
 		# An ore's share of the veins in the rock, against the other ores' (role ore).
 		"veins": {"type": "float", "min": 0.0, "default": 1.0},
+		# An ore's share of the veins in the rock of a far island (islands 1), -1: as `veins`.
+		"island_veins": {"type": "float", "min": -1.0, "default": -1.0},
 		"priority": {"type": "int", "min": 0, "max": 15, "default": 0},
 		"ground": {"type": "enum", "values": ["none", "soil", "sand", "rock"], "default": "none"},
 		"drains": {"type": "bool", "default": false},
@@ -884,7 +886,7 @@ const SCHEMAS := {
 	"biomes": {
 		# by_water: a biome only another one's `by_water` lays (an oasis by a desert's water);
 		# volcanic: rare regions of new worlds by a noise of their own (see region_from).
-		"where": {"type": "enum", "values": ["climate", "sea", "beach", "rock", "plateau", "swamp", "alpine", "glacier", "cave", "by_water", "volcanic"], "default": "climate"},
+		"where": {"type": "enum", "values": ["climate", "sea", "beach", "rock", "plateau", "swamp", "alpine", "glacier", "cave", "by_water", "volcanic", "island"], "default": "climate"},
 		# The climate zone the biome belongs to (with climate 1 a zone's biomes lie side by
 		# side): a label for the map, the reports and the test world, not a rule.
 		"zone": {"type": "enum", "values": ["", "polar", "north", "temperate", "steppe", "hot", "tropic", "mountain"], "default": ""},
@@ -1271,7 +1273,7 @@ const SCHEMAS := {
 	},
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",
-			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant"]},
+			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling", "giant", "weed"]},
 		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
 		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# Items found now and then besides (wild seeds in the grass): item -> the chance
@@ -1294,9 +1296,10 @@ const SCHEMAS := {
 		"mirror": {"type": "bool", "default": true},
 		# bare: open ground other than grass (the sand and stone of a desert: cacti); water:
 		# the surface of still water (a lake, a pond, a swamp's pools; not the sea, not a river),
-		# its picture lying flat on it (water lilies; Grass.on_water).
-		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare", "water"], "default": "meadow"},
-		# A plant that grows on water does so where the water is at most this many cells deep.
+		# its picture lying flat on it (water lilies; Grass.on_water); seafloor: the floor under the sea, standing on
+		# its own ground (`on`), picked from the surface over it (corals on a reef; Grass.on_floor).
+		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare", "water", "seafloor"], "default": "meadow"},
+		# A plant that grows on water (or on the sea's floor) does so where the water is at most this many cells deep.
 		"water_depth": {"type": "int", "min": 1, "max": 16, "default": 4},
 		# A custom plant grows only within this many cells of water (a sundew round the bog
 		# pools; Grass._near_water); 0 anywhere its `grows` says.
@@ -1363,6 +1366,11 @@ const SCHEMAS := {
 			"makes": {"type": "ref:plants", "soft": true, "rel": "grows_into", "via": "sow"},
 			"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		}},
+		# Weeds (kind weed, one record: ActionsFarm): the chance a day a bed with none gets them in the warm seasons,
+		# that share of it under a greenhouse, and the pace a crop keeps under grown weeds (less as they grow).
+		"sprouts": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"under_glass": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"slows": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# A sapling (kind sapling, planted from an item with `crop` on open ground): the tree
 		# it becomes when it has grown its `grow_days`.
 		"tree": {"type": "ref:trees", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},

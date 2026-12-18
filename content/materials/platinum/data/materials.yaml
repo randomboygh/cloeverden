@@ -1,4 +1,4 @@
-# Platinum ore: rare veins in stone (role: ore, veins — the share of veins against other ores), a bronze pickaxe
+# Platinum ore: rare veins in stone (role: ore, veins — the share of veins against other ores; island_veins — in the rock of far islands), a bronze pickaxe
 # and better takes it (hardness 4); a platinum block — a block of ingots, placed like brick. Fields as for the
 # core's materials (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod.
 - id: platinum_ore
@@ -7,6 +7,7 @@
   edge_size: 0.25
   role: ore
   veins: 0.12
+  island_veins: 0.6
   priority: 2
   side_fray: 5
   item: platinum_ore

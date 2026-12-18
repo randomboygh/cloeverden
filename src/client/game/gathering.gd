@@ -140,104 +140,117 @@ func _screen_distance(p: Vector3, vp_pos: Vector2) -> float:
 	return game.view.image_of(p).distance_to(vp_pos)
 
 
-## What a tap on `target` would do, for the hint under the pointer.
+## What a tap on `target` would do, for the debug hint under the pointer: its name and, on the next line, the
+## mouse's word (`act_of`).
 func describe(target: Dictionary) -> String:
+	if target.has("prop") and game.build.on:
+		var e: Dictionary = target.prop
+		var title := Lang.t(Items.title(e.item))
+		if Placed.movable(e):
+			return Lang.f("[lmb_take_drag_double_turn]", [title])
+		if Items.is_interior(e.item):
+			return Lang.f("[lmb_take]", [title])
+	var act := act_of(target)
+	if act[1] == "":
+		return act[0]
+	return Lang.f("[lmb]" if act[2] else "[s_line_s]", [act[0], act[1]])
+
+
+## What a tap on `target` (see target_at) does with the hand in use, for the hints under the pointer
+## (Controls.pointer_words): [its name, the work's word ("" for none: a tap only looks), whether it can be done].
+func act_of(target: Dictionary) -> Array:
 	if target.has("prop"):
 		var e: Dictionary = target.prop
 		var title := Lang.t(Items.title(e.item))
-		if game.build.on and Placed.movable(e):
-			return Lang.f("[lmb_take_drag_double_turn]", [title])
-		if game.build.on and Items.is_interior(e.item):
-			return Lang.f("[lmb_take]", [title])
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":
-			return Lang.f("[lmb]", [title, "[refuel_n2]"])
+			return [title, "[refuel_n2]", true]
 		if Placed.is_light(e):
-			return title
+			return [title, "", true]
 		if Placed.is_sign(e):
-			return Lang.f("[lmb_read]", [title])
+			return [title, "[read_n2]", true]
 		if Placed.is_canvas(e):
-			return Lang.f("[lmb]", [title, "[paint_n2]"])
+			return [title, "[paint_n2]", true]
 		if Placed.is_bookcase(e):
-			return Lang.f("[lmb]", [title, "[books_n2]"])
+			return [title, "[books_n2]", true]
 		if Placed.is_trophy_board(e):
 			match Placed.trophy_action(e, game.character.held(), game.character.inventory):
 				"hang":
-					return Lang.f("[lmb]", [title, "[hang_trophy_n2]"])
+					return [title, "[hang_trophy_n2]", true]
 				"take":
-					return Lang.f("[lmb]", [title, "[take_trophy_n2]"])
-			return title
+					return [title, "[take_trophy_n2]", true]
+			return [title, "", true]
 		if Placed.is_case(e):
 			match Placed.pin_action(e, game.character.held()):
 				"pin":
-					return Lang.f("[lmb]", [title, "[pin_insect_n2]"])
+					return [title, "[pin_insect_n2]", true]
 				"unpin":
-					return Lang.f("[lmb]", [title, "[unpin_insect_n2]"])
-			return title
+					return [title, "[unpin_insect_n2]", true]
+			return [title, "", true]
 		if Placed.is_bed(e):
 			var v = game.character.vitals
-			return Lang.f("[lmb]", [title, "[go_to_sleep_n2]" if v.asleep or v.sleepy() else "[not_sleepy_n2]"])
+			var sleepy: bool = v.asleep or v.sleepy()
+			return [title, "[go_to_sleep_n2]" if sleepy else "[not_sleepy_n2]", sleepy]
 		if Placed.is_seat(e):
-			return Lang.f("[lmb]", [title, "[sit_down_n2]"])
+			return [title, "[sit_down_n2]", true]
 		if target.has("top"):
 			var slot := Placed.top_slot_for(e, target.top, false)
 			match top_action(e, target.top):
 				"put":
 					var on_shelf: bool = not Items.get_item(e.item).get("shelves", []).is_empty()
-					return Lang.f("[lmb]", [title, "[set_on_the_shelf_n2]" if on_shelf else "[set_on_the_table_n2]"])
+					return [title, "[set_on_the_shelf_n2]" if on_shelf else "[set_on_the_table_n2]", true]
 				"light":
-					return Lang.f("[lmb]", [Lang.t(Items.title(Placed.top_thing(e, slot))),
-						"[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]"])
+					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
 				"take":
-					return Lang.f("[lmb_take]", [Lang.t(Items.title(Placed.top_thing(e, slot)))])
+					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
 		if Placed.is_part(e):
-			return title
+			return [title, "", true]
 		if Placed.is_door(e):
 			if e.get("wreath", "") == "" and Items.get_item(game.character.held()).get("wreath", false):
-				return Lang.f("[lmb]", [title, "[hang_the_wreath_n2]"])
-			return Lang.f("[lmb]", [title, "[close_n2]" if e.get("open", false) else "[open]"])
+				return [title, "[hang_the_wreath_n2]", true]
+			return [title, "[close_n2]" if e.get("open", false) else "[open]", true]
 		if Placed.is_bell(e):
-			return Lang.f("[lmb]", [title, "[ring_n2]"])
+			return [title, "[ring_n2]", true]
 		if e.items != null:
-			return Lang.f("[lmb_open]", [title])
+			return [title, "[open]", true]
 		if Placed.is_vane(e):
-			return Lang.f("[lmb]", [title, "[read_the_weather_n2]"])
+			return [title, "[read_the_weather_n2]", true]
 		if Placed.is_sundial(e):
-			return Lang.f("[lmb]", [title, "[read_the_time_n2]"])
+			return [title, "[read_the_time_n2]", true]
 		if Placed.is_target(e):
 			if Tools.shoots(Tools.weapon(game.character.held())):
-				return Lang.f("[lmb]", [title, "[shoot_it_n2]"])
+				return [title, "[shoot_it_n2]", true]
 			var n: int = e.get("stuck", []).size()
-			return Lang.f("[lmb_take]", [Lang.f("[target_stuck]", [title, n])]) if n > 0 else title
+			return [Lang.f("[target_stuck]", [title, n]), "[take_n2]", true] if n > 0 else [title, "", true]
 		if Placed.trains(e):
-			return Lang.f("[lmb]", [title, "[strike_it_n2]"])
+			return [title, "[strike_it_n2]", true]
 		if Placed.is_well(e):
-			return Lang.f("[lmb]", [title, "[draw_water_n2]"])
+			return [title, "[draw_water_n2]", true]
 		if Placed.is_catcher(e):
 			var held: String = game.character.held()
 			var bag = game.character.inventory
-			return Lang.f("[lmb]", [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]),
-				"[fill_n2]" if held != "" and not bag.vessel_for(held, true).is_empty() else "[drink_n2]"])
-		return Lang.f("[lmb_craft]", [title])
+			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]),
+				"[fill_n2]" if held != "" and not bag.vessel_for(held, true).is_empty() else "[drink_n2]", true]
+		return [title, "[craft_n2]", true]
 	if target.has("vessel"):
-		return Lang.f("[lmb_pick_up_into_bag]", [Lang.t(Items.title(game.boats.vessels[target.vessel].item))])
+		return [Lang.t(Items.title(game.boats.vessels[target.vessel].item)), "[pick_up_into_bag_n2]", true]
 	if target.has("drop"):
 		var d: Array = game.world.drops[target.drop[0]][target.drop[1]]
 		if d[0] == Items.SACK:
-			return "[sack_of_belongings_lmb_take]"
+			return [Lang.t("[belongings_sack]"), "[take_n2]", true]
 		var n: int = WorldActions.count(d)
-		return Lang.f("[lmb_pick_up]", [Lang.t(Items.title(d[0])), " ×%d" % n if n > 1 else ""])
+		return [Lang.f("[item_count]", [Lang.t(Items.title(d[0])), n]) if n > 1 else Lang.t(Items.title(d[0])), "[pick_up_n2]", true]
 	var cell: Vector3i = target.bush
 	var b: Dictionary = Bushes.TYPES[game.world.bushes[cell]]
 	var tool: String = game.controls.tool_record().tool
 	if tool == "shovel":
-		return Lang.f("[lmb_dig_up]", [b.title])
+		return [Lang.t(b.title), "[dig_up_n2]", true]
 	if tool == "axe":
-		return Lang.f("[lmb_chop]", [b.title])
+		return [Lang.t(b.title), "[chop_down_n2]", true]
 	if game.actions.ripe(cell, b):
-		return Lang.f("[berries_lmb]", [b.title, "[knock_down]" if tool == "sword" else "[pick]"])
+		return [Lang.f("[s_berries]", [b.title]), "[knock_down]" if tool == "sword" else "[pick]", true]
 	if game.actions.twigs_left(cell, b) > 0 and tool == "hand":
-		return Lang.f("[lmb_break_off_branches]", [b.title])
-	return Lang.f("[empty_until_spring]", [b.title])
+		return [Lang.t(b.title), "[break_off_branches]", true]
+	return [Lang.t(b.title), "[empty_until_spring_n2]", false]
 
 
 ## Gathers `target` (see target_at) with what is in the hand in use: a placed thing

@@ -1,0 +1,18 @@
+# Recipes of the "Weeds" bundle: pulled weeds rot down into compost at the compost bin (the "Compost" bundle;
+# cheaper than cut grass, 10 fibre) or are twisted into fibre by hand. Farming level 2 opens the compost as the
+# bin's other recipes, the fibre is open from the start (decision 202); both grow farming.
+- id: compost_from_weeds
+  title: "[plants.recipes.compost_from_weeds]"
+  makes: compost
+  skill: farm
+  level: 2
+  needs: {weeds: 4}
+  at: compost_bin
+  process: refine
+  time: 30
+- id: fiber_from_weeds
+  title: "[plants.recipes.fiber_from_weeds]"
+  makes: resources:fiber
+  skill: farm
+  needs: {weeds: 2}
+  time: 2

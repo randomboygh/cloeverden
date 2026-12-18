@@ -8,6 +8,10 @@ extends RefCounted
 ## character of an old save is not met by a dot on every row.
 
 const PATH := "user://book.cfg"
+## The marks' version: a section kept by an older one is started anew (BookMarks.start), as
+## one never opened. Version 1 started a world's marks before its knowledge had come (the
+## craft tab is built with the HUD), so a world's every recipe came new and stayed so.
+const VERSION := 2
 
 var _section := ""
 var _read := {}
@@ -18,7 +22,8 @@ var _opened := false
 func _init(game) -> void:
 	_section = section_of(game)
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) == OK and cfg.has_section(_section):
+	if cfg.load(PATH) == OK and cfg.has_section(_section) \
+			and int(cfg.get_value(_section, "version", 1)) >= VERSION:
 		_opened = true
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
 			_read[k] = true
@@ -27,7 +32,14 @@ func _init(game) -> void:
 static func section_of(game) -> String:
 	if game.link.join_url != "":
 		return "server %s %s" % [game.link.join_url, game.link.player_name]
-	return "local %d %d" % [game.world_seed, hash(game.world_options)]
+	# The settings by name, as numbers: a world's options read from its save and those of
+	# «Новый мир» name the same section whatever order or number type they came in.
+	var keys: Array = game.world_options.keys()
+	keys.sort()
+	var options := []
+	for k in keys:
+		options.append([str(k), int(game.world_options[k])])
+	return "local %d %d" % [game.world_seed, hash(options)]
 
 
 func is_new(key: String) -> bool:
@@ -46,11 +58,13 @@ func any_new(keys: PackedStringArray) -> bool:
 func read_all(keys: PackedStringArray) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
-	for k in cfg.get_value(_section, "read", PackedStringArray()):
-		_read[k] = true
+	if int(cfg.get_value(_section, "version", 1)) >= VERSION:
+		for k in cfg.get_value(_section, "read", PackedStringArray()):
+			_read[k] = true
 	for k in keys:
 		_read[k] = true
 	_opened = true
+	cfg.set_value(_section, "version", VERSION)
 	cfg.set_value(_section, "read", PackedStringArray(_read.keys()))
 	cfg.save(PATH)
 
@@ -62,7 +76,9 @@ func read(key: String) -> void:
 
 
 ## Starts the marks of a world never marked here with everything now in `keys` seen, so an
-## old character is not met by a dot on every row; afterwards only what comes is new.
+## old character is not met by a dot on every row; afterwards only what comes is new. Only
+## once the world's knowledge has come (RemoteWorkshop.knowledge_in): started before, every
+## recipe of the world would be new.
 func start(keys: PackedStringArray) -> void:
 	if not _opened:
 		read_all(keys)

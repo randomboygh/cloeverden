@@ -173,6 +173,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		# each, taken `sky_frames` frames (10) after the pick}.
 		var p: Dictionary = shot.photo
 		main.hud.open_photo()
+		# Still on from the run's shot before (enter does nothing then): the HUD shown again between shots hides.
+		main.hud.visible = false
 		var ph = main.hud.photo
 		ph._set_frame(int(p.get("frame", 0)))
 		ph._set_filter(int(p.get("filter", 0)))

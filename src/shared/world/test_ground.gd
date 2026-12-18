@@ -23,7 +23,7 @@ extends "res://src/shared/world/world_gen.gd"
 ##   materials  x 16..48,   z -10..10   strips of every top, 4 cells deep
 ##   hut        x 50..58,   z -4..4     plank walls with a door, a stone roof
 ##   pond       x -44..-14, z 14..38    water 1, 2, 3 and 5 cells deep over sand
-##   plants     x 147..259, z -81..-10  every loaded plant alone in a pen of its own walled with
+##   plants     x 147..259, z -88..-6   every loaded plant alone in a pen of its own walled with
 ##                                      a cell of brick, west to east in load order: the trees
 ##                                      (pens of 15 cells, GARDEN_TREE, so no crown reaches the next;
 ##                                      a row wraps at GARDEN_EAST), the bushes (7 cells) south
@@ -100,7 +100,7 @@ const SAPLINGS := Rect2i(81, 17, 12, 12)
 ## pen is 15 cells (no crown reaches the next, nor hides the row north of it seen at 3/4), so its trunk in the middle stands on
 ## odd x and z as trunks must.
 const GARDEN_X := 147
-const GARDEN_Z := -81
+const GARDEN_Z := -88
 const GARDEN_TREE := 15
 const GARDEN_BUSH := 7
 const GARDEN_PLANT := 4

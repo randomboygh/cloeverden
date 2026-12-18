@@ -15,6 +15,7 @@ func run() -> void:
 	_test_walking_rules()
 	_test_water()
 	_test_skates()
+	_test_skate_carve()
 	_test_bog()
 	_test_slopes()
 	_test_deep_shore()
@@ -157,6 +158,38 @@ func _test_skates() -> void:
 	_check(went[1][0] > went[0][0] * 1.4, "skates go faster on ice: %s" % [went])
 	_check(went[1][1] > went[0][1] * 1.5, "skates coast farther when the stick is let go: %s" % [went])
 	_check(absf(went[1][2] / went[0][2] - 0.6) < 0.08, "on the ground skates walk at skate_land of the pace: %s" % [went])
+
+
+## Skating fast, a push to the side carves an arc (Body._carve): the glide keeps its speed and swings
+## round along an arc instead of cutting the corner slowed; slowly it turns at once.
+func _test_skate_carve() -> void:
+	var w := _pool_world()
+	w.water_frozen = true
+	var player = PlayerScript.new()
+	player.body.world = w
+	player.body.skate = 1.8
+	player.position = Vector3(5.5, 4.5, 2.5) * WorldData.CELL
+	player.body.on_ground = true
+	player.step(1.0 / 60.0, false)
+	player.body.glide = Vector2(0, 12.0)
+	player.body.move_input = Vector2(1, 0)
+	player.step(1.0 / 60.0, false)
+	var g: Vector2 = player.body.glide
+	_check(g.length() > 11.5, "a carving skater keeps its speed: %s" % g)
+	_check(g.angle_to(Vector2(0, 1)) > 0.0 and absf(g.angle_to(Vector2(0, 1))) < 0.1, "a frame's carve turns only a little: %s" % g)
+	for i in 15:
+		player.step(1.0 / 60.0, false)
+	g = player.body.glide
+	_check(g.x > 1.0 and g.y > 1.0 and g.length() > 11.5, "a quarter second on, the carve is still round the bend at speed: %s" % g)
+	player.body.glide = Vector2(0, 2.0)
+	player.step(1.0 / 60.0, false)
+	_check(player.body.glide.x > 0.2, "a slow skater turns at once: %s" % player.body.glide)
+	player.body.glide = Vector2(0, 12.0)
+	player.body.move_input = Vector2(0, -1)
+	player.step(1.0 / 60.0, false)
+	g = player.body.glide
+	_check(g.y > 11.0 and g.y < 12.0, "a push back brakes the glide without flipping it: %s" % g)
+	player.free()
 
 
 ## The pool of _pool_world made a cell deep and a bog: the body walks in and wades it

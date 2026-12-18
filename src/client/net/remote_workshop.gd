@@ -5,6 +5,10 @@ extends "res://src/shared/game/workshop.gd"
 ## as it read the workshop before (the stations near and what a recipe waits for are
 ## read off the copies of the bag and the things placed).
 
+## The server's knowledge has come (the first KNOWLEDGE event): till then the copy knows
+## nothing, and what the player has seen is not to be started from it (BookMarks.start).
+var knowledge_in := false
+
 
 func _init(by, things, with_rules) -> void:
 	super(by, things, with_rules)
@@ -41,4 +45,5 @@ func take(d: Dictionary) -> void:
 ## Takes the knowledge from a KNOWLEDGE event's `d` (what is known, not announced again).
 func take_knowledge(d: Dictionary) -> void:
 	knowledge.from_dict(d)
+	knowledge_in = true
 	changed.emit()

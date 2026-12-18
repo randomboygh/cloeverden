@@ -39,7 +39,23 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   drawn cut there, closed by dark caps as the walls (`Props._cut_model`, `VoxelModel.cut_below`, `capped`), not
   hollow, its whole model only casting the shadow (`WholeShadow`); a window's glow is left out above it too.
 
-- `src/client/game/gathering.gd` — what a touch gathers and the hint for it, picking up near the player (a
+- The hint of the hands by the mouse pointer (PC, 2026-12-17, the user's picks «1А 2Б 3А 4А»):
+  `src/client/input/pointer_words.gd` (`Controls.words`) says what each mouse button does with its hand at the point
+  under the pointer, in the order `Controls.tap` goes (a shot, a training thing, a thing to gather or open:
+  `Gathering.act_of`, pond work: `Controls.pond_at`, the hand's own use: `Controls.use_word`, else the cell's work:
+  `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that
+  cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/action_tip.gd`
+  (`Hud.show_action_tip`) draws it in one line (wrapping before the bag's weight tab) on a thin panel on the
+  hotbar's top edge from its left end, as the clock sits under it (the user's pick after variant A by the pointer):
+  the thing's name, a mouse with its button lit or the key's cap, the word.
+  `Controls.update_tip` shows it once the cursor frame (`Cursor.framed`) and the hands stay the same for
+  `WORDS_WAIT_MS` (1 s), or at once while the hint key is held (Keys `action_hint`, Alt); the setting «Подсказки
+  действий» (`action_hints`, «Интерфейс → Клавиатура», on by default) off leaves only the key. Not in build or farm
+  mode, over the HUD, during a stroke, or with the debug hint (`debug_tips`) on.
+- A click with a full bucket (`fills_ponds`) or a live fish at a cell a cell or two away turns the player to it and
+  does the action button's pond work there (`Controls.pond_at`, `_pond_click`: the new facing goes to the server by
+  `Mirror.send_input` before the FRONT request), so the mouse pours into a pit and lets fish out as F does.
+- `src/client/game/gathering.gd` — what a touch gathers and the hint for it (`act_of`: the name, the word, whether it can be done), picking up near the player (a
   beast's body lying is hit round its middle, `BODY_UP`, `BODY_GROW` px farther).
 - `src/client/game/character.gd` — the character's copy on the client; `who` for what the client reads from the
   rules itself (the cursor frame, hints). The rules over the world go on the server, where `who` is
