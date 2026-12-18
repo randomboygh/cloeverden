@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Кістяні ковзани"
 "[tools.recipes.iron_skates]": "Залізні ковзани"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Ковзани по льоду"

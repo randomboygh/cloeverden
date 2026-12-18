@@ -13,3 +13,5 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Pattini d'osso"
 "[tools.recipes.iron_skates]": "Pattini di ferro"
+# content/tools/skates/data/sounds.yaml
+"[tools.sounds.skate]": "Pattinaggio sul ghiaccio"

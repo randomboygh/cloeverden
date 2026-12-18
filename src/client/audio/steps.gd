@@ -1,7 +1,7 @@
 extends RefCounted
 ## What the player's body sounds like: a step every stride on what the feet stand on
 ## (the material's `step`, snow when it lies on the open ground, a splash in shallow
-## water), thin ice cracking under the feet (WorldCells.thin_ice) every CRACK seconds,
+## water; on skates on ice a blade's push a stride), thin ice cracking under the feet (WorldCells.thin_ice) every CRACK seconds,
 ## strokes when swimming, a jump, a landing as hard as the fall (softer in snow), a splash into
 ## deep water. `game` is the Main node; Sound runs it each frame.
 
@@ -13,6 +13,8 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const CELL := WorldData.CELL
 ## World units walked from one step to the next (two a walk cycle of the figure).
 const STRIDE := 1.0
+## World units skated on ice from one push's sound ("skate") to the next; coasting is quiet.
+const SKATE_STRIDE := 2.6
 ## Seconds between two cracks of thin ice under the feet.
 const CRACK := 0.9
 ## Seconds between strokes while swimming.
@@ -89,6 +91,12 @@ func update(delta: float) -> void:
 	if not body.on_ground:
 		return
 	_walked += moved
+	if body.skate > 0.0 and body.on_ice(p / CELL):
+		# On skates: a blade's push every SKATE_STRIDE while the stick pushes, not a step a cell.
+		if _walked >= SKATE_STRIDE and body.move_input.length() > 0.1:
+			_walked = 0.0
+			sound.play("skate", p)
+		return
 	if _walked < STRIDE:
 		return
 	_walked = 0.0
