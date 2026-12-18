@@ -121,6 +121,8 @@ var safe_clock := 0.0
 var _web := OS.has_feature("web")
 ## Screen-plane point the camera follows smoothly (see PixelView.screen_plane).
 var cam_target := Vector2.ZERO
+## How far the reel swings the camera off cam_target this frame (_reel), in the screen plane.
+var cam_reeled := Vector2.ZERO
 ## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
 ## player; Vector3.INF follows the player.
 var free_at := Vector3.INF
@@ -191,22 +193,27 @@ var _dream_set := -1.0
 const DREAM_IN := 3.0
 const DREAM_OUT := 2.0
 ## After strong drink (Vitals.sway): the figure reels from side to side across the way it
-## goes (on the ground: going north it leans west and east) and the camera the other way, in
-## time with it (_reel); the picture blurs harder than in a dream (grade.gdshader `drunk`). `reel` 0..1 how strong it is now,
+## goes (on the ground: going north it leans west and east) and the land on the screen the other way, in
+## time with it (_reel, added to the camera's eased line of the walk, not eased itself); the picture blurs (grade.gdshader `drunk`), but slower than the reel comes on: its blur
+## creeps up over REEL_BLUR_EASE seconds to REEL_BLUR of the shader's most, and falls with the reel. `reel` 0..1 how strong it is now,
 ## eased in and out over REEL_EASE seconds; `_reel_phase` where in the swing they are: one
 ## swing in REEL_WALK seconds walking, REEL_STAND standing (the phase runs on, so the two
-## join smoothly); standing only the camera swings, REEL_STILL as wide. The figure swings REEL_FIGURE
-## pixels' worth to each side at most, the camera REEL_CAMERA; Vitals.sway seconds left under
+## join smoothly); standing only the camera swings, REEL_STILL as wide. On the screen the figure swings REEL_FIGURE
+## pixels to each side at most and the land REEL_CAMERA the other way; Vitals.sway seconds left under
 ## REEL_FADE fade it out.
 const REEL_EASE := 2.0
 const REEL_WALK := 1.6
 const REEL_STAND := 2.6
 const REEL_STILL := 0.6
-const REEL_FIGURE := 3.0
-const REEL_CAMERA := 2.0
+const REEL_FIGURE := 5.0
+const REEL_CAMERA := 5.0
 const REEL_FADE := 20.0
+const REEL_BLUR := 1.0
+const REEL_BLUR_EASE := 4.0
 var reel := 0.0
 var _reel_set := -1.0
+## How blurred the picture is now for the reel, 0..REEL_BLUR (see `reel`).
+var _reel_blur := 0.0
 var _reel_phase := 0.0
 var _reel_wide := 0.0
 ## How much of the swing the figure takes: all of it walking, none standing (eased).
@@ -632,9 +639,11 @@ func _reel(delta: float, player) -> Vector2:
 		want = clampf(v.sway / REEL_FADE, 0.0, 1.0)
 	want = maxf(want, held.get("reel", 0.0))
 	reel = move_toward(reel, want, delta / REEL_EASE)
-	if grade_mat != null and (absf(reel - _reel_set) > 0.002 or (reel == 0.0 and _reel_set > 0.0)):
-		_reel_set = reel
-		grade_mat.set_shader_parameter("drunk", smoothstep(0.0, 1.0, reel))
+	var blur := smoothstep(0.0, 1.0, reel) * REEL_BLUR
+	_reel_blur = blur if blur < _reel_blur else move_toward(_reel_blur, blur, delta / REEL_BLUR_EASE)
+	if grade_mat != null and (absf(_reel_blur - _reel_set) > 0.002 or (_reel_blur == 0.0 and _reel_set > 0.0)):
+		_reel_set = _reel_blur
+		grade_mat.set_shader_parameter("drunk", _reel_blur)
 	if reel <= 0.0:
 		player.reel = Vector3.ZERO
 		_reel_phase = 0.0
@@ -654,8 +663,10 @@ func _reel(delta: float, player) -> Vector2:
 		_reel_way = {"n": Vector2(0, -1), "s": Vector2(0, 1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}.get(player.facing, Vector2(0, 1))
 	var side := Vector3(-_reel_way.y, 0.0, _reel_way.x)
 	var swing := sin(_reel_phase) * smoothstep(0.0, 1.0, reel) * _reel_wide
-	player.reel = side * swing * _reel_body * REEL_FIGURE / PixelView.PIXELS_PER_UNIT
-	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * -swing * REEL_CAMERA / PixelView.PIXELS_PER_UNIT
+	# On the screen the figure goes REEL_FIGURE one way and the land REEL_CAMERA the other (the owner's pick
+	# 2026-12-18): the camera follows the figure's side, so the figure goes both ways' worth on the ground.
+	player.reel = side * swing * _reel_body * (REEL_FIGURE + REEL_CAMERA) / PixelView.PIXELS_PER_UNIT
+	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * swing * REEL_CAMERA / PixelView.PIXELS_PER_UNIT
 
 
 ## Starts or stops the drift of a view left alone: the culling boxes then hold the views
@@ -917,7 +928,7 @@ func first_person_ray(at: Vector2) -> Array:
 func screen_of(p: Vector3) -> Vector2:
 	if perspective:
 		return container.position + image_of(p) * view_scale
-	var offset := (PixelView.screen_plane(p) - cam_target) * PixelView.PIXELS_PER_UNIT
+	var offset := (PixelView.screen_plane(p) - cam_target - cam_reeled) * PixelView.PIXELS_PER_UNIT
 	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
 
 
@@ -959,12 +970,17 @@ func update(delta: float) -> void:
 		return
 	_glide(delta)
 	ease_eye(delta)
-	var target: Vector2 = PixelView.screen_plane(_eye()) + _reel(delta, player)
+	var target: Vector2 = PixelView.screen_plane(_eye())
+	var reeled := _reel(delta, player)
 	if free_at.is_finite():
 		target = PixelView.screen_plane(free_at)
+		reeled = Vector2.ZERO
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
-	var snapped := PixelView.snap_grid(cam_target)
-	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT
+	# The reel's swing rides on the eased line of the walk, not eased itself: in time with the figure (the owner's pick 2026-12-18).
+	cam_reeled = reeled
+	var aim := cam_target + reeled
+	var snapped := PixelView.snap_grid(aim)
+	var frac := (aim - snapped) * PixelView.PIXELS_PER_UNIT
 	if _shake_left > 0.0:
 		# Whole pixels of the camera, so the picture shakes on its grid and nothing past
 		# the rendered image shows.
