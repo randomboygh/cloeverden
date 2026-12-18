@@ -2,7 +2,9 @@ extends Node3D
 ## The kite of a figure (Player: its `kite` and `kite_air`), drawn while it holds one: a
 ## diamond of two coloured cloths on a cross of sticks, a tail of bows under it, flown on a
 ## cord from the hand. It flies downwind of the figure, the higher the harder the wind
-## blows (Clock.storm_wind), and sways and tugs the more; in still air or under a roof it
+## blows (Clock.storm_wind), and drifts slowly across the wind and up and down, the more the
+## harder it blows; now and then a gust tugs it aside or up or down at once and it eases
+## back (the stronger the wind, the more often and the harder); in still air or under a roof it
 ## falls and lies on the ground at the end of its cord. The numbers are the item's `kite`
 ## (content/tools/kite). A picture of the world's pixels, upright (particle.gdshader), and
 ## one-pixel cords (fishing_line.gdshader).
@@ -28,10 +30,18 @@ const CORD := Color(0.93, 0.91, 0.84)
 const PIECES := 10
 const BOWS := 5
 ## How fast the kite climbs and falls towards where the wind holds it (shares of the way a
-## second), and how long it sways one way and back, in seconds.
+## second), and how long its slow drift takes to sway one way and back, in seconds.
 const CLIMB := 0.35
 const FALL := 0.45
-const SWAY := 2.6
+const SWAY := 7.3
+## A gust's tug: seconds to jerk the kite over, and the shortest and longest seconds it takes
+## to ease back; the seconds between tugs in a light breeze (fewer the harder it blows).
+const TUG_JERK := 0.2
+const TUG_EASE := Vector2(2.0, 4.0)
+const TUG_EVERY := Vector2(6.0, 14.0)
+## How fast across the screen (units a second) it must move to lean, and to stand up again.
+const LEAN_ON := 0.3
+const LEAN_OFF := 0.12
 
 ## How bright the open sky is (Sky.sky_light), set by Main each frame: the kite dims at night.
 static var light := 1.0
@@ -49,6 +59,18 @@ var _way := Vector2(0.0, -1.0)
 var _cloth: Array = [Color("#c8402e"), Color("#f0c040")]
 ## Seconds it has flown, on the frames' clock (the shots' fixed frames too).
 var _time := 0.0
+## The gust's tug now (x across the wind, y up, units): where it set out from, where it
+## jerks to, when it began, how long it eases back, and when the next one comes.
+var _tug_from := Vector2.ZERO
+var _tug_to := Vector2.ZERO
+var _tug_at := -100.0
+var _tug_ease := 3.0
+var _tug_next := 4.0
+## Where across the wind it was last frame, its speed that way (smoothed), and its lean frame.
+var _last_across := 0.0
+var _speed := 0.0
+var _frame := 1
+var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -73,6 +95,7 @@ func _init() -> void:
 	_cords.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cords.extra_cull_margin = 16.0
 	add_child(_cords)
+	_rng.randomize()
 
 
 ## The wind a kite feels at world point `p` of `world` on `clock`: Clock.storm_wind (a
@@ -126,28 +149,60 @@ func fly(kite: Dictionary, hand: Vector3, feet: Vector3, air: float, to: Vector2
 	var height := (hand.y - feet.y) + line * sin(angle)
 	if _rise <= 0.001:
 		height = 0.0
-	# It sways across the wind and dips along its cord, more the harder it blows; in a gale
-	# it darts.
+	# It drifts slowly across the wind and up and down its cord, more the harder it blows;
+	# a gust now and then tugs it over at once and it eases back.
 	var across := Vector2(-_way.y, _way.x)
-	var swing := sin(now * TAU / SWAY) + 0.4 * sin(now * TAU / (SWAY * 0.37) + 1.3)
 	var gale := clampf(air - full, 0.0, 1.0)
-	var sway := (0.25 + 0.5 * wind + 0.8 * gale) * swing * minf(_rise / 0.35, 1.0)
-	var dip := (0.1 + 0.25 * gale) * sin(now * 1.7 + 0.6) * minf(_rise / 0.35, 1.0)
-	var flat := Vector2(feet.x, feet.z) + _way * reach + across * sway
+	var up := minf(_rise / 0.35, 1.0)
+	var swing := 0.75 * sin(now * TAU / SWAY) + 0.25 * sin(now * TAU / (SWAY * 1.63) + 1.3)
+	var bob := 0.6 * sin(now * TAU / (SWAY * 1.27) + 0.6) + 0.4 * sin(now * TAU / (SWAY * 0.71) + 2.0)
+	var tug := _tug(now, wind, gale, up)
+	var side := ((0.25 + 0.5 * wind + 0.8 * gale) * swing + tug.x) * up
+	var dip := ((0.1 + 0.2 * wind + 0.25 * gale) * bob + tug.y) * up
+	var flat := Vector2(feet.x, feet.z) + _way * reach + across * side
 	var half := TALL * 0.5 / PixelView.PIXELS_PER_UNIT
 	var at := Vector3(flat.x, feet.y + maxf(height + dip, 0.0) + half, flat.y)
 	_picture.global_position = at
-	# Its lean: the way it sways to now, seen on the screen.
-	var swaying := cos(now * TAU / SWAY) * across.dot(PixelView.right)
-	var frame := 1
-	if _rise > 0.05 and absf(swaying) > 0.45:
-		frame = 0 if swaying < 0.0 else 2
+	# Its lean: the way it moves across the screen now, held until it all but stops.
+	var on_screen := side * across.dot(PixelView.right)
+	if dt > 0.0:
+		_speed = lerpf(_speed, (on_screen - _last_across) / dt, 1.0 - exp(-dt * 8.0))
+	_last_across = on_screen
+	if _rise <= 0.05 or absf(_speed) < LEAN_OFF:
+		_frame = 1
+	elif absf(_speed) > LEAN_ON:
+		_frame = 0 if _speed < 0.0 else 2
+	var frame := _frame
 	var shape := _picture_frame(cloth, frame)
 	if shape != _material.get_shader_parameter("shape"):
 		_material.set_shader_parameter("shape", shape)
 	_material.set_shader_parameter("light", clampf(light, 0.12, 1.0))
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
 	_draw_cords(hand, at + Vector3(0.0, (TALL * 0.5 - CROSS - 0.5) * px, 0.0), at - Vector3(0.0, half - px, 0.0), wind, now)
+
+
+## The gust's tug at `now` (x across the wind, y up, units) in wind `wind` (0..1 of the
+## kite's range) and gale `gale` (0..1 over it), the kite `up` (0..1) high enough to feel it:
+## a quick jerk to a random side and height, then a slow ease back.
+func _tug(now: float, wind: float, gale: float, up: float) -> Vector2:
+	var t := now - _tug_at
+	var v := Vector2.ZERO
+	if t < TUG_JERK:
+		var k := t / TUG_JERK
+		v = _tug_from.lerp(_tug_to, 1.0 - (1.0 - k) * (1.0 - k))
+	elif t < TUG_JERK + _tug_ease:
+		v = _tug_to * (0.5 + 0.5 * cos(PI * (t - TUG_JERK) / _tug_ease))
+	if now >= _tug_next:
+		var often := 1.0 + 1.5 * wind + 2.0 * gale
+		_tug_next = now + _rng.randf_range(TUG_EVERY.x, TUG_EVERY.y) / often
+		if up >= 1.0 and wind > 0.0:
+			_tug_from = v
+			var hard := 0.3 + 0.5 * wind + 0.7 * gale
+			var side := _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+			_tug_to = Vector2(side * hard, _rng.randf_range(-0.8, 1.0) * hard)
+			_tug_at = now
+			_tug_ease = _rng.randf_range(TUG_EASE.x, TUG_EASE.y)
+	return v
 
 
 ## The cord from the hand to the kite, slack the weaker the wind, and the tail of bows
@@ -181,7 +236,7 @@ func _draw_cords(hand: Vector3, tie: Vector3, bottom: Vector3, wind: float, now:
 		# Aloft it hangs mostly down under the kite, streaming a little downwind; on the ground it lies downwind.
 		var p := bottom + back * ((0.03 if aloft else 0.09) * k) - Vector3(0.0, (0.085 if aloft else 0.0) * k, 0.0)
 		if aloft:
-			p += across * sin(now * (4.0 + 3.0 * wind) - k * 0.9) * 0.02 * k
+			p += across * sin(now * (2.2 + 1.8 * wind) - k * 0.7) * 0.02 * k
 		p.y = maxf(p.y, bottom.y - 1.2)
 		var s := p
 		_lines.surface_set_color(cord)
