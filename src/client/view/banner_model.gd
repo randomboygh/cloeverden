@@ -13,7 +13,7 @@ const BARE := Color(0.86, 0.82, 0.72)
 ## The phases of a wave drawn, the strengths, and for each strength: the share of its length the cloth reaches out
 ## (in still air it hangs in folds by the pole), how far the free end swings across (voxels), how many waves the
 ## cloth holds along it, and how far its free end sags (voxels).
-const FRAMES := 6
+const FRAMES := 12
 const WAVES := 3
 const REACH := [0.45, 0.85, 1.0]
 const SWING := [1.6, 1.6, 2.4]
