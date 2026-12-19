@@ -791,6 +791,10 @@ void fragment() {
 		} else if ((flag & 2) != 0) {
 			frost = fract(world_pos.y / CELL) > 1.0 - 1.0 / CELL_TEXELS ? 1.1 : 0.0;
 		}
+		if (top && pick == GRASS * 3 && !roof) {
+			// The turf under the frosted grass is drained of its green toward a pale cold blue.
+			col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * HOAR_TINT, hoarfrost * 0.55);
+		}
 		if (hf < hoarfrost * frost) {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * hf), 0.85);
 		}
