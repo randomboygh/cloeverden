@@ -1,5 +1,5 @@
 {
-  "about": "The themed weekly video «Cosy home» of 2026-12-18 (PRs #1352-#1439 split into six videos by theme; tools/promo/README.md, The weekly video). Shots in 2026-12-18-home.gd.",
+  "about": "The themed weekly video «Cozy home» of 2026-12-18 (PRs #1352-#1439 split into six videos by theme; tools/promo/README.md, The weekly video). Shots in 2026-12-18-home.gd.",
   "fps": 24,
   "week": ["2026-12-08", "2026-12-18"],
   "scenes": [
@@ -12,5 +12,5 @@
   ],
   "caption_y": 0.7,
   "music": {"score": "tools/promo/weekly/2026-12-18-home.score.yaml"},
-  "end": {"seconds": 4.0, "subtitle": "Cosy home", "line": "Dec 8 - 18"}
+  "end": {"seconds": 4.0, "subtitle": "Cozy home", "line": "Dec 8 - 18"}
 }
