@@ -1,5 +1,7 @@
 # Stage 2 item 4: more zones and creatures, a bigger world (hand-off, 2026-11-16)
 
+Status: DONE for its zones (archived 2026-12-19). What is still open went to the library backlog: the creatures of step 4 (section 7, animals paused by the user) and water over lava turning to stone (section 12).
+
 Decision 186, item 4 (plan/mvp.md). The user's picks (2026-11-16, all «А»):
 
 1. Creatures come last, after the sprite style is chosen in the thread «Перерисовать белку с нуля»;
