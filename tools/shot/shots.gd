@@ -1657,16 +1657,17 @@ const SHOTS := {
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
 	# red bolt in the last column).
 	"vitals": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "thirst": 15.0, "chill": [22.0, 0.7], "tired": true},
-	# The quick «поесть, попить, поспать» beside the state (QuickNeeds): hungry, thirsty and
-	# sleepy, three buttons; then the list a hold of «поесть» opens.
+	# The quick «поесть, попить, поспать» beside the state (QuickNeeds): all three under 10, three
+	# buttons; the list a hold of «поесть» opens; food under 10 (a button), water and energy
+	# between 40 and 10 (bars in the panel).
 	"quick-needs": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["plants:raspberry", 12], ["plants:apple", 3], ["animals:roasted_meat", 2], ["tools:waterskin_full", 1], ["plants:dried_berries", 4]],
-		"effects": {"satiety": 15.0, "water": 18.0, "energy": 12.0}},
+		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}},
 	"quick-needs-list": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["plants:raspberry", 12], ["plants:apple", 3], ["animals:roasted_meat", 2], ["tools:waterskin_full", 1], ["plants:dried_berries", 4]],
-		"effects": {"satiety": 15.0, "water": 18.0, "energy": 12.0}, "quick_list": "satiety"},
+		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}, "quick_list": "satiety"},
 	"quick-needs-one": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
-		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 18.0}},
+		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 25.0, "satiety": 5.0, "energy": 35.0}},
 	# A phone held upright: the left hand only and one more cell of the bag (Hud.one_hand);
 	# with «Вторая рука в портрете» on, both hands and four cells.
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},

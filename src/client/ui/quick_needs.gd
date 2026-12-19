@@ -1,6 +1,6 @@
 extends HBoxContainer
 ## The quick «поесть», «попить», «поспать» beside the state panel (VitalsPanel): a button
-## for each need, shown only while that need is low (VitalsPanel.critical), or all of them
+## for each need, shown only while that need is urgent (VitalsPanel.urgent: under 10), or all of them
 ## while the bag is open (`pinned`). Each holds the need's picture and a strip of how full
 ## it is. A tap eats one portion of the food that spoils soonest (best_food), drinks from a
 ## vessel of water or a plain drink (best_drink), or lies down to sleep (the server takes
@@ -93,7 +93,7 @@ func update(vitals, delta: float) -> void:
 		if absf(v - _values.get(n[0], -100.0)) >= 1.0:
 			_values[n[0]] = v
 			_buttons[n[0]].queue_redraw()
-		if pinned or VitalsPanel.critical(n[0], v):
+		if pinned or VitalsPanel.urgent(n[0], v):
 			now.append(n[0])
 	if now != shown:
 		shown = now
@@ -130,7 +130,7 @@ func _draw_button(n: Array, b: Button) -> void:
 	var v: float = _values.get(n[0], Vitals.MAX)
 	var r := Rect2(STRIP_PAD, b.size.y - STRIP_PAD - STRIP - 2, b.size.x - 2 * STRIP_PAD, STRIP)
 	b.draw_rect(r, UiStyle.WELL)
-	var color: Color = UiStyle.DANGER if VitalsPanel.critical(n[0], v) else n[2]
+	var color: Color = UiStyle.DANGER if VitalsPanel.urgent(n[0], v) else n[2]
 	b.draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * clampf(v / Vitals.MAX, 0.0, 1.0)), STRIP)), color)
 
 
