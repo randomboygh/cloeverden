@@ -87,7 +87,7 @@ final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (l
 |---|---|
 | `week` | the first and the last day the video covers |
 | `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from) |
-| `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's |
+| `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's; or `score`: a piece written out note by note for this video (`tools/promo/weekly/<date>.score.yaml`, a section a scene, its format at `_score` in `tools/music_preview.gd`), played whole from the first frame with the game's notes |
 | `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture) |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
 

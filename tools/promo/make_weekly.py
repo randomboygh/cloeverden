@@ -43,7 +43,8 @@ def load(date: str) -> dict:
     seed = int("".join(c for c in date if c.isdigit())[:8]) % 100000
     m.setdefault("seeds", [seed, seed + 1])
     m.setdefault("theme", "day")
-    for k, v in (("join", 3.0), ("from", 0.5), ("fade_in", 0.3), ("fade_out", 2.5)):
+    # A score written for the video starts on its first frame; a theme's piece after its quiet start.
+    for k, v in (("join", 3.0), ("from", 0.0 if m.get("score") else 0.5), ("fade_in", 0.05 if m.get("score") else 0.3), ("fade_out", 2.5)):
         m.setdefault(k, v)
     return cfg
 

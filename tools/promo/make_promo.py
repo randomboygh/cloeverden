@@ -192,14 +192,25 @@ def _trim_quiet(piece, rate: int, ch: int):
 
 
 def music_wav(cfg: dict, seconds: float, out: str, frames: str) -> str:
-    """The theme from tools/music_preview.gd, cut to the teaser and faded: its pieces of
-    `seeds` one after another (each piece is some 25-35 s, its quiet ends cut off), each next one coming in over the
+    """The theme from tools/music_preview.gd, cut to the teaser and faded: a `score` written for the video
+    (a res path, played whole), or the theme's pieces of `seeds` one after another (each piece is some 25-35 s, its quiet ends cut off), each next one coming in over the
     last `join` seconds of the one before, so the music never stops between them."""
     import array
     m = cfg["music"]
     rate = width = ch = 0
     data = array.array("h")
-    for seed in m.get("seeds", [1]):
+    if m.get("score"):
+        # A piece written out for this video (music_preview.gd --score): played whole, from its start.
+        src = os.path.join(frames, "music", os.path.basename(m["score"]).replace(".yaml", ".wav"))
+        os.makedirs(os.path.dirname(src), exist_ok=True)
+        godot = os.environ.get("GODOT", "godot")
+        subprocess.run(["timeout", "600", godot, "--headless", "--path", ROOT, "--script", "res://tools/music_preview.gd",
+                        "--", "--score", "res://" + m["score"], src],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        with wave.open(src) as w:
+            rate, width, ch = w.getframerate(), w.getsampwidth(), w.getnchannels()
+            data = array.array("h", w.readframes(w.getnframes()))
+    for seed in ([] if m.get("score") else m.get("seeds", [1])):
         src = os.path.join(frames, "music", f"s{seed}", m["theme"] + ".wav")
         if not os.path.exists(src):
             godot = os.environ.get("GODOT", "godot")
