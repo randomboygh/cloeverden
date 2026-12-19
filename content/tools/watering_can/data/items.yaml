@@ -1,6 +1,6 @@
 # Items of the "Watering can" bundle of the "Tools and crafting" mod. An empty can taken in the hand is filled at
 # fresh water (fills_to), like the waterskin; with a full one (tool: can) beds are watered: a watered bed stays
-# wet for a day, and what is sown on it grows (src/shared/game/actions_farm.gd). durability - how many
+# wet for two days, and what is sown on it grows (src/shared/game/actions_farm.gd). durability - how many
 # cells one fill of water waters; once emptied, the can is empty again (empties_to).
 - id: watering_can
   title: "[tools.items.watering_can]"

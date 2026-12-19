@@ -40,9 +40,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## the dry beds with a crop round it once a day, `drip_water` of its water each. Neither teaches farming.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
-## How long a bed stays wet after watering or rain, in days.
+## How long a bed stays wet after watering or rain, in days (2: a watering lasts two game days, 2026-12-19).
 
-const WET_DAYS := 1.0
+const WET_DAYS := 2.0
 ## Rain at least this strong (Clock.WEATHERS `rain`) wets the beds under the open sky.
 const RAIN_WETS := 0.3
 ## How often the beds are looked at (grow_fields), in seconds of play.
