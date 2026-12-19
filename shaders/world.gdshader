@@ -793,7 +793,7 @@ void fragment() {
 		}
 		if (top && pick == GRASS * 3 && !roof) {
 			// The turf under the frosted grass is drained of its green toward a pale cold blue.
-			col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * HOAR_TINT, hoarfrost * 0.28);
+			col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * HOAR_TINT, hoarfrost * 0.385);
 		}
 		if (hf < hoarfrost * frost) {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * hf), 0.85);
