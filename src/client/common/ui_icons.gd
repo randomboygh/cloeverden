@@ -1246,6 +1246,17 @@ const ICONS := {
 		"......w.",
 		"....ww..",
 	],
+	# The recipe pinned in the corner (CraftPanel._pin, PinnedRecipe): a push pin.
+	"pin": [
+		"..wwww..",
+		"..wwww..",
+		"...ww...",
+		"..wwww..",
+		".wwwwww.",
+		"....w...",
+		"....w...",
+		"....w...",
+	],
 	"redo": [
 		".....w..",
 		".....ww.",
@@ -1416,6 +1427,14 @@ const ICONS := {
 	],
 	# Even across and down, so nothing is doubled to centre it (see _even), with a
 	# stroke two pixels wide all along.
+	# A line of the recipe pinned that is there (PinnedRecipe), green.
+	"tick": [
+		"......ee",
+		".....ee.",
+		"ee..ee..",
+		".eeee...",
+		"..ee....",
+	],
 	"check": [
 		"........kk",
 		".......kk.",

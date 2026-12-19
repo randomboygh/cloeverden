@@ -43,6 +43,8 @@
   food: 12
   heal: 2
   drink: 2
+  warms: 4
+  warms_time: 480
   spoils: 2
   rots_to: core:rot
   model: baked_clams

@@ -98,6 +98,10 @@ func _build_left() -> void:
 	vitals = VitalsPanel.new()
 	_left.add_child(vitals)
 	vitals.mouse_filter = Control.MOUSE_FILTER_STOP
+	pinned = PinnedRecipe.new(game)
+	_left.add_child(pinned)
+	pinned.opened.connect(open_craft_at)
+	pinned.unpinned.connect(pin_recipe.bind(""))
 	# Over the whole top of the interface, which moves down under it.
 	perf = game.perf if game != null and game.get("perf") != null else PerfPanel.new()
 	perf.visible = false
@@ -615,6 +619,26 @@ func open_person() -> void:
 	if not bag_open():
 		toggle_bag()
 	bag.show_tab("person")
+
+
+## Pins recipe `id` in the corner under the state ("" unpins it; PinnedRecipe).
+func pin_recipe(id: String) -> void:
+	pinned.pin(id)
+	if bag != null:
+		bag.craft.refresh()
+
+
+## The recipe pinned in the corner, or "".
+func pinned_recipe() -> String:
+	return pinned.recipe
+
+
+## Opens the bag's window on the craft tab with recipe `id` chosen (a tap on the recipe pinned).
+func open_craft_at(id: String) -> void:
+	if not bag_open():
+		toggle_bag()
+	bag.show_tab("craft")
+	bag.craft.choose_recipe(id)
 
 
 ## The right hand of the figure in the bag's window (PersonPanel.hand_cell).

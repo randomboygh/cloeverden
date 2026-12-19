@@ -18,19 +18,34 @@ voices, steps, quiet music from notes.
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`).
-- `src/client/audio/music.gd` — music as notes at moments: an evening by a campfire (8 s by a lit fire at
-  night), a clear night under the stars (a minute standing still), the first snow of a winter, the sky clearing
-  after a storm, a cave (a natural roof overhead), coming home (own land after 10 minutes away), the first
-  morning of a season, a summit (20 s still, the land round 4 cells lower), a boat (30 s afloat), falling
-  asleep; and dawn, a new kind of land, the menu, and rarely by itself. Each moment has its own rest
-  (`COOLDOWNS`), any two pieces at least `QUIET` apart; only music by itself waits for the gap of «Как часто».
-  A piece swells in over `FADE_IN`; when its moment ends (`_lasts`: away from the fire, out of the cave, off the
-  boat, awake) or the player is hurt, `let_go` drops the notes still to come and glides the held tone out. The
-  piece by a fire is seeded by the fire's place and the day, so all who sit there hear the same one.
-- `src/client/audio/music_score.gd` — composes a piece from a theme (kind `music`): a random key and pace,
-  phrases taking turns between the theme's motif (varied when it comes back) and answers made up from the
-  scale, a bass and a held tone a bar, now and then a sung chord or a high note, an echo; `tools/music_preview.gd`
-  writes pieces into WAV files to hear the themes without the game.
+- `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
+  evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
+  northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain
+  heard from indoors (30 s, not in a cave), a cave, coming home (own land after 10 minutes away), the first morning of a
+  season, a summit (20 s still, the land round 4 cells lower), a boat (30 s afloat), fishing (20 s of a line in the
+  water), friends near (another player within 8 units for a minute), falling asleep; dawn, sunset, a new kind of land;
+  skating (15 s), swimming (20 s), a long way on foot (3 minutes), a beach (30 s still), a wood (90 s on foot in a
+  biome of tree chance 0.1 and more), work (40 s of the build or the farming mode working by itself); the menu, and
+  rarely by itself. Each theme's `tier` (music.yaml) is the setting «Как часто» from which its moment plays: «редко»
+  only the big ones (sleep, fire, the first snow, a season, a summit, home, the northern lights), «иногда» (the
+  default) also the stars, a cave, a boat, after a storm, dawn, sunset, a new place, a rainbow, rain indoors, friends,
+  fishing, «часто» everything; its `rest` is the minutes before it comes again, times `RESTS` by the setting (×1.5,
+  ×1, ×0.7); any two pieces at least `QUIET` apart; only music by itself waits for the gap of «Как часто».
+- `src/client/audio/music.gd` — plays the pieces. A piece swells in over `FADE_IN`; when its moment ends (`_lasts`:
+  away from the fire, out of the cave, off the boat, awake, out of the water) or the player is hurt, `let_go` drops the
+  notes still to come and glides the held tone out. The piece by a fire is seeded by the fire's place and the day, so
+  all who sit there hear the same one. The instruments' notes (pipe, gusli, drum) are played as their items say
+  (`note_octave`, `note_hold`: the pipe's held note is cut at its length), `Score.STAND_INS` when their bundle is off;
+  a voice whose note is over is the first taken for a new one.
+- `src/client/audio/music_score.gd` — composes a piece from a theme (kind `music`): a random key and pace, one of the
+  theme's motifs and its meter (4/4, a 3/4 waltz, a rocking 6/8) and mode, phrases taking turns between the motif
+  (varied when it comes back) and answers made up from the scale, a bass and a held tone a bar; a phrase may be
+  strummed (the gusli's chords on the meter's beats, an oom-pah-pah in 3/4) or broken into a kalimba's run, sung by a
+  second voice a third below; a drum may keep the beat (its own pitch, a little roll into a phrase), the middle may
+  move to another key and come home; now and then a sung chord or a high note, an echo. These came from the video
+  scores of 2026-12-18 (`tools/promo/weekly/*.score.yaml`), whose tunes are motifs of the themes.
+  `tools/music_preview.gd` writes pieces into WAV files to hear the themes without the game (voices taken as the
+  game takes them).
 - `default_bus_layout.tres` — the buses; `tools/make_sounds.gd` + `tools/sound/synth.gd` — the synthesis of
   all `.wav`; `tools/web_patch.py` — the patch of the web build for sound.
 
