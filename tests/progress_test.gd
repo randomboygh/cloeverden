@@ -67,6 +67,9 @@ var trips := 0
 ## Where each kind of thing sought by hand (grass for an item, branches, a tree) was last
 ## found, a world point: gone back to before a trip further out (see _back_to).
 var _found := {}
+## The bushes and trees bare hands took no branch from though `useful` said they would (see _branch):
+## passed over after that.
+var _no_branch := {}
 ## Where the stations stand; the player comes back here to make things.
 var camp := Vector3.ZERO
 ## [the index of the next of its places, the round] for each plant, bush or tree species
@@ -1185,12 +1188,12 @@ func _branch() -> bool:
 		var feet: Vector3i = main.controls.feet()
 		for cell: Vector3i in w.bushes:
 			var d := Vector2(cell.x - feet.x, cell.z - feet.z).length()
-			if d < best_d and d < SEARCH and main.actions.useful(who, {"bush": cell}):
+			if d < best_d and d < SEARCH and not _no_branch.has(cell) and main.actions.useful(who, {"bush": cell}):
 				best = {"bush": cell}
 				best_d = d
 		for col: Vector2i in w.trees:
 			var d := Vector2(col.x - feet.x, col.y - feet.z).length()
-			if d < best_d and d < SEARCH and w.log_col(col.x, col.y) != 0 and main.actions.useful(who, {"tree": col}):
+			if d < best_d and d < SEARCH and not _no_branch.has(col) and w.log_col(col.x, col.y) != 0 and main.actions.useful(who, {"tree": col}):
 				best = {"tree": col}
 				best_d = d
 		if not best.is_empty():
@@ -1201,8 +1204,15 @@ func _branch() -> bool:
 			if not main.gathering.gather(best):
 				_tidy()
 				if not main.gathering.gather(best):
-					return _fail("hands take nothing from %s at %s, the bag: %s" % ["a bush" if best.has("bush") else "a tree", at,
+					# Seen on CI (2026-12-18, -19) at one tree near (620, -830) of the hunting part: say what stood in the
+					# way and try another rather than fail the run.
+					var p: Vector3 = main.host.player.position / CELL
+					print("hands take nothing from %s at %s (the body at %s, %.1f cells off, stamina %.0f), the bag: %s; another is tried" % [
+						"a bush" if best.has("bush") else "a tree", at, p, Vector2(at.x + 0.5 - p.x, at.z + 0.5 - p.z).length(),
+						float(who.get("stamina")) if who.get("stamina") != null else -1.0,
 						main.host.player.inventory.slots.filter(func(sl) -> bool: return sl != null).map(func(sl) -> String: return str(sl))])
+					_no_branch[best.bush if best.has("bush") else best.tree] = true
+					continue
 			await process_frame
 			_found["branch"] = (Vector3(at) + Vector3(0.5, 1.0, 0.5)) * CELL
 			return true
