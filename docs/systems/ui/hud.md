@@ -12,6 +12,13 @@ pause and refitting after it (back from the background) stays under it. A system
 «Settings», the book, the editor) is lifted too (`visibility_changed`): it stood under the shade and took no tap
 (save_test `_walk_windows` taps every window the pause opens, down to the gallery's samples, and back). Under it the keys of the gestures and the chat open nothing (the statistics' F3 still works), and Esc closes the pause first, not the bag under it.
 
+The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, its right edge on the map's (`Hud._place_top`):
+tilt above and below, turn at the sides (held, a smooth turn), the view in the middle (a tap puts the turn, tilt and
+zoom back), the photo mode over the right turn. By default it is folded into one button showing the turn
+(`camera_fold`); a tap opens the cross for `CROSS_OPEN` 4 s, each press inside or a held turn keeps it open
+(`open_cross`, `_fold_cross`). «Interface → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
+`Hud.set_cross`, `Settings.set_camera_cross`).
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
@@ -177,7 +184,7 @@ pause and refitting after it (back from the background) stays under it. A system
 
 **Photo mode** (backlog 2г item 28, the user's picks 2026-12-17): `photo_mode.gd` (`PhotoMode`, made at its first
 use by `Hud.open_photo` in the HUD's layer beside it), opened by «Photo mode» in the pause menu after «Knowledge book»,
-the camera button in the corner of the camera cross under the tilt up (`hud.gd` `_build_camera`) or the key `photo`
+the camera button in the camera cross's corner over the right turn (`hud.gd` `_build_camera`) or the key `photo`
 (P, `keys.gd`); not over the death screen, asleep or behind the main menu. The HUD hides (`hud.visible`), the cursor
 frame too; the player stands still (`Main`: `playing` is false while `Hud.photo_on`). The world goes on; alone in one's
 own world (`alone`, as `DeathFx`) «Freeze» stops it (`Engine.time_scale` 0; the camera glides by the real time between

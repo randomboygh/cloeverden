@@ -42,12 +42,47 @@ class _FakeFigure:
 
 func run() -> void:
 	_test_camera_spin()
+	_test_camera_twist()
 	_test_camera_taps()
 	_test_pixel_grid()
 	_test_first_person()
 	_test_camera_drift()
 	_test_eye_height()
 	# The view from above as the other files expect it (the runner would put it back too).
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+
+
+## Two fingers turn the view with them (CameraGestures → twist_start/by/end): it follows
+## their turn, the culling boxes ahead the way they turn (fitted again when they turn
+## back), and let go it settles on the nearest step.
+func _test_camera_twist() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	rig.look_at_player()
+	rig.twist_start()
+	rig.twist_by(0.5)
+	rig._glide(1.0 / 30.0)
+	_check(is_equal_approx(rig.turn, 0.5) and rig.is_spinning(), "the view follows the fingers' turn: %.3f" % rig.turn)
+	var boxes: Array = PixelView.box_views
+	rig.twist_by(-0.2)
+	rig._glide(1.0 / 30.0)
+	_check(is_equal_approx(rig.turn, 0.3) and not is_same(boxes, PixelView.box_views),
+		"turned back, it follows and the boxes are fitted the other way")
+	rig.twist_end()
+	for i in 90:
+		rig._glide(1.0 / 30.0)
+	_check(not rig.is_spinning() and rig.turn == 0.0 and PixelView.box_views.size() == 1,
+		"let go short of half a step, it settles back on the step: %.3f" % rig.turn)
+	rig.twist_start()
+	rig.twist_by(0.6)
+	rig._glide(1.0 / 30.0)
+	rig.twist_end()
+	for i in 90:
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn == CameraRig.TURN_STEP and game.settings.values.camera_turn == 1,
+		"let go past half a step, it settles on the next and keeps it")
+	game.player.free()
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
 

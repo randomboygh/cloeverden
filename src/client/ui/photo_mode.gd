@@ -381,7 +381,7 @@ func enter() -> void:
 	var view = game.view
 	_turn_before = view.turn_steps
 	_tilt_before = view.tilt_steps
-	var size_now: float = game.settings.pixel_size()
+	var size_now: float = game.settings.view_pixel()
 	zoom = 0
 	for i in ZOOMS.size():
 		if absf(ZOOMS[i] - size_now) < absf(ZOOMS[zoom] - size_now):
@@ -425,7 +425,7 @@ func leave() -> void:
 	view.free_at = Vector3.INF
 	view.turn_by(posmod(_turn_before - view.turn_steps + 4, view.TURNS) - 4)
 	view.tilt_by(_tilt_before - view.tilt_steps)
-	_set_zoom(game.settings.pixel_size())
+	_set_zoom(game.settings.view_pixel())
 	view.set_grade("photo_on", false)
 	if game.effects != null:
 		game.effects.clear_screen(false)

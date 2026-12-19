@@ -1030,9 +1030,10 @@ func _interface_rows() -> Array:
 		["[level_and_cut]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.level_buttons),
 			func(i: int) -> void: s.set_value("level_buttons", i == 1)],
-		["[camera_buttons]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.camera_buttons),
-			func(i: int) -> void: s.set_value("camera_buttons", i == 1)],
+		# Hidden, folded into one button that opens the cross a while, or open (Hud.set_cross).
+		["[camera_buttons]", ["[off]", "[cross_folded]", "[cross_open]"],
+			func() -> int: return 0 if not s.values.camera_buttons else 1 + int(s.values.camera_cross),
+			func(i: int) -> void: s.set_camera_cross(i)],
 		["[chat_and_gestures]", ["[online]", "[always]"],
 			func() -> int: return int(s.values.solo_social),
 			func(i: int) -> void: s.set_value("solo_social", i == 1)],
