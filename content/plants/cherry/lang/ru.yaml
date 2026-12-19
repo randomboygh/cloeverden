@@ -5,8 +5,8 @@
 "[plants.cherry.bundle]": "Вишня"
 
 # content/plants/cherry/data/items.yaml
-"[plants.items.cherry_pit]": "Вишнёвая косточка"
 "[plants.items.cherry]": "Вишня"
+"[plants.items.cherry_pit]": "Вишнёвая косточка"
 
 # content/plants/cherry/data/trees.yaml
 "[plants.trees.cherry]": "Вишня"

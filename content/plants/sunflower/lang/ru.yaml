@@ -13,8 +13,8 @@
 "[plants.items.sunflower_oil.about]": "Золотистое масло, выжатое на жерновах. Заправляет пустую лампу или фонарь."
 
 # content/plants/sunflower/data/plants.yaml
-"[plants.plants.wild_sunflower]": "Дикий подсолнух"
 "[plants.plants.sunflower]": "Подсолнух"
+"[plants.plants.wild_sunflower]": "Дикий подсолнух"
 "[plants.plants.giant_sunflower]": "Подсолнух-великан"
 
 # content/plants/sunflower/data/recipes.yaml

@@ -9,17 +9,15 @@
 "[materials.items.tin_ore.about]": "A dark heavy ore with light grains. A copper pickaxe mines it."
 "[materials.items.tin_bar]": "Tin ingot"
 "[materials.items.tin_bar.about]": "A soft silvery metal. With copper it makes bronze."
+"[materials.items.tinwort]": "Tinwort"
+"[materials.items.tinwort_seeds]": "Tinwort seeds"
+"[materials.items.tinwort_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."
 
 # content/materials/tin/data/materials.yaml
 "[materials.materials.tin_ore]": "Tin ore"
 
-# content/materials/tin/data/recipes.yaml
-"[materials.recipes.tin_bar]": "Tin ingot"
-
 # content/materials/tin/data/plants.yaml
 "[materials.plants.tinwort]": "Tinwort"
 
-# content/materials/tin/data/items.yaml (ore flowers)
-"[materials.items.tinwort]": "Tinwort"
-"[materials.items.tinwort_seeds]": "Tinwort seeds"
-"[materials.items.tinwort_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."
+# content/materials/tin/data/recipes.yaml
+"[materials.recipes.tin_bar]": "Tin ingot"

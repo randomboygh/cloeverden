@@ -4,8 +4,8 @@
 # content/plants/bird_cherry/bundle.yaml
 "[plants.bird_cherry.bundle]": "Черёмуха"
 
-# content/plants/bird_cherry/data/trees.yaml
-"[plants.trees.bird_cherry]": "Черёмуха"
-
 # content/plants/bird_cherry/data/items.yaml
 "[plants.items.bird_cherry]": "Ягоды черёмухи"
+
+# content/plants/bird_cherry/data/trees.yaml
+"[plants.trees.bird_cherry]": "Черёмуха"

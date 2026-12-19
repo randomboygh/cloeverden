@@ -1657,6 +1657,16 @@ const SHOTS := {
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
 	# red bolt in the last column).
 	"vitals": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "thirst": 15.0, "chill": [22.0, 0.7], "tired": true},
+	# The quick «поесть, попить, поспать» beside the state (QuickNeeds): hungry, thirsty and
+	# sleepy, three buttons; then the list a hold of «поесть» opens.
+	"quick-needs": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
+		"fill": [["plants:raspberry", 12], ["plants:apple", 3], ["animals:roasted_meat", 2], ["tools:waterskin_full", 1], ["plants:dried_berries", 4]],
+		"effects": {"satiety": 15.0, "water": 18.0, "energy": 12.0}},
+	"quick-needs-list": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
+		"fill": [["plants:raspberry", 12], ["plants:apple", 3], ["animals:roasted_meat", 2], ["tools:waterskin_full", 1], ["plants:dried_berries", 4]],
+		"effects": {"satiety": 15.0, "water": 18.0, "energy": 12.0}, "quick_list": "satiety"},
+	"quick-needs-one": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
+		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 18.0}},
 	# A phone held upright: the left hand only and one more cell of the bag (Hud.one_hand);
 	# with «Вторая рука в портрете» on, both hands and four cells.
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},

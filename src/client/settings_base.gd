@@ -158,6 +158,9 @@ const DEFAULTS := {
 	# The right hand's slot on the hotbar of a phone held upright (Hud.show_second_hand);
 	# hidden by default, its room goes to one more slot of the bag.
 	"second_hand": false,
+	# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds._auto);
+	# off by default (the user's pick, 2026-12-19).
+	"auto_eat": false,
 	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,

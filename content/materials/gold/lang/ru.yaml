@@ -11,19 +11,17 @@
 "[materials.items.gold_bar.about]": "Тяжёлый мягкий жёлтый металл. Из слитков складывают золотые блоки."
 "[materials.items.gold_block]": "Золотой блок"
 "[materials.items.gold_block.about]": "Блестящий жёлтый блок для построек."
+"[materials.items.goldbloom]": "Златоцвет"
+"[materials.items.goldbloom_seeds]": "Семена златоцвета"
+"[materials.items.goldbloom_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."
 
 # content/materials/gold/data/materials.yaml
 "[materials.materials.gold_ore]": "Золотая руда"
 "[materials.materials.gold_block]": "Золотой блок"
 
-# content/materials/gold/data/recipes.yaml
-"[materials.recipes.gold_bar]": "Золотой слиток"
-"[materials.recipes.gold_block]": "Золотой блок"
-
 # content/materials/gold/data/plants.yaml
 "[materials.plants.goldbloom]": "Златоцвет"
 
-# content/materials/gold/data/items.yaml (ore flowers)
-"[materials.items.goldbloom]": "Златоцвет"
-"[materials.items.goldbloom_seeds]": "Семена златоцвета"
-"[materials.items.goldbloom_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."
+# content/materials/gold/data/recipes.yaml
+"[materials.recipes.gold_bar]": "Золотой слиток"
+"[materials.recipes.gold_block]": "Золотой блок"

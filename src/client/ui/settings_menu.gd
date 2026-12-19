@@ -946,6 +946,11 @@ func _game_rows() -> Array:
 		["[over_the_load]", ["[dont_take]", "[take]"],
 			func() -> int: return int(s.values.pickup_heavy),
 			func(i: int) -> void: s.set_value("pickup_heavy", i == 1)],
+		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
+		_section("shield", "[survival]"),
+		["[eat_and_drink_by_itself]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.auto_eat),
+			func(i: int) -> void: s.set_value("auto_eat", i == 1)],
 		_section("person", "[feel]"),
 		["[screen_shake]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.shake),

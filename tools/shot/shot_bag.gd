@@ -185,6 +185,17 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			var since := Time.get_ticks_msec()
 			while Time.get_ticks_msec() - since < 2200:
 				await process_frame
+		if shot.get("close_bag", false):
+			# The bag filled and closed again: the HUD as it plays, the state not pinned.
+			main.hud.toggle_bag()
+			main.hud.update_state(true)
+			await process_frame
+			await process_frame
+		if shot.has("quick_list"):
+			# The list a hold of a quick button opens (QuickNeeds.open_list): "satiety" or "water".
+			main.hud.quick.open_list(shot.quick_list)
+			await process_frame
+			await process_frame
 		if shot.has("person"):
 			# The tab «Персонаж», slot `person` of the figure tapped ("" for none).
 			main.hud.bag.show_tab("person")

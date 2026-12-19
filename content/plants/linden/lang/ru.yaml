@@ -4,8 +4,8 @@
 # content/plants/linden/bundle.yaml
 "[plants.linden.bundle]": "Липа"
 
-# content/plants/linden/data/trees.yaml
-"[plants.trees.linden]": "Липа"
-
 # content/plants/linden/data/items.yaml
 "[plants.items.linden_nut]": "Орешки липы"
+
+# content/plants/linden/data/trees.yaml
+"[plants.trees.linden]": "Липа"

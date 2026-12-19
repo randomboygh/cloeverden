@@ -4,8 +4,8 @@
 # content/plants/larch/bundle.yaml
 "[plants.larch.bundle]": "Лиственница"
 
-# content/plants/larch/data/trees.yaml
-"[plants.trees.larch]": "Лиственница"
-
 # content/plants/larch/data/items.yaml
 "[plants.items.larch_cone]": "Шишка лиственницы"
+
+# content/plants/larch/data/trees.yaml
+"[plants.trees.larch]": "Лиственница"

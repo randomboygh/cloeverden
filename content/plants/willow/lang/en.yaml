@@ -4,8 +4,8 @@
 # content/plants/willow/bundle.yaml
 "[plants.willow.bundle]": "Willow"
 
-# content/plants/willow/data/trees.yaml
-"[plants.trees.willow]": "Willow"
-
 # content/plants/willow/data/items.yaml
 "[plants.items.willow_catkin]": "Willow catkin"
+
+# content/plants/willow/data/trees.yaml
+"[plants.trees.willow]": "Willow"

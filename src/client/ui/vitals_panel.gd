@@ -1,11 +1,10 @@
 extends PanelContainer
 ## The character's state in the top left corner, as tall as a button: health as a row
 ## of cells after a big heart, with stamina as a thinner bar under it (the load is on the
-## bag button), and beside them standing bars under their pictures, in this order: satiety under a loaf, water
-## under a mug, the body's warmth under a thermometer (full at Vitals.COMFORT, blue below
-## Vitals.COLD, red above Vitals.HOT) and its energy under a moon; red when hungry,
-## thirsty, sleepy. A standing bar shows only while it is low (`critical`), or all of them
-## while the bag is open (pinned). Last, a column of what hinders the body (DEBUFFS: ill,
+## bag button), and beside them a standing bar of the body's warmth under a thermometer (full at
+## Vitals.COMFORT, blue below Vitals.COLD, red above Vitals.HOT), shown only while it is too cold or
+## hot (`critical`), or while the bag is open (pinned). Satiety, water and energy are on the quick
+## buttons beside the panel (QuickNeeds), shown when low: the panel shows with them. Last, a column of what hinders the body (DEBUFFS: ill,
 ## wet, out of breath, overloaded; a second column past DEBUFF_ROWS). The panel is as wide as what it shows. Shown
 ## only while something changes noticeably or is low (plan/design/ui.md: "indicator
 ## appears only on significant change or in a critical state"), or while pinned.
@@ -36,10 +35,7 @@ const COLUMN := 10
 const COLUMN_BAR := 5
 ## The standing bars in their order: what, its picture, its colour.
 const COLUMNS := [
-	["satiety", "food", UiStyle.ACCENT],
-	["water", "water", UiStyle.COLD],
 	["warmth", "thermo", UiStyle.INK],
-	["energy", "sleep", UiStyle.MUTED],
 ]
 ## How long the panel stays after a noticeable change, seconds; and what counts as one.
 const LINGER := 3.0
@@ -176,19 +172,12 @@ func _draw_state() -> void:
 		var v: float = _values.get(c[0], Vitals.MAX if c[0] != "warmth" else Vitals.COMFORT)
 		var share := v / Vitals.MAX
 		var color: Color = c[2]
-		match c[0]:
-			"satiety":
-				color = UiStyle.DANGER if v < Vitals.HUNGRY else color
-			"water":
-				color = UiStyle.DANGER if v < Vitals.THIRSTY else color
-			"energy":
-				color = UiStyle.DANGER if v < Vitals.SLEEPY else color
-			"warmth":
-				share = v / Vitals.COMFORT
-				if v < Vitals.COLD:
-					color = UiStyle.COLD
-				elif v > Vitals.HOT:
-					color = UiStyle.DANGER
+		if c[0] == "warmth":
+			share = v / Vitals.COMFORT
+			if v < Vitals.COLD:
+				color = UiStyle.COLD
+			elif v > Vitals.HOT:
+				color = UiStyle.DANGER
 		_column(x, c[1], share, color)
 		x += COLUMN
 	for i in debuffs.size():

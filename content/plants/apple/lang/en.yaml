@@ -5,8 +5,8 @@
 "[plants.apple.bundle]": "Apple tree"
 
 # content/plants/apple/data/items.yaml
-"[plants.items.apple_seeds]": "Apple seeds"
 "[plants.items.apple]": "Apple"
+"[plants.items.apple_seeds]": "Apple seeds"
 
 # content/plants/apple/data/trees.yaml
 "[plants.trees.apple]": "Apple tree"

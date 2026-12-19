@@ -4,8 +4,8 @@
 # content/plants/poplar/bundle.yaml
 "[plants.poplar.bundle]": "Poplar"
 
-# content/plants/poplar/data/trees.yaml
-"[plants.trees.poplar]": "Poplar"
-
 # content/plants/poplar/data/items.yaml
 "[plants.items.poplar_fluff]": "Poplar fluff"
+
+# content/plants/poplar/data/trees.yaml
+"[plants.trees.poplar]": "Poplar"

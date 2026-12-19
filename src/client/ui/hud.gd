@@ -58,8 +58,8 @@ func _ready() -> void:
 	_update_hands()
 
 
-## The column on the left: the clock with the wind and the sleep button, the state
-## (VitalsPanel), the toasts and the server's notices; and the statistics panel.
+## The column on the left: the clock with the wind, the state (VitalsPanel) with the quick
+## «поесть, попить, поспать» beside it (QuickNeeds), the toasts and the server's notices; and the statistics panel.
 func _build_left() -> void:
 	_left = VBoxContainer.new()
 	_left.add_theme_constant_override("separation", 6)
@@ -85,19 +85,16 @@ func _build_left() -> void:
 	row.add_child(_wind)
 	_clock = UiStyle.label()
 	row.add_child(_clock)
-	# «zz» lies over the clock's right end, flush with its frame (see _align_clock): the
-	# row keeps room for it.
-	_sleep_room = Control.new()
-	_sleep_room.custom_minimum_size = Vector2(SLEEP_SIZE.x - 8, 0)
-	_sleep_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_sleep_room)
-	_sleep_button = TabRow.icon_button(UiStyle.icon("sleep"), "[go_to_sleep]",
-		func() -> void: game.net.request(Protocol.SLEEP, [not game.character.asleep()]))
-	_sleep_button.custom_minimum_size = SLEEP_SIZE
-	add_child(_sleep_button)
+	var state := HBoxContainer.new()
+	state.add_theme_constant_override("separation", 4)
+	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.add_child(state)
 	vitals = VitalsPanel.new()
-	_left.add_child(vitals)
+	state.add_child(vitals)
 	vitals.mouse_filter = Control.MOUSE_FILTER_STOP
+	quick = QuickNeeds.new(game)
+	quick.host = self
+	state.add_child(quick)
 	pinned = PinnedRecipe.new(game)
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
@@ -292,7 +289,7 @@ func _build_hotbar() -> void:
 	_bag_meter = Button.new()
 	_bag_meter.focus_mode = Control.FOCUS_NONE
 	# In the clock's look; as wide as its divisions (_fit_bag_meter).
-	_bag_meter.custom_minimum_size = Vector2(UiStyle.weight_width(40) + 16, SLEEP_SIZE.y)
+	_bag_meter.custom_minimum_size = Vector2(UiStyle.weight_width(40) + 16, METER_HEIGHT)
 	_bag_meter.size = _bag_meter.custom_minimum_size
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		_bag_meter.add_theme_stylebox_override(state, UiStyle.panel(Vector4(5, 4, 5, 4)))
@@ -562,8 +559,8 @@ func update_state(all := false) -> void:
 	vitals.pinned = bag.visible
 	var own = game.character.inventory
 	vitals.update(game.character.vitals, passed, own.overloaded())
-	# The moon is bright when the body would sleep.
-	_sleep_button.modulate = Color.WHITE if game.character.sleepy() else Color(1, 1, 1, 0.4)
+	quick.pinned = bag.visible
+	quick.update(game.character.vitals, passed)
 	if bag.visible:
 		bag.refresh_state()
 	minimap.set_player(Vector2i(floori(game.player.position.x / game.CELL), floori(game.player.position.z / game.CELL)))

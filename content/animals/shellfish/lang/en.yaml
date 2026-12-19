@@ -4,6 +4,10 @@
 # content/animals/shellfish/bundle.yaml
 "[animals.shellfish.bundle]": "Shellfish and pearls"
 
+# content/animals/shellfish/data/guide.yaml
+"[animals.guide.shellfish]": "Shellfish in the sand"
+"[animals.guide.shellfish.about]": "On wet sand right at the water's edge, look for cells where little bubbles come up: a shellfish breathes under them. Dig such a cell with a shovel and it comes out with the sand. Clams live by the sea, pearl mussels by lakes and rivers; the bubbles move to new places every day. Bake them on a campfire, boil a chowder in a pot, or cut a mussel up for fishing bait. Now and then a mussel holds a pearl: six make a necklace, and one set in silver at the anvil makes a ring."
+
 # content/animals/shellfish/data/items.yaml
 "[animals.items.clam]": "Clam"
 "[animals.items.clam.about]": "A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw."
@@ -28,7 +32,3 @@
 "[animals.recipes.bait_from_mussel]": "Bait from a mussel"
 "[animals.recipes.pearl_necklace]": "Pearl necklace"
 "[animals.recipes.pearl_ring]": "Pearl ring"
-
-# content/animals/shellfish/data/guide.yaml
-"[animals.guide.shellfish]": "Shellfish in the sand"
-"[animals.guide.shellfish.about]": "On wet sand right at the water's edge, look for cells where little bubbles come up: a shellfish breathes under them. Dig such a cell with a shovel and it comes out with the sand. Clams live by the sea, pearl mussels by lakes and rivers; the bubbles move to new places every day. Bake them on a campfire, boil a chowder in a pot, or cut a mussel up for fishing bait. Now and then a mussel holds a pearl: six make a necklace, and one set in silver at the anvil makes a ring."

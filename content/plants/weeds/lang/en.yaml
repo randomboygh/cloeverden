@@ -4,17 +4,17 @@
 # content/plants/weeds/bundle.yaml
 "[plants.weeds.bundle]": "Weeds"
 
-# content/plants/weeds/data/plants.yaml
-"[plants.plants.weeds]": "Weeds"
+# content/plants/weeds/data/guide.yaml
+"[plants.guide.weeds]": "Weeds"
+"[plants.guide.weeds.about]": "In spring, summer and autumn weeds come up on the beds by themselves, sown or not, about once in three days. Grown, they halve a crop's pace. Weed a bed by hand or with a hoe (a ripe crop is reaped first): the grown weeds give pulled weeds for the compost bin or for fibre. Winter takes them; under a greenhouse they come up half as often."
 
 # content/plants/weeds/data/items.yaml
 "[plants.items.weeds]": "Weeds"
 "[plants.items.weeds.about]": "Weeds pulled from a bed, roots and all. They rot down into compost in the compost bin or can be twisted into fibre."
 
+# content/plants/weeds/data/plants.yaml
+"[plants.plants.weeds]": "Weeds"
+
 # content/plants/weeds/data/recipes.yaml
 "[plants.recipes.compost_from_weeds]": "Compost from weeds"
 "[plants.recipes.fiber_from_weeds]": "Fibre from weeds"
-
-# content/plants/weeds/data/guide.yaml
-"[plants.guide.weeds]": "Weeds"
-"[plants.guide.weeds.about]": "In spring, summer and autumn weeds come up on the beds by themselves, sown or not, about once in three days. Grown, they halve a crop's pace. Weed a bed by hand or with a hoe (a ripe crop is reaped first): the grown weeds give pulled weeds for the compost bin or for fibre. Winter takes them; under a greenhouse they come up half as often."

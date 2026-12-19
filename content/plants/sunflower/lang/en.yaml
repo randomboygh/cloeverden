@@ -13,8 +13,8 @@
 "[plants.items.sunflower_oil.about]": "Golden oil pressed at the quern. Refills an empty lamp or lantern."
 
 # content/plants/sunflower/data/plants.yaml
-"[plants.plants.wild_sunflower]": "Wild sunflower"
 "[plants.plants.sunflower]": "Sunflower"
+"[plants.plants.wild_sunflower]": "Wild sunflower"
 "[plants.plants.giant_sunflower]": "Giant sunflower"
 
 # content/plants/sunflower/data/recipes.yaml

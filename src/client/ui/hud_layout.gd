@@ -416,8 +416,6 @@ func _align_clock() -> void:
 	# A mode's bar: under its palette's right end, where the hotbar's would be.
 	var right: float = bar.size.x if bar == hotbar else (bar as BuildBar).right_edge()
 	clock_panel.position.x = bar.position.x + right - wide
-	_sleep_button.size = Vector2(SLEEP_SIZE.x, clock_panel.size.y)
-	_sleep_button.position = clock_panel.position + Vector2(clock_panel.size.x - SLEEP_SIZE.x, 0)
 
 
 ## The room of the bar at the bottom (the hotbar, or a mode's bar), in the HUD's pixels: its
