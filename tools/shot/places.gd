@@ -1222,9 +1222,9 @@ func fences(w, at: Vector3) -> Vector3:
 				continue
 			if z == b.y and x == spot.x - 1 or x == b.x and (z == a.y + 2 or z == a.y + 3):
 				continue
-			p.put("tools:fence", Vector3i(x, y, z), null, true, -1.0, null, 0 if z == a.y or z == b.y else 1)
-	p.put("tools:wicket", Vector3i(spot.x - 1, y, b.y), null, true, -1.0, null, 0, true)
-	p.put("tools:gate", Vector3i(b.x - 1, y, a.y + 2), null, true, -1.0, null, 3)
+			p.put("tools:fence", Vector3i(x, y, z), {"turn": 0 if z == a.y or z == b.y else 1})
+	p.put("tools:wicket", Vector3i(spot.x - 1, y, b.y), {"turn": 0, "open": true})
+	p.put("tools:gate", Vector3i(b.x - 1, y, a.y + 2), {"turn": 3})
 	# The barn wall to the west with the big gates.
 	var wx := spot.x - 15
 	for x in range(wx, wx + 8):
@@ -1241,7 +1241,7 @@ func fences(w, at: Vector3) -> Vector3:
 				var edge := z == spot.z - 5 or x == ex or x == ex + 6 or z == spot.z - 9
 				if edge or dy == 3:
 					w.set_cell(x, y + dy, z, planks if dy == 3 else brick)
-	p.put("tools:hatch", Vector3i(ex + 2, y + 3, spot.z - 7), null, true, -1.0, null, 0, true)
+	p.put("tools:hatch", Vector3i(ex + 2, y + 3, spot.z - 7), {"turn": 0, "open": true})
 	w.set_cell(ex + 2, y + 3, spot.z - 7, Mat.AIR)
 	for c: Vector3i in [Vector3i(ex + 4, y + 3, spot.z - 8), Vector3i(ex + 5, y + 3, spot.z - 8),
 			Vector3i(ex + 4, y + 3, spot.z - 7), Vector3i(ex + 5, y + 3, spot.z - 7)]:

@@ -2197,6 +2197,17 @@ void fragment() {
 		}
 		col *= tint_k;
 		shade *= tint_k;
+		// Hoarfrost on a clear frosty morning (hoarfrost): a bush's leaves with nothing over them in the drawing go
+		// white, leaf by leaf, and a few inside.
+		if (hoarfrost > 0.0 && low && k == KIND_CLUMP) {
+			vec2 at = floor(src);
+			float hf = hash12(at + fract(lit_data.x * 7.0) * 131.0);
+			int a_up = int(round(texelFetch(codes, ivec2(at) - ivec2(0, 1), 0).a * 255.0));
+			if (((a_up & 48) == 0 && hf < hoarfrost * 1.2) || hf < hoarfrost * 0.1) {
+				col = HOAR_COLOR * (0.94 + 0.1 * hf);
+				shade = col * vec3(0.72, 0.8, 0.92);
+			}
+		}
 #endif
 	}
 	// The fog as at a point FOG_AHEAD in front (as the pictures').

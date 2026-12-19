@@ -99,6 +99,12 @@ float drift_size() {
 // (Sky._update_light): snow in it is lighter and its shades softer, as a sunny snow field
 // throws its light back into its own hollows and shadows.
 global uniform float snow_sun;
+// How thick the morning's hoarfrost is, 0 none .. 1 a white morning after a clear frosty night,
+// gone by late morning (Sky.hoarfrost_target): a white rim on the tips of grass, the rims of
+// leaves, the tops of fences and the edges of roofs, never under a roof nor by a fire.
+global uniform float hoarfrost;
+// The colour of hoarfrost, a cold white.
+const vec3 HOAR_COLOR = vec3(0.8, 0.86, 0.93);
 // The air trembling over hot sand and the sea at a clear noon (AirEffects), 0..1: see
 // heat_wobble.
 global uniform float heat_ground;

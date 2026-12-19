@@ -767,6 +767,34 @@ void fragment() {
 			col = leaf * (0.9 + 0.2 * h);
 		}
 	}
+	// Hoarfrost on a clear frosty morning (hoarfrost): a white rim along the open edges of tops
+	// (the eaves of a roof, the top of a wall, a fence's rails) and the courses of roof tiles, the top texels of a wall under
+	// the open sky and the tops of things of voxels; none under a roof, an overhang or by a fire. Snow lies over it.
+	if (hoarfrost > 0.0 && !crowned && warm < 0.5 && !is_drift(packed.x, UV)) {
+		float hf = hash12(texel.xz * 1.37 + texel.y * 7.1 + 91.0);
+		float frost = 0.0;
+		if (roof && tile != NONE) {
+			// Under a roof: none.
+		} else if (tile == NONE) {
+			// A thing of voxels stands in its own cell on the roof map: it is roofed by what is over that cell.
+			frost = normalize(world_normal).y > 0.5 && !roofed(world_pos.xz, ceil(world_pos.y / CELL - 0.01) * CELL) ? 0.8 : 0.0;
+		} else if (top) {
+			int rim = 99;
+			for (int e = 0; e < 4; e++) {
+				int c = (edges >> (2 * e)) & 3;
+				rim = c == 1 || c == 2 ? min(rim, dist[e]) : rim;
+			}
+			frost = rim == 0 ? 1.25 : (rim == 1 ? 0.45 : 0.0);
+			// On built tops with courses (roof tiles, paving) along the edge of each course.
+			float deep_line = built && pick != NONE && pick % 3 == 0 ? relief_deep(pick / 3) : 0.0;
+			frost = tex_up < deep_line && tex_lum >= deep_line ? max(frost, 0.6) : frost;
+		} else if ((flag & 2) != 0) {
+			frost = fract(world_pos.y / CELL) > 1.0 - 1.0 / CELL_TEXELS ? 1.1 : 0.0;
+		}
+		if (hf < hoarfrost * frost) {
+			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * hf), 0.85);
+		}
+	}
 	float snow = 0.0;
 	if (snow_here <= 0.0) {
 		// No snow: skip the snow patterns.
