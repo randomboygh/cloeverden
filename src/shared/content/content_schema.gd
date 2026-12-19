@@ -131,6 +131,9 @@ const SCHEMAS := {
 		# than comfortable) for `warms_time` seconds (Vitals.tea_warm; another one tops it up).
 		"warms": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		"warms_time": {"type": "float", "min": 0.0, "max": 1800.0, "default": 0.0},
+		# Something cold eaten or drunk (a handful of snow): the body's warmth (Vitals, 0..100,
+		# COMFORT 50) drops by this much at once (Vitals.chill).
+		"chills": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		# A tea that gives strength: work, swimming and jumps cost this share less stamina,
 		# and hunger, thirst, sleepiness or the cold do not lower its most, for `vigor_time`
 		# seconds; drunk, it fills stamina to its most (Vitals.invigorate).
@@ -1400,6 +1403,9 @@ const SCHEMAS := {
 		# them ripens (ActionsFarm.try_giant); reaped, it gives its own `gives` in place of theirs.
 		"giant": {"type": "ref:plants", "soft": true, "default": "", "rel": "grows_into", "via": "sow"},
 		"giant_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A crop that feeds the soil (peas, backlog 2и item 2): the bed it is reaped from stays fertilised for the next
+		# sowing at this pace, as by compost (`fertilises`); 0 leaves the bed as it was.
+		"leaves_fed": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		# What a ripe crop crosses into (flowers, backlog 2г item 32): watered by a can while ripe crop `with` grows
 		# beside it, side by side, it makes crop `makes` at the chance `chance` a day (more with the farming skill,
 		# ActionsFarm.cross): a sprout on a free bed by the pair, else its seeds in the bag. Either of the two may

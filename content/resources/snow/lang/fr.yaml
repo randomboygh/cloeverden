@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Neige"
+"[resources.items.snow.about]": "Une poignée désaltère un peu mais te refroidit. Fais-la fondre dans un pot en terre sur un feu de camp pour remplir une outre."
 "[resources.items.ice]": "Glace"
 
 # content/resources/snow/data/materials.yaml

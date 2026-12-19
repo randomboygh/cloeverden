@@ -1,6 +1,6 @@
 # Peas — a crop (kind crop, grows field): twines on a wet bed in spring, summer and autumn
 # grow_days days, one frame per stage (sprites/plants/peas.png: sprout, vines, flowers, pods);
-# it is picked by hand or with a sickle. Peas are sometimes found when cutting flowers (the `finds` patch).
+# the bed it leaves stays fertilised for the next sowing (leaves_fed, as compost); it is picked by hand or with a sickle. Peas are sometimes found when cutting flowers (the `finds` patch).
 - id: peas
   kind: crop
   title: "[plants.plants.peas]"
@@ -11,6 +11,7 @@
   gives: {peas: 6}
   giant: giant_peas
   giant_chance: 0.01
+  leaves_fed: 1.5
 - id: flowers
   patch: true
   finds+: {peas: 0.04}

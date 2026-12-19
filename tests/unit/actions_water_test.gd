@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The hands and water: holding water, drinking, the sea's water, bushes by water, the rain
-## catcher and the well; water poured into a drip barrel; fireflies caught into a jar; gold washed out of a river with a pan.
+## catcher and the well; frozen water, melted and eaten snow; water poured into a drip barrel; fireflies caught into a jar; gold washed out of a river with a pan.
 
 
 func run() -> void:
@@ -8,6 +8,7 @@ func run() -> void:
 	_test_dug_water_kind()
 	_test_drinking()
 	_test_sea_water()
+	_test_frozen_water()
 	_test_bush_by_water()
 	_test_rain_catcher()
 	_test_well()
@@ -130,6 +131,58 @@ func _test_drinking() -> void:
 	_check(who.vitals.water == 30.0 + WorldActions.DRINK, "an axe in hand drinks at the water in front")
 	who.vitals.water = Vitals.MAX
 	_check(actions.front_kind(who) != "drink", "an axe in hand and no thirst: no drink")
+
+
+## Once all the water is ice it is not drunk or filled at, in front or by a tap, only
+## told; a hole in the ice is drunk at; while the water still freezes, ice by open water is
+## drunk at (winter queue 2д item 3, the user's picks «3Б 4Б» 2026-12-19). Snow melts
+## into an empty waterskin in a pot on a campfire; a handful of snow quenches a little and
+## cools the body.
+func _test_frozen_water() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.WATER if z <= 11 else Mat.DIRT)
+	w.water_frozen = true
+	var actions := WorldActions.new(w, {"season": 3, "day": 0}, Rules.new())
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.vitals.water = 30.0
+	_check(not actions.front_kind(who) in ["drink", "fill"] and actions.frozen_ahead(who), "the hint does not offer to drink at the ice: %s" % actions.front_kind(who))
+	actions.act_in_front(who, 40)
+	_check(who.vitals.water == 30.0, "an empty hand does not drink through the ice")
+	actions.dig_at(who, Vector3i(10, 1, 11), Vector3i.UP)
+	_check(who.vitals.water == 30.0 and actions.ice_tapped(who, Vector3i(10, 1, 11)), "nor does a tap on the ice")
+	who.give("tools:waterskin", 1)
+	who.hands = ["tools:waterskin", ""]
+	actions.act_in_front(who, 40)
+	_check(who.inventory.count("tools:waterskin") == 1 and who.inventory.count("tools:waterskin_full") == 0, "an empty waterskin is not filled at the ice")
+	who.hands = ["", ""]
+	w.ice_holes[Vector2i(10, 11)] = 1.0
+	actions.dig_at(who, Vector3i(10, 1, 11), Vector3i.UP)
+	_check(who.vitals.water > 30.0, "a hole in the ice is drunk at")
+	w.ice_holes.clear()
+	w.water_frozen = false
+	w.ice_spread = 0.5
+	who.vitals.water = 30.0
+	actions.dig_at(who, Vector3i(10, 1, 11), Vector3i.UP)
+	_check(who.vitals.water > 30.0 and not actions.frozen_ahead(who), "while the water still freezes, the ice by the shore is drunk at")
+	var r := Crafting.get_recipe("tools:waterskin_full_from_snow")
+	_check(r.makes == "tools:waterskin_full" and r.needs.has("tools:waterskin") and r.needs["resources:snow"] == 6 and r.tools.has("pot")
+		and r.at == "core:campfire" and Crafting.water_out(r, [["tools:waterskin", 1, 0, 2]]) == Items.holds("tools:waterskin_full"),
+		"six snow melt into a full waterskin in a pot on a campfire")
+	who.vitals.water = 30.0
+	who.vitals.warmth = Vitals.COMFORT
+	who.inventory.slots.fill(null)
+	who.give("resources:snow", 2)
+	_check(who.eat(who.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "resources:snow")), "a handful of snow is eaten")
+	_check(who.vitals.water == 30.0 + Items.drink("resources:snow") and who.vitals.warmth == Vitals.COMFORT - Items.chills("resources:snow")
+		and Items.chills("resources:snow") > 0.0 and who.inventory.count("resources:snow") == 1, "it quenches a little and cools the body")
+	who.vitals.water = Vitals.MAX
+	_check(not who.eat(who.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "resources:snow"))
+		and who.vitals.warmth == Vitals.COMFORT - Items.chills("resources:snow"), "not thirsty, snow is not eaten and does not cool")
 
 
 ## A berry bush in front on the shore is gathered before the water beyond it is drunk,

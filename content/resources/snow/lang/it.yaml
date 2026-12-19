@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Neve"
+"[resources.items.snow.about]": "Una manciata disseta un poco ma ti raffredda. Sciolta in una pentola di terracotta sul fuoco riempie un otre."
 "[resources.items.ice]": "Ghiaccio"
 
 # content/resources/snow/data/materials.yaml

@@ -38,6 +38,7 @@ func run() -> void:
 	_test_wild()
 	_test_far_beds()
 	_test_fertilise()
+	_test_peas_feed()
 	_test_sown_wild()
 	_test_greenhouse()
 	_test_giants()
@@ -836,6 +837,28 @@ func _test_fertilise() -> void:
 	_check(actions.ripe_at(bed) and actions.dig_at(who, bed, Vector3i.UP).has("swing") and not actions.fed_at(bed)
 		and actions.crop_on(bed) == "", "reaping the crop uses the fertiliser up")
 
+
+## Peas (`leaves_fed`) leave the bed they are reaped from fertilised for the next sowing, grain does not.
+func _test_peas_feed() -> void:
+	const PEAS := "plants:peas"
+	var setup := _world()
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var pace: float = Plants.BY_ID["plants:peas"].get("leaves_fed", 0.0)
+	_check(pace > 1.0, "peas leave their bed fertilised: %.2f" % pace)
+	var bed := Vector3i(10, 1, 8)
+	who.item = "tools:stone_hoe"
+	actions.dig_at(who, bed, Vector3i.UP)
+	who.inventory.add(PEAS, 1)
+	who.inventory.add(GRAIN, 1)
+	_check(actions.plant_at(who, PEAS, bed) and not actions.fed_at(bed), "peas are sown on a bed not fertilised")
+	actions.wet(bed, clock.now() + 100.0)
+	actions.grow_fields(Plants.BY_ID["plants:peas"].grow_days, 0.0)
+	who.item = ""
+	_check(actions.ripe_at(bed) and actions.dig_at(who, bed, Vector3i.UP).has("swing") and actions.crop_on(bed) == ""
+		and actions.fed_at(bed) and WorldActions.fed_of(actions.world.field_at(bed)) == pace, "a bed reaped of peas stays fertilised")
+	_check(actions.plant_at(who, GRAIN, bed) and actions.fed_at(bed), "the next sowing keeps the bed fertilised")
 
 ## Every wild plant but the low grass, the ears, wild flax (sown already), the corals and the wild kin
 ## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) now and then

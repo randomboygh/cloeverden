@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Сніг"
+"[resources.items.snow.about]": "Жменя трохи вгамовує спрагу, але остуджує тіло. Розтопи в глиняному горщику на багатті, щоб наповнити бурдюк."
 "[resources.items.ice]": "Лід"
 
 # content/resources/snow/data/materials.yaml
