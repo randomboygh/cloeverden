@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "кістяна голка"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "тигель"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "глиняний горщик"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "кайло"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "Руками"
 "[s_too_far]": "%s: далеко"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: не витрачається"
 "[no_n2]": "ні"
 "[by_hand_without_a_station]": "Руками, без верстата"
 "[wear_per_item]": ": знос %d за виріб"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (без навички %d с)"
 "[byproduct]": "Побічно: %s ×%d%s"
 "[chance]": ", шанс %d%%"
-"[not_used_up_n2]": "Не витрачається"
 "[with]": "Чим"
 "[time]": "Час"
 "[product]": "Виріб"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Побічні продукти із шансами"
 "[field.recipes.needs]": "Потрібно"
 "[field.recipes.needs.about]": "Речі, що витрачаються"
-"[field.recipes.keeps]": "Лишає"
-"[field.recipes.keeps.about]": "Речі, потрібні в сумці, але не витрачаються"
 "[field.recipes.boils_off]": "Википає"
 "[field.recipes.boils_off.about]": "Частка води в посудині, що втрачається під час кип'ятіння"
 "[field.recipes.at]": "Станція"

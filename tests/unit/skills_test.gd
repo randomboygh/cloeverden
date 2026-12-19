@@ -148,7 +148,7 @@ func _test_work() -> void:
 func _test_craft() -> void:
 	var r := {}
 	for rec: Dictionary in Crafting.RECIPES:
-		if rec.at == "" and rec.tools.is_empty() and rec.keeps.is_empty() and rec.time >= 2.0 and rec.process == "craft" and Crafting.work_role(rec) == "craft":
+		if rec.at == "" and rec.tools.is_empty() and rec.time >= 2.0 and rec.process == "craft" and Crafting.work_role(rec) == "craft":
 			r = rec
 			break
 	_check(not r.is_empty(), "a recipe made by hand is found")

@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "aiguille en os"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "creuset"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "pot en terre"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "pioche"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "À la main"
 "[s_too_far]": "%s : trop loin"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s : non consommé"
 "[no_n2]": "non"
 "[by_hand_without_a_station]": "À la main, sans poste"
 "[wear_per_item]": " : usure %d par objet"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (sans la compétence %d s)"
 "[byproduct]": "Sous-produit : %s ×%d%s"
 "[chance]": ", chance %d%%"
-"[not_used_up_n2]": "Non consommé"
 "[with]": "Avec"
 "[time]": "Temps"
 "[product]": "Produit"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Sous-produits avec leurs chances"
 "[field.recipes.needs]": "Nécessite"
 "[field.recipes.needs.about]": "Objets consommés"
-"[field.recipes.keeps]": "Conserve"
-"[field.recipes.keeps.about]": "Objets nécessaires dans le sac, non consommés"
 "[field.recipes.boils_off]": "Évaporation"
 "[field.recipes.boils_off.about]": "Part de l'eau du récipient perdue à l'ébullition"
 "[field.recipes.at]": "Poste de travail"

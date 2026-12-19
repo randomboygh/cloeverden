@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "kemik iğne"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "pota"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "kil çömlek"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "kazma"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "Elle"
 "[s_too_far]": "%s: çok uzak"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: harcanmaz"
 "[no_n2]": "hayır"
 "[by_hand_without_a_station]": "Elle, istasyonsuz"
 "[wear_per_item]": ": ürün başına %d aşınma"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (beceri olmadan %d sn)"
 "[byproduct]": "Yan ürün: %s ×%d%s"
 "[chance]": ", şans %%%d"
-"[not_used_up_n2]": "Harcanmaz"
 "[with]": "Neyle"
 "[time]": "Süre"
 "[product]": "Ürün"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Şanslı yan ürünler"
 "[field.recipes.needs]": "Gerekenler"
 "[field.recipes.needs.about]": "Tüketilen eşyalar"
-"[field.recipes.keeps]": "Tutar"
-"[field.recipes.keeps.about]": "Çantada gereken, tüketilmeyen eşyalar"
 "[field.recipes.boils_off]": "Buharlaşır"
 "[field.recipes.boils_off.about]": "Kaynarken kabın suyunun kaybolan payı"
 "[field.recipes.at]": "İstasyon"

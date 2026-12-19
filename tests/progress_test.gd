@@ -356,7 +356,7 @@ func _order() -> Array:
 			if not r.tools.all(func(kind: String) -> bool:
 					return have.keys().any(func(id: String) -> bool: return Items.get_item(id).get("tool", "none") == kind)):
 				continue
-			if (r.needs.keys() + r.keeps.keys()).all(func(id: String) -> bool: return have.has(id)):
+			if r.needs.keys().all(func(id: String) -> bool: return have.has(id)):
 				out.append(r)
 				have[r.makes] = true
 				for e: Dictionary in r.also:
@@ -443,10 +443,9 @@ func _wanted(id: String) -> bool:
 	return true
 
 
-## Adds to `out` what recipe `r` needs and keeps, and what the recipes of those need, and
-## so on.
+## Adds to `out` what recipe `r` needs, and what the recipes of those need, and so on.
 func _needs_of(r: Dictionary, out: Dictionary) -> void:
-	for id: String in r.needs.keys() + r.keeps.keys():
+	for id: String in r.needs.keys():
 		if out.has(id):
 			continue
 		out[id] = true
@@ -457,8 +456,8 @@ func _needs_of(r: Dictionary, out: Dictionary) -> void:
 
 # --- Making -------------------------------------------------------------------------------
 
-## Makes recipe `r` `times` times at the camp: its station set down, its tools, its
-## materials and what it keeps got first.
+## Makes recipe `r` `times` times at the camp: its station set down, its tools and its
+## materials got first.
 ## More than the queue holds (CraftQueue.MAX_JOBS: 24 cord for the six cloth of the large rug) is
 ## made in batches, as a player queues it again.
 func _craft(r: Dictionary, times: int) -> bool:
@@ -503,9 +502,6 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	for round_i in 2:
 		for id: String in needs:
 			if not await _obtain(id, r.needs[id] * times):
-				return false
-		for id: String in r.keeps:
-			if not await _obtain(id, r.keeps[id]):
 				return false
 	await _go(camp)
 	if r.at != "" and not main.host.workshop.stations().has(r.at):

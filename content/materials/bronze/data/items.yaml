@@ -1,5 +1,5 @@
 # Bronze: copper with tin, alloyed in a forge in a crucible. The crucible is shaped on a potter's wheel from clay with
-# sand and fired in a kiln; it is needed in the bag when smelting and is not used up. Bronze tools are
+# sand and fired in a kiln; it is needed in the bag when smelting and is not used up (a tool of class `crucible`, no wear). Bronze tools are
 # in the bundles of their own kinds (axe, pickaxe...) of "Tools".
 - id: raw_crucible
   title: "[materials.items.raw_crucible]"
@@ -15,6 +15,7 @@
   stack: 5
   model: crucible
   icon: crucible
+  tool: crucible
 - id: bronze_bar
   title: "[materials.items.bronze_bar]"
   description: "[materials.items.bronze_bar.about]"

@@ -1,6 +1,6 @@
 # Potter's wheel (prop: potters_wheel): a raw pot is shaped on it from clay, and it is fired in the
 # kiln. The pot is needed in the bag when tar is driven out in the kiln and when acorns are fried on a campfire
-# (the recipes' keeps: it is not used up), later water will be boiled and carried in it. Fields are as for
+# (a tool of class `pot`, no wear: it is not used up), later water will be boiled and carried in it. Fields are as for
 # the core items (content/core/data/items.yaml).
 - id: potters_wheel
   title: "[tools.items.potters_wheel]"
@@ -23,3 +23,4 @@
   stack: 5
   model: pot
   icon: pot
+  tool: pot

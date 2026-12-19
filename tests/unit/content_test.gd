@@ -516,7 +516,7 @@ func _test_records() -> void:
 	DirAccess.make_dir_recursive_absolute(mod + "/data")
 	_write_file(mod + "/mod.yaml", "id: _e\ntitle: E\nversion: \"1\"\napi: 1\n")
 	_write_file(mod + "/data/items.yaml", "- id: club\n  title: Дубинка\n  description: Тяжёлая палка.\n  tags: [heavy, Heavy Wood]\n"
-		+ "  provisional: [weight, power, colour]\n  weight: 1.5\n  stack: 1\n  tool: axe\n  power: 1\n")
+		+ "  provisional: [weight, power, colour]\n  weight: 1.5\n  stack: 1\n  tool: axe\n  power: 1\n  durability: 10\n")
 	var beast := "  mass: 30\n  diet: [meat]\n  speed: 3\n  sight: 9\n  human_wariness: 0.5\n  active: night\n"
 	_write_file(mod + "/data/creatures.yaml", "- id: animals:wolf\n  title: Другой волк\n  replaces: true\n" + beast
 		+ "- id: animals:rabbit\n  title: Другой кролик\n" + beast + "- id: ghost\n  title: Призрак\n  replaces: true\n" + beast)
@@ -546,6 +546,8 @@ func _test_records() -> void:
 			if what in w:
 				found[what] = true
 	_check(found.size() == 5, "names against the rules are warnings (%d of 5): %s" % [found.size(), Content.warnings])
+	_check(not Array(Content.warnings).any(func(w: String) -> bool: return "`tools:pot`" in w or "`materials:crucible`" in w),
+		"a tool that never wears (a vessel: the clay pot, the crucible) is named by itself: %s" % [Content.warnings])
 	Mods.activate(before)
 	for f in ["data/items.yaml", "data/creatures.yaml", "data/recipes.yaml", "mod.yaml"]:
 		DirAccess.remove_absolute(mod + "/" + f)

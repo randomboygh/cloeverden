@@ -15,7 +15,7 @@
   level: 1
   count: 5
   needs: {crayfish: 5, waterskin_full: 1}
-  keeps: {pot: 1}
+  tools: [pot]
   also: [{item: waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -26,7 +26,7 @@
   level: 3
   count: 2
   needs: {crayfish: 5, plants:carrot: 1, waterskin_full: 1}
-  keeps: {pot: 1}
+  tools: [pot]
   also: [{item: waterskin, count: 1}]
   at: core:campfire
   process: cook

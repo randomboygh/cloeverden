@@ -82,7 +82,7 @@ recipe lies with the station or tool it is made with). Nothing is moved. The new
 |---|---|---|
 | raw material | a noun; ore — `<metal>_ore` | `log`, `branch`, `fiber`, `clay`, `copper_ore` |
 | a material | a noun or `<material>_<form>` | `planks`, `cord`, `brick`, `copper_bar` |
-| a tool, weapon, armour | `<material>_<thing>`: `wooden_`, `stone_`, `copper_`… | `stone_axe`, `copper_sword` |
+| a tool, weapon, armour | `<material>_<thing>`: `wooden_`, `stone_`, `copper_`… | `stone_axe`, `copper_sword`; a vessel tool with no wear by its name alone: `pot`, `crucible` |
 | a station | a noun; an improved one — `<feature>_<station>` | `workbench`, `kiln`, `forge` |
 | a recipe | the item's id if it has one recipe; otherwise `<item>_from_<input>` | `stone_axe`, `charcoal_from_branch` |
 | an era | one or two words | `primitive`, `bronze`, `iron` |
@@ -167,7 +167,6 @@ does not rewrite them itself: the graph cannot diverge from the game.
   also:                                      # byproducts, with a chance
     - {item: resources:chips, count: 1, chance: 0.5}
   needs: {resources:flint: 1, resources:branch: 2, materials:cord: 1}   # consumed
-  keeps: {tools:mould: 1}                    # needed in the bag, not consumed
   at: workbench                              # the station; one that replaces it (serves) will do too
   tools: [knife]                             # classes of tools; it was a single field tool
   wear: 1                                    # the tool's wear per product, 0 — as now
@@ -176,11 +175,13 @@ does not rewrite them itself: the graph cannot diverge from the game.
   provisional: [needs, time]                 # a shared field
 ```
 
-The items `chips` and `mould` do not exist, they are here as an example.
+The item `chips` does not exist, it is here as an example.
 
-- `needs` is always consumed (taken when the work is put in the queue), `keeps` and `tools` — never: they are
+- `needs` is always consumed (taken when the work is put in the queue), `tools` — never: they are
   checked while the work goes (`Workshop.waits_for`), the tool wears by `wear` per product when wear is on (the
-  one in the bag first of its class).
+  one in the bag first of its class). A thing needed but not spent is always a tool of a class: the clay pot
+  (`tool: pot`) and the crucible (`tool: crucible`) have no `durability`, so they never wear. The former recipe
+  field `keeps` (an item in the bag or a chest near, not spent) was removed on 2026-12-19.
 - Alternative ingredients are a second recipe of the same result (`charcoal_from_branch`): explicit,
   checkable, seen in the crafting window. Groups like «any fuel» will come with the furnaces' fuel.
 - An alternative station is the station's own field `serves`: an improved workbench with `serves: [workbench]`
@@ -195,7 +196,7 @@ The items `chips` and `mould` do not exist, they are here as an example.
   grows the skill Cooking or Hunting and gives a chance of an extra piece (`Workshop.yield_role`, decision
   164).
 - The crafting window shows what is needed in the bag (in the hint «not consumed»), each class of tool with the
-  wear per product and the byproducts with the chance. The graph counts `keeps` and `tools` as what the recipe
+  wear per product and the byproducts with the chance. The graph counts `tools` as what the recipe
   requires, a byproduct as the recipe's product (the path `also`), in profitable circles — by its share;
   `Crafting.check` does not let `wear` without `tools` through.
 - The opening of a recipe is as now, by materials (`knowledge.gd`); there are no fields `tech` and `unlock`
@@ -272,7 +273,7 @@ spec speaks of a «technological level» and a «technology tree».
   step: a station, the first tool of a new material, a new material. For the rest the era is derived by the
   graph.
 - The derived era (`ContentGraph.era`, by the same pass over paths as the depth): a recipe — the greatest of the
-  eras of everything it requires (`needs`, `keeps`, `at`, `tools`); gathering from the world — the era of the
+  eras of everything it requires (`needs`, `at`, `tools`); gathering from the world — the era of the
   earliest tool that can do it (by hands — the first); what the start places — the first; an item — the least of
   the eras of its sources, but not below the written `era`.
 - The **error** `early_era`: the written era is lower than the one the paths to the item give («a thing of era 1
@@ -442,7 +443,7 @@ that one, down to the switched-off one).
 | one more source of an old resource | a field at the new object with a reference to the same id | no |
 | a tool of a new class for recipes | an item with `tool: knife`, recipes with `tools: [knife]` | no |
 | a station | an item with `prop` and flags, a model, an icon, recipes with `at` | no |
-| a non-consumed item, a byproduct | `keeps`, `also` of a recipe | no |
+| a non-consumed vessel (a tool of its class with no wear), a byproduct | `tools`, `also` of a recipe | no |
 | a recipe, an alternative recipe | a `recipes` record | no |
 | a plant, bush, tree, animal with ready roles | a bundle with data and pictures | no |
 | an era | an `eras` record, `era` on the things that open it | no |

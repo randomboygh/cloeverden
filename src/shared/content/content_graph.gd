@@ -32,7 +32,7 @@ const Eras := preload("res://src/shared/content/eras.gd")
 ## hands, see _can); `makes` — what it names comes into the world from the item had (set
 ## down, planted, sown); `grows` — a biome grows it; `lives` — the record lives in the
 ## world when one of what it names is there; `made`, `also`, `needs`, `station` — a
-## recipe's product, by-products, what it takes (uses up or keeps) and station; `start`,
+## recipe's product, by-products, what it uses up and station; `start`,
 ## `camp` — the start's bag and the things it sets
 ## down by the spawn; `serves` — a station set down stands for the ones it names; `rots` —
 ## what food turns into when it spoils; `empties`, `fills` — what a vessel becomes drunk
@@ -53,7 +53,7 @@ const LINKS := {
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
 	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows",
-	"recipes.makes": "made", "recipes.also.item": "also", "recipes.needs": "needs", "recipes.keeps": "needs",
+	"recipes.makes": "made", "recipes.also.item": "also", "recipes.needs": "needs",
 	"recipes.at": "station",
 	"starts.bag": "start", "starts.camp.item": "camp",
 	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.tree": "grows", "plants.giant": "grows",
@@ -100,7 +100,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 ## for a by-product, "spawns", "lives", "is" for a tool of a kind, "serves" for a station
 ## another stands in for),
 ## "from": the key it comes from or "", "needs": the keys it takes besides (a recipe's
-## materials, what it keeps, station and tools; the tool a thing is set down with), "act":
+## materials, station and tools; the tool a thing is set down with), "act":
 ## the action whose rule of the hands a tool had must keep, "" for none, "step": 1 for a
 ## recipe's product or by-product}.
 ## Keys: "kind/id" for a record in the world or had (`items/` in the bag), "placed/<item>"
@@ -209,7 +209,7 @@ func _make_ways() -> void:
 			_way("tool/" + item.tool, "is", "items/" + id)
 	for r: Dictionary in Crafting.RECIPES:
 		var needs := []
-		for id: String in r.needs.keys() + r.keeps.keys():
+		for id: String in r.needs.keys():
 			if not needs.has("items/" + id):
 				needs.append("items/" + id)
 		if r.at != "":
@@ -461,7 +461,7 @@ func by_hand(w: Dictionary) -> bool:
 
 
 ## What `key` comes of at its depth (at its era, `by_era`): the keys the way giving it takes
-## (where it comes from; a recipe's materials, what it keeps, station and tools) and the
+## (where it comes from; a recipe's materials, station and tools) and the
 ## earliest tool item had that does its action when bare hands cannot. Empty for what is
 ## never reached.
 func basis(key: String, by_era := false) -> Array:

@@ -947,10 +947,6 @@ func _show_details(near: Dictionary) -> void:
 	for id in r.needs:
 		var have: int = inv.count(id)
 		needs.append([ItemIcons.of_item(id), "%d/%d" % [r.needs[id], have], have < r.needs[id], Lang.t(Items.title(id))])
-	var keeps := []
-	for id in r.keeps:
-		var have: int = inv.count(id)
-		keeps.append([ItemIcons.of_item(id), "%d/%d" % [r.keeps[id], have], have < r.keeps[id], Lang.f("[not_used_up]", [Lang.t(Items.title(id))])])
 	var at := []
 	if r.at != "":
 		at.append([ItemIcons.of_item(r.at), "" if near.has(r.at) else "[no_n2]", not near.has(r.at), Lang.t(Items.title(r.at))])
@@ -977,7 +973,7 @@ func _show_details(near: Dictionary) -> void:
 	_show_dyes(r)
 	if _dye != "" and _dye_row.visible:
 		needs.append(_dye_chip(1))
-	_facts.show_groups([["[materials]", needs], ["[not_used_up_n2]", keeps], ["[where]", at],
+	_facts.show_groups([["[materials]", needs], ["[where]", at],
 		["[with]", tools], ["[time]", time], ["[product]", made], ["[byproduct_n2]", also]])
 	var can := Crafting.can_make(r, inv, near, game.workshop.season())
 	var times := _times(r, inv) if can else 0
@@ -992,15 +988,12 @@ func _show_details(near: Dictionary) -> void:
 		_make_one.custom_minimum_size.x = TabRow.WIDE
 
 
-## How many times recipe `r` can be made from what bag `inv` holds (its materials and
-## what it keeps), MOST at the most.
+## How many times recipe `r` can be made from what bag `inv` holds (its materials), MOST
+## at the most.
 static func _times(r: Dictionary, inv) -> int:
 	var n := MOST
 	for id in r.needs:
 		n = mini(n, inv.count(id) / int(r.needs[id]))
-	for id in r.keeps:
-		if inv.count(id) < int(r.keeps[id]):
-			n = 0
 	return n
 
 

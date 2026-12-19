@@ -7,7 +7,7 @@
   level: 3
   count: 2
   needs: {materials:copperwort: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -19,7 +19,7 @@
   level: 3
   count: 2
   needs: {materials:rustwort: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -31,7 +31,7 @@
   level: 3
   count: 2
   needs: {materials:tinwort: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -43,7 +43,7 @@
   level: 3
   count: 2
   needs: {materials:silverweed: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -55,7 +55,7 @@
   level: 3
   count: 2
   needs: {materials:goldbloom: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook

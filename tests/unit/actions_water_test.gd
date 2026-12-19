@@ -209,8 +209,8 @@ func _test_sea_water() -> void:
 	_check(who.inventory.count("tools:watering_can") == 1 and who.inventory.count("tools:watering_can_full") == 0, "a watering can is not filled at the sea")
 	var boil := Crafting.get_recipe("tools:waterskin_full_from_waterskin_sea")
 	var in_pot := Crafting.get_recipe("tools:waterskin_full_from_pot")
-	_check(boil.makes == "tools:waterskin_full" and boil.needs.has("tools:waterskin_sea") and boil.keeps.is_empty() and boil.at == "core:campfire"
-		and in_pot.keeps.has("tools:pot") and in_pot.boils_off < boil.boils_off, "sea water is boiled into fresh at a campfire, less of it lost in a pot")
+	_check(boil.makes == "tools:waterskin_full" and boil.needs.has("tools:waterskin_sea") and boil.tools.is_empty() and boil.at == "core:campfire"
+		and in_pot.tools == ["pot"] and not in_pot.needs.has("tools:pot") and in_pot.boils_off < boil.boils_off, "sea water is boiled into fresh at a campfire, less of it lost in a pot")
 	var full := Items.holds("tools:waterskin_sea")
 	_check(Crafting.water_out(boil, [["tools:waterskin_sea", 1, 0, 2]]) == roundi(full * (1.0 - boil.boils_off))
 		and Crafting.water_out(in_pot, [["tools:waterskin_sea", 1, 0, 2]]) == roundi(full * (1.0 - in_pot.boils_off))
