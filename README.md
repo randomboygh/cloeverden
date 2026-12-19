@@ -24,16 +24,22 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 
 ## Features
 
-- 🌍 **A world without an edge.** Continents, mountains, caves, rivers, swamps, deserts and two dozen more
-  biomes; every new world is different.
+- 🌍 **A world without an edge.** Continents, mountains, caves, rivers, swamps, deserts, far islands and
+  almost forty biomes in all; every new world is different.
 - 🍂 **Living nature.** About 60 kinds of trees and plants that bloom, turn and shed with the seasons; day
   and night, fog, rain and snow, dry summer storms whose lightning sets the forest alight (the burnt land
   slowly grows back), and nights that are truly dark beyond your fire.
-- 🦌 **Wildlife.** About 35 kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish.
-- 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm and
-  bags carry your things.
-- 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; ten skills grow as you use them.
-- 🏡 **Building.** Walls, floors and whole rooms, doors, windows, stairs, furniture and a fireplace.
+- 🦌 **Wildlife.** About 35 kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish
+  by the hour and the season, catch butterflies with a net.
+- 🌱 **A garden of your own.** Beds, seeds of every plant, weeds and a scarecrow, a greenhouse for the winter,
+  flowers to cross for new colours, a beehive and a cellar for the harvest.
+- 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm,
+  bags carry your things, and a herbal tea helps when you fall ill.
+- 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; thirteen skills grow as you use them.
+- 🏡 **Building.** Walls, floors and whole rooms, doors, windows, stairs, furniture and a fireplace; a tent
+  on the road, paved paths, paintings, rugs of your own pattern.
+- 🎵 **Quiet pleasures.** Play the pipe, the gusli and the drum, fly a kite, skate on the ice, carve
+  figurines, write a book, take pictures in the photo mode.
 - 🤝 **Play together.** Host a server in one click and invite friends over the internet; teams, land of
   your own, and PvP if you want it.
 - 🧩 **Make it yours.** Mods and an in-game content editor: change the game's things and share your own.

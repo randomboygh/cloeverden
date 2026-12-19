@@ -90,7 +90,7 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 - The run's summary (the run's page, the Summary tab) is a table of every check: seconds, the result, the
   score line («3227 checks, 0 failed»), under it the first `FAIL:` lines of the failed ones.
 - A failed check sets an annotation `::error` with the first line of the failure — seen right in the PR.
-- The logs of each check are the artifact `logs-<job>` (kept 90 days by GitHub's default), even if the job
+- The logs of each check are the artifact `logs-<job>` (kept 3 days; the builds 7 days: `retention-days`), even if the job
   failed.
 - GitHub itself sends the email about a failure to the run's author (the account's notification settings).
 
