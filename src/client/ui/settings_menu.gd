@@ -1065,6 +1065,9 @@ func _interface_rows() -> Array:
 		rows.append(["[controls_size]", SIZES,
 			func() -> int: return s.values.control_size,
 			func(i: int) -> void: s.set_value("control_size", i)])
+		rows.append(["[controls_hand]", ["[right_handed]", "[left_handed]"],
+			func() -> int: return int(s.values.left_handed),
+			func(i: int) -> void: s.set_value("left_handed", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
