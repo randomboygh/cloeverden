@@ -170,11 +170,15 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.fortify(id) > 0.0:
 			food.append([ItemIcons.picture("heart_gold"), "+%d" % roundi(Items.fortify(id) * k), false,
 				Lang.f("[golden_health_for_min]", [roundi(Items.fortify_time(id) / 60.0)])])
+		# A hot dish (a stew, a roast) warms for a while like a tea.
+		if Items.warms(id) > 0.0:
+			food.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
+				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
 		groups.append(["[food]", food])
 	if Items.drink(id) > 0.0:
 		var drink := [[ItemIcons.picture("water"), "+%d" % roundi(Items.drink(id) * k), false, "[water]"]]
 		# A tea that warms or gives strength, for a while.
-		if Items.warms(id) > 0.0:
+		if Items.warms(id) > 0.0 and Items.food(id) <= 0.0:
 			drink.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
 		if Items.vigor(id) > 0.0:

@@ -41,6 +41,8 @@
   food: 5
   heal: 1
   drink: 1
+  warms: 3
+  warms_time: 300
   spoils: 2
   rots_to: core:rot
   model: boiled_crayfish

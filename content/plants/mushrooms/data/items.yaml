@@ -31,6 +31,8 @@
   food: 18
   heal: 3
   drink: 4
+  warms: 4
+  warms_time: 480
   spoils: 3
   rots_to: core:rot
   model: fried_mushrooms
