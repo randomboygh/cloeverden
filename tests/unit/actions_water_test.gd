@@ -121,6 +121,15 @@ func _test_drinking() -> void:
 	who.hands = ["", ""]
 	who.vitals.water = 30.0
 	_check(not actions.dig_at(who, Vector3i(10, 1, 11), Vector3i.UP).is_empty() and who.vitals.water > 30.0, "a tap on the water drinks too")
+	# Backlog 2н.2: any tool in the hand drinks too; a bow (shoots) and the sea do not.
+	who.give("tools:stone_axe", 1)
+	who.hands = ["tools:stone_axe", ""]
+	who.vitals.water = 30.0
+	_check(actions.front_kind(who) == "drink", "an axe in hand: the button is a drink")
+	actions.act_in_front(who, 40)
+	_check(who.vitals.water == 30.0 + WorldActions.DRINK, "an axe in hand drinks at the water in front")
+	who.vitals.water = Vitals.MAX
+	_check(actions.front_kind(who) != "drink", "an axe in hand and no thirst: no drink")
 
 
 ## A berry bush in front on the shore is gathered before the water beyond it is drunk,

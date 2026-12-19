@@ -139,7 +139,7 @@ func water_first(who) -> Vector3:
 	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH)
 	if not water.is_finite():
 		return Vector3.INF
-	if who.held() == "":
+	if who.held() == "" or _drinks_bare(who):
 		if who.vitals.water >= who.vitals.MAX - DRINK * 0.5 or not fresh_water(water):
 			return Vector3.INF
 	elif not _fillable(who, water):
@@ -150,7 +150,7 @@ func water_first(who) -> Vector3:
 ## The sea water in front of a thirsty `who` with an empty hand, INF for none: the
 ## action button only tells it is salty (drink), once there is nothing to gather.
 func salty_ahead(who) -> Vector3:
-	if not "vitals" in who or who.held() != "" or who.vitals.water >= who.vitals.MAX - DRINK * 0.5:
+	if not "vitals" in who or (who.held() != "" and not _drinks_bare(who)) or who.vitals.water >= who.vitals.MAX - DRINK * 0.5:
 		return Vector3.INF
 	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH)
 	return water if water.is_finite() and not fresh_water(water) else Vector3.INF
@@ -331,7 +331,7 @@ func front_kind(who) -> String:
 	if fireflies_near(who):
 		return "catch"
 	if water_first(who).is_finite():
-		return "drink" if who.held() == "" else "fill"
+		return "drink" if who.held() == "" or _drinks_bare(who) else "fill"
 	var tending := tend_kind(who)
 	if tending != "":
 		return tending
