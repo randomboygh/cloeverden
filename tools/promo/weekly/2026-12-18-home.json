@@ -11,6 +11,6 @@
     {"shot": "home-flowers", "seconds": 8.0, "kind": "new", "title": "Flower wreaths and bouquets", "prs": [1401]}
   ],
   "caption_y": 0.7,
-  "music": {"theme": "summer"},
+  "music": {"score": "tools/promo/weekly/2026-12-18-home.score.yaml"},
   "end": {"seconds": 4.0, "subtitle": "Cosy home", "line": "Dec 8 - 18"}
 }

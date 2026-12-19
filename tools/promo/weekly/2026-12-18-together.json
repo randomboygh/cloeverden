@@ -61,7 +61,7 @@
     }
   ],
   "music": {
-    "theme": "day"
+    "score": "tools/promo/weekly/2026-12-18-together.score.yaml"
   },
   "end": {
     "seconds": 4.0,
