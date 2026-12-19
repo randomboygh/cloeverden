@@ -154,6 +154,11 @@ var tilt := 0.0
 var _hold := 0
 var _held := 0.0
 var _spinning := false
+## Two fingers turn the view (twist_start … twist_end, CameraGestures): the turn they have
+## brought it to, and the way they last turned (the culling boxes hold the views on that way).
+var _twist := false
+var _twist_to := 0.0
+var _twist_way := 1.0
 ## The turn the culling boxes hold the views up to while it spins or drifts (see
 ## _spin_boxes).
 var _boxes_to := 0.0
@@ -326,6 +331,7 @@ func set_view_mode(fp: bool, fov: float) -> void:
 	if on and not was:
 		_hold = 0
 		_spinning = false
+		_twist = false
 		_drifting = false
 		look_yaw = turn
 		look_pitch = -0.2 if fp else ORBIT_PITCH
@@ -430,6 +436,7 @@ func turn_by(steps: int) -> void:
 ## A turn button pressed: a step to that side at once, and a smooth turn when it is
 ## held (see HOLD_TIME).
 func hold_turn(dir: int) -> void:
+	twist_end()
 	turn_by(dir)
 	if perspective:
 		return
@@ -455,6 +462,66 @@ func is_spinning() -> bool:
 	return _spinning
 
 
+## Two fingers start turning the view round (CameraGestures): it follows them smoothly,
+## as a turn button held turns it, until twist_end.
+func twist_start() -> void:
+	if perspective or _twist:
+		return
+	_hold = 0
+	_twist = true
+	_twist_to = turn
+	_twist_way = 1.0
+	_spinning = true
+	_spin_boxes()
+
+
+## The fingers turned `angle` radians more (clockwise on the screen: the world turns with
+## them); the boxes are fitted again when they turn back the other way.
+func twist_by(angle: float) -> void:
+	if not _twist or angle == 0.0:
+		return
+	_twist_to += angle
+	var way := signf(angle)
+	if way != _twist_way:
+		_twist_way = way
+		_spin_boxes()
+
+
+## The fingers let go: the view glides on to the nearest step.
+func twist_end() -> void:
+	if not _twist:
+		return
+	_twist = false
+	_spinning = false
+	_turn_speed = 0.0
+	turn_steps = roundi(turn / TURN_STEP)
+	_aim()
+
+
+## Zooms the view `steps` steps closer (negative: further), along Settings.ZOOM_SIZES from
+## the pixel the quality settings give (camera_zoom, kept with the settings); false at
+## either end.
+func zoom_by(steps: int) -> bool:
+	var s = game.settings
+	var last: int = s.ZOOM_SIZES.size() - 1
+	var at := clampi(int(s.values.pixel_scale) + int(s.values.camera_zoom), 0, last)
+	var to := clampi(at + steps, 0, last)
+	if to == at:
+		return false
+	s.values.camera_zoom = to - int(s.values.pixel_scale)
+	_set_zoom()
+	_save_at = Time.get_ticks_msec() + SAVE_DELAY_MS
+	return true
+
+
+## The picture's height for the zoom set (Settings.view_pixel).
+func _set_zoom() -> void:
+	var height: float = PixelView.TARGET_HEIGHT / game.settings.view_pixel()
+	if target_height != height:
+		target_height = height
+		on_screen_resized()
+
+
 ## Whether the view drifts round by itself, the game left alone (see drift_rate).
 func is_drifting() -> bool:
 	return _drifting
@@ -470,16 +537,21 @@ func tilt_by(steps: int) -> void:
 	_aim()
 
 
-## Back to the default view, turning the short way.
+## Back to the default view, turning the short way, at the zoom of the quality settings.
 func reset_turn() -> void:
 	if perspective:
 		look_by(Vector2(look_yaw, look_pitch - (-0.2 if first_person else ORBIT_PITCH)))
 		return
 	_hold = 0
 	_spinning = false
+	_twist = false
 	turn_steps = roundi(turn_steps / float(TURNS)) * TURNS
 	tilt_steps = 0
 	_aim()
+	var settings = game.settings
+	if int(settings.value("camera_zoom", 0)) != 0:
+		settings.values.camera_zoom = 0
+		_set_zoom()
 
 
 func is_default() -> bool:
@@ -533,6 +605,8 @@ func _spin_start() -> void:
 
 ## Which way the view turns on by itself: the held button's, else the drift's.
 func _spin_way() -> float:
+	if _twist:
+		return _twist_way
 	return float(_hold) if _spinning else 1.0
 
 
@@ -705,6 +779,9 @@ func _glide(delta: float) -> void:
 		_grid_follow()
 	if _drifting and not _spinning:
 		turn += drift_rate() * delta
+		turn_steps = roundi(turn / TURN_STEP)
+	elif _twist:
+		turn = _twist_to
 		turn_steps = roundi(turn / TURN_STEP)
 	elif _spinning:
 		turn += _hold * SPIN_RATE * delta

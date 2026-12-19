@@ -1144,6 +1144,11 @@ func swimming() -> bool:
 	return body.swimming
 
 
+## Whether the body is on skates on ice.
+func skating() -> bool:
+	return body.skate > 0.0 and body.on_ice(position / CELL)
+
+
 ## How deep the water over the feet is (Body.water_depth).
 func water_depth() -> float:
 	return body.water_depth

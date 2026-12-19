@@ -11,7 +11,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   down, a cell's wall 2..16 px at a top of 8 px (decision 150). The camera glides after the player (`cam_target`), and after their height more slowly (`eye_y`, `ease_eye`: `EYE_EASE` 2.5 a second, at most `EYE_LAG` 1 unit behind), so a step down off a bank does not jerk the picture where in the 3/4 view the drop adds to walking south. While the view turns or tilts, the picture's pixel grid runs through a point by the player, `PixelView.grid_origin` (the world's origin at rest; `_grid_start` puts it by the eye on the rest view's grid, `_grid_follow` moves it after the eye by whole pixels, `_grid_settle` slides it onto the next step's grid in at least `GRID_SETTLE` 0.25 s): the screen plane turns about the world's origin, so counted from there the camera's snap and each tree's foot took a new fraction of a pixel each frame and every tree jumped a pixel to and fro against the ground. A teleport or coming back to life puts the view
   over the player with `jump_to_player`: the view is set up anew (`look_at_player`, every chunk's culling box
   fitted again) only when it is not already turned and tilted as set (WA-034). The arrows and the keys `[` `]` turn the world
-  towards the arrow. Left alone for `IDLE_TIME` (a minute: no key, tap or mouse, the player standing;
+  towards the arrow. Two fingers on the world (`src/client/input/camera_gestures.gd`, queue 2м item 1; not on the interface,
+  nor in the perspective views, nor while the build mode turns a carried thing) turn the view with them past `TURN_SLOP`
+  10° (`twist_start`/`twist_by`/`twist_end`: the turn follows the fingers, the culling boxes held `SPIN_AHEAD` the way
+  they turn, fitted again when they turn back; lifted, it glides to the nearest step) and, pinched or spread by
+  `PINCH_STEP` 1.25, zoom it a step (`zoom_by`): `Settings.ZOOM_SIZES` (0.75…2) from the quality's pixel, kept as
+  `camera_zoom` steps on from `pixel_scale` (`Settings.view_pixel`), so «Auto» stays on; the cross's middle zooms back. Left alone for `IDLE_TIME` (a minute: no key, tap or mouse, the player standing;
   `wake` from `main.gd`'s `_input`) the view itself slowly circles round the player (`drift_rate`, up to
   `DRIFT_RATE`, a turn in 1.5 minutes); any input brings it to the nearest step, and the next minute alone starts it again. Only a real move
   counts: a key or the stick held, the feet `IDLE_SLACK` along the ground from where they stood (not afloat or

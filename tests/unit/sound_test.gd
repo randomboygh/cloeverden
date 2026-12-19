@@ -60,7 +60,8 @@ func _test_sound() -> void:
 	var music := Music.new({"sound": s})
 	var themes := music.themes()
 	for id in ["dawn", "place", "day", "night", "fire", "stars", "first_snow", "after_storm", "cave", "home",
-			"spring", "summer", "autumn", "winter", "summit", "boat", "sleep"]:
+			"spring", "summer", "autumn", "winter", "summit", "boat", "sleep", "aurora", "rainbow", "rain", "sunset",
+			"together", "fishing", "skate", "swim", "road", "shore", "forest", "work"]:
 		_check(themes.has(id), "the music has a theme for %s" % id)
 	for mood in themes:
 		music.start(mood)
@@ -73,10 +74,17 @@ func _test_sound() -> void:
 			hi = maxf(hi, n[2])
 			ordered = ordered and (i == 0 or music._notes[i - 1][0] <= n[0])
 		_check(music._notes.size() >= 16 and ordered, "a %s piece has its notes in order" % mood)
-		_check(lo >= -18 and hi <= 24, "a %s piece stays within the notes' range (%d..%d)" % [mood, lo, hi])
+		_check(lo >= -24 and hi <= 24, "a %s piece stays within the notes' range (%d..%d)" % [mood, lo, hi])
+		var t: Dictionary = Score.full(themes[mood])
+		for text: String in ([t.motif] if t.motif != "" else []) + Array(t.motifs):
+			var beats := 0.0
+			for n: Array in Score.motif(text):
+				beats += n[1]
+			_check(is_equal_approx(beats, Score.phrase_beats(text)) and Score.METERS.has(Score.head(text).meter),
+				"a %s motif fills its two bars (%s)" % [mood, text])
 		for n: Array in music._notes:
 			var name: String = n[1].trim_prefix(Score.HELD)
-			if not s.records.has(s.resolve(name)):
+			if not s.records.has(s.resolve(name)) and not s.records.has(s.resolve(Score.STAND_INS.get(name, ""))):
 				_check(false, "a %s piece plays only notes there are (%s)" % [mood, name])
 				break
 	# The same seed makes the same piece: all by one fire hear one.
@@ -91,4 +99,28 @@ func _test_sound() -> void:
 	_check(not music._rested("fire") and music._rested("cave"), "a moment rests after its piece")
 	var motif := Score.motif("2:1 -:.5 4:2")
 	_check(motif == [[2, 1.0], [null, 0.5], [4, 2.0]], "a motif is read from its text")
+	_check(Score.motif("3/4 minor | 2:1 4:2") == [[2, 1.0], [4, 2.0]] and Score.head("3/4 minor | 2:1 4:2") == {"meter": "3/4", "mode": "minor"}
+		and Score.head("2:1") == {"meter": "4/4", "mode": ""}, "a motif's head names its meter and mode")
+	# A waltz in 3/4, a drum that keeps the beat at its own pitch, strummed chords, a second voice, a key change.
+	var waltz := {"motif": "3/4 major | 4:1 5:.5 4:.5 2:1 5:1 7:2", "drum": 1.0, "strum": "gusli_note", "strum_chance": 1.0,
+		"second": "note_kalimba", "second_chance": 1.0, "modulate": 1.0, "phrases": [6, 6], "keys": [0]}
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var piece := Score.compose(waltz, r, 0.0, {"pipe_note": {"octave": -1, "hold": true}})
+	var kinds := {}
+	var drum_pitch := true
+	for n: Array in piece.notes:
+		kinds[n[1]] = true
+		drum_pitch = drum_pitch and (not n[1].begins_with("drum") or n[2] == 0)
+	_check(drum_pitch, "a drum sounds at its own pitch whatever the key")
+	_check(piece.meter == "3/4" and piece.shift != 0 and kinds.has("drum_boom") and kinds.has("gusli_note") and kinds.has("note_kalimba"),
+		"a theme's waltz is strummed, drummed, sung in two voices and changes key")
+	_check(piece.notes.all(func(n: Array) -> bool: return n.size() == 5), "every note says how long it lasts")
+	# The pipe's file lies an octave up: it is played an octave down, and held only its length.
+	var pipe := Score.compose({"motif": "0:8", "voice": "pipe_note", "bass": "", "hold": "", "keys": [0], "phrases": [1, 1]}, r, 0.0,
+		{"pipe_note": {"octave": -1, "hold": true}})
+	_check(pipe.notes[0][1] == "pipe_note" and pipe.notes[0][2] == -12, "the pipe plays an octave under its file")
+	# Moments by the setting: «rarely» plays the big ones only, «often» all.
+	_check(int(themes.aurora.tier) == 0 and int(themes.sunset.tier) == 1 and int(themes.skate.tier) == 2,
+		"each moment plays from its setting on")
 	s.free()

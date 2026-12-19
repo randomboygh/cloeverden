@@ -145,6 +145,14 @@ var camera_reset: Button
 var camera_label: Label
 var _level_text: Label
 var camera_text := ""
+## The cross folded (Settings `camera_cross` 0, «Интерфейс → Кнопки камеры»): this one button
+## under the minimap, the turn on it, opens the cross for CROSS_OPEN seconds after the last
+## press on it (see open_cross).
+var camera_fold: Button
+var _fold_label: Label
+var cross_folds := true
+## Seconds the folded cross stays open.
+var _cross_left := 0.0
 ## The colour last given to the level label's text (none yet: transparent).
 var _level_ink := Color(0, 0, 0, 0)
 var hotbar: PanelContainer

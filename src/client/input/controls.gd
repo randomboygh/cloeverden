@@ -33,6 +33,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
+const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 
@@ -113,6 +114,8 @@ var _body_until := 0
 var _touch_tip_clock := 0.0
 ## Swipes that turn the first-person view (CameraRig.first_person), and its taps.
 var look: LookSwipe
+## Two fingers on the world that turn and zoom the camera from above.
+var gestures: CameraGestures
 ## The interface gave a control the keys while it had the press being handled: set between
 ## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
 var _gui_took_keys := false
@@ -121,6 +124,7 @@ var _gui_took_keys := false
 func _init(g) -> void:
 	game = g
 	look = LookSwipe.new(g)
+	gestures = CameraGestures.new(g)
 	words = PointerWords.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
@@ -167,6 +171,8 @@ func input(event: InputEvent) -> void:
 		if fingers.is_empty() and Time.get_ticks_msec() - last_touch_ms > 1000:
 			set_touch(false)
 		mouse_pos = event.position
+	# Two fingers on the world turn and zoom the camera (CameraGestures); their lifts and moves.
+	gestures.input(event)
 	# A second finger while a thing is carried in the build mode turns it (BuildMode.second_finger).
 	if (event is InputEventScreenTouch or event is InputEventScreenDrag) and game.build != null and game.build.on \
 			and _thing_stroke(stroke) and stroke.held:
@@ -196,6 +202,8 @@ func _playtest_keys() -> bool:
 
 func unhandled_input(event: InputEvent) -> void:
 	if game.view.first_person and look.input(event):
+		return
+	if event is InputEventScreenTouch and event.pressed and gestures.press(event):
 		return
 	# The turn keys, like the buttons, turn the camera on smoothly while held.
 	if event is InputEventKey and not event.pressed:

@@ -171,7 +171,8 @@ func _build_level() -> void:
 
 
 ## The camera buttons as a cross under the minimap: turn at the sides, tilt above and
-## below, the view in the middle (a tap puts it back).
+## below, the view in the middle (a tap puts it back), the photo mode over the right turn;
+## folded (set_cross), one button showing the view opens it.
 func _build_camera() -> void:
 	camera_box = GridContainer.new()
 	camera_box.columns = 3
@@ -184,7 +185,9 @@ func _build_camera() -> void:
 		camera_box.add_child(c)
 	pad.call()
 	var tilt_up := _icon_button(camera_box, "tilt_up", "[tilt_the_camera_steeper]", func() -> void: game.view.tilt_by(1))
-	pad.call()
+	# The corner over the right turn: the photo mode (PhotoMode; user 2026-12-19).
+	var photo_button := _icon_button(camera_box, "photo", "[photo_mode]", open_photo)
+	photo_button.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_SIDE)
 	# Held, a turn button turns the camera on smoothly (see CameraRig.hold_turn).
 	# Each shows the arrow of the other side: the way the camera goes round, the world
 	# turning under it the other way (2026-11-02).
@@ -209,15 +212,25 @@ func _build_camera() -> void:
 		side[0].button_up.connect(func() -> void: game.view.release_turn(dir))
 	pad.call()
 	var tilt_down := _icon_button(camera_box, "tilt_down", "[tilt_the_camera_lower]", func() -> void: game.view.tilt_by(-1))
-	# The corner by the tilt down: the photo mode (PhotoMode).
-	var photo_button := _icon_button(camera_box, "photo", "[photo_mode]", open_photo)
-	photo_button.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_SIDE)
+	pad.call()
 	for b: Button in [tilt_up, tilt_down]:
 		b.custom_minimum_size = Vector2(DPAD_MIDDLE.x, DPAD_SIDE)
 	for b: Button in [turn_left, turn_right]:
 		b.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_MIDDLE.y)
 	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, camera_reset, photo_button]:
 		_see_through(b)
+		# A press keeps the folded cross open a while longer.
+		b.button_down.connect(open_cross)
+	camera_fold = Button.new()
+	camera_fold.focus_mode = Control.FOCUS_NONE
+	camera_fold.custom_minimum_size = DPAD_MIDDLE
+	camera_fold.tooltip_text = "[camera_buttons]"
+	camera_fold.pressed.connect(open_cross)
+	add_child(camera_fold)
+	_fold_label = _fixed_label(camera_fold)
+	_fold_label.add_theme_font_override("font", tight)
+	_see_through(camera_fold)
+	_show_cross()
 
 
 ## The big map, opened from the minimap, and what redraws them both.
@@ -570,10 +583,13 @@ func update_state(all := false) -> void:
 	var text := "%d°" % view.turn_degrees()
 	if view.tilt_steps != 0:
 		text += "\n%+d" % view.tilt_steps
+	_fold_cross(get_process_delta_time())
 	if text != camera_text:
 		camera_text = text
 		camera_label.text = text
 		camera_label.add_theme_color_override("font_color", UiStyle.INK if view.is_default() else UiStyle.ACCENT)
+		_fold_label.text = text
+		_fold_label.add_theme_color_override("font_color", UiStyle.INK if view.is_default() else UiStyle.ACCENT)
 	var floors: bool = game.chunks.by_floors() and game.chunks.floors_on
 	var cut: bool = game.chunks.manual_level >= 0 or floors
 	_level_up.disabled = not game.chunks.can_shift(1)
