@@ -2,8 +2,8 @@
 
 Status: ACTIVE. A Russian copy: [lang_RU.md](lang_RU.md).
 
-**Purpose.** The game speaks ten languages (decisions 183, 186): English, Russian, Spanish, Portuguese,
-French, German, Italian, Polish, Turkish, Ukrainian. English is the default, at the first start — the
+**Purpose.** The game speaks ten languages (decisions 183, 186): English, Spanish, Portuguese, Russian,
+French, German, Turkish, Italian, Polish, Ukrainian (listed by popularity). English is the default, at the first start — the
 device's language if it is on the list; the «Language» switch is the first in the settings, the «Game» tab.
 Every text for a player is a key in square brackets (`"[bag_is_full]"`), both in the code and in the mods'
 data; each language, English too, maps the key to its own text (decision 186, option Г).
