@@ -993,9 +993,10 @@ const SCHEMAS := {
 		"springs_below": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
 	},
 	# What a recipe makes and its by-products (`also`, each with its chance, decided by the
-	# job: Crafting.outputs), what it uses up (`needs`), what must be in the bag and is not
-	# used up (`keeps`), its station (`at`, or one that serves it), the classes of tools in
-	# the bag (`tools`, one of each, worn by `wear` swings an item when wear is on), what
+	# job: Crafting.outputs), what it uses up (`needs`), its station (`at`, or one that serves
+	# it), the classes of tools in the bag, not used up (`tools`, one of each, worn by `wear`
+	# swings an item when wear is on; a vessel such as the clay pot, class `pot`, has no
+	# `durability` and never wears), what
 	# kind of work it is for the graph and the reports (`process`) and its time.
 	"recipes": {
 		"makes": {"type": "ref:items", "rel": "produces"},
@@ -1006,7 +1007,6 @@ const SCHEMAS := {
 			"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		}},
 		"needs": {"type": "amounts", "of": "ref:items", "rel": "consumes"},
-		"keeps": {"type": "amounts", "of": "ref:items", "default": {}, "rel": "requires"},
 		# A vessel of water made from vessels of water (Items.holds: sea water boiled into
 		# fresh) holds what they held less this share, boiled off (Crafting.water_out).
 		"boils_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},

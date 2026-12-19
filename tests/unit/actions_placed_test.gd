@@ -599,9 +599,9 @@ func _test_station_flags() -> void:
 	_check(Content.problems.is_empty() and Items.check().is_empty(), "the full set loads clean again")
 
 
-## The fields of a recipe beyond what it uses up (a mod of the test's own): what it keeps is
-## needed in the bag and stays there, also while the job is worked on; its tools are
-## classes, one of each in the bag, worn by its `wear` an item made when wear is on; its
+## The fields of a recipe beyond what it uses up (a mod of the test's own): its tools are
+## classes, one of each in the bag, also while the job is worked on, not used up, worn by its
+## `wear` an item made when wear is on (a mould of no `durability` never wears); its
 ## by-products come by their chance, decided by the job's serial; and what the checks say
 ## of a class that is no word and of wear with no tool.
 func _test_recipe_fields() -> void:
@@ -610,10 +610,10 @@ func _test_recipe_fields() -> void:
 	DirAccess.make_dir_recursive_absolute(mod + "/data")
 	_write_file(mod + "/mod.yaml", "id: _r\ntitle: R\nversion: \"1\"\napi: 1\n")
 	_write_file(mod + "/data/items.yaml", "- {id: knife, title: Knife, weight: 0.3, stack: 1, tool: knife, durability: 3}\n"
-		+ "- {id: mould, title: Mould, weight: 1, stack: 1}\n- {id: chips, title: Chips, weight: 0.1, stack: 50, fuel: true}\n"
+		+ "- {id: mould, title: Mould, weight: 1, stack: 1, tool: mould}\n- {id: chips, title: Chips, weight: 0.1, stack: 50, fuel: true}\n"
 		+ "- {id: cup, title: Cup, weight: 0.2, stack: 10}\n")
-	_write_file(mod + "/data/recipes.yaml", "- {id: cup, title: Cup, makes: cup, needs: {resources:branch: 1}, keeps: {mould: 1}, "
-		+ "tools: [knife], wear: 1, also: [{item: chips, count: 2}, {item: resources:fiber, chance: 0.5}], time: 1}\n"
+	_write_file(mod + "/data/recipes.yaml", "- {id: cup, title: Cup, makes: cup, needs: {resources:branch: 1}, "
+		+ "tools: [knife, mould], wear: 1, also: [{item: chips, count: 2}, {item: resources:fiber, chance: 0.5}], time: 1}\n"
 		+ "- {id: chips, title: Chips, makes: chips, needs: {resources:branch: 1}, tools: [Saw], wear: 2}\n")
 	Content.refresh()
 	Mods.activate(Mods.all() + ["_r"])
@@ -628,22 +628,25 @@ func _test_recipe_fields() -> void:
 	who.inventory.add("resources:branch", 5)
 	_check(Lang.t(shop.why_not(cup)) == "Needs a tool: knife", "a cup needs a knife in the bag: %s" % Lang.t(shop.why_not(cup)))
 	who.inventory.add("_r:knife", 1)
-	_check(Lang.t(shop.why_not(cup)) == "Missing: 1 Mould", "and a mould: %s" % Lang.t(shop.why_not(cup)))
+	_check(Lang.t(shop.why_not(cup)) == "Needs a tool: " + Lang.t(Items.tool_title("mould")), "and a mould: %s" % Lang.t(shop.why_not(cup)))
 	who.inventory.add("_r:mould", 1)
 	_check(shop.why_not(cup) == "" and shop.start(cup, 3) == 3 and who.inventory.count("resources:branch") == 2
 		and who.inventory.count("_r:mould") == 1, "three cups are queued: a branch each is used up, the mould is kept")
 	who.inventory.remove("_r:mould", 1)
 	shop.update(0.01)
-	_check(who.inventory.count("_r:cup") == 0 and shop.waiting() and shop.waits_for(cup) == "Mould",
+	_check(who.inventory.count("_r:cup") == 0 and shop.waiting() and shop.waits_for(cup) == Items.tool_title("mould"),
 		"without the mould in the bag the work waits for it")
 	who.inventory.add("_r:mould", 1)
 	shop.update(0.01)
 	var knife := -1
+	var mould := -1
 	for i in who.inventory.slots.size():
 		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "_r:knife":
 			knife = i
-	_check(who.inventory.count("_r:cup") == 1 and who.inventory.count("_r:chips") == 2 and knife >= 0 and who.inventory.worn(knife) == 1,
-		"with it a cup is made with two chips, and the knife wears by one")
+		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "_r:mould":
+			mould = i
+	_check(who.inventory.count("_r:cup") == 1 and who.inventory.count("_r:chips") == 2 and knife >= 0 and who.inventory.worn(knife) == 1
+		and mould >= 0 and who.inventory.worn(mould) == 0, "with it a cup is made with two chips, the knife wears by one and the mould not at all")
 	shop.update(0.01)
 	shop.update(0.01)
 	_check(who.inventory.count("_r:cup") == 3 and who.inventory.count("_r:chips") == 6 and who.inventory.count("_r:knife") == 0

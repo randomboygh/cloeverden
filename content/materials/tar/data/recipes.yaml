@@ -7,7 +7,7 @@
   skill: chop
   level: 3
   needs: {resources:log: 2}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: charcoal, count: 1, chance: 0.5}]
   at: tools:kiln
   process: smelt

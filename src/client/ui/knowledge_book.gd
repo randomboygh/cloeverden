@@ -1142,9 +1142,6 @@ func _recipe_block(id: String) -> void:
 			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
 		else:
 			needs.append([ItemIcons.of_item(item), "%d" % r.needs[item], false, Lang.t(Items.title(item))])
-	var keeps := []
-	for item: String in r.keeps:
-		keeps.append([ItemIcons.of_item(item), "%d" % r.keeps[item], false, Lang.f("[not_used_up]", [Lang.t(Items.title(item))])])
 	var at := []
 	if r.at != "":
 		at.append([ItemIcons.of_item(r.at), "", false, Lang.t(Items.title(r.at))])
@@ -1169,7 +1166,7 @@ func _recipe_block(id: String) -> void:
 	var opener := Skills.of_role(Crafting.skill_role(r))
 	if int(r.get("level", 0)) > 0 and not opener.is_empty():
 		skill.append([UiStyle.icon("star"), "%d" % r.level, _locked.has(id), Lang.t(opener.title)])
-	_facts([["[materials]", needs], ["[not_used_up_n2]", keeps], ["[where]", at], ["[with]", tools],
+	_facts([["[materials]", needs], ["[where]", at], ["[with]", tools],
 		["[time]", time], ["[book_skill]", skill], ["[product]", made], ["[byproduct_n2]", also]])
 	if missing != "":
 		_note("[one_thing_is_still_missing]")
@@ -1177,14 +1174,14 @@ func _recipe_block(id: String) -> void:
 		_note(Lang.f("[needs_skill]", [opener.title, int(r.level)]))
 
 
-## The things recipes `ids` take, each a row to its card: their stations, materials, tools
-## kept; never thing `id` itself, nor a thing missing.
+## The things recipes `ids` take, each a row to its card: their stations and materials;
+## never thing `id` itself, nor a thing missing.
 func _ingredient_rows(id: String, ids: Array) -> void:
 	var things := []
 	for rid: String in ids:
 		var r := Crafting.get_recipe(rid)
 		var missing: String = _almost.get(rid, "")
-		for item: String in [r.at] + r.needs.keys() + r.keeps.keys():
+		for item: String in [r.at] + r.needs.keys():
 			if item != "" and item != missing and Items.has(item) and not item in things \
 					and _one(item) != _one(id):
 				things.append(item)
@@ -1232,7 +1229,7 @@ func _item_card(id: String) -> void:
 			continue
 		if r.at != "" and _one(r.at) == _one(id):
 			here.append(rid)
-		elif r.needs.has(id) or r.keeps.has(id) or (kind != "none" and kind in r.tools):
+		elif r.needs.has(id) or (kind != "none" and kind in r.tools):
 			if _almost.get(rid, "") != id:
 				uses.append(rid)
 	_product_rows("[made_here]", here)

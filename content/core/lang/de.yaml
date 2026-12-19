@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "Knochennadel"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "Tiegel"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "Tontopf"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "Spitzhacke"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "Von Hand"
 "[s_too_far]": "%s: zu weit"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: wird nicht verbraucht"
 "[no_n2]": "nein"
 "[by_hand_without_a_station]": "Von Hand, ohne Station"
 "[wear_per_item]": ": Verschleiß %d pro Stück"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (ohne die Fertigkeit %d s)"
 "[byproduct]": "Nebenprodukt: %s ×%d%s"
 "[chance]": ", Chance %d%%"
-"[not_used_up_n2]": "Wird nicht verbraucht"
 "[with]": "Womit"
 "[time]": "Zeit"
 "[product]": "Erzeugnis"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Nebenprodukte mit Chancen"
 "[field.recipes.needs]": "Braucht"
 "[field.recipes.needs.about]": "Verbrauchte Gegenstände"
-"[field.recipes.keeps]": "Behält"
-"[field.recipes.keeps.about]": "Gegenstände, die in der Tasche nötig sind, aber nicht verbraucht werden"
 "[field.recipes.boils_off]": "Kocht ein"
 "[field.recipes.boils_off.about]": "Anteil des Gefäßwassers, der beim Kochen verloren geht"
 "[field.recipes.at]": "Station"

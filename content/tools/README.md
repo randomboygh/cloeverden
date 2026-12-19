@@ -126,9 +126,9 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
   without them it burns forever), `serves` — replaces the named stations, `place_tool` — is placed with a tool of this class
   in the bag. A new station of another mod is data alone; with `serves: [tools:workbench]` everything that
   is done at the workbench is done at it.
-- A recipe, besides what it spends (`needs`), can require an item in the bag without spending it (`keeps: {mould: 1}`),
-  tool classes (`tools: [axe]`, as with planks: one of each in the bag) with wear per product
-  (`wear: 1`), give a by-product with a chance (`also: [{item: chips, count: 1, chance: 0.5}]`) and name its
+- A recipe, besides what it spends (`needs`), can require tool classes (`tools: [axe]`, as with planks: one of each in
+  the bag, not spent) with wear per product (`wear: 1`; a vessel such as the clay pot or the crucible is a tool of its
+  own class, `pot`, `crucible`, with no `durability`, so it never wears), give a by-product with a chance (`also: [{item: chips, count: 1, chance: 0.5}]`) and name its
   work (`process`: `craft`, `refine` — planks, `smelt` — brick, charcoal, ingot, `cook`). All the recipes with
   these fields are in `docs/generated/content-recipes.md`.
 - The chest at the spawn point is placed by the start of a new world (`content/core/data/starts.yaml`, the record
@@ -196,7 +196,6 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
     needs: {resources:fiber: 4}
     at: loom
     tools: [knife]                  # a tool class in the bag, one of each
-    keeps: {mould: 1}               # in the bag, not spent
     wear: 1                         # the tools' wear per product
     also: [{item: resources:fiber, count: 1, chance: 0.25}]   # a by-product
     process: craft

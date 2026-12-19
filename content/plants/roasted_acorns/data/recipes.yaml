@@ -5,7 +5,7 @@
   makes: roasted_acorns
   level: 2
   needs: {acorn: 6}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 5

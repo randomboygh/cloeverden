@@ -160,6 +160,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:pine_cone` | Pine cone | Planting |  | `plants/pine` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:poplar_fluff` | Poplar fluff | Planting |  | `plants/poplar` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:red_samara` | Red maple samara | Planting |  | `plants/red_maple` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:roasted_acorns` | Roasted acorns | Food | Acorns roasted in a pot over a campfire. Filling, but a little bitter. | `plants/roasted_acorns` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `plants:rowan` | Rowan | Food |  | `plants/rowan` | 0. Survival without tools | 2 / 6 | ok |
 | `plants:rowan_seeds` | Rowan seeds | Planting |  | `plants/rowan` | 0. Survival without tools | 2 / 2 | ok |
 | `plants:cone` | Cone | Planting |  | `plants/spruce` | 0. Survival without tools | 1 / 4 | ok |
@@ -249,11 +250,17 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:smokehouse` | Smokehouse | Stations | A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked. | `animals/smoking` | 1. Primitive tools | 0 / 11 | ok |
 | `animals:smoked_meat` | Smoked meat | Food | Meat smoked in a smokehouse. It never spoils and feeds better than jerky. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:smoked_fish` | Smoked fish | Food | Fish smoked in a smokehouse. It never spoils: a store for winter. | `animals/smoking` | 1. Primitive tools | 0 / 9 | ok |
+| `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
 | `materials:leather` | Leather | Materials | Tanned hide. It's sewn with a needle. | `materials/leather` | 2. Wood, bone and leather | 1 / 19 | ok |
 | `materials:paper` | Paper | Materials | Sheets of fibre beaten wet and dried on a drying rack. Books are sewn from it. | `materials/paper` | 2. Wood, bone and leather | 1 / 2 | ok |
+| `plants:nettle_leaves` | Nettle leaves | Materials |  | `plants/nettle` | 0. Survival without tools | 1 / 4 | ok |
+| `plants:nettle_seeds` | Nettle seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/nettle` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:nettle_salve` | Nettle salve | Healing | Nettle boiled down in fat. Spread on wounds, it heals a great deal over a minute. | `plants/nettle` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `plants:puffball` | Puffball | Food |  | `plants/puffball` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:puffball_seeds` | Puffball spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/puffball` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:puffball_powder` | Puffball powder | Healing | The dried puffball crumbled to brown dust. Sprinkled on a wound it stops the blood: heals at once, more than a bandage. | `plants/puffball` | 2. Wood, bone and leather | 0 / 1 | ok |
+| `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 3 | ok |
+| `plants:sundew_seeds` | Sundew seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/sundew` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 3 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food | Crisp dark sheets dried on the rack. They keep long and fill more than fresh. | `resources/flotsam` | 2. Wood, bone and leather | 0 / 1 | ok |
@@ -272,6 +279,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:pumpkin_lantern_empty` | Empty pumpkin lantern | Light | A carved pumpkin whose candle has burned down. Put a new tallow candle in it to light it again. | `plants/pumpkin` | 1. Primitive tools | 2 / 1 | ok |
 | `plants:pumpkin_scarecrow` | Pumpkin scarecrow | Decor | A scarecrow with a carved pumpkin for a head. Crows will not land on the ripe beds within 8 cells of it and fly off from it. | `plants/pumpkin` | 2. Wood, bone and leather | 0 / 1 | warnings: 1 |
 | `tools:canvas_backpack` | Canvas backpack | Clothes and bags | A cloth backpack with leather straps and a flap. Worn on the back, it gives 24 more slots. | `tools/canvas_backpack` | 2. Wood, bone and leather | 0 / 1 | ok |
+| `tools:composite_bow` | Composite bow | Tools | A wooden bow reinforced with bone and wrapped in leather. Shoots farther and harder. | `tools/composite_bow` | 3. Pottery and early metalworking | 2 / 1 | ok |
 | `tools:figurine_hare` | Carved hare | Decor | A little hare carved of lime wood, its long ears laid back. Hold it and touch a table or a figurine shelf to stand it there. | `tools/figurines` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:figurine_duck` | Carved duck | Decor | A plump wooden duck with a burnt-in eye. Hold it and touch a table or a figurine shelf to stand it there. | `tools/figurines` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:figurine_horse` | Carved horse | Decor | A wooden horse with a dark mane, like an old toy. Hold it and touch a table or a figurine shelf to stand it there. | `tools/figurines` | 1. Primitive tools | 0 / 1 | ok |
@@ -289,6 +297,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:iron_bar` | Iron ingot | Materials | A dark, strong metal. It makes the anvil and iron tools. | `materials/iron` | 5. Iron | 1 / 29 | ok |
 | `materials:rustwort` | Rustwort | Materials |  | `materials/iron` | 0. Survival without tools | 1 / 3 | ok |
 | `materials:rustwort_seeds` | Rustwort seeds | Planting | Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore. | `materials/iron` | 0. Survival without tools | 1 / 2 | ok |
+| `materials:steel_bar` | Steel ingot | Materials | Iron soaked with carbon: harder and springier. Steel makes the best tools. | `materials/steel` | 6. Steel | 1 / 15 | ok |
 | `materials:tin_ore` | Tin ore | Materials | A dark heavy ore with light grains. A copper pickaxe mines it. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `materials:tin_bar` | Tin ingot | Materials | A soft silvery metal. With copper it makes bronze. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `materials:tinwort` | Tinwort | Materials |  | `materials/tin` | 0. Survival without tools | 1 / 3 | ok |
@@ -343,7 +352,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:copper_ring` | Copper ring | Clothes and bags | A ring beaten out of copper. | `tools/jewellery` | 3. Pottery and early metalworking | 0 / 1 | warnings: 1 |
 | `tools:hair_feather` | Feather ornament | Clothes and bags | A bird's feather tied to a cord, worn stuck in the hair. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:kiln` | Kiln | Stations |  | `tools/kiln` | 3. Pottery and early metalworking | 1 / 13 | ok |
+| `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 6 | ok |
+| `tools:raft` | Raft | Materials | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 2 | ok |
+| `tools:boat` | Rowing boat | Materials | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `tools:drip_barrel` | Drip barrel | Stations | A barrel on a stand with tarred pipes. Once a day it waters the planted beds within two cells of it. Rain fills it, or pour in a bucket or a watering can. | `tools/drip_barrel` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:kite` | Kite | Materials | Cloth on a cross of sticks, with a tail of bows. Take it in hand outdoors and tap to launch it: it flies downwind, the higher the stronger the wind. In still air it falls. | `tools/kite` | 2. Wood, bone and leather | 1 / 1 | warnings: 1 |
+| `tools:lantern` | Lantern | Light | Glass in a copper frame with tar burning inside. Shines farther than a torch and burns much longer. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 2 | ok |
+| `tools:lantern_empty` | Empty lantern | Light | A lantern with its tar burned out. Refill it with tar or fat and it shines again. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:leather_bag` | Leather bag | Clothes and bags | A bag sewn of leather with a shoulder strap. Worn on the back, it gives 16 more slots. | `tools/leather_bag` | 2. Wood, bone and leather | 0 / 1 | ok |
 | `tools:leather_sling` | Leather sling | Tools | Leather straps and a pouch. Throws pebbles farther and harder than the cord one. | `tools/leather_sling` | 2. Wood, bone and leather | 2 / 1 | ok |
 | `tools:loom` | Loom | Stations |  | `tools/loom` | 2. Wood, bone and leather | 1 / 9 | ok |
@@ -386,36 +401,21 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:canvas_mini_tall` | Narrow canvas | Decor | A narrow canvas two cells tall. Hang it on a wall and paint a picture 8 by 16 points with dyes. | `tools/paintings` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:potters_wheel` | Potter's wheel | Stations |  | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
 | `tools:raw_pot` | Raw pot | Materials | A pot shaped of clay. It still has to be fired in a kiln. | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
-| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 64 | ok |
-| `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
+| `tools:pot` | Clay pot | Tools | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 5 | ok |
 | `materials:raw_crucible` | Raw crucible | Materials | A thick-walled bowl of clay with sand. It still has to be fired in a kiln. | `materials/bronze` | 1. Primitive tools | 0 / 2 | ok |
-| `materials:crucible` | Crucible | Materials | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 3 | ok |
+| `materials:crucible` | Crucible | Tools | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `materials:bronze_bar` | Bronze ingot | Materials | Copper with tin: harder than copper. Bronze makes tools that can mine iron ore. | `materials/bronze` | 4. Bronze | 1 / 18 | ok |
-| `materials:steel_bar` | Steel ingot | Materials | Iron soaked with carbon: harder and springier. Steel makes the best tools. | `materials/steel` | 6. Steel | 1 / 15 | ok |
-| `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 6 | ok |
-| `plants:nettle_leaves` | Nettle leaves | Materials |  | `plants/nettle` | 0. Survival without tools | 1 / 4 | ok |
-| `plants:nettle_seeds` | Nettle seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/nettle` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:nettle_salve` | Nettle salve | Healing | Nettle boiled down in fat. Spread on wounds, it heals a great deal over a minute. | `plants/nettle` | 3. Pottery and early metalworking | 0 / 2 | ok |
-| `plants:roasted_acorns` | Roasted acorns | Food | Acorns roasted in a pot over a campfire. Filling, but a little bitter. | `plants/roasted_acorns` | 3. Pottery and early metalworking | 0 / 2 | ok |
-| `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 3 | ok |
-| `plants:sundew_seeds` | Sundew seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/sundew` | 0. Survival without tools | 1 / 2 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 3 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_axe` | Steel axe | Tools |  | `tools/axe` | 6. Steel | 1 / 1 | ok |
 | `tools:bell` | Bell | Stations | A bronze bell in a wooden frame. Ring it and everyone far around hears it; your team also sees on the minimap where it rang. | `tools/bell` | 4. Bronze | 1 / 1 | warnings: 1 |
-| `tools:raft` | Raft | Materials | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 2 | ok |
-| `tools:boat` | Rowing boat | Materials | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 1 | ok |
-| `tools:composite_bow` | Composite bow | Tools | A wooden bow reinforced with bone and wrapped in leather. Shoots farther and harder. | `tools/composite_bow` | 3. Pottery and early metalworking | 2 / 1 | ok |
-| `tools:drip_barrel` | Drip barrel | Stations | A barrel on a stand with tarred pipes. Once a day it waters the planted beds within two cells of it. Rain fills it, or pour in a bucket or a watering can. | `tools/drip_barrel` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:flint_knife` | Flint knife | Tools | A sharp flint shard on a handle. Butchers carcasses and hits animals. | `tools/knife` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:copper_knife` | Copper knife | Tools |  | `tools/knife` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_knife` | Bronze knife | Tools |  | `tools/knife` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_knife` | Iron knife | Tools |  | `tools/knife` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_knife` | Steel knife | Tools |  | `tools/knife` | 6. Steel | 1 / 1 | ok |
-| `tools:lantern` | Lantern | Light | Glass in a copper frame with tar burning inside. Shines farther than a torch and burns much longer. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 2 | ok |
-| `tools:lantern_empty` | Empty lantern | Light | A lantern with its tar burned out. Refill it with tar or fat and it shines again. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bone_needle` | Bone needle | Tools | Sews leather. Stays in the bag while you sew. | `tools/needle` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:copper_needle` | Copper needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_needle` | Bronze needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 4. Bronze | 1 / 1 | ok |
@@ -628,6 +628,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:log_wall` | Log wall | Blocks |  | `materials/log_wall` | 1. Primitive tools | 2 / 0 | ok |
 | `materials:wattle` | Wattle | Blocks |  | `materials/wattle` | 0. Survival without tools | 2 / 0 | ok |
 | `plants:snowman` | Snowman | Decor |  | `plants/snowman` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:roasted_acorns` | Roasted acorns | Food |  | `plants/roasted_acorns` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `plants:spruce_wreath` | Spruce wreath | Decor |  | `plants/winter_decor` | 1. Primitive tools | 5 / 0 | ok |
 | `plants:spruce_garland` | Spruce garland | Decor |  | `plants/winter_decor` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:boundary_post` | Boundary post | Construction |  | `tools/boundary_post` | 1. Primitive tools | 4 / 0 | ok |
@@ -711,9 +712,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:smoked_fish_from_burbot` | Smoked fish | Food |  | `animals/smoking` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:smoked_fish_from_tench` | Smoked fish | Food |  | `animals/smoking` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:smoked_fish_from_perch` | Smoked fish | Food |  | `animals/smoking` | 1. Primitive tools | 3 / 0 | ok |
+| `materials:bone_glue` | Bone glue | Materials |  | `materials/bone_glue` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `materials:leather` | Leather | Materials |  | `materials/leather` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `materials:paper` | Paper | Materials |  | `materials/paper` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:nettle_salve` | Nettle salve | Healing |  | `plants/nettle` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `plants:puffball_powder` | Puffball powder | Healing |  | `plants/puffball` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `plants:bone_glue_from_sundew` | Sundew glue | Materials |  | `plants/sundew` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `resources:planks_from_driftwood` | Plank of driftwood | Blocks |  | `resources/flotsam` | 1. Primitive tools | 3 / 0 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food |  | `resources/flotsam` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `plants:compost_bin` | Compost bin | Stations |  | `plants/compost` | 1. Primitive tools | 5 / 0 | ok |
@@ -730,6 +734,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:pumpkin_lantern` | Pumpkin lantern | Light |  | `plants/pumpkin` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:pumpkin_scarecrow` | Pumpkin scarecrow | Decor |  | `plants/pumpkin` | 2. Wood, bone and leather | 6 / 0 | ok |
 | `tools:canvas_backpack` | Canvas backpack | Clothes and bags |  | `tools/canvas_backpack` | 2. Wood, bone and leather | 4 / 0 | ok |
+| `tools:composite_bow` | Composite bow | Tools |  | `tools/composite_bow` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `tools:arrow_from_bone` | Bone-tipped arrows | Materials |  | `tools/composite_bow` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:figurine_hare` | Carved hare | Decor |  | `tools/figurines` | 1. Primitive tools | 2 / 0 | ok |
 | `tools:figurine_duck` | Carved duck | Decor |  | `tools/figurines` | 1. Primitive tools | 2 / 0 | ok |
 | `tools:figurine_horse` | Carved horse | Decor |  | `tools/figurines` | 1. Primitive tools | 2 / 0 | ok |
@@ -745,6 +751,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:glass` | Glass | Materials |  | `materials/glass` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `materials:iron_bloom` | Bloom | Materials |  | `materials/iron` | 5. Iron | 4 / 0 | ok |
 | `materials:iron_bar` | Iron ingot | Materials |  | `materials/iron` | 5. Iron | 4 / 0 | ok |
+| `materials:steel_bar` | Steel ingot | Materials |  | `materials/steel` | 5. Iron | 4 / 0 | ok |
 | `materials:tin_bar` | Tin ingot | Materials |  | `materials/tin` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 4 / 0 | ok |
 | `materials:gold_bar` | Gold ingot | Materials |  | `materials/gold` | 4. Bronze | 4 / 0 | ok |
@@ -791,7 +798,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:kiln` | Kiln | Stations |  | `tools/kiln` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:brick` | Brick | Blocks |  | `tools/kiln` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:charcoal` | Charcoal | Materials |  | `tools/kiln` | 3. Pottery and early metalworking | 3 / 0 | ok |
+| `materials:tar` | Tar | Materials |  | `materials/tar` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:raft` | Raft | Materials |  | `tools/boats` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:boat` | Rowing boat | Materials |  | `tools/boats` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:drip_barrel` | Drip barrel | Stations |  | `tools/drip_barrel` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:kite` | Kite | Materials |  | `tools/kite` | 2. Wood, bone and leather | 5 / 0 | ok |
+| `tools:lantern` | Lantern | Light |  | `tools/lantern` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:leather_bag` | Leather bag | Clothes and bags |  | `tools/leather_bag` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:leather_sling` | Leather sling | Tools |  | `tools/leather_sling` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:loom` | Loom | Stations |  | `tools/loom` | 1. Primitive tools | 5 / 0 | ok |
@@ -833,16 +845,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:canvas_mini_tall` | Narrow canvas | Decor |  | `tools/paintings` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `tools:potters_wheel` | Potter's wheel | Stations |  | `tools/potters_wheel` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:raw_pot` | Raw pot | Materials |  | `tools/potters_wheel` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:pot` | Clay pot | Materials |  | `tools/potters_wheel` | 3. Pottery and early metalworking | 3 / 0 | ok |
-| `materials:bone_glue` | Bone glue | Materials |  | `materials/bone_glue` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `tools:pot` | Clay pot | Tools |  | `tools/potters_wheel` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `materials:raw_crucible` | Raw crucible | Materials |  | `materials/bronze` | 1. Primitive tools | 4 / 0 | ok |
-| `materials:crucible` | Crucible | Materials |  | `materials/bronze` | 3. Pottery and early metalworking | 3 / 0 | ok |
-| `materials:bronze_bar` | Bronze ingot | Materials |  | `materials/bronze` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `materials:steel_bar` | Steel ingot | Materials |  | `materials/steel` | 5. Iron | 5 / 0 | ok |
-| `materials:tar` | Tar | Materials |  | `materials/tar` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:nettle_salve` | Nettle salve | Healing |  | `plants/nettle` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:roasted_acorns` | Roasted acorns | Food |  | `plants/roasted_acorns` | 3. Pottery and early metalworking | 4 / 0 | ok |
-| `plants:bone_glue_from_sundew` | Sundew glue | Materials |  | `plants/sundew` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `materials:crucible` | Crucible | Tools |  | `materials/bronze` | 3. Pottery and early metalworking | 3 / 0 | ok |
+| `materials:bronze_bar` | Bronze ingot | Materials |  | `materials/bronze` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:planks` | Planks | Blocks |  | `tools/axe` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:boardwalk` | Deck boards | Blocks |  | `tools/axe` | 1. Primitive tools | 3 / 0 | ok |
@@ -851,17 +857,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 4 / 0 | ok |
 | `tools:steel_axe` | Steel axe | Tools |  | `tools/axe` | 6. Steel | 4 / 0 | ok |
 | `tools:bell` | Bell | Stations |  | `tools/bell` | 4. Bronze | 5 / 0 | ok |
-| `tools:raft` | Raft | Materials |  | `tools/boats` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:boat` | Rowing boat | Materials |  | `tools/boats` | 3. Pottery and early metalworking | 4 / 0 | ok |
-| `tools:composite_bow` | Composite bow | Tools |  | `tools/composite_bow` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `tools:arrow_from_bone` | Bone-tipped arrows | Materials |  | `tools/composite_bow` | 1. Primitive tools | 5 / 0 | ok |
-| `tools:drip_barrel` | Drip barrel | Stations |  | `tools/drip_barrel` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:flint_knife` | Flint knife | Tools |  | `tools/knife` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:copper_knife` | Copper knife | Tools |  | `tools/knife` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:bronze_knife` | Bronze knife | Tools |  | `tools/knife` | 4. Bronze | 4 / 0 | ok |
 | `tools:iron_knife` | Iron knife | Tools |  | `tools/knife` | 5. Iron | 4 / 0 | ok |
 | `tools:steel_knife` | Steel knife | Tools |  | `tools/knife` | 6. Steel | 4 / 0 | ok |
-| `tools:lantern` | Lantern | Light |  | `tools/lantern` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:bone_needle` | Bone needle | Tools |  | `tools/needle` | 1. Primitive tools | 2 / 0 | ok |
 | `tools:copper_needle` | Copper needle | Tools |  | `tools/needle` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:bronze_needle` | Bronze needle | Tools |  | `tools/needle` | 4. Bronze | 3 / 0 | ok |
@@ -925,7 +925,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:flour` | Flour | Materials |  | `plants/ears` | 0. Survival without tools | 2 / 0 | ok |
 | `plants:flatbread` | Flatbread | Food |  | `plants/ears` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `plants:table_bread` | Bread in a bowl | Decor |  | `plants/ears` | 3. Pottery and early metalworking | 4 / 0 | ok |
-| `plants:primrose_tea` | Primrose tea | Materials |  | `plants/evening_primrose` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:primrose_tea` | Primrose tea | Materials |  | `plants/evening_primrose` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `plants:flower_wreath` | Flower wreath | Clothes and bags |  | `plants/evening_primrose` | 0. Survival without tools | 3 / 0 | ok |
 | `plants:flower_frame` | Framed flower | Decor |  | `plants/evening_primrose` | 1. Primitive tools | 4 / 0 | ok |
 | `plants:table_vase` | Vase of flowers | Decor |  | `plants/evening_primrose` | 3. Pottery and early metalworking | 3 / 0 | ok |
@@ -945,34 +945,34 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:waterskin_full_from_waterskin_sea` | Boil sea water | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `animals:baked_clams_from_clam` | Baked clams | Food |  | `animals/shellfish` | 0. Survival without tools | 4 / 0 | ok |
 | `animals:baked_clams_from_mussel` | Baked mussels | Food |  | `animals/shellfish` | 0. Survival without tools | 5 / 0 | ok |
-| `animals:clam_chowder_from_clam` | Clam chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:clam_chowder_from_mussel` | Mussel chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 8 / 0 | ok |
+| `animals:clam_chowder_from_clam` | Clam chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:clam_chowder_from_mussel` | Mussel chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 7 / 0 | ok |
 | `animals:bait_from_mussel` | Bait from a mussel | Materials |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:pearl_necklace` | Pearl necklace | Clothes and bags |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:pearl_ring` | Pearl ring | Clothes and bags |  | `animals/shellfish` | 5. Iron | 4 / 0 | ok |
-| `animals:meat_stew` | Meat stew | Food |  | `animals/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
-| `animals:fish_soup_from_roach` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_pike` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_salmon` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_cod` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_parrotfish` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_catfish` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_burbot` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_tench` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:fish_soup_from_perch` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `plants:dye_black` | Black dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_yellow` | Yellow dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_pink` | Pink dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_pink_from_raspberry` | Pink dye of raspberries | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_violet` | Violet dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_brown` | Brown dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_white` | White dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_grey` | Grey dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_green` | Green dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_ochre` | Ochre dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_red` | Red dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_blue` | Blue dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_purple` | Purple dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:meat_stew` | Meat stew | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
+| `animals:fish_soup_from_roach` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_pike` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_salmon` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_cod` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_parrotfish` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_catfish` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_burbot` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_tench` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:fish_soup_from_perch` | Fish soup | Food |  | `animals/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:dye_black` | Black dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_yellow` | Yellow dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_pink` | Pink dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_pink_from_raspberry` | Pink dye of raspberries | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_violet` | Violet dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_brown` | Brown dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_white` | White dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_grey` | Grey dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_green` | Green dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_ochre` | Ochre dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_red` | Red dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_blue` | Blue dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_purple` | Purple dye | Materials |  | `plants/dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:dye_vat` | Dye vat | Stations |  | `plants/dyes` | 2. Wood, bone and leather | 6 / 0 | ok |
 | `materials:roof_tiles` | Roof tiles | Blocks |  | `materials/roof_tiles` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `materials:roof_green` | Green roof tiles | Blocks |  | `materials/roof_tiles` | 3. Pottery and early metalworking | 4 / 0 | ok |
@@ -982,18 +982,18 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:brined_turnip` | Turnip in brine | Materials |  | `plants/fermenting` | 0. Survival without tools | 3 / 0 | ok |
 | `plants:brined_carrot` | Carrot in brine | Materials |  | `plants/fermenting` | 0. Survival without tools | 3 / 0 | ok |
 | `plants:apple_juice` | Apple juice | Food |  | `plants/fermenting` | 0. Survival without tools | 2 / 0 | ok |
-| `plants:beer_wort` | Beer wort | Materials |  | `plants/fermenting` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:beer_wort` | Beer wort | Materials |  | `plants/fermenting` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:pickled_mushrooms` | Pickled mushrooms | Food |  | `plants/fermenting` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:pickled_mushrooms_from_honey_fungus` | Pickled honey fungus | Food |  | `plants/fermenting` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:pickled_mushrooms_from_chanterelle` | Pickled chanterelles | Food |  | `plants/fermenting` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:dried_thyme` | Dried thyme | Materials |  | `plants/herbal_tea` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `plants:dried_mint` | Dried mint | Materials |  | `plants/herbal_tea` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:thyme_tea` | Thyme tea | Materials |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:mint_tea` | Mint tea | Materials |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:thyme_tea` | Thyme tea | Materials |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:mint_tea` | Mint tea | Materials |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:dried_fireweed` | Dried fireweed | Materials |  | `plants/herbal_tea` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `plants:fireweed_tea` | Fireweed tea | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:herbal_blend` | Herbal blend | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 8 / 0 | ok |
-| `plants:healing_balm` | Healing balm | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:fireweed_tea` | Fireweed tea | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:herbal_blend` | Herbal blend | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 7 / 0 | ok |
+| `plants:healing_balm` | Healing balm | Healing |  | `plants/herbal_tea` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:salted_meat_from_raw_meat` | Meat in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_roach` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_pike` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
@@ -1004,25 +1004,25 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:salted_fish_from_burbot` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_tench` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:salted_fish_from_perch` | Fish in vinegar | Food |  | `plants/marinade` | 1. Primitive tools | 3 / 0 | ok |
-| `plants:dye_teal` | Blue-green dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_rust` | Rust dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_slate` | Slate dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_silver` | Silver dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:dye_gold` | Gold dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `plants:rosehip_tea` | Rosehip tea | Healing |  | `plants/rosehip` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:dye_teal` | Blue-green dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_rust` | Rust dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_slate` | Slate dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_silver` | Silver dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:dye_gold` | Gold dye | Materials |  | `plants/ore_dyes` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:rosehip_tea` | Rosehip tea | Healing |  | `plants/rosehip` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:log_hive` | Log hive | Stations |  | `plants/beekeeping` | 1. Primitive tools | 4 / 0 | ok |
 | `plants:frame_hive` | Frame hive | Stations |  | `plants/beekeeping` | 1. Primitive tools | 5 / 0 | ok |
 | `plants:smoker` | Smoker | Materials |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `plants:honey_from_honeycomb` | Honey and wax | Food |  | `plants/beekeeping` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:wax_candle` | Wax candle | Light |  | `plants/beekeeping` | 1. Primitive tools | 3 / 0 | ok |
-| `plants:blueberry_jam` | Blueberry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:raspberry_jam` | Raspberry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:currant_jam` | Currant jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:cranberry_jam` | Cranberry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:rosehip_jam` | Rose hip jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:rowan_jam` | Rowan jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:cherry_jam` | Cherry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `plants:apple_jam` | Apple jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:blueberry_jam` | Blueberry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:raspberry_jam` | Raspberry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:currant_jam` | Currant jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:cranberry_jam` | Cranberry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:rosehip_jam` | Rose hip jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:rowan_jam` | Rowan jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:cherry_jam` | Cherry jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `plants:apple_jam` | Apple jam | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `plants:mead_wort` | Mead wort | Materials |  | `plants/beekeeping` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `plants:honey_gingerbread` | Honey gingerbread | Food |  | `plants/beekeeping` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `plants:dried_berries_from_blueberry` | Dried blueberries | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
@@ -1040,15 +1040,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:pastila` | Apple pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `plants:pastila_from_cranberry` | Cranberry pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `plants:pastila_from_rowan` | Rowan pastila | Food |  | `plants/dried_fruit` | 2. Wood, bone and leather | 4 / 0 | ok |
-| `plants:vegetable_stew` | Vegetable stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
-| `plants:mushroom_stew` | Mushroom stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `plants:mushroom_stew_from_porcini` | Porcini stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `plants:mushroom_stew_from_honey_fungus` | Honey fungus stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `plants:mushroom_stew_from_chanterelle` | Chanterelle stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `tools:waterskin_full_from_pot` | Boil sea water in a pot | Materials |  | `tools/boiled_water` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `plants:vegetable_stew` | Vegetable stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
+| `plants:mushroom_stew` | Mushroom stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:mushroom_stew_from_porcini` | Porcini stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:mushroom_stew_from_honey_fungus` | Honey fungus stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `plants:mushroom_stew_from_chanterelle` | Chanterelle stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `tools:waterskin_full_from_pot` | Boil sea water in a pot | Materials |  | `tools/boiled_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:crayfish_trap` | Crayfish trap | Stations |  | `tools/crayfish_trap` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:boiled_crayfish` | Boiled crayfish | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `tools:crayfish_soup` | Crayfish soup | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 7 / 0 | ok |
+| `tools:boiled_crayfish` | Boiled crayfish | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 5 / 0 | ok |
+| `tools:crayfish_soup` | Crayfish soup | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 6 / 0 | ok |
 | `tools:well` | Well | Stations |  | `tools/well` | 1. Primitive tools | 6 / 0 | ok |
 | `tools:bucket` | Bucket | Materials |  | `tools/well` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:wind_chime` | Wind chime | Decor |  | `tools/wind_chime` | 3. Pottery and early metalworking | 5 / 0 | ok |
@@ -1222,8 +1222,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_moss` | Moss | crop |  | `plants/moss` | 2 / 1 | ok |
 | `plants:oak_sapling` | Oak sapling | sapling |  | `plants/oak` | 2 / 16 | ok |
 | `plants:spruce_sapling` | Spruce sapling | sapling |  | `plants/spruce` | 2 / 4 | ok |
+| `plants:nettle` | Nettle | custom |  | `plants/nettle` | 3 / 0 | ok |
+| `plants:sown_nettle` | Nettle | crop |  | `plants/nettle` | 3 / 1 | ok |
 | `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 7 / 0 | ok |
 | `plants:sown_puffball` | Giant puffball | crop |  | `plants/puffball` | 2 / 1 | ok |
+| `plants:sundew` | Sundew | custom |  | `plants/sundew` | 7 / 0 | ok |
+| `plants:sown_sundew` | Sundew | crop |  | `plants/sundew` | 2 / 1 | ok |
 | `plants:weeds` | Weeds | weed |  | `plants/weeds` | 1 / 0 | ok |
 | `plants:pumpkin` | Pumpkin | crop |  | `plants/pumpkin` | 3 / 1 | ok |
 | `plants:wild_pumpkin` | Wild pumpkin | custom |  | `plants/pumpkin` | 4 / 0 | ok |
@@ -1238,10 +1242,6 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:sown_silverweed` | Silverweed | crop |  | `materials/silver` | 2 / 1 | ok |
 | `plants:flax` | Flax | custom |  | `plants/flax` | 5 / 0 | ok |
 | `plants:sown_flax` | Flax | crop |  | `plants/flax` | 2 / 1 | ok |
-| `plants:nettle` | Nettle | custom |  | `plants/nettle` | 3 / 0 | ok |
-| `plants:sown_nettle` | Nettle | crop |  | `plants/nettle` | 3 / 1 | ok |
-| `plants:sundew` | Sundew | custom |  | `plants/sundew` | 7 / 0 | ok |
-| `plants:sown_sundew` | Sundew | crop |  | `plants/sundew` | 2 / 1 | ok |
 | `plants:ears` | Ears | ears |  | `plants/ears` | 1 / 2 | ok |
 | `plants:wheat` | Wheat | crop |  | `plants/ears` | 1 / 1 | ok |
 | `plants:evening_primrose` | Evening primrose | custom |  | `plants/evening_primrose` | 7 / 0 | ok |

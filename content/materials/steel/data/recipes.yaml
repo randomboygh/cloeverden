@@ -4,7 +4,7 @@
   makes: steel_bar
   level: 9
   needs: {iron_bar: 1, charcoal: 1}
-  keeps: {crucible: 1}
+  tools: [crucible]
   at: tools:bloomery
   process: smelt
   time: 12

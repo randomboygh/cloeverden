@@ -20,7 +20,7 @@
   level: 5
   count: 3
   needs: {copper_bar: 3, tin_bar: 1, charcoal: 1}
-  keeps: {crucible: 1}
+  tools: [crucible]
   at: tools:forge
   process: smelt
   time: 8

@@ -12,7 +12,7 @@ extends SceneTree
 ## and each tool get out of the world, the stations, the chain of each thing made, the map
 ## of the eras with the branches of progress and a diagram of the recipes.
 ## docs/generated/content-recipes.md is the register of recipes: by kind of work, what
-## each makes and gives besides, uses up and keeps, its station, tools, time, depth, era
+## each makes and gives besides, uses up, its station, tools, time, depth, era
 ## and the other recipes of its thing. docs/generated/content-checks.md is what the checks
 ## found, each check with what it means and how to fix what it finds. CI runs --check;
 ## run it without arguments after changing the data.
@@ -513,7 +513,6 @@ func _diagram() -> Array:
 				out.append("  %s --> %s" % [node.call("items/" + id), node.call("items/" + made)])
 		var kept := ["items/" + r.at] if r.at != "" else []
 		kept += r.tools.map(func(kind: String) -> String: return "tool/" + kind)
-		kept += r.keeps.keys().map(func(id: String) -> String: return "items/" + id)
 		for k: String in kept:
 			out.append("  %s -.-> %s" % [node.call(k), to])
 	out.append("```")
@@ -653,7 +652,7 @@ func _era(key: String) -> String:
 # --- The register of recipes -------------------------------------------------------------
 
 ## The register of recipes (result 3 of the spec): by kind of work, each recipe with what
-## it makes and gives besides, uses up and keeps, its station and those that serve it, its
+## it makes and gives besides, uses up, its station and those that serve it, its
 ## tools and their wear, its time, the depth and the era of its thing by it and the other
 ## recipes of it.
 func _recipes() -> String:
@@ -685,8 +684,8 @@ func _recipes() -> String:
 		if not by.has(p):
 			continue
 		out += ["", "## %s (`%s`)" % [PROCESS[p], p], "",
-			"| Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Opens at | Depth | Era | Alternatives |",
-			"|---|---|---|---|---|---|---|---|---|---|---|"]
+			"| Recipe | Makes | Uses up | Station | Tools | Time | Opens at | Depth | Era | Alternatives |",
+			"|---|---|---|---|---|---|---|---|---|---|"]
 		for r: Dictionary in by[p]:
 			var key: String = "recipes/" + r.id
 			var makes := "%s ×%d" % [_title("items/" + r.makes), r.count]
@@ -699,7 +698,7 @@ func _recipes() -> String:
 			if int(r.level) > 0:
 				var sk := Skills.of_role(Crafting.skill_role(r))
 				opens = "%s %d" % [Lang.t(sk.title) if not sk.is_empty() else Crafting.skill_role(r), r.level]
-			out.append("| %s | %s | %s | %s | %s | %s | %d s | %s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs), _amounts(r.keeps),
+			out.append("| %s | %s | %s | %s | %s | %d s | %s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs),
 				_station(r.at), (", ".join(tools) + (" (wear %d)" % r.wear if r.wear > 0 else "")) if not tools.is_empty() else "—",
 				roundi(r.time), opens, str(graph.reached[key] + 1) if graph.reached.has(key) else "never made", _era(key),
 				", ".join(others.map(func(o: Dictionary) -> String: return _named("recipes/" + o.id))) if not others.is_empty() else "—"])

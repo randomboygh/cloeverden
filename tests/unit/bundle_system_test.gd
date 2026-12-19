@@ -5,7 +5,7 @@ extends "res://tests/unit/test_case.gd"
 ## content graph and play. Flax: a new resource and a seed with two sources each (a bush
 ## picked by hand and dug out with a shovel, a by-product of scutching), and another source
 ## of an old one (fibre scutched from flax); a loom: a tool of a new class (a knife), a
-## station that stands in for the workbench, a recipe that keeps a shuttle, wears the knife
+## station that stands in for the workbench, a recipe that needs a shuttle (a tool that never wears), wears the knife
 ## and gives a by-product, an alternative recipe by hand, an era, and a patch of the start
 ## that gives the hands a longer reach and the bag fibre. Each bundle loads alone and goes
 ## when what it needs goes; the base game is as it was after.
@@ -28,14 +28,14 @@ const DATA := {
 	"loom": {
 		"eras": "- {id: weaving, title: Ткачество, order: 10, depth: 6}\n",
 		"items": "- {id: knife, title: Knife, weight: 0.3, stack: 1, tool: knife, durability: 40, era: core:primitive}\n"
-			+ "- {id: shuttle, title: Челнок, weight: 0.2, stack: 1}\n"
+			+ "- {id: shuttle, title: Челнок, weight: 0.2, stack: 1, tool: shuttle}\n"
 			+ "- {id: loom, title: Loom, weight: 12, stack: 1, prop: loom, serves: [tools:workbench], era: weaving}\n"
 			+ "- {id: cloth, title: Cloth, weight: 0.5, stack: 20}\n"
 			+ "- {id: bandage, title: Повязка, weight: 0.1, stack: 10, heal: 10}\n",
 		"recipes": "- {id: knife, title: Knife, makes: knife, needs: {resources:flint: 1, resources:branch: 1}}\n"
 			+ "- {id: shuttle, title: Челнок, makes: shuttle, needs: {resources:branch: 1}, tools: [knife], wear: 1}\n"
 			+ "- {id: loom, title: Loom, makes: loom, needs: {resources:branch: 4, materials:cord: 2}, at: tools:workbench}\n"
-			+ "- {id: cloth, title: Cloth, makes: cloth, needs: {resources:fiber: 4}, at: loom, tools: [knife], keeps: {shuttle: 1}, "
+			+ "- {id: cloth, title: Cloth, makes: cloth, needs: {resources:fiber: 4}, at: loom, tools: [knife, shuttle], "
 			+ "wear: 1, also: [{item: resources:fiber, count: 1, chance: 0.25}], time: 4}\n"
 			+ "- {id: cloth_by_hand, title: Ткань руками, makes: cloth, needs: {resources:fiber: 6}, tools: [knife], time: 10}\n"
 			+ "- {id: bandage, title: Повязка, makes: bandage, count: 2, needs: {cloth: 1}}\n",
