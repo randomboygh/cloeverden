@@ -103,6 +103,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   flush with its cell, the bank's slope is the wading strip), the bank beside the water lies at the water's
   level (not a level over it) and the valley beyond rises a level every `bank_run` columns, not every column:
   a player panning gold walks down to the water instead of stepping off a ledge into a deep channel.
+- With the setting `swamps` 1 (new worlds, folder letter `w`; 0 — old ones) a swamp's pools and mires lie on its
+  ground at any of its heights, not only where it lies at the sea's level (most swamps stand two to four levels
+  over it, so a mangrove thicket held no water): the row marks such a column `POOL_SPOT`, and `_swamp_pools`
+  (a window pass, right after `_entrances`) sinks it a level or two under water at the ground's level only where
+  the eight columns round it are dry and lie at that level or a level over it, by the rows' layout alone (the
+  same in every window). Test `generation_test._test_swamps`.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
   hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
   tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
@@ -142,7 +148,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a
   gorge (relief 1) goes down to its floor in such terraces too (`GORGE_*`); a swamp's pools and mires lie only
-  on ground at the sea's level and `POOL_SHORE` cells from the water a beach lies along (a pool by the beach was
+  on ground at the sea's level (with `swamps` 1 on any level ground of the swamp, its shore at the water's level
+  or a level over it) and `POOL_SHORE` cells from the water a beach lies along (a pool by the beach was
   held by a one-column rim of sand); a hollow of a few columns two levels or more below all round, with no way out
   within `PIT_REACH` columns, rises to a level under its lowest rim (`_fill_pits`, before the banks); a
   hollow among mesas walled round by a higher tier, or the lowland ringed by mesas, rises to the lowest tier
