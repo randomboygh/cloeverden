@@ -122,8 +122,11 @@ func _open_world_or_server() -> void:
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":
 		WorldStore.root = save_root
+	moving = Moving.new(self)
 	if link.join_url == "":
 		save.choose_world()
+		# A move to this world from another (a playtest action) brings the player's parts.
+		moving.read()
 	else:
 		world_mods = link.world_mods()
 	link.use_mods()
@@ -238,7 +241,7 @@ func _process(delta: float) -> void:
 			if host != null:
 				Journal.trace("ready: the player into the server")
 				host.place(player.position)
-				if not save.has_save:
+				if not save.has_save and not moving.arriving():
 					host.player.start_bag()
 				host.player.find_home(session.placed)
 				Journal.trace("ready: start the wildlife")
@@ -271,6 +274,8 @@ func _process(delta: float) -> void:
 		# the server where it is (the tick takes it next frame).
 		if host != null:
 			host.flush(net)
+			# A move from another world sets its buildings down once a place for them is found.
+			moving.update()
 		# The player stands still behind the main menu, lies dead behind the death screen,
 		# asleep behind the sleep screen and in the photo mode.
 		var playing: bool = (menu == null or not menu.is_open) and not character.is_dead() and not character.vitals.asleep \

@@ -138,6 +138,11 @@ func set_world(day_speed: float, season_days: float, real_time: bool, real_seaso
 		real_weather.enabled = real_weather_on
 
 
+## The number of the player of this device (what the things they set down keep as `by`).
+func player_id() -> int:
+	return player.id
+
+
 ## Puts the server's body at `at` (world units) at once, where the client put its own:
 ## the save's place, the spawn found once the ground is known, a test's. The body told is
 ## checked (Player.check_moves), so a jump the body did not walk would be refused.

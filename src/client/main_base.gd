@@ -24,6 +24,7 @@ const CameraRig := preload("res://src/client/view/camera_rig.gd")
 const Props := preload("res://src/client/game/props.gd")
 const CharacterScript := preload("res://src/client/game/character.gd")
 const Trip := preload("res://src/client/game/trip.gd")
+const Moving := preload("res://src/client/game/moving.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Storms := preload("res://src/shared/game/storms.gd")
@@ -159,6 +160,8 @@ var props: Props
 var character: CharacterScript
 ## Going somewhere far: the place is built first (Trip).
 var trip: Trip
+## Moving house to another world, a playtest action (Moving): the move coming into this world.
+var moving: Moving
 var gathering: Gathering
 ## The markers the player set on the map.
 var markers: Markers
