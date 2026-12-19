@@ -130,6 +130,9 @@ def caption(scene: dict) -> Image.Image:
     """The scene's caption: its kind's badge over the text."""
     text = lines(scene["title"], 5)
     label, colour = KINDS[scene.get("kind", "new")]
+    if "badge" in scene:
+        # A badge of the scene's own (the distance walked in the world video) over the kind's.
+        label, colour = scene["badge"], (255, 226, 160)
     badge = promo.text_layer(label, 4, colour)
     out = Image.new("RGBA", (max(text.width, badge.width), text.height + badge.height + 8), (0, 0, 0, 0))
     out.alpha_composite(badge, ((out.width - badge.width) // 2, 0))

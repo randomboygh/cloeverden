@@ -114,6 +114,10 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.host.player.inventory.add(str(st[0]), int(st[1]))
 	if shot.get("forms", false):
 		main.player.position = places.forms(main.world, main.player.position, shot.get("only", 0))
+	if shot.has("search_from"):
+		# The searches below (`place`, `cave_kind`...) start from this cell instead of the spawn.
+		main.player.position = Vector3(shot.search_from[0] + 0.5, main.world.size_y - 1, shot.search_from[1] + 0.5) * CELL
+		main.chunks.build_around()
 	if shot.get("underground", false):
 		main.player.position = Places.cave(main.world, main.player.position)
 	if shot.has("cave_kind"):
