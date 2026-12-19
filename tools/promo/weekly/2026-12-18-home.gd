@@ -1,5 +1,5 @@
 extends RefCounted
-## The shots of the themed weekly video «Cosy home» of 2026-12-18 (the week's PRs #1352-#1439 split into six
+## The shots of the themed weekly video «Cozy home» of 2026-12-18 (the week's PRs #1352-#1439 split into six
 ## videos by theme): tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each
 ## (tools/promo/README.md, «The weekly video»). Keys as in tools/shot/shots.gd. Every scene in a log home of its own
 ## (`home` [w, h]: open above, the player inside five cells from its south wall: its north wall is 5 cells north,
