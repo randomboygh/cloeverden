@@ -932,8 +932,17 @@ func cabin(w, at: Vector3, front := 4, size := Vector2i(9, 7)) -> Vector3:
 			w.set_form(x, base + k, z, form)
 	var p = main.session.placed
 	var door := Vector3i(r.position.x + 2, h, r.end.y - 1)
-	for g: Array in [["tools:door", door, 0, 1, 2], ["tools:window_2x2", Vector3i(r.position.x + 5, h + 1, r.end.y - 1), 0, 2, 2],
-			["tools:window_1x2", Vector3i(r.end.x - 1, h + 1, r.position.y + 3), 1, 1, 2]]:
+	var openings: Array = [["tools:door", door, 0, 1, 2], ["tools:window_2x2", Vector3i(r.position.x + 5, h + 1, r.end.y - 1), 0, 2, 2],
+			["tools:window_1x2", Vector3i(r.end.x - 1, h + 1, r.position.y + 3), 1, 1, 2]]
+	if home:
+		# A home's light: more windows in the south wall and two in each side wall (the north one is for things hung).
+		openings = [["tools:door", door, 0, 1, 2]]
+		for x in range(r.position.x + 5, r.end.x - 2, 4):
+			openings.append(["tools:window_2x2", Vector3i(x, h + 1, r.end.y - 1), 0, 2, 2])
+		for side in [r.position.x, r.end.x - 1]:
+			for z in [r.position.y + 1, r.end.y - 4]:
+				openings.append(["tools:window_2x2", Vector3i(side, h + 1, z), 1, 2, 2])
+	for g: Array in openings:
 		var c: Vector3i = g[1]
 		for i in g[3]:
 			for dy in g[4]:
