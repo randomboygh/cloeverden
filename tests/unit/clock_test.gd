@@ -11,11 +11,14 @@ const Gathering := preload("res://src/client/game/gathering.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const ItemsReg := preload("res://src/shared/content/items.gd")
 const PlacedReg := preload("res://src/shared/game/placed.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
+const SkyScript := preload("res://src/client/view/sky.gd")
 
 
 func run() -> void:
 	_test_clock()
 	_test_freezing()
+	_test_hoarfrost()
 	_test_thin_ice()
 	_test_weather()
 	_test_desert_weather()
@@ -147,6 +150,29 @@ func _test_clock() -> void:
 
 ## While the water freezes the ice creeps from the shallows towards the deep, column by
 ## column (WorldCells.ice_margin), and what is ice holds a walker before all of it is.
+## The morning's hoarfrost (Sky.hoarfrost_target): white at sunrise after a clear frosty night, gone by noon,
+## none under clouds, in rain or after a mild night.
+func _test_hoarfrost() -> void:
+	var clock := Clock.new()
+	clock.clouds = 0.0
+	var at := func(sun: float, coldest: float) -> float:
+		clock.time_of_day = clock.time_at_sun(sun)
+		# The air now that makes this night's coldest `coldest`.
+		var air: float = coldest - Warmth.daily(clock) + Warmth.DAY_SWING
+		return SkyScript.hoarfrost_target(clock, air)
+	_check(at.call(0.26, -5.0) > 0.99, "full hoarfrost at sunrise after a clear frosty night")
+	_check(at.call(0.0, -5.0) > 0.2 and at.call(0.0, -5.0) < 1.0, "hoarfrost growing at midnight")
+	var mid: float = at.call(0.36, -5.0)
+	_check(mid > 0.1 and mid < 0.9, "hoarfrost half melted mid-morning (" + str(mid) + ")")
+	_check(at.call(0.5, -5.0) == 0.0, "no hoarfrost at noon")
+	_check(at.call(0.26, 3.0) == 0.0, "no hoarfrost after a mild night")
+	clock.clouds = 0.9
+	_check(at.call(0.26, -5.0) == 0.0, "no hoarfrost under clouds")
+	clock.clouds = 0.0
+	clock.rain = 0.5
+	_check(at.call(0.26, -5.0) == 0.0, "no hoarfrost in rain")
+
+
 func _test_freezing() -> void:
 	var w := WorldData.new(16, Vector2i(32, 16))
 	# A shore deepening to the east: column x has water x / 3 + 1 cells deep, 8 at most.

@@ -105,6 +105,8 @@ global uniform float snow_sun;
 global uniform float hoarfrost;
 // The colour of hoarfrost, a cold white.
 const vec3 HOAR_COLOR = vec3(0.8, 0.86, 0.93);
+// The cold pale blue a frosted plant's colour, drained to grey, is tinted to.
+const vec3 HOAR_TINT = vec3(0.9, 0.98, 1.12);
 // The air trembling over hot sand and the sea at a clear noon (AirEffects), 0..1: see
 // heat_wobble.
 global uniform float heat_ground;
