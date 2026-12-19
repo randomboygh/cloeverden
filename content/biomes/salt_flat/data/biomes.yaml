@@ -16,6 +16,10 @@
   zone: steppe
   warmth: [0.64, 0.9]
   moisture: [0.2, 0.36]
+  # New worlds (drylands 1): land there is never drier than ~0.36, so the window is the
+  # driest of what the steppe and the desert there get (still narrower than both).
+  dry_warmth: [0.62, 0.8]
+  dry_moisture: [0.3, 0.46]
   top: salt
   clay_above: 0.55
   tints: {water: "#72aeaa"}

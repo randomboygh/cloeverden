@@ -109,6 +109,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   marked `POOL_SPOT`, and `_swamp_pools` (the first window pass, before `_entrances`) keeps it only where the eight
   columns round it are dry and lie at that level or a level over it, by the rows' layout alone (the same in every
   window), else turns it back into dry ground. Test `generation_test._test_swamps`.
+- With the setting `drylands` 1 (new worlds; 0 — old ones) climate biomes are picked by their `dry_warmth` /
+  `dry_moisture` windows where they have them (`Biomes.pick(t, m, true)`, the smaller dry window first): the zoned
+  climate of `climate` 1 with `landscape` 1 is never warmer than ~0.9 nor drier than ~0.36, so the old windows of the
+  red rocks (warmth ≥ 0.86) and the salt flat (moisture ≤ 0.36) were never reached. And the biome a lake or a river
+  greens (`by_water`, the oasis) is asked of the biome of the column's moisture away from water (`OASIS_LOOK`): land
+  by the water is wetter by up to `WET_FADE_WIDE` × 5, which took it out of the desert's window first, so no oasis grew.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
   hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
   tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
