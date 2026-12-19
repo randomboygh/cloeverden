@@ -31,10 +31,4 @@
 "[animals.items.roasted_fish.about]": "Kamp ateşinde kızartılmış balık. Doyurucu."
 
 # content/animals/fish/data/recipes.yaml
-"[animals.recipes.roasted_fish_from_roach]": "Kızarmış balık"
-"[animals.recipes.roasted_fish_from_pike]": "Kızarmış balık"
-"[animals.recipes.roasted_fish_from_salmon]": "Kızarmış balık"
-"[animals.recipes.roasted_fish_from_cod]": "Kızarmış balık"
-"[animals.recipes.roasted_fish_from_parrotfish]": "Kızarmış balık"
-"[animals.recipes.roasted_fish_from_catfish]": "Kızarmış balık"
-"[animals.recipes.roasted_fish_from_perch]": "Kızarmış balık"
+"[animals.recipes.roasted_fish]": "Kızarmış balık"

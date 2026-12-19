@@ -12,10 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Viande salée"
-"[animals.recipes.salted_fish_from_roach]": "Poisson salé"
-"[animals.recipes.salted_fish_from_pike]": "Poisson salé"
-"[animals.recipes.salted_fish_from_salmon]": "Poisson salé"
-"[animals.recipes.salted_fish_from_cod]": "Poisson salé"
-"[animals.recipes.salted_fish_from_parrotfish]": "Poisson salé"
-"[animals.recipes.salted_fish_from_catfish]": "Poisson salé"
-"[animals.recipes.salted_fish_from_perch]": "Poisson salé"
+"[animals.recipes.salted_fish]": "Poisson salé"

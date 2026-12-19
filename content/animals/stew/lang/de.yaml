@@ -12,10 +12,4 @@
 
 # content/animals/stew/data/recipes.yaml
 "[animals.recipes.meat_stew]": "Fleischeintopf"
-"[animals.recipes.fish_soup_from_roach]": "Fischsuppe"
-"[animals.recipes.fish_soup_from_pike]": "Fischsuppe"
-"[animals.recipes.fish_soup_from_salmon]": "Fischsuppe"
-"[animals.recipes.fish_soup_from_cod]": "Fischsuppe"
-"[animals.recipes.fish_soup_from_parrotfish]": "Fischsuppe"
-"[animals.recipes.fish_soup_from_catfish]": "Fischsuppe"
-"[animals.recipes.fish_soup_from_perch]": "Fischsuppe"
+"[animals.recipes.fish_soup]": "Fischsuppe"

@@ -595,6 +595,11 @@ func firefly_ground(x: int, z: int) -> bool:
 	return get_cell(x, y - 1, z) == Mat.GRASS or bushes.has(Vector3i(x, y, z)) or leaf_col(x, z) != 0
 
 
+## Whether a tree crown (leaves) stands over the cell at level `y` of the column x, z.
+func crown_over(x: int, y: int, z: int) -> bool:
+	return leaf_col(x, z) >> (y + 1) != 0
+
+
 func leaf_col(x: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	return 0 if c == null else c.leaf[((z & MASK) << SHIFT) | (x & MASK)]

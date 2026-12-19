@@ -83,6 +83,19 @@ static func of_tool(kind: String) -> Texture2D:
 	return of_item(Items.with_tool(kind))
 
 
+## The picture of group `g` of items (fish, berries): its item bag `inv` holds most of (null: none
+## asked), else its first loaded; null when no item is one.
+static func of_group(g: String, inv = null) -> Texture2D:
+	var best := ""
+	var most := 0
+	for id: String in Items.in_group(g):
+		var n: int = inv.count(id) if inv != null else 0
+		if best == "" or n > most:
+			best = id
+			most = n
+	return of_item(best) if best != "" else null
+
+
 ## The picture at `path`, read once, null when there is none.
 static func _read(path: String) -> Texture2D:
 	if _cache.has(path):

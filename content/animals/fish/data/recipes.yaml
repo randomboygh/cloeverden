@@ -1,67 +1,13 @@
 # Recipes of the "Fish" bundle: any fish is fried on a campfire.
-- id: roasted_fish_from_roach
-  title: "[animals.recipes.roasted_fish_from_roach]"
+- id: roasted_fish
+  title: "[animals.recipes.roasted_fish]"
   makes: roasted_fish
-  needs: {roach: 1, resources:branch: 1}
+  needs: {resources:branch: 1}
+  any: {fish: 1}
   at: core:campfire
   process: cook
   time: 3
-- id: roasted_fish_from_pike
-  title: "[animals.recipes.roasted_fish_from_pike]"
-  makes: roasted_fish
-  needs: {pike: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_salmon
-  title: "[animals.recipes.roasted_fish_from_salmon]"
-  makes: roasted_fish
-  needs: {salmon: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_cod
-  title: "[animals.recipes.roasted_fish_from_cod]"
-  makes: roasted_fish
-  needs: {cod: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_parrotfish
-  title: "[animals.recipes.roasted_fish_from_parrotfish]"
-  makes: roasted_fish
-  needs: {parrotfish: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_catfish
-  title: "[animals.recipes.roasted_fish_from_catfish]"
-  makes: roasted_fish
-  needs: {catfish: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_burbot
-  title: "[animals.recipes.roasted_fish_from_burbot]"
-  makes: roasted_fish
-  needs: {burbot: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_tench
-  title: "[animals.recipes.roasted_fish_from_tench]"
-  makes: roasted_fish
-  needs: {tench: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
-- id: roasted_fish_from_perch
-  title: "[animals.recipes.roasted_fish_from_perch]"
-  makes: roasted_fish
-  needs: {perch: 1, resources:branch: 1}
-  at: core:campfire
-  process: cook
-  time: 3
+  was: [roasted_fish_from_roach, roasted_fish_from_pike, roasted_fish_from_salmon, roasted_fish_from_cod, roasted_fish_from_parrotfish, roasted_fish_from_catfish, roasted_fish_from_burbot, roasted_fish_from_tench, roasted_fish_from_perch]
 - id: trophy_board
   title: "[animals.recipes.trophy_board]"
   makes: trophy_board

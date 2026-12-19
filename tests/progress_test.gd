@@ -67,6 +67,9 @@ var trips := 0
 ## Where each kind of thing sought by hand (grass for an item, branches, a tree) was last
 ## found, a world point: gone back to before a trip further out (see _back_to).
 var _found := {}
+## The bushes and trees bare hands took no branch from though `useful` said they would (see _branch):
+## passed over after that.
+var _no_branch := {}
 ## Where the stations stand; the player comes back here to make things.
 var camp := Vector3.ZERO
 ## [the index of the next of its places, the round] for each plant, bush or tree species
@@ -356,7 +359,9 @@ func _order() -> Array:
 			if not r.tools.all(func(kind: String) -> bool:
 					return have.keys().any(func(id: String) -> bool: return Items.get_item(id).get("tool", "none") == kind)):
 				continue
-			if r.needs.keys().all(func(id: String) -> bool: return have.has(id)):
+			if r.needs.keys().all(func(id: String) -> bool: return have.has(id)) \
+					and (r.any.keys() as Array).all(func(g: String) -> bool:
+						return Items.in_group(g).any(func(id: String) -> bool: return have.has(id))):
 				out.append(r)
 				have[r.makes] = true
 				for e: Dictionary in r.also:
@@ -445,13 +450,40 @@ func _wanted(id: String) -> bool:
 
 ## Adds to `out` what recipe `r` needs, and what the recipes of those need, and so on.
 func _needs_of(r: Dictionary, out: Dictionary) -> void:
-	for id: String in r.needs.keys():
+	for id: String in _materials(r).keys():
 		if out.has(id):
 			continue
 		out[id] = true
 		var sub := _recipe_for(id)
 		if not sub.is_empty():
 			_needs_of(sub, out)
+
+
+## What recipe `r` uses up, item id -> how many: its `needs`, and each group of its `any` as one item of
+## it (_group_pick).
+func _materials(r: Dictionary, inv = null) -> Dictionary:
+	var out: Dictionary = r.needs.duplicate()
+	var any: Dictionary = r.get("any", {})
+	for g: String in any:
+		var id := _group_pick(g, inv)
+		out[id] = int(out.get(id, 0)) + int(any[g])
+	return out
+
+
+## The item of group `g` the bot gets for a recipe that takes any of it: the one bag `inv` holds most of,
+## else the first the world gives or a recipe makes, else the first.
+func _group_pick(g: String, inv = null) -> String:
+	var items := Items.in_group(g)
+	var best := ""
+	for id: String in items:
+		if inv != null and inv.count(id) > 0 and (best == "" or inv.count(id) > inv.count(best)):
+			best = id
+	if best != "":
+		return best
+	for id: String in items:
+		if raw.has(id) or not _recipe_for(id).is_empty():
+			return id
+	return items[0] if not items.is_empty() else ""
 
 
 # --- Making -------------------------------------------------------------------------------
@@ -495,13 +527,14 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 				return false
 	# What is made first, then what is gathered: making bricks would use the clay got for
 	# the recipe itself.
-	var needs: Array = r.needs.keys()
+	var mats := _materials(r, main.host.player.inventory)
+	var needs: Array = mats.keys()
 	needs.sort_custom(func(a: String, b: String) -> bool: return not _recipe_for(a).is_empty() and _recipe_for(b).is_empty())
 	# Twice: getting one thing can use up another got before (copper bars made into the
 	# copper pickaxe that digs the tin for the bronze).
 	for round_i in 2:
 		for id: String in needs:
-			if not await _obtain(id, r.needs[id] * times):
+			if not await _obtain(id, mats[id] * times):
 				return false
 	await _go(camp)
 	if r.at != "" and not main.host.workshop.stations().has(r.at):
@@ -530,7 +563,7 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 					# The branch fed can be one the recipe needs (bone glue, CI 2026-11-02):
 					# get what is short again.
 					for id: String in needs:
-						if not await _obtain(id, r.needs[id] * times):
+						if not await _obtain(id, mats[id] * times):
 							return false
 					await _go(camp)
 	var inv = main.host.player.inventory
@@ -1155,12 +1188,12 @@ func _branch() -> bool:
 		var feet: Vector3i = main.controls.feet()
 		for cell: Vector3i in w.bushes:
 			var d := Vector2(cell.x - feet.x, cell.z - feet.z).length()
-			if d < best_d and d < SEARCH and main.actions.useful(who, {"bush": cell}):
+			if d < best_d and d < SEARCH and not _no_branch.has(cell) and main.actions.useful(who, {"bush": cell}):
 				best = {"bush": cell}
 				best_d = d
 		for col: Vector2i in w.trees:
 			var d := Vector2(col.x - feet.x, col.y - feet.z).length()
-			if d < best_d and d < SEARCH and w.log_col(col.x, col.y) != 0 and main.actions.useful(who, {"tree": col}):
+			if d < best_d and d < SEARCH and not _no_branch.has(col) and w.log_col(col.x, col.y) != 0 and main.actions.useful(who, {"tree": col}):
 				best = {"tree": col}
 				best_d = d
 		if not best.is_empty():
@@ -1171,8 +1204,15 @@ func _branch() -> bool:
 			if not main.gathering.gather(best):
 				_tidy()
 				if not main.gathering.gather(best):
-					return _fail("hands take nothing from %s at %s, the bag: %s" % ["a bush" if best.has("bush") else "a tree", at,
+					# Seen on CI (2026-12-18, -19) at one tree near (620, -830) of the hunting part: say what stood in the
+					# way and try another rather than fail the run.
+					var p: Vector3 = main.host.player.position / CELL
+					print("hands take nothing from %s at %s (the body at %s, %.1f cells off, stamina %.0f), the bag: %s; another is tried" % [
+						"a bush" if best.has("bush") else "a tree", at, p, Vector2(at.x + 0.5 - p.x, at.z + 0.5 - p.z).length(),
+						float(who.get("stamina")) if who.get("stamina") != null else -1.0,
 						main.host.player.inventory.slots.filter(func(sl) -> bool: return sl != null).map(func(sl) -> String: return str(sl))])
+					_no_branch[best.bush if best.has("bush") else best.tree] = true
+					continue
 			await process_frame
 			_found["branch"] = (Vector3(at) + Vector3(0.5, 1.0, 0.5)) * CELL
 			return true

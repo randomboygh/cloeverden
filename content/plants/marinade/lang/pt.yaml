@@ -6,10 +6,4 @@
 
 # content/plants/marinade/data/recipes.yaml
 "[plants.recipes.salted_meat_from_raw_meat]": "Carne no vinagre"
-"[plants.recipes.salted_fish_from_roach]": "Peixe no vinagre"
-"[plants.recipes.salted_fish_from_pike]": "Peixe no vinagre"
-"[plants.recipes.salted_fish_from_salmon]": "Peixe no vinagre"
-"[plants.recipes.salted_fish_from_cod]": "Peixe no vinagre"
-"[plants.recipes.salted_fish_from_parrotfish]": "Peixe no vinagre"
-"[plants.recipes.salted_fish_from_catfish]": "Peixe no vinagre"
-"[plants.recipes.salted_fish_from_perch]": "Peixe no vinagre"
+"[plants.recipes.salted_fish_from_vinegar]": "Peixe no vinagre"

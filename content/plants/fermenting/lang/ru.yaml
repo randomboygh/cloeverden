@@ -40,8 +40,6 @@
 "[plants.recipes.apple_juice]": "Яблочный сок"
 "[plants.recipes.beer_wort]": "Пивное сусло"
 "[plants.recipes.pickled_mushrooms]": "Маринованные грибы"
-"[plants.recipes.pickled_mushrooms_from_honey_fungus]": "Маринованные опята"
-"[plants.recipes.pickled_mushrooms_from_chanterelle]": "Маринованные лисички"
 
 # content/plants/fermenting/data/guide.yaml
 "[plants.guide.fermenting]": "Брожение"

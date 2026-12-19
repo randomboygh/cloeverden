@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "regador com água"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Peixe (qualquer)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Bagas (quaisquer)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Cogumelos (quaisquer)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nBE pegar, arrastar para mover, clique duplo para girar"
 "[lmb_take]": "%s\nBE pegar"

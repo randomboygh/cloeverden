@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Tütsühane"
 "[animals.recipes.smoked_meat]": "Tütsülenmiş et"
-"[animals.recipes.smoked_fish_from_roach]": "Tütsülenmiş balık"
-"[animals.recipes.smoked_fish_from_pike]": "Tütsülenmiş balık"
-"[animals.recipes.smoked_fish_from_salmon]": "Tütsülenmiş balık"
-"[animals.recipes.smoked_fish_from_cod]": "Tütsülenmiş balık"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Tütsülenmiş balık"
-"[animals.recipes.smoked_fish_from_catfish]": "Tütsülenmiş balık"
-"[animals.recipes.smoked_fish_from_perch]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish]": "Tütsülenmiş balık"

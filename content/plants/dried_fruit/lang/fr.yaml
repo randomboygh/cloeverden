@@ -13,15 +13,7 @@
 "[plants.items.pastila.about]": "Purée de pommes séchée en fine feuille, parfois avec des baies acides. Sucrée, elle ne se gâte jamais."
 
 # content/plants/dried_fruit/data/recipes.yaml
-"[plants.recipes.dried_berries_from_blueberry]": "Myrtilles séchées"
-"[plants.recipes.dried_berries_from_raspberry]": "Framboises séchées"
-"[plants.recipes.dried_berries_from_currant]": "Groseilles séchées"
-"[plants.recipes.dried_berries_from_cranberry]": "Canneberges séchées"
-"[plants.recipes.dried_berries_from_cherry]": "Cerises séchées"
-"[plants.recipes.dried_berries_from_rowan]": "Sorbes séchées"
-"[plants.recipes.dried_berries_from_rosehip]": "Cynorhodons séchés"
+"[plants.recipes.dried_berries]": "Baies séchées"
 "[plants.recipes.dried_mushrooms]": "Champignons séchés"
-"[plants.recipes.dried_mushrooms_from_morel]": "Morilles séchées"
 "[plants.recipes.pastila]": "Pastila de pommes"
-"[plants.recipes.pastila_from_cranberry]": "Pastila de canneberges"
-"[plants.recipes.pastila_from_rowan]": "Pastila de sorbes"
+"[plants.recipes.pastila_from_berries]": "Pastila aux baies"

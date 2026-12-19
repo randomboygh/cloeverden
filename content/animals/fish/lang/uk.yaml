@@ -31,10 +31,4 @@
 "[animals.items.roasted_fish.about]": "Риба, засмажена на багатті. Ситна."
 
 # content/animals/fish/data/recipes.yaml
-"[animals.recipes.roasted_fish_from_roach]": "Смажена риба"
-"[animals.recipes.roasted_fish_from_pike]": "Смажена риба"
-"[animals.recipes.roasted_fish_from_salmon]": "Смажена риба"
-"[animals.recipes.roasted_fish_from_cod]": "Смажена риба"
-"[animals.recipes.roasted_fish_from_parrotfish]": "Смажена риба"
-"[animals.recipes.roasted_fish_from_catfish]": "Смажена риба"
-"[animals.recipes.roasted_fish_from_perch]": "Смажена риба"
+"[animals.recipes.roasted_fish]": "Смажена риба"

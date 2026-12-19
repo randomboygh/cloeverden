@@ -12,10 +12,4 @@
 
 # content/animals/stew/data/recipes.yaml
 "[animals.recipes.meat_stew]": "Gulasz mięsny"
-"[animals.recipes.fish_soup_from_roach]": "Zupa rybna"
-"[animals.recipes.fish_soup_from_pike]": "Zupa rybna"
-"[animals.recipes.fish_soup_from_salmon]": "Zupa rybna"
-"[animals.recipes.fish_soup_from_cod]": "Zupa rybna"
-"[animals.recipes.fish_soup_from_parrotfish]": "Zupa rybna"
-"[animals.recipes.fish_soup_from_catfish]": "Zupa rybna"
-"[animals.recipes.fish_soup_from_perch]": "Zupa rybna"
+"[animals.recipes.fish_soup]": "Zupa rybna"

@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Defumadouro"
 "[animals.recipes.smoked_meat]": "Carne defumada"
-"[animals.recipes.smoked_fish_from_roach]": "Peixe defumado"
-"[animals.recipes.smoked_fish_from_pike]": "Peixe defumado"
-"[animals.recipes.smoked_fish_from_salmon]": "Peixe defumado"
-"[animals.recipes.smoked_fish_from_cod]": "Peixe defumado"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Peixe defumado"
-"[animals.recipes.smoked_fish_from_catfish]": "Peixe defumado"
-"[animals.recipes.smoked_fish_from_perch]": "Peixe defumado"
+"[animals.recipes.smoked_fish]": "Peixe defumado"

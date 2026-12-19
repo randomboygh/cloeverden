@@ -12,10 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Солонина"
-"[animals.recipes.salted_fish_from_roach]": "Солона риба"
-"[animals.recipes.salted_fish_from_pike]": "Солона риба"
-"[animals.recipes.salted_fish_from_salmon]": "Солона риба"
-"[animals.recipes.salted_fish_from_cod]": "Солона риба"
-"[animals.recipes.salted_fish_from_parrotfish]": "Солона риба"
-"[animals.recipes.salted_fish_from_catfish]": "Солона риба"
-"[animals.recipes.salted_fish_from_perch]": "Солона риба"
+"[animals.recipes.salted_fish]": "Солона риба"

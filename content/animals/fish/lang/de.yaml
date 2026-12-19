@@ -31,10 +31,4 @@
 "[animals.items.roasted_fish.about]": "Am Lagerfeuer gebratener Fisch. Sättigend."
 
 # content/animals/fish/data/recipes.yaml
-"[animals.recipes.roasted_fish_from_roach]": "Gebratener Fisch"
-"[animals.recipes.roasted_fish_from_pike]": "Gebratener Fisch"
-"[animals.recipes.roasted_fish_from_salmon]": "Gebratener Fisch"
-"[animals.recipes.roasted_fish_from_cod]": "Gebratener Fisch"
-"[animals.recipes.roasted_fish_from_parrotfish]": "Gebratener Fisch"
-"[animals.recipes.roasted_fish_from_catfish]": "Gebratener Fisch"
-"[animals.recipes.roasted_fish_from_perch]": "Gebratener Fisch"
+"[animals.recipes.roasted_fish]": "Gebratener Fisch"

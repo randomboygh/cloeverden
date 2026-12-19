@@ -17,7 +17,9 @@ only the page the change reaches.
 | Moving and turning, furniture, the snowman, openings with the wall mended. | [crafting/furniture-openings.md](crafting/furniture-openings.md) |
 
 **Data.** The recipes are the kind `recipes` in the bundles of tools, materials and plants: `makes`, `count`,
-`also` (by-products: `item`, `count`, `chance`), `needs` (spent when the work gets into the queue), `at`
+`also` (by-products: `item`, `count`, `chance`), `needs` (spent when the work gets into the queue), `any` (spent as
+`needs` is, but any items of a group: `{fish: 2}` takes two fish of any kind, mixed too; an item's `groups` puts it in
+a group, `Items.in_group`; the kind the bag holds most of goes first, `Crafting.take`), `at`
 (the station), `tools` (classes of tools, one each in the bag while the work goes, not spent; the clay pot and
 the crucible are tools of their own classes `pot` and `crucible` with no wear, decision of 2026-12-19), `wear` (how many blows the product takes off the tool of each class), `process` (`craft`, `refine`,
 `smelt`, `cook` — for reports), `time`; the fields and examples — section 6 of
@@ -38,7 +40,8 @@ worked out once for every `Placed` of a start of the game (the client's copy and
 remembered blocks, the bag and ghost blocks, turned where it stands, taken back, an old save's door,
 and `tests/unit/fences_test.gd` — a fence, a wicket and gates, a
 hatch, a ladder; a fireplace, `station_flags` — a station of another class that replaces a workbench and is
-placed with a knife, a crate of 4 places, repair by a flag; `recipe_fields` — a mould in the bag is not spent
+placed with a knife, a crate of 4 places, repair by a flag; `content_test.gd` `recipe_groups` — a recipe of any fish,
+what it lacks, the kind taken first, the old recipes of each kind led to it; `recipe_fields` — a mould in the bag is not spent
 and holds the work, a knife wears per product and breaks, a by-product by chance from the work's number),
 `tests/unit/character_test.gd` (`wear`), `tests/unit/quality_test.gd` (stacks, heaps, what is made,
 durability, the harvest, old saves), `tests/progress_test.gd` (with an empty bag: gathers, places stations and

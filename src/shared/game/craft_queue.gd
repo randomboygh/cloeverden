@@ -61,6 +61,11 @@ func cancel(i: int) -> Array:
 	var out := []
 	for id in r.get("needs", {}):
 		out.append([id, r.needs[id]])
+	# A group's: its first item (a job of a save with no stacks kept cannot tell which were taken).
+	var any: Dictionary = r.get("any", {})
+	for g: String in any:
+		if not Items.in_group(g).is_empty():
+			out.append([Items.in_group(g)[0], any[g]])
 	return out
 
 

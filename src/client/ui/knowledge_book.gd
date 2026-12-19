@@ -1142,6 +1142,12 @@ func _recipe_block(id: String) -> void:
 			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
 		else:
 			needs.append([ItemIcons.of_item(item), "%d" % r.needs[item], false, Lang.t(Items.title(item))])
+	var any: Dictionary = r.get("any", {})
+	for g: String in any:
+		if Crafting.GROUP + g == missing:
+			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
+		else:
+			needs.append([ItemIcons.of_group(g), "%d" % any[g], false, Lang.t(Items.group_title(g))])
 	var at := []
 	if r.at != "":
 		at.append([ItemIcons.of_item(r.at), "", false, Lang.t(Items.title(r.at))])
@@ -1232,6 +1238,12 @@ func _item_card(id: String) -> void:
 		elif r.needs.has(id) or (kind != "none" and kind in r.tools):
 			if _almost.get(rid, "") != id:
 				uses.append(rid)
+		else:
+			# Taken as one of a group (any fish): unless that group is the thing still missing.
+			for g: String in r.get("any", {}):
+				if Items.in_group(g).has(_one(id)) and _almost.get(rid, "") != Crafting.GROUP + g:
+					uses.append(rid)
+					break
 	_product_rows("[made_here]", here)
 	_product_rows("[what_it_is_for]", uses)
 

@@ -1,6 +1,6 @@
 # Recipes of the "Smoking" bundle: the smokehouse of stones and clay ("Resources") under planks tied with cord
 # ("Materials"), at the workbench ("Tools and crafting"), crafting level 2 opens it; at the lit smokehouse two pieces of
-# raw meat or two fish of a kind are smoked, cooking level 3 opens them (decision 202). Fields — docs/DATA_MODEL.md.
+# raw meat or two fish of any kinds (`any: {fish: 2}`) are smoked, cooking level 3 opens them (decision 202). Fields — docs/DATA_MODEL.md.
 - id: smokehouse
   title: "[animals.recipes.smokehouse]"
   makes: smokehouse
@@ -17,84 +17,13 @@
   at: smokehouse
   process: cook
   time: 20
-- id: smoked_fish_from_roach
-  title: "[animals.recipes.smoked_fish_from_roach]"
+- id: smoked_fish
+  title: "[animals.recipes.smoked_fish]"
   makes: smoked_fish
   level: 3
   count: 2
-  needs: {roach: 2}
+  any: {fish: 2}
   at: smokehouse
   process: cook
   time: 15
-- id: smoked_fish_from_pike
-  title: "[animals.recipes.smoked_fish_from_pike]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {pike: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_salmon
-  title: "[animals.recipes.smoked_fish_from_salmon]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {salmon: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_cod
-  title: "[animals.recipes.smoked_fish_from_cod]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {cod: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_parrotfish
-  title: "[animals.recipes.smoked_fish_from_parrotfish]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {parrotfish: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_catfish
-  title: "[animals.recipes.smoked_fish_from_catfish]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {catfish: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_burbot
-  title: "[animals.recipes.smoked_fish_from_burbot]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {burbot: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_tench
-  title: "[animals.recipes.smoked_fish_from_tench]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {tench: 2}
-  at: smokehouse
-  process: cook
-  time: 15
-- id: smoked_fish_from_perch
-  title: "[animals.recipes.smoked_fish_from_perch]"
-  makes: smoked_fish
-  level: 3
-  count: 2
-  needs: {perch: 2}
-  at: smokehouse
-  process: cook
-  time: 15
+  was: [smoked_fish_from_roach, smoked_fish_from_pike, smoked_fish_from_salmon, smoked_fish_from_cod, smoked_fish_from_parrotfish, smoked_fish_from_catfish, smoked_fish_from_burbot, smoked_fish_from_tench, smoked_fish_from_perch]
