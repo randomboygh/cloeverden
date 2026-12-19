@@ -1016,9 +1016,9 @@ const float GLINT = 0.6;
 // How far past the snow's own white a glint's colour goes on sunlit snow (its strongest
 // channel clips, the colour stays: further, gold goes lemon).
 const float GLINT_TOP = 1.2;
-const vec3 GLINT_ICE = vec3(0.2, 0.6, 1.0);
-const vec3 GLINT_GOLD = vec3(1.0, 0.7, 0.15);
-const vec3 GLINT_LILAC = vec3(0.55, 0.3, 1.0);
+const vec3 GLINT_ICE = vec3(0.55, 0.8, 1.0);
+const vec3 GLINT_GOLD = vec3(1.0, 0.85, 0.55);
+const vec3 GLINT_LILAC = vec3(0.78, 0.65, 1.0);
 // How much brighter it is in a torch's or a fire's light, warm white.
 const float GLINT_LAMP = 2.5;
 // How much of the way from shade to sunlit flat ground snow in clear sun is lifted.
