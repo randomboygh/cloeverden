@@ -1,50 +1,143 @@
 # The themes music.gd composes its pieces from (src/client/audio/music_score.gd), one
 # for each occasion. A piece is in a random key of `keys` at a random pace of `beat`
-# (seconds a beat); its phrases (two bars of four beats each) take turns: the theme's
-# own `motif`, a little changed each time it comes back, and an answer made up anew
-# from the scale. Without a motif every phrase is made up. `motif` is "degree:beats"
-# notes, degrees of `scale` counted from 0 (5 and on: an octave up), "-" a rest.
-# Voices are the notes of sounds.yaml: `voice` sings the motif, `answer` the other
-# phrases, `bass` a note an octave down on each bar, `hold` a long tone under the
-# chords, `choir` a sung chord on a bar by this chance, `sparkle` a high note an
+# (seconds a beat); its phrases (two bars) take turns: one of the theme's motifs (`motif`
+# and `motifs`, one picked a piece), a little changed each time it comes back, and an
+# answer made up anew from the scale. Without a motif every phrase is made up, in one of
+# `meters`. A motif is "[meter] [mode] | degree:beats ..." notes: the meter 4/4 (the
+# default), 3/4 (a waltz) or 6/8 (rocking, its beats eighths), the mode (major, minor,
+# dorian, pentatonic, minor_pentatonic) its scale instead of `scale`; degrees counted
+# from 0 (past the scale's end: an octave up, below 0: down), "-" a rest; its notes fill
+# two bars. Voices are the notes of sounds.yaml and of the instruments (pipe_note,
+# gusli_note, drum_boom, drum_tap; their stand-ins when that bundle is off): `voice`
+# sings the motif, `answer` the other phrases, `second` sings along a third below by the
+# chance `second_chance` a phrase, `bass` a note an octave down on each bar, `hold` a
+# long tone under the chords; a phrase is strummed by `strum` (the chord on the meter's
+# beats; an oom-pah-pah in 3/4) by `strum_chance`, else broken by `arp` (up and down the
+# chord) by `arp_chance`; `drum` the chance a piece has the drum keeping the beat at
+# `drum_level`; `modulate` the chance its middle moves by one of `shifts` semitones and
+# comes home; `choir` a sung chord on a bar by this chance, `sparkle` a high note an
 # octave up on a beat by this chance; `echo` repeats each note [seconds, loudness].
+# `tier` is the setting «How often» from which the theme's moment plays (0 «rarely»:
+# always; 1 «sometimes»; 2 «often» only), `rest` the minutes before the moment comes
+# again (longer at «rarely», shorter at «often»: Music.RESTS). Day and night are music by
+# itself, the seasons and the first snow come once each by their own rules.
+# The motifs marked «video» come from the video scores (tools/promo/weekly/*.score.yaml).
 - id: dawn
   title: "[music.themes.dawn]"
+  tier: 1
+  rest: 0
   voice: note_bell
+  answer: note_flute
+  scale: [0, 2, 4, 5, 7, 9, 11]
   beat: [0.55, 0.7]
   chords: [0, 9, 5, 7]
+  arp: note_kalimba
+  arp_chance: 0.4
+  second: note_kalimba
+  second_chance: 0.25
+  modulate: 0.2
+  motifs:
+    # video «Holidays», the lanterns' lullaby
+    - "major | 4:1 5:1 7:2 5:1 4:1 2:2"
+    # video «Cozy home», the bells' waltz
+    - "3/4 major | 4:1 5:.5 4:.5 2:1 5:1 7:2"
 - id: place
   title: "[music.themes.place]"
+  tier: 1
+  rest: 0
+  voice: pipe_note
+  answer: note_flute
+  scale: [0, 2, 4, 5, 7, 9, 11]
   beat: [0.5, 0.65]
   chords: [0, 5, 9, 7]
+  strum: gusli_note
+  strum_chance: 0.5
+  drum: 0.3
+  motifs:
+    # video «Farm», the sunflower tune
+    - "major | 4:.5 4:.5 5:.5 4:.5 2:1 0:1 1:.5 2:.5 3:.5 4:.5 5:1.5 4:.5"
+    # video «Holidays», the kite
+    - "major | 0:.5 2:.5 4:.5 7:1.5 4:1 5:.5 7:.5 9:.5 11:1.5 12:1"
 - id: day
   title: "[music.themes.day]"
+  tier: 1
+  rest: 0
+  voice: pipe_note
+  answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
   beat: [0.55, 0.75]
   chords: [0, 7, 9, 5]
+  meters: ["4/4", "3/4"]
+  strum: gusli_note
+  strum_chance: 0.6
+  arp: note_kalimba
+  arp_chance: 0.4
+  second: note_flute
+  second_chance: 0.3
+  drum: 0.5
+  modulate: 0.25
+  motifs:
+    # video «Together», the band's tune
+    - "major | 0:.5 2:.5 4:.5 2:.5 5:1 4:1 3:.25 5:.25 4:.25 2:.25 3:.25 5:.25 4:.25 2:.25 1:.5 3:.5 4:1"
+    # video «Together», the march
+    - "major | 4:.5 4:.25 4:.25 7:1 4:.5 4:.25 4:.25 7:1 9:.5 7:.5 8:.5 6:.5 7:2"
+    # video «Farm», the sunflower tune
+    - "major | 4:.5 4:.5 5:.5 4:.5 2:1 0:1 1:.5 2:.5 3:.5 4:.5 5:1.5 4:.5"
+    # video «Holidays», the banner's march
+    - "major | 4:.75 4:.25 7:1 9:.75 7:.25 4:1 5:.5 4:.5 2:.5 4:.5 0:2"
 - id: night
   title: "[music.themes.night]"
-  scale: [0, 3, 5, 7, 10]
+  tier: 1
+  rest: 0
+  scale: [0, 2, 3, 5, 7, 8, 10]
   voice: note_bell
+  answer: note_kalimba
   beat: [0.8, 1.0]
   chords: [0, 5, 8, 7]
+  meters: ["4/4", "3/4"]
+  arp: note_kalimba
+  arp_chance: 0.5
+  motifs:
+    # video «Nature», the woods' flute
+    - "minor | 4:.75 3:.25 2:.5 1:.5 0:1 -1:1 0:.5 1:.5 2:.5 0:.5 -1:1 -:1"
 - id: fire
   title: "[music.themes.fire]"
-  scale: [0, 3, 5, 7, 10]
+  tier: 0
+  rest: 10
+  scale: [0, 2, 3, 5, 7, 8, 10]
   beat: [0.7, 0.9]
   chords: [0, 8, 3, 10]
   answer: note_flute
-  motif: "2:1 3:.5 4:.5 3:2 -:1 2:1 1:1 0:1"
+  strum: gusli_note
+  strum_chance: 0.6
+  drum: 0.25
+  drum_level: 0.3
+  second: note_flute
+  second_chance: 0.2
+  motifs:
+    - "minor_pentatonic | 2:1 3:.5 4:.5 3:2 -:1 2:1 1:1 0:1"
+    # video «By the water», the bottle's little adventure
+    - "6/8 minor | 0:2 1:1 2:3 1:2 0:1 -3:3"
 - id: stars
   title: "[music.themes.stars]"
+  tier: 1
+  rest: 20
   voice: note_kalimba
   beat: [0.85, 1.05]
   chords: [0, 9, 5, 0]
   bass: ""
   sparkle: note_bell
   sparkle_chance: 0.12
-  motif: "4:1.5 3:.5 2:2 -:1 4:1 5:2"
+  arp: note_kalimba
+  arp_chance: 0.35
+  motifs:
+    - "pentatonic | 4:1.5 3:.5 2:2 -:1 4:1 5:2"
+    # video «Holidays», the lanterns' lullaby
+    - "major | 4:1 5:1 7:2 5:1 4:1 2:2"
 - id: first_snow
   title: "[music.themes.first_snow]"
+  tier: 0
+  rest: 0
   voice: note_bell
   answer: note_kalimba
   beat: [0.75, 0.95]
@@ -52,16 +145,29 @@
   bass: ""
   sparkle: note_kalimba
   sparkle_chance: 0.15
-  motif: "5:1 4:1 2:1 4:1 3:2 -:2"
+  arp: note_kalimba
+  arp_chance: 0.3
+  motifs:
+    - "pentatonic | 5:1 4:1 2:1 4:1 3:2 -:2"
+    # video «Holidays», the spruce wreath's carol
+    - "major | 7:1 6:.5 5:.5 4:1 7:1 5:.5 6:.5 7:.5 9:.5 8:2"
 - id: after_storm
   title: "[music.themes.after_storm]"
+  tier: 1
+  rest: 20
   voice: note_flute
   beat: [0.6, 0.75]
   chords: [5, 7, 9, 0]
   choir: 0.5
-  motif: "0:1 1:1 2:1 4:1 3:1.5 2:.5 4:2"
+  second: note_kalimba
+  second_chance: 0.3
+  strum: gusli_note
+  strum_chance: 0.3
+  motif: "pentatonic | 0:1 1:1 2:1 4:1 3:1.5 2:.5 4:2"
 - id: cave
   title: "[music.themes.cave]"
+  tier: 1
+  rest: 20
   scale: [0, 1, 5, 7, 8]
   voice: note_kalimba
   beat: [0.9, 1.2]
@@ -74,32 +180,76 @@
   motif: "2:1 -:1.5 4:.5 3:2 -:3"
 - id: home
   title: "[music.themes.home]"
-  answer: note_flute
-  beat: [0.55, 0.7]
-  chords: [0, 7, 9, 5]
-  motif: "0:.5 1:.5 2:1 4:1 2:1 3:1 1:1 2:2"
-- id: spring
-  title: "[music.themes.spring]"
+  tier: 0
+  rest: 15
   voice: note_flute
   answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.55, 0.7]
+  chords: [0, 7, 9, 5]
+  strum: gusli_note
+  strum_chance: 0.8
+  second: note_kalimba
+  second_chance: 0.25
+  modulate: 0.3
+  motifs:
+    - "pentatonic | 0:.5 1:.5 2:1 4:1 2:1 3:1 1:1 2:2"
+    # video «Cozy home», the waltz
+    - "3/4 major | 4:1 5:.5 4:.5 2:1 3:1 5:1 7:1"
+    - "3/4 major | 9:1.5 8:.5 7:1 5:1.5 4:.5 5:1"
+- id: spring
+  title: "[music.themes.spring]"
+  tier: 0
+  rest: 0
+  voice: note_flute
+  answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
   beat: [0.5, 0.62]
   chords: [0, 5, 7, 0]
-  motif: "2:.5 3:.5 4:1 5:1 4:.5 3:.5 2:1 -:1 4:2"
+  arp: note_kalimba
+  arp_chance: 0.4
+  second: note_kalimba
+  second_chance: 0.3
+  motifs:
+    - "pentatonic | 2:.5 3:.5 4:1 5:1 4:.5 3:.5 2:1 -:1 4:2"
+    # video «Farm», the sunflower tune
+    - "major | 4:.5 4:.5 5:.5 4:.5 2:1 0:1 1:.5 2:.5 3:.5 4:.5 5:1.5 4:.5"
 - id: summer
   title: "[music.themes.summer]"
+  tier: 0
+  rest: 0
   voice: note_kalimba
+  answer: pipe_note
+  scale: [0, 2, 4, 5, 7, 9, 11]
   beat: [0.55, 0.7]
   chords: [0, 9, 5, 7]
-  motif: "4:1 4:.5 5:.5 4:1 2:1 3:1 1:1 2:2"
+  strum: gusli_note
+  strum_chance: 0.4
+  drum: 0.3
+  motifs:
+    - "pentatonic | 4:1 4:.5 5:.5 4:1 2:1 3:1 1:1 2:2"
+    # video «Holidays», the kite
+    - "major | 0:.5 2:.5 4:.5 7:1.5 4:1 5:.5 7:.5 9:.5 11:1.5 12:1"
 - id: autumn
   title: "[music.themes.autumn]"
-  scale: [0, 3, 5, 7, 10]
+  tier: 0
+  rest: 0
+  scale: [0, 2, 3, 5, 7, 8, 10]
   voice: note_flute
+  answer: note_kalimba
   beat: [0.75, 0.9]
   chords: [0, 8, 5, 7]
-  motif: "4:1.5 3:.5 2:1 1:1 2:1.5 1:.5 0:2"
+  meters: ["3/4", "4/4"]
+  strum: gusli_note
+  strum_chance: 0.4
+  motifs:
+    - "minor_pentatonic | 4:1.5 3:.5 2:1 1:1 2:1.5 1:.5 0:2"
+    # video «Nature», the woods' flute
+    - "minor | 4:.75 3:.25 2:.5 1:.5 0:1 -1:1 0:.5 1:.5 2:.5 0:.5 -1:1 -:1"
 - id: winter
   title: "[music.themes.winter]"
+  tier: 0
+  rest: 0
   scale: [0, 3, 5, 7, 10]
   voice: note_bell
   beat: [0.9, 1.1]
@@ -108,27 +258,263 @@
   choir: 0.5
   sparkle: note_kalimba
   sparkle_chance: 0.06
+  arp: note_kalimba
+  arp_chance: 0.3
   motif: "4:2 3:1 2:1 -:1 3:1 1:2"
 - id: summit
   title: "[music.themes.summit]"
+  tier: 0
+  rest: 20
   voice: note_flute
+  answer: pipe_note
   beat: [0.85, 1.0]
   chords: [0, 5, 7, 5]
   choir: 1.0
-  motif: "0:1 4:1 5:2 4:1 6:1 5:2"
+  second: note_kalimba
+  second_chance: 0.3
+  motifs:
+    - "pentatonic | 0:1 4:1 5:2 4:1 6:1 5:2"
+    # video «By the water», the trophy's fanfare
+    - "6/8 major | 4:3 5:1 4:2 7:6"
 - id: boat
   title: "[music.themes.boat]"
+  tier: 1
+  rest: 15
   voice: note_kalimba
   answer: note_flute
+  scale: [0, 2, 4, 5, 7, 9, 11]
   beat: [0.65, 0.8]
   chords: [0, 9, 5, 7]
-  motif: "2:1.5 3:.5 2:1 1:1 2:1.5 4:.5 3:2"
+  strum: gusli_note
+  strum_chance: 0.5
+  drum: 0.3
+  drum_level: 0.3
+  motifs:
+    - "pentatonic | 2:1.5 3:.5 2:1 1:1 2:1.5 4:.5 3:2"
+    # video «By the water», the waves
+    - "6/8 major | 4:3 5:1 4:2 2:3 0:3"
+    - "6/8 major | 4:3 5:1 4:2 7:6"
 - id: sleep
   title: "[music.themes.sleep]"
+  tier: 0
+  rest: 10
   voice: note_bell
   beat: [0.8, 0.9]
   chords: [0, 5, 7, 0]
   bass: ""
   phrases: [3, 3]
   ritard: 1.1
-  motif: "4:1 2:1 3:1 1:1 2:1.5 1:.5 0:2"
+  arp: note_kalimba
+  arp_chance: 0.3
+  motifs:
+    - "pentatonic | 4:1 2:1 3:1 1:1 2:1.5 1:.5 0:2"
+    # video «Holidays», the lanterns' lullaby
+    - "major | 4:1 5:1 7:2 5:1 4:1 2:2"
+# The moments added with the video scores (2026-12-19).
+- id: aurora
+  title: "[music.themes.aurora]"
+  tier: 0
+  rest: 30
+  scale: [0, 2, 3, 5, 7, 9, 10]
+  voice: note_bell
+  answer: note_flute
+  beat: [0.9, 1.1]
+  chords: [0, 5, 3, 7]
+  bass: ""
+  choir: 0.8
+  sparkle: note_kalimba
+  sparkle_chance: 0.12
+  arp: note_kalimba
+  arp_chance: 0.4
+  motifs:
+    # video «Nature», the northern lights
+    - "dorian | 4:2 6:2 7:2 5:2"
+    - "dorian | 2:1 4:1 7:2 6:1 4:1 5:2"
+- id: rainbow
+  title: "[music.themes.rainbow]"
+  tier: 1
+  rest: 20
+  voice: note_kalimba
+  answer: note_bell
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.5, 0.62]
+  chords: [0, 5, 9, 7]
+  arp: note_kalimba
+  arp_chance: 0.5
+  second: note_bell
+  second_chance: 0.3
+  motifs:
+    # video «Holidays», the kite
+    - "major | 0:.5 2:.5 4:.5 7:1.5 4:1 5:.5 7:.5 9:.5 11:1.5 12:1"
+- id: rain
+  title: "[music.themes.rain]"
+  tier: 1
+  rest: 20
+  scale: [0, 3, 5, 7, 10]
+  voice: note_kalimba
+  answer: note_bell
+  beat: [0.8, 1.0]
+  chords: [0, 8, 5, 7]
+  rests: 0.35
+  echo: [0.3, 0.25]
+  arp: note_kalimba
+  arp_chance: 0.3
+  motifs:
+    - "minor | 4:1 3:.5 2:.5 1:1 0:1 2:1 1:.5 0:.5 -1:2"
+    - "3/4 minor | 2:1 4:1 3:.5 2:.5 1:2 -:1"
+- id: sunset
+  title: "[music.themes.sunset]"
+  tier: 1
+  rest: 0
+  voice: note_flute
+  answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.6, 0.75]
+  chords: [0, 9, 5, 7]
+  strum: gusli_note
+  strum_chance: 0.7
+  second: note_kalimba
+  second_chance: 0.3
+  motifs:
+    # video «Nature», the falling leaves, the sun going down
+    - "major | 7:.5 6:.5 5:.5 4:.5 3:.5 2:.5 1:.5 0:.5 4:.5 3:.5 2:.5 1:.5 0:1 -1:1"
+    - "3/4 major | 4:1.5 3:.5 2:1 1:1.5 2:.5 0:1"
+- id: together
+  title: "[music.themes.together]"
+  tier: 1
+  rest: 20
+  voice: pipe_note
+  answer: note_flute
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.5, 0.65]
+  chords: [0, 5, 0, 7]
+  strum: gusli_note
+  strum_chance: 0.7
+  second: note_flute
+  second_chance: 0.5
+  drum: 0.8
+  modulate: 0.3
+  motifs:
+    # video «Together», the band's tune and the march
+    - "major | 0:.5 2:.5 4:.5 2:.5 5:1 4:1 3:.25 5:.25 4:.25 2:.25 3:.25 5:.25 4:.25 2:.25 1:.5 3:.5 4:1"
+    - "major | 4:.5 4:.25 4:.25 7:1 4:.5 4:.25 4:.25 7:1 9:.5 7:.5 8:.5 6:.5 7:2"
+- id: fishing
+  title: "[music.themes.fishing]"
+  tier: 1
+  rest: 15
+  voice: note_kalimba
+  answer: note_flute
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.7, 0.85]
+  chords: [0, 9, 5, 7]
+  rests: 0.3
+  strum: gusli_note
+  strum_chance: 0.3
+  motifs:
+    # video «By the water», the pond's ripples
+    - "6/8 major | 7:1 9:1 11:2 9:2 5:1 7:1 9:2 7:2"
+    - "6/8 major | 4:3 5:1 4:2 2:3 0:3"
+- id: skate
+  title: "[music.themes.skate]"
+  tier: 2
+  rest: 15
+  voice: note_flute
+  answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.6, 0.75]
+  chords: [0, 5, 7, 0]
+  bass: note_pluck
+  arp: note_kalimba
+  arp_chance: 0.5
+  sparkle: note_bell
+  sparkle_chance: 0.08
+  motifs:
+    # video «By the water», gliding on the ice
+    - "6/8 major | 0:1 1:1 2:1 3:1 4:1 5:1 6:3 5:3"
+    - "6/8 major | 7:1 6:1 5:1 4:1 3:1 2:1 1:3 0:3"
+- id: swim
+  title: "[music.themes.swim]"
+  tier: 2
+  rest: 15
+  voice: note_kalimba
+  answer: note_flute
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.7, 0.85]
+  chords: [0, 5, 9, 7]
+  bass: ""
+  arp: note_kalimba
+  arp_chance: 0.4
+  echo: [0.35, 0.25]
+  motifs:
+    - "6/8 major | 2:3 4:3 5:2 4:1 2:3"
+- id: road
+  title: "[music.themes.road]"
+  tier: 2
+  rest: 20
+  voice: pipe_note
+  answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.5, 0.6]
+  chords: [0, 5, 7, 0]
+  strum: gusli_note
+  strum_chance: 0.5
+  second: note_flute
+  second_chance: 0.3
+  drum: 0.9
+  modulate: 0.2
+  motifs:
+    # video «Holidays», the banner's march; video «Together», the march
+    - "major | 4:.75 4:.25 7:1 9:.75 7:.25 4:1 5:.5 4:.5 2:.5 4:.5 0:2"
+    - "major | 4:.5 4:.25 4:.25 7:1 4:.5 4:.25 4:.25 7:1 9:.5 7:.5 8:.5 6:.5 7:2"
+- id: shore
+  title: "[music.themes.shore]"
+  tier: 2
+  rest: 20
+  voice: note_flute
+  answer: note_kalimba
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.65, 0.8]
+  chords: [0, 9, 5, 7]
+  strum: gusli_note
+  strum_chance: 0.5
+  drum: 0.3
+  drum_level: 0.25
+  motifs:
+    # video «By the water», the waves
+    - "6/8 major | 4:3 5:1 4:2 2:3 0:3"
+    - "6/8 minor | 0:2 1:1 2:3 1:2 0:1 -3:3"
+- id: forest
+  title: "[music.themes.forest]"
+  tier: 2
+  rest: 20
+  scale: [0, 2, 3, 5, 7, 9, 10]
+  voice: note_flute
+  answer: note_kalimba
+  beat: [0.65, 0.8]
+  chords: [0, 5, 10, 7]
+  meters: ["4/4", "3/4"]
+  strum: gusli_note
+  strum_chance: 0.3
+  arp: note_kalimba
+  arp_chance: 0.3
+  motifs:
+    # video «Nature», the woods' flute
+    - "dorian | 0:1 2:1 1:.5 0:.5 -1:1 -:1 2:.5 3:.5 4:2"
+    - "minor | 4:.75 3:.25 2:.5 1:.5 0:1 -1:1 0:.5 1:.5 2:.5 0:.5 -1:1 -:1"
+- id: work
+  title: "[music.themes.work]"
+  tier: 2
+  rest: 15
+  voice: note_pluck
+  answer: pipe_note
+  scale: [0, 2, 4, 5, 7, 9, 11]
+  beat: [0.5, 0.62]
+  chords: [0, 5, 7, 0]
+  strum: gusli_note
+  strum_chance: 0.5
+  drum: 0.7
+  drum_level: 0.3
+  motifs:
+    # video «Farm», the sunflower tune and the bees
+    - "major | 4:.5 4:.5 5:.5 4:.5 2:1 0:1 1:.5 2:.5 3:.5 4:.5 5:1.5 4:.5"
+    - "major | 7:.25 8:.25 9:.25 8:.25 7:.25 8:.25 9:.25 10:.25 9:.25 8:.25 9:.25 10:.25 11:.5 9:.5 10:.25 9:.25 8:.25 9:.25 8:.25 7:.25 8:.25 7:.25 6:.25 7:.25 5:.25 6:.25 4:1"
