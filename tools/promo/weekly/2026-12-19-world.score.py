@@ -1,9 +1,9 @@
-# Composes tools/promo/weekly/2026-12-19-world.score.yaml: a section a scene (12 steps, 2.7 s), the map's 32.
+# Composes tools/promo/weekly/2026-12-19-world.score.yaml: a section a scene (12 steps, 2.7 s), the map's 40.
 # python3 tools/promo/weekly/2026-12-19-world.score.py tools/promo/weekly/2026-12-19-world.score.yaml
 import sys
 S = 12
 SCENES = ["tundra", "taiga", "swamp", "birch", "glacier", "alpine", "lake", "crystal", "cliffs", "maple", "rapids", "canyon", "beach", "desert", "savanna", "volcano", "jungle", "reef"]
-LAST = 32
+LAST = 40
 CH = {"I": [0, 2, 4], "IV": [3, 5, 7], "V": [4, 6, 8], "vi": [5, 7, 9], "ii": [1, 3, 5], "iii": [2, 4, 6]}
 A = "2:2 4:2 7:2 6:3 5:1 4:2"
 B = "7:2 6:2 4:2 5:4 -:2"
@@ -74,14 +74,14 @@ for i, n in enumerate(SCENES):
         put("gusli", i, arp(p, 0))
 # The map: the theme whole, with all the voices, a chord to close.
 m = len(SCENES)
-put("flute", m, A + " " + C + " 7:8")
-put("pipe", m, "-:12 " + C + " 7:8")
-put("pluck", m, waltz(["I", "V"]) + " " + waltz(["IV", "I"]) + " 0:8")
-put("choir", m, "0+2+4:6 4+6+8:6 3+5+7:6 0+2+4:6 0+2+4:8")
-put("kalimba", m, arp(["I", "V"]) + " " + arp(["IV", "I"]) + " 14?:8")
-put("boom", m, "-7:12 -7:12 -7!:8")
-put("pad", m, "0:6 4:6 3:6 0:6 0:8")
-put("bell", m, "-:24 14:8")
+put("flute", m, A + " " + C + " 7:16")
+put("pipe", m, "-:12 " + C + " 7:16")
+put("pluck", m, waltz(["I", "V"]) + " " + waltz(["IV", "I"]) + " 0:16")
+put("choir", m, "0+2+4:6 4+6+8:6 3+5+7:6 0+2+4:6 0+2+4:16")
+put("kalimba", m, arp(["I", "V"]) + " " + arp(["IV", "I"]) + " 14?:16")
+put("boom", m, "-7:12 -7:12 -7!:16")
+put("pad", m, "0:6 4:6 3:6 0:6 0:16")
+put("bell", m, "-:24 14:16")
 
 SOUND = {"flute": ("note_flute", {}), "flute_low": ("note_flute", {"octave": -1}), "pipe": ("pipe_note", {}),
          "bell": ("note_bell", {}), "choir": ("note_choir", {}), "gusli": ("gusli_note", {}), "kalimba": ("note_kalimba", {}),
