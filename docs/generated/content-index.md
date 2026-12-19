@@ -27,7 +27,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
-| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 84 | ok |
+| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 83 | ok |
 | `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 84 | ok |
 | `core:grave` | Cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_stone_cross` | Stone cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
@@ -117,7 +117,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 14 | ok |
 | `resources:snow` | Snow | Blocks | A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin. | `resources/snow` | 0. Survival without tools | 1 / 3 | ok |
-| `resources:ice` | Ice | Blocks | Melt it in a clay pot on a campfire to fill a waterskin. | `resources/snow` | 1. Primitive tools | 1 / 2 | ok |
+| `resources:ice` | Ice | Blocks |  | `resources/snow` | 1. Primitive tools | 1 / 1 | ok |
 | `resources:dirt` | Land | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 13 | ok |
 | `resources:sand` | Sand | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 4 | ok |
 | `resources:clay` | Clay | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 15 | ok |
@@ -386,7 +386,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:canvas_mini_tall` | Narrow canvas | Decor | A narrow canvas two cells tall. Hang it on a wall and paint a picture 8 by 16 points with dyes. | `tools/paintings` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:potters_wheel` | Potter's wheel | Stations |  | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
 | `tools:raw_pot` | Raw pot | Materials | A pot shaped of clay. It still has to be fired in a kiln. | `tools/potters_wheel` | 1. Primitive tools | 0 / 4 | ok |
-| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 66 | ok |
+| `tools:pot` | Clay pot | Materials | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 65 | ok |
 | `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
 | `materials:raw_crucible` | Raw crucible | Materials | A thick-walled bowl of clay with sand. It still has to be fired in a kiln. | `materials/bronze` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:crucible` | Crucible | Materials | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 3 | ok |
@@ -500,8 +500,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:straw_dummy` | Straw dummy | Furniture | A sack stuffed with straw on a post. Strike it with a weapon or your fists to learn Hunting, up to level 4. | `tools/training` | 1. Primitive tools | 0 / 1 | warnings: 1 |
 | `tools:watering_can` | Watering can | Materials | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:watering_can_full` | Watering can with water | Tools | Waters the beds. The water lasts for ten cells. | `tools/watering_can` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 50 | ok |
-| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 51 | ok |
+| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 49 | ok |
+| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 50 | ok |
 | `tools:waterskin_sea` | Waterskin with sea water | Materials | Salty, not for drinking. Boil it on a campfire: right in the waterskin half boils off, in a clay pot little. | `tools/waterskin` | 2. Wood, bone and leather | 1 / 3 | ok |
 | `animals:clam` | Clam | Food | A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
 | `animals:mussel` | Pearl mussel | Food | A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
@@ -610,7 +610,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 450)
+## Recipes (`recipes`, 449)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -1050,7 +1050,6 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:boiled_crayfish` | Boiled crayfish | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 6 / 0 | ok |
 | `tools:crayfish_soup` | Crayfish soup | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 7 / 0 | ok |
 | `tools:waterskin_full_from_snow` | Melt snow in a pot | Materials |  | `tools/snow_water` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `tools:waterskin_full_from_ice` | Melt ice in a pot | Materials |  | `tools/snow_water` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:well` | Well | Stations |  | `tools/well` | 1. Primitive tools | 6 / 0 | ok |
 | `tools:bucket` | Bucket | Materials |  | `tools/well` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:wind_chime` | Wind chime | Decor |  | `tools/wind_chime` | 3. Pottery and early metalworking | 5 / 0 | ok |
@@ -1454,7 +1453,7 @@ Eat berries, mushrooms, fish and meat: the card of a food shows how much it fill
 | `core:thirst` | Water |  | Water is the bar under the mug, 100 at most. It drops by 70 a game day, half as fast again while you are hot.
 Below 25 you are thirsty: stamina fills only to 60, comes back half as fast, and wounds do not heal. At zero you lose 120 health a game day, faster than from hunger.
 Drink at a river or a lake, or carry water in a waterskin or a bucket.
-In deep winter, when all the water is ice, drink at a hole cut in it, or melt snow (6) or ice (3) in a clay pot on a campfire into an empty waterskin. A handful of snow quenches a little but chills you. | `core` | 0 / 0 | ok |
+In deep winter, when all the water is ice, drink at a hole cut in it, or melt snow (6) in a clay pot on a campfire into an empty waterskin. A handful of snow quenches a little but chills you. | `core` | 0 / 0 | ok |
 | `core:cold` | Warmth |  | Warmth is the bar under the thermometer: 50 is comfortable. It moves towards what the air feels like: from 12 to 26 °C is comfortable, night, winter and wet clothes make it colder.
 Below 30 you are cold: stamina fills only to 60 and wounds do not heal. Below 12 you freeze and lose 50 health a game day. Over 80 you are hot: stamina fills only to 75 and thirst comes half as fast again.
 Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. | `core` | 0 / 0 | ok |

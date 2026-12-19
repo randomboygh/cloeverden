@@ -8,7 +8,6 @@
 "[resources.items.snow]": "Снег"
 "[resources.items.snow.about]": "Горсть немного утоляет жажду, но остужает тело. Растопи в глиняном горшке на костре, чтобы наполнить бурдюк."
 "[resources.items.ice]": "Лёд"
-"[resources.items.ice.about]": "Растопи в глиняном горшке на костре, чтобы наполнить бурдюк."
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Снег"

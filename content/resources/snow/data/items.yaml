@@ -11,7 +11,6 @@
 # Ice in the bag: placed as an ice cell.
 - id: ice
   title: "[resources.items.ice]"
-  description: "[resources.items.ice.about]"
   weight: 1.0
   stack: 20
   place: ice

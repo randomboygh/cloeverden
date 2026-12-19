@@ -99,7 +99,7 @@ func _test_drinking() -> void:
 
 ## Once all the water is ice it is not drunk or filled at, in front or by a tap, only
 ## told; a hole in the ice is drunk at; while the water still freezes, ice by open water is
-## drunk at (winter queue 2д item 3, the user's picks «3Б 4Б» 2026-12-19). Snow or ice melts
+## drunk at (winter queue 2д item 3, the user's picks «3Б 4Б» 2026-12-19). Snow melts
 ## into an empty waterskin in a pot on a campfire; a handful of snow quenches a little and
 ## cools the body.
 func _test_frozen_water() -> void:
@@ -133,12 +133,10 @@ func _test_frozen_water() -> void:
 	who.vitals.water = 30.0
 	actions.dig_at(who, Vector3i(10, 1, 11), Vector3i.UP)
 	_check(who.vitals.water > 30.0 and not actions.frozen_ahead(who), "while the water still freezes, the ice by the shore is drunk at")
-	for id: String in ["tools:waterskin_full_from_snow", "tools:waterskin_full_from_ice"]:
-		var r := Crafting.get_recipe(id)
-		_check(r.makes == "tools:waterskin_full" and r.needs.has("tools:waterskin") and r.keeps.has("tools:pot") and r.at == "core:campfire"
-			and Crafting.water_out(r, [["tools:waterskin", 1, 0, 2]]) == Items.holds("tools:waterskin_full"), "%s melts into a full waterskin in a pot on a campfire" % id)
-	_check(Crafting.get_recipe("tools:waterskin_full_from_snow").needs["resources:snow"] == 6
-		and Crafting.get_recipe("tools:waterskin_full_from_ice").needs["resources:ice"] == 3, "six snow or three ice to a waterskin")
+	var r := Crafting.get_recipe("tools:waterskin_full_from_snow")
+	_check(r.makes == "tools:waterskin_full" and r.needs.has("tools:waterskin") and r.needs["resources:snow"] == 6 and r.keeps.has("tools:pot")
+		and r.at == "core:campfire" and Crafting.water_out(r, [["tools:waterskin", 1, 0, 2]]) == Items.holds("tools:waterskin_full"),
+		"six snow melt into a full waterskin in a pot on a campfire")
 	who.vitals.water = 30.0
 	who.vitals.warmth = Vitals.COMFORT
 	who.inventory.slots.fill(null)
