@@ -165,6 +165,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "bone needle"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "crucible"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "clay pot"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "pickaxe"
 
@@ -616,7 +622,6 @@
 "[by_hand]": "By hand"
 "[s_too_far]": "%s: too far"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: not used up"
 "[no_n2]": "no"
 "[by_hand_without_a_station]": "By hand, without a station"
 "[wear_per_item]": ": wear %d per item"
@@ -625,7 +630,6 @@
 "[without_the_skill_s]": " (without the skill %d s)"
 "[byproduct]": "Byproduct: %s ×%d%s"
 "[chance]": ", chance %d%%"
-"[not_used_up_n2]": "Not used up"
 "[with]": "With"
 "[time]": "Time"
 "[product]": "Product"
@@ -1706,8 +1710,6 @@
 "[field.recipes.also.about]": "By-products with chances"
 "[field.recipes.needs]": "Needs"
 "[field.recipes.needs.about]": "Items used up"
-"[field.recipes.keeps]": "Keeps"
-"[field.recipes.keeps.about]": "Items needed in the bag, not used up"
 "[field.recipes.boils_off]": "Boils off"
 "[field.recipes.boils_off.about]": "Share of the vessel water lost while boiling"
 "[field.recipes.at]": "Station"

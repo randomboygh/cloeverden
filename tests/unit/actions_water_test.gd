@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 func run() -> void:
 	_test_water_holds()
+	_test_dug_water_kind()
 	_test_drinking()
 	_test_sea_water()
 	_test_frozen_water()
@@ -14,6 +15,32 @@ func run() -> void:
 	_test_drip_barrel_pour()
 	_test_fireflies()
 	_test_gold_pan()
+
+
+## Water a pit or trench is flooded with takes the kind of the water it joins: the sea's is
+## salty, a lake's or a river's fresh, a pond poured alone fresh.
+func _test_dug_water_kind() -> void:
+	var w := WorldData.new(40, Vector2i(48, 24))
+	for z in 24:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_cell(x, 2, z, Mat.DIRT)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	# A natural water cell: the generator's bits set after set_cell cleared them.
+	for spec: Array in [[4, 5, WorldData.WILD | WorldData.SEA_WATER], [30, 5, WorldData.WILD | WorldData.RIVER_WATER]]:
+		var x: int = spec[0]
+		w.set_cell(x, 2, 5, Mat.WATER)
+		var ch = w.chunk_at(x, 5)
+		ch.natural[(2 << WorldData.LAYER_SHIFT) | ((5 & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] = spec[2]
+	for x in [5, 6, 31, 32]:
+		w.set_cell(x, 2, 5, Mat.WATER)
+	w.set_cell(15, 2, 15, Mat.WATER)
+	var at := func(x: int, z: int) -> Vector3:
+		return Vector3(x + 0.5, 3.0, z + 0.5) * WorldData.CELL
+	_check(not actions.fresh_water(at.call(6, 5)), "a ditch dug from the sea is salty")
+	_check(actions.fresh_water(at.call(32, 5)), "a ditch dug from a river or a lake is fresh")
+	_check(actions.fresh_water(at.call(15, 15)), "a pond poured alone is fresh")
 
 
 ## Stairs (a thing of one cell with `steps`) are set down in the cell in front, turned
@@ -134,7 +161,7 @@ func _test_frozen_water() -> void:
 	actions.dig_at(who, Vector3i(10, 1, 11), Vector3i.UP)
 	_check(who.vitals.water > 30.0 and not actions.frozen_ahead(who), "while the water still freezes, the ice by the shore is drunk at")
 	var r := Crafting.get_recipe("tools:waterskin_full_from_snow")
-	_check(r.makes == "tools:waterskin_full" and r.needs.has("tools:waterskin") and r.needs["resources:snow"] == 6 and r.keeps.has("tools:pot")
+	_check(r.makes == "tools:waterskin_full" and r.needs.has("tools:waterskin") and r.needs["resources:snow"] == 6 and r.tools.has("pot")
 		and r.at == "core:campfire" and Crafting.water_out(r, [["tools:waterskin", 1, 0, 2]]) == Items.holds("tools:waterskin_full"),
 		"six snow melt into a full waterskin in a pot on a campfire")
 	who.vitals.water = 30.0
@@ -235,8 +262,8 @@ func _test_sea_water() -> void:
 	_check(who.inventory.count("tools:watering_can") == 1 and who.inventory.count("tools:watering_can_full") == 0, "a watering can is not filled at the sea")
 	var boil := Crafting.get_recipe("tools:waterskin_full_from_waterskin_sea")
 	var in_pot := Crafting.get_recipe("tools:waterskin_full_from_pot")
-	_check(boil.makes == "tools:waterskin_full" and boil.needs.has("tools:waterskin_sea") and boil.keeps.is_empty() and boil.at == "core:campfire"
-		and in_pot.keeps.has("tools:pot") and in_pot.boils_off < boil.boils_off, "sea water is boiled into fresh at a campfire, less of it lost in a pot")
+	_check(boil.makes == "tools:waterskin_full" and boil.needs.has("tools:waterskin_sea") and boil.tools.is_empty() and boil.at == "core:campfire"
+		and in_pot.tools == ["pot"] and not in_pot.needs.has("tools:pot") and in_pot.boils_off < boil.boils_off, "sea water is boiled into fresh at a campfire, less of it lost in a pot")
 	var full := Items.holds("tools:waterskin_sea")
 	_check(Crafting.water_out(boil, [["tools:waterskin_sea", 1, 0, 2]]) == roundi(full * (1.0 - boil.boils_off))
 		and Crafting.water_out(in_pot, [["tools:waterskin_sea", 1, 0, 2]]) == roundi(full * (1.0 - in_pot.boils_off))

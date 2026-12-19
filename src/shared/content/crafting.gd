@@ -2,10 +2,10 @@ extends RefCounted
 ## Recipes: what is made by hand, at a workbench, in a kiln, read from
 ## `content/*/data/recipes.yaml` (see Content; plan/design/crafting.md). A recipe makes
 ## `count` of item `makes`, and its by-products `also` each by its chance (see outputs),
-## from the items of `needs`, used up, in `time` seconds, with the items of `keeps` in the
-## bag, not used up, by hand or at the station `at` (an item with a `prop` that stores
-## nothing, placed in the world; one that `serves` it does too), with a tool of each class
-## of `tools` in the bag. A recipe is known once every item it needs has been in the bag
+## from the items of `needs`, used up, in `time` seconds, by hand or at the station `at`
+## (an item with a `prop` that stores nothing, placed in the world; one that `serves` it
+## does too), with a tool of each class of `tools` in the bag, not used up (a vessel such
+## as the clay pot or the crucible is a tool of its own class that never wears). A recipe is known once every item it needs has been in the bag
 ## and the skill of its work has reached its `level` (decision 202; see Knowledge), unless
 ## no item of the world is a tool it asks for (`possible`).
 ## Shared, so the server can check the same rules.
@@ -103,15 +103,11 @@ static func is_known(r: Dictionary, seen: Dictionary, skills = null) -> bool:
 	return true
 
 
-## What bag `inv` lacks for recipe `r`, of what it uses up and what it keeps: item id ->
-## how many more.
+## What bag `inv` lacks for recipe `r`, of what it uses up: item id -> how many more.
 static func missing(r: Dictionary, inv) -> Dictionary:
-	var wants: Dictionary = r.needs.duplicate()
-	for id in r.keeps:
-		wants[id] = wants.get(id, 0) + r.keeps[id]
 	var out := {}
-	for id in wants:
-		var short: int = wants[id] - inv.count(id)
+	for id in r.needs:
+		var short: int = r.needs[id] - inv.count(id)
 		if short > 0:
 			out[id] = short
 	return out
@@ -165,7 +161,7 @@ static func amounts_text(amounts: Dictionary) -> String:
 	return Lang.line(", ".join(parts), values)
 
 
-## Takes the materials of recipe `r` out of bag `inv` (what it keeps stays); false (and
+## Takes the materials of recipe `r` out of bag `inv` (its tools stay); false (and
 ## nothing taken) when something is missing. With `took` (an Array) the stacks taken are
 ## noted in it as Inventory.remove notes them, with their wear and age.
 static func take(r: Dictionary, inv, took: Variant = null) -> bool:

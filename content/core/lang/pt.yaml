@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "agulha de osso"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "cadinho"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "panela de barro"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "picareta"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "À mão"
 "[s_too_far]": "%s: longe demais"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: não se gasta"
 "[no_n2]": "não"
 "[by_hand_without_a_station]": "À mão, sem estação"
 "[wear_per_item]": ": desgaste %d por item"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (sem a habilidade %d s)"
 "[byproduct]": "Subproduto: %s ×%d%s"
 "[chance]": ", chance %d%%"
-"[not_used_up_n2]": "Não se gasta"
 "[with]": "Com"
 "[time]": "Tempo"
 "[product]": "Produto"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Subprodutos com chances"
 "[field.recipes.needs]": "Precisa de"
 "[field.recipes.needs.about]": "Itens consumidos"
-"[field.recipes.keeps]": "Mantém"
-"[field.recipes.keeps.about]": "Itens necessários na bolsa, não consumidos"
 "[field.recipes.boils_off]": "Evapora"
 "[field.recipes.boils_off.about]": "Fração da água do recipiente perdida na fervura"
 "[field.recipes.at]": "Bancada"

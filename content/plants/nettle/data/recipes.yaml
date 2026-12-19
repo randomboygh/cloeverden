@@ -6,7 +6,7 @@
   skill: heal
   level: 6
   needs: {nettle_leaves: 4, animals:fat: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 6

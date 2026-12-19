@@ -1,5 +1,7 @@
 # Clothes, jewellery and dyes (character editor PR 5): handoff
 
+Status: DONE (archived 2026-12-19): clothes, jewellery, the dyes core, the dye sources and the dye vat are all in the game (the vat also dyes furniture, #1404).
+
 The user's decisions are in the library `plan/mvp.md`, stage 3, «Решения по персонажу» (the dyes plan with the
 user's picks 1А 2А 3А 4А 5А, 2026-11-21). Screenshots: library `survivium-builds/character/clothes/`.
 

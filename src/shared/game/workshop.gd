@@ -3,7 +3,7 @@ extends RefCounted
 ## (Knowledge: learned as their materials come into the bag), the queue of things being
 ## made (CraftQueue: materials are taken when a job is queued, a cancel gives them
 ## back), worked on while the job's station stands near (Placed.stations_near; by hand
-## anywhere) and its tools and what it keeps are in the bag, and what is made, with the
+## anywhere) and its tools are in the bag, and what is made, with the
 ## by-products that come (Crafting.outputs), going into the bag or, when it is full, on
 ## the ground. Also tool wear, by swings in the world and by the `wear` of a recipe made
 ## (on only with the playtest switch until the difficulty presets come: decision 105),
@@ -345,19 +345,14 @@ func _haste() -> float:
 	return (1.0 if h == null else maxf(1.0, h)) * (1.0 if crew == null else maxf(1.0, crew))
 
 
-## What job `r` waits for to be worked on, named for the window: its station, a tool of a
-## class it needs or a thing it keeps, missing; "" when nothing.
+## What job `r` waits for to be worked on, named for the window: its station or a tool of
+## a class it needs, missing; "" when nothing.
 func waits_for(r: Dictionary) -> String:
 	if r.at != "" and not stations().has(r.at):
 		return Items.title(r.at)
 	var kind := Crafting.lacks_tool(r, who.inventory)
 	if kind != "":
 		return Items.tool_title(kind)
-	if not r.keeps.is_empty():
-		var from = stock()
-		for id: String in r.keeps:
-			if from.count(id) < r.keeps[id]:
-				return Items.title(id)
 	return ""
 
 
@@ -365,7 +360,7 @@ func _can_work(r: Dictionary) -> bool:
 	return waits_for(r) == ""
 
 
-## Whether the first job waits for its station, a tool or a thing it keeps.
+## Whether the first job waits for its station or a tool.
 func waiting() -> bool:
 	return not queue.jobs.is_empty() and not _can_work(Crafting.get_recipe(queue.jobs[0].recipe))
 

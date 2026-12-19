@@ -41,7 +41,7 @@ history starts at #1077, so the exact PR is not named).
 
 | Critical | High | Medium | Low | All |
 |---|---|---|---|---|
-| 0 | 0 | 0 | 5 | 5 |
+| 0 | 0 | 0 | 8 | 8 |
 
 Statuses: «needs plan» — the fix touches what the rules say to plan first (architecture, protocol,
 saves, data formats, balance formulas); «user decision» — a choice of the owner's; «owner action» —

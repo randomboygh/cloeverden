@@ -475,10 +475,11 @@ static func _check_names() -> void:
 			bare[r.makes] = r.id
 		elif not name.begins_with(item + "_from_"):
 			warnings.append("recipes: `%s` makes `%s`: name it `%s`, or `%s_from_<what it needs>`" % [r.id, r.makes, item, item])
-		elif not (r.needs.keys() + r.keeps.keys()).any(func(n: String) -> bool: return n.get_slice(":", 1) == name.trim_prefix(item + "_from_")):
+		elif not (r.needs.keys() + r.tools).any(func(n: String) -> bool: return n.get_slice(":", 1) == name.trim_prefix(item + "_from_")):
 			warnings.append("recipes: `%s`: `%s` is not among what it needs" % [r.id, name.trim_prefix(item + "_from_")])
 	for r in records("items"):
-		if r.tool != "none" and not "_" in r.id.get_slice(":", 1):
+		# A tool that never wears (a vessel: the clay pot, the crucible) has no tiers of material.
+		if r.tool != "none" and int(r.get("durability", 0)) > 0 and not "_" in r.id.get_slice(":", 1):
 			warnings.append("items: `%s`: a tool is named `<material>_<thing>`, like `stone_axe`" % r.id)
 	for r in records("materials"):
 		if r.role == "ore" and not r.id.ends_with("_ore"):

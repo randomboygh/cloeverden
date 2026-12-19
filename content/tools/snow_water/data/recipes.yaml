@@ -8,7 +8,7 @@
   title: "[tools.recipes.waterskin_full_from_snow]"
   makes: waterskin_full
   needs: {waterskin: 1, resources:snow: 6}
-  keeps: {pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 8

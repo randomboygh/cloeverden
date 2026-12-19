@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "ago d'osso"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "crogiolo"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "pentola di terracotta"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "piccone"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "A mano"
 "[s_too_far]": "%s: troppo lontano"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: non si consuma"
 "[no_n2]": "no"
 "[by_hand_without_a_station]": "A mano, senza postazione"
 "[wear_per_item]": ": usura %d per oggetto"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (senza l'abilità %d s)"
 "[byproduct]": "Sottoprodotto: %s ×%d%s"
 "[chance]": ", probabilità %d%%"
-"[not_used_up_n2]": "Non si consuma"
 "[with]": "Con"
 "[time]": "Tempo"
 "[product]": "Prodotto"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Sottoprodotti con probabilità"
 "[field.recipes.needs]": "Richiede"
 "[field.recipes.needs.about]": "Oggetti consumati"
-"[field.recipes.keeps]": "Conserva"
-"[field.recipes.keeps.about]": "Oggetti necessari nello zaino, non consumati"
 "[field.recipes.boils_off]": "Evapora"
 "[field.recipes.boils_off.about]": "Quota dell'acqua del recipiente persa durante l'ebollizione"
 "[field.recipes.at]": "Postazione"

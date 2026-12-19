@@ -6,7 +6,7 @@
   skill: heal
   level: 2
   needs: {evening_primrose: 4}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 3

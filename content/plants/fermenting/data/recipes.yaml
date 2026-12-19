@@ -54,7 +54,7 @@
   level: 4
   count: 2
   needs: {grain: 8, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook

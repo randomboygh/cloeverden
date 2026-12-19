@@ -7,7 +7,7 @@
   makes: waterskin_full
   level: 2
   needs: {waterskin_sea: 1}
-  keeps: {pot: 1}
+  tools: [pot]
   also: [{item: resources:salt, count: 1, chance: 0.5}]
   at: core:campfire
   process: cook

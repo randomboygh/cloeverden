@@ -165,6 +165,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "костяная игла"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "тигель"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "глиняный горшок"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "кирка"
 
@@ -616,7 +622,6 @@
 "[by_hand]": "Руками"
 "[s_too_far]": "%s: далеко"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: не расходуется"
 "[no_n2]": "нет"
 "[by_hand_without_a_station]": "Руками, без станка"
 "[wear_per_item]": ": износ %d за изделие"
@@ -625,7 +630,6 @@
 "[without_the_skill_s]": " (без навыка %d с)"
 "[byproduct]": "Побочно: %s ×%d%s"
 "[chance]": ", шанс %d%%"
-"[not_used_up_n2]": "Не тратится"
 "[with]": "Чем"
 "[time]": "Время"
 "[product]": "Изделие"
@@ -1706,8 +1710,6 @@
 "[field.recipes.also.about]": "Побочные предметы с шансами"
 "[field.recipes.needs]": "Нужно"
 "[field.recipes.needs.about]": "Что тратится"
-"[field.recipes.keeps]": "Держать"
-"[field.recipes.keeps.about]": "Что должно быть в сумке, не тратится"
 "[field.recipes.boils_off]": "Выкипает"
 "[field.recipes.boils_off.about]": "Доля воды в ёмкости, теряемая при кипячении"
 "[field.recipes.at]": "Станция"

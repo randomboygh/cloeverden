@@ -7,7 +7,7 @@
   level: 3
   count: 2
   needs: {materials:charcoal: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -19,7 +19,7 @@
   level: 3
   count: 2
   needs: {evening_primrose: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -31,7 +31,7 @@
   level: 3
   count: 2
   needs: {cranberry: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -43,7 +43,7 @@
   level: 3
   count: 2
   needs: {raspberry: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -55,7 +55,7 @@
   level: 3
   count: 2
   needs: {blueberry: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -67,7 +67,7 @@
   level: 3
   count: 2
   needs: {acorn: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -79,7 +79,7 @@
   level: 3
   count: 2
   needs: {materials:chalk: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -91,7 +91,7 @@
   level: 3
   count: 2
   needs: {ash: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -103,7 +103,7 @@
   level: 3
   count: 2
   needs: {nettle_leaves: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -115,7 +115,7 @@
   level: 3
   count: 2
   needs: {materials:ochre: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -127,7 +127,7 @@
   level: 3
   count: 2
   needs: {madder_root: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -139,7 +139,7 @@
   level: 3
   count: 2
   needs: {woad_leaves: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
@@ -151,7 +151,7 @@
   level: 3
   count: 2
   needs: {materials:murex: 3, tools:waterskin_full: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook

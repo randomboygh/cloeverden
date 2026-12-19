@@ -48,7 +48,7 @@
   skill: cook
   level: 5
   needs: {blueberry: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -58,7 +58,7 @@
   skill: cook
   level: 5
   needs: {raspberry: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -68,7 +68,7 @@
   skill: cook
   level: 5
   needs: {currant: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -78,7 +78,7 @@
   skill: cook
   level: 5
   needs: {cranberry: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -88,7 +88,7 @@
   skill: cook
   level: 5
   needs: {rosehip: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -98,7 +98,7 @@
   skill: cook
   level: 5
   needs: {rowan: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -108,7 +108,7 @@
   skill: cook
   level: 5
   needs: {cherry: 3, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4
@@ -118,7 +118,7 @@
   skill: cook
   level: 5
   needs: {apple: 2, honey: 1}
-  keeps: {tools:pot: 1}
+  tools: [pot]
   at: core:campfire
   process: cook
   time: 4

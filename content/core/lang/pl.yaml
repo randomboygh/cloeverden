@@ -142,6 +142,12 @@
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "igła z kości"
 
+# content/materials/bronze/data/items.yaml
+"[tool.crucible]": "tygiel"
+
+# content/tools/potters_wheel/data/items.yaml
+"[tool.pot]": "gliniany garnek"
+
 # content/tools/pickaxe/data/items.yaml
 "[tool.pickaxe]": "kilof"
 
@@ -555,7 +561,6 @@
 "[by_hand]": "Ręcznie"
 "[s_too_far]": "%s: za daleko"
 "[s_times_d]": "%s ×%d"
-"[not_used_up]": "%s: nie zużywa się"
 "[no_n2]": "nie"
 "[by_hand_without_a_station]": "Ręcznie, bez stanowiska"
 "[wear_per_item]": ": zużycie %d na sztukę"
@@ -564,7 +569,6 @@
 "[without_the_skill_s]": " (bez umiejętności %d s)"
 "[byproduct]": "Ubocznie: %s ×%d%s"
 "[chance]": ", szansa %d%%"
-"[not_used_up_n2]": "Nie zużywa się"
 "[with]": "Czym"
 "[time]": "Czas"
 "[product]": "Wyrób"
@@ -2348,8 +2352,6 @@
 "[field.recipes.also.about]": "Produkty uboczne z szansami"
 "[field.recipes.needs]": "Wymaga"
 "[field.recipes.needs.about]": "Zużywane przedmioty"
-"[field.recipes.keeps]": "Zachowuje"
-"[field.recipes.keeps.about]": "Przedmioty potrzebne w torbie, nie zużywane"
 "[field.recipes.boils_off]": "Wygotowuje"
 "[field.recipes.boils_off.about]": "Ułamek wody w naczyniu tracony podczas gotowania"
 "[field.recipes.at]": "Stanowisko"

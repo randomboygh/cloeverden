@@ -17,9 +17,9 @@ only the page the change reaches.
 | Moving and turning, furniture, the snowman, openings with the wall mended. | [crafting/furniture-openings.md](crafting/furniture-openings.md) |
 
 **Data.** The recipes are the kind `recipes` in the bundles of tools, materials and plants: `makes`, `count`,
-`also` (by-products: `item`, `count`, `chance`), `needs` (spent when the work gets into the queue), `keeps`
-(needed in the bag while the work goes, not spent), `at` (the station), `tools` (classes of tools, one each in
-the bag), `wear` (how many blows the product takes off the tool of each class), `process` (`craft`, `refine`,
+`also` (by-products: `item`, `count`, `chance`), `needs` (spent when the work gets into the queue), `at`
+(the station), `tools` (classes of tools, one each in the bag while the work goes, not spent; the clay pot and
+the crucible are tools of their own classes `pot` and `crucible` with no wear, decision of 2026-12-19), `wear` (how many blows the product takes off the tool of each class), `process` (`craft`, `refine`,
 `smelt`, `cook` — for reports), `time`; the fields and examples — section 6 of
 [BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md). A station is looked up by role (`Items.with_prop`), the
 campfire's fuel — by `fuel` (`Items.fuel_in`, how long it burns — `Items.fuel_time`); the models —
