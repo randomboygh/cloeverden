@@ -33,7 +33,11 @@ func _build_and_farm(shot: Dictionary) -> void:
 		# The build mode with blocks and parts of a house in the bag, planks chosen, and
 		# a stroke held: drawing a wall over the ghost's room, or taking the ghost off.
 		var inv = main.host.player.inventory
-		for st in [["materials:planks", 60], ["materials:brick", 40], ["materials:log_wall", 30], ["materials:cut_stone", 30],
+		# `kit`: the bag emptied and these things put in first (the palette tabs' shots: decor and lights).
+		if shot.has("kit"):
+			for i in inv.slots.size():
+				inv.take_slot(i, 9999)
+		for st in shot.get("kit", []) + [["materials:planks", 60], ["materials:brick", 40], ["materials:log_wall", 30], ["materials:cut_stone", 30],
 				["materials:wattle", 20], ["materials:glass", 12], ["tools:door", 2], ["tools:window", 3], ["tools:wooden_bed", 1],
 				["tools:chest", 1], ["tools:table", 1], ["tools:stool", 2], ["tools:fireplace", 1], ["tools:stairs", 2],
 				["materials:paving", 40], ["materials:boardwalk", 40]]:
@@ -48,13 +52,15 @@ func _build_and_farm(shot: Dictionary) -> void:
 		# Until the client's copy of the bag has them too.
 		for i in 30:
 			await process_frame
-		main.build.filter = shot.get("filter", "all")
 		main.build.set_kind(shot.get("kind", "line"))
 		if shot.has("height"):
 			main.build.set_height(shot.height)
 		main.build.thick = shot.get("thick", 1)
 		main.build.form = shot.get("form", 0)
 		main.build.enter(shot.get("block", "materials:planks"))
+		if shot.has("filter"):
+			# A palette tab other than the chosen item's (BuildPalette.FILTERS).
+			main.build.set_filter(shot.filter)
 		main.build.set_erasing(shot.build_mode == "erase")
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).

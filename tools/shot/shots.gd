@@ -6,6 +6,9 @@ extends RefCounted
 ## settings of the picture. A new shot is a new entry here.
 
 
+## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
+const BUILD_TAB_KIT := [["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
+	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -677,7 +680,11 @@ const SHOTS := {
 		"touch": true, "hide": ["chunks: grass"], "tap_thing": ["tools:window", Vector3(-3.5, 1.5, -6.98)]},
 	"build-mode-erase": {"time": 0.4, "season": 1, "plan": true, "build_mode": "erase"},
 	"build-mode-cube": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "kind": "cube"},
-	"build-mode-interior": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "interior"},
+	# The palette's tabs (BuildPalette.FILTERS): a block chosen shows «Блоки»; the other four.
+	"build-tab-furniture": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "furniture"},
+	"build-tab-decor": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "decor"},
+	"build-tab-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "light"},
+	"build-tab-building": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "building"},
 	"build-forms": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 1, "offset": Vector3(0, 0, -3)},
 	"build-forms-turned": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 3, "offset": Vector3(0, 0, -3)},
 	"build-mode-flatten": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "kind": "flatten"},

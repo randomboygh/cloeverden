@@ -40,8 +40,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   and take things) ← `build_carry.gd` (`drag`, `second_finger`, `release`: things carried, shown only where they
   fit) ← `build_mode.gd` (`_left`, `update`, `start_stroke`). The text below names the mode as a whole.
 - `src/client/input/build_mode.gd` — build mode (`game.build`): entry from the bag («Build») or from a panel
-  cell with a block or thing, exit (the hands return what they held), the palette (`palette`; the filters
-  «All» / «Materials» / «Interior» are in the code but not shown yet), the shape, the kind of block (`form`:
+  cell with a block or thing, exit (the hands return what they held), the palette (`palette`, under one of
+  the tabs `FILTERS`: «Blocks» / «Furniture» / «Decor» / «Light» / «Building», `tab_of`: a block by
+  `Tools.use_of` "place", a thing by `Items.category`, stations and the other kinds under «Furniture»; `choose`,
+  the eyedropper and a thing new in the bag show their item's tab, the tab is kept with the player), the shape, the kind of block (`form`:
   block, slope from below, slope from above, steps, then the three as a band, `band`, `form_index`,
   `FORM_COUNT`; only for a line, a plane and a square, `forms_drawn` — the button is off for a room and for a road, `road`, whose shape button skips the room and whose height is off; a flight rises along the stroke, a stroke of one column away from the player,
   the key Y turns the next ones a quarter (`turn`, `turns`: not kept, back to 0 on entering), a double tap on
@@ -160,8 +162,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the hint, at work — paused and lit; calls `toggle_auto`, like F and the big action button on a touch
   screen, where there is none on the panel), exit; below it the palette, made as a hotbar without hands: the
   same frame, 40 px cells, arrows and finger scrolling (`_input`), the width of the hotbar (up to 10 cells,
-  in portrait up to 6: its 4 + 2 hands); the clock under its right edge (`right_edge`). There are no filters
-  yet: on entering the mode `filter` = «all».
+  in portrait up to 6: its 4 + 2 hands); the clock under its right edge (`right_edge`). Over the cells, inside
+  the palette's frame, a joined row of the tabs one button tall (queue 2з item 2): past three tabs the chosen
+  one shows its picture and name, the others the picture alone (the first item of the kind,
+  `Items.of_category`, drawn once the pictures are ready), a tab with nothing in the bag or the blueprint near
+  faded (`EMPTY_TAB_FADE`, `BuildMode.tab_has`); «Building» is named short (`TAB_TITLES`). The farming mode's
+  bar shows no tabs: on entering it `filter` = «all» (`WorkMode._start_filter`).
   What the blueprint needs (2026-11-26, the building UX's PR 5): `BuildMode.need` counts the ghost cells (one
   block of their item each, a slope too, digging none) and ghost things (one each) within `Plans.PLAN_REACH`
   of the player (`count_need`, again when the blueprint changes or the player walks `NEED_STEP` cells, at most

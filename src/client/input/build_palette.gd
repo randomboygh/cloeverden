@@ -14,9 +14,10 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Props := preload("res://src/client/game/props.gd")
 
-## The palette's filters: everything, blocks (Tools.use_of "place"), parts of a house
-## (Items.is_interior).
-const FILTERS := ["all", "blocks", "interior"]
+## The palette's tabs (queue 2з item 2, decision 219): blocks (Tools.use_of "place"), then
+## the things set down by their kind (Items.category): furniture (stations too), decor,
+## lights, parts of a building (doors, windows, fences, stairs). See tab_of.
+const FILTERS := ["blocks", "furniture", "decor", "light", "building"]
 ## How much the build mode shades in the world what the hand leaves alone
 ## (BuildMode._show_dim; the user's ask, 2026-12-10).
 const DIM := 0.65
@@ -127,7 +128,7 @@ func from_dict(d: Dictionary) -> void:
 	height = heights[shape]
 	thick = clampi(int(d.get("thick", 1)), Plans.MIN_THICK, Plans.MAX_THICK)
 	var f: Variant = d.get("filter")
-	filter = f if f is String and f in FILTERS else "all"
+	filter = f if f is String and f in FILTERS else FILTERS[0]
 	form = clampi(int(d.get("form", 0)), 0, 3)
 	band = form != 0 and bool(d.get("band", false))
 
@@ -136,17 +137,30 @@ func from_dict(d: Dictionary) -> void:
 static func builds_with(id: String) -> bool:
 	return id != "" and (Tools.use_of(id) == "place" or Items.is_interior(id))
 
-## Whether item `id` passes palette filter `f`.
+## The palette tab (one of FILTERS) item `id` is shown under: a block under «blocks», a
+## thing by its kind (Items.category), a station or a thing of another kind (music, a hive)
+## under «furniture».
+static func tab_of(id: String) -> String:
+	if Tools.use_of(id) == "place":
+		return "blocks"
+	var c := Items.category(id)
+	return c if c in FILTERS else "furniture"
+
+## Whether item `id` passes palette filter `f` (a tab of FILTERS).
 static func passes(id: String, f: String) -> bool:
-	match f:
-		"blocks":
-			return Tools.use_of(id) == "place"
-		"interior":
-			return Items.is_interior(id)
-	return builds_with(id)
+	return builds_with(id) and tab_of(id) == f
 
 func _filters() -> Array:
 	return FILTERS
+
+## The tab stays as the player left it; the item the mode is entered with shows its own (choose).
+func _start_filter() -> String:
+	return filter if filter in FILTERS else FILTERS[0]
+
+## An item new in the bag taken into the hand (work_mode._on_bag_changed) shows its tab.
+func _took(id: String) -> void:
+	if builds_with(id):
+		filter = tab_of(id)
 
 func _in_palette(id: String) -> bool:
 	return passes(id, filter)
@@ -192,7 +206,20 @@ func choose(id: String) -> void:
 			[Items.title(id)]))
 		return
 	game.controls.put_in_hand(id, -1, false)
+	# The palette shows the tab of what is chosen (the eyedropper, the item the mode is entered with).
+	filter = tab_of(id)
 	changed.emit()
+
+## Whether the bag (or, for what the blueprint near needs, the chests) holds anything under
+## tab `f`: the bar dims an empty tab.
+func tab_has(f: String) -> bool:
+	for s in game.character.slots():
+		if s != null and passes(s[0], f):
+			return true
+	for id: String in _need:
+		if passes(id, f):
+			return true
+	return false
 
 ## The item chosen on the palette (in the hand in use).
 func chosen() -> String:

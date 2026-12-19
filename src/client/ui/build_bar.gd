@@ -8,6 +8,9 @@ extends VBoxContainer
 ## does it), and leaving the mode; under it the palette: the bag's blocks and things in one row made as the
 ## hotbar (its frame, cells, arrows and a finger dragging the cells along) with no hands,
 ## its cells in their room: as wide as the hotbar (a strip of the UI kit, SlotStrip). The chosen one is in the hand in use.
+## Over the cells in the build mode a joined row of tabs (BuildPalette.FILTERS, queue 2з item 2):
+## five, so the tab chosen shows its picture and name, the others their picture alone (the
+## UI kit's rule past three tabs); a tab with nothing in the bag is faded.
 ## `game` is the Main node, `mode` the mode the bar is of (BuildMode; FarmBar, which
 ## extends it, is the farming mode's bar with its own panel).
 
@@ -39,6 +42,11 @@ const EDGE_WIDTH := 2
 const OTHER_FADE := 0.45
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
+## How faded a palette tab with nothing in the bag is.
+const EMPTY_TAB_FADE := 0.4
+## The palette tabs' names: the kinds' (Items.CATEGORIES), but the parts of a building
+## short, «Стройка» (the user's name for the tab).
+const TAB_TITLES := {"building": "[building_tab]"}
 const SHAPES := {"line": ["build_line", "[line_wall]"], "plane": ["build_plane", "[plane_floor]"],
 	"square": ["build_square", "[square_walls_around]"], "cube": ["build_cube", "[cube_floor_walls_and_ceiling]"]}
 ## The forms round the form button (BuildMode.form_index): a block, the filled slopes and
@@ -68,6 +76,9 @@ var _redo: Button
 ## whole blueprint or the marks near, a second press stops it.
 var _go: Button
 var _palette: PanelContainer
+## The palette's tabs (the build mode only; null in the farming mode), a button per
+## BuildPalette.FILTERS key, in order.
+var _tabs: HBoxContainer
 ## The palette's cells between their arrows (the kit's SlotStrip, as the hotbar's).
 var strip
 var slots: Array = []
@@ -103,9 +114,14 @@ func _init(g, m = null) -> void:
 	# As wide as its cells, as the hotbar: the clock goes under its right end (right_edge).
 	_palette.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(_palette)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	_palette.add_child(column)
+	if mode == g.build:
+		_make_tabs(column)
 	strip = SlotStrip.new()
 	strip.scrolled.connect(refresh)
-	_palette.add_child(strip)
+	column.add_child(strip)
 	_palette.draw.connect(_draw_frame)
 	_asks.paint = _light_clear
 	mode.changed.connect(refresh)
@@ -159,6 +175,47 @@ func _make_panel(panel: HBoxContainer) -> void:
 	panel.add_child(leave)
 	for b: Button in [_shape, _flatten, _form, _undo, _redo, _pick, _mode, _clear, leave]:
 		b.custom_minimum_size = Vector2(BUTTON, BUTTON)
+
+
+## The palette's tabs over its cells, into `column`: one button tall, joined (the UI kit's
+## tab rows), each showing the picture of the first item of its kind (as the bag's and the
+## craft tab's kinds do; set by _show_tabs: the blocks' pictures are not drawn yet here).
+func _make_tabs(column: VBoxContainer) -> void:
+	var parts := []
+	for k: String in mode.FILTERS:
+		parts.append([UiStyle.icon("all"), _tab_title(k), func() -> void: mode.set_filter(k)])
+	_tabs = TabRow.tabs(parts, BUTTON)
+	column.add_child(_tabs)
+
+
+## The name of palette tab `k`.
+static func _tab_title(k: String) -> String:
+	return TAB_TITLES.get(k, Items.CATEGORIES.get(k, ""))
+
+
+## Shows the palette's tabs anew: the chosen one lit with its name, an empty one faded.
+## The tabs share the row (as wide as the cells), the chosen one as wide as its name needs.
+func _show_tabs() -> void:
+	if _tabs == null:
+		return
+	var keys: Array = mode.FILTERS
+	for i in keys.size():
+		var b: Button = _tabs.get_child(i)
+		if not b.get_meta("drawn", false):
+			var first := Items.of_category(keys[i])
+			var pic: Texture2D = ItemIcons.of_item(first) if first != "" else null
+			if pic != null:
+				b.icon = UiStyle.centred(pic)
+				b.set_meta("drawn", true)
+		var on: bool = keys[i] == mode.filter
+		b.text = _tab_title(keys[i]) if on else ""
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size.x = BUTTON
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not b.has_meta("lit") or b.get_meta("lit") != on:
+			TabRow.light(b, on)
+			b.set_meta("lit", on)
+		b.modulate.a = 1.0 if on or mode.tab_has(keys[i]) else EMPTY_TAB_FADE
 
 
 ## The action button of the panel (`_go`) into row `panel`: shown on a PC only (`_show_go`).
@@ -297,6 +354,7 @@ func _refresh_later() -> void:
 func refresh() -> void:
 	_due = false
 	_show_panel()
+	_show_tabs()
 	_show_palette()
 	_palette.queue_redraw()
 
@@ -439,7 +497,7 @@ func _show_palette() -> void:
 
 ## The tip of the empty palette.
 func _nothing() -> String:
-	return "[nothing_to_build_no_blocks]" if mode.filter != "interior" else "[nothing_to_build_no_items]"
+	return "[nothing_to_build_no_blocks]" if mode.filter == "blocks" or mode != game.build else "[nothing_to_build_no_items]"
 
 
 ## Slot `k` shown was tapped: its item into the hand.

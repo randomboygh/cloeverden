@@ -562,6 +562,7 @@
 "[the_blueprint_near_needs_the_bag_and_chests_have]": "Чертежу рядом нужно %s, в сумке и сундуках рядом %s"
 "[nothing_to_build_no_blocks]": "Нечего строить: нет блоков"
 "[nothing_to_build_no_items]": "Нечего строить: нет вещей"
+"[building_tab]": "Стройка"
 
 # src/client/ui/character_page.gd
 "[name]": "Имя"

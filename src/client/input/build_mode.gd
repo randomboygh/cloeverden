@@ -2,8 +2,8 @@ extends "res://src/client/input/build_carry.gd"
 ## The build mode: building is done here only (thread «Сделать отдельный режим
 ## строительства», 2026-11-06). It is entered from the bag with a block or a part of a
 ## house chosen (InventoryWindow's «Строить», or a block's slot on the hotbar), and the
-## hotbar turns into the palette of what the bag holds to build with (BuildBar; its
-## filters «Всё» / «Материалы» / «Интерьер» are not shown for now). The hand in use holds what is chosen on the
+## hotbar turns into the palette of what the bag holds to build with (BuildBar; its tabs
+## «Блоки» / «Мебель» / «Декор» / «Свет» / «Стройка», BuildPalette.FILTERS). The hand in use holds what is chosen on the
 ## palette, the other hand keeps what it held (a torch stays lit). A stroke on the world
 ## draws the blueprint's shape (Plans.KINDS: line, plane, square, cube; walls `height`
 ## levels high and `thick` cells thick) with the block chosen, or takes the ghost off
