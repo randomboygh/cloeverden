@@ -68,7 +68,7 @@ static var SHOTS := {
 	"home-dye": CLIP.merged({"time": 0.64, "at": [500, -800],
 		"looks": {"figure": "bust", "skin": 0, "hair": "long", "hair_colour": 5, "eyes": 4, "on_face": "earrings"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:linen_trousers", "tools:bast_shoes"],
-		
+
 		"put": [["plants:dye_vat", [-5.0, -4.0]], ["tools:cupboard", [-2.0, -4.0]], ["tools:chest", [1.0, -4.0]],
 			["tools:table", [3.0, -2.0]], ["tools:wooden_chair", [1.0, -2.0], {"turn": 1}], ["tools:wooden_chair", [5.0, -2.0], {"turn": 3}],
 			["tools:wooden_bench", [4.0, 0.0]], ["tools:wooden_bed", [6.0, -4.0]]],
