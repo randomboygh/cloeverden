@@ -2137,6 +2137,13 @@ const SHOTS := {
 	"craft-free": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true, "free": true},
 	"craft-free-tools": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true, "free": true, "recipe": "materials:log_wall"},
 	# The craft tab with nothing queued: no queue panel under the recipe.
+	# Backlog 2е items 5–7: the craft tab opened at the workbench on its own recipes (its tab first in the
+	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
+	# pinned in the corner under the state with the window closed: some things short, then all there.
+	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
+	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 1]},
+	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
+	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
 	# The spawn campfire at night full of fuel, and nearly burned down: its flames and light
 	# follow what it has left.

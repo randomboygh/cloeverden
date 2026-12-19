@@ -432,6 +432,18 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			main.hud.bag.craft._tabs.pick(shot.craft_tab)
 			for i in 30:
 				await process_frame
+		if shot.has("again"):
+			# «Повторить последнее» as after asking for recipe again[0] again[1] times.
+			main.hud.bag.craft._last = [shot.again[0], shot.again[1], ""]
+			main.hud.bag.craft.refresh_now()
+		if shot.has("pin"):
+			# Recipe `pin` pinned in the corner under the state (PinnedRecipe), chosen in the tab.
+			main.host.workshop.knowledge._known[shot.pin] = true
+			main.workshop.knowledge._known[shot.pin] = true
+			main.hud.pin_recipe(shot.pin)
+			main.hud.bag.craft.choose_recipe(shot.pin)
+			for i in 10:
+				await process_frame
 		if shot.has("search"):
 			# The cells pulled down: «Поиск» over them, with these words.
 			await _search(main.hud.bag.craft.search, shot.search)
