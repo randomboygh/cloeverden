@@ -5,7 +5,8 @@
 #  2 weave patterned rugs: two voices weave over and under each other
 #  3 paint pictures: a dreamy flute, the choir washes in colour
 #  4 carve figurines: wood knocks and a whittling pluck
-#  5 dye furniture where it stands: the moment the colour changes, the tune changes key with it
+#  5 dye furniture where it stands: four colours in a row, the tune changes key with each (white, green,
+#    black in minor, yellow back home)
 #  6 flower wreaths and bouquets: the home's tune on bells, gentle and full
 #  end: the waltz comes to rest
 step: 0.2083
@@ -23,7 +24,7 @@ tracks:
       - "9?:12 8?:6 11?:6"
       - "9:6 8:2 7:4 5:6 4:2 5:4"
       - "-:24"
-      - "4:4 5:2 4:2 2:4 5!:4 6:2 5:2 3#:4"
+      - "4:4 5:2 6:2 5:2 6:2 7:2 6:2 4:2 2b:2 0:2 7!:2"
       - "-:36"
   - sound: note_kalimba
     loud: 0.45
@@ -32,7 +33,7 @@ tracks:
       - "7:2 9:2 11:2 9:2 7:2 4:2 6:2 8:2 11:2 8:2 6:2 4:2"
       - "4?:1 5?:1 7?:1 9?:1 -:8 3?:1 5?:1 7?:1 10?:1 -:8"
       - "-:24"
-      - "-:12 8#?:1 9?:1 10?:1 11?:1 12#?:1 13?:1 14?:1 15?:5"
+      - "-:4 8?:1 10?:1 12#?:2 -:2 9?:1 11?:1 13?:2 -:2 7?:1 9b?:1 11?:2 -:2 14!:2"
       - "-:36"
   - sound: note_bell
     loud: 0.55
@@ -41,7 +42,7 @@ tracks:
       - "-:24"
       - "-:24"
       - "-:24"
-      - "-:12 12#!:12"
+      - "-:4 12#:6 13:6 11:6 14!:2"
       - "4:4 5:2 4:2 2:4 5:4 7:4 9:4 8:4 6:2 4:2 7:4"
   - sound: gusli_note
     loud: 0.33
@@ -50,7 +51,7 @@ tracks:
       - "-:2 0:2 2:2 4:2 2:2 0:2 4:2 6:2 8:2 6:2 4:2 1:2"
       - "5:4 7+9:4 7+9:4 3:4 5+7:4 5+7:4"
       - "0:4 2+4:4 2+4:4 4:4 6+8:4 6+8:4"
-      - "0:4 2+4:4 2+4:4 1:4 3#+5:4 3#+5:4"
+      - "0+2+4:4 1+3#+5:6 2+4+6:6 0+2b+4:6 0+2+4+7:2"
       - "0:4 2+4:4 2+4:4 5:4 7+9:4 7+9:4 4+6+8:4 0+2+4+7:8"
   - sound: note_pluck
     loud: 0.5
@@ -69,7 +70,7 @@ tracks:
       - "0:12 4:12"
       - "5:12 3:12"
       - "0:12 4:12"
-      - "0:12 1:12"
+      - "0:4 1:6 2:6 0:6 0:2"
       - "0:12 5:12 4:4 0:8"
   - sound: note_choir
     loud: 0.28
@@ -78,7 +79,7 @@ tracks:
       - "-:24"
       - "5+7+9:12 3+5+7:12"
       - "-:24"
-      - "-:12 1+3#+5:12"
+      - "-:22 0+2+4:2"
       - "-:28 0+2+4:8"
   - sound: pad
     held: true
@@ -88,7 +89,7 @@ tracks:
       - "0:12 4:12"
       - "5:12 3:12"
       - "0:12 4:12"
-      - "0:12 1:12"
+      - "0:4 1:6 2:6 0:6 0:2"
       - "0:12 5:12 4:4 0:8"
   - sound: drum_tap
     bend: 0.333
@@ -108,5 +109,5 @@ tracks:
       - "-:24"
       - "-:24"
       - "-:24"
-      - "-:12 0:12"
+      - "-:4 0?:6 0?:6 0?:6 0:2"
       - "-:36"
