@@ -19,6 +19,18 @@
 "[music.themes.summit]": "Summit"
 "[music.themes.boat]": "On a boat"
 "[music.themes.sleep]": "Sleep"
+"[music.themes.aurora]": "Northern lights"
+"[music.themes.rainbow]": "Rainbow"
+"[music.themes.rain]": "Rain outside"
+"[music.themes.sunset]": "Sunset"
+"[music.themes.together]": "Friends nearby"
+"[music.themes.fishing]": "Fishing"
+"[music.themes.skate]": "Skating"
+"[music.themes.swim]": "Swimming"
+"[music.themes.road]": "On the road"
+"[music.themes.shore]": "By the sea"
+"[music.themes.forest]": "In the woods"
+"[music.themes.work]": "At work"
 
 # content/music/data/sounds.yaml
 "[music.sounds.note_pluck]": "Note, pluck"

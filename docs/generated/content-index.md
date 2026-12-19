@@ -1444,7 +1444,7 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |
 | `plants:beekeeping` | Beekeeping |  | Set a hive down among flowers. In spring and summer bees settle in it by themselves within a day or two. The more flowers and blooming trees around (lindens, apple and cherry trees), the faster it fills with honeycombs; in autumn little, in winter none. Open it with a smoker or a burning torch in hand, or the bees sting. A honeycomb pressed by hand gives honey and wax. | `plants/beekeeping` | 1 / 0 | ok |
 
-## Music themes (`music`, 17)
+## Music themes (`music`, 29)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1465,6 +1465,18 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `music:summit` | Summit |  |  | `music` | 0 / 0 | ok |
 | `music:boat` | On a boat |  |  | `music` | 0 / 0 | ok |
 | `music:sleep` | Sleep |  |  | `music` | 0 / 0 | ok |
+| `music:aurora` | Northern lights |  |  | `music` | 0 / 0 | ok |
+| `music:rainbow` | Rainbow |  |  | `music` | 0 / 0 | ok |
+| `music:rain` | Rain outside |  |  | `music` | 0 / 0 | ok |
+| `music:sunset` | Sunset |  |  | `music` | 0 / 0 | ok |
+| `music:together` | Friends nearby |  |  | `music` | 0 / 0 | ok |
+| `music:fishing` | Fishing |  |  | `music` | 0 / 0 | ok |
+| `music:skate` | Skating |  |  | `music` | 0 / 0 | ok |
+| `music:swim` | Swimming |  |  | `music` | 0 / 0 | ok |
+| `music:road` | On the road |  |  | `music` | 0 / 0 | ok |
+| `music:shore` | By the sea |  |  | `music` | 0 / 0 | ok |
+| `music:forest` | In the woods |  |  | `music` | 0 / 0 | ok |
+| `music:work` | At work |  |  | `music` | 0 / 0 | ok |
 
 ## Melodies (`melodies`, 10)
 

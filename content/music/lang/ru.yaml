@@ -19,6 +19,18 @@
 "[music.themes.summit]": "Вершина"
 "[music.themes.boat]": "В лодке"
 "[music.themes.sleep]": "Сон"
+"[music.themes.aurora]": "Северное сияние"
+"[music.themes.rainbow]": "Радуга"
+"[music.themes.rain]": "Дождь за окном"
+"[music.themes.sunset]": "Закат"
+"[music.themes.together]": "Рядом друзья"
+"[music.themes.fishing]": "Рыбалка"
+"[music.themes.skate]": "На коньках"
+"[music.themes.swim]": "Плавание"
+"[music.themes.road]": "В дороге"
+"[music.themes.shore]": "У моря"
+"[music.themes.forest]": "В лесу"
+"[music.themes.work]": "За работой"
 
 # content/music/data/sounds.yaml
 "[music.sounds.note_pluck]": "Нота, щипок"
