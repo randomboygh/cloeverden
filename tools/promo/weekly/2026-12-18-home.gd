@@ -32,7 +32,7 @@ static var SHOTS := {
 			["tools:wooden_chair", [6.0, -1.0], {"turn": 3}], ["tools:chest", [-5.0, -1.0]]],
 		"frames_every": 135}),
 	# Woven rugs (#1421): patterned rugs on the floor and on the north wall, the player standing on a runner.
-	"home-rugs": CLIP.merged({"time": 0.46, "at": [700, -900],
+	"home-rugs": CLIP.merged({"time": 0.29, "at": [700, -900],
 		"looks": {"build": "stocky", "skin": 6, "hair": "short", "hair_colour": 1, "eyes": 1, "face": "beard"},
 		"wear": ["tools:leather_vest", "tools:linen_trousers", "tools:high_boots", "tools:tooth_necklace"],
 		"face": "s",
@@ -52,7 +52,7 @@ static var SHOTS := {
 			["tools:table", [5.0, -1.0], {"top": ["tools:table_jug", "", "", "tools:table_bread"]}], ["tools:stool", [3.0, -1.0]]],
 		"frames_every": 135}),
 	# Carved figurines (#1412) on their shelves and on a table, in autumn light.
-	"home-figurines": CLIP.merged({"time": 0.58, "season": 2, "season_part": 0.4,
+	"home-figurines": CLIP.merged({"time": 0.715, "season": 2, "season_part": 0.4,
 		"looks": {"build": "normal", "skin": 4, "hair": "ponytail", "hair_colour": 10, "eyes": 5, "face": "moustache"},
 		"wear": ["tools:bandana", "tools:leather_vest", "tools:leather_trousers", "tools:moccasins"],
 		"face": "s",
@@ -64,7 +64,7 @@ static var SHOTS := {
 			["tools:wooden_bench", [1.0, 0.0]], ["tools:cupboard", [4.0, -4.0]], ["tools:wooden_bed", [-6.0, -4.0]]],
 		"frames_every": 135}),
 	# Furniture dyed where it stands (#1404): a dye vat by the wall, and the table, chairs, bench and chest taking
-	# colours of their own all at once.
+	# one colour after another, all of them at once each time.
 	"home-dye": CLIP.merged({"time": 0.64, "at": [500, -800],
 		"looks": {"figure": "bust", "skin": 0, "hair": "long", "hair_colour": 5, "eyes": 4, "on_face": "earrings"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:linen_trousers", "tools:bast_shoes"],
@@ -72,11 +72,14 @@ static var SHOTS := {
 		"put": [["plants:dye_vat", [-5.0, -4.0]], ["tools:cupboard", [-2.0, -4.0]], ["tools:chest", [1.0, -4.0]],
 			["tools:table", [3.0, -2.0]], ["tools:wooden_chair", [1.0, -2.0], {"turn": 1}], ["tools:wooden_chair", [5.0, -2.0], {"turn": 3}],
 			["tools:wooden_bench", [4.0, 0.0]], ["tools:wooden_bed", [6.0, -4.0]]],
-		"redye": [[50, 3.0, -2.0, "plants:dye_black"], [50, 1.0, -2.0, "plants:dye_green"], [50, 5.0, -2.0, "plants:dye_blue"],
-			[50, 4.0, 0.0, "plants:dye_yellow"], [50, -2.0, -4.0, "plants:dye_red"], [50, 6.0, -4.0, "plants:dye_white"]],
+		"redye": [
+			[20, 3.0, -2.0, "plants:dye_white"], [20, 1.0, -2.0, "plants:dye_white"], [20, 5.0, -2.0, "plants:dye_white"], [20, 4.0, 0.0, "plants:dye_white"], [20, -2.0, -4.0, "plants:dye_white"], [20, 6.0, -4.0, "plants:dye_white"],
+			[50, 3.0, -2.0, "plants:dye_green"], [50, 1.0, -2.0, "plants:dye_green"], [50, 5.0, -2.0, "plants:dye_green"], [50, 4.0, 0.0, "plants:dye_green"], [50, -2.0, -4.0, "plants:dye_green"], [50, 6.0, -4.0, "plants:dye_green"],
+			[80, 3.0, -2.0, "plants:dye_black"], [80, 1.0, -2.0, "plants:dye_black"], [80, 5.0, -2.0, "plants:dye_black"], [80, 4.0, 0.0, "plants:dye_black"], [80, -2.0, -4.0, "plants:dye_black"], [80, 6.0, -4.0, "plants:dye_black"],
+			[110, 3.0, -2.0, "plants:dye_yellow"], [110, 1.0, -2.0, "plants:dye_yellow"], [110, 5.0, -2.0, "plants:dye_yellow"], [110, 4.0, 0.0, "plants:dye_yellow"], [110, -2.0, -4.0, "plants:dye_yellow"], [110, 6.0, -4.0, "plants:dye_yellow"]],
 		"frames_every": 135}),
 	# Wreaths and bouquets (#1401): in a wreath of wild flowers, vases of them on the tables, in golden evening light.
-	"home-flowers": CLIP.merged({"time": 0.70, "at": [450, -880],
+	"home-flowers": CLIP.merged({"time": 0.73, "at": [450, -880],
 		"looks": {"build": "thin", "figure": "curvy", "skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 0},
 		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:shell_beads"],
 		"face": "s",
