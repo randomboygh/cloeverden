@@ -108,6 +108,9 @@ func act_in_front(who, top: int) -> Dictionary:
 	if work.has("dig"):
 		var c: Vector3i = work.dig[0]
 		return crewed(dig(who, work.dig, cell_swing(t, c)), "dig")
+	if frozen_ahead(who):
+		who.nag("ice", "[the_water_is_frozen]")
+		return {"swing": IDLE_SWING}
 	return swing_air(who, Vector3.INF)
 
 
@@ -136,7 +139,7 @@ func _gather_work(who, work: Dictionary) -> Dictionary:
 func water_first(who) -> Vector3:
 	if not _drinks_with(who):
 		return Vector3.INF
-	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH)
+	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH, world.water_frozen)
 	if not water.is_finite():
 		return Vector3.INF
 	if who.held() == "":
@@ -152,8 +155,20 @@ func water_first(who) -> Vector3:
 func salty_ahead(who) -> Vector3:
 	if not "vitals" in who or who.held() != "" or who.vitals.water >= who.vitals.MAX - DRINK * 0.5:
 		return Vector3.INF
-	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH)
+	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH, world.water_frozen)
 	return water if water.is_finite() and not fresh_water(water) else Vector3.INF
+
+
+## Whether only ice stands in front of `who` where the hand would drink or fill (winter
+## queue 2д item 3, the user's pick «3Б» 2026-12-19): once all the water is frozen
+## (WorldCells.water_frozen) it is not drunk, while it still freezes thin ice by open water
+## is; a hole in the ice or snow melted in a pot gives water. A vessel in hand, or an empty
+## one thirsty.
+func frozen_ahead(who) -> bool:
+	if not world.water_frozen or not _drinks_with(who) or who.held() == "" and who.vitals.water >= who.vitals.MAX - DRINK * 0.5:
+		return false
+	var dir := Vector2(who.facing_step()).normalized()
+	return water_ahead(who.position, dir, DRINK_REACH).is_finite() and not water_ahead(who.position, dir, DRINK_REACH, true).is_finite()
 
 
 ## How much farther than the water a tree or a bush in front may be and still come first

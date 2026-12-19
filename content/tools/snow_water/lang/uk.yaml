@@ -1,0 +1,9 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snow_water/bundle.yaml
+"[tools.snow_water.bundle]": "Тала вода"
+
+# content/tools/snow_water/data/recipes.yaml
+"[tools.recipes.waterskin_full_from_snow]": "Розтопити сніг у горщику"
+"[tools.recipes.waterskin_full_from_ice]": "Розтопити лід у горщику"

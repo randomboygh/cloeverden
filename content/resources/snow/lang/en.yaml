@@ -6,7 +6,9 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Snow"
+"[resources.items.snow.about]": "A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin."
 "[resources.items.ice]": "Ice"
+"[resources.items.ice.about]": "Melt it in a clay pot on a campfire to fill a waterskin."
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Snow"

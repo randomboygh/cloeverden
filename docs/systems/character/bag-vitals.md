@@ -115,7 +115,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`vigor`, `vigor_time`) → `Vitals.invigorate`: stamina fills to its most, and while `vigor_time` lasts work,
   jumps and swimming cost `vigor` less (`spend`, `can`, `step`) and `_weak` (hungry, thirsty, cold, sleepy)
   neither slows stamina nor lowers its most. Neither adds up (a second cup tops up), both are in the save and
-  end with death; the item card shows them as chips (`FactChips.item_groups`). Golden health (`fortify` and
+  end with death; the item card shows them as chips (`FactChips.item_groups`). Something cold (`chills` of an item, a handful of
+  snow of `resources/snow`, `drink` 4) quenches as a drink does and, when it quenched, `Vitals.chill` takes that much
+  `warmth` at once (not with the cold switch off; `[the_cold_goes_through_you]`, a chip `[cools_the_body]`). Golden health (`fortify` and
   `fortify_time` of an item: roasted meat 20 for 10 min, roasted fish and primrose tea 10; asleep by a fire
   `Character.FIRE_SLEEP_GOLD` for `FIRE_SLEEP_TIME`): `Vitals.fortify` tops `extra` up to the amount (at most
   `EXTRA_MAX`, two meals do not add up) and makes it last `extra_time` seconds (both in the save); a wound

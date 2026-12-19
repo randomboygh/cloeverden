@@ -11,7 +11,8 @@ a linen shirt, a kilt, linen trousers); jewellery worn only for its looks, no wa
 of teeth, a bone amulet, a bracelet, a copper ring, a feather in the hair). A waterskin of leather: an empty one (`fills_to`)
 is filled at fresh water, a full one (`drink`, `empties_to`, `holds` 60, drunk in gulps) is drunk from; at the sea it
 fills with sea water (`fills_salty_to`), boiled fresh at a campfire (half boils off; in a clay pot, the `boiled_water`
-bundle, a tenth, and salt is left). Rain catchers set down under the open sky fill with rain (`rain_water`): a hide
+bundle, a tenth, and salt is left). In winter, once all the water is ice (not drunk or filled through it, only at a hole), snow or ice is
+melted in a clay pot on a campfire into an empty waterskin (`snow_water`: 6 snow or 3 ice, clean water). Rain catchers set down under the open sky fill with rain (`rain_water`): a hide
 on posts (`rain_catcher`, holds more) and a barrel (`rain_barrel`, one cell). A well (`well`, 2×2) never runs dry: with a
 bucket in the bag (`draws_with`) a tap there drinks one's fill and tops up every vessel; the bucket holds 200. Bedding (a grass mat, a fur
 sleeping bag: placed on the ground like stations, `prop: bed`, `bedroll`; a touch lies down in it and sleeps, and then
@@ -60,6 +61,7 @@ content/tools/
   waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)
   hoe/ sickle/ watering_can/    farming: hoe, sickle, watering can
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket
+  snow_water/                   snow (6) or ice (3) melted in a pot on a campfire into an empty waterskin
   drip_barrel/                  farming 3: a barrel on a stand that waters the sown beds within 2 cells once a day (`drips`, `drip_water`); rain or a bucket fills it
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)

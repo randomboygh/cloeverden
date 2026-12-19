@@ -493,6 +493,11 @@ static func warms_time(id: String) -> float:
 	return get_item(id).get("warms_time", 0.0)
 
 
+## How much the body's warmth drops when it is eaten or drunk (a handful of snow), 0 none.
+static func chills(id: String) -> float:
+	return get_item(id).get("chills", 0.0)
+
+
 ## The share of stamina work costs less after one is drunk (a tea), and for how many seconds.
 static func vigor(id: String) -> float:
 	return get_item(id).get("vigor", 0.0)

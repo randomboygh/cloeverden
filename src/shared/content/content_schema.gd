@@ -131,6 +131,9 @@ const SCHEMAS := {
 		# than comfortable) for `warms_time` seconds (Vitals.tea_warm; another one tops it up).
 		"warms": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		"warms_time": {"type": "float", "min": 0.0, "max": 1800.0, "default": 0.0},
+		# Something cold eaten or drunk (a handful of snow): the body's warmth (Vitals, 0..100,
+		# COMFORT 50) drops by this much at once (Vitals.chill).
+		"chills": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		# A tea that gives strength: work, swimming and jumps cost this share less stamina,
 		# and hunger, thirst, sleepiness or the cold do not lower its most, for `vigor_time`
 		# seconds; drunk, it fills stamina to its most (Vitals.invigorate).

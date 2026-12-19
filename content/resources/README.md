@@ -27,7 +27,8 @@ content/resources/
                         (`opens_to`) into the empty bottle (a vessel for water), a traveller's note (`notes`) and a
                         piece of a map (`treasure_map`) whose cross marks the traveller's chest buried there (`loot`); Treasure
   snow/                 "Snow": snow lying all year round (role: snow), the ground of the ice waste and glaciers, and ice
-                        (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe
+                        (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe;
+                        a handful of snow eaten quenches a little (`drink` 4) but cools the body (`chills` 4)
   peat/                 "Peat": the brown ground of peat bogs (role: peat) with a texture; dug with a shovel, peat
                         lights a campfire (fuel)
   salt/                 "Salt": the white crust of salt flats (role: salt) with a texture; dug with a shovel and gives salt

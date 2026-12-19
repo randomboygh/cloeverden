@@ -1,12 +1,17 @@
-# Snow in the bag: placed as a snow cell.
+# Snow in the bag: placed as a snow cell. A handful eaten quenches a little (`drink`) but cools the body (`chills`,
+# winter queue 2д item 3); melted in a pot on a campfire ("Tools", the "Melted snow" bundle) it fills a waterskin.
 - id: snow
   title: "[resources.items.snow]"
+  description: "[resources.items.snow.about]"
   weight: 0.5
   stack: 20
   place: snow
+  drink: 4
+  chills: 4
 # Ice in the bag: placed as an ice cell.
 - id: ice
   title: "[resources.items.ice]"
+  description: "[resources.items.ice.about]"
   weight: 1.0
   stack: 20
   place: ice
