@@ -24,9 +24,18 @@ func water_tapped(who, cell: Vector3i) -> Vector3:
 	if not _drinks_with(who):
 		return Vector3.INF
 	var bits: int = world.water_col(cell.x, cell.z)
-	if bits != 0 and cell.y <= WorldData.top_level(bits) + 1 and not too_far(who, cell, DRINK_REACH + 1):
+	if bits != 0 and cell.y <= WorldData.top_level(bits) + 1 and not too_far(who, cell, DRINK_REACH + 1) and not (world.water_frozen and world.frozen_at(cell.x, cell.z)):
 		return Vector3(cell.x + 0.5, WorldData.top_level(bits) + 1.0, cell.z + 0.5) * CELL
 	return Vector3.INF
+
+
+## Whether a tap on `cell` with the hand in use of `who` meets ice where it would drink or
+## fill (water_tapped): once all of it is frozen, water is not drunk (frozen_ahead).
+func ice_tapped(who, cell: Vector3i) -> bool:
+	if not world.water_frozen or not _drinks_with(who):
+		return false
+	var bits: int = world.water_col(cell.x, cell.z)
+	return bits != 0 and cell.y <= WorldData.top_level(bits) + 1 and not too_far(who, cell, DRINK_REACH + 1) and world.frozen_at(cell.x, cell.z)
 
 
 ## The most cells water fills at once when a pit or a trench is dug into it (decision 214,
@@ -137,6 +146,9 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	var water := water_tapped(who, cell)
 	if water.is_finite():
 		return drink(who, water)
+	if ice_tapped(who, cell):
+		who.nag("ice", "[the_water_is_frozen]")
+		return {"swing": IDLE_SWING}
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)
 	if cell.y == 0 or m == Mat.AIR:
 		return {}

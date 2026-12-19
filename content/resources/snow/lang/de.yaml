@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Schnee"
+"[resources.items.snow.about]": "Eine Handvoll löscht etwas Durst, kühlt dich aber aus. Im Tontopf über dem Lagerfeuer geschmolzen füllt er einen Wasserschlauch."
 "[resources.items.ice]": "Eis"
 
 # content/resources/snow/data/materials.yaml

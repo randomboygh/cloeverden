@@ -426,6 +426,15 @@ func tea_warm(degrees: float, seconds: float) -> bool:
 	return true
 
 
+## Something cold eaten or drunk (a handful of snow): the body's warmth drops by `amount` at
+## once (not while the body does not feel the cold); false when it changes nothing.
+func chill(amount: float) -> bool:
+	if amount <= 0.0 or not cold:
+		return false
+	warmth = maxf(0.0, warmth - amount)
+	return true
+
+
 ## A tea that gives strength: for `seconds` work, swimming and jumps cost `share` less
 ## stamina and being weak (_weak) does not lower its most; stamina fills to its most now.
 ## Another one does not add up; false when it changes nothing.

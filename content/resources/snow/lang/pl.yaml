@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Śnieg"
+"[resources.items.snow.about]": "Garść trochę gasi pragnienie, ale wychładza ciało. Stop go w glinianym garnku na ognisku, by napełnić bukłak."
 "[resources.items.ice]": "Lód"
 
 # content/resources/snow/data/materials.yaml

@@ -207,6 +207,9 @@ func eat(i: int) -> bool:
 		var tipsy := Items.strong(s[0]) > 0.0
 		var quenched := vitals.drink(Items.drink(s[0]) * k)
 		var fed := Items.food(s[0]) > 0.0 and vitals.eat(Items.food(s[0]) * k)
+		# A handful of snow quenches a little but cools the body (only when it quenched).
+		if quenched and vitals.chill(Items.chills(s[0])):
+			say("[the_cold_goes_through_you]")
 		if not quenched and not fed and calm <= 0.0 and not gold and not warmed and not strong and not cured and not healed and not tipsy:
 			nag("not_thirsty", "[not_thirsty]")
 			return false

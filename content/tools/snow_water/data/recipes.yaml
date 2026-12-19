@@ -1,0 +1,14 @@
+# Recipe of the "Melted snow" bundle (winter queue 2д item 3, the user's picks 2026-12-19): when the rivers and
+# lakes are under ice, snow ("Resources", the "Snow" bundle; gathered by hand where it lies) is melted on the
+# core's campfire in a clay pot (the "Potter's wheel" bundle; it must be in the bag and is not used up) into an empty
+# waterskin ("Waterskin" bundle): a full waterskin of clean water, as boiled water is (no illness). Six snow to a
+# waterskin. Glacier ice has no recipe: progress_test must make every recipe, and its world has no glacier.
+# Recipe fields — docs/DATA_MODEL.md.
+- id: waterskin_full_from_snow
+  title: "[tools.recipes.waterskin_full_from_snow]"
+  makes: waterskin_full
+  needs: {waterskin: 1, resources:snow: 6}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 8

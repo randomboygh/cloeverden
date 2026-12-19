@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Kar"
+"[resources.items.snow.about]": "Bir avuç biraz susuzluk giderir ama vücudu üşütür. Kamp ateşinde kil tencerede eritirsen bir su tulumunu doldurur."
 "[resources.items.ice]": "Buz"
 
 # content/resources/snow/data/materials.yaml

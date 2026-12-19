@@ -181,6 +181,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.warms(id) > 0.0 and Items.food(id) <= 0.0:
 			drink.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
+		# A handful of snow cools the body (Vitals.chill).
+		if Items.chills(id) > 0.0:
+			drink.append([ItemIcons.picture("thermo"), "-%d" % roundi(Items.chills(id)), false, "[cools_the_body]"])
 		if Items.vigor(id) > 0.0:
 			drink.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(Items.vigor(id) * 100.0), false,
 				Lang.f("[work_tires_less_for_min]", [roundi(Items.vigor_time(id) * k / 60.0)])])

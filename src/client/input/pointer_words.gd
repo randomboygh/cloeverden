@@ -114,6 +114,8 @@ func _cell_word(cell: Vector3i) -> Array:
 	if water.is_finite():
 		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()
 		return ["[fill_with_water]" if fills else "[have_a_drink]", true]
+	if actions.ice_tapped(who, cell):
+		return ["[the_water_is_frozen]", false]
 	if cell.y <= 0 or m == Mat.AIR:
 		return ["", true]
 	if actions.too_far(who, cell, t.reach):

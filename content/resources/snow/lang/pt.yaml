@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Neve"
+"[resources.items.snow.about]": "Um punhado mata um pouco a sede, mas arrefece o corpo. Derrete-a numa panela de barro na fogueira para encher um odre."
 "[resources.items.ice]": "Gelo"
 
 # content/resources/snow/data/materials.yaml

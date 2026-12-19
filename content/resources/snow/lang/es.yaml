@@ -6,6 +6,7 @@
 
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Nieve"
+"[resources.items.snow.about]": "Un puñado quita un poco la sed, pero te enfría. Derrítela en una olla de barro en la hoguera para llenar un odre."
 "[resources.items.ice]": "Hielo"
 
 # content/resources/snow/data/materials.yaml
