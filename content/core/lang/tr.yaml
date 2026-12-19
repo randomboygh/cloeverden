@@ -237,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Plan inşa edildi"
-"[no_blocks_in_the_bag]": "Çantada plan için blok yok"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Plan yok: onu yere çiz"

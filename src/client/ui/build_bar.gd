@@ -412,14 +412,18 @@ func _show_palette() -> void:
 		var at: int = strip.first + i
 		var id: String = items[at] if at < items.size() else ""
 		s.texture = ItemIcons.of_item(id) if id != "" else null
-		var count: int = inv.count(id) if id != "" else 0
+		# A block counts the chests near too (BuildMode.have: the blueprint is built from them).
+		var in_bag: int = inv.count(id) if id != "" else 0
+		var count: int = in_bag
+		if id != "" and b.has_method("have"):
+			count = b.have(id)
 		var needed: int = need.get(id, 0)
 		# What the bag has bottom right, what the blueprint near needs top left: always pale as
 		# the bag's count (the user's pick, 2026-11-26: a shortage shows by the ghosts' red tint).
 		s.number = "×%d" % count if count > 1 or (needed > 0 and count == 0) else ""
 		s.tag = str(needed) if needed > 0 else ""
 		s.tag_color = UiStyle.INK
-		s.inactive = id != "" and count == 0
+		s.inactive = id != "" and in_bag == 0
 		s.selected = id != "" and id == held
 		# With «Blocks and things apart» the cells of the other kind than the hand's are
 		# faded: a tap there leaves them alone (BuildMode.only; the user's ask, 2026-12-10).
@@ -427,7 +431,8 @@ func _show_palette() -> void:
 			and (apart == Plans.ONLY_BLOCKS) != b.is_block(id) else 1.0
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
 		if needed > 0:
-			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]", [needed, count])
+			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]" if count == in_bag \
+				else "[the_blueprint_near_needs_the_bag_and_chests_have]", [needed, count])
 	if items.is_empty():
 		slots[0].tooltip_text = _nothing()
 

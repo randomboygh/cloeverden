@@ -237,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Креслення збудовано"
-"[no_blocks_in_the_bag]": "У сумці немає блоків для креслення"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Немає креслення: намалюйте його на землі"

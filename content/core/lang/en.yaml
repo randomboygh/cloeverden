@@ -291,10 +291,13 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Blueprint built"
-"[no_blocks_in_the_bag]": "No blocks in the bag for the blueprint"
 
 # src/client/input/build_need.gd
+"[no_blocks_in_the_bag_or_chests]": "No blocks for the blueprint in the bag or the chests near"
 "[no_blueprint_draw_one_on]": "No blueprint: draw one on the ground"
+
+# src/client/input/build_palette.gd
+"[in_a_chest_near_not_in_the_bag]": "%s is in a chest near: take some into the bag to draw with it"
 
 # src/client/input/controls.gd
 "[stop]": "Stop"
@@ -556,6 +559,7 @@
 "[tap_a_block_or_a_thing_to]": "Tap a block or a thing to take it (press to cancel)"
 "[eyedropper_takes_a_block_or_a]": "Eyedropper: take a block or a thing of the world into the hand (on a PC, the middle mouse button)"
 "[the_blueprint_near_needs_the_bag_has]": "Blueprint near needs %s, the bag has %s"
+"[the_blueprint_near_needs_the_bag_and_chests_have]": "Blueprint near needs %s, the bag and the chests near have %s"
 "[nothing_to_build_no_blocks]": "Nothing to build: no blocks"
 "[nothing_to_build_no_items]": "Nothing to build: no items"
 
@@ -3658,6 +3662,7 @@
 "[choose_a_block_for_the]": "Choose a block for the blueprint"
 "[its_already_level_here]": "It's already level here"
 "[blueprint_first_what_to_stand]": "Blueprint: first what to stand on"
+"[not_in_the_bag_or_chests]": "Not in the bag or the chests near: %s"
 
 # src/shared/game/plans_farm.gd
 "[the_marking_is_too_big]": "The marking is too big"

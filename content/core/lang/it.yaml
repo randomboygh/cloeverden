@@ -237,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Progetto costruito"
-"[no_blocks_in_the_bag]": "Nella borsa non ci sono blocchi per il progetto"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Nessun progetto: disegnalo a terra"

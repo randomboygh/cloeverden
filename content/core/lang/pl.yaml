@@ -237,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Plan zbudowany"
-"[no_blocks_in_the_bag]": "W torbie brak bloków do planu"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Brak planu: narysuj go na ziemi"
