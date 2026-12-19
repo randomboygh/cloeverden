@@ -120,6 +120,13 @@ var _make: HBoxContainer
 var _make_one: Button
 var _make_five: Button
 var _make_most: Button
+## «Повторить последнее»: the last recipe asked for, asked again as many times, with its
+## picture beside the arrow; shown once something was asked for (_last: [recipe, times, dye]).
+var _again: Button
+var _again_icon: TextureRect
+var _last := []
+## The pin by «?»: the recipe chosen pinned in the corner under the state (PinnedRecipe).
+var _pin: Button
 ## The panel of the queue.
 var _queue_panel: Control
 ## The cells of jobs that fit the queue's row (see fit_width).
@@ -282,6 +289,10 @@ func _ready() -> void:
 	_title.custom_minimum_size.x = 100
 	top.add_child(_title)
 	# The recipe's card in «Книга знаний» (decision 200).
+	_pin = TabRow.icon_button(UiStyle.icon("pin"), "[pin_the_recipe]", _toggle_pin)
+	_pin.custom_minimum_size = Vector2(30, 30)
+	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(_pin)
 	_ask = TabRow.icon_button(UiStyle.icon("ask"), "[knowledge_book]", _open_book)
 	_ask.custom_minimum_size = Vector2(30, 30)
 	_ask.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -327,6 +338,20 @@ func _ready() -> void:
 		_make_one.add_theme_color_override(c, UiStyle.DARK_INK)
 	_make_one.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
 	_make.add_child(make)
+	_again = TabRow.icon_button(null, "[repeat_the_last]", _repeat)
+	_again.custom_minimum_size = Vector2(46, 30)
+	_again.visible = false
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 2)
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_again.add_child(pair)
+	var arrow := _picture(UiStyle.icon("redo"), 10)
+	pair.add_child(arrow)
+	_again_icon = _picture(null, 18)
+	pair.add_child(_again_icon)
+	_make.add_child(_again)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_make.add_child(gap)
@@ -427,7 +452,26 @@ func fit_width(w: int) -> void:
 ## Opened at placed thing `e` (a station), or {} for none.
 func at_station(e: Dictionary) -> void:
 	_station = e
+	# Opened at a station: its own recipes first (its tab, first in the column).
+	var at := station_tab(_known if not _known.is_empty() else game.workshop.recipes())
+	if at != "":
+		search.put_away(true)
+		_tabs.select(at)
+	elif _tabs.chosen.begins_with("@"):
+		_tabs.select("")
 	refresh_now()
+
+
+## The key of the tab of the station the tab was opened at ("@" + its item), when some
+## recipe of `known` is made at it; else "".
+func station_tab(known: Array) -> String:
+	if _station.is_empty():
+		return ""
+	var item: String = _station.item
+	for r: Dictionary in known:
+		if r.at == item:
+			return "@" + item
+	return ""
 
 
 ## Shows the stations, the recipes and the queue as they are now: at the next frame
@@ -481,6 +525,11 @@ func refresh_now() -> void:
 	for r: Dictionary in known:
 		have[Items.category(r.makes)] = true
 	var kinds := IconTabs.kinds(have)
+	var at := station_tab(known)
+	if at != "":
+		kinds[0].insert(0, at)
+		kinds[1][at] = ItemIcons.of_item(at.substr(1))
+		kinds[2][at] = Lang.f("[made_at_s]", [Lang.t(Items.title(at.substr(1)))])
 	_tabs.set_tabs(kinds[0], kinds[1], kinds[2])
 	_empty.visible = known.is_empty()
 	_scroll.visible = not known.is_empty()
@@ -668,12 +717,60 @@ func _choose(id: String) -> void:
 	refresh_now()
 
 
+## Shows recipe `id` chosen, whatever kind or words were picked (the recipe pinned tapped).
+func choose_recipe(id: String) -> void:
+	search.put_away(true)
+	if _tabs.chosen != "" and not (_tabs.chosen.begins_with("@") and Crafting.get_recipe(id).get("at", "") == _tabs.chosen.substr(1)):
+		_tabs.select("")
+	_choose(id)
+
+
 func _start(n: int) -> void:
 	var r := Crafting.get_recipe(_chosen)
-	if _dye != "" and not r.is_empty() and Items.dyeable(r.makes):
-		game.net.request(Protocol.CRAFT, [_chosen, n, _dye])
+	var dye := _dye if _dye != "" and not r.is_empty() and Items.dyeable(r.makes) else ""
+	_ask_for(_chosen, n, dye)
+
+
+## Asks the server to queue recipe `id` `n` times (in dye `dye`, "" for its own colours),
+## remembered for «Повторить последнее».
+func _ask_for(id: String, n: int, dye: String) -> void:
+	if dye != "":
+		game.net.request(Protocol.CRAFT, [id, n, dye])
 	else:
-		game.net.request(Protocol.CRAFT, [_chosen, n])
+		game.net.request(Protocol.CRAFT, [id, n])
+	_last = [id, n, dye]
+	_show_again()
+
+
+## «Повторить последнее»: the last recipe asked again, as many times (MAX: as many as can be made now).
+func _repeat() -> void:
+	if not _last.is_empty():
+		_ask_for(_last[0], _last[1], _last[2])
+
+
+func _show_again() -> void:
+	var r := {} if _last.is_empty() else Crafting.get_recipe(_last[0])
+	_again.visible = not r.is_empty() and not _at_vat()
+	if not _again.visible:
+		return
+	_again_icon.texture = ItemIcons.of_item(r.makes)
+	var times := "" if _last[1] == 1 else (" ×%d" % _last[1] if _last[1] < MOST else " MAX")
+	_again.tooltip_text = Lang.f("[repeat_s]", [Lang.t(r.title) + times])
+	_again.disabled = not Crafting.can_make(r, game.workshop.stock(), game.workshop.stations(), game.workshop.season())
+
+
+## The pin by «?»: the recipe chosen pinned in the corner, or unpinned when it was.
+func _toggle_pin() -> void:
+	if game.hud == null:
+		return
+	game.hud.pin_recipe("" if game.hud.pinned.recipe == _chosen else _chosen)
+	_light_pin()
+
+
+func _light_pin() -> void:
+	var on: bool = game.hud != null and game.hud.pinned != null and game.hud.pinned.recipe == _chosen and _chosen != ""
+	TabRow.light(_pin, on)
+	_pin.tooltip_text = "[unpin]" if on else "[pin_the_recipe]"
 
 
 ## The «Краситель» row of recipe `r`: shown for a thing that can be dyed, a square of its
@@ -942,6 +1039,8 @@ func _show_details(near: Dictionary) -> void:
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
 	_ask.visible = true
+	_light_pin()
+	_show_again()
 	_fit_title()
 	var needs := []
 	for id in r.needs:
@@ -1117,7 +1216,8 @@ func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary
 		_grid.move_child(cell, at)
 	# Words searched for look through every kind (the user's pick, 2026-12-03).
 	cell.visible = search.matches(r.title) if search.words() != "" \
-		else _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
+		else _tabs.chosen == "" or (r.at == _tabs.chosen.substr(1) if _tabs.chosen.begins_with("@") \
+			else Items.category(r.makes) == _tabs.chosen)
 	cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
 	return cell.visible
 

@@ -4273,3 +4273,8 @@
 "[bookcase_put_from_bag]": "Put from the bag"
 "[bookcase_no_books_in_bag]": "No written books in the bag"
 "[bookcase_is_full]": "The bookcase is full"
+"[pin_the_recipe]": "Pin the recipe: what it still needs stays in the corner"
+"[unpin]": "Unpin"
+"[repeat_the_last]": "Repeat the last"
+"[repeat_s]": "Repeat: %s"
+"[made_at_s]": "Made at: %s"
