@@ -40,7 +40,7 @@
   toughness: 2
   step: step_dirt
   hit: dig
-# A bed is earth tilled with a hoe (role bed); watered or in the rain it is wet for a day and darker
+# A bed is earth tilled with a hoe (role bed); watered or in the rain it is wet for two days and darker
 # (role bed_wet), and only on wet earth does what is sown grow (src/shared/game/actions_farm.gd). When dug
 # with a shovel it gives earth, and what was sown on it is lost.
 - id: bed

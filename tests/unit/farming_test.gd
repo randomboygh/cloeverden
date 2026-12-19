@@ -151,9 +151,12 @@ func _test_growth() -> void:
 	actions.grow_fields(0.0, 0.5)
 	_check(w.get_cell(open.x, open.y, open.z) == Mat.BED_WET and w.get_cell(roofed.x, roofed.y, roofed.z) == Mat.BED,
 		"rain wets the beds under the open sky only")
+	clock.day += 1
+	actions.grow_fields(0.0, 0.0)
+	_check(w.get_cell(open.x, open.y, open.z) == Mat.BED_WET, "a wet bed is still wet a day later")
 	clock.day += 2
 	actions.grow_fields(0.0, 0.0)
-	_check(w.get_cell(open.x, open.y, open.z) == Mat.BED, "a wet bed dries after a day")
+	_check(w.get_cell(open.x, open.y, open.z) == Mat.BED, "a wet bed dries after two days")
 	# A look at beds where nothing changes does not save their chunks again (2026-12-03
 	# audit GAME-104); a crop growing does.
 	w.unsaved.clear()
@@ -1263,8 +1266,8 @@ func _test_auto_water() -> void:
 	_check(actions.wet_at(dripped) and not actions.wet_at(past) and not actions.wet_at(empty_bed),
 		"the drip barrel waters the sown bed in its reach, not one past it nor an empty one")
 	_check(is_equal_approx(barrel.water, cost * 0.5), "it spends its drip_water on the bed: %.1f" % barrel.water)
-	# A day on: the barrel too dry for another bed, the ditch still there.
-	clock.day += 1
+	# The watering lasts two days (WET_DAYS), then the barrel too dry for another bed, the ditch still there.
+	clock.day += 3
 	actions.grow_fields(step, 0.0)
 	_check(actions.wet_at(by) and not actions.wet_at(dripped) and is_equal_approx(barrel.water, cost * 0.5),
 		"a barrel with less than drip_water waters nothing")
