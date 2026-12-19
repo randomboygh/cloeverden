@@ -871,14 +871,17 @@ func forest_edge(w, at: Vector3, front := 4) -> Vector3i:
 ## plank floor, a pitched roof of tiles (ramps up to a ridge along x, as the test manor's), log
 ## gables; in its south wall a door (open) and a window, a window in the east one; inside
 ## a bed, a table with a lit candle, a stool and a chest; a lantern by the door. Returns
-## where the player stands: `front` cells south of the door.
-func cabin(w, at: Vector3, front := 4) -> Vector3:
-	var best := forest_edge(w, at, front)
+## where the player stands: `front` cells south of the door. `size` other than 9×7 makes a home of that many
+## cells (walls included) with nothing inside (the view in layers thins the roof over the room's back, «Срез за
+## спиной»), and the player stands inside, in its middle, five cells from the south wall (the weekly video «Cosy home», 2026-12-18; things put round them).
+func cabin(w, at: Vector3, front := 4, size := Vector2i(9, 7)) -> Vector3:
+	var home := size != Vector2i(9, 7)
+	var best := forest_edge(w, at, maxi(front, 4))
 	var h := best.y
 	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
 	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
 	var tiles: int = maxi(Mat.index("materials:roof_tiles"), Mat.STONE)
-	var r := Rect2i(best.x - 4, best.z - 4, 9, 7)
+	var r := Rect2i(best.x - size.x / 2, best.z + 3 - size.y, size.x, size.y)
 	# Bushes and young trees (no leaves in their columns) off the cabin and its yard.
 	for c: Vector3i in w.bushes.keys():
 		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + front + 4:
@@ -929,13 +932,28 @@ func cabin(w, at: Vector3, front := 4) -> Vector3:
 			w.set_form(x, base + k, z, form)
 	var p = main.session.placed
 	var door := Vector3i(r.position.x + 2, h, r.end.y - 1)
-	for g: Array in [["tools:door", door, 0, 1, 2], ["tools:window_2x2", Vector3i(r.position.x + 5, h + 1, r.end.y - 1), 0, 2, 2],
-			["tools:window_1x2", Vector3i(r.end.x - 1, h + 1, r.position.y + 3), 1, 1, 2]]:
+	var openings: Array = [["tools:door", door, 0, 1, 2], ["tools:window_2x2", Vector3i(r.position.x + 5, h + 1, r.end.y - 1), 0, 2, 2],
+			["tools:window_1x2", Vector3i(r.end.x - 1, h + 1, r.position.y + 3), 1, 1, 2]]
+	if home:
+		# A home's light: more windows in the south wall and two in each side wall (the north one is for things hung).
+		openings = [["tools:door", door, 0, 1, 2]]
+		for x in range(r.position.x + 5, r.end.x - 2, 4):
+			openings.append(["tools:window_2x2", Vector3i(x, h + 1, r.end.y - 1), 0, 2, 2])
+		for side in [r.position.x, r.end.x - 1]:
+			for z in [r.position.y + 1, r.end.y - 4]:
+				openings.append(["tools:window_2x2", Vector3i(side, h + 1, z), 1, 2, 2])
+	for g: Array in openings:
 		var c: Vector3i = g[1]
 		for i in g[3]:
 			for dy in g[4]:
 				w.set_cell(c.x + (i if g[2] == 0 else 0), c.y + dy, c.z + (i if g[2] == 1 else 0), Mat.AIR)
 		p.put(g[0], c, {"turn": g[2], "open": g[0] == "tools:door"})
+	if home:
+		level_bumps(w, Rect2i(best.x - 20, best.z - 8, 41, 40))
+		for dz in range(-8, 33, 8):
+			for dx in range(-24, 25, 8):
+				main.chunks.on_cell_changed(best + Vector3i(dx, 0, dz))
+		return (Vector3(best.x, h, r.end.y - 5) + Vector3(0.5, 0.0, 0.5)) * CELL
 	var inside := Vector3i(r.position.x + 1, h, r.position.y + 1)
 	p.put("tools:wooden_bed", inside)
 	p.put("tools:chest", inside + Vector3i(3, 0, 0))

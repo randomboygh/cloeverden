@@ -224,9 +224,11 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("trophy_room", false):
 		# A room of trophy fish (places.trophy_room): boards over and beside a fireplace on its north wall.
 		main.player.position = places.trophy_room(main.world, main.player.position)
-	if shot.get("cabin", false):
+	if shot.get("cabin", false) or shot.has("home"):
+		# `home` [w, h]: a log home of that size with nothing inside, the player in it (places.cabin);
 		# `cabin_front`: cells south of the door the player stands (negative inside, -3 the room's middle).
-		main.player.position = places.cabin(main.world, main.player.position) \
+		var size := Vector2i(9, 7) if not shot.has("home") else Vector2i(shot.home[0], shot.home[1])
+		main.player.position = places.cabin(main.world, main.player.position, 4, size) \
 			- Vector3(0.0, 0.0, (4 - shot.get("cabin_front", 4)) * CELL)
 		if shot.has("stump"):
 			# A stump `stump` cells (x east, z south) off the player, where a tree was felled.
@@ -664,6 +666,10 @@ func _settle(shot: Dictionary) -> void:
 	for put: Array in shot.get("put", []):
 		var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
 		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(put[1][0], 0.0, put[1][1]) * main.CELL)
+		if shot.has("home"):
+			# Inside a home (under its roof): on the floor the player stands on, not on the roof over it.
+			var at: Vector3 = main.player.position / main.CELL + Vector3(put[1][0], 0.0, put[1][1])
+			spot = Vector3i(floori(at.x), floori(main.player.position.y / main.CELL + 0.01), floori(at.z))
 		# {near}: the nearest free spot within that many cells when the one named is taken (a tree's leaves, a slope).
 		for r in range(1, int(more.get("near", 0)) + 1):
 			for k in 8 * r:
@@ -692,10 +698,10 @@ func _settle(shot: Dictionary) -> void:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target;
 			# {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text); {books}: [[cover's dye, title]]
-			# on a bookcase (Placed.shelve).
+			# on a bookcase (Placed.shelve); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
-				"text": str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
+				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
 					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))})
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
