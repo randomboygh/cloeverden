@@ -548,10 +548,38 @@ func put_light_from_bag(who, id: String, top: int) -> bool:
 	if not is_light_item(id) or who.inventory.count(id) < 1:
 		return false
 	var spot: Variant = light_spot(who, top, Items.get_item(id).get("floats", false))
-	if spot != null and territory != null and not territory.may(who, spot, "build"):
-		return false
 	if spot == null:
 		who.nag("put", "[needs_open_water_in_front]" if Items.get_item(id).get("floats", false) else "[nowhere_to_place_it_needs]")
+		return false
+	return _light_down(who, id, spot)
+
+
+## `who` sets light `id` from the bag down at cell `aim` tapped in the build mode (its «Свет»
+## tab), or the cell below or above it that fits (light_move_spot), at or below level `top`,
+## within reach. True if it was set down.
+func put_light_at(who, id: String, aim: Vector3i, top: int) -> bool:
+	if not is_light_item(id) or who.inventory.count(id) < 1:
+		return false
+	if not in_reach(who, aim):
+		who.nag("put", "[too_far]")
+		return false
+	var spot: Variant = null
+	for dy: int in [0, -1, 1]:
+		var c := aim + Vector3i(0, dy, 0)
+		if _light_fits(who, c, top, {}, Items.get_item(id).get("floats", false)):
+			spot = c
+			break
+	if spot == null:
+		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
+		return false
+	return _light_down(who, id, spot)
+
+
+## Light `id` of the bag of `who` set down at `spot` (put_light_from_bag, put_light_at) if the
+## land and the hands' strength let them: the one burning in a hand first, with what it has
+## burned. True if it was set down.
+func _light_down(who, id: String, spot: Vector3i) -> bool:
+	if territory != null and not territory.may(who, spot, "build"):
 		return false
 	if not who.act("place"):
 		return false

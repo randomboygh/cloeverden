@@ -183,6 +183,13 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		# _aimed), follows the finger while held, and is set down where it is let go (drag,
 		# release); a tap sets it down there at once. An empty hand (the last one set down)
 		# does nothing.
+		if Placed.is_light_item(chosen()):
+			# A light of the «Свет» tab is set down at once in the cell over the one tapped (it
+			# has no model of its own to hold up; Placed.put_light_at).
+			var at := _aimed(pos)
+			if not at.is_empty():
+				game.net.request(Protocol.LIGHT_PUT, [chosen(), at.cell + at.normal, game.chunks.top_level()])
+			return {}
 		if item.get("prop", "none") == "none":
 			return {}
 		var aimed := _aimed(pos, _by_blueprint(chosen()))

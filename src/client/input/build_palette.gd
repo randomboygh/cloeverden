@@ -146,9 +146,15 @@ static func tab_of(id: String) -> String:
 	var c := Items.category(id)
 	return c if c in FILTERS else "furniture"
 
+## Whether item `id` is on the palette: what is built with (builds_with), and a light (a
+## torch, a candle: Placed.is_light_item) under «Свет», set down where tapped. A light is not
+## built with: from the hotbar it goes into the hand, lit, not into the mode.
+static func on_palette(id: String) -> bool:
+	return builds_with(id) or id != "" and Placed.is_light_item(id)
+
 ## Whether item `id` passes palette filter `f` (a tab of FILTERS).
 static func passes(id: String, f: String) -> bool:
-	return builds_with(id) and tab_of(id) == f
+	return on_palette(id) and tab_of(id) == f
 
 func _filters() -> Array:
 	return FILTERS
@@ -159,7 +165,7 @@ func _start_filter() -> String:
 
 ## An item new in the bag taken into the hand (work_mode._on_bag_changed) shows its tab.
 func _took(id: String) -> void:
-	if builds_with(id):
+	if on_palette(id):
 		filter = tab_of(id)
 
 func _in_palette(id: String) -> bool:
@@ -269,7 +275,7 @@ func set_picking(p: bool) -> void:
 func pick_at(pos: Vector2) -> void:
 	var got := picked_at(pos)
 	var id: String = got.get("item", "")
-	if id == "" or not builds_with(id):
+	if id == "" or not on_palette(id):
 		return
 	if game.character.count(id) <= 0:
 		choose(id)

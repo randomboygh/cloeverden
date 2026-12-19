@@ -60,7 +60,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`. Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
   cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the button «Place» in the
-  bag, the request `light_put`): not solid, burns down its `burns` seconds in place (`step`, the session's
+  bag, the request `light_put`), or in the build mode's tab «Light» where tapped, within reach (`put_light_at`,
+  `light_put` [id, cell, top]: the cell tapped or a level off; both through `_light_down`): not solid, burns down its `burns` seconds in place (`step`, the session's
   step), and one taken back by a tap carries the burnt part away into `Character.burning`; it goes out and
   vanishes if the cell was occupied or the ground under it was dug. The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.

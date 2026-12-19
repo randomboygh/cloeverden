@@ -16,15 +16,15 @@ func run() -> void:
 
 ## The palette's tabs (BuildMode.tab_of, passes; queue 2з item 2): blocks, furniture with the
 ## stations, decor, lights and parts of a building each under their own tab, every item
-## built with under exactly one, a hand torch (no thing set down) under none.
+## built with under exactly one; a light (a torch, set down where tapped) under «light».
 func _test_palette_tabs() -> void:
 	var cases := {"materials:planks": "blocks", "tools:table": "furniture", "tools:chest": "furniture",
-		"tools:workbench": "furniture", "tools:rug": "decor", "tools:tallow_candle": "light",
+		"tools:workbench": "furniture", "tools:rug": "decor", "tools:tallow_candle": "light", "tools:torch": "light",
 		"tools:door": "building", "tools:fence": "building"}
 	for id: String in cases:
 		_check(BuildModeScript.tab_of(id) == cases[id], "%s is under the tab %s: %s" % [id, cases[id], BuildModeScript.tab_of(id)])
 	for id: String in Items.IDS:
-		if not BuildModeScript.builds_with(id):
+		if not BuildModeScript.on_palette(id):
 			continue
 		var under := BuildModeScript.FILTERS.filter(func(f: String) -> bool: return BuildModeScript.passes(id, f))
 		_check(under.size() == 1, "%s is under exactly one tab: %s" % [id, under])

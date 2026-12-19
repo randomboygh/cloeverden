@@ -425,6 +425,7 @@ func _test_requests() -> void:
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
+	_test_requests_light_at()
 	_test_requests_open()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	host = null
@@ -946,6 +947,26 @@ func _test_requests_refuel() -> void:
 	_check(req._rule(Protocol.PROP_FIRE, [far.cell, true]) == false and p[0].placed.light_at(far.cell).item == "tools:lantern_empty"
 		and a.inventory.count("materials:tar") == 2, "no refill of a lantern set down out of reach")
 	a.inventory.remove("materials:tar", 2)
+
+
+## A light set down where the build mode's «Свет» tab taps (LIGHT_PUT [id, cell, top], queue 2з
+## item 2): not out of reach, not a thing that is no light, not with a cell or a level of no
+## kind, and the bag keeps it each time.
+func _test_requests_light_at() -> void:
+	a.give("tools:torch", 1)
+	var had: int = a.inventory.count("tools:torch")
+	_check(req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(40, 2, 40), 99]) == false
+		and p[0].placed.light_at(Vector3i(40, 2, 40)).is_empty() and a.inventory.count("tools:torch") == had,
+		"a light is not set down out of reach")
+	a.give("tools:chest", 1)
+	_check(req._rule(Protocol.LIGHT_PUT, ["tools:chest", Vector3i(9, 2, 9), 99]) == false and a.inventory.count("tools:chest") == 1,
+		"a thing that is no light is not set down as one")
+	_check(req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), "99"]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", [9, 2, 9], 99]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 1]) == null
+		and a.inventory.count("tools:torch") == had, "nor with a cell or a level that is no number")
+	a.inventory.remove("tools:chest", 1)
+	a.inventory.remove("tools:torch", had)
 
 
 ## A bag counted from its end is the same bag, not twice the things.
