@@ -4,22 +4,19 @@
 # content/materials/copper/bundle.yaml
 "[materials.copper.bundle]": "Copper"
 
-# content/materials/copper/data/items.yaml
-"[materials.items.copper_ore]": "Copper ore"
-"[materials.items.copper_bar]": "Copper ingot"
-
-# content/materials/copper/data/materials.yaml
-"[materials.materials.copper_ore]": "Copper ore"
-
-
 # content/materials/copper/data/guide.yaml
 "[materials.guide.ore_flowers]": "Flowers over ore"
 "[materials.guide.ore_flowers.about]": "Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold."
 
-# content/materials/copper/data/plants.yaml
-"[materials.plants.copperwort]": "Copperwort"
-
-# content/materials/copper/data/items.yaml (ore flowers)
+# content/materials/copper/data/items.yaml
+"[materials.items.copper_ore]": "Copper ore"
+"[materials.items.copper_bar]": "Copper ingot"
 "[materials.items.copperwort]": "Copperwort"
 "[materials.items.copperwort_seeds]": "Copperwort seeds"
 "[materials.items.copperwort_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."
+
+# content/materials/copper/data/materials.yaml
+"[materials.materials.copper_ore]": "Copper ore"
+
+# content/materials/copper/data/plants.yaml
+"[materials.plants.copperwort]": "Copperwort"

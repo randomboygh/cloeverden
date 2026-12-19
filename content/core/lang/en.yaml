@@ -2835,6 +2835,10 @@
 "[falls_ill_less]": "\nFalls ill %d%% less often"
 "[in_hand]": "\nIn hand: “%s”"
 
+# src/client/ui/quick_needs.gd
+"[nothing_to_eat]": "Nothing to eat in the bag"
+"[nothing_to_drink]": "Nothing to drink in the bag"
+
 # src/client/ui/saves_file.gd
 "[export_saves]": "Export to a file"
 "[import_saves]": "Import from a file"
@@ -2847,6 +2851,7 @@
 "[lower]": "Lower"
 
 # src/client/ui/settings_menu.gd
+"[eat_and_drink_by_itself]": "Eat and drink by itself"
 "[new_n2]": "new"
 "[improved]": "improved"
 "[fixed]": "fixed"

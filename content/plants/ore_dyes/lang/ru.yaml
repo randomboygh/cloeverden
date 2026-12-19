@@ -1,7 +1,6 @@
 # Phrases of the game in this language (src/shared/content/lang.gd); written by
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
-
 # content/plants/ore_dyes/bundle.yaml
 "[plants.ore_dyes.bundle]": "Краски из рудных трав"
 

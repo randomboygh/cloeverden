@@ -4,8 +4,8 @@
 # content/plants/mangrove/bundle.yaml
 "[plants.mangrove.bundle]": "Мангр"
 
-# content/plants/mangrove/data/trees.yaml
-"[plants.trees.mangrove]": "Мангр"
-
 # content/plants/mangrove/data/items.yaml
 "[plants.items.mangrove_propagule]": "Проросток мангра"
+
+# content/plants/mangrove/data/trees.yaml
+"[plants.trees.mangrove]": "Мангр"

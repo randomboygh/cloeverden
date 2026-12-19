@@ -11,19 +11,17 @@
 "[materials.items.gold_bar.about]": "A heavy, soft yellow metal. Ingots are put together into gold blocks."
 "[materials.items.gold_block]": "Gold block"
 "[materials.items.gold_block.about]": "A shiny yellow block for buildings."
+"[materials.items.goldbloom]": "Goldbloom"
+"[materials.items.goldbloom_seeds]": "Goldbloom seeds"
+"[materials.items.goldbloom_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."
 
 # content/materials/gold/data/materials.yaml
 "[materials.materials.gold_ore]": "Gold ore"
 "[materials.materials.gold_block]": "Gold block"
 
-# content/materials/gold/data/recipes.yaml
-"[materials.recipes.gold_bar]": "Gold ingot"
-"[materials.recipes.gold_block]": "Gold block"
-
 # content/materials/gold/data/plants.yaml
 "[materials.plants.goldbloom]": "Goldbloom"
 
-# content/materials/gold/data/items.yaml (ore flowers)
-"[materials.items.goldbloom]": "Goldbloom"
-"[materials.items.goldbloom_seeds]": "Goldbloom seeds"
-"[materials.items.goldbloom_seeds.about]": "Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore."
+# content/materials/gold/data/recipes.yaml
+"[materials.recipes.gold_bar]": "Gold ingot"
+"[materials.recipes.gold_block]": "Gold block"

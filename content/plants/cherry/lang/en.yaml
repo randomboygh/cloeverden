@@ -5,8 +5,8 @@
 "[plants.cherry.bundle]": "Cherry"
 
 # content/plants/cherry/data/items.yaml
-"[plants.items.cherry_pit]": "Cherry pit"
 "[plants.items.cherry]": "Cherries"
+"[plants.items.cherry_pit]": "Cherry pit"
 
 # content/plants/cherry/data/trees.yaml
 "[plants.trees.cherry]": "Cherry"

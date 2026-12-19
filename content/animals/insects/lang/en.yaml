@@ -4,6 +4,10 @@
 # content/animals/insects/bundle.yaml
 "[animals.insects.bundle]": "Insects"
 
+# content/animals/insects/data/guide.yaml
+"[animals.guide.insects]": "Insects"
+"[animals.guide.insects.about]": "A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand."
+
 # content/animals/insects/data/items.yaml
 "[animals.items.net]": "Insect net"
 "[animals.items.net.about]": "A light bag of cord on a hoop. Swing it at a butterfly to catch it; swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly."
@@ -31,10 +35,6 @@
 "[animals.items.insect_case.about]": "A case for a wall with six places. Tap it with an insect in hand to pin it; tap with anything else to take the last one back."
 "[animals.items.insect_frame]": "Insect frame"
 "[animals.items.insect_frame.about]": "A small frame for a wall with one place. Tap it with an insect in hand to pin it; tap again to take it back."
-
-# content/animals/insects/data/guide.yaml
-"[animals.guide.insects]": "Insects"
-"[animals.guide.insects.about]": "A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand."
 
 # content/animals/insects/data/recipes.yaml
 "[animals.recipes.net]": "Insect net"

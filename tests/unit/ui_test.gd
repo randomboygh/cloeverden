@@ -16,6 +16,7 @@ const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
+const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
@@ -49,6 +50,7 @@ func run() -> void:
 	_test_strip()
 	_test_cell_strips()
 	_test_vitals()
+	_test_quick_choice()
 	_test_gallery()
 	_test_screen_effects()
 	_test_fading_list()
@@ -890,6 +892,22 @@ func _test_cell_strips() -> void:
 	cell.free()
 
 
+## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel
+## of water; a hold lists all the food, the stalest first.
+func _test_quick_choice() -> void:
+	var inv := Inventory.new()
+	inv.slots[0] = Inventory.stack("animals:roasted_meat", 3)
+	inv.slots[1] = Inventory.stack("plants:apple", 2)
+	inv.slots[2] = Inventory.stack("plants:raspberry", 5, roundi(Inventory.ROTTEN * 0.6))
+	inv.slots[3] = Inventory.stack("tools:stone_axe", 1)
+	_check(QuickNeeds.best_food(inv) == 2, "a tap eats the food nearest to spoiling")
+	_check(QuickNeeds.best_drink(inv) == -1, "nothing to drink")
+	var listed := QuickNeeds.choices(inv, false)
+	_check(listed.size() == 3 and listed[0] == 2 and not listed.has(3), "the hold lists the food, the stalest first, no tool")
+	inv.slots[4] = Inventory.stack("tools:waterskin_full", 1)
+	_check(QuickNeeds.best_drink(inv) == 4 and QuickNeeds.choices(inv, true) == [4], "drinks from the waterskin")
+
+
 ## The state panel: what hinders the body, and the panel widening for its column.
 func _test_vitals() -> void:
 	var v := Vitals.new()
@@ -907,12 +925,25 @@ func _test_vitals() -> void:
 	_check(is_equal_approx(canvas.custom_minimum_size.x, narrow) and panel.columns.is_empty(),
 		"and shrinks back to the health bar: nothing low shows no standing bar")
 	var thirsty := Vitals.new()
-	thirsty.water = 10.0
+	thirsty.water = 30.0
 	panel.update(thirsty, 0.1, false)
 	_check(panel.columns == ["water"], "a low one shows alone")
+	thirsty.water = 8.0
+	panel.update(thirsty, 0.1, false)
+	_check(panel.columns.is_empty() and panel.visible, "urgent, its quick button takes over from the bar; the panel stays")
+	var quick := QuickNeeds.new()
+	quick._ready()
+	quick.update(thirsty, 0.1)
+	_check(quick.shown == ["water"] and quick.visible, "the quick button of the urgent need alone")
+	thirsty.water = 30.0
+	quick.update(thirsty, 0.1)
+	_check(quick.shown.is_empty() and not quick.visible, "no quick button above the urgent level")
+	quick.pinned = true
+	quick.update(thirsty, 0.1)
 	panel.pinned = true
 	panel.update(thirsty, 0.1, false)
-	_check(panel.columns.size() == 4, "all of them with the bag open")
+	_check(quick.shown.size() == 3 and panel.columns == ["warmth"], "the bag open: every quick button, the warmth's bar")
+	quick.free()
 	panel.pinned = false
 	var hardy := Vitals.new()
 	panel.update(hardy, 0.1, false)

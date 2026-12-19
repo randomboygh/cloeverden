@@ -4,8 +4,8 @@
 # content/plants/acacia/bundle.yaml
 "[plants.acacia.bundle]": "Акация"
 
-# content/plants/acacia/data/trees.yaml
-"[plants.trees.acacia]": "Акация"
-
 # content/plants/acacia/data/items.yaml
 "[plants.items.acacia_pod]": "Стручок акации"
+
+# content/plants/acacia/data/trees.yaml
+"[plants.trees.acacia]": "Акация"

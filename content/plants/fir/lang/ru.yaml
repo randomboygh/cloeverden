@@ -4,8 +4,8 @@
 # content/plants/fir/bundle.yaml
 "[plants.fir.bundle]": "Пихта"
 
-# content/plants/fir/data/trees.yaml
-"[plants.trees.fir]": "Пихта"
-
 # content/plants/fir/data/items.yaml
 "[plants.items.fir_cone]": "Шишка пихты"
+
+# content/plants/fir/data/trees.yaml
+"[plants.trees.fir]": "Пихта"

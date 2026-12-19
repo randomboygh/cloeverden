@@ -4,8 +4,8 @@
 # content/plants/fan_palm/bundle.yaml
 "[plants.fan_palm.bundle]": "Fan palm"
 
-# content/plants/fan_palm/data/trees.yaml
-"[plants.trees.fan_palm]": "Fan palm"
-
 # content/plants/fan_palm/data/items.yaml
 "[plants.items.fan_palm_fruit]": "Fan palm fruit"
+
+# content/plants/fan_palm/data/trees.yaml
+"[plants.trees.fan_palm]": "Fan palm"

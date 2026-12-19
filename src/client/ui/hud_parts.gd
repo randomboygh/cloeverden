@@ -17,6 +17,7 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
+const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const SleepScreen := preload("res://src/client/ui/sleep_screen.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
@@ -91,12 +92,10 @@ var vitals: VitalsPanel
 var pinned: PinnedRecipe
 ## The dimmed screen while the character sleeps (SleepScreen).
 var sleep: SleepScreen
-## The button on the clock that lies down to sleep.
-var _sleep_button: Button
-## The room the clock's row keeps for «zz» over its right end, and the button's size,
-## the clock's height.
-var _sleep_room: Control
-const SLEEP_SIZE := Vector2(24, 18)
+## The quick «поесть, попить, поспать» beside the state, shown when low (QuickNeeds).
+var quick: QuickNeeds
+## The weight's tab over the hotbar: as tall as the clock under it.
+const METER_HEIGHT := 18
 ## The red frame and the numbers over the player when the body is hurt, healed or fed.
 var feedback: BodyFeedback
 var bag: InventoryWindow

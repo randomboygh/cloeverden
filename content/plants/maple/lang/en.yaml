@@ -4,8 +4,8 @@
 # content/plants/maple/bundle.yaml
 "[plants.maple.bundle]": "Maple"
 
-# content/plants/maple/data/trees.yaml
-"[plants.trees.maple]": "Maple"
-
 # content/plants/maple/data/items.yaml
 "[plants.items.maple_samara]": "Maple samara"
+
+# content/plants/maple/data/trees.yaml
+"[plants.trees.maple]": "Maple"

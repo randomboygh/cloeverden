@@ -5,8 +5,8 @@
 "[plants.palm.bundle]": "Пальма"
 
 # content/plants/palm/data/items.yaml
-"[plants.items.sprouted_coconut]": "Проросший кокос"
 "[plants.items.coconut]": "Кокос"
+"[plants.items.sprouted_coconut]": "Проросший кокос"
 
 # content/plants/palm/data/trees.yaml
 "[plants.trees.palm]": "Пальма"

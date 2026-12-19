@@ -12,12 +12,12 @@
 "[plants.items.moss_seeds]": "Споры мха"
 "[plants.items.moss_seeds.about]": "Мелкая пыль. Посейте её на грядку или на землю в тени деревьев."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Мох"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Мох"
 
 # content/plants/moss/data/recipes.yaml
 "[plants.recipes.bandage]": "Бинт"
 "[plants.recipes.poultice]": "Припарка"
-
-# content/plants/moss/data/materials.yaml
-"[plants.materials.moss_ground]": "Мох"

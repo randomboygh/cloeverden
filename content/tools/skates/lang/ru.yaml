@@ -13,5 +13,6 @@
 # content/tools/skates/data/recipes.yaml
 "[tools.recipes.skates]": "Костяные коньки"
 "[tools.recipes.iron_skates]": "Железные коньки"
+
 # content/tools/skates/data/sounds.yaml
 "[tools.sounds.skate]": "Коньки по льду"

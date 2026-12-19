@@ -2835,6 +2835,10 @@
 "[falls_ill_less]": "\nБолеет на %d%% реже"
 "[in_hand]": "\nВ руке: «%s»"
 
+# src/client/ui/quick_needs.gd
+"[nothing_to_eat]": "В сумке нечего есть"
+"[nothing_to_drink]": "В сумке нечего пить"
+
 # src/client/ui/saves_file.gd
 "[export_saves]": "Выгрузить в файл"
 "[import_saves]": "Загрузить из файла"
@@ -2847,6 +2851,7 @@
 "[lower]": "Ниже"
 
 # src/client/ui/settings_menu.gd
+"[eat_and_drink_by_itself]": "Есть и пить самому"
 "[new_n2]": "новое"
 "[improved]": "улучшено"
 "[fixed]": "исправлено"

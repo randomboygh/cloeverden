@@ -4,8 +4,8 @@
 # content/plants/larch/bundle.yaml
 "[plants.larch.bundle]": "Larch"
 
-# content/plants/larch/data/trees.yaml
-"[plants.trees.larch]": "Larch"
-
 # content/plants/larch/data/items.yaml
 "[plants.items.larch_cone]": "Larch cone"
+
+# content/plants/larch/data/trees.yaml
+"[plants.trees.larch]": "Larch"

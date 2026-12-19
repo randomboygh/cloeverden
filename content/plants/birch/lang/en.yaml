@@ -4,8 +4,8 @@
 # content/plants/birch/bundle.yaml
 "[plants.birch.bundle]": "Birch"
 
-# content/plants/birch/data/trees.yaml
-"[plants.trees.birch]": "Birch"
-
 # content/plants/birch/data/items.yaml
 "[plants.items.birch_catkin]": "Birch catkin"
+
+# content/plants/birch/data/trees.yaml
+"[plants.trees.birch]": "Birch"

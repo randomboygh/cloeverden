@@ -19,8 +19,8 @@
 "[plants.items.pumpkin_scarecrow.about]": "A scarecrow with a carved pumpkin for a head. Crows will not land on the ripe beds within 8 cells of it and fly off from it."
 
 # content/plants/pumpkin/data/plants.yaml
-"[plants.plants.wild_pumpkin]": "Wild pumpkin"
 "[plants.plants.pumpkin]": "Pumpkin"
+"[plants.plants.wild_pumpkin]": "Wild pumpkin"
 "[plants.plants.giant_pumpkin]": "Giant pumpkin"
 
 # content/plants/pumpkin/data/recipes.yaml

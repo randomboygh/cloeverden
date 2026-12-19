@@ -148,8 +148,7 @@ zoom back), the photo mode over the right turn. By default it is folded into one
   first tap (the panel says what is there), the next changes what is worn for the next thing for that place
   from the bag, after the last takes it off (`_next_wear`). The clock: the season, the air temperature
   (`Hud.air`, `Warmth.air` without fires and clothes; the line is updated 4 times a second, `CLOCK_EVERY`), the
-  day, the time and the sleep button «zz» lying over the right edge of the clock flush with the frame
-  (`_align_clock`). Manual sorting does not drop the cell's choice and is switched off when the window closes.
+  day and the time, its right edge on the hotbar's (`_align_clock`). Manual sorting does not drop the cell's choice and is switched off when the window closes.
   Build mode (`build_bar.gd`, [interaction.md](../interaction.md)): the hotbar is replaced by a palette of all
   the bag's blocks and things in one row, made as a hotbar without hands (the same cells, arrows, finger
   scrolling and width: up to 10 cells, in portrait up to 6; no filters yet; the same for farm mode), above it a
@@ -172,15 +171,21 @@ zoom back), the photo mode over the right turn. By default it is folded into one
   the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
-  a thinner stamina bar under it, then standing bars for satiety,
-  water, warmth and sleep, each only while it is low (`VitalsPanel.critical`; all of them while the bag is
-  open), and a column of what hinders the body — wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
-  the panel is as wide as what it shows), `sleep_screen.gd`
-  (clear, over the whole screen in sleep but under the HUD's buttons and windows: a tap on the world, a step, the jump, the action or the «zz» button wakes, `Protocol.SLEEP`; the bag, the map, the menu and the other buttons do not, and the action that woke does nothing until let go, `Controls.hold_off_action`; the picture
+  a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
+  open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
+  and a column of what hinders the body — wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
+  the panel is as wide as what it shows), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
+  of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
+  button with its picture and strip, all three while the bag is open; a tap eats the food that spoils
+  soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep
+  (`Protocol.SLEEP`: the server takes the body to the nearest own bed); a hold of «поесть»/«попить» opens a
+  list of the bag's food or drinks under the button (`choices`, the stalest first): slide and let go on one,
+  or let go on the button and tap; the setting `auto_eat` («Игра → Выживание», off) eats and drinks by itself
+  under `Vitals.HUNGRY`/`THIRSTY`, a bite in `AUTO_PAUSE`), `sleep_screen.gd`
+  (clear, over the whole screen in sleep but under the HUD's buttons and windows: a tap on the world, a step, the jump or the action wakes, `Protocol.SLEEP`; the bag, the map, the menu and the other buttons do not, and the action that woke does nothing until let go, `Controls.hold_off_action`; the picture
   dreams meanwhile, `CameraRig.dream`: grade.gdshader `dream` makes bright things glow, sinks the colours
   halfway into a pale blue, darkens it only a little towards a deep blue, blurs the edges strongly (a wide blur from near the middle out) and darkens them a little, the middle sharp; it eases in over `DREAM_IN` seconds
-  and out over `DREAM_OUT`; the moon «Go to sleep» —
-  on the HUD's clock), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the top edge of the hotbar and of the weight panel, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
+  and out over `DREAM_OUT`; «Go to sleep» is the quick button of `quick_needs.gd`), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the top edge of the hotbar and of the weight panel, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
 
 **Photo mode** (backlog 2г item 28, the user's picks 2026-12-17): `photo_mode.gd` (`PhotoMode`, made at its first
 use by `Hud.open_photo` in the HUD's layer beside it), opened by «Photo mode» in the pause menu after «Knowledge book»,

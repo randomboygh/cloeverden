@@ -4,13 +4,13 @@
 # content/plants/wasp_nest/bundle.yaml
 "[plants.wasp_nest.bundle]": "Осиное гнездо"
 
-# content/plants/wasp_nest/data/items.yaml
-"[plants.items.wasp_nest]": "Осиное гнездо"
-"[plants.items.wasp_nest.about]": "Серая бумага с дерева, которое трясли летом. Осы жалят всех, кто рядом: отойдите или прыгните в воду. Пустое гнездо — хорошая растопка."
-
 # content/plants/wasp_nest/data/illnesses.yaml
 "[plants.illnesses.wasp_stings]": "Укусы ос"
 "[plants.illnesses.wasp_stings.about]": "Опухло от укусов: полторы минуты работа утомляет сильнее."
+
+# content/plants/wasp_nest/data/items.yaml
+"[plants.items.wasp_nest]": "Осиное гнездо"
+"[plants.items.wasp_nest.about]": "Серая бумага с дерева, которое трясли летом. Осы жалят всех, кто рядом: отойдите или прыгните в воду. Пустое гнездо — хорошая растопка."
 
 # content/plants/wasp_nest/data/sounds.yaml
 "[plants.sounds.wasps]": "Жужжание ос"

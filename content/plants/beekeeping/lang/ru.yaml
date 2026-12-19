@@ -4,6 +4,14 @@
 # content/plants/beekeeping/bundle.yaml
 "[plants.beekeeping.bundle]": "Пасека"
 
+# content/plants/beekeeping/data/guide.yaml
+"[plants.guide.beekeeping]": "Пасека"
+"[plants.guide.beekeeping.about]": "Поставьте улей среди цветов. Весной и летом пчёлы сами поселятся в нём за день-два. Чем больше вокруг цветов и цветущих деревьев (липы, яблони, вишни), тем быстрее он наполняется сотами; осенью мало, зимой ничего. Открывайте улей с дымарём или горящим факелом в руке, иначе пчёлы жалят. Сота, отжатая руками, даёт мёд и воск."
+
+# content/plants/beekeeping/data/illnesses.yaml
+"[plants.illnesses.bee_stings]": "Укусы пчёл"
+"[plants.illnesses.bee_stings.about]": "Опухло от укусов: пару минут работа утомляет сильнее."
+
 # content/plants/beekeeping/data/items.yaml
 "[plants.items.log_hive]": "Улей-колода"
 "[plants.items.log_hive.about]": "Выдолбленное бревно с крышкой. Поставьте его среди цветов: весной и летом за день-два в нём поселится рой, и пчёлы наполнят его сотами. Доставайте их с дымарём или горящим факелом в руке, иначе пчёлы жалят."
@@ -21,12 +29,6 @@
 "[plants.items.wax_candle.about]": "Горит ярче и вдвое дольше сальной."
 "[plants.items.smoker]": "Дымарь"
 "[plants.items.smoker.about]": "Глиняный горшок с тлеющей травой. Если держать его в руке у улья, дым успокаивает пчёл, и они не жалят."
-"[plants.items.mead_wort]": "Медовое сусло"
-"[plants.items.mead_wort.about]": "Мёд, разведённый водой. В бочке для брожения за три дня станет медовухой."
-"[plants.items.mead]": "Медовуха"
-"[plants.items.mead.about]": "Сладкий медовый напиток. После трёх кружек кружится голова."
-"[plants.items.honey_gingerbread]": "Медовый пряник"
-"[plants.items.honey_gingerbread.about]": "Испечён в печи из муки и мёда. Сытный и долго хранится."
 "[plants.items.blueberry_jam]": "Черничное варенье"
 "[plants.items.blueberry_jam.about]": "Черника, сваренная с мёдом. Не портится."
 "[plants.items.raspberry_jam]": "Малиновое варенье"
@@ -43,6 +45,12 @@
 "[plants.items.cherry_jam.about]": "Вишня, сваренная с мёдом. Не портится."
 "[plants.items.apple_jam]": "Яблочное варенье"
 "[plants.items.apple_jam.about]": "Яблоки, сваренные с мёдом. Не портится."
+"[plants.items.mead_wort]": "Медовое сусло"
+"[plants.items.mead_wort.about]": "Мёд, разведённый водой. В бочке для брожения за три дня станет медовухой."
+"[plants.items.mead]": "Медовуха"
+"[plants.items.mead.about]": "Сладкий медовый напиток. После трёх кружек кружится голова."
+"[plants.items.honey_gingerbread]": "Медовый пряник"
+"[plants.items.honey_gingerbread.about]": "Испечён в печи из муки и мёда. Сытный и долго хранится."
 
 # content/plants/beekeeping/data/recipes.yaml
 "[plants.recipes.log_hive]": "Улей-колода"
@@ -50,8 +58,6 @@
 "[plants.recipes.smoker]": "Дымарь"
 "[plants.recipes.honey_from_honeycomb]": "Мёд и воск"
 "[plants.recipes.wax_candle]": "Восковая свеча"
-"[plants.recipes.mead_wort]": "Медовое сусло"
-"[plants.recipes.honey_gingerbread]": "Медовый пряник"
 "[plants.recipes.blueberry_jam]": "Черничное варенье"
 "[plants.recipes.raspberry_jam]": "Малиновое варенье"
 "[plants.recipes.currant_jam]": "Смородиновое варенье"
@@ -60,14 +66,8 @@
 "[plants.recipes.rowan_jam]": "Рябиновое варенье"
 "[plants.recipes.cherry_jam]": "Вишнёвое варенье"
 "[plants.recipes.apple_jam]": "Яблочное варенье"
-
-# content/plants/beekeeping/data/illnesses.yaml
-"[plants.illnesses.bee_stings]": "Укусы пчёл"
-"[plants.illnesses.bee_stings.about]": "Опухло от укусов: пару минут работа утомляет сильнее."
-
-# content/plants/beekeeping/data/guide.yaml
-"[plants.guide.beekeeping]": "Пасека"
-"[plants.guide.beekeeping.about]": "Поставьте улей среди цветов. Весной и летом пчёлы сами поселятся в нём за день-два. Чем больше вокруг цветов и цветущих деревьев (липы, яблони, вишни), тем быстрее он наполняется сотами; осенью мало, зимой ничего. Открывайте улей с дымарём или горящим факелом в руке, иначе пчёлы жалят. Сота, отжатая руками, даёт мёд и воск."
+"[plants.recipes.mead_wort]": "Медовое сусло"
+"[plants.recipes.honey_gingerbread]": "Медовый пряник"
 
 # content/plants/beekeeping/data/sounds.yaml
 "[plants.sounds.bees]": "Гул пчёл"

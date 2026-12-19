@@ -4,13 +4,13 @@
 # content/plants/wasp_nest/bundle.yaml
 "[plants.wasp_nest.bundle]": "Wasp nest"
 
-# content/plants/wasp_nest/data/items.yaml
-"[plants.items.wasp_nest]": "Wasp nest"
-"[plants.items.wasp_nest.about]": "Grey paper from a tree shaken in summer. Its wasps sting whoever stays near it: walk off or jump into water. Empty, it is good kindling."
-
 # content/plants/wasp_nest/data/illnesses.yaml
 "[plants.illnesses.wasp_stings]": "Wasp stings"
 "[plants.illnesses.wasp_stings.about]": "Swollen from the stings: work tires you more for a minute and a half."
+
+# content/plants/wasp_nest/data/items.yaml
+"[plants.items.wasp_nest]": "Wasp nest"
+"[plants.items.wasp_nest.about]": "Grey paper from a tree shaken in summer. Its wasps sting whoever stays near it: walk off or jump into water. Empty, it is good kindling."
 
 # content/plants/wasp_nest/data/sounds.yaml
 "[plants.sounds.wasps]": "Wasps buzzing"

@@ -11,19 +11,16 @@
 "[materials.items.iron_bloom.about]": "Пористый ком железа со шлаком из сыродутной печи. В горне из него выходят два слитка."
 "[materials.items.iron_bar]": "Железный слиток"
 "[materials.items.iron_bar.about]": "Тёмный прочный металл. Из него наковальня и железные инструменты."
+"[materials.items.rustwort]": "Ржавница"
+"[materials.items.rustwort_seeds]": "Семена ржавницы"
+"[materials.items.rustwort_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."
 
 # content/materials/iron/data/materials.yaml
 "[materials.materials.iron_ore]": "Железная руда"
 
-# content/materials/iron/data/recipes.yaml
-"[materials.recipes.iron_bloom]": "Крица"
-"[materials.recipes.iron_bar]": "Железный слиток"
-
-
 # content/materials/iron/data/plants.yaml
 "[materials.plants.rustwort]": "Ржавница"
 
-# content/materials/iron/data/items.yaml (ore flowers)
-"[materials.items.rustwort]": "Ржавница"
-"[materials.items.rustwort_seeds]": "Семена ржавницы"
-"[materials.items.rustwort_seeds.about]": "Мелкие семена. Посеянные на грядку или прямо на траву весной, растут где угодно: о руде говорит только дикое растение."
+# content/materials/iron/data/recipes.yaml
+"[materials.recipes.iron_bloom]": "Крица"
+"[materials.recipes.iron_bar]": "Железный слиток"

@@ -4,8 +4,8 @@
 # content/plants/linden/bundle.yaml
 "[plants.linden.bundle]": "Linden"
 
-# content/plants/linden/data/trees.yaml
-"[plants.trees.linden]": "Linden"
-
 # content/plants/linden/data/items.yaml
 "[plants.items.linden_nut]": "Linden nutlets"
+
+# content/plants/linden/data/trees.yaml
+"[plants.trees.linden]": "Linden"

@@ -4,8 +4,8 @@
 # content/plants/fir/bundle.yaml
 "[plants.fir.bundle]": "Fir"
 
-# content/plants/fir/data/trees.yaml
-"[plants.trees.fir]": "Fir"
-
 # content/plants/fir/data/items.yaml
 "[plants.items.fir_cone]": "Fir cone"
+
+# content/plants/fir/data/trees.yaml
+"[plants.trees.fir]": "Fir"

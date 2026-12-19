@@ -4,8 +4,8 @@
 # content/plants/maple/bundle.yaml
 "[plants.maple.bundle]": "Клён"
 
-# content/plants/maple/data/trees.yaml
-"[plants.trees.maple]": "Клён"
-
 # content/plants/maple/data/items.yaml
 "[plants.items.maple_samara]": "Крылатка клёна"
+
+# content/plants/maple/data/trees.yaml
+"[plants.trees.maple]": "Клён"
