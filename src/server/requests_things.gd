@@ -30,6 +30,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				return placed.put_light_from_bag(who, args[0], args[1])
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT]):
 				return placed.put_light_at(who, args[0], args[1], args[2])
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4:
+				return placed.put_light_at(who, args[0], args[1], args[2], args[3])
 		Protocol.PROP_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

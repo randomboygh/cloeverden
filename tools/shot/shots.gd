@@ -684,6 +684,9 @@ const SHOTS := {
 	"build-tab-furniture": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "furniture"},
 	"build-tab-decor": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "decor"},
 	"build-tab-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "light"},
+	# A torch of the «Свет» tab held up where it goes, as a thing new from the bag is.
+	"build-hold-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
+		"block": "tools:torch", "hold_new": ["tools:torch", Vector3i(2, 0, 2), true]},
 	"build-tab-building": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "building"},
 	"build-forms": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 1, "offset": Vector3(0, 0, -3)},
 	"build-forms-turned": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 3, "offset": Vector3(0, 0, -3)},

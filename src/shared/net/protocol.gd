@@ -109,8 +109,8 @@ const THROW := "throw"
 ## turn 0..3: a station, a chest, furniture face it, Placed.faces_view)] (Placed.put_from_bag).
 const PROP_PUT := "prop_put"
 ## Sets a light (a torch, a candle) down from the bag in front, below the cut: [id, top]
-## (Placed.put_light_from_bag); or, from the build mode's «Свет» tab, at the cell tapped: [id,
-## cell, top] (Placed.put_light_at).
+## (Placed.put_light_from_bag); or, from the build mode's «Свет» tab, where it is carried: [id,
+## cell, top, (turn 0..3)] (Placed.put_light_at).
 const LIGHT_PUT := "light_put"
 ## Takes a thing placed, or a light set down, back into the bag: [cell] (Placed.take_up).
 const PROP_TAKE := "prop_take"

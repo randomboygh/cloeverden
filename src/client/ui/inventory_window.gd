@@ -460,13 +460,16 @@ func _build_actions(info: VBoxContainer) -> void:
 	_right.alignment = BoxContainer.ALIGNMENT_END
 	line.add_child(_right)
 	_build_use()
-	# A light (a torch, a candle) is set down in front by the narrow plain part.
+	# A light (a torch, a candle) is taken into the hand by the wide part, and set down in the
+	# build mode (its «Свет» tab, carried as a thing is) by the narrow part joined to it (the
+	# user's ask, 2026-12-20).
 	_set_down = _button("", func() -> void:
-		if game.props.put_light(taken_from.slots[_at][0]):
-			close())
-	_set_down.icon = UiStyle.centred(UiStyle.icon("act_place"))
+		var id: String = taken_from.slots[_at][0]
+		close()
+		game.build.enter(id))
+	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.build[0]))
 	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_set_down.tooltip_text = "[place_in_front]"
+	_set_down.tooltip_text = USES.build[1]
 	_left.add_child(_set_down)
 	_build_right()
 
@@ -1211,12 +1214,12 @@ func _refresh_now() -> void:
 	if _bag_page.visible:
 		_show_bag(inv, chest)
 	_show_info(inv)
-	# The wide button (with a light's «поставить» joined) narrower on a narrow window
+	# The wide button (with a light's «строить» joined) narrower on a narrow window
 	# with a chest's buttons too.
 	var room := _details_width - 2 * UiStyle.WELL_PAD - 4 - _right.get_combined_minimum_size().x
 	var wide := clampf(room, 56, USE_WIDTH)
 	if _set_down.visible:
-		# «взять» two thirds of it, «поставить» the rest (they overlap by their frames).
+		# «взять» two thirds of it, «строить» the rest (they overlap by their frames).
 		_use.custom_minimum_size.x = roundf(wide * 2.0 / 3.0)
 		_set_down.custom_minimum_size.x = wide - _use.custom_minimum_size.x + 2
 	else:

@@ -44,8 +44,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the tabs `FILTERS`: «Blocks» / «Furniture» / «Decor» / «Light» / «Building», `tab_of`: a block by
   `Tools.use_of` "place", a thing by `Items.category`, stations and the other kinds under «Furniture»; a light
   (`Placed.is_light_item`: a torch, a candle, a lantern) is on the palette too (`on_palette`, not `builds_with`:
-  from the hotbar it still goes lit into the hand), under «Light», and a tap sets it down at once on the cell
-  over the one tapped (the request `light_put` [id, cell, top], `Placed.put_light_at`); `choose`,
+  from the hotbar it still goes lit into the hand), under «Light», carried and set down as a thing new from the bag is
+  (its standing model held up, `Props.hold_new`; the spot `Placed.light_put_spot`; the request `light_put` [id,
+  cell, top, turn], `Placed.put_light_at`); the bag's narrow button beside a light's «В руку» enters the mode
+  with it (it set the light down in front before, 2026-12-20); `choose`,
   the eyedropper and a thing new in the bag show their item's tab, the tab is kept with the player), the shape, the kind of block (`form`:
   block, slope from below, slope from above, steps, then the three as a band, `band`, `form_index`,
   `FORM_COUNT`; only for a line, a plane and a square, `forms_drawn` — the button is off for a room and for a road, `road`, whose shape button skips the room and whose height is off; a flight rises along the stroke, a stroke of one column away from the player,

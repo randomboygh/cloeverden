@@ -949,7 +949,7 @@ func _test_requests_refuel() -> void:
 	a.inventory.remove("materials:tar", 2)
 
 
-## A light set down where the build mode's «Свет» tab taps (LIGHT_PUT [id, cell, top], queue 2з
+## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn], queue 2з
 ## item 2): not out of reach, not a thing that is no light, not with a cell or a level of no
 ## kind, and the bag keeps it each time.
 func _test_requests_light_at() -> void:
@@ -963,8 +963,9 @@ func _test_requests_light_at() -> void:
 		"a thing that is no light is not set down as one")
 	_check(req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), "99"]) == null
 		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", [9, 2, 9], 99]) == null
-		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 1]) == null
-		and a.inventory.count("tools:torch") == had, "nor with a cell or a level that is no number")
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 4]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, "1"]) == null
+		and a.inventory.count("tools:torch") == had, "nor with a cell, a level or a turn that is out of bounds or no number")
 	a.inventory.remove("tools:chest", 1)
 	a.inventory.remove("tools:torch", had)
 
