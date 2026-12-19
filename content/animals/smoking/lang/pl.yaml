@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Wędzarnia"
 "[animals.recipes.smoked_meat]": "Wędzone mięso"
-"[animals.recipes.smoked_fish_from_roach]": "Wędzona ryba"
-"[animals.recipes.smoked_fish_from_pike]": "Wędzona ryba"
-"[animals.recipes.smoked_fish_from_salmon]": "Wędzona ryba"
-"[animals.recipes.smoked_fish_from_cod]": "Wędzona ryba"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Wędzona ryba"
-"[animals.recipes.smoked_fish_from_catfish]": "Wędzona ryba"
-"[animals.recipes.smoked_fish_from_perch]": "Wędzona ryba"
+"[animals.recipes.smoked_fish]": "Wędzona ryba"

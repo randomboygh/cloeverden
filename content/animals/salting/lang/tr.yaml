@@ -12,10 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Tuzlu et"
-"[animals.recipes.salted_fish_from_roach]": "Tuzlu balık"
-"[animals.recipes.salted_fish_from_pike]": "Tuzlu balık"
-"[animals.recipes.salted_fish_from_salmon]": "Tuzlu balık"
-"[animals.recipes.salted_fish_from_cod]": "Tuzlu balık"
-"[animals.recipes.salted_fish_from_parrotfish]": "Tuzlu balık"
-"[animals.recipes.salted_fish_from_catfish]": "Tuzlu balık"
-"[animals.recipes.salted_fish_from_perch]": "Tuzlu balık"
+"[animals.recipes.salted_fish]": "Tuzlu balık"

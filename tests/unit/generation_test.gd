@@ -41,6 +41,7 @@ func run() -> void:
 	_test_sea_water()
 	_test_islands()
 	_test_banks()
+	_test_swamps()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1583,6 +1584,52 @@ func _test_banks() -> void:
 		"and its water is a level deep at the bank (%d of %d)" % [new[3], new[2]])
 	_check(old[1] < old[0] * 0.8 or old[3] < old[2] * 0.8,
 		"without the setting the banks are higher or the edge deeper (%s)" % [old])
+
+
+## Swamp pools (swamps 1): in the mangrove swamp of the default world, which lies levels over
+## the sea, pools and mires sink into its ground at its own level; each one's dry neighbours lie
+## at its water's level or a level over it (a body walks or climbs out, the water never stands
+## over lower ground); a window laid out a little aside holds the same pools; without the
+## setting that swamp has no water of its own over the sea's level.
+func _test_swamps() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1}
+	var n := 64
+	var at := Vector2i(-80 - n / 2, -2575 - n / 2)
+	var counts := []
+	var walls := 0
+	var differ := 0
+	for swamps in [0, 1]:
+		opts.swamps = swamps
+		var gen := WorldGen.new(20261018, 48, opts, false)
+		var sea: int = gen.world.sea_level
+		var lay := gen.lay_out(at.x, at.y, n, n)
+		var pools := 0
+		for lz in range(1, n - 1):
+			for lx in range(1, n - 1):
+				var j := lz * n + lx
+				var wt: int = lay.water[j]
+				if wt <= sea + 1 or lay.flags[j] & (WorldGen.MARSH | WorldGen.MIRE) == 0:
+					continue
+				pools += 1
+				for dz in range(-1, 2):
+					for dx in range(-1, 2):
+						var a := j + dz * n + dx
+						if lay.water[a] < 0 and (lay.heights[a] < wt or lay.heights[a] > wt + 1):
+							walls += 1
+		counts.append(pools)
+		if swamps == 1:
+			var aside := gen.lay_out(at.x + 7, at.y + 5, n, n)
+			for lz in range(3, n - 8):
+				for lx in range(3, n - 10):
+					var j := (lz + 5) * n + lx + 7
+					var k := lz * n + lx
+					if lay.water[j] != aside.water[k] or lay.heights[j] != aside.heights[k]:
+						differ += 1
+	_check(counts[1] > 40, "a swamp over the sea's level holds pools with swamps 1 (%d columns)" % counts[1])
+	_check(walls == 0, "each pool's dry shore lies at its water's level or a level over it (%d not)" % walls)
+	_check(differ == 0, "a window aside holds the same pools (%d columns differ)" % differ)
+	_check(counts[0] == 0, "without the setting it holds none (%d columns)" % counts[0])
 
 
 ## Far islands (islands 1): some squares of the open sea hold one, far from the continents;

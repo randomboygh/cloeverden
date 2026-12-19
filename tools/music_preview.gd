@@ -20,6 +20,7 @@ const VOICES := 8
 const NOTES := "res://content/music/sounds/%s.wav"
 ## Where else a score's note may lie: the instruments' notes (pipe, gusli, drum).
 const MORE_NOTES := ["res://content/tools/instruments/sounds/%s.wav"]
+const INSTRUMENTS := "res://content/tools/instruments/data/items.yaml"
 const NATURE := "res://content/sounds/nature/sounds/%s.wav"
 ## The place's sound under a theme, and how loud.
 const BEDS := {
@@ -29,6 +30,8 @@ const BEDS := {
 }
 
 var _samples := {}
+## How the instruments' notes are played (Music.instrument_voices): from their items.
+var _voices := {}
 
 
 func _init() -> void:
@@ -41,6 +44,7 @@ func _init() -> void:
 		_score(args[1], args[2])
 		quit()
 		return
+	_voices = _instrument_voices()
 	var out := args[0]
 	DirAccess.make_dir_recursive_absolute(out)
 	var seed := args[1].to_int() if args.size() > 1 else 1
@@ -52,7 +56,7 @@ func _init() -> void:
 			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed * 7919 + hash(t.id)
-		var piece := Score.compose(t, rng, 0.0)
+		var piece := Score.compose(t, rng, 0.0, _voices)
 		var mix := _mix(piece)
 		if BEDS.has(t.id):
 			_bed(mix, BEDS[t.id][0], BEDS[t.id][1])
@@ -65,7 +69,8 @@ func _mix(piece: Dictionary) -> PackedFloat32Array:
 	var end: float = piece.end
 	var buf := PackedFloat32Array()
 	buf.resize(int((end + 4.0) * RATE))
-	# Every note a voice played: [start second, sample, pitch, loudness, cut second].
+	# Every note a voice played: [start second, sample, pitch, loudness, cut second, second its
+	# note is done].
 	var played := []
 	var held := []
 	for n: Array in piece.notes:
@@ -73,20 +78,28 @@ func _mix(piece: Dictionary) -> PackedFloat32Array:
 		if name.begins_with(Score.HELD):
 			held.append(n)
 			continue
-		var s := _sample(name.substr(0))
+		var s := _sample(name)
+		if s.is_empty():
+			s = _sample(Score.STAND_INS.get(name, ""))
 		if s.is_empty():
 			continue
 		var at: float = n[0]
 		var pitch := pow(2.0, float(n[2]) / 12.0)
-		# A free voice, or the one that has played longest is taken (Sound.free_voice).
+		# A free voice, else one whose note is done, else the one that has played longest
+		# (Music._voice).
 		var busy := played.filter(func(v: Array) -> bool: return at < minf(v[4], v[0] + v[1].size() / (RATE * v[2])))
 		if busy.size() >= VOICES:
-			var oldest: Array = busy[0]
+			var take: Array = busy[0]
+			var done := false
 			for v: Array in busy:
-				if v[0] < oldest[0]:
-					oldest = v
-			oldest[4] = at
-		played.append([at, s, pitch, n[3], INF])
+				var over: bool = at >= v[5]
+				if (over and not done) or (over == done and v[0] < take[0]):
+					take = v
+					done = over
+			take[4] = at
+		var length: float = n[4] if n.size() > 4 else 0.0
+		var cut := at + length if _voices.get(name, {}).get("hold", false) and length > 0.0 else INF
+		played.append([at, s, pitch, n[3], cut, at + length])
 	for v: Array in played:
 		_put(buf, v[1], v[0], v[2], v[3], v[4])
 	_hold(buf, held, end)
@@ -149,6 +162,16 @@ func _bed(buf: PackedFloat32Array, name: String, level: float) -> void:
 		var t := float(i) / RATE
 		var g := level * minf(1.0, t / 2.0) * minf(1.0, (buf.size() - i) / (2.0 * RATE))
 		buf[i] += s[i % s.size()] * g
+
+
+## The instruments' notes as Score.compose wants them, read from their items' file.
+func _instrument_voices() -> Dictionary:
+	var out := {}
+	var items: Array = Yaml.new().parse(FileAccess.get_file_as_string(INSTRUMENTS))
+	for it: Dictionary in items:
+		if it.get("note_sound", "") != "":
+			out[it.note_sound] = {"octave": int(it.get("note_octave", 0)), "hold": it.get("note_hold", false)}
+	return out
 
 
 func _sample(name: String) -> PackedFloat32Array:

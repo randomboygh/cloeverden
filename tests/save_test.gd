@@ -20,6 +20,8 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
+const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1207,6 +1209,49 @@ func _book_marks(main: Node) -> void:
 	await _frames(2)
 
 
+## The craft tab's helpers (backlog 2е items 5–7): a recipe pinned shows its lines in the corner and is kept for the
+## world, a station's own tab, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
+func _craft_helpers(main: Node) -> void:
+	var hud = main.hud
+	var craft = hud.bag.craft
+	main.host.player.inventory.add("resources:fiber", 9)
+	hud.pin_recipe("materials:cord")
+	_check(hud.pinned.visible and hud.pinned._lines.get_children().filter(func(l: Control) -> bool: return l.visible).size() == 1,
+		"a recipe pinned shows a line for each thing it needs")
+	var again := PinnedRecipe.new(main)
+	again._restore()
+	_check(again.recipe == "materials:cord", "the recipe pinned is kept for the world")
+	again.free()
+	hud.pin_recipe("")
+	var cfg := ConfigFile.new()
+	cfg.load(PinnedRecipe.PATH)
+	_check(not hud.pinned.visible and not cfg.has_section(BookMarks.section_of(main)), "unpinned, it is hidden and forgotten")
+	craft._station = {"item": "tools:workbench"}
+	_check(craft.station_tab(Crafting.RECIPES) == "@tools:workbench", "a station has a tab of its own recipes")
+	craft._station = {}
+	if not hud.bag_open():
+		hud.toggle_bag()
+	hud.bag.show_tab("craft")
+	var shop = main.host.workshop
+	while not shop.queue.jobs.is_empty():
+		shop.queue.cancel(0)
+	craft.choose_recipe("materials:cord")
+	craft._start(1)
+	await _frames(3)
+	var other: String = main.workshop.recipes().filter(func(r: Dictionary) -> bool: return r.id != "materials:cord")[0].id
+	craft.choose_recipe(other)
+	main.net.request(Protocol.CRAFT_PAUSE, [true])
+	await _frames(3)
+	craft._repeat()
+	await _frames(3)
+	_check(craft._chosen == "materials:cord" and shop.queue.jobs.size() == 2 and not shop.paused,
+		"«Повторить последнее» chooses the last recipe, queues one more and lets the queue go")
+	while not shop.queue.jobs.is_empty():
+		shop.queue.cancel(0)
+	hud.toggle_bag()
+	await _frames(2)
+
+
 ## The bag's cells shown again leave those that show the same as they are and follow every change of the others
 ## (optimization row 18, InventoryWindow._show_slots): a count, the slot chosen, a kind of thing chosen.
 func _bag_cells(main: Node) -> void:
@@ -1889,6 +1934,7 @@ func _run_clear_data() -> void:
 	await _book_marks(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
+	await _craft_helpers(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size

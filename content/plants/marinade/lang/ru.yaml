@@ -6,12 +6,4 @@
 
 # content/plants/marinade/data/recipes.yaml
 "[plants.recipes.salted_meat_from_raw_meat]": "Мясо в уксусе"
-"[plants.recipes.salted_fish_from_roach]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_pike]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_salmon]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_cod]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_parrotfish]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_catfish]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_burbot]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_tench]": "Рыба в уксусе"
-"[plants.recipes.salted_fish_from_perch]": "Рыба в уксусе"
+"[plants.recipes.salted_fish_from_vinegar]": "Рыба в уксусе"

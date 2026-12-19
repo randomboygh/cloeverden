@@ -20,6 +20,7 @@ func run() -> void:
 	_test_items()
 	_test_tools()
 	_test_crafting()
+	_test_recipe_groups()
 	_test_recipe_mistakes()
 	_test_layers()
 	_test_content_beside()
@@ -804,7 +805,8 @@ func _test_crafting() -> void:
 	_check(almost.get("tools:big_chest", "") == "materials:planks", "one short of a thing a known recipe makes is almost known")
 	_check(not almost.has("tools:iron_sickle"), "one short of a thing no known recipe makes (an iron bar) is not")
 	_check(not almost.has("tools:stone_axe") and not almost.has("tools:brick"), "a known recipe is not almost known")
-	_check(almost.keys().all(func(id: String) -> bool: return Crafting.get_recipe(id).needs.size() >= 2),
+	_check(almost.keys().all(func(id: String) -> bool:
+			return Crafting.get_recipe(id).needs.size() + Crafting.get_recipe(id).any.size() >= 2),
 		"a recipe of one thing is never almost known")
 	# The animals and plants met (decision 200, stage 2): each way once, any way means seen.
 	var met := Knowledge.new()
@@ -900,6 +902,49 @@ func _test_crafting() -> void:
 ## recipe's id and field: a count of none, a share over one, a negative time, an amount that
 ## is not whole, a station that is no station, wear with no tool, a class of tool no item is,
 ## a by-product nobody knows.
+## A recipe's `any` (plan crafting-simplify item 1): one recipe takes any items of a group (two fish of any
+## kind, mixed too) in place of a recipe for each kind; the old recipes' ids lead to it.
+func _test_recipe_groups() -> void:
+	var fish := Items.in_group("fish")
+	_check(fish.size() == 9 and fish.has("animals:roach") and fish.has("animals:perch") and Items.in_group("berries").has("plants:rowan")
+		and Items.in_group("mushrooms").has("plants:porcini") and not Items.in_group("mushrooms").has("plants:fly_agaric"),
+		"the groups come from the items' `groups`: %s" % [fish])
+	var salted := Crafting.get_recipe("animals:salted_fish")
+	_check(salted.any == {"fish": 2} and salted.needs == {"resources:salt": 1}, "salting takes any two fish: %s" % [salted.any])
+	_check(Crafting.canon("animals:salted_fish_from_pike") == "animals:salted_fish"
+		and Crafting.canon("plants:salted_fish_from_perch") == "plants:salted_fish_from_vinegar"
+		and Crafting.canon("plants:dried_mushrooms_from_porcini") == "plants:dried_mushrooms",
+		"the recipes of each kind lead to the one of the group")
+	var none := Array(Crafting.RECIPES).filter(func(r: Dictionary) -> bool:
+		return r.makes in ["animals:roasted_fish", "animals:smoked_fish", "animals:fish_soup", "plants:dried_berries",
+			"plants:fried_mushrooms", "plants:mushroom_stew", "plants:pickled_mushrooms", "plants:dried_mushrooms"])
+	_check(none.size() == 8, "one recipe a dish: %s" % [none.map(func(r: Dictionary) -> String: return r.id)])
+	var inv := Inventory.new()
+	inv.add("resources:salt", 1)
+	inv.add("animals:roach", 1)
+	_check(Crafting.missing(salted, inv) == {"group/fish": 1}
+		and Lang.t(Crafting.amounts_text(Crafting.missing(salted, inv))) == "1 Fish (any)",
+		"a group short is told by its name: %s" % [Crafting.missing(salted, inv)])
+	inv.add("animals:pike", 3)
+	var took := []
+	_check(Crafting.take(salted, inv, took) and inv.count("animals:pike") == 1 and inv.count("animals:roach") == 1
+		and inv.count("resources:salt") == 0, "the kind held most goes first")
+	inv.add("resources:salt", 1)
+	_check(Crafting.take(salted, inv) and inv.count("animals:pike") == 0 and inv.count("animals:roach") == 0,
+		"two kinds make up the two fish")
+	_check(Crafting.is_known(salted, {"resources:salt": true, "animals:tench": true})
+		and not Crafting.is_known(salted, {"resources:salt": true}), "known once salt and some fish have been had")
+	var early := Knowledge.new()
+	early.from_dict({"seen": ["resources:salt"]})
+	_check(early.almost().get("animals:salted_fish", "") == "group/fish", "a group never had is the thing missing: %s"
+		% [early.almost().get("animals:salted_fish", "")])
+	var q := CraftQueue.new()
+	q.from_dict({"serial": 3, "jobs": [{"recipe": "animals:smoked_fish_from_cod", "left": 4.0, "n": 2,
+		"took": [["animals:cod", 2, 0, 50]]}]})
+	_check(q.jobs.size() == 1 and q.jobs[0].recipe == "animals:smoked_fish" and q.lost.is_empty(),
+		"a job of an old recipe of a kind goes on as the group's: %s" % [q.jobs])
+
+
 func _test_recipe_mistakes() -> void:
 	var before := Content.BUNDLES.duplicate()
 	var mod := "res://content/_rbad"

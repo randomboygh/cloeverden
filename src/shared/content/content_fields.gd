@@ -266,7 +266,12 @@ static func _convert(v: Variant, spec: Dictionary, mod: String, out: Array) -> S
 					return "expected ids as keys"
 				if not v[k] is int or v[k] < 1:
 					return "`%s`: expected a whole number of at least 1" % k
-				amounts[qualify(k, mod)] = v[k]
+				if spec.get("of", "") == "word":
+					if not k.is_valid_ascii_identifier() or k != k.to_lower():
+						return "`%s`: expected a lowercase word, like fish" % k
+					amounts[k] = v[k]
+				else:
+					amounts[qualify(k, mod)] = v[k]
 			out[0] = amounts
 		"shares":
 			var named: bool = spec.has("keys")

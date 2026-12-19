@@ -8,6 +8,10 @@ extends "res://src/shared/game/character_hazards.gd"
 ## wet it is; rain and snow wet it under the open sky, less through a tarred cloak
 ## (rain_guard); under the open sky by day the shade of a straw hat takes off some heat
 ## (sun_guard). Water with ice on it is icy (Warmth.ICE_WATER).
+## Under a tree crown the rain wets this share of what it does under the open sky.
+const CROWN_RAIN := 0.4
+
+
 func _warm(p: Vector3, days: float) -> void:
 	var roofed := _roofed(p)
 	var fire := Warmth.fire_heat(placed, p)
@@ -23,6 +27,7 @@ func _warm(p: Vector3, days: float) -> void:
 	if not roofed and clock != null:
 		var w: Dictionary = clock.felt_at(world, p)
 		rain = w.get("rain", 0.0) + w.get("hail", 0.0) * 0.5
+		rain *= _crown_share(p)
 		snow = w.get("snow", 0.0)
 		var guard := 1.0 - rain_guard()
 		rain *= guard
@@ -62,7 +67,7 @@ func sun_guard() -> float:
 func _rain_into_bag(p: Vector3, seconds: float) -> void:
 	if clock == null or _roofed(p):
 		return
-	var rain: float = clock.felt_at(world, p).get("rain", 0.0)
+	var rain: float = clock.felt_at(world, p).get("rain", 0.0) * _crown_share(p)
 	if rain <= 0.0:
 		return
 	_bag_rain += BAG_RAIN * rain * seconds
@@ -79,6 +84,14 @@ func _rain_into_bag(p: Vector3, seconds: float) -> void:
 			continue
 		inventory.pour(i, full, n)
 		return
+
+
+## The share of the open-sky rain that reaches the body at `p`: CROWN_RAIN under a tree crown.
+func _crown_share(p: Vector3) -> float:
+	if world == null:
+		return 1.0
+	var c := (p / WorldData.CELL).floor()
+	return CROWN_RAIN if world.crown_over(int(c.x), int(c.y), int(c.z)) else 1.0
 
 
 ## Whether a roof (a cave, a house: anything over the head that keeps the rain off,

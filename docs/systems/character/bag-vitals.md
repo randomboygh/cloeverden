@@ -110,7 +110,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `[fx_drunk]`). Calm (`calm` of an item, the
   primrose tea of `plants/evening_primrose`, drunk thirsty or not): `Vitals.calm_down` adds its seconds (up to
   `CALM_MAX`, in the save); asleep in it, sleep rests `CALM_SLEEP` times faster. The herbal teas of
-  `plants/herbal_tea`, drunk thirsty or not: thyme tea (`warms`, `warms_time`) → `Vitals.tea_warm`: while
+  `plants/herbal_tea`, drunk thirsty or not: thyme tea and hot food (stews, soups, roasts, fried and baked dishes: `warms`, `warms_time`, eaten like the tea) → `Vitals.tea_warm`: while
   `tea_heat_time` lasts, `warm` feels the air `tea_heat` degrees warmer, never past `COMFY_HIGH`; mint tea
   (`vigor`, `vigor_time`) → `Vitals.invigorate`: stamina fills to its most, and while `vigor_time` lasts work,
   jumps and swimming cost `vigor` less (`spend`, `can`, `step`) and `_weak` (hungry, thirsty, cold, sleepy)
@@ -141,7 +141,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`Inventory.vessel_for`). At the sea an empty one becomes its `fills_salty_to` (a waterskin of sea water,
   not drunk), boiled fresh at a campfire (recipes with `boils_off`: right in the waterskin half is lost, in a clay
   pot a tenth, `Crafting.water_out`). Under the open sky the rain fills the first empty or not full vessel of
-  the bag (`_rain_into_bag`, `BAG_RAIN` a second in a downpour); rain catchers set down: [crafting.md](../crafting.md). Body warmth `warmth` (0..`MAX`, comfortable `COMFORT` 50) and getting wet `wet` (0..1):
+  the bag (`_rain_into_bag`, `BAG_RAIN` a second in a downpour; under a tree crown, leaves over the cell, `WorldData.crown_over`, rain wets and fills `CROWN_RAIN` 0.4 as much); rain catchers set down: [crafting.md](../crafting.md). Body warmth `warmth` (0..`MAX`, comfortable `COMFORT` 50) and getting wet `wet` (0..1):
   `warm(days, feel, …)` pulls the warmth to what follows from the felt temperature (between `COMFY_LOW` and
   `COMFY_HIGH` — comfortable), below `COLD` there is no healing, rest is twice as slow, stamina up to
   `HUNGRY_CAP`; below `FREEZING` frost wounds (`hurt_by` "cold"); above `HOT` stamina up to `HOT_CAP`. Rain and

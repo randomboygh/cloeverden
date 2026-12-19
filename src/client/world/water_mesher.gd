@@ -87,6 +87,8 @@ const FALL_SIDES := [[0, 5, 4], [1, 5, 4], [4, 1, 0], [5, 1, 0]]
 ## out along the fall and to each side, in cells.
 const FOAM_OUT := 1.0
 const FOAM_SIDE := 0.5
+## How far back over the upper water the tongue of a fall runs from its lip, in cells.
+const FALL_TONGUE := 1.5
 
 
 ## Water falling over a step of a river from padded cell `i` (see WorldGen.FALL_STEP):
@@ -244,6 +246,7 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 			continue
 		var d: int = FALL_DIRS[q]
 		var out := Vector3(DIRS[d])
+		var reach := fall_spread(k)
 		var size := Vector3(1.0, lip - (foot - base.y), 1.0)
 		var lift := Vector3(0.0, foot - base.y, 0.0)
 		var face: Dictionary = faces[d]
@@ -253,6 +256,8 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 		var hi := 0.5 if trim & 2 else 1.0
 		var pts := []
 		var uvs := []
+		# The lip's two ends along the side (the sheet's top corners).
+		var ends := []
 		for corner: Vector3 in face.corners:
 			var cc := corner
 			if d < 2:
@@ -260,14 +265,17 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 			else:
 				cc.x = lerpf(lo, hi, corner.x)
 			var v: Vector3 = lift + cc * size
-			pts.append(base + v + out * (0.04 if corner.y > 0.5 else FALL_SPREAD))
+			if corner.y > 0.5:
+				ends.append(base + v)
+			pts.append(base + v + out * (0.04 if corner.y > 0.5 else reach))
 			uvs.append(face_uv(d, v))
 		# UV2: the levels of its lip and of its foot.
-		buf.quad(pts, (face.normal + Vector3.UP * FALL_SPREAD / size.y).normalized(), uvs, Color(0, 1, 0, FALL_SHEET),
+		buf.quad(pts, sheet_normal(face.normal), uvs, Color(0, 1, 0, FALL_SHEET),
 			Vector2(base.y + lip, foot))
+		_fall_tongue(buf, ends[0], ends[1], out)
 		if wet:
 			_fall_foam(buf, faces, base + out + Vector3(0.0, -k, 0.0), out, spill)
-			_fall_spray(buf, base + out + Vector3(0.5, foot - base.y, 0.5) + out * (FALL_SPREAD - 0.4), k,
+			_fall_spray(buf, base + out + Vector3(0.5, foot - base.y, 0.5) + out * (reach - 0.4), k,
 				float((key & 4095) % 97))
 	return j
 
@@ -292,10 +300,12 @@ static func _diag_fall(buf: MeshBuffers, base: Vector3, q: int, filled: bool, k:
 	var a := base + Vector3(line[0].x, lip, line[0].y)
 	var b := base + Vector3(line[1].x, lip, line[1].y)
 	var drop := Vector3(0.0, -tall, 0.0)
-	var pts := [a + out * 0.04, b + out * 0.04, b + drop + spread[1] * FALL_SPREAD, a + drop + spread[0] * FALL_SPREAD]
+	var reach := fall_spread(k)
+	var pts := [a + out * 0.04, b + out * 0.04, b + drop + spread[1] * reach, a + drop + spread[0] * reach]
 	var uvs := [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, tall), Vector2(0.0, tall)]
-	_wound(buf, pts, (out + Vector3.UP * FALL_SPREAD / tall).normalized(), uvs, Color(0, 1, 0, FALL_SHEET),
+	_wound(buf, pts, sheet_normal(out), uvs, Color(0, 1, 0, FALL_SHEET),
 		Vector2(high, foot))
+	_fall_tongue(buf, a, b, out)
 	if not wet:
 		return
 	var lift := Vector3(0.0, 0.02, 0.0)
@@ -304,7 +314,38 @@ static func _diag_fall(buf: MeshBuffers, base: Vector3, q: int, filled: bool, k:
 	var foam := [fa, fb, fb + spread[1], fa + spread[0]]
 	_wound(buf, foam, Vector3.UP, [Vector2(0.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 0.0)],
 		Color(0, 1, 0, FALL_FOAM), Vector2(1.0, 0.0))
-	_fall_spray(buf, (fa + fb) * 0.5 - lift + out * (0.5 + FALL_SPREAD - 0.4), k, seed)
+	_fall_spray(buf, (fa + fb) * 0.5 - lift + out * (0.5 + reach - 0.4), k, seed)
+
+
+## How far out from the step a fall of `k` levels reaches at its foot, in cells: the
+## higher, the farther it is thrown, so seen from above a tall fall shows a band of
+## falling water and not only the edge of its sheet (at most a cell, the pool it lands in).
+static func fall_spread(k: int) -> float:
+	return minf(FALL_SPREAD + 0.1 * (k - 1), 1.0)
+
+
+## The normal a fall's sheet facing `out` is lit by: mostly up, as the river's surface
+## is, so the falling white water is as bright as the water it pours from and not dark
+## as an upright wall facing away from the sun.
+static func sheet_normal(out: Vector3) -> Vector3:
+	return (out * 0.35 + Vector3.UP).normalized()
+
+
+## The tongue of water speeding up over the lip of a fall, from the lip's ends `a` to `b`
+## back over the upper water against `out` (FALL_TONGUE cells): from above it shows the
+## river running over the edge from any side, also where the sheet below is seen edge on
+## or hidden behind the step. A sheet face (FALL_SHEET) whose UV2.y lies over its UV2.x
+## (see water.gdshader); UV: cells back from the lip, cells along it.
+static func _fall_tongue(buf: MeshBuffers, a: Vector3, b: Vector3, out: Vector3) -> void:
+	var lift := Vector3(0.0, 0.01, 0.0)
+	var back := -out * FALL_TONGUE
+	# Along the lip in world cells, so the streaks of the tongues side by side join.
+	var flip := -1.0 if out.x * out.z > 0.01 else 1.0
+	var ua := a.x + flip * a.z
+	var ub := b.x + flip * b.z
+	_wound(buf, [a + lift, b + lift, b + back + lift, a + back + lift], Vector3.UP,
+		[Vector2(0.0, ua), Vector2(0.0, ub), Vector2(FALL_TONGUE, ub), Vector2(FALL_TONGUE, ua)],
+		Color(0, 1, 0, FALL_SHEET), Vector2(a.y, a.y + 1.0))
 
 
 ## The foam on the pool cell at `cell` (its corner) a fall towards `out` lands in, spilling

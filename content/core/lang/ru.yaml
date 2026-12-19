@@ -192,6 +192,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "лейка с водой"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Рыба (любая)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Ягоды (любые)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Грибы (любые)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nЛКМ забрать, тянуть — переставить, двойной клик — повернуть"
 "[lmb_take]": "%s\nЛКМ забрать"
@@ -282,10 +291,13 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Чертёж построен"
-"[no_blocks_in_the_bag]": "В сумке нет блоков для чертежа"
 
 # src/client/input/build_need.gd
+"[no_blocks_in_the_bag_or_chests]": "Нет блоков для чертежа ни в сумке, ни в сундуках рядом"
 "[no_blueprint_draw_one_on]": "Нет чертежа: нарисуйте его на земле"
+
+# src/client/input/build_palette.gd
+"[in_a_chest_near_not_in_the_bag]": "%s в сундуке рядом: возьмите в сумку, чтобы рисовать"
 
 # src/client/input/controls.gd
 "[stop]": "Стоп"
@@ -547,6 +559,7 @@
 "[tap_a_block_or_a_thing_to]": "Тапните по блоку или вещи, чтобы взять (нажать — отмена)"
 "[eyedropper_takes_a_block_or_a]": "Пипетка: взять в руку блок или вещь из мира (на ПК — средняя кнопка мыши)"
 "[the_blueprint_near_needs_the_bag_has]": "Чертежу рядом нужно %s, в сумке %s"
+"[the_blueprint_near_needs_the_bag_and_chests_have]": "Чертежу рядом нужно %s, в сумке и сундуках рядом %s"
 "[nothing_to_build_no_blocks]": "Нечего строить: нет блоков"
 "[nothing_to_build_no_items]": "Нечего строить: нет вещей"
 
@@ -922,6 +935,8 @@
 "[field.items.icon.about]": "Картинка в сумке"
 "[field.items.tool]": "Класс инструмента"
 "[field.items.tool.about]": "Какую работу делает (топор, кирка…)"
+"[field.items.groups]": "Группы"
+"[field.items.groups.about]": "В какие группы входит (рыба, ягоды…): рецепт, которому нужна любая вещь группы, возьмёт её"
 "[field.items.power]": "Сила"
 "[field.items.power.about]": "Сила инструмента против твёрдости"
 "[field.items.area]": "Площадь"
@@ -1710,6 +1725,8 @@
 "[field.recipes.also.about]": "Побочные предметы с шансами"
 "[field.recipes.needs]": "Нужно"
 "[field.recipes.needs.about]": "Что тратится"
+"[field.recipes.any]": "Любые из группы"
+"[field.recipes.any.about]": "Тратится как материалы, но подойдут любые вещи группы (fish: 2)"
 "[field.recipes.boils_off]": "Выкипает"
 "[field.recipes.boils_off.about]": "Доля воды в ёмкости, теряемая при кипячении"
 "[field.recipes.at]": "Станция"
@@ -2194,6 +2211,38 @@
 "[field.music.echo.about]": "Задержка и громкость эха"
 "[field.music.ritard]": "Замедление"
 "[field.music.ritard.about]": "Во сколько раз медленнее каждая фраза"
+"[field.music.motifs]": "Ещё мотивы"
+"[field.music.motifs.about]": "Ещё мотивы, по одному на пьесу: размер, лад | ноты"
+"[field.music.meters]": "Размеры"
+"[field.music.meters.about]": "Размеры пьесы без мотива: 4/4, 3/4, 6/8"
+"[field.music.second]": "Второй голос"
+"[field.music.second.about]": "Нота, которая подпевает терцией ниже"
+"[field.music.second_chance]": "Шанс второго голоса"
+"[field.music.second_chance.about]": "Шанс второго голоса во фразе"
+"[field.music.strum]": "Аккорды"
+"[field.music.strum.about]": "Нота, которая играет аккорды"
+"[field.music.strum_chance]": "Шанс аккордов"
+"[field.music.strum_chance.about]": "Шанс, что фраза идёт с аккордами"
+"[field.music.arp]": "Перебор"
+"[field.music.arp.about]": "Нота, которая перебирает аккорд вверх и вниз"
+"[field.music.arp_chance]": "Шанс перебора"
+"[field.music.arp_chance.about]": "Шанс перебора во фразе"
+"[field.music.drum]": "Барабан"
+"[field.music.drum.about]": "Шанс, что в пьесе барабан держит ритм"
+"[field.music.drum_low]": "Барабан: низкий"
+"[field.music.drum_low.about]": "Сильная доля барабана"
+"[field.music.drum_high]": "Барабан: высокий"
+"[field.music.drum_high.about]": "Слабые доли барабана"
+"[field.music.drum_level]": "Громкость барабана"
+"[field.music.drum_level.about]": "Насколько громко звучит барабан"
+"[field.music.modulate]": "Смена тональности"
+"[field.music.modulate.about]": "Шанс, что середина пьесы уходит в другую тональность"
+"[field.music.shifts]": "Сдвиги тональности"
+"[field.music.shifts.about]": "На сколько полутонов может сдвинуться тональность"
+"[field.music.tier]": "Как часто"
+"[field.music.tier.about]": "С какой настройки звучит момент: 0 редко, 1 иногда, 2 часто"
+"[field.music.rest]": "Перерыв"
+"[field.music.rest.about]": "Сколько минут момент молчит до следующего раза"
 "[field.melodies.beat]": "Доля"
 "[field.melodies.beat.about]": "Сколько секунд длится шаг мелодии"
 "[field.melodies.main]": "Мелодия"
@@ -3650,6 +3699,7 @@
 "[choose_a_block_for_the]": "Выберите блок для чертежа"
 "[its_already_level_here]": "Здесь уже ровно"
 "[blueprint_first_what_to_stand]": "Чертёж: сначала то, на чём стоять"
+"[not_in_the_bag_or_chests]": "Нет ни в сумке, ни в сундуках рядом: %s"
 
 # src/shared/game/plans_farm.gd
 "[the_marking_is_too_big]": "Слишком большая разметка"
@@ -4260,3 +4310,8 @@
 "[bookcase_put_from_bag]": "Поставить из сумки"
 "[bookcase_no_books_in_bag]": "В сумке нет написанных книг"
 "[bookcase_is_full]": "Шкаф полон"
+"[pin_the_recipe]": "Закрепить рецепт: чего не хватает, видно в углу"
+"[unpin]": "Открепить"
+"[repeat_the_last]": "Повторить последнее"
+"[repeat_s]": "Повторить: %s"
+"[made_at_s]": "Делается на: %s"

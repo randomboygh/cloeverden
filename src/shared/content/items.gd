@@ -24,6 +24,9 @@ static var dug: PackedStringArray = []
 static var placed_by: PackedStringArray = []
 ## The name of each tool class the items have, for hints (see tool_title).
 static var TOOL_TITLES := {}
+## The items of each group (an item's `groups`: fish, berries), in the order loaded, by the group's word;
+## a recipe's `any` takes any of them (Crafting).
+static var GROUPS := {}
 ## The item that stands for each category (see of_category), found when first asked.
 static var _first_of := {}
 
@@ -66,6 +69,12 @@ static func refresh() -> void:
 		var kind: String = BY_ID[id].tool
 		if kind != "none":
 			TOOL_TITLES[kind] = "[tool.%s]" % kind
+	GROUPS = {}
+	for id in IDS:
+		for g: String in BY_ID[id].groups:
+			if not GROUPS.has(g):
+				GROUPS[g] = []
+			GROUPS[g].append(id)
 
 
 ## Gives each tree's seed (an item with `tree`) without a `crop` the sapling plant it is planted as: the
@@ -195,6 +204,17 @@ static func with_tool(kind: String) -> String:
 ## itself when no item is one.
 static func tool_title(kind: String) -> String:
 	return TOOL_TITLES.get(kind, kind)
+
+
+## The items of group `g` (fish, berries), in the order loaded; none when no loaded item is one.
+static func in_group(g: String) -> Array:
+	return GROUPS.get(g, [])
+
+
+## The name of group `g` for the player («any fish»): the phrase `[group.<g>]` of the lang files (a mod
+## with a group of its own brings it).
+static func group_title(g: String) -> String:
+	return "[group.%s]" % g
 
 
 ## Whether item `id` is a station: set down in the world (a `prop`), storing nothing,

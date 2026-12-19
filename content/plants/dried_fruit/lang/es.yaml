@@ -13,15 +13,7 @@
 "[plants.items.pastila.about]": "Puré de manzana secado en una lámina fina, a veces con bayas ácidas. Dulce, nunca se estropea."
 
 # content/plants/dried_fruit/data/recipes.yaml
-"[plants.recipes.dried_berries_from_blueberry]": "Arándanos secos"
-"[plants.recipes.dried_berries_from_raspberry]": "Frambuesas secas"
-"[plants.recipes.dried_berries_from_currant]": "Grosellas secas"
-"[plants.recipes.dried_berries_from_cranberry]": "Arándanos rojos secos"
-"[plants.recipes.dried_berries_from_cherry]": "Cerezas secas"
-"[plants.recipes.dried_berries_from_rowan]": "Serbas secas"
-"[plants.recipes.dried_berries_from_rosehip]": "Escaramujos secos"
+"[plants.recipes.dried_berries]": "Bayas secas"
 "[plants.recipes.dried_mushrooms]": "Setas secas"
-"[plants.recipes.dried_mushrooms_from_morel]": "Colmenillas secas"
 "[plants.recipes.pastila]": "Pastilá de manzana"
-"[plants.recipes.pastila_from_cranberry]": "Pastilá de arándano rojo"
-"[plants.recipes.pastila_from_rowan]": "Pastilá de serba"
+"[plants.recipes.pastila_from_berries]": "Pastila de bayas"

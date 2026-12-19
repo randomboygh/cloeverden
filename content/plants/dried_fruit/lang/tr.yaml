@@ -13,15 +13,7 @@
 "[plants.items.pastila.about]": "İnce bir tabaka hâlinde kurutulmuş elma püresi, bazen ekşi meyvelerle. Tatlıdır, asla bozulmaz."
 
 # content/plants/dried_fruit/data/recipes.yaml
-"[plants.recipes.dried_berries_from_blueberry]": "Kuru yaban mersini"
-"[plants.recipes.dried_berries_from_raspberry]": "Kuru ahududu"
-"[plants.recipes.dried_berries_from_currant]": "Kuru frenk üzümü"
-"[plants.recipes.dried_berries_from_cranberry]": "Kuru turna yemişi"
-"[plants.recipes.dried_berries_from_cherry]": "Kuru vişne"
-"[plants.recipes.dried_berries_from_rowan]": "Kuru üvez"
-"[plants.recipes.dried_berries_from_rosehip]": "Kuru kuşburnu"
+"[plants.recipes.dried_berries]": "Kuru meyve"
 "[plants.recipes.dried_mushrooms]": "Kuru mantar"
-"[plants.recipes.dried_mushrooms_from_morel]": "Kuru kuzugöbeği"
 "[plants.recipes.pastila]": "Elma pestili"
-"[plants.recipes.pastila_from_cranberry]": "Turna yemişi pestili"
-"[plants.recipes.pastila_from_rowan]": "Üvez pestili"
+"[plants.recipes.pastila_from_berries]": "Meyveli pastila"

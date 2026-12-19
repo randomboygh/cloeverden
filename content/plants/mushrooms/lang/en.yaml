@@ -40,6 +40,3 @@
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Roast mushrooms"
-"[plants.recipes.fried_mushrooms_from_honey_fungus]": "Roast honey fungus"
-"[plants.recipes.fried_mushrooms_from_porcini]": "Roast porcini"
-"[plants.recipes.fried_mushrooms_from_chanterelle]": "Roast chanterelles"

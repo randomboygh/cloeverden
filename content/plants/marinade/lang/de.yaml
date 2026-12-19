@@ -6,10 +6,4 @@
 
 # content/plants/marinade/data/recipes.yaml
 "[plants.recipes.salted_meat_from_raw_meat]": "Fleisch in Essig"
-"[plants.recipes.salted_fish_from_roach]": "Fisch in Essig"
-"[plants.recipes.salted_fish_from_pike]": "Fisch in Essig"
-"[plants.recipes.salted_fish_from_salmon]": "Fisch in Essig"
-"[plants.recipes.salted_fish_from_cod]": "Fisch in Essig"
-"[plants.recipes.salted_fish_from_parrotfish]": "Fisch in Essig"
-"[plants.recipes.salted_fish_from_catfish]": "Fisch in Essig"
-"[plants.recipes.salted_fish_from_perch]": "Fisch in Essig"
+"[plants.recipes.salted_fish_from_vinegar]": "Fisch in Essig"

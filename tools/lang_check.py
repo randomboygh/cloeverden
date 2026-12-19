@@ -135,6 +135,7 @@ def russian_in_code():
 
 
 TOOL_FIELD = re.compile(r"(?:^|[{,\s])tool:\s*([a-z_]+)")
+GROUPS_FIELD = re.compile(r"^\s+groups:\s*\[([^\]]*)\]")
 YAML_FIELD = re.compile(r"^\s*(?:-\s+)?(title|description):\s*(.+?)\s*$")
 
 
@@ -207,6 +208,12 @@ def content_phrases():
                     if t and t.group(1) != "none":
                         key = "[tool.%s]" % t.group(1)
                         if not any(key in o for o in out.values()):
+                            out.setdefault("core", {})[key] = "%s:%d" % (os.path.relpath(path, ROOT), n)
+                    # A group of items is named by the key [group.<word>] (Items.group_title), core's or the mod's own.
+                    g = GROUPS_FIELD.search(raw) if f == "items.yaml" else None
+                    for word in (g.group(1).split(",") if g else []):
+                        key = "[group.%s]" % word.strip()
+                        if word.strip() and not any(key in o for o in out.values()):
                             out.setdefault("core", {})[key] = "%s:%d" % (os.path.relpath(path, ROOT), n)
                     m = YAML_FIELD.match(raw)
                     if not m:

@@ -12,10 +12,4 @@
 
 # content/animals/stew/data/recipes.yaml
 "[animals.recipes.meat_stew]": "Et yahnisi"
-"[animals.recipes.fish_soup_from_roach]": "Balık çorbası"
-"[animals.recipes.fish_soup_from_pike]": "Balık çorbası"
-"[animals.recipes.fish_soup_from_salmon]": "Balık çorbası"
-"[animals.recipes.fish_soup_from_cod]": "Balık çorbası"
-"[animals.recipes.fish_soup_from_parrotfish]": "Balık çorbası"
-"[animals.recipes.fish_soup_from_catfish]": "Balık çorbası"
-"[animals.recipes.fish_soup_from_perch]": "Balık çorbası"
+"[animals.recipes.fish_soup]": "Balık çorbası"

@@ -10,7 +10,7 @@ func toggle_auto() -> void:
 	elif game.plans.cell_count() == game.farm.marks() and game.plans.no_things():
 		game.character.nag("plan_none", "[no_blueprint_draw_one_on]")
 	elif not _has_blocks():
-		game.character.nag("no_block", "[no_blocks_in_the_bag]")
+		game.character.nag("no_block", "[no_blocks_in_the_bag_or_chests]")
 	else:
 		auto = true
 		_check_clock = CHECK_TIME
@@ -18,16 +18,27 @@ func toggle_auto() -> void:
 
 ## What the blueprint within PLAN_REACH of the player needs, item id -> how many: one block
 ## of its item for each ghost cell (a slope or stairs too; digging out takes none), one
-## thing for each ghost thing. The palette shows it beside what the bag has.
+## thing for each ghost thing. The palette shows it beside what the bag has (and the chests
+## near, for a block: have).
 func need() -> Dictionary:
 	return _need
 
-## Whether the bag holds less of item `id` than the blueprint near needs (`need`): blocks
-## are never short when building is free, things always come from the bag.
+## Whether the bag (and the chests near, for a block) holds less of item `id` than the
+## blueprint near needs (`need`): blocks are never short when building is free, things
+## always come from the bag.
 func short_of(id: String) -> bool:
 	if game.rules.free_build and not Items.is_interior(id):
 		return false
-	return int(_need.get(id, 0)) > int(_have.get(id, game.character.count(id)))
+	return int(_need.get(id, 0)) > int(_have.get(id, have(id)))
+
+## How many of item `id` the build mode may build from: a block (a fence, a road:
+## Plans.drawn_with) in the bag and the chests near the player that they may open
+## (Plans.stock_of, as the server builds; the user's pick, 2026-12-19), anything else in
+## the bag alone (a ghost thing is set down from the bag).
+func have(id: String) -> int:
+	if Plans.drawn_with(id):
+		return game.workshop.stock().count(id)
+	return game.character.count(id)
 
 ## The world materials of the ghost blocks the bag has too little of (short_of), for
 ## PlanBlocks to tint; none out of the mode.
@@ -60,18 +71,21 @@ func _count_need(delta: float) -> void:
 	if _need_clock > 0.0 or _need_due and _need_settle > 0.0:
 		return
 	var at := Vector3i((game.player.position / Plans.CELL).floor())
-	if not _need_due and maxi(absi(at.x - _need_from.x), maxi(absi(at.y - _need_from.y), absi(at.z - _need_from.z))) < NEED_STEP:
-		return
+	var now := _need
 	_need_clock = CHECK_TIME
-	_need_due = false
-	_need_from = at
-	var now := count_need(game.plans, game.player.position / Plans.CELL)
-	var have := {}
+	if _need_due or maxi(absi(at.x - _need_from.x), maxi(absi(at.y - _need_from.y), absi(at.z - _need_from.z))) >= NEED_STEP:
+		_need_due = false
+		_need_from = at
+		now = count_need(game.plans, game.player.position / Plans.CELL)
+	# What the chests near hold is looked at each CHECK_TIME (they change without the bag:
+	# another player, a chest left behind), a few counts of the blueprint's items.
+	var stock = game.workshop.stock()
+	var held := {}
 	for id: String in now:
-		have[id] = game.character.count(id)
-	if now != _need or have != _have:
+		held[id] = stock.count(id) if Plans.drawn_with(id) else game.character.count(id)
+	if now != _need or held != _have:
 		_need = now
-		_have = have
+		_have = held
 		changed.emit()
 
 ## The blueprint or the bag changed: counted again once nothing more came for NEED_SETTLE.
@@ -96,10 +110,11 @@ static func count_need(plans, p: Vector3) -> Dictionary:
 			out[t.item] = int(out.get(t.item, 0)) + 1
 	return out
 
-## Whether the bag holds a block for some ghost cell (or building is free), or a thing for
-## a ghost thing (taken from the bag whatever the rules).
+## Whether the bag or the chests near hold a block for some ghost cell (or building is
+## free), or the bag a thing for a ghost thing (taken from the bag whatever the rules).
 func _has_blocks() -> bool:
 	var inv = game.character.inventory
+	var stock = game.workshop.stock()
 	for t: Dictionary in game.plans.things:
 		if inv.count(t.item) > 0:
 			return true
@@ -114,6 +129,6 @@ func _has_blocks() -> bool:
 			continue
 		if not seen.has(item):
 			seen[item] = true
-			if inv.count(item) > 0:
+			if stock.count(item) > 0:
 				return true
 	return false

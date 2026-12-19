@@ -12,6 +12,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Stock := preload("res://src/shared/game/stock.gd")
 
 
 const CELL := WorldData.CELL
@@ -89,6 +90,18 @@ const ONLY_THINGS := 2
 const FLAT_UP := 8
 const FLAT_DOWN := 4
 const MAX_FLAT := 400
+
+
+## What `who` builds the blueprint's blocks (fences, roads) from (Stock): its bag first,
+## then the chests near it that it may open, as crafting does (Workshop.stock; the user's
+## pick, 2026-12-19, decision 219, queue 2з item 1). The bag alone where it has no Placed.
+## Ghost things still come from the bag (Placed.put_ghost: their slot's data).
+static func stock_of(who):
+	var placed = who.get("placed")
+	var chests: Array = []
+	if placed != null:
+		chests = placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), Stock.REACH, who)
+	return Stock.new(who.inventory, chests)
 
 
 ## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`

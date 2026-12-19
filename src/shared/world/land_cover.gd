@@ -72,6 +72,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var edge: PackedByteArray = grids[edge_grid] if edge_grid >= 0 else PackedByteArray()
 	# With grounds 1: moss, clay by fresh water, stone on steep wooded mountainsides.
 	var grounds_on: bool = settings.get("grounds", 0) >= 1
+	var pools_up: bool = settings.get("swamps", 0) >= 1
 	var clay_soil_t := _byte(clay_soil)
 	var scree_t := _byte(steep_stone)
 	var rock_t := _byte(steep_rock)
@@ -225,6 +226,15 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				height = wt - (2 if p > pool_t + 20 else 1)
 				top = bank
 				f |= MARSH if p > pool_t else MIRE
+			elif pools_up and near >= pool_shore \
+					and (p > pool_t or (p > pool_t - mire_reach and soil[j] > mire_t)):
+				# Swamps 1: the swamp's ground above the sea's level holds pools and mires
+				# too, sunk into it at its own level, where the ground round lies at that
+				# level (decided over the window, see _swamp_pools).
+				wt = height
+				height = wt - (2 if p > pool_t + 20 else 1)
+				top = bank
+				f |= POOL_SPOT | (MARSH if p > pool_t else MIRE)
 			else:
 				top = bank if p > mud_t else Mat.GRASS
 				if wide and top == Mat.GRASS and low and _chance(x0 + lx * lay.step, z0, 41) < Biomes.of(b).get("hummocks", 0.0):

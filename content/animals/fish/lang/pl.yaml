@@ -31,10 +31,4 @@
 "[animals.items.roasted_fish.about]": "Ryba upieczona na ognisku. Syci."
 
 # content/animals/fish/data/recipes.yaml
-"[animals.recipes.roasted_fish_from_roach]": "Pieczona ryba"
-"[animals.recipes.roasted_fish_from_pike]": "Pieczona ryba"
-"[animals.recipes.roasted_fish_from_salmon]": "Pieczona ryba"
-"[animals.recipes.roasted_fish_from_cod]": "Pieczona ryba"
-"[animals.recipes.roasted_fish_from_parrotfish]": "Pieczona ryba"
-"[animals.recipes.roasted_fish_from_catfish]": "Pieczona ryba"
-"[animals.recipes.roasted_fish_from_perch]": "Pieczona ryba"
+"[animals.recipes.roasted_fish]": "Pieczona ryba"

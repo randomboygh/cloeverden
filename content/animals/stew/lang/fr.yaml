@@ -12,10 +12,4 @@
 
 # content/animals/stew/data/recipes.yaml
 "[animals.recipes.meat_stew]": "Ragoût de viande"
-"[animals.recipes.fish_soup_from_roach]": "Soupe de poisson"
-"[animals.recipes.fish_soup_from_pike]": "Soupe de poisson"
-"[animals.recipes.fish_soup_from_salmon]": "Soupe de poisson"
-"[animals.recipes.fish_soup_from_cod]": "Soupe de poisson"
-"[animals.recipes.fish_soup_from_parrotfish]": "Soupe de poisson"
-"[animals.recipes.fish_soup_from_catfish]": "Soupe de poisson"
-"[animals.recipes.fish_soup_from_perch]": "Soupe de poisson"
+"[animals.recipes.fish_soup]": "Soupe de poisson"

@@ -302,9 +302,15 @@ func _test_diagonal_step() -> void:
 		if p.x < 3.0 or p.x > 7.0 or p.z < 3.0 or p.z > 7.0:
 			continue
 		if colors[v].a < 0.15:
-			if absf(n.x) > 0.3 and absf(n.z) > 0.3:
+			# A sheet's normal leans out mostly up (WaterMesher.sheet_normal); the tongue over
+			# the lip faces straight up.
+			var out := Vector2(n.x, n.z)
+			if out.length() < 0.01:
+				continue
+			out = out.normalized()
+			if absf(out.x) > 0.3 and absf(out.y) > 0.3:
 				diagonal += 1
-			elif absf(n.x) > 0.3 or absf(n.z) > 0.3:
+			else:
 				square += 1
 		elif n.y > 0.9 and absf(p.y - 2.5) < 0.01 and absf(p.x + p.z - 10.5) > 0.06 and p.x + p.z > 10.0:
 			# Upper water's surface beyond the straight line through the middles of the

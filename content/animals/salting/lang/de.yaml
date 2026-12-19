@@ -12,10 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Pökelfleisch"
-"[animals.recipes.salted_fish_from_roach]": "Salzfisch"
-"[animals.recipes.salted_fish_from_pike]": "Salzfisch"
-"[animals.recipes.salted_fish_from_salmon]": "Salzfisch"
-"[animals.recipes.salted_fish_from_cod]": "Salzfisch"
-"[animals.recipes.salted_fish_from_parrotfish]": "Salzfisch"
-"[animals.recipes.salted_fish_from_catfish]": "Salzfisch"
-"[animals.recipes.salted_fish_from_perch]": "Salzfisch"
+"[animals.recipes.salted_fish]": "Salzfisch"

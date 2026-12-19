@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Ahumadero"
 "[animals.recipes.smoked_meat]": "Carne ahumada"
-"[animals.recipes.smoked_fish_from_roach]": "Pescado ahumado"
-"[animals.recipes.smoked_fish_from_pike]": "Pescado ahumado"
-"[animals.recipes.smoked_fish_from_salmon]": "Pescado ahumado"
-"[animals.recipes.smoked_fish_from_cod]": "Pescado ahumado"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Pescado ahumado"
-"[animals.recipes.smoked_fish_from_catfish]": "Pescado ahumado"
-"[animals.recipes.smoked_fish_from_perch]": "Pescado ahumado"
+"[animals.recipes.smoked_fish]": "Pescado ahumado"

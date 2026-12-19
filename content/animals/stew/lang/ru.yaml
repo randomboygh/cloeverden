@@ -12,12 +12,4 @@
 
 # content/animals/stew/data/recipes.yaml
 "[animals.recipes.meat_stew]": "Мясная похлёбка"
-"[animals.recipes.fish_soup_from_roach]": "Уха"
-"[animals.recipes.fish_soup_from_pike]": "Уха"
-"[animals.recipes.fish_soup_from_salmon]": "Уха"
-"[animals.recipes.fish_soup_from_cod]": "Уха"
-"[animals.recipes.fish_soup_from_parrotfish]": "Уха"
-"[animals.recipes.fish_soup_from_catfish]": "Уха"
-"[animals.recipes.fish_soup_from_burbot]": "Уха"
-"[animals.recipes.fish_soup_from_tench]": "Уха"
-"[animals.recipes.fish_soup_from_perch]": "Уха"
+"[animals.recipes.fish_soup]": "Уха"

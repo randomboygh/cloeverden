@@ -12,10 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Carne salgada"
-"[animals.recipes.salted_fish_from_roach]": "Peixe salgado"
-"[animals.recipes.salted_fish_from_pike]": "Peixe salgado"
-"[animals.recipes.salted_fish_from_salmon]": "Peixe salgado"
-"[animals.recipes.salted_fish_from_cod]": "Peixe salgado"
-"[animals.recipes.salted_fish_from_parrotfish]": "Peixe salgado"
-"[animals.recipes.salted_fish_from_catfish]": "Peixe salgado"
-"[animals.recipes.salted_fish_from_perch]": "Peixe salgado"
+"[animals.recipes.salted_fish]": "Peixe salgado"

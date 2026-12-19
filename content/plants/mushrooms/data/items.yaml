@@ -4,6 +4,7 @@
 # the item plants; sow — the core material the seeds are sown on; crop — what they grow into.
 - id: mushroom
   title: "[plants.items.mushroom]"
+  groups: [mushrooms]
   weight: 0.05
   stack: 30
   food: 5
@@ -30,6 +31,8 @@
   food: 18
   heal: 3
   drink: 4
+  warms: 4
+  warms_time: 480
   spoils: 3
   rots_to: core:rot
   model: fried_mushrooms
@@ -38,6 +41,7 @@
 # Morels from a burn.
 - id: morel
   title: "[plants.items.morel]"
+  groups: [mushrooms]
   weight: 0.05
   stack: 30
   food: 7
@@ -49,6 +53,7 @@
 # chanterelles in the damp woods, fly agaric that sickens whoever eats it and makes the picture swim.
 - id: honey_fungus
   title: "[plants.items.honey_fungus]"
+  groups: [mushrooms]
   weight: 0.05
   stack: 30
   food: 5
@@ -58,6 +63,7 @@
   anim: eat
 - id: porcini
   title: "[plants.items.porcini]"
+  groups: [mushrooms]
   weight: 0.08
   stack: 30
   food: 9
@@ -67,6 +73,7 @@
   anim: eat
 - id: chanterelle
   title: "[plants.items.chanterelle]"
+  groups: [mushrooms]
   weight: 0.04
   stack: 30
   food: 6

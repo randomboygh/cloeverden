@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "лійка з водою"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Риба (будь-яка)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Ягоди (будь-які)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Гриби (будь-які)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nЛКМ забрати, тягнути — переставити, подвійний клік — повернути"
 "[lmb_take]": "%s\nЛКМ забрати"
@@ -228,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Креслення збудовано"
-"[no_blocks_in_the_bag]": "У сумці немає блоків для креслення"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Немає креслення: намалюйте його на землі"

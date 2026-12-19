@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "regador com água"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Peixe (qualquer)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Bagas (quaisquer)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Cogumelos (quaisquer)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nBE pegar, arrastar para mover, clique duplo para girar"
 "[lmb_take]": "%s\nBE pegar"
@@ -228,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Planta construída"
-"[no_blocks_in_the_bag]": "Sem blocos na bolsa para a planta"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Sem planta: desenhe-a no chão"

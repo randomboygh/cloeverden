@@ -31,6 +31,8 @@ const WALK_LEAD := 20
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	phone = "--phone" in args
+	# A recipe pinned by an earlier run (PinnedRecipe keeps one per world) is not in these shots.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://pinned.cfg"))
 	args.erase("--phone")
 	# `--map 512`: the sun's shadow map of that side (Settings.SHADOW_MAPS) instead of the device's.
 	var map_at := args.find("--map")

@@ -16,6 +16,7 @@ const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
+const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const SleepScreen := preload("res://src/client/ui/sleep_screen.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
@@ -86,6 +87,8 @@ const TOASTS_Z := 1
 var toast_room := 200.0
 var perf: PanelContainer
 var vitals: VitalsPanel
+## The recipe pinned in the craft tab, under the state (PinnedRecipe).
+var pinned: PinnedRecipe
 ## The dimmed screen while the character sleeps (SleepScreen).
 var sleep: SleepScreen
 ## The button on the clock that lies down to sleep.

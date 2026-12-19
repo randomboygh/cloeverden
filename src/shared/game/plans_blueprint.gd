@@ -735,17 +735,18 @@ func builds(who) -> bool:
 
 
 ## The action button builds one ghost cell within reach of `who` (near: the lowest, the
-## nearest) whose block is in the bag (the one in hand first), at any level (not only
+## nearest) whose block is in the bag or a chest near (stock_of; the one in hand first), at any level (not only
 ## below the level cut: inside a house the cut lies under its ceiling), where
 ## it stands on something (or is a floor's ground), clear of bodies and things, by the
 ## rules over the world `actions` (see draw). The swing of the work, {"swing"} alone
 ## when nothing could be built.
 func build(actions, who) -> Dictionary:
-	var pick := _pick_ready(actions, who)
+	var stock = stock_of(who)
+	var pick := _pick_ready(actions, who, stock)
 	var missing: String = pick.missing
 	var missing_tool := -1
 	for c: Vector3i in pick.ready:
-		var done := _build_cell(actions, who, c, pick)
+		var done := _build_cell(actions, who, c, pick, stock)
 		if done.has("tool"):
 			missing_tool = done.tool if missing_tool < 0 else missing_tool
 		elif not done.is_empty():
@@ -753,15 +754,18 @@ func build(actions, who) -> Dictionary:
 			return actions.crewed(done, "build")
 	# Then the ghost things whose cells and ground are ready now (the user's pick,
 	# 2026-11-26, 1А: the blocks first, then the things).
+	var missing_thing := ""
 	for t in near_things(who):
 		if who.inventory.count(t.item) == 0:
-			missing = t.item if missing == "" else missing
+			missing_thing = t.item if missing_thing == "" else missing_thing
 			continue
 		var set_down := _build_thing(actions, who, t)
 		if not set_down.is_empty():
 			return actions.crewed(set_down, "build")
 	if missing != "":
-		who.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(missing)]))
+		who.nag("no_block", Lang.line("[not_in_the_bag_or_chests]", [Items.title(missing)]))
+	elif missing_thing != "":
+		who.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(missing_thing)]))
 	elif missing_tool >= 0:
 		who.nag("tool", Tools.why_not(Tools.of(""), missing_tool))
 	else:
@@ -771,8 +775,9 @@ func build(actions, who) -> Dictionary:
 
 ## The ghost cells within reach of `who` the action button may build now (see build), in the
 ## order it builds them: {"ready": [cell], "to_dig": {cell: true} those to dig out first,
-## "swap": {cell: true} blocks to replace, "missing": the first block the bag lacks}.
-func _pick_ready(actions, who) -> Dictionary:
+## "swap": {cell: true} blocks to replace, "missing": the first block the bag and the
+## chests near (`stock`, stock_of) lack}.
+func _pick_ready(actions, who, stock) -> Dictionary:
 	var free: bool = actions.rules.free_build
 	var held: String = who.held()
 	var missing := ""
@@ -791,7 +796,7 @@ func _pick_ready(actions, who) -> Dictionary:
 			to_dig[c] = true
 			ready.append(c)
 			continue
-		if not free and who.inventory.count(item) == 0:
+		if not free and stock.count(item) == 0:
 			missing = item if missing == "" else missing
 			continue
 		if _replaced(actions, c, item):
@@ -833,10 +838,11 @@ func _pick_ready(actions, who) -> Dictionary:
 	return {"ready": ready, "to_dig": to_dig, "swap": swap, "missing": missing}
 
 
-## Builds (or digs out) ghost cell `c` of `pick` (_pick_ready) for `who`: the work done,
+## Builds (or digs out) ghost cell `c` of `pick` (_pick_ready) for `who`, its block taken
+## from `stock` (stock_of: the bag, then the chests near): the work done,
 ## {"swing"} when the hands are busy, {"tool": the material} when the bag has no tool to
 ## knock out the block it replaces, {} when it cannot be built yet.
-func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
+func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictionary:
 	var w = actions.world
 	var free: bool = actions.rules.free_build
 	var item: String = cells[c]
@@ -846,14 +852,14 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
 	var m: int = w.get_cell(c.x, c.y, c.z)
 	var form: int = forms.get(c, 0)
 	if block < 0 and is_fence(item):
-		return _put_fence(actions, who, c, item, free)
+		return _put_fence(actions, who, c, item, free, stock)
 	if block < 0 or m == block:
 		cells.erase(c)
 		forms.erase(c)
 		changed.emit([c], "")
 		return {}
 	if Mat.is_laid(block):
-		return _lay_road(actions, who, c, item, block, free)
+		return _lay_road(actions, who, c, item, block, free, stock)
 	var ground := _soft(m)
 	var swapped: bool = pick.swap.has(c) and _replaced(actions, c, item)
 	if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
@@ -869,7 +875,7 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
 	if not who.act("place", "build"):
 		return {"swing": actions.IDLE_SWING}
 	if not free:
-		who.inventory.remove(item, 1)
+		stock.remove(item, 1)
 	if ground or swapped:
 		var back: String = Mat.RECORDS[m].item if ground else Items.dug[m]
 		# The ground taken out is dug, so it is given back even when building is free;
@@ -893,17 +899,17 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
 	return done
 
 
-## Lays road `item` (its material `block`) from the bag of `who` (none when building is
-## `free`) into ghost cell `c` of the ground (WorldActions.lay_cell) when it takes one now
+## Lays road `item` (its material `block`) from `stock` of `who` (stock_of; none when
+## building is `free`) into ghost cell `c` of the ground (WorldActions.lay_cell) when it takes one now
 ## (WorldActions.can_lay: a bush may have grown there since), where they may build. The
 ## work done, {} when it cannot go there yet, {"swing"} when the hands are busy.
-func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool) -> Dictionary:
+func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool, stock) -> Dictionary:
 	if not actions.can_lay(who, c, actions.world.size_y) or not actions.territory_allows(who, c, "build"):
 		return {}
 	if not who.act("place", "build"):
 		return {"swing": actions.IDLE_SWING}
 	if not free:
-		who.inventory.remove(item, 1)
+		stock.remove(item, 1)
 	actions.lay_cell(c, block)
 	cells.erase(c)
 	forms.erase(c)
@@ -915,11 +921,11 @@ func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool) 
 	return done
 
 
-## Sets fence `item` from the bag of `who` (none when building is `free`) down in ghost
+## Sets fence `item` from `stock` of `who` (stock_of; none when building is `free`) down in ghost
 ## cell `c` (Placed.put, facing them) when it stands there: air on solid ground, nothing
 ## else there, clear of them, where they may build. The work done, {} when it cannot go
 ## there yet, {"swing"} when the hands are busy.
-func _put_fence(actions, who, c: Vector3i, item: String, free: bool) -> Dictionary:
+func _put_fence(actions, who, c: Vector3i, item: String, free: bool, stock) -> Dictionary:
 	var w = actions.world
 	var placed = who.get("placed")
 	if placed == null or w.get_cell(c.x, c.y, c.z) != Mat.AIR or not w.is_solid(c.x, c.y - 1, c.z) \
@@ -930,7 +936,7 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool) -> Dictiona
 	if not who.act("place", "build"):
 		return {"swing": actions.IDLE_SWING}
 	if not free:
-		who.inventory.remove(item, 1)
+		stock.remove(item, 1)
 	var by: Variant = who.get("id")
 	placed.put(item, c, {"by": by if by is int else 0, "turn": placed.turn_facing(who.facing_step())})
 	w.note_edit(c.x, c.z)

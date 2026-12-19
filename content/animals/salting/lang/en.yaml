@@ -12,12 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Salted meat"
-"[animals.recipes.salted_fish_from_roach]": "Salted fish"
-"[animals.recipes.salted_fish_from_pike]": "Salted fish"
-"[animals.recipes.salted_fish_from_salmon]": "Salted fish"
-"[animals.recipes.salted_fish_from_cod]": "Salted fish"
-"[animals.recipes.salted_fish_from_parrotfish]": "Salted fish"
-"[animals.recipes.salted_fish_from_catfish]": "Salted fish"
-"[animals.recipes.salted_fish_from_burbot]": "Salted fish"
-"[animals.recipes.salted_fish_from_tench]": "Salted fish"
-"[animals.recipes.salted_fish_from_perch]": "Salted fish"
+"[animals.recipes.salted_fish]": "Salted fish"

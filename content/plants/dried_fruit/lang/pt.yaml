@@ -13,15 +13,7 @@
 "[plants.items.pastila.about]": "Purê de maçã seco numa folha fina, às vezes com bagas ácidas. Doce, nunca estraga."
 
 # content/plants/dried_fruit/data/recipes.yaml
-"[plants.recipes.dried_berries_from_blueberry]": "Mirtilos secos"
-"[plants.recipes.dried_berries_from_raspberry]": "Framboesas secas"
-"[plants.recipes.dried_berries_from_currant]": "Groselhas secas"
-"[plants.recipes.dried_berries_from_cranberry]": "Oxicocos secos"
-"[plants.recipes.dried_berries_from_cherry]": "Cerejas secas"
-"[plants.recipes.dried_berries_from_rowan]": "Sorvas secas"
-"[plants.recipes.dried_berries_from_rosehip]": "Roseiras-bravas secas"
+"[plants.recipes.dried_berries]": "Bagas secas"
 "[plants.recipes.dried_mushrooms]": "Cogumelos secos"
-"[plants.recipes.dried_mushrooms_from_morel]": "Morchelas secas"
 "[plants.recipes.pastila]": "Pastilá de maçã"
-"[plants.recipes.pastila_from_cranberry]": "Pastilá de oxicoco"
-"[plants.recipes.pastila_from_rowan]": "Pastilá de sorva"
+"[plants.recipes.pastila_from_berries]": "Pastila de bagas"

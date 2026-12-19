@@ -31,10 +31,4 @@
 "[animals.items.roasted_fish.about]": "Pescado asado en una hoguera. Sacia."
 
 # content/animals/fish/data/recipes.yaml
-"[animals.recipes.roasted_fish_from_roach]": "Pescado asado"
-"[animals.recipes.roasted_fish_from_pike]": "Pescado asado"
-"[animals.recipes.roasted_fish_from_salmon]": "Pescado asado"
-"[animals.recipes.roasted_fish_from_cod]": "Pescado asado"
-"[animals.recipes.roasted_fish_from_parrotfish]": "Pescado asado"
-"[animals.recipes.roasted_fish_from_catfish]": "Pescado asado"
-"[animals.recipes.roasted_fish_from_perch]": "Pescado asado"
+"[animals.recipes.roasted_fish]": "Pescado asado"

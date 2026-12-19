@@ -2,10 +2,12 @@ extends RefCounted
 ## Recipes: what is made by hand, at a workbench, in a kiln, read from
 ## `content/*/data/recipes.yaml` (see Content; plan/design/crafting.md). A recipe makes
 ## `count` of item `makes`, and its by-products `also` each by its chance (see outputs),
-## from the items of `needs`, used up, in `time` seconds, by hand or at the station `at`
+## from the items of `needs` and of `any` (so many of any items of a group: two fish of any kind), used
+## up, in `time` seconds, by hand or at the station `at`
 ## (an item with a `prop` that stores nothing, placed in the world; one that `serves` it
 ## does too), with a tool of each class of `tools` in the bag, not used up (a vessel such
-## as the clay pot or the crucible is a tool of its own class that never wears). A recipe is known once every item it needs has been in the bag
+## as the clay pot or the crucible is a tool of its own class that never wears). A recipe is known once every item it
+## needs (and an item of each group) has been in the bag
 ## and the skill of its work has reached its `level` (decision 202; see Knowledge), unless
 ## no item of the world is a tool it asks for (`possible`).
 ## Shared, so the server can check the same rules.
@@ -17,6 +19,10 @@ const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+
+## What a group of a recipe's `any` is called among what it lacks (missing) and in the content graph:
+## "group/fish".
+const GROUP := "group/"
 
 ## Records in the order of the data files, and by id.
 static var RECIPES: Array = []
@@ -50,6 +56,9 @@ static func canon(id: String) -> String:
 static func possible(r: Dictionary) -> bool:
 	for kind: String in r.tools:
 		if not Items.TOOL_TITLES.has(kind):
+			return false
+	for g: String in r.get("any", {}):
+		if Items.in_group(g).is_empty():
 			return false
 	return true
 
@@ -100,16 +109,40 @@ static func is_known(r: Dictionary, seen: Dictionary, skills = null) -> bool:
 	for id in r.needs:
 		if not seen.has(id):
 			return false
+	for g: String in r.get("any", {}):
+		if not Items.in_group(g).any(func(id: String) -> bool: return seen.has(id)):
+			return false
 	return true
 
 
-## What bag `inv` lacks for recipe `r`, of what it uses up: item id -> how many more.
+## How many items of group `g` bag `inv` holds for recipe `r`: of each item of the group, what is left
+## over the recipe's own `needs` of it.
+static func group_count(r: Dictionary, g: String, inv) -> int:
+	var n := 0
+	for id: String in Items.in_group(g):
+		n += maxi(0, inv.count(id) - int(r.needs.get(id, 0)))
+	return n
+
+
+## The name of a thing a recipe asks for (an item id, or GROUP + a group's word) for the player: the
+## item's title or the group's (Items.group_title).
+static func need_title(key: String) -> String:
+	return Items.group_title(key.trim_prefix(GROUP)) if key.begins_with(GROUP) else Items.title(key)
+
+
+## What bag `inv` lacks for recipe `r`, of what it uses up: item id (GROUP + the word for a group of
+## `any`) -> how many more.
 static func missing(r: Dictionary, inv) -> Dictionary:
 	var out := {}
 	for id in r.needs:
 		var short: int = r.needs[id] - inv.count(id)
 		if short > 0:
 			out[id] = short
+	var any: Dictionary = r.get("any", {})
+	for g: String in any:
+		var lack: int = any[g] - group_count(r, g, inv)
+		if lack > 0:
+			out[GROUP + g] = lack
 	return out
 
 
@@ -150,14 +183,14 @@ static func why_not(r: Dictionary, inv, stations: Dictionary, season := -1) -> S
 	return ""
 
 
-## "2 Ветка, 1 Верёвка" for a mapping of item ids to how many, as a line (Lang.line), so
+## "2 Ветка, 1 Верёвка" for a mapping of item ids (or groups, as missing gives them) to how many, as a line (Lang.line), so
 ## the reader sees the titles in their language.
 static func amounts_text(amounts: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	var values := []
 	for id in amounts:
 		parts.append("%d %s")
-		values.append_array([amounts[id], Items.title(id)])
+		values.append_array([amounts[id], need_title(id)])
 	return Lang.line(", ".join(parts), values)
 
 
@@ -169,7 +202,31 @@ static func take(r: Dictionary, inv, took: Variant = null) -> bool:
 		return false
 	for id in r.needs:
 		inv.remove(id, r.needs[id], took)
+	var any: Dictionary = r.get("any", {})
+	for g: String in any:
+		_take_group(r, g, any[g], inv, took)
 	return true
+
+
+## Takes `n` items of group `g` for recipe `r` out of bag `inv` (its `needs` already taken): the kind the
+## bag holds most of first, so what is left stays in few stacks; ties in the order loaded.
+static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant) -> void:
+	var have := {}
+	var order := {}
+	var ids: Array = []
+	for id: String in Items.in_group(g):
+		var k: int = inv.count(id)
+		if k > 0:
+			have[id] = k
+			order[id] = ids.size()
+			ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return have[a] > have[b] or have[a] == have[b] and order[a] < order[b])
+	var left := n
+	for id: String in ids:
+		if left <= 0:
+			break
+		left -= inv.remove(id, mini(left, have[id]), took)
 
 
 ## The water a vessel recipe `r` makes holds (Items.holds of what it makes), from the
@@ -223,4 +280,6 @@ static func check() -> PackedStringArray:
 			out.append("recipes: %s.at: `%s` is no station (an item with a `prop` that stores nothing)" % [r.id, r.at])
 		if r.wear > 0 and r.tools.is_empty():
 			out.append("recipes: %s.wear: it needs no tool to wear (`tools`)" % r.id)
+		if r.needs.is_empty() and r.any.is_empty():
+			out.append("recipes: %s: it uses up nothing (`needs` or `any`)" % r.id)
 	return out

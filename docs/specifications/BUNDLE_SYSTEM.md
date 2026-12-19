@@ -167,6 +167,7 @@ does not rewrite them itself: the graph cannot diverge from the game.
   also:                                      # byproducts, with a chance
     - {item: resources:chips, count: 1, chance: 0.5}
   needs: {resources:flint: 1, resources:branch: 2, materials:cord: 1}   # consumed
+  any: {fish: 1}                             # consumed: any items of a group (an item's `groups`)
   at: workbench                              # the station; one that replaces it (serves) will do too
   tools: [knife]                             # classes of tools; it was a single field tool
   wear: 1                                    # the tool's wear per product, 0 — as now
@@ -183,7 +184,15 @@ The item `chips` does not exist, it is here as an example.
   (`tool: pot`) and the crucible (`tool: crucible`) have no `durability`, so they never wear. The former recipe
   field `keeps` (an item in the bag or a chest near, not spent) was removed on 2026-12-19.
 - Alternative ingredients are a second recipe of the same result (`charcoal_from_branch`): explicit,
-  checkable, seen in the crafting window. Groups like «any fuel» will come with the furnaces' fuel.
+  checkable, seen in the crafting window. Where the same dish is made of any kind of a food (fish, berries,
+  mushrooms), the recipe asks for a group instead (`any: {fish: 2}`, decision of 2026-12-19, plan
+  crafting-simplify item 1): an item joins a group by its field `groups: [fish]`; the group's name for the player is
+  the phrase `[group.<word>]` (core's, or the mod's own, as `[tool.<class>]`); the kinds may be mixed, the one the bag
+  holds most of is taken first (`Crafting.take`); the recipe is known once some item of the group has been in the bag;
+  in the content graph the group is the node `group/<word>`, reached by any of its items (as `tool/<class>`); a
+  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. The
+  recipes of each kind that were before are the group's recipe's `was`, so a queued job and a known recipe of an
+  old save carry on.
 - An alternative station is the station's own field `serves`: an improved workbench with `serves: [workbench]`
   does all a workbench does, the recipes need no edit.
 - The chance of a byproduct is computed deterministically from the job so that the server and the client

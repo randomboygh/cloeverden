@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "dolu sulama kabı"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Balık (herhangi)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Meyveler (herhangi)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Mantarlar (herhangi)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nSol tık al, taşımak için sürükle, döndürmek için çift tık"
 "[lmb_take]": "%s\nSol tık al"
@@ -228,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Plan inşa edildi"
-"[no_blocks_in_the_bag]": "Çantada plan için blok yok"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Plan yok: onu yere çiz"
