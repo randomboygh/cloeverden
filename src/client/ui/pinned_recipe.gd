@@ -166,9 +166,11 @@ static func lines_of(r: Dictionary, inv, near: Dictionary) -> Array:
 		var have: int = inv.count(id)
 		var need := int(r.needs[id])
 		out.append([ItemIcons.of_item(id), "%d/%d" % [mini(have, need), need], Lang.t(Items.title(id)), have >= need, false])
-	for id: String in r.keeps:
-		var have: int = inv.count(id)
-		out.append([ItemIcons.of_item(id), "", Lang.t(Items.title(id)), have >= int(r.keeps[id]), have < int(r.keeps[id])])
+	# Any items of a group (two fish of any kind), as the craft tab shows them.
+	for g: String in r.get("any", {}):
+		var have := Crafting.group_count(r, g, inv)
+		var need := int(r.any[g])
+		out.append([ItemIcons.of_group(g, inv), "%d/%d" % [mini(have, need), need], Lang.t(Items.group_title(g)), have >= need, false])
 	if r.at != "":
 		out.append([ItemIcons.of_item(r.at), "" if near.has(r.at) else "[no_n2]", Lang.t(Items.title(r.at)), near.has(r.at), not near.has(r.at)])
 	for kind: String in r.tools:
