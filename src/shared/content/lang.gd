@@ -17,18 +17,18 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 
-## The languages a player may choose: [code, the language's own name]. The first one
-## is the language of a new player whose device speaks none of them.
+## The languages a player may choose: [code, the language's own name], by popularity.
+## A new player whose device speaks none of them gets SOURCE (English).
 const LANGS := [
 	["en", "English"],
-	["ru", "[phrase]"],
 	["es", "Español"],
 	["pt", "Português"],
+	["ru", "[phrase]"],
 	["fr", "Français"],
 	["de", "Deutsch"],
+	["tr", "Türkçe"],
 	["it", "Italiano"],
 	["pl", "Polski"],
-	["tr", "Türkçe"],
 	["uk", "[phrase_n2]"],
 ]
 ## The language every other one falls back to.
@@ -102,7 +102,7 @@ class Table extends Translation:
 ## reads its files and English's, and tells the TranslationServer.
 static func use(lang_code: String) -> void:
 	if not known(lang_code):
-		lang_code = LANGS[0][0]
+		lang_code = SOURCE
 	if _table != null:
 		TranslationServer.remove_translation(_table)
 	code = lang_code
@@ -122,10 +122,10 @@ static func known(lang_code: String) -> bool:
 	return false
 
 
-## The language a new player gets: the device's, when it is one of LANGS, else the first.
+## The language a new player gets: the device's, when it is one of LANGS, else English.
 static func of_device() -> String:
 	var device := OS.get_locale_language()
-	return device if known(device) else LANGS[0][0]
+	return device if known(device) else SOURCE
 
 
 ## The own name of language `lang_code`.
