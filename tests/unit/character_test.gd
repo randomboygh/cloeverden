@@ -1327,6 +1327,9 @@ func _test_herbal_tea() -> void:
 	var bowl := stewed.inventory.slots.find(stewed.inventory.slots.filter(func(s: Variant) -> bool: return s != null and s[0] == "plants:vegetable_stew")[0])
 	_check(stewed.eat(bowl) and stewed.vitals.satiety > 10.0 and stewed.vitals.tea_heat > 0.0 and stewed.vitals.tea_heat_time > 0.0,
 		"a hot stew fills and warms: %s %s" % [stewed.vitals.satiety, stewed.vitals.tea_heat])
+	# Roasts, fried and baked dishes are hot too.
+	for hot: String in ["animals:roasted_meat", "animals:roasted_fish", "plants:fried_mushrooms", "animals:baked_clams", "tools:boiled_crayfish"]:
+		_check(Items.warms(hot) > 0.0 and Items.warms_time(hot) > 0.0, "%s warms for a while" % hot)
 	var copy := Vitals.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ch.vitals.to_dict())))
 	_check(is_equal_approx(copy.tea_heat_time, ch.vitals.tea_heat_time) and is_equal_approx(copy.vigor, ch.vitals.vigor), "kept in the save")

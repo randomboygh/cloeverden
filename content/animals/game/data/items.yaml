@@ -38,6 +38,8 @@
   drink: 5
   fortify: 20
   fortify_time: 600
+  warms: 5
+  warms_time: 600
   spoils: 4
   rots_to: core:rot
   model: roasted_meat
