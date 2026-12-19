@@ -31,10 +31,4 @@
 "[animals.items.roasted_fish.about]": "Poisson grillé sur un feu de camp. Nourrissant."
 
 # content/animals/fish/data/recipes.yaml
-"[animals.recipes.roasted_fish_from_roach]": "Poisson grillé"
-"[animals.recipes.roasted_fish_from_pike]": "Poisson grillé"
-"[animals.recipes.roasted_fish_from_salmon]": "Poisson grillé"
-"[animals.recipes.roasted_fish_from_cod]": "Poisson grillé"
-"[animals.recipes.roasted_fish_from_parrotfish]": "Poisson grillé"
-"[animals.recipes.roasted_fish_from_catfish]": "Poisson grillé"
-"[animals.recipes.roasted_fish_from_perch]": "Poisson grillé"
+"[animals.recipes.roasted_fish]": "Poisson grillé"

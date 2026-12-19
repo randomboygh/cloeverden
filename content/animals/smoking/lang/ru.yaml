@@ -15,12 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Коптильня"
 "[animals.recipes.smoked_meat]": "Копчёное мясо"
-"[animals.recipes.smoked_fish_from_roach]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_pike]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_salmon]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_cod]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_catfish]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_burbot]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_tench]": "Копчёная рыба"
-"[animals.recipes.smoked_fish_from_perch]": "Копчёная рыба"
+"[animals.recipes.smoked_fish]": "Копчёная рыба"

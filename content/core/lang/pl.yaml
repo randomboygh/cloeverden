@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "konewka z wodą"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Ryba (dowolna)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Jagody (dowolne)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Grzyby (dowolne)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nLPM weź, przeciągnij, by przestawić, dwuklik, by obrócić"
 "[lmb_take]": "%s\nLPM weź"

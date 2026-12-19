@@ -1,5 +1,5 @@
 # Recipes of the "Marinade" bundle of the "Plants" mod: when there is no salt, meat and fish keep the same in vinegar (cider soured in the
-# fermenting barrel, the "Fermenting" bundle): two pieces of raw meat or two fish of a kind with a bottle of
+# fermenting barrel, the "Fermenting" bundle): two pieces of raw meat or two fish of any kinds (`any: {fish: 2}`) with a bottle of
 # vinegar make the same salted meat and fish as with salt (the "Salting" bundle of "Animals"). Cooking level 3 opens them (decision 202).
 - id: salted_meat_from_raw_meat
   title: "[plants.recipes.salted_meat_from_raw_meat]"
@@ -10,84 +10,14 @@
   needs: {animals:raw_meat: 2, vinegar: 1}
   process: refine
   time: 4
-- id: salted_fish_from_roach
-  title: "[plants.recipes.salted_fish_from_roach]"
+- id: salted_fish_from_vinegar
+  title: "[plants.recipes.salted_fish_from_vinegar]"
   makes: animals:salted_fish
   skill: cook
   level: 3
   count: 2
-  needs: {animals:roach: 2, vinegar: 1}
+  needs: {vinegar: 1}
+  any: {fish: 2}
   process: refine
   time: 3
-- id: salted_fish_from_pike
-  title: "[plants.recipes.salted_fish_from_pike]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:pike: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_salmon
-  title: "[plants.recipes.salted_fish_from_salmon]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:salmon: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_cod
-  title: "[plants.recipes.salted_fish_from_cod]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:cod: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_parrotfish
-  title: "[plants.recipes.salted_fish_from_parrotfish]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:parrotfish: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_catfish
-  title: "[plants.recipes.salted_fish_from_catfish]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:catfish: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_burbot
-  title: "[plants.recipes.salted_fish_from_burbot]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:burbot: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_tench
-  title: "[plants.recipes.salted_fish_from_tench]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:tench: 2, vinegar: 1}
-  process: refine
-  time: 3
-- id: salted_fish_from_perch
-  title: "[plants.recipes.salted_fish_from_perch]"
-  makes: animals:salted_fish
-  skill: cook
-  level: 3
-  count: 2
-  needs: {animals:perch: 2, vinegar: 1}
-  process: refine
-  time: 3
+  was: [salted_fish_from_roach, salted_fish_from_pike, salted_fish_from_salmon, salted_fish_from_cod, salted_fish_from_parrotfish, salted_fish_from_catfish, salted_fish_from_burbot, salted_fish_from_tench, salted_fish_from_perch]

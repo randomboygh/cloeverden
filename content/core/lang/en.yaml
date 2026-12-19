@@ -192,6 +192,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "watering can with water"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Fish (any)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Berries (any)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Mushrooms (any)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nLMB take, drag to move, double-click to turn"
 "[lmb_take]": "%s\nLMB take"
@@ -920,6 +929,8 @@
 "[field.items.icon.about]": "The picture in the bag"
 "[field.items.tool]": "Tool class"
 "[field.items.tool.about]": "What work it does (axe, pickaxe…)"
+"[field.items.groups]": "Groups"
+"[field.items.groups.about]": "Groups it belongs to (fish, berries…): a recipe asking for any of a group takes it"
 "[field.items.power]": "Power"
 "[field.items.power.about]": "The tool's strength against hardness"
 "[field.items.area]": "Area"
@@ -1708,6 +1719,8 @@
 "[field.recipes.also.about]": "By-products with chances"
 "[field.recipes.needs]": "Needs"
 "[field.recipes.needs.about]": "Items used up"
+"[field.recipes.any]": "Any of a group"
+"[field.recipes.any.about]": "Used up like the materials, but any items of a group (fish: 2)"
 "[field.recipes.boils_off]": "Boils off"
 "[field.recipes.boils_off.about]": "Share of the vessel water lost while boiling"
 "[field.recipes.at]": "Station"

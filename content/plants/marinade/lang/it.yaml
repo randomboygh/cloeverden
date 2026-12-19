@@ -6,10 +6,4 @@
 
 # content/plants/marinade/data/recipes.yaml
 "[plants.recipes.salted_meat_from_raw_meat]": "Carne all'aceto"
-"[plants.recipes.salted_fish_from_roach]": "Pesce all'aceto"
-"[plants.recipes.salted_fish_from_pike]": "Pesce all'aceto"
-"[plants.recipes.salted_fish_from_salmon]": "Pesce all'aceto"
-"[plants.recipes.salted_fish_from_cod]": "Pesce all'aceto"
-"[plants.recipes.salted_fish_from_parrotfish]": "Pesce all'aceto"
-"[plants.recipes.salted_fish_from_catfish]": "Pesce all'aceto"
-"[plants.recipes.salted_fish_from_perch]": "Pesce all'aceto"
+"[plants.recipes.salted_fish_from_vinegar]": "Pesce all'aceto"

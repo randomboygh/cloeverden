@@ -13,6 +13,3 @@
 # content/plants/stew/data/recipes.yaml
 "[plants.recipes.vegetable_stew]": "Vegetable stew"
 "[plants.recipes.mushroom_stew]": "Mushroom stew"
-"[plants.recipes.mushroom_stew_from_porcini]": "Porcini stew"
-"[plants.recipes.mushroom_stew_from_honey_fungus]": "Honey fungus stew"
-"[plants.recipes.mushroom_stew_from_chanterelle]": "Chanterelle stew"

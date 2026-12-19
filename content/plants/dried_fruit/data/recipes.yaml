@@ -1,115 +1,27 @@
-# Recipes of the "Dried fruit" bundle: three berries of a kind, or three mushrooms (two morels), dry on the drying
-# rack ("Tools") into a handful that never spoils; apples mashed alone or with tart berries (cranberry, rowan) dry
-# there into two sheets of pastila. Food, so cooking opens them: the drying at level 1, the pastila at level 2
+# Recipes of the "Dried fruit" bundle: any three berries, or any three mushrooms (the items' `groups`, a recipe's
+# `any`), dry on the drying rack ("Tools") into a handful that never spoils; apples mashed alone or with any berries
+# dry there into two sheets of pastila. Food, so cooking opens them: the drying at level 1, the pastila at level 2
 # (decision 202).
-- id: dried_berries_from_blueberry
-  title: "[plants.recipes.dried_berries_from_blueberry]"
+- id: dried_berries
+  title: "[plants.recipes.dried_berries]"
   makes: dried_berries
   level: 1
   skill: cook
-  needs: {blueberry: 3}
+  any: {berries: 3}
   at: tools:drying_rack
   process: refine
   time: 8
-- id: dried_berries_from_raspberry
-  title: "[plants.recipes.dried_berries_from_raspberry]"
-  makes: dried_berries
-  level: 1
-  skill: cook
-  needs: {raspberry: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_berries_from_currant
-  title: "[plants.recipes.dried_berries_from_currant]"
-  makes: dried_berries
-  level: 1
-  skill: cook
-  needs: {currant: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_berries_from_cranberry
-  title: "[plants.recipes.dried_berries_from_cranberry]"
-  makes: dried_berries
-  level: 1
-  skill: cook
-  needs: {cranberry: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_berries_from_cherry
-  title: "[plants.recipes.dried_berries_from_cherry]"
-  makes: dried_berries
-  level: 1
-  skill: cook
-  needs: {cherry: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_berries_from_rowan
-  title: "[plants.recipes.dried_berries_from_rowan]"
-  makes: dried_berries
-  level: 1
-  skill: cook
-  needs: {rowan: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_berries_from_rosehip
-  title: "[plants.recipes.dried_berries_from_rosehip]"
-  makes: dried_berries
-  level: 1
-  skill: cook
-  needs: {rosehip: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
+  was: [dried_berries_from_blueberry, dried_berries_from_raspberry, dried_berries_from_currant, dried_berries_from_cranberry, dried_berries_from_cherry, dried_berries_from_rowan, dried_berries_from_rosehip]
 - id: dried_mushrooms
   title: "[plants.recipes.dried_mushrooms]"
   makes: dried_mushrooms
   level: 1
   skill: cook
-  needs: {mushroom: 3}
+  any: {mushrooms: 3}
   at: tools:drying_rack
   process: refine
   time: 8
-- id: dried_mushrooms_from_morel
-  title: "[plants.recipes.dried_mushrooms_from_morel]"
-  makes: dried_mushrooms
-  level: 1
-  skill: cook
-  needs: {morel: 2}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_mushrooms_from_honey_fungus
-  title: "[plants.recipes.dried_mushrooms_from_honey_fungus]"
-  makes: dried_mushrooms
-  level: 1
-  skill: cook
-  needs: {honey_fungus: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_mushrooms_from_porcini
-  title: "[plants.recipes.dried_mushrooms_from_porcini]"
-  makes: dried_mushrooms
-  level: 1
-  skill: cook
-  needs: {porcini: 2}
-  at: tools:drying_rack
-  process: refine
-  time: 8
-- id: dried_mushrooms_from_chanterelle
-  title: "[plants.recipes.dried_mushrooms_from_chanterelle]"
-  makes: dried_mushrooms
-  level: 1
-  skill: cook
-  needs: {chanterelle: 3}
-  at: tools:drying_rack
-  process: refine
-  time: 8
+  was: [dried_mushrooms_from_morel, dried_mushrooms_from_honey_fungus, dried_mushrooms_from_porcini, dried_mushrooms_from_chanterelle]
 - id: pastila
   title: "[plants.recipes.pastila]"
   makes: pastila
@@ -119,21 +31,14 @@
   at: tools:drying_rack
   process: refine
   time: 10
-- id: pastila_from_cranberry
-  title: "[plants.recipes.pastila_from_cranberry]"
+- id: pastila_from_berries
+  title: "[plants.recipes.pastila_from_berries]"
   makes: pastila
   level: 2
   count: 2
-  needs: {apple: 2, cranberry: 4}
+  needs: {apple: 2}
+  any: {berries: 4}
   at: tools:drying_rack
   process: refine
   time: 10
-- id: pastila_from_rowan
-  title: "[plants.recipes.pastila_from_rowan]"
-  makes: pastila
-  level: 2
-  count: 2
-  needs: {apple: 2, rowan: 4}
-  at: tools:drying_rack
-  process: refine
-  time: 10
+  was: [pastila_from_cranberry, pastila_from_rowan]

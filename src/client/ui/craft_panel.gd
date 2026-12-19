@@ -947,6 +947,10 @@ func _show_details(near: Dictionary) -> void:
 	for id in r.needs:
 		var have: int = inv.count(id)
 		needs.append([ItemIcons.of_item(id), "%d/%d" % [r.needs[id], have], have < r.needs[id], Lang.t(Items.title(id))])
+	# Any items of a group (two fish of any kind): the picture of the kind held most.
+	for g: String in r.get("any", {}):
+		var have := Crafting.group_count(r, g, inv)
+		needs.append([ItemIcons.of_group(g, inv), "%d/%d" % [r.any[g], have], have < r.any[g], Lang.t(Items.group_title(g))])
 	var at := []
 	if r.at != "":
 		at.append([ItemIcons.of_item(r.at), "" if near.has(r.at) else "[no_n2]", not near.has(r.at), Lang.t(Items.title(r.at))])
@@ -994,6 +998,8 @@ static func _times(r: Dictionary, inv) -> int:
 	var n := MOST
 	for id in r.needs:
 		n = mini(n, inv.count(id) / int(r.needs[id]))
+	for g: String in r.get("any", {}):
+		n = mini(n, Crafting.group_count(r, g, inv) / int(r.any[g]))
 	return n
 
 

@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "Gießkanne mit Wasser"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Fisch (beliebig)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Beeren (beliebig)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Pilze (beliebig)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nLMT nehmen, ziehen zum Verschieben, Doppelklick zum Drehen"
 "[lmb_take]": "%s\nLMT nehmen"

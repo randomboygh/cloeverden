@@ -4,6 +4,7 @@
 # the item plants; sow — the core material the seeds are sown on; crop — what they grow into.
 - id: raspberry
   title: "[plants.items.raspberry]"
+  groups: [berries]
   weight: 0.1
   stack: 30
   food: 4

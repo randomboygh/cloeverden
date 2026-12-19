@@ -356,7 +356,9 @@ func _order() -> Array:
 			if not r.tools.all(func(kind: String) -> bool:
 					return have.keys().any(func(id: String) -> bool: return Items.get_item(id).get("tool", "none") == kind)):
 				continue
-			if r.needs.keys().all(func(id: String) -> bool: return have.has(id)):
+			if r.needs.keys().all(func(id: String) -> bool: return have.has(id)) \
+					and (r.any.keys() as Array).all(func(g: String) -> bool:
+						return Items.in_group(g).any(func(id: String) -> bool: return have.has(id))):
 				out.append(r)
 				have[r.makes] = true
 				for e: Dictionary in r.also:
@@ -445,13 +447,40 @@ func _wanted(id: String) -> bool:
 
 ## Adds to `out` what recipe `r` needs, and what the recipes of those need, and so on.
 func _needs_of(r: Dictionary, out: Dictionary) -> void:
-	for id: String in r.needs.keys():
+	for id: String in _materials(r).keys():
 		if out.has(id):
 			continue
 		out[id] = true
 		var sub := _recipe_for(id)
 		if not sub.is_empty():
 			_needs_of(sub, out)
+
+
+## What recipe `r` uses up, item id -> how many: its `needs`, and each group of its `any` as one item of
+## it (_group_pick).
+func _materials(r: Dictionary, inv = null) -> Dictionary:
+	var out: Dictionary = r.needs.duplicate()
+	var any: Dictionary = r.get("any", {})
+	for g: String in any:
+		var id := _group_pick(g, inv)
+		out[id] = int(out.get(id, 0)) + int(any[g])
+	return out
+
+
+## The item of group `g` the bot gets for a recipe that takes any of it: the one bag `inv` holds most of,
+## else the first the world gives or a recipe makes, else the first.
+func _group_pick(g: String, inv = null) -> String:
+	var items := Items.in_group(g)
+	var best := ""
+	for id: String in items:
+		if inv != null and inv.count(id) > 0 and (best == "" or inv.count(id) > inv.count(best)):
+			best = id
+	if best != "":
+		return best
+	for id: String in items:
+		if raw.has(id) or not _recipe_for(id).is_empty():
+			return id
+	return items[0] if not items.is_empty() else ""
 
 
 # --- Making -------------------------------------------------------------------------------
@@ -495,13 +524,14 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 				return false
 	# What is made first, then what is gathered: making bricks would use the clay got for
 	# the recipe itself.
-	var needs: Array = r.needs.keys()
+	var mats := _materials(r, main.host.player.inventory)
+	var needs: Array = mats.keys()
 	needs.sort_custom(func(a: String, b: String) -> bool: return not _recipe_for(a).is_empty() and _recipe_for(b).is_empty())
 	# Twice: getting one thing can use up another got before (copper bars made into the
 	# copper pickaxe that digs the tin for the bronze).
 	for round_i in 2:
 		for id: String in needs:
-			if not await _obtain(id, r.needs[id] * times):
+			if not await _obtain(id, mats[id] * times):
 				return false
 	await _go(camp)
 	if r.at != "" and not main.host.workshop.stations().has(r.at):
@@ -530,7 +560,7 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 					# The branch fed can be one the recipe needs (bone glue, CI 2026-11-02):
 					# get what is short again.
 					for id: String in needs:
-						if not await _obtain(id, r.needs[id] * times):
+						if not await _obtain(id, mats[id] * times):
 							return false
 					await _go(camp)
 	var inv = main.host.player.inventory

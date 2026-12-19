@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "annaffiatoio pieno"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Pesce (qualsiasi)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Bacche (qualsiasi)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Funghi (qualsiasi)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nClic sx prendi, trascina per spostare, doppio clic per ruotare"
 "[lmb_take]": "%s\nClic sx prendi"

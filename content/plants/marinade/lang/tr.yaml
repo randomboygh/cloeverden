@@ -6,10 +6,4 @@
 
 # content/plants/marinade/data/recipes.yaml
 "[plants.recipes.salted_meat_from_raw_meat]": "Sirkede et"
-"[plants.recipes.salted_fish_from_roach]": "Sirkede balık"
-"[plants.recipes.salted_fish_from_pike]": "Sirkede balık"
-"[plants.recipes.salted_fish_from_salmon]": "Sirkede balık"
-"[plants.recipes.salted_fish_from_cod]": "Sirkede balık"
-"[plants.recipes.salted_fish_from_parrotfish]": "Sirkede balık"
-"[plants.recipes.salted_fish_from_catfish]": "Sirkede balık"
-"[plants.recipes.salted_fish_from_perch]": "Sirkede balık"
+"[plants.recipes.salted_fish_from_vinegar]": "Sirkede balık"

@@ -17,42 +17,11 @@
   makes: mushroom_stew
   level: 2
   count: 2
-  needs: {mushroom: 4, turnip: 1, tools:waterskin_full: 1}
+  needs: {turnip: 1, tools:waterskin_full: 1}
+  any: {mushrooms: 4}
   tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire
   process: cook
   time: 5
-- id: mushroom_stew_from_porcini
-  title: "[plants.recipes.mushroom_stew_from_porcini]"
-  makes: mushroom_stew
-  level: 2
-  count: 2
-  needs: {porcini: 2, turnip: 1, tools:waterskin_full: 1}
-  tools: [pot]
-  also: [{item: tools:waterskin, count: 1}]
-  at: core:campfire
-  process: cook
-  time: 5
-- id: mushroom_stew_from_honey_fungus
-  title: "[plants.recipes.mushroom_stew_from_honey_fungus]"
-  makes: mushroom_stew
-  level: 2
-  count: 2
-  needs: {honey_fungus: 4, turnip: 1, tools:waterskin_full: 1}
-  tools: [pot]
-  also: [{item: tools:waterskin, count: 1}]
-  at: core:campfire
-  process: cook
-  time: 5
-- id: mushroom_stew_from_chanterelle
-  title: "[plants.recipes.mushroom_stew_from_chanterelle]"
-  makes: mushroom_stew
-  level: 2
-  count: 2
-  needs: {chanterelle: 4, turnip: 1, tools:waterskin_full: 1}
-  tools: [pot]
-  also: [{item: tools:waterskin, count: 1}]
-  at: core:campfire
-  process: cook
-  time: 5
+  was: [mushroom_stew_from_porcini, mushroom_stew_from_honey_fungus, mushroom_stew_from_chanterelle]
