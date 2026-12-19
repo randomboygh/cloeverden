@@ -168,7 +168,7 @@ func apply() -> void:
 		if size_hud(hud, values) and view != null:
 			view.layout_ui(view.safe_rect)
 		hud.set_corner(values.minimap_size, values.level_buttons, values.camera_buttons)
-		hud.set_cross(values.camera_cross == 0, values.cross_size)
+		hud.set_cross(values.camera_cross == 0)
 		hud.show_keys(values.show_help)
 		hud.show_social(values.solo_social)
 		hud.show_stats_button(values.stats_button)

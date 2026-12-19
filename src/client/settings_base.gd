@@ -166,10 +166,8 @@ const DEFAULTS := {
 	"window_mode": 0,
 	"level_buttons": true,
 	"camera_buttons": true,
-	# The camera cross folded into one button that opens it for a while (Hud.CROSS_OPEN), or open (1);
-	# its size, an index into Hud.CROSS_SIZES.
+	# The camera cross folded into one button that opens it for a while (Hud.CROSS_OPEN), or open (1).
 	"camera_cross": 0,
-	"cross_size": 1,
 	# The view zoomed by two fingers: steps of ZOOM_SIZES from the pixel of `pixel_scale` (see view_pixel).
 	"camera_zoom": 0,
 	# The camera, in steps from the default view: turned left by CameraRig.TURN_STEP
@@ -302,7 +300,7 @@ const DEFAULTS := {
 static func _index_limits() -> Dictionary:
 	var volumes := Sound.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
-		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "cross_size": Hud.CROSS_SIZES.size(), "window_mode": 3,
+		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),

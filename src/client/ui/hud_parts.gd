@@ -151,8 +151,6 @@ var camera_text := ""
 var camera_fold: Button
 var _fold_label: Label
 var cross_folds := true
-## The cross's size setting, an index into CROSS_SIZES.
-var cross_size := 1
 ## Seconds the folded cross stays open.
 var _cross_left := 0.0
 ## The colour last given to the level label's text (none yet: transparent).

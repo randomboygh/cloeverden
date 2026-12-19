@@ -2619,10 +2619,9 @@ const SHOTS := {
 	"ui-minimap-large": {"time": 0.45, "season": 1, "touch": true, "settings": {"minimap_size": 2}},
 	"ui-corner-hidden": {"time": 0.45, "season": 1, "touch": true, "settings": {"level_buttons": false, "camera_buttons": false}},
 	# The camera cross folded into one button under the minimap (its right edge on the map's), opened by a
-	# tap, open at its largest size, and the view zoomed by two fingers a step out and two in.
+	# tap, and the view zoomed by two fingers a step out and two in.
 	"ui-cross-folded": {"time": 0.45, "season": 1, "touch": true},
 	"ui-cross-opened": {"time": 0.45, "season": 1, "touch": true, "cross_open": true},
-	"ui-cross-large": {"time": 0.45, "season": 1, "touch": true, "cross_open": true, "settings": {"cross_size": 3}},
 	"ui-zoom-out": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_zoom": -1}},
 	"ui-zoom-in": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_zoom": 2}},
 	# The first screen (the world to make) and the whole map of what is explored.

@@ -25,9 +25,8 @@ const UI_STEPS := [-2, -1, 0, 1, 2]
 const PC_SCALES := [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
 ## The size of the joystick and the touch buttons, the same five steps.
 const CONTROL_SIZES := [0.7, 0.85, 1.0, 1.2, 1.4]
-## The camera cross's sizes («Размер креста камеры»), and how long a tap on the folded cross
-## opens it, in seconds after the last press on one of its buttons.
-const CROSS_SIZES := [0.75, 1.0, 1.25, 1.5]
+## How long a tap on the folded camera cross opens it, in seconds after the last press on
+## one of its buttons.
 const CROSS_OPEN := 4.0
 ## The width of the level buttons beside the minimap: one button's; the arrows'
 ## height and the least of the level's between them.
@@ -104,13 +103,12 @@ func set_corner(map_size: int, level: bool, camera: bool) -> void:
 		_place()
 
 
-## Folds the camera cross into one button (`folds`) or keeps it open, at size `size_i` (an
-## index into CROSS_SIZES), as the interface settings say.
-func set_cross(folds: bool, size_i: int) -> void:
-	if folds == cross_folds and size_i == cross_size:
+## Folds the camera cross into one button (`folds`) or keeps it open, as the interface
+## settings say.
+func set_cross(folds: bool) -> void:
+	if folds == cross_folds:
 		return
 	cross_folds = folds
-	cross_size = size_i
 	_cross_left = 0.0
 	_show_cross()
 	if size != Vector2.ZERO:
@@ -392,13 +390,11 @@ func _place_top() -> void:
 	minimap.position = Vector2(w - MARGIN - minimap.size.x, top_row.position.y + top_row.size.y + 6)
 	level_box.position = Vector2(minimap.position.x - 6 - level_box.size.x, minimap.position.y)
 	# The cross and its folded button under the minimap, their right edges on the map's (user
-	# 2026-12-19), at the size of «Размер креста камеры»; under the level buttons too where wider.
-	var k: float = CROSS_SIZES[clampi(cross_size, 0, CROSS_SIZES.size() - 1)]
+	# 2026-12-19); under the level buttons too where wider.
 	var right := minimap.position.x + minimap.size.x
 	for c: Control in [camera_box, camera_fold]:
 		c.reset_size()
-		c.scale = Vector2(k, k)
-		var cx := right - c.size.x * k
+		var cx := right - c.size.x
 		var below := minimap.position.y + minimap.size.y
 		if level_box.visible and cx < level_box.position.x + level_box.size.x:
 			below = maxf(below, level_box.position.y + level_box.size.y)
