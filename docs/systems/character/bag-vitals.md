@@ -139,7 +139,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`Inventory.vessel_for`). At the sea an empty one becomes its `fills_salty_to` (a waterskin of sea water,
   not drunk), boiled fresh at a campfire (recipes with `boils_off`: right in the waterskin half is lost, in a clay
   pot a tenth, `Crafting.water_out`). Under the open sky the rain fills the first empty or not full vessel of
-  the bag (`_rain_into_bag`, `BAG_RAIN` a second in a downpour); rain catchers set down: [crafting.md](../crafting.md). Body warmth `warmth` (0..`MAX`, comfortable `COMFORT` 50) and getting wet `wet` (0..1):
+  the bag (`_rain_into_bag`, `BAG_RAIN` a second in a downpour; under a tree crown, leaves over the cell, `WorldData.crown_over`, rain wets and fills `CROWN_RAIN` 0.4 as much); rain catchers set down: [crafting.md](../crafting.md). Body warmth `warmth` (0..`MAX`, comfortable `COMFORT` 50) and getting wet `wet` (0..1):
   `warm(days, feel, …)` pulls the warmth to what follows from the felt temperature (between `COMFY_LOW` and
   `COMFY_HIGH` — comfortable), below `COLD` there is no healing, rest is twice as slow, stamina up to
   `HUNGRY_CAP`; below `FREEZING` frost wounds (`hurt_by` "cold"); above `HOT` stamina up to `HOT_CAP`. Rain and
