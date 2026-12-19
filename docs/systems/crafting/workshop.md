@@ -63,7 +63,24 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   quality).
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
   cancels it into the bag, so into the sack: `Character.dying` → `Workshop._on_dying`); pause and cancel with a
-  return; each work has its number (`serial`, saved), by it the by-products are decided.
+  return; each work has its number (`serial`, saved), by it the by-products are decided. A job queued after its parts
+  (`add(r, inv, dye, later)`) may wait for its materials (`wait`, saved): `claim(inv)` takes them when it comes
+  first, before it is worked on (`Workshop.update`; spent meanwhile, it is cancelled with «Не хватило материалов
+  на …»).
+- `src/shared/game/craft_plan.gd` — making a thing together with its parts (decision 217, the player's switch
+  «Делать вместе с заготовками» in «Настройки → Игра → Изготовление», `craft_parts`, off by default): `plan(r,
+  times, from, known, ok, room)` puts before recipe `r` the known recipes that make the materials it lacks (and
+  theirs, `MAX_DEPTH` 4 steps deep, `BUDGET` recipes looked at a time), each only when it can be started but for
+  its materials (`Workshop._ready_but_materials`: its station near, its tools, its season, its level) and only
+  when what is there is enough for all of them; [] when it cannot be or needs no parts. By-products are not
+  counted on. `Workshop.parts_plan(r, times)` plans it for the character; `start(r, times, dye, parts)` queues
+  it (the parts take their materials at once, `r` waits for them: `CraftQueue` `wait`); the request `craft`
+  [id, n, dye or "", mode]. `start(…, PARTS_ONLY)` queues only the parts (the request's last field: `PARTS_NONE` 0,
+  `PARTS_WITH` 1, `PARTS_ONLY` 2). The craft tab (`CraftPanel._show_details`) shows such a recipe's parts as the
+  group «Заготовки» (`CraftPlan.parts_of`) beside its materials; with the switch on «Сделать» starts it with them,
+  with it off the button is split (the user's pick, 2026-12-19): «>|» (a third, amber) queues only the parts at
+  once and «Сделать» stays faded till they are made; «>|» fades while the queue holds a job making one of them
+  (`Workshop.queued_any`).
 - `src/shared/content/crafting.gd` — the registry of recipes: `get_recipe`, `missing` (what it spends and what
   it holds in the bag), `lacks_tool`, `why_not` («A tool is needed: …» by `Items.tool_title`), `take` (only
   `needs`), `outputs(r, n)` and `comes` (a by-product by chance from the work's number, with no random

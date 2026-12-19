@@ -12,6 +12,7 @@ extends RefCounted
 
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
+const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -24,6 +25,12 @@ const Stock := preload("res://src/shared/game/stock.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+
+## What start does about the parts a recipe lacks: nothing; queue them before it (the
+## switch «Делать вместе с заготовками»); queue only them (the craft tab's «>|»).
+const PARTS_NONE := 0
+const PARTS_WITH := 1
+const PARTS_ONLY := 2
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -194,8 +201,11 @@ func season() -> int:
 
 
 ## Queues recipe `r` `times` times, as many as the materials allow, what it makes dyed
-## with dye `dye` (one of it each time; "" none); returns how many.
-func start(r: Dictionary, times := 1, dye := "") -> int:
+## with dye `dye` (one of it each time; "" none); returns how many. With `parts`
+## PARTS_WITH (the player's switch «Делать вместе с заготовками») the parts it lacks are
+## queued before it where what is there makes them (parts_plan); with PARTS_ONLY only
+## those parts are queued (the craft tab's «>|»), and how many of them is returned.
+func start(r: Dictionary, times := 1, dye := "", parts := PARTS_NONE) -> int:
 	var from = stock()
 	var why_dye := dye_why_not(r, dye, from)
 	if why_dye != "":
@@ -206,6 +216,14 @@ func start(r: Dictionary, times := 1, dye := "") -> int:
 	var n := 0
 	while n < times and _why_not(r, from) == "" and queue.add(r, from, dye):
 		n += 1
+	if n < times and parts != PARTS_NONE and _ready_but_materials(r, stations(), from):
+		for k: Dictionary in parts_plan(r, times - n, from):
+			var own: bool = k.id == r.id
+			if own and parts == PARTS_ONLY:
+				continue
+			if not queue.add(k, from, dye if own else "", true):
+				break
+			n += int(own or parts == PARTS_ONLY)
 	if n == 0:
 		var why := _why_not(r, from)
 		why = why if why != "" or dye == "" else "[no_dye_left]"
@@ -287,6 +305,33 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	return n
 
 
+## The recipes to queue, in order, to make recipe `r` up to `times` times with the parts
+## it lacks made first from what `from` (a Stock; the character's by default) holds
+## (CraftPlan.plan): the recipes the character knows, each startable but for its
+## materials, within the room left in the queue; [] when it cannot be, or needs no parts.
+func parts_plan(r: Dictionary, times := 1, from = null) -> Array:
+	if from == null:
+		from = stock()
+	var near := stations()
+	if not _ready_but_materials(r, near, from):
+		return []
+	return CraftPlan.plan(r, times, from, recipes(), func(k: Dictionary) -> bool: return _ready_but_materials(k, near, from),
+		CraftQueue.MAX_JOBS - queue.jobs.size())
+
+
+## Whether a job of the queue makes one of the items of `ids` (item id -> anything).
+func queued_any(ids: Dictionary) -> bool:
+	return queue.jobs.any(func(j: Dictionary) -> bool: return ids.has(Crafting.get_recipe(j.recipe).get("makes", "")))
+
+
+## Whether recipe `r` could be started now but for its materials: known, in season, its
+## station among `near` and not one that works by itself (its work is left there, not
+## queued), its tools in `from`.
+func _ready_but_materials(r: Dictionary, near: Dictionary, from) -> bool:
+	return not works_alone(r) and (knowledge.knows(r) or Crafting.level_reached(r, knowledge.skills)) and Crafting.in_season(r, season()) \
+		and (r.at == "" or near.has(r.at)) and Crafting.lacks_tool(r, from) == ""
+
+
 ## Why what recipe `r` makes cannot be dyed with dye `dye` ("" none: it can); "" when it
 ## can.
 func dye_why_not(r: Dictionary, dye: String, from = null) -> String:
@@ -322,6 +367,14 @@ func update(delta: float) -> void:
 		queue.lost.clear()
 	if paused:
 		return
+	# A job queued after its parts takes its materials as it comes first; when they are
+	# gone (spent meanwhile) it is cancelled.
+	if not queue.jobs.is_empty() and queue.jobs[0].get("wait", false):
+		var first := Crafting.get_recipe(queue.jobs[0].recipe)
+		if not first.is_empty() and _can_work(first) and not queue.claim(stock()):
+			who.nag("craft", Lang.line("[parts_ran_short]", [first.title]))
+			cancel(0)
+			return
 	# A job a frame when crafting is instant; the skill of its work makes it faster.
 	var work := 1e9 if rules.instant_craft else delta / _pace()
 	for job: Dictionary in queue.step(work, _can_work):

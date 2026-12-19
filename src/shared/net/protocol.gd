@@ -239,7 +239,9 @@ const FARM_CLEAR := "farm_clear"
 ## Destroys a campfire put out: [cell] (Placed.destroy).
 const PROP_DESTROY := "prop_destroy"
 ## Starts a recipe some times at the workshop: [recipe id, n] or [recipe id, n, dye id]
-## for what it makes dyed (Workshop.start).
+## for what it makes dyed, or [recipe id, n, dye id or "", parts] to make the parts it
+## lacks first (Workshop.PARTS_WITH: the player's switch «Делать вместе с заготовками») or
+## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start).
 const CRAFT := "craft"
 ## Gives what a recipe makes for nothing, while the rules allow it (playtest
 ## «Бесплатные предметы»): [recipe id] (Workshop.give_free).

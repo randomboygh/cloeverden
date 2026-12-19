@@ -14,6 +14,11 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			# thing dyeable).
 			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_STRING]) and Crafting.BY_ID.has(args[0]) and Items.has(args[2]):
 				return workshop.start(Crafting.get_recipe(args[0]), args[1], Items.get_item(args[2]).id)
+			# With the parts it lacks made first (the player's switch) or only those parts
+			# (Workshop.PARTS_WITH, PARTS_ONLY): the dye "" for none.
+			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_STRING, TYPE_INT]) and Crafting.BY_ID.has(args[0]) \
+					and (args[2] == "" or Items.has(args[2])) and args[3] >= 0 and args[3] <= 2:
+				return workshop.start(Crafting.get_recipe(args[0]), args[1], Items.get_item(args[2]).id if args[2] != "" else "", args[3])
 		Protocol.CRAFT_FREE:
 			if _fit(args, [TYPE_STRING]) and Crafting.BY_ID.has(args[0]):
 				return workshop.give_free(Crafting.get_recipe(args[0]))

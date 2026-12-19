@@ -216,6 +216,9 @@ const DEFAULTS := {
 	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked in the bag's item
 	# menu; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
 	"pickup_skip": [],
+	# The craft tab queues the parts a thing lacks before it, made from what is there
+	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
+	"craft_parts": false,
 	# The right tool from the bag goes into the hand by itself, and the same kind follows one
 	# that broke (AutoTool; backlog 2л.1, on by default).
 	"auto_tool": true,

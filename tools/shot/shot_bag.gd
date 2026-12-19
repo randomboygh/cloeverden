@@ -416,7 +416,36 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			# Known even with no dye in the bag (craft-dye-none).
 			main.host.workshop.knowledge._known[shot.recipe] = true
 			main.workshop.knowledge._known[shot.recipe] = true
+			# The parts it needs taken out of the bag (craft-parts: the switch «Делать вместе с
+			# заготовками» on shows them made first); `parts_go` starts it with them.
+			# `more` adds stacks; `parts_only` presses «>|» (the switch off) and lets the
+			# queue go.
+			for id: String in shot.get("short", []):
+				bag.remove(id, bag.count(id))
+			for st: Array in shot.get("more", []):
+				bag.add(st[0], st[1])
+			if shot.get("know_all", false):
+				for r in Crafting.RECIPES:
+					main.host.workshop.knowledge._known[r.id] = true
+					main.workshop.knowledge._known[r.id] = true
+				# The cells of the recipes come a few a frame: the one chosen must be among them.
+				main.hud.bag.craft.refresh_now()
+				for i in 240:
+					await process_frame
 			main.hud.bag.craft._choose(shot.recipe)
+			if shot.get("parts_go", false) or shot.get("parts_only", false):
+				# The queue emptied (and paused for parts_go, so the parts are seen before the thing).
+				main.host.workshop.cancel_all()
+				main.host.workshop.paused = not shot.get("parts_only", false)
+				for i in 10:
+					await process_frame
+				if shot.get("parts_only", false):
+					main.hud.bag.craft._start_parts()
+				else:
+					main.hud.bag.craft._start(1)
+				for i in 20:
+					await process_frame
+				main.hud.bag.craft.refresh_now()
 			if shot.has("dye"):
 				await process_frame
 				main.hud.bag.craft._dye = shot.dye

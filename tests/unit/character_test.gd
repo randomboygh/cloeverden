@@ -8,6 +8,7 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
 
 
 func run() -> void:
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_worn_glow()
 	_test_gear()
 	_test_grow()
+	_test_parts()
 	_test_torch()
 	_test_spoil()
 	_test_vitals()
@@ -441,6 +443,58 @@ func _test_grow() -> void:
 		"with them on, one of every thing goes in, the bag wider by rows of 8: %d of %d in %d slots" % [n, Items.IDS.size(), w.inventory.base])
 	shop.take_back_all()
 	_check(w.inventory.base == Inventory.SLOTS and w.inventory.slots.size() == Inventory.SLOTS, "and the bag goes back to its own")
+
+
+## A thing made with its parts (decision 217, the switch «Делать вместе с заготовками»):
+## the cord a scythe lacks is queued before it from the fibre there, the scythe takes its
+## materials when it comes first, and is cancelled when they were spent meanwhile.
+func _test_parts() -> void:
+	var w := Survivor.new()
+	var shop := Workshop.new(w, Placed.new(), Rules.new())
+	for id in ["resources:branch", "resources:fiber", "materials:cord"]:
+		shop.knowledge.seen[id] = true
+	shop.knowledge.learn(false)
+	var scythe := Crafting.get_recipe("tools:wooden_scythe")
+	var cord := Crafting.get_recipe("materials:cord")
+	var ids := func(chain: Array) -> Array: return chain.map(func(k: Dictionary) -> String: return k.id)
+	w.inventory.add("resources:branch", 3)
+	w.inventory.add("resources:fiber", 7)
+	_check(shop.start(scythe) == 0 and shop.queue.jobs.is_empty(), "with its cord short a scythe is not started alone")
+	_check(ids.call(shop.parts_plan(scythe, 5)) == [cord.id, cord.id, scythe.id],
+		"its two cords would be made first, once: the branches are there for one scythe")
+	_check(shop.parts_plan(cord).is_empty(), "a recipe whose own materials are there needs no parts")
+	_check(shop.start(scythe, 1, "", Workshop.PARTS_WITH) == 1 and shop.queue.jobs.size() == 3 and shop.queue.jobs[2].get("wait", false)
+		and not shop.queue.jobs[0].has("wait") and w.inventory.count("resources:fiber") == 1 and w.inventory.count("resources:branch") == 3,
+		"with the parts it is queued after them: the cords' fibre taken now, the scythe's branches when it comes first")
+	var copy := CraftQueue.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(shop.queue.to_dict())))
+	_check(copy.jobs.size() == 3 and copy.jobs[2].get("wait", false) and not copy.jobs[1].has("wait"), "a job waiting for its parts stays so through a save")
+	shop.rules.instant_craft = true
+	for i in 4:
+		shop.update(0.1)
+	_check(shop.queue.jobs.is_empty() and w.inventory.count(scythe.makes) == 1 and w.inventory.count("materials:cord") == 0
+		and w.inventory.count("resources:branch") == 0 and w.inventory.count("resources:fiber") == 1, "the cords made, the scythe takes them and is made")
+	w.inventory.add("resources:branch", 3)
+	w.inventory.add("resources:fiber", 5)
+	_check(shop.start(scythe, 1, "", Workshop.PARTS_WITH) == 1, "again with the parts")
+	w.inventory.remove("resources:branch", 3)
+	for i in 4:
+		shop.update(0.1)
+	_check(shop.queue.jobs.is_empty() and w.inventory.count(scythe.makes) == 1 and w.inventory.count("materials:cord") == 2,
+		"its branches spent meanwhile, the scythe is cancelled and the cords stay")
+	w.inventory.remove("materials:cord", 2)
+	w.inventory.add("resources:branch", 3)
+	_check(shop.parts_plan(scythe).is_empty() and shop.start(scythe, 1, "", Workshop.PARTS_WITH) == 0 and shop.queue.jobs.is_empty(),
+		"too little fibre for the cords: nothing is queued")
+	w.inventory.add("resources:fiber", 6)
+	_check(shop.start(scythe, 1, "", Workshop.PARTS_ONLY) == 2 and shop.queue.jobs.size() == 2
+		and shop.queue.jobs.all(func(j: Dictionary) -> bool: return j.recipe == cord.id and not j.has("wait")),
+		"«>|»: only the two cords are queued, at once")
+	for i in 3:
+		shop.update(0.1)
+	_check(w.inventory.count("materials:cord") == 2 and shop.why_not(scythe) == "", "made, the scythe can be started by itself")
+	var crude := CraftPlan.plan(scythe, 1, w.inventory, shop.recipes(), func(_k: Dictionary) -> bool: return false, 20)
+	_check(crude.is_empty(), "a part that cannot be started (its station, tool or season) is not planned")
 
 
 func _test_torch() -> void:
