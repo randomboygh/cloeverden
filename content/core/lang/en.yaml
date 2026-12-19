@@ -2089,6 +2089,8 @@
 "[field.plants.giant.about]": "What four ripe beds side by side now and then grow into"
 "[field.plants.giant_chance]": "Giant chance"
 "[field.plants.giant_chance.about]": "Chance four ripe beds grow into the giant"
+"[field.plants.leaves_fed]": "Feeds the soil"
+"[field.plants.leaves_fed.about]": "Pace at which the next crop grows on the bed after this one is reaped (like compost); 0 for none"
 "[field.plants.crosses]": "Crosses"
 "[field.plants.crosses.about]": "What it crosses into, ripe and watered beside another crop: with, makes, chance a day"
 "[field.plants.sprouts]": "Weeds a day"

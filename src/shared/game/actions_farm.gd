@@ -15,7 +15,7 @@ extends "res://src/shared/game/actions_build.gd"
 ## и кнопку в земледелии», 2026-11-25): it is watered and grows like one on a bed, but
 ## only WILD_SPROUTS of them come up and its crop is of WILD_QUALITY of its seed's. A
 ## fertiliser (an item with `fertilises`, compost) is put on a bed like seeds: the bed's
-## crop grows that many times faster until it is reaped (fertilise, fed_of). A crop's
+## crop grows that many times faster until it is reaped (fertilise, fed_of); a crop with `leaves_fed` (peas) leaves its bed so fertilised. A crop's
 ## `grows` says where its seeds go (sown_on, thread «Сделать, чтобы все растения давали
 ## семена», 2026-12-16): `water` on the surface of still water (a water lily), `bare` on open
 ## ground other than grass (a cactus on sand or stone), both growing without watering;
@@ -1063,6 +1063,8 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 			if Mat.is_bed(world.get_cell(c.x, c.y, c.z)):
 				# The weeds stay on the bed reaped (weed takes them).
 				left = ["", 0.0, f[2]]
+				# A crop that feeds the soil (peas) leaves the bed fertilised for the next sowing.
+				_set_fed(left, float(Plants.BY_ID.get(f[0], {}).get("leaves_fed", 0.0)))
 				_set_weeds(left, weeds_of(f))
 			world.set_field(c, left)
 		keys[WorldData.chunk_key(c.x, c.z)] = true
