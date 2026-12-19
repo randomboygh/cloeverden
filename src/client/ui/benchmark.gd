@@ -841,6 +841,10 @@ func _apply(c: Dictionary) -> bool:
 		# The morning's hoarfrost held on (Sky.hoar_pin): grass, bushes, fences and roofs white-rimmed.
 		game.sky.hoar_pin = c.hoar
 		game.sky.slow_now = true
+	if c.has("dust"):
+		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
+		game.sky.dust_pin = c.dust
+		game.sky.slow_now = true
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -1003,6 +1007,9 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_air(k, -1.0)
 	if c.has("hoar"):
 		game.sky.hoar_pin = -1.0
+		game.sky.slow_now = true
+	if c.has("dust"):
+		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
