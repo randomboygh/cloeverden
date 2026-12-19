@@ -14,7 +14,7 @@ const LIGHT := ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", 
 const MILD := ["tools:leather_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:shell_beads"]
 ## A walk east, the camera two cells ahead, nothing standing in the way or between the walker and the camera.
 const WALK := {"walk": 0.35, "walk_way": [1, 0], "track": 2, "clear_path": [3, 30, 1], "frames_every": 84}
-## Rowing east in a boat.
+## Rowing east in a boat (a scene's own way goes first: `merged` keeps the keys it has).
 const ROW := {"water": 2, "ride": "tools:boat", "walk": 0.35, "walk_way": [1, 0], "track": 2, "frames_every": 84}
 const WARM := ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots", "tools:shell_beads"]
 
@@ -28,11 +28,11 @@ static var SHOTS := {
 	"world-tundra": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "search_from": [5936, 2800], "place": "tundra", "looks": LOOKS, "wear": WARM}),
 	"world-glacier": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "weather": "clear", "at": [3568, -3950], "looks": LOOKS, "wear": WARM}),
 	"world-alpine": CLIP.merged(WALK).merged({"time": 0.4, "season": 1, "weather": "clear", "search_from": [976, -1904], "place": "alpine_meadow", "looks": LOOKS, "wear": MILD}),
-	"world-volcano": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "place": "crater", "looks": LOOKS, "wear": MILD}),
+	"world-volcano": CLIP.merged({"time": 0.72, "season": 1, "weather": "clear", "search_from": [-6088, -2488], "place": "crater", "frames_every": 84, "looks": LOOKS, "wear": LIGHT}),
 	"world-crystal": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "cave_kind": "crystal_cave", "cave_mark": "crystal", "looks": LOOKS, "wear": MILD}),
 	"world-cliffs": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "cliffs", "looks": LOOKS, "wear": MILD}),
 	"world-rapids": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "rapids", "looks": LOOKS, "wear": MILD}),
-	"world-lake": CLIP.merged(ROW).merged({"time": 0.33, "season": 1, "weather": "clear", "place": "lake", "lilies": 0.5, "looks": LOOKS, "wear": MILD}),
+	"world-lake": CLIP.merged({"time": 0.33, "season": 1, "weather": "clear", "place": "lake", "lilies": 0.5, "walk_way": [0, 1], "looks": LOOKS, "wear": MILD}).merged(ROW),
 	"world-canyon": CLIP.merged(WALK).merged({"time": 0.6, "season": 1, "weather": "clear", "search_from": [-2400, -1300], "place": "mesa", "looks": LOOKS, "wear": LIGHT}),
 	"world-rocky": CLIP.merged(WALK).merged({"time": 0.62, "season": 1, "weather": "clear", "search_from": [-3216, -1328], "place": "rocky_desert", "looks": LOOKS, "wear": LIGHT}),
 	"world-desert": CLIP.merged(WALK).merged({"time": 0.55, "season": 1, "weather": "clear", "search_from": [-3888, -1296], "place": "desert", "grove_of": "plants:cactus", "gust": 1.5, "wind": 0.4, "tumbleweeds": 2, "looks": LOOKS, "wear": LIGHT}),
@@ -40,6 +40,6 @@ static var SHOTS := {
 	"world-jungle": CLIP.merged(WALK).merged({"time": 0.4, "season": 1, "weather": "clear", "search_from": [-5008, -1552], "place": "jungle", "edge": true, "clear_trees": [-8, 2, 30, 28], "looks": LOOKS, "wear": LIGHT}),
 	"world-swamp": CLIP.merged(WALK).merged({"time": 0.3, "season": 1, "weather": "clear", "search_from": [1200, -144], "place": "swamp", "looks": LOOKS, "wear": MILD}),
 	"world-beach": CLIP.merged(WALK).merged({"time": 0.7, "season": 1, "weather": "clear", "search_from": [112, -2992], "place": "sea_palms", "clear_trees": [-40, -3, 56, 18], "gust": 0.6, "wind": PI / 4, "no_leaves": true, "looks": LOOKS, "wear": LIGHT}),
-	# The far islands' coral reef, rowed over at sunset; the end card comes over it.
-	"world-reef": CLIP.merged(ROW).merged({"time": 0.6, "season": 1, "weather": "clear", "search_from": [-5424, -848], "place": "tropical_island", "looks": LOOKS, "wear": LIGHT}),
+	# The far islands' coral reef, rowed over at noon (the corals seen through the shallows).
+	"world-reef": CLIP.merged(ROW).merged({"time": 0.5, "season": 1, "weather": "clear", "at": [-5304, -804], "water": 3, "looks": LOOKS, "wear": LIGHT}),
 }

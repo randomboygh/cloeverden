@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws the land around the spawn from above to check the generator:
-## godot --headless --path . --script res://tools/map.gd -- <file.png> [cells] [step] [seed] [place] [settings]
+## godot --headless --path . --script res://tools/map.gd -- <file.png> [cells] [step] [seed] [place] [settings] [shade]
 ## (`place`: centre on the nearest place of a kind instead, see WorldGen.find_place, "x,z"
 ## on that column, "-" for the spawn; `settings`: WorldGen settings other than the defaults, "relief=1,climate=1").
 ## With step 1 (the default for up to 512 cells) the chunks are generated and drawn a
@@ -8,7 +8,7 @@ extends SceneTree
 ## it drops (cliffs), a red tint over caves, tree crowns dark green, water darker with
 ## depth. With a larger step only the layout is drawn, a pixel every `step` cells,
 ## coloured by biome (WorldGen.column_color), so thousands of cells take seconds. The
-## spawn is a white dot. Seed -1 (TestGround.SEED) draws the test world.
+## spawn is a white dot. `shade` (with a larger step) lights the layout's relief from the north-west. Seed -1 (TestGround.SEED) draws the test world.
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -18,6 +18,9 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 
 const CROWN := Color(0.16, 0.36, 0.14)
+## With `shade`: how much lighter (darker) a column is for each level it stands over (under) its north-west
+## neighbour on the map.
+const SHADE := 0.07
 
 
 func _initialize() -> void:
@@ -46,10 +49,22 @@ func _initialize() -> void:
 	if step == 1:
 		_draw_cells(gen, img, x0, z0, px)
 	else:
+		# With `shade` the land is lit from the north-west: lighter where it rises toward the light, darker
+		# where it falls away (the relief seen from above, as the chunks' map draws it).
+		var shade := args.size() > 6 and args[6] == "shade"
+		var above := PackedInt32Array()
 		for row in px:
 			var lay := gen.lay_out(x0, z0 + row * step, px, 1, step)
+			var tops := PackedInt32Array()
+			tops.resize(px)
 			for i in px:
-				img.set_pixel(i, row, gen.column_color(lay, i))
+				var c := gen.column_color(lay, i)
+				var dry: bool = lay.water[i] < 0
+				tops[i] = lay.heights[i] if dry else maxi(lay.heights[i], lay.water[i])
+				if shade and dry and row > 0 and i > 0:
+					c = c * clampf(1.0 + SHADE * (tops[i] - above[i - 1]), 0.55, 1.45)
+				img.set_pixel(i, row, c)
+			above = tops
 	print("%d cells around (%d, %d) at %d cells a pixel: %d ms" % [cells, at.x, at.z, step, Time.get_ticks_msec() - t0])
 	var spawn: Vector3i = WorldGen.find_spawn(gen.world, at) if step == 1 else at
 	var s := Vector2i((spawn.x - x0) / step, (spawn.z - z0) / step)
