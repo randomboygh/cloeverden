@@ -274,11 +274,11 @@ func start_cell(hit: Dictionary) -> Vector3i:
 	return hit.cell
 
 
-## Shows what stroke `s` would do: the ground the marks go on light, where they cannot
-## red; the marks to be taken off red.
+## Shows what stroke `s` would do, flat on the ground (Cursor.show_sheets): the ground the
+## marks go on light, where they cannot red; the marks to be taken off red.
 func show_stroke(s: Dictionary) -> void:
 	if Plans.farm_columns(shape == "square", s.first, s.last).is_empty():
-		game.cursor.show_boxes([], [s.first, s.last])
+		game.cursor.show_sheets([], [s.first, s.last])
 		return
 	if erasing:
 		var gone: Array[Vector3i] = []
@@ -287,14 +287,14 @@ func show_stroke(s: Dictionary) -> void:
 				var c := Vector3i(col.x, y, col.y)
 				if game.plans.has_cell(c) and Plans.is_mark(game.plans.planned_at(c)):
 					gone.append(c)
-		game.cursor.show_boxes([], gone)
+		game.cursor.show_sheets([], gone)
 		return
 	var sorted := _sorted(s)
 	var good: Array[Vector3i] = []
 	good.assign(sorted.fit)
 	var bad: Array[Vector3i] = []
 	bad.assign(sorted.blocked)
-	game.cursor.show_boxes(good, bad)
+	game.cursor.show_sheets(good, bad)
 
 
 ## The stroke ended: the server marks the work or takes the marks off.
