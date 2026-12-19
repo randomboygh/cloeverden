@@ -16,6 +16,10 @@
   zone: steppe
   warmth: [0.54, 0.76]
   moisture: [0.0, 0.42]
+  # New worlds (drylands 1): land there is never drier than ~0.36, so the steppe takes the dry
+  # side of the warm land, between the forest steppe, the salt flat and the desert.
+  dry_warmth: [0.5, 0.72]
+  dry_moisture: [0.3, 0.5]
   tree_chance: 0.0
   bushes: {plants:rosehip: 0.5, plants:shrub: 0.5}
   bush_sparsity: 600

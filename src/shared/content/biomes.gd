@@ -211,6 +211,10 @@ static func pick(t: float, m: float, dry := false) -> int:
 	# The windows as packed numbers (_pick_win): through the records' dictionaries a pick
 	# took 4.6 us, a sixth of laying out a column (2026-12-10).
 	var w := _dry_win if dry else _pick_win
+	if dry:
+		# Cold mountains of the polar zone cool below 0, beyond every window: with drylands 1
+		# they take the coldest biome, not none.
+		t = clampf(t, 0.0, 1.0)
 	var o := 0
 	for i: int in (_dry_ids if dry else _pick_ids):
 		if t >= w[o] and t <= w[o + 1] and m >= w[o + 2] and m <= w[o + 3]:

@@ -112,7 +112,9 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - With the setting `drylands` 1 (new worlds; 0 — old ones) climate biomes are picked by their `dry_warmth` /
   `dry_moisture` windows where they have them (`Biomes.pick(t, m, true)`, the smaller dry window first): the zoned
   climate of `climate` 1 with `landscape` 1 is never warmer than ~0.9 nor drier than ~0.36, so the old windows of the
-  red rocks (warmth ≥ 0.86) and the salt flat (moisture ≤ 0.36) were never reached. And the biome a lake or a river
+  red rocks (warmth ≥ 0.86) and the salt flat (moisture ≤ 0.36) were never reached and the steppe's (≤ 0.42) seldom;
+  the steppe takes the dry side of the warm land and the forest steppe its wetter edge. A warmth below 0 (cold
+  polar mountains) is picked as 0, not as no biome. And the biome a lake or a river
   greens (`by_water`, the oasis) is asked of the biome of the column's moisture away from water (`OASIS_LOOK`): land
   by the water is wetter by up to `WET_FADE_WIDE` × 5, which took it out of the desert's window first, so no oasis grew.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
