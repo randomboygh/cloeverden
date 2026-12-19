@@ -86,6 +86,9 @@ uniform vec4 waves = vec4(0.0, 0.0, 1.0, 1.0);
 // (MeshFaces.SPRAY_HALF, WaterMesher.FOAM_SIDE).
 const float SPRAY_HALF = 0.75;
 const float FOAM_SIDE = 0.5;
+// How far back over the upper water a fall's tongue runs from its lip, in cells
+// (WaterMesher.FALL_TONGUE).
+const float FALL_TONGUE = 1.5;
 // How far over the water's surface the strips of foam along a bank lie (see the top):
 // over the water's own top, under any land.
 const float BANK_LIFT = 0.004;
@@ -193,7 +196,7 @@ vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float 
 // them, a frosted lip with icicles hanging from it and a white swollen foot. `p` the world
 // position, `lip` and `foot` the levels of the fall's lip and foot (UV2 of its sheet).
 vec3 frozen_fall(vec3 p, vec3 n, float lip, float foot) {
-	vec3 across = abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+	vec3 across = abs(n.x) > abs(n.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 	float tx = floor(dot(p, across) * TEXELS);
 	float ty = floor(p.y * TEXELS);
 	// Columns: a slow noise across the fall with a texel's jitter.
@@ -702,46 +705,77 @@ void fragment() {
 		}
 		float bayer_s = float(bayer16(int(mod(q.y, 4.0)) * 4 + int(mod(q.x, 4.0)))) / 16.0;
 		float n = texture(cloud_noise, vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - game_time * 0.18)).r;
-		float mist = (1.0 - up) * side * smoothstep(0.3, 0.75, n);
+		float mist = (1.0 - up) * side * smoothstep(0.2, 0.65, n);
 		if (drop && up < 0.85) {
 			col = foam_w;
 			alpha = 0.9;
 		} else if (q.y < 3.0 && hash12(q + data.y + floor(game_time * 7.0) * 5.0) < side * (0.9 - q.y / 3.0)) {
 			col = foam_w;
 			alpha = 0.85;
-		} else if (bayer_s < mist * 0.45) {
+		} else if (bayer_s < mist * 0.9) {
 			col = mix(foam_w, shallow, 0.15);
-			alpha = 0.3;
+			alpha = 0.6;
+		} else {
+			discard;
+		}
+	} else if (falls > 1.5 && data.y > data.x) {
+		// The tongue of a fall (WaterMesher._fall_tongue): the river speeding up over the
+		// lip, streaks running to the edge and thinning out back over the upper water, a
+		// white line along the lip (UV: cells back from the lip, cells along it). None
+		// under ice: the frozen sheet's lip is frosted already.
+		if (ice > 0.0) {
+			discard;
+		}
+		float back = floor(UV.x * CELL_TEXELS);
+		float tx = floor(UV.y * CELL_TEXELS);
+		float fade = 1.0 - back / (FALL_TONGUE * CELL_TEXELS);
+		float speed = 7.0 + 5.0 * hash12(vec2(tx, 9.0));
+		float run = hash12(vec2(tx, floor((back + game_time * speed) / 4.0)));
+		float bayer_t = float(bayer16(int(mod(back, 4.0)) * 4 + int(mod(tx, 4.0)))) / 16.0;
+		vec3 water = mix(shallow, deep, 0.1) * tint;
+		if (back < 1.0) {
+			col = mix(water, foam_w, 0.8);
+			alpha = 0.9;
+		} else if (run > 0.6 && bayer_t < fade * 1.4) {
+			col = mix(water, foam_w, run > 0.85 ? 0.8 : 0.5);
+			alpha = 0.85;
+		} else if (bayer_t < fade * 0.8) {
+			col = water * 1.2 + 0.05;
+			alpha = 0.55;
 		} else {
 			discard;
 		}
 	} else if (falls > 1.5) {
-		// The falling sheet: the water's own colour and clearness, streaks a texel wide
-		// running down at their own speeds, now and then a white one, a pale lip and
-		// white water at the foot.
-		vec3 across = abs(world_normal.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+		// The falling sheet: white water, streaks a texel wide running down at their own
+		// speeds, whiter and darker by turns, a white lip and white water at the foot, so
+		// it reads as falling water from above too and not as the river's own surface.
+		vec3 across = abs(world_normal.x) > abs(world_normal.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 		float tx = floor(dot(world_pos, across) * TEXELS);
 		float ty = floor(world_pos.y * TEXELS);
 		float speed = 10.0 + 6.0 * hash12(vec2(tx, 3.0));
 		float run = hash12(vec2(tx, floor((ty + game_time * speed) / 3.0)));
 		float above_foot = world_pos.y / CELL - data.y;
 		float below_lip = data.x - world_pos.y / CELL;
-		col = mix(shallow, deep, 0.15) * tint;
-		alpha = 0.5;
-		if (run > 0.93) {
-			col = mix(col, foam_w, 0.5);
-			alpha = 0.75;
-		} else if (run > 0.7) {
-			col = col * 1.2 + 0.04;
-			alpha = 0.6;
-		}
-		if (below_lip < 1.5 / CELL_TEXELS) {
-			col = mix(col, foam_w, 0.6);
-			alpha = 0.8;
-		}
-		if (above_foot < 0.2 + 0.15 * hash12(vec2(tx, floor(game_time * 6.0)))) {
+		vec3 water = mix(shallow, deep, 0.15) * tint;
+		col = mix(water, foam_w, 0.35);
+		alpha = 0.8;
+		if (run > 0.88) {
 			col = foam_w;
 			alpha = 0.92;
+		} else if (run > 0.6) {
+			col = mix(water, foam_w, 0.6);
+			alpha = 0.86;
+		} else if (run < 0.18) {
+			col = water * 1.1;
+			alpha = 0.65;
+		}
+		if (below_lip < 1.5 / CELL_TEXELS) {
+			col = mix(col, foam_w, 0.7);
+			alpha = 0.9;
+		}
+		if (above_foot < 0.25 + 0.2 * hash12(vec2(tx, floor(game_time * 6.0)))) {
+			col = foam_w;
+			alpha = 0.95;
 		}
 	} else if (falls > 0.5) {
 		// Foam where the fall lands: thick and boiling at the foot, thinning out along the
@@ -975,7 +1009,7 @@ void fragment() {
 	vec3 ice_c = falls > 1.5 && falls < 2.5 ? frozen_fall(world_pos, world_normal, data.x, data.y)
 		: ice_color(tex, depth, world_normal.y < 0.5, clear_ice, hole, thin_ice);
 	col = mix(col, ice_c * mix(vec3(1.0), vec3(0.8, 0.78, 0.7), murk), ice);
-	if (ice > 0.0 && world_normal.y > 0.5) {
+	if (ice > 0.0 && world_normal.y > 0.5 && (falls < 1.5 || falls > 2.5)) {
 		// Scuffs of frost on the ice, under the fog like the ground's footprints.
 		col *= mix(vec3(1.0), footprint(world_pos), ice);
 	}
