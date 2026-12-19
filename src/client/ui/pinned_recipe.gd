@@ -6,6 +6,8 @@ extends PanelContainer
 ## «нет» while a station or tool is missing. When everything is there the name turns green
 ## too. A tap on the panel opens the craft tab on the recipe (`opened`). Looks at the bag
 ## every LOOK_EVERY ms while shown and lays itself out only when a line changes.
+## The recipe pinned is kept on this device in user://pinned.cfg, one per world and character
+## (BookMarks.section_of), and pinned again once that world's knowledge has come.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -14,6 +16,9 @@ const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const BookMarks := preload("res://src/client/ui/book_marks.gd")
+
+const PATH := "user://pinned.cfg"
 
 ## A tap on the panel (not its cross): the craft tab is opened on `id`.
 signal opened(id: String)
@@ -22,7 +27,7 @@ signal unpinned
 
 const LOOK_EVERY := 250
 ## The widest the panel grows, in UI pixels (names longer are cut).
-const MOST_WIDTH := 172
+const MOST_WIDTH := 180
 const ICON := 12
 
 var game
@@ -33,6 +38,8 @@ var _title: Label
 var _lines: VBoxContainer
 var _seen := ""
 var _looked_at := 0
+## The recipe kept for this world was read (_restore).
+var _restored := false
 
 
 func _init(g) -> void:
@@ -67,15 +74,42 @@ func _init(g) -> void:
 	gui_input.connect(_on_input)
 
 
-## Pins recipe `id` ("" unpins).
+## Pins recipe `id` ("" unpins) and keeps it for this world.
 func pin(id: String) -> void:
+	_show(id)
+	_restored = true
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	var section := BookMarks.section_of(game)
+	if recipe == "":
+		if cfg.has_section(section):
+			cfg.erase_section(section)
+	else:
+		cfg.set_value(section, "recipe", recipe)
+	cfg.save(PATH)
+
+
+func _show(id: String) -> void:
 	recipe = id if not Crafting.get_recipe(id).is_empty() else ""
 	visible = recipe != ""
 	_seen = ""
 	look()
 
 
+## Pins again the recipe kept for this world, once its knowledge has come (the HUD is
+## built before the world loads).
+func _restore() -> void:
+	if game == null or game.get("workshop") == null or not game.workshop.get("knowledge_in"):
+		return
+	_restored = true
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) == OK:
+		_show(str(cfg.get_value(BookMarks.section_of(game), "recipe", "")))
+
+
 func _process(_delta: float) -> void:
+	if not _restored:
+		_restore()
 	if not visible:
 		return
 	var now := Time.get_ticks_msec()
@@ -120,7 +154,7 @@ func look() -> void:
 	var wide := 16 + 4 + UiStyle.text_width(_title.text) + 4 + 18
 	for row: Array in rows:
 		wide = maxf(wide, 8 + 3 + ICON + 3 + UiStyle.text_width(tr(row[1])) + 3 + UiStyle.text_width(row[2]))
-	custom_minimum_size.x = minf(ceilf(wide) + 10, MOST_WIDTH)
+	custom_minimum_size.x = minf(ceilf(wide) + 20, MOST_WIDTH)
 	reset_size()
 
 

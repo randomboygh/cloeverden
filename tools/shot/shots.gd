@@ -2141,7 +2141,7 @@ const SHOTS := {
 	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
 	# pinned in the corner under the state with the window closed: some things short, then all there.
 	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
-	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 5]},
+	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 1]},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},

@@ -120,8 +120,9 @@ var _make: HBoxContainer
 var _make_one: Button
 var _make_five: Button
 var _make_most: Button
-## «Повторить последнее»: the last recipe asked for, asked again as many times, with its
-## picture beside the arrow; shown once something was asked for (_last: [recipe, times, dye]).
+## «Повторить последнее» by the pin: the last recipe asked for, chosen and asked once more
+## (the queue let go if paused), its picture beside the arrow; shown once something was
+## asked for (_last: [recipe, times, dye]).
 var _again: Button
 var _again_icon: TextureRect
 var _last := []
@@ -289,6 +290,21 @@ func _ready() -> void:
 	_title.custom_minimum_size.x = 100
 	top.add_child(_title)
 	# The recipe's card in «Книга знаний» (decision 200).
+	_again = TabRow.icon_button(null, "[repeat_the_last]", _repeat)
+	_again.custom_minimum_size = Vector2(44, 30)
+	_again.visible = false
+	_again.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 2)
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_again.add_child(pair)
+	var arrow := _picture(UiStyle.icon("redo"), 10)
+	pair.add_child(arrow)
+	_again_icon = _picture(null, 18)
+	pair.add_child(_again_icon)
+	top.add_child(_again)
 	_pin = TabRow.icon_button(UiStyle.icon("pin"), "[pin_the_recipe]", _toggle_pin)
 	_pin.custom_minimum_size = Vector2(30, 30)
 	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -338,20 +354,6 @@ func _ready() -> void:
 		_make_one.add_theme_color_override(c, UiStyle.DARK_INK)
 	_make_one.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
 	_make.add_child(make)
-	_again = TabRow.icon_button(null, "[repeat_the_last]", _repeat)
-	_again.custom_minimum_size = Vector2(46, 30)
-	_again.visible = false
-	var pair := HBoxContainer.new()
-	pair.add_theme_constant_override("separation", 2)
-	pair.alignment = BoxContainer.ALIGNMENT_CENTER
-	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pair.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_again.add_child(pair)
-	var arrow := _picture(UiStyle.icon("redo"), 10)
-	pair.add_child(arrow)
-	_again_icon = _picture(null, 18)
-	pair.add_child(_again_icon)
-	_make.add_child(_again)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_make.add_child(gap)
@@ -434,7 +436,9 @@ func set_side(on: bool, w: int) -> void:
 ## it when that shows, or the button widens the window past the bag's (#386).
 func _fit_title() -> void:
 	_title.custom_minimum_size.x = _title_room - (6 + int(_get.custom_minimum_size.x) if _get.visible else 0) \
-		- (6 + int(_ask.custom_minimum_size.x) if _ask.visible else 0)
+		- (6 + int(_ask.custom_minimum_size.x) if _ask.visible else 0) \
+		- (6 + int(_pin.custom_minimum_size.x) if _pin.visible else 0) \
+		- (6 + int(_again.custom_minimum_size.x) if _again.visible else 0)
 
 
 ## The tab is `w` UI pixels wide: the recipe's name is measured at its panel's width
@@ -740,12 +744,19 @@ func _ask_for(id: String, n: int, dye: String) -> void:
 		game.net.request(Protocol.CRAFT, [id, n])
 	_last = [id, n, dye]
 	_show_again()
+	_fit_title()
 
 
-## «Повторить последнее»: the last recipe asked again, as many times (MAX: as many as can be made now).
+## «Повторить последнее»: the last recipe chosen and asked once more (the user's pick, 2026-12-19:
+## always one), the queue let go if it was paused.
 func _repeat() -> void:
-	if not _last.is_empty():
-		_ask_for(_last[0], _last[1], _last[2])
+	if _last.is_empty():
+		return
+	var id: String = _last[0]
+	choose_recipe(id)
+	_ask_for(id, 1, _last[2])
+	if game.workshop.paused:
+		game.net.request(Protocol.CRAFT_PAUSE, [false]).then(func(_v: Variant) -> void: refresh_now())
 
 
 func _show_again() -> void:
@@ -754,8 +765,7 @@ func _show_again() -> void:
 	if not _again.visible:
 		return
 	_again_icon.texture = ItemIcons.of_item(r.makes)
-	var times := "" if _last[1] == 1 else (" ×%d" % _last[1] if _last[1] < MOST else " MAX")
-	_again.tooltip_text = Lang.f("[repeat_s]", [Lang.t(r.title) + times])
+	_again.tooltip_text = Lang.f("[repeat_s]", [Lang.t(r.title)])
 	_again.disabled = not Crafting.can_make(r, game.workshop.stock(), game.workshop.stations(), game.workshop.season())
 
 
@@ -763,12 +773,12 @@ func _show_again() -> void:
 func _toggle_pin() -> void:
 	if game.hud == null:
 		return
-	game.hud.pin_recipe("" if game.hud.pinned.recipe == _chosen else _chosen)
+	game.hud.pin_recipe("" if game.hud.pinned_recipe() == _chosen else _chosen)
 	_light_pin()
 
 
 func _light_pin() -> void:
-	var on: bool = game.hud != null and game.hud.pinned != null and game.hud.pinned.recipe == _chosen and _chosen != ""
+	var on: bool = game.hud != null and game.hud.pinned != null and game.hud.pinned_recipe() == _chosen and _chosen != ""
 	TabRow.light(_pin, on)
 	_pin.tooltip_text = "[unpin]" if on else "[pin_the_recipe]"
 
@@ -907,6 +917,8 @@ func _show_vat() -> void:
 	_title.text = Lang.t(Items.title(thing)) + (Lang.f("[dyed_with_s]", [Items.title(dyed)]) if dyed != "" else "")
 	_get.visible = false
 	_ask.visible = false
+	_pin.visible = false
+	_again.visible = false
 	_fit_title()
 	var washes: String = Items.get_item(Items.get_item(_station.item).washes).id
 	var has_wash: int = inv.count(washes)
@@ -1039,6 +1051,7 @@ func _show_details(near: Dictionary) -> void:
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
 	_ask.visible = true
+	_pin.visible = true
 	_light_pin()
 	_show_again()
 	_fit_title()

@@ -628,6 +628,11 @@ func pin_recipe(id: String) -> void:
 		bag.craft.refresh()
 
 
+## The recipe pinned in the corner, or "".
+func pinned_recipe() -> String:
+	return pinned.recipe
+
+
 ## Opens the bag's window on the craft tab with recipe `id` chosen (a tap on the recipe pinned).
 func open_craft_at(id: String) -> void:
 	if not bag_open():
