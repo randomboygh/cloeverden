@@ -25,6 +25,10 @@ const UI_STEPS := [-2, -1, 0, 1, 2]
 const PC_SCALES := [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
 ## The size of the joystick and the touch buttons, the same five steps.
 const CONTROL_SIZES := [0.7, 0.85, 1.0, 1.2, 1.4]
+## The camera cross's sizes («Размер креста камеры»), and how long a tap on the folded cross
+## opens it, in seconds after the last press on one of its buttons.
+const CROSS_SIZES := [0.75, 1.0, 1.25, 1.5]
+const CROSS_OPEN := 4.0
 ## The width of the level buttons beside the minimap: one button's; the arrows'
 ## height and the least of the level's between them.
 const LEVEL_WIDTH := 40
@@ -95,9 +99,61 @@ func set_corner(map_size: int, level: bool, camera: bool) -> void:
 	# beside a small one.
 	_level_label.custom_minimum_size.y = maxf(LEVEL_MIDDLE, minimap.size.y - 2 * LEVEL_ARROW - 4)
 	level_box.visible = level
-	camera_box.visible = camera
+	_show_cross()
 	if size != Vector2.ZERO:
 		_place()
+
+
+## Folds the camera cross into one button (`folds`) or keeps it open, at size `size_i` (an
+## index into CROSS_SIZES), as the interface settings say.
+func set_cross(folds: bool, size_i: int) -> void:
+	if folds == cross_folds and size_i == cross_size:
+		return
+	cross_folds = folds
+	cross_size = size_i
+	_cross_left = 0.0
+	_show_cross()
+	if size != Vector2.ZERO:
+		_place()
+
+
+## The folded cross opened for CROSS_OPEN seconds (its button tapped), or kept open that long
+## from now (a press on one of its buttons).
+func open_cross() -> void:
+	if not cross_folds:
+		return
+	var was := _cross_left > 0.0
+	_cross_left = CROSS_OPEN
+	if not was:
+		_show_cross()
+
+
+## Counts the open folded cross down (every frame, update_state); it stays open while a
+## turn button is held.
+func _fold_cross(delta: float) -> void:
+	if _cross_left <= 0.0:
+		return
+	if game.view.is_spinning():
+		_cross_left = CROSS_OPEN
+		return
+	_cross_left -= delta
+	if _cross_left <= 0.0:
+		_cross_left = 0.0
+		_show_cross()
+
+
+## Shows the cross or its folded button, or neither («Кнопки камеры» off).
+func _show_cross() -> void:
+	var open := camera_buttons and (not cross_folds or _cross_left > 0.0)
+	camera_box.visible = open
+	camera_fold.visible = camera_buttons and not open
+
+
+## The cross or its folded button, whichever shows (null: neither).
+func cross_shown() -> Control:
+	if camera_box.visible:
+		return camera_box
+	return camera_fold if camera_fold.visible else null
 
 
 func set_touch(on: bool) -> void:
@@ -216,7 +272,8 @@ func _place_keys() -> void:
 	if _keys.position.x < bar.position.x + bar.size.x + 8:
 		_keys.position.y = bar.position.y - 8 - _keys.size.y
 	# Off the camera cross under the minimap, on the left of a short window.
-	if camera_box.visible and Rect2(_keys.position, _keys.size).intersects(Rect2(camera_box.position, camera_box.size).grow(4)):
+	var cross := cross_shown()
+	if cross != null and Rect2(_keys.position, _keys.size).intersects(cross.get_rect().grow(4)):
 		_keys.position.x = MARGIN
 
 
@@ -307,8 +364,9 @@ func _right_column() -> float:
 	var x: float = minimap.position.x
 	if level_box.visible:
 		x = minf(x, level_box.position.x)
-	if camera_box.visible:
-		x = minf(x, camera_box.position.x)
+	var cross := cross_shown()
+	if cross != null:
+		x = minf(x, cross.position.x)
 	return x
 
 
@@ -333,12 +391,18 @@ func _place_top() -> void:
 	top_row.position = Vector2(w - MARGIN - top_row.size.x, top)
 	minimap.position = Vector2(w - MARGIN - minimap.size.x, top_row.position.y + top_row.size.y + 6)
 	level_box.position = Vector2(minimap.position.x - 6 - level_box.size.x, minimap.position.y)
-	camera_box.reset_size()
-	var cx := minf(minimap.position.x + floorf((minimap.size.x - camera_box.size.x) * 0.5), w - MARGIN - camera_box.size.x)
-	var below := minimap.position.y + minimap.size.y
-	if level_box.visible and cx < level_box.position.x + level_box.size.x:
-		below = maxf(below, level_box.position.y + level_box.size.y)
-	camera_box.position = Vector2(cx, below + 6)
+	# The cross and its folded button under the minimap, their right edges on the map's (user
+	# 2026-12-19), at the size of «Размер креста камеры»; under the level buttons too where wider.
+	var k: float = CROSS_SIZES[clampi(cross_size, 0, CROSS_SIZES.size() - 1)]
+	var right := minimap.position.x + minimap.size.x
+	for c: Control in [camera_box, camera_fold]:
+		c.reset_size()
+		c.scale = Vector2(k, k)
+		var cx := right - c.size.x * k
+		var below := minimap.position.y + minimap.size.y
+		if level_box.visible and cx < level_box.position.x + level_box.size.x:
+			below = maxf(below, level_box.position.y + level_box.size.y)
+		c.position = Vector2(cx, below + 6)
 	var room := minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
 	if room != toast_room:
 		toast_room = room

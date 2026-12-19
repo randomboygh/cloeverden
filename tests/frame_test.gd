@@ -1116,10 +1116,15 @@ func _run_ui_size() -> void:
 			and (k == 0 or is_equal_approx(hud.level_box.size.y, side)))
 	main.settings.set_value("level_buttons", false)
 	main.settings.set_value("camera_buttons", false)
-	corner.append(not hud.level_box.visible and not hud.camera_box.visible
+	corner.append(not hud.level_box.visible and hud.cross_shown() == null
 		and is_equal_approx(hud.toast_room, minf(hud.top_row.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
 	main.settings.reset()
-	corner.append(hud.level_box.visible and hud.camera_box.visible and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
+	corner.append(hud.level_box.visible and hud.cross_shown() == hud.camera_fold and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
+	# Folded, the cross is one button under the minimap, their right edges together (user 2026-12-19); a tap opens it.
+	corner.append(is_equal_approx(hud.camera_fold.position.x + hud.camera_fold.size.x, hud.minimap.position.x + hud.minimap.size.x)
+		and hud.camera_fold.position.y >= hud.minimap.position.y + hud.minimap.size.y)
+	hud.open_cross()
+	corner.append(hud.cross_shown() == hud.camera_box)
 	_check(not false in corner, "minimap sizes and hidden level and camera buttons: %s" % [corner])
 	# The camera's middle keeps its size whatever its text; a tap just off a button is
 	# not one on the world, one further off is.

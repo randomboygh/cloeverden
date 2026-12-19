@@ -160,14 +160,15 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("layer_line", float(layer_line()))
 	RenderingServer.global_shader_parameter_set("layer_back", float(layer_back()))
 	var view = game.view
-	if view != null and view.target_height != PixelView.TARGET_HEIGHT / pixel_size():
-		view.target_height = PixelView.TARGET_HEIGHT / pixel_size()
+	if view != null and view.target_height != PixelView.TARGET_HEIGHT / view_pixel():
+		view.target_height = PixelView.TARGET_HEIGHT / view_pixel()
 		view.on_screen_resized()
 	var hud = game.hud
 	if hud != null:
 		if size_hud(hud, values) and view != null:
 			view.layout_ui(view.safe_rect)
 		hud.set_corner(values.minimap_size, values.level_buttons, values.camera_buttons)
+		hud.set_cross(values.camera_cross == 0, values.cross_size)
 		hud.show_keys(values.show_help)
 		hud.show_social(values.solo_social)
 		hud.show_stats_button(values.stats_button)
@@ -200,6 +201,12 @@ func set_value(key: String, v: Variant) -> void:
 		values.auto_quality = false
 	apply()
 	save()
+
+
+## «Кнопки камеры»: 0 hidden, 1 the cross folded into one button, 2 open (Hud.set_cross).
+func set_camera_cross(i: int) -> void:
+	values.camera_cross = maxi(0, i - 1)
+	set_value("camera_buttons", i > 0)
 
 
 ## Key «Тени» (G): the shadows off, or back on at the step of «Качество теней» they were at.
