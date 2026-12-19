@@ -125,6 +125,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return ScarecrowArt.scarecrow(true)
 		"rain_barrel":
 			return rain_barrel()
+		"drip_barrel":
+			return drip_barrel()
 		"well":
 			return well()
 		"dye_vat":
@@ -2941,6 +2943,45 @@ static func rain_barrel() -> VoxelModel:
 				if y == 7:
 					c = wood * (1.12 if (x + z) % 3 != 0 else 0.9)
 				m.set_voxel(Vector3i(x, y, z), c)
+	return m
+
+
+## A drip barrel on one cell (thread «Придумать автополив грядок»): an open barrel on a low stand
+## of four legs and boards, so its water runs down by itself, and four tarred pipes from the stand
+## down to the ground in the middle of each side, a drop of water at each pipe's end
+## (Props._with_water draws the water in the barrel).
+static func drip_barrel() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.6, 0.42, 0.24)
+	var dark := Color(0.42, 0.29, 0.17)
+	var hoop := Color(0.3, 0.26, 0.22)
+	var pipe := Color(0.24, 0.2, 0.16)
+	var drop := Color(0.32, 0.5, 0.66)
+	# The legs and the boards of the stand, wider than the barrel.
+	for y in 2:
+		for p: Vector2i in [Vector2i(0, 0), Vector2i(7, 0), Vector2i(0, 7), Vector2i(7, 7)]:
+			m.set_voxel(Vector3i(p.x, y, p.y), pipe)
+	for z in 8:
+		for x in 8:
+			m.set_voxel(Vector3i(x, 2, z), dark * (0.82 if z % 3 == 0 else 1.0))
+	# The barrel: staves round a floor, two hoops, open at the top.
+	for y in range(3, 10):
+		var r := 3.5 if y >= 5 and y <= 7 else 3.2
+		for z in 8:
+			for x in 8:
+				var d := Vector2(x + 0.5 - 4.0, z + 0.5 - 4.0).length()
+				if d > r or y > 3 and d < r - 1.0:
+					continue
+				var c := wood * (0.86 if (x + z * 3) % 4 == 0 else 1.0)
+				if y == 4 or y == 8:
+					c = hoop
+				if y == 9:
+					c = wood * (1.05 if (x + z) % 3 != 0 else 0.9)
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The pipes from under the stand down to the ground in the middle of each side, a drop at each end.
+	for side: Vector2i in [Vector2i(0, 4), Vector2i(7, 3), Vector2i(3, 0), Vector2i(4, 7)]:
+		m.set_voxel(Vector3i(side.x, 1, side.y), pipe)
+		m.set_voxel(Vector3i(side.x, 0, side.y), drop)
 	return m
 
 

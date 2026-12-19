@@ -1,0 +1,16 @@
+# Drip barrel (prop: drip_barrel; thread «Придумать автополив грядок», 2026-12-18): an open barrel on a stand with
+# tarred pipes. It catches the rain like the rain barrel (`rain_water`), and a bucket, a waterskin or a full watering
+# can tapped on it pours its water in (src/shared/game/placed_fires.gd, draw_water). Once a day it wets each dry bed with
+# a crop within `drips` cells of it, `drip_water` of its water a bed (src/shared/game/actions_farm.gd, auto_water): a full
+# barrel waters the 24 beds round it for a day. Fields are as for the core items (content/core/data/items.yaml).
+- id: drip_barrel
+  title: "[tools.items.drip_barrel]"
+  description: "[tools.items.drip_barrel.about]"
+  weight: 7.0
+  stack: 1
+  icon: drip_barrel
+  model: drip_barrel
+  prop: drip_barrel
+  rain_water: 150
+  drips: 2
+  drip_water: 6

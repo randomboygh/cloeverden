@@ -443,6 +443,88 @@ func _build_and_farm(shot: Dictionary) -> void:
 				c["giant_chance"] = chance
 		for i in 30:
 			await process_frame
+	if shot.has("irrigation"):
+		await _irrigation(shot)
+
+
+## Beds that water themselves (ActionsFarm.auto_water, thread «Придумать автополив грядок»), north of
+## the player: a ditch a cell deep, its water a level under the beds, running north-south with three columns of carrots on each side of it
+## and a fourth and fifth further east, out of its reach; east of them a drip barrel, full, in a square
+## of 5x5 beds of wheat and a ring of beds round that square out of its reach. Nothing watered by hand:
+## the crops by the ditch and the barrel grow `irrigation` of their days, the others stay sprouts.
+func _irrigation(shot: Dictionary) -> void:
+	var who = main.host.player
+	var sa = main.session.actions
+	var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+	for i in 60:
+		if main.world.surface_y(col.x, col.y) > 0:
+			break
+		await process_frame
+	var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+	# {irrigation_off}: [dx, dz] the whole layout moved by, off the feet.
+	var off: Array = shot.get("irrigation_off", [0, 0])
+	var at := func(dx: int, dz: int) -> Vector3i:
+		var c := feet + Vector3i(dx + off[0], 0, dz + off[1])
+		c.y = feet.y
+		return c
+	# The ground levelled to the feet's, the ditch dug a cell deep and filled.
+	for dz in range(-13, -1):
+		for dx in range(-10, 13):
+			var c: Vector3i = at.call(dx, dz)
+			for y in range(c.y + 1, c.y + 6):
+				if main.world.get_cell(c.x, y, c.z) != Mat.AIR:
+					sa.world.set_cell(c.x, y, c.z, Mat.AIR)
+					sa._changed(Vector3i(c.x, y, c.z))
+			if main.world.get_cell(c.x, c.y, c.z) != Mat.GRASS:
+				sa.world.set_cell(c.x, c.y, c.z, Mat.GRASS)
+				sa._changed(c)
+	for dz in range(-12, -2):
+		var c: Vector3i = at.call(-5, dz)
+		sa.world.set_cell(c.x, c.y, c.z, Mat.AIR)
+		sa._changed(c)
+		sa.world.set_cell(c.x, c.y - 1, c.z, Mat.WATER)
+		sa._changed(c + Vector3i.DOWN)
+	var carrots: Dictionary = Items.get_item("plants:carrot_seeds")
+	var wheat: Dictionary = Items.get_item("plants:grain")
+	who.inventory.add("plants:carrot_seeds", 60)
+	who.inventory.add("plants:grain", 60)
+	var cells: Array[Vector3i] = []
+	var sown := {}
+	for dz in range(-11, -3):
+		for dx: int in [-9, -8, -7, -6, -4, -3, -2, -1, 0]:
+			var c: Vector3i = at.call(dx, dz)
+			cells.append(c)
+			sown[c] = carrots
+	for dz in range(-12, -1):
+		for dx in range(3, 10):
+			if dx == 6 and dz == -7:
+				continue
+			var c: Vector3i = at.call(dx, dz)
+			cells.append(c)
+			sown[c] = wheat
+	sa.till(who, cells, "tools:stone_hoe")
+	for c: Vector3i in cells:
+		if sa.can_sow(sown[c], c):
+			sa.sow(who, sown[c], c)
+		sa._auto_next[c] = -1.0
+	var barrel: Dictionary = main.session.placed.put("tools:drip_barrel", at.call(6, -7) + Vector3i.UP)
+	barrel.water = Items.get_item("tools:drip_barrel").rain_water
+	main.session.placed.water_changed.emit(barrel)
+	var most: float = Plants.BY_ID.get(carrots.crop, {}).get("grow_days", 1.0)
+	for i in 4:
+		sa.grow_fields(most * float(shot.irrigation) / 4.0, 0.0)
+	for key: Vector2i in main.world.fields:
+		for c: Vector3i in main.world.fields[key]:
+			var f: Variant = main.world.field_at(c)
+			if f != null and sa.weeds_of(f) > 0.0:
+				sa._set_weeds(f, 0.0)
+		sa.looks_changed.emit(key)
+	var wet := 0
+	for c: Vector3i in cells:
+		wet += 1 if sa.wet_at(c) else 0
+	print("irrigation: %d of %d beds wet, the barrel holds %.0f" % [wet, cells.size(), barrel.water])
+	for i in 30:
+		await process_frame
 
 
 ## A greenhouse (backlog 2g item 21) over a 4x4 patch of beds north of the player, sown with

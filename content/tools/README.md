@@ -60,6 +60,7 @@ content/tools/
   waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)
   hoe/ sickle/ watering_can/    farming: hoe, sickle, watering can
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket
+  drip_barrel/                  farming 3: a barrel on a stand that waters the sown beds within 2 cells once a day (`drips`, `drip_water`); rain or a bucket fills it
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
   fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap`), more often with bait (`fish_bait`), holds three fresh (`fish_holds`, `keeps`)

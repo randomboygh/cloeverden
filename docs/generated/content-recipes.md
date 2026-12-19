@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 264 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 265 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 73 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 89 | Campfire, Smokehouse, Kiln |
@@ -191,6 +191,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Rowing boat `tools:boat` | Rowing boat ×1 | Planks ×15, Tar ×2 | — | Workbench | — | 20 s | Craftsmanship 7 | 9 | 3. Pottery and early metalworking | — |
 | Composite bow `tools:composite_bow` | Composite bow ×1 | Wooden bow ×1, Bone ×2, Bone glue ×1, Leather ×1 | — | Workbench | — | 10 s | Craftsmanship 8 | 9 | 3. Pottery and early metalworking | — |
 | Bone-tipped arrows `tools:arrow_from_bone` | Arrow ×4 | Branch ×1, Bone ×1, Fiber ×1 | — | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Arrows `tools:arrow` |
+| Drip barrel `tools:drip_barrel` | Drip barrel ×1 | Planks ×6, Cord ×2, Tar ×1 | — | Workbench | — | 10 s | Farm 3 | 9 | 3. Pottery and early metalworking | — |
 | Flint knife `tools:flint_knife` | Flint knife ×1 | Flint ×1, Branch ×1, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper knife `tools:copper_knife` | Copper knife ×1 | Copper ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze knife `tools:bronze_knife` | Bronze knife ×1 | Bronze ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Smithing 5 | 10 | 4. Bronze | — |
