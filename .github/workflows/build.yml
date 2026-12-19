@@ -140,6 +140,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-checks
+          retention-days: 3
           path: logs
           if-no-files-found: ignore
 
@@ -166,6 +167,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-tests
+          retention-days: 3
           path: logs
           if-no-files-found: ignore
 
@@ -202,6 +204,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-progress-${{ matrix.part }}
+          retention-days: 3
           path: logs
           if-no-files-found: ignore
 
@@ -223,6 +226,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-frames
+          retention-days: 3
           path: logs
           if-no-files-found: ignore
 
@@ -301,6 +305,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cloeverden-web
+          retention-days: 7
           path: build/web
 
       - name: Upload web build for GitHub Pages
@@ -357,12 +362,14 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cloeverden-windows
+          retention-days: 7
           path: build/*-windows.zip
 
       - name: Upload the Linux build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cloeverden-linux
+          retention-days: 7
           path: build/*-linux.tar.gz
 
   # The Android APK (arm64). A build of main is signed by the release key kept in the repository's
@@ -452,6 +459,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cloeverden-android
+          retention-days: 7
           path: build/android/*.apk
 
   smoke:
