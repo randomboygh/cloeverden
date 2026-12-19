@@ -6,7 +6,7 @@
 
 # content/tools/drying_rack/data/items.yaml
 "[tools.items.drying_rack]": "Сушилка"
-"[tools.items.drying_rack.about]": "Рама из веток. На ней выделывают шкуры и вялят мясо."
+"[tools.items.drying_rack.about]": "Рама из веток. На ней выделывают шкуры и вялят мясо, и всё сохнет само: стоять рядом не нужно, приходи за готовым позже."
 
 # content/tools/drying_rack/data/recipes.yaml
 "[tools.recipes.drying_rack]": "Сушилка"

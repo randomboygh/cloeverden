@@ -83,6 +83,13 @@ var brews := false
 ## that turned in the last of it (they start fresh: spoil passes them over once).
 var _brew_carry := 0.0
 var _turned := {}
+## The work left in this store by a station that works by itself (Items.alone,
+## Workshop.leave): slot -> the game days it takes. Such a slot holds what is being made,
+## its age counting the way there as fermenting does (work); it is not taken, moved, joined,
+## sorted, counted or spoiled until it is ready, then it is a stack like any other.
+var works := {}
+## Game days of work not yet put on the works (see work).
+var _work_carry := 0.0
 ## Grows with every change of what to_dict saves: each `changed`, and food going off in
 ## spoil, which does not tell `changed` each step. A save compares it to see a chest
 ## unchanged without reading its slots (WorldText._thing_key, audit NET-4): a new
@@ -336,7 +343,7 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 	for i in slots.size():
 		var s = slots[i]
 		if left > 0 and s != null and s[0] == id and s[1] < size and (spoils or _worn(s) == worn) and held(s) == null \
-				and text_of(s) == text:
+				and text_of(s) == text and not works.has(i):
 			var k := mini(left, size - s[1])
 			var age := roundi(float(_worn(s) * s[1] + worn * k) / float(s[1] + k)) if spoils else _worn(s)
 			slots[i] = stack(id, s[1] + k, age, null, blend(quality(s), s[1], q, k), text)
@@ -355,10 +362,11 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 func room_for(id: String) -> int:
 	var size := Items.stack_size(id)
 	var room := 0
-	for s in slots:
+	for i in slots.size():
+		var s = slots[i]
 		if s == null:
 			room += size
-		elif s[0] == id:
+		elif s[0] == id and not works.has(i):
 			room += size - s[1]
 	return room
 
@@ -372,7 +380,7 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 	var left := n
 	for i in range(slots.size() - 1, -1, -1):
 		var s = slots[i]
-		if left > 0 and s != null and s[0] == id and held(s) == null:
+		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
 			var k := mini(left, s[1])
 			if took is Array and k > 0:
 				took.append([id, k, _worn(s), quality(s)])
@@ -394,15 +402,17 @@ func turn_one(id: String, into: String) -> bool:
 	var at := -1
 	for i in range(slots.size() - 1, -1, -1):
 		var s = slots[i]
-		if s != null and s[0] == id and held(s) == null:
+		if s != null and s[0] == id and held(s) == null and not works.has(i):
 			at = i
 			break
 	if at < 0:
 		return false
 	var last: bool = slots[at][1] == 1
 	var joins := false
-	for s in slots:
-		if s != null and s[0] == into and s[1] < Items.stack_size(into) and _worn(s) == 0 and held(s) == null and text_of(s) == "":
+	for k in slots.size():
+		var s = slots[k]
+		if s != null and s[0] == into and s[1] < Items.stack_size(into) and _worn(s) == 0 and held(s) == null and text_of(s) == "" \
+				and not works.has(k):
 			joins = true
 	if not last and not joins and slots.find(null) < 0:
 		return false
@@ -418,7 +428,7 @@ func turn_one(id: String, into: String) -> bool:
 ## Takes up to `n` items out of slot `i`; returns the stack taken (a slot array, see
 ## slots) or null.
 func take_slot(i: int, n: int):
-	if i < 0 or i >= slots.size() or slots[i] == null or n <= 0:
+	if i < 0 or i >= slots.size() or slots[i] == null or n <= 0 or works.has(i):
 		return null
 	var s = slots[i]
 	var k := mini(n, s[1])
@@ -437,7 +447,7 @@ func contents(i: int) -> Variant:
 ## Moves as much of slot `i` as fits into bag `to` (keeping its wear and contents), with
 ## `fill` false only onto its stacks (see add); returns how many.
 func move_slot(i: int, to, fill := true) -> int:
-	if i < 0 or i >= slots.size() or slots[i] == null:
+	if i < 0 or i >= slots.size() or slots[i] == null or works.has(i):
 		return 0
 	var s = slots[i]
 	var n: int = to.add(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s), fill)
@@ -495,7 +505,8 @@ func sort(by: String, from := 0) -> void:
 	var counts := {}
 	var qualities := {}
 	var stacks := []
-	var pinned := {}
+	# Work not yet ready stays in its slot.
+	var pinned := works.duplicate()
 	for i in range(from, slots.size()):
 		var s = slots[i]
 		if s == null or pinned.has(i):
@@ -555,6 +566,8 @@ func put_into(i: int, to, j: int) -> bool:
 		return false
 	if slots[i] == null or (to == self and i == j):
 		return true
+	if works.has(i) or to.works.has(j):
+		return false
 	var a = slots[i]
 	var b = to.slots[j]
 	if (not to.nests and held(a) != null) or (not nests and held(b) != null):
@@ -775,7 +788,7 @@ func spoil(days: float, rate := 1.0) -> bool:
 	var rotten := []
 	for i in slots.size():
 		var s = slots[i]
-		if s == null or held(s) != null or (brews and Items.ferments(s[0]) > 0.0) or _turned.has(i):
+		if s == null or held(s) != null or (brews and Items.ferments(s[0]) > 0.0) or _turned.has(i) or works.has(i):
 			continue
 		var lasts := Items.spoils(s[0])
 		if lasts <= 0.0:
@@ -817,7 +830,7 @@ func ferment(days: float) -> bool:
 	var done := false
 	for i in slots.size():
 		var s = slots[i]
-		if s == null or held(s) != null:
+		if s == null or held(s) != null or works.has(i):
 			continue
 		var takes := Items.ferments(s[0])
 		if takes <= 0.0:
@@ -840,10 +853,70 @@ func ferment(days: float) -> bool:
 ## How far what lies in slot `i` has fermented, 0 (just set) .. 1 (ready), in a store
 ## that brews; -1 for what does not ferment there.
 func brewing(i: int) -> float:
+	if works.has(i) and slots[i] != null:
+		return clampf(float(_worn(slots[i])) / ROTTEN, 0.0, 1.0)
 	var s = slots[i] if brews and i >= 0 and i < slots.size() else null
 	if s == null or Items.ferments(s[0]) <= 0.0:
 		return -1.0
 	return clampf(float(_worn(s)) / ROTTEN, 0.0, 1.0)
+
+
+## Leaves the work of making `n` of item `id` of quality `q` (dyed with `dye`, "" none) in
+## this store, `days` of game time long (Workshop.leave): in free slots, a stack size at
+## most each, not ready until then (works). Returns how many went in (fewer with no slot free).
+func add_work(id: String, n: int, days: float, q := NORMAL, dye := "") -> int:
+	var left := n
+	var size := Items.stack_size(id)
+	for i in slots.size():
+		if left > 0 and slots[i] == null:
+			var k := mini(left, size)
+			slots[i] = stack(id, k, 0, null, q, dye)
+			works[i] = maxf(days, 0.0)
+			left -= k
+	if left < n:
+		changed.emit()
+	return n - left
+
+
+## How many slots stacks of `got` (item id -> how many) take (a stack size of each at most).
+static func slots_for(got: Dictionary) -> int:
+	var n := 0
+	for id: String in got:
+		n += ceili(float(got[id]) / maxi(1, Items.stack_size(id)))
+	return n
+
+
+## Lets `days` of game time go by on the works in this store (works): each slot's age goes
+## its share of the days its work takes, and a work at the end is ready: a stack like any
+## other, fresh. True when anything was told (changed).
+func work(days: float) -> bool:
+	if works.is_empty():
+		return false
+	_work_carry += days
+	if _work_carry < SPOIL_STEP:
+		return false
+	var step := _work_carry
+	_work_carry = 0.0
+	var told := false
+	for i: int in works.keys():
+		var s = slots[i] if i >= 0 and i < slots.size() else null
+		if s == null:
+			works.erase(i)
+			continue
+		var takes: float = works[i]
+		var was := _worn(s)
+		var age := ROTTEN if takes <= 0.0 else mini(ROTTEN, was + maxi(1, roundi(step / takes * ROTTEN)))
+		if age >= ROTTEN:
+			works.erase(i)
+			slots[i] = stack(s[0], s[1], 0, null, quality(s), text_of(s))
+			told = true
+		else:
+			slots[i] = stack(s[0], s[1], age, null, quality(s), text_of(s))
+			told = told or age / TELL_AGE != was / TELL_AGE
+		stamp += 1
+	if told:
+		changed.emit()
+	return told
 
 
 func _bump() -> void:
@@ -893,7 +966,7 @@ func wear_tool(id: String, durability: int, skip := 0) -> bool:
 func _wear_order(id: String) -> Array:
 	var at := []
 	for i in slots.size():
-		if slots[i] != null and slots[i][0] == id:
+		if slots[i] != null and slots[i][0] == id and not works.has(i):
 			at.append(i)
 	at.sort_custom(func(a: int, b: int) -> bool:
 		return _worn(slots[a]) > _worn(slots[b]) or _worn(slots[a]) == _worn(slots[b]) and a < b)
@@ -926,8 +999,9 @@ func mend(i: int) -> void:
 
 func count(id: String) -> int:
 	var n := 0
-	for s in slots:
-		if s != null and s[0] == id:
+	for i in slots.size():
+		var s = slots[i]
+		if s != null and s[0] == id and not works.has(i):
 			n += s[1]
 	return n
 
@@ -940,6 +1014,7 @@ func take_all() -> Array:
 		if slots[i] != null:
 			out.append(slots[i])
 			slots[i] = null
+	works.clear()
 	if not out.is_empty():
 		changed.emit()
 	return out
@@ -1056,7 +1131,8 @@ static func _read(id: String, s: Array) -> Array:
 ## "gear" ({slot: id}) when something is worn, with "gear_out" true (what is worn is out
 ## of the slots, see from_dict), "gear_dyes" ({slot: dye id}) when what is worn is dyed,
 ## "gear_q" ({slot: quality}) when it is of a quality other than NORMAL, and "grown" (see
-## grow) when a playtest made it wider.
+## grow) when a playtest made it wider, "works" ([[slot, days], ...], see works) when work
+## is left in it.
 func to_dict() -> Dictionary:
 	var d := {"slots": slots.duplicate(true)}
 	if not gear.is_empty():
@@ -1068,6 +1144,11 @@ func to_dict() -> Dictionary:
 		d.gear_q = gear_q.duplicate()
 	if grown > 0:
 		d.grown = grown
+	if not works.is_empty():
+		var w := []
+		for i: int in works:
+			w.append([i, works[i]])
+		d.works = w
 	return d
 
 
@@ -1099,6 +1180,18 @@ func from_dict(d: Dictionary) -> void:
 		var s = saved[i]
 		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and int(s[1]) > 0:
 			slots[i] = _read(Items.get_item(Items.canon(s[0])).id, s)
+	works = {}
+	if d.get("works") is Array:
+		for w: Variant in d.works:
+			if w is Array and w.size() == 2 and (w[0] is int or w[0] is float) and (w[1] is int or w[1] is float) \
+					and is_finite(float(w[1])) and int(w[0]) >= 0 and int(w[0]) < slots.size() and slots[int(w[0])] != null:
+				var k := int(w[0])
+				works[k] = clampf(float(w[1]), 0.0, 1000.0)
+				# Its age is how far the work has gone, whatever the thing keeps of its own (_read).
+				var at: Array = slots[k]
+				var age: Variant = saved[k][2] if saved[k].size() > 2 else 0
+				age = clampi(int(age), 0, ROTTEN - 1) if (age is int or age is float) and is_finite(float(age)) else 0
+				slots[k] = stack(at[0], at[1], age, null, quality(at), text_of(at))
 	if not d.get("gear_out", false):
 		_out_of_slots()
 	changed.emit()
