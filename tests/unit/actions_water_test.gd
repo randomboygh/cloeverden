@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 func run() -> void:
 	_test_water_holds()
+	_test_dug_water_kind()
 	_test_drinking()
 	_test_sea_water()
 	_test_bush_by_water()
@@ -13,6 +14,32 @@ func run() -> void:
 	_test_drip_barrel_pour()
 	_test_fireflies()
 	_test_gold_pan()
+
+
+## Water a pit or trench is flooded with takes the kind of the water it joins: the sea's is
+## salty, a lake's or a river's fresh, a pond poured alone fresh.
+func _test_dug_water_kind() -> void:
+	var w := WorldData.new(40, Vector2i(48, 24))
+	for z in 24:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_cell(x, 2, z, Mat.DIRT)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	# A natural water cell: the generator's bits set after set_cell cleared them.
+	for spec: Array in [[4, 5, WorldData.WILD | WorldData.SEA_WATER], [30, 5, WorldData.WILD | WorldData.RIVER_WATER]]:
+		var x: int = spec[0]
+		w.set_cell(x, 2, 5, Mat.WATER)
+		var ch = w.chunk_at(x, 5)
+		ch.natural[(2 << WorldData.LAYER_SHIFT) | ((5 & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] = spec[2]
+	for x in [5, 6, 31, 32]:
+		w.set_cell(x, 2, 5, Mat.WATER)
+	w.set_cell(15, 2, 15, Mat.WATER)
+	var at := func(x: int, z: int) -> Vector3:
+		return Vector3(x + 0.5, 3.0, z + 0.5) * WorldData.CELL
+	_check(not actions.fresh_water(at.call(6, 5)), "a ditch dug from the sea is salty")
+	_check(actions.fresh_water(at.call(32, 5)), "a ditch dug from a river or a lake is fresh")
+	_check(actions.fresh_water(at.call(15, 15)), "a pond poured alone is fresh")
 
 
 ## Stairs (a thing of one cell with `steps`) are set down in the cell in front, turned

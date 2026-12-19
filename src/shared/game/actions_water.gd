@@ -45,9 +45,44 @@ func drink(who, water: Vector3) -> Dictionary:
 	return _work(DRINK_SWING, "", water, Mat.WATER)
 
 
+## How many connected made-water cells _made_fresh looks through.
+const MADE_WATER_REACH := 600
+
+
+## Whether water cell `c` was left by a player (a pit or a trench flooded, a pond), not by the generator.
+func _made(c: Vector3i) -> bool:
+	return world.get_cell(c.x, c.y, c.z) == Mat.WATER and not world.is_natural(c.x, c.y, c.z) and not world.sea(c.x, c.y, c.z)
+
+
+## Whether the made water at `cell` is fresh: it takes the kind of the natural water it joins (a
+## pit dug from the sea is salty, one from a lake or a river is fresh, a pond poured alone is
+## fresh). The kind is not stored: it is read from the water beside, so older saves are right too.
+func _made_fresh(cell: Vector3i) -> bool:
+	var seen := {cell: true}
+	var todo: Array[Vector3i] = [cell]
+	var sea := false
+	while not todo.is_empty() and seen.size() <= MADE_WATER_REACH:
+		var c: Vector3i = todo.pop_back()
+		for d: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK, Vector3i.DOWN, Vector3i.UP]:
+			var n: Vector3i = c + d
+			if seen.has(n) or world.get_cell(n.x, n.y, n.z) != Mat.WATER:
+				continue
+			seen[n] = true
+			if _made(n):
+				todo.append(n)
+			elif world.sea(n.x, n.y, n.z):
+				sea = true
+			else:
+				return true  # a lake or a river
+	return not sea
+
+
 ## Whether the water at world point `water` is fresh: a lake, a river, the pools of a
 ## swamp; not the sea. Fresh without a layout of the land (tests).
 func fresh_water(water: Vector3) -> bool:
+	var cell := Vector3i(floori(water.x / CELL), floori(water.y / CELL) - 1, floori(water.z / CELL))
+	if _made(cell):
+		return _made_fresh(cell)
 	if wildlife == null or wildlife.gen == null:
 		return true
 	var gen = wildlife.gen
