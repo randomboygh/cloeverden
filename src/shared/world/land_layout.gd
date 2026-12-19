@@ -476,6 +476,7 @@ func lay_out(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		_layout_row(lay, lz)
 	if step == 1 and w > 2 and h > 2:
 		_entrances(lay)
+		_swamp_pools(lay)
 		_fill_pits(lay)
 		_banks(lay)
 		_hillsides(lay)

@@ -124,6 +124,45 @@ func _entrances(lay: Dictionary) -> void:
 				pit[j] = mini(mini(2 + (mouths[j] - pit_t) / 4, PIT_DEPTH), hh - 2)
 
 
+## Swamps 1: a pool or a mire on a swamp's ground above the sea's level (a column the row
+## marked POOL_SPOT) sinks into it, its water at the ground's level, only where the eight
+## columns round it are dry and lie at that level or a level over it (as the rows laid them
+## out, before any of these pools): its shore is level ground or a bank a body climbs out
+## onto, never lower ground the water would stand over. A column refused, or on the window's
+## edge, stays dry muddy ground. Each column is judged by the rows' layout alone,
+## so the chunk's columns hold the same pools in every window.
+func _swamp_pools(lay: Dictionary) -> void:
+	var flags: PackedByteArray = lay.flags
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var pools: PackedByteArray = lay.grids[11]
+	var w: int = lay.w
+	var h: int = lay.h
+	var deep_t := _byte(0.12) + 20
+	var was := heights.duplicate()
+	var dry := water.duplicate()
+	for lz in h:
+		for lx in w:
+			var j := lz * w + lx
+			if flags[j] & POOL_SPOT == 0:
+				continue
+			var level := was[j]
+			var flat := lz > 0 and lz < h - 1 and lx > 0 and lx < w - 1
+			if flat:
+				for dz in range(-1, 2):
+					var base := j + dz * w
+					for dx in range(-1, 2):
+						var up := was[base + dx] - level
+						if up < 0 or up > 1 or dry[base + dx] >= 0:
+							flat = false
+			if flat:
+				water[j] = level
+				heights[j] = level - (2 if flags[j] & MARSH and pools[j] > deep_t else 1)
+				flags[j] &= ~POOL_SPOT
+			else:
+				flags[j] &= ~(POOL_SPOT | MARSH | MIRE)
+
+
 ## Water above the sea must not stand beside open air: the ground beside water rises
 ## to its level, and the ground beyond falls from it a level a column, up to
 ## BANK_SLOPE columns out, so a bank raised over its land (where a river above a rapid
