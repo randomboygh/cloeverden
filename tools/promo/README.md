@@ -77,6 +77,7 @@ python3 tools/promo/make_weekly.py news 2026-12-08 2026-12-15            # the w
 python3 tools/promo/make_weekly.py shoot <date> <frames dir> [shot ...]  # a Godot run a shot, two at a time, ~5 min each
 python3 tools/promo/make_weekly.py board <date> <frames dir> <out.png>   # the storyboard: 3 frames a scene, the end card
 python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>   # the video, ~2 min
+python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the week's music laid anew over a built video, picture kept
 ```
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the

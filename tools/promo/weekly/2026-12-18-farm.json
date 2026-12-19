@@ -61,11 +61,7 @@
     }
   ],
   "music": {
-    "theme": "summer",
-    "seeds": [
-      21801,
-      21802
-    ]
+    "score": "tools/promo/weekly/2026-12-18-farm.score.yaml"
   },
   "end": {
     "seconds": 4.0,

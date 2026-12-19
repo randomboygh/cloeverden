@@ -62,7 +62,7 @@
     }
   ],
   "music": {
-    "theme": "fire"
+    "score": "tools/promo/weekly/2026-12-18-yard.score.yaml"
   },
   "end": {
     "seconds": 4.0,

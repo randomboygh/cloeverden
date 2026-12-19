@@ -70,11 +70,7 @@
     }
   ],
   "music": {
-    "theme": "after_storm",
-    "seeds": [
-      31803,
-      31804
-    ]
+    "score": "tools/promo/weekly/2026-12-18-water.score.yaml"
   },
   "end": {
     "seconds": 4.0,

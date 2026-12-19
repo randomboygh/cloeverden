@@ -7,6 +7,8 @@ What goes in is tools/promo/weekly/<date>.json; its shots are in tools/promo/wee
     python3 tools/promo/make_weekly.py shoot <date> <frames dir> [shot ...]   render the scenes (Godot, xvfb)
     python3 tools/promo/make_weekly.py board <date> <frames dir> <out.png>    the storyboard: frames of each scene
     python3 tools/promo/make_weekly.py build <date> <frames dir> <out.mp4>    the video
+    python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>     the week's music laid anew over a built
+                                                                              video (its picture kept as it is)
 
 `shoot` runs tools/shot.gd once a shot, two at a time (`GODOT=path`, default `godot`) at a fixed 30 frames a second
 of game time. `build` needs Pillow and ffmpeg; the music is rendered by tools/music_preview.gd.
@@ -241,8 +243,24 @@ def build(date: str, frames: str, out: str) -> None:
     os.remove(wav)
 
 
+def music(date: str, video: str, out: str) -> None:
+    """Lays the week's `music` (as `build` makes it) over a video already built, keeping its picture bit for bit:
+    for a new score after the frames are gone."""
+    cfg = load(date)
+    seconds = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                    video], capture_output=True, text=True, check=True).stdout)
+    work = out + ".music"
+    os.makedirs(work, exist_ok=True)
+    wav = promo.music_wav(cfg, seconds, out + ".wav", work)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video, "-i", wav, "-map", "0:v", "-map", "1:a",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out],
+                   check=True)
+    os.remove(wav)
+    subprocess.run(["rm", "-rf", work], check=False)
+
+
 if __name__ == "__main__":
-    cmds = {"news": (news, 2), "shoot": (shoot, 2), "board": (board, 3), "build": (build, 3)}
+    cmds = {"news": (news, 2), "shoot": (shoot, 2), "board": (board, 3), "build": (build, 3), "music": (music, 3)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds or len(sys.argv) - 2 < cmds[sys.argv[1]][1]:
         print(__doc__)
         sys.exit(1)
