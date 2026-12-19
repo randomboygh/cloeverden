@@ -5,13 +5,21 @@ extends SceneTree
 ## them (the same number of voices, the held tone's glide and dips), over a quiet bed of
 ## the sound of the place when one is named.
 ## godot --headless --path . --script res://tools/music_preview.gd -- <out dir> [seed] [theme ...]
+##
+## A score instead of a theme: a piece written out note by note for a video (tools/promo, a
+## week's `music.score`), its tracks played with the game's own notes (the music mod's and the
+## instruments'), mixed the same way, into <out file>:
+## godot --headless --path . --script res://tools/music_preview.gd -- --score <score.yaml> <out file>
 
 const Score := preload("res://src/client/audio/music_score.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
+const Melody := preload("res://src/shared/game/melody.gd")
 
 const RATE := 22050
 const VOICES := 8
 const NOTES := "res://content/music/sounds/%s.wav"
+## Where else a score's note may lie: the instruments' notes (pipe, gusli, drum).
+const MORE_NOTES := ["res://content/tools/instruments/sounds/%s.wav"]
 const NATURE := "res://content/sounds/nature/sounds/%s.wav"
 ## The place's sound under a theme, and how loud.
 const BEDS := {
@@ -28,6 +36,10 @@ func _init() -> void:
 	if args.is_empty():
 		printerr("usage: -- <out dir> [seed] [theme ...]")
 		quit(1)
+		return
+	if args[0] == "--score" and args.size() >= 3:
+		_score(args[1], args[2])
+		quit()
 		return
 	var out := args[0]
 	DirAccess.make_dir_recursive_absolute(out)
@@ -142,7 +154,104 @@ func _bed(buf: PackedFloat32Array, name: String, level: float) -> void:
 func _sample(name: String) -> PackedFloat32Array:
 	if not _samples.has(name):
 		_samples[name] = _load(NOTES % name)
+		for more: String in MORE_NOTES:
+			if _samples[name].is_empty():
+				_samples[name] = _load(more % name)
 	return _samples[name]
+
+
+## Writes score `path` into WAV `out`. A score: `step` (seconds a step), `key` (semitones the
+## whole score is moved up), `lead` (seconds of quiet before the first step), `tail` (seconds
+## after the last), `echo` [seconds, loudness] for the whole mix, and `tracks`, each a `sound`
+## (a note of the game, e.g. note_flute, pipe_note, drum_boom) at `loud`, moved `octave`
+## octaves (pipe_note is a C5: -1), its pitch steps times `bend` (the drum's 0.333), `cut`
+## true to stop each note at its length like a held pipe, `held` true for a held tone (pad,
+## drone) gliding from chord to chord like music.gd's, and `notes`: a string or a list of
+## strings (one per scene, read one after another) in Melody.parse's words, "row:steps",
+## "row+row:steps" a chord, "-:steps" a rest, rows the white keys from C4 (0 C4, 7 C5, -7 C3);
+## a row may end with "#" or "b" for its sharp or flat and with "!" (louder) or "?" (softer).
+func _score(path: String, out: String) -> void:
+	var yaml = Yaml.new()
+	var sc: Dictionary = yaml.parse(FileAccess.get_file_as_string(path), path)
+	if yaml.error != "":
+		printerr(yaml.error)
+		return
+	var step := float(sc.get("step", 0.25))
+	var key := int(sc.get("key", 0))
+	var lead := float(sc.get("lead", 0.0))
+	var steps := 0
+	var tracks := []
+	for tr: Dictionary in sc.tracks:
+		var notes := _score_notes(tr.notes)
+		tracks.append([tr, notes])
+		for n: Array in notes:
+			steps = maxi(steps, n[0] + n[2])
+	var end := lead + steps * step
+	var buf := PackedFloat32Array()
+	buf.resize(int((end + float(sc.get("tail", 3.0))) * RATE))
+	for pair: Array in tracks:
+		var tr: Dictionary = pair[0]
+		var name := String(tr.sound)
+		var level := float(tr.get("loud", 0.7))
+		var octave := float(tr.get("octave", 0))
+		var bend := float(tr.get("bend", 1.0))
+		if tr.get("held", false):
+			var held := []
+			for n: Array in pair[1]:
+				held.append([lead + n[0] * step, Score.HELD + name, key + n[1], level])
+			_hold(buf, held, end + 4.0 - step)
+			continue
+		var s := _sample(name)
+		if s.is_empty():
+			printerr("no note " + name)
+			continue
+		for n: Array in pair[1]:
+			var pitch := pow(2.0, float(key + n[1]) * bend / 12.0 + octave)
+			var at: float = lead + n[0] * step
+			var cut: float = at + n[2] * step * 0.95 if tr.get("cut", false) else INF
+			_put(buf, s, at, pitch, level * n[3], cut)
+	var e: Array = sc.get("echo", [])
+	if e.size() == 2:
+		var d := int(float(e[0]) * RATE)
+		for i in range(d, buf.size()):
+			buf[i] += buf[i - d] * float(e[1])
+	# Below clipping, as loud as the game's pieces are mixed.
+	var peak := 0.0
+	for x in buf:
+		peak = maxf(peak, absf(x))
+	if peak > 0.9:
+		for i in buf.size():
+			buf[i] *= 0.9 / peak
+	_save(buf, out)
+	print("%s: %.1f s, %d steps" % [out, end, steps])
+
+
+## A score track's notes (a string or a list of them, one after another) as [step, semitones
+## over C4, steps, loudness].
+func _score_notes(text: Variant) -> Array:
+	var parts: Array = text if text is Array else [text]
+	var out := []
+	var step := 0
+	for part: String in parts:
+		for token in part.split(" ", false):
+			var bits := token.split(":")
+			if bits.size() != 2:
+				continue
+			var length := maxi(1, bits[1].to_int())
+			if bits[0] != "-":
+				for row: String in bits[0].split("+"):
+					var loud := 1.0
+					var semi := 0
+					while row.length() > 1 and row[-1] in ["#", "b", "!", "?"]:
+						match row[-1]:
+							"#": semi += 1
+							"b": semi -= 1
+							"!": loud *= 1.3
+							"?": loud *= 0.6
+						row = row.left(-1)
+					out.append([step, Melody.semi_of(row.to_int()) + semi, length, loud])
+			step += length
+	return out
 
 
 ## A 16-bit mono WAV at RATE (as tools/make_sounds.gd writes them) as numbers -1..1.
