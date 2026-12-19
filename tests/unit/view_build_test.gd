@@ -9,6 +9,7 @@ const PlansScript := preload("res://src/shared/game/plans.gd")
 
 func run() -> void:
 	_test_plan_bodies()
+	_test_farm_sheets()
 	_test_blueprint_need()
 
 
@@ -56,6 +57,36 @@ func _test_plan_bodies() -> void:
 	_check(cursor._bodies.visible, "a stroke's cells show as a body")
 	cursor.show_cells([], true)
 	_check(not cursor._bodies.visible, "the stroke's body goes once the frame is cleared (user 2026-11-23)")
+	cursor._bodies.free()
+	cursor.free()
+
+
+## The farming mode's strokes (PlanGhost.sheets, user 2026-12-19): flat on the tops of the
+## ground cells with no height, a rim only along the row's outer edges.
+func _test_farm_sheets() -> void:
+	var row: Array = []
+	for x in 3:
+		row.append(Vector3i(x, 1, 0))
+	var mesh := PlanGhost.sheets([[row, Color.WHITE]], StandardMaterial3D.new(), null)
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var flat := true
+	for v in verts:
+		flat = flat and is_equal_approx(v.y, (2.0 + PlanGhost.ROAD_LIFT) * WorldData.CELL)
+	_check(flat and verts.size() == 3 * PlanGhost.ROAD_STEPS * PlanGhost.ROAD_STEPS * 6,
+		"a farming stroke is a flat sheet on the ground's top, no sides: %d" % verts.size())
+	var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var middle := -1
+	for i in verts.size():
+		if verts[i].x > 1.2 * WorldData.CELL and verts[i].x < 1.8 * WorldData.CELL:
+			middle = int(marks[i].x)
+	_check(middle >= 0 and _bits(middle) == 2, "the middle cell's sheet has a rim on its two long edges only: %d" % middle)
+	_check(PlanGhost.sheets([[[], Color.WHITE]], StandardMaterial3D.new(), null) == null, "no cells, no sheet")
+	var cursor := CursorScript.new()
+	cursor.show_sheets(row, [])
+	_check(cursor._bodies.visible, "a farming stroke's cells show as a sheet")
+	cursor.show_cells([], true)
+	_check(not cursor._bodies.visible, "the sheet goes once the frame is cleared")
 	cursor._bodies.free()
 	cursor.free()
 

@@ -157,3 +157,19 @@ func show_boxes(good: Array, bad: Array, box: Array = []) -> void:
 	material.render_priority = 1
 	_bodies.mesh = PlanGhost.bodies([[box, BOX_TINT], [bad, BAD_TINT], [good, FIT_TINT]], material)
 	_bodies.visible = _bodies.mesh != null
+
+
+## Shows ground cells as flat sheets on their tops over everything, as show_boxes does
+## bodies (PlanGhost.sheets): `good` white, `bad` red. The farming mode's strokes, which
+## mark the ground, not a volume (user 2026-12-19: a flat frame as a road's marking).
+func show_sheets(good: Array, bad: Array) -> void:
+	var key := ["sheets", good, bad]
+	if _boxes_shown == key:
+		return
+	_boxes_shown = key
+	var material := ShaderMaterial.new()
+	material.shader = ThroughShader
+	material.set_shader_parameter("cut", false)
+	material.render_priority = 1
+	_bodies.mesh = PlanGhost.sheets([[bad, BAD_TINT], [good, FIT_TINT]], material, world)
+	_bodies.visible = _bodies.mesh != null

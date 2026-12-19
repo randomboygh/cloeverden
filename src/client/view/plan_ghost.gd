@@ -113,6 +113,55 @@ static func bodies(parts: Array, mat: Material) -> ArrayMesh:
 	return mesh
 
 
+## Flat sheets on the tops of ground cells `parts` ([cells, tint] each, a sheet per part)
+## in material `mat`, as a road's ghost lies (_road: a hair over the ground, following its
+## slope in world `world`, a flat top with no world), a light rim along the outer edges of
+## each sheet: the farming mode's strokes, cells with no height (user 2026-12-19: a flat
+## frame as a road's marking, until then whole cubes); null when there are no cells.
+static func sheets(parts: Array, mat: Material, world) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var marks := PackedVector2Array()
+	var n := ROAD_STEPS
+	for part: Array in parts:
+		var cells := {}
+		for c: Vector3i in part[0]:
+			cells[c] = true
+		var tint: Color = part[1]
+		for c: Vector3i in cells:
+			var rims := _rims(cells, c, 2)
+			var h := PackedFloat32Array()
+			for j in n + 1:
+				for i in n + 1:
+					var top: float = 1.0 if world == null else world.surface_height(c.x, c.y, c.z, float(i) / n, float(j) / n)
+					h.append(top + ROAD_LIFT)
+			for j in n:
+				for i in n:
+					# Two triangles wound clockwise seen from above (Godot's front), UV the
+					# place on the top for the rim: x along z, y along x (as CUBE[2]'s corners).
+					for k: int in [0, 2, 1, 0, 3, 2]:
+						var q: Vector2i = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)][k]
+						var fx := float(i + q.x) / n
+						var fz := float(j + q.y) / n
+						verts.append((Vector3(c) + Vector3(fx, h[(j + q.y) * (n + 1) + i + q.x], fz)) * CELL)
+						colors.append(tint)
+						uvs.append(Vector2(fz, fx))
+						marks.append(Vector2(rims, 0))
+	if verts.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = marks
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
 ## The edges of the face of cell `c` on side `d` (CUBE's corners) that are edges of the
 ## body (bit k: from corner k to the next): the face goes on flat into the cell beside
 ## across it only when that cell is there and open on side `d` too.
