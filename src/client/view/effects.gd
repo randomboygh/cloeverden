@@ -138,6 +138,7 @@ func _ready() -> void:
 	pollen.gravity = Vector3.ZERO
 	pollen.emission_box_extents = Vector3(18.0, 1.5, 12.0)
 	pollen.color_ramp = _ramp([Color(1, 1, 0.85, 0.0), Color(1, 1, 0.85, 0.7), Color(1, 1, 0.85, 0.0)])
+	_make_diamond_dust()
 	torn = _emitter(120, 3.5, Vector2(3.0 * PX, 3.0 * PX), 1.0)
 	torn.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	torn.spread = 25.0
@@ -270,6 +271,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(torn, dir, 1.0, -0.5)
 		_blow(leaves, dir, 1.0, -0.6)
 		_blow(pollen, dir, 1.0, 0.2)
+		_blow(diamond, dir, 1.0, -0.3)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	if slow:
@@ -284,6 +286,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	if not _tuft_wait.is_empty():
 		_tufts_step(delta)
 	pollen.position = Vector3(view.x, ground + 1.5, view.y + ground + 1.5)
+	diamond.position = Vector3(view.x, ground + 2.0, view.y + ground + 2.0)
 	var outside := enabled and not indoor
 	var season: int = clock.season
 	var daylight: float = sky.daylight
@@ -298,6 +301,8 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		gale.emitting = outside and season == 2 and wind > 0.8 and sky.leaf_amount > 0.57
 		fireflies.emitting = enabled and clock.fireflies_out() and not fireflies.emission_points.is_empty()
 		pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
+		diamond.emitting = outside and sky.diamond_dust > 0.0
+		_show_share(diamond, sky.diamond_dust)
 		_slow_light(sky)
 		_fill_falling()
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
@@ -346,6 +351,30 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 
 ## The light of the sky (sky.gd) on the weather's particles and on the shadows of the fires and the lights set down
 ## (update, with its slow part).
+## The diamond dust's emitter (see `diamond`): 1 px specks drifting slowly down and with the
+## breeze, each flashing on and off a few times over its life (a ramp of hard steps) in one of
+## DUST_COLORS, brighter than the snow under it.
+func _make_diamond_dust() -> void:
+	diamond = _emitter(DUST_SPECKS, DUST_LIFE, Vector2(PX, PX), 1.25)
+	diamond.spread = 40.0
+	diamond.initial_velocity_min = 0.05
+	diamond.initial_velocity_max = 0.25
+	diamond.gravity = Vector3(0.0, -0.03, 0.0)
+	diamond.emission_box_extents = Vector3(18.0, 2.5, 12.0)
+	var colors := Gradient.new()
+	colors.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	colors.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75])
+	colors.colors = PackedColorArray(DUST_COLORS)
+	diamond.color_initial_ramp = colors
+	var flashes := Gradient.new()
+	flashes.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	var on := Color(1, 1, 1, 1)
+	var off := Color(1, 1, 1, 0)
+	flashes.offsets = PackedFloat32Array([0.0, 0.1, 0.16, 0.38, 0.43, 0.62, 0.66, 0.85, 0.9])
+	flashes.colors = PackedColorArray([off, on, off, on, off, on, off, on, off])
+	diamond.color_ramp = flashes
+
+
 func _slow_light(sky) -> void:
 	# Particles are unshaded: on a dark night rain shows only near the torch light.
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)

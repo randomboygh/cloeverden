@@ -329,6 +329,15 @@ const float DRIFT_UNLIT = 0.3;
 const float DRIFT_LAMP_LIT = 0.25;
 const float DRIFT_LAMP_UNLIT = 0.75;
 
+// The share of the texels of snow on tops that glitter at a time (snow_glint), and of
+// those the share that are small stars.
+const float GLINT_SHARE = 0.02;
+const float GLINT_STARS = 0.12;
+// How fast a glittering texel flares and fades with the camera still (per second).
+const float GLINT_PACE = 0.2;
+// How bright a star's arms are against its middle.
+const float GLINT_ARM = 0.4;
+
 // A shade `k` (below 1 darker) on snow, turned turquoise blue by how much the snow is
 // in clear sun (`sun`).
 vec3 snow_shade(float k, float sun) {
@@ -347,7 +356,11 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 		c *= vec3(0.94, 0.95, 0.98);
 	}
 	float n = hash12(wt + 29.0);
-	if (n > 0.985) {
+	// The pale blue specks come and go as the player walks or the camera turns, each along a way
+	// of its own (as the glints, snow_glint), and slowly with both still; the darker ones stay.
+	vec2 way = vec2(hash12(wt + 101.0), hash12(wt + 113.0)) * 2.4 - 1.2;
+	float t = game_time * GLINT_PACE * 0.5 + hash12(wt + 127.0) * 9.0 + dot(player_pos.xz, way) + atan(view_up.x, view_up.y) * 2.5;
+	if (hash12(wt + floor(t) * 37.0 + 139.0) > 0.985) {
 		c = vec3(0.86, 0.9, 0.96);
 	} else if (n < 0.05) {
 		c *= vec3(0.9, 0.92, 0.97);
@@ -404,6 +417,20 @@ vec3 open_probe(vec3 p, vec3 n, int flag, bool top) {
 		return vec3(xz.x, p.y, xz.y);
 	}
 	return vec3(p.x, p.y + ((flag & 4) != 0 ? CELL : 0.0), p.z);
+}
+
+
+// How brightly the texel `wt` of snow on a top glitters now, 0..1 (glint): GLINT_SHARE of
+// them, each flaring and fading along a way of its own as the camera moves or turns, and
+// slowly with it still. Over GLINT_STAR it is a star: its four neighbours glitter too
+// (by what is over GLINT_STAR).
+// `cam` is the camera's place over the ground (xz) and its turn (z, view_up's angle).
+float snow_glint(vec2 wt, vec3 cam) {
+	vec2 way = vec2(hash12(wt + 11.0), hash12(wt + 29.0)) * 2.4 - 1.2;
+	float t = game_time * GLINT_PACE + hash12(wt + 67.0) * 9.0 + dot(cam.xy, way) + cam.z * 2.5;
+	float h = hash12(wt + floor(t) * 31.0 + 53.0);
+	float flare = sin(fract(t) * 3.14159);
+	return h > 1.0 - GLINT_SHARE ? flare * (h > 1.0 - GLINT_SHARE * GLINT_STARS ? 2.0 : 1.0) : 0.0;
 }
 
 void fragment() {
@@ -840,12 +867,19 @@ void fragment() {
 			}
 		}
 		// A few texels of snow on a top flare and fade as the camera moves or turns, each
-		// along a way of its own; with the camera still they change only slowly.
+		// along a way of its own; with the camera still they twinkle slowly. A few of the
+		// brightest are small stars, their four arms lit half as much (snow_glint).
 		if (top) {
-			vec2 way = vec2(hash12(wt + 11.0), hash12(wt + 29.0)) * 2.4 - 1.2;
-			float t = game_time * 0.12 + hash12(wt + 67.0) * 9.0
-				+ dot(CAMERA_POSITION_WORLD.xz, way) + atan(view_up.x, view_up.y) * 2.5;
-			glint = step(0.985, hash12(wt + floor(t) * 31.0 + 53.0)) * sin(fract(t) * 3.14159) * snow;
+			vec3 cam = vec3(CAMERA_POSITION_WORLD.xz, atan(view_up.x, view_up.y));
+			glint = snow_glint(wt, cam) * snow;
+			if (glint <= 0.0) {
+				float arms = max(max(snow_glint(wt + vec2(1.0, 0.0), cam), snow_glint(wt - vec2(1.0, 0.0), cam)),
+					max(snow_glint(wt + vec2(0.0, 1.0), cam), snow_glint(wt - vec2(0.0, 1.0), cam)));
+				glint = (arms > 1.0 ? arms * GLINT_ARM : 0.0) * snow;
+			}
+			// Its colour (light() splits the light into it): mostly icy blue, some gold, some lilac.
+			float hue = hash12(wt + 151.0);
+			glint = glint <= 0.0 ? 0.0 : min(glint, 1.0) + 2.0 * (hue < 0.6 ? 0.0 : (hue < 0.8 ? 1.0 : 2.0));
 		}
 	}
 	if (slanted) {
@@ -980,8 +1014,18 @@ void fragment() {
 	COMPAT_COLORS
 }
 
-// How much brighter a glittering texel of snow is in the sun's or the moon's light.
-const float GLINT = 1.6;
+// How much brighter a glittering texel of snow is in the sun's or the moon's light than
+// the snow round it, and its colours (linear; glint): on white sunlit snow a white glint
+// would not show, a coloured one does.
+const float GLINT = 0.6;
+// How far past the snow's own white a glint's colour goes on sunlit snow (its strongest
+// channel clips, the colour stays: further, gold goes lemon).
+const float GLINT_TOP = 1.2;
+const vec3 GLINT_ICE = vec3(0.38, 0.7, 1.0);
+const vec3 GLINT_GOLD = vec3(1.0, 0.78, 0.36);
+const vec3 GLINT_LILAC = vec3(0.67, 0.48, 1.0);
+// How much brighter it is in a torch's or a fire's light, warm white.
+const float GLINT_LAMP = 2.5;
 // How much of the way from shade to sunlit flat ground snow in clear sun is lifted.
 const float SNOW_BOUNCE = 0.35;
 // The colour of that light against the sun's: the sky's turquoise blue a snow field
@@ -1016,6 +1060,25 @@ void light() {
 		if (LIGHT_IS_DIRECTIONAL && snow_lit > 0.0) {
 			lit = mix(lit, max(lit, LIGHT_COLOR * clouds / PI * SNOW_BOUNCE_TINT), SNOW_BOUNCE * snow_lit);
 		}
-		DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) * (1.0 + glint * GLINT) : lit * lamp_gain;
+		// A glittering texel of snow (glint: its colour in the twos, its brightness in the rest).
+		float glint_hue = floor(glint * 0.5);
+		float g = glint - glint_hue * 2.0;
+		if (LIGHT_IS_DIRECTIONAL) {
+			vec3 sun = compat_sun(lit, ALBEDO);
+			if (g > 0.0) {
+				// White on sunlit white snow would not show: the texel takes its colour as bright as the
+				// snow round it shows (brighter under the moon or a thin sun, a little past white,
+				// GLINT_TOP), where the light reaches it (none in shadow).
+				vec3 tint = glint_hue < 0.5 ? GLINT_ICE : (glint_hue < 1.5 ? GLINT_GOLD : GLINT_LILAC);
+				vec3 shown = ALBEDO * (ambient_light + sun);
+				float bright = max(max(shown.r, shown.g), shown.b);
+				vec3 want = tint * min(bright * (1.0 + GLINT), max(bright, 1.0) * GLINT_TOP);
+				float reach = smoothstep(0.12, 0.25, max(max(lit.r, lit.g), lit.b) / max(max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), LIGHT_COLOR.b), 1e-4));
+				sun = mix(sun, want / max(ALBEDO, vec3(0.05)) - ambient_light, g * reach);
+			}
+			DIFFUSE_LIGHT += sun;
+		} else {
+			DIFFUSE_LIGHT += lit * lamp_gain * (1.0 + g * GLINT_LAMP);
+		}
 	}
 }

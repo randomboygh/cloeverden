@@ -135,6 +135,11 @@ const SHOTS := {
 	"hoarfrost-off": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 0.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost-half": {"time": 0.38, "season": 2, "weather": "clear", "hoar": 0.5, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"roof-snow": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	# Sparkling snow: coloured glints and the pale specks coming and going as the player walks in
+	# clear sun, by a torch at night; the diamond dust of a hard frost (Sky.diamond_dust) held.
+	"snow-sparkle": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "walk": 0.5, "frames_every": 30, "frames_ms": 120},
+	"snow-sparkle-torch": {"time": 0.95, "moon": 0.0, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "hands": {"tool": "tools:torch", "facing": "s"}, "walk": 0.5, "frames_every": 30, "frames_ms": 120},
+	"diamond-dust": {"time": 0.4, "dust": 1.0, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}, "frames_every": 30, "frames_ms": 150},
 	"fx-snow-sun": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow"},
 	"fx-snow-moon": {"time": 0.97, "season": 3, "snow": 1.0, "moon": 1.0, "weather": "clear", "place": "meadow"},
 	"fx-steam": {"time": 0.27, "season": 3, "snow": 0.0, "weather": "clear", "place": "lake"},

@@ -19,6 +19,7 @@ func run() -> void:
 	_test_clock()
 	_test_freezing()
 	_test_hoarfrost()
+	_test_diamond_dust()
 	_test_thin_ice()
 	_test_weather()
 	_test_desert_weather()
@@ -171,6 +172,26 @@ func _test_hoarfrost() -> void:
 	clock.clouds = 0.0
 	clock.rain = 0.5
 	_check(at.call(0.26, -5.0) == 0.0, "no hoarfrost in rain")
+
+
+## The diamond dust of a hard frost (Sky.diamond_dust_target): only in a hard frost, in sun, calm and clear.
+func _test_diamond_dust() -> void:
+	var clock := Clock.new()
+	clock.clouds = 0.0
+	clock.storm_wind = 0.3
+	_check(SkyScript.diamond_dust_target(clock, -25.0, 1.0) > 0.99, "full diamond dust on a sunny calm day at -25")
+	var some: float = SkyScript.diamond_dust_target(clock, -18.0, 1.0)
+	_check(some > 0.1 and some < 0.9, "some diamond dust at -18 (" + str(some) + ")")
+	_check(SkyScript.diamond_dust_target(clock, -10.0, 1.0) == 0.0, "no diamond dust in a mild frost")
+	_check(SkyScript.diamond_dust_target(clock, -25.0, 0.0) == 0.0, "no diamond dust at night")
+	clock.clouds = 0.8
+	_check(SkyScript.diamond_dust_target(clock, -25.0, 1.0) == 0.0, "no diamond dust under clouds")
+	clock.clouds = 0.0
+	clock.storm_wind = 2.0
+	_check(SkyScript.diamond_dust_target(clock, -25.0, 1.0) == 0.0, "no diamond dust in a wind")
+	clock.storm_wind = 0.3
+	clock.snowing = 0.5
+	_check(SkyScript.diamond_dust_target(clock, -25.0, 1.0) == 0.0, "no diamond dust while it snows")
 
 
 func _test_freezing() -> void:

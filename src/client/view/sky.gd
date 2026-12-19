@@ -116,6 +116,17 @@ const HOAR_EVENING := 0.85
 const HOAR_MELT := Vector2(0.27, 0.45)
 const HOAR_CLOUDS := Vector2(0.3, 0.6)
 const HOAR_EASE_DAYS := 0.03
+## Diamond dust (diamond_dust_target, Effects' `diamond` specks): on a calm clear day in a hard
+## frost the air in the sun glitters with tiny drifting ice crystals, from DUST_FROM degrees
+## (all of it at DUST_FULL), in the sun's light from DUST_SUN.x to DUST_SUN.y; clouds take
+## it away (none from DUST_CLOUDS.y), and a wind (none from DUST_WIND.y of Clock.storm_wind),
+## rain, snow and hail; it follows a change over DUST_EASE_DAYS.
+const DUST_FROM := -15.0
+const DUST_FULL := -22.0
+const DUST_SUN := Vector2(0.3, 0.6)
+const DUST_CLOUDS := Vector2(0.2, 0.45)
+const DUST_WIND := Vector2(0.8, 1.6)
+const DUST_EASE_DAYS := 0.02
 
 ## Where the wind blows now and how hard (its length: about 0.3 calm, gusting, up to 3 and
 ## more in a storm), as the grass sways by it (the shader global `wind`).
@@ -239,6 +250,10 @@ var ice_pin := -1.0
 ## a value pinned >= 0 by `hoar_pin` (shots, tests) wins.
 var hoarfrost := 0.0
 var hoar_pin := -1.0
+## How much diamond dust glitters in the air round the player, 0 none .. 1 a hard frost's
+## sunny calm day (see DUST_FROM); a value pinned >= 0 by `dust_pin` (shots, tests) wins.
+var diamond_dust := 0.0
+var dust_pin := -1.0
 ## The fog of the biome round the player (Biomes.mist: a swamp's), eased in as they walk
 ## into it, and the seconds to the next look at the biome underfoot.
 var mist := 0.0
@@ -512,6 +527,30 @@ func _grow_hoarfrost(delta: float) -> void:
 	var clock = game.clock
 	var air: float = Warmth.air(game.world, clock, game.player.position)
 	hoarfrost = move_toward(hoarfrost, hoarfrost_target(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
+
+
+## How much diamond dust should glitter now by `clock`, with the air `air` round the player
+## and the sun's light `sun` (sun_light; see DUST_FROM).
+static func diamond_dust_target(clock, air: float, sun: float) -> float:
+	if clock.rain + clock.snowing + clock.hail > 0.05:
+		return 0.0
+	var cold := clampf((DUST_FROM - air) / (DUST_FROM - DUST_FULL), 0.0, 1.0)
+	var clear := 1.0 - smoothstep(DUST_CLOUDS.x, DUST_CLOUDS.y, clock.clouds)
+	var calm := 1.0 - smoothstep(DUST_WIND.x, DUST_WIND.y, clock.storm_wind)
+	return cold * clear * calm * smoothstep(DUST_SUN.x, DUST_SUN.y, sun)
+
+
+## Eases the diamond dust toward diamond_dust_target over `delta` seconds.
+func _grow_diamond_dust(delta: float) -> void:
+	if dust_pin >= 0.0:
+		diamond_dust = dust_pin
+		return
+	if game.player == null:
+		diamond_dust = 0.0
+		return
+	var clock = game.clock
+	var air: float = Warmth.air(game.world, clock, game.player.position)
+	diamond_dust = move_toward(diamond_dust, diamond_dust_target(clock, air, sun_light), clock.days(delta) / DUST_EASE_DAYS)
 
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame. What moves on the screen (the clouds, the
@@ -1152,6 +1191,7 @@ func _slow_weather(delta: float) -> void:
 	_freeze_puddles(delta)
 	_grow_hoarfrost(delta)
 	_global(&"hoarfrost", hoarfrost)
+	_grow_diamond_dust(delta)
 	_global(&"puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
 	_global(&"foliage_tint", foliage)
 	_global(&"grass_tint", grass)
