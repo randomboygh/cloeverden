@@ -1,6 +1,7 @@
 # The bundle's items: fields as for the core's items (content/core/data/items.yaml).
 - id: currant
   title: "[plants.items.currant]"
+  groups: [berries]
   weight: 0.1
   stack: 30
   food: 2

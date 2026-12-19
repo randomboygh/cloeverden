@@ -15,12 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Smokehouse"
 "[animals.recipes.smoked_meat]": "Smoked meat"
-"[animals.recipes.smoked_fish_from_roach]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_pike]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_salmon]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_cod]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_catfish]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_burbot]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_tench]": "Smoked fish"
-"[animals.recipes.smoked_fish_from_perch]": "Smoked fish"
+"[animals.recipes.smoked_fish]": "Smoked fish"

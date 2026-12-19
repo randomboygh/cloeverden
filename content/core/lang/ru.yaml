@@ -192,6 +192,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "лейка с водой"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Рыба (любая)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Ягоды (любые)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Грибы (любые)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nЛКМ забрать, тянуть — переставить, двойной клик — повернуть"
 "[lmb_take]": "%s\nЛКМ забрать"
@@ -920,6 +929,8 @@
 "[field.items.icon.about]": "Картинка в сумке"
 "[field.items.tool]": "Класс инструмента"
 "[field.items.tool.about]": "Какую работу делает (топор, кирка…)"
+"[field.items.groups]": "Группы"
+"[field.items.groups.about]": "В какие группы входит (рыба, ягоды…): рецепт, которому нужна любая вещь группы, возьмёт её"
 "[field.items.power]": "Сила"
 "[field.items.power.about]": "Сила инструмента против твёрдости"
 "[field.items.area]": "Площадь"
@@ -1708,6 +1719,8 @@
 "[field.recipes.also.about]": "Побочные предметы с шансами"
 "[field.recipes.needs]": "Нужно"
 "[field.recipes.needs.about]": "Что тратится"
+"[field.recipes.any]": "Любые из группы"
+"[field.recipes.any.about]": "Тратится как материалы, но подойдут любые вещи группы (fish: 2)"
 "[field.recipes.boils_off]": "Выкипает"
 "[field.recipes.boils_off.about]": "Доля воды в ёмкости, теряемая при кипячении"
 "[field.recipes.at]": "Станция"

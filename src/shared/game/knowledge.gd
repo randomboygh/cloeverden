@@ -88,7 +88,7 @@ func recipes() -> Array:
 
 ## The recipes one thing short of known, the knowledge book's «почти известные»
 ## (decision 200): possible, not known, using up two things or more, all of them had
-## but one: recipe id -> the item never had. A recipe of one thing is left out, so the
+## but one: recipe id -> the item never had (Crafting.GROUP + the word of a group none of whose items was). A recipe of one thing is left out, so the
 ## book never shows what an item not yet found makes; so is one whose missing thing is
 ## made only by recipes not known (an iron bar before the bloomery), so it never looks
 ## more than a step ahead. A thing no recipe makes (found in the world) is a step.
@@ -101,7 +101,8 @@ func almost() -> Dictionary:
 			near[r.makes] = true
 	var out := {}
 	for r in Crafting.RECIPES:
-		if _known.has(r.id) or r.needs.size() < 2 or not Crafting.possible(r):
+		var any: Dictionary = r.get("any", {})
+		if _known.has(r.id) or r.needs.size() + any.size() < 2 or not Crafting.possible(r):
 			continue
 		var missing := ""
 		var short := 0
@@ -109,7 +110,16 @@ func almost() -> Dictionary:
 			if not seen.has(id):
 				short += 1
 				missing = id
-		if short == 1 and (near.has(missing) or not made.has(missing)):
+		# A group none of whose items was seen is one thing missing (Crafting.GROUP + its word): a step when
+		# some item of it is near or made by no recipe.
+		var step := true
+		for g: String in any:
+			var items := Items.in_group(g)
+			if not items.any(func(id: String) -> bool: return seen.has(id)):
+				short += 1
+				missing = Crafting.GROUP + g
+				step = items.any(func(id: String) -> bool: return near.has(id) or not made.has(id))
+		if short == 1 and (step if missing.begins_with(Crafting.GROUP) else near.has(missing) or not made.has(missing)):
 			out[r.id] = missing
 	return out
 

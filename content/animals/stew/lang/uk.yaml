@@ -12,10 +12,4 @@
 
 # content/animals/stew/data/recipes.yaml
 "[animals.recipes.meat_stew]": "М'ясна юшка"
-"[animals.recipes.fish_soup_from_roach]": "Юшка з риби"
-"[animals.recipes.fish_soup_from_pike]": "Юшка з риби"
-"[animals.recipes.fish_soup_from_salmon]": "Юшка з риби"
-"[animals.recipes.fish_soup_from_cod]": "Юшка з риби"
-"[animals.recipes.fish_soup_from_parrotfish]": "Юшка з риби"
-"[animals.recipes.fish_soup_from_catfish]": "Юшка з риби"
-"[animals.recipes.fish_soup_from_perch]": "Юшка з риби"
+"[animals.recipes.fish_soup]": "Юшка з риби"

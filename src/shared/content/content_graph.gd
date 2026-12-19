@@ -104,7 +104,8 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 ## the action whose rule of the hands a tool had must keep, "" for none, "step": 1 for a
 ## recipe's product or by-product}.
 ## Keys: "kind/id" for a record in the world or had (`items/` in the bag), "placed/<item>"
-## for a thing standing in the world, "tool/<kind>" for a tool of that kind in the bag.
+## for a thing standing in the world, "tool/<kind>" for a tool of that kind in the bag, "group/<word>"
+## for any item of a group (an item's `groups`, a recipe's `any`: Crafting.GROUP).
 var ways: Array = []
 ## Key -> the ways that give it (see ways), reached or not.
 var sources := {}
@@ -207,6 +208,8 @@ func _make_ways() -> void:
 			records["placed/" + id] = item
 		if item.tool != "none":
 			_way("tool/" + item.tool, "is", "items/" + id)
+		for g: String in item.groups:
+			_way(Crafting.GROUP + g, "is", "items/" + id)
 	for r: Dictionary in Crafting.RECIPES:
 		var needs := []
 		for id: String in r.needs.keys():
@@ -216,6 +219,8 @@ func _make_ways() -> void:
 			needs.append("placed/" + r.at)
 		for kind: String in r.tools:
 			needs.append("tool/" + kind)
+		for g: String in r.any:
+			needs.append(Crafting.GROUP + g)
 		_way("recipes/" + r.id, "craft", "", needs)
 	# A tree stands on cells of the trunk and crown roles (Trees.check).
 	var trees_stand := Mat.LOG >= 0 and Mat.LEAVES >= 0
@@ -702,6 +707,16 @@ func _twins() -> void:
 				by[k].map(func(id: String) -> String: return "items/" + id))
 
 
+## What recipe `r` uses up: item id -> how many, its `needs` and each item of a group of its `any` (any one
+## of them may be all it takes).
+static func _inputs(r: Dictionary) -> Dictionary:
+	var out: Dictionary = r.needs.duplicate()
+	for g: String in r.any:
+		for id: String in Items.in_group(g):
+			out[id] = maxi(int(out.get(id, 0)), int(r.any[g]))
+	return out
+
+
 ## Loops of recipes that give back more of an item than went in (an endless source): the
 ## best yield of a path of recipes from each item to each other, by how many come out of
 ## one going in (a by-product by its share), and an item whose yield back to itself is
@@ -709,7 +724,7 @@ func _twins() -> void:
 func _loops() -> void:
 	var ids := []
 	for r: Dictionary in Crafting.RECIPES:
-		for id: String in r.needs.keys() + _products(r).keys():
+		for id: String in _inputs(r).keys() + _products(r).keys():
 			if not ids.has(id):
 				ids.append(id)
 	var n := ids.size()
@@ -720,9 +735,10 @@ func _loops() -> void:
 		var out := _products(r)
 		for made: String in out:
 			var j := ids.find(made)
-			for id: String in r.needs:
+			var takes := _inputs(r)
+			for id: String in takes:
 				var i := ids.find(id)
-				gain[i * n + j] = maxf(gain[i * n + j], out[made] / r.needs[id])
+				gain[i * n + j] = maxf(gain[i * n + j], out[made] / takes[id])
 	# Not through a loop at the item gone through (m), which would multiply its own yield.
 	for m in n:
 		for i in n:

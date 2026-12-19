@@ -6,12 +6,4 @@
 
 # content/plants/marinade/data/recipes.yaml
 "[plants.recipes.salted_meat_from_raw_meat]": "Meat in vinegar"
-"[plants.recipes.salted_fish_from_roach]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_pike]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_salmon]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_cod]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_parrotfish]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_catfish]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_burbot]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_tench]": "Fish in vinegar"
-"[plants.recipes.salted_fish_from_perch]": "Fish in vinegar"
+"[plants.recipes.salted_fish_from_vinegar]": "Fish in vinegar"

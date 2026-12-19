@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Affumicatoio"
 "[animals.recipes.smoked_meat]": "Carne affumicata"
-"[animals.recipes.smoked_fish_from_roach]": "Pesce affumicato"
-"[animals.recipes.smoked_fish_from_pike]": "Pesce affumicato"
-"[animals.recipes.smoked_fish_from_salmon]": "Pesce affumicato"
-"[animals.recipes.smoked_fish_from_cod]": "Pesce affumicato"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Pesce affumicato"
-"[animals.recipes.smoked_fish_from_catfish]": "Pesce affumicato"
-"[animals.recipes.smoked_fish_from_perch]": "Pesce affumicato"
+"[animals.recipes.smoked_fish]": "Pesce affumicato"

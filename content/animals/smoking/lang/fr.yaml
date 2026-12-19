@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Fumoir"
 "[animals.recipes.smoked_meat]": "Viande fumée"
-"[animals.recipes.smoked_fish_from_roach]": "Poisson fumé"
-"[animals.recipes.smoked_fish_from_pike]": "Poisson fumé"
-"[animals.recipes.smoked_fish_from_salmon]": "Poisson fumé"
-"[animals.recipes.smoked_fish_from_cod]": "Poisson fumé"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Poisson fumé"
-"[animals.recipes.smoked_fish_from_catfish]": "Poisson fumé"
-"[animals.recipes.smoked_fish_from_perch]": "Poisson fumé"
+"[animals.recipes.smoked_fish]": "Poisson fumé"

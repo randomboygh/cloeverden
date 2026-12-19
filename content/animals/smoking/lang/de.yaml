@@ -15,10 +15,4 @@
 # content/animals/smoking/data/recipes.yaml
 "[animals.recipes.smokehouse]": "Räucherhaus"
 "[animals.recipes.smoked_meat]": "Räucherfleisch"
-"[animals.recipes.smoked_fish_from_roach]": "Räucherfisch"
-"[animals.recipes.smoked_fish_from_pike]": "Räucherfisch"
-"[animals.recipes.smoked_fish_from_salmon]": "Räucherfisch"
-"[animals.recipes.smoked_fish_from_cod]": "Räucherfisch"
-"[animals.recipes.smoked_fish_from_parrotfish]": "Räucherfisch"
-"[animals.recipes.smoked_fish_from_catfish]": "Räucherfisch"
-"[animals.recipes.smoked_fish_from_perch]": "Räucherfisch"
+"[animals.recipes.smoked_fish]": "Räucherfisch"

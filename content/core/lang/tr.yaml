@@ -169,6 +169,15 @@
 # content/tools/watering_can/data/items.yaml
 "[tool.can]": "dolu sulama kabı"
 
+# content/animals/fish/data/items.yaml
+"[group.fish]": "Balık (herhangi)"
+
+# content/plants/blueberry/data/items.yaml
+"[group.berries]": "Meyveler (herhangi)"
+
+# content/plants/mushrooms/data/items.yaml
+"[group.mushrooms]": "Mantarlar (herhangi)"
+
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nSol tık al, taşımak için sürükle, döndürmek için çift tık"
 "[lmb_take]": "%s\nSol tık al"

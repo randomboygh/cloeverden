@@ -498,7 +498,7 @@ func _diagram() -> Array:
 			var title := _title(key).replace("\"", "#quot;")
 			var item := Items.get_item(key.substr(6)) if key.begins_with("items/") else {}
 			var shape := "[\"%s\"]"
-			if key.begins_with("tool/"):
+			if key.begins_with("tool/") or key.begins_with(Crafting.GROUP):
 				shape = "{{\"%s\"}}"
 			elif not item.is_empty() and item.prop != "none":
 				shape = "[[\"%s\"]]"
@@ -511,6 +511,8 @@ func _diagram() -> Array:
 		for made: String in _made_by(r):
 			for id: String in r.needs:
 				out.append("  %s --> %s" % [node.call("items/" + id), node.call("items/" + made)])
+			for g: String in r.any:
+				out.append("  %s --> %s" % [node.call(Crafting.GROUP + g), node.call("items/" + made)])
 		var kept := ["items/" + r.at] if r.at != "" else []
 		kept += r.tools.map(func(kind: String) -> String: return "tool/" + kind)
 		for k: String in kept:
@@ -632,6 +634,8 @@ func _title(key: String) -> String:
 		return _title("items/" + id)
 	if kind == "tool":
 		return "%s (any)" % Items.tool_title(id)
+	if kind + "/" == Crafting.GROUP:
+		return Lang.t(Items.group_title(id))
 	return graph.records.get(key, {}).get("title", id)
 
 
@@ -698,18 +702,20 @@ func _recipes() -> String:
 			if int(r.level) > 0:
 				var sk := Skills.of_role(Crafting.skill_role(r))
 				opens = "%s %d" % [Lang.t(sk.title) if not sk.is_empty() else Crafting.skill_role(r), r.level]
-			out.append("| %s | %s | %s | %s | %s | %d s | %s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs),
+			out.append("| %s | %s | %s | %s | %s | %d s | %s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs, r.any),
 				_station(r.at), (", ".join(tools) + (" (wear %d)" % r.wear if r.wear > 0 else "")) if not tools.is_empty() else "—",
 				roundi(r.time), opens, str(graph.reached[key] + 1) if graph.reached.has(key) else "never made", _era(key),
 				", ".join(others.map(func(o: Dictionary) -> String: return _named("recipes/" + o.id))) if not others.is_empty() else "—"])
 	return "\n".join(out) + "\n"
 
 
-## "Log ×1, Branch ×2" for a mapping of item ids to how many, "—" for none.
-func _amounts(amounts: Dictionary) -> String:
+## "Log ×1, Branch ×2" for a mapping of item ids to how many (and of groups, `groups`), "—" for none.
+func _amounts(amounts: Dictionary, groups := {}) -> String:
 	var parts := []
 	for id: String in amounts:
 		parts.append("%s ×%d" % [_title("items/" + id), amounts[id]])
+	for g: String in groups:
+		parts.append("%s ×%d" % [_title(Crafting.GROUP + g), groups[g]])
 	return ", ".join(parts) if not parts.is_empty() else "—"
 
 

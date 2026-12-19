@@ -154,6 +154,9 @@ const SCHEMAS := {
 		# The tool's class: the engine knows the work in the world of Tools.WORLD_KINDS; any
 		# other works there as bare hands and is asked for by recipes.
 		"tool": {"type": "word", "default": "none"},
+		# The groups of food or material it is one of (fish, berries, mushrooms): a recipe that asks for
+		# any of a group (its `any`) takes it (Items.GROUPS); the group's name is the phrase `[group.<word>]`.
+		"groups": {"type": "list", "of": "word", "default": []},
 		"power": {"type": "int", "min": 0, "default": 0},
 		"area": {"type": "int", "min": 1, "default": 1},
 		"mows": {"type": "enum", "values": ["none", "tall", "all"], "default": "none"},
@@ -1006,7 +1009,11 @@ const SCHEMAS := {
 			"count": {"type": "int", "min": 1, "default": 1},
 			"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		}},
-		"needs": {"type": "amounts", "of": "ref:items", "rel": "consumes"},
+		# Used up when the work is queued; with `any` at least one of the two (Crafting.check).
+		"needs": {"type": "amounts", "of": "ref:items", "default": {}, "rel": "consumes"},
+		# Used up as `needs` is, but of any items of a group (an item's `groups`): {fish: 2} takes two fish of
+		# any kind, mixed too (Crafting.take); one recipe for all instead of one for each kind.
+		"any": {"type": "amounts", "of": "word", "default": {}},
 		# A vessel of water made from vessels of water (Items.holds: sea water boiled into
 		# fresh) holds what they held less this share, boiled off (Crafting.water_out).
 		"boils_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},

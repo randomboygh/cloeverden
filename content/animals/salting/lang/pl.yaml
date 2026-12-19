@@ -12,10 +12,4 @@
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Peklowane mięso"
-"[animals.recipes.salted_fish_from_roach]": "Solona ryba"
-"[animals.recipes.salted_fish_from_pike]": "Solona ryba"
-"[animals.recipes.salted_fish_from_salmon]": "Solona ryba"
-"[animals.recipes.salted_fish_from_cod]": "Solona ryba"
-"[animals.recipes.salted_fish_from_parrotfish]": "Solona ryba"
-"[animals.recipes.salted_fish_from_catfish]": "Solona ryba"
-"[animals.recipes.salted_fish_from_perch]": "Solona ryba"
+"[animals.recipes.salted_fish]": "Solona ryba"
