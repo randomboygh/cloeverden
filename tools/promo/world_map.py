@@ -84,8 +84,21 @@ def main(date: str, frames: str) -> None:
     lag = m.get("lag", 0.1)
     # Close: a land pixel a screen pixel. Far: the whole land's height on the screen, centred on the way.
     near_w, far_w = weekly.W, weekly.W * far / step
-    whole = (side / 2, side / 2)
     cam = pts[0]
+    # The list over the map: a line a place, in two columns, each coming in as the way reaches its dot.
+    names = [s.get("place", s["title"]) for s in cfg["scenes"] if s["shot"] != m["shot"]]
+    if "home" in m:
+        names = [m.get("home_name", "Home")] + names
+    rows = (len(names) + 1) // 2
+    marks = [0.0]
+    for leg in legs:
+        marks.append(marks[-1] + leg)
+    tags = [promo.text_layer(f"{nm} {d / 2000:.1f} km", m.get("list_scale", 3), ROUTE)
+            for nm, d in zip(names, [0.0] + walked if "home" in m else walked)]
+    list_top, list_gap = int(weekly.H * m.get("list_y", 0.04)), m.get("list_gap", 8)
+    tag_h = max(t.height for t in tags) + list_gap
+    came = [None] * len(pts)
+    shade_top = None
     for f in range(n):
         t = f / fps
         k = smooth((t - draw0) / (draw1 - draw0))
@@ -108,6 +121,8 @@ def main(date: str, frames: str) -> None:
         o = smooth((t - out0) / (out1 - out0))
         w = near_w + (far_w - near_w) * o
         h = w * weekly.H / weekly.W
+        # Drawn back, the way stands at `way_y` of the height, under the list.
+        whole = (side / 2, side / 2 - (m.get("way_y", 0.5) - 0.5) * h)
         c = (cam[0] + (whole[0] - cam[0]) * o, cam[1] + (whole[1] - cam[1]) * o)
         if o == 0.0:
             # Close up the land's pixels stay whole: the camera on whole pixels.
@@ -134,7 +149,29 @@ def main(date: str, frames: str) -> None:
             d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255) if i == 0 else ROUTE)
             if i < len(legs):
                 gone += legs[i]
-        img.save(os.path.join(frames, f"{m['shot']}-b{f + 1:03d}.png"))
+        img = img.convert("RGBA")
+        if shade_top is None:
+            # A dusk over the top of the map that the list reads against: dark at the top, gone under the list.
+            bottom = list_top + rows * tag_h + 60
+            shade_top = Image.new("RGBA", (weekly.W, bottom), (12, 10, 18, 0))
+            for y in range(bottom):
+                ImageDraw.Draw(shade_top).line([(0, y), (weekly.W, y)], fill=(12, 10, 18, int(130 * (1 - y / bottom))))
+        img.alpha_composite(shade_top)
+        for i, tag in enumerate(tags):
+            if came[i] is None and marks[i] <= reach + 1e-6 and (i == 0 or reach > 0.0):
+                came[i] = t
+            if came[i] is None:
+                continue
+            # Fades in over 0.4 s, rising 12 px into its place.
+            a = smooth((t - came[i]) / 0.4)
+            col, row = divmod(i, rows)
+            x = weekly.W * (0.04 + 0.5 * col)
+            y = list_top + row * tag_h + (1.0 - a) * 12
+            if a < 1.0:
+                tag = tag.copy()
+                tag.putalpha(tag.getchannel("A").point(lambda v, a=a: int(v * a)))
+            img.alpha_composite(tag, (int(x), int(y)))
+        img.convert("RGB").save(os.path.join(frames, f"{m['shot']}-b{f + 1:03d}.png"))
 
 
 def smooth(t: float) -> float:
