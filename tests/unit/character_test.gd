@@ -20,6 +20,7 @@ func run() -> void:
 	_test_spoil()
 	_test_vitals()
 	_test_warmth()
+	_test_crown_rain()
 	_test_thirst()
 	_test_good_food()
 	_test_sleep()
@@ -177,6 +178,28 @@ func _test_tarred_cloak() -> void:
 		wet[worn] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * 0.15),
 		"a downpour wets through the tarred cloak 0.15 as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## A tree crown overhead weakens the rain: the same downpour wets the body under leaves
+## CROWN_RAIN as fast as in the open.
+func _test_crown_rain() -> void:
+	var wet := {}
+	for crown: bool in [false, true]:
+		var ch := Survivor.new()
+		ch.world = WorldData.new(8, Vector2i(16, 16))
+		ch.clock = Clock.new()
+		for i in ch.clock.WEATHERS.size():
+			if ch.clock.WEATHERS[i].id == "downpour":
+				ch.clock.set_weather(i)
+		ch.body = Body.new()
+		ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+		if crown:
+			ch.world.set_cell(4, 6, 5, Mat.LEAVES)
+		_check(ch.world.crown_over(4, 1, 5) == crown, "crown_over sees the leaves (%s)" % crown)
+		ch._warm(ch.at, 0.01)
+		wet[crown] = ch.vitals.wet
+	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * Survivor.CROWN_RAIN),
+		"under a crown rain wets CROWN_RAIN as fast (%.3f, %.3f)" % [wet[false], wet[true]])
 
 
 ## A straw hat worn shades the body from the sun (Items `sun_guard`, Warmth.sun_shade): in
