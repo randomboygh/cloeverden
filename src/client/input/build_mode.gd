@@ -92,7 +92,7 @@ func update(delta: float) -> void:
 			return
 		if not _has_blocks():
 			auto = false
-			game.character.nag("no_block", "[no_blocks_in_the_bag]")
+			game.character.nag("no_block", "[no_blocks_in_the_bag_or_chests]")
 			changed.emit()
 			return
 	game.controls.build_step()

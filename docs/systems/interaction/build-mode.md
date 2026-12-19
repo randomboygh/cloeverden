@@ -159,4 +159,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   built and of the bag, 2026-11-26); the palette puts those items first, the most needed first, also the ones the bag has none
   of (dimmed, ×0; a tap says they are not in the bag), with the need in the cell's top left (`HotbarSlot.tag`,
   `tag_color`: always pale as the bag's count, 2026-11-26; a shortage, `short_of`, tints the ghosts red; blocks are never short when building is free)
-  and the need and the bag's count in the tip.
+  and the need and the bag's count in the tip. A block (a fence, a road: `Plans.drawn_with`) counts the chests
+  near too (`BuildMode.have`: `game.workshop.stock()`, as the server builds from them, decision 219, 2026-12-19):
+  the cell's number, `_have` (looked at each `CHECK_TIME`, since a chest changes without the bag), `short_of`, the
+  auto build's `_has_blocks` and the tip; the cell stays dimmed while the bag has none (the hand holds only the bag's:
+  a tap says the block is in a chest near, take some to draw).

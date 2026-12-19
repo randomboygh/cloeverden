@@ -11,6 +11,7 @@ const PLANKS := "materials:planks"
 func run() -> void:
 	_test_shapes()
 	_test_build()
+	_test_build_from_chests()
 	_test_forms()
 	_test_flights()
 	_test_bands()
@@ -293,6 +294,59 @@ func _test_bands() -> void:
 	copy.from_list([[Vector3i(1, 1, 1), PLANKS, notch | west]])
 	_check(w.form_at(3, 2, 3) == notch | east and copy.forms.get(Vector3i(1, 1, 1)) == notch | west,
 		"a notch is kept by the world and by a saved blueprint")
+
+
+## The blueprint's blocks come from the bag first, then from the chests near that the builder
+## may open (Plans.stock_of, as crafting: the user's pick, 2026-12-19, decision 219): the
+## nearest chest first; a chest beyond Stock.REACH or in someone's claim gives nothing.
+func _test_build_from_chests() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.territory = ChestsKept.new()
+	var plans := Plans.new()
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Builder.new()
+	who.placed = placed
+	who.position = Vector3(20.5, 1.0, 20.5) * WorldData.CELL
+	var near := placed.put("tools:chest", Vector3i(22, 1, 20))
+	var nearer := placed.put("tools:chest", Vector3i(20, 1, 21))
+	var far := placed.put("tools:chest", Vector3i(20, 1, 40))
+	var kept := placed.put("tools:chest", Vector3i(30, 1, 20))
+	near.items.add(PLANKS, 5)
+	nearer.items.add(PLANKS, 1)
+	far.items.add(PLANKS, 5)
+	kept.items.add(PLANKS, 5)
+	who.item = PLANKS
+	who.inventory.add(PLANKS, 1)
+	_check(plans.draw(actions, who, "line", Vector3i(18, 1, 18), Vector3i(18, 1, 21), 1) == 4, "a wall of four is drawn")
+	_check(Plans.stock_of(who).chests.size() == 2 and Plans.stock_of(who).count(PLANKS) == 7,
+		"the chests near count, not the one far away nor the one in someone's claim")
+	var built := 0
+	for i in 6:
+		if plans.build(actions, who).has("placed"):
+			built += 1
+	_check(built == 4 and plans.cells.is_empty() and who.inventory.count(PLANKS) == 0
+		and nearer.items.count(PLANKS) == 0 and near.items.count(PLANKS) == 3
+		and far.items.count(PLANKS) == 5 and kept.items.count(PLANKS) == 5,
+		"the bag is spent first, then the nearest chest, then the next: %d built" % built)
+	who.inventory.add(PLANKS, 1)
+	_check(plans.draw(actions, who, "line", Vector3i(16, 1, 17), Vector3i(16, 1, 21), 1) == 5, "a wall of five is drawn")
+	for i in 8:
+		plans.build(actions, who)
+	_check(plans.cells.size() == 1 and near.items.count(PLANKS) == 0
+		and who.said.any(func(s: String) -> bool: return s.contains("chests near")),
+		"what the bag and the chests near lack waits, and the player is told so")
+	who.position = Vector3(20.5, 1.0, 38.5) * WorldData.CELL
+	_check(Plans.stock_of(who).chests == [far.items], "the chests near the builder where they stand now")
+	var bare := Who.new()
+	bare.inventory.add(PLANKS, 2)
+	_check(Plans.stock_of(bare).chests.is_empty() and Plans.stock_of(bare).count(PLANKS) == 2,
+		"one with no placed things builds from the bag alone")
 
 
 ## Slopes and stairs (WorldData.forms): drawn as a form of the ghost, built so, saved
@@ -984,3 +1038,12 @@ func _test_undo() -> void:
 	var steps := h.redos.size()
 	_check(h.redo(actions, who) == -1 and h.redos.size() == steps and who.said.any(func(s: String) -> bool: return s.contains("closer")),
 		"a step far off is not done; it waits, and the player is told")
+
+
+## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
+class ChestsKept:
+	func claim_at(c: Vector3i) -> Dictionary:
+		return {"by": 9} if c.x >= 30 else {}
+
+	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
+		return claim.is_empty() or action != "chests"

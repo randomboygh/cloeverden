@@ -185,8 +185,11 @@ func enter(id: String) -> void:
 ## Item `id` of the palette into the hand in use.
 func choose(id: String) -> void:
 	if game.character.count(id) <= 0:
-		# Shown only for what the blueprint needs: there is none to take in hand.
-		game.character.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(id)]))
+		# Shown only for what the blueprint needs: there is none to take in hand (the blocks
+		# of a chest near build the blueprint, but the hand takes only the bag's).
+		var near: bool = Plans.drawn_with(id) and game.workshop.stock().count(id) > 0
+		game.character.nag("no_block", Lang.line("[in_a_chest_near_not_in_the_bag]" if near else "[not_in_the_bag]",
+			[Items.title(id)]))
 		return
 	game.controls.put_in_hand(id, -1, false)
 	changed.emit()

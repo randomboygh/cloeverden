@@ -2,7 +2,12 @@ extends RefCounted
 ## What a character crafts from (Workshop.stock): its bag and the chests it may open
 ## near (Placed.chests_near), read and spent as one bag. Materials are counted in all of
 ## them and taken from the bag first, then from the chests, nearest first; tools are
-## only the bag's (`slots`: they wear in the hand that holds them, Tools.held_of).
+## only the bag's (`slots`: they wear in the hand that holds them, Tools.held_of). The build
+## mode builds its blueprint's blocks from one too (Plans.stock_of).
+
+## How far from the character the chests it takes from may stand, in world units: as far
+## as one opens (WorldActions.within_hand: HAND_REACH 5 and REACH_SLACK 1.5).
+const REACH := 6.5
 
 ## The character's bag (Inventory).
 var bag

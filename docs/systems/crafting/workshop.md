@@ -15,8 +15,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`),
   `time_of(r)` and `blow_of(r)` (a job at a lit station near with bellows beside it, the item's `blows`, goes
   `blow_pace` times faster: `Placed.blow_pace`, `Placed.blower_of` within `BLOW_REACH`); the signals `changed`, `made`.
-- `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`): the bag and the chests near it
-  may open (`Placed.chests_near`: within `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
+- `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`) and builds the blueprint's blocks
+  from (`Plans.stock_of`): the bag and the chests near it
+  may open (`Placed.chests_near`: within `Stock.REACH` = `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
   with its «chests» right), nearest first, counted as one bag (`count`) and spent from the bag first, then the
   chests (`remove`); tools only from the bag (`slots`), what a cancel gives back goes into the bag. The
   workshop's `why_not`, `start`, `dye_why_not` and `waits_for` (what a job keeps) and the craft tab

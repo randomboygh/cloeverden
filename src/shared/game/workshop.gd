@@ -27,9 +27,8 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
 const REACH := 4.0
-## How far from the character a chest's things are crafted from, in world units: as far
-## as it opens (WorldActions.within_hand: HAND_REACH 5 and REACH_SLACK 1.5).
-const CHEST_REACH := 6.5
+## How far from the character a chest's things are crafted from, in world units (Stock.REACH).
+const CHEST_REACH := Stock.REACH
 
 signal changed
 ## Recipe `recipe` was made and what it makes put into the bag (or on the ground).

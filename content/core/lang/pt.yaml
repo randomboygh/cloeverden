@@ -237,7 +237,6 @@
 
 # src/client/input/build_mode.gd
 "[blueprint_built]": "Planta construída"
-"[no_blocks_in_the_bag]": "Sem blocos na bolsa para a planta"
 
 # src/client/input/build_need.gd
 "[no_blueprint_draw_one_on]": "Sem planta: desenhe-a no chão"
