@@ -591,6 +591,8 @@ func _settle(shot: Dictionary) -> void:
 		main.sky.ice_pin = shot.get("ice", -1.0)
 		# The morning's hoarfrost (Sky.hoarfrost), pinned.
 		main.sky.hoar_pin = shot.get("hoar", -1.0)
+		# The diamond dust of a hard frost (Sky.diamond_dust), pinned.
+		main.sky.dust_pin = shot.get("dust", -1.0)
 		# The puffballs that come up after rain (Clock.shrooms), on a soaked ground so they stay.
 		main.session.clock.shrooms = shot.get("shrooms", 0.0)
 		main.session.clock.soak = main.session.clock.SOAK_DAYS if main.session.clock.shrooms > 0.0 else 0.0

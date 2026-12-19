@@ -104,6 +104,13 @@ var _torn_tint := Vector3.ZERO
 var _torn_up := Vector2.ZERO
 var _torn_search := CrownSearch.new()
 var pollen: CPUParticles3D
+## Diamond dust: tiny ice crystals drifting in the sunny air of a hard frost (Sky.diamond_dust),
+## each twinkling on and off in a colour of its own (DUST_COLORS) as it turns in the sun.
+var diamond: CPUParticles3D
+const DUST_COLORS := [Color(1.0, 1.0, 1.0), Color(0.55, 0.85, 1.0), Color(1.0, 0.86, 0.45), Color(0.8, 0.65, 1.0)]
+## How many of its specks there are at most, and how long each drifts (seconds).
+const DUST_SPECKS := 260
+const DUST_LIFE := 8.0
 ## The petals falling off the blossoming crowns round the view in spring (the user's pick 28,
 ## 2026-12-05), and the petals lying under those crowns (a MultiMesh of upright pixels on the
 ## ground, shown in their own random order: as many as Effects.petals_lying says have fallen).
