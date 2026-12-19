@@ -120,7 +120,16 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   crust of ice grows over the puddles from their shallow rims in `PUDDLE_ICE_DAYS` and melts back above
   `PUDDLE_THAW` (by about noon after a clear spring night): `puddles.z`, drawn by `world.gdshader` as pale milky ice
   with white rime and cracks up to `PUDDLE_ICE_REACH` into the puddle; no splash (`puddle_at`) and no mirror on it;
-  `ice_pin` for shots (`puddles-ice`, `puddles-ice-thaw`); `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
+  `ice_pin` for shots (`puddles-ice`, `puddles-ice-thaw`); `hoarfrost` — the morning's hoarfrost (the global
+  `hoarfrost`, `Sky.hoarfrost_target`): after a clear night whose coldest at sunrise (the air now less the cooling
+  left, `Warmth.daily`) is below `HOAR_FREEZE`, it grows from `HOAR_EVENING` to sunrise and melts from `HOAR_MELT.x`
+  to `HOAR_MELT.y` of the sun's time (late morning); clouds (`HOAR_CLOUDS`) and anything falling keep it off, a change
+  eases over `HOAR_EASE_DAYS`; `hoar_pin` for shots (`hoarfrost`, `hoarfrost-half`, `hoarfrost-fences`). Drawn as
+  `HOAR_COLOR`: `grass.gdshader` drains and pales the plants toward `HOAR_TINT` and whitens each blade's top texel
+  (one more fetch of the plant texture, only while there is frost); `tree_volume.gdshader` the bushes' leaves with
+  nothing over them in the drawing; `leaves.gdshader` the rims of leaf bundles; `world.gdshader` the open edges of
+  tops, the courses of roof tiles (`relief_deep`), a wall's top texel under the open sky and the tops of things of
+  voxels (fences); none under a roof or by a fire; `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
   lamps (`fog_glow` in `common.gdshaderinc`, added by `veil`): the light's colour as bright as it burns now (dim by
   day), falling off smoothly to `FOG_GLOW_REACH` of its range, `FOG_GLOW` times the fog there; `FireShadows` writes
   the nearest lights (`light_spots`' third row, `fog_glows` of them) whenever there is a fog (`Sky.ground_fog`), none

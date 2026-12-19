@@ -291,6 +291,13 @@ void fragment() {
 			(evergreen ? under > 0.4 && UV.y < 0.5 && snowy < snow_amount * 1.1 : under > 0.5 && snowy < snow_amount * 1.2 - 0.1)) {
 		col = vec3(0.73, 0.76, 0.82);
 	}
+	// Hoarfrost on a clear frosty morning (hoarfrost): the rims of the leaves facing up and aside
+	// and the bare twigs go white, leaf by leaf.
+	float hoar = fract(leaf * 5.1 + 0.4);
+	if (hoarfrost > 0.0 && !berry && under > -0.05
+			&& (branches ? edge && hoar < hoarfrost * 0.8 : ((off < -3.5 || off > 0.5) && hoar < hoarfrost * 0.7) || hoar < hoarfrost * 0.1)) {
+		col = HOAR_COLOR * (0.9 + 0.12 * fract(leaf * 11.3));
+	}
 	// A conifer's branches turned from the sun sink toward indigo, as SLYNYRD's dark
 	// branches do: the sides of a cone part into light and shade more than a crown's.
 	if (needle_branch) {

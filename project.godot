@@ -75,6 +75,10 @@ snow_sun={
 "type": "float",
 "value": 0.0
 }
+hoarfrost={
+"type": "float",
+"value": 0.0
+}
 wetness={
 "type": "float",
 "value": 0.0

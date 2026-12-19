@@ -103,6 +103,19 @@ const AFTER_RAIN_DAYS := 0.08
 const PUDDLE_FREEZE := -0.5
 const PUDDLE_THAW := 0.5
 const PUDDLE_ICE_DAYS := 0.06
+## Hoarfrost (the shader global `hoarfrost`, 0..1, hoarfrost_target): after a clear night whose
+## coldest, at sunrise, is below HOAR_FREEZE degrees (full HOAR_DEPTH degrees under it) a white
+## rim lies on the grass, the bushes, fences and the edges of roofs. It grows through the night
+## from HOAR_EVENING of the sun's time to sunrise and the morning sun takes it off from
+## HOAR_MELT.x to HOAR_MELT.y (by late morning, before noon). Clouds keep the night's warmth
+## in (none from HOAR_CLOUDS.y), rain, snow and hail wash it off; it follows a change of
+## weather over HOAR_EASE_DAYS.
+const HOAR_FREEZE := -0.5
+const HOAR_DEPTH := 3.0
+const HOAR_EVENING := 0.85
+const HOAR_MELT := Vector2(0.27, 0.45)
+const HOAR_CLOUDS := Vector2(0.3, 0.6)
+const HOAR_EASE_DAYS := 0.03
 
 ## Where the wind blows now and how hard (its length: about 0.3 calm, gusting, up to 3 and
 ## more in a storm), as the grass sways by it (the shader global `wind`).
@@ -222,6 +235,10 @@ var held := {}
 ## through (see PUDDLE_FREEZE); a value pinned >= 0 by `ice_pin` (shots, tests) wins.
 var puddle_ice := 0.0
 var ice_pin := -1.0
+## How thick the hoarfrost is round the player, 0 none .. 1 a white morning (see HOAR_FREEZE);
+## a value pinned >= 0 by `hoar_pin` (shots, tests) wins.
+var hoarfrost := 0.0
+var hoar_pin := -1.0
 ## The fog of the biome round the player (Biomes.mist: a swamp's), eased in as they walk
 ## into it, and the seconds to the next look at the biome underfoot.
 var mist := 0.0
@@ -462,6 +479,39 @@ func _freeze_puddles(delta: float) -> void:
 		puddle_ice = minf(1.0, puddle_ice + step)
 	elif air > PUDDLE_THAW:
 		puddle_ice = maxf(0.0, puddle_ice - step)
+
+
+## How thick the hoarfrost should be now by `clock`, with the air `air` round the player
+## (see HOAR_FREEZE): the coldest of this night is the air now less the cooling left to
+## sunrise (Warmth.daily).
+static func hoarfrost_target(clock, air: float) -> float:
+	if clock.rain + clock.snowing + clock.hail > 0.05:
+		return 0.0
+	var clouds := clampf(clock.clouds, 0.0, 1.0)
+	var swing := Warmth.DAY_SWING * lerpf(1.0, Warmth.CLOUDED_SWING, clouds)
+	var coldest: float = air + Warmth.daily(clock) - swing
+	var cold := clampf((HOAR_FREEZE - coldest) / HOAR_DEPTH, 0.0, 1.0)
+	var clear := 1.0 - smoothstep(HOAR_CLOUDS.x, HOAR_CLOUDS.y, clouds)
+	var s: float = clock.sun_time()
+	var when: float
+	if s >= HOAR_MELT.x and s < HOAR_EVENING:
+		when = 1.0 - smoothstep(HOAR_MELT.x, HOAR_MELT.y, s)
+	else:
+		when = smoothstep(0.0, 1.0, fposmod(s - HOAR_EVENING, 1.0) / fposmod(HOAR_MELT.x - HOAR_EVENING, 1.0))
+	return cold * clear * when
+
+
+## Eases the hoarfrost toward hoarfrost_target over `delta` seconds (at once when settled).
+func _grow_hoarfrost(delta: float) -> void:
+	if hoar_pin >= 0.0:
+		hoarfrost = hoar_pin
+		return
+	if game.player == null:
+		hoarfrost = 0.0
+		return
+	var clock = game.clock
+	var air: float = Warmth.air(game.world, clock, game.player.position)
+	hoarfrost = move_toward(hoarfrost, hoarfrost_target(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
 
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame. What moves on the screen (the clouds, the
@@ -1100,6 +1150,8 @@ func _slow_weather(delta: float) -> void:
 	_global(&"snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
 	_global(&"wetness", clock.wet)
 	_freeze_puddles(delta)
+	_grow_hoarfrost(delta)
+	_global(&"hoarfrost", hoarfrost)
 	_global(&"puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
 	_global(&"foliage_tint", foliage)
 	_global(&"grass_tint", grass)

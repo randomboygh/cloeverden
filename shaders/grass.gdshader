@@ -500,6 +500,19 @@ void fragment() {
 			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
 		}
 	}
+	// Hoarfrost on a clear frosty morning (hoarfrost): the plant goes pale and cold, and the
+	// top texel of each blade and leaf (one with nothing above it in the picture) white; none
+	// under a roof nor by a fire.
+	if (hoarfrost > 0.0 && sky > 0.5 && (kind < MUSHROOM || kind == CUSTOM || kind >= CARPET)) {
+		vec2 tx = floor(at);
+		float h = hash12(tx + root.xz * 37.0);
+		float frost = hoarfrost * (1.0 - warm_spot(root, custom.z));
+		bool tip = !lying && (tx.y < 0.5 || texture(plant_texture, (cell + tx + vec2(0.5, -0.5)) / vec2(8.0 * plant_count, 25.0)).a < 0.5);
+		col = mix(col, HOAR_COLOR * (0.55 + 0.45 * dot(col, vec3(0.6))), frost * 0.45);
+		if (tip && h < frost * 1.3) {
+			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * h), 0.9);
+		}
+	}
 	col *= 1.0 - 0.3 * sky * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));
 	// Blades bent by a gust catch the light, the more toward the tip (wind_wave).
 	col *= 1.0 + GUST_LIGHT * gust * (1.0 - 0.5 * UV.y);
