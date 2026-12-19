@@ -450,7 +450,10 @@ func _needs_of(r: Dictionary, out: Dictionary) -> void:
 		if out.has(id):
 			continue
 		out[id] = true
-		var sub := _recipe_for(id)
+		# A vessel filled at water (a full waterskin) is filled, not made (as _obtain_more
+		# does): a recipe that also makes it (snow melted into a waterskin, #1486) does not
+		# pull what needs it into the part of that recipe's needs.
+		var sub := {} if _vessel_of(id) != "" else _recipe_for(id)
 		if not sub.is_empty():
 			_needs_of(sub, out)
 
