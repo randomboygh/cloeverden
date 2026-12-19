@@ -7,9 +7,11 @@ every scene's spot drawn on it over the clip, a dot a scene. The spots are where
     python3 tools/promo/world_map.py <date> <frames dir>   the frames <shot>-bNNN.png of the json's `map` scene
 
 It also prints the way walked to each scene, for the scenes' badges. The json's `map`: `shot` (the scene that
-shows it), `seconds`, `step` (cells a map pixel; the land shown is as many times the picture), `home` [x, z] (where the
-way starts; the first scene's spot when left out), `world` (the map.gd settings, "relief=1,climate=1,..."), `draw` (the share of the clip the way takes
-to draw)."""
+shows it), `seconds`, `step` (cells a map pixel: close up a map pixel is a screen pixel), `far` (cells a screen
+pixel once the camera has drawn back to the whole way), `home` [x, z] (where the way starts; the first scene's spot when
+left out), `world` (the map.gd settings, "relief=1,climate=1,..."), `draw` [from, to] (the seconds the way is drawn over;
+the camera follows its end with `lag`, a share of the way a frame), `out` [from, to] (the seconds the camera draws back
+over)."""
 
 import json
 import math
@@ -53,59 +55,91 @@ def main(date: str, frames: str) -> None:
     for s, d in zip(shots, walked):
         # A cell is half a metre.
         print(f"{s}: {d / 2000:.1f} km")
-    # The map fills the screen: a square as tall as the picture, a pixel every `step` cells, its middle cut out.
-    step = m["step"]
-    side = weekly.H
-    cells = side * step
+    # The land: a square a pixel every `step` cells, as tall as the whole way's view (`far`: cells a screen pixel
+    # when the camera has drawn back), centred on the way.
+    step, far = m["step"], m["far"]
     xs, zs = [p[0] for p in way], [p[1] for p in way]
     cx, cz = int((min(xs) + max(xs)) / 2), int((min(zs) + max(zs)) / 2)
+    side = weekly.H * far // step
     png = os.path.join(frames, "world-map-land.png")
     if not os.path.exists(png):
-        subprocess.run(["timeout", "1800", os.environ.get("GODOT", "godot"), "--headless", "--path", promo.ROOT,
-                        "--script", "res://tools/map.gd", "--", png, str(cells), str(step), str(m.get("seed", 20261018)),
-                        f"{cx},{cz}", m["world"], "shade"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["timeout", "3600", os.environ.get("GODOT", "godot"), "--headless", "--path", promo.ROOT,
+                        "--script", "res://tools/map.gd", "--", png, str(side * step), str(step),
+                        str(m.get("seed", 20261018)), f"{cx},{cz}", m["world"], "shade"], check=True,
+                        stdout=subprocess.DEVNULL)
     land = Image.open(png).convert("RGB")
-    left = (side - weekly.W) // 2
-    land = land.crop((left, 0, left + weekly.W, side))
+    side = land.width
 
-    def px(p):
-        return (p[0] - cx) / step + side / 2 - left, (p[1] - cz) / step + side / 2
+    def at(p):
+        """A cell on the land picture."""
+        return (p[0] - cx) / step + side / 2, (p[1] - cz) / step + side / 2
 
-    pts = [px(p) for p in way]
+    pts = [at(p) for p in way]
     legs = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
     length = sum(legs)
-    n = int(round(m["seconds"] * cfg["fps"])) + 6
-    base = land
+    fps = cfg["fps"]
+    n = int(round(m["seconds"] * fps)) + 6
+    draw0, draw1 = m.get("draw", [0.3, 6.0])
+    out0, out1 = m.get("out", [5.0, 7.5])
+    lag = m.get("lag", 0.1)
+    # Close: a land pixel a screen pixel. Far: the whole land's height on the screen, centred on the way.
+    near_w, far_w = weekly.W, weekly.W * far / step
+    whole = (side / 2, side / 2)
+    cam = pts[0]
     for f in range(n):
-        # The way drawn from 0.3 s on, easing in and out (smoothstep), done at `draw` of the clip.
-        t = min(1.0, max(0.0, (f / cfg["fps"] - 0.3) / (m["seconds"] * m.get("draw", 0.6) - 0.3)))
-        k = t * t * (3 - 2 * t)
-        img = base.copy()
-        d = ImageDraw.Draw(img)
+        t = f / fps
+        k = smooth((t - draw0) / (draw1 - draw0))
         reach = k * length
-        line, gone = [pts[0]], 0.0
+        line, gone, head = [pts[0]], 0.0, pts[0]
         for i, leg in enumerate(legs):
             if gone + leg <= reach:
                 line.append(pts[i + 1])
                 gone += leg
+                head = pts[i + 1]
             else:
-                t = (reach - gone) / leg if leg else 0.0
+                u = (reach - gone) / leg if leg else 0.0
                 a, b = pts[i], pts[i + 1]
-                line.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+                head = (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+                line.append(head)
                 break
-        if len(line) > 1:
-            d.line(line, fill=EDGE, width=12, joint="curve")
-            d.line(line, fill=ROUTE, width=6, joint="curve")
+        # The camera follows the line's end with a lag (eased toward it a share `lag` of the way a frame),
+        # then draws back to the whole way.
+        cam = (cam[0] + (head[0] - cam[0]) * lag, cam[1] + (head[1] - cam[1]) * lag)
+        o = smooth((t - out0) / (out1 - out0))
+        w = near_w + (far_w - near_w) * o
+        h = w * weekly.H / weekly.W
+        c = (cam[0] + (whole[0] - cam[0]) * o, cam[1] + (whole[1] - cam[1]) * o)
+        if o == 0.0:
+            # Close up the land's pixels stay whole: the camera on whole pixels.
+            c = (round(c[0]), round(c[1]))
+        box = (c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2)
+        img = land.transform((weekly.W, weekly.H), Image.EXTENT, box, Image.BILINEAR)
+        d = ImageDraw.Draw(img)
+        s = weekly.W / w
+
+        def scr(q):
+            return (q[0] - box[0]) * s, (q[1] - box[1]) * s
+
+        sl = [scr(q) for q in line]
+        if len(sl) > 1:
+            d.line(sl, fill=EDGE, width=12, joint="curve")
+            d.line(sl, fill=ROUTE, width=6, joint="curve")
         gone = 0.0
-        for i, p in enumerate(pts):
+        for i, q in enumerate(pts):
             if i and gone > reach + 1e-6:
                 break
+            x, y = scr(q)
             r = 9 if i == 0 else 6
-            d.ellipse((p[0] - r - 2, p[1] - r - 2, p[0] + r + 2, p[1] + r + 2), fill=EDGE)
-            d.ellipse((p[0] - r, p[1] - r, p[0] + r, p[1] + r), fill=(255, 255, 255) if i == 0 else ROUTE)
+            d.ellipse((x - r - 2, y - r - 2, x + r + 2, y + r + 2), fill=EDGE)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255) if i == 0 else ROUTE)
             if i < len(legs):
                 gone += legs[i]
         img.save(os.path.join(frames, f"{m['shot']}-b{f + 1:03d}.png"))
+
+
+def smooth(t: float) -> float:
+    t = min(1.0, max(0.0, t))
+    return t * t * (3 - 2 * t)
 
 
 if __name__ == "__main__":
