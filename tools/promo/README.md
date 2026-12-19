@@ -112,6 +112,9 @@ Shot keys the weekly shots added:
 | `stock` [[item, count], ...] | things put in the bag (the materials a blueprint takes) |
 | `trodden` [half, sway, south] | the trodden path's third number: how many cells south of the player it runs (2; 0 under their feet) |
 | `put` [..., {"moths": true}] | a fire on the nearest spot whose fire draws moths (one fire in three does) |
+| `home` [w, h] | a log home of that size with a tiled roof and windows, nothing inside, the player in it five cells from its south wall (the layers' «Срез за спиной» thins the roof over the room's back); `put` things stand on its floor |
+| `put` [..., {"text": "made"}] | a canvas or a rug with the picture it is made with (Picture.made) |
+| `redye` [[frame, dx, dz, dye], ...] | the thing set down nearest that many cells off the player dyed at that frame as a vat near dyes it (Placed.dye) |
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
 | `garden` {fence, wicket, open, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
