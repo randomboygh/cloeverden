@@ -125,41 +125,52 @@ func _entrances(lay: Dictionary) -> void:
 
 
 ## Swamps 1: a pool or a mire on a swamp's ground above the sea's level (a column the row
-## marked POOL_SPOT) sinks into it, its water at the ground's level, only where the eight
-## columns round it are dry and lie at that level or a level over it (as the rows laid them
-## out, before any of these pools): its shore is level ground or a bank a body climbs out
-## onto, never lower ground the water would stand over. A column refused, or on the window's
-## edge, stays dry muddy ground. Each column is judged by the rows' layout alone,
-## so the chunk's columns hold the same pools in every window.
+## laid out as one, marked POOL_SPOT: its water at the ground's level) stays only where the
+## eight columns round it are dry and lie at that level or a level over it (as the rows laid
+## them out, a POOL_SPOT column at its water's level): its shore is level ground or a bank a
+## body climbs out onto, never lower ground the water would stand over. A column refused, or
+## on the window's edge, is dry muddy ground at that level. Each column is judged by the rows'
+## layout alone, so the chunk's columns hold the same pools in every window. It runs before
+## the other window passes, which see only the pools kept.
 func _swamp_pools(lay: Dictionary) -> void:
 	var flags: PackedByteArray = lay.flags
 	var heights: PackedInt32Array = lay.heights
 	var water: PackedInt32Array = lay.water
-	var pools: PackedByteArray = lay.grids[11]
 	var w: int = lay.w
 	var h: int = lay.h
-	var deep_t := _byte(0.12) + 20
-	var was := heights.duplicate()
-	var dry := water.duplicate()
+	var count := w * h
+	# The rows' ground: a POOL_SPOT column's at its water's level, and dry.
+	var ground := heights.duplicate()
+	var wet := PackedByteArray()
+	wet.resize(count)
+	var any := false
+	for j in count:
+		if flags[j] & POOL_SPOT:
+			ground[j] = water[j]
+			any = true
+		elif water[j] >= 0:
+			wet[j] = 1
+	if not any:
+		return
 	for lz in h:
 		for lx in w:
 			var j := lz * w + lx
 			if flags[j] & POOL_SPOT == 0:
 				continue
-			var level := was[j]
-			var flat := lz > 0 and lz < h - 1 and lx > 0 and lx < w - 1
-			if flat:
+			var level := ground[j]
+			var keep := lz > 0 and lz < h - 1 and lx > 0 and lx < w - 1
+			if keep:
 				for dz in range(-1, 2):
 					var base := j + dz * w
 					for dx in range(-1, 2):
-						var up := was[base + dx] - level
-						if up < 0 or up > 1 or dry[base + dx] >= 0:
-							flat = false
-			if flat:
-				water[j] = level
-				heights[j] = level - (2 if flags[j] & MARSH and pools[j] > deep_t else 1)
+						var up := ground[base + dx] - level
+						if up < 0 or up > 1 or wet[base + dx] != 0:
+							keep = false
+			if keep:
 				flags[j] &= ~POOL_SPOT
 			else:
+				heights[j] = level
+				water[j] = -1
 				flags[j] &= ~(POOL_SPOT | MARSH | MIRE)
 
 

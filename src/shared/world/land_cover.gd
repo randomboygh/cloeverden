@@ -231,6 +231,8 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				# Swamps 1: the swamp's ground above the sea's level holds pools and mires
 				# too, sunk into it at its own level, where the ground round lies at that
 				# level (decided over the window, see _swamp_pools).
+				wt = height
+				height = wt - (2 if p > pool_t + 20 else 1)
 				top = bank
 				f |= POOL_SPOT | (MARSH if p > pool_t else MIRE)
 			else:

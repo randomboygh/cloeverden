@@ -105,10 +105,10 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   a player panning gold walks down to the water instead of stepping off a ledge into a deep channel.
 - With the setting `swamps` 1 (new worlds, folder letter `w`; 0 — old ones) a swamp's pools and mires lie on its
   ground at any of its heights, not only where it lies at the sea's level (most swamps stand two to four levels
-  over it, so a mangrove thicket held no water): the row marks such a column `POOL_SPOT`, and `_swamp_pools`
-  (a window pass, right after `_entrances`) sinks it a level or two under water at the ground's level only where
-  the eight columns round it are dry and lie at that level or a level over it, by the rows' layout alone (the
-  same in every window). Test `generation_test._test_swamps`.
+  over it, so a mangrove thicket held no water): the row lays such a column out as a pool at the ground's level,
+  marked `POOL_SPOT`, and `_swamp_pools` (the first window pass, before `_entrances`) keeps it only where the eight
+  columns round it are dry and lie at that level or a level over it, by the rows' layout alone (the same in every
+  window), else turns it back into dry ground. Test `generation_test._test_swamps`.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
   hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
   tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
