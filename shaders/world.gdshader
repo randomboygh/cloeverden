@@ -329,6 +329,15 @@ const float DRIFT_UNLIT = 0.3;
 const float DRIFT_LAMP_LIT = 0.25;
 const float DRIFT_LAMP_UNLIT = 0.75;
 
+// The share of the texels of snow on tops that glitter at a time (snow_glint), and of
+// those the share that are small stars.
+const float GLINT_SHARE = 0.02;
+const float GLINT_STARS = 0.12;
+// How fast a glittering texel flares and fades with the camera still (per second).
+const float GLINT_PACE = 0.2;
+// How bright a star's arms are against its middle.
+const float GLINT_ARM = 0.4;
+
 // A shade `k` (below 1 darker) on snow, turned turquoise blue by how much the snow is
 // in clear sun (`sun`).
 vec3 snow_shade(float k, float sun) {
@@ -347,7 +356,11 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 		c *= vec3(0.94, 0.95, 0.98);
 	}
 	float n = hash12(wt + 29.0);
-	if (n > 0.985) {
+	// The pale blue specks come and go as the player walks or the camera turns, each along a way
+	// of its own (as the glints, snow_glint), and slowly with both still; the darker ones stay.
+	vec2 way = vec2(hash12(wt + 101.0), hash12(wt + 113.0)) * 2.4 - 1.2;
+	float t = game_time * GLINT_PACE * 0.5 + hash12(wt + 127.0) * 9.0 + dot(player_pos.xz, way) + atan(view_up.x, view_up.y) * 2.5;
+	if (hash12(wt + floor(t) * 37.0 + 139.0) > 0.985) {
 		c = vec3(0.86, 0.9, 0.96);
 	} else if (n < 0.05) {
 		c *= vec3(0.9, 0.92, 0.97);
@@ -406,14 +419,6 @@ vec3 open_probe(vec3 p, vec3 n, int flag, bool top) {
 	return vec3(p.x, p.y + ((flag & 4) != 0 ? CELL : 0.0), p.z);
 }
 
-// The share of the texels of snow on tops that glitter at a time (snow_glint), and of
-// those the share that are small stars.
-const float GLINT_SHARE = 0.02;
-const float GLINT_STARS = 0.12;
-// How fast a glittering texel flares and fades with the camera still (per second).
-const float GLINT_PACE = 0.2;
-// How bright a star's arms are against its middle.
-const float GLINT_ARM = 0.4;
 
 // How brightly the texel `wt` of snow on a top glitters now, 0..1 (glint): GLINT_SHARE of
 // them, each flaring and fading along a way of its own as the camera moves or turns, and
