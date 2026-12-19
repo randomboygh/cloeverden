@@ -7,7 +7,7 @@ every scene's spot drawn on it over the clip, a dot a scene. The spots are where
     python3 tools/promo/world_map.py <date> <frames dir>   the frames <shot>-bNNN.png of the json's `map` scene
 
 It also prints the way walked to each scene, for the scenes' badges. The json's `map`: `shot` (the scene that
-shows it), `seconds`, `cells` (the side of the land shown), `step` (cells a map pixel), `home` [x, z] (where the
+shows it), `seconds`, `step` (cells a map pixel; the land shown is as many times the picture), `home` [x, z] (where the
 way starts; the first scene's spot when left out), `world` (the map.gd settings, "relief=1,climate=1,..."), `draw` (the share of the clip the way takes
 to draw)."""
 
@@ -53,31 +53,29 @@ def main(date: str, frames: str) -> None:
     for s, d in zip(shots, walked):
         # A cell is half a metre.
         print(f"{s}: {d / 2000:.1f} km")
-    cells, step = m["cells"], m["step"]
+    # The map fills the screen: a square as tall as the picture, a pixel every `step` cells, its middle cut out.
+    step = m["step"]
+    side = weekly.H
+    cells = side * step
     xs, zs = [p[0] for p in way], [p[1] for p in way]
     cx, cz = int((min(xs) + max(xs)) / 2), int((min(zs) + max(zs)) / 2)
     png = os.path.join(frames, "world-map-land.png")
     if not os.path.exists(png):
-        subprocess.run(["timeout", "900", os.environ.get("GODOT", "godot"), "--headless", "--path", promo.ROOT,
+        subprocess.run(["timeout", "1800", os.environ.get("GODOT", "godot"), "--headless", "--path", promo.ROOT,
                         "--script", "res://tools/map.gd", "--", png, str(cells), str(step), str(m.get("seed", 20261018)),
-                        f"{cx},{cz}", m["world"]], check=True, stdout=subprocess.DEVNULL)
+                        f"{cx},{cz}", m["world"], "shade"], check=True, stdout=subprocess.DEVNULL)
     land = Image.open(png).convert("RGB")
-    side = land.width
-    scale = weekly.W // side
-    land = land.resize((side * scale, side * scale), Image.NEAREST)
-    # Low on the screen: the caption and the end card's logo stand over it.
-    top = weekly.H - land.height - int(weekly.H * 0.07)
-    left = (weekly.W - land.width) // 2
+    left = (side - weekly.W) // 2
+    land = land.crop((left, 0, left + weekly.W, side))
 
     def px(p):
-        return left + ((p[0] - cx) / step + side / 2) * scale, top + ((p[1] - cz) / step + side / 2) * scale
+        return (p[0] - cx) / step + side / 2 - left, (p[1] - cz) / step + side / 2
 
     pts = [px(p) for p in way]
     legs = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
     length = sum(legs)
     n = int(round(m["seconds"] * cfg["fps"])) + 6
-    base = Image.new("RGB", (weekly.W, weekly.H), (12, 10, 18))
-    base.paste(land, (left, top))
+    base = land
     for f in range(n):
         # The way drawn from 0.3 s on, easing in and out (smoothstep), done at `draw` of the clip.
         t = min(1.0, max(0.0, (f / cfg["fps"] - 0.3) / (m["seconds"] * m.get("draw", 0.6) - 0.3)))

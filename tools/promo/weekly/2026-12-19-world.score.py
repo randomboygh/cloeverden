@@ -2,7 +2,7 @@
 # python3 tools/promo/weekly/2026-12-19-world.score.py tools/promo/weekly/2026-12-19-world.score.yaml
 import sys
 S = 12
-SCENES = ["tundra", "taiga", "swamp", "birch", "glacier", "alpine", "volcano", "lake", "crystal", "cliffs", "maple", "rapids", "canyon", "beach", "desert", "savanna", "jungle", "reef"]
+SCENES = ["tundra", "taiga", "swamp", "birch", "glacier", "alpine", "lake", "crystal", "cliffs", "maple", "rapids", "canyon", "beach", "desert", "savanna", "volcano", "jungle", "reef"]
 LAST = 32
 CH = {"I": [0, 2, 4], "IV": [3, 5, 7], "V": [4, 6, 8], "vi": [5, 7, 9], "ii": [1, 3, 5], "iii": [2, 4, 6]}
 A = "2:2 4:2 7:2 6:3 5:1 4:2"
