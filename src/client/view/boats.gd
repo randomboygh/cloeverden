@@ -67,6 +67,8 @@ const BOW := 0.9
 const WAKE_STEP := 0.8
 const WAKE_LIFE := 5.0
 const WAKE_EASE := 0.6
+## A bow farther than this from the wake's last point (world units) jumped there: its old way is dropped.
+const WAKE_JUMP := 2.0
 ## Where along an oar its blade splashes (voxels from the oarlock), and how loud the
 ## oars plash (Sound.play).
 const OAR_BLADE := 12.0
@@ -392,6 +394,10 @@ func _trail(one: Dictionary, node: MeshInstance3D, going: bool, delta: float) ->
 	var turn := node.rotation.y
 	var bow := node.position + Vector3(sin(turn), 0.0, cos(turn)) * BOW * CELL
 	var head := Vector4(bow.x, bow.z, one.going, node.position.y + SINK)
+	# A vessel put somewhere else at once (launched, carried, a teleport) starts a new way:
+	# joined to the old one it drew a long straight arm across the water.
+	if trail.size() > 1 and Vector2(trail[1].x, trail[1].y).distance_to(Vector2(head.x, head.y)) > WAKE_JUMP:
+		trail.clear()
 	if trail.is_empty():
 		if one.going <= 0.0:
 			return

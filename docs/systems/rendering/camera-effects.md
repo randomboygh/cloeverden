@@ -246,8 +246,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   wider for a jump into deep water, `SIDE` drops thrown low to the sides on landing in shallow water or in a puddle
   after rain, `puddle_at` checking the puddle's noise and the roof map's `NO_PUDDLE` on the CPU as `world.gdshader` draws it;
   a pool of `RINGS` 10), the waves behind boats and rafts (`boat_wakes`: the ways of the bows of the `BOAT_WAKES` 2
-  vessels going nearest the player, `water.gdshader` `boat_waves`: a wedge from the bow, slanting crests a texel thick
-  inside each arm with a darker texel behind, fainter crests across between the arms, churned water just behind; part
+  vessels going nearest the player, `water.gdshader` `boat_waves`: a short wedge from the bow, gone `WAKE_FAR` 4.8 units back, short
+  feathers of crest a texel thick slanting inward along each arm (some left out, fainter inward, dithered away, never
+  long bright lines: the user 2026-12-20), faint arcs across between the arms, churned water just behind; a bow that
+  jumped more than `Boats.WAKE_JUMP` from its way's last point starts a new way; part
   «effects: waves behind boats»), fallen leaves floating on the water in autumn (`water_leaves.gd`: at most `MOST` 26 flat
   leaves in one MultiMesh drawn with `particle.gdshader` (no new shader code), filled from one buffer a frame; as many as
   the leaf fall gives (`share`, `Sky.leaf_amount`), gone when the water freezes; they come on fresh water open to the sky
