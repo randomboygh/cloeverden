@@ -593,3 +593,27 @@ func _blow_seeds(days: float) -> void:
 	clock.storm_wind = 0.0
 	for i in 60:
 		await process_frame
+
+## `hold_tip` "hud:<property>" or "build:<property>": a finger held on that button of the HUD or of the
+## build bar till its hint shows (ButtonTips, queue 2м item 6), and kept there for the shot; last before
+## the pictures, once the build bar is up.
+func _hold_tip(shot: Dictionary) -> void:
+	if not shot.has("hold_tip"):
+		return
+	var parts: PackedStringArray = String(shot.hold_tip).split(":")
+	var owner = main.hud.build_bar if parts[0] == "build" else main.hud
+	var b: Control = owner.get(parts[1])
+	await process_frame
+	var at: Vector2 = b.get_global_transform_with_canvas() * (b.size * 0.5)
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.pressed = true
+	m.device = InputEvent.DEVICE_ID_EMULATION
+	m.position = at
+	m.global_position = at
+	var t := InputEventScreenTouch.new()
+	t.pressed = true
+	t.position = at
+	b.get_viewport().push_input(m)
+	b.get_viewport().push_input(t)
+	await create_timer(0.8).timeout

@@ -1231,6 +1231,60 @@ func _book_by_hold(main: Node) -> void:
 	await _frames(2)
 
 
+## A button's hint on a touch screen (queue 2м item 6): a finger held still shows the hint over
+## the button and its lift presses nothing; a short tap presses as before; a button that turns
+## the camera while held shows none. The touches go through the viewport as a phone gives them:
+## the emulated click first, then the touch.
+func _tip_by_hold(main: Node) -> void:
+	root.size = Vector2i(920, 1600)
+	main.controls.set_touch(true)
+	main.hud.touch = true
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	await _frames(3)
+	var tips: Control = main.find_child("ButtonTips", true, false)
+	var meter: Button = main.hud._bag_meter
+	var press := func(b: Control, down: bool) -> void:
+		var at: Vector2 = b.get_global_transform_with_canvas() * (b.size * 0.5)
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.pressed = down
+		m.device = InputEvent.DEVICE_ID_EMULATION
+		m.position = at
+		m.global_position = at
+		var t := InputEventScreenTouch.new()
+		t.pressed = down
+		t.position = at
+		b.get_viewport().push_input(m)
+		b.get_viewport().push_input(t)
+	var hint := func() -> String:
+		return tips._label.text if tips._panel.visible else ""
+	press.call(meter, true)
+	await _wait_ms(700)
+	_check(Lang.t(hint.call()) != "" and tips._panel.get_global_rect().end.y <= meter.get_global_rect().position.y + 1,
+		"a finger held on the bag's tab shows its hint over it")
+	press.call(meter, false)
+	await _frames(2)
+	_check(not main.hud.bag.visible and hint.call() == "", "the lift after the hint opens nothing and hides it")
+	press.call(meter, true)
+	await _frames(2)
+	press.call(meter, false)
+	await _frames(2)
+	_check(main.hud.bag.visible and hint.call() == "", "a short tap opens the bag as before")
+	main.hud.toggle_bag()
+	await _frames(2)
+	var turns: Array = main.hud.find_children("*", "BaseButton", true, false).filter(
+		func(b: BaseButton) -> bool: return b.is_visible_in_tree() and not b.button_down.get_connections().is_empty())
+	if not turns.is_empty():
+		press.call(turns[0], true)
+		await _wait_ms(700)
+		_check(hint.call() == "", "a button held for its own work shows no hint")
+		press.call(turns[0], false)
+		await _frames(2)
+	main.controls.set_touch(false)
+	main.hud.touch = false
+
+
 ## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and
 ## closing the book reads every row it shows, those a skill's level short too (a player 2026-12-18: the whole craft came
 ## new, rows of the book stayed new for good).
@@ -2018,6 +2072,7 @@ func _run_clear_data() -> void:
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)
+	await _tip_by_hold(main)
 	await _book_marks(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
