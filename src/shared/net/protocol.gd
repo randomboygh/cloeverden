@@ -202,9 +202,10 @@ const RESOW := "resow"
 ## of the blocks, WorldData.forms: a cube, a slope or stairs and the side they rise toward,
 ## and Plans.BAND for a band one block thick; `level`, which may be left out: the uneven
 ## ground under the figure is levelled with it, Plans.earthwork), and after it, each of
-## which may be left out from the end, [replace, only, door]: the blocks in the box marked to
-## be rebuilt of the one held (Plans.replace), what the eraser touches (Plans.ONLY_*), and a
-## room («cube») drawn gets the ghost of a door of the bag in its wall (Plans.room_door).
+## which may be left out from the end, [replace, only, door, tab]: the blocks in the box marked
+## to be rebuilt of the one held (Plans.replace), what the eraser touches (Plans.ONLY_*), a
+## room («cube») drawn gets the ghost of a door of the bag in its wall (Plans.room_door), and
+## the palette tab whose things the eraser touches (Plans.TABS).
 const PLAN := "plan"
 ## Takes the blueprint's ghost off every cell near the player: [] (Plans.clear).
 const PLAN_CLEAR := "plan_clear"

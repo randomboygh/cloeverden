@@ -1049,11 +1049,6 @@ func _game_rows() -> Array:
 		["[ground_under_a_figure]", ["[level_it]", "[as_it_lies]"],
 			func() -> int: return int(s.values.build_level),
 			func(i: int) -> void: s.set_value("build_level", i)],
-		# Blocks and things apart: a block in the hand leaves the things alone, a thing the
-		# blocks (BuildMode.only; the user's ask, 2026-12-10).
-		["[blocks_and_things_apart]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.build_apart),
-			func(i: int) -> void: s.set_value("build_apart", i == 1)],
 		# A room drawn gets the ghost of a door of the bag in its wall on the player's side
 		# (Plans.room_door; backlog 2з item 3, off by default).
 		["[door_in_a_room]", ["[off]", "[on]"],

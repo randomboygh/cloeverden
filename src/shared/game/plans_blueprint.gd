@@ -11,9 +11,10 @@ extends "res://src/shared/game/plans_things.gd"
 ## the plans: passed, not kept, so the two make no cycle). With `replace_it` the blocks
 ## in the box are marked to be rebuilt of the block held instead (replace). Returns how
 ## many cells changed. The eraser touches only what `only` names (ONLY_BLOCKS, ONLY_THINGS;
-## ONLY_ALL both): the setting «Blocks and things apart» of the build mode.
+## ONLY_ALL both) and of the things and fences only those of palette tab `tab` (TABS, "" for
+## any): the build mode's tab chosen.
 func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick := 1, erase_it := false,
-		form := 0, level := false, replace_it := false, only := ONLY_ALL) -> int:
+		form := 0, level := false, replace_it := false, only := ONLY_ALL, tab := "") -> int:
 	var item: String = who.held()
 	if too_big(kind, a, b, height, thick):
 		who.nag("plan_big", "[the_blueprint_is_too_big]")
@@ -25,7 +26,7 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 		return 0 if is_road(item) else replace(actions, who, kind, a, b, height, thick)
 	var p: Vector3 = who.position
 	if erase_it:
-		return _erase_drawn(actions, who, kind, a, b, height, thick, level, only)
+		return _erase_drawn(actions, who, kind, a, b, height, thick, level, only, tab)
 	if kind == "flatten":
 		return _flatten(actions, who, a, b)
 	var block := Mat.index(Items.get_item(item).get("place", ""))
@@ -113,9 +114,10 @@ func room_door(actions, who, a: Vector3i, b: Vector3i, height: int, thick := 1) 
 
 ## The eraser of draw: the ghost cells and things in the box round the figure go, and the
 ## blocks players built there with no ghost on them are marked to be taken down (CUT);
-## `only` keeps it to the blocks or to the things (draw). How many cells changed.
+## `only` keeps it to the blocks or to the things, `tab` to the things of a tab (draw). How many
+## cells changed.
 func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick: int, level: bool,
-		only := ONLY_ALL) -> int:
+		only := ONLY_ALL, tab := "") -> int:
 	var p: Vector3 = who.position
 	# The farming mode's marks stay; the ghost things in the box go with the blocks.
 	var box: Array = []
@@ -131,7 +133,8 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 	var down: Array = []
 	for c in erase_box(kind, a, b, height, near, thick, level):
 		var over := c.y < ys.x or c.y > ys.y
-		if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])) and erases(only, cells[c]):
+		if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])) and erases(only, cells[c]) \
+				and (not is_fence(cells[c]) or in_tab(cells[c], tab)):
 			box.append(c)
 		if over:
 			continue
@@ -146,7 +149,7 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 				elif not down.has(r):
 					down.append(r)
 		var t := thing_at(c) if only != ONLY_BLOCKS else {}
-		if not t.is_empty() and (actions == null or actions.territory_allows(who, t.cell, "build")):
+		if not t.is_empty() and in_tab(t.item, tab) and (actions == null or actions.territory_allows(who, t.cell, "build")):
 			drop_thing(t)
 			things_gone += 1
 	var gone := erase(actions, who, box) + things_gone
