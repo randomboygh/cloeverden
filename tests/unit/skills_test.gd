@@ -12,6 +12,7 @@ const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
+const OreSense := preload("res://src/client/game/ore_sense.gd")
 
 
 func run() -> void:
@@ -29,6 +30,7 @@ func run() -> void:
 	_test_herbalism()
 	_test_aim()
 	_test_training()
+	_test_ore_sense()
 
 
 ## Strength adds an even share of its `carry` to the carrying limit at each level, and a
@@ -513,3 +515,48 @@ func _steady_shot(_who) -> void:
 		if Dice.unit() > 0.98:
 			Dice.reseed(seed_i)
 			return
+
+
+## A block of cells for OreSense: stone where `cells` has nothing, air south of z 0.
+class StoneBlock:
+	var cells := {}
+
+	func get_cell(x: int, y: int, z: int) -> int:
+		return cells.get(Vector3i(x, y, z), Mat.STONE if z < 0 else Mat.AIR)
+
+
+## The miner's sense (backlog 2л.4): nothing below the digging skill's `sense_from`, then 1 cell
+## behind the stone and half the chance, up to `sense_reach` and the whole chance at the last level;
+## ore glints on the face of the stone nearest to it, never when it shows or lies too far behind.
+func _test_ore_sense() -> void:
+	var dig := Skills.of_role("dig")
+	_check(int(dig.get("sense_from", 0)) > 0, "digging has the sense")
+	var s := SkillSet.new()
+	s.gain("dig", Skills.need(dig, int(dig.sense_from) - 1))
+	_check(s.ore_sense() == Vector2.ZERO, "none below its level")
+	s.gain("dig", Skills.need(dig, int(dig.sense_from)) - s.points_of(dig.id))
+	_check(s.ore_sense().x == 1.0 and is_equal_approx(s.ore_sense().y, dig.sense_chance * 0.5),
+		"one cell and half the chance at its level: %s" % s.ore_sense())
+	s.gain("dig", Skills.need(dig, dig.levels))
+	_check(s.ore_sense().x == float(dig.sense_reach) and is_equal_approx(s.ore_sense().y, dig.sense_chance),
+		"its reach and chance at the last level: %s" % s.ore_sense())
+	var ore := Mat.of_role("ore", -1)
+	if ore < 0:
+		return
+	var w := StoneBlock.new()
+	var struck := Vector3i(0, 5, -1)
+	w.cells[struck] = Mat.AIR
+	w.cells[Vector3i(2, 5, -2)] = ore
+	var g := OreSense.glint_for(w, struck, 1)
+	_check(not g.is_empty() and g[1] is Color, "ore a cell behind the face glints")
+	if not g.is_empty():
+		var at: Vector3 = g[0] / WorldData.CELL
+		_check(at.distance_to(Vector3(2.5, 5.5, -1.5)) < 2.5 and at.z > -1.01, "on a face of the stone just before it: %s" % at)
+	_check(OreSense.glint_for(w, struck, 0).is_empty(), "not with no reach")
+	w.cells.erase(Vector3i(2, 5, -2))
+	w.cells[Vector3i(0, 5, -4)] = ore
+	_check(OreSense.glint_for(w, struck, 1).is_empty() and not OreSense.glint_for(w, struck, 2).is_empty(),
+		"two cells behind only with a reach of two")
+	w.cells[Vector3i(0, 5, -2)] = Mat.AIR
+	w.cells[Vector3i(0, 5, -3)] = Mat.AIR
+	_check(OreSense.glint_for(w, struck, 3).is_empty(), "ore that shows does not glint")

@@ -144,6 +144,51 @@ func _chop_tree(side: int, slow: float) -> void:
 	await process_frame
 
 
+## The miner's sense (OreSense): a wall of stone a step north of the player, five cells high, with
+## copper, iron and gold hidden in it one and two cells behind its face; the digging skill at
+## level `level`, every strike glinting (OreSense.always); the player digs into it with the pickaxe
+## in hand (`hands`) `strikes` times, a cell deeper each time, the game at `slow` of its pace.
+func _ore_sense(level: int, strikes: int, slow: float) -> void:
+	var w = main.world
+	var spot := Vector3i((main.player.position / CELL).floor())
+	var ores := {Vector3i(-1, 1, -2): "materials:copper_ore", Vector3i(2, 2, -3): "materials:iron_ore",
+		Vector3i(0, 2, -4): "materials:gold_ore"}
+	for dz in range(-6, 0):
+		for dy in range(0, 5):
+			for dx in range(-5, 6):
+				var o := Vector3i(dx, dy, dz)
+				var c := spot + o
+				var m: int = Mat.index(ores[o]) if ores.has(o) else Mat.STONE
+				places.wall_cells.append([c, w.get_cell(c.x, c.y, c.z), w.is_natural(c.x, c.y, c.z)])
+				w.set_cell(c.x, c.y, c.z, m if m > 0 else Mat.STONE)
+				main.actions.cell_changed.emit(c)
+	var reg = load("res://src/shared/content/skills.gd")
+	var sk: Dictionary = reg.of_role("dig")
+	for who in [main.host.player, main.character]:
+		who.skills.gain("dig", reg.need(sk, level) + 1.0)
+	main.props.ore_sense.always = true
+	main.render_toggles.set_hidden("chunks: grass", true)
+	# Long enough for the stars of the levels just learned to be gone (Effects.level_sparks).
+	for i in 120:
+		await process_frame
+	main.player.facing = "n"
+	Engine.time_scale = slow
+	_dig_pump(spot, strikes)
+	await process_frame
+
+
+## Digs a cell deeper into the wall north of `spot` each swing, `strikes` times (_ore_sense).
+func _dig_pump(spot: Vector3i, strikes: int) -> void:
+	for k in strikes:
+		main.controls.cooldown = 0.0
+		var c := spot + Vector3i(0, 1, -1 - k)
+		main.controls.dig_at(c, Vector3i(0, 0, 1))
+		var gone := 0.0
+		while gone < maxf(main.controls.cooldown, 1.4):
+			await process_frame
+			gone += root.get_process_delta_time() * Engine.time_scale
+
+
 ## The player with bare hands beside the nearest tree on side `side` of them (-1 west, 1 east), south of
 ## its trunk, shakes it (backlog 2г.2: the crown sways, what it has falls off it); with `nest` a wasp nest
 ## falls too (its chance made certain for the shot) and its swarm comes out. The game runs at `slow` of its pace.

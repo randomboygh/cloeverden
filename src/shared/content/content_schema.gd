@@ -104,6 +104,9 @@ const SCHEMAS := {
 		# The colour of the light it casts round itself where it shows to the air, day and
 		# night (lava, crystals: GlowLights at the cells nearest the view); none by default.
 		"light": {"type": "color", "default": null},
+		# The colour of the star ore of it shows through the stone to a skilled digger (the
+		# miner's sense, OreSense); none: its texture's colour, lighter.
+		"glint": {"type": "color", "default": null},
 		# Health a touch of it takes (lava): stepping on it or into it burns the body and
 		# throws it back (Character._touch_hot), and a thing dropped on it burns up.
 		"burns": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
@@ -1366,6 +1369,13 @@ const SCHEMAS := {
 		# How many times more often seeds are found on wild plants at the last level, on top
 		# of once (`seeds`: herbalism 1.0 doubles them; SkillSet.seed_luck).
 		"seeds": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		# The miner's sense (digging, backlog 2л.4; SkillSet.ore_sense, OreSense): from level
+		# `sense_from` (0 never) ore hidden behind the stone struck now and then glints through
+		# it, up to `sense_reach` cells behind it at the last level (1 at the first), after a
+		# strike with the chance `sense_chance` at the last level (half of it at the first).
+		"sense_from": {"type": "int", "min": 0, "max": 20, "default": 0},
+		"sense_reach": {"type": "int", "min": 1, "max": 4, "default": 1},
+		"sense_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
 		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
 		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},

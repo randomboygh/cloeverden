@@ -33,6 +33,7 @@ const Hives := preload("res://src/shared/game/hives.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
+const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -166,6 +167,8 @@ var bees
 var bubbles
 ## The glints on the glass lying near the player (DropGlints).
 var glints
+## The ore glinting through the stone the player strikes (OreSense, the miner's sense).
+var ore_sense
 ## The wasps of the nests shaken off trees (WaspSwarms).
 var wasps
 ## The wind chimes and the sundials set down (GardenDecor).
@@ -177,6 +180,7 @@ func _init(g) -> void:
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
 	glints = DropGlints.new(g)
+	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 
@@ -728,7 +732,7 @@ static func sprite_view(turn: int) -> int:
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
-## bubbles (ClamBubbles), a bottle lying near glints (DropGlints); once the camera has turned, the things drawn as pictures show
+## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
@@ -740,6 +744,7 @@ func update() -> void:
 	bees.update()
 	bubbles.update()
 	glints.update()
+	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	wasps.update()
 	decor.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:

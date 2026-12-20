@@ -10,6 +10,7 @@
   priority: 2
   side_fray: 5
   item: tin_ore
+  glint: "#e4ecf4"
   hardness: 3
   toughness: 5
   step: step_stone

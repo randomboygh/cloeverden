@@ -219,6 +219,22 @@ func seed_luck() -> float:
 	return 1.0 if s.is_empty() else 1.0 + s.get("seeds", 0.0) * share_of("heal")
 
 
+## The miner's sense (backlog 2л.4, OreSense): how many cells behind the stone struck the
+## ore that glints through it may lie (x, 0 for none: below the digging skill's
+## `sense_from`), and the chance a strike shows it (y). From 1 cell and half of
+## `sense_chance` at `sense_from` up to `sense_reach` and the whole chance at the last level.
+func ore_sense() -> Vector2:
+	var s := Skills.of_role("dig")
+	var from: int = s.get("sense_from", 0)
+	var n := 0 if s.is_empty() else level(s.id)
+	if from <= 0 or n < from:
+		return Vector2.ZERO
+	var most: int = s.get("sense_reach", 1)
+	var reach := mini(most, 1 + floori(float((n - from) * most) / maxi(1, s.levels - from + 1)))
+	var share: float = 1.0 if s.levels <= from else float(n - from) / (s.levels - from)
+	return Vector2(reach, float(s.get("sense_chance", 0.0)) * (0.5 + 0.5 * share))
+
+
 ## The sum of the levels of every skill (the land a player may hold, Territory.budget).
 func total() -> int:
 	var n := 0

@@ -46,7 +46,7 @@
 "[core.skills.chopping.about]": "Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. Levels open the log wall and raft at 1, charcoal and tar at 3."
 "[core.skills.chopping.grows]": "From chopping trees and bushes: each second of a swing that hit is a point."
 "[core.skills.digging]": "Digging"
-"[core.skills.digging.about]": "Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. Levels open cut stone and slate at 1, the well at 2, stone furniture at 3."
+"[core.skills.digging.about]": "Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore; from level 3 ore hidden behind the stone you strike now and then glints through it, deeper with each level. Digging up what you placed yourself gives no experience. Levels open cut stone and slate at 1, the well at 2, stone furniture at 3."
 "[core.skills.digging.grows]": "From digging earth, sand, stone and ore: each second of a swing that dug is a point. Digging up what you placed yourself gives nothing."
 "[core.skills.crafting]": "Craftsmanship"
 "[core.skills.crafting.about]": "Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes up to the tenth: leather and cloth at 1, pottery and the forge at 2, dyes and bone glue at 3, lamps at 4, then the boat, the composite bow, the brick stove and the bell."
