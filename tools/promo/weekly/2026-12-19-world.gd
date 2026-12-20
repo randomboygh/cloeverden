@@ -28,7 +28,7 @@ static var SHOTS := {
 	"world-tundra": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "search_from": [5936, 2800], "place": "tundra", "looks": LOOKS, "wear": WARM}),
 	"world-glacier": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "weather": "clear", "at": [3568, -3950], "looks": LOOKS, "wear": WARM}),
 	"world-alpine": CLIP.merged(WALK).merged({"time": 0.4, "season": 1, "weather": "clear", "search_from": [976, -1904], "place": "alpine_meadow", "looks": LOOKS, "wear": MILD}),
-	"world-volcano": CLIP.merged(WALK).merged({"time": 0.72, "season": 1, "weather": "clear", "at": [-6078, -2468], "looks": LOOKS, "wear": LIGHT}),
+	"world-volcano": CLIP.merged(WALK).merged({"time": 0.72, "season": 1, "weather": "clear", "at": [-6084, -2468], "looks": LOOKS, "wear": LIGHT}),
 	"world-crystal": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "cave_kind": "crystal_cave", "cave_mark": "crystal", "looks": LOOKS, "wear": MILD}),
 	"world-cliffs": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "cliffs", "looks": LOOKS, "wear": MILD}),
 	"world-rapids": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "rapids", "looks": LOOKS, "wear": MILD}),
