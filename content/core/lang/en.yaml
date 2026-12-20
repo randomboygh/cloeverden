@@ -4425,6 +4425,8 @@
 "[book_no_cover]": "The cover has no picture"
 "[book_draw_cover]": "Draw the cover"
 "[book_take]": "Take into the bag"
+"[book_copy]": "Copy onto a blank book"
+"[book_copy_needs_blank]": "Copying needs a blank book in the bag"
 "[book_guest]": "Guest book"
 "[book_guest_row]": "%s · guest book"
 "[book_guest_note]": "A guest book: anyone may add a signed note of their own"

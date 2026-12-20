@@ -314,6 +314,8 @@ func _bottom() -> Control:
 	if writes:
 		_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
 		col.add_child(_save)
+	if sample < 0 and Books.is_book(item):
+		col.add_child(Kit.button("[book_copy]", copy_book, 0.0, ROW_H))
 	if slot < 0 and sample < 0 and _may_take():
 		var row := Kit.row(8)
 		var on := Kit.check("[book_guest]", guest, 0.0, ROW_H)
@@ -513,6 +515,14 @@ func _shelf_changed(e: Dictionary) -> void:
 		close()
 	elif guest:
 		_bag_changed()
+
+
+## «Переписать»: a copy of the book as it is saved, onto a blank book of the bag (the original stays).
+func copy_book() -> void:
+	if slot >= 0:
+		game.net.request(Protocol.BOOK_COPY, [slot])
+	else:
+		game.net.request(Protocol.BOOK_COPY_SHELF, [cell, k])
 
 
 ## «Забрать»: the book into the bag; the window closes.

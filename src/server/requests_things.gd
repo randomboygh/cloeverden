@@ -126,6 +126,13 @@ func _rule_things(kind: String, args: Array) -> Variant:
 					and args[3].size() <= Books.PARTS_MOST and args[3].all(func(x) -> bool: return x is int):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.sign_book(who, e, args[1], args[2], args[3])
+		Protocol.BOOK_COPY:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return Books.copy_slot(who, args[0])
+		Protocol.BOOK_COPY_SHELF:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.copy_book(who, e, args[1])
 		Protocol.SIGN_TURN:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

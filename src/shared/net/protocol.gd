@@ -168,6 +168,8 @@ const BOOK_TAKE := "book_take"
 ## go] (Placed.sign_book).
 const BOOK_GUEST := "book_guest"
 const BOOK_SIGN := "book_sign"
+const BOOK_COPY := "book_copy"
+const BOOK_COPY_SHELF := "book_copy_shelf"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]
