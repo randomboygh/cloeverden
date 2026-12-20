@@ -428,7 +428,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:oil_lamp` | Oil lamp | Light | A fired clay lamp with fat burning on a wick. Shines brighter and longer than a candle. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:oil_lamp_empty` | Empty oil lamp | Light | An oil lamp with its fat burned out. Refill it with fat and it shines again. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:raw_oil_lamp` | Raw oil lamp | Materials | A clay lamp shaped on the potter's wheel. Fire it in the kiln. | `tools/oil_lamp` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 2 / 2 | ok |
+| `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 2 / 3 | ok |
 | `tools:wooden_pickaxe` | Wooden pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:copper_pickaxe` | Copper pickaxe | Tools |  | `tools/pickaxe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_pickaxe` | Bronze pickaxe | Tools |  | `tools/pickaxe` | 4. Bronze | 1 / 1 | ok |
@@ -1382,7 +1382,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 41)
+## Knowledge book articles (`guide`, 42)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1428,6 +1428,8 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 | `core:crew` | Working together |  | When another player fells a tree, digs, builds by the blueprint or works at a station near you, the action button turns lilac with the same word: press it to help. Two work 2.2 times faster, three 3.3 times, five 5.5 times: together each works faster than alone.
 Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your own stamina and your tool wears; you learn the skill of the work, and what it gives goes as usual. Press it again to stop. | `core` | 1 / 0 | ok |
 | `core:cellar` | Cellar |  | Food keeps longer in a chest under a roof, and longer still in the cold of the ground: dig a pit, set a chest at its bottom and close it with a hatch. The deeper, the colder, up to five times longer at six cells down. A cave keeps food too; in winter everything keeps longer. | `core` | 1 / 0 | ok |
+| `core:tools` | Tools |  | A tap on what the tool in your hand cannot work, a tree with a pickaxe, stone with a shovel, ore too hard for the pickaxe, takes the best tool for it from the bag; so does the action button when the hand has nothing to do in front. A tool that breaks is replaced by the best of its kind from the bag.
+Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → Take the right tool». | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
 | `materials:ore_flowers` | Flowers over ore |  | Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold. | `materials/copper` | 1 / 0 | ok |
 | `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |

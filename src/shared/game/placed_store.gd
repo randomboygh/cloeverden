@@ -707,6 +707,12 @@ func fall_apart(e: Dictionary) -> void:
 	_remove(e)
 
 
+## Takes placed thing or light `e` out of the world with what it holds (a playtest's move to another world,
+## Relocation.take_out).
+func take_away(e: Dictionary) -> void:
+	_remove(e)
+
+
 ## Takes placed thing `e` out of the world.
 func _remove(e: Dictionary) -> void:
 	_forget(e)

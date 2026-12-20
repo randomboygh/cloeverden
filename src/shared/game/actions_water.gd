@@ -22,7 +22,7 @@ const DRINK_REACH := 2
 ## filled there becomes its `fills_salty_to` (sea water, boiled at a campfire).
 func drink(who, water: Vector3) -> Dictionary:
 	var fresh := fresh_water(water)
-	if who.held() != "":
+	if who.held() != "" and not _drinks_bare(who):
 		var to := vessel_to_fill(who, fresh)
 		if to.is_empty():
 			who.nag("salty" if not fresh else "full", "[this_cannot_hold_sea_water]" if not fresh else "[the_vessel_is_full]")
@@ -103,7 +103,21 @@ func marsh_water(water: Vector3) -> bool:
 ## Whether the hand in use of `who` drinks or fills at water: empty, an empty vessel, or
 ## a vessel of water.
 func _drinks_with(who) -> bool:
-	return "vitals" in who and (who.held() == "" or _fills(who) != "" or _fills_salty(who) != "" or Items.holds(who.held()) > 0)
+	return "vitals" in who and (who.held() == "" or _drinks_bare(who) or _fills(who) != "" or _fills_salty(who) != "" or Items.holds(who.held()) > 0)
+
+
+## Whether `who` holds something that drinks like an empty hand at fresh water (backlog 2н.2):
+## a tool or any other thing of the hand, not a vessel, a bow, food or what is set down.
+## Rods, gold pans, nets and ice picks never get here: their own work comes first.
+func _drinks_bare(who) -> bool:
+	if not "vitals" in who:
+		return false
+	var held: String = who.held()
+	if held == "" or _fills(who) != "" or _fills_salty(who) != "" or Items.holds(held) > 0:
+		return false
+	if Tools.shoots(Tools.weapon(held)):
+		return false
+	return Tools.use_of(held) in ["tool", "hand"]
 
 
 ## The vessel in the hand in use of `who` that takes water, fresh (`fresh`) or of the sea

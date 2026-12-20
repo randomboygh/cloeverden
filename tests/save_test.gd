@@ -22,6 +22,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1428,6 +1429,49 @@ func _pointer_hint(main: Node) -> void:
 	await _frames(2)
 
 
+## The right tool from the bag by itself (AutoTool, backlog 2л.1): stone with a shovel takes the strongest pickaxe,
+## soft ground with bare hands a shovel, a rod stays, a tool gone from the bag is followed by the best of its class,
+## and nothing changes with the setting off.
+func _auto_tool(main: Node) -> void:
+	main.build.leave()
+	await _frames(2)
+	var c = main.controls
+	var inv = main.host.player.inventory
+	for id in ["tools:stone_pickaxe", "tools:iron_pickaxe", "tools:wooden_shovel", "tools:bronze_axe", "tools:copper_axe"]:
+		inv.add(id, 1)
+	await _frames(3)
+	var feet: Vector3i = c.feet()
+	var cell := Vector3i(feet.x + 1, feet.y, feet.z)
+	var had: int = main.world.get_cell(cell.x, cell.y, cell.z)
+	c.active = 0
+	c.hands[0] = "tools:wooden_shovel"
+	c.hands[1] = ""
+	main.world.set_cell(cell.x, cell.y, cell.z, Mat.STONE)
+	_check(c.auto_tool.for_cell(cell) and c.hands[0] == "tools:iron_pickaxe",
+		"stone tapped with a shovel takes the strongest pickaxe of the bag (%s)" % [c.hands])
+	_check(not c.auto_tool.for_cell(cell) and c.hands[0] == "tools:iron_pickaxe", "a pickaxe that digs it stays")
+	main.world.set_cell(cell.x, cell.y, cell.z, Mat.DIRT)
+	c.hands[0] = ""
+	_check(c.auto_tool.for_cell(cell) and c.hands[0] == "tools:wooden_shovel",
+		"bare hands at soft ground take a shovel (%s)" % [c.hands])
+	_check(not AutoTool.swappable("tools:fishing_rod") and AutoTool.swappable(""), "a rod stays in the hand, bare hands change")
+	main.settings.values.auto_tool = false
+	main.world.set_cell(cell.x, cell.y, cell.z, Mat.STONE)
+	_check(not c.auto_tool.for_cell(cell) and c.hands[0] == "tools:wooden_shovel", "with the setting off the hand keeps its tool")
+	main.settings.values.auto_tool = true
+	main.world.set_cell(cell.x, cell.y, cell.z, had)
+	# The axe in hand leaves the bag (broke): the other axe takes its place.
+	c.hands[0] = "tools:bronze_axe"
+	inv.remove("tools:bronze_axe", 1)
+	await _frames(4)
+	_check(c.hands[0] == "tools:copper_axe", "a tool gone from the bag is followed by one of its class (%s)" % [c.hands])
+	for id in ["tools:stone_pickaxe", "tools:iron_pickaxe", "tools:wooden_shovel", "tools:copper_axe"]:
+		inv.remove(id, 1)
+	await _frames(3)
+	c.hands[0] = ""
+	c.hands[1] = ""
+
+
 ## What the parts of _run() share, set as they run.
 var main: Node
 var mm
@@ -1925,6 +1969,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
+	await _auto_tool(main)
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)
