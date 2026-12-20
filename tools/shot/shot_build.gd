@@ -310,13 +310,24 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.player.position.y = main.world.surface_y(col.x, col.y) * CELL
 		who.position = main.player.position
 		var feet := Vector3i((main.player.position / CELL).floor())
-		plans.mark(sa, who, "till", feet + Vector3i(-9, 0, 1), feet + Vector3i(-4, 0, 1), false)
-		who.hands = ["plants:grain", ""]
-		who.active = 0
-		plans.mark(sa, who, "sow", feet + Vector3i(-9, 0, 3), feet + Vector3i(-6, 0, 5), true)
-		who.hands = ["", ""]
-		plans.mark(sa, who, "water", Vector3i(64, feet.y, 16), Vector3i(75, feet.y, 18), true)
-		plans.mark(sa, who, "reap", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
+		# "plain": the mode alone, no marks and no stroke (the drops and sparkles over the beds, BedMarks).
+		var plain: bool = shot.farm_mode == "plain"
+		if plain:
+			# The western half of the farm's growing crops dry, for the drops.
+			for key: Vector2i in [Vector2i(4, 1)]:
+				for c: Vector3i in sa.world.fields_in(key).keys():
+					var f: Array = sa.world.field_at(c)
+					if c.x < 72 and f[0] != "" and not Plants.ripe(f[0], f[1]):
+						f[2] = 0.0
+						sa._look_wet(c, false)
+		else:
+			plans.mark(sa, who, "till", feet + Vector3i(-9, 0, 1), feet + Vector3i(-4, 0, 1), false)
+			who.hands = ["plants:grain", ""]
+			who.active = 0
+			plans.mark(sa, who, "sow", feet + Vector3i(-9, 0, 3), feet + Vector3i(-6, 0, 5), true)
+			who.hands = ["", ""]
+			plans.mark(sa, who, "water", Vector3i(64, feet.y, 16), Vector3i(75, feet.y, 18), true)
+			plans.mark(sa, who, "reap", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
 		for i in 3:
 			await process_frame
 		main.farm.filter = shot.get("filter", "all")
@@ -327,7 +338,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.farm.set_erasing(shot.farm_mode == "erase")
 		for i in 3:
 			await process_frame
-		main.farm.show_stroke({"plan": "farm", "first": feet + Vector3i(-3, 0, 3), "last": feet + Vector3i(-1, 0, 6)})
+		if not plain:
+			main.farm.show_stroke({"plan": "farm", "first": feet + Vector3i(-3, 0, 3), "last": feet + Vector3i(-1, 0, 6)})
 		if shot.has("farm_button"):
 			# Only marks of one work right by the player, for the action button's word
 			# (FarmMode.button_name); «sow» with no hoe in the bag sows wild.

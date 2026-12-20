@@ -3036,6 +3036,9 @@ const SHOTS := {
 	# The farming mode (FarmMode): the palette of seeds and bushes, the panel, marks of
 	# every work, a square stroke to sow held.
 	"ground-farm-mode": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw"},
+	# Drops over the dry beds and sparkles over the ripe ones near the player (BedMarks), the mode on and off.
+	"ground-farm-marks": {"time": 0.42, "season": 1, "at": [70, 22], "farm_mode": "plain", "warm": true},
+	"ground-farm-marks-off": {"time": 0.42, "season": 1, "at": [70, 22], "warm": true},
 	"ground-farm-mode-touch": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw", "touch": true, "work": "till"},
 	# The action button's word in the farming mode: the work of the marks by the player.
 	"ground-farm-button-till": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw", "touch": true, "farm_button": "till"},
