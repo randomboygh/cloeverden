@@ -110,12 +110,23 @@ func _watch() -> void:
 	_counts = _palette_counts()
 
 
+## The bag's counts of what the mode works with under any filter (_watched_item), not only the
+## tab shown: a thing new in the bag is taken into the hand and shows its tab (_took).
 func _palette_counts() -> Dictionary:
 	var out := {}
 	var inv = game.character.inventory
+	for s in game.character.slots():
+		if s != null and not out.has(s[0]) and _watched_item(s[0]):
+			out[s[0]] = inv.count(s[0])
 	for id in palette():
 		out[id] = inv.count(id)
 	return out
+
+
+## Whether the bag's item `id` is watched for coming into the bag (_on_bag_changed): one on
+## the palette under the filter now, by default.
+func _watched_item(id: String) -> bool:
+	return _in_palette(id)
 
 
 func _on_bag_changed() -> void:

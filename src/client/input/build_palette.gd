@@ -163,6 +163,10 @@ func _filters() -> Array:
 func _start_filter() -> String:
 	return filter if filter in FILTERS else FILTERS[0]
 
+## Every item on the palette under any tab is watched coming into the bag (work_mode._on_bag_changed).
+func _watched_item(id: String) -> bool:
+	return on_palette(id)
+
 ## An item new in the bag taken into the hand (work_mode._on_bag_changed) shows its tab.
 func _took(id: String) -> void:
 	if on_palette(id):
