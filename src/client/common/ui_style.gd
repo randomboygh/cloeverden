@@ -494,6 +494,18 @@ static func button(state: String, accent := false, danger := false, good := fals
 	return box
 
 
+## A button of the plain shape in see-through white (the chat's quick phrases), a frame
+## of two pixels and no lip: its fill more see-through than its frame, less so while pressed.
+static func glass_button(state: String) -> PatchBox:
+	var pressed := state == "pressed" or state == "hover_pressed"
+	var fill := Color(1, 1, 1, 0.5 if pressed else (0.4 if state == "hover" else 0.3))
+	var box := _nine_patch(12, 4, "glass", fill, Color(1, 1, 1, 0.45), Vector4(8, 4, 8, 4))
+	if state == "focus":
+		box.draw_center = false
+		box.modulate_color = Color(0, 0, 0, 0)
+	return box
+
+
 ## A button's frame filled with `fill` (a land's colour on the rights' buttons), made
 ## once for each colour and state.
 static func button_in(state: String, fill: Color) -> PatchBox:
@@ -635,6 +647,8 @@ static func _pixel(kind: String, x: int, y: int, n: int, fill: Color, edge: Colo
 			if d < 2:
 				return EDGE
 			return edge if y >= n - 4 else fill
+		"glass":
+			return edge if d < 2 else fill
 		"octagon", "octagon_down":
 			var cx := mini(x, n - 1 - x)
 			var cy := mini(y, n - 1 - y)

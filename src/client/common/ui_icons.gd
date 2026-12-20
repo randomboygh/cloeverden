@@ -346,6 +346,18 @@ const ICONS := {
 		".ww......",
 		".w.......",
 	],
+	# The quick phrases of the chat (chat_box.gd): a bubble of lines, its tail to the right.
+	"phrases": [
+		".wwwwwww.",
+		"w.......w",
+		"w.wwwww.w",
+		"w.......w",
+		"w.www...w",
+		"w.......w",
+		".wwwwwww.",
+		"......ww.",
+		".......w.",
+	],
 	# Music: two notes under one beam (the settings' «Звук» tab).
 	"music": [
 		"...wwwwww",
