@@ -167,6 +167,9 @@ const DEFAULTS := {
 	# The touch stick floats (Hud.set_floating_stick): a finger in its part of the screen
 	# brings it under itself; off by default, it stands in its place (the user's pick).
 	"floating_stick": false,
+	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
+	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
+	"low_windows": 0,
 	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,
@@ -213,9 +216,18 @@ const DEFAULTS := {
 	"pickup": 0,
 	# They do so past the bag's weight limit too.
 	"pickup_heavy": false,
+	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked in the bag's item
+	# menu; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
+	"pickup_skip": [],
+	# The craft tab queues the parts a thing lacks before it, made from what is there
+	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
+	"craft_parts": false,
 	# The right tool from the bag goes into the hand by itself, and the same kind follows one
 	# that broke (AutoTool; backlog 2л.1, on by default).
 	"auto_tool": true,
+	# A bed reaped is sown again with seeds of its crop (ActionsFarm.resow; backlog 2и item 4,
+	# on by default), told to the server (Protocol.RESOW).
+	"resow": true,
 	# The camera shakes when the body is hurt (see BodyFeedback).
 	"shake": true,
 	# A game on this device stops under its pause menu when it goes to the background (Away;
@@ -234,6 +246,9 @@ const DEFAULTS := {
 	# Blocks and things apart in the build mode (BuildMode.only; the user's ask, 2026-12-10):
 	# with a block chosen the taps and the eraser leave the things alone, with a thing the blocks.
 	"build_apart": true,
+	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
+	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
+	"build_room_door": false,
 	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
 	# (wind, rain, water, birds) and the interface among them.
 	"music_volume": 3,

@@ -56,6 +56,10 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.PRESENCE:
 			if _fit(args, [TYPE_STRING, TYPE_FLOAT]):
 				return Presence.tell(who, args[0], args[1], _now())
+		Protocol.RESOW:
+			if _fit(args, [TYPE_BOOL]):
+				who.resow = args[0]
+				return true
 		Protocol.TIME:
 			if args.is_empty():
 				return _now()

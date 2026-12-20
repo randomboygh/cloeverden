@@ -48,6 +48,7 @@ func run() -> void:
 	_test_rug_on_wall()
 	_test_book_write()
 	_test_bookcase()
+	_test_guest_book()
 	_test_banners()
 
 
@@ -566,6 +567,53 @@ func _test_bookcase() -> void:
 	_check(planned.size() == 3 and Books.read(planned[0]).cover == "plants:dye_red" and Books.read(planned[2]).title == "3",
 		"a planned bookcase (the benchmark's novelties) stands with its books: %s" % [planned])
 
+
+
+## A guest book (backlog 2о item 2): off when set on a bookcase; whoever may build there switches it on; then
+## anyone near writes their own signed part without taking it, the title, author and page kept; whoever may build
+## there takes others' parts away but never the author's; it stays a guest book when saved, and its mark moves
+## with the books when one before it is taken.
+func _test_guest_book() -> void:
+	var w := _flat(32)
+	var placed := _placed(w)
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	placed.territory = t
+	var guest := Writer.new()
+	guest.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	var host := Writer.new()
+	host.id = 0
+	host.player_name = "Аня"
+	var first := Books.make("tools:book", "", 0, "Аня", "Первая", "", "")
+	var book := Books.make("tools:book", "plants:dye_red", 0, "Аня", "Гости", "Добро пожаловать", "")
+	var e: Dictionary = placed.put("tools:bookcase", Vector3i(10, 1, 10), {"books": [first, book]})
+	t.add_claim(0, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	_check(not Placed.is_guest_book(e, 1) and not placed.sign_book(guest, e, 1, "Привет") and placed.at(e.cell).books[1] == book,
+		"a book set there is no guest book: nobody writes in it there")
+	_check(not placed.guest_book(guest, e, 1, true) and not Placed.is_guest_book(placed.at(e.cell), 1),
+		"one who may not build there does not make it a guest book")
+	_check(placed.guest_book(host, placed.at(e.cell), 1, true) and Placed.is_guest_book(placed.at(e.cell), 1)
+		and not Placed.is_guest_book(placed.at(e.cell), 0) and not placed.guest_book(host, placed.at(e.cell), 5, true),
+		"whoever may build there makes it one; a place with no book is none")
+	_check(placed.sign_book(guest, placed.at(e.cell), 1, "Привет\u202e, путник", [0]), "a guest writes in it without taking it")
+	var b := Books.read(placed.at(e.cell).books[1])
+	var parts := Books.parts_of(b)
+	_check(b.title == "Гости" and b.author == "Аня" and b.cover == "plants:dye_red" and parts.size() == 2
+		and parts[0].text == "Добро пожаловать" and parts[1].by == 3 and parts[1].author == "Мира" and parts[1].text == "Привет, путник",
+		"their part signed and made safe after the author's, which they cannot take away: %s" % [parts])
+	_check(placed.sign_book(guest, placed.at(e.cell), 1, "Привет ещё раз") and Books.parts_of(Books.read(placed.at(e.cell).books[1])).size() == 2,
+		"writing again changes their own part")
+	var again := _placed(w)
+	again.from_list(placed.to_list())
+	_check(Placed.is_guest_book(again.at(e.cell), 1) and not Placed.is_guest_book(again.at(e.cell), 0), "saved and loaded a guest book")
+	_check(placed.sign_book(host, placed.at(e.cell), 1, "Добро пожаловать", [3, 0])
+		and Books.parts_of(Books.read(placed.at(e.cell).books[1])).size() == 1
+		and Books.parts_of(Books.read(placed.at(e.cell).books[1]))[0].by == 0, "whoever may build there takes a guest's part away")
+	_check(placed.unshelve(host, placed.at(e.cell), 0) and Placed.is_guest_book(placed.at(e.cell), 0)
+		and Books.read(placed.at(e.cell).books[0]).title == "Гости", "a book before it taken, it stays the guest book")
+	_check(placed.guest_book(host, placed.at(e.cell), 0, false) and not Placed.is_guest_book(placed.at(e.cell), 0)
+		and not placed.sign_book(guest, placed.at(e.cell), 0, "Ещё"), "switched off, no one writes in it there")
 
 func _slot_of(who, id: String) -> int:
 	for i in who.inventory.slots.size():

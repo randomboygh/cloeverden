@@ -327,6 +327,21 @@ static func see_through(b: Button) -> void:
 	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.3))
 
 
+## A light button over the world (the chat's quick phrases): white and see-through, a
+## frame a little denser than its fill (UiStyle.glass_button), white letters edged dark,
+## as wide as its text.
+static func glass_button(text: String, action := Callable(), height := 24.0) -> Button:
+	var b := button(text, action, 0, height)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(state, UiStyle.glass_button(state))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Color.WHITE)
+	b.add_theme_color_override("font_outline_color", UiStyle.EDGE)
+	b.add_theme_constant_override("outline_size", 4)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return b
+
+
 ## A square of `color` `side` across in a dark frame of a pixel (a marker's, a land's).
 static func swatch(color: Color, side := 14.0) -> Control:
 	var frame := ColorRect.new()

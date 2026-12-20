@@ -66,6 +66,14 @@ func open_prop(e: Dictionary) -> void:
 		bag.show_station(e)
 
 
+## Opens the bag with the cargo of a raft or boat beside it (Boats.store_of: an entry
+## like a chest's).
+func open_store(e: Dictionary) -> void:
+	if not bag.visible:
+		toggle_bag()
+	bag.show_chest(e)
+
+
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
 ## (Placed.is_canvas): its picture to paint.
 func open_sign(e: Dictionary) -> void:
@@ -106,11 +114,12 @@ func open_written(i: int) -> void:
 
 
 ## Opens the window that reads the thing of slot array `s` in the bag (Treasure.reads): a
-## note's words, the way to a map's cross. It stands in the sign window's place.
+## note's words, the way to a map's cross, a sheet of notes' tune (TuneWindow). It stands in
+## the sign window's place.
 func open_note(s: Array) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = NoteWindow.new(game, s)
+	sign_window = TuneWindow.new(game, s) if Treasure.is_tune(s[0]) else NoteWindow.new(game, s)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 

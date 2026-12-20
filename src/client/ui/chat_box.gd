@@ -11,6 +11,13 @@ extends VBoxContainer
 ## line said among them (in single player, with no server to hear it, it is put in the
 ## chat here). `typing` keeps the keys from walking the character. `game` is the
 ## Main node; the HUD places the box (place). Its buttons and field are the UI kit's.
+## The button left of the field opens the quick phrases over it (PHRASES, backlog 2ж
+## item 2), a column of see-through white buttons (Kit.glass_button) at the left edge with
+## no panel behind: a tap
+## says one at once to whom the button chooses. A phrase goes as its key, a line of chat like any
+## other, and each player reads it in their own language (Lang.written puts a line that is
+## a key into words, in the chat and over the head). On a touch screen the chat's button
+## opens the phrases and the field without the keyboard: a tap in the field brings it.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -30,6 +37,15 @@ const WIDTH := 220
 const MAX := 160
 ## Seconds after a line of another player is felt (Vibration "call") till the next is.
 const FELT_AGAIN := 10.0
+## The quick phrases, keys every language has (content/core/lang/*.yaml).
+const PHRASES: Array[String] = [
+	"[phrase_hello]", "[phrase_bye]", "[phrase_thanks]", "[phrase_yes]", "[phrase_no]",
+	"[phrase_come_here]", "[phrase_coming]", "[phrase_wait]", "[phrase_help]",
+	"[phrase_by_the_fire]", "[phrase_lets_go]", "[phrase_careful]",
+]
+## The phrase buttons' height and the gap between them.
+const PHRASE_H := 24
+const PHRASE_GAP := 3
 
 var game
 ## The lines heard: {"text", "color", "at" (seconds), "n" (its number)}, the newest last.
@@ -40,6 +56,9 @@ var _shown := {}
 ## Where the box's bottom stays (place): the list grows up from it.
 var _bottom := 0.0
 var _row: PanelContainer
+## The column of quick phrases over the field (shown by its button) and that button.
+var _phrases: VBoxContainer
+var _phrase_button: Button
 var field: LineEdit
 ## Whom a line goes to: those near, or the team (shown only to one in a team).
 var _to_team := false
@@ -69,12 +88,20 @@ func _ready() -> void:
 	_row.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(4, 3, 4, 3)))
 	_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	_row.visible = false
+	_phrases = Kit.column(PHRASE_GAP)
+	_phrases.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phrases.visible = false
+	for key: String in PHRASES:
+		_phrases.add_child(Kit.glass_button(key, say_phrase.bind(key), PHRASE_H))
+	add_child(_phrases)
 	add_child(_row)
 	var h := Kit.row(4)
 	_row.add_child(h)
 	_whom = Kit.button("", _switch_whom, 0, Kit.FIELD_H)
 	_whom.tooltip_text = "[who_hears_it_those_nearby]"
 	h.add_child(_whom)
+	_phrase_button = Kit.icon_button("phrases", "[quick_phrases]", toggle_phrases, Kit.FIELD_H)
+	h.add_child(_phrase_button)
 	field = Kit.field("[say_to_those_nearby]", WIDTH - 40, MAX)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.text_submitted.connect(func(_t: String) -> void: submit())
@@ -82,6 +109,12 @@ func _ready() -> void:
 	var send := Kit.button("›", submit, Kit.FIELD_H, Kit.FIELD_H)
 	send.tooltip_text = "[say]"
 	h.add_child(send)
+
+
+## Shows the quick phrases over the field, or hides them.
+func toggle_phrases() -> void:
+	_phrases.visible = not _phrases.visible
+	_refresh()
 
 
 ## The button of whom a line goes to: the other ones; the field keeps the keys.
@@ -101,26 +134,29 @@ func is_open() -> bool:
 	return _row.visible
 
 
-## Opens the field (its keyboard on a phone), or closes it when open.
-func toggle() -> void:
+## Opens the field (taking the keys with `keys`), or closes it when open.
+func toggle(keys := true) -> void:
 	if _row.visible:
 		close()
 	else:
-		open()
+		open(keys)
 
 
-func open() -> void:
+## Opens the field; with `keys` it takes the keys at once (the phone's keyboard comes up
+## with it), without them it waits for a tap, the phrases over it at hand.
+func open(keys := true) -> void:
 	_show_whom()
 	_row.visible = true
-	field.grab_focus()
-	# Editing at once: the phone's keyboard comes up with the field, not at a tap on it.
-	field.edit()
+	if keys:
+		field.grab_focus()
+		field.edit()
 	_refresh()
 
 
 func close() -> void:
 	field.release_focus()
 	_row.visible = false
+	_phrases.visible = false
 	_refresh()
 
 
@@ -133,6 +169,19 @@ func submit() -> void:
 	close()
 	if text == "":
 		return
+	_say(text)
+
+
+## Says quick phrase `key` (PHRASES) to whom the button chooses and closes the field; what
+## was typed in it stays.
+func say_phrase(key: String) -> void:
+	_sent = _now()
+	close()
+	_say(key)
+
+
+## Says line `text` (a command when it begins with "/").
+func _say(text: String) -> void:
 	if game.link.join_url == "":
 		# Single player: no one hears but the player, and there are no commands.
 		if text.begins_with("/"):

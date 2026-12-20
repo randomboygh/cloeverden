@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/banner` Team banner, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/books` Books, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drip_barrel` Drip barrel, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/gold_pan` Gold panning, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/mirrors` Mirrors, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snow_water` Melted snow, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench, `tools/woven_rugs` Woven rugs
 
-## Items (`items`, 590)
+## Items (`items`, 593)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -91,16 +91,17 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:raspberry_bush` | Raspberry bush | Planting |  | `plants/raspberry` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:reeds_seeds` | Reed seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/reeds` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:shrub_bush` | Bush | Planting |  | `plants/shrub` | 1. Primitive tools | 1 / 1 | ok |
-| `plants:turnip_seeds` | Turnip seeds | Planting | Small dark seeds. Sow them on a bed in spring. | `plants/turnip` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:turnip_seeds` | Turnip seeds | Planting | Small dark seeds. Sow them on a bed in spring. | `plants/turnip` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:turnip` | Turnip | Food | A round sweetish root. Keeps for a long time. | `plants/turnip` | 0. Survival without tools | 1 / 7 | ok |
 | `plants:wasp_nest` | Wasp nest | Materials | Grey paper from a tree shaken in summer. Its wasps sting whoever stays near it: walk off or jump into water. Empty, it is good kindling. | `plants/wasp_nest` | 0. Survival without tools | 1 / 0 | ok |
 | `plants:water_lily_seeds` | Water lily seeds | Planting | Sow them on shallow still water, a pond or a lake; they need no watering. | `plants/water_lily` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
-| `resources:message_bottle` | Bottle with a message | Materials | A corked bottle the sea brought ashore, a rolled note inside. Open it in the bag. | `resources/bottle` | 0. Survival without tools | 3 / 1 | ok |
+| `resources:message_bottle` | Bottle with a message | Materials | A corked bottle the sea brought ashore, a rolled note inside. Open it in the bag. | `resources/bottle` | 0. Survival without tools | 4 / 1 | ok |
 | `resources:glass_bottle` | Glass bottle | Materials | An empty green bottle. Take it in the hand and touch fresh water to fill it. | `resources/bottle` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:glass_bottle_full` | Bottle of water | Materials | Fresh water to drink on the way. | `resources/bottle` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:traveller_note` | Traveller's note | Materials | A note from a traveller who walked here long ago. Read it in the bag. | `resources/bottle` | 0. Survival without tools | 0 / 1 | warnings: 1 |
+| `resources:sea_tune` | Sheet of notes | Materials | A sheet of notes from a bottle, a tune someone wrote far away. Read it in the bag to hear it and save it to your melodies. | `resources/bottle` | 0. Survival without tools | 0 / 1 | warnings: 1 |
 | `resources:treasure_map` | Piece of a map | Materials | A torn piece of an old map with a red cross on it. While it is in the bag, the cross shows on the minimap: dig there with a shovel. | `resources/bottle` | 0. Survival without tools | 1 / 1 | warnings: 1 |
 | `resources:treasure_box` | Traveller's chest | Furniture | A little old chest a traveller buried long ago. Set it down to keep things in it. | `resources/bottle` | 0. Survival without tools | 12 / 1 | ok |
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 4 | ok |
@@ -124,6 +125,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:ammonite` | Ammonite | Decor | A shell turned to stone long ago. Found now and then deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:fossil_bone` | Fossil bone | Decor | The bone of a beast that lived long before people, turned to stone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:leaf_fossil` | Leaf imprint | Decor | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
+| `materials:lodestone` | Lodestone | Materials | A heavy black stone that iron sticks to, found now and then digging stone. A sliver of it floating on water turns to the north. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:geode` | Geode | Decor | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 5 | ok |
 | `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 3 | ok |
@@ -131,10 +133,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 2 | ok |
 | `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
 | `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 2 | ok |
-| `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 18 | ok |
+| `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 19 | ok |
 | `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 24 | ok |
 | `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 94 | ok |
-| `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 44 | ok |
+| `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 46 | ok |
 | `materials:log_wall` | Log wall | Blocks | Hewn logs for walls and floors. Placed as a block. | `materials/log_wall` | 1. Primitive tools | 1 / 2 | ok |
 | `materials:wattle` | Wattle | Blocks | Woven branches. A light wall until you have an axe. | `materials/wattle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:snowman` | Snowman | Decor | Three balls of snow with twig arms, coal eyes and a carrot nose. It melts in the warmth and leaves its twigs, coal and carrot. | `plants/snowman` | 3. Pottery and early metalworking | 3 / 1 | ok |
@@ -358,7 +360,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:kiln` | Kiln | Stations |  | `tools/kiln` | 3. Pottery and early metalworking | 1 / 13 | ok |
 | `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 6 | ok |
 | `tools:raft` | Raft | Materials | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 2 | ok |
-| `tools:boat` | Rowing boat | Materials | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `tools:boat` | Rowing boat | Materials | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:drip_barrel` | Drip barrel | Stations | A barrel on a stand with tarred pipes. Once a day it waters the planted beds within two cells of it. Rain fills it, or pour in a bucket or a watering can. | `tools/drip_barrel` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:kite` | Kite | Materials | Cloth on a cross of sticks, with a tail of bows. Take it in hand outdoors and tap to launch it: it flies downwind, the higher the stronger the wind. In still air it falls. | `tools/kite` | 2. Wood, bone and leather | 1 / 1 | warnings: 1 |
 | `tools:lantern` | Lantern | Light | Glass in a copper frame with tar burning inside. Shines farther than a torch and burns much longer. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 2 | ok |
@@ -423,12 +425,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mirror_bronze` | Bronze mirror | Decor | An oval of polished bronze. Hang it on a wall: it shows you a little dim and warm. Tap it to change your hair and face. | `tools/mirrors` | 4. Bronze | 1 / 1 | ok |
 | `tools:mirror_silver` | Silver mirror | Decor | Polished silver in a silver frame. Hang it on a wall: it shows you bright and clear. Tap it to change your hair and face. | `tools/mirrors` | 4. Bronze | 1 / 1 | ok |
 | `tools:mirror_glass` | Glass mirror | Decor | Glass in a wooden frame, as tall as a wall. Hang it on a wall: it shows you clearest of all. Tap it to change your hair and face. | `tools/mirrors` | 4. Bronze | 1 / 1 | ok |
-| `tools:bone_needle` | Bone needle | Tools | Sews leather. Stays in the bag while you sew. | `tools/needle` | 1. Primitive tools | 0 / 1 | ok |
+| `tools:bone_needle` | Bone needle | Tools | Sews leather. Stays in the bag while you sew. | `tools/needle` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:copper_needle` | Copper needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_needle` | Bronze needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_needle` | Iron needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 5. Iron | 1 / 2 | ok |
 | `tools:steel_needle` | Steel needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 6. Steel | 1 / 1 | ok |
 | `tools:compass` | Compass | Materials | An iron needle on a copper case under glass. Kept in the bag, it keeps the marks of your bed, fire, chest and station (the nearest of each) and of your land at the edge of the minimap when you wander off, and shows the north. | `tools/compass` | 6. Steel | 1 / 2 | ok |
+| `tools:water_compass` | Water compass | Materials | A sliver of lodestone floating in a wooden bowl of water. Kept in the bag, it keeps the marks of your bed and campfire at the edge of the minimap when you wander off. | `tools/compass` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:oil_lamp` | Oil lamp | Light | A fired clay lamp with fat burning on a wick. Shines brighter and longer than a candle. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:oil_lamp_empty` | Empty oil lamp | Light | An oil lamp with its fat burned out. Refill it with fat and it shines again. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:raw_oil_lamp` | Raw oil lamp | Materials | A clay lamp shaped on the potter's wheel. Fire it in the kiln. | `tools/oil_lamp` | 1. Primitive tools | 0 / 2 | ok |
@@ -618,7 +621,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 396)
+## Recipes (`recipes`, 398)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -857,6 +860,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:iron_needle` | Iron needle | Tools |  | `tools/needle` | 5. Iron | 3 / 0 | ok |
 | `tools:steel_needle` | Steel needle | Tools |  | `tools/needle` | 6. Steel | 3 / 0 | ok |
 | `tools:compass` | Compass | Materials |  | `tools/compass` | 5. Iron | 5 / 0 | ok |
+| `tools:water_compass` | Water compass | Materials |  | `tools/compass` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:water_compass_from_bone_needle` | Water compass (needle) | Materials |  | `tools/compass` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:raw_oil_lamp` | Raw oil lamp | Materials |  | `tools/oil_lamp` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:oil_lamp_empty` | Oil lamp | Light |  | `tools/oil_lamp` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 5 / 0 | ok |
@@ -1026,7 +1031,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:air` | Air |  |  | `core` | 0 / 0 | ok |
 | `core:grass` | Grass |  |  | `core`; patches: `materials/finds` | 7 / 1 | ok |
 | `core:dirt` | Land |  |  | `core` | 2 / 4 | ok |
-| `core:stone` | Stone |  |  | `core`; patches: `materials/finds` | 6 / 1 | ok |
+| `core:stone` | Stone |  |  | `core`; patches: `materials/finds` | 7 / 1 | ok |
 | `core:water` | Water |  |  | `core` | 0 / 0 | ok |
 | `materials:brick` | Brick |  |  | `materials/brick` | 1 / 1 | ok |
 | `materials:copper_ore` | Copper ore | ore |  | `materials/copper` | 1 / 1 | ok |
@@ -1299,7 +1304,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:foraging` | Survival without tools | order 0 | Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things made from them by hand. | `core` | 0 / 0 | ok |
-| `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 34 | ok |
+| `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 35 | ok |
 | `core:bone_leather` | Wood, bone and leather | order 2 | Butchering, drying rack, leather from hide and fat, bone needle and glue, candle, bows and sling, cloth. | `core` | 0 / 52 | ok |
 | `core:bronze` | Pottery and early metalworking | order 3 | Kiln, brick, charcoal, forge, copper and copper tools. | `core` | 0 / 6 | ok |
 | `core:alloy` | Bronze | order 4 | Tin, crucible, bronze alloy and bronze tools that can mine iron ore. | `core` | 0 / 5 | ok |
@@ -1396,7 +1401,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 42)
+## Knowledge book articles (`guide`, 45)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1423,12 +1428,12 @@ Wet clothes keep only half their warmth. They dry by themselves in about a quart
 It heals by itself, 50 a game day, while satiety is over 50, water over 25 and you are not cold, or sitting by a fire with any satiety above nothing; asleep, twice as fast. A bandage or puffball powder heals at once, a poultice, nettle salve or the healing balm over a while, a rosehip or fireweed tea as you drink. Herbalism makes every medicine heal more.
 It is lost to hunger and thirst at zero, to freezing, to falls from more than 6 levels (8 for each level more, half into shallow water), to fire, to drowning and to blows of beasts and players. At zero you die. | `core` | 0 / 0 | ok |
 | `core:sleep` | Vigour and sleep |  | Vigour is the bar under the moon, 100 at most. Awake it drops by 45 a game day. Below 25 you are sleepy: stamina fills only to 60 and comes back half as fast.
-Sleep brings it back, 150 a game day, faster under a roof and on bedding, faster still after a calming tea. Asleep, stamina comes back and wounds heal twice as fast. You can lie down once vigour is below 90, and you wake by yourself when rested in daylight.
+Sleep brings it back, 150 a game day, faster under a roof and on bedding, faster still after a calming tea. Asleep, stamina comes back and wounds heal twice as fast. You can lie down once vigour is below 90, and you wake by yourself when rested in daylight. A whole night (6 game hours or more) in a bed under a roof gives a rested morning: for half a game day work costs a quarter less stamina.
 When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
 | `core:death` | Death and the sack |  | What you carried stays in a sack where you died. It lies for two days of the game, then it is gone. You come back at your bed; the recipes you learned stay with you. | `core` | 0 / 0 | ok |
 | `core:stamina` | Stamina |  | Stamina is the thin bar under the health, 100 at most. Jumps cost 4, a swing of an axe 5, of a pickaxe or a shovel 3, gathering 1; swimming costs 5 a second, and walking against a blizzard eats it too. A skilled hand spends less per swing.
 At rest it comes back 12 a second: a little slower just after work, twice as fast asleep, half as fast overloaded. Hungry, thirsty, sleepy or cold, it fills only to 60 and comes back half as fast; hot, only to 75. Below 10 you walk slower.
-In deep water with no stamina left you drown: get ashore in time. A strengthening tea makes work cheaper for a while. | `core` | 0 / 0 | ok |
+In deep water with no stamina left you drown: get ashore in time. A strengthening tea, or a rested morning after a good night in a bed under a roof, makes work cheaper for a while. | `core` | 0 / 0 | ok |
 | `core:load` | Load |  | What you carry weighs: the bag shows the kilograms and the limit, 40 kg, plus 6 for each level of strength (up to 60 more).
 From 70% of the limit strength grows as you walk, twice as fast past the limit. Over the limit stamina comes back half as fast and you walk slower and slower: at half again the limit you barely crawl. | `core` | 0 / 0 | ok |
 | `core:campfire` | The campfire |  | A campfire warms, gives light, keeps the animals off and cooks. It needs fuel: put branches and logs on it. Rain can put it out.
@@ -1445,10 +1450,14 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `core:cellar` | Cellar |  | Food keeps longer in a chest under a roof, and longer still in the cold of the ground: dig a pit, set a chest at its bottom and close it with a hatch. The deeper, the colder, up to five times longer at six cells down. A cave keeps food too; in winter everything keeps longer. | `core` | 1 / 0 | ok |
 | `core:tools` | Tools |  | A tap on what the tool in your hand cannot work, a tree with a pickaxe, stone with a shovel, ore too hard for the pickaxe, takes the best tool for it from the bag; so does the action button when the hand has nothing to do in front. A tool that breaks is replaced by the best of its kind from the bag.
 Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → Take the right tool». | `core` | 1 / 0 | ok |
+| `core:pickup` | What not to pick up |  | Things lying near your feet fly into the bag by themselves; «Settings → Game → Auto pickup» says which: everything, what the bag already has, food or nothing.
+What you never want, earth and stone from a pit, for one, mark in the bag: choose it and press the struck-through hand, «Don't pick up». A small red cross shows on its cell, and the pickup leaves it lying in every mode; a tap on it still takes it. Press again to take the mark off; the marked things are also listed under «Auto pickup», with a button that takes every mark off. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
 | `materials:ore_flowers` | Flowers over ore |  | Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold. | `materials/copper` | 1 / 0 | ok |
 | `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |
-| `resources:message_bottle` | Message in a bottle |  | Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first. | `resources/bottle` | 1 / 0 | ok |
+| `plants:resow` | Resowing |  | A bed you reap by hand, with a sickle or in the farming mode is sown again at once with seeds of the same crop: from the bag, or one of the seeds the bed just gave. The fertiliser of the bed stays. Not in winter outside a greenhouse.
+Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip` | 1 / 0 | ok |
+| `resources:message_bottle` | Message in a bottle |  | Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Sometimes instead of the note there is a sheet of notes: read it in the bag to hear the tune and save it to your melodies. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first. | `resources/bottle` | 1 / 0 | ok |
 | `materials:far_islands` | Far islands |  | Far out in the open sea, out of sight of the coast, small islands lie by ones, twos and threes. On a warm sea palms grow there and a reef of corals lies round them; in the cold they are bare and rocky. In the rock in the middle of an island gold, silver and platinum are found more often. Corals are broken off by hand from a boat or swimming over them. | `materials/coral` | 1 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
 | `animals:fish_hours` | Fish bite in their hours |  | Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish bites five times more seldom. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it. | `animals/fish` | 1 / 0 | ok |
@@ -1458,6 +1467,7 @@ Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «
 | `plants:weeds` | Weeds |  | In spring, summer and autumn weeds come up on the beds by themselves, sown or not, about once in three days. Grown, they halve a crop's pace. Weed a bed by hand or with a hoe (a ripe crop is reaped first): the grown weeds give pulled weeds for the compost bin or for fibre. Winter takes them; under a greenhouse they come up half as often. | `plants/weeds` | 1 / 0 | ok |
 | `tools:fireflies` | Fireflies |  | On calm spring and summer nights fireflies glow over grass, bushes and under the trees, thickest by the water. Swing an empty glass jar among them to catch some: they light it softly for two or three nights, then fly away. | `tools/firefly_jar` | 1 / 0 | ok |
 | `tools:gold_panning` | Gold panning |  | Gold washes out of the hills into the rivers. Carve a pan of a log with a knife, stand facing a river with it in hand and wash the sand of its bed. Most washes leave nothing; now and then a grain of gold is left at the bottom, sometimes a flint or a lump of clay. Rivers high in the hills hold more gold than those near the sea, and a stretch of river gives only a few grains a day, so walk along it. Six grains melt with charcoal into a gold bar in the forge. | `tools/gold_pan` | 1 / 0 | ok |
+| `tools:boats` | Rafts and boats |  | Take a raft or a boat in hand and press the action facing the water to launch it and get in; a second player can ride along. A raft carries 2 slots of things, a boat 6: tap it to open its cargo beside the bag. The things ride with it and stay in it at the shore; taken into the bag, it keeps them, like a chest. A load slows it down. A boat is faster than a raft, and a tail wind helps both. | `tools/boats` | 1 / 0 | ok |
 | `animals:shellfish` | Shellfish in the sand |  | On wet sand right at the water's edge, look for cells where little bubbles come up: a shellfish breathes under them. Dig such a cell with a shovel and it comes out with the sand. Clams live by the sea, pearl mussels by lakes and rivers; the bubbles move to new places every day. Bake them on a campfire, boil a chowder in a pot, or cut a mussel up for fishing bait. Now and then a mussel holds a pearl: six make a necklace, and one set in silver at the anvil makes a ring. | `animals/shellfish` | 1 / 0 | ok |
 | `plants:fermenting` | Fermenting |  | A fermenting barrel turns stores into food that keeps. Put wort, juice or roots in brine in it: in a few days they become kvass, beer, cider or sour roots, and the strip on the cell shows how far they have got. Taken out early, they wait and go off as food. Cider left in the barrel a week sours into vinegar for pickles. | `plants/fermenting` | 1 / 0 | ok |
 | `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |

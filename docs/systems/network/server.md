@@ -35,7 +35,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   from the stream's room, the first one in the joining flush clearing the client's copy; a thing taken out before
   its piece is not told, one placed meanwhile goes as `prop`: a big base never makes a frame past `BUFFER`,
   audit 2026-12-03 NET-101), `vessels` (rafts and boats `Vessels.record`; then `vessel` on launching and moving,
-  `vessel_gone` when taken up) and `animal` for each animal, then the accumulated `say`, `made`, `drops` (a
+  `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal, then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell),
   `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,

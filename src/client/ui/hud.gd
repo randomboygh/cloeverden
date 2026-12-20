@@ -131,7 +131,7 @@ func _build_top() -> void:
 	stats_button.visible = game.settings.value("stats_button")
 	_test_button = _icon_button(top_row, "flask", "[testing]", toggle_test)
 	_test_button.visible = game.settings.testing_unlocked
-	_chat_button = _icon_button(top_row, "chat", "[chat_key]", func() -> void: chat.toggle())
+	_chat_button = _icon_button(top_row, "chat", "[chat_key]", func() -> void: chat.toggle(not touch))
 	Keys.tip(_chat_button, "[chat_key]", "chat")
 	_gesture_button = _icon_button(top_row, "gesture", "[gestures_key]", toggle_gestures)
 	Keys.tip(_gesture_button, "[gestures_key]", "gestures")
@@ -249,6 +249,10 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.trail != null:
+		minimap.trail = game.trail
+		game.trail.changed.connect(minimap.redraw)
+		game.trail.changed.connect(map_view.redraw_trail)
 
 
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of
@@ -376,6 +380,9 @@ func _build_windows() -> void:
 	add_child(bag)
 	# However the window closes (the button, its cross, a key), the button follows it.
 	bag.visibility_changed.connect(_on_bag_shown)
+	# A window at the bottom moves the view up while it covers the character (lift_view).
+	bag.visibility_changed.connect(lift_view)
+	bag.item_rect_changed.connect(lift_view)
 	game.character.state_changed.connect(_counts_later)
 
 
@@ -480,12 +487,25 @@ func _update_marks() -> void:
 	var stamp := [bag_now.get_instance_id(), bag_now.stamp]
 	if stamp != _compass_stamp:
 		_compass_stamp = stamp
+		# Each compass keeps its kinds (`compass_keeps`, none listed: all); together they keep all theirs.
 		var found := false
+		var keeps := {}
+		var rose := false
+		var trail_s := 0.0
 		for s in bag_now.slots:
-			if s != null and Items.get_item(s[0]).get("compass", false):
-				found = true
-				break
-		minimap.set_compass(found)
+			if s == null:
+				continue
+			var item: Dictionary = Items.get_item(s[0])
+			if not item.get("compass", false):
+				continue
+			found = true
+			rose = rose or item.get("compass_rose", true)
+			trail_s = maxf(trail_s, item.get("compass_trail", 600.0))
+			var kinds: Array = item.get("compass_keeps", [])
+			for k in (Minimap.COMPASS_KINDS if kinds.is_empty() else kinds):
+				keeps[k] = true
+		var listed := Minimap.COMPASS_KINDS.filter(func(k: String) -> bool: return keeps.has(k))
+		minimap.set_compass(found, listed, rose, trail_s)
 		# The pieces of a map in the bag mark their crosses (Treasure).
 		var spots := []
 		for pair: Array in Treasure.spots_in(bag_now):
@@ -570,7 +590,10 @@ func update_state(all := false) -> void:
 	quick.update(game.character.vitals, passed)
 	if bag.visible:
 		bag.refresh_state()
-	minimap.set_player(Vector2i(floori(game.player.position.x / game.CELL), floori(game.player.position.z / game.CELL)))
+	var cell := Vector2i(floori(game.player.position.x / game.CELL), floori(game.player.position.z / game.CELL))
+	minimap.set_player(cell)
+	if game.trail != null:
+		game.trail.walk(passed, cell)
 	_update_marks()
 	_set_icon(_clock_icon, game.sky.icon())
 	_wind.visible = game.clock.storm_wind >= Body.WIND_FELT

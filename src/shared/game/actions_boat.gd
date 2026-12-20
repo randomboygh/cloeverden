@@ -7,7 +7,9 @@ extends "res://src/shared/game/actions_pond.gd"
 ## rows, a second is carried (seat 1) wherever the rower takes it. The action button
 ## facing the shore steps ashore and leaves the vessel moored where it floats (a rower
 ## leaving hands the oars to the one carried); a tap on a moored vessel no one sits in
-## takes it back up into the bag (take_vessel). Water freezing under a vessel puts its
+## takes it back up into the bag (take_vessel), with what it carries as a chest with things
+## (its `cargo` slots, Vessels, put in and taken out like a chest's: cargo, the bag window),
+## and launched again it carries them still. Water freezing under a vessel puts its
 ## riders on the nearest shore (step_boats); a death leaves the vessel where it floats.
 ## The jump button afloat leaps off (jump_off, plan/backlog.md answer 3): onto the shore
 ## near, else into the open water beside, the vessel left moored where it floats; the
@@ -345,9 +347,15 @@ static func board_swing(item: String) -> float:
 ## Puts vessel `item` out of `who`'s bag on the water at `at`, turned along `dir`, and
 ## sits them in it to row; false when the bag has none.
 func _launch(who, item: String, at: Vector3, dir: Vector2) -> bool:
-	if who.inventory.remove(item, 1) < 1:
+	# The first of them in the bag; one taken up laden carries its things again.
+	var inv = who.inventory
+	var k: int = inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == item)
+	var taken = inv.take_slot(k, 1) if k >= 0 else null
+	if taken == null:
 		return false
 	var v: Dictionary = vessels.launch(item, at, atan2(dir.x, dir.y))
+	if v.items != null and Inventory.held(taken) is Dictionary:
+		v.items.from_dict(Inventory.held(taken))
 	_sit(who, v, 0)
 	return true
 
@@ -411,7 +419,9 @@ func leave_boat(who, at: Vector3) -> void:
 
 
 ## Takes vessel `id` no one sits in, within TAKE_REACH of `who` on foot, back up into the
-## bag (on the ground there when the bag is full); false when it cannot be.
+## bag (on the ground there when the bag is full), laden with what it carries as a chest
+## with things (user 2026-12-20: «берётся как сундук»; not when the bag is full then);
+## false when it cannot be.
 func take_vessel(who, id: int) -> bool:
 	var v: Dictionary = vessels.of(id)
 	if v.is_empty() or vessel_id(who) != 0 or who.is_dead() or not riders(id).is_empty():
@@ -421,11 +431,33 @@ func take_vessel(who, id: int) -> bool:
 		return false
 	if not _may(who, _cell_of(v.at), "build"):
 		return false
+	if VesselsScript.laden(v):
+		if who.inventory.add(v.item, 1, 0, v.items.to_dict()) < 1:
+			who.nag("full", "[the_bag_is_full]")
+			return false
+		vessels.remove(id)
+		who.say(Lang.line("[1_with_things]", [Items.title(v.item)]))
+		return true
 	vessels.remove(id)
 	if who.give(v.item, 1) < 1:
 		world.heap_drop(v.item, p, 1, 0.0)
 		drops_changed.emit(WorldData.chunk_key(floori(p.x / CELL), floori(p.z / CELL)))
 	return true
+
+
+## The cargo (an Inventory) of vessel `id` when `who` may reach into it: alive, sitting in
+## it or within the hand's reach of its hull (Vessels.far_to), with the right to the chests
+## where it floats (Territory "chests"); null otherwise or for a vessel that carries nothing.
+func cargo(who, id: int):
+	var v: Dictionary = vessels.of(id)
+	if v.is_empty() or v.get("items") == null or who.is_dead():
+		return null
+	if vessel_id(who) != id and (VesselsScript.far_to(v, who.position) > HAND_REACH + REACH_SLACK
+			or absf(v.at.y - who.position.y) > 2.0):
+		return null
+	if not _may(who, _cell_of(v.at), "chests"):
+		return null
+	return v.items
 
 
 ## The vessels over `seconds` of play: each rowed goes where its rower is, turned the way
@@ -440,8 +472,10 @@ func step_boats(seconds: float, players: Array) -> void:
 	for v: Dictionary in vessels.list.values():
 		var aboard := riders(v.id)
 		if not aboard.is_empty() and aboard[0].seat == 0:
-			# It goes where its rower goes, pointing the way they row it (Body.heading).
+			# It goes where its rower goes, pointing the way they row it (Body.heading),
+			# slower by what it carries (Character.vessel_pace).
 			var rower = aboard[0]
+			rower.cargo_kg = v.items.weight() if VesselsScript.laden(v) else 0.0
 			vessels.move(v, rower.position, rower.body.heading if rower.body != null else v.turn)
 	_boats_wait -= seconds
 	if _boats_wait > 0.0:

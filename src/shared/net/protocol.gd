@@ -82,7 +82,7 @@ const PLACE := "place"
 const FRONT := "front"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
-## Takes the things lying near the feet: [mode, past_limit] (pick_up_near).
+## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
 const PICKUP := "pickup"
 ## Takes a raft or a boat no one sits in back up into the bag: [vessel id] (take_vessel).
 const VESSEL_TAKE := "vessel_take"
@@ -162,6 +162,11 @@ const PAINT := "paint"
 const BOOK_WRITE := "book_write"
 const BOOK_SHELVE := "book_shelve"
 const BOOK_TAKE := "book_take"
+## Guest books (backlog 2о item 2): makes a book on a bookcase a guest book or not: [cell, its place there, on]
+## (Placed.guest_book); writes one's own part in a guest book there: [cell, place, text, the writers whose parts
+## go] (Placed.sign_book).
+const BOOK_GUEST := "book_guest"
+const BOOK_SIGN := "book_sign"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]
@@ -188,11 +193,17 @@ const GESTURE := "gesture"
 ## Why the player does not look at the game now, when that changed: [why, ago] (Presence:
 ## STATES, the seconds it has been so).
 const PRESENCE := "presence"
+## Whether a bed the player reaps is sown again with seeds of its crop (the setting
+## «Пересевать при сборе», ActionsFarm.resow): [on]; true. Told at the start and when it changes.
+const RESOW := "resow"
 ## Draws a shape of the blueprint with the block held, or takes the ghost off the box
 ## round it: [kind, from, to, height, thickness, erase, form, level] (Plans.draw; the form
 ## of the blocks, WorldData.forms: a cube, a slope or stairs and the side they rise toward,
 ## and Plans.BAND for a band one block thick; `level`, which may be left out: the uneven
-## ground under the figure is levelled with it, Plans.earthwork).
+## ground under the figure is levelled with it, Plans.earthwork), and after it, each of
+## which may be left out from the end, [replace, only, door]: the blocks in the box marked to
+## be rebuilt of the one held (Plans.replace), what the eraser touches (Plans.ONLY_*), and a
+## room («cube») drawn gets the ghost of a door of the bag in its wall (Plans.room_door).
 const PLAN := "plan"
 ## Takes the blueprint's ghost off every cell near the player: [] (Plans.clear).
 const PLAN_CLEAR := "plan_clear"
@@ -231,7 +242,9 @@ const FARM_CLEAR := "farm_clear"
 ## Destroys a campfire put out: [cell] (Placed.destroy).
 const PROP_DESTROY := "prop_destroy"
 ## Starts a recipe some times at the workshop: [recipe id, n] or [recipe id, n, dye id]
-## for what it makes dyed (Workshop.start).
+## for what it makes dyed, or [recipe id, n, dye id or "", parts] to make the parts it
+## lacks first (Workshop.PARTS_WITH: the player's switch «Делать вместе с заготовками») or
+## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start).
 const CRAFT := "craft"
 ## Gives what a recipe makes for nothing, while the rules allow it (playtest
 ## «Бесплатные предметы»): [recipe id] (Workshop.give_free).
@@ -255,8 +268,9 @@ const REDYE := "redye"
 ## [cell, dye] (Workshop.redye_placed).
 const REDYE_THING := "redye_thing"
 ## Puts a stack into a slot of the bag or a chest: [from, i, to, j] (Inventory.put_into);
-## a bag or chest is null for the player's bag, the cell of the chest, or (an int) the slot of
-## the player's bag a bag or chest with things lies in (Inventory.open); so for the requests below.
+## a bag or chest is null for the player's bag, the cell of the chest, (an int) the slot of
+## the player's bag a bag or chest with things lies in (Inventory.open), or (a String: the
+## id's digits) the cargo of a raft or boat (ActionsBoat.cargo); so for the requests below.
 const BAG_PUT := "bag_put"
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
@@ -446,6 +460,9 @@ const CLOCK := "clock"
 const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
+## What a raft or boat carries: [id, Inventory.to_dict()], on joining for each laden one and
+## then at each change (Vessels.loaded).
+const VESSEL_CARGO := "vessel_cargo"
 ## An animal came into the world: [id, kind, tint, position].
 const ANIMAL := "animal"
 ## An animal left the world: [id].

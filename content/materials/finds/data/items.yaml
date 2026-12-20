@@ -39,6 +39,14 @@
   furniture: true
   fossil: true
   found_below: 6
+# A lodestone: a chunk of magnetite, found now and then digging stone; a sliver of it floating on water turns to the
+# north (the water compass, "Tools", the "Compass" bundle).
+- id: lodestone
+  title: "[materials.items.lodestone]"
+  description: "[materials.items.lodestone.about]"
+  weight: 0.5
+  stack: 5
+  icon: lodestone
 - id: geode
   title: "[materials.items.geode]"
   description: "[materials.items.geode.about]"

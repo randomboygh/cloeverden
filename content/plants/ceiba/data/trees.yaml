@@ -18,6 +18,7 @@
   log: resources:log
   twig: resources:branch
   hits: 32
+  stump_sprouts: 1.0
   twigs: 4
   seed: ceiba_pod
   seeds: 2

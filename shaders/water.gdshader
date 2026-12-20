@@ -82,6 +82,12 @@ const vec3 FIRE_GLINT = vec3(1.0, 0.62, 0.28);
 // origin as the wind turns; how rough they are is the wind's own (wind_rough).
 uniform vec4 waves = vec4(0.0, 0.0, 1.0, 1.0);
 
+// Steam lying on open water in a frost (WaterEffects._steam): how thick, 0 none .. 1 a
+// hard frost's sea smoke. Wisps of it drift downwind (the waves' way) over the open water
+// and the holes in the ice, none on the ice itself (steam_wisps).
+uniform float steam_haze = 0.0;
+const vec3 STEAM_COLOR = vec3(0.9, 0.93, 0.97);
+
 // Half the width of a fall's spray and how far its foam spills to each side, in cells
 // (MeshFaces.SPRAY_HALF, WaterMesher.FOAM_SIDE).
 const float SPRAY_HALF = 0.75;
@@ -374,20 +380,38 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 }
 
 // The waves a boat or a raft leaves (user 2026-11-30: in a wedge from the bow, drawn like
-// the wind's waves), at world texel `tex` on water at height `y`: x the crests' light, y
-// the troughs' dark behind them, z the churned water right behind it. Measured from
-// the way the bow went (boat_wake): `s` how far back along it, `d` how far to its side.
-// The wedge's arms open at WAKE_SPREAD a unit back; inside each arm, over WAKE_BAND of it,
-// short crests slant across it at WAKE_SLANT to the way (the diverging waves, each a
-// texel of light with a darker texel behind), and fainter crests lie across the way
-// between the arms (the transverse waves). They go with the bow, fade as the way ages
-// and farther back, and break into stretches like the wind's.
-const float WAKE_SPREAD = 0.4;
-const float WAKE_BAND = 0.7;
-const float WAKE_LEN = 0.22;
-const float WAKE_ACROSS = 0.4;
-const float WAKE_SLANT = 0.6;
-const float WAKE_CHURN = 0.22;
+// the wind's waves; 2026-12-20: soft, short and fading, no long bright lines), at world
+// texel `tex` on water at height `y`: x the crests' light, y the troughs' dark behind
+// them, z the churned water right behind it. Measured from the way the bow went
+// (boat_wake): `s` how far back along it, `d` how far to its side. The wedge's arms open
+// at WAKE_SPREAD a unit back; along each arm short feathers of crest (the diverging
+// waves) slant inward at WAKE_SLANT to the way over WAKE_BAND inside it, WAKE_LEN apart,
+// some left out and each fainter inward, and faint arcs bow across the way between the
+// arms close behind (the transverse waves). All go with the bow, fade as the way ages and
+// are gone WAKE_FAR back, dithered away rather than cut.
+const float WAKE_SPREAD = 0.36;
+const float WAKE_BAND = 0.45;
+const float WAKE_LEN = 0.19;
+const float WAKE_ACROSS = 0.42;
+const float WAKE_SLANT = 0.95;
+const float WAKE_CHURN = 0.16;
+const float WAKE_FAR = 4.8;
+
+// How much of the steam lying on the water covers texel `tex`, 0..1 in dithered steps:
+// a slow noise stretched along the waves' way (one of 8, see wind_waves) drifting
+// downwind, its banks thicker and wider the harder the frost (steam_haze).
+float steam_wisps(vec2 tex, float bayer) {
+	float way = bayer < waves.z ? waves.y : waves.x;
+	vec2 d = round(vec2(cos(way * PI / 4.0), sin(way * PI / 4.0)));
+	d /= length(d);
+	float u = dot(tex, d) - game_time * 3.0;
+	float v = dot(tex, vec2(-d.y, d.x));
+	float a = texture(cloud_noise, vec2(u / 220.0, v / 36.0)).r;
+	float b = texture(cloud_noise, vec2((u - game_time * 2.0) / 70.0, v / 14.0) + 0.43).r;
+	float n = a * 0.75 + b * 0.25;
+	float k = smoothstep(0.56 - 0.12 * steam_haze, 0.78 - 0.1 * steam_haze, n);
+	return floor(k * 2.0 + bayer * 0.99) / 2.0 * (0.18 + 0.2 * steam_haze);
+}
 
 vec3 boat_waves(vec2 tex, float y) {
 	vec2 q = (tex + 0.5) / TEXELS;
@@ -420,27 +444,30 @@ vec3 boat_waves(vec2 tex, float y) {
 				float arm = WAKE_SPREAD * s;
 				float inside = arm - d;
 				if (k > 0.0 && inside > -0.5 / TEXELS && d < arm + 0.1) {
-					float fade = k * (1.0 - smoothstep(3.0, 6.0, s));
-					float hs = hash12(floor(tex / 3.0) + float(v) * 31.0);
-					// The diverging waves: slanting crests over the band inside each arm.
+					float fade = k * (1.0 - smoothstep(1.4, WAKE_FAR, s)) * smoothstep(0.0, 0.35, s);
+					float grain = hash12(tex + float(v) * 31.0);
+					// The diverging waves: a feather of crest per WAKE_LEN, brightest at the arm.
 					if (inside < WAKE_BAND) {
 						float ph = (d * cos(WAKE_SLANT) - s * sin(WAKE_SLANT)) / WAKE_LEN;
 						float f = fract(ph) * WAKE_LEN * TEXELS;
-						float w = fade * (1.0 - inside / WAKE_BAND) * 2.0;
-						float on = step(hs, w);
-						out_w.x = max(out_w.x, on * step(f, 1.0) * min(w, 1.0));
-						out_w.y = max(out_w.y, on * step(1.0, f) * step(f, 2.0) * min(w, 1.0));
+						float keep = step(0.15, hash12(vec2(floor(ph), float(v) * 7.0 + step(0.0, dir.x * off.y - dir.y * off.x))));
+						float edge = 1.0 - smoothstep(0.0, WAKE_BAND, inside) * 0.9;
+						float w = min(fade * edge * keep * 2.0, 1.0);
+						float on = step(grain, w * 1.4);
+						out_w.x = max(out_w.x, on * step(f, 1.0) * w);
+						out_w.y = max(out_w.y, on * step(1.0, f) * step(f, 2.0) * w * 0.7);
 					}
-					// The transverse waves: fainter crests across the way between the arms.
-					float across = s / WAKE_ACROSS;
+					// The transverse waves: faint arcs across the way, bowing forward at the sides.
+					float across = (s + 1.4 * d * d) / WAKE_ACROSS;
 					float g = fract(across) * WAKE_ACROSS * TEXELS;
-					float tw = fade * 1.2 * (1.0 - smoothstep(0.4, 0.9, d / max(arm, 0.001))) * step(0.6, s);
-					float ton = step(hs, tw);
-					out_w.x = max(out_w.x, ton * step(g, 1.0) * 0.7);
-					out_w.y = max(out_w.y, ton * step(1.0, g) * step(g, 2.0) * 0.7);
-					// Churned water close behind: pale texels fizzing on a narrow strip.
-					float churn = fade * (1.0 - smoothstep(0.6, 1.8, s)) * step(d, WAKE_CHURN) * step(0.5, s);
-					out_w.z = max(out_w.z, churn * step(0.72, hash12(tex + floor(game_time * 8.0) * 13.0)));
+					float tw = fade * 0.8 * (1.0 - smoothstep(0.3, 0.75, d / max(arm, 0.001)))
+						* smoothstep(0.5, 0.8, s) * (1.0 - smoothstep(1.4, 2.4, s));
+					float ton = step(grain, tw * 1.6);
+					out_w.x = max(out_w.x, ton * step(g, 1.0) * tw);
+					out_w.y = max(out_w.y, ton * step(1.0, g) * step(g, 2.0) * tw * 0.7);
+					// Churned water close behind: pale texels fizzing on a narrow strip, thinning out.
+					float churn = fade * (1.0 - smoothstep(0.4, 1.4, s)) * (1.0 - smoothstep(0.0, WAKE_CHURN, d)) * step(0.45, s);
+					out_w.z = max(out_w.z, churn * step(1.0 - 0.3 * churn, hash12(tex + floor(game_time * 8.0) * 13.0)));
 				}
 			}
 			run += len;
@@ -849,8 +876,8 @@ void fragment() {
 			vec3 bw = boat_waves(tex, world_pos.y);
 			float amp = 1.0 - 0.6 * murk;
 			col = mix(col, col * 0.72, bw.y * amp);
-			col = mix(col, col * 1.5 + 0.12, bw.x * amp);
-			col = mix(col, foam_c, bw.z * 0.75);
+			col = mix(col, col * 1.35 + 0.07, bw.x * amp);
+			col = mix(col, foam_c, bw.z * 0.6);
 			line = max(line, bw.x);
 		}
 		// Sparkles, none on a bog.
@@ -1012,6 +1039,11 @@ void fragment() {
 	if (ice > 0.0 && world_normal.y > 0.5 && (falls < 1.5 || falls > 2.5)) {
 		// Scuffs of frost on the ice, under the fog like the ground's footprints.
 		col *= mix(vec3(1.0), footprint(world_pos), ice);
+	}
+	if (steam_haze > 0.0 && ice < 1.0 && world_normal.y > 0.5) {
+		float s = steam_wisps(tex, bayer);
+		col = mix(col, STEAM_COLOR, s);
+		alpha = mix(alpha, 1.0, s);
 	}
 	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()

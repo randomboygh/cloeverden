@@ -981,7 +981,12 @@ func _test_message_bottle() -> void:
 	var who := Who.new()
 	who.position = Vector3(12.5, 21.0, 24.5) * WorldData.CELL
 	who.inventory.add("resources:message_bottle", 1)
+	# A sheet of notes now and then comes in the note's place (below): not this time.
+	var bottle := Items.get_item("resources:message_bottle")
+	var chance: float = bottle.opens_or_chance
+	bottle.opens_or_chance = 0.0
 	_check(Treasure.open(who, 0, w, null, null), "a bottle opens")
+	bottle.opens_or_chance = chance
 	var note := -1
 	var map := -1
 	for i in who.inventory.slots.size():
@@ -1042,3 +1047,18 @@ func _test_message_bottle() -> void:
 	w.buried.clear()
 	Treasure.from_saved(w, saved + [["x", 1, "y"], [1, 2]])
 	_check(w.buried == {Vector2i(7, 9): "resources:treasure_box"}, "the chests buried are saved with the world, junk left out")
+	# By the bottle's `opens_or_chance` a sheet of notes with a number comes in the note's place.
+	var reader := Who.new()
+	reader.position = who.position
+	bottle.opens_or_chance = 1.0
+	reader.inventory.add("resources:message_bottle", 1)
+	Treasure.open(reader, 0, w, null, null)
+	bottle.opens_or_chance = chance
+	var sheet := -1
+	for i in reader.inventory.slots.size():
+		var s = reader.inventory.slots[i]
+		if s != null and s[0] == "resources:sea_tune":
+			sheet = i
+	_check(sheet >= 0 and reader.inventory.count("resources:traveller_note") == 0 and reader.inventory.count("resources:treasure_map") == 1
+		and Inventory.text_of(reader.inventory.slots[sheet]).is_valid_int() and Treasure.tune_of(reader.inventory.slots[sheet]) is Dictionary,
+		"a sheet of notes with its number comes instead of the note, the map still in the bottle")

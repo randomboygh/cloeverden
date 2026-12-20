@@ -417,6 +417,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_pickup_skip()
 	_test_requests_presence()
 	_test_requests_kite()
 	_test_requests_bell()
@@ -491,6 +492,22 @@ func _test_requests_far_raft() -> void:
 	_check(req.handle(Protocol.request(Protocol.VESSEL_JUMP, 116, []))[1] == false and a.vessel == 0,
 		"no leap off a vessel by one on foot")
 	_check(req._rule(Protocol.VESSEL_JUMP, [1]) == null, "nor a leap asked with anything")
+	# A boat's cargo (backlog 2к item 3) is reached only within the hand's reach.
+	var boat: Dictionary = p[0].actions.vessels.launch("tools:boat", a.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	boat.items.add("resources:stone", 5)
+	a.inventory.add("resources:branch", 1)
+	var k: int = a.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "resources:branch")
+	_check(req._rule(Protocol.BAG_MOVE, [str(boat.id), 0, null]) == null and boat.items.count("resources:stone") == 5,
+		"nothing is taken out of a boat out of reach")
+	_check(req._rule(Protocol.BAG_MOVE, [null, k, str(boat.id)]) == null and boat.items.count("resources:branch") == 0,
+		"nor put into it")
+	_check(req._rule(Protocol.BAG_MOVE, ["x", 0, null]) == null and req._rule(Protocol.BAG_MOVE, ["999", 0, null]) == null,
+		"a cargo named by no number, or by one no vessel has, is no bag")
+	boat.at = a.position + Vector3(0.5, 0.0, 0.0)
+	_check(req._rule(Protocol.BAG_MOVE, [str(boat.id), 0, null]) == 5 and a.inventory.count("resources:stone") == 5,
+		"within reach it is")
+	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 117, [boat.id]))[1] is bool, "a boat near is asked to be taken up")
+	p[0].actions.vessels.remove(boat.id)
 
 
 func _test_requests_signs() -> void:
@@ -557,6 +574,24 @@ func _test_requests_signs() -> void:
 		"a book set on a bookcase near and taken back")
 	_check(req.PACED.has(Protocol.BOOK_WRITE) and req.PACED.has(Protocol.BOOK_SHELVE) and req.PACED.has(Protocol.BOOK_TAKE),
 		"books take the hands' time")
+	# Guest books (Protocol.BOOK_GUEST, BOOK_SIGN, backlog 2о item 2): the right types, a place, a text not too long,
+	# parts to take away as numbers; written in only when it is a guest book, its author's part kept.
+	var guest_text := Books.make("tools:book", "", 777, "Хозяин", "Гости", "привет", "")
+	var gshelf: Dictionary = p[0].placed.put("tools:bookcase", Vector3i(9, 2, 14), {"books": [guest_text]})
+	_check(req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "мой", []]) == false, "no guest book: nobody writes in it on the bookcase")
+	_check(req._rule(Protocol.BOOK_GUEST, [gshelf.cell, "0", true]) == null and req._rule(Protocol.BOOK_GUEST, [gshelf.cell, 0, 1]) == null
+		and req._rule(Protocol.BOOK_GUEST, [gshelf.cell, 5, true]) == false and req._rule(Protocol.BOOK_GUEST, [far_shelf.cell, 0, true]) == false,
+		"a guest book switched with the right types, on a place with a book, within reach")
+	_check(req._rule(Protocol.BOOK_GUEST, [gshelf.cell, 0, true]) == true, "a book near made a guest book")
+	_check(req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "x".repeat(Requests.BOOK_BODY_MAX + 1), []]) == null
+		and req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "", ["1"]]) == null
+		and req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "", range(Books.PARTS_MOST + 1)]) == null
+		and req._rule(Protocol.BOOK_SIGN, [gshelf.cell, "0", "", []]) == null, "a guest's text not too long, the parts numbers, not too many")
+	_check(req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "мой\u202e", [777]]) == true
+		and Books.parts_of(Books.read(p[0].placed.at(gshelf.cell).books[0])).size() == 2
+		and Books.parts_of(Books.read(p[0].placed.at(gshelf.cell).books[0]))[1].text == "мой"
+		and Books.read(p[0].placed.at(gshelf.cell).books[0]).title == "Гости", "a guest's part made safe, the author's never taken away")
+	_check(req.PACED.has(Protocol.BOOK_GUEST) and req.PACED.has(Protocol.BOOK_SIGN), "guest books take the hands' time")
 
 
 func _test_requests_table() -> void:
@@ -645,6 +680,9 @@ func _test_requests_far_ghost() -> void:
 		and req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, 5]) == null
 		and req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, false]) == null,
 		"a blueprint whose «level» or «replace» is no bool, whose eraser's «only» is no ONLY_*, or with more arguments, is refused")
+	_check(req._rule(Protocol.PLAN, ["cube", Vector3i.ZERO, Vector3i.ZERO, 5, 1, false, 0, true, false, 0, 1]) == null
+		and req._rule(Protocol.PLAN, ["cube", Vector3i.ZERO, Vector3i.ZERO, 5, 1, false, 0, true, false, 0, true, true]) == null,
+		"a room whose «door» is no bool, or with an argument past it, is refused")
 	_check(req._rule(Protocol.PLAN_TURN, ["x"]) == null and req._rule(Protocol.PLAN_TURN, []) == null
 		and req._rule(Protocol.PLAN_TURN, [far_ghost]) == 0 and p[0].plans.forms[far_ghost] == WorldData.FORM_RAMP,
 		"a ghost slope is turned only by a cell, and only within reach")
@@ -724,6 +762,11 @@ func _test_requests_presence() -> void:
 	_check(a.presence == "hidden" and a.presence_at == now, "a connection lost shows the character gone from the game")
 	Presence.back(a)
 	_check(a.presence == "", "and coming back shows them looking")
+	# The setting «Пересевать при сборе» (Protocol.RESOW): only a bool, kept on the player.
+	_check(req._rule(Protocol.RESOW, ["no"]) == null and req._rule(Protocol.RESOW, []) == null and a.resow,
+		"no resow switch but a bool; on until told")
+	_check(req._rule(Protocol.RESOW, [false]) == true and not a.resow and req._rule(Protocol.RESOW, [true]) == true and a.resow,
+		"the player turns resowing off and on")
 
 
 func _test_requests_gesture() -> void:
@@ -735,6 +778,20 @@ func _test_requests_gesture() -> void:
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
 	a.is_moving = false
+
+
+## The pickup's «Не подбирать» list (Protocol.PICKUP's third value): only strings, only so many, none too long.
+func _test_requests_pickup_skip() -> void:
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, ["resources:stone"]]) == true,
+		"a pickup with a list of ids not to take is done")
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, [7]]) == null,
+		"a list of anything but ids is refused")
+	var many := []
+	many.resize(WorldActions.PICKUP_SKIP_MAX + 1)
+	many.fill("x")
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, many]) == null, "and so is a list too long")
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, ["x".repeat(WorldActions.PICKUP_SKIP_ID + 1)]]) == null,
+		"and an id too long")
 
 
 ## A kite (Protocol.KITE, Kites): launched only from the hand in use that holds one the bag has, reeled in by
@@ -1604,6 +1661,11 @@ func _test_dye() -> void:
 	shop.update(0.1)
 	var at: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:fiber_tunic").front())
 	_check(at >= 0 and Inventory.dye_of(a.inventory.slots[at]) == dye, "the tunic made is dyed black")
+	# With its parts made first (the player's switch): a dye "" for none, the switch a bool.
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 3]))[1] == null, "the parts' mode is a number of the three")
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 211, [r, 1, "nothing:at_all", 1]))[1] == null, "with the parts a dye there is not is refused too")
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_JOBS,
+		"with the parts no more is queued than the queue holds")
 
 
 ## A thing dyed anew or washed at a dye vat over the socket: only near a vat, a thing
@@ -1897,9 +1959,10 @@ func _test_requests_open() -> void:
 	a.give("resources:message_bottle", 1)
 	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "resources:message_bottle")[0])
 	_check(req._rule(Protocol.OPEN, [i]) == true and a.inventory.count("resources:message_bottle") == 0
-		and a.inventory.count("resources:treasure_map") == 1 and a.inventory.count("resources:traveller_note") == 1,
-		"a bottle in the bag opens into its note and map")
-	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:glass_bottle"]:
+		and a.inventory.count("resources:treasure_map") == 1
+		and a.inventory.count("resources:traveller_note") + a.inventory.count("resources:sea_tune") == 1,
+		"a bottle in the bag opens into its note (or a sheet of notes) and map")
+	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:sea_tune", "resources:glass_bottle"]:
 		a.inventory.remove(id, a.inventory.count(id))
 
 

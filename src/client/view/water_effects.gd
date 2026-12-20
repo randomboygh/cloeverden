@@ -77,6 +77,21 @@ const STEAM_MOVE := 4.0
 const STEAM_TRIES := 90
 const STEAM_COLD := 2.0
 const STEAM_MILD := 9.0
+## In a frost the open water smokes (2д.5): from FROST_STEAM degrees the steam lies on the
+## water in wisps drifting downwind (water.gdshader steam_haze) and rises off it in
+## puffs (`wisps`), thicker down to FROST_FULL; by day, past the morning, DAY_SHARE of it.
+## The polynyas and holes of icy water smoke too: their spots are looked for again every
+## ICE_LOOK seconds while there is ice, the holes near the view (HOLE_SPOTS each) first.
+const FROST_STEAM := -3.0
+const FROST_FULL := -20.0
+const DAY_SHARE := 0.6
+const ICE_LOOK := 3.0
+const HOLE_SPOTS := 4
+const HOLE_REACH := 14.0
+## The spots the puffs rise from (the first of the steam's).
+const WISP_SPOTS := 8
+## How far from the view the puffs' spots may be, world units across and up the screen.
+const WISP_BOX := Vector2(9.0, 6.0)
 ## The lights that glitter on the water at once, how far from the view they may be.
 const GLINTS := 4
 const GLINT_REACH := 16.0
@@ -132,6 +147,13 @@ var _wake_k := 0.0
 var _trail: Array[Vector4] = []
 var _trail_sent := false
 var steam: CPUParticles3D
+## The puffs of a frost's steam rising off open water (see FROST_STEAM).
+var wisps: CPUParticles3D
+## How thick a frost's steam is now (0..1), and seconds to the next look at the icy water's spots.
+var frost_steam := 0.0
+var _ice_look := 0.0
+## A frost's steam pinned >= 0 (the benchmark's case `steam`, shots), whatever the air.
+var steam_pin := -1.0
 ## The fallen leaves floating on the water in autumn (WaterLeaves).
 var leaves: MultiMeshInstance3D
 var _steam_home := Vector2.INF
@@ -174,6 +196,20 @@ func _ready() -> void:
 	steam.scale_amount_max = 2.0
 	steam.scale_amount_curve = fx._curve([0.5, 1.0])
 	(steam.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
+	wisps = fx._emitter(120, 5.0, Vector2(PX, PX), 1.0)
+	fx.remove_child(wisps)
+	add_child(wisps)
+	wisps.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	wisps.direction = Vector3.UP
+	wisps.spread = 4.0
+	wisps.initial_velocity_min = 0.12
+	wisps.initial_velocity_max = 0.2
+	wisps.damping_min = 0.02
+	wisps.damping_max = 0.05
+	wisps.scale_amount_min = 2.0
+	wisps.scale_amount_max = 4.0
+	wisps.scale_amount_curve = fx._curve([0.6, 1.0, 1.4])
+	(wisps.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
 	leaves = WaterLeaves.new(game, self)
 	add_child(leaves)
 
@@ -495,20 +531,34 @@ func _fish(delta: float) -> void:
 		ring(a.pos + Vector3(0.0, maxf(creatures.depth_of(a), 0.0) + 0.6, 0.0), true)
 
 
-## Steam rising thinly off the open water near the view in a frost and on cold mornings.
+## Steam rising thinly off the open water near the view on cold mornings and in a frost
+## (`steam`), and in a frost lying on it in drifting wisps and rising in puffs (`wisps`),
+## over the polynyas and the holes of icy water too.
 func _steam(sky, clock, indoor: bool) -> void:
 	var k := 0.0
+	var frost := 0.0
 	if _on(STEAM_PART) and not indoor:
 		var air := Warmth.air(game.world, clock, game.player.position)
 		k = clampf((STEAM_MILD - air) / (STEAM_MILD - STEAM_COLD), 0.0, 1.0)
+		frost = steam_strength(air)
 		var since: float = fposmod(clock.time_of_day - clock.sunrise() / 24.0 + 0.04, 1.0)
 		if since > 0.16:
 			k *= 0.5
-		k *= 1.0 - clock.ice()
+			frost *= DAY_SHARE
+	if steam_pin >= 0.0 and _on(STEAM_PART):
+		frost = steam_pin
+		k = maxf(k, 1.0)
+	frost_steam = frost
 	var view: Vector2 = game.view.cam_target
-	if k > 0.05 and (_steam_home.distance_to(view) >= STEAM_MOVE or steam.emission_points.is_empty()):
+	_ice_look -= SLOW_LOOK
+	var icy: bool = game.world.icy()
+	var stale := _steam_home.distance_to(view) >= STEAM_MOVE or steam.emission_points.is_empty() \
+		or icy and _ice_look <= 0.0
+	if k > 0.05 and stale:
+		_ice_look = ICE_LOOK
 		_place_steam(view, game.player.position.y)
 	var on := k > 0.05 and not steam.emission_points.is_empty()
+	var light := _light()
 	if on:
 		var a := 0.5 * k
 		var c := Color(0.92, 0.95, 1.0)
@@ -516,20 +566,57 @@ func _steam(sky, clock, indoor: bool) -> void:
 		if _set.get("steam") != key:
 			_set["steam"] = key
 			steam.color_ramp = fx._ramp([Color(c, 0.0), Color(c, key), Color(c, key * 0.7), Color(c, 0.0)])
-		(steam.mesh as QuadMesh).material.set_shader_parameter("light", _light())
+		(steam.mesh as QuadMesh).material.set_shader_parameter("light", light)
 		var dir: Vector2 = clock.wind_dir()
 		steam.gravity = Vector3(dir.x * 0.05, 0.02, dir.y * 0.05)
+		var drift := 0.04 + 0.12 * minf(clock.storm_wind, 1.0)
+		wisps.gravity = Vector3(dir.x * drift, 0.0, dir.y * drift)
 	if steam.emitting != on:
 		steam.emitting = on
+	var puffs := on and frost > 0.05
+	if puffs:
+		var key := snappedf(0.25 * frost + 0.15, 0.02)
+		if _set.get("wisps") != key:
+			_set["wisps"] = key
+			var c := Color(0.93, 0.95, 0.99)
+			wisps.color_ramp = fx._ramp([Color(c, 0.0), Color(c, key), Color(c, key * 0.6), Color(c, 0.0)])
+		(wisps.mesh as QuadMesh).material.set_shader_parameter("light", light)
+	if wisps.emitting != puffs:
+		wisps.emitting = puffs
+	var haze := snappedf(frost if on else 0.0, 0.02)
+	if game.water_mat != null and _set.get("haze") != haze:
+		_set["haze"] = haze
+		game.water_mat.set_shader_parameter("steam_haze", haze)
 
 
-## Picks the steam's spots: on open water round the screen-plane point `view`.
+## How thick a frost's steam over open water is in air of `air` degrees, 0..1.
+static func steam_strength(air: float) -> float:
+	return clampf((FROST_STEAM - air) / (FROST_STEAM - FROST_FULL), 0.0, 1.0)
+
+
+## Picks the steam's spots: on open water round the screen-plane point `view`, and over
+## the open holes in the ice near it.
 func _place_steam(view: Vector2, ground: float) -> void:
 	_steam_home = view
 	var at := Vector3(view.x, ground, view.y + ground)
 	steam.position = at
+	wisps.position = at
 	var spots := PackedVector3Array()
-	for i in STEAM_TRIES:
+	var w = game.world
+	for col: Vector2i in w.ice_holes:
+		if spots.size() >= STEAM_TRIES or w.ice_holes[col] < 0.0:
+			continue
+		var mid := Vector2(col.x + 0.5, col.y + 0.5) * CELL
+		if mid.distance_to(Vector2(at.x, at.z)) > HOLE_REACH:
+			continue
+		var top := water_top(col.x, col.y)
+		if top == -INF:
+			continue
+		for i in HOLE_SPOTS:
+			spots.append(Vector3((col.x + randf_range(0.2, 0.8)) * CELL, top + 0.05, (col.y + randf_range(0.2, 0.8)) * CELL) - at)
+	# While the water freezes the open water left is small: more tries find it.
+	var tries := STEAM_TRIES * (3 if w.icy() else 1)
+	for i in tries:
 		var x := floori((at.x + randf_range(-16.0, 16.0)) / CELL)
 		var z := floori((at.z + randf_range(-10.0, 12.0)) / CELL)
 		var top := water_top(x, z)
@@ -537,6 +624,12 @@ func _place_steam(view: Vector2, ground: float) -> void:
 			continue
 		spots.append(Vector3((x + randf()) * CELL, top + 0.05, (z + randf()) * CELL) - at)
 	steam.emission_points = spots
+	# The puffs rise from a few of them on the screen (the holes' first), so they stand in streams.
+	var near := PackedVector3Array()
+	for v in spots:
+		if near.size() < WISP_SPOTS and absf(v.x) < WISP_BOX.x and absf(v.z) < WISP_BOX.y:
+			near.append(v)
+	wisps.emission_points = near
 
 
 ## Whether a torch is burning in someone's hands (Effects.torch_flames).

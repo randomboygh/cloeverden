@@ -53,6 +53,22 @@ func _send_changed_cheats() -> void:
 	send_cheats()
 
 
+## The player's «Пересевать при сборе» and the connection it was told to ([on, net id]).
+var _resow_told: Array = []
+
+
+## Tells the world's server the setting «Пересевать при сборе» (Protocol.RESOW, ActionsFarm.resow)
+## when it or the connection changed since it was last told.
+func _tell_resow() -> void:
+	if game == null or game.net == null:
+		return
+	var now := [bool(values.resow), game.net.get_instance_id()]
+	if now == _resow_told:
+		return
+	_resow_told = now
+	game.net.request(Protocol.RESOW, [now[0]])
+
+
 ## The switches as they go on the wire (CHEAT_SWITCHES), each field's value from `fields`
 ## when it has it, else this page's.
 func cheats_of(fields := {}) -> Dictionary:
@@ -80,6 +96,7 @@ func apply() -> void:
 	# The playtest switches go to the server, in this world as on a server (its rules come
 	# back by Protocol.RULES), when they changed.
 	_send_changed_cheats()
+	_tell_resow()
 	var sky = game.sky
 	var shadows: int = values.shadow_quality
 	if sky != null and sky.sun != null:
@@ -175,6 +192,7 @@ func apply() -> void:
 		hud.show_second_hand(values.second_hand)
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
+		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
 
 
 ## The computer's window as `window_mode` says: done by the next part,
@@ -203,6 +221,26 @@ func set_value(key: String, v: Variant) -> void:
 		values.auto_quality = false
 	apply()
 	save()
+
+
+## Whether the pickup leaves things of `id` lying («Не подбирать»).
+func skips(id: String) -> bool:
+	return (values.pickup_skip as Array).has(id)
+
+
+## The ids marked «Не подбирать», in the order they were marked.
+func skip_list() -> Array:
+	return values.pickup_skip
+
+
+## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
+## the server takes (WorldActions.PICKUP_SKIP_MAX).
+func set_skip(id: String, on: bool) -> void:
+	var ids: Array = (values.pickup_skip as Array).duplicate()
+	ids.erase(id)
+	if on:
+		ids.append(id)
+	set_value("pickup_skip", ids.slice(maxi(0, ids.size() - WorldActions.PICKUP_SKIP_MAX)))
 
 
 ## «Кнопки камеры»: 0 hidden, 1 the cross folded into one button, 2 open (Hud.set_cross).

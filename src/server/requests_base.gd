@@ -48,7 +48,8 @@ const REVIVE_NEAR := 1.0
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
-	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE]
+	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
+	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
@@ -60,7 +61,7 @@ const RECORDED := [Protocol.PLAN, Protocol.PLAN_TURN, Protocol.PLAN_CLEAR, Proto
 const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Protocol.CHAT, Protocol.TEAM_INVITE,
 	Protocol.TEAM_ACCEPT, Protocol.TEAM_DECLINE, Protocol.TEAM_LEAVE, Protocol.TEAM_KICK, Protocol.TEAM_NAME,
 	Protocol.TEAM_CHAT, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
-	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE, Protocol.TIME]
+	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE, Protocol.TIME, Protocol.RESOW]
 ## The requests that take no hands' time but are told to every player or change what they
 ## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a bell rung, heard far;
 ## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure): at
@@ -169,7 +170,8 @@ static func _now() -> float:
 
 ## The bag `where` names: the player's for null, a chest's for the cell of the thing
 ## that holds it, a bag or chest lying in the player's bag for its slot (opened, see
-## Inventory.open; its things go back after the request); null for a cell with no such
+## Inventory.open; its things go back after the request), a raft's or boat's cargo for its id
+## as a String (ActionsBoat.cargo); null for a cell with no such
 ## thing within reach, or a slot without one.
 func _bag(where: Variant):
 	if where == null:
@@ -189,6 +191,9 @@ func _bag(where: Variant):
 		if Hives.is_hive(e):
 			session.hives.disturb(who, e)
 		return e.get("items")
+	# A raft's or boat's cargo, by its id (Protocol.BAG_PUT).
+	if where is String and where.is_valid_int():
+		return session.actions.cargo(who, where.to_int())
 	return null
 
 

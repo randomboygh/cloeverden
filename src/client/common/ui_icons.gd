@@ -346,6 +346,18 @@ const ICONS := {
 		".ww......",
 		".w.......",
 	],
+	# The quick phrases of the chat (chat_box.gd): a bubble of lines, its tail to the right.
+	"phrases": [
+		".wwwwwww.",
+		"w.......w",
+		"w.wwwww.w",
+		"w.......w",
+		"w.www...w",
+		"w.......w",
+		".wwwwwww.",
+		"......ww.",
+		".......w.",
+	],
 	# Music: two notes under one beam (the settings' «Звук» tab).
 	"music": [
 		"...wwwwww",
@@ -621,6 +633,34 @@ const ICONS := {
 		"......aa....",
 		".wwwwwwwwww.",
 	],
+	# «Не подбирать»: a hand that takes, struck through.
+	"no_pickup": [
+		"..........n",
+		"..w.w.w.nn.",
+		"..w.w.wnn..",
+		"..w.w.nnw..",
+		"w.wwwnnww..",
+		"wwwwnnwww..",
+		".wwnnwwww..",
+		".wnnwwwww..",
+		".nnwwwww...",
+		"nn.wwwww...",
+		"n..wwwww...",
+	],
+	# The same lit (amber): the hand dark, the stroke still red.
+	"no_pickup_on": [
+		"..........n",
+		"..k.k.k.nn.",
+		"..k.k.knn..",
+		"..k.k.nnk..",
+		"k.kkknnkk..",
+		"kkkknnkkk..",
+		".kknnkkkk..",
+		".knnkkkkk..",
+		".nnkkkkk...",
+		"nn.kkkkk...",
+		"n..kkkkk...",
+	],
 	"star": [
 		".....y.....",
 		".....y.....",
@@ -708,6 +748,17 @@ const ICONS := {
 		"wwwwww",
 	],
 	# Even both ways with 45° edges (user 2026-12-14): an odd one gets its middle doubled (UiStyle._even).
+	# «>|»: only the parts a thing lacks (CraftPanel).
+	"parts": [
+		"w....w",
+		"ww...w",
+		"www..w",
+		"wwww.w",
+		"wwww.w",
+		"www..w",
+		"ww...w",
+		"w....w",
+	],
 	"play": [
 		"w...",
 		"ww..",
@@ -753,6 +804,17 @@ const ICONS := {
 		"mmmmmmmmm",
 		"mmmmmmmmm",
 		".mmmmmmm.",
+	],
+	# A boat under its sail: the strip of a raft's or boat's cargo in the bag window.
+	"boat": [
+		"....m....",
+		"....mm...",
+		"....mmm..",
+		"....mmmm.",
+		"....m....",
+		"mmmmmmmmm",
+		".mmmmmmm.",
+		"..mmmmm..",
 	],
 	"chest": [
 		".mmmmmmm.",

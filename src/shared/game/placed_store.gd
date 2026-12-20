@@ -344,7 +344,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
-## books' texts on a bookcase (Placed.shelve), `water` a rain catcher holds, `melt` how far snow has melted,
+## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `melt` how far snow has melted,
 ## `honey` and `bloom` a beehive's (Hives).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -356,6 +356,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
+		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):

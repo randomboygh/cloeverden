@@ -290,6 +290,22 @@ const ART := {
 		".g..........",
 		"............",
 	]],
+	# A lodestone (materials/finds): a black chunk of magnetite with a metal glint, a few iron filings standing
+	# on it.
+	"lodestone": [["coal", "iron"], [
+		"............",
+		"............",
+		"....h.h.....",
+		"....g.g.....",
+		"...cddcg....",
+		"..cdccbcb...",
+		".cdcgcbbba..",
+		".ccbcbbgba..",
+		".cbbbbbbaa..",
+		"..aaaaaaa...",
+		"............",
+		"............",
+	]],
 	"geode": [["rock", "purple"], [
 		"............",
 		"............",

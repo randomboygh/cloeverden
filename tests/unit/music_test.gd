@@ -11,6 +11,9 @@ const PianoKeys := preload("res://src/client/ui/piano_keys.gd")
 const MusicWindow := preload("res://src/client/ui/music_window.gd")
 const Instruments := preload("res://src/client/audio/instruments.gd")
 const ServerTime := preload("res://src/client/net/server_time.gd")
+const SeaTune := preload("res://src/shared/game/sea_tune.gd")
+const Treasure := preload("res://src/shared/game/treasure.gd")
+const TuneWindow := preload("res://src/client/ui/tune_window.gd")
 
 
 ## Someone holding a thing, as a rule asks of them.
@@ -73,6 +76,7 @@ func run() -> void:
 	_test_heard_in_time()
 	_test_fire_rest()
 	_test_saved()
+	_test_sea_tune()
 	_test_grid()
 	_test_piano()
 	_test_abc()
@@ -230,6 +234,50 @@ func _test_saved() -> void:
 	p.hand = ""
 	music.step([p], 6.4, null)
 	_check(told[-1] == [1, "", 2, false], "the instrument put away lets its keys go: %s" % [told])
+
+
+## A sheet of notes out of a bottle (SeaTune, Treasure.tune_of): the same number gives the
+## same tune, other numbers others; each is a melody the server keeps as it is (Melody.clean),
+## 8–16 bars of a meter, ending on its key's note, its tracks the instruments' within their
+## keys, and it is saved to a player's melodies like any.
+func _test_sea_tune() -> void:
+	var a := SeaTune.compose(7, "[resources.tunes.1]")
+	_check(a == SeaTune.compose(7, "[resources.tunes.1]"), "the same number gives the same tune")
+	var seen := {}
+	var ok := true
+	var why := ""
+	for n in range(1, 41):
+		var m := SeaTune.compose(n * 7919)
+		seen[JSON.stringify(m.tracks.main)] = true
+		var c: Variant = Melody.clean(m)
+		var bars_ok: bool = m.steps >= 48 and m.steps <= 96
+		var drum_ok := true
+		for d: Array in m.tracks.get("drum", []):
+			drum_ok = drum_ok and (d[1] == 0 or d[1] == 7)
+		var last: Array = m.tracks.main[m.tracks.main.size() - 1]
+		var ends: bool = last[0] + last[2] == m.steps
+		var seconds := Melody.seconds(m)
+		if c != m or not bars_ok or not drum_ok or not ends or seconds < 12.0 or seconds > 36.0 \
+				or not m.tracks.has("gusli") or not m.tracks.has("pipe") or Melody.count(m) > Melody.MOST_MELODY_NOTES:
+			ok = false
+			why = "%d: steps %d, %.1f s, ends %s, drum %s, kept as it is %s" % [n, m.steps, seconds, ends, drum_ok, c == m]
+	_check(ok, "every tune is a melody kept as it is, 12–36 s, ending with its last bar, gusli and pipe parts, the drum on its two keys %s" % why)
+	_check(seen.size() >= 38, "the tunes of other numbers differ: %d of 40" % seen.size())
+	var sheet := Inventory.stack("resources:sea_tune", 1, 0, null, Inventory.NORMAL, "12345")
+	var tune: Variant = Treasure.tune_of(sheet)
+	var titles: Array = Items.get_item("resources:sea_tune").tune_titles
+	_check(Treasure.reads("resources:sea_tune") and not Treasure.opens("resources:sea_tune") and tune is Dictionary
+		and tune.title == titles[12345 % titles.size()] and tune.tracks == SeaTune.compose(12345).tracks,
+		"a sheet is read in the bag, its tune the number's, named by it")
+	_check(Treasure.tune_of(Inventory.stack("resources:sea_tune", 1, 0, null, Inventory.NORMAL, "x")) == null
+		and Treasure.tune_of(Inventory.stack("resources:traveller_note", 1, 0, null, Inventory.NORMAL, "1")) == null,
+		"a sheet with no number and a thing that is no sheet have no tune")
+	var music := Music.new()
+	var p := Musician.new(1, Vector3.ZERO, "tools:pipe")
+	p.melodies_given = true
+	_check(music.save(p, 0, tune) and p.melodies[0].title == tune.title and p.melodies[0].tracks == tune.tracks,
+		"the tune is saved to the player's melodies as it is, its name a key")
+	_check(TuneWindow.about(tune).begins_with("0:"), "the window tells how long it lasts: %s" % TuneWindow.about(tune))
 
 
 ## The editor's grid: a finger led along a row draws one note from where it began, up or

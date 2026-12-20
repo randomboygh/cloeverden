@@ -22,8 +22,12 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_DICTIONARY]):
 				return actions.gather(who, args[0])
 		Protocol.PICKUP:
+			# [mode, past_limit] or [mode, past_limit, ids not to take] («Не подбирать»).
 			if _fit(args, [TYPE_INT, TYPE_BOOL]):
 				actions.pick_up_near(who, args[0], args[1])
+				return true
+			if _fit(args, [TYPE_INT, TYPE_BOOL, TYPE_ARRAY]) and _skip_list(args[2]):
+				actions.pick_up_near(who, args[0], args[1], args[2])
 				return true
 		Protocol.VESSEL_TAKE:
 			if _fit(args, [TYPE_INT]):
@@ -119,3 +123,14 @@ func _revive_at(at: Vector3) -> Vector3:
 		if at.distance_to(p[1]) < at.distance_to(best):
 			best = p[1]
 	return best
+
+
+## Whether `ids` is a list a pickup request may carry as the ids not to take («Не подбирать»): at most
+## WorldActions.PICKUP_SKIP_MAX strings, none longer than PICKUP_SKIP_ID (the server trusts no socket).
+static func _skip_list(ids: Array) -> bool:
+	if ids.size() > WorldActions.PICKUP_SKIP_MAX:
+		return false
+	for id: Variant in ids:
+		if typeof(id) != TYPE_STRING or id.length() > WorldActions.PICKUP_SKIP_ID:
+			return false
+	return true

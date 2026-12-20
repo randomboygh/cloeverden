@@ -62,6 +62,13 @@ const EDGE := 4
 ## Room kept free at the bottom of the screen for the hotbar (its frame and the tab
 ## with the bag's load on it).
 const HOTBAR := 68
+## Where the window stands (`low`).
+enum { MIDDLE, OVER_BAR, TO_BOTTOM }
+## The room between a window at the bottom (OVER_BAR) and the hotbar, in UI pixels.
+const LOW_GAP := 6
+## The most of an upright screen's height a window at the bottom (`low`) takes: the
+## rest above it is where the view shows the character (Hud.lift_view).
+const LOW_SHARE := 0.5
 ## The room inside the window's frame (UiStyle.TIGHT).
 const FRAME := 6
 ## The gap between the columns of tabs and the slots.
@@ -179,6 +186,8 @@ var _warm_us := 0
 var _warm_frames := 0
 var _warm_told := false
 var _repair: Button
+## «Не подбирать»: the chosen stack's things left lying by the pickup (lit while marked; backlog 2л.2).
+var _skip: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
 ## The line of buttons for the chosen stack: the wide one on the left, the sorting in the
@@ -307,6 +316,10 @@ func _build_head(box: VBoxContainer) -> HBoxContainer:
 	_chest_buttons.add_child(TabRow.icon_button(UiStyle.icon("take"), "[take_the_chest_into_the]", func() -> void:
 		var e := chest_entry
 		let_go()
+		# A raft or boat goes back into the bag only empty (ActionsBoat.take_vessel says why not).
+		if e.has("vessel"):
+			game.net.request(Protocol.VESSEL_TAKE, [e.vessel]).then(func(_v: Variant) -> void: refresh())
+			return
 		game.net.request(Protocol.PROP_TAKE, [e.cell]).then(func(_v: Variant) -> void: refresh())))
 	_chest_buttons.get_child(0).custom_minimum_size = Vector2(30, 30)
 	return head
@@ -546,6 +559,8 @@ func _build_right() -> void:
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
 		game.net.request(Protocol.REPAIR, [_at]))
 	_right.add_child(_repair)
+	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
+	_right.add_child(_skip)
 	_right.add_child(_throw)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _confirming:
@@ -554,8 +569,19 @@ func _build_right() -> void:
 			_confirming = true
 			refresh())
 	_right.add_child(_destroy)
-	for b in _into.get_children() + _throw.get_children() + [_repair, _destroy]:
+	for b in _into.get_children() + _throw.get_children() + [_repair, _skip, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
+
+
+## Marks the chosen stack's things «Не подбирать», or takes the mark off (Settings.set_skip), and says so.
+func _toggle_skip() -> void:
+	var s = taken_from.slots[_at] if taken_from != null and _at >= 0 and _at < taken_from.slots.size() else null
+	if s == null:
+		return
+	var on: bool = not game.settings.skips(s[0])
+	game.settings.set_skip(s[0], on)
+	game.hud.toast(Lang.line("[not_picked_up_now]" if on else "[picked_up_again]", [Items.title(s[0])]))
+	refresh()
 
 
 ## A bush dug up: its wide button plants it in front of the player instead of taking
@@ -834,6 +860,17 @@ func toggle() -> void:
 		open()
 
 
+## Where the window stands on a phone held upright («Интерфейс» → «Окна»;
+## Hud.set_low_windows): MIDDLE of the room over the hotbar; OVER_BAR at the bottom,
+## LOW_GAP over the hotbar; or TO_BOTTOM, over the hotbar too. At the bottom it is no taller
+## than half the screen, and the view moves the character up into the room above it when
+## the window would cover them (Hud.lift_view). A landscape screen has it in the middle.
+var low := MIDDLE
+## The top of the hotbar and its tab of the bag's load, in UI pixels from the screen's top
+## (the HUD sets it; negative: HOTBAR off the bottom).
+var bar_top := -1.0
+
+
 ## Lays the window out for a screen `screen` UI pixels large: eight slots across with
 ## a column of tabs on each side, the slots smaller when the larger do not fit; the
 ## window keeps one width on every tab (the craft tab's, wider on a wide screen).
@@ -928,10 +965,16 @@ static func _side_width(side: int) -> int:
 func _place() -> void:
 	_place_queued = false
 	var screen := get_parent_area_size()
-	var room := Vector2(screen.x, screen.y - HOTBAR)
+	var bottom := low != MIDDLE and screen.y > screen.x
+	# Over the hotbar too at TO_BOTTOM; LOW_GAP over it at OVER_BAR.
+	var room := Vector2(screen.x, screen.y - (0 if bottom and low == TO_BOTTOM else HOTBAR))
+	if bottom and low == OVER_BAR:
+		room.y = (bar_top if bar_top > 0.0 else room.y) - LOW_GAP
 	# The most the window stands: the room above the hotbar, no more than every other
-	# window (Kit.window_tall).
+	# window (Kit.window_tall), at the bottom no more than LOW_SHARE of the screen.
 	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
+	if bottom:
+		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
 	var full := list.get_combined_minimum_size()
 	var row := slot + 4
@@ -978,6 +1021,8 @@ func _place() -> void:
 		scroll.custom_minimum_size.y = rows * row - 4
 		reset_size()
 	position = ((room - size) * 0.5).floor().max(Vector2(EDGE, EDGE))
+	if bottom:
+		position.y = maxf(EDGE, room.y - size.y - EDGE)
 
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it,
@@ -1250,7 +1295,9 @@ func _show_bag(inv, chest) -> void:
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
 	_chest_buttons.visible = chest != null
 	# A chest set down is taken up; one in the bag is there already.
-	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed")
+	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed") \
+		and (not chest_entry.has("vessel") or chest_entry.vessel != game.character.vessel)
+	_chest_buttons.get_child(0).tooltip_text = "[take_the_vessel_into_the_bag]" if chest_entry.has("vessel") else "[take_the_chest_into_the]"
 	_into.visible = chest != null
 	if chest != null:
 		var out: bool = taken_from != null and taken_from != inv
@@ -1292,7 +1339,8 @@ func _show_slots(bag, cells: Array) -> void:
 		# A weapon with nothing in the player's bag to shoot shows inactive.
 		var unarmed: bool = s != null and FactChips.unarmed(inv, s[0])
 		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made]
+		var skipped: bool = s != null and game.settings.skips(s[0])
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
@@ -1306,6 +1354,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3
 		cell.star = Inventory.is_trophy(s)
+		cell.skipped = skipped
 
 
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the
@@ -1376,6 +1425,11 @@ func _show_info(inv) -> void:
 	if vessel and mine:
 		_launch_item = s[0]
 		_check_launch()
+	_skip.disabled = s == null
+	var skipped: bool = s != null and game.settings.skips(s[0])
+	TabRow.light(_skip, skipped)
+	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup_on" if skipped else "no_pickup"))
+	_skip.tooltip_text = "[pick_up_again]" if skipped else "[dont_pick_up]"
 	_throw.get_child(0).disabled = not mine
 	_throw.get_child(1).disabled = not mine or s[1] < 2
 	_destroy.disabled = s == null
@@ -1415,6 +1469,9 @@ func _show_worn(inv) -> void:
 	_use.disabled = id == ""
 	_throw.get_child(0).disabled = true
 	_throw.get_child(1).disabled = true
+	_skip.disabled = true
+	TabRow.light(_skip, false)
+	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup"))
 	_destroy.disabled = true
 	TabRow.light(_destroy, false, false)
 
@@ -1446,14 +1503,18 @@ func refresh_state() -> void:
 	# window (a few times a second: looking for the water is not free).
 	if _launch_look >= 0 and _worn == "" and _use.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
 		_check_launch()
-	var near := []
+	var found := []
 	var here: Vector3 = game.player.position
 	for e: Dictionary in game.placed.things:
-		if e.items != null and game.placed.center(e).distance_to(here) <= game.gathering.REACH + 1.0:
-			near.append(e)
+		if e.items != null:
+			var d: float = game.placed.center(e).distance_to(here)
+			if d <= game.gathering.REACH + 1.0:
+				found.append([d, e])
+	# The cargo of the rafts and boats within reach, and of the one sat in.
+	found.append_array(game.boats.stores_near(here, game.gathering.REACH + 1.0, game.character.vessel))
 	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
-	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-		return game.placed.center(x).distance_to(here) < game.placed.center(y).distance_to(here))
+	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var near := found.map(func(f: Array) -> Dictionary: return f[1])
 	var seen := ""
 	for e in near:
 		seen += str(e.cell)
@@ -1527,6 +1588,9 @@ func _chest_line(e: Dictionary) -> Control:
 	var kind: String = rec.get("prop", "none")
 	if not UiStyle.ICONS.has(kind):
 		kind = rec.get("icon", "none")
+	# A raft's or boat's cargo (or one in the bag): a boat under sail.
+	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
+		kind = "boat"
 	if not UiStyle.ICONS.has(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	var line := Kit.section(kind, Lang.t(Items.title(e.item)))
@@ -1559,7 +1623,7 @@ func _chest_line(e: Dictionary) -> Control:
 ## cellar bin) than in a plain chest in the open (PlacedFires.keep_rate); 0 for none (a
 ## bag in the bag, a hive whose honey never spoils).
 func _keeps_longer(e: Dictionary) -> float:
-	if e.has("packed") or not e.has("cell"):
+	if e.has("packed") or e.has("vessel") or not e.has("cell"):
 		return 0.0
 	var rate: float = game.placed.keep_rate(e)
 	return 1.0 / rate if rate > 0.0 else 0.0

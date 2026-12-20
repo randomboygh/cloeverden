@@ -683,10 +683,14 @@ func fullness(i: int) -> float:
 
 
 ## Slots a bag or a chest of item `id` holds: a bag's for the back (Items.bag_slots), a
-## chest's `storage`; 0 for a thing that holds nothing.
+## chest's `storage`, a raft's or boat's `cargo` (taken up laden, Vessels); 0 for a thing
+## that holds nothing.
 static func room_of(id: String) -> int:
 	var n := Items.bag_slots(id)
-	return n if n > 0 else int(Items.get_item(id).get("storage", 0))
+	if n > 0:
+		return n
+	var it := Items.get_item(id)
+	return maxi(int(it.get("storage", 0)), int(it.get("cargo", 0)))
 
 
 ## The bag or chest lying in slot `k` opened as a bag of its own, its slots filled from

@@ -724,6 +724,21 @@ const ART := {
 		"..cbffebbaa.",
 		"...bbbbbaa..",
 	]],
+	# A sheet of notes out of a bottle: a staff of four lines, two notes on it.
+	"sea_tune": [["linen", "black"], [
+		"............",
+		"..cdddddcb..",
+		"..cdccccceb.",
+		"..cgggeggeb.",
+		"..cbbbebbeb.",
+		"..cgggegeeb.",
+		"..cbbbebeea.",
+		"..cggeeggga.",
+		"..cbbeebbba.",
+		"..cggggggga.",
+		"..cbbbbbbaa.",
+		"...bbbbbaa..",
+	]],
 	# A piece of a map, its edges torn: a dotted way to a red cross where the chest is buried.
 	"treasure_map": [["linen", "red", "ochre"], [
 		"............",
@@ -855,6 +870,22 @@ const ART := {
 		"......n.....",
 		".....cnb....",
 		"........n...",
+	]],
+	# A water compass (tools/compass): a wooden bowl of water, a sliver of lodestone floating in it, its red end to
+	# the north.
+	"water_compass": [["wood", "water", "iron", "red"], [
+		"............",
+		"............",
+		"...cddddc...",
+		".ccgghhggfb.",
+		"cbgggggnoeba",
+		"cbggjknngfba",
+		"cbgkjgggffba",
+		".abfeffeeaa.",
+		"..abbbbbba..",
+		"...aaaaaa...",
+		"............",
+		"............",
 	]],
 	# A compass: a copper case round a bone dial under glass, its needle red to the north
 	# and iron to the south.

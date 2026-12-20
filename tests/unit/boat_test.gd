@@ -4,11 +4,13 @@ extends "res://tests/unit/test_case.gd"
 ## its pace, a second boards it and is carried, the shore is stepped onto and the vessel
 ## stays moored there until taken up into the bag, the boat's oars come with it (old
 ## oars in a save are planks), the jump button leaps off onto the shore or into the water, ice
-## puts the riders ashore, and the saves keep who rides what and where the vessels float.
+## puts the riders ashore, the saves keep who rides what and where the vessels float, and
+## a vessel's cargo rides with it (backlog 2к item 3).
 
 const RAFT := "tools:raft"
 const BOAT := "tools:boat"
 const OLD_OARS := "tools:oars"
+const FISH := "animals:roach"
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
 const Boats := preload("res://src/client/view/boats.gd")
@@ -29,6 +31,7 @@ func run() -> void:
 	_test_ice_and_death()
 	_test_currents()
 	_test_land_rights()
+	_test_cargo()
 
 
 ## A character who looks where it is told and is put where a rule puts it.
@@ -683,3 +686,96 @@ func _test_land_rights() -> void:
 	a.facing = Vector2i(1, 0)
 	_check(actions.take_vessel(a, v.id) and a.inventory.count(RAFT) == 1, "its owner takes it up")
 
+
+
+## The cargo of a vessel (backlog 2к item 3): a raft 2 slots, a boat 6 (`cargo`); its things
+## ride with it, stay in it moored, keep in the world's save and reach the clients; it goes
+## back into the bag only empty; reaching in needs the hand's reach (or a seat in it) and the
+## right to the chests where it floats; what it carries spoils as in the open.
+func _test_cargo() -> void:
+	_check(Vessels.cargo_of(RAFT) == 2 and Vessels.cargo_of(BOAT) == 6, "a raft carries 2 slots, a boat 6")
+	var w := _lake()
+	var ch := _rower(w, BOAT)
+	var actions := _actions(w, [ch])
+	var told := []
+	actions.vessels.loaded.connect(func(id: int) -> void: told.append(id))
+	actions.boat(ch)
+	var v: Dictionary = actions.vessels.of(ch.vessel)
+	var hold = actions.cargo(ch, v.id)
+	_check(hold != null and hold.slots.size() == 6 and hold.is_empty(), "the boat launched carries 6 empty slots")
+	_check(hold.add("materials:planks", 5) == 5 and told.has(v.id), "things put in it are told to the clients")
+	# Rowed away, the things go with it.
+	ch.body.move_input = Vector2(1.0, 0.0)
+	var p: Vector3 = ch.at
+	for i in 40:
+		p = ch.body.step(p, 0.05, true)
+	ch.at = p
+	actions.step_boats(0.1, [ch])
+	_check(actions.vessels.of(v.id).items.count("materials:planks") == 5 and v.at.distance_to(p) < 0.01,
+		"the cargo rides with the boat")
+	_check(actions.cargo(ch, v.id) == hold, "the rower reaches into it")
+	# A stranger far on the bank cannot; one near on another's water cannot either.
+	var far := _rower(w, "", 1.5)
+	far.at = Vector3(1.0, 3.0, 1.0) * WorldData.CELL
+	_check(actions.cargo(far, v.id) == null, "out of reach, no hand in the cargo")
+	var record := Vessels.cargo_record(v)
+	_check(record[0] == v.id and record[1] is Dictionary and record[1].slots.size() == 6, "the clients are told [id, slots]")
+	# The save keeps it; a raft still empty is saved without it.
+	var again := Vessels.new()
+	again.from_list(JSON.parse_string(JSON.stringify(actions.vessels.to_list())))
+	_check(again.of(v.id).items.count("materials:planks") == 5, "the world's save keeps what a boat carries")
+	var raft := again.launch(RAFT, Vector3.ZERO, 0.0)
+	_check(raft.items.slots.size() == 2 and not again.to_list().back().has("items"), "an empty raft is saved without cargo")
+	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
+	ch.cargo_kg = hold.weight()
+	var full: float = Items.get_item(BOAT).cargo_full
+	_check(ch.cargo_kg > 0.0 and ch.vessel_pace() < WorldActions.vessel_of(BOAT)
+		and is_equal_approx(ch.cargo_slow(BOAT, full * 3.0), 1.0 - Items.get_item(BOAT).cargo_slow),
+		"a laden boat goes slower: %.2f of %.2f" % [ch.vessel_pace(), WorldActions.vessel_of(BOAT)])
+	actions.step_boats(0.1, [ch])
+	_check(is_equal_approx(ch.cargo_kg, hold.weight()), "the rules keep what the rower's vessel carries")
+	# Laden it is taken up like a chest with things, and launched again it carries them.
+	ch.facing = Vector2i(1, 0)
+	actions.boat(ch)
+	ch.update(0.1)
+	_check(ch.vessel == 0, "ashore")
+	ch.at = Vector3(v.at.x, ch.at.y, v.at.z) + Vector3(1.5, 0.0, 0.0) * WorldData.CELL
+	_check(actions.take_vessel(ch, v.id) and actions.vessels.list.is_empty() and ch.inventory.count(BOAT) == 1,
+		"a laden boat is taken into the bag")
+	var at_bag: int = ch.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == BOAT)
+	var inside = ch.inventory.open(at_bag)
+	_check(inside != null and inside.count("materials:planks") == 5 and ch.inventory.slot_weight(at_bag) > Items.weight(BOAT),
+		"with its things in it, which weigh with it")
+	ch.at = Vector3(2.5, 3.0, 8.5) * WorldData.CELL
+	ch.hands = [BOAT, ""]
+	ch.facing = Vector2i(1, 0)
+	actions.boat(ch)
+	var again2: Dictionary = actions.vessels.of(ch.vessel)
+	_check(not again2.is_empty() and again2.items.count("materials:planks") == 5 and ch.inventory.count(BOAT) == 0,
+		"launched again it carries them")
+	# Another's water: the stranger may not reach into a vessel moored there.
+	var w2 := _lake()
+	var a := _rower(w2, RAFT)
+	var b := _rower(w2, "", 9.5)
+	var acts := _actions(w2, [a, b])
+	var land := OwnersChests.new()
+	land.owner = a
+	acts.territory = land
+	acts.boat(a)
+	var r: Dictionary = acts.vessels.of(a.vessel)
+	b.at = a.at + Vector3(0.0, 0.0, 1.0) * WorldData.CELL
+	_check(acts.cargo(a, r.id) != null and acts.cargo(b, r.id) == null, "on the owner's water only the owner reaches into it")
+	# The cargo spoils as in the open.
+	var fish := FISH
+	r.items.add(fish, 1)
+	var k: int = r.items.slots.find_custom(func(x: Variant) -> bool: return x != null)
+	var fresh: float = r.items.freshness(k)
+	acts.vessels.spoil(0.5, false)
+	_check(fresh > 0.0 and r.items.freshness(k) < fresh, "what a vessel carries spoils: %.2f -> %.2f" % [fresh, r.items.freshness(k)])
+
+
+class OwnersChests extends RefCounted:
+	var owner
+
+	func may(who, _c: Vector3i, _action: String) -> bool:
+		return who == owner

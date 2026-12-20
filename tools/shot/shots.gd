@@ -6,6 +6,11 @@ extends RefCounted
 ## settings of the picture. A new shot is a new entry here.
 
 
+## The way of the trail shots (shot key `trail`): from the campfire far to the north-west, along and round, to the
+## player.
+const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.0], [-43.5, -16.5], [-46.5, -4.5],
+	[-33.0, 3.0], [-22.5, -6.0], [-19.5, -19.5], [-9.0, -22.5], [-3.0, -12.0], [-7.5, -3.0], [0.0, 0.0]]
+
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
 const BUILD_TAB_KIT := [["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
@@ -146,6 +151,12 @@ const SHOTS := {
 	"fx-snow-sun": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow"},
 	"fx-snow-moon": {"time": 0.97, "season": 3, "snow": 1.0, "moon": 1.0, "weather": "clear", "place": "meadow"},
 	"fx-steam": {"time": 0.27, "season": 3, "snow": 0.0, "weather": "clear", "place": "lake"},
+	# A frost's steam over open water (2д.5) at −15° on a morning: the open sea, the sea while its ice comes
+	# (polynyas), three holes cut in a lake's ice in front of the player (`by_hole`), a rapid; grass hidden.
+	"steam-open": {"time": 0.27, "season": 3, "snow": 0.0, "air": -15.0, "weather": "clear", "place": "beach", "frames_every": 20, "frames_ms": 250, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"steam-polynya": {"time": 0.27, "season": 3, "snow": 0.5, "frames_every": 20, "frames_ms": 250, "air": -15.0, "weather": "clear", "place": "beach", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"steam-holes": {"time": 0.3, "frames_every": 20, "frames_ms": 250, "season": 3, "air": -15.0, "weather": "clear", "place": "lake", "by_hole": true, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
+	"steam-rapids": {"time": 0.27, "season": 3, "snow": 0.0, "air": -15.0, "weather": "clear", "place": "rapids", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"fx-wade": {"time": 0.42, "season": 1, "weather": "clear", "water": 1, "keys": [KEY_D], "key_frames": 40},
 	"fx-flies": {"time": 0.45, "season": 1, "weather": "clear", "place": "lake"},
 	"fx-midges": {"time": 0.72, "season": 1, "weather": "clear", "place": "lake"},
@@ -495,6 +506,14 @@ const SHOTS := {
 		"hide": ["chunks: grass"], "turn": 1},
 	# A table new from the bag held up in the build mode where it fits (its model only) and
 	# where it does not (its cells red).
+	# A room drawn north of the player with «Дверь в комнате» on (a ghost door in its south
+	# wall), off, and on with the player west of it (the door in its west wall); grass hidden.
+	"build-room-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
+	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"]},
+	"build-room-door-west": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "turn": 6, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(3, 0, -5), Vector3i(9, 0, 1)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-hold": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
 		"hold_new": ["tools:table", Vector3i(2, 0, 2), true]},
 	"build-hold-bad": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
@@ -1141,6 +1160,9 @@ const SHOTS := {
 	"bottle-bag": {"time": 0.42, "season": 1, "bag": true, "give": "resources:message_bottle"},
 	"bottle-note": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:traveller_note"},
 	"bottle-minimap": {"time": 0.42, "season": 1, "place": "beach", "hide": ["chunks: grass"], "bag": true, "bottle_open": true, "bag_closed": true},
+	# A sheet of notes out of a bottle read in the bag (TuneWindow), and once its tune is saved.
+	"bottle-tune": {"time": 0.42, "season": 1, "bag": true, "tune": 3, "read": true},
+	"bottle-tune-kept": {"time": 0.42, "season": 1, "bag": true, "tune": 5, "tune_kept": true, "read": true},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
@@ -1186,6 +1208,11 @@ const SHOTS := {
 	"books-read-text": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_blue", "title": "Клад у реки", "author": "Мира", "by": 7, "map": true, "tab": 1, "parts": [[7, "Мира", "Если идти вдоль реки на юг, у кривой сосны свернуть к холму. Под тремя камнями закопан сундук."], [9, "Лёва", "Был там: сундук пустой!"]]}},
 	"books-draw-cover": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_red", "title": "Рыбный пирог", "body": "", "map": true, "draw": "plants:dye_green"}},
 	"books-blank": {"time": 0.42, "season": 1, "find": "meadow", "book_window": {"cover": "plants:dye_green", "by": -1, "tab": 1}},
+	# A guest book (2о item 2): the bookcase's list with its mark, the book open on «Текст» for its owner (the switch,
+	# the crosses) and for a traveller on another's land (their own part to write).
+	"guest-shelf": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0], {"books": [["plants:dye_red", "Рецепты бабушки"], ["plants:dye_green", "Гостевая книга", [[7, "Аня", "Здесь можно оставить пару слов о дороге."], [5, "Мира", "Шла к морю, ночевала у вашего костра. Спасибо!"], [9, "Тимур", "Медведь у реки на востоке, осторожно."], [0, "Randomboy", "Был тут проездом, отличная полка!"]]], ["plants:dye_blue", "Сказки на ночь"]], "guest": 2}]], "bookcase_window": []},
+	"guest-owner": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0], {"books": [["plants:dye_red", "Рецепты бабушки"], ["plants:dye_green", "Гостевая книга", [[7, "Аня", "Здесь можно оставить пару слов о дороге."], [5, "Мира", "Шла к морю, ночевала у вашего костра. Спасибо!"], [9, "Тимур", "Медведь у реки на востоке, осторожно."], [0, "Randomboy", "Был тут проездом, отличная полка!"]]], ["plants:dye_blue", "Сказки на ночь"]], "guest": 2}]], "bookcase_window": [], "bookcase_read": 1},
+	"guest-traveller": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0], {"books": [["plants:dye_red", "Рецепты бабушки"], ["plants:dye_green", "Гостевая книга", [[7, "Аня", "Здесь можно оставить пару слов о дороге."], [5, "Мира", "Шла к морю, ночевала у вашего костра. Спасибо!"], [9, "Тимур", "Медведь у реки на востоке, осторожно."], [0, "Randomboy", "Был тут проездом, отличная полка!"]]], ["plants:dye_blue", "Сказки на ночь"]], "guest": 2}]], "others_land": [0.0, -6.0], "bookcase_window": [], "bookcase_read": 1},
 	"books-sample": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 2},
 	"books-sample-paper": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 0},
 	"books-sample-fir": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:bookcase", [0.0, -2.0]]], "bookcase_window": [], "bookcase_sample": 1},
@@ -1411,6 +1438,10 @@ const SHOTS := {
 	"boat-wake": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_S], "key_frames": 60, "frames_every": 16, "frames_ms": 150, "hide": ["chunks: grass"]},
 	# A jump in a puddle after rain: drops thrown out low to the sides, the game at half its pace.
 	"puddle-jump": {"time": 0.42, "season": 1, "weather": "clear", "puddles": 1.0, "after_rain": 1.0, "puddle": true, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 24, "frames_ms": 100, "hide": ["chunks: grass"]},
+	# A boat and a raft carrying things (backlog 2к item 3): a sack at the bow; the bag open with the cargo beside it.
+	"boat-cargo": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]], "hide": ["chunks: grass"]},
+	"raft-cargo": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "cargo": [["resources:log", 4]], "hide": ["chunks: grass"]},
+	"boat-cargo-bag": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "touch": true, "bag": true, "cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]]},
 	"boat-row-e": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_D]},
 	"grove": {"time": 0.42, "season": 1, "grove": true},
 	"grove-autumn": {"time": 0.42, "season": 2, "grove": true},
@@ -1884,6 +1915,12 @@ const SHOTS := {
 		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
 	"fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
 		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
+	# A rested morning after a good night (backlog 2н item 4): the person tab's state shows
+	# «-25%» with the time left; "rested" is the HUD with the rising sun by the bars.
+	"bag-person-rested": {"time": 0.3, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"rested": 1150.0, "eat": ["plants:mint_tea"], "satiety": 35.0}},
+	"rested": {"time": 0.3, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"rested": 1150.0, "wet": 0.5, "satiety": 35.0}},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
 	# and a stale apple's card warning of it beside the herbal tea that eases it.
 	"bag-person-ill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
@@ -2164,6 +2201,19 @@ const SHOTS := {
 	# before any recipe is known: no queue then.
 	"craft-needle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:iron_needle"},
 	"craft-scythe": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:stone_scythe"},
+	"craft-parts": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:wooden_scythe", "short": ["materials:cord"],
+		"settings": {"craft_parts": true}},
+	"craft-parts-queued": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:wooden_scythe", "short": ["materials:cord"],
+		"settings": {"craft_parts": true}, "parts_go": true},
+	"craft-parts-split": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:wooden_scythe", "short": ["materials:cord"],
+		"idle": true},
+	"craft-parts-split-go": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:wooden_scythe", "short": ["materials:cord"],
+		"parts_only": true},
+	"craft-parts-deep": {"time": 0.42, "season": 1, "touch": true, "craft": true, "weave": true, "recipe": "tools:banner", "know_all": true,
+		"short": ["materials:cord", "materials:cloth", "plants:linen_thread"], "more": [["resources:fiber", 20]], "settings": {"craft_parts": true}},
+	"craft-parts-deep-queued": {"time": 0.42, "season": 1, "touch": true, "craft": true, "weave": true, "recipe": "tools:banner", "know_all": true,
+		"short": ["materials:cord", "materials:cloth", "plants:linen_thread"], "more": [["resources:fiber", 20]], "settings": {"craft_parts": true},
+		"parts_go": true},
 	# A fibre tunic chosen with dyes in the bag: the «Краситель» row, its own colours and each dye's, black picked.
 	"craft-dye": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic",
 		"dyes": ["plants:dye_black", "plants:dye_yellow", "plants:dye_pink", "plants:dye_violet", "plants:dye_brown"], "dye": "plants:dye_pink"},
@@ -2521,6 +2571,7 @@ const SHOTS := {
 			[{"face": ""}, {"face": "stubble"}, {"face": "beard"}, {"face": "long_beard"}, {"face": "moustache", "hair_colour": 0}, {"face": "beard", "hair_colour": 0}]]},
 	"team-torches": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "team": "torches"},
 	"team-chat": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat"},
+	"chat-phrases": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "chat_phrases": true},
 	"chat-lines": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
@@ -2541,10 +2592,20 @@ const SHOTS := {
 	"land-rights": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true},
 	"land-colors": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true, "land_end": true},
 	"land-decay": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "decay": true},
+	# «Не подбирать» (backlog 2л.2): earth marked in the bag (lit button, red crosses on the cells of earth and stone);
+	# the settings' «Автоподбор» with the list and the button that takes the marks off.
+	"pickup-skip-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 0,
+		"pickup_skip": ["resources:dirt", "resources:stone"],
+		"fill": [["resources:dirt", 14], ["resources:stone", 9], ["resources:branch", 4], ["plants:apple", 3], ["tools:stone_axe", 1]]},
+	"pickup-skip-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "menu_scroll": 200,
+		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	"ui-settings-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings"},
 	# The graphics section of the settings: the quality preset over the settings by hand.
+	# «Настройки → Игра», scrolled to its end: «Стройка» with «Дверь в комнате».
+	"ui-settings-building": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
+		"menu_end": true},
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
 	# «Другое» with «Сохранения» on top (SavesFile): as it opens, and its buttons at work and done.
 	"ui-settings-saves": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
@@ -2610,6 +2671,8 @@ const SHOTS := {
 		"editor_mod": "my_mod", "voxel": "model", "voxel_paint": [[6, 6], [7, 6], [8, 6], [9, 6], [6, 7], [7, 7], [8, 7], [9, 7]],
 		"voxel_save": true},
 	"ui-gallery-buttons": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "buttons"},
+	"ui-gallery-buttons-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "buttons",
+		"gallery_scroll": 9999},
 	"ui-gallery-tabs": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "tabs"},
 	"ui-gallery-windows": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows"},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
@@ -2720,6 +2783,16 @@ const SHOTS := {
 	# The same with the camera turned three eighths: the wind rose turned with it.
 	"compass-turned": {"time": 0.45, "season": 1, "touch": true, "warm": true, "turn": 3, "carry": "tools:compass", "mine": [["tools:grass_mat", [-90.0, -30.0]],
 		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
+	# The way walked lately on the minimap and on the map (Trail, backlog 2к item 2), a water compass in the bag: only
+	# the bed and the campfire far off kept at the minimap's edge, no wind rose (the chest and the workbench are not).
+	"trail-minimap": {"time": 0.45, "season": 1, "touch": true, "warm": true, "carry": "tools:water_compass", "mine": [["tools:grass_mat", [-96.0, -44.0]],
+		["core:campfire", [-92.0, -36.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "trail": TRAIL_WAY, "trail_seconds": 570.0},
+	"trail-map": {"time": 0.45, "season": 1, "touch": true, "warm": true, "carry": "tools:water_compass", "mine": [["tools:grass_mat", [-96.0, -44.0]],
+		["core:campfire", [-92.0, -36.0]]], "trail": TRAIL_WAY, "map": true, "map_zoom": 4},
+	# Without a compass: only the last minute of the trail, dotted (Trail.dash; `trail_dashes` tries other dashes).
+	"trail-bare": {"time": 0.45, "season": 1, "touch": true, "warm": true, "trail": TRAIL_WAY, "trail_seconds": 66.0},
+	"trail-bare-map": {"time": 0.45, "season": 1, "touch": true, "warm": true, "trail": TRAIL_WAY, "trail_seconds": 66.0, "map": true, "map_zoom": 4},
+	"water-compass-bag": {"time": 0.45, "season": 1, "touch": true, "warm": true, "bag": true, "give": "tools:water_compass"},
 	"compass-bag": {"time": 0.45, "season": 1, "touch": true, "warm": true, "bag": true, "give": "tools:compass"},
 	"compass-none": {"time": 0.45, "season": 1, "touch": true, "warm": true, "mine": [["tools:grass_mat", [-90.0, -30.0]],
 		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
@@ -2866,6 +2939,14 @@ const SHOTS := {
 	# The last oak sapling grown into a tree, then felled: its crown's shadow goes with it.
 	"ground-sapling-tree": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "grown"},
 	"ground-sapling-felled": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "felled"},
+	# A birch and a spruce felled on a clearing, then a warm year on: the birch's stump a young birch, then a birch
+	# (ActionsNature.sprout_stumps); the spruce's stump stays. Grass hidden.
+	"stump-sprout-0": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "trees": ["plants:birch", "plants:spruce"],
+		"weather": "clear", "hide": ["chunks: grass"], "hud": false, "xray": false, "sprout": "stump"},
+	"stump-sprout-1": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "trees": ["plants:birch", "plants:spruce"],
+		"weather": "clear", "hide": ["chunks: grass"], "hud": false, "xray": false, "sprout": "young"},
+	"stump-sprout-2": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "trees": ["plants:birch", "plants:spruce"],
+		"weather": "clear", "hide": ["chunks: grass"], "hud": false, "xray": false, "sprout": "grown"},
 	# The farming mode (FarmMode): the palette of seeds and bushes, the panel, marks of
 	# every work, a square stroke to sow held.
 	"ground-farm-mode": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw"},

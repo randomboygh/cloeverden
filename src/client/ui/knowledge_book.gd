@@ -1363,6 +1363,9 @@ func _plant_card(id: String) -> void:
 	_head_pic(plant_head(id), Lang.t(rec.get("title", "")))
 	if _knows.plants.get(id, {}).has("gathered"):
 		_item_rows("[book_what_it_gives]", plant_gives(id))
+		# A tree whose stump grows back (trees.yaml `stump_sprouts`, ActionsNature.sprout_stumps).
+		if float(rec.get("stump_sprouts", 0.0)) > 0.0:
+			_note("[book_stump_sprouts]", UiStyle.INK)
 	else:
 		_note("[book_gather_it_to_learn]")
 

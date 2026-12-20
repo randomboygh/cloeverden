@@ -8,6 +8,8 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 
 
 func run() -> void:
@@ -19,6 +21,7 @@ func run() -> void:
 	_test_worn_glow()
 	_test_gear()
 	_test_grow()
+	_test_parts()
 	_test_torch()
 	_test_spoil()
 	_test_vitals()
@@ -28,6 +31,7 @@ func run() -> void:
 	_test_thirst()
 	_test_good_food()
 	_test_sleep()
+	_test_rested()
 	_test_changes()
 	_test_death()
 	_test_fall()
@@ -443,6 +447,58 @@ func _test_grow() -> void:
 	_check(w.inventory.base == Inventory.SLOTS and w.inventory.slots.size() == Inventory.SLOTS, "and the bag goes back to its own")
 
 
+## A thing made with its parts (decision 217, the switch «Делать вместе с заготовками»):
+## the cord a scythe lacks is queued before it from the fibre there, the scythe takes its
+## materials when it comes first, and is cancelled when they were spent meanwhile.
+func _test_parts() -> void:
+	var w := Survivor.new()
+	var shop := Workshop.new(w, Placed.new(), Rules.new())
+	for id in ["resources:branch", "resources:fiber", "materials:cord"]:
+		shop.knowledge.seen[id] = true
+	shop.knowledge.learn(false)
+	var scythe := Crafting.get_recipe("tools:wooden_scythe")
+	var cord := Crafting.get_recipe("materials:cord")
+	var ids := func(chain: Array) -> Array: return chain.map(func(k: Dictionary) -> String: return k.id)
+	w.inventory.add("resources:branch", 3)
+	w.inventory.add("resources:fiber", 7)
+	_check(shop.start(scythe) == 0 and shop.queue.jobs.is_empty(), "with its cord short a scythe is not started alone")
+	_check(ids.call(shop.parts_plan(scythe, 5)) == [cord.id, cord.id, scythe.id],
+		"its two cords would be made first, once: the branches are there for one scythe")
+	_check(shop.parts_plan(cord).is_empty(), "a recipe whose own materials are there needs no parts")
+	_check(shop.start(scythe, 1, "", Workshop.PARTS_WITH) == 1 and shop.queue.jobs.size() == 3 and shop.queue.jobs[2].get("wait", false)
+		and not shop.queue.jobs[0].has("wait") and w.inventory.count("resources:fiber") == 1 and w.inventory.count("resources:branch") == 3,
+		"with the parts it is queued after them: the cords' fibre taken now, the scythe's branches when it comes first")
+	var copy := CraftQueue.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(shop.queue.to_dict())))
+	_check(copy.jobs.size() == 3 and copy.jobs[2].get("wait", false) and not copy.jobs[1].has("wait"), "a job waiting for its parts stays so through a save")
+	shop.rules.instant_craft = true
+	for i in 4:
+		shop.update(0.1)
+	_check(shop.queue.jobs.is_empty() and w.inventory.count(scythe.makes) == 1 and w.inventory.count("materials:cord") == 0
+		and w.inventory.count("resources:branch") == 0 and w.inventory.count("resources:fiber") == 1, "the cords made, the scythe takes them and is made")
+	w.inventory.add("resources:branch", 3)
+	w.inventory.add("resources:fiber", 5)
+	_check(shop.start(scythe, 1, "", Workshop.PARTS_WITH) == 1, "again with the parts")
+	w.inventory.remove("resources:branch", 3)
+	for i in 4:
+		shop.update(0.1)
+	_check(shop.queue.jobs.is_empty() and w.inventory.count(scythe.makes) == 1 and w.inventory.count("materials:cord") == 2,
+		"its branches spent meanwhile, the scythe is cancelled and the cords stay")
+	w.inventory.remove("materials:cord", 2)
+	w.inventory.add("resources:branch", 3)
+	_check(shop.parts_plan(scythe).is_empty() and shop.start(scythe, 1, "", Workshop.PARTS_WITH) == 0 and shop.queue.jobs.is_empty(),
+		"too little fibre for the cords: nothing is queued")
+	w.inventory.add("resources:fiber", 6)
+	_check(shop.start(scythe, 1, "", Workshop.PARTS_ONLY) == 2 and shop.queue.jobs.size() == 2
+		and shop.queue.jobs.all(func(j: Dictionary) -> bool: return j.recipe == cord.id and not j.has("wait")),
+		"«>|»: only the two cords are queued, at once")
+	for i in 3:
+		shop.update(0.1)
+	_check(w.inventory.count("materials:cord") == 2 and shop.why_not(scythe) == "", "made, the scythe can be started by itself")
+	var crude := CraftPlan.plan(scythe, 1, w.inventory, shop.recipes(), func(_k: Dictionary) -> bool: return false, 20)
+	_check(crude.is_empty(), "a part that cannot be started (its station, tool or season) is not planned")
+
+
 func _test_torch() -> void:
 	var w := WorldData.new(8, Vector2i(16, 16))
 	for z in 16:
@@ -663,6 +719,67 @@ func _test_thirst() -> void:
 		"a full waterskin is drunk and becomes empty")
 	_check(Tools.use_of("tools:waterskin_full") == "eat" and Items.get_item("tools:waterskin").fills_to == "tools:waterskin_full",
 		"a full waterskin is drunk from the hand, an empty one is filled")
+
+
+## A good night (backlog 2н item 4): asleep in a bed under a roof RESTED_SLEEP game days and
+## woken by itself, the body has a rested morning (Vitals.rested): work costs RESTED_SHARE
+## less stamina for RESTED_DAYS of game time; a bed with no roof or a short nap gives none.
+func _test_rested() -> void:
+	var v := Vitals.new()
+	var plain := Vitals.cost_of("dig") * v._effort()
+	v.rested = 10.0
+	_check(is_equal_approx(Vitals.cost_of("dig") * v._effort(), plain * (1.0 - Vitals.RESTED_SHARE)), "a rested morning makes work cheaper")
+	v.vigor = Vitals.VIGOR_MOST
+	v.vigor_time = 10.0
+	_check(is_equal_approx(v._effort(), 1.0 - Vitals.VIGOR_MOST), "with a tea of strength, never past VIGOR_MOST")
+	v.step(11.0, 0.0, false)
+	_check(v.rested == 0.0 and v.vigor == 0.0 and is_equal_approx(v._effort(), 1.0), "it passes")
+	v.slept_well = Vitals.RESTED_SLEEP * 0.5
+	_check(not v.wake_rested(100.0) and v.rested == 0.0 and v.slept_well == 0.0, "a short nap gives no rested morning")
+	v.slept_well = Vitals.RESTED_SLEEP
+	_check(v.wake_rested(100.0) and v.rested == 100.0, "a good night does")
+	var copy := Vitals.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(v.to_dict())))
+	_check(copy.rested == 100.0, "a rested morning survives a save")
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var beds := Placed.new()
+	beds.world = w
+	beds.read_footprints()
+	var bed: Dictionary = beds.put("tools:fur_bedroll", Vector3i(8, 1, 8))
+	for roofed: bool in [false, true]:
+		if roofed:
+			for z in 16:
+				for x in 16:
+					w.set_cell(x, 4, z, Mat.STONE)
+		var ch := Survivor.new()
+		ch.world = w
+		ch.clock = Clock.new()
+		ch.clock.time_of_day = 0.0
+		ch.body = Body.new()
+		ch.placed = beds
+		ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+		ch.vitals.energy = 10.0
+		_check(ch.lie_in(bed) and ch.vitals.asleep, "the body lies down in the bed (roof %s)" % roofed)
+		ch.at = ch.back_at
+		_check(ch.sleeps_well(ch.at) == roofed, "a good night's sleep only under a roof (%s)" % roofed)
+		ch.update(1.0)
+		_check((ch.vitals.slept_well > 0.0) == roofed, "the good night is counted (%.5f)" % ch.vitals.slept_well)
+		if roofed:
+			ch.vitals.slept_well = Vitals.RESTED_SLEEP
+		ch.vitals.energy = Vitals.MAX
+		ch.clock.time_of_day = 0.5
+		ch.update(0.1)
+		_check(not ch.vitals.asleep, "rested, the body wakes in the day (%s)" % roofed)
+		var want: float = Vitals.RESTED_DAYS / ch.clock.days(1.0)
+		_check((ch.vitals.rested > want - 1.0) == roofed and ch.vitals.rested <= want, "a rested morning only after a good night (%.1f)" % ch.vitals.rested)
+		if roofed:
+			var other := Survivor.new()
+			other.take_effects(ch.effects_now())
+			_check(absf(other.vitals.rested - ch.vitals.rested) <= 1.0, "the client's copy knows the rested morning")
+			_check(BodyState.list(other).any(func(e: Array) -> bool: return e[0] == ItemIcons.picture("rested")), "the person tab shows it")
 
 
 func _test_sleep() -> void:
@@ -927,8 +1044,13 @@ func _test_death() -> void:
 	acts.pick_up_near(ch, WorldActions.PICKUP_KNOWN)
 	_check(ch.inventory.count("resources:branch") == 3 and ch.inventory.count("core:stick") == 0,
 		"pickup «что есть» takes only what the bag already has")
+	w.heap_drop("resources:branch", spot, 2, 0.0)
+	acts.pick_up_near(ch, WorldActions.PICKUP_ALL, false, ["resources:branch", "core:stick"])
+	_check(ch.inventory.count("resources:branch") == 3 and ch.inventory.count("core:stick") == 0,
+		"things marked «Не подбирать» are left lying in every mode")
 	acts.pick_up_near(ch, WorldActions.PICKUP_ALL)
-	_check(ch.inventory.count("core:stick") == 2, "pickup «всё» takes the rest")
+	_check(ch.inventory.count("core:stick") == 2 and ch.inventory.count("resources:branch") == 5,
+		"pickup «всё» takes the rest")
 
 
 ## Food spoils with game time, stacks of it join at their age together, cold and a roof

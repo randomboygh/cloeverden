@@ -210,6 +210,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		hp.seat = 0
 		main.character.riding = shot.ride
 		main.character.vessel = v.id
+		# What it carries: [[item, count]…] (a vessel's cargo, backlog 2к item 3).
+		for c: Array in shot.get("cargo", []):
+			v.items.add(c[0], c[1])
 	if shot.has("find"):
 		main.player.position = places.find(main.world, main.player.position, shot.find, shot.get("find_margin", 2))
 	if shot.get("edge", false):
@@ -634,6 +637,8 @@ func _settle(shot: Dictionary) -> void:
 		await _place_depths(shot.depths)
 	if shot.get("ice_holes", false):
 		added_fires.append_array(_place_ice_holes())
+	if shot.get("by_hole", false):
+		_by_open_hole()
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:
@@ -709,11 +714,14 @@ func _settle(shot: Dictionary) -> void:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target;
 			# {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text); {books}: [[cover's dye, title]]
-			# on a bookcase (Placed.shelve); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
+			# on a bookcase (Placed.shelve), [cover, title, [[by, author, text]]] a book of those parts, {guest} which are
+			# guest books (a bit each, Placed.guest_book); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
-					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))})
+					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
+						b[0], b[2][0][0], b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": q[0], "author": q[1], "text": q[2]}), "")),
+				"guest": int(more.get("guest", 0))})
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)
@@ -842,6 +850,24 @@ func _settle(shot: Dictionary) -> void:
 	# `carry`: an item put in the bag without opening it (a compass).
 	if shot.has("carry"):
 		main.host.player.give(shot.carry, 1)
+	# The way walked lately (shot key `trail`: [east, south] cells off the player, oldest first, ending where they
+	# stand): walked through cell by cell over the trail's half hour, as Hud.update_state walks it (Trail.walk).
+	# `trail_dashes`: [pixels drawn, left out] of the dotted trail without a compass (Trail.dash).
+	main.trail.dash = shot.get("trail_dashes", [2, 2])
+	if shot.has("trail"):
+		main.trail.from_dict({})
+		var here: Vector2 = Vector2(main.player.position.x, main.player.position.z) / main.CELL
+		var way: Array = shot.trail
+		var cells_along := 0.0
+		for i in range(1, way.size()):
+			cells_along += Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i - 1][0], way[i - 1][1]))
+		var dt: float = shot.get("trail_seconds", main.trail.KEEP * 0.95) / maxf(1.0, cells_along)
+		for i in range(1, way.size()):
+			var a := Vector2(way[i - 1][0], way[i - 1][1])
+			var b := Vector2(way[i][0], way[i][1])
+			for k in ceili(a.distance_to(b)):
+				main.trail.walk(dt, Vector2i((here + a.lerp(b, k / a.distance_to(b))).floor()))
+		main.trail.walk(dt, Vector2i(here.floor()))
 	var me: Variant = main.host.player.get("id")
 	var by: int = me if me is int else 0
 	for m: Array in shot.get("mine", []):
@@ -850,6 +876,21 @@ func _settle(shot: Dictionary) -> void:
 	if shot.has("mine_land"):
 		var at := Vector3i((main.player.position / main.CELL + Vector3(shot.mine_land[0], 0.0, shot.mine_land[1])).floor())
 		main.session.territory.add_claim(by, main.session.placed.put(Items.with_prop("post"), at, {"by": by}))
+	# Another's land round a boundary post (`others_land`: [east, south] cells), so the player may not build there.
+	if shot.has("others_land"):
+		var at := Vector3i((main.player.position / main.CELL + Vector3(shot.others_land[0], 0.0, shot.others_land[1])).floor())
+		var t = main.session.territory
+		var claim: int = t.add_claim(by + 1, main.session.placed.put(Items.with_prop("post"), at, {"by": by + 1}), "Аня")
+		# Its squares round the post, as painted by hand (Territory.paint), the player's spot in them.
+		var squares: Array = []
+		for dx in range(-4, 5):
+			for dz in range(-4, 5):
+				var sq: Vector2i = t.square_of(at) + Vector2i(dx, dz)
+				if not t.squares.has(sq):
+					squares.append(sq)
+		t._assign(squares, claim)
+		for i in 30:
+			await process_frame
 	# Bells a teammate rang ([east, south] cells off): marked on the minimap, kept at its edge (Main.bell_rang) for ten
 	# minutes, longer than the shot takes.
 	for r: Array in shot.get("rang", []):

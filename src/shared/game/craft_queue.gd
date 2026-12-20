@@ -19,8 +19,10 @@ signal changed
 ## stacks its materials were taken as, [id, count, worn, quality] each, so a cancel gives
 ## back a worn tool worn and food as old as it was, not new ones, and what is made gets
 ## the quality of its materials (a job of an older save has none: its recipe's materials
-## come back, of the normal quality)}, and "dye": the dye what it makes is dyed with (one
-## of it is among `took`), only when one was picked.
+## come back, of the normal quality)}, "dye": the dye what it makes is dyed with (one
+## of it is among `took`), only when one was picked, and "wait": true for a job queued
+## after its parts (CraftPlan) whose materials are not taken yet: claim takes them when
+## it comes first.
 var jobs: Array = []
 ## The serial of the next job queued.
 var serial := 0
@@ -32,12 +34,22 @@ var lost: Array = []
 
 ## Queues recipe `r`, taking its materials from bag `inv`, and one of dye `dye` ("" none)
 ## for what it makes to be dyed with; false when they are missing or the queue is full.
-func add(r: Dictionary, inv, dye := "") -> bool:
+## With `later` a job whose materials are missing is queued all the same, to take them
+## when it comes first (claim: its parts are queued before it).
+func add(r: Dictionary, inv, dye := "", later := false) -> bool:
 	var took := []
-	if jobs.size() >= MAX_JOBS or dye != "" and inv.count(dye) < 1 + int(r.get("needs", {}).get(dye, 0)) \
-			or not Crafting.take(r, inv, took):
+	# A job taking its materials now takes its dye beside them; one waiting, only the dye.
+	var now := not later or Crafting.missing(r, inv).is_empty()
+	if jobs.size() >= MAX_JOBS or dye != "" and inv.count(dye) < 1 + (int(r.get("needs", {}).get(dye, 0)) if now else 0):
 		return false
+	var wait := false
+	if not Crafting.take(r, inv, took):
+		if not later:
+			return false
+		wait = true
 	var job := {"recipe": r.id, "left": float(r.time), "n": serial, "took": took}
+	if wait:
+		job.wait = true
 	if dye != "":
 		inv.remove(dye, 1, took)
 		job.dye = dye
@@ -69,6 +81,20 @@ func cancel(i: int) -> Array:
 	return out
 
 
+## Takes the materials of the first job, when it waits for them (see jobs), from bag
+## `inv`; false when they are not all there (nothing taken), true when taken or not
+## waited for.
+func claim(inv) -> bool:
+	if jobs.is_empty() or not jobs[0].get("wait", false):
+		return true
+	var r := Crafting.get_recipe(jobs[0].recipe)
+	if r.is_empty() or not Crafting.take(r, inv, jobs[0].took):
+		return false
+	jobs[0].erase("wait")
+	changed.emit()
+	return true
+
+
 ## Works `delta` seconds on the first job if `can_work` (a Callable taking the recipe)
 ## allows; returns the jobs finished, {"recipe": the recipe, "n": the job's serial} each,
 ## "took" (its materials as taken, see jobs; [] for none known) and "dye" ("" none) each
@@ -81,7 +107,7 @@ func step(delta: float, can_work: Callable) -> Array:
 		lost.append_array(jobs.pop_front().get("took", []))
 		changed.emit()
 		return []
-	if not can_work.call(r):
+	if jobs[0].get("wait", false) or not can_work.call(r):
 		return []
 	jobs[0].left -= delta
 	if jobs[0].left > 0.0:
@@ -125,6 +151,8 @@ func from_dict(d: Dictionary) -> void:
 			var took: Variant = _stacks(j.get("took"))
 			if took != null:
 				job.took = took
+			if took != null and j.get("wait", false) is bool and j.get("wait", false):
+				job.wait = true
 			var dye := Items.canon(str(j.get("dye", "")))
 			if took != null and Items.is_dye(dye):
 				job.dye = Items.get_item(dye).id

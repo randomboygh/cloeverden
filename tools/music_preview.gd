@@ -10,10 +10,15 @@ extends SceneTree
 ## week's `music.score`), its tracks played with the game's own notes (the music mod's and the
 ## instruments'), mixed the same way, into <out file>:
 ## godot --headless --path . --script res://tools/music_preview.gd -- --score <score.yaml> <out file>
+##
+## A tune a message bottle brings (SeaTune, from its number), its tracks played as players
+## would play them together: the tune on a pipe, the gusli's and the pipe's parts, the drum:
+## godot --headless --path . --script res://tools/music_preview.gd -- --tune <number> <out file>
 
 const Score := preload("res://src/client/audio/music_score.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
+const SeaTune := preload("res://src/shared/game/sea_tune.gd")
 
 const RATE := 22050
 const VOICES := 8
@@ -42,6 +47,10 @@ func _init() -> void:
 		return
 	if args[0] == "--score" and args.size() >= 3:
 		_score(args[1], args[2])
+		quit()
+		return
+	if args[0] == "--tune" and args.size() >= 3:
+		_tune(SeaTune.compose(args[1].to_int()), args[2])
 		quit()
 		return
 	_voices = _instrument_voices()
@@ -247,6 +256,40 @@ func _score(path: String, out: String) -> void:
 			buf[i] *= 0.9 / peak
 	_save(buf, out)
 	print("%s: %.1f s, %d steps" % [out, end, steps])
+
+
+## Melody `m` played by a band into WAV file `out`: each track on its instrument's note
+## ([note, level, octave, bend, cut at its length]), the drum's rim from the octave's C up.
+func _tune(m: Dictionary, out: String) -> void:
+	var band := {"main": ["pipe_note", 0.55, -1.0, 1.0, true], "pipe": ["pipe_note", 0.35, -1.0, 1.0, true],
+		"gusli": ["gusli_note", 0.5, 0.0, 1.0, false], "drum": ["drum_boom", 0.6, 0.0, 0.333, false]}
+	var step := float(m.beat)
+	var end := step * int(m.steps)
+	var buf := PackedFloat32Array()
+	buf.resize(int((end + 3.0) * RATE))
+	for t: String in m.tracks:
+		var b: Array = band.get(t, band.main)
+		for n: Array in m.tracks[t]:
+			var semis := Melody.semi(n)
+			var name: String = b[0]
+			if t == "drum":
+				if semis >= 12:
+					name = "drum_tap"
+				semis = posmod(semis, 12)
+			var s := _sample(name)
+			if s.is_empty():
+				continue
+			var at := float(n[0]) * step
+			var cut: float = at + float(n[2]) * step * 0.95 if b[4] else INF
+			_put(buf, s, at, pow(2.0, float(semis) * b[3] / 12.0 + b[2]), b[1] * Melody.LOUD[Melody.loud_of(n)], cut)
+	var peak := 0.0
+	for x in buf:
+		peak = maxf(peak, absf(x))
+	if peak > 0.9:
+		for i in buf.size():
+			buf[i] *= 0.9 / peak
+	_save(buf, out)
+	print("%s: %.1f s, %d steps, %d notes" % [out, end, m.steps, Melody.count(m)])
 
 
 ## A score track's notes (a string or a list of them, one after another) as [step, semitones

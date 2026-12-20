@@ -475,6 +475,13 @@ const SCHEMAS := {
 		"windage": {"type": "float", "min": 0.0, "default": 0.0},
 		"hull": {"type": "list", "of": "float", "len": 3, "min": 0.0, "max": 8.0, "default": []},
 		"oars": {"type": "int", "min": 0, "max": 2, "default": 0},
+		# The slots of a vessel's cargo (Vessels): things put in it ride with it and stay in
+		# it moored; it goes back into the bag only empty (ActionsBoat.take_vessel).
+		"cargo": {"type": "int", "min": 0, "max": 32, "default": 0},
+		# What it carries slows it (Character.cargo_slow): by `cargo_slow` of its pace at
+		# `cargo_full` kg and past it, in even steps below.
+		"cargo_full": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"cargo_slow": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},
@@ -569,6 +576,14 @@ const SCHEMAS := {
 		# their own land stay at the edge of the minimap while beyond it, and the north shows there (a compass,
 		# Minimap.draw_homes).
 		"compass": {"type": "bool", "default": false},
+		# A compass keeping only these kinds of the bearer's things at the minimap's edge (Minimap.HOME_KINDS: bed,
+		# fire, chest, station, land; none listed: all of them), and whether it shows the north (a needle floating in
+		# a bowl of water keeps only the bed and the fire, and shows no wind rose).
+		"compass_keeps": {"type": "list", "of": "word", "default": []},
+		"compass_rose": {"type": "bool", "default": true},
+		# Seconds of play of the way walked a compass shows on the maps as a line (Minimap.draw_trail; without one only
+		# the last minute shows, dotted).
+		"compass_trail": {"type": "float", "min": 0.0, "max": 1800.0, "default": 600.0},
 		# Set down, a touch rings it (a bell, Placed.ring): every player within this many cells hears it, the farther
 		# the quieter, and the ringer and their team see where it rang at the edge of the minimap for `bell_call`
 		# seconds.
@@ -638,6 +653,14 @@ const SCHEMAS := {
 		# A note that comes with its words (Treasure.open): the texts one of which it is given
 		# with, kept as its slot's text and read in the bag.
 		"notes": {"type": "list", "of": "string", "default": []},
+		# A thing opened from the bag gives, by `opens_or_chance`, `opens_or` in the place of the
+		# note with words among its `opens_to` (a sheet of notes instead of a traveller's note).
+		"opens_or": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "open"},
+		"opens_or_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A sheet of notes (Treasure.open, SeaTune): given with a number, kept as its slot's text,
+		# from which a tune is composed, read in the bag, heard and saved to the player's melodies;
+		# its tune is named one of these texts (by its number).
+		"tune_titles": {"type": "list", "of": "string", "default": []},
 		# A piece of a map (Treasure.open): given with a spot this many cells away, [least,
 		# most], kept as its slot's text and marked on its holder's minimap and map; `treasure`
 		# is buried there (WorldData.buried), found by whoever digs there first.
@@ -897,6 +920,10 @@ const SCHEMAS := {
 		"seed_reach": {"type": "int", "min": 1, "default": 7},
 		"seed_room": {"type": "int", "min": 0, "default": 3},
 		"seed_tries": {"type": "int", "min": 1, "default": 4},
+		# Nature on its own (ActionsNature.sprout_stumps): a stump of it left in the ground (not
+		# uprooted) grows into a young tree of its kind this many warm years (spring to autumn)
+		# after it was cut; 0 never (conifers, palms).
+		"stump_sprouts": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 	},
 	"bushes": {
 		# The bundle's picture of the bush for its card in «Книга знаний» (bush/book.png, shot in
@@ -1293,7 +1320,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

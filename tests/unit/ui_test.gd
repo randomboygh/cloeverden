@@ -20,6 +20,7 @@ const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
+const Trail := preload("res://src/client/game/trail.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
@@ -57,6 +58,7 @@ func run() -> void:
 	_test_screen_effects()
 	_test_fading_list()
 	_test_chat_lines()
+	_test_chat_phrases()
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
@@ -67,6 +69,7 @@ func run() -> void:
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
+	_test_trail()
 	_test_bell_calls()
 	_test_vibration()
 	_test_fling()
@@ -293,8 +296,9 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef"])
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water"])
 		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
+		and nn.has("lake shore, day: frost steam held")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
 	# The base timed again every few cases set against it, at its place by day.
@@ -920,7 +924,10 @@ func _test_vitals() -> void:
 	_check(VitalsPanel.debuffs_of(v, true) == ["wet", "tired", "heavy"], "wet, out of breath, overloaded, in order")
 	v.fireside = true
 	_check(VitalsPanel.debuffs_of(v, true) == ["fireside", "wet", "tired", "heavy"], "sitting by a fire comes first")
+	v.rested = 10.0
+	_check(VitalsPanel.debuffs_of(v, true) == ["fireside", "rested", "wet", "tired", "heavy"], "then a rested morning")
 	v.fireside = false
+	v.rested = 0.0
 	var panel := VitalsPanel.new()
 	panel._ready()
 	var canvas: Control = panel._canvas
@@ -1292,7 +1299,43 @@ func _test_compass_homes() -> void:
 		for x in Minimap.ROSE_SIDE:
 			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
+	# The water compass keeps only the bed and the fire, and shows no rose (`compass_keeps`, `compass_rose`).
+	var water := Items.get_item("tools:water_compass")
+	_check(water.get("compass", false) and water.get("compass_keeps", []) == ["bed", "fire"] and not water.get("compass_rose", true)
+		and Items.get_item("tools:compass").get("compass_keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
+	mm.set_compass(true, ["bed", "fire"], false)
+	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
+	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])
+	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).size() == 1, "but keeps the own bed far off")
 	mm.free()
+
+
+## The way walked lately (Trail): a straight walk is one piece of line, a turn adds a point, a jump starts a new
+## piece, points older than KEEP go, and the save gives the same line back.
+func _test_trail() -> void:
+	var t := Trail.new()
+	for x in 41:
+		t.walk(1.0, Vector2i(x, 0))
+	_check(t.cells.size() == 2, "a straight walk is one piece of line: %s" % [t.cells])
+	for z in range(1, 21):
+		t.walk(1.0, Vector2i(40, z))
+	_check(t.cells.size() == 3 and t.cells[1] == Vector2(40.5, 0.5), "a turn adds a point: %s" % [t.cells])
+	t.walk(1.0, Vector2i(400, 400))
+	_check(t.cells.size() == 4 and t.starts[3] == 1 and t.runs(4).size() == 2, "a jump starts a new piece")
+	# The map's pixels: from (40.5, 0.5) to (40.5, 20.5) is map pixels (20, 0)..(20, 10), the first one the line
+	# before has; dotted 2 on, 2 off.
+	_check(t.pixels[2].size() == 20 and t.pixels[2][0] == Vector2(20, 1.5) and t.pixels[2][19] == Vector2(21, 10.5)
+		and t.dashed[2].size() == 10, "the line from a point lays the map's pixels to it, the dots every other two: %s" % [t.pixels[2]])
+	t.walk(1.0, Vector2i(410, 400))
+	_check(t.runs(4).size() == 2 and t.runs(4, Trail.KEEP, true).size() == 2, "two pieces: %s" % [t.runs(4)])
+	var back := Trail.new()
+	back.from_dict(JSON.parse_string(JSON.stringify(t.to_dict())))
+	_check(back.cells == t.cells and back.starts == t.starts and back.pixels == t.pixels, "the save gives the trail back")
+	t.walk(Trail.KEEP + 1.0, Vector2i(410, 404))
+	t.walk(1.0, Vector2i(410, 410))
+	_check(t.cells.size() == 2 and t.starts[0] == 1 and t.pixels[0].size() == 2, "points older than half an hour go, the first left its own pixel: %s" % [t.cells])
+	_check(back.runs(4).all(func(r: Array) -> bool: return (r[0] as PackedVector2Array).size() % 2 == 0 and r[1] >= 0.0 and r[1] <= 1.0),
+		"each run has a line and an age")
 
 
 ## A bell rung by the player or a teammate (Main.bell_rang) is marked on the maps for its time: rung
@@ -2053,6 +2096,41 @@ class _BenchHud:
 
 	func toggle_bag() -> void:
 		open = not open
+
+
+## The quick phrases (backlog 2ж item 2): their button shows them, a tap says the phrase's
+## key as an ordinary line of chat and closes the field, and every phrase has words.
+func _test_chat_phrases() -> void:
+	var net := _ChatNet.new()
+	var chat = ChatBox.new({"link": _ChatLink.new(), "net": net, "team": _ChatTeam.new()})
+	chat._ready()
+	chat.open(false)
+	_check(chat.is_open() and not chat._phrases.visible, "the chat opens with its phrases folded")
+	chat.toggle_phrases()
+	_check(chat._phrases.visible and chat._phrases.get_child_count() == ChatBox.PHRASES.size(),
+		"the button shows the %d phrases" % ChatBox.PHRASES.size())
+	chat.field.text = "half a line"
+	chat.say_phrase("[phrase_thanks]")
+	_check(net.asked == [ChatBox.Protocol.CHAT, ["[phrase_thanks]"]], "a phrase goes as its key: %s" % [net.asked])
+	_check(not chat.is_open() and not chat._phrases.visible and chat.field.text == "half a line",
+		"a phrase said closes the field and its phrases, what was typed stays")
+	for key: String in ChatBox.PHRASES:
+		_check(Lang.is_key(key) and Lang.english().text_of(key) != key, "phrase %s has words" % key)
+	chat.free()
+
+
+## A server's requests, kept (the chat's phrases).
+class _ChatNet:
+	var asked := []
+
+	func request(kind: String, args: Array) -> void:
+		asked = [kind, args]
+
+
+## Not in a team (the chat's whom button).
+class _ChatTeam:
+	func has_team() -> bool:
+		return false
 
 
 ## A server link with a welcome, for the chat (ServerLink.my_id).

@@ -172,6 +172,8 @@ func _make_game_modules() -> void:
 	save.track("farm", farm)
 	markers = Markers.new()
 	save.track("markers", markers)
+	trail = Trail.new()
+	save.track("trail", trail)
 	view.build(self)
 	world_root = view.world_root
 	death_fx = DeathFx.new(self)
@@ -289,6 +291,8 @@ func _process(delta: float) -> void:
 		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor()
 		player.body.swim_scale = character.skills.boost("swim")
 		character.fit_feet(player.body)
+		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
+		character.cargo_kg = cargo.items.weight() if not cargo.is_empty() else 0.0
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
 		player.body.hull = character.hull()

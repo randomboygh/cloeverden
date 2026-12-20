@@ -31,6 +31,7 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
@@ -607,6 +608,19 @@ func _shape(rows: Array) -> Array:
 	return out
 
 
+## «Не подбирать»: the things marked in the bag (Settings.pickup_skip) by name, and a button taking every
+## mark off; none while nothing is marked.
+func _skip_rows() -> Array:
+	var ids: Array = game.settings.skip_list()
+	if ids.is_empty():
+		return []
+	var names := ", ".join(ids.map(func(id: String) -> String: return Lang.t(Items.title(id))))
+	return [{"note": Lang.f("[not_picked_up_list]", [names])},
+		{"action": "[pick_up_everything_again]", "do": func() -> void:
+			game.settings.set_value("pickup_skip", [])
+			_fill.call_deferred()}]
+
+
 ## The rows of section `key` (see PAGES): [name, values, getter, setter] each, and
 ## [..., the value shown when the getter gives -1] for the quality preset, [..., "",
 ## a Callable telling whether the row works now] for a row that is dimmed and does
@@ -943,7 +957,7 @@ func _debug_rows() -> Array:
 
 
 ## The `game` tab: the language, the clock and the weather of a game of this device (set
-## by the server on one), picking up, the feel (shake, vibration) and building.
+## by the server on one), picking up, the feel (shake, vibration), crafting and building.
 func _game_rows() -> Array:
 	var s = game.settings
 	var clock = game.clock
@@ -982,10 +996,15 @@ func _game_rows() -> Array:
 		["[over_the_load]", ["[dont_take]", "[take]"],
 			func() -> int: return int(s.values.pickup_heavy),
 			func(i: int) -> void: s.set_value("pickup_heavy", i == 1)],
+	] + _skip_rows() + [
 		# The right tool from the bag into the hand by itself (AutoTool).
 		["[take_the_right_tool]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.auto_tool),
 			func(i: int) -> void: s.set_value("auto_tool", i == 1)],
+		# A bed reaped is sown again from the bag or its harvest (ActionsFarm.resow).
+		["[resow_when_reaping]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.resow),
+			func(i: int) -> void: s.set_value("resow", i == 1)],
 		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
 		_section("shield", "[survival]"),
 		["[eat_and_drink_by_itself]", ["[off]", "[on]"],
@@ -1005,6 +1024,12 @@ func _game_rows() -> Array:
 		["[vibration]", ["[off]", "[vibration_important]", "[vibration_usual]", "[everything]"],
 			func() -> int: return int(s.values.vibration) if Vibration.supported() else -1,
 			_set_vibration, "[no_n2]", Vibration.supported],
+		# A thing whose parts are short made with them: the parts queued before it where
+		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
+		_section("hammer", "[crafting]"),
+		["[make_with_parts]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.craft_parts),
+			func(i: int) -> void: s.set_value("craft_parts", i == 1)],
 		# The build mode: a door, a window, furniture from the bag set into the blueprint as a
 		# ghost (built after its blocks) or set down at once (the user's pick, 2026-11-26, 2А).
 		_section("hammer", "[building]"),
@@ -1021,6 +1046,11 @@ func _game_rows() -> Array:
 		["[blocks_and_things_apart]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_apart),
 			func(i: int) -> void: s.set_value("build_apart", i == 1)],
+		# A room drawn gets the ghost of a door of the bag in its wall on the player's side
+		# (Plans.room_door; backlog 2з item 3, off by default).
+		["[door_in_a_room]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.build_room_door),
+			func(i: int) -> void: s.set_value("build_room_door", i == 1)],
 	]
 
 
@@ -1071,6 +1101,10 @@ func _interface_rows() -> Array:
 		rows.append(["[stick_kind]", ["[stick_fixed]", "[stick_floating]"],
 			func() -> int: return int(s.values.floating_stick),
 			func(i: int) -> void: s.set_value("floating_stick", i == 1)])
+		# Where the bag's window stands on a phone held upright (Hud.set_low_windows).
+		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
+			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
+			func(i: int) -> void: s.set_value("low_windows", i)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

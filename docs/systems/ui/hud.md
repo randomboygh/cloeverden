@@ -31,6 +31,14 @@ whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.s
 other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
+The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
+and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
+hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too (`low_windows`,
+`InventoryWindow.low` `MIDDLE`/`OVER_BAR`/`TO_BOTTOM`, `Hud.set_low_windows`); at the bottom it is no taller than
+`LOW_SHARE` half the screen (the craft's kinds column shrinks with its cells, `CraftPanel.shrink_list`). When its top
+comes within `FIGURE_ROOM` of the middle, where the character stands, the view glides them up to `LIFT_AT` of the way
+down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps the middle.
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
@@ -46,7 +54,7 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
   last ones come back for 12 s; in single player one's own line goes into the chat at once,
   with no server; the field is opened by Enter or the chat button at the top — seen only on a server; while the
   field has the cursor, keys do not move the character, `Controls._typing`; a line said nearby (another's or one's own) is seen over
-  the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/others.gd`), `gesture_wheel.gd` (the gesture circle, decision 183: a
+  the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/others.gd`; quick phrases, backlog 2ж item 2: the bubble button left of the field opens a column of 12 phrases (`ChatBox.PHRASES`, `Kit.glass_button`) at the left edge over it, a tap says one at once to whom the «Рядом»/«Команде» button chooses; a phrase goes as its key in an ordinary chat line, and every client reads it in its own language (`Lang.written`); on a touch screen the chat button opens the field without the keyboard, a tap in the field brings it), `gesture_wheel.gd` (the gesture circle, decision 183: a
   button with a palm in the top row next to the chat, the key C; in single player chat and gestures are hidden
   until the setting «Interface» → «Chat and gestures» is «always», `Hud.show_social`; eight round buttons with
   an icon and a word, the digits 1–8, a touch outside or Escape closes; only the circle under the icons is
@@ -117,7 +125,7 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
   one line of buttons: on the left a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
-  which way the map's cross lies, `Treasure`), for a light — a joined «take | place» (2/3 yellow and 1/3 plain), on
+  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «take | place» (2/3 yellow and 1/3 plain), on
   the right, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
   stays on the thing where it went), «all into the chest» and, if the chest holds something, «take all», a
   wrench «Repair» for a worn tool (at a repair station, for materials), «drop | drop all» and a trash can. A
@@ -187,7 +195,7 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
-  and a column of what hinders the body — wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
+  and a column of what acts on the body — sitting by a fire and a rested morning first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
   of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
   button with its picture and strip, all three while the bag is open; a tap eats the food that spoils

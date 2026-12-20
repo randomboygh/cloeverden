@@ -35,6 +35,9 @@ func load() -> void:
 		var v: Variant = cfg.get_value("game", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) and (not limits.has(k) or (v >= 0 and v < limits[k])):
 			values[k] = v
+	# Only ids, as many as the server takes (a file edited by hand).
+	var skip: Array = values.pickup_skip.filter(func(id: Variant) -> bool: return id is String)
+	values.pickup_skip = skip.slice(0, WorldActions.PICKUP_SKIP_MAX)
 	# Before the kinds of pickup it was on or off.
 	if not cfg.has_section_key("game", "pickup") and cfg.get_value("game", "auto_pickup", true) == false:
 		values.pickup = 3

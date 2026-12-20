@@ -25,7 +25,9 @@ content/resources/
                         the knowledge book's article on storms
   bottle/               "Message bottle": a bottle a storm now and then washes up (`washes_up`), opened in the bag
                         (`opens_to`) into the empty bottle (a vessel for water), a traveller's note (`notes`) and a
-                        piece of a map (`treasure_map`) whose cross marks the traveller's chest buried there (`loot`); Treasure
+                        piece of a map (`treasure_map`) whose cross marks the traveller's chest buried there (`loot`); Treasure.
+                        A third (`opens_or`) hold a sheet of notes instead of the note: a tune composed from its
+                        number (`tune_titles`, SeaTune), heard in the bag and saved to the player's melodies
   snow/                 "Snow": snow lying all year round (role: snow), the ground of the ice waste and glaciers, and ice
                         (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe;
                         a handful of snow eaten quenches a little (`drink` 4) but cools the body (`chills` 4)

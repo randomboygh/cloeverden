@@ -135,6 +135,19 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				for i in inv.slots.size():
 					if inv.slots[i] != null and inv.slots[i][0] == shot.read:
 						slot = i
+		if shot.has("tune"):
+			# A sheet of notes out of a bottle with the tune of number `tune` (SeaTune); with
+			# `tune_kept` the tune is among the player's melodies already.
+			var who = main.host.player
+			Inventory.give_or_lay(who, "resources:sea_tune", 1, 0, Inventory.NORMAL, str(shot.tune))
+			for i in who.inventory.slots.size():
+				if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "resources:sea_tune":
+					slot = i
+					if shot.get("tune_kept", false):
+						main.session.music.save(who, main.session.music.mine(who).size(), Treasure.tune_of(who.inventory.slots[i]))
+			var since := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - since < 600:
+				await process_frame
 		if shot.has("worn"):
 			# The tool in the slot worn by so many swings: the panel's spanner shows.
 			var inv = main.host.player.inventory
@@ -162,7 +175,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("effects"):
 			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
 			# server's character], "wet", "satiety", "water", "energy", "stamina" values, "fire":
-			# a lit campfire beside, "sit": sitting down, "load": [id, count] added to the bag, "wait": ms
+			# a lit campfire beside, "sit": sitting down, "load": [id, count] added to the bag, "rested": seconds of a rested morning, "wait": ms
 			# to let it act, 2200 by default}; the server tells it within PlayerLink.EFFECTS_EVERY.
 			var hp = main.host.player
 			var fx: Dictionary = shot.effects
@@ -183,6 +196,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				hp.inventory.add("resources:branch", 2)
 				var e: Dictionary = pl.put("campfire", pl.spot_near(main.host.player.position + Vector3(1.5, 0.0, 0.5)))
 				pl.light(hp, e)
+			if fx.has("rested"):
+				# A rested morning (Vitals.rested) of so many seconds, as after a good night in a bed under a roof.
+				hp.vitals.rested = float(fx.rested)
 			if fx.get("sit", false):
 				# Sitting down where it stands (the gesture «sit»): by the fire it warms faster and heals.
 				preload("res://src/shared/game/gestures.gd").make(hp, "sit", Time.get_ticks_msec() / 1000.0)
@@ -403,7 +419,36 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			# Known even with no dye in the bag (craft-dye-none).
 			main.host.workshop.knowledge._known[shot.recipe] = true
 			main.workshop.knowledge._known[shot.recipe] = true
+			# The parts it needs taken out of the bag (craft-parts: the switch «Делать вместе с
+			# заготовками» on shows them made first); `parts_go` starts it with them.
+			# `more` adds stacks; `parts_only` presses «>|» (the switch off) and lets the
+			# queue go.
+			for id: String in shot.get("short", []):
+				bag.remove(id, bag.count(id))
+			for st: Array in shot.get("more", []):
+				bag.add(st[0], st[1])
+			if shot.get("know_all", false):
+				for r in Crafting.RECIPES:
+					main.host.workshop.knowledge._known[r.id] = true
+					main.workshop.knowledge._known[r.id] = true
+				# The cells of the recipes come a few a frame: the one chosen must be among them.
+				main.hud.bag.craft.refresh_now()
+				for i in 240:
+					await process_frame
 			main.hud.bag.craft._choose(shot.recipe)
+			if shot.get("parts_go", false) or shot.get("parts_only", false):
+				# The queue emptied (and paused for parts_go, so the parts are seen before the thing).
+				main.host.workshop.cancel_all()
+				main.host.workshop.paused = not shot.get("parts_only", false)
+				for i in 10:
+					await process_frame
+				if shot.get("parts_only", false):
+					main.hud.bag.craft._start_parts()
+				else:
+					main.hud.bag.craft._start(1)
+				for i in 20:
+					await process_frame
+				main.hud.bag.craft.refresh_now()
 			if shot.has("dye"):
 				await process_frame
 				main.hud.bag.craft._dye = shot.dye

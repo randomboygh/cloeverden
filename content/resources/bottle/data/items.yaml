@@ -3,7 +3,9 @@
 # empty bottle, the traveller's note (one of `notes`, its words kept as the slot's text) and a piece of a map
 # (`treasure_map`: the server buries its `treasure` at a spot that many cells away, [least, most], kept as the slot's
 # text and drawn on the holder's minimap and map). Whoever digs there first finds the traveller's little chest holding
-# `loot_count` things picked by their `loot` shares (Treasure).
+# `loot_count` things picked by their `loot` shares (Treasure). A third of the bottles (`opens_or_chance`) hold a sheet
+# of notes instead of the note (`opens_or`): a tune composed from the number it comes with (SeaTune, named one of its
+# `tune_titles`), heard in the bag and saved to the player's melodies.
 - id: message_bottle
   title: "[resources.items.message_bottle]"
   description: "[resources.items.message_bottle.about]"
@@ -15,6 +17,8 @@
   washed_days: 6
   glint: 3
   opens_to: {glass_bottle: 1, traveller_note: 1, treasure_map: 1}
+  opens_or: sea_tune
+  opens_or_chance: 0.33
 - id: glass_bottle
   title: "[resources.items.glass_bottle]"
   description: "[resources.items.glass_bottle.about]"
@@ -38,6 +42,13 @@
   stack: 1
   icon: traveller_note
   notes: ["[resources.notes.1]", "[resources.notes.2]", "[resources.notes.3]", "[resources.notes.4]", "[resources.notes.5]", "[resources.notes.6]", "[resources.notes.7]", "[resources.notes.8]"]
+- id: sea_tune
+  title: "[resources.items.sea_tune]"
+  description: "[resources.items.sea_tune.about]"
+  weight: 0.02
+  stack: 1
+  icon: sea_tune
+  tune_titles: ["[resources.tunes.1]", "[resources.tunes.2]", "[resources.tunes.3]", "[resources.tunes.4]", "[resources.tunes.5]", "[resources.tunes.6]", "[resources.tunes.7]", "[resources.tunes.8]", "[resources.tunes.9]", "[resources.tunes.10]", "[resources.tunes.11]", "[resources.tunes.12]", "[resources.tunes.13]", "[resources.tunes.14]", "[resources.tunes.15]", "[resources.tunes.16]", "[resources.tunes.17]", "[resources.tunes.18]", "[resources.tunes.19]", "[resources.tunes.20]"]
 - id: treasure_map
   title: "[resources.items.treasure_map]"
   description: "[resources.items.treasure_map.about]"

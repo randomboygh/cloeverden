@@ -445,12 +445,23 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		main.hud.server_note(Lang.line("[s_joined_the_server_for]", ["Гена"]))
 		main.hud.server_note(Lang.line("[s_lost_the_connection_the]", ["Вова", 30]))
 		await create_timer(1.0).timeout
+	if shot.get("chat_phrases", false):
+		# The quick phrases over the chat's field (its button tapped), the chat opened as its
+		# button does on a touch screen; two phrases said, each read in the player's language.
+		for l: Array in [[2, "Боря", "[phrase_by_the_fire]"], [-1, "Аня", "[phrase_coming]"]]:
+			main.hud.chat.hear(l[0], l[1], l[2])
+			main.others.speak(l[0], l[2])
+		main.hud.chat.open(false)
+		main.hud.chat.toggle_phrases()
+		await create_timer(1.0).timeout
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "pixel_scale",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "pixel_scale",
 			"camera_cross", "camera_zoom"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
+	# The switch «Делать вместе с заготовками» (craft-parts shots).
+	main.settings.set_value("craft_parts", shot.get("settings", {}).get("craft_parts", false))
 	# `cross_open`: the folded camera cross opened, and kept open for the shot.
 	if shot.get("cross_open", false):
 		main.hud.open_cross()
