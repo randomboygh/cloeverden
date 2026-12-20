@@ -17,6 +17,20 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   pickaxe and a shovel are swapped (`swappable`); a light in the hand in use stays, the tool goes into the other
   hand. The hands go to the server at once (`Mirror.send_input`) before the request; nothing new in the protocol.
   Test: `save_test.gd` (`_auto_tool`).
+- `src/client/input/tap_walk.gd` — walking to what was tapped (backlog 2м item 7, decision 223; setting «Дойти по
+  касанию», `tap_walk`, on by default): `Controls.tap` with nothing within reach under the finger asks
+  `_walk_to_far` — a thing to gather or open (`Gathering.target_at` with `most`, what `act_of` does something with),
+  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a plant
+  picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
+  first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
+  step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_straighten` leaves out the points a straight line skips, so the body walks on a
+  slant, its width checked by the probe along the line), `FRAME_USEC` a frame;
+  meanwhile the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
+  as do a jump, a mode and another tap), `jump` jumps onto a higher column; near (`NEAR` of the reach) it calls the
+  deed: `_tap_again` taps the thing where it is on the screen now, `_work_again` strokes the cell once. Stuck for
+  `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the body
+  (`reach` 3, counted to the trunk wherever the crown was tapped: `ActionsDig.dig_at`). Test: `save_test.gd`
+  (`_tap_walk`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.
@@ -73,12 +87,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   to be taken down, `Plans.takes_down`; the earthwork's levels under it are erased too but not framed; `end_stroke` — `PLAN`;
   a room drawn with the setting «Door in a room» on, `room_door`, `build_room_door`, sends its 11th flag and gets a
   ghost door of the bag on the player's side, `Plans.room_door`, [plans.md](plans.md));
-  blocks and things apart (`only`, the setting «Blocks and things apart», `build_apart`, on by default; the
-  user's ask of 2026-12-10): with a block chosen (`is_block`) a tap passes through the things set down and the
-  ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument `Plans.ONLY_BLOCKS`);
-  with a thing chosen (a fence too) a cracked block is not mended and the eraser takes only the things, the
-  ghost things and a fence's ghost (`Plans.ONLY_THINGS`, `Plans.erases`); the palette's edge shows which
-  (solid for a block, dotted for a thing, [ui/hud.md](../ui/hud.md)) the palette's cells of the other kind are faded (`BuildBar.OTHER_FADE`), and in the world it is shaded (`_show_dim`: the global `build_dim` of `world.gdshader`, x the blocks built, y the voxel models of the things set down, `DIM` 0.65; natural ground is never shaded);
+  the tab chosen says what the hand works on (`only`, `in_tab`; the user's ask of 2026-12-20, in place of
+  the setting «Blocks and things apart» of 2026-12-10): under «Blocks» a tap passes through the things set
+  down and the ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument
+  `Plans.ONLY_BLOCKS`); under a things' tab a cracked block is not mended, a tap and carrying touch only the
+  things and ghost things of that tab (`Plans.tab_of`), and the eraser takes only them and, under «Building», a
+  fence's ghost (`Plans.ONLY_THINGS` and the 12th argument, the tab: `Plans.erases`, `Plans.in_tab`,
+  `Requests._take_things_in`); a tab tapped puts its first item of the bag in the hand in use, or empties it
+  (`set_filter`); in the world what the tab leaves alone is shaded (`_show_dim`: the global `build_dim` of
+  `world.gdshader`, x the blocks built, y the voxel models of the things set down, `DIM` 0.65; natural ground is
+  never shaded);
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of
@@ -170,7 +188,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   screen, where there is none on the panel), exit; below it the palette, made as a hotbar without hands: the
   same frame, 40 px cells, arrows and finger scrolling (`_input`), the width of the hotbar (up to 10 cells,
   in portrait up to 6: its 4 + 2 hands); the clock under its right edge (`right_edge`). Over the cells, inside
-  the palette's frame, a joined row of the tabs one button tall (queue 2з item 2): past three tabs the chosen
+  the palette's frame, a row of the tabs one button tall (queue 2з item 2), «Blocks» apart and the things'
+  tabs joined (the user's ask of 2026-12-20, `_tab_buttons`): past three tabs the chosen
   one shows its picture and name, the others the picture alone (the first item of the kind,
   `Items.of_category`, drawn once the pictures are ready), a tab with nothing in the bag or the blueprint near
   faded (`EMPTY_TAB_FADE`, `BuildMode.tab_has`); «Building» is named short (`TAB_TITLES`). The farming mode's
@@ -188,3 +207,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the cell's number, `_have` (looked at each `CHECK_TIME`, since a chest changes without the bag), `short_of`, the
   auto build's `_has_blocks` and the tip; the cell stays dimmed while the bag has none (the hand holds only the bag's:
   a tap says the block is in a chest near, take some to draw).
+  «Сделать недостающее» (backlog 2з item 5, setting «Кнопка «Сделать недостающее»» in «Игра → Стройка»,
+  `build_make_lacking`, off by default): with the setting on and something short (`BuildMode.offers_lacking`) the
+  panel shows a hammer button left of the action button (`BuildBar._lacking`; the rows laid out again when it comes or
+  goes). A tap (`make_lacking`) takes what the blueprint near lacks (`lacking`: need less have less what the craft
+  queue already makes, `Workshop.queued_count`), asks `Workshop.lacking_jobs` for the recipes and sends a request
+  `craft` [id, times, "", PARTS_WITH] for each, as «Делать вместе с заготовками»; the server queues what fits and
+  nags for the rest, the client says how many were queued. A station near and materials are needed.

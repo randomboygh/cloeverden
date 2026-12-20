@@ -52,6 +52,10 @@ const LEVEL_STARS := 14
 const DUST_BITS := 6
 ## How long a glint on glass shines (seconds, see glint).
 const GLINT_TIME := 0.55
+## How many times as long a big glint shines (ore through stone).
+const BIG_GLINT := 1.6
+## World units a big glint is drawn nearer the camera in depth alone (particle.gdshader `behind`).
+const BIG_NEAR := 2.5
 
 ## Bits flying off what the hands work (see burst): the emitters, used in turn, and the
 ## bursts waiting for the strike, [seconds left, where, material] each.
@@ -315,13 +319,19 @@ func level_sparks(at: Vector3) -> void:
 
 
 ## A glint on glass lying at world point `at` (DropGlints, a washed-up bottle as someone
-## walks near): one white star that flashes up, swells and is gone in a moment.
-func glint(at: Vector3) -> void:
+## walks near): one white star that flashes up, swells and is gone in a moment. With `tint`
+## the star is of that colour; a `big` one (ore through stone, OreSense) has longer arms, shines
+## BIG_GLINT times as long, at the point itself, and is drawn BIG_NEAR nearer in depth alone: through
+## the stone round a tunnel dug into a hill, as the sense would see it.
+func glint(at: Vector3, tint := Color.WHITE, big := false) -> void:
 	if not enabled:
 		return
-	var p := _emitter(1, GLINT_TIME, Vector2(STAR.size(), STAR.size()) * PX, 2.4)
+	var shape: Array = BIG_STAR if big else STAR
+	# A coloured one less bright, or its colour is lost in the white.
+	var p := _emitter(1, GLINT_TIME * (BIG_GLINT if big else 1.0), Vector2(shape.size(), shape.size()) * PX,
+		2.4 if tint == Color.WHITE else 1.3)
 	# Its middle on the glass, raised by half the star so the ground does not cut its lower arm.
-	p.position = at + Vector3(0.0, STAR.size() * 0.5 * PX, 0.0)
+	p.position = at + (Vector3.ZERO if big else Vector3(0.0, STAR.size() * 0.5 * PX, 0.0))
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
@@ -330,10 +340,12 @@ func glint(at: Vector3) -> void:
 	p.initial_velocity_max = 0.0
 	p.gravity = Vector3.ZERO
 	p.scale_amount_curve = _curve([0.6, 1.0, 1.0, 0.6])
-	p.color_ramp = _ramp([Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 0.95, 1.0), Color(0.9, 0.97, 1.0, 0.8),
-		Color(0.8, 0.92, 1.0, 0.0)])
+	p.color_ramp = _ramp([Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 0.95, 1.0) * tint, Color(0.9, 0.97, 1.0, 0.8) * tint,
+		Color(0.8, 0.92, 1.0, 0.0) * tint])
 	var mat: ShaderMaterial = (p.mesh as QuadMesh).material
 	mat.set_shader_parameter("sky_only", 0.0)
-	mat.set_shader_parameter("shape", _star())
+	mat.set_shader_parameter("shape", _star(shape))
+	if big:
+		mat.set_shader_parameter("behind", -BIG_NEAR)
 	p.finished.connect(p.queue_free)
 	p.emitting = true

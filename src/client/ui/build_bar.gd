@@ -24,6 +24,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 
 ## The hotbar's cells, gaps and arrows (the kit's SlotStrip).
 const SLOT := SlotStrip.SLOT
@@ -35,11 +36,8 @@ const COLUMNS := 10
 const COLUMNS_PORTRAIT := 6
 ## The panel's buttons, one button tall and at least as wide.
 const BUTTON := 30
-## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge; a
-## thing's frame is dotted with dots as big.
+## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge.
 const EDGE_WIDTH := 2
-## How faded a palette's cell of the other kind than the hand's is (_show_palette).
-const OTHER_FADE := 0.45
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
 ## How faded a palette tab with nothing in the bag is.
@@ -69,16 +67,29 @@ var _mode: Button
 var _clear: Button
 ## The eyedropper (BuildMode.picking): the next tap on the world takes what is there.
 var _pick: Button
+## A light on the floor or under the ceiling (BuildMode.set_hang_up), shown only with a light in the hand
+## that may hang from a ceiling (BuildMode.hangs_on).
+var _hangs: HBoxContainer
+var _on_floor: Button
+var _on_ceiling: Button
+## Whether the forms stand in the second row (fit).
+var _two := false
 ## Undo and redo of the blueprint (BuildMode.undo, redo), dimmed with nothing to do.
 var _undo: Button
 var _redo: Button
 ## The mode's action on a PC (the touch screen's action button, F): starts the work of the
 ## whole blueprint or the marks near, a second press stops it.
 var _go: Button
+## «Сделать недостающее» (BuildMode.make_lacking): left of the action button, shown only with
+## the setting on and something short (BuildMode.offers_lacking).
+var _lacking: Button
 var _palette: PanelContainer
-## The palette's tabs (the build mode only; null in the farming mode), a button per
-## BuildPalette.FILTERS key, in order.
+## The palette's tabs (the build mode only; null in the farming mode): «Blocks» apart, then
+## the things' tabs joined (the user's ask, 2026-12-20: the blocks' tab parted from the rest,
+## as the hand works on blocks or on things), and their buttons, one per BuildPalette.FILTERS
+## key, in order.
 var _tabs: HBoxContainer
+var _tab_buttons: Array[Button] = []
 ## The palette's cells between their arrows (the kit's SlotStrip, as the hotbar's).
 var strip
 var slots: Array = []
@@ -130,6 +141,17 @@ func _init(g, m = null) -> void:
 
 ## The mode's buttons in row `panel`.
 func _make_panel(panel: HBoxContainer) -> void:
+	# Floor or ceiling for a light (user's pick 2026-12-20: the camera never shows a ceiling's underside).
+	_hangs = TabRow.split([
+		[UiStyle.icon("light_floor"), "[light_on_the_floor]", func() -> void: game.build.set_hang_up(false)],
+		[UiStyle.icon("light_ceiling"), "[light_under_the_ceiling]", func() -> void: game.build.set_hang_up(true)],
+	])
+	_on_floor = _hangs.get_child(0)
+	_on_ceiling = _hangs.get_child(1)
+	_on_floor.custom_minimum_size = Vector2(BUTTON, BUTTON)
+	_on_ceiling.custom_minimum_size = Vector2(BUTTON, BUTTON)
+	# Over the panel, in the second row (the panel fills a portrait screen already).
+	_row2.add_child(_hangs)
 	var shapes := TabRow.split([
 		[UiStyle.icon("build_line"), "", func() -> void: game.build.next_kind()],
 		[UiStyle.icon("build_flatten"), "[level_the_ground_cut_what]",
@@ -169,6 +191,10 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_mode = marks.get_child(1)
 	_clear = marks.get_child(2)
 	panel.add_child(marks)
+	_lacking = TabRow.icon_button(UiStyle.icon("hammer"), "[make_what_the_blueprint_lacks]", func() -> void: game.build.make_lacking())
+	_lacking.custom_minimum_size = Vector2(BUTTON, BUTTON)
+	_lacking.visible = false
+	panel.add_child(_lacking)
 	_add_go(panel)
 	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_build_mode_key]", func() -> void: game.build.leave())
 	Keys.tip(leave, "[leave_build_mode_key]", "leave_mode")
@@ -184,7 +210,17 @@ func _make_tabs(column: VBoxContainer) -> void:
 	var parts := []
 	for k: String in mode.FILTERS:
 		parts.append([UiStyle.icon("all"), _tab_title(k), func() -> void: mode.set_filter(k)])
-	_tabs = TabRow.tabs(parts, BUTTON)
+	_tabs = HBoxContainer.new()
+	# As far apart as the panel's groups of buttons (_row).
+	_tabs.add_theme_constant_override("separation", 6)
+	for group: Array in [parts.slice(0, 1), parts.slice(1)]:
+		var row := TabRow.tabs(group, BUTTON)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tabs.add_child(row)
+		for b: Button in row.get_children():
+			_tab_buttons.append(b)
+	# The blocks' tab only as wide as it needs: the things' group takes the rest.
+	_tabs.get_child(0).size_flags_horizontal = Control.SIZE_FILL
 	column.add_child(_tabs)
 
 
@@ -200,7 +236,7 @@ func _show_tabs() -> void:
 		return
 	var keys: Array = mode.FILTERS
 	for i in keys.size():
-		var b: Button = _tabs.get_child(i)
+		var b: Button = _tab_buttons[i]
 		if not b.get_meta("drawn", false):
 			var first := Items.of_category(keys[i])
 			var pic: Texture2D = ItemIcons.of_item(first) if first != "" else null
@@ -314,6 +350,7 @@ static func width_for(columns: int) -> float:
 ## Lays the palette out for `width` UI px: as many cells as fit between the arrows, as
 ## many as the hotbar's room holds at most (COLUMNS, COLUMNS_PORTRAIT on a portrait screen).
 func fit(width: float, portrait := false) -> void:
+	_fit_for = [width, portrait]
 	var fixed := 8 + 2 * (ARROW + GAP)
 	column_count = clampi(floori((width - fixed + GAP) / (SLOT + GAP)), 1, COLUMNS_PORTRAIT if portrait else COLUMNS)
 	_show_go()
@@ -321,8 +358,9 @@ func fit(width: float, portrait := false) -> void:
 	var one: HBoxContainer = _rows.get_child(1)
 	var across := 0.0
 	for g: Control in one.get_children() + _row2.get_children():
-		# A button not shown (the action button on a touch screen) takes no room.
-		if g.visible:
+		# A button not shown (the action button on a touch screen) takes no room; the floor or
+		# ceiling switch stays in the second row.
+		if g.visible and g != _hangs:
 			across += g.get_combined_minimum_size().x + 6
 	var two := across - 6 > width
 	var home: HBoxContainer = _row2 if two else one
@@ -332,7 +370,8 @@ func fit(width: float, portrait := false) -> void:
 		home.add_child(wide)
 		if home == one:
 			home.move_child(wide, 1)
-	_row2.visible = two
+	_two = two
+	_row2.visible = two or _hangs != null and _hangs.visible
 	refresh()
 
 
@@ -342,6 +381,9 @@ func _wide_group() -> Control:
 
 
 var _due := false
+## The width and portrait of the last fit, to lay the rows out again when a button comes or
+## goes (_show_lacking).
+var _fit_for := []
 
 
 func _refresh_later() -> void:
@@ -359,49 +401,17 @@ func refresh() -> void:
 	_palette.queue_redraw()
 
 
-## The palette's edge (EDGE_WIDTH) in the colour of the action button in this mode
-## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10): in the build mode solid with a
-## block or nothing chosen and dotted with a thing (BuildMode.is_block), solid in the farming mode.
+## The palette's edge (EDGE_WIDTH), solid, in the colour of the action button in this mode
+## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10; dotted with a thing chosen until the tabs
+## took the setting «Blocks and things apart» over, 2026-12-20).
 func _draw_frame() -> void:
 	var colour: Color = UiStyle.ACTION_LOOKS[_look()][0]
-	var r := Rect2(Vector2.ZERO, _palette.size)
-	if mode != game.build or mode.chosen() == "" or mode.is_block(mode.chosen()):
-		_palette.draw_rect(r.grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
-		return
-	var w := int(r.size.x)
-	var h := int(r.size.y)
-	# Dots one edge wide with as much between (the user's pick, 2026-12-10).
-	var dash := EDGE_WIDTH
-	var gap := EDGE_WIDTH
-	for side in 4:
-		var across := side % 2 == 0
-		var length := w if across else h
-		var at := Vector2(0, 0 if side == 0 else h - EDGE_WIDTH) if across else Vector2(0 if side == 1 else w - EDGE_WIDTH, 0)
-		for piece: Vector2i in dashes(length, dash, gap):
-			var rect := Rect2(at + Vector2(piece.x, 0), Vector2(piece.y, EDGE_WIDTH)) if across \
-				else Rect2(at + Vector2(0, piece.x), Vector2(EDGE_WIDTH, piece.y))
-			_palette.draw_rect(rect, colour)
+	_palette.draw_rect(Rect2(Vector2.ZERO, _palette.size).grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
 
 
 ## The mode's index in UiStyle.ACTION_LOOKS: 1 the build mode, 2 the farming mode.
 func _look() -> int:
 	return 1 if mode == game.build else 2
-
-
-## The dashes along an edge `length` pixels long, as [start, length]: about `dash` long
-## with about `gap` between, spread evenly in whole pixels from corner to corner, so both
-## corners are coloured.
-static func dashes(length: int, dash: int, gap: int) -> Array[Vector2i]:
-	var n := maxi(1, roundi(float(length + gap) / (dash + gap)))
-	var out: Array[Vector2i] = []
-	if n == 1:
-		out.append(Vector2i(0, length))
-		return out
-	# n dashes of `dash` and n - 1 gaps fill the length: the rest is spread over the gaps.
-	var space := float(length - n * dash) / (n - 1)
-	for i in n:
-		out.append(Vector2i(roundi(i * (dash + space)), dash))
-	return out
 
 
 ## Shows the mode's buttons anew.
@@ -435,7 +445,22 @@ func _show_panel() -> void:
 	_light_clear(_clear, _asks.armed == _clear)
 	_dim(_undo, b.undos == 0)
 	_dim(_redo, b.redos == 0)
+	_hangs.visible = Placed.is_light_item(b.chosen()) and Placed.hangs_on(b.chosen(), Placed.HANG_CEILING)
+	TabRow.light(_on_floor, not b.hang_up)
+	TabRow.light(_on_ceiling, b.hang_up)
+	_row2.visible = _two or _hangs.visible
 	_show_go()
+	_show_lacking()
+
+
+## Shows «Сделать недостающее» when the build mode offers it; the rows laid out again when it
+## comes or goes (it takes room in the panel's row).
+func _show_lacking() -> void:
+	var shown: bool = mode == game.build and game.build.offers_lacking()
+	if _lacking.visible != shown:
+		_lacking.visible = shown
+		if not _fit_for.is_empty():
+			fit.call_deferred(_fit_for[0], _fit_for[1])
 
 
 ## Dims the picture of button `b` with nothing to do, and lets it not be pressed.
@@ -461,7 +486,6 @@ func _show_palette() -> void:
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
-	var apart: int = b.only() if b == game.build else Plans.ONLY_ALL
 	for i in slots.size():
 		var s = slots[i]
 		s.visible = i < shown
@@ -483,10 +507,6 @@ func _show_palette() -> void:
 		s.tag_color = UiStyle.INK
 		s.inactive = id != "" and in_bag == 0
 		s.selected = id != "" and id == held
-		# With «Blocks and things apart» the cells of the other kind than the hand's are
-		# faded: a tap there leaves them alone (BuildMode.only; the user's ask, 2026-12-10).
-		s.fade = OTHER_FADE if id != "" and apart != Plans.ONLY_ALL \
-			and (apart == Plans.ONLY_BLOCKS) != b.is_block(id) else 1.0
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]" if count == in_bag \

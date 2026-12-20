@@ -402,11 +402,22 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Dictionary:
 				game.team.take_team(args[0])
 		Protocol.MATES:
-			if args is Array and args.size() == 1 and args[0] is Array:
-				game.team.take_mates(args[0])
-		Protocol.INVITES:
 			if args is Array and args.size() in [1, 2] and args[0] is Array:
-				game.team.take_invites(args[0], args[1] if args.size() == 2 and args[1] is Array else [])
+				game.team.take_mates(args[0], args[1] if args.size() == 2 and args[1] is Array else [])
+		Protocol.ROSTER:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				game.team.take_roster(args[0])
+		Protocol.CALLED:
+			if args is Array and args.size() == 4 and args[0] is int and args[1] is String and args[2] is Vector2i \
+					and args[3] is float and args[3] > 0.0 and args[3] <= 600.0:
+				game.team.take_call(args[0], args[1], args[2], args[3])
+		Protocol.TEAM_MARKS:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				game.team.take_marks(args[0])
+		Protocol.INVITES:
+			if args is Array and args.size() in [1, 2, 3] and args[0] is Array:
+				game.team.take_invites(args[0], args[1] if args.size() >= 2 and args[1] is Array else [],
+					args.size() == 3 and args[2] == true)
 		Protocol.CLAIMS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.land.take_claims(args[0])

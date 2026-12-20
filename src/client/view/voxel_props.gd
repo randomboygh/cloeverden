@@ -9,6 +9,8 @@ const Content := preload("res://src/shared/content/content.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const RES := VoxelModel.RES
+## A torch hung on a wall leans out of it a voxel every this many rows (hung).
+const LEAN := 4
 
 ## Models read, by their file.
 static var _read := {}
@@ -19,7 +21,8 @@ static var _read := {}
 ## crate for a prop without a model file.
 static func prop(kind: String) -> VoxelModel:
 	var item := Items.get_item(Items.with_prop(kind))
-	var m := of_item(item, false)
+	# Set down it may have a model of its own (`placed_model`: a note hangs flat, lies rolled up).
+	var m := of_item(item, false) if item.get("placed_model", "") == "" else of_item(item, false, "", item.placed_model)
 	if m == null:
 		return crate()
 	if Items.in_wall(item):
@@ -65,9 +68,10 @@ static func drop(item: Dictionary) -> VoxelModel:
 
 
 ## The model of `item`'s `model` from its mod's `models/` folder, null for none; `suffix` names
-## another form of it beside it (`<model><suffix>.png`: a fertiliser's `_bed`, its crumbs on a bed).
-static func of_item(item: Dictionary, centred: bool, suffix := "") -> VoxelModel:
-	var name: String = item.get("model", "")
+## another form of it beside it (`<model><suffix>.png`: a fertiliser's `_bed`, its crumbs on a bed); `model`
+## another model of its mod in the place of its own (its `placed_model`).
+static func of_item(item: Dictionary, centred: bool, suffix := "", model := "") -> VoxelModel:
+	var name: String = item.get("model", "") if model == "" else model
 	if name == "":
 		return null
 	name += suffix
@@ -114,6 +118,96 @@ static func standing(item: Dictionary) -> VoxelModel:
 			out.set_voxel(Vector3i(w - w_mid, a - a0 if high >= 0 else a1 - a, p.y - y_mid), m.voxels[p])
 	_read[key] = out
 	return out
+
+
+## The iron of a hung light's bracket, chain and hook (hung), and its lit side.
+const IRON := Color(0.22, 0.21, 0.23)
+const IRON_LIT := Color(0.36, 0.34, 0.35)
+## Voxels a cell (VoxelModel: 16 a world unit, a cell half of one).
+const CELL_VOXELS := 8
+
+
+## Light `item` hung (Placed.hang_of, backlog 2з item 4), centred on its cell's middle, its floor at 0:
+## {"model": its standing model with the iron that holds it, "top": the voxel point its flame burns at, "mid":
+## its middle, "low": low in it (a fire inside, `glow_inside`)}. On a wall (`ceiling` false) the wall is to the
+## north (-z; turned by the caller, the side the light hangs on): a tall one (a torch) leans out of an iron
+## ring on a bracket, a box (a lantern, a jar) hangs from an arm out of the wall. From a ceiling it hangs on a
+## chain from the cell's top, its bottom at the cell's floor when `low` (the cell under it solid), else lower.
+static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
+	var key := "hung|%s|%s|%s" % [item.get("id", ""), ceiling, low]
+	if _read.has(key):
+		return _read[key]
+	var m := standing(item)
+	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
+	var hi := -lo
+	for p: Vector3i in m.voxels:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var high := hi.y - lo.y + 1
+	var half := CELL_VOXELS / 2
+	var out := VoxelModel.new()
+	var lean := not ceiling and _stood_up(item)
+	var shift := Vector3i.ZERO
+	if ceiling:
+		# A chain from a little plate under the ceiling down to its top.
+		var top_y := half if not low else maxi(half, high)
+		shift = Vector3i(0, top_y - hi.y, 0)
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				out.set_voxel(Vector3i(x, CELL_VOXELS - 1, z), IRON)
+		for y in range(hi.y + shift.y + 1, CELL_VOXELS - 1):
+			out.set_voxel(Vector3i(0, y, 0), IRON_LIT if y % 2 == 0 else IRON)
+	elif lean:
+		# A torch: its foot in a ring on a bracket, leaning out one voxel every LEAN rows.
+		shift = Vector3i(0, 2 - lo.y, -half + 3 - lo.z)
+		var ring := 2 + 1
+		for y in range(ring - 1, ring + 2):
+			out.set_voxel(Vector3i(0, y, -half), IRON)
+		for z in range(-half + 1, -half + 3):
+			out.set_voxel(Vector3i(0, ring, z), IRON_LIT)
+		# Its sides only: the handle shows between them.
+		for z in range(lo.z + shift.z, hi.z + shift.z + 1):
+			out.set_voxel(Vector3i(lo.x - 1, ring, z), IRON)
+			out.set_voxel(Vector3i(hi.x + 1, ring, z), IRON)
+	else:
+		# A box: hangs from a hook at the end of an arm out of the wall, a voxel clear of it.
+		shift = Vector3i(0, 2 - lo.y, maxi(0, -half + 2 - lo.z))
+		var arm := hi.y + shift.y + 2
+		for y in range(arm - 2, arm + 1):
+			out.set_voxel(Vector3i(0, y, -half), IRON)
+		for z in range(-half + 1, shift.z + 1):
+			out.set_voxel(Vector3i(0, arm, z), IRON_LIT)
+		out.set_voxel(Vector3i(0, arm - 1, shift.z), IRON)
+	var tops := Vector3.ZERO
+	var n := 0
+	for p: Vector3i in m.voxels:
+		var q := p + shift
+		if lean:
+			q.z += (p.y - lo.y) / LEAN
+		out.set_like(q, m, p)
+		if p.y == hi.y:
+			tops += Vector3(q) + Vector3(0.5, 1.0, 0.5)
+			n += 1
+	var top := tops / maxf(1.0, float(n))
+	var bottom := float(lo.y + shift.y)
+	var mid := Vector3(top.x, bottom + high * 0.5, top.z)
+	var found := {"model": out, "top": top, "mid": mid, "low": Vector3(top.x, bottom + high * 0.4, top.z)}
+	_read[key] = found
+	return found
+
+
+## Whether light `item`'s model lies on its side and is stood up to stand (standing: a torch).
+static func _stood_up(item: Dictionary) -> bool:
+	var m: VoxelModel = of_item(item, true)
+	if m == null or m.voxels.is_empty():
+		return false
+	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
+	var hi := -lo
+	for p: Vector3i in m.voxels:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var size := hi - lo + Vector3i.ONE
+	return size.y * 2 < maxi(size.x, size.z)
 
 
 ## Where item `item` keeps model `name`: in its bundle (see Content.asset).

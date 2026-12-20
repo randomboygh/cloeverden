@@ -92,6 +92,8 @@ func _go_to_place(shot: Dictionary) -> void:
 	if shot.has("lit_room"):
 		main.player.position = places.lit_room(main.world, main.player.position, shot.lit_room == "open",
 			shot.get("lamps", false), shot.get("door_first", false))
+	if shot.get("hung_room", false):
+		main.player.position = places.hung_room(main.world, main.player.position)
 	if shot.get("furniture", false):
 		main.player.position = places.furniture(main.world, main.player.position)
 	if shot.get("seats", false):
@@ -668,11 +670,42 @@ func _settle(shot: Dictionary) -> void:
 	for hang: Array in shot.get("hang", []):
 		var at := Vector3i(hang[1], floori(main.player.position.y / main.CELL), hang[2])
 		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0)})
-	# [item, x, z] cells off the player's (a cabin's wall: places.cabin puts the player 4 cells south of its door).
+	# [item, x, z] cells off the player's (a cabin's wall: places.cabin puts the player 4 cells south of its door);
+	# a fourth field: its text (a note's: [by, author, words], Notes.make).
 	for hang: Array in shot.get("hang_near", []):
 		var feet := Vector3i((main.player.position / main.CELL).floor())
 		var at := feet + Vector3i(hang[1], 0, hang[2])
-		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0)})
+		var said := ""
+		if hang.size() > 3:
+			said = Notes.make(hang[0], hang[3][0], hang[3][1], hang[3][2]) if Notes.is_note(hang[0]) else str(hang[3])
+		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0), "text": said})
+	# A note hung on the south side of the nearest tree trunk at the player's level ([by, author, words]).
+	if shot.has("note_on_tree"):
+		var feet := Vector3i((main.player.position / main.CELL).floor())
+		var best := Vector3i.ZERO
+		var found := false
+		for r in range(1, 30):
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if found or maxi(absi(dx), absi(dz)) != r:
+						continue
+					var x := feet.x + dx
+					var z := feet.z + dz
+					for y in range(feet.y - 2, feet.y + 3):
+						if not found and main.world.get_cell(x, y, z) == Mat.LOG and main.world.get_cell(x, y, z + 1) == Mat.AIR \
+								and main.world.is_solid(x, y - 1, z + 1):
+							best = Vector3i(x, y, z + 1)
+							found = true
+		if found:
+			var n: Array = shot.note_on_tree
+			main.session.placed.put("tools:note", best, {"turn": main.session.placed.wall_turn(best, 0),
+				"text": Notes.make("tools:note", n[0], n[1], n[2])})
+			# The player three cells south of it, so the trunk's foot is seen under the crown.
+			main.player.position = (Vector3(best) + Vector3(0.5, 0.0, 3.5)) * main.CELL
+			main.player.position.y = main.world.surface_y(best.x, best.z + 3) * main.CELL
+			print("note on a trunk at %s" % best)
+		else:
+			print("no trunk for a note near %s" % feet)
 	if shot.has("wreath"):
 		for e: Dictionary in main.session.placed.things.duplicate():
 			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
@@ -835,6 +868,23 @@ func _settle(shot: Dictionary) -> void:
 							break
 		if spot.y >= 0:
 			main.session.placed.put_light(put[0], spot)
+	# Lights hung (backlog 2з item 4): [item, [x, z] cells from the player, "wall" | "ceiling"]; on the wall to the north
+	# of the nearest free cell (seen from the south), else another side, or from the ceiling over it, within 5 cells.
+	for put: Array in shot.get("put_hung", []):
+		var feet := Vector3i((main.player.position / main.CELL).floor())
+		var placed = main.session.placed
+		var done := false
+		for r in range(0, 6):
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if done or maxi(absi(dx), absi(dz)) != r:
+						continue
+					for dy in ([1, 0, 2] if put[2] == "wall" else [3, 2, 4, 1]):
+						var c := Vector3i(feet.x + int(put[1][0]) + dx, feet.y + dy, feet.z + int(put[1][1]) + dz)
+						for hang: int in ([1, 2, 4, 3] if put[2] == "wall" else [Placed.HANG_CEILING]):
+							if not done and placed.light_at(c).is_empty() and placed.at(c).is_empty() and placed.stands_light(c, false, hang):
+								placed.put_light(put[0], c, 0.0, 0, hang)
+								done = true
 	for i in 3:
 		await process_frame
 	main.effects.pick_shadow_fires(PixelView.screen_plane(main.player.position))

@@ -448,6 +448,15 @@ func unshelve(who, e: Dictionary, k: int) -> bool:
 	return true
 
 
+## `who`, near, copies book `k` of bookcase `e` onto a blank book of their bag, leaving it on the shelf: anyone
+## near may, where they may not build too (Books.copy). True if the copy is made.
+func copy_book(who, e: Dictionary, k: int) -> bool:
+	var books: Array = e.get("books", [])
+	if not is_bookcase(e) or k < 0 or k >= books.size():
+		return false
+	return Books.copy(who, books[k])
+
+
 ## Whether book `k` of bookcase `e` is a guest book (Placed.sign_book).
 static func is_guest_book(e: Dictionary, k: int) -> bool:
 	return k >= 0 and k < 30 and int(e.get("guest", 0)) & (1 << k) != 0

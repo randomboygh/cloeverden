@@ -15,6 +15,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -36,6 +37,12 @@ const ON_LADDER := 2
 const IN_FLOOR := 3
 const ON_WALL := 4
 const IN_WATER := 5
+## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
+## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
+## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
+## `light_hangs` (hangs_on).
+const HANG_NONE := 0
+const HANG_CEILING := 5
 ## How near (cells, from the sign's middle) the text of a sign is shown over it.
 const SIGN_READ := 3.0
 ## The longest name a cross keeps, and the most counts of a life (Character.grave_of).
@@ -424,6 +431,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.burnt = e.burnt
 		if e.get("turn", 0) != 0:
 			d.turn = e.turn
+		if hang_of(e) != HANG_NONE:
+			d.hang = hang_of(e)
 		return d
 	if e.items != null:
 		d.items = e.items.to_dict()
@@ -530,6 +539,11 @@ static func book_room(item: String) -> int:
 	return Items.get_item(item).get("book_spots", []).size() / 4
 
 
+## True for a player's note hung on a wall or a trunk (an item with `note`, Notes): read at a tap by anyone.
+static func is_note(e: Dictionary) -> bool:
+	return not is_light(e) and Notes.is_note(e.get("item", ""))
+
+
 ## True for a sign (an item with `sign_lines`): its text is written at a tap (write).
 static func is_sign(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("sign_lines", 0) > 0
@@ -545,6 +559,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Notes.is_note(item):
+		# A note's text is its writer and words (Notes.clean_text).
+		return Notes.clean_text(item, text)
 	if Items.get_item(item).get("trophy_board", false):
 		# A trophy board's text is its fish: "<fish id>|<grams>|<angler>" (trophy_of), "" empty.
 		var cut := text.find("|")
@@ -766,6 +783,22 @@ static func is_light_item(id: String) -> bool:
 	var full := Items.refills_to(id)
 	return (item.get("light", 0.0) > 0.0 or full != "" and Items.get_item(full).get("light", 0.0) > 0.0) \
 			and item.get("prop", "none") == "none"
+
+
+## Whether light item `id` may hang so (`hang`, HANG_NONE ... HANG_CEILING): any stands on
+## the ground; on a wall as its `light_hangs` says "wall" or "both", from a ceiling "ceiling" or "both".
+static func hangs_on(id: String, hang: int) -> bool:
+	if hang == HANG_NONE:
+		return true
+	var how: String = Items.get_item(id).get("light_hangs", "none")
+	if hang == HANG_CEILING:
+		return how == "ceiling" or how == "both"
+	return hang >= 1 and hang <= 4 and (how == "wall" or how == "both")
+
+
+## How light `e` hangs (HANG_NONE standing).
+static func hang_of(e: Dictionary) -> int:
+	return int(e.get("hang", HANG_NONE))
 
 
 ## True for a light set down (see lights).

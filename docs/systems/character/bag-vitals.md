@@ -136,7 +136,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   woken by itself (full energy, daylight) after at least `RESTED_SLEEP` of them, `Vitals.wake_rested` gives a rested
   morning, `rested` seconds of `RESTED_DAYS` game time (`[rested_morning]`): work, jumps and swimming cost
   `RESTED_SHARE` less stamina (`_effort`, with a tea of strength never past `VIGOR_MOST`). It is in the save, `EFFECTS`
-  carries its seconds as the 14th field; the HUD shows the rising sun `rested` by the bars, the person tab `[fx_rested]`. Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
+  carries its seconds as the 14th field; the HUD shows the rising sun `rested` by the bars, the person tab `[fx_rested]`. A varied table (backlog 2н item 5):
+  a food with `dish` (cooked, dried, salted, jams, flatbread; not raw finds nor drinks) eaten (`Character.eat`) is
+  remembered in `Vitals.dishes` for `TABLE_DAYS` of game time (`eat_dish`, seconds by the caller's clock); while
+  `TABLE_DISHES` different ones are remembered the body has a hearty table (`table`: seconds until the first of them
+  drops out; `table_dishes` counts them): stamina comes back `TABLE_REST` times as fast, and as it begins `TABLE_GOLD`
+  golden health more (up to `EXTRA_MAX`, lasting as long as the table; `[hearty_table]`). No penalty for one food. The
+  dishes are in the save; `EFFECTS` carries `table` and `table_dishes` as its 15th and 16th fields; the HUD shows the
+  steaming bowl `hearty` by the bars, the person tab `[fx_table]` or, with fewer dishes, «2/3» (`[fx_table_count]`), a
+  dish's card the bowl (`[a_dish_for_a_hearty_table]`). Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One
   drinks at fresh water with an empty hand or any tool or thing of the hand (not a vessel, bow, food, rod, pan or net; `_drinks_bare`, backlog 2н.2) (`WorldActions.drink`: the action button facing water within

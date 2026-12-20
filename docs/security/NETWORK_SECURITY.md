@@ -153,6 +153,15 @@ The content editor of an author sends its own mod's zip in pieces; the server di
 What comes is data only, as the files a server gives (YAML, pictures, sounds); the players take it as any
 reload (`MODS`, `ASK_ABOVE` asks them above 50 MB). The log names who put which mod.
 
+## The home network's questions (`lan_beacon.gd`, `lan.gd`; [lan.md](../systems/network/lan.md))
+
+UDP beside the WebSocket, so a server is found in the home network. The server answers only the question's exact
+bytes, only from a private address (`Lan.is_private`), once per `LanBeacon.REPLY_GAP` 0.5 s an address and
+`REPLIES_MOST` 32 a second in all, reading at most `READ_MOST` 64 a frame: it is no amplifier for strangers. The
+game lists only a card of at most `Lan.PACKET_MOST` 512 bytes from a private IPv4, of this game, with every number
+typed and in bounds and the name through `Protocol.clean_text`. The card carries nothing secret. Tests:
+`security_test` `_test_lan`.
+
 ## What a server cannot make the client do (audit NET-16, DATA-7, DATA-8)
 
 A `chunk` says it unpacks to at most `RemoteGen.CHUNK_MOST` 8 MB, else it is not unpacked; `teleport`, `knock` and

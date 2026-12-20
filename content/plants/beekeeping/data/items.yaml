@@ -25,6 +25,8 @@
   hive_bees: bee_colony
   hive_sting: 0.6
   hive_stung: bee_stings
+  hive_crop: 0.25
+  hive_fruit: 0.5
 - id: frame_hive
   title: "[plants.items.frame_hive]"
   description: "[plants.items.frame_hive.about]"
@@ -45,6 +47,8 @@
   hive_bees: bee_colony
   hive_sting: 0.6
   hive_stung: bee_stings
+  hive_crop: 0.25
+  hive_fruit: 0.5
 - id: bee_colony
   title: "[plants.items.bee_colony]"
   description: "[plants.items.bee_colony.about]"
@@ -105,6 +109,7 @@
   weight: 0.3
   stack: 10
   food: 14
+  dish: true
   heal: 2
   icon: blueberry_jam
   model: blueberry_jam
@@ -115,6 +120,7 @@
   weight: 0.3
   stack: 10
   food: 15
+  dish: true
   heal: 2
   icon: raspberry_jam
   model: raspberry_jam
@@ -125,6 +131,7 @@
   weight: 0.3
   stack: 10
   food: 13
+  dish: true
   heal: 3
   icon: currant_jam
   model: currant_jam
@@ -135,6 +142,7 @@
   weight: 0.3
   stack: 10
   food: 12
+  dish: true
   heal: 3
   icon: cranberry_jam
   model: cranberry_jam
@@ -145,6 +153,7 @@
   weight: 0.3
   stack: 10
   food: 12
+  dish: true
   heal: 4
   icon: rosehip_jam
   model: rosehip_jam
@@ -155,6 +164,7 @@
   weight: 0.3
   stack: 10
   food: 11
+  dish: true
   heal: 3
   icon: rowan_jam
   model: rowan_jam
@@ -165,6 +175,7 @@
   weight: 0.3
   stack: 10
   food: 16
+  dish: true
   heal: 2
   icon: cherry_jam
   model: cherry_jam
@@ -175,6 +186,7 @@
   weight: 0.3
   stack: 10
   food: 15
+  dish: true
   heal: 1
   icon: apple_jam
   model: apple_jam
@@ -209,6 +221,7 @@
   weight: 0.1
   stack: 20
   food: 18
+  dish: true
   heal: 2
   spoils: 20
   rots_to: core:rot

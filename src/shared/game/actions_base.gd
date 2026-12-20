@@ -46,6 +46,9 @@ var rules
 ## The land claimed (Territory): what a player may do in another's; none in tests that
 ## have no claims.
 var territory
+## The players in the world (Session.players): blows and shots at them (ActionsFight), the
+## owner of a sack another takes whole (ActionsGather._take); none in a copy.
+var people: Array = []
 ## The cells players built, and those of them dug out again: digging a block a player
 ## built teaches nothing, nor building again where one was dug (the same block put and
 ## dug over and over is no useful work). Not kept in the save; past BUILT_KEPT cells the

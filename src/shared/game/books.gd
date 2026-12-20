@@ -260,6 +260,34 @@ static func write(who, i: int, title: String, body: String, picture: String, dro
 	return true
 
 
+## `who` copies the written book whose text is `text` onto a blank book of their bag (the first one: it is used
+## up): the copy is a written book of the same text, so the same cover, author, parts and page (backlog 2о item 3).
+## Nothing is paid but the blank book; without one they are told `[book_copy_needs_blank]`. True if it is made.
+static func copy(who, text: String) -> bool:
+	var inv = who.get("inventory") if who != null else null
+	var item := written_item()
+	if inv == null or item == "" or text == "":
+		return false
+	for i in inv.slots.size():
+		var s = inv.slots[i]
+		if s != null and is_blank(s[0]):
+			var one = inv.take_slot(i, 1)
+			if one == null:
+				return false
+			Inventory.give_or_lay(who, item, 1, 0, Inventory.quality(one), text)
+			return true
+	who.nag("book", "[book_copy_needs_blank]")
+	return false
+
+
+## `who` copies the written book in slot `i` of their bag (Books.copy).
+static func copy_slot(who, i: int) -> bool:
+	var inv = who.get("inventory") if who != null else null
+	if inv == null or i < 0 or i >= inv.slots.size() or inv.slots[i] == null or not is_book(inv.slots[i][0]):
+		return false
+	return copy(who, Inventory.text_of(inv.slots[i]))
+
+
 ## The parts of book `old` (read) with `who`'s own part made `body` (changed, or added at the end; empty, it
 ## goes) and the parts of the other writers numbered in `drop` taken away; its letters are what the others'
 ## leave of BODY_MOST. Null when it would be one part more than PARTS_MOST (`who` is told `[book_is_full]`).

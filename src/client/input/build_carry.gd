@@ -117,7 +117,11 @@ func _drag_new(s: Dictionary) -> void:
 	if not hit.is_empty():
 		s.aim = _aim(hit, Items.get_item(s.put))
 		s.face = face_of(hit)
-	var shown := [s.aim, s.turn, s.get("face", -1), ghost]
+		if Placed.is_light_item(s.put):
+			var found: Array = light_aim(hit, s.put)
+			s.aim = found[0]
+			s.hang = found[1]
+	var shown := [s.aim, s.turn, s.get("face", -1), ghost, s.get("hang", Placed.HANG_NONE)]
 	if s.shown == shown:
 		return
 	s.shown = shown
@@ -132,7 +136,7 @@ func _drag_new(s: Dictionary) -> void:
 	var at: Vector3i = s.spot if s.spot != null else s.aim
 	# A rug over the side of a wall shows hung there (Placed.put_as).
 	var shows: String = s.put if ghost else Placed.put_as(s.put, int(s.get("face", -1)))
-	game.props.hold_new(shows, at, found[1], game.plan_view.ghost_material() if ghost else null)
+	game.props.hold_new(shows, at, found[1], game.plan_view.ghost_material() if ghost else null, int(s.get("hang", Placed.HANG_NONE)))
 	if Placed.is_light_item(s.put):
 		# One cell, framed as a light set down and carried is (drag).
 		game.cursor.show_boxes([at] if s.spot != null else [], [] if s.spot != null else [at])
@@ -234,8 +238,9 @@ func cut_cells(id: String, at: Vector3i, turn: int) -> Array[Vector3i]:
 func _spot_new(s: Dictionary, ghost: bool) -> Array:
 	var found: Array
 	if Placed.is_light_item(s.put):
-		# A light (the «Свет» tab) goes in the cell aimed at or a level off, as the server looks.
-		return [game.placed.light_put_spot(game.character, s.put, s.aim, game.chunks.top_level()), s.turn]
+		# A light (the «Свет» tab) goes in the cell aimed at or a level off, as the server looks; one hung
+		# on the wall or from the ceiling tapped only in that cell.
+		return [game.placed.light_put_spot(game.character, s.put, s.aim, _light_top(s), int(s.get("hang", Placed.HANG_NONE))), s.turn]
 	if ghost:
 		found = game.placed.ghost_spot(game.character, game.plans, s.put, s.aim, s.turn, s.kept, s.get("face", -1))
 		if not Plans.within_reach(game.character, s.aim):
@@ -246,6 +251,12 @@ func _spot_new(s: Dictionary, ghost: bool) -> Array:
 		if not Placed.in_reach(game.character, s.aim):
 			found[0] = null
 	return found
+
+## The level a light of stroke `s` may go up to: the floors' cut, and one under the ceiling over it
+## (light_aim) though the cut hides that ceiling.
+func _light_top(s: Dictionary) -> int:
+	var top: int = game.chunks.top_level()
+	return maxi(top, s.aim.y) if int(s.get("hang", Placed.HANG_NONE)) == Placed.HANG_CEILING else top
 
 ## Whether thing `id` held up is shown only where it can go (user 2026-11-27: no door shown
 ## where none can stand; let go there, nothing happens and nothing is said): a door, a window
@@ -297,7 +308,12 @@ func release(s: Dictionary) -> void:
 		var spot: Variant = s.spot if s.shown != null else _spot_new(s, ghost)[0]
 		if spot != null and Placed.is_light_item(s.put):
 			# A light of the «Свет» tab: set down at once where it hung (Placed.put_light_at).
-			game.net.request(Protocol.LIGHT_PUT, [s.put, spot, game.chunks.top_level(), int(s.turn)])
+			var hang := int(s.get("hang", Placed.HANG_NONE))
+			if hang != Placed.HANG_NONE:
+				# Hung on the wall or from the ceiling tapped (Placed.hang_of).
+				game.net.request(Protocol.LIGHT_PUT, [s.put, spot, _light_top(s), int(s.turn), hang])
+			else:
+				game.net.request(Protocol.LIGHT_PUT, [s.put, spot, game.chunks.top_level(), int(s.turn)])
 		elif spot != null and ghost:
 			# Into the blueprint, built after its blocks (the user's picks, 2026-11-26, 2А: a tap too).
 			game.net.request(Protocol.PLAN_THING, [s.put, s.aim, s.turn, s.kept, int(s.get("face", -1))]).then(_laid)

@@ -240,6 +240,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	hives.world = world
 	hives.placed = placed
 	hives.clock = clock
+	# The bees pollinate the beds and fruit trees round their hives (ActionsGather.pollen_at).
+	actions.hives = hives
 	actions.shaken_off.connect(wasps.stir)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)

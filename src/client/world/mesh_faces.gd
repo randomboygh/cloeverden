@@ -78,6 +78,9 @@ const GLOW_VOXEL := 16
 ## A voxel of glass (VoxelModel.glass): world.gdshader leaves out most of its texels in a fixed
 ## pattern of the screen and the whole of it from the sun's shadow; only with NO_TILE.
 const GLASS_VOXEL := 32
+## A voxel's face its own model keeps from the sun or the moon (HullShade: a boat's seats and sides over its floor):
+## world.gdshader's light() takes it as in the sun's shadow; only with NO_TILE.
+const SHADED_VOXEL := 128
 ## The same bit on a textured face: it shows its material's sides' tile (see pack).
 const SIDE_TILE := 1
 const OPEN_TOP := 2

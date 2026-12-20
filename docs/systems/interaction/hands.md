@@ -39,7 +39,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   would till (`wild_crop`; `plant_spot` takes a free bed in front first): the ground stays, the record lives
   on it, a can and rain wet it like a bed, the crop keeps `WILD_QUALITY` (0.5) of its seed's quality, and when
   its sprout first grows on only `WILD_SPROUTS` (0.3) come up (`wild_sprouts`), the rest are lost; reaped or
-  in winter its record goes; a crop's `grows` says where its seeds go (`sown_on`, `_sow_fits`; the seeds of every
+  unripe in winter its record goes; a crop's `grows` says where its seeds go (`sown_on`, `_sow_fits`; the seeds of every
   wild plant but the corals (`grows: seafloor`, animals: never sown), 2026-12-16: the wild plant's `finds` give `<plant>_seeds`, sown into `sown_<plant>` whose four stages
   `tools/make_sown_art.gd` draws from the wild plant's picture): `water` on the surface of still water no deeper than
   its `water_depth` (`float_spot`: not the sea's or a river's; a water lily), `bare` on open ground other than grass
@@ -51,7 +51,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
   `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
   the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
-  off, except after a crop with `leaves_fed` (peas: the bed stays fertilised at that pace); the nag on a green crop says «fertilised»; the client shows crumbs on such a bed, the fertiliser's model `<model>_bed`, Props.show_fed); birds that peck (a creature's `pecks`, crows; Wildlife `_pecks`) come down on a ripe crop no scarecrow keeps (an item's `scares_birds` cells: "Tools" `scarecrow/`, the pumpkin scarecrow of "Plants" `pumpkin/`), `bird_bed` / `peckable`, and `peck` marks the record's eighth field, the share of the harvest gone (`pecked_of`; padding the fourth to seventh), which `reap` takes off what it gives; giant crops (ideas 2г item 20): when a bed's
+  off, except after a crop with `leaves_fed` (peas: the bed stays fertilised at that pace); the nag on a green crop says «fertilised»; the client shows crumbs on such a bed, the fertiliser's model `<model>_bed`, Props.show_fed); birds that peck (a creature's `pecks`, crows; Wildlife `_pecks`) come down on a ripe crop no scarecrow keeps (an item's `scares_birds` cells: "Tools" `scarecrow/`, the pumpkin scarecrow of "Plants" `pumpkin/`), `bird_bed` / `peckable`, and `peck` marks the record's eighth field, the share of the harvest gone (`pecked_of`; padding the fourth to seventh), which `reap` takes off what it gives; a bed within the reach of a settled beehive gives its `hive_crop` share more (`pollen_at`, `docs/systems/crafting/placed.md`); giant crops (ideas 2г item 20): when a bed's
   crop ripens, each square of four ripe beds of it round it (2×2 in one chunk, one level, `_giant_fits`) rolls the
   crop's `giant_chance` (by the square and the day, `try_giant`) and the first that wins becomes its `giant` (a plant
   of kind `giant`): the four records get a seventh field, their part (`WorldData.GIANT_PARTS`, `giant_root` checks the
@@ -87,8 +87,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a
   time through `Sweep`, all of them once in `FAR_FIELDS` s, each catching up the days since its last look and
   wet by a rain that fell since: GAME-10; `grow_fields` looks at every bed at once, for tests): rain `Clock.rain` ≥ `RAIN_WETS` wets beds under the open sky, a wet one dries after `WET_DAYS` (2 days), a
-  crop on a wet bed grows in the warm seasons (`grow_days` days to ripe), in winter and under a block it
-  dies; the stage is the picture's frame, its change sends `looks_changed`; the experience goes to the skill
+  crop on a wet bed grows in the warm seasons (`grow_days` days to ripe), in winter (unripe: a ripe one waits
+  out the winter for the harvest, 2и item 5) and under a block it dies; in the last `Clock.FROST_WARN_DAYS` of autumn
+  (`Clock.frost_soon`) `warn_frost` tells each player by day once a day `[frost_soon_reap]`; the stage is the picture's frame, its change sends `looks_changed`; the experience goes to the skill
   «Farming», role `farm`)
   ← `actions_nature.gd` (nature by itself, day by day in the warm seasons, decision 178, answers 1В and 2Б:
   `step_nature` — a step of the session, a row of a chunk's columns once per `NATURE_EVERY`, chunk after
@@ -227,7 +228,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `launch`, `move` (the signal `changed` when it moved by `TELL_MOVE` or turned by `TELL_TURN`), `remove`
   (`gone`), `near`, `record` for the client, `to_list` / `from_list` — in the world's save (`vessels` in the
   meta); who sits where is with the characters. On the client `src/client/view/boats.gd`: the item's model on
-  the water, one's own vessel under one's own body; a touch of an empty one — `gathering.gd` («Pick up into
+  the water (on the world's pixel grid, its shadows on itself by `hull_shade.gd`, see
+  [shadows-shaders.md](../rendering/shadows-shaders.md)), one's own vessel under one's own body; a touch of an empty one — `gathering.gd` («Pick up into
   the bag»).
 - `src/shared/game/crews.gd` — work in a group (decision 210, queue 2в item 9; Session's `crews`): a long work of
   one player (felling a tree, digging, building by the blueprint, a job at a station) may be joined by those

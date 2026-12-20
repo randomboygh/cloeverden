@@ -13,10 +13,17 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.TEAM_INVITE:
 			if _fit(args, [TYPE_INT]):
 				var other = _player(args[0])
-				if other == null or other.position.distance_to(who.position) > TEAM_REACH:
+				# However far (the tab's list, ROSTER): one alive in the world.
+				if other == null:
 					return false
 				if session.teams.team_of(other.id) != 0:
 					who.nag("team", Lang.line("[is_already_in_a_team]", [other.player_name]))
+					return false
+				if session.teams.near_only.has(other.id) and other.position.distance_to(who.position) > TEAM_REACH:
+					who.nag("team", Lang.line("[takes_invitations_only_from_those]", [other.player_name]))
+					return false
+				if session.teams.declined_lately(who.id, other.id, _now()):
+					who.nag("team", Lang.line("[turned_down_your_invitation_ask]", [other.player_name]))
 					return false
 				return session.teams.invite(who.id, who.player_name, other.id, _now())
 		Protocol.TEAM_ACCEPT:
@@ -24,7 +31,17 @@ func _rule_social(kind: String, args: Array) -> Variant:
 				return session.teams.accept(who.id, who.player_name, args[0], _now())
 		Protocol.TEAM_DECLINE:
 			if _fit(args, [TYPE_INT]):
-				return session.teams.decline(who.id, args[0])
+				return session.teams.decline(who.id, args[0], _now())
+		Protocol.TEAM_NEAR_ONLY:
+			if _fit(args, [TYPE_BOOL]):
+				return session.teams.set_near_only(who.id, args[0])
+		Protocol.CALL_HERE:
+			# Anywhere in the world's reach (the map shows far); not while dead (WHILE_DEAD).
+			if _fit(args, [TYPE_VECTOR2I]) and absi(args[0].x) <= 1 << 24 and absi(args[0].y) <= 1 << 24:
+				return session.teams.call_here(who.id, args[0], _now())
+		Protocol.MARKS_SHARE:
+			if _fit(args, [TYPE_ARRAY]) and (args[0] as Array).size() <= session.teams.SHARED_MAX:
+				return session.teams.share(who.id, args[0])
 		Protocol.TEAM_LEAVE:
 			return session.teams.leave(who.id)
 		Protocol.TEAM_KICK:

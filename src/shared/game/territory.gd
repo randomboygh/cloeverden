@@ -208,11 +208,7 @@ func budget(id: int) -> int:
 ## after the claims or their squares changed, not a walk over every claim for each player
 ## (audit NET-3).
 func used(id: int) -> int:
-	if _held_stale:
-		_held.clear()
-		for claim: Dictionary in claims.values():
-			_held[claim.by] = int(_held.get(claim.by, 0)) + int(claim.count)
-		_held_stale = false
+	_count_held()
 	var t: int = teams.team_of(id) if teams != null else 0
 	if t == 0:
 		return int(_held.get(id, 0))
@@ -220,6 +216,20 @@ func used(id: int) -> int:
 	for m: int in teams.members(t):
 		n += int(_held.get(m, 0))
 	return n
+
+
+## The squares of the claims player `id` set themselves (not their team's).
+func held_by(id: int) -> int:
+	_count_held()
+	return int(_held.get(id, 0))
+
+
+func _count_held() -> void:
+	if _held_stale:
+		_held.clear()
+		for claim: Dictionary in claims.values():
+			_held[claim.by] = int(_held.get(claim.by, 0)) + int(claim.count)
+		_held_stale = false
 
 
 ## Whether `who` may set a thing that claims at cell `c`: false (with a word to them)

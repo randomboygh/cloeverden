@@ -1,0 +1,30 @@
+# Items of the "Notes" bundle of the "Tools and crafting" mod (backlog 2о item 4): a blank note, a sheet of paper
+# with a stick of charcoal, is written in a window of its own: a few lines, signed by itself with the writer's name.
+# Written, it becomes the note (`note_to`): its words and who wrote them kept as the slot's text
+# (src/shared/game/notes.gd); only its writer changes them, anyone reads them. Dropped, it lies rolled up, glints
+# near (`glint`) and is taken only by a tap; hung on a wall or a trunk (`wall`) it is read at a tap, taken down by
+# its writer or whoever may build there. It lies rolled up (`model`) and hangs flat (`placed_model`).
+- id: blank_note
+  title: "[tools.items.blank_note]"
+  description: "[tools.items.blank_note.about]"
+  weight: 0.02
+  stack: 20
+  icon: blank_note
+  model: blank_note
+  note_to: note
+- id: note
+  title: "[tools.items.note]"
+  description: "[tools.items.note.about]"
+  weight: 0.02
+  stack: 1
+  icon: note
+  model: note
+  placed_model: note_hung
+  prop: note
+  furniture: true
+  wall: true
+  category: materials
+  note: true
+  note_letters: 300
+  note_lines: 12
+  glint: 3

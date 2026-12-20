@@ -19,7 +19,12 @@ extends RefCounted
 ## 5: the server's clock (TIME) and a melody's start by it in MUSIC, so every client hears
 ## it at the same moment.
 ## 6: whether another player looks at the game (PRESENCE, the PERSON entry's presence).
-const VERSION := 6
+## 7: every player in the world (ROSTER), and TEAM_INVITE reaches them however far.
+## 8: a little of each player's doings in ROSTER and TEAM, since when a member is away (TEAM),
+## the sacks of the teammates' deaths (MATES).
+## 9: a call «Сюда» to the team (CALL_HERE, CALLED) and the markers shown to it (MARKS_SHARE,
+## TEAM_MARKS).
+const VERSION := 9
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -110,7 +115,8 @@ const THROW := "throw"
 const PROP_PUT := "prop_put"
 ## Sets a light (a torch, a candle) down from the bag in front, below the cut: [id, top]
 ## (Placed.put_light_from_bag); or, from the build mode's «Свет» tab, where it is carried: [id,
-## cell, top, (turn 0..3)] (Placed.put_light_at).
+## cell, top, (turn 0..3), (hang: Placed.HANG_NONE, 1..4 on the wall of that side, HANG_CEILING)]
+## (Placed.put_light_at).
 const LIGHT_PUT := "light_put"
 ## Takes a thing placed, or a light set down, back into the bag: [cell] (Placed.take_up).
 const PROP_TAKE := "prop_take"
@@ -167,6 +173,11 @@ const BOOK_TAKE := "book_take"
 ## go] (Placed.sign_book).
 const BOOK_GUEST := "book_guest"
 const BOOK_SIGN := "book_sign"
+const BOOK_COPY := "book_copy"
+const BOOK_COPY_SHELF := "book_copy_shelf"
+## Notes of one's own (backlog 2о item 4): writes the words of the note in a slot of the bag: [slot, words]
+## (Notes.write: a blank one, or one the player wrote).
+const NOTE_WRITE := "note_write"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]
@@ -201,9 +212,10 @@ const RESOW := "resow"
 ## of the blocks, WorldData.forms: a cube, a slope or stairs and the side they rise toward,
 ## and Plans.BAND for a band one block thick; `level`, which may be left out: the uneven
 ## ground under the figure is levelled with it, Plans.earthwork), and after it, each of
-## which may be left out from the end, [replace, only, door]: the blocks in the box marked to
-## be rebuilt of the one held (Plans.replace), what the eraser touches (Plans.ONLY_*), and a
-## room («cube») drawn gets the ghost of a door of the bag in its wall (Plans.room_door).
+## which may be left out from the end, [replace, only, door, tab]: the blocks in the box marked
+## to be rebuilt of the one held (Plans.replace), what the eraser touches (Plans.ONLY_*), a
+## room («cube») drawn gets the ghost of a door of the bag in its wall (Plans.room_door), and
+## the palette tab whose things the eraser touches (Plans.TABS).
 const PLAN := "plan"
 ## Takes the blueprint's ghost off every cell near the player: [] (Plans.clear).
 const PLAN_CLEAR := "plan_clear"
@@ -253,7 +265,8 @@ const CRAFT_FREE := "craft_free"
 ## «Бесплатные предметы» turned on), or the bag back to its own slots: [on]
 ## (Workshop.give_all, take_back_all).
 const GIVE_ALL := "give_all"
-## Cancels a job of the queue: [i] (Workshop.cancel).
+## Cancels a job of the queue: [i] (Workshop.cancel), or with [i, true] the whole row it is in
+## (one cell «×N», Workshop.cancel_row).
 const CRAFT_CANCEL := "craft_cancel"
 ## Cancels every job (Workshop.cancel_all).
 const CRAFT_CANCEL_ALL := "craft_cancel_all"
@@ -303,10 +316,12 @@ const PREPARE := "prepare"
 ## players within the chat's reach, HEARD; a line that begins with "/" is a command,
 ## done for the server's hosts only, its answer coming back as HEARD from the server).
 const CHAT := "chat"
-## Teams (Teams, decision 50): invites the player numbered [id] (one in the world near
-## enough to hear the chat); accepts the invitation of [id]; turns down that of [id] (0:
+## Teams (Teams, decision 50): invites the player numbered [id] (one alive in the world,
+## however far: the list of the tab «Команда», ROSTER); accepts the invitation of [id]; turns down that of [id] (0:
 ## all); leaves the team []; the lead puts out member [id]; the lead names the team
-## [name]; says a line to the team wherever its members are [text]. Each true when done.
+## [name]; says a line to the team wherever its members are [text]; takes invitations only
+## from one near (within Requests.TEAM_REACH) [on] or from anyone in the world (on false;
+## Teams.near_only, told back in INVITES). Each true when done.
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
@@ -314,6 +329,14 @@ const TEAM_LEAVE := "team_leave"
 const TEAM_KICK := "team_kick"
 const TEAM_NAME := "team_name"
 const TEAM_CHAT := "team_chat"
+const TEAM_NEAR_ONLY := "team_near_only"
+## Calls the player's team to a column, the map's long press or the gesture «Указать» (queue 2ж
+## item 5): [column (Vector2i x, z)] (Teams.call_here; in a team, not within Teams.CALL_GAP of
+## the last call).
+const CALL_HERE := "call_here"
+## The markers the player shows their team (the map's «Видна команде»): [[[x, z, colour,
+## picture id, name]…]], the whole list each time (Teams.share).
+const MARKS_SHARE := "marks_share"
 ## Territory (Territory, decision 15): paints a square of land for a claim of the
 ## player's or their team's [square (Vector2i), on] or clears it (on false); true when done.
 const LAND_PAINT := "land_paint"
@@ -503,15 +526,33 @@ const HEARD := "heard"
 ## connection, left, was disconnected or not let in: [line (Lang.line)]. Only to a
 ## player the server holds a host (op, or the owner who made it in the game).
 const NOTED := "noted"
-## The player's team (Teams.view): [{"id", "name", "lead", "members": [[id, name]…]}],
-## {} for none; on joining and when it changes.
+## The player's team (Teams.view, PlayerLink.team_view): [{"id", "name", "lead", "members":
+## [[id, name, whole seconds since they left the world (-1: in it, or not known), days lived,
+## skills, squares of land (PlayerLink.stats_of)]…]}], {} for none; on joining, when it
+## changes and when ROSTER does.
 const TEAM := "team"
-## Where the player's teammates are, for the map: [[[id, name, column (Vector2i x, z)]…]],
-## all of them alive in the world however far, sorted by id ([] in no team); on joining
-## and when one moves to another column (twice a second at most over a socket).
+## Where the player's teammates are, for the map: [[[id, name, column (Vector2i x, z)]…],
+## [[id, name, column]…]]: all of them alive in the world however far, sorted by id, and the
+## sacks of their deaths still lying (Character.sacks, of those in the world) ([] in no
+## team); on joining and when one moves to another column (twice a second at most over a socket).
 const MATES := "mates"
+## Every other player in the world, for the tab «Команда» to invite from (Teams; queue 2ж
+## item 3): [[[id, name, in a team (bool), may be invited from here (bool: false when they
+## take invitations only from one near, Teams.near_only, and are farther), days lived, skills,
+## squares of land (ints, PlayerLink.stats_of)]…]], sorted by id; on joining and when one comes,
+## goes, is renamed, joins or leaves a team or comes into or out of reach (checked as often as MATES).
+const ROSTER := "roster"
+## A teammate called the team to a column (CALL_HERE, Teams.call_here), told to each member
+## within Teams.CALL_REACH of the column or of the caller, the caller too: [caller's id, name,
+## column (Vector2i), seconds it is shown (Teams.CALL_TIME)].
+const CALLED := "called"
+## The markers the player's teammates show the team (MARKS_SHARE, Teams.shared_for): [[[owner,
+## owner's name, x, z, colour, picture id, name]…]]; on joining and when they change (checked as
+## often as MATES).
+const TEAM_MARKS := "team_marks"
 ## The invitations to a team waiting for the player, and those the player sent that wait
-## for an answer: [[[id, name]…], [[id, seconds left]…]]; when they change.
+## for an answer, and whether the player takes them only from one near (TEAM_NEAR_ONLY):
+## [[[id, name]…], [[id, seconds left]…], near only]; when they change.
 const INVITES := "invites"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and

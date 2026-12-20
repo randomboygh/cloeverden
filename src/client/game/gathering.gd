@@ -14,6 +14,7 @@ const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
@@ -45,8 +46,9 @@ func _init(g) -> void:
 ## {"bush": cell}, {"prop": a record of Props.placed} or {"vessel": id} (a raft or a boat
 ## no one sits in, Boats), with "at" its position in world units. Bushes are within the
 ## reach of the tool in hand, things on the ground, placed things and vessels within
-## REACH (ActionsBoat.TAKE_REACH).
-func target_at(screen_pos: Vector2) -> Dictionary:
+## REACH (ActionsBoat.TAKE_REACH). With `most` (world units) every kind is looked for that far instead (a tap
+## beyond the reach walks there, TapWalk).
+func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 	if not game.ready_to_play:
 		return {}
 	var view = game.view
@@ -56,12 +58,14 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 	var best_d := radius
 	var player_pos: Vector3 = game.player.position + Vector3(0.0, 0.5, 0.0)
 	var world = game.world
-	var bush_reach: float = game.controls.tool_record().reach * CELL
+	var bush_reach: float = most if most > 0.0 else game.controls.tool_record().reach * CELL
+	var reach: float = most if most > 0.0 else REACH
+	var take_reach: float = most if most > 0.0 else WorldActions.TAKE_REACH
 	# A placed thing is big: it is hit 6 px farther than the radius, and the nearest wins.
 	var prop_d := radius + 6.0
 	for e: Dictionary in game.placed.things + game.placed.lights:
 		var at: Vector3 = game.placed.center(e)
-		if at.distance_to(player_pos) <= REACH:
+		if at.distance_to(player_pos) <= reach:
 			var d := _screen_distance(at, vp_pos)
 			if d < prop_d:
 				prop_d = d
@@ -73,7 +77,7 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 	if game.character.vessel == 0:
 		for id in game.boats.vessels:
 			var at: Vector3 = game.boats.vessels[id].at
-			if at.distance_to(game.player.position) <= WorldActions.TAKE_REACH and not _sat_in(id):
+			if at.distance_to(game.player.position) <= take_reach and not _sat_in(id):
 				var d := _screen_distance(at, vp_pos)
 				if d < prop_d:
 					prop_d = d
@@ -91,7 +95,7 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 				var body := WorldActions.is_body(list[i])
 				var d := _screen_distance(at + Vector3(0.0, BODY_UP if body else 0.1, 0.0), vp_pos) \
 					- (BODY_GROW if body else 0.0)
-				if d < best_d and at.distance_to(player_pos) <= REACH:
+				if d < best_d and at.distance_to(player_pos) <= reach:
 					best_d = d
 					best = {"drop": [key, i], "at": at}
 			var x0: int = key.x << WorldData.SHIFT
@@ -166,7 +170,7 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[refuel_n2]", true]
 		if Placed.is_light(e):
 			return [title, "", true]
-		if Placed.is_sign(e):
+		if Placed.is_sign(e) or Placed.is_note(e):
 			return [title, "[read_n2]", true]
 		if Placed.is_canvas(e):
 			return [title, "[paint_n2]", true]
@@ -245,6 +249,9 @@ func act_of(target: Dictionary) -> Array:
 		var d: Array = game.world.drops[target.drop[0]][target.drop[1]]
 		if d[0] == Items.SACK:
 			return [Lang.t("[belongings_sack]"), "[take_n2]", true]
+		if Notes.is_note(str(d[0])):
+			# A player's note lying is read first, taken from its window (OwnNoteWindow).
+			return [Lang.t(Items.title(d[0])), "[read_n2]", true]
 		var n: int = WorldActions.count(d)
 		return [Lang.f("[item_count]", [Lang.t(Items.title(d[0])), n]) if n > 1 else Lang.t(Items.title(d[0])), "[pick_up_n2]", true]
 	var cell: Vector3i = target.bush
@@ -273,6 +280,12 @@ func gather(target: Dictionary) -> bool:
 		return rung.done and rung.value is bool and rung.value
 	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop)):
 		game.hud.open_sign(target.prop)
+		return true
+	if target.has("prop") and Placed.is_note(target.prop):
+		game.hud.open_own_note(target.prop.cell)
+		return true
+	if target.has("drop") and _note_drop(target.drop):
+		game.hud.open_own_note(target.drop.duplicate())
 		return true
 	if target.has("prop") and Placed.is_bookcase(target.prop):
 		game.hud.open_bookcase(target.prop)
@@ -347,6 +360,12 @@ func gather(target: Dictionary) -> bool:
 		return lifted.done and lifted.value is bool and lifted.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.
+func _note_drop(at: Array) -> bool:
+	var list: Array = game.world.drops_at(at[0])
+	return at[1] >= 0 and at[1] < list.size() and Notes.is_note(str(list[at[1]][0]))
 
 
 ## The wind's sides as a vane tells them, where it comes from, by eighths from the north

@@ -63,8 +63,17 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
   `light_put` [id, cell, top, turn]: that cell or a level off, `light_put_spot`; both through `_light_down`;
   the bag's narrow button enters the build mode with a light, `put_light_from_bag` stays for the request): not solid, burns down its `burns` seconds in place (`step`, the session's
-  step), and one taken back by a tap carries the burnt part away into `Character.burning`; it goes out and
-  vanishes if the cell was occupied or the ground under it was dug. The lights' records are in the same
+  step), and one taken back by a tap carries the burnt part away into `Character.burning`. A light whose item
+  has `light_hangs` (backlog 2з item 4: torches "wall"; lanterns, oil and glow lamps, the firefly jar "both")
+  also hangs: tapped on the side of a wall in the build mode it hangs on that wall, on the underside of a ceiling
+  from it (`BuildMode.hang_of_hit`; the camera never shows that underside, so with a light that may hang from a
+  ceiling in the hand the build bar shows «на пол / под потолок» over its panel, and «под потолок» hangs it from the
+  ceiling over the floor cell tapped, `BuildMode.hang_up`, `light_aim`, CEILING_REACH cells up; the record's `hang`: `HANG_NONE`, 1–4 the wall on side `SIDES[hang - 1]`,
+  `HANG_CEILING`; `hangs_on`, `light_put_spot`/`put_light_at` with a hang take only that cell, `light_put`'s 5th
+  argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
+  its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling
+  on a chain; `Props._hung`). A light that lost its ground, wall or ceiling falls (`_fall_light`): it lies as a
+  thing to pick up on the ground below, what it burned lost (a floating one is just gone). The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.
 - Rain catchers (`rain_water`: a hide on posts `tools:rain_catcher` 240, a barrel `tools:rain_barrel` 120, a drip barrel
   `tools:drip_barrel` 150): a
@@ -208,6 +217,20 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `Books.with_part` as in the bag): title, author and cover stay; whoever may build there drops others' parts, never
   the author's. The list marks it «· гостевая»; it opens on «Текст», the switch and «Забрать» in one row for
   whoever may build there. Shot flags `guest-shelf`, `guest-owner`, `guest-traveller` (`others_land`).
+  Copying (backlog 2о item 3): «Переписать» in a written book's window (in the bag or on a shelf, not the Library)
+  makes a written book of the same text (cover, author, parts, page) from the first blank book in the bag, which is
+  used up; nothing else is paid (`Books.copy`, requests `book_copy` [slot] and `book_copy_shelf` [cell, place], paced;
+  on a shelf anyone near may, it stays there; `Placed.copy_book`).
+- Notes of one's own (backlog 2о item 4, `src/shared/game/notes.gd`, `src/client/ui/own_note_window.gd`): a blank note
+  (`note_to`, two by hand of a paper and a charcoal) is written in its window (request `note_write` [slot, words],
+  paced): up to `note_letters` letters in `note_lines` lines, signed with the writer's number and name by itself; it
+  becomes the `note` item, its text `by␞author␞words` (`Notes.make`). Only its writer changes it; anyone reads it (in
+  the bag «Читать», the narrow button beside it hangs it). Dropped, it keeps its text, glints (`glint`) and is never
+  picked up by the feet or with a thing tapped beside it (`ActionsGather.pick_up_near`, `pick_up`): a tap opens it,
+  «Взять» on the right takes it (`gather` of the drop). Hung (`wall`, also on a tree trunk: a solid cell behind) it
+  keeps its text (`Placed.sign_text` → `Notes.clean_text`), is read at a tap (`Placed.is_note`) and taken down by
+  «Снять» by whoever may build there and by its writer even on another's land (`Placed.take_up`). It lies rolled up
+  (`model`) and hangs flat (`placed_model`: `VoxelProps.prop` and the boxes read that model). Shots `notes-*`.
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,
@@ -235,6 +258,12 @@ day times the bloom and the season (`SEASON_BLOOM`) up to `hive_holds`, the part
 trees within `hive_reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and anew each `BLOOM_DAYS`. Opening a
 settled hive (`Requests._bag`) calls `Hives.disturb`: outside winter, without a `calms_bees` item in the hands (a
 light only lit), it stings with `hive_sting`: a wound and the illness `hive_stung`, once in `STING_GAP` seconds.
+The bees of a settled hive pollinate what grows within its `hive_reach` (backlog 2и.6): each look
+(`Hives.index_pollen`) lists the settled hives by the chunks their reach comes into, and `Hives.pollen_at(col)` (through
+`ActionsGather.pollen_at`, the session sets `actions.hives`) gives the most `hive_crop` and `hive_fruit` of the hives
+reaching a column. `ActionsFarm.reap` gives `hive_crop` more of a bed's harvest (0.25 in both hives); a fruit
+shaken off a tree (`_from_tree`) or fallen by itself (`drop_fruit`) comes with `hive_fruit` (0.5) of a fruit more
+(`pollen_more`), not counted off the tree, so the fruit the client draws on the crown stays right.
 The client draws bees round settled hives near the player by day (`src/client/game/bees.gd`, owned by `Props`:
 a slow cloud at the entrance, a few flying to flowers on 20-second trips in steady colours, timed by the game's
 clock, the `bees` hum); the client knows a colony from the chest's items.

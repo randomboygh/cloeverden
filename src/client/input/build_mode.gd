@@ -34,8 +34,8 @@ extends "res://src/client/input/build_carry.gd"
 ## (leaving, update, the start of a stroke). Callers preload this file.
 
 
-## The shade of the blocks and the things set down the hand leaves alone (only: DIM, the
-## user's ask, 2026-12-10), [blocks, things]; the global `build_dim` of world.gdshader is
+## The shade of the blocks or the things set down the tab chosen leaves alone (only: DIM, the
+## user's asks, 2026-12-10, 2026-12-20), [blocks, things]; the global `build_dim` of world.gdshader is
 ## set only when it changes.
 var _dim := Vector2.ONE
 
@@ -107,10 +107,13 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		return {}
 	if replacing:
 		return _replace_stroke(button, pos)
-	# With «Blocks and things apart» (only) a block in the hand leaves the things set down
-	# and the ghost things alone, a thing leaves the blocks alone (a cracked one is not mended).
+	# The tab chosen (only, in_tab): under «blocks» the things set down and the ghost things
+	# are left alone, under a things' tab the blocks (a cracked one is not mended) and the
+	# things of the other tabs.
 	var only := only()
 	var target: Dictionary = game.controls.placed_at(pos) if only != Plans.ONLY_BLOCKS else {}
+	if target.has("prop") and not in_tab(target.prop.item):
+		target = {}
 	var item := Items.get_item(chosen())
 	if target.has("prop") and not erasing and item.get("ladder", false) and Placed.is_ladder(target.prop):
 		# A ladder tapped with a ladder goes on up from its top.
@@ -161,6 +164,8 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 			"from": pos, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "corner": null,
 			"turn": int(e.get("turn", 0)), "shown": null, "grab": _grab(e, pos), "aim": e.cell, "face": -1}
 	var ghost_thing: Dictionary = {} if erasing or only == Plans.ONLY_BLOCKS else game.controls.ghost_thing_at(pos)
+	if not ghost_thing.is_empty() and not in_tab(ghost_thing.item):
+		ghost_thing = {}
 	if not ghost_thing.is_empty():
 		# A ghost thing of the blueprint is handled as a thing set down: held, it is carried
 		# (PLAN_THING_MOVE); a double tap turns it; a single tap takes it off the blueprint.
@@ -189,8 +194,10 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		var aimed := _aimed(pos, _by_blueprint(chosen()))
 		if aimed.is_empty():
 			return {}
+		# A light: on a wall or under the ceiling as aimed (light_aim); any other thing as _aim.
+		var at: Array = light_aim(aimed, chosen())
 		return {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "put": chosen(),
-			"from": pos, "ms": Time.get_ticks_msec(), "up": false, "aim": _aim(aimed, item), "face": face_of(aimed),
+			"from": pos, "ms": Time.get_ticks_msec(), "up": false, "aim": at[0], "face": face_of(aimed), "hang": at[1],
 			"turn": kept_turns.get(chosen(), game.props.view_turn()), "kept": kept_turns.has(chosen()),
 			"spot": null, "shown": null}
 	# The ghost under the finger, when it is nearer than the cell tapped: where a stroke that

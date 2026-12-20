@@ -19,10 +19,10 @@ extends PanelContainer
 ## at the top right the lock of the hotbar row, sorting by hand and «по виду | по весу»
 ## (they sort the bag past the hotbar row and the chests shown); then what it is as
 ## named groups of small wells side by side (FactChips.item_groups: weight, food, the
-## bag, the tool's work, what a weapon shoots, wear) and a line of buttons: on the left
+## bag, the tool's work, what a weapon shoots, wear) and a line of buttons: on the right
 ## the wide amber one with a picture of what it does (take in hand, eat, set down,
-## plant, put on...; for a light «взять | поставить», two thirds and one third), on the
-## right, with a chest shown, the chosen stack into it (out of it when it lies there; it
+## plant, put on...; for a light «поставить | взять», one third and two thirds), on the
+## left, with a chest shown, the chosen stack into it (out of it when it lies there; it
 ## stays chosen), all the bag into it (past the hotbar row while the lock is on) and,
 ## when it holds something, all of it back; the spanner for a worn tool, throwing away
 ## one | all and the bin (red at the first tap, it destroys at the second). A weapon with nothing in the
@@ -43,6 +43,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -102,7 +103,8 @@ const USES := {
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
 	"farm": ["act_plant", "[garden_farming_mode]"], "launch": ["act_place", "[launch_on_the_water]"], "off": ["take", "[take_off]"], "free": ["take", "[free_the_hand]"],
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
-	"write_book": ["act_read", "[write_in_the_book]"],
+	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
+	"hang_note": ["act_place", "[hang_the_note]"],
 }
 
 var game
@@ -190,11 +192,11 @@ var _repair: Button
 var _skip: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
-## The line of buttons for the chosen stack: the wide one on the left, the sorting in the
-## middle, what moves or destroys it on the right (the two sides as wide, so the middle is).
-var _left: HBoxContainer
+## The line of buttons for the chosen stack: what moves or destroys it on the left, the
+## wide main one on the right (Kit's rule: the main button of a row stands on the right).
+var _use_side: HBoxContainer
 var _sorts: HBoxContainer
-var _right: HBoxContainer
+var _others: HBoxContainer
 ## The chosen stack's picture by its name.
 var _icon: TextureRect
 ## «в сундук | всё в сундук», shown with a chest.
@@ -455,36 +457,43 @@ func _build_name_row(info: VBoxContainer) -> void:
 
 ## The line of buttons under the facts.
 func _build_actions(info: VBoxContainer) -> void:
-	# The buttons in one line: the wide amber one with the picture of what it does (take
-	# in hand, eat, set down, plant...) on the left, for a light «взять | поставить»
-	# joined; on the right «в сундук | всё в сундук» (with a chest shown), «выбросить |
-	# выбросить все» and the bin.
+	# The buttons in one line: on the left «в сундук | всё в сундук» (with a chest shown),
+	# repair, «не подбирать», «выбросить | выбросить все» and the bin; on the right, the
+	# main one (Kit's rule, the owner's pick 2026-12-20), the wide amber one with the picture
+	# of what it does (take in hand, eat, set down, plant...), for a light «поставить | взять»
+	# joined.
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 4)
 	info.add_child(line)
-	_left = HBoxContainer.new()
-	_left.add_theme_constant_override("separation", -2)
-	line.add_child(_left)
+	_others = HBoxContainer.new()
+	_others.add_theme_constant_override("separation", 4)
+	line.add_child(_others)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(gap)
-	_right = HBoxContainer.new()
-	_right.add_theme_constant_override("separation", 4)
-	_right.alignment = BoxContainer.ALIGNMENT_END
-	line.add_child(_right)
+	_use_side = HBoxContainer.new()
+	_use_side.add_theme_constant_override("separation", -2)
+	line.add_child(_use_side)
 	_build_use()
 	# A light (a torch, a candle) is taken into the hand by the wide part, and set down in the
 	# build mode (its «Свет» tab, carried as a thing is) by the narrow part joined to it (the
 	# user's ask, 2026-12-20).
 	_set_down = _button("", func() -> void:
 		var id: String = taken_from.slots[_at][0]
+		# A written note is hung on the wall (or the trunk) in front, as a picture is set down (backlog 2о item 4).
+		if Notes.is_note(id):
+			if game.props.put_from_bag(id, _at):
+				close()
+			return
 		close()
 		game.build.enter(id))
 	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.build[0]))
 	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_set_down.tooltip_text = USES.build[1]
-	_left.add_child(_set_down)
-	_build_right()
+	_use_side.add_child(_set_down)
+	# The narrow helper left of the wide main one.
+	_use_side.move_child(_set_down, 0)
+	_build_others()
 
 
 ## The wide amber button: take in hand, wear, eat, plant, build, set down...
@@ -496,6 +505,8 @@ func _build_use() -> void:
 		var id: String = taken_from.slots[_at][0]
 		if Books.any_book(id):
 			game.hud.open_written(_at)
+		elif Notes.any_note(id):
+			game.hud.open_own_note(_at)
 		elif Items.wear_on(id) != "":
 			# Worn, it leaves the bag for its slot of the figure, which is chosen then: the
 			# button turns to «Снять».
@@ -535,11 +546,11 @@ func _build_use() -> void:
 	for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 		_use.add_theme_color_override(c, UiStyle.DARK_INK)
 	_use.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
-	_left.add_child(_use)
+	_use_side.add_child(_use)
 
 
-## On the right: to and from the chest, repair, throw away and the bin.
-func _build_right() -> void:
+## On the left: to and from the chest, repair, throw away and the bin.
+func _build_others() -> void:
 	# The chosen stack into the chest (out of it when it lies there); all the bag into
 	# it, and all of it back when it holds something.
 	_into = TabRow.split([
@@ -549,7 +560,7 @@ func _build_right() -> void:
 	])
 	_to_chest = _into.get_child(0)
 	_all_out = _into.get_child(2)
-	_right.add_child(_into)
+	_others.add_child(_into)
 	_throw = TabRow.split([
 		[UiStyle.icon("drop_one"), "[drop_one]", func() -> void: game.net.request(Protocol.THROW, [_at, 1])],
 		[UiStyle.icon("drop_all"), "[drop_all]", func() -> void: game.net.request(Protocol.THROW, [_at, 1 << 20])],
@@ -558,17 +569,17 @@ func _build_right() -> void:
 	# throwing away.
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
 		game.net.request(Protocol.REPAIR, [_at]))
-	_right.add_child(_repair)
+	_others.add_child(_repair)
 	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
-	_right.add_child(_skip)
-	_right.add_child(_throw)
+	_others.add_child(_skip)
+	_others.add_child(_throw)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _confirming:
 			destroy_chosen()
 		else:
 			_confirming = true
 			refresh())
-	_right.add_child(_destroy)
+	_others.add_child(_destroy)
 	for b in _into.get_children() + _throw.get_children() + [_repair, _skip, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
 
@@ -1261,7 +1272,7 @@ func _refresh_now() -> void:
 	_show_info(inv)
 	# The wide button (with a light's «строить» joined) narrower on a narrow window
 	# with a chest's buttons too.
-	var room := _details_width - 2 * UiStyle.WELL_PAD - 4 - _right.get_combined_minimum_size().x
+	var room := _details_width - 2 * UiStyle.WELL_PAD - 4 - _others.get_combined_minimum_size().x
 	var wide := clampf(room, 56, USE_WIDTH)
 	if _set_down.visible:
 		# «взять» two thirds of it, «строить» the rest (they overlap by their frames).
@@ -1382,10 +1393,13 @@ func _show_info(inv) -> void:
 			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) and not Books.is_book(id) else ""]
+				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
+		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
+			# A note by who signed it (Notes).
+			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
@@ -1394,7 +1408,10 @@ func _show_info(inv) -> void:
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
 	_repair.visible = mine and inv.worn(_at) > 0
-	_set_down.visible = mine and Placed.is_light_item(s[0])
+	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]))
+	var hangs: bool = s != null and Notes.is_note(s[0])
+	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.hang_note[0] if hangs else USES.build[0]))
+	_set_down.tooltip_text = USES.hang_note[1] if hangs else USES.build[1]
 	_fit_name()
 	var heals: bool = s != null and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var drinks: bool = s != null and Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
@@ -1409,6 +1426,10 @@ func _show_info(inv) -> void:
 	if s != null and Books.any_book(s[0]):
 		# A book is written in its window (BookWindow) by whoever holds it (Books.may_write).
 		_show_use("write_book")
+		_use.disabled = not mine
+	elif s != null and Notes.any_note(s[0]):
+		# A blank note, or one the player wrote, is written in its window (OwnNoteWindow); anyone else's read there.
+		_show_use("write_note" if Notes.is_blank(s[0]) or Notes.read(Inventory.text_of(s)).by == game.link.my_id(0) else "read")
 		_use.disabled = not mine
 	elif refuel:
 		_show_use("refuel")

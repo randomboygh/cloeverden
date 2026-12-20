@@ -27,6 +27,16 @@ const STAR := [
 	"..x..",
 	"..x..",
 ]
+## A bigger star (Effects.glint `big`: ore through stone, OreSense): longer arms, a white heart.
+const BIG_STAR := [
+	"...x...",
+	"...x...",
+	"..xox..",
+	"xxoooxx",
+	"..xox..",
+	"...x...",
+	"...x...",
+]
 
 ## Lights that stay over a place of the world, with that place: [light, world point].
 ## Lights live where the shaders draw (PixelView.shear), so they move when the
@@ -80,14 +90,14 @@ func _emitter(amount: int, lifetime: float, size: Vector2, brightness: float) ->
 	return p
 
 
-## A star sparkle: a cross of pixels, its middle white (see sack_glow).
-static func _star() -> ImageTexture:
-	var n := STAR.size()
+## A star sparkle: a cross of pixels, its middle white (see sack_glow); `shape` another such.
+static func _star(shape: Array = STAR) -> ImageTexture:
+	var n := shape.size()
 	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y in n:
 		for x in n:
-			match STAR[y][x]:
+			match shape[y][x]:
 				"o":
 					img.set_pixel(x, y, Color(1, 1, 1, 1))
 				"x":

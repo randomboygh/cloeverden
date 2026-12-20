@@ -6,6 +6,14 @@ Part of [Interface and settings](../ui.md). The parts windows are assembled from
 not drawn anew; all the game's windows are already moved to the kit. A new window is made from the kit too,
 and a new shared part is added to the kit and to the «Interface gallery».
 
+**Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
+`accent_button` («Save», «Play», «Agree», «Accept», «Update») or, where none is amber, the one the window is opened
+for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
+copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
+on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
+«dye anew») stand on the right, the chest, repair, drop and bin buttons and the stations left of them. Shown in the
+gallery's «Buttons».
+
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
 never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything

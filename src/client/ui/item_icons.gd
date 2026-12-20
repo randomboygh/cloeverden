@@ -19,7 +19,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 ## `hand_left`) and the empty slots of the character (`slot_<place>`, Inventory's places).
 const UI := ["hand", "hand_left", "sack", "heart", "heart_big", "heart_gold", "food", "bolt", "weight", "thermo",
 	"drop", "water", "sleep", "sick", "slot_head", "slot_body", "slot_legs", "slot_feet", "slot_back", "slot_neck",
-	"slot_wrists", "slot_ornament", "fireside", "rested"]
+	"slot_wrists", "slot_ornament", "fireside", "rested", "hearty"]
 ## The warm light and the cool shade a block's picture is lit with (see block_image).
 const BLOCK_LIGHT := Color("#fff4d6")
 const BLOCK_SHADE := Color("#141028")

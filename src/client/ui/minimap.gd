@@ -27,6 +27,9 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const TeamMarksDraw := preload("res://src/client/ui/team_marks_draw.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
 
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
@@ -65,6 +68,8 @@ const TRAIL_OLDEST := 0.3
 const TRAIL_BARE := 60.0
 ## The cross of a piece of a map (draw_treasure).
 const TREASURE := Color("#e0483a")
+## The plate of a sign's text on the whole map (draw_signs): the wood of a sign, darkened.
+const SIGN_PLATE := Color("#5a3f26")
 ## The wind rose a compass shows in the top right corner (see rose_image): its side in pixels,
 ## how many ways it turns (one picture each, made once), and the colours of each ray's lit
 ## and shaded halves: the north red, the south blue, east and west light, the four between
@@ -104,6 +109,9 @@ var _mark_colors := {}
 ## The banners placed (an item's `banner`, backlog 2г item 26), their cells: on land claimed each is drawn as a
 ## little flag in the colour of the land's owner (draw_banners), for every player.
 var banners: Array[Vector3i] = []
+## The signs written (Placed.is_sign), as [column of their mark, their text] each, for the
+## whole map (draw_signs).
+var signs: Array = []
 ## The player's own things a compass keeps at the edge: [middle column, item id, kind of
 ## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
 var homes: Array = []
@@ -423,8 +431,11 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 	var now := []
 	var own := []
 	var flags: Array[Vector3i] = []
+	var written := []
 	for e: Dictionary in placed:
 		var c: Vector3i = e.cell
+		if Placed.is_sign(e) and e.get("text", "") != "":
+			written.append([Vector2i(c.x + 1, c.z + 1), e.text])
 		if Items.get_item(e.item).get("banner", false):
 			flags.append(c)
 			continue
@@ -438,6 +449,9 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 	if flags != banners:
 		banners = flags
 		_top.queue_redraw()
+	if written != signs:
+		signs = written
+		painted.emit()
 	for v: Array in vessels:
 		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], true])
 	for p in sacks:
@@ -636,8 +650,53 @@ func call_at(at: Vector3, seconds: float) -> void:
 func _process(_delta: float) -> void:
 	_top.queue_redraw()
 	var now := Time.get_ticks_msec() / 1000.0
+	if team != null and not team.calls.is_empty():
+		# A call «Сюда»'s waves, and its going when its time is over.
+		var left: int = team.calls.size()
+		if team.calls_now().size() != left:
+			painted.emit()
+		if not team.calls.is_empty():
+			return
 	if not calls.any(func(c: Array) -> bool: return now - c[2] < RIPPLE_TIME):
 		set_process(false)
+
+
+## A call «Сюда» came or went, or the team's shown markers changed (Team.calls_changed,
+## marks_changed): drawn again, and each frame while a call is shown (its waves, its end).
+func team_marks_changed() -> void:
+	_top.queue_redraw()
+	painted.emit()
+	if team != null and not team.calls.is_empty():
+		set_process(true)
+
+
+## Draws the calls «Сюда» of the team (Team.calls) over a map drawn as draw_ground does, kept at
+## the edge while beyond it, `px` pixels a pixel of the mark, with their waves for a moment after
+## each came; with `names`, the caller's name under the mark.
+func draw_heres(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0,
+		names := false) -> void:
+	if team == null:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	for c: Array in team.calls:
+		var box := TeamMarksDraw.draw_here(canvas, rect, to_screen(Vector2(c[2]), rect, centre, zoom, turn), px, now - c[4])
+		if names and c[1] != "":
+			_draw_name(canvas, rect, c[1], Vector2(box.get_center().x, box.end.y + 1 + UiStyle.FONT_SIZE), UiStyle.TEAM, [], true)
+
+
+## Draws the markers the teammates show the team (Team.marks) over a map drawn as draw_ground
+## does: on the whole map (`pins`) as pins with a corner of the team's colour, the marker's name
+## with its owner's under it from zoom `names` on; on the minimap as pictures kept at the edge.
+func draw_team_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, turn := 0.0,
+		names := INF, taken: Array = []) -> void:
+	if team == null:
+		return
+	for m: Array in team.marks:
+		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
+		var box := TeamMarksDraw.draw_shared(canvas, rect, p, Markers.COLORS[m[3]][1], m[4], pins)
+		if pins and box.has_area() and zoom >= names:
+			var text: String = m[1] if m[5] == "" else Lang.f("[shared_marker_name]", [m[5], m[1]])
+			_draw_name(canvas, rect, text, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.TEAM, taken)
 
 
 ## The pixels of a ring `r` pixels round its middle (a midpoint circle: one pixel wide, no gaps).
@@ -883,9 +942,13 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 	draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
 
 
-## Draws the markers over a map drawn as draw_ground does: dots kept at the edge, or
-## flags (`flags`, the marker `lit` outlined in the accent) left out beyond it.
-func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, flags := false, lit := -1, turn := 0.0) -> void:
+## Draws the markers over a map drawn as draw_ground does: dots kept at the edge (a marker
+## with a picture: the picture in its colour), or (`flags`) pins with the picture on them
+## (a flag for one without) left out beyond it, the marker `lit` outlined in the accent;
+## with `names` (a float: the least zoom they show at, or always for `lit`) a marker's name
+## under its pin, left out where it would cover a text in `taken` (Rect2s, its own added).
+func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, flags := false, lit := -1, turn := 0.0,
+		names := INF, taken: Array = []) -> void:
 	if markers == null:
 		return
 	for i in markers.list.size():
@@ -894,15 +957,32 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 		var color := Markers.color_of(m)
 		if flags:
 			var box := Rect2(p.x - 1, p.y - 11, 9, 12)
-			if not rect.encloses(box):
-				continue
-			var ink := UiStyle.ACCENT if i == lit else UiStyle.DARK_INK
-			# A pole from the spot up, the flag on its right, a dark outline round both.
-			canvas.draw_rect(Rect2(p.x - 1, p.y - 11, 3, 12), ink)
-			canvas.draw_rect(Rect2(p.x + 1, p.y - 11, 7, 6), ink)
-			canvas.draw_rect(Rect2(p.x, p.y - 10, 1, 10), UiStyle.INK)
-			canvas.draw_rect(Rect2(p.x + 1, p.y - 10, 6, 4), color)
-			canvas.draw_rect(Rect2(p.x + 1, p.y - 7, 6, 1), color.darkened(0.3))
+			if m.icon != "":
+				var tex := Markers.pin_image(m.icon, color, i == lit)
+				box = Rect2(Vector2(p.x - floorf(tex.get_width() * 0.5), p.y - tex.get_height() + 1), tex.get_size())
+				if not rect.encloses(box):
+					continue
+				canvas.draw_texture(tex, box.position)
+			else:
+				if not rect.encloses(box):
+					continue
+				var ink := UiStyle.ACCENT if i == lit else UiStyle.DARK_INK
+				# A pole from the spot up, the flag on its right, a dark outline round both.
+				canvas.draw_rect(Rect2(p.x - 1, p.y - 11, 3, 12), ink)
+				canvas.draw_rect(Rect2(p.x + 1, p.y - 11, 7, 6), ink)
+				canvas.draw_rect(Rect2(p.x, p.y - 10, 1, 10), UiStyle.INK)
+				canvas.draw_rect(Rect2(p.x + 1, p.y - 10, 6, 4), color)
+				canvas.draw_rect(Rect2(p.x + 1, p.y - 7, 6, 1), color.darkened(0.3))
+			if m.get("shared", false):
+				# Seen by the team (the map's «Видна команде»).
+				TeamMarksDraw.draw_corner(canvas, box)
+			if m.name != "" and (zoom >= names or i == lit):
+				_draw_name(canvas, rect, m.name, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken, i == lit)
+		elif m.icon != "":
+			var tex := Markers.dot_image(m.icon, color)
+			var box := Rect2(p - (tex.get_size() * 0.5).floor(), tex.get_size())
+			box.position = box.position.clamp(rect.position, rect.end - box.size)
+			canvas.draw_texture(tex, box.position)
 		else:
 			# A diamond, not a square like the things placed.
 			var box := Rect2(p - Vector2(3, 3), Vector2(7, 7))
@@ -915,13 +995,69 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 					canvas.draw_rect(Rect2(c.x - half + 1, c.y + y, 2 * half - 1, 1), color)
 
 
+## Text `text` outlined dark, its baseline's middle at `at`, kept inside `rect` across; left
+## out where it would cover a text in `taken` (unless `always`), and added to it.
+static func _draw_name(canvas: CanvasItem, rect: Rect2, text: String, at: Vector2, color: Color, taken: Array,
+		always := false) -> void:
+	var w := UiStyle.text_width(text)
+	var x := clampf(floorf(at.x - w * 0.5), rect.position.x + 2, rect.end.x - w - 2)
+	if at.y > rect.end.y - 2:
+		return
+	var box := Rect2(x - 2, at.y - UiStyle.FONT_SIZE - 1, w + 4, UiStyle.FONT_SIZE + 4)
+	if not always and taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
+		return
+	taken.append(box)
+	var font := UiStyle.font()
+	canvas.draw_string_outline(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4,
+		UiStyle.DARK_INK)
+	canvas.draw_string(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, color)
+
+
+## Draws the first line of each sign written (signs) over its mark on a map drawn as draw_ground does, on a plate
+## like a sign's, left out where it would cover another (`taken`, Rect2s, gets each plate); the marks are drawn
+## already (draw_marks).
+func draw_signs(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, taken: Array = []) -> void:
+	var font := UiStyle.font()
+	for s: Array in signs:
+		var p := to_screen(Vector2(s[0]), rect, centre, zoom)
+		var text := first_line(s[1])
+		var w := UiStyle.text_width(text)
+		var plate := Rect2(floorf(p.x - w * 0.5) - 3, p.y - 10 - UiStyle.FONT_SIZE - 5, w + 6, UiStyle.FONT_SIZE + 5)
+		if not rect.encloses(plate) or taken.any(func(r: Rect2) -> bool: return r.intersects(plate)):
+			continue
+		taken.append(plate)
+		canvas.draw_rect(plate, UiStyle.DARK_INK)
+		canvas.draw_rect(plate.grow(-1), SIGN_PLATE)
+		canvas.draw_string(font, Vector2(plate.position.x + 3, plate.end.y - 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			UiStyle.FONT_SIZE, UiStyle.INK)
+
+
+## The first line of sign text `text` in the language in use (Lang.written), with "…" when more lines follow.
+static func first_line(text: String) -> String:
+	var lines := Lang.written(text).split("\n", false)
+	if lines.is_empty():
+		return ""
+	return lines[0] + (" …" if lines.size() > 1 else "")
+
+
+## The sign written whose mark is under point `p` of a map drawn as draw_ground does, as [column, text]; [] for none.
+func sign_at(p: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
+	for s: Array in signs:
+		var at := to_screen(Vector2(s[0]), rect, centre, zoom)
+		if Rect2(at - Vector2(8, 16), Vector2(16, 20)).has_point(p):
+			return s
+	return []
+
+
 ## Draws the player's teammates over a map drawn as draw_ground does: a round dot of the
 ## team's colour, `r` pixels round its middle, ringed light and outlined dark so it shows
 ## on the green of the woods too, kept at the edge while they are beyond it; with
-## `names`, a member's name under the dot when it is inside.
+## `names`, a member's name under the dot when it is inside. The sacks of their deaths go
+## first, under them (draw_mate_sacks).
 func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, names := false, r := 1.0, turn := 0.0) -> void:
 	if team == null:
 		return
+	draw_mate_sacks(canvas, rect, centre, zoom, names, turn)
 	for m: Array in team.mates:
 		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
 		var box := Rect2(p - Vector2(r + 2, r + 2), Vector2(2 * r + 5, 2 * r + 5))
@@ -941,6 +1077,34 @@ func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, n
 		var at := Vector2(floorf(box.get_center().x - w * 0.5), box.end.y + UiStyle.FONT_SIZE)
 		if at.y > rect.end.y - 2:
 			at.y = box.position.y - 3
+		canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4, UiStyle.DARK_INK)
+		canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.TEAM)
+
+
+## Draws the sacks of the teammates' deaths (Team.sacks) as the player's own are drawn
+## (draw_marks), outlined in the team's colour and kept at the edge while beyond it; on the
+## whole map (`pictures`) the sack's picture with the teammate's name under it when inside.
+func draw_mate_sacks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pictures := false, turn := 0.0) -> void:
+	var tex: Texture2D = ItemIcons.picture("sack") if pictures else null
+	for m: Array in team.sacks:
+		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
+		var box := Rect2(p - Vector2(3, 3), Vector2(7, 7))
+		if tex != null:
+			box = Rect2(p - (tex.get_size() * 0.5).floor() - Vector2(2, 2), tex.get_size() + Vector2(4, 4))
+		var inside := rect.encloses(box)
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		canvas.draw_rect(box, UiStyle.DARK_INK)
+		canvas.draw_rect(box.grow(-1), UiStyle.TEAM)
+		if tex != null:
+			canvas.draw_rect(box.grow(-2), UiStyle.DARK_INK)
+			canvas.draw_texture(tex, box.position + Vector2(2, 2))
+		else:
+			canvas.draw_rect(box.grow(-2), UiStyle.DANGER)
+		if not pictures or not inside:
+			continue
+		var font := UiStyle.font()
+		var text: String = m[1]
+		var at := Vector2(floorf(box.get_center().x - UiStyle.text_width(text) * 0.5), box.end.y + UiStyle.FONT_SIZE)
 		canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4, UiStyle.DARK_INK)
 		canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.TEAM)
 
@@ -981,9 +1145,11 @@ func _draw_top(l: Control) -> void:
 	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
 	draw_treasure(l, inner, Vector2(player_cell), 1.0, 3, t)
+	draw_team_markers(l, inner, Vector2(player_cell), 1.0, false, t)
 	draw_mates(l, inner, Vector2(player_cell), 1.0, false, 1.0, t)
 	draw_homes(l, inner, Vector2(player_cell), 1.0, t)
 	draw_calls(l, inner, Vector2(player_cell), 1.0, 1, t, true)
+	draw_heres(l, inner, Vector2(player_cell), 1.0, 1, t)
 	l.draw_rect(Rect2(CORNER, 0, side - 2 * CORNER, 1), UiStyle.WELL_SHADE)
 	l.draw_rect(Rect2(0, CORNER, 1, side - 2 * CORNER), UiStyle.WELL_SHADE)
 	var mid := (inner.size * 0.5).floor()

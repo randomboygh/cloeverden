@@ -8,6 +8,7 @@
   priority: 2
   side_fray: 5
   item: copper_ore
+  glint: "#ff9a55"
   hardness: 2
   toughness: 4
   step: step_stone

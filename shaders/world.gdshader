@@ -83,6 +83,9 @@ const float GRASS_FRAY = 5.0;
 // in UV2, tile NONE.
 const int NO_MATERIAL = 63;
 const int NONE = -1;
+// A voxel's face its own model keeps from the sun or the moon (flag bit 128 on material 63, MeshFaces.SHADED_VOXEL,
+// HullShade: a boat's seats and sides over its floor): light() takes it as in the sun's shadow.
+const int SHADED_VOXEL = 128;
 // The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
 // (BuildMode._show_dim), 1 for none.
 global uniform vec2 build_dim;
@@ -771,7 +774,8 @@ void fragment() {
 		}
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
-		if (relief_deep(pick / 3) > 0.0) {
+		// (Also for hoarfrost on bare ground: it whitens the texels lighter than the one behind, a bed's ridges.)
+		if (relief_deep(pick / 3) > 0.0 || (hoarfrost > 0.0 && top && pick % 3 == 0)) {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
 		vec3 base_col = col;
@@ -935,6 +939,13 @@ void fragment() {
 			frost = tex_up < deep_line && tex_lum >= deep_line ? max(frost, 0.6) : frost;
 		} else if ((flag & 2) != 0) {
 			frost = fract(world_pos.y / CELL) > 1.0 - 1.0 / CELL_TEXELS ? 1.1 : 0.0;
+		}
+		if (top && !built && !roof && pick % 3 == 0 && pick != GRASS * 3) {
+			// Bare ground and the beds tilled on it: frost on the texels lighter than the one behind
+			// (the crests of a bed's ridges, the lumps of the soil), a few specks between, the ground
+			// paled toward a cold blue.
+			frost = max(frost, tex_lum > tex_up + 0.08 ? 0.8 : 0.05);
+			col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * HOAR_TINT, hoarfrost * 0.25);
 		}
 		if (top && pick == GRASS * 3 && !roof) {
 			// The turf under the frosted grass is drained of its green toward a pale cold blue.
@@ -1158,7 +1169,16 @@ void light() {
 		// to its sheared place (see unshear_dir): the foot of a wall beside it too.
 		vec3 to_light = LIGHT_IS_DIRECTIONAL ? LIGHT
 			: normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
-		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+		// A face its own model keeps from the sun (SHADED_VOXEL) is in its shadow whatever the shadow map says: a
+		// boat's shadows on itself, worked out a voxel at a time, move with it (the map's flickered, HullShade).
+		float sun_att = ATTENUATION;
+		if (LIGHT_IS_DIRECTIONAL) {
+			int pa = int(round(packed.x));
+			if (pa % 64 == NO_MATERIAL && ((pa / 16384) & SHADED_VOXEL) != 0) {
+				sun_att = 0.0;
+			}
+		}
+		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 			light_stretch(INV_VIEW_MATRIX, LIGHT));
 		// Nor what a block stands between it and the light.
 		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),

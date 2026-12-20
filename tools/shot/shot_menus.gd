@@ -144,6 +144,16 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.menu.open_join("", shot.get("error", ""))
 			if shot.has("join_tab"):
 				main.menu.setup_screen.show_tab(shot.join_tab)
+			if shot.has("join_lan") and main.menu.setup_screen._lan != null:
+				# Servers of the home network made up (LanFinder.found), heard for ever.
+				var js: Control = main.menu.setup_screen
+				js._lan.close()
+				for c: Dictionary in shot.join_lan:
+					var card := c.duplicate()
+					card.seen = INF
+					js._lan.found[card.url] = card
+				js._fill_lan()
+				js.fit.call_deferred()
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
 				await process_frame
@@ -155,6 +165,17 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		if shot.has("map_tap"):
 			var mv: Control = main.hud.map_view
 			mv.tap(mv.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(shot.map_tap[0], shot.map_tap[1]))))
+		if shot.has("map_hold"):
+			# A finger held on the map for a call «Сюда», its ring two thirds full (MapView._hold_step).
+			var mv: Control = main.hud.map_view
+			mv._press_at = mv.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(shot.map_hold[0], shot.map_hold[1])))
+			mv._hold_from = Time.get_ticks_msec() - 380
+			mv.set_process(false)
+			mv._top.queue_redraw()
+		if shot.get("team", "") == "here":
+			# The calls just came: their waves run in the picture.
+			for c: Array in main.team.calls:
+				c[4] = Time.get_ticks_msec() / 1000.0 - 0.5
 		await process_frame
 		await process_frame
 	if shot.get("revive", false):

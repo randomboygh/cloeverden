@@ -161,12 +161,18 @@ const DEFAULTS := {
 	# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds._auto);
 	# off by default (the user's pick, 2026-12-19).
 	"auto_eat": false,
+	# Invitations to a team only from one near (Team.near_only, told to every server on
+	# joining; queue 2ж item 3): off by default, anyone in the world may invite.
+	"invites_near_only": false,
 	# The touch controls for the left hand (Hud.set_left_handed): the stick on the right,
 	# the jump and the action buttons on the left.
 	"left_handed": false,
 	# The touch stick floats (Hud.set_floating_stick): a finger in its part of the screen
 	# brings it under itself; off by default, it stands in its place (the user's pick).
 	"floating_stick": false,
+	# A tap beyond the reach on a tree, a bush, a thing or a cell walks the body there and does what the tap
+	# does (TapWalk; backlog 2м item 7, on by default).
+	"tap_walk": true,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,
@@ -243,12 +249,12 @@ const DEFAULTS := {
 	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
 	# it lies.
 	"build_level": 0,
-	# Blocks and things apart in the build mode (BuildMode.only; the user's ask, 2026-12-10):
-	# with a block chosen the taps and the eraser leave the things alone, with a thing the blocks.
-	"build_apart": true,
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
 	"build_room_door": false,
+	# Whether the build mode shows «Сделать недостающее» (BuildMode.make_lacking): the craft
+	# queue gets what the blueprint near lacks (backlog 2з item 5, off by default).
+	"build_make_lacking": false,
 	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
 	# (wind, rain, water, birds) and the interface among them.
 	"music_volume": 3,

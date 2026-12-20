@@ -5,9 +5,15 @@ extends Control
 ## the ground (Hud.show_tip), over every window and the main menu. Godot's own tooltips
 ## are off (`gui/timers/tooltip_delay_sec` in project.godot): they came at the screen's
 ## own pixel size, unlike the rest of the interface. A hint naming a key (Keys.tip) names
-## it as bound now. Nothing shows on a touch screen, nor
-## for a button whose hint says only what its label already says («Назад»). `game` is the
-## Main node.
+## it as bound now. Nothing shows for a button whose hint says only what its label already
+## says («Назад»). `game` is the Main node.
+##
+## On a touch screen (queue 2м item 6) a finger held HOLD_MS still on a control with a hint
+## shows it over the control, centred, while the finger stays; the control forgets that
+## press, so lifting the finger then does nothing (`_forget`). A control that does something
+## of its own on a hold (the action button, a hotbar cell that opens the book, the camera's
+## turn buttons, the quick needs) shows no hint (`_holds_itself`), nor does one whose press
+## can't be taken back. A hint naming a key drops the key there («Чат (C)» → «Чат»).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -17,6 +23,14 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const DELAY := 0.45
 ## The hint sits this far right of and below the pointer, in UI pixels (as Hud.show_tip).
 const OFFSET := Vector2(12, 8)
+## Milliseconds a finger rests on a control before its hint shows (as HotbarSlot.HOLD_MS).
+const HOLD_MS := 500
+## How far a held finger may move and still be held, in UI pixels (as HotbarSlot.HOLD_SLIP).
+const HOLD_SLIP := 8.0
+## The gap between a held control's top and its hint, in UI pixels.
+const ABOVE := 4.0
+## The meta of a control that does something of its own on a hold: it shows no hint then.
+const OWN_HOLD := &"own_hold"
 
 var game
 var _panel: PanelContainer
@@ -27,6 +41,12 @@ var _text := ""
 var _rest := 0.0
 ## A click hides the hint until the pointer goes to another control.
 var _clicked := false
+## The control under the first finger as it went down (null for none or a lifted finger),
+## where it went down (screen pixels) and when (msec); whether its hint is shown.
+var _held: Control = null
+var _held_at := Vector2.ZERO
+var _held_ms := 0
+var _held_shown := false
 
 
 func _init(g) -> void:
@@ -49,12 +69,28 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_clicked = true
 		_panel.visible = false
+	if not _touch():
+		return
+	# The first finger: its emulated click reached the GUI before this touch, so the
+	# control under the pointer now is the finger's (as TouchGuard takes it).
+	var touch := event as InputEventScreenTouch
+	if touch != null and touch.index == 0:
+		_let_go()
+		if touch.pressed:
+			_held = get_viewport().gui_get_hovered_control()
+			_held_at = touch.position
+			_held_ms = Time.get_ticks_msec()
+	elif event is InputEventScreenDrag and event.index == 0 and _held != null \
+			and event.position.distance_to(_held_at) > HOLD_SLIP * _scale():
+		_let_go()
 
 
 func _process(delta: float) -> void:
+	if _touch():
+		_process_touch()
+		return
 	var c: Control = null
-	if not _touch():
-		c = get_viewport().gui_get_hovered_control()
+	c = get_viewport().gui_get_hovered_control()
 	var text := _tip_of(c)
 	if c != _over or text != _text:
 		if c != _over:
@@ -70,27 +106,94 @@ func _process(delta: float) -> void:
 		_show(get_viewport().get_mouse_position())
 
 
+## A finger held still long enough on a control with a hint: the hint over it, and the
+## control forgets the press.
+func _process_touch() -> void:
+	if _over != null:
+		_over = null
+		_text = ""
+	if _held == null or _held_shown:
+		if _held != null and not is_instance_valid(_held):
+			_let_go()
+		elif _held != null and not _held.is_visible_in_tree():
+			_let_go()
+		return
+	if not is_instance_valid(_held) or Time.get_ticks_msec() - _held_ms < HOLD_MS:
+		return
+	var c := _held
+	var text := _tip_of(c, true)
+	if text == "" or _holds_itself(c) or not _forget(c):
+		_held = null
+		return
+	_held_shown = true
+	_text = text
+	_show_over(c.get_global_rect())
+
+
+## Hides a finger's hint and forgets the finger.
+func _let_go() -> void:
+	if _held_shown:
+		_panel.visible = false
+	_held = null
+	_held_shown = false
+
+
+## Whether control `c` does something of its own when a finger is held on it.
+static func _holds_itself(c: Control) -> bool:
+	if c.has_meta(OWN_HOLD) or c.get("holds") == true or c.has_signal(&"held"):
+		return true
+	var b := c as BaseButton
+	return b != null and (b.action_mode == BaseButton.ACTION_MODE_BUTTON_PRESS
+		or not b.button_down.get_connections().is_empty())
+
+
+## Makes control `c` forget the press of the finger on it, so its lift does nothing;
+## false when it can't (it then shows no hint).
+static func _forget(c: Control) -> bool:
+	if c.has_method(&"cancel_tap"):
+		c.call(&"cancel_tap")
+		return true
+	var b := c as BaseButton
+	if b == null:
+		return false
+	# Disabling a button drops its press (BaseButton.set_disabled: press_attempt off), and
+	# its look comes up at once: the lift then presses nothing.
+	if not b.disabled:
+		b.disabled = true
+		b.disabled = false
+	return true
+
+
 ## The hint of control `c` where the pointer is on it; empty for none, or for a button
 ## whose label says the same.
-func _tip_of(c: Control) -> String:
+## `touch`: a finger's, whose hint names no key.
+func _tip_of(c: Control, touch := false) -> String:
 	if c == null or not c.is_visible_in_tree():
 		return ""
 	var text := c.get_tooltip(c.get_local_mouse_position()).strip_edges()
-	if c is Button and text == (c as Button).text.strip_edges():
+	if c is Button and Lang.t(text) == Lang.t((c as Button).text.strip_edges()):
 		return ""
-	# A hint naming a key (Keys.tip): the key as bound now.
+	# A hint naming a key (Keys.tip): the key as bound now; none under a finger.
 	if text != "" and c.has_meta(Keys.TIP):
+		if touch:
+			return without_key(Lang.f(text, ["\uE000"]))
 		return Lang.f(text, [Keys.names(c.get_meta(Keys.TIP))])
 	return text
+
+
+## Hint `text` filled with a private-use sign for its key, with the key and its brackets taken out
+## («Чат (%s)» → «Чат»).
+static func without_key(text: String) -> String:
+	for pair in ["(\uE000)", "（\uE000）", "[\uE000]", "\uE000"]:
+		text = text.replace(pair, "")
+	return text.strip_edges().trim_suffix(":").strip_edges()
 
 
 func _show(screen_pos: Vector2) -> void:
 	var s := _scale()
 	scale = Vector2(s, s)
 	size = (get_viewport_rect().size / s).floor()
-	_label.text = _text
-	_panel.visible = true
-	_panel.reset_size()
+	_set_text(size.x - 4)
 	var p := (screen_pos / s + OFFSET).floor()
 	# Beside the pointer, kept on the screen: to its left or above it near an edge.
 	if p.x + _panel.size.x > size.x - 2:
@@ -98,6 +201,33 @@ func _show(screen_pos: Vector2) -> void:
 	if p.y + _panel.size.y > size.y - 2:
 		p.y = screen_pos.y / s - _panel.size.y - 4
 	_panel.position = p.clamp(Vector2.ZERO, (size - _panel.size).max(Vector2.ZERO)).floor()
+
+
+## Puts the hint's text in the panel and shows it, wrapped by words when the panel would be
+## wider than `most` UI pixels (a long hint on an upright phone).
+func _set_text(most: float) -> void:
+	_label.text = _text
+	var frame := _panel.get_combined_minimum_size().x - _label.get_combined_minimum_size().x
+	var wide := UiStyle.text_width(_text) > most - frame
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+	_label.custom_minimum_size.x = most - frame if wide else 0.0
+	_panel.visible = true
+	_panel.reset_size()
+
+
+## Shows the hint centred over screen rect `r` (a held control), below it when there's no
+## room above, kept on the screen.
+func _show_over(r: Rect2) -> void:
+	var s := _scale()
+	scale = Vector2(s, s)
+	size = (get_viewport_rect().size / s).floor()
+	_set_text(size.x - 4)
+	var top := r.position / s
+	var bottom := r.end / s
+	var p := Vector2((top.x + bottom.x - _panel.size.x) * 0.5, top.y - ABOVE - _panel.size.y)
+	if p.y < 2:
+		p.y = bottom.y + ABOVE
+	_panel.position = p.clamp(Vector2(2, 2), (size - _panel.size - Vector2(2, 2)).max(Vector2.ZERO)).floor()
 
 
 ## The interface's scale: the HUD's, as the hint over the ground has it.

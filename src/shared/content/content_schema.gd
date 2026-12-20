@@ -104,6 +104,9 @@ const SCHEMAS := {
 		# The colour of the light it casts round itself where it shows to the air, day and
 		# night (lava, crystals: GlowLights at the cells nearest the view); none by default.
 		"light": {"type": "color", "default": null},
+		# The colour of the star ore of it shows through the stone to a skilled digger (the
+		# miner's sense, OreSense); none: its texture's colour, lighter.
+		"glint": {"type": "color", "default": null},
 		# Health a touch of it takes (lava): stepping on it or into it burns the body and
 		# throws it back (Character._touch_hot), and a thing dropped on it burns up.
 		"burns": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
@@ -146,6 +149,9 @@ const SCHEMAS := {
 		# (Vitals.cure). `sickens`: the chance eating it makes one ill even fresh (Illnesses).
 		"cures": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"sickens": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A dish (cooked, dried, salted, a jam, a bread; not a raw find nor a drink): different
+		# ones eaten within a game day make a hearty table (Vitals.eat_dish, backlog 2n item 5).
+		"dish": {"type": "bool", "default": false},
 		# A drink that makes one a little drunk: each one drunk adds this much (Vitals.drink_strong;
 		# past a few the walk sways for a while). Fermenting (the "Fermenting" bundle): set in a
 		# store with `brews` (a fermenting barrel), it turns into `ferments_to` after `ferments`
@@ -270,6 +276,9 @@ const SCHEMAS := {
 		"sign_lines": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"sign_width": {"type": "int", "min": 1, "max": 32, "default": 20},
 		"wall": {"type": "bool", "default": false},
+		# The model it has set down (`models/<placed_model>.png`, its boxes too), when not its `model`: a note
+		# lies rolled up as a drop and in the hand but hangs flat on a wall.
+		"placed_model": {"type": "string", "default": ""},
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
@@ -288,6 +297,10 @@ const SCHEMAS := {
 		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
 		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
 		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A light that also hangs (backlog 2з item 4): set down at a tap on the side of a wall it hangs on that
+		# wall ("wall", "both"), at a tap on the underside of a ceiling on a chain from it ("ceiling", "both");
+		# it falls as a thing to pick up when that wall or ceiling is gone (Placed.hangs_on, HANG_CEILING).
+		"light_hangs": {"type": "enum", "values": ["none", "wall", "ceiling", "both"], "default": "none"},
 		"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# Books of one's own (backlog 2г item 27, Books): a blank book is written into the item its `writes_to`
 		# names, a written book has `book` (its text a slot's, a page of `canvas_width` × `canvas_height` points
@@ -298,6 +311,13 @@ const SCHEMAS := {
 		"book": {"type": "bool", "default": false},
 		"cover": {"type": "list", "of": "color", "default": []},
 		"book_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
+		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
+		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
+		"note_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"note": {"type": "bool", "default": false},
+		"note_letters": {"type": "int", "min": 20, "max": 600, "default": 300},
+		"note_lines": {"type": "int", "min": 1, "max": 24, "default": 12},
 		# The books every bookcase shows beside the players' (user 2026-12-17), on the written book's item: read
 		# only, never taken: a title and a text (keys), the cover's dye (an item id, "" its own colours) and its
 		# cover's picture (Picture text, tools/art/books/sample_books.py).
@@ -527,6 +547,10 @@ const SCHEMAS := {
 		"hive_bees": {"type": "ref:items", "soft": true, "default": "", "rel": "produces"},
 		"hive_sting": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"hive_stung": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
+		# Settled, its bees pollinate what grows within `hive_reach`: a bed reaped there gives `hive_crop` more of
+		# its harvest, a fruit tree `hive_fruit` more of each fruit shaken or fallen off it (shares, 0.25 a quarter).
+		"hive_crop": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		"hive_fruit": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		# Held in the hand, it keeps the bees of a hive opened from stinging (a smoker, a burning torch).
 		"calms_bees": {"type": "bool", "default": false},
 		# A wasp nest (Wasps, backlog 2г.2): the chance a shake of a tree in leaf outside winter drops it
@@ -1363,6 +1387,13 @@ const SCHEMAS := {
 		# How many times more often seeds are found on wild plants at the last level, on top
 		# of once (`seeds`: herbalism 1.0 doubles them; SkillSet.seed_luck).
 		"seeds": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		# The miner's sense (digging, backlog 2л.4; SkillSet.ore_sense, OreSense): from level
+		# `sense_from` (0 never) ore hidden behind the stone struck now and then glints through
+		# it, up to `sense_reach` cells behind it at the last level (1 at the first), after a
+		# strike with the chance `sense_chance` at the last level (half of it at the first).
+		"sense_from": {"type": "int", "min": 0, "max": 20, "default": 0},
+		"sense_reach": {"type": "int", "min": 1, "max": 4, "default": 1},
+		"sense_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
 		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
 		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},

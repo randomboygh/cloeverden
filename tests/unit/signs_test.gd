@@ -14,6 +14,9 @@ extends "res://tests/unit/test_case.gd"
 ## Books of one's own (backlog 2г item 27): a blank book written becomes a book by its writer, its title and
 ## text made safe and cut, its page's new dyes paid; only the writer changes it; on a bookcase it is read by
 ## anyone, set and taken where one may build, saved with it and given back when the bookcase is taken up.
+## Notes of one's own (backlog 2о item 4): a blank note written becomes a note signed by its writer, its words
+## made safe and cut; only the writer changes it; lying on the ground it is left by the feet and taken by a tap;
+## it hangs on a wall or a tree trunk with its words, taken down by its writer or whoever may build there.
 ## Team banners (backlog 2г item 26): canvases on poles that neither hang nor lie (and a small one on a wall),
 ## made bare at the workbench; set down only on land claimed.
 
@@ -22,6 +25,7 @@ const PaintWindow := preload("res://src/client/ui/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 
 
 ## One who writes: a player's number and name (Books.write reads them).
@@ -47,6 +51,10 @@ func run() -> void:
 	_test_rugs()
 	_test_rug_on_wall()
 	_test_book_write()
+	_test_book_copy()
+	_test_note_write()
+	_test_note_lying()
+	_test_note_hung()
 	_test_bookcase()
 	_test_guest_book()
 	_test_banners()
@@ -615,6 +623,31 @@ func _test_guest_book() -> void:
 	_check(placed.guest_book(host, placed.at(e.cell), 0, false) and not Placed.is_guest_book(placed.at(e.cell), 0)
 		and not placed.sign_book(guest, placed.at(e.cell), 0, "Ещё"), "switched off, no one writes in it there")
 
+func _test_book_copy() -> void:
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Writer.new()
+	var text := Books.make_parts("tools:book", "plants:dye_red", 0, "Аня", "Карта", [{"by": 0, "author": "Аня", "text": "на юг"}, {"by": 5, "author": "Лёва", "text": "и вброд"}], "")
+	who.inventory.slots[0] = Inventory.stack("tools:book", 1, 0, null, Inventory.NORMAL, text)
+	_check(not Books.copy_slot(who, 0) and who.said.size() == 1 and Inventory.text_of(who.inventory.slots[0]) == text,
+		"no blank book: nothing copied, they are told")
+	who.inventory.add("tools:blank_book", 2, 0, null, Inventory.NORMAL, "plants:dye_blue")
+	_check(Books.copy_slot(who, 0), "copied onto a blank book")
+	var books := 0
+	var blanks := 0
+	for s in who.inventory.slots:
+		if s != null and Books.is_book(s[0]):
+			books += 1
+			_check(Inventory.text_of(s) == text, "the copy has the same cover, authors, parts")
+		elif s != null and Books.is_blank(s[0]):
+			blanks += s[1]
+	_check(books == 2 and blanks == 1, "one blank book used up, the original kept: %d books, %d blank" % [books, blanks])
+	_check(not Books.copy_slot(who, 5) and not Books.copy_slot(who, 3), "a slot with no written book copies nothing")
+	var e: Dictionary = placed.put("tools:bookcase", Vector3i(10, 1, 10), {"books": [text]})
+	_check(placed.copy_book(who, e, 0) and not placed.copy_book(who, e, 1) and placed.at(e.cell).books == [text],
+		"a book on a shelf is copied by anyone near, and stays; a place with no book is none")
+	_check(not placed.copy_book(who, e, 0), "the last blank book used up: no third copy")
+
 func _slot_of(who, id: String) -> int:
 	for i in who.inventory.slots.size():
 		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == Items.get_item(id).id:
@@ -661,3 +694,72 @@ func _test_banners() -> void:
 	_check(placed.put_at(who, "tools:banner", Vector3i(10, 1, 10), 40) and placed.things.size() == 1
 		and Placed.is_banner(placed.things[0]) and Placed.is_canvas(placed.things[0]) and who.inventory.count("tools:banner") == 0,
 		"on one's own land it stands, a canvas to paint")
+
+
+func _test_note_write() -> void:
+	var who := Writer.new()
+	who.inventory.add("tools:blank_note", 3)
+	var i := _slot_of(who, "tools:blank_note")
+	_check(not Notes.write(who, i, "  \n "), "no words: nothing is written")
+	_check(Notes.write(who, i, "Вода\u202e за холмом\n" + "x".repeat(400)), "a blank note written")
+	var note := _slot_of(who, "tools:note")
+	var n := Notes.read(Inventory.text_of(who.inventory.slots[note]))
+	_check(who.inventory.count("tools:blank_note") == 2 and who.inventory.count("tools:note") == 1, "one blank used up")
+	_check(n.by == 3 and n.author == "Мира" and n.body.begins_with("Вода за холмом\n") and n.body.length() <= Notes.letters("tools:note"),
+		"signed by its writer, its words made safe and cut: %s" % [n])
+	var other := Writer.new()
+	other.id = 7
+	other.inventory.slots[0] = who.inventory.slots[note].duplicate()
+	_check(not Notes.write(other, 0, "Моё") and Notes.read(Inventory.text_of(other.inventory.slots[0])).body == n.body,
+		"another's note is only read")
+	_check(Notes.write(who, note, "Вода у ели") and Notes.read(Inventory.text_of(who.inventory.slots[note])).body == "Вода у ели",
+		"its writer changes it")
+	_check(Notes.clean_text("tools:note", "broken") == "" and Notes.read("a\u001eb").body == "", "a broken text has no words")
+
+
+func _test_note_lying() -> void:
+	var w := _flat(32)
+	var who := Writer.new()
+	who.position = Vector3(10.5, 1.0, 10.5) * WorldData.CELL
+	var text := Notes.make("tools:note", 5, "Лёва", "Привет")
+	var at := Vector3(10.5, 1.0, 10.5) * WorldData.CELL
+	w.add_drop("tools:note", at, 0.0, Inventory.drop_data(Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, text)))
+	w.add_drop("resources:branch", at + Vector3(0.1, 0.0, 0.0), 0.0)
+	var acts := WorldActions.new(w, Clock.new(), Rules.new())
+	acts.pick_up_near(who)
+	var key := WorldData.chunk_key(10, 10)
+	_check(who.inventory.count("tools:note") == 0 and who.inventory.count("resources:branch") == 1 and w.drops.get(key, []).size() == 1,
+		"the feet take the branch, the note is left")
+	w.add_drop("resources:branch", at + Vector3(0.1, 0.0, 0.0), 0.0)
+	var branch := -1
+	for j in w.drops[key].size():
+		if w.drops[key][j][0] == "resources:branch":
+			branch = j
+	_check(acts.pick_up(who, key, branch) and who.inventory.count("tools:note") == 0, "a tap on a branch by it leaves the note too")
+	_check(acts.pick_up(who, key, 0) and who.inventory.count("tools:note") == 1
+		and Inventory.text_of(who.inventory.slots[_slot_of(who, "tools:note")]) == text, "a tap on the note takes it with its words")
+
+
+func _test_note_hung() -> void:
+	var w := _flat(32)
+	for y in range(1, 6):
+		w.set_cell(10, y, 9, Mat.LOG)
+	var placed := _placed(w)
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	placed.territory = t
+	var who := Writer.new()
+	who.position = Vector3(10.5, 1.0, 11.5) * WorldData.CELL
+	var text := Notes.make("tools:note", 3, "Мира", "Здесь была стоянка")
+	who.inventory.slots[0] = Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, text)
+	_check(placed.put_from_bag(who, "tools:note", 0, 40), "a note hangs on a tree trunk")
+	var e: Dictionary = placed.things[-1]
+	_check(Placed.is_note(e) and e.get("text", "") == text and e.cell.z == 10, "with its words, by the trunk: %s" % [e.cell])
+	t.add_claim(0, {"cell": e.cell}, "Аня")
+	var stranger := Writer.new()
+	stranger.id = 9
+	stranger.position = who.position
+	_check(not placed.take_up(stranger, placed.at(e.cell)) and not placed.things.is_empty(), "a stranger may not take it down on another's land")
+	_check(placed.take_up(who, placed.at(e.cell)) and placed.things.is_empty() and who.inventory.count("tools:note") == 1
+		and Inventory.text_of(who.inventory.slots[_slot_of(who, "tools:note")]) == text, "its writer takes it down there, its words kept")

@@ -20,6 +20,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
@@ -31,6 +32,8 @@ const LOOKS_MOST := 16
 ## The longest title and text a book is sent to be written with (Books cuts them to its).
 const BOOK_TITLE_MAX := Books.TITLE_MOST * 4
 const BOOK_BODY_MAX := Books.BODY_MOST * 2
+## The longest note a request may carry (a note item holds at most 600 letters, content_schema `note_letters`).
+const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64
 ## Letters a line of chat keeps at most; lines in a while at most.
@@ -38,8 +41,8 @@ const CHAT_MAX := 160
 const CHAT_LINES := 5
 const CHAT_WINDOW := 8.0
 
-## How near another player must be to be invited to a team, in world units (as far as
-## the chat is heard, Server.CHAT_RANGE).
+## How near another player must be to invite one who takes invitations only from those near
+## (Teams.near_only), in world units (as far as the chat is heard, Server.CHAT_RANGE).
 const TEAM_REACH := 30.0
 ## How near (world units) to where they fell a dead one asking to come back there must ask.
 const REVIVE_NEAR := 1.0
@@ -49,7 +52,7 @@ const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.GATHER, P
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
-	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN]
+	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
@@ -60,16 +63,17 @@ const RECORDED := [Protocol.PLAN, Protocol.PLAN_TURN, Protocol.PLAN_CLEAR, Proto
 ## their own sack, striking) is refused while `who.is_dead()`.
 const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Protocol.CHAT, Protocol.TEAM_INVITE,
 	Protocol.TEAM_ACCEPT, Protocol.TEAM_DECLINE, Protocol.TEAM_LEAVE, Protocol.TEAM_KICK, Protocol.TEAM_NAME,
-	Protocol.TEAM_CHAT, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
+	Protocol.TEAM_CHAT, Protocol.TEAM_NEAR_ONLY, Protocol.MARKS_SHARE, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
 	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE, Protocol.TIME, Protocol.RESOW]
 ## The requests that take no hands' time but are told to every player or change what they
-## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a bell rung, heard far;
+## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a bell rung, heard far; a call
+## «Сюда» and the markers shown to the team;
 ## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure): at
 ## most SPARING_TIMES of them in SPARING_WINDOW seconds, the rest refused (audit NET-3: one
 ## client toggling a land colour made the server send every player the claims each frame).
-const SPARING := [Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
+const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
-	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.PRESENCE]
+	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0
 ## The seconds a paced request that tells no swing costs (one set down, one sown).

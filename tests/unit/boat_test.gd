@@ -14,6 +14,9 @@ const FISH := "animals:roach"
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
 const Boats := preload("res://src/client/view/boats.gd")
+const HullShade := preload("res://src/client/view/hull_shade.gd")
+const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 
 
 func run() -> void:
@@ -32,6 +35,7 @@ func run() -> void:
 	_test_currents()
 	_test_land_rights()
 	_test_cargo()
+	_test_hull_shade()
 
 
 ## A character who looks where it is told and is put where a rule puts it.
@@ -779,3 +783,53 @@ class OwnersChests extends RefCounted:
 
 	func may(who, _c: Vector3i, _action: String) -> bool:
 		return who == owner
+
+
+## A vessel's shadows on itself (HullShade, drawn as ChunkMesher.SHADED_VOXEL): an 8 by 8 floor with a wall 3 high
+## along its east edge. The sun 45° up in the east shades the floor up to 3 voxels from the wall and no farther; from
+## the west it shades nothing (the wall's inside faces it, nothing stands before it); straight up nothing; the
+## wall's outside and its top can never be shaded; a way is worked out a few faces a call to the same faces.
+func _test_hull_shade() -> void:
+	var m = VoxelModel.new()
+	for x in 8:
+		for z in 8:
+			m.set_voxel(Vector3i(x, 0, z), Color(0.5, 0.3, 0.1))
+	for z in 8:
+		for y in range(1, 4):
+			m.set_voxel(Vector3i(7, y, z), Color(0.5, 0.3, 0.1))
+	var h = HullShade.new(m, 1.0)
+	_check(h.low == 1.0 and h.top == 4.0, "the lowest face it may shade is the floor's top, over the water")
+	# The mesh's faces: which quad is each voxel's top, the wall's outside (+x) and its inside (-x).
+	var face := {}
+	for i in h._faces.size():
+		face[h._faces[i]] = i
+	var east := HullShade.key_of(Vector3(1.0, 1.0, 0.0).normalized())
+	_check(HullShade.way_of(east).distance_to(Vector3(1.0, 1.0, 0.0).normalized()) < 0.001, "a way keeps to its key")
+	var shaded: PackedInt32Array = h.shaded(east)
+	var near_ok := true
+	var far_ok := true
+	for x in 7:
+		var top: int = face[Vector4i(x, 0, 4, 2)]
+		if x >= 4:
+			near_ok = near_ok and shaded.has(top)
+		else:
+			far_ok = far_ok and not shaded.has(top)
+	_check(near_ok, "the sun from the east shades the floor beside the wall")
+	_check(far_ok, "and not the floor farther than the wall's shadow reaches")
+	_check(not h._open.has(face[Vector4i(7, 2, 4, 0)]) and not h._open.has(face[Vector4i(7, 3, 4, 2)])
+		and not h._open.has(face[Vector4i(7, 2, 4, 1)]), "the wall's outside, its top and its inside are never shaded")
+	_check(h.shaded(HullShade.key_of(Vector3(-1.0, 1.0, 0.0).normalized())).is_empty(), "the sun from the west shades nothing")
+	_check(h.shaded(HullShade.key_of(Vector3.UP)).is_empty(), "the sun straight up shades nothing")
+	_check(h.shaded(HullShade.key_of(Vector3(0.0, -1.0, 0.0))).is_empty(), "nor a light under the horizon")
+	var g = HullShade.new(m, 1.0)
+	var calls := 0
+	var part = null
+	while part == null and calls < 100:
+		part = g.shaded(east, 5)
+		calls += 1
+	_check(calls > 1 and part == shaded, "a way worked out a few faces a call comes to the same faces")
+	var arrays: Array = h.shaded_arrays(shaded)
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var flag := int(uv2[shaded[0] * 4].x) / 16384
+	_check((flag & ChunkMesher.SHADED_VOXEL) != 0, "a shaded face carries the flag the world shader reads")
+

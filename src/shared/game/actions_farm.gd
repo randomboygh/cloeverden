@@ -4,7 +4,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## of a crop (an item with `crop`, a plant of kind crop) are sown on a bed; a watering
 ## can wets it (Mat.BED_WET) for WET_DAYS, and so does rain on a bed under the open sky;
 ## a crop grows only in the warm seasons on a wet bed, its `grow_days` until it is ripe,
-## and dies in winter (grow_fields, a step of the session); a ripe crop is reaped by bare
+## and dies in winter unripe (grow_fields, a step of the session); a ripe one waits out the
+## winter and is reaped then or in spring (backlog 2и item 5). Clock.FROST_WARN_DAYS before winter
+## every player is told to bring the harvest in (warn_frost). A ripe crop is reaped by bare
 ## hands and a sickle, by a scythe when it is cut by one (`mown`), and gives what its
 ## `gives` says. The bed's crop, growth and wetness are WorldData.fields; the work
 ## teaches the skill of farming (role "farm"). A tree's seed (an item whose `crop` is a
@@ -816,7 +818,7 @@ func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 
 
 ## Makes bed `cell` wet until time `until` (Clock.now), wet to look at (Mat.BED_WET); a
-## wild crop's ground keeps its look.
+## wild crop's ground keeps its look, its record goes to the clients again (looks_changed).
 func wet(cell: Vector3i, until: float) -> void:
 	var f: Variant = world.field_at(cell)
 	if f == null:
@@ -828,6 +830,9 @@ func wet(cell: Vector3i, until: float) -> void:
 	world.set_field(cell, g)
 	if Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
 		_look_wet(cell, true)
+	elif g[0] != "" and g[2] != f[2]:
+		# A wild crop shows its wetness by its record alone (BedMarks): sent again.
+		looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 
 
 ## Gives bed `cell` the material of its wetness.
@@ -1078,6 +1083,11 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 				gives[id] = floori(gives[id] * keep + rng.randf())
 				if gives[id] <= 0:
 					gives.erase(id)
+		var more := pollen_at(Vector2i(c.x, c.z)).x
+		if more > 0.0:
+			# The bees of a hive near pollinated it: so much more of each it gives.
+			for id: String in gives.keys():
+				gives[id] = floori(gives[id] * (1.0 + more) + rng.randf())
 		var q := crop_quality(who, f, rng.randf_range(-1.0, 1.0))
 		var lies := c
 		if giant != "":
@@ -1334,8 +1344,8 @@ func peck(cell: Vector3i, share: float) -> void:
 
 ## The beds over `seconds` of play, with rain of strength `rain` falling (Clock.WEATHERS),
 ## looked at every FIELD_TICK: rain wets those under the open sky, a wet one dries after
-## its time, a crop on a wet bed grows in the warm seasons and dies in winter, a crop
-## something was put over is lost. Chunks whose crops changed how they look are told
+## its time, a crop on a wet bed grows in the warm seasons and dies in winter unless ripe, a crop
+## something was put over is lost; Clock.FROST_WARN_DAYS before winter the players are warned (warn_frost). Chunks whose crops changed how they look are told
 ## (looks_changed); a bed's wetness changes its material (cell_changed). Only the chunks
 ## of beds near `players` are looked at each time, the rest a share at a time, each with
 ## the days gone by since its last look and wet by a rain that fell since (GAME-10).
@@ -1348,6 +1358,7 @@ func step_fields(seconds: float, rain: float, players: Array = []) -> void:
 	_field_clock = 0.0
 	_field_days += days
 	_field_step = days
+	warn_frost(players)
 	var now: float = clock.now()
 	if rain >= RAIN_WETS:
 		_rained_count = _field_days
@@ -1369,6 +1380,24 @@ func step_fields(seconds: float, rain: float, players: Array = []) -> void:
 			done[key] = true
 			_catch_up_beds(key, days, now, winter, grown)
 	_grow_up(grown)
+
+
+## The day each player was last told the frosts are coming (warn_frost), by the character.
+var _frost_told := {}
+
+
+## In the last days of autumn (Clock.frost_soon), by day, each of `players` is told once a day to
+## bring the harvest in before the frosts take the unripe crops.
+func warn_frost(players: Array) -> void:
+	if not clock.frost_soon() or clock.daylight() < 0.5:
+		return
+	for who in players:
+		if _frost_told.get(who, -1) != clock.day:
+			_frost_told[who] = clock.day
+			who.say("[frost_soon_reap]")
+	for who in _frost_told.keys():
+		if not players.has(who):
+			_frost_told.erase(who)
 
 
 ## The chunks of beds for a walk of the far ones (_field_walk): those not looked at yet
@@ -1450,6 +1479,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			continue
 		# Under glass a crop lives through the winter, slower; no rain reaches it.
 		var glass := under_glass(cell, winter) if winter or rained >= 0.0 or _glass_on else 0.0
+		var wet_until: float = f[2]
 		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
 			f[2] = rained + WET_DAYS
 			changed = true
@@ -1461,6 +1491,10 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			changed = true
 			if bed and Plants.CROSSES.has(f[0]):
 				rain_crossed.append(cell)
+		# A wild crop's wetness shows in no cell of its own: its record goes again to the clients
+		# (the drops over the dry crops of the farming mode, BedMarks).
+		if not bed and f[2] != wet_until:
+			looks = true
 		if bed:
 			_look_wet(cell, is_wet)
 			if _grow_weeds(cell, f, days, now, winter and glass <= 0.0, glass > 0.0):
@@ -1471,7 +1505,9 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if f[0] == "":
 			continue
 		var up := cell + Vector3i.UP
-		if winter and glass <= 0.0 or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
+		# Winter takes an unripe crop under the open sky; a ripe one waits for the harvest till spring.
+		var frozen := winter and glass <= 0.0 and not (Plants.BY_ID.has(f[0]) and Plants.ripe(f[0], f[1]))
+		if frozen or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
 			if bed:
 				f[0] = ""
 				f[1] = 0.0

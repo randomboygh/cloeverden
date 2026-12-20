@@ -32,6 +32,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				return placed.put_light_at(who, args[0], args[1], args[2])
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4:
 				return placed.put_light_at(who, args[0], args[1], args[2], args[3])
+			# And how it hangs (Placed.HANG_NONE ... HANG_CEILING): the server checks its wall or ceiling.
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4 \
+					and args[4] >= Placed.HANG_NONE and args[4] <= Placed.HANG_CEILING:
+				return placed.put_light_at(who, args[0], args[1], args[2], args[3], args[4])
 		Protocol.PROP_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
@@ -126,6 +130,16 @@ func _rule_things(kind: String, args: Array) -> Variant:
 					and args[3].size() <= Books.PARTS_MOST and args[3].all(func(x) -> bool: return x is int):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.sign_book(who, e, args[1], args[2], args[3])
+		Protocol.BOOK_COPY:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return Books.copy_slot(who, args[0])
+		Protocol.NOTE_WRITE:
+			if _fit(args, [TYPE_INT, TYPE_STRING]) and args[1].length() <= NOTE_MAX and _slot(who.inventory, args[0]):
+				return Notes.write(who, args[0], args[1])
+		Protocol.BOOK_COPY_SHELF:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.copy_book(who, e, args[1])
 		Protocol.SIGN_TURN:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

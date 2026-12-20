@@ -4,6 +4,7 @@ extends "res://src/client/main_loading.gd"
 
 ## Time the search for a new world's spawn may take a frame of the loading, in microseconds.
 const SPAWN_BUDGET_US := 25000
+const Teams := preload("res://src/shared/game/teams.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
@@ -275,6 +276,26 @@ func bell_rang(at: Vector3, reach: float, call: float) -> void:
 		sound.mark_at(at)
 	if call > 0.0 and hud != null and hud.minimap != null:
 		hud.minimap.call_at(at, call)
+
+
+## A teammate (or the player, `id`) called the team to column `cell` (Team.take_call): its quiet
+## sound from there, heard as far as the call reaches, and a mark at the screen's edge when it is
+## off the screen; the maps and the world's overlay draw it from `team.calls`.
+func called(cell: Vector2i, _id: int) -> void:
+	if sound != null and player != null:
+		var at := call_point(cell)
+		sound.far("call_here", at, Teams.CALL_REACH)
+		sound.mark_at(at)
+
+
+## The point of column `cell` a call «Сюда» stands on: its ground (open water's top), the
+## player's level where the column is not made here.
+func call_point(cell: Vector2i) -> Vector3:
+	var y: int = world.surface_y(cell.x, cell.y) if world != null else 0
+	if y < 0:
+		y = world.sea_level + 1
+	var h: float = y * WorldData.CELL if y > 0 else (player.position.y if player != null else 0.0)
+	return Vector3((cell.x + 0.5) * WorldData.CELL, h, (cell.y + 0.5) * WorldData.CELL)
 
 
 ## The main menu in a layer over the interface, open from the start.

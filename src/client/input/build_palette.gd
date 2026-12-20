@@ -14,10 +14,9 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Props := preload("res://src/client/game/props.gd")
 
-## The palette's tabs (queue 2з item 2, decision 219): blocks (Tools.use_of "place"), then
-## the things set down by their kind (Items.category): furniture (stations too), decor,
-## lights, parts of a building (doors, windows, fences, stairs). See tab_of.
-const FILTERS := ["blocks", "furniture", "decor", "light", "building"]
+## The palette's tabs (Plans.TABS, queue 2з item 2): blocks, then the things set down by their
+## kind; the tab chosen also says what the hand works on (only, in_tab). See tab_of.
+const FILTERS := Plans.TABS
 ## How much the build mode shades in the world what the hand leaves alone
 ## (BuildMode._show_dim; the user's ask, 2026-12-10).
 const DIM := 0.65
@@ -137,14 +136,15 @@ func from_dict(d: Dictionary) -> void:
 static func builds_with(id: String) -> bool:
 	return id != "" and (Tools.use_of(id) == "place" or Items.is_interior(id))
 
-## The palette tab (one of FILTERS) item `id` is shown under: a block under «blocks», a
-## thing by its kind (Items.category), a station or a thing of another kind (music, a hive)
-## under «furniture».
+## The palette tab (one of FILTERS) item `id` is shown under (Plans.tab_of).
 static func tab_of(id: String) -> String:
-	if Tools.use_of(id) == "place":
-		return "blocks"
-	var c := Items.category(id)
-	return c if c in FILTERS else "furniture"
+	return Plans.tab_of(id)
+
+## Whether a thing set down or a ghost thing of item `id` is worked on under the tab chosen:
+## a tap, the eraser and carrying touch only the things of a things' tab (the user's ask,
+## 2026-12-20), none under «blocks».
+func in_tab(id: String) -> bool:
+	return filter != "blocks" and Plans.tab_of(id) == filter
 
 ## Whether item `id` is on the palette: what is built with (builds_with), and a light (a
 ## torch, a candle: Placed.is_light_item) under «Свет», set down where tapped. A light is not
@@ -220,6 +220,23 @@ func choose(id: String) -> void:
 	filter = tab_of(id)
 	changed.emit()
 
+## Tab `f` chosen on the bar: the hand in use takes the tab's first item of the bag (what is
+## held stays when it is under the tab), or nothing when the bag has none: the hand never works
+## with what another tab shows (only).
+func set_filter(f: String) -> void:
+	if not f in FILTERS:
+		return
+	filter = f
+	var held := chosen()
+	if held == "" or tab_of(held) != f:
+		var first := ""
+		for id in palette():
+			if game.character.count(id) > 0:
+				first = id
+				break
+		game.controls.put_in_hand(first, -1, false)
+	changed.emit()
+
 ## Whether the bag (or, for what the blueprint near needs, the chests) holds anything under
 ## tab `f`: the bar dims an empty tab.
 func tab_has(f: String) -> bool:
@@ -240,15 +257,11 @@ func chosen() -> String:
 static func is_block(id: String) -> bool:
 	return id != "" and Tools.use_of(id) == "place"
 
-## What taps and the eraser touch with the setting «Blocks and things apart» (Settings
-## `build_apart`, on by default; the user's ask, 2026-12-10): with a block chosen only the
-## blocks (Plans.ONLY_BLOCKS), with a thing only the things (ONLY_THINGS); with the setting
-## off or nothing chosen both (ONLY_ALL).
+## What taps and the eraser touch, by the tab chosen (the user's ask, 2026-12-20, in place of the
+## setting «Blocks and things apart»): under «blocks» only the blocks (Plans.ONLY_BLOCKS), under
+## a things' tab only the things (ONLY_THINGS), and of those only the tab's (in_tab).
 func only() -> int:
-	var id := chosen()
-	if id == "" or not bool(game.settings.value("build_apart", true)):
-		return Plans.ONLY_ALL
-	return Plans.ONLY_BLOCKS if is_block(id) else Plans.ONLY_THINGS
+	return Plans.ONLY_BLOCKS if filter == "blocks" else Plans.ONLY_THINGS
 
 ## The panel's draw/erase/replace button: drawing → erasing → replacing → drawing.
 func next_mode() -> void:

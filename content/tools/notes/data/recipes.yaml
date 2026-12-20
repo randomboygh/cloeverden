@@ -1,0 +1,8 @@
+# Recipe of the "Notes" bundle: a sheet of paper ("Materials", the "Paper" bundle) torn in two, with a stick of
+# charcoal ("Materials") to write with, by hand, without a station.
+- id: blank_note
+  title: "[tools.recipes.blank_note]"
+  makes: blank_note
+  count: 2
+  needs: {materials:paper: 1, materials:charcoal: 1}
+  time: 1

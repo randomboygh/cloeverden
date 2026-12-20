@@ -19,6 +19,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
@@ -28,6 +29,8 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Mirror := preload("res://src/client/net/mirror.gd")
 const BodyScript := preload("res://src/shared/game/body.gd")
+const Lan := preload("res://src/shared/net/lan.gd")
+const LanBeacon := preload("res://src/server/lan_beacon.gd")
 
 
 func run() -> void:
@@ -60,6 +63,7 @@ func run() -> void:
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
 	_test_flood_bounded()
+	_test_lan()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -592,6 +596,28 @@ func _test_requests_signs() -> void:
 		and Books.parts_of(Books.read(p[0].placed.at(gshelf.cell).books[0]))[1].text == "мой"
 		and Books.read(p[0].placed.at(gshelf.cell).books[0]).title == "Гости", "a guest's part made safe, the author's never taken away")
 	_check(req.PACED.has(Protocol.BOOK_GUEST) and req.PACED.has(Protocol.BOOK_SIGN), "guest books take the hands' time")
+	# Copying a book (Protocol.BOOK_COPY, BOOK_COPY_SHELF, backlog 2о item 3): the right types, a slot of the bag, a bookcase within reach.
+	_check(req._rule(Protocol.BOOK_COPY, ["0"]) == null and req._rule(Protocol.BOOK_COPY, [9999]) == null
+		and req._rule(Protocol.BOOK_COPY_SHELF, [gshelf.cell, "0"]) == null and req._rule(Protocol.BOOK_COPY_SHELF, [far_shelf.cell, 0]) == false
+		and req._rule(Protocol.BOOK_COPY_SHELF, [gshelf.cell, 5]) == false, "copying: the right types, a slot, a bookcase near with a book there")
+	_check(req.PACED.has(Protocol.BOOK_COPY) and req.PACED.has(Protocol.BOOK_COPY_SHELF), "copying takes the hands' time")
+	# A note of one's own (Protocol.NOTE_WRITE, backlog 2о item 4): the right types, a slot of the bag, words not too long,
+	# made safe and cut; another's note is not changed.
+	var blank: int = a.inventory.add("tools:blank_note", 1)
+	var ns := -1
+	for i in a.inventory.slots.size():
+		if a.inventory.slots[i] != null and a.inventory.slots[i][0] == "tools:blank_note":
+			ns = i
+	_check(blank == 1 and req._rule(Protocol.NOTE_WRITE, ["0", "x"]) == null and req._rule(Protocol.NOTE_WRITE, [ns, 7]) == null
+		and req._rule(Protocol.NOTE_WRITE, [9999, "x"]) == null and req._rule(Protocol.NOTE_WRITE, [ns, "x".repeat(Requests.NOTE_MAX + 1)]) == null,
+		"a note: the right types, a slot of the bag, words not too long")
+	_check(req._rule(Protocol.NOTE_WRITE, [ns, "Тут\u202e\n" + "y".repeat(500)]) == true
+		and Notes.read(Inventory.text_of(a.inventory.slots[ns])).body == "Тут\n" + "y".repeat(Notes.letters("tools:note") - 4),
+		"what is written is made safe and cut to the note")
+	a.inventory.slots[ns] = Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, Notes.make("tools:note", 77, "Чужой", "его"))
+	_check(req._rule(Protocol.NOTE_WRITE, [ns, "моё"]) == false and Notes.read(Inventory.text_of(a.inventory.slots[ns])).body == "его",
+		"another's note is not changed")
+	_check(req.PACED.has(Protocol.NOTE_WRITE), "writing a note takes the hands' time")
 
 
 func _test_requests_table() -> void:
@@ -682,7 +708,11 @@ func _test_requests_far_ghost() -> void:
 		"a blueprint whose «level» or «replace» is no bool, whose eraser's «only» is no ONLY_*, or with more arguments, is refused")
 	_check(req._rule(Protocol.PLAN, ["cube", Vector3i.ZERO, Vector3i.ZERO, 5, 1, false, 0, true, false, 0, 1]) == null
 		and req._rule(Protocol.PLAN, ["cube", Vector3i.ZERO, Vector3i.ZERO, 5, 1, false, 0, true, false, 0, true, true]) == null,
-		"a room whose «door» is no bool, or with an argument past it, is refused")
+		"a room whose «door» is no bool, or with an argument past it that is no palette tab, is refused")
+	_check(req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, 2, false, "x"]) == null
+		and req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, 2, false, 3]) == null
+		and req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, 2, false, "decor", 1]) == null,
+		"an eraser whose tab is no palette tab, or with more arguments, is refused")
 	_check(req._rule(Protocol.PLAN_TURN, ["x"]) == null and req._rule(Protocol.PLAN_TURN, []) == null
 		and req._rule(Protocol.PLAN_TURN, [far_ghost]) == 0 and p[0].plans.forms[far_ghost] == WorldData.FORM_RAMP,
 		"a ghost slope is turned only by a cell, and only within reach")
@@ -930,6 +960,19 @@ func _test_requests_music() -> void:
 		"nobody joins themself or nobody")
 	_check(req._rule(Protocol.PLAY_STOP, []) == true and not music.playing.has(a.id)
 		and req._rule(Protocol.PLAY_STOP, []) == false, "it stops, once")
+	_check(req.SPARING.has(Protocol.TEAM_INVITE) and req.SPARING.has(Protocol.TEAM_NEAR_ONLY),
+		"invitations, which reach anyone in the world, are spared, and so is the switch of whom from")
+	_check(req._rule(Protocol.TEAM_NEAR_ONLY, ["yes"]) == null, "the switch takes only a bool")
+	# The team's marks (queue 2ж item 5): a call and the markers shown are spared, of the right shape only.
+	_check(req.SPARING.has(Protocol.CALL_HERE) and req.SPARING.has(Protocol.MARKS_SHARE), "calls and shown markers are spared")
+	_check(req._rule(Protocol.CALL_HERE, [Vector3(1, 2, 3)]) == null and req._rule(Protocol.CALL_HERE, [Vector2i(1 << 30, 0)]) == null,
+		"a call takes a column within the world's reach only")
+	_check(req._rule(Protocol.CALL_HERE, [Vector2i(3, 4)]) == false, "and one in no team calls no one")
+	var many := []
+	for i in 65:
+		many.append([i, i, 0, "", ""])
+	_check(req._rule(Protocol.MARKS_SHARE, [many]) == null and req._rule(Protocol.MARKS_SHARE, ["x"]) == null,
+		"shown markers come as a list of 64 at most")
 	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
 	var told: Variant = req._rule(Protocol.TIME, [])
@@ -1006,9 +1049,9 @@ func _test_requests_refuel() -> void:
 	a.inventory.remove("materials:tar", 2)
 
 
-## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn], queue 2з
-## item 2): not out of reach, not a thing that is no light, not with a cell or a level of no
-## kind, and the bag keeps it each time.
+## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn, hang], queue 2з
+## items 2 and 4): not out of reach, not a thing that is no light, not with a cell or a level of no
+## kind, not hung where no wall or ceiling holds it, and the bag keeps it each time.
 func _test_requests_light_at() -> void:
 	a.give("tools:torch", 1)
 	var had: int = a.inventory.count("tools:torch")
@@ -1023,6 +1066,15 @@ func _test_requests_light_at() -> void:
 		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 4]) == null
 		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, "1"]) == null
 		and a.inventory.count("tools:torch") == had, "nor with a cell, a level or a turn that is out of bounds or no number")
+	# Hung (backlog 2з item 4): a hang out of bounds or no number is no request; one with no wall or ceiling
+	# there, or one the light may not hang so (a torch from a ceiling), is refused and the bag keeps it.
+	_check(req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, 6]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, -1]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, "1"]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, 1]) == false
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, 5]) == false
+		and p[0].placed.light_at(Vector3i(9, 2, 9)).is_empty() and a.inventory.count("tools:torch") == had,
+		"a light hangs only by a wall or a ceiling there, and only as its item may")
 	a.inventory.remove("tools:chest", 1)
 	a.inventory.remove("tools:torch", had)
 
@@ -1664,8 +1716,17 @@ func _test_dye() -> void:
 	# With its parts made first (the player's switch): a dye "" for none, the switch a bool.
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 3]))[1] == null, "the parts' mode is a number of the three")
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 211, [r, 1, "nothing:at_all", 1]))[1] == null, "with the parts a dye there is not is refused too")
-	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_JOBS,
-		"with the parts no more is queued than the queue holds")
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_RUNS
+		and shop.queue.groups().size() <= CraftQueue.MAX_JOBS, "with the parts no more is queued than the queue holds")
+	# A row of the queue cancelled («×N»): an index and a bool, any index safe.
+	var rows: int = shop.queue.groups().size()
+	_check(req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 213, [99999, true]))[1] == true and shop.queue.groups().size() == rows
+		and req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 214, [-5, true]))[1] == true and shop.queue.groups().size() == rows,
+		"cancelling a row that is not there changes nothing")
+	_check(req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 215, [0, "yes"]))[1] == null, "a row's switch is a bool")
+	if rows > 0:
+		_check(req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 216, [0, true]))[1] == true and shop.queue.groups().size() == rows - 1,
+			"the first row cancelled whole")
 
 
 ## A thing dyed anew or washed at a dye vat over the socket: only near a vat, a thing
@@ -1992,3 +2053,40 @@ func _test_flood_bounded() -> void:
 	_check(fills == null, "a hollow bigger than FLOOD_MOST is not flooded")
 	_check(actions.flood_cells(Vector3i(4, 1, 5)) is Array and actions.flood_cells(Vector3i(4, 1, 5)).size() == 1,
 		"a cell beside the water alone fills alone")
+
+
+## The home network's questions and cards (src/shared/net/lan.gd): a server answers only
+## an address of a home network, once per REPLY_GAP an address and REPLIES_MOST a second
+## in all (no flood of answers out of a flood of questions); a game lists only a card of
+## this game from a home network with every value in bounds, its name made safe.
+func _test_lan() -> void:
+	var b := LanBeacon.new()
+	_check(not b._may_answer("8.8.8.8", 0.0) and not b._may_answer("2001:db8::1", 0.0), "a stranger of the internet is not answered")
+	_check(b._may_answer("192.168.1.20", 0.0), "a home network's game is answered")
+	_check(not b._may_answer("192.168.1.20", 0.2), "nor twice within REPLY_GAP")
+	_check(b._may_answer("192.168.1.20", 0.6), "and again after it")
+	var given := 0
+	for i in 200:
+		if b._may_answer("10.0.%d.%d" % [i / 250, i % 250 + 1], 5.0):
+			given += 1
+	_check(given == LanBeacon.REPLIES_MOST, "answers a second at most: %d" % given)
+	_check(Lan.is_ask(Lan.ask()) and not Lan.is_ask("CLOEVERDEN!".to_ascii_buffer()), "only the game's question is a question")
+	var good := Lan.card(7777, "ok", 1, 8, false)
+	_check(not Lan.card_of(good, "192.168.1.5").is_empty(), "a card of the home network is listed")
+	_check(Lan.card_of(good, "93.184.216.34").is_empty(), "a card from outside the home networks is not")
+	var junk := [
+		"not json", "[1,2]", JSON.stringify({"g": "other", "port": 1, "n": 0, "max": 1}),
+		JSON.stringify({"g": Lan.GAME, "port": 0, "n": 0, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 70000, "n": 0, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": "7777", "n": 0, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": -1, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 0}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1e9, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "name": "x".repeat(600)}),
+	]
+	for j: String in junk:
+		_check(Lan.card_of(j.to_utf8_buffer(), "192.168.1.5").is_empty(), "junk is not listed: %s" % j.left(60))
+	var odd := Lan.card_of(JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "pw": "yes",
+		"name": "a\u202eb\nc" + "z".repeat(100)}).to_utf8_buffer(), "10.1.2.3")
+	_check(not odd.is_empty() and odd.title.length() <= Lan.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
+		and odd.password == false and odd.url == "ws://10.1.2.3:7777", "a card's name is made safe, only true asks a password: %s" % [odd])

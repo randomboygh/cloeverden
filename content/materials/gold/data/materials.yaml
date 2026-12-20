@@ -11,6 +11,7 @@
   priority: 2
   side_fray: 5
   item: gold_ore
+  glint: "#ffd84a"
   hardness: 4
   toughness: 8
   step: step_stone

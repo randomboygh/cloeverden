@@ -162,6 +162,13 @@ func standing(at: Vector3) -> bool:
 	return _collides(Vector3(p.x, p.y - STAND_PROBE, p.z))
 
 
+## The top of the ground the body with its feet at `at` (world units) would stand on, between heights `lo` and `hi`
+## (world units); -INF for none there (TapWalk's way to what was tapped, on a probe body).
+func ground_between(at: Vector3, lo: float, hi: float) -> float:
+	var top := _ground_top(at / CELL, lo / CELL, hi / CELL)
+	return top * CELL if top > -INF else -INF
+
+
 ## True if the body standing at `at` (world units) would be inside something solid. Coming from `from` (world
 ## units), a trunk's foot it was in already holds it only where it would be deeper in (a tree grown round it, a trunk
 ## narrowing up it came down beside, _trunk_touched). Nothing holds a body walking through everything (noclip).

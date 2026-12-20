@@ -45,6 +45,8 @@ func _build_while_paused() -> void:
 	_still_behind_menu()
 	if presence != null:
 		presence.step()
+	if team != null:
+		team.step()
 	if get_tree().paused and link.socket != null:
 		# The server goes on: what it sends is taken while the game here is paused.
 		link.socket.poll()

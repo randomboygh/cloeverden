@@ -104,6 +104,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			var held: String = main.character.light_held()
 			for who in [main.character, main.host.player]:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
+	if shot.has("ore_sense"):
+		await _ore_sense(int(shot.ore_sense.get("level", 9)), int(shot.ore_sense.get("strikes", 3)), float(shot.get("slow", 1.0)))
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
 	if shot.has("shake_tree"):
@@ -495,7 +497,9 @@ func _show_overlays(shot: Dictionary) -> void:
 			await process_frame
 	for m: Array in shot.get("markers", []):
 		main.markers.add(Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z) \
-				+ Vector2i(m[0], m[1]), m[2])
+				+ Vector2i(m[0], m[1]), m[2], m[3] if m.size() > 3 else "", m[4] if m.size() > 4 else "")
+	for i: int in shot.get("share_markers", []):
+		main.markers.set_shared(i, true)
 	if shot.has("markers"):
 		await process_frame
 	if shot.get("test", false):
@@ -593,3 +597,27 @@ func _blow_seeds(days: float) -> void:
 	clock.storm_wind = 0.0
 	for i in 60:
 		await process_frame
+
+## `hold_tip` "hud:<property>" or "build:<property>": a finger held on that button of the HUD or of the
+## build bar till its hint shows (ButtonTips, queue 2м item 6), and kept there for the shot; last before
+## the pictures, once the build bar is up.
+func _hold_tip(shot: Dictionary) -> void:
+	if not shot.has("hold_tip"):
+		return
+	var parts: PackedStringArray = String(shot.hold_tip).split(":")
+	var owner = main.hud.build_bar if parts[0] == "build" else main.hud
+	var b: Control = owner.get(parts[1])
+	await process_frame
+	var at: Vector2 = b.get_global_transform_with_canvas() * (b.size * 0.5)
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.pressed = true
+	m.device = InputEvent.DEVICE_ID_EMULATION
+	m.position = at
+	m.global_position = at
+	var t := InputEventScreenTouch.new()
+	t.pressed = true
+	t.position = at
+	b.get_viewport().push_input(m)
+	b.get_viewport().push_input(t)
+	await create_timer(0.8).timeout

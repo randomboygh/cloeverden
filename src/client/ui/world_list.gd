@@ -214,8 +214,11 @@ func _fill() -> void:
 static func ago(saved: String, now: String) -> String:
 	if saved == "" or now == "":
 		return ""
-	var then := Time.get_unix_time_from_datetime_string(saved)
-	var at := Time.get_unix_time_from_datetime_string(now)
+	return ago_unix(Time.get_unix_time_from_datetime_string(saved), Time.get_unix_time_from_datetime_string(now))
+
+
+## How long before `at` time `then` was (both whole seconds), in words as `ago` says it.
+static func ago_unix(then: int, at: int) -> String:
 	if then <= 0 or at < then:
 		return ""
 	var minutes := int((at - then) / 60.0)

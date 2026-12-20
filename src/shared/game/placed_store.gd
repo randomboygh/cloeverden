@@ -21,7 +21,8 @@ var world
 ## rain falls on its fires and catchers; null: the rain falls everywhere.
 var clock
 ## Each light set down: {"item": id, "cell": Vector3i (the cell it stands in), "burnt":
-## seconds it has burned, "light": true, "items": null, "lit": true}. Saved with the
+## seconds it has burned, "light": true, "items": null, "lit": true, "turn" when turned,
+## "hang" when it hangs on a wall or from a ceiling (HANG_NONE ... HANG_CEILING)}. Saved with the
 ## things (to_list).
 var lights: Array = []
 ## Each thing placed: {"item": id, "cell": Vector3i (the north-west of its square of
@@ -169,7 +170,7 @@ func read_footprints(anew := false) -> void:
 			sizes[kind] = 1
 			middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
 			continue
-		var name: String = rec.get("model", "")
+		var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
 		var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
 		var img: Image = Content.picture(path) if path != "" else null
 		if img != null:
@@ -357,7 +358,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false):
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) or rec.get("note", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
@@ -497,7 +498,9 @@ func from_list(list: Array) -> void:
 		if d is Dictionary and Items.has(Items.canon(d.get("item", ""))) and d.get("cell") is Array and d.cell.size() == 3:
 			var id: String = Items.get_item(Items.canon(d.item)).id
 			if is_light_item(id):
-				put_light(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), float(d.get("burnt", 0.0)), posmod(int(d.get("turn", 0)), 4))
+				var hang := int(d.get("hang", HANG_NONE))
+				put_light(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), float(d.get("burnt", 0.0)), posmod(int(d.get("turn", 0)), 4),
+					hang if hangs_on(id, hang) else HANG_NONE)
 				continue
 			put(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), more_of(d))
 
@@ -833,11 +836,14 @@ func _remove_bush(cell: Vector3i) -> void:
 	cell_changed.emit(cell)
 
 
-## Sets light `item` down on `cell`, burned `burnt` seconds already, turned `turn` quarters.
-func put_light(item: String, cell: Vector3i, burnt := 0.0, turn := 0) -> Dictionary:
+## Sets light `item` down on `cell`, burned `burnt` seconds already, turned `turn` quarters, hanging
+## as `hang` says (HANG_NONE standing).
+func put_light(item: String, cell: Vector3i, burnt := 0.0, turn := 0, hang := HANG_NONE) -> Dictionary:
 	var e := {"item": item, "cell": cell, "burnt": burnt, "light": true, "items": null, "lit": true}
 	if turn != 0:
 		e.turn = turn
+	if hang != HANG_NONE:
+		e.hang = hang
 	lights.append(e)
 	_index(e)
 	_note_scarer(e)

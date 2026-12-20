@@ -10,8 +10,12 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 
-## Jobs can be queued up to this many at a time.
+## Rows of the queue (groups: runs of jobs of one recipe and dye one after another, shown as
+## one cell «×N» when the cells do not fit) can be queued up to this many at a time.
 const MAX_JOBS := 20
+## Jobs (each one making of a recipe) can be queued up to this many at a time in all
+## (plan/backlog.md 2з item 5, the user's pick 2026-12-20: a house's planks in one row).
+const MAX_RUNS := 200
 
 signal changed
 
@@ -40,7 +44,7 @@ func add(r: Dictionary, inv, dye := "", later := false) -> bool:
 	var took := []
 	# A job taking its materials now takes its dye beside them; one waiting, only the dye.
 	var now := not later or Crafting.missing(r, inv).is_empty()
-	if jobs.size() >= MAX_JOBS or dye != "" and inv.count(dye) < 1 + (int(r.get("needs", {}).get(dye, 0)) if now else 0):
+	if not has_room(r, dye) or dye != "" and inv.count(dye) < 1 + (int(r.get("needs", {}).get(dye, 0)) if now else 0):
 		return false
 	var wait := false
 	if not Crafting.take(r, inv, took):
@@ -57,6 +61,37 @@ func add(r: Dictionary, inv, dye := "", later := false) -> bool:
 	serial += 1
 	changed.emit()
 	return true
+
+
+## Whether a job of recipe `r` dyed with `dye` fits the queue: fewer than MAX_RUNS jobs, and
+## it goes into the last row (the same recipe and dye) or fewer than MAX_JOBS rows.
+func has_room(r: Dictionary, dye := "") -> bool:
+	if jobs.size() >= MAX_RUNS:
+		return false
+	if not jobs.is_empty() and _same(jobs[-1], r.get("id", ""), dye):
+		return true
+	return groups().size() < MAX_JOBS
+
+
+## How many more jobs the queue takes at most (MAX_RUNS).
+func room() -> int:
+	return MAX_RUNS - jobs.size()
+
+
+## The rows of the queue: runs of jobs of one recipe and dye one after another, [index of
+## the first, how many] each, in order.
+func groups() -> Array:
+	var out := []
+	for i in jobs.size():
+		if i > 0 and _same(jobs[i], jobs[i - 1].recipe, str(jobs[i - 1].get("dye", ""))):
+			out[-1][1] += 1
+		else:
+			out.append([i, 1])
+	return out
+
+
+static func _same(job: Dictionary, recipe: String, dye: String) -> bool:
+	return job.recipe == recipe and str(job.get("dye", "")) == dye
 
 
 ## Cancels job `i`; returns its materials ([id, count] or [id, count, worn, quality]

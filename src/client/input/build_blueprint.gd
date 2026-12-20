@@ -105,7 +105,7 @@ func show_stroke(s: Dictionary) -> void:
 		game.cursor.show_boxes(replaced_cells(s), [], cells)
 		return
 	if erasing:
-		# With «Blocks and things apart» only the blocks or the things are taken (only).
+		# Only the blocks or only the things of the tab chosen are taken (only, in_tab).
 		var only := only()
 		var gone: Array[Vector3i] = []
 		var figure := Plans.erase_box(s.plan, s.first, s.last, height, Vector2(game.player.position.x,
@@ -117,6 +117,7 @@ func show_stroke(s: Dictionary) -> void:
 			# the blocks built are marked to be taken down (Plans.takes_down).
 			if game.plans.has_cell(c) and (inside or Plans.is_earth(game.plans.planned_at(c))) \
 					and Plans.erases(only, game.plans.planned_at(c)) \
+					and (not Plans.is_fence(game.plans.planned_at(c)) or in_tab(game.plans.planned_at(c))) \
 					or inside and only != Plans.ONLY_THINGS and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
 			if c.y == ys.x and only != Plans.ONLY_THINGS:
@@ -130,10 +131,12 @@ func show_stroke(s: Dictionary) -> void:
 			box[c] = true
 		var lo := Vector2i(mini(s.first.x, s.last.x) - Plans.MAX_THICK, mini(s.first.z, s.last.z) - Plans.MAX_THICK)
 		var hi := Vector2i(maxi(s.first.x, s.last.x) + Plans.MAX_THICK, maxi(s.first.z, s.last.z) + Plans.MAX_THICK)
-		for e: Dictionary in game.placed.near(lo, hi) if only != Plans.ONLY_BLOCKS else []:
-			if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
+		for e: Dictionary in game.placed.near(lo, hi) + game.placed.lights if only != Plans.ONLY_BLOCKS else []:
+			if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) or not in_tab(e.item):
 				continue
-			var mine: Array[Vector3i] = game.placed.cells_of(e)
+			var mine: Array[Vector3i] = [e.cell]
+			if not Placed.is_light(e):
+				mine = game.placed.cells_of(e)
 			if mine.any(func(c: Vector3i) -> bool: return box.has(c)):
 				gone.append_array(mine)
 		# The frame is the figure's box, as high as set (the user's report, 2026-11-30: it
@@ -183,9 +186,10 @@ func end_stroke(s: Dictionary) -> void:
 		elif not sorted.hanging.is_empty():
 			game.hud.toast("[uneven_ground_nothing_under_the]")
 	var args := [s.plan, s.first, s.last, height, thick, erasing, form_of(s.first, s.last), levels()]
-	if erasing and only() != Plans.ONLY_ALL:
-		args.append_array([false, only()])
-	elif not erasing and s.plan == "cube" and room_door():
+	if erasing:
+		# The tab chosen keeps the eraser to the blocks, or to its things (Plans.draw `only`, `tab`).
+		args.append_array([false, only(), false, filter])
+	elif s.plan == "cube" and room_door():
 		args.append_array([false, Plans.ONLY_ALL, true])
 	game.net.request(Protocol.PLAN, args).then(_laid)
 

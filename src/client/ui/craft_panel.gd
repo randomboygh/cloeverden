@@ -58,7 +58,7 @@ const DYE_SIDE := 20
 const QUEUE_INFO := 56
 const QUEUE_BUTTONS := 94
 ## What «MAX» asks for: the whole queue, as far as the materials go.
-const MOST := CraftQueue.MAX_JOBS
+const MOST := CraftQueue.MAX_RUNS
 
 var game
 ## The side of a cell (set by the window, see InventoryWindow.fit).
@@ -173,6 +173,9 @@ var _cells := {}
 var _chosen := ""
 ## The job of the queue chosen, and the seconds left last shown.
 var _job := 0
+## The queue's cells as rows of jobs, [index of the first job, how many] each (_show_queue):
+## a job each when they fit, else the queue's rows «×N».
+var _rows: Array = []
 var _left_shown := -1
 var _dirty := true
 ## The frame of the last refresh: a refresh asked for again in that frame (the window's
@@ -335,24 +338,25 @@ func _ready() -> void:
 	_dye_cells.add_theme_constant_override("h_separation", 4)
 	_dye_cells.add_theme_constant_override("v_separation", 4)
 	_dye_row.add_child(_dye_cells)
-	# One line: «сделать» (amber, as wide as the inventory's action button) on the left,
-	# joined to «×5» when five can be made and «MAX» when more than one can (then
-	# «сделать» takes two thirds of its width and each of them a third); the stations on
-	# the right (hands first, then those near, then the far ones dimmed). A thing whose
-	# parts are short but can be made gets «>|» (a third, amber) before a faded «сделать».
+	# One line (Kit's rule, the owner's pick 2026-12-20: the main button on the right): the
+	# stations on the left (hands first, then those near, then the far ones dimmed);
+	# «сделать» (amber, as wide as the inventory's action button) on the right, joined after
+	# «MAX» when more than one can be made and «×5» when five can (then «сделать» takes two
+	# thirds of its width and each of them a third). A thing whose parts are short but can
+	# be made gets «>|» (a third, amber) after a faded «сделать».
 	_make = HBoxContainer.new()
 	_make.add_theme_constant_override("separation", 4)
 	box.add_child(_make)
 	var make := TabRow.split([
-		[UiStyle.icon("parts"), "[make_the_parts]", _start_parts],
-		[UiStyle.icon("hammer"), "[make_one]", func() -> void: _start(1)],
-		["×5", "[make_five]", func() -> void: _start(5)],
 		["MAX", "[make_as_many_as_the]", func() -> void: _start(MOST)],
+		["×5", "[make_five]", func() -> void: _start(5)],
+		[UiStyle.icon("hammer"), "[make_one]", func() -> void: _start(1)],
+		[UiStyle.icon("parts"), "[make_the_parts]", _start_parts],
 	])
-	_make_parts = make.get_child(0)
-	_make_one = make.get_child(1)
-	_make_five = make.get_child(2)
-	_make_most = make.get_child(3)
+	_make_most = make.get_child(0)
+	_make_five = make.get_child(1)
+	_make_one = make.get_child(2)
+	_make_parts = make.get_child(3)
 	for b: Button in [_make_parts, _make_one, _make_five, _make_most]:
 		b.custom_minimum_size.y = 30
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -363,26 +367,28 @@ func _ready() -> void:
 		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 			b.add_theme_color_override(c, UiStyle.DARK_INK)
 		b.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
-	_make.add_child(make)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_make.add_child(gap)
 	_stations = HBoxContainer.new()
 	_stations.add_theme_constant_override("separation", 2)
 	_stations.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_make.add_child(_stations)
-	# At a dye vat, in place of «сделать»: «Перекрасить» (amber, the dye picked) joined to
-	# «Отмыть» (the vat's `washes`).
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_make.add_child(gap)
+	_make.add_child(make)
+	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
+	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
-		[UiStyle.icon("hammer"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
 		[UiStyle.icon("hammer"), "[wash_the_dye_out]", func() -> void: _redye_chosen("")],
+		[UiStyle.icon("hammer"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
 	])
-	_redye = _vat_line.get_child(0)
-	_wash = _vat_line.get_child(1)
+	_wash = _vat_line.get_child(0)
+	_redye = _vat_line.get_child(1)
 	_redye.custom_minimum_size = Vector2(roundf(TabRow.WIDE * 2.0 / 3.0), 30)
 	_wash.custom_minimum_size = Vector2(TabRow.WIDE - _redye.custom_minimum_size.x + 2, 30)
 	UiStyle.accent(_redye)
 	_redye.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
+	# At the right edge, where «сделать» stands (the main button on the right).
+	_vat_line.size_flags_horizontal = Control.SIZE_SHRINK_END
 	box.add_child(_vat_line)
 
 	var queue := _panel(bottom)
@@ -428,7 +434,7 @@ func _ready() -> void:
 		game.net.request(Protocol.CRAFT_PAUSE, [not game.workshop.paused]).then(func(_v: Variant) -> void: refresh_now()))
 	_controls.add_child(_pause)
 	_controls.add_child(TabRow.split([
-		[UiStyle.icon("close"), "[cancel_the_selected_one]", func() -> void: game.net.request(Protocol.CRAFT_CANCEL, [_job])],
+		[UiStyle.icon("close"), "[cancel_the_selected_one]", func() -> void: _cancel_chosen()],
 		[UiStyle.icon("cancel_all"), "[cancel_all]", func() -> void: game.net.request(Protocol.CRAFT_CANCEL_ALL, [])],
 	]))
 	game.workshop.changed.connect(refresh)
@@ -1125,7 +1131,8 @@ func _show_details(near: Dictionary) -> void:
 		for id: String in once:
 			parts.append([ItemIcons.of_item(id), "×%d" % once[id], false, Lang.t(Items.title(id))])
 		if with_parts:
-			times = CraftPlan.times_in(r, game.workshop.parts_plan(r, MOST, inv))
+			# Planned up to a row's worth only: the panel plans it again at each change.
+			times = CraftPlan.times_in(r, game.workshop.parts_plan(r, CraftQueue.MAX_JOBS, inv))
 			can = times > 0
 		else:
 			parts_only = true
@@ -1166,7 +1173,8 @@ func _show_queue() -> void:
 	var jobs: Array = shop.queue.jobs
 	# An empty queue is not shown.
 	_queue_panel.visible = not jobs.is_empty()
-	_queue_count.text = "%d/%d" % [jobs.size(), CraftQueue.MAX_JOBS]
+	var groups: Array = shop.queue.groups()
+	_queue_count.text = "%d/%d" % [groups.size(), CraftQueue.MAX_JOBS]
 	for c in [_controls, _job_row, _job_info]:
 		c.visible = not jobs.is_empty()
 	_pause.icon = UiStyle.icon("play" if shop.paused else "pause")
@@ -1176,7 +1184,19 @@ func _show_queue() -> void:
 		_job = 0
 		return
 	_job = clampi(_job, 0, jobs.size() - 1)
-	var n := mini(jobs.size(), _job_fit)
+	# A cell for each job when they all fit, else one for each row «×N» (the jobs of one
+	# recipe side by side: CraftQueue.groups; the user's pick, 2026-12-20).
+	_rows = groups
+	if jobs.size() <= _job_fit:
+		_rows = []
+		for i in jobs.size():
+			_rows.append([i, 1])
+	var n := mini(_rows.size(), _job_fit)
+	var at := 0
+	for k in _rows.size():
+		if _job >= _rows[k][0] and _job < _rows[k][0] + _rows[k][1]:
+			at = k
+			_job = _rows[k][0]
 	while _job_slots.size() < n:
 		var cell = HotbarSlot.new(JOB_SLOT)
 		cell.pressed.connect(_choose_job.bind(_job_slots.size()))
@@ -1187,18 +1207,20 @@ func _show_queue() -> void:
 		var cell = _job_slots[i]
 		cell.visible = i < n
 		if cell.visible:
-			var r := Crafting.get_recipe(jobs[i].recipe)
+			var row: Array = _rows[i]
+			var r := Crafting.get_recipe(jobs[row[0]].recipe)
 			cell.texture = ItemIcons.of_item(r.get("makes", ""))
-			cell.number = "×%d" % r.count if r.get("count", 1) > 1 else ""
-			cell.selected = i == _job
-	_job_more.visible = jobs.size() > n
-	_job_more.text = "+%d" % (jobs.size() - n)
+			var made := int(r.get("count", 1)) * int(row[1])
+			cell.number = "×%d" % made if made > 1 else ""
+			cell.selected = i == at
+	_job_more.visible = _rows.size() > n
+	_job_more.text = "+%d" % (_rows.size() - n)
 	# The job chosen by its time left (its name is on its cell's tooltip).
 	var r := Crafting.get_recipe(jobs[_job].recipe)
 	var name := r.get("title", jobs[_job].recipe) as String
 	var text := ""
 	if _job > 0:
-		text = Lang.f("[phrase_n4]", [(_job + 1)])
+		text = Lang.f("[phrase_n4]", [(at + 1)])
 	elif shop.paused:
 		text = "[paused]"
 	elif shop.waiting():
@@ -1209,13 +1231,23 @@ func _show_queue() -> void:
 	_job_label.text = text
 	_job_label.tooltip_text = name
 	for i in n:
-		_job_slots[i].tooltip_text = Crafting.get_recipe(jobs[i].recipe).get("title", "")
+		_job_slots[i].tooltip_text = Crafting.get_recipe(jobs[_rows[i][0]].recipe).get("title", "")
 	_progress.value = shop.queue.progress()
 
 
+## Cell `i` of the queue tapped: its job (the first of its row) chosen.
 func _choose_job(i: int) -> void:
-	_job = i
+	_job = _rows[i][0] if i < _rows.size() else i
 	_show_queue()
+
+
+## The chosen cell of the queue cancelled: its job, or its whole row when it shows one «×N».
+func _cancel_chosen() -> void:
+	for row: Array in _rows:
+		if row[0] == _job and row[1] > 1:
+			game.net.request(Protocol.CRAFT_CANCEL, [_job, true])
+			return
+	game.net.request(Protocol.CRAFT_CANCEL, [_job])
 
 
 ## What the first job waits for: its station, a tool or a thing it keeps.

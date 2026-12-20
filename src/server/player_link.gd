@@ -3,7 +3,7 @@ extends RefCounted
 ## and workshop in the session, their requests (Requests), and the events that go back
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
-## team, MATES, where its members are; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
+## team, MATES, where its members are; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
 ## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
@@ -76,6 +76,11 @@ var _persons := {}
 var mates_every := 0.0
 var _mates_sent := -1.0
 var _mates: Variant = null
+## The list of every player last sent (ROSTER, checked with MATES), null to send it again.
+var _roster: Variant = null
+## The teammates' markers shown to the team last sent (TEAM_MARKS, checked with MATES), null
+## to send them again.
+var _team_marks: Variant = null
 ## The client gets its copy of the world from here (a socket); false over the loop.
 var send_world := false
 ## The chunks the client holds (sent and not forgotten), and those to send again.
@@ -232,12 +237,15 @@ func _init(s) -> void:
 	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
 	session.teams.invited.connect(_on_invited)
+	session.teams.near_changed.connect(_on_near_changed)
+	session.teams.called.connect(_on_called)
 	session.territory.claims_changed.connect(_on_claims)
 	session.territory.squares_changed.connect(_on_squares)
 
 
 ## Takes the player out of the session, and the link off the session's signals.
 func leave() -> void:
+	session.teams.gone(who.id, Time.get_unix_time_from_system())
 	session.remove_player(who)
 	var placed = session.placed
 	placed.added.disconnect(_on_placed)
@@ -270,6 +278,8 @@ func leave() -> void:
 	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
 	session.teams.invited.disconnect(_on_invited)
+	session.teams.near_changed.disconnect(_on_near_changed)
+	session.teams.called.disconnect(_on_called)
 	session.territory.claims_changed.disconnect(_on_claims)
 	session.territory.squares_changed.disconnect(_on_squares)
 	session.plans.changed.disconnect(_on_plan)
@@ -317,6 +327,8 @@ func rejoin() -> void:
 	_persons.clear()
 	_mates_sent = -1.0
 	_mates = null
+	_roster = null
+	_team_marks = null
 	_sent.clear()
 	_again.clear()
 	_cells.clear()
@@ -438,11 +450,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		out.append(_event(Protocol.VITALS, _vitals))
 	if _team:
 		_team = false
-		out.append(_event(Protocol.TEAM, [session.teams.view(who.id)]))
+		out.append(_event(Protocol.TEAM, [team_view()]))
 	if _invites:
 		_invites = false
 		var now := Time.get_ticks_msec() / 1000.0
-		out.append(_event(Protocol.INVITES, [session.teams.invites_of(who.id, now), session.teams.sent_of(who.id, now)]))
+		out.append(_event(Protocol.INVITES, [session.teams.invites_of(who.id, now), session.teams.sent_of(who.id, now),
+			session.teams.near_only.has(who.id)]))
 	if _claims:
 		_claims = false
 		out.append(_event(Protocol.CLAIMS, [session.territory.claims_view()]))
@@ -552,7 +565,18 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		var mates := mates_now()
 		if mates != _mates:
 			_mates = mates
-			out.append(_event(Protocol.MATES, [mates]))
+			out.append(_event(Protocol.MATES, mates))
+		var roster := roster_now()
+		if roster != _roster:
+			_roster = roster
+			out.append(_event(Protocol.ROSTER, [roster]))
+			# Who of the team is in the world, and since when one who left is away.
+			if session.teams.team_of(who.id) != 0:
+				_team = true
+		var marks: Array = session.teams.shared_for(who.id)
+		if marks != _team_marks:
+			_team_marks = marks
+			out.append(_event(Protocol.TEAM_MARKS, [marks]))
 	if requests.ai_debug and (_minds_sent < 0.0 or now - _minds_sent >= MINDS_EVERY):
 		_minds_sent = now
 		out.append(_event(Protocol.MINDS, session.wildlife.minds_near(who.position, MINDS_REACH)))
@@ -777,19 +801,64 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		out.append(_event(Protocol.PEOPLE, changed))
 
 
+## Every other player in the world, by id: [[id, name, in a team, may be invited from here
+## (not one taking invitations only from those near, farther), days, skills, squares (stats_of)],
+## …], for the tab «Команда» to invite from (Protocol.ROSTER).
+func roster_now() -> Array:
+	var out := []
+	for p in session.players:
+		if p == who or p.get("player_name") == null:
+			continue
+		var far: bool = session.teams.near_only.has(p.id) and p.position.distance_to(who.position) > Requests.TEAM_REACH
+		out.append([p.id, p.player_name, session.teams.team_of(p.id) != 0, not far] + stats_of(p.id))
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return out
+
+
+## A little of what player `id` has done in the world, for the tab «Команда» and the
+## player's card (queue 2ж item 4): [whole game days lived, the sum of their skills' levels,
+## the squares of the land they claimed] (Territory.played, skilled, held_by).
+func stats_of(id: int) -> Array:
+	var t = session.territory
+	return [int(float(t.played.get(id, 0.0))), int(t.skilled.get(id, 0)), t.held_by(id)]
+
+
+## The player's team as Teams.view tells it, each member's entry [id, name] followed by
+## [whole seconds since they left the world (-1: in it now, or never seen leaving), days,
+## skills, squares (stats_of)] (Protocol.TEAM).
+func team_view() -> Dictionary:
+	var v: Dictionary = session.teams.view(who.id)
+	if v.is_empty():
+		return v
+	var here := {}
+	for p in session.players:
+		here[p.id] = true
+	var now := Time.get_unix_time_from_system()
+	for m: Array in v.members:
+		m.append(-1 if here.has(m[0]) else session.teams.away(m[0], now))
+		m.append_array(stats_of(m[0]))
+	return v
+
+
 ## The player's teammates alive in the world, wherever they are, by id: [[id, name,
-## column], …] ([] in no team), for the map (Protocol.MATES).
+## column], …] ([] in no team), and the sacks of their deaths still lying ([[id, name,
+## column], …]), for the map (Protocol.MATES).
 func mates_now() -> Array:
 	var out := []
+	var sacks := []
 	if session.teams.team_of(who.id) == 0:
-		return out
+		return [out, sacks]
 	for p in session.players:
-		if p == who or p.get("player_name") == null or p.is_dead() or not session.teams.together(who.id, p.id):
+		if p == who or p.get("player_name") == null or not session.teams.together(who.id, p.id):
+			continue
+		for at: Vector3 in p.sacks:
+			sacks.append([p.id, p.player_name, Vector2i(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))])
+		if p.is_dead():
 			continue
 		var pp: Vector3 = p.position
 		out.append([p.id, p.player_name, Vector2i(floori(pp.x / WorldData.CELL), floori(pp.z / WorldData.CELL))])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return out
+	return [out, sacks]
 
 
 ## The teams of players `ids` changed: this player's own when among them (the PEOPLE
@@ -820,6 +889,12 @@ func _on_squares(list: Array) -> void:
 ## Player `to` was invited to a team (or by this one).
 func _on_invited(to: int, from: int, _name: String) -> void:
 	if to == who.id or from == who.id:
+		_invites = true
+
+
+## Player `id` now takes invitations only from one near, or from anyone: told back to them.
+func _on_near_changed(id: int) -> void:
+	if id == who.id:
 		_invites = true
 
 
@@ -1119,6 +1194,22 @@ func _player_of(id: int):
 		if p.id == id:
 			return p
 	return null
+
+
+## Player `by` called their team to column `cell` (Teams.call_here): told to this player when
+## they are in that team (the caller too) and within Teams.CALL_REACH of the column or of the
+## caller. Told over the loop too: the team is the server's to know.
+func _on_called(by: int, cell: Vector2i) -> void:
+	var caller = _player_of(by)
+	if caller == null or not session.teams.together(by, who.id):
+		return
+	var at := Vector2((cell.x + 0.5) * WorldData.CELL, (cell.y + 0.5) * WorldData.CELL)
+	var me := Vector2(who.position.x, who.position.z)
+	var reach: float = session.teams.CALL_REACH
+	if me.distance_to(at) > reach and me.distance_to(Vector2(caller.position.x, caller.position.z)) > reach:
+		return
+	_push(Protocol.CALLED, [by, str(caller.get("player_name") if caller.get("player_name") != null else ""), cell,
+		session.teams.CALL_TIME])
 
 
 func _on_rang(e: Dictionary, by: int) -> void:

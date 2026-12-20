@@ -283,8 +283,11 @@ func _ready() -> void:
 	box.add_child(copy_row)
 	copy_tab = _bottom(copy_row, "[copy_tab]", func() -> void: _copy_text(copy_tab, tab_text))
 	_copy_all = _bottom(copy_row, "[copy_all]", func() -> void: _copy_text(_copy_all, shown_text))
+	# «Назад» first and «Обновить» (the main one, when shown) last: the main button stands
+	# on the right of its row, the others left of it (Kit's rule).
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
+	_back = _bottom(buttons, "[back]", go_back)
 	_changes = _bottom(buttons, "[whats_new]", open.bind("changes", "test"))
 	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
@@ -292,7 +295,6 @@ func _ready() -> void:
 	_asks.guard(clear, _clear_tab)
 	_update = _bottom(buttons, "[update]", _update_game)
 	UiStyle.accent(_update)
-	_back = _bottom(buttons, "[back]", go_back)
 	_setup_choices(choices)
 
 
@@ -1005,6 +1007,14 @@ func _game_rows() -> Array:
 		["[resow_when_reaping]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.resow),
 			func(i: int) -> void: s.set_value("resow", i == 1)],
+		# Invitations to a team from anyone in the world or only from one near (Team.sync_near_only:
+		# told to the server played on now and to every server on joining).
+		_section("team", "[team_n3]"),
+		["[invitations]", ["[from_everyone]", "[only_from_those_near]"],
+			func() -> int: return int(s.values.invites_near_only),
+			func(i: int) -> void:
+				s.set_value("invites_near_only", i == 1)
+				game.team.sync_near_only()],
 		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
 		_section("shield", "[survival]"),
 		["[eat_and_drink_by_itself]", ["[off]", "[on]"],
@@ -1041,16 +1051,16 @@ func _game_rows() -> Array:
 		["[ground_under_a_figure]", ["[level_it]", "[as_it_lies]"],
 			func() -> int: return int(s.values.build_level),
 			func(i: int) -> void: s.set_value("build_level", i)],
-		# Blocks and things apart: a block in the hand leaves the things alone, a thing the
-		# blocks (BuildMode.only; the user's ask, 2026-12-10).
-		["[blocks_and_things_apart]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.build_apart),
-			func(i: int) -> void: s.set_value("build_apart", i == 1)],
 		# A room drawn gets the ghost of a door of the bag in its wall on the player's side
 		# (Plans.room_door; backlog 2з item 3, off by default).
 		["[door_in_a_room]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_room_door),
 			func(i: int) -> void: s.set_value("build_room_door", i == 1)],
+		# The build mode's «Сделать недостающее»: what the blueprint near lacks queued to be
+		# made with its parts (BuildMode.make_lacking; backlog 2з item 5, off by default).
+		["[make_lacking_setting]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.build_make_lacking),
+			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
 	]
 
 
@@ -1105,6 +1115,10 @@ func _interface_rows() -> Array:
 		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
 			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
 			func(i: int) -> void: s.set_value("low_windows", i)])
+	# A tap beyond the reach walks there and does what it does (TapWalk).
+	rows.append(["[walk_to_a_tap]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.tap_walk),
+		func(i: int) -> void: s.set_value("tap_walk", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
@@ -2047,11 +2061,12 @@ func _add_action(text: String, action: Callable, confirm := false) -> Button:
 	return b
 
 
-## A marker (game.markers, `i`) as a row: its colour, its name and column, and a
-## button that takes the player there and back into the game.
+## A marker (game.markers, `i`) as a row: its colour, its name (the colour's when it has
+## none) and column, and a button that takes the player there and back into the game.
 func _add_marker(i: int) -> void:
 	var m: Dictionary = game.markers.list[i]
-	_add_place(Markers.color_of(m), Markers.COLORS[m.color][0], m.cell, "[teleport_to_a_marker]")
+	_add_place(Markers.color_of(m), m.name if m.name != "" else Markers.COLORS[m.color][0], m.cell,
+		"[teleport_to_a_marker]")
 
 
 ## The row of the typed place: "X [..] Y [..]" and a button that takes the player to that

@@ -14,13 +14,16 @@ extends "res://tests/unit/test_case.gd"
 ## weeds come up on beds by themselves, slow the crop as they grow, die in winter, stay when
 ## the crop is reaped and in a chunk's save, and are weeded by hand or with a hoe for weeds;
 ## beds by a ditch of fresh water, or round a drip barrel that holds water, water themselves;
-## a bed reaped is sown again with seeds of its crop, from the bag or the harvest, when the setting is on.
+## a bed reaped is sown again with seeds of its crop, from the bag or the harvest, when the setting is on;
+## the farming mode marks a dry growing crop with a drop and a ripe one with a sparkle (BedMarks), a wild
+## crop watered sends its record again.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
 const WHEAT := "plants:wheat"
 const GRAIN := "plants:grain"
 const Foliage := preload("res://src/client/world/foliage.gd")
+const BedMarks := preload("res://src/client/game/bed_marks.gd")
 
 
 func run() -> void:
@@ -50,6 +53,8 @@ func run() -> void:
 	_test_weeds()
 	_test_auto_water()
 	_test_resow()
+	_test_frost_warning()
+	_test_bed_marks()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -143,9 +148,27 @@ func _test_growth() -> void:
 	actions.grow_fields(days, 0.0)
 	_check(actions.ripe_at(bed) and Plants.stage(WHEAT, w.field_at(bed)[1]) == Plants.BY_ID[WHEAT].frames - 1,
 		"and ripens, the last frame its picture")
+	# Winter takes an unripe crop, the bed stays; a ripe one waits for spring and is reaped in winter (2и item 5).
+	var green := Vector3i(11, 1, 9)
+	actions.dig_at(who, green, Vector3i.UP)
+	actions.plant_at(who, GRAIN, green)
+	actions.wet(green, clock.now() + 100.0)
+	actions.grow_fields(days * 0.5, 0.0)
+	_check(actions.crop_on(green) == WHEAT and not actions.ripe_at(green), "a second bed half grown")
 	clock.season = Clock.WINTER
 	actions.grow_fields(0.1, 0.0)
-	_check(actions.crop_on(bed) == "" and Mat.is_bed(w.get_cell(bed.x, bed.y, bed.z)), "winter kills the crop, the bed stays")
+	_check(actions.crop_on(green) == "" and Mat.is_bed(w.get_cell(green.x, green.y, green.z)), "winter kills an unripe crop, the bed stays")
+	_check(actions.ripe_at(bed) and actions.crop_on(bed) == WHEAT, "a ripe crop lives through the winter")
+	actions.grow_fields(30.0, 0.0)
+	_check(actions.ripe_at(bed), "and waits for the harvest all winter")
+	clock.season = 0
+	actions.grow_fields(0.1, 0.0)
+	_check(actions.ripe_at(bed), "till spring")
+	clock.season = Clock.WINTER
+	who.item = ""
+	actions.reap(who, [bed], "")
+	_check(actions.crop_on(bed) == "", "and is reaped in winter")
+	who.item = "tools:stone_hoe"
 	clock.season = 1
 	# Rain wets the open beds, not those under a roof; a dry time dries them.
 	var roofed := Vector3i(14, 1, 14)
@@ -836,12 +859,18 @@ func _test_wild() -> void:
 	actions.reap(who, [ripe], "")
 	_check(actions.crop_on(ripe) == "" and w.field_at(ripe) == null and w.get_cell(ripe.x, ripe.y, ripe.z) == Mat.GRASS,
 		"reaped, the grass is left with no record")
+	var unripe := 0
+	for x in cells:
+		unripe += 1 if w.field_at(x) != null and not actions.ripe_at(x) else 0
 	clock.season = Clock.WINTER
 	actions.grow_fields(0.1, 0.0)
 	var left := 0
 	for x in cells:
-		left += 1 if w.field_at(x) != null else 0
-	_check(left == 0, "winter kills a wild sowing, nothing is left")
+		left += 1 if w.field_at(x) != null and not actions.ripe_at(x) else 0
+	_check(left == 0, "winter kills an unripe wild sowing, nothing of it is left (%d were)" % unripe)
+	for x in cells:
+		if w.field_at(x) != null:
+			w.set_field(x, null)
 	clock.season = 1
 	# The marks to sow sow wild with no hoe in the bag.
 	var plans := Plans.new()
@@ -1495,3 +1524,67 @@ func _test_resow() -> void:
 		all = all and actions.crop_on(c) == TURNIP
 	_check(all and who.inventory.count(SEEDS) == seeds - 4, "a giant reaped sows all four of its beds again")
 	crop.giant_chance = was
+
+
+## In the last Clock.FROST_WARN_DAYS of autumn every player is told by day, once a day, to bring
+## the harvest in (ActionsFarm.warn_frost); not earlier, not at night, not in winter (2и item 5).
+func _test_frost_warning() -> void:
+	var setup := _world()
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	clock.real_season = false
+	clock.season = Clock.AUTUMN
+	clock.season_clock = 0.0
+	clock.time_of_day = 0.5
+	var told := func() -> int: return who.said.count("[frost_soon_reap]") + who.said.count(Lang.t("[frost_soon_reap]"))
+	actions.warn_frost([who])
+	_check(not clock.frost_soon() and told.call() == 0, "early in autumn nobody is warned")
+	clock.season_clock = clock.season_days - 1.5
+	actions.warn_frost([who])
+	actions.warn_frost([who])
+	_check(clock.frost_soon() and told.call() == 1, "two days before winter the player is told once")
+	clock.day += 1
+	clock.time_of_day = 0.0
+	actions.warn_frost([who])
+	_check(told.call() == 1, "not at night")
+	clock.time_of_day = 0.5
+	actions.warn_frost([who])
+	_check(told.call() == 2, "and again on the next day")
+	clock.season = Clock.WINTER
+	clock.day += 1
+	actions.warn_frost([who])
+	_check(not clock.frost_soon() and told.call() == 2, "not in winter")
+
+
+## BedMarks (queue 2и item 7): a drop over a growing crop on a dry bed or a dry wild sowing, a sparkle
+## over a ripe one, nothing over a wet one, an empty bed or a sapling; the beds near the player only,
+## the nearest first; a wild crop watered sends its record to the clients again (looks_changed).
+func _test_bed_marks() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var now := clock.now()
+	var days: float = Plants.BY_ID[WHEAT].grow_days
+	_check(BedMarks.want([WHEAT, 0.0, 0.0], now, Mat.BED) == 0, "a growing crop on a dry bed wants a drop")
+	_check(BedMarks.want([WHEAT, 0.0, now + 1.0], now, Mat.BED_WET) == -1, "a wet bed wants nothing")
+	_check(BedMarks.want([WHEAT, days, 0.0], now, Mat.BED) == 1, "a ripe crop wants a sparkle, dry or not")
+	_check(BedMarks.want(["", 0.0, 0.0], now, Mat.BED) == -1, "an empty bed wants nothing")
+	_check(BedMarks.want([WHEAT, 0.0, 0.0], now, Mat.GRASS) == 0, "a dry wild sowing wants a drop")
+	_check(BedMarks.want([WHEAT, 0.0, now + 1.0], now, Mat.GRASS) == -1, "a wet wild sowing wants nothing")
+	_check(BedMarks.want([WHEAT, days, 0.0, "", 0, 1.0, 2], now, Mat.BED) == -1, "a giant is marked on its root's bed only")
+	for x in [9, 10, 11, 25]:
+		w.set_cell(x, 1, 10, Mat.BED)
+		w.set_field(Vector3i(x, 1, 10), [WHEAT, days if x == 11 else 0.0, 0.0])
+	var marks := BedMarks.new(null)
+	marks.look(w, Vector3(10.5, 2.0, 10.5) * WorldData.CELL, now)
+	_check(marks.marks.size() == 3, "the beds near the player are marked, a far one not: %d" % marks.marks.size())
+	_check(marks.marks.size() == 3 and marks.marks[0][1] == 0 and marks.marks[2][1] in [0, 1]
+		and (marks.marks[1][1] == 1 or marks.marks[2][1] == 1), "a drop on the dry, a sparkle on the ripe, the nearest first")
+	var c := Vector3i(5, 1, 5)
+	w.set_field(c, [WHEAT, 0.0, 0.0])
+	var sent := []
+	actions.looks_changed.connect(func(key: Vector2i) -> void: sent.append(key))
+	actions.wet(c, now + 1.0)
+	_check(sent == [WorldData.chunk_key(c.x, c.z)], "a wild crop watered sends its record again: %s" % [sent])

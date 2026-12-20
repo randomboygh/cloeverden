@@ -724,6 +724,36 @@ const ART := {
 		"..cbffebbaa.",
 		"...bbbbbaa..",
 	]],
+	# A blank note (tools/notes, backlog 2о item 4): a clean sheet, a stick of charcoal lying across its corner.
+	"blank_note": [["linen", "coal"], [
+		"............",
+		"............",
+		"...bccccca..",
+		"..bcddddcaA.",
+		"..bcddddcaA.",
+		"..bcdddddaA.",
+		"..bcddddcaA.",
+		"..bcdddhhaA.",
+		"..bcddhgfaA.",
+		"..baahgfaAA.",
+		"...ahgfAA...",
+		"....gf......",
+	]],
+	# A note written by a player: a sheet pinned at its top with a red pin, lines of charcoal and a signature.
+	"note": [["linen", "black", "red"], [
+		"............",
+		".....kl.....",
+		"..bcccjccA..",
+		"..bcddddcA..",
+		"..bfggfgdA..",
+		"..bcddddcA..",
+		"..bfgdfgcA..",
+		"..bcddddcA..",
+		"..bfgfdccA..",
+		"..bcccgfgA..",
+		"..baaaaaaA..",
+		"............",
+	]],
 	# A sheet of notes out of a bottle: a staff of four lines, two notes on it.
 	"sea_tune": [["linen", "black"], [
 		"............",

@@ -61,6 +61,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 		if shot.has("filter"):
 			# A palette tab other than the chosen item's (BuildPalette.FILTERS).
 			main.build.set_filter(shot.filter)
+		# A light under the ceiling (the panel's «Под потолок», BuildMode.set_hang_up).
+		main.build.set_hang_up(shot.get("hang_up", false))
 		main.build.set_erasing(shot.build_mode == "erase")
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).
@@ -127,11 +129,12 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.controls._cursor_clock = 1e9
 		if shot.has("hold_new"):
 			# A thing new from the bag held up where it goes (a stroke with "put", its finger
-			# off the screen): [item, from the feet, fits]; not fitting, its cells shown red.
+			# off the screen): [item, from the feet, fits, (a light's hang)]; not fitting, its cells shown red.
 			var at: Vector3i = feet + shot.hold_new[1]
 			main.controls.stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(-100, -100),
 				"held": true, "pending": false, "put": shot.hold_new[0], "from": Vector2(-100, -100), "ms": 0,
-				"up": true, "aim": at, "turn": 0, "kept": false, "spot": null, "shown": null}
+				"up": true, "aim": at, "turn": 0, "kept": false, "spot": null, "shown": null,
+				"hang": int(shot.hold_new[3]) if shot.hold_new.size() > 3 else 0}
 			for i in 3:
 				await process_frame
 			if not shot.hold_new[2]:
@@ -187,12 +190,41 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.net.request(load("res://src/shared/net/protocol.gd").PLAN, [s.plan, s.first, s.last,
 				main.build.height, 1, true, 0, main.build.levels()])
 			await _wait_ms(1200)
+		if shot.has("lacking"):
+			# «Сделать недостающее» (backlog 2з item 5): the setting on, a workbench south of the
+			# player and logs in the bag; with `press` the button is pressed once the room is laid.
+			var hinv = main.host.player.inventory
+			# Only what it gives in the bag (a shot's bag is full of everything).
+			for i in hinv.slots.size():
+				hinv.take_slot(i, 9999)
+			for st: Array in shot.lacking.get("give", []):
+				hinv.add(st[0], st[1])
+			await _wait_ms(500)
+			main.build.choose(shot.get("block", "materials:planks"))
+			for id: String in shot.lacking.get("know", []):
+				main.host.workshop.knowledge._known[id] = true
+				main.workshop.knowledge._known[id] = true
+			var bench: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(1.5, 0.0, 1.5))
+			if bench.y >= 0:
+				main.session.placed.put("tools:workbench", bench)
+			main.settings.set_value("build_make_lacking", true)
+			await _wait_ms(800)
 		if shot.has("room_door"):
 			# The stroke let go as a player's (BuildMode.end_stroke) with the setting «Дверь в
 			# комнате» on or off: a room drawn gets the ghost of a door of the bag (Plans.room_door).
 			main.settings.set_value("build_room_door", shot.room_door)
 			main.build.end_stroke(s)
 			await _wait_ms(1500)
+			if shot.get("lacking", {}).get("press", false):
+				# Until the build mode counted the room (BuildMode.need), then the button.
+				await _wait_ms(1500)
+				var pr := Crafting.get_recipe("tools:planks")
+				print("lacking: logs %d axe %d known %s stations %s why '%s' short %s" % [main.workshop.who.inventory.count("resources:log"),
+					main.workshop.who.inventory.count("tools:stone_axe"), main.workshop.recipes().has(pr), main.workshop.stations().keys(),
+					main.workshop.why_not(pr), main.build.lacking()])
+				main.build.make_lacking()
+				await _wait_ms(1500)
+				print("lacking: queue %s" % [main.workshop.queue.jobs.map(func(j: Dictionary) -> String: return j.recipe)])
 		if shot.has("tap_thing"):
 			await _tap_thing(shot.tap_thing, feet)
 		if shot.has("press"):
@@ -307,13 +339,24 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.player.position.y = main.world.surface_y(col.x, col.y) * CELL
 		who.position = main.player.position
 		var feet := Vector3i((main.player.position / CELL).floor())
-		plans.mark(sa, who, "till", feet + Vector3i(-9, 0, 1), feet + Vector3i(-4, 0, 1), false)
-		who.hands = ["plants:grain", ""]
-		who.active = 0
-		plans.mark(sa, who, "sow", feet + Vector3i(-9, 0, 3), feet + Vector3i(-6, 0, 5), true)
-		who.hands = ["", ""]
-		plans.mark(sa, who, "water", Vector3i(64, feet.y, 16), Vector3i(75, feet.y, 18), true)
-		plans.mark(sa, who, "reap", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
+		# "plain": the mode alone, no marks and no stroke (the drops and sparkles over the beds, BedMarks).
+		var plain: bool = shot.farm_mode == "plain"
+		if plain:
+			# The western half of the farm's growing crops dry, for the drops.
+			for key: Vector2i in [Vector2i(4, 1)]:
+				for c: Vector3i in sa.world.fields_in(key).keys():
+					var f: Array = sa.world.field_at(c)
+					if c.x < 72 and f[0] != "" and not Plants.ripe(f[0], f[1]):
+						f[2] = 0.0
+						sa._look_wet(c, false)
+		else:
+			plans.mark(sa, who, "till", feet + Vector3i(-9, 0, 1), feet + Vector3i(-4, 0, 1), false)
+			who.hands = ["plants:grain", ""]
+			who.active = 0
+			plans.mark(sa, who, "sow", feet + Vector3i(-9, 0, 3), feet + Vector3i(-6, 0, 5), true)
+			who.hands = ["", ""]
+			plans.mark(sa, who, "water", Vector3i(64, feet.y, 16), Vector3i(75, feet.y, 18), true)
+			plans.mark(sa, who, "reap", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
 		for i in 3:
 			await process_frame
 		main.farm.filter = shot.get("filter", "all")
@@ -324,7 +367,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.farm.set_erasing(shot.farm_mode == "erase")
 		for i in 3:
 			await process_frame
-		main.farm.show_stroke({"plan": "farm", "first": feet + Vector3i(-3, 0, 3), "last": feet + Vector3i(-1, 0, 6)})
+		if not plain:
+			main.farm.show_stroke({"plan": "farm", "first": feet + Vector3i(-3, 0, 3), "last": feet + Vector3i(-1, 0, 6)})
 		if shot.has("farm_button"):
 			# Only marks of one work right by the player, for the action button's word
 			# (FarmMode.button_name); «sow» with no hoe in the bag sows wild.
@@ -713,6 +757,46 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			var m = main.hud.sign_window._map
 			m.set_frame(maxi(m._covers.find(str(b.draw)), 0))
 			for i in 3:
+				await process_frame
+	if shot.has("note_window"):
+		# A player's note opened (OwnNoteWindow, backlog 2о item 4): `note_window` {mode: "write" a blank one in
+		# the bag with `body` typed, "mine" one the player wrote, "read" another's in the bag, "ground" another's
+		# lying before the player, "hung" another's hung on the wall nearest; body, author}.
+		var nw: Dictionary = shot.note_window
+		var mode := str(nw.get("mode", "write"))
+		var text := Notes.make("tools:note", 0 if mode == "mine" else 7, "Randomboy" if mode == "mine" else str(nw.get("author", "Мира")),
+			str(nw.get("body", "")))
+		var inv = main.host.player.inventory
+		if mode in ["write", "mine", "read"]:
+			if mode == "write":
+				inv.add("tools:blank_note", 3)
+			else:
+				inv.add("tools:note", 1, 0, null, Inventory.NORMAL, text)
+			for i in 3:
+				await process_frame
+			for i in inv.slots.size():
+				if inv.slots[i] != null and inv.slots[i][0] == ("tools:blank_note" if mode == "write" else "tools:note"):
+					main.hud.open_own_note(i)
+					break
+		elif mode == "ground":
+			var at: Vector3 = main.player.position + Vector3(0.0, 0.0, 1.0) * main.CELL
+			main.world.add_drop("tools:note", at, 0.0, Inventory.drop_data(Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, text)))
+			var key := WorldData.chunk_key(floori(at.x / main.CELL), floori(at.z / main.CELL))
+			main.session.actions.drops_changed.emit(key)
+			for i in 3:
+				await process_frame
+			main.hud.open_own_note([key, main.world.drops_at(key).size() - 1])
+		else:
+			for e: Dictionary in main.session.placed.things:
+				if Placed.is_note(e):
+					main.hud.open_own_note(e.cell)
+					break
+		for i in 4:
+			await process_frame
+		if mode == "write" and main.hud.sign_window != null:
+			main.hud.sign_window._body.text = str(nw.get("body", ""))
+			main.hud.sign_window._changed()
+			for i in 2:
 				await process_frame
 	if shot.has("mirror_window"):
 		# The window of the nearest mirror (MirrorWindow): `mirror_window` {"dyes": [[dye, count]] put in the bag

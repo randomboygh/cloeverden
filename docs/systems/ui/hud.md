@@ -45,8 +45,13 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
   the hint over the ground, above all windows and the main menu; Godot's own hints are switched off by
-  `gui/timers/tooltip_delay_sec` in `project.godot`; on a touch screen and for a button whose label says the
-  same, nothing; the hint over the ground on PC — only with «Debug hints»; the mouse wheel over a window or
+  `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
+  screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
+  (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
+  stays, and the control forgets that press, so the lift presses nothing (a BaseButton by `disabled` on and off,
+  a HotbarSlot by `cancel_tap`); a control that does something of its own on a hold (`holds`, a `held` signal,
+  a press-mode button or one with `button_down` connected, meta `ButtonTips.OWN_HOLD`) or whose press can't be
+  taken back shows none (test save_test `_tip_by_hold`, shots `hold-tip-*`, shot key `hold_tip`); the hint over the ground on PC — only with «Debug hints»; the mouse wheel over a window or
   button does not scroll the item panel, `Hud.wheel_taken`), `chat_box.gd` (chat on a server, С6: the last
   lines in the bottom left corner above the joystick or the panel, in a `FadingList` growing up from its
   bottom: a new line comes up from transparency, and after 12 s (or pushed out by newer ones: 5 shown, 10 while
@@ -122,11 +127,11 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   top right the lock of the first row (on: sorting and «all into the chest» do not touch the hotbar; off —
   everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together), groups with
   captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then
-  one line of buttons: on the left a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
+  one line of buttons (the main one on the right, the kit's rule): on the right a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
-  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «take | place» (2/3 yellow and 1/3 plain), on
-  the right, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
+  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «place | take» (1/3 plain and 2/3 yellow), on
+  the left, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
   stays on the thing where it went), «all into the chest» and, if the chest holds something, «take all», a
   wrench «Repair» for a worn tool (at a repair station, for materials), «drop | drop all» and a trash can. A
   weapon with nothing to shoot (`ammo` not in the bag, `FactChips.unarmed`) is pale in the cells of the bag,
@@ -140,10 +145,10 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   deep blue, a light pale yellow → orange → red. A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
-  free things), otherwise the crafting window is wider than the bag; then one line: on the left a yellow «make»
-  as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» beside it, from five
-  — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the right the stations in a row (hands, near
-  ones, then far ones pale — as many as fit). In the recipe's head, before «?», a pin pins the recipe (lit while
+  free things), otherwise the crafting window is wider than the bag; then one line: on the right a yellow «make»
+  as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» before it, from five
+  — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the left the stations in a row (hands, near
+  ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
   recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a
@@ -195,7 +200,7 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
-  and a column of what acts on the body — sitting by a fire and a rested morning first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
+  and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,
   user's picks 2026-12-20: a hand's cell of the hotbar held 0.35 s (`HotbarSlot.holds`, `hold_ms`) opens a column
   on the hotbar's left edge over it, the first choice nearest the finger: the best tool for what the body faces
@@ -309,4 +314,4 @@ by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested i
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
 
-- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) is edged in the same colour: solid with a block chosen (`BuildMode.is_block`, `Tools.use_of` «place») and in the farming mode, dotted (2-pixel dots, `dashes`) with a thing chosen, a fence too. With «Blocks and things apart» on, the palette's cells of the other kind than the hand's are faded (`OTHER_FADE`, `HotbarSlot.fade`).
+- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) is edged in the same colour, solid (dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).

@@ -9,10 +9,9 @@ const IDLE_SWING := 0.3
 ## The animals (Wildlife) blows land on; null where there are none (a client's copy of
 ## the rules), and then no blow lands.
 var wildlife
-## Players fighting players (Fights) and the players in the world (Session.players), for
-## blows and shots at them; none in a copy.
+## Players fighting players (Fights), for blows and shots at the players in the world
+## (`people`, ActionsBase); none in a copy.
 var fights
-var people: Array = []
 ## The things placed (Placed), for the training things a blow or a shot meets; null in a copy.
 var placed
 

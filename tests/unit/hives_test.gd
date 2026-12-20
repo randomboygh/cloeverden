@@ -2,7 +2,8 @@ extends "res://tests/unit/test_case.gd"
 ## Beehives (plants/beekeeping, Hives): a swarm settles in an empty hive only in a warm season
 ## amid enough bloom; a settled one fills with combs by the bloom and the season up to what it
 ## holds; the bloom counts the trees in flower round it; the bees sting one without a smoker or
-## a burning torch in hand, never one with a smoker; a hive's honey and bloom are saved.
+## a burning torch in hand, never one with a smoker; a hive's honey and bloom are saved;
+## the bees of a settled hive pollinate the beds round it, which give more reaped.
 
 const Hives := preload("res://src/shared/game/hives.gd")
 
@@ -13,6 +14,7 @@ func run() -> void:
 	_test_bloom()
 	_test_stings()
 	_test_saved()
+	_test_pollen()
 
 
 ## A hive set on a flat world, its Hives with the world, the things and a summer clock.
@@ -135,3 +137,54 @@ func _test_saved() -> void:
 	var rec: Dictionary = made[2].record(e)
 	var again: Dictionary = _placed(_flat()).put(rec.item, Vector3i(10, 1, 10), rec)
 	_check(is_equal_approx(again.honey, 0.42) and is_equal_approx(again.bloom, 0.7), "a hive's honey and bloom are saved")
+
+
+func _test_pollen() -> void:
+	reseed("hives_pollen")
+	var made := _hive()
+	var hives = made[0]
+	var e: Dictionary = made[1]
+	var rec := Items.get_item(e.item)
+	hives.index_pollen()
+	_check(hives.pollen_at(Vector2i(24, 26)) == Vector2.ZERO, "an empty hive pollinates nothing")
+	e.items.add("plants:bee_colony", 1)
+	hives.index_pollen()
+	var near: Vector2 = hives.pollen_at(Vector2i(30, 20))
+	_check(rec.hive_crop > 0.0 and rec.hive_fruit > 0.0 and is_equal_approx(near.x, rec.hive_crop)
+			and is_equal_approx(near.y, rec.hive_fruit), "a settled hive pollinates beds and fruit trees round it: %s" % near)
+	_check(hives.pollen_at(Vector2i(24 + int(rec.hive_reach) + 1, 24)) == Vector2.ZERO, "but not beyond its reach")
+	# The same ripe beds reaped with and without the bees.
+	var plain := _reaped(null)
+	var pollinated := _reaped(hives)
+	_check(pollinated > plain * (1.0 + rec.hive_crop * 0.5) and pollinated < plain * (1.0 + rec.hive_crop * 1.6),
+		"pollinated beds give about a quarter more: %d against %d" % [pollinated, plain])
+	var more := 0
+	for k in 1000:
+		more += WorldActions.pollen_more(1, rec.hive_fruit)
+	_check(absf(more - 1000.0 * rec.hive_fruit) < 80.0 and WorldActions.pollen_more(3, 0.0) == 0,
+		"a pollinated fruit tree drops a fruit more at its share of the times (%d of 1000)" % more)
+
+
+## How many things 40 ripe beds of wheat round cell 24, 1, 24 give reaped, with the bees of
+## `hives` (null for none).
+func _reaped(hives) -> int:
+	var w: WorldData = hives.world if hives != null else _flat()
+	var actions := WorldActions.new(w, Clock.new(), Rules.new())
+	actions.clock.season = 1
+	actions.hives = hives
+	var who := Who.new()
+	var beds: Array[Vector3i] = []
+	for i in 40:
+		var c := Vector3i(16 + i % 8, 0, 18 + (i >> 3) * 3)
+		w.set_cell(c.x, c.y, c.z, Mat.BED)
+		w.set_field(c, ["plants:wheat", 1000.0, 0.0])
+		beds.append(c)
+	var n := 0
+	for c in beds:
+		var one: Array[Vector3i] = [c]
+		who.position = (Vector3(c) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+		actions.reap(who, one, "")
+	for key in w.drops:
+		for d: Array in w.drops[key]:
+			n += int(d[3]) if d[3] is int else int(d[3].get("n", 1))
+	return n

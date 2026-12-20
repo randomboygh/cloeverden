@@ -1231,6 +1231,60 @@ func _book_by_hold(main: Node) -> void:
 	await _frames(2)
 
 
+## A button's hint on a touch screen (queue 2м item 6): a finger held still shows the hint over
+## the button and its lift presses nothing; a short tap presses as before; a button that turns
+## the camera while held shows none. The touches go through the viewport as a phone gives them:
+## the emulated click first, then the touch.
+func _tip_by_hold(main: Node) -> void:
+	root.size = Vector2i(920, 1600)
+	main.controls.set_touch(true)
+	main.hud.touch = true
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	await _frames(3)
+	var tips: Control = main.find_child("ButtonTips", true, false)
+	var meter: Button = main.hud._bag_meter
+	var press := func(b: Control, down: bool) -> void:
+		var at: Vector2 = b.get_global_transform_with_canvas() * (b.size * 0.5)
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.pressed = down
+		m.device = InputEvent.DEVICE_ID_EMULATION
+		m.position = at
+		m.global_position = at
+		var t := InputEventScreenTouch.new()
+		t.pressed = down
+		t.position = at
+		b.get_viewport().push_input(m)
+		b.get_viewport().push_input(t)
+	var hint := func() -> String:
+		return tips._label.text if tips._panel.visible else ""
+	press.call(meter, true)
+	await _wait_ms(700)
+	_check(Lang.t(hint.call()) != "" and tips._panel.get_global_rect().end.y <= meter.get_global_rect().position.y + 1,
+		"a finger held on the bag's tab shows its hint over it")
+	press.call(meter, false)
+	await _frames(2)
+	_check(not main.hud.bag.visible and hint.call() == "", "the lift after the hint opens nothing and hides it")
+	press.call(meter, true)
+	await _frames(2)
+	press.call(meter, false)
+	await _frames(2)
+	_check(main.hud.bag.visible and hint.call() == "", "a short tap opens the bag as before")
+	main.hud.toggle_bag()
+	await _frames(2)
+	var turns: Array = main.hud.find_children("*", "BaseButton", true, false).filter(
+		func(b: BaseButton) -> bool: return b.is_visible_in_tree() and not b.button_down.get_connections().is_empty())
+	if not turns.is_empty():
+		press.call(turns[0], true)
+		await _wait_ms(700)
+		_check(hint.call() == "", "a button held for its own work shows no hint")
+		press.call(turns[0], false)
+		await _frames(2)
+	main.controls.set_touch(false)
+	main.hud.touch = false
+
+
 ## The marks of what is new (BookMarks): the craft tab starts them only once the world's knowledge has come, and
 ## closing the book reads every row it shows, those a skill's level short too (a player 2026-12-18: the whole craft came
 ## new, rows of the book stayed new for good).
@@ -1514,6 +1568,60 @@ func _auto_tool(main: Node) -> void:
 	c.hands[1] = ""
 
 
+## A tap on ground beyond the reach walks the body onto it (TapWalk); the stick stops the walk.
+func _tap_walk(main: Node) -> void:
+	main.build.leave()
+	main.controls.set_touch(true)
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	await _frames(2)
+	var c = main.controls
+	c.active = 0
+	c.hands[0] = ""
+	var feet: Vector3i = c.feet()
+	var facing: String = main.player.facing
+	var cell := Vector3i(feet.x + 16, feet.y - 1, feet.z)
+	var saved := {}
+	for x in range(feet.x - 1, cell.x + 2):
+		for z in range(feet.z - 2, feet.z + 14):
+			for y in range(feet.y - 1, feet.y + 14):
+				saved[Vector3i(x, y, z)] = main.world.get_cell(x, y, z)
+				main.world.set_cell(x, y, z, Mat.DIRT if y == feet.y - 1 else Mat.AIR)
+	await _frames(3)
+	var center := (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+	var pos: Vector2 = main.view.screen_of(center)
+	_check(c.pick(pos).get("cell") == cell, "a finger on the far cell picks it (%s, wanted %s)" % [c.pick(pos), cell])
+	c.tap(0, pos)
+	_check(c.tap_walk.walking(), "a tap on ground beyond the reach walks there")
+	var until := Time.get_ticks_msec() + 8000
+	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
+		await process_frame
+	var at: Vector3i = c.feet()
+	_check(not c.tap_walk.walking() and absi(at.x - cell.x) <= 1 and absi(at.z - cell.z) <= 1,
+		"the body walked onto the ground tapped (at %s, the cell %s)" % [at, cell])
+	_check(main.world.get_cell(cell.x, cell.y, cell.z) == Mat.DIRT, "far ground tapped is walked to, not dug")
+	await _wait_ms(1500)
+	# The stick stops a walk; then the body walks back, to stand where it stood for the next parts.
+	var back := (Vector3(feet) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL + Vector3(0.0, 0.5, 0.0)
+	c.tap_walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
+	await _frames(2)
+	var walked: bool = c.tap_walk.walking()
+	c.bench_move = Vector2(0.0, 1.0)
+	c.read_move()
+	c.bench_move = Vector2.ZERO
+	_check(walked and not c.tap_walk.walking(), "the stick stops the walk to a tap (walked %s)" % walked)
+	c.tap_walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
+	until = Time.get_ticks_msec() + 8000
+	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(c.feet() == feet, "the walk back ends where the body stood (%s, %s)" % [c.feet(), feet])
+	c.tap_walk.stop()
+	main.player.facing = facing
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k])
+	await _frames(2)
+
+
 ## What the parts of _run() share, set as they run.
 var main: Node
 var mm
@@ -1672,7 +1780,8 @@ func _run_craft() -> void:
 
 func _run_marker() -> void:
 	# A marker, and a far region of the map as if explored, one pixel painted red.
-	main.markers.add(Vector2i(120, -40), 4)
+	main.markers.add(Vector2i(120, -40), 4, "cave", "Грот\tу реки, очень длинное имя")
+	main.markers.set_shared(0, true)
 	mm = main.hud.minimap
 	far = Vector2i(40, -40)
 	mm.region(far).image.set_pixel(3, 5, Color.RED)
@@ -1824,6 +1933,14 @@ func _run_server_store() -> void:
 	_check(absf(main.host.player.vitals.satiety - 42.0) < 1.0, "the character's satiety comes back")
 	_check(main.markers.list.size() == 1 and main.markers.list[0].cell == Vector2i(120, -40) and main.markers.list[0].color == 4,
 		"the markers come back")
+	# Their picture and name too, the name cut to Markers.NAME_MOST, the tab a space; a save from before them reads.
+	_check(main.markers.list[0].icon == "cave" and main.markers.list[0].name == "Грот у реки, очень д",
+		"a marker's picture and name come back: %s" % [main.markers.list[0]])
+	_check(main.markers.list[0].shared == true, "and that the team sees it")
+	var older = load("res://src/client/game/markers.gd").new()
+	older.from_dict({"list": [[3, 4, 2], [5, 6, 1, "nope", 7]]})
+	_check(older.list.size() == 2 and older.list[0].icon == "" and older.list[0].name == "" and older.list[1].icon == ""
+		and older.list[1].name == "7", "markers saved before pictures and names read: %s" % [older.list])
 	mm = main.hud.minimap
 	_check(explored.all(func(k: Vector2i) -> bool: return mm.regions.has(k)), "the explored map comes back")
 	_check(mm.regions.has(far) and mm.regions[far].image.get_pixel(3, 5).is_equal_approx(Color.RED),
@@ -2012,12 +2129,14 @@ func _run_clear_data() -> void:
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
 	await _auto_tool(main)
+	await _tap_walk(main)
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)
+	await _tip_by_hold(main)
 	await _book_marks(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)

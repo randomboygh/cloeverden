@@ -113,6 +113,23 @@ func open_written(i: int) -> void:
 	add_child(sign_window)
 
 
+## Opens the window of a player's note (OwnNoteWindow, Notes): `place` a slot of the bag (an int, the bag closed),
+## a drop on the ground ([chunk key, its place]) or a wall's cell (a Vector3i, Placed.is_note).
+func open_own_note(place: Variant) -> void:
+	if sign_window != null:
+		sign_window.close()
+	if place is int:
+		if bag.visible:
+			bag.toggle()
+		sign_window = OwnNoteWindow.of_slot(game, place)
+	elif place is Array:
+		sign_window = OwnNoteWindow.on_ground(game, place[0], place[1])
+	else:
+		sign_window = OwnNoteWindow.hung(game, place)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the window that reads the thing of slot array `s` in the bag (Treasure.reads): a
 ## note's words, the way to a map's cross, a sheet of notes' tune (TuneWindow). It stands in
 ## the sign window's place.
@@ -244,7 +261,7 @@ func toggle_gestures() -> void:
 		gesture_wheel.close()
 		return
 	gesture_wheel = GestureWheel.new(game)
-	gesture_wheel.chosen.connect(make_gesture)
+	gesture_wheel.chosen.connect(_wheel_gesture)
 	gesture_wheel.closed.connect(func() -> void:
 		gesture_wheel = null
 		_gesture_button.modulate = Color.WHITE)
@@ -253,10 +270,20 @@ func toggle_gestures() -> void:
 
 
 ## The player makes gesture `name` (Gestures.LIST): their figure at once, the others
-## through the server (Protocol.GESTURE).
+## through the server (Protocol.GESTURE). «Указать» chosen in the wheel in a team makes the next
+## tap on the world a call «Сюда» there (Controls.pointing).
 func make_gesture(name: String) -> void:
 	game.player.set_gesture(name)
 	game.net.request(Protocol.GESTURE, [name])
+
+
+## Gesture `name` chosen in the wheel (make_gesture); «Указать» in a team waits for a tap on the
+## world to call the team there.
+func _wheel_gesture(name: String) -> void:
+	make_gesture(name)
+	if name == "point" and game.team.has_team():
+		game.controls.pointing = true
+		toast("[tap_where_to_call_the_team]")
 
 
 ## Opens or closes the bag over the running game.

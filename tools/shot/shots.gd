@@ -8,11 +8,15 @@ extends RefCounted
 
 ## The way of the trail shots (shot key `trail`): from the campfire far to the north-west, along and round, to the
 ## player.
+const MARKERS_NAMED := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5], [44, 14, 0, "danger", "Медведь"], [-12, 22, 4, "treasure", "Клад"], [60, -50, 2, "mountain", "Вершина"], [-60, 30, 3, "forest"], [20, -60, 5, "star", "Красивый вид"], [-30, 50, 1, "question"]]
+
+const MARKERS_SIX := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5]]
+
 const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.0], [-43.5, -16.5], [-46.5, -4.5],
 	[-33.0, 3.0], [-22.5, -6.0], [-19.5, -19.5], [-9.0, -22.5], [-3.0, -12.0], [-7.5, -3.0], [0.0, 0.0]]
 
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
-const BUILD_TAB_KIT := [["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
+const BUILD_TAB_KIT := [["tools:table", 1], ["tools:wooden_bed", 1], ["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
@@ -512,6 +516,15 @@ const SHOTS := {
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"]},
+	"build-lacking": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"],
+		"lacking": {"give": [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6]], "know": ["tools:planks"]}},
+	"build-lacking-pressed": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"],
+		"lacking": {"give": [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6]], "know": ["tools:planks"], "press": true}},
+	"build-lacking-phone": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "touch": true, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"],
+		"lacking": {"give": [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6]], "know": ["tools:planks"], "press": true}},
 	"build-room-door-west": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "turn": 6, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(3, 0, -5), Vector3i(9, 0, 1)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-hold": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
@@ -821,6 +834,17 @@ const SHOTS := {
 	# A shut brick room, a door and two windows in its east wall (places.lit_room): the
 	# morning sun and lanterns outside at night shine in through the windows always and
 	# through the door only open.
+	# Lights hung on walls and from a ceiling (backlog 2з item 4, places.hung_room): by night and by day.
+	"hung-lights": {"time": 0.95, "season": 1, "moon": 0.0, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"hung-lights-day": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	# A lantern held under the ceiling in the build mode, «Под потолок» on (BuildBar).
+	"hung-lights-build": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3},
+		"build_mode": "draw", "stroke": false, "kit": [["tools:lantern", 3]], "block": "tools:lantern", "hang_up": true,
+		"hold_new": ["tools:lantern", Vector3i(0, 3, -7), true, 5]},
+	"hung-lights-build-phone": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "touch": true,
+		"build_mode": "draw", "stroke": false, "kit": [["tools:lantern", 3]], "block": "tools:lantern", "hang_up": true,
+		"hold_new": ["tools:lantern", Vector3i(0, 3, -7), true, 5]},
+	"hung-lights-close": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"light-room": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut"},
 	"light-room-door": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut", "door_first": true},
 	"light-room-door-open": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "open", "door_first": true},
@@ -1163,6 +1187,25 @@ const SHOTS := {
 	# A sheet of notes out of a bottle read in the bag (TuneWindow), and once its tune is saved.
 	"bottle-tune": {"time": 0.42, "season": 1, "bag": true, "tune": 3, "read": true},
 	"bottle-tune-kept": {"time": 0.42, "season": 1, "bag": true, "tune": 5, "tune_kept": true, "read": true},
+	# Notes of one's own (backlog 2о item 4): notes hung on a cabin's wall by its door and one lying before it (it
+	# glints), grass hidden; one on a tree trunk in a wood; the bag with notes; the note's window writing, read, lying
+	# on the ground («Взять») and hung («Снять» for whoever may build there).
+	"notes-cabin": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4},
+		"hide": ["chunks: grass"], "hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю"]], ["tools:note", -2, -3, [5, "Лёва", "Тут"]]],
+		"lay": [["tools:note", [3, 1]]]},
+	"notes-tree": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hud": false, "settings": {"pixel_scale": 4},
+		"hide": ["chunks: grass"], "note_on_tree": [7, "Мира", "Медведь у реки"]},
+	"notes-bag": {"time": 0.42, "season": 1, "bag": true, "fill": [["tools:note", 1, "7\u001eМира\u001eВода за холмом, чистая."],
+		["tools:blank_note", 6], ["materials:paper", 3], ["materials:charcoal", 2]], "slot": 0},
+	"notes-write": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "write",
+		"body": "Ушла к морю на три дня.\nСундук у костра открыт, берите что нужно.\nДрова сухие под навесом."}},
+	"notes-read": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "read", "author": "Мира",
+		"body": "Медведь у реки на востоке, обходите по холму.\nЧерника за старой елью уже поспела."}},
+	"notes-ground": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "ground", "author": "Лёва",
+		"body": "Кто найдёт: я ушёл на север искать железо. Вернусь к осени."}},
+	"notes-hung": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю на три дня. Сундук у костра открыт."]]],
+		"note_window": {"mode": "hung"}},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
@@ -1458,6 +1501,17 @@ const SHOTS := {
 	# The crops of the bed beside each other, their four stages: turnip and carrot to compare, pumpkin, sunflower.
 	"crop-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	# The last morning of autumn (backlog 2и item 5): hoarfrost on the beds, the crops and the bare ground, and the
+	# same without it; the ripe crops waiting out the winter under the snow (the crops are drawn with the grass: not hidden).
+	"beds-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	"beds-frost-off": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 0.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	"beds-winter": {"time": 0.42, "season": 3, "snow": 0.5, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
 	# The sown flowers in their seven colours (backlog 2г item 32, crossing), their four stages: yellow, white and red
 	# from the wild, then orange, pink, violet and blue of crossing.
 	"flower-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
@@ -1729,6 +1783,16 @@ const SHOTS := {
 		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 25.0, "satiety": 5.0, "energy": 35.0}},
 	# The list of tools a held hand opens (HandTools, backlog 2м item 9): the finger over the
 	# axe (facing a tree), the hand holding the pickaxe.
+	# A tap on a tree beyond the reach (TapWalk, backlog 2м item 7): the body walks to it round what is in the way and
+	# chops it once near.
+	"tap-walk": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
+		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 60, "frames_ms": 100, "acts": [[0, 0, "tap_far", -6, -18]]},
+	"tap-walk-round": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
+		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 60, "frames_ms": 100,
+		"offset": Vector3(0.0, 0.0, 5.0), "acts": [[0, 0, "wall", -12, -2, 2, -2, 3], [0, 0, "tap_far", -4, -18]]},
+	# A tap on far ground walks onto it (the user's pick 1В).
+	"tap-walk-ground": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
+		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 40, "frames_ms": 100, "acts": [[0, 0, "tap_ground", 6, 14]]},
 	"hand-tools": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
 			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
@@ -1752,6 +1816,12 @@ const SHOTS := {
 	"stick-floating-left": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
 		"settings": {"floating_stick": true, "left_handed": true}, "stick_touch": [0.86, 0.84],
 		"tall": {"stick_touch": [0.68, 0.92]}},
+	# A button's hint under a held finger on a touch screen (queue 2м item 6): the bag's tab, the level's
+	# button and the build bar's height.
+	"hold-tip-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_bag_meter"},
+	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
+	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
+		"hold_tip": "build:_height"},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
@@ -1932,6 +2002,16 @@ const SHOTS := {
 		"effects": {"rested": 1150.0, "eat": ["plants:mint_tea"], "satiety": 35.0}},
 	"rested": {"time": 0.3, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
 		"effects": {"rested": 1150.0, "wet": 0.5, "satiety": 35.0}},
+	# A varied table (backlog 2н item 5): the person tab's state with a hearty table, with two
+	# dishes of three; "table" is the HUD's steaming bowl by the bars; "bag-dish" a dish's card.
+	"bag-person-table": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky", "animals:smoked_meat"], "satiety": 70.0}},
+	"bag-person-table-count": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky"], "satiety": 70.0}},
+	"table": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky", "animals:smoked_meat"], "satiety": 70.0, "wet": 0.5}},
+	"bag-dish": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["animals:roasted_meat", 3], ["plants:raspberry", 4]], "slot": 0},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
 	# and a stale apple's card warning of it beside the herbal tea that eases it.
 	"bag-person-ill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
@@ -2029,6 +2109,9 @@ const SHOTS := {
 	"crew-helping": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "touch": true, "warm": true,
 		"hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true}, "crew": {"helping": true},
 		"frames_every": 45, "frames_ms": 0},
+	# The miner's sense (OreSense): digging into a wall with ore hidden in it, every strike glinting.
+	"ore-sense": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:copper_pickaxe", "facing": "n"},
+		"ore_sense": {"level": 9, "strikes": 3}, "slow": 1.0, "frames_every": 150, "frames_ms": 0, "settings": {"pixel_scale": 4}},
 	"chop-tree": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": -1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	"chop-tree-autumn": {"time": 0.42, "season": 2, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
@@ -2204,6 +2287,9 @@ const SHOTS := {
 	# with an axe being made and more queued.
 	"craft": {"time": 0.42, "season": 1, "touch": true, "craft": true},
 	"craft-pc": {"time": 0.42, "season": 1, "craft": true},
+	# More jobs than the queue's cells: rows «×N» (the user's pick, 2026-12-20).
+	"craft-queue-rows": {"time": 0.42, "season": 1, "touch": true, "craft": true,
+		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
 	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
 	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
 	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},
@@ -2818,6 +2904,26 @@ const SHOTS := {
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]], "map_tap": [30, -20]},
 	"ui-minimap-markers": {"time": 0.45, "season": 1, "touch": true,
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]]},
+	# Markers with pictures and names (backlog 2к item 4) by the signs of the camp: pins with the names on the map,
+	# the signs' first lines, the window of a marker open; the pictures on the minimap.
+	"ui-map-labels": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 5,
+		"markers": MARKERS_NAMED, "map_tap": [-40, 10]},
+	"ui-map-labels-far": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 2,
+		"markers": MARKERS_NAMED},
+	"ui-map-sign": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 6,
+		"markers": MARKERS_NAMED, "map_tap": [2, 3]},
+	"ui-minimap-labels": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED},
+	# The team's marks (queue 2ж item 5): calls «Сюда» of Боря near and Гена far, the markers they show the team,
+	# the player's own «Дом» shown too (its corner); the window of «Дом» with «Видна команде»; a finger held for a
+	# call; the calls in the world (the mark over the spot, Гена's at the screen's edge) and on the minimap.
+	"team-here-map": {"time": 0.45, "season": 1, "touch": true, "team": "here", "map": true, "map_zoom": 4,
+		"markers": MARKERS_SIX, "share_markers": [0]},
+	"team-here-popup": {"time": 0.45, "season": 1, "touch": true, "team": "here", "map": true, "map_zoom": 5,
+		"markers": MARKERS_SIX, "share_markers": [0], "map_tap": [30, -20]},
+	"team-here-hold": {"time": 0.45, "season": 1, "touch": true, "team": "here", "map": true, "map_zoom": 5,
+		"markers": MARKERS_SIX, "map_hold": [-20, 24]},
+	"team-here-world": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "here",
+		"hide": ["chunks: grass"]},
 	"ui-test-marks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "marks",
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]]},
 	# The main menu over the live world (the pause menu's way back to it), over the painted
@@ -2875,6 +2981,10 @@ const SHOTS := {
 	"ui-main-menu-single": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single"},
 	"ui-main-menu-multi": {"time": 0.42, "season": 1, "touch": true, "main_menu": "multi", "press_host": true},
 	"ui-main-menu-join": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join"},
+	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_lan": [
+		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true},
+		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true},
+		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
@@ -2961,6 +3071,9 @@ const SHOTS := {
 	# The farming mode (FarmMode): the palette of seeds and bushes, the panel, marks of
 	# every work, a square stroke to sow held.
 	"ground-farm-mode": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw"},
+	# Drops over the dry beds and sparkles over the ripe ones near the player (BedMarks), the mode on and off.
+	"ground-farm-marks": {"time": 0.42, "season": 1, "at": [70, 22], "farm_mode": "plain", "warm": true},
+	"ground-farm-marks-off": {"time": 0.42, "season": 1, "at": [70, 22], "warm": true},
 	"ground-farm-mode-touch": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw", "touch": true, "work": "till"},
 	# The action button's word in the farming mode: the work of the marks by the player.
 	"ground-farm-button-till": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw", "touch": true, "farm_button": "till"},

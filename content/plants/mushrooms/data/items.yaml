@@ -29,6 +29,7 @@
   weight: 0.15
   stack: 10
   food: 18
+  dish: true
   heal: 3
   drink: 4
   warms: 4

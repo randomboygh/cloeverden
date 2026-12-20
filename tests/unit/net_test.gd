@@ -20,6 +20,9 @@ const Bot := preload("res://src/client/input/bot.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const PlayerLinkScript := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
+const Lan := preload("res://src/shared/net/lan.gd")
+const LanBeacon := preload("res://src/server/lan_beacon.gd")
+const LanFinder := preload("res://src/client/net/lan_finder.gd")
 
 
 func run() -> void:
@@ -34,6 +37,52 @@ func run() -> void:
 	_test_socket_silence()
 	_test_people_split()
 	_test_far_things()
+	_test_lan()
+
+
+## Servers of the home network found by themselves (queue 2ж item 6): a game's question
+## is answered with the server's card, the card names the server's address, players and
+## password, the server's own broadcast is heard too, and a server not heard for a while
+## leaves the list. On loopback ports of the test's own, so a real server is not asked.
+func _test_lan() -> void:
+	var beacon := LanBeacon.new()
+	beacon.ask_port = 7791
+	beacon.hear_port = 7792
+	beacon.targets = PackedStringArray(["127.0.0.1"])
+	_check(beacon.open(), "the beacon binds its question port")
+	var finder := LanFinder.new()
+	finder.ask_port = 7791
+	finder.hear_port = 7792
+	finder.targets = PackedStringArray(["127.0.0.1"])
+	finder.open()
+	var card := func() -> PackedByteArray: return Lan.card(7777, "Home\nworld", 2, 8, true)
+	var t0 := Time.get_ticks_msec()
+	var now := 100.0
+	beacon._next_announce = INF
+	while Time.get_ticks_msec() - t0 < 2000 and finder.found.is_empty():
+		finder.poll(now)
+		OS.delay_msec(5)
+		beacon.poll(card, now)
+		OS.delay_msec(5)
+		finder.poll(now)
+	var list := finder.servers()
+	_check(list.size() == 1 and list[0].url == "ws://127.0.0.1:7777", "the question is answered with the server's address: %s" % [list])
+	if list.size() == 1:
+		_check(list[0].title == "Home world" and list[0].online == 2 and list[0].most == 8 and list[0].password
+			and list[0].same, "the card carries the name, the players and the password: %s" % [list[0]])
+	_check(beacon.answers == 1, "one question, one answer: %d" % beacon.answers)
+	# Forgotten after a while unheard, then heard again by the server's own broadcast.
+	_check(finder.poll(now + Lan.FORGET_AFTER + 1.0) and finder.found.is_empty(), "a server unheard for a while leaves the list")
+	finder._next_ask = INF
+	beacon._next_announce = 0.0
+	beacon.poll(card, now + 20.0)
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 2000 and finder.found.is_empty():
+		OS.delay_msec(5)
+		finder.poll(now + 20.0)
+	_check(finder.found.size() == 1, "the server's broadcast is heard without a question")
+	finder.close()
+	beacon.close()
 
 
 ## A client welcomed says PING when it has sent nothing for a while, and takes a server it
