@@ -49,6 +49,9 @@ const SCHEMAS := {
 		# Its boundaries with the tops beside wind in waves both ways, like the edge of bare
 		# ground, not along the cells (a trodden path; world.gdshader WAVY).
 		"wavy": {"type": "bool", "default": false},
+		# Molten rock: its tops and sides are drawn flowing, plates of crust drifting on it,
+		# bright waves running over it and bubbles bursting (lava; world.gdshader MOLTEN).
+		"molten": {"type": "bool", "default": false},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.

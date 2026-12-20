@@ -122,6 +122,111 @@ float relief_deep(int m) {
 }
 const float WAVY_REACH = 14.0;
 const float WAVY_SCALE = 5.0;
+// Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
+// crust drift and turn on it with glowing cracks round them, bright waves roll over the
+// melt as over water, now and then a bubble swells and bursts, and on a wall it all runs
+// down. Its tones, from the coolest crust to the hottest melt.
+const int MOLTEN = 4194304;
+const vec3 LAVA_CRUST = vec3(0.2, 0.07, 0.05);
+const vec3 LAVA_CRUST_LIT = vec3(0.38, 0.11, 0.06);
+const vec3 LAVA_RED = vec3(0.82, 0.22, 0.06);
+const vec3 LAVA_ORANGE = vec3(0.98, 0.48, 0.1);
+const vec3 LAVA_YELLOW = vec3(1.0, 0.78, 0.28);
+const vec3 LAVA_WHITE = vec3(1.0, 0.95, 0.68);
+// The middles of the two craters' lava nearest the view (LavaVents: xz world units, w 1 when
+// there is one): the melt wells up there and flows out to the rim, its waves running outward.
+global uniform vec4 lava_flow_a;
+global uniform vec4 lava_flow_b;
+// How fast the melt flows (world units a second); how long one look of the flow lasts before
+// the next fades in over it (seconds: the pattern is carried along that far and no farther,
+// so it never stretches out); how fast its waves roll; how fast it runs down a wall.
+const float LAVA_SPEED = 0.07;
+const float LAVA_PHASE = 7.0;
+const float LAVA_WAVE_PACE = 0.9;
+const float LAVA_FALL = 0.35;
+// A crater's middle farther than this (world units) does not steer the melt: it drifts.
+const float LAVA_REACH = 40.0;
+const vec2 LAVA_DRIFT = vec2(0.8, 0.55);
+
+// The plates' noise and the heat's of the melt at `p` (see molten_color).
+vec2 lava_fields(vec2 p, float salt) {
+	vec2 warp = vec2(texture(cloud_noise, p / 15.0 + salt).r,
+		texture(cloud_noise, p / 15.0 + vec2(0.37, 0.61) + salt).r) - 0.5;
+	vec2 w = p + warp * 2.2;
+	return vec2(texture(cloud_noise, w / 7.0 + salt * 1.7).r,
+		texture(cloud_noise, w / 5.5 + vec2(0.53, 0.19) - salt).r);
+}
+
+// The colour of molten rock at `q` (world units on its plane, whole texels; on a wall x
+// along it and y down it) at time `t`.
+vec3 molten_color(vec2 q, float t, bool wall) {
+	// Which way the melt flows here: out from the nearest crater's middle, down a wall.
+	vec2 way = normalize(LAVA_DRIFT);
+	float from_mid = 0.0;
+	bool radial = false;
+	if (wall) {
+		way = vec2(0.0, 1.0);
+		q.y *= 0.45;
+	} else {
+		vec2 da = q - lava_flow_a.xz;
+		vec2 db = q - lava_flow_b.xz;
+		float la = lava_flow_a.w > 0.5 ? length(da) : 1e9;
+		float lb = lava_flow_b.w > 0.5 ? length(db) : 1e9;
+		vec2 d = la < lb ? da : db;
+		from_mid = min(la, lb);
+		if (from_mid < LAVA_REACH) {
+			radial = true;
+			way = d / max(from_mid, 0.05);
+		}
+	}
+	float speed = wall ? LAVA_FALL : LAVA_SPEED;
+	// Two looks of the pattern, each carried along `way` for LAVA_PHASE seconds and faded
+	// out as the other, half a phase behind, fades in (a flow map's two phases).
+	float ph = t / LAVA_PHASE;
+	float pa = fract(ph);
+	float pb = fract(ph + 0.5);
+	float wa = 1.0 - abs(2.0 * pa - 1.0);
+	vec2 fa = lava_fields(q - way * speed * LAVA_PHASE * pa, floor(ph) * 0.137);
+	vec2 fb = lava_fields(q - way * speed * LAVA_PHASE * pb, floor(ph + 0.5) * 0.137 + 0.5);
+	vec2 f = mix(fb, fa, wa);
+	// Blending two looks flattens the noise toward its mean: stretch it back.
+	f = (f - 0.5) / mix(0.8, 1.0, abs(2.0 * wa - 1.0)) + 0.5;
+	float plates = f.x;
+	float heat = f.y;
+	// Waves: rings running out from the middle of a crater, else two ways as over water.
+	float wave = radial ? sin(from_mid * 3.2 - t * LAVA_WAVE_PACE * 2.2)
+		: sin(dot(q, vec2(2.4, 1.5)) - t * LAVA_WAVE_PACE * 2.0) * 0.5
+			+ sin(dot(q, vec2(-1.2, 2.7)) - t * LAVA_WAVE_PACE * 1.3) * 0.5;
+	float d = hash12(floor(q * TEXELS) + 17.0);
+	// The crust: where the plates' noise is high; none right over the vent, where it wells up hot.
+	float crust = plates - 0.53 + (d - 0.5) * 0.015 - (radial ? 0.25 * (1.0 - smoothstep(0.5, 2.0, from_mid)) : 0.0);
+	if (!wall && crust > 0.0) {
+		return crust < 0.02 ? LAVA_YELLOW : (crust < 0.045 ? LAVA_CRUST_LIT : LAVA_CRUST);
+	}
+	float v = heat * 0.75 + wave * 0.08 + (d - 0.5) * 0.08 + (wall ? 0.08 : 0.0);
+	if (radial) {
+		// Hottest where it wells up.
+		v += 0.18 * (1.0 - smoothstep(0.4, 2.0, from_mid));
+	}
+	// Near a plate's edge the melt is cooler, red.
+	v -= smoothstep(-0.1, 0.0, crust) * 0.2;
+	// A bubble now and then: a ring that swells and bursts, white-hot.
+	vec2 g = floor(q / 1.5);
+	float own = hash12(g + 5.0);
+	if (!wall && own < 0.3) {
+		float bp = fract(t * 0.2 + own * 13.0);
+		vec2 mid = (g + 0.3 + 0.4 * vec2(hash12(g + 9.0), hash12(g + 23.0))) * 1.5;
+		float r = bp * 0.32;
+		float far = length(floor(q * TEXELS) / TEXELS - mid);
+		if (bp < 0.5 && abs(far - r) < 0.7 / TEXELS) {
+			return LAVA_WHITE;
+		}
+		if (bp < 0.5 && far < r) {
+			v += 0.2;
+		}
+	}
+	return v < 0.4 ? LAVA_RED : (v < 0.56 ? LAVA_ORANGE : (v < 0.76 ? LAVA_YELLOW : LAVA_WHITE));
+}
 // Cells of a trunk over its foot it takes to clear in full round the player.
 const float TRUNK_RISE = 3.0;
 const int GROUND_SOIL = 1;
@@ -669,6 +774,7 @@ void fragment() {
 		if (relief_deep(pick / 3) > 0.0) {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
+		vec3 base_col = col;
 		col *= texel_col;
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
 		// the soil under it and keep their colour.
@@ -679,6 +785,9 @@ void fragment() {
 			col = wither(col * grass_tint * grass_variation(gp.xz));
 		} else if (top && pick % 3 == 0 && !cap) {
 			col *= ground_variety(pick / 3, gp.xz, wt);
+		}
+		if ((material_bits[pick / 3] & MOLTEN) != 0 && !cap) {
+			col = base_col * molten_color(floor(across * TEXELS) / TEXELS, game_time, !top);
 		}
 	} else if ((flag & 1) != 0) {
 		col *= foliage_tint;
@@ -749,8 +858,17 @@ void fragment() {
 	}
 	// No snow on the top of a trunk inside its crown (a dark cap, see TrunkMesher).
 	bool crowned = cap && (material_bits[tile / 3] & TRUNK) != 0;
+	// Nor on a material that shines by itself (lava, crystals: Mat.GLOW_SHIFT), nor round
+	// it, thinning out over a few cells with a dithered edge (b of the biome map,
+	// RoofMap.HOT_REACH): a crater's lava above the snow line lies bare in a bare rim.
+	// Looked up only where snow or hoarfrost could lie at all.
+	bool hot = tile != NONE && ((material_bits[tile / 3] >> GLOW_SHIFT) & 15) != 0;
+	if (!hot && (peak > 0.0 || snow_amount > 0.0 || hoarfrost > 0.0)) {
+		float hot_near = texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).b;
+		hot = hot_near > 0.0 && hash12(floor(tp.xz * TEXELS) + 83.0) * 0.9 + 0.05 < hot_near;
+	}
 	// The season's snow lies in patches that grow with the cover (snow_cover).
-	float snow_here = roof || crowned ? 0.0 : max(snow_cover(gp.xz, snow_amount), peak) * (1.0 - warm);
+	float snow_here = roof || crowned || hot ? 0.0 : max(snow_cover(gp.xz, snow_amount), peak) * (1.0 - warm);
 	vec3 texel = floor(tp * TEXELS - world_normal * 0.5);
 	if (slanted) {
 		// On a slope the specks go by the texels of its patterns (gp) and its level.
@@ -797,7 +915,7 @@ void fragment() {
 	// Hoarfrost on a clear frosty morning (hoarfrost): a white rim along the open edges of tops
 	// (the eaves of a roof, the top of a wall, a fence's rails) and the courses of roof tiles, the top texels of a wall under
 	// the open sky and the tops of things of voxels; none under a roof, an overhang or by a fire. Snow lies over it.
-	if (hoarfrost > 0.0 && !crowned && warm < 0.5 && !is_drift(packed.x, UV)) {
+	if (hoarfrost > 0.0 && !crowned && !hot && warm < 0.5 && !is_drift(packed.x, UV)) {
 		float hf = hash12(texel.xz * 1.37 + texel.y * 7.1 + 91.0);
 		float frost = 0.0;
 		if (roof && tile != NONE) {

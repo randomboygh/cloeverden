@@ -324,6 +324,20 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   fires and lights set down near the view and the player's light leave (`Effects.warm_lights`, `most`; the cells
   that cast light first); lights of no energy (the player's light by day, the lightning's between flashes) are
   hidden, as they take a place too.
+- `src/client/view/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
+  smoke over a crater's lava: `Effects.set_lights` hands it the same cells as `lit`; the molten ones (a material
+  with `molten`, `Mat.MOLTEN`) of a chunk showing at least `VENT_MIN` are a pool, pools within `CRATER` (24 units)
+  of each other one crater, its vent the molten cell nearest their middle; every `PICK_EVERY` s (gathered again only
+  when the pools change or the view moves 4 units) the `VENTS` (2) craters nearest the view and open to the sky (a
+  lava cave gives none) throw up sparks (3 px, falling back yellow to red) and a wide plume of round black puffs
+  (`_puff`, `PUFF` px, emitted over a sphere of 1.4 units), and their middles go to the world shader's globals
+  `lava_flow_a`/`_b`. `world.gdshader` draws a molten top or wall by `molten_color` instead of its texture: plates
+  of crust with glowing cracks and melt in four tones from two `cloud_noise` fields, carried out from the nearest
+  crater's middle (within `LAVA_REACH`; else drifting) in two crossfaded phases of `LAVA_PHASE` s (a flow map, so the
+  pattern never stretches), hotter and crustless at the middle, rings of waves running outward, bubbles bursting;
+  down a wall it runs down. No snow or hoarfrost lies on a material that glows, nor `RoofMap.HOT_REACH` (3) cells
+  round one with a dithered edge: the biome map's b (`RoofMap._fill_biomes`: a chamfer distance over the chunk and
+  a margin from the chunks beside, `hot_cols`), looked up only where snow or hoarfrost could lie.
 - `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set
   down under a roof (`Effects.roofed`) within their reach of a window (and `HEIGHT` up or down) give it a target
