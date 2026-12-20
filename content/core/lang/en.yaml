@@ -2816,6 +2816,7 @@
 "[place_grotto]": "Grotto"
 "[place_sinkhole]": "Sinkhole"
 "[place_discovered]": "Discovered: %s"
+"[map_added_by]": "Map filled in: %s"
 "[hide_the_place]": "Hide the place"
 "[a_tap_places_a_marker]": "A tap places a marker, a pinch changes the scale"
 "[a_click_places_a_marker]": "A click places a marker, the wheel changes the scale"

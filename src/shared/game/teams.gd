@@ -30,6 +30,14 @@ const SHARED_MAX := 64
 const MARK_NAME_MAX := 20
 const MARK_ICON_MAX := 16
 const MARK_COLORS := 6
+## The explored map passed to a teammate standing near (pass_map, backlog 2к item 7): how near the
+## two must stand, in world units (12 cells), the most bytes of one piece (a square of the map,
+## packed: MapShare on the client), and the bytes a player may pass a second, a budget that fills
+## at MAP_RATE up to MAP_BURST (a map of hundreds of pieces goes over a minute or two, never at once).
+const MAP_REACH := 6.0
+const MAP_PIECE_MOST := 20 << 10
+const MAP_RATE := 48 << 10
+const MAP_BURST := 96 << 10
 
 ## The players whose team changed (they joined, left, were put out, a member came or
 ## went, the lead or the name changed).
@@ -40,6 +48,8 @@ signal invited(to: int, from: int, from_name: String)
 signal near_changed(id: int)
 ## Player `id` called their team to column `cell` (call_here).
 signal called(id: int, cell: Vector2i)
+## Player `from` passed player `to` piece `piece` of their explored map, its bytes `data` (pass_map).
+signal map_passed(from: int, to: int, piece: Vector2i, data: PackedByteArray)
 
 ## The teams by number: {"name", "lead": player, "members": [players, the first come
 ## first]}.
@@ -67,6 +77,8 @@ var shared := {}
 ## When each player last called (call_here), in seconds of the session: {player: seconds};
 ## not saved.
 var _called := {}
+## What each player may still pass of their map (pass_map): {player: [bytes, when (seconds)]}; not saved.
+var _map_budget := {}
 var next_team := 1
 
 
@@ -256,6 +268,23 @@ func call_here(id: int, cell: Vector2i, now: float) -> bool:
 		return false
 	_called[id] = now
 	called.emit(id, cell)
+	return true
+
+
+## Player `id` passes piece `piece` of their explored map (`data`, its bytes as packed by the client)
+## to teammate `to` at `now` (seconds): only within a team, at most MAP_PIECE_MOST bytes and within
+## the budget of MAP_RATE a second; true when passed (`map_passed`; the server tells `to`,
+## PlayerLink._on_map_passed). How near the two stand the server checks (Requests, MAP_REACH).
+func pass_map(id: int, to: int, piece: Vector2i, data: PackedByteArray, now: float) -> bool:
+	if id == to or team_of(id) == 0 or not together(id, to) or data.is_empty() or data.size() > MAP_PIECE_MOST:
+		return false
+	var b: Array = _map_budget.get(id, [float(MAP_BURST), now])
+	var left := minf(float(MAP_BURST), float(b[0]) + (now - float(b[1])) * MAP_RATE)
+	if left < data.size():
+		_map_budget[id] = [left, now]
+		return false
+	_map_budget[id] = [left - data.size(), now]
+	map_passed.emit(id, to, piece, data)
 	return true
 
 

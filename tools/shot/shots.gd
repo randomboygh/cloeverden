@@ -2987,6 +2987,12 @@ const SHOTS := {
 		"markers": MARKERS_SIX, "map_hold": [-20, 24]},
 	"team-here-world": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "here",
 		"hide": ["chunks: grass"]},
+	# The explored map shared with a teammate near (backlog 2к item 7): the map before, then with Боря's land laid under
+	# the player's (the toast «Карта дополнена: Боря»), and the minimap after.
+	"team-map-before": {"time": 0.45, "season": 1, "touch": true, "team": "map", "map": true, "map_zoom": 2},
+	"team-map-shared": {"time": 0.45, "season": 1, "touch": true, "team": "map", "map": true, "map_zoom": 2,
+		"mate_map": [5, -8, 7]},
+	"team-minimap-shared": {"time": 0.45, "season": 1, "touch": true, "team": "map", "mate_map": [5, -8, 7]},
 	# Places discovered (backlog 2к item 5): light pins with the places' names among the player's markers, the window
 	# of one open; the pictures on the minimap; the toast of a place just seen.
 	"ui-map-places": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 4,

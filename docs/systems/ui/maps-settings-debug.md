@@ -19,6 +19,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   the full map — `draw_trail`, `Trail.runs`;
   a bell the player or a teammate rang (`Protocol.RANG`, `Main.bell_rang`) is a small bronze bell kept at the edge for its
   `bell_call` seconds, on the full map too — `call_at`, `draw_calls`, `BELL_MARK`;
+  the map's pieces (`PIECE` by `PIECE` chunks) count how often they were painted (`stamps`, `bump`), and a teammate
+  standing near is passed the player's map and lays theirs under it (`map_share.gd`, see
+  [teams-land.md](../territory/teams-land.md));
   a red cross for each piece of a map in the bag (Treasure.spots_in, set by Hud with the compass's check), kept at the
   edge while beyond it, on the full map too — `set_treasure`, `draw_treasure`, `TREASURE`;
   the minimap turns with the camera, the way it looks always up (`turn`): the ground and the land are drawn as

@@ -142,7 +142,8 @@ func _test_team_requests() -> void:
 	team = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM)
 	_check(team.size() == 1 and team[0][1][0].members[1] == [2, "Боря", -1, 3, 5, 0], "and so does the team's: %s" % [team])
 	_test_team_marks(s, a, b, c)
-	_check(_ask(b, 3, Protocol.TEAM_KICK, [1]) == false and _ask(a, 8, Protocol.TEAM_KICK, [2]) == true
+	_test_map_share(s, a, b, c)
+	_check(_ask(b, 3, Protocol.TEAM_KICK, [1]) == false and _ask(a, 11, Protocol.TEAM_KICK, [2]) == true
 		and s.teams.team_of(2) == 0, "the lead puts the other out")
 	told = _decoded(a.flush())
 	mates = told.filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
@@ -182,6 +183,40 @@ func _test_team_marks(s, a, b, c) -> void:
 	var kept := Teams.new()
 	kept.from_dict(JSON.parse_string(JSON.stringify(s.teams.to_dict())))
 	_check(kept.shared_for(1) == s.teams.shared_for(1) and kept.shared_for(1).size() == 2, "the save keeps them")
+
+
+## The explored map passed to a teammate near (backlog 2к item 7) between Аня (`a`) and Боря (`b`) of one team,
+## Вова (`c`) of none: passed on to the teammate only, as it came; not to one far, not too big, within the budget.
+## Asks with Аня's seq 8–10, Вова's 5.
+func _test_map_share(s, a, b, c) -> void:
+	a.who.teleport(Vector3(10.0, 1.0, 4.0))
+	b.who.teleport(Vector3(10.0 + Teams.MAP_REACH - 1.0, 1.0, 4.0))
+	c.who.teleport(Vector3(11.0, 1.0, 4.0))
+	for l in [a, b, c]:
+		l.flush()
+	var data := PackedByteArray([1, 2, 3])
+	_check(_ask(c, 5, Protocol.MAP_PIECE, [1, Vector2i.ZERO, data]) == false, "one of no team passes no map")
+	_check(_ask(a, 8, Protocol.MAP_PIECE, [2, Vector2i(1, -1), data]) == true, "a member passes a teammate near a piece of the map")
+	var to_b: Array = _decoded(b.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.MAP_PIECE)
+	_check(to_b == [[Protocol.MAP_PIECE, [1, Vector2i(1, -1), data]]], "the teammate gets it as it came: %s" % [to_b])
+	_check(_decoded(a.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.MAP_PIECE)
+		and _decoded(c.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.MAP_PIECE), "and nobody else")
+	b.who.teleport(Vector3(10.0 + Teams.MAP_REACH + 1.0, 1.0, 4.0))
+	_check(_ask(a, 9, Protocol.MAP_PIECE, [2, Vector2i.ZERO, data]) == false, "not to a teammate farther than MAP_REACH")
+	b.who.teleport(Vector3(12.0, 1.0, 4.0))
+	var big := PackedByteArray()
+	big.resize(Teams.MAP_PIECE_MOST + 1)
+	_check(_ask(a, 10, Protocol.MAP_PIECE, [2, Vector2i.ZERO, big]) == false, "nor a piece too big")
+	var piece := PackedByteArray()
+	piece.resize(16 << 10)
+	var passed := 0
+	while passed < 100 and s.teams.pass_map(2, 1, Vector2i.ZERO, piece, 1e6):
+		passed += 1
+	_check(passed == Teams.MAP_BURST / piece.size(), "a burst of the budget passes at once: %d" % passed)
+	_check(s.teams.pass_map(2, 1, Vector2i.ZERO, piece, 1e6 + float(piece.size()) / Teams.MAP_RATE),
+		"then as fast as it fills")
+	for l in [a, b, c]:
+		l.flush()
 
 
 ## The squares of a claim: painted next to its own within the radius, not on another's,

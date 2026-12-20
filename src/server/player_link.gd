@@ -240,6 +240,7 @@ func _init(s) -> void:
 	session.teams.invited.connect(_on_invited)
 	session.teams.near_changed.connect(_on_near_changed)
 	session.teams.called.connect(_on_called)
+	session.teams.map_passed.connect(_on_map_passed)
 	session.territory.claims_changed.connect(_on_claims)
 	session.territory.squares_changed.connect(_on_squares)
 
@@ -281,6 +282,7 @@ func leave() -> void:
 	session.teams.invited.disconnect(_on_invited)
 	session.teams.near_changed.disconnect(_on_near_changed)
 	session.teams.called.disconnect(_on_called)
+	session.teams.map_passed.disconnect(_on_map_passed)
 	session.territory.claims_changed.disconnect(_on_claims)
 	session.territory.squares_changed.disconnect(_on_squares)
 	session.plans.changed.disconnect(_on_plan)
@@ -1216,6 +1218,12 @@ func _on_called(by: int, cell: Vector2i) -> void:
 		return
 	_push(Protocol.CALLED, [by, str(caller.get("player_name") if caller.get("player_name") != null else ""), cell,
 		session.teams.CALL_TIME])
+
+
+## Player `from` passed this player a piece of their explored map (Teams.pass_map): told as it came.
+func _on_map_passed(from: int, to: int, piece: Vector2i, data: PackedByteArray) -> void:
+	if to == who.id:
+		_push(Protocol.MAP_PIECE, [from, piece, data])
 
 
 func _on_rang(e: Dictionary, by: int) -> void:

@@ -257,6 +257,12 @@ func set_map_hidden(text: String) -> void:
 
 
 ## The big map, opened from the minimap, and what redraws them both.
+## A piece of teammate `from`'s explored map came (Protocol.MAP_PIECE): laid under the player's (MapShare.take).
+func map_piece(from: int, piece: Vector2i, data: PackedByteArray) -> void:
+	if map_share != null:
+		map_share.take(from, piece, data)
+
+
 func _build_map() -> void:
 	map_view = MapView.new()
 	map_view.minimap = minimap
@@ -265,6 +271,10 @@ func _build_map() -> void:
 	minimap.open_map.connect(map_view.open)
 	minimap.land = game.land
 	minimap.team = game.team
+	map_share = MapShare.new()
+	map_share.minimap = minimap
+	map_share.game = game
+	add_child(map_share)
 	if game.get("settings") != null:
 		set_map_hidden(str(game.settings.value("map_hidden", "")))
 	game.team.mates_changed.connect(minimap.redraw)

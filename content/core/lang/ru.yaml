@@ -2816,6 +2816,7 @@
 "[place_grotto]": "Грот"
 "[place_sinkhole]": "Провал"
 "[place_discovered]": "Открыто: %s"
+"[map_added_by]": "Карта дополнена: %s"
 "[hide_the_place]": "Скрыть место"
 "[a_tap_places_a_marker]": "Касание ставит маркер, щипок меняет масштаб"
 "[a_click_places_a_marker]": "Щелчок ставит маркер, колесо меняет масштаб"

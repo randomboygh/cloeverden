@@ -522,6 +522,11 @@ func _show_overlays(shot: Dictionary) -> void:
 			var p := [pl[2], int((main.player.position / CELL).floor().x) + pl[0], int((main.player.position / CELL).floor().z) + pl[1]]
 			main.markers.rename_place(p, pl[3], "")
 			main.markers.recolor_place(p, pl[4])
+	# A teammate's explored map passed to the player (backlog 2к item 7): [dx, dz, radius] in chunks, the land Боря saw
+	# round that chunk, made by a generator of its own (the player's map never paints it) and passed piece by piece as
+	# the server would (MapShare.take); then the toast of what came, as after the pieces stop.
+	if shot.has("mate_map"):
+		await _mate_map(shot.mate_map)
 	if shot.get("test", false):
 		main.hud.toggle_test()
 		main.hud.settings_menu().show_section(shot.get("section", "world"))
@@ -641,3 +646,38 @@ func _hold_tip(shot: Dictionary) -> void:
 	b.get_viewport().push_input(m)
 	b.get_viewport().push_input(t)
 	await create_timer(0.8).timeout
+
+
+## The shot key `mate_map` (see _act): Боря's map round chunk [dx, dz] of the player's, `r` chunks wide, laid under the
+## player's.
+func _mate_map(m: Array) -> void:
+	var WorldGenScript = load("res://src/shared/world/world_gen.gd")
+	var MinimapScript = load("res://src/client/ui/minimap.gd")
+	var MapShareScript = load("res://src/client/ui/map_share.gd")
+	var g = WorldGenScript.new(main.world_seed, 48, main.world_options)
+	var mine = main.hud.minimap
+	var here := Vector2i(floori(main.player.position.x / CELL / 16.0), floori(main.player.position.z / CELL / 16.0))
+	var mid := here + Vector2i(m[0], m[1])
+	var r: int = m[2]
+	g.generate_area(mid - Vector2i(r, r), mid + Vector2i(r + 1, r + 1))
+	var theirs = MinimapScript.new()
+	theirs.colors = mine.colors
+	theirs.setup(g)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if dx * dx + dz * dz <= r * r:
+				theirs.paint_chunk(g.world, mid + Vector2i(dx, dz))
+	var share = MapShareScript.new()
+	share.minimap = theirs
+	var added := 0
+	for p: Vector2i in theirs.stamps:
+		var img: Image = share.piece_image(p)
+		if main.hud.map_share.take(2, p, img.get_data().compress(FileAccess.COMPRESSION_ZSTD)):
+			added += 1
+	print("mate_map: %d pieces added" % added)
+	share.free()
+	theirs.free()
+	mine.flush()
+	main.hud.map_share._tell_quiet(Time.get_ticks_msec() / 1000.0 + 10.0)
+	for i in 4:
+		await process_frame
