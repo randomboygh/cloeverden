@@ -1138,6 +1138,10 @@ func _interface_rows() -> Array:
 			func(i: int) -> void: s.set_value("minimap_size", i)],
 	])
 	# What the maps show (MapLayers, the same switches as the whole map's window «Показывать на карте»).
+	# The words over the crosses and the sacks of deaths (SignLabels.show_deaths).
+	rows.append(["[death_words]", ["[hidden]", "[shown]"],
+		func() -> int: return int(s.values.death_words),
+		func(i: int) -> void: s.set_value("death_words", i == 1)])
 	rows.append(_section("map_layers", "[show_on_the_map]"))
 	for k: Array in MapLayers.KINDS:
 		var kind: String = k[0]

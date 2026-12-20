@@ -897,6 +897,19 @@ func _settle(shot: Dictionary) -> void:
 			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
 	for at: Array in shot.get("sacks", []):
 		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)
+	# A stranger's death's sack (shot key `death_sack`: [east, south] cells, name, cause), telling who died
+	# there while it lies (SignLabels.near_sack, 2о item 6).
+	if shot.has("death_sack"):
+		var ds: Array = shot.death_sack
+		var lie: Vector3 = main.player.position + Vector3(ds[0], 0.0, ds[1]) * main.CELL
+		lie.y = maxf(0.0, main.world.ground_height(lie.x / main.CELL, lie.z / main.CELL)) * main.CELL
+		var died := {"name": ds[2], "cause": ds[3], "day": 2, "days": 1.6,
+			"life": {"walked": 960.0, "trees": 4.0, "crafted": 7.0}}
+		main.host.player.world.add_drop(Items.SACK, lie, 0.4, [["resources:branch", 5]],
+			main.session.clock.now() + 2.0, died)
+		main.session.actions.drops_changed.emit(WorldData.chunk_key(floori(lie.x / main.CELL), floori(lie.z / main.CELL)))
+		for i in 10:
+			await process_frame
 	# The player's own things off where they stand (shot key `mine`: [item, [east, south] cells]…), set down by
 	# them (`by`) as from their bag, and their own land round a boundary post (`mine_land`: [east, south] cells):
 	# far beyond the minimap they show at its edge with a compass in the bag (Minimap.draw_homes).

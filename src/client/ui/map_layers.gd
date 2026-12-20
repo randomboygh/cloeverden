@@ -12,7 +12,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 ## things: the marks of things placed and, with a compass, the home's at the edge; signs: the signs' lines;
 ## sacks: the player's and the teammates' sacks; boats: rafts and boats left on the water; markers: the
 ## player's markers and those the team shows; places: the places discovered; trail: the way walked;
-## treasure: the crosses of the pieces of a map; mates: the teammates and their calls «Сюда»; bells: the bells
+## treasure: the crosses of the pieces of a map; graves: the crosses where players died (Placed.is_grave); mates: the teammates and their calls «Сюда»; bells: the bells
 ## rung; land: the land claimed and its banners.
 const KINDS := [
 	["things", "chest", "[map_shows_things]"],
@@ -23,6 +23,7 @@ const KINDS := [
 	["places", "map_place", "[map_shows_places]"],
 	["trail", "map_trail", "[map_shows_trail]"],
 	["treasure", "map_cross", "[map_shows_treasure]"],
+	["graves", "map_grave", "[map_shows_graves]"],
 	["mates", "person", "[map_shows_mates]"],
 	["bells", "map_bell", "[map_shows_bells]"],
 	["land", "land", "[map_shows_land]"],

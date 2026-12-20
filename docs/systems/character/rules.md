@@ -58,7 +58,12 @@ standing keeps its look; in the sack's cell or the nearest
   the cross within `Placed.SIGN_READ` cells `sign_labels.gd` writes `DeathScreen.grave_text`: «Here lies
   «name»», the day and how long they lived, the cause, the distance walked and the two biggest life counters
   — in the player's language; a cross no death is known of (day 0: an old sack's, a world plan's) says only
-  «Here lies a traveller». A cross is not written on; one removed in build mode (`take_up`) vanishes,
+  «Here lies a traveller». While the sack still lies, it tells the same (2о item 6): `SignLabels.near_sack` finds
+  the nearest death's sack (one with the sixth, `grave_of`) within `SignLabels.SACK_READ` (8 cells: the feet take a
+  sack within `ActionsGather.PICKUP`, farther than `SIGN_READ`) in the client's `WorldData.drops`
+  each look, and one panel shows `grave_text` over it (the nearest of the signs, crosses and that sack only). The
+  setting «Who died here» (`death_words`, tab «Interface», on by default) hides the words over crosses and sacks;
+  on the maps the crosses are their own kind «Graves» (`Minimap.kind_of_mark`). A cross is not written on; one removed in build mode (`take_up`) vanishes,
   nothing goes into the bag. A death with an empty bag leaves no sack: the cross stands at once (`die`), beside
   the body. Fall damage (`_fall` in `update`): the height is counted from the level where the feet last stood
   (`Body.standing` — by the world, at the place the client sent, not by its word; a jump adds nothing), more

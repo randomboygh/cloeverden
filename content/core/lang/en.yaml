@@ -4562,6 +4562,8 @@
 "[map_shows_places]": "Discoveries"
 "[map_shows_trail]": "The way walked"
 "[map_shows_treasure]": "Treasure"
+"[map_shows_graves]": "Graves"
+"[death_words]": "Who died here"
 "[map_shows_mates]": "Teammates"
 "[map_shows_bells]": "Bells"
 "[map_shows_land]": "Land"

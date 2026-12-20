@@ -2589,6 +2589,8 @@ const SHOTS := {
 	"death-bed": {"time": 0.42, "season": 1, "touch": true, "death": true, "fires": true, "own_bed": true},
 	# Back after that death beside the sack, glowing where the character fell.
 	"sack": {"time": 0.42, "season": 1, "death": true, "revive": true},
+	# A stranger's death's sack tells who died there and of what, as the cross will (2о item 6).
+	"sack-words": {"time": 0.42, "season": 1, "touch": true, "death_sack": [5.0, -2.0, "Тихон", "animal:wolf"]},
 	"sack-night": {"time": 0.95, "season": 1, "death": true, "revive": true},
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
@@ -2902,6 +2904,9 @@ const SHOTS := {
 	"ui-map-marks": {"time": 0.45, "season": 1, "touch": true, "craft": true, "closed": true, "map": true, "map_zoom": 8},
 	# The sacks of two deaths: one near, marked on the map and the minimap, and one far
 	# beyond the minimap's edge, kept at its edge.
+	# The crosses where players died on the map, as their own kind «Могилы» (2о item 6).
+	"ui-map-graves": {"time": 0.45, "season": 1, "touch": true, "signs": "grave", "map": true, "map_zoom": 8,
+		"put": [["core:grave_stone_cross", [-6.0, -8.0]], ["core:grave_headstone", [7.0, 4.0]]]},
 	"ui-map-sack": {"time": 0.45, "season": 1, "touch": true, "sacks": [[6.0, -3.0], [-120.0, 40.0]], "map": true, "map_zoom": 8},
 	# A compass in the bag (shot key `carry`): the player's own bed, campfire, chest, workbench and land far off
 	# kept at the minimap's edge, the north at its top; without it they are not shown.

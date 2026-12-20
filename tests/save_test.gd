@@ -534,6 +534,31 @@ func _nearest_label(main: Node) -> void:
 	labels._on_removed(far)
 
 
+## A death's sack near tells who died there (SignLabels, 2о item 6), unless the setting
+## «Кто здесь погиб» is off; a sack of no death (no sixth) tells nothing.
+func _sack_label(main: Node) -> void:
+	var labels = main.sign_labels
+	var at: Vector3 = main.player.position + Vector3(1.0, 0.0, 0.0) * WorldData.CELL
+	var key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
+	var had: Array = main.world.drops.get(key, [])
+	var grave := {"name": "Tikhon", "cause": "cold", "day": 3, "days": 2.0, "life": {}}
+	main.world.drops[key] = had + [[Items.SACK, at, 0.0, [["core:stick", 1]], 99.0, grave]]
+	var was: bool = main.settings.value("death_words", true)
+	main.settings.values.death_words = true
+	labels._look()
+	_check(labels._sack_panel != null and labels._sack_panel.visible
+		and (labels._sack_panel.get_child(0) as Label).text.contains("Tikhon"), "a death's sack near tells who died there")
+	main.settings.values.death_words = false
+	labels._look()
+	_check(not labels._sack_panel.visible, "with «Кто здесь погиб» off a sack tells nothing")
+	main.settings.values.death_words = was
+	main.world.drops[key] = had + [[Items.SACK, at, 0.0, [["core:stick", 1]]]]
+	labels._look()
+	_check(not labels._sack_panel.visible, "a sack of no death tells nothing")
+	main.world.drops[key] = had
+	labels._look()
+
+
 ## A sign's window on a touch screen: its buttons act as the finger lifts, and the field keeps
 ## the keys while a button is held; a finger lifted off the field lets it go; the world under
 ## the window is not touched; closing it lets the keys go.
@@ -2133,6 +2158,7 @@ func _run_clear_data() -> void:
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)
+	_sack_label(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)

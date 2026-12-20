@@ -974,11 +974,14 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 		draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
 
 
-## The kind of MapLayers.KINDS mark `m` of `marks` is: a sack, a raft or a boat on the water, or a thing placed.
+## The kind of MapLayers.KINDS mark `m` of `marks` is: a sack, a raft or a boat on the water, a cross
+## where a player died (an item with `grave`) or another thing placed.
 static func kind_of_mark(m: Array) -> String:
 	if m[1] == Items.SACK:
 		return "sacks"
-	return "boats" if m.size() > 2 else "things"
+	if m.size() > 2:
+		return "boats"
+	return "graves" if Items.get_item(m[1]).get("grave", false) else "things"
 
 
 ## Draws the markers over a map drawn as draw_ground does: dots kept at the edge (a marker
