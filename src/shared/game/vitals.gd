@@ -26,6 +26,10 @@ const HUNGRY := 25.0
 const STARVE_PER_DAY := 100.0
 const WELL_FED := 50.0
 const HEAL_PER_DAY := 50.0
+## Sitting by a burning fire (`fireside`, Character._warm) the body heals at HEAL_PER_DAY
+## with any satiety and water above nothing, and its warmth and drying go FIRESIDE_PACE
+## times as fast (backlog 2н item 3).
+const FIRESIDE_PACE := 2.0
 ## Water lost per game day (THIRST_HOT times that while hot), and what is left when
 ## thirst starts to show: as hunger, a lower stamina cap and no healing; with none left
 ## health goes down DRY_PER_DAY a game day.
@@ -166,6 +170,8 @@ var asleep := false
 var sleep_rate := 1.0
 ## Awake and still, stamina comes back at `rest_rate` (Character sets it: a seat).
 var rest_rate := 1.0
+## Whether the body sits by a burning fire now (Character._warm sets it): see FIRESIDE_PACE.
+var fireside := false
 ## Whether satiety falls with time; a playtest switch turns it off.
 var hunger := true
 ## Whether water falls with time; a playtest switch turns it off.
@@ -206,7 +212,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		_hurt(STARVE_PER_DAY * days, "hunger")
 	if water <= 0.0:
 		_hurt(DRY_PER_DAY * days, "thirst")
-	elif satiety > WELL_FED and water >= THIRSTY and warmth >= COLD:
+	elif (satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or (fireside and satiety > 0.0):
 		health = minf(most, health + HEAL_PER_DAY * days * (2.0 if asleep else 1.0))
 	if visions > 0.0:
 		visions = maxf(0.0, visions - delta)
@@ -262,7 +268,8 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 ## Runs the body's warmth and wetness for `days` of game time: it goes towards what air
 ## that feels `feel` degrees calls for (Warmth.feel), is wet by `rain` and `snow` falling
 ## on it (strengths 0..1) or fully when swimming, and dries, faster under a roof or by a
-## fire giving `fire` degrees. A body freezing loses health.
+## fire giving `fire` degrees, both FIRESIDE_PACE times as fast sitting by it (`fireside`).
+## A body freezing loses health.
 func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false, roofed := false, fire := 0.0) -> void:
 	var want := COMFORT
 	# A warming tea: the cold is felt less, the heat not more.
@@ -276,14 +283,15 @@ func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false,
 	if not cold:
 		want = COMFORT
 		warmth = COMFORT
-	warmth += (want - warmth) * minf(1.0, WARM_PACE * days)
+	var pace := FIRESIDE_PACE if fireside and fire > 0.0 else 1.0
+	warmth += (want - warmth) * minf(1.0, WARM_PACE * pace * days)
 	if swimming:
 		wet = 1.0
 	elif rain > 0.0 or snow > 0.0:
 		wet = minf(1.0, wet + RAIN_WETS * (rain + SNOW_WETS * snow) * days)
 	else:
 		var dry := DRY_FIRE * clampf(fire / 15.0, 0.0, 1.0) + (DRY_ROOF if roofed else DRY)
-		wet = maxf(0.0, wet - dry * days)
+		wet = maxf(0.0, wet - dry * pace * days)
 	if warmth < FREEZING:
 		_hurt(FREEZE_PER_DAY * days, "cold")
 
