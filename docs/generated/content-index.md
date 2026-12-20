@@ -235,7 +235,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:door_2x2` | Door 2×2 | Construction | A double plank door, two cells wide and two high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_2x3` | Door 2×3 | Construction | A tall double door, two cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_3x3` | Gate 3×3 | Construction | Big double plank gates for an opening in a wall, three cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 13 | ok |
+| `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it by itself: no need to stand by, come back for it later. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 13 | ok |
 | `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 11 | ok |
 | `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 5 | ok |
 | `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 9 | ok |
@@ -247,7 +247,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:tooth` | Tooth | Materials | A big beast's tooth. Bored and strung, it makes a necklace. | `animals/game` | 1. Primitive tools | 0 / 2 | ok |
 | `animals:salted_meat` | Salted meat | Food | Raw meat rubbed with salt. It keeps for two months instead of two days: a store for winter and the long road. | `animals/salting` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:salted_fish` | Salted fish | Food | Fish rubbed with salt. It keeps for forty days instead of a day and a half. | `animals/salting` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:smokehouse` | Smokehouse | Stations | A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked. | `animals/smoking` | 1. Primitive tools | 0 / 3 | ok |
+| `animals:smokehouse` | Smokehouse | Stations | A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked by themselves: no need to stand by, come back for them later. | `animals/smoking` | 1. Primitive tools | 0 / 3 | ok |
 | `animals:smoked_meat` | Smoked meat | Food | Meat smoked in a smokehouse. It never spoils and feeds better than jerky. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:smoked_fish` | Smoked fish | Food | Fish smoked in a smokehouse. It never spoils: a store for winter. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
@@ -267,7 +267,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 3 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food | Crisp dark sheets dried on the rack. They keep long and fill more than fresh. | `resources/flotsam` | 2. Wood, bone and leather | 0 / 1 | ok |
-| `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost. | `plants/compost` | 1. Primitive tools | 0 / 5 | ok |
+| `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost by themselves: come back for it later. | `plants/compost` | 1. Primitive tools | 0 / 5 | ok |
 | `plants:compost` | Compost | Materials | Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped. | `plants/compost` | 1. Primitive tools | 0 / 4 | ok |
 | `plants:weeds` | Weeds | Materials | Weeds pulled from a bed, roots and all. They rot down into compost in the compost bin or can be twisted into fibre. | `plants/weeds` | 0. Survival without tools | 1 / 4 | ok |
 | `tools:grass_mat` | Grass bedding | Furniture | An armful of dry grass tied with cord. Sleeping on it is better than on bare ground. | `tools/bedding` | 1. Primitive tools | 0 / 1 | ok |
@@ -428,7 +428,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:oil_lamp` | Oil lamp | Light | A fired clay lamp with fat burning on a wick. Shines brighter and longer than a candle. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:oil_lamp_empty` | Empty oil lamp | Light | An oil lamp with its fat burned out. Refill it with fat and it shines again. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:raw_oil_lamp` | Raw oil lamp | Materials | A clay lamp shaped on the potter's wheel. Fire it in the kiln. | `tools/oil_lamp` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 2 / 2 | ok |
+| `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 2 / 3 | ok |
 | `tools:wooden_pickaxe` | Wooden pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:copper_pickaxe` | Copper pickaxe | Tools |  | `tools/pickaxe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_pickaxe` | Bronze pickaxe | Tools |  | `tools/pickaxe` | 4. Bronze | 1 / 1 | ok |
@@ -1382,7 +1382,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 41)
+## Knowledge book articles (`guide`, 42)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1428,6 +1428,8 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 | `core:crew` | Working together |  | When another player fells a tree, digs, builds by the blueprint or works at a station near you, the action button turns lilac with the same word: press it to help. Two work 2.2 times faster, three 3.3 times, five 5.5 times: together each works faster than alone.
 Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your own stamina and your tool wears; you learn the skill of the work, and what it gives goes as usual. Press it again to stop. | `core` | 1 / 0 | ok |
 | `core:cellar` | Cellar |  | Food keeps longer in a chest under a roof, and longer still in the cold of the ground: dig a pit, set a chest at its bottom and close it with a hatch. The deeper, the colder, up to five times longer at six cells down. A cave keeps food too; in winter everything keeps longer. | `core` | 1 / 0 | ok |
+| `core:tools` | Tools |  | A tap on what the tool in your hand cannot work, a tree with a pickaxe, stone with a shovel, ore too hard for the pickaxe, takes the best tool for it from the bag; so does the action button when the hand has nothing to do in front. A tool that breaks is replaced by the best of its kind from the bag.
+Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → Take the right tool». | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
 | `materials:ore_flowers` | Flowers over ore |  | Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold. | `materials/copper` | 1 / 0 | ok |
 | `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |

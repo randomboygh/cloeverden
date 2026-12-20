@@ -217,15 +217,23 @@ static func group_title(g: String) -> String:
 	return "[group.%s]" % g
 
 
-## Whether item `id` is a station: set down in the world (a `prop`), storing nothing,
-## claiming no land, no bed (`bedding`, slept in), no stairs (`steps`), door, window,
-## fence or ladder.
+## Whether item `id` is a station: set down in the world (a `prop`), storing nothing (but
+## what a station that works by itself makes, `alone`), claiming no land, no bed
+## (`bedding`, slept in), no stairs (`steps`), door, window, fence or ladder.
 static func is_station(id: String) -> bool:
 	var item := get_item(id)
-	return item.get("prop", "none") != "none" and item.get("storage", 0) == 0 and not item.get("claims", false) \
+	return item.get("prop", "none") != "none" and (item.get("storage", 0) == 0 or alone(id) > 0.0) \
+		and not item.get("claims", false) \
 		and item.get("bedding", 1.0) <= 1.0 and not item.get("steps", false) \
 		and not item.get("door", false) and not item.get("window", false) and not item.get("furniture", false) \
 		and not item.get("fence", false) and not item.get("ladder", false)
+
+
+## How many times its recipe's time the work left at station `id` takes in game time
+## (`alone`: a drying rack, a smokehouse, a compost bin work by themselves), 0 for a station
+## that works only while the one making stands by it.
+static func alone(id: String) -> float:
+	return float(get_item(id).get("alone", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0
 
 
 ## Whether item `id` is set down in the build mode (the palette's «Интерьер», decision of
@@ -585,6 +593,8 @@ static func prop_category(item: Dictionary) -> String:
 	for flag: String in ["door", "window", "fence", "hatch", "ladder", "steps", "claims"]:
 		if item.get(flag, false):
 			return "building"
+	if float(item.get("alone", 0.0)) > 0.0:
+		return "stations"
 	if item.get("storage", 0) > 0 or item.get("bedding", 1.0) > 1.0 or item.get("seat", 1.0) > 1.0 \
 			or item.get("tabletop", 0) > 0:
 		return "furniture"
@@ -604,7 +614,7 @@ static func check() -> PackedStringArray:
 		if place != "" and Mat.index(place) >= 0 and placed_by[Mat.index(place)] != id:
 			out.append("items: `%s` and `%s` both place `%s`" % [placed_by[Mat.index(place)], id, place])
 		if item.prop == "none":
-			for flag: String in ["storage", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame", "smoke"]:
+			for flag: String in ["storage", "alone", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame", "smoke"]:
 				if item[flag] != Content.schema("items")[flag].default:
 					out.append("items: `%s`.%s: only a thing set down in the world (a `prop`) has it" % [id, flag])
 		for s: String in item.serves:
@@ -614,6 +624,8 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
 		if item.warmth > 0.0 and not item.wear_on in ["head", "body", "legs", "feet"]:
 			out.append("items: `%s`.warmth: only clothes (`wear_on` head, body, legs, feet) warm" % id)
+		if item.alone > 0.0 and item.storage <= 0:
+			out.append("items: `%s`.alone: a station that works by itself keeps what it makes in its `storage`" % id)
 		if item.hot_fuel and not item.fire:
 			out.append("items: `%s`.hot_fuel: only a fire (`fire`) burns fuel" % id)
 		if item.hot and not item.fuel:

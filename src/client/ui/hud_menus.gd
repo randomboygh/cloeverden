@@ -58,7 +58,9 @@ func open_prop(e: Dictionary) -> void:
 		return
 	if not bag.visible:
 		toggle_bag()
-	if e.items != null:
+	# A station that works by itself (Items.alone) opens its slots while anything is in them
+	# (what is being made and what is ready), else its recipes.
+	if e.items != null and (Items.alone(e.item) <= 0.0 or not e.items.is_empty()):
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)

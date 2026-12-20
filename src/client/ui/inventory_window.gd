@@ -1298,7 +1298,8 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		cell.strip_of(bag, i)
-		cell.inactive = unarmed
+		# Work not yet ready in a station that works by itself (Inventory.works) shows faint too.
+		cell.inactive = unarmed or bag.works.has(i)
 		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3
 		cell.star = Inventory.is_trophy(s)

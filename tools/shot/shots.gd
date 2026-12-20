@@ -1673,6 +1673,9 @@ const SHOTS := {
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},
 	"hands-two": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
 		"settings": {"second_hand": true}},
+	# «Управление под левую руку»: the stick on the right, the jump and the action on the left.
+	"left-handed": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"left_handed": true}},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
@@ -2280,6 +2283,7 @@ const SHOTS := {
 		"drops": ["animals:raw_meat", "animals:salted_meat", "animals:jerky", "animals:roasted_meat", "resources:salt",
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
+	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
 	"craft-dry": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather"},
 	# Stew (backlog 2b.2): the four bowls lying among what they are boiled of, a bowl in the
 	# hand; the bag with a bowl chosen (its card: food, water, warmth); the recipe of meat stew.

@@ -6,7 +6,7 @@
 
 # content/tools/drying_rack/data/items.yaml
 "[tools.items.drying_rack]": "Drying rack"
-"[tools.items.drying_rack.about]": "A frame of branches. Hides are tanned and meat is dried on it."
+"[tools.items.drying_rack.about]": "A frame of branches. Hides are tanned and meat is dried on it by itself: no need to stand by, come back for it later."
 
 # content/tools/drying_rack/data/recipes.yaml
 "[tools.recipes.drying_rack]": "Drying rack"

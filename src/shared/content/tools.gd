@@ -83,6 +83,27 @@ static func held_of(inv, kind: String) -> String:
 	return ""
 
 
+## The best tool of class `kind` in bag `inv` (the strongest, then of the best quality,
+## then the first), "" for none; `skip` is left out (the other hand holds it).
+static func best_of(inv, kind: String, skip := "") -> String:
+	var best := ""
+	var best_power := -1
+	var best_q := -1
+	for s in inv.slots:
+		if s == null or s[0] == skip or s[0] == best:
+			continue
+		var item := Items.get_item(s[0])
+		if item.get("tool", "none") != kind:
+			continue
+		var power: int = int(item.get("power", 0))
+		var q: int = inv.tool_quality(s[0])
+		if power > best_power or power == best_power and q > best_q:
+			best = s[0]
+			best_power = power
+			best_q = q
+	return best
+
+
 ## What item `id` in a hand is used for: "tool" (dig, chop, mow with it), "place" (a
 ## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground), "eat"
 ## (food), "heal" (a bandage), "play" (a musical instrument, Music), else "hand" (the hand

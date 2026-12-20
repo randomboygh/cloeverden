@@ -6,6 +6,17 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   left button pressed on the world and moved past `SLOP` turns the view (`CameraRig.look_by`, `SPEED` radians a
   short side of the screen); let go before moving, it is a tap where it was pressed; held still `HOLD` (0.35 s),
   a held tap. `Controls.unhandled_input` gives it the events first; `Controls._ray` takes the camera's rays.
+- `src/client/input/auto_tool.gd` — the right tool from the bag by itself (backlog 2л.1, decision 222; setting
+  «Сам брать инструмент», `auto_tool`, on by default): `Controls.dig_at` asks `for_cell` before `DIG` — a cell the
+  hand's tool cannot work (`PointerWords.cell_word` red: a tree with a pickaxe, stone with a shovel, ore too hard for
+  the pickaxe), or soft ground dug slowly by bare hands, takes the best tool of the class that digs it
+  (`Tools.best_of`: the strongest, then the best quality) if that one can; `act_in_front` asks `for_front` — a solid
+  cell faced (feet, then head) the tool in hand cannot work, or (any hand) nothing for it in front
+  (`front_kind` ""), tries a pickaxe, a shovel, an axe; `_check_hands` asks `for_gone` — a tool gone from the bag
+  (broke) is followed by the best of its class. Only bare hands (and what works as them, no weapon), an axe, a
+  pickaxe and a shovel are swapped (`swappable`); a light in the hand in use stays, the tool goes into the other
+  hand. The hands go to the server at once (`Mirror.send_input`) before the request; nothing new in the protocol.
+  Test: `save_test.gd` (`_auto_tool`).
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.

@@ -982,6 +982,10 @@ func _game_rows() -> Array:
 		["[over_the_load]", ["[dont_take]", "[take]"],
 			func() -> int: return int(s.values.pickup_heavy),
 			func(i: int) -> void: s.set_value("pickup_heavy", i == 1)],
+		# The right tool from the bag into the hand by itself (AutoTool).
+		["[take_the_right_tool]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.auto_tool),
+			func(i: int) -> void: s.set_value("auto_tool", i == 1)],
 		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
 		_section("shield", "[survival]"),
 		["[eat_and_drink_by_itself]", ["[off]", "[on]"],
@@ -1061,6 +1065,9 @@ func _interface_rows() -> Array:
 		rows.append(["[controls_size]", SIZES,
 			func() -> int: return s.values.control_size,
 			func(i: int) -> void: s.set_value("control_size", i)])
+		rows.append(["[controls_hand]", ["[right_handed]", "[left_handed]"],
+			func() -> int: return int(s.values.left_handed),
+			func(i: int) -> void: s.set_value("left_handed", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

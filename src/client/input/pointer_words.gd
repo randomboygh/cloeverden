@@ -134,8 +134,13 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[mow_n2]" if t.tool == "scythe" else ("[cut_grass]" if t.tool == "sword" else "[pull_grass]"), true]
 	if Tools.can_dig(t, m):
 		var slow: bool = t.tool == "hand" and Mat.RECORDS[m].dig == "shovel"
-		return [Lang.f("[dig_n2]", [("[slowly_by_hand]" if slow else "")]), true]
+		return [slow_dig_word() if slow else Lang.f("[dig_n2]", [""]), true]
 	return [_why_not(t, m), false]
+
+
+## The word of bare hands digging soft ground, slowly (AutoTool takes a shovel for them).
+static func slow_dig_word() -> String:
+	return Lang.f("[dig_n2]", ["[slowly_by_hand]"])
 
 
 ## Why tool `t` digs no cell of material `m`, in a few words (Tools.why_not names the material and every tool: too
