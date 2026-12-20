@@ -9,6 +9,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 ## Things lying this close to the one taken (world units) come along with it.
 const PILE := 0.8
 ## Things lying this close to the feet (world units) are taken by themselves.
@@ -298,8 +299,8 @@ func useful(who, target: Dictionary) -> bool:
 ## as far as the bag's weight limit goes unless `past_limit` (a setting), so digging with the button held does not overload the body
 ## (which then cannot jump out of the pit it dug); the sack of a death is taken whole. The dead take nothing: their sack
 ## lies at their feet. A beast's body (a carcass naming it, ActionsFight._wound) lies till a hand takes it (pick_up).
-## Things whose id is in `skip` («Не подбирать», marked in the bag; backlog 2л.2) are left in every mode: a tap still
-## takes them (pick_up).
+## Things whose id is in `skip` («Не подбирать», marked in the bag; backlog 2л.2) and written notes (Notes) are
+## left in every mode: a tap still takes them (pick_up).
 func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []) -> void:
 	if who.is_dead():
 		return
@@ -328,7 +329,8 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 						continue
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
-					if who.inventory.room_for(id) == 0 or not _wanted(who.inventory, id, mode) or skip.has(id):
+					# A written note is left for whoever comes (backlog 2о item 4): taken only by a tap.
+					if who.inventory.room_for(id) == 0 or not _wanted(who.inventory, id, mode) or skip.has(id) or Notes.is_note(id):
 						continue
 					most = -1 if past_limit else _light_enough(who.inventory, id)
 					if most == 0:
@@ -445,7 +447,8 @@ func pick_up(who, key: Vector2i, i: int) -> bool:
 		return false
 	var near: Array[int] = []
 	for j in list.size():
-		if j == i or list[j][1].distance_to(at) <= PILE:
+		# A note lying by the thing tapped stays: it is taken only by a tap of its own.
+		if j == i or list[j][1].distance_to(at) <= PILE and not Notes.is_note(str(list[j][0])):
 			near.append(j)
 	# The last index first, so the others stay right while things go.
 	near.reverse()

@@ -175,6 +175,9 @@ const BOOK_GUEST := "book_guest"
 const BOOK_SIGN := "book_sign"
 const BOOK_COPY := "book_copy"
 const BOOK_COPY_SHELF := "book_copy_shelf"
+## Notes of one's own (backlog 2о item 4): writes the words of the note in a slot of the bag: [slot, words]
+## (Notes.write: a blank one, or one the player wrote).
+const NOTE_WRITE := "note_write"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]

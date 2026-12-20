@@ -15,6 +15,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -538,6 +539,11 @@ static func book_room(item: String) -> int:
 	return Items.get_item(item).get("book_spots", []).size() / 4
 
 
+## True for a player's note hung on a wall or a trunk (an item with `note`, Notes): read at a tap by anyone.
+static func is_note(e: Dictionary) -> bool:
+	return not is_light(e) and Notes.is_note(e.get("item", ""))
+
+
 ## True for a sign (an item with `sign_lines`): its text is written at a tap (write).
 static func is_sign(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("sign_lines", 0) > 0
@@ -553,6 +559,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Notes.is_note(item):
+		# A note's text is its writer and words (Notes.clean_text).
+		return Notes.clean_text(item, text)
 	if Items.get_item(item).get("trophy_board", false):
 		# A trophy board's text is its fish: "<fish id>|<grams>|<angler>" (trophy_of), "" empty.
 		var cut := text.find("|")

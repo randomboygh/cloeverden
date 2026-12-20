@@ -221,6 +221,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   makes a written book of the same text (cover, author, parts, page) from the first blank book in the bag, which is
   used up; nothing else is paid (`Books.copy`, requests `book_copy` [slot] and `book_copy_shelf` [cell, place], paced;
   on a shelf anyone near may, it stays there; `Placed.copy_book`).
+- Notes of one's own (backlog 2о item 4, `src/shared/game/notes.gd`, `src/client/ui/own_note_window.gd`): a blank note
+  (`note_to`, two by hand of a paper and a charcoal) is written in its window (request `note_write` [slot, words],
+  paced): up to `note_letters` letters in `note_lines` lines, signed with the writer's number and name by itself; it
+  becomes the `note` item, its text `by␞author␞words` (`Notes.make`). Only its writer changes it; anyone reads it (in
+  the bag «Читать», the narrow button beside it hangs it). Dropped, it keeps its text, glints (`glint`) and is never
+  picked up by the feet or with a thing tapped beside it (`ActionsGather.pick_up_near`, `pick_up`): a tap opens it,
+  «Взять» on the right takes it (`gather` of the drop). Hung (`wall`, also on a tree trunk: a solid cell behind) it
+  keeps its text (`Placed.sign_text` → `Notes.clean_text`), is read at a tap (`Placed.is_note`) and taken down by
+  «Снять» by whoever may build there and by its writer even on another's land (`Placed.take_up`). It lies rolled up
+  (`model`) and hangs flat (`placed_model`: `VoxelProps.prop` and the boxes read that model). Shots `notes-*`.
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,

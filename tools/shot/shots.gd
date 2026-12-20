@@ -1178,6 +1178,25 @@ const SHOTS := {
 	# A sheet of notes out of a bottle read in the bag (TuneWindow), and once its tune is saved.
 	"bottle-tune": {"time": 0.42, "season": 1, "bag": true, "tune": 3, "read": true},
 	"bottle-tune-kept": {"time": 0.42, "season": 1, "bag": true, "tune": 5, "tune_kept": true, "read": true},
+	# Notes of one's own (backlog 2о item 4): notes hung on a cabin's wall by its door and one lying before it (it
+	# glints), grass hidden; one on a tree trunk in a wood; the bag with notes; the note's window writing, read, lying
+	# on the ground («Взять») and hung («Снять» for whoever may build there).
+	"notes-cabin": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4},
+		"hide": ["chunks: grass"], "hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю"]], ["tools:note", -2, -3, [5, "Лёва", "Тут"]]],
+		"lay": [["tools:note", [3, 1]]]},
+	"notes-tree": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hud": false, "settings": {"pixel_scale": 4},
+		"hide": ["chunks: grass"], "note_on_tree": [7, "Мира", "Медведь у реки"]},
+	"notes-bag": {"time": 0.42, "season": 1, "bag": true, "fill": [["tools:note", 1, "7\u001eМира\u001eВода за холмом, чистая."],
+		["tools:blank_note", 6], ["materials:paper", 3], ["materials:charcoal", 2]], "slot": 0},
+	"notes-write": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "write",
+		"body": "Ушла к морю на три дня.\nСундук у костра открыт, берите что нужно.\nДрова сухие под навесом."}},
+	"notes-read": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "read", "author": "Мира",
+		"body": "Медведь у реки на востоке, обходите по холму.\nЧерника за старой елью уже поспела."}},
+	"notes-ground": {"time": 0.42, "season": 1, "find": "meadow", "note_window": {"mode": "ground", "author": "Лёва",
+		"body": "Кто найдёт: я ушёл на север искать железо. Вернусь к осени."}},
+	"notes-hung": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true,
+		"hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю на три дня. Сундук у костра открыт."]]],
+		"note_window": {"mode": "hung"}},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},

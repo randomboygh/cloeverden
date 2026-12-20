@@ -276,6 +276,9 @@ const SCHEMAS := {
 		"sign_lines": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"sign_width": {"type": "int", "min": 1, "max": 32, "default": 20},
 		"wall": {"type": "bool", "default": false},
+		# The model it has set down (`models/<placed_model>.png`, its boxes too), when not its `model`: a note
+		# lies rolled up as a drop and in the hand but hangs flat on a wall.
+		"placed_model": {"type": "string", "default": ""},
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
@@ -308,6 +311,13 @@ const SCHEMAS := {
 		"book": {"type": "bool", "default": false},
 		"cover": {"type": "list", "of": "color", "default": []},
 		"book_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
+		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
+		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
+		"note_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"note": {"type": "bool", "default": false},
+		"note_letters": {"type": "int", "min": 20, "max": 600, "default": 300},
+		"note_lines": {"type": "int", "min": 1, "max": 24, "default": 12},
 		# The books every bookcase shows beside the players' (user 2026-12-17), on the written book's item: read
 		# only, never taken: a title and a text (keys), the cover's dye (an item id, "" its own colours) and its
 		# cover's picture (Picture text, tools/art/books/sample_books.py).

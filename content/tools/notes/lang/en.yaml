@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/notes/bundle.yaml
+"[tools.notes.bundle]": "Notes"
+
+# content/tools/notes/data/items.yaml
+"[tools.items.blank_note]": "Blank note"
+"[tools.items.blank_note.about]": "Write a few lines on it and sign it, then leave it for someone: drop it, hang it on a wall or a tree, or put it in a chest."
+"[tools.items.note]": "Note"
+"[tools.items.note.about]": "A note written by hand and signed. Anyone can read it; only its writer can change it. Lying on the ground it is taken only by a tap."
+
+# content/tools/notes/data/recipes.yaml
+"[tools.recipes.blank_note]": "Blank notes"
