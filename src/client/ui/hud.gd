@@ -17,6 +17,7 @@ extends "res://src/client/ui/hud_menus.gd"
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
+const StickZone := preload("res://src/client/input/stick_zone.gd")
 const TouchButton := preload("res://src/client/input/touch_button.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const HotbarSnow := preload("res://src/client/ui/hotbar_snow.gd")
@@ -310,6 +311,12 @@ func _build_hotbar() -> void:
 func _build_touch() -> void:
 	stick = TouchStick.new()
 	add_child(stick)
+	# The floating stick's part of the screen, under every other control but the sleep
+	# screen (a tap on the controls does not wake the sleeper).
+	stick_zone = StickZone.new(stick)
+	stick_zone.visible = false
+	add_child(stick_zone)
+	move_child(stick_zone, sleep.get_index() + 1)
 	action_button = TouchButton.new()
 	action_button.custom_minimum_size = Vector2(88, 88)
 	# Always the same size: words wrap onto more lines inside it (clipped past its edge,

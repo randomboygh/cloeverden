@@ -174,6 +174,7 @@ func apply() -> void:
 		hud.show_stats_button(values.stats_button)
 		hud.show_second_hand(values.second_hand)
 		hud.set_left_handed(values.left_handed)
+		hud.set_floating_stick(values.floating_stick)
 
 
 ## The computer's window as `window_mode` says: done by the next part,

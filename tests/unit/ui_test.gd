@@ -39,6 +39,8 @@ const Keys := preload("res://src/client/input/keys.gd")
 const Benchmark := preload("res://src/client/ui/benchmark.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
+const TouchStick := preload("res://src/client/input/touch_stick.gd")
+const StickZone := preload("res://src/client/input/stick_zone.gd")
 
 
 func run() -> void:
@@ -58,6 +60,7 @@ func run() -> void:
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
+	_test_floating_stick()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -2078,3 +2081,56 @@ func _test_atlas_reload() -> void:
 	_check(icon != null and ItemIcons.of_item(id) == icon and Vector2i(UiAtlas._x, UiAtlas._y) == end and tall > 0,
 		"and an item's icon read anew after a reload takes no more room")
 
+
+
+## The floating stick (StickZone): a finger in its part of the screen brings the stick under
+## itself, whole on the screen, moves it from there and sends it home when let go.
+func _test_floating_stick() -> void:
+	var hud := Control.new()
+	hud.size = Vector2(400, 300)
+	var stick := TouchStick.new()
+	stick.size = Vector2(TouchStick.RADIUS * 2.0, TouchStick.RADIUS * 2.0)
+	hud.add_child(stick)
+	var zone := StickZone.new(stick)
+	hud.add_child(zone)
+	zone.position = Vector2(0, 150)
+	zone.size = Vector2(200, 150)
+	zone.home = Vector2(8, 180)
+	stick.position = zone.home
+	stick.floating = true
+	_check(stick.mouse_filter == Control.MOUSE_FILTER_IGNORE, "a floating stick takes no touches of its own")
+	var down := InputEventScreenTouch.new()
+	down.index = 1
+	down.pressed = true
+	down.position = Vector2(100, 40)
+	zone._gui_input(down)
+	_check(stick.held() and stick.position == Vector2(100, 190) - stick.size * 0.5 and stick.value == Vector2.ZERO,
+		"a finger in the zone holds the stick centred under it")
+	down.position = Vector2(150, 140)
+	var other := InputEventScreenTouch.new()
+	other.index = 2
+	other.pressed = true
+	other.position = Vector2(20, 20)
+	var at := stick.position
+	zone._gui_input(other)
+	_check(stick.position == at, "a second finger does not move a held stick")
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = Vector2(100 + TouchStick.RADIUS * 2.0, 40)
+	zone._gui_input(drag)
+	_check(stick.value.is_equal_approx(Vector2.RIGHT), "its finger moving pushes the stick, up to its edge")
+	var up := InputEventScreenTouch.new()
+	up.index = 1
+	zone._gui_input(up)
+	_check(not stick.held() and stick.position == zone.home and stick.value == Vector2.ZERO, "let go, it goes home")
+	down.index = 3
+	down.position = Vector2(190, 145)
+	zone._gui_input(down)
+	_check(stick.position == Vector2(190 - TouchStick.RADIUS, hud.size.y - stick.size.y),
+		"near the screen's edge it stands whole on the screen")
+	_check(stick.value.length() > 0.5, "and points to the finger from there")
+	up.index = 3
+	zone._gui_input(up)
+	stick.floating = false
+	_check(stick.mouse_filter == Control.MOUSE_FILTER_STOP, "in its place it takes its touches again")
+	hud.free()
