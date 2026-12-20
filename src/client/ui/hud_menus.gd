@@ -694,7 +694,7 @@ func covers(screen_pos: Vector2) -> bool:
 	for c: Control in [top_row, level_box, minimap, camera_box, camera_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
-	return quick != null and quick.covers(screen_pos, room)
+	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)
 
 
 ## Whether the mouse pointer is over some control other than the hotbar (a window, a

@@ -265,11 +265,18 @@ func _build_hotbar() -> void:
 	hotbar.add_child(bar_row)
 	_bar_row = bar_row
 	# A tap on a hand makes it the hand in use; on the hand in use it changes what it
-	# holds: the next tool.
+	# holds: the next tool. A hold opens the list of tools.
 	_hand_left = _slot(bar_row, tap_hand.bind(0))
 	_hand_left.tag = "[l]"
 	_hand_right = _slot(bar_row, tap_hand.bind(1))
 	_hand_right.tag = "[r]"
+	# Held, a hand opens the list of tools over it (HandTools).
+	hand_tools = HandTools.new(game)
+	hand_tools.host = self
+	hand_tools.edge = hotbar
+	add_child(hand_tools)
+	hand_tools.attach(_hand_left, 0)
+	hand_tools.attach(_hand_right, 1)
 	var sep := ColorRect.new()
 	sep.color = UiStyle.HIGHLIGHT
 	sep.custom_minimum_size = Vector2(4, 30)

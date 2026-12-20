@@ -18,6 +18,7 @@ const MapView := preload("res://src/client/ui/map_view.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
+const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const SleepScreen := preload("res://src/client/ui/sleep_screen.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
@@ -96,6 +97,8 @@ var pinned: PinnedRecipe
 var sleep: SleepScreen
 ## The quick «поесть, попить, поспать» beside the state, shown when low (QuickNeeds).
 var quick: QuickNeeds
+## The list of tools a held hand of the hotbar opens (HandTools).
+var hand_tools: HandTools
 ## The weight's tab over the hotbar: as tall as the clock under it.
 const METER_HEIGHT := 18
 ## The red frame and the numbers over the player when the body is hurt, healed or fed.

@@ -661,8 +661,11 @@ func _on_crew_changed() -> void:
 	refresh_action()
 
 
-## A tap on hand `hand` of the hotbar.
+## A tap on hand `hand` of the hotbar; with the list of tools open it only closes it.
 func tap_hand(hand: int) -> void:
+	if hand_tools != null and hand_tools.is_open():
+		hand_tools.close()
+		return
 	var c = game.controls
 	if c.active != hand:
 		c.set_active(hand)

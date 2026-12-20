@@ -216,6 +216,19 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			main.hud.quick.open_list(shot.quick_list)
 			await process_frame
 			await process_frame
+		if shot.has("hand_tools"):
+			# The list of tools a held hand of the hotbar opens (HandTools.open): 0 left, 1 right;
+			# `hand_tools_lit` lights its row so many from the bottom (the finger over it).
+			if main.hud.bag.visible:
+				main.hud.toggle_bag()
+				await process_frame
+			main.hud.hand_tools.open(int(shot.hand_tools))
+			await process_frame
+			var rows: Array = main.hud.hand_tools._rows
+			var lit: int = rows.size() - 1 - int(shot.get("hand_tools_lit", -1))
+			if lit < rows.size():
+				main.hud.hand_tools._light(rows[lit][0].get_global_rect().get_center())
+			await process_frame
 		if shot.has("person"):
 			# The tab «Персонаж», slot `person` of the figure tapped ("" for none).
 			main.hud.bag.show_tab("person")
