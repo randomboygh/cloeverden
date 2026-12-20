@@ -28,6 +28,8 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const TeamMarksDraw := preload("res://src/client/ui/team_marks_draw.gd")
+const PlaceMarks := preload("res://src/client/game/place_marks.gd")
+const Places := preload("res://src/shared/game/places.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
@@ -90,6 +92,9 @@ var regions := {}
 var unsaved := {}
 ## The player's markers (set by Hud), or null.
 var markers: Markers
+## What the player knows (Knowledge, set by Hud), or null: the places discovered are drawn
+## (draw_places) but those `markers` hides.
+var knowledge
 ## The way the player walked lately (Trail, set by Hud), or null: a fading line on both maps (draw_trail).
 var trail
 ## The player's team (Team, set by Hud), or null: its other members drawn wherever they
@@ -995,6 +1000,44 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 					canvas.draw_rect(Rect2(c.x - half + 1, c.y + y, 2 * half - 1, 1), color)
 
 
+## The places discovered (PlaceMarks.shown) inside `rect`: as pins with their names under them
+## from zoom `names` when `pins` (the whole map; place `lit` [kind, x, z] outlined in the
+## accent, its name always), else as their pictures (the minimap).
+func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, lit: Array = [],
+		turn := 0.0, names := INF, taken: Array = []) -> void:
+	for pl: Array in PlaceMarks.shown(knowledge, markers):
+		var p := to_screen(Vector2(pl[1], pl[2]), rect, centre, zoom, turn)
+		var picture := Places.landmark(pl[0])
+		var is_lit := pl == lit
+		var color := markers.place_color(pl) if markers != null else -1
+		var tex := PlaceMarks.pin_image(picture, color, is_lit) if pins else PlaceMarks.dot_image(picture, color)
+		var box := Rect2(Vector2(p.x - floorf(tex.get_width() * 0.5), p.y - tex.get_height() + 1), tex.get_size()) \
+				if pins else Rect2(p - (tex.get_size() * 0.5).floor(), tex.get_size())
+		if not rect.encloses(box):
+			continue
+		canvas.draw_texture(tex, box.position)
+		if pins and (zoom >= names or is_lit):
+			_draw_name(canvas, rect, place_name(pl), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK,
+				taken, is_lit)
+
+
+## The name of place `pl` ([kind, x, z]): the one the player gave it, else its own.
+func place_name(pl: Array) -> String:
+	var given: String = markers.place_name(pl) if markers != null else ""
+	return given if given != "" else Lang.t(Places.title(pl[0]))
+
+
+## The place discovered whose pin on the whole map (draw_places with `pins`) is under `at`,
+## [] for none.
+func place_at(at: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
+	var shown := PlaceMarks.shown(knowledge, markers)
+	for i in range(shown.size() - 1, -1, -1):
+		var p := to_screen(Vector2(shown[i][1], shown[i][2]), rect, centre, zoom)
+		if Rect2(p.x - 7, p.y - 16, 15, 17).has_point(at):
+			return shown[i]
+	return []
+
+
 ## Text `text` outlined dark, its baseline's middle at `at`, kept inside `rect` across; left
 ## out where it would cover a text in `taken` (unless `always`), and added to it.
 static func _draw_name(canvas: CanvasItem, rect: Rect2, text: String, at: Vector2, color: Color, taken: Array,
@@ -1143,6 +1186,7 @@ func _draw_top(l: Control) -> void:
 	var t := turn()
 	draw_rose(l, inner, t)
 	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
+	draw_places(l, inner, Vector2(player_cell), 1.0, false, [], t)
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
 	draw_treasure(l, inner, Vector2(player_cell), 1.0, 3, t)
 	draw_team_markers(l, inner, Vector2(player_cell), 1.0, false, t)

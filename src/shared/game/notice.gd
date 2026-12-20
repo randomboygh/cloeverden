@@ -18,6 +18,7 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
+const Places := preload("res://src/shared/game/places.gd")
 
 const CELL := WorldData.CELL
 
@@ -63,6 +64,7 @@ func step(seconds: float, session) -> void:
 		_animals(who, knows, session.wildlife)
 		_plants(who, knows, session.world)
 		_events(who, knows, session.clock)
+		Places.look(who, knows, session.world, session.gen)
 		if not knows.events.has("thin_ice") and session.ice.on_thin(who):
 			knows.note("events", "thin_ice", "seen")
 		if not knows.events.has("path") and _on_path(who, session.world):

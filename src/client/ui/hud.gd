@@ -28,6 +28,7 @@ const Haptics := preload("res://src/client/ui/haptics.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
+const Places := preload("res://src/shared/game/places.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
 const DPAD_SIDE := 22
@@ -264,6 +265,35 @@ func _build_map() -> void:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
 		game.trail.changed.connect(map_view.redraw_trail)
+	if game.workshop != null and game.workshop.get("knowledge") != null:
+		minimap.knowledge = game.workshop.knowledge
+		game.workshop.changed.connect(_on_places)
+
+
+## The places discovered so far that were told (-1 before the server's knowledge came).
+var _places_told := -1
+
+
+## The workshop's copy changed: a place discovered since (Knowledge.places) is told in a
+## toast with a quiet sound and drawn on both maps; those known when the knowledge first came are not told.
+func _on_places() -> void:
+	var knows = game.workshop.knowledge
+	var places: Array = knows.places
+	if not game.workshop.get("knowledge_in"):
+		return
+	if _places_told < 0 or places.size() < _places_told:
+		_places_told = places.size()
+		minimap.redraw()
+		map_view.redraw()
+		return
+	if places.size() == _places_told:
+		return
+	for i in range(_places_told, places.size()):
+		toast(Lang.f("[place_discovered]", [Lang.t(Places.title(places[i][0]))]))
+	game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
+	_places_told = places.size()
+	minimap.redraw()
+	map_view.redraw()
 
 
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of

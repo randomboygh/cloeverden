@@ -11,6 +11,10 @@ extends RefCounted
 const MARKERS_NAMED := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5], [44, 14, 0, "danger", "Медведь"], [-12, 22, 4, "treasure", "Клад"], [60, -50, 2, "mountain", "Вершина"], [-60, 30, 3, "forest"], [20, -60, 5, "star", "Красивый вид"], [-30, 50, 1, "question"]]
 
 const MARKERS_SIX := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5]]
+## Places discovered for the shots of the maps (shot key `found_places`): [dx, dz, kind].
+const PLACES_FOUND := [[-50, -30, "grotto"], [70, 40, "sinkhole"], [-20, 70, "biomes:crystal_cave"], [100, -60, "biomes:oasis"],
+	[-90, 20, "biomes:mushroom_cave"], [40, -80, "biomes:volcanic"], [-110, -70, "biomes:island"], [130, 80, "biomes:lava_cave"], [10, 110, "biomes:flooded_cave"],
+	[-130, 60, "biomes:glacier"], [150, -20, "biomes:salt_flat"], [-60, -100, "biomes:red_rocks"], [80, 100, "grotto", "Грот у ручья", 4]]
 
 const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.0], [-43.5, -16.5], [-46.5, -4.5],
 	[-33.0, 3.0], [-22.5, -6.0], [-19.5, -19.5], [-9.0, -22.5], [-3.0, -12.0], [-7.5, -3.0], [0.0, 0.0]]
@@ -2924,6 +2928,15 @@ const SHOTS := {
 		"markers": MARKERS_SIX, "map_hold": [-20, 24]},
 	"team-here-world": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "here",
 		"hide": ["chunks: grass"]},
+	# Places discovered (backlog 2к item 5): light pins with the places' names among the player's markers, the window
+	# of one open; the pictures on the minimap; the toast of a place just seen.
+	"ui-map-places": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
+	"ui-map-places-far": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 2,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
+	"ui-map-place-tap": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 5,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_tap": [80, 100]},
+	"ui-minimap-places": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-test-marks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "marks",
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]]},
 	# The main menu over the live world (the pause menu's way back to it), over the painted

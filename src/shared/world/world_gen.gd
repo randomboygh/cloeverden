@@ -1210,6 +1210,20 @@ func cave_kind(x: int, z: int, tier: int) -> int:
 	return Biomes.cave(tier, _chance(rx, rz, 41 + tier))
 
 
+## The kind of cave (cave_kind) of the tier of halls whose height holds level `y` at column
+## x, z (a hall reaches HALL_DIP of its half under the tier's middle and HALL_RISE over it,
+## see _halls), Biomes.NONE when neither does: what a player standing there is in.
+func cave_kind_at(x: int, y: int, z: int) -> int:
+	if settings.cave_shape < 1:
+		return Biomes.NONE
+	var mid := sea - HALL_MID + n_mid.get_noise_2d(x, z) * HALL_WANDER
+	for tier in 2:
+		var m := mid - tier * TIER_GAP
+		if y >= m - 3.0 and y <= m + HALL_RISE + 4.0:
+			return cave_kind(x, z, tier)
+	return Biomes.NONE
+
+
 ## The material of cave kind `rec`'s field `field`, -1 for none (or one not loaded).
 static func _cave_mat(rec: Dictionary, field: String) -> int:
 	var id: String = rec.get(field, "")

@@ -2,13 +2,15 @@ extends RefCounted
 ## What a character knows (plan/design/crafting.md, "Открытие рецептов"): the items
 ## that have been in the bag, and so the recipes made of them; the animals and plants
 ## met and how (decision 200: seen, killed, bitten by, fled from, tamed; seen, gathered),
-## as the server notes them (Notice, the actions' `met`). The knowledge book
+## as the server notes them (Notice, the actions' `met`); the special places seen (Places,
+## backlog 2к item 5), which the map shows. The knowledge book
 ## (src/client/ui/knowledge_book.gd) shows it. Saved with the player.
 
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Places := preload("res://src/shared/game/places.gd")
 
 ## The ways an animal is met, in the order the book tells them: seen near, killed,
 ## it bit the character, it fled from them, tamed by their hand; "caught" is not noted but
@@ -22,6 +24,8 @@ const PLANT_FACTS := ["seen", "gathered"]
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
 	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
 	"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat"]
+## How many places one keeps at most.
+const PLACES_MOST := 512
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 
@@ -44,10 +48,13 @@ var plants := {}
 var events := {}
 ## The heaviest fish of each kind pulled out (backlog 2г item 16): the caught item's id -> grams.
 var records := {}
+## The special places discovered (Places), in the order seen: [kind, x, z] each.
+var places: Array = []
 
 ## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact; or
 ## event `id` was lived through: `kind` "events", the fact "seen"; or a fish `id` heavier than
-## any before was caught: `kind` "records", the fact its grams.
+## any before was caught: `kind` "records", the fact its grams; or place `id` (Places) was
+## discovered: `kind` "places", the fact its column "x,z".
 signal noted(kind: String, id: String, fact: String)
 
 
@@ -152,6 +159,24 @@ func note(kind: String, id: String, fact: String) -> bool:
 	return true
 
 
+## Notes place kind `kind` (Places) seen at column `cell`, unless one of the kind is known
+## within Places.same of it; whether that was new.
+func find_place(kind: String, cell: Vector2i) -> bool:
+	if places.size() >= PLACES_MOST or place_near(kind, cell, Places.same(kind)) or not Places.known(kind):
+		return false
+	places.append([kind, cell.x, cell.y])
+	noted.emit("places", kind, "%d,%d" % [cell.x, cell.y])
+	return true
+
+
+## Whether a place of kind `kind` is known within `reach` cells of column `cell`.
+func place_near(kind: String, cell: Vector2i, reach: int) -> bool:
+	for p: Array in places:
+		if p[0] == kind and (Vector2i(p[1], p[2]) - cell).length_squared() <= reach * reach:
+			return true
+	return false
+
+
 ## What is known of animal `id`: its noted facts, and "caught" when the thing it turns into
 ## on a line or in a trap has been in the bag.
 func creature_facts(id: String) -> Dictionary:
@@ -200,7 +225,8 @@ func to_dict() -> Dictionary:
 	var p := {}
 	for id: String in plants:
 		p[id] = plants[id].keys()
-	return {"seen": seen.keys(), "known": _known.keys(), "creatures": c, "plants": p, "events": events.keys(), "records": records.duplicate()}
+	return {"seen": seen.keys(), "known": _known.keys(), "creatures": c, "plants": p, "events": events.keys(), "records": records.duplicate(),
+		"places": places.map(func(p: Array) -> Array: return p.duplicate())}
 
 
 ## The recipes the items seen would open but the skill's level not yet: recipe id ->
@@ -252,6 +278,13 @@ func from_dict(d: Dictionary) -> void:
 		for e: Variant in lived:
 			if e is String and e in EVENTS:
 				events[e] = true
+	places = []
+	var found: Variant = d.get("places")
+	if found is Array:
+		for p: Variant in found:
+			if p is Array and p.size() == 3 and p[0] is String and Places.known(p[0]) and (p[1] is int or p[1] is float) \
+					and (p[2] is int or p[2] is float) and places.size() < PLACES_MOST:
+				places.append([p[0], int(p[1]), int(p[2])])
 
 
 ## {id -> [facts]} of saved or sent data, `facts` alone, as {id -> {fact -> true}}: each id
