@@ -104,6 +104,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			var held: String = main.character.light_held()
 			for who in [main.character, main.host.player]:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
+	if shot.has("ore_sense"):
+		await _ore_sense(int(shot.ore_sense.get("level", 9)), int(shot.ore_sense.get("strikes", 3)), float(shot.get("slow", 1.0)))
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
 	if shot.has("shake_tree"):

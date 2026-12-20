@@ -2069,6 +2069,9 @@ const SHOTS := {
 	"crew-helping": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "touch": true, "warm": true,
 		"hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true}, "crew": {"helping": true},
 		"frames_every": 45, "frames_ms": 0},
+	# The miner's sense (OreSense): digging into a wall with ore hidden in it, every strike glinting.
+	"ore-sense": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:copper_pickaxe", "facing": "n"},
+		"ore_sense": {"level": 9, "strikes": 3}, "slow": 1.0, "frames_every": 150, "frames_ms": 0, "settings": {"pixel_scale": 4}},
 	"chop-tree": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": -1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	"chop-tree-autumn": {"time": 0.42, "season": 2, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},

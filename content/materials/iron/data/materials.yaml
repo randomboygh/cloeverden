@@ -9,6 +9,7 @@
   priority: 2
   side_fray: 5
   item: iron_ore
+  glint: "#e0703a"
   hardness: 4
   toughness: 8
   step: step_stone

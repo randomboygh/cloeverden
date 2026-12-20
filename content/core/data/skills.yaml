@@ -21,6 +21,9 @@
 # off the chance to fall ill from stale or raw food and raw water at the last level (herbalism: 0.5); seeds — how many
 # times more often seeds and spores are found on wild plants at the last level, on top of once (herbalism: 1.0).
 # aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
+# sense_from, sense_reach, sense_chance — the miner's sense (digging: 3, 3, 0.6): from level sense_from ore hidden behind the
+# stone struck now and then glints through it, up to sense_reach cells behind it at the last level (1 at sense_from), with
+# the chance sense_chance after a strike at the last level (half of it at sense_from; SkillSet.ore_sense, OreSense).
 # Fading (decision 202): fade_after — game days unused before the skill fades; fade — the share of points lost a game
 # day after that; fade_floor — the share of the best points it never fades below (3, 0.01, 0.5 by default).
 # item — the thing whose icon its card in the knowledge book shows; grows — how it grows, in words (that card).
@@ -53,6 +56,9 @@
   group: gain
   order: 2
   yield: 0.4
+  sense_from: 3
+  sense_reach: 3
+  sense_chance: 0.6
 - id: crafting
   title: "[core.skills.crafting]"
   description: "[core.skills.crafting.about]"

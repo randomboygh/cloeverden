@@ -408,7 +408,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("stick_touch"):
 		var up := InputEventScreenTouch.new()
 		main.hud.stick.take(up, Vector2.ZERO)
-	if shot.has("chop_tree") or shot.has("shake_tree") or shot.has("fell_chop") or shot.has("strike_animal") or shot.has("pack") or shot.has("stalk"):
+	if shot.has("ore_sense") or shot.has("chop_tree") or shot.has("shake_tree") or shot.has("fell_chop") or shot.has("strike_animal") or shot.has("pack") or shot.has("stalk"):
 		Engine.time_scale = 1.0
 		main.render_toggles.set_hidden("chunks: grass", false)
 	main.creatures.set_process(true)
