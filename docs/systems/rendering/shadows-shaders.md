@@ -34,6 +34,21 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   a bundle. `build_mesh` draws a quad for every open voxel face; `build_merged_mesh` merges the open faces of one
   side, layer, colour and flag into rectangles (optimization row 16, DRAW-6A: all things' models 125,552 → 44,000
   triangles), with `shape_only` whatever their colour (13,236: a caster for the sun, DRAW-6C).
+- `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
+  face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
+  (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,
+  `AZ_STEPS` 64 round, `EL_STEPS` 32 up; `CACHE` ways kept), only for the faces some voxel stands before (`_open`:
+  not the hull's outside nor the gunwale's top), `Boats.SHADE_FACES` faces a frame (a boat's ~1,000 in ~7 frames).
+  The vessel's own mesh carries the shaded faces as `MeshFaces.SHADED_VOXEL` (flag 128 on material 63), which
+  `world.gdshader`'s `light()` takes as in the sun's shadow. The sun's shadow map could not draw them: laid on the
+  world's texels, the shadows of the seats and sides on a hull gliding over them came and went as dark spots
+  (2026-12-20). So the model casts no shadow itself; two shadows-only copies do (`Boats._casters`): its keel's
+  `KEEL_HIGH` 1.5 voxels (under its floor's top: the shadow right under it, on any bed) and the whole model moved
+  away from the light (along the unsheared drawn light, `PixelView.unshear_dir`) until its top is below the lowest
+  face it may shade over the water (`low`, `top`, `CAST_CLEAR`): the long shadow its sides throw on the bed when the
+  sun is low. The water's surface takes no shadow under the open sky (`water.gdshader` `light()`), so what shows is
+  the bed's. The hull is drawn on the world's pixel grid as its rower is (`PixelView.snap`, the unsnapped place in
+  `pos`): at a fraction of a pixel it jerked against the rower and its planks' lines were drawn anew each frame.
 - `src/client/game/prop_meshes.gd` — the placed things' meshes, one of each per model (`Props.meshes`, DRAW-6B): the
   merged one drawn, a child `Caster` (shadows only) of the shape alone casting, the thing itself casting none. In the
   heat (`Effects.heat_haze` above 0: the world shader's `heat_sway` moves each corner by its own row of the picture, so
