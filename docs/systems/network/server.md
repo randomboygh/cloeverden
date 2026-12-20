@@ -206,7 +206,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings, mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
   the arguments (`--autosave <seconds>`, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
-  `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `real_weather` — `--real-weather`, `--no-real-weather`:
+  `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `lan` — `--no-lan`: not found by the games of the home network,
+  [lan.md](lan.md); `real_weather` — `--real-weather`, `--no-real-weather`:
   the weather from outside where the server is, `src/server/real_weather.gd`,
   [time-weather.md](../time-weather.md)); `real_time`, `real_season` — `--real-time`, `--no-real-time`,
   `--real-season`, `--no-real-season`: the time of day and the season by the server's clock and calendar

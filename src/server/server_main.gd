@@ -28,6 +28,8 @@ const Server := preload("res://src/server/server.gd")
 const Runner := preload("res://src/server/runner.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
+const LanBeacon := preload("res://src/server/lan_beacon.gd")
+const Lan := preload("res://src/shared/net/lan.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const PlaytestHost := preload("res://src/server/playtest_host.gd")
 const TestCommands := preload("res://src/server/test_commands.gd")
@@ -95,6 +97,9 @@ var failed := ""
 var log_lines: Array[String] = []
 ## The tunnel from the internet (С7), null without `tunnel` in the settings.
 var tunnel: Tunnel
+## The server's card in the home network (LanBeacon): null when Config.lan is off or it
+## listens only on this machine.
+var beacon: LanBeacon
 ## The weather of the real world on the world's clock, null without `real_weather` in
 ## the settings.
 var real_weather: RealWeather
@@ -160,6 +165,7 @@ func start() -> bool:
 		", password required" if config.password != "" else ""])
 	if config.tunnel:
 		open_tunnel()
+	open_beacon()
 	if config.real_weather:
 		_start_weather()
 	if config.playtest and not hosted:
@@ -324,6 +330,27 @@ func open_tunnel() -> void:
 		say("tunnel: " + tunnel.failed)
 
 
+## Starts answering the games of the home network (LanBeacon), unless Config.lan is off,
+## the server listens only on this machine or the build has no UDP (the browser).
+func open_beacon() -> void:
+	if beacon != null or not config.lan or OS.has_feature("web") \
+			or config.bind.begins_with("127.") or config.bind == "localhost" or config.bind == "::1":
+		return
+	beacon = LanBeacon.new()
+	beacon.open()
+
+
+func close_beacon() -> void:
+	if beacon != null:
+		beacon.close()
+		beacon = null
+
+
+## The card the beacon sends: the port, the name, the players, whether a password is asked.
+func _lan_card() -> PackedByteArray:
+	return Lan.card(config.port, config.title, server.online(), config.max_players, config.password != "")
+
+
 func close_tunnel() -> void:
 	if tunnel != null:
 		tunnel.stop()
@@ -415,6 +442,8 @@ func _process(delta: float) -> void:
 				Journal.info("server", Lang.t(out), true)
 	server.poll()
 	server.flush()
+	if beacon != null and not server.stopping:
+		beacon.poll(_lan_card, Time.get_ticks_msec() / 1000.0)
 	_note_load(delta)
 	if tunnel != null and tunnel.failed == "":
 		if tunnel.poll():
@@ -448,6 +477,7 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	close_tunnel()
+	close_beacon()
 	if session != null:
 		session.close()
 
@@ -456,6 +486,7 @@ func _quit() -> void:
 	if console != null:
 		console.stop()
 	close_tunnel()
+	close_beacon()
 	say("server stopped")
 	set_process(false)
 	stopped.emit()

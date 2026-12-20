@@ -144,6 +144,16 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.menu.open_join("", shot.get("error", ""))
 			if shot.has("join_tab"):
 				main.menu.setup_screen.show_tab(shot.join_tab)
+			if shot.has("join_lan") and main.menu.setup_screen._lan != null:
+				# Servers of the home network made up (LanFinder.found), heard for ever.
+				var js: Control = main.menu.setup_screen
+				js._lan.close()
+				for c: Dictionary in shot.join_lan:
+					var card := c.duplicate()
+					card.seen = INF
+					js._lan.found[card.url] = card
+				js._fill_lan()
+				js.fit.call_deferred()
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
 				await process_frame

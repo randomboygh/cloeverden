@@ -4,7 +4,7 @@ extends RefCounted
 ## server set up there starts from the terminal the same), then the user arguments of
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
 ## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>]
-## [--autosave <seconds>] [--no-save] [--pvp off|land|all] [--tunnel [--cloudflared <file>]]
+## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--tunnel [--cloudflared <file>]]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
@@ -47,6 +47,8 @@ var save := true
 ## cloudflared to run ("" to look for it beside the game and on the PATH).
 var tunnel := false
 var cloudflared := ""
+## Found by the games of the home network by itself (LanBeacon, docs/systems/network/lan.md).
+var lan := true
 ## Minutes a day of the world lasts (the game's own «Длина суток» is 40 by default):
 ## the clock's pace is Clock.DAY_LENGTH over it (day_speed).
 var day_minutes := 40.0
@@ -94,6 +96,7 @@ func read(path := "") -> void:
 	save = bool(cfg.get_value("server", "save", save))
 	tunnel = bool(cfg.get_value("server", "tunnel", tunnel))
 	cloudflared = str(cfg.get_value("server", "cloudflared", cloudflared))
+	lan = bool(cfg.get_value("server", "lan", lan))
 	real_weather = bool(cfg.get_value("server", "real_weather", real_weather))
 	real_time = bool(cfg.get_value("server", "real_time", real_time))
 	real_season = bool(cfg.get_value("server", "real_season", real_season))
@@ -124,6 +127,7 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "save", save)
 	cfg.set_value("server", "tunnel", tunnel)
 	cfg.set_value("server", "cloudflared", cloudflared)
+	cfg.set_value("server", "lan", lan)
 	cfg.set_value("server", "real_weather", real_weather)
 	cfg.set_value("server", "real_time", real_time)
 	cfg.set_value("server", "real_season", real_season)
@@ -183,6 +187,8 @@ func take_args(args: PackedStringArray) -> void:
 				tunnel = true
 			"--no-tunnel":
 				tunnel = false
+			"--no-lan":
+				lan = false
 			"--real-weather":
 				real_weather = true
 			"--no-real-weather":

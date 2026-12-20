@@ -29,6 +29,8 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Mirror := preload("res://src/client/net/mirror.gd")
 const BodyScript := preload("res://src/shared/game/body.gd")
+const Lan := preload("res://src/shared/net/lan.gd")
+const LanBeacon := preload("res://src/server/lan_beacon.gd")
 
 
 func run() -> void:
@@ -61,6 +63,7 @@ func run() -> void:
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
 	_test_flood_bounded()
+	_test_lan()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -2050,3 +2053,40 @@ func _test_flood_bounded() -> void:
 	_check(fills == null, "a hollow bigger than FLOOD_MOST is not flooded")
 	_check(actions.flood_cells(Vector3i(4, 1, 5)) is Array and actions.flood_cells(Vector3i(4, 1, 5)).size() == 1,
 		"a cell beside the water alone fills alone")
+
+
+## The home network's questions and cards (src/shared/net/lan.gd): a server answers only
+## an address of a home network, once per REPLY_GAP an address and REPLIES_MOST a second
+## in all (no flood of answers out of a flood of questions); a game lists only a card of
+## this game from a home network with every value in bounds, its name made safe.
+func _test_lan() -> void:
+	var b := LanBeacon.new()
+	_check(not b._may_answer("8.8.8.8", 0.0) and not b._may_answer("2001:db8::1", 0.0), "a stranger of the internet is not answered")
+	_check(b._may_answer("192.168.1.20", 0.0), "a home network's game is answered")
+	_check(not b._may_answer("192.168.1.20", 0.2), "nor twice within REPLY_GAP")
+	_check(b._may_answer("192.168.1.20", 0.6), "and again after it")
+	var given := 0
+	for i in 200:
+		if b._may_answer("10.0.%d.%d" % [i / 250, i % 250 + 1], 5.0):
+			given += 1
+	_check(given == LanBeacon.REPLIES_MOST, "answers a second at most: %d" % given)
+	_check(Lan.is_ask(Lan.ask()) and not Lan.is_ask("CLOEVERDEN!".to_ascii_buffer()), "only the game's question is a question")
+	var good := Lan.card(7777, "ok", 1, 8, false)
+	_check(not Lan.card_of(good, "192.168.1.5").is_empty(), "a card of the home network is listed")
+	_check(Lan.card_of(good, "93.184.216.34").is_empty(), "a card from outside the home networks is not")
+	var junk := [
+		"not json", "[1,2]", JSON.stringify({"g": "other", "port": 1, "n": 0, "max": 1}),
+		JSON.stringify({"g": Lan.GAME, "port": 0, "n": 0, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 70000, "n": 0, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": "7777", "n": 0, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": -1, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 0}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1e9, "max": 8}),
+		JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "name": "x".repeat(600)}),
+	]
+	for j: String in junk:
+		_check(Lan.card_of(j.to_utf8_buffer(), "192.168.1.5").is_empty(), "junk is not listed: %s" % j.left(60))
+	var odd := Lan.card_of(JSON.stringify({"g": Lan.GAME, "port": 7777, "n": 1, "max": 8, "pw": "yes",
+		"name": "a\u202eb\nc" + "z".repeat(100)}).to_utf8_buffer(), "10.1.2.3")
+	_check(not odd.is_empty() and odd.title.length() <= Lan.TITLE_MOST and not "\n" in odd.title and not "\u202e" in odd.title
+		and odd.password == false and odd.url == "ws://10.1.2.3:7777", "a card's name is made safe, only true asks a password: %s" % [odd])
