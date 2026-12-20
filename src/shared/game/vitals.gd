@@ -46,6 +46,13 @@ const TIRE_PER_DAY := 45.0
 const SLEEPY := 25.0
 const SLEEP_GAIN := 150.0
 const SLEEP_BELOW := 90.0
+## A good night (backlog 2н item 4): woken by itself, rested, after at least
+## RESTED_SLEEP game days asleep in a bed under a roof (`slept_well`, Character.update
+## counts it), the body has a «rested morning» for RESTED_DAYS game days: its work, jumps
+## and swimming cost RESTED_SHARE less stamina (with a tea of strength too, never past VIGOR_MOST).
+const RESTED_SLEEP := 0.25
+const RESTED_DAYS := 0.5
+const RESTED_SHARE := 0.25
 ## Stamina back per second at rest, and its cap while hungry.
 const REST := 12.0
 const HUNGRY_CAP := 60.0
@@ -79,6 +86,8 @@ const CALM_MAX := 600.0
 const TEA_MOST := 30.0
 const VIGOR_MOST := 0.9
 const TEA_TIME_MOST := 1800.0
+## The longest rested morning, seconds (half of the longest game day, 80 minutes).
+const RESTED_MOST := 2400.0
 ## The longest an illness can last (seconds): falling ill again adds its time up to this.
 const SICK_MOST := 1800.0
 ## Drink that makes one drunk (an item's `strong`: cider, beer): what is drunk wears off at
@@ -152,6 +161,9 @@ var tea_heat_time := 0.0
 ## seconds it still lasts.
 var vigor := 0.0
 var vigor_time := 0.0
+## A rested morning (see RESTED_DAYS): seconds left; and the game days slept well this sleep.
+var rested := 0.0
+var slept_well := 0.0
 ## An illness (Illnesses, decision 210): its id, the seconds it still lasts, and while it
 ## does, how many times faster satiety goes (`sick_hunger`) and how many times more work,
 ## jumps and swimming cost (`sick_effort`). It never takes health and passes by itself.
@@ -231,6 +243,8 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		vigor_time = maxf(0.0, vigor_time - delta)
 		if vigor_time <= 0.0:
 			vigor = 0.0
+	if rested > 0.0:
+		rested = maxf(0.0, rested - delta)
 	if sick > 0.0:
 		sick = maxf(0.0, sick - delta)
 		if sick <= 0.0:
@@ -363,10 +377,22 @@ func can(action: String, share := 1.0) -> bool:
 	return not fatigue or stamina >= cost_of(action, share) * _effort() * (build_effort if action == "jump" else 1.0)
 
 
-## What stamina costs now as a share of its price: less with a tea of strength (vigor),
-## more while ill (sick_effort).
+## What stamina costs now as a share of its price: less with a tea of strength (vigor) and
+## on a rested morning (rested; together never under 1 - VIGOR_MOST), more while ill (sick_effort).
 func _effort() -> float:
-	return (1.0 - vigor) * (sick_effort if sick > 0.0 else 1.0)
+	var less := (1.0 - vigor) * (1.0 - RESTED_SHARE if rested > 0.0 else 1.0)
+	return maxf(1.0 - VIGOR_MOST, less) * (sick_effort if sick > 0.0 else 1.0)
+
+
+## Wakes from a good night: a rested morning of `seconds` (RESTED_DAYS of game time, the
+## caller's clock), if it slept well RESTED_SLEEP game days; true if it began.
+func wake_rested(seconds: float) -> bool:
+	var good := slept_well >= RESTED_SLEEP
+	slept_well = 0.0
+	if not good or seconds <= 0.0:
+		return false
+	rested = minf(RESTED_MOST, seconds)
+	return true
 
 
 ## Eats something worth `food` satiety; false when already full.
@@ -533,6 +559,8 @@ func speed_factor() -> float:
 func sleep(on: bool) -> String:
 	if on and not asleep and not sleepy():
 		return "rested"
+	if on != asleep:
+		slept_well = 0.0
 	asleep = on
 	return ""
 
@@ -581,6 +609,8 @@ func revive(share: float) -> void:
 	tea_heat_time = 0.0
 	vigor = 0.0
 	vigor_time = 0.0
+	rested = 0.0
+	slept_well = 0.0
 	drunk = 0.0
 	sway = 0.0
 	get_well()
@@ -591,6 +621,7 @@ func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
 		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
 		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
+		"rested": rested, "slept_well": slept_well,
 		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "drunk": drunk}
 
 
@@ -615,6 +646,8 @@ func from_dict(d: Dictionary) -> void:
 		tea_heat = 0.0
 	if vigor_time <= 0.0:
 		vigor = 0.0
+	rested = clampf(float(d.get("rested", 0.0)), 0.0, RESTED_MOST)
+	slept_well = clampf(float(d.get("slept_well", 0.0)), 0.0, 1.0)
 	extra = clampf(float(d.get("extra", 0.0)), 0.0, EXTRA_MAX)
 	extra_time = clampf(float(d.get("extra_time", 0.0)), 0.0, 1800.0)
 	if extra_time <= 0.0:

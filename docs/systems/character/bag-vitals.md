@@ -131,7 +131,12 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `RING_DREAMS` seconds of visions. Sitting by a burning fire (the gesture `sit` on the ground or a seat, `Gestures.now_of`, and
   `Warmth.fire_heat` over 0; `Character._warm` sets `Vitals.fireside`): warmth and drying go `FIRESIDE_PACE` times as
   fast, warmth goes at least to `COLD` and the frost does not hurt, the body heals at `HEAL_PER_DAY` with any satiety and water above nothing, golden health grows as above;
-  `sources.fireside` tells the person tab (`[fx_fireside]`, `body_state.gd`). Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
+  `sources.fireside` tells the person tab (`[fx_fireside]`, `body_state.gd`). A good night (backlog 2н item 4): asleep in a bed under a
+  roof (`Character.sleeps_well`: `Placed.bed_under` and a roof; a tent is both) adds the game days to `Vitals.slept_well`;
+  woken by itself (full energy, daylight) after at least `RESTED_SLEEP` of them, `Vitals.wake_rested` gives a rested
+  morning, `rested` seconds of `RESTED_DAYS` game time (`[rested_morning]`): work, jumps and swimming cost
+  `RESTED_SHARE` less stamina (`_effort`, with a tea of strength never past `VIGOR_MOST`). It is in the save, `EFFECTS`
+  carries its seconds as the 14th field; the HUD shows the rising sun `rested` by the bars, the person tab `[fx_rested]`. Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One
   drinks at fresh water with an empty hand or any tool or thing of the hand (not a vessel, bow, food, rod, pan or net; `_drinks_bare`, backlog 2н.2) (`WorldActions.drink`: the action button facing water within

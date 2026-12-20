@@ -9,6 +9,7 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 
 
 func run() -> void:
@@ -30,6 +31,7 @@ func run() -> void:
 	_test_thirst()
 	_test_good_food()
 	_test_sleep()
+	_test_rested()
 	_test_changes()
 	_test_death()
 	_test_fall()
@@ -717,6 +719,67 @@ func _test_thirst() -> void:
 		"a full waterskin is drunk and becomes empty")
 	_check(Tools.use_of("tools:waterskin_full") == "eat" and Items.get_item("tools:waterskin").fills_to == "tools:waterskin_full",
 		"a full waterskin is drunk from the hand, an empty one is filled")
+
+
+## A good night (backlog 2н item 4): asleep in a bed under a roof RESTED_SLEEP game days and
+## woken by itself, the body has a rested morning (Vitals.rested): work costs RESTED_SHARE
+## less stamina for RESTED_DAYS of game time; a bed with no roof or a short nap gives none.
+func _test_rested() -> void:
+	var v := Vitals.new()
+	var plain := Vitals.cost_of("dig") * v._effort()
+	v.rested = 10.0
+	_check(is_equal_approx(Vitals.cost_of("dig") * v._effort(), plain * (1.0 - Vitals.RESTED_SHARE)), "a rested morning makes work cheaper")
+	v.vigor = Vitals.VIGOR_MOST
+	v.vigor_time = 10.0
+	_check(is_equal_approx(v._effort(), 1.0 - Vitals.VIGOR_MOST), "with a tea of strength, never past VIGOR_MOST")
+	v.step(11.0, 0.0, false)
+	_check(v.rested == 0.0 and v.vigor == 0.0 and is_equal_approx(v._effort(), 1.0), "it passes")
+	v.slept_well = Vitals.RESTED_SLEEP * 0.5
+	_check(not v.wake_rested(100.0) and v.rested == 0.0 and v.slept_well == 0.0, "a short nap gives no rested morning")
+	v.slept_well = Vitals.RESTED_SLEEP
+	_check(v.wake_rested(100.0) and v.rested == 100.0, "a good night does")
+	var copy := Vitals.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(v.to_dict())))
+	_check(copy.rested == 100.0, "a rested morning survives a save")
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var beds := Placed.new()
+	beds.world = w
+	beds.read_footprints()
+	var bed: Dictionary = beds.put("tools:fur_bedroll", Vector3i(8, 1, 8))
+	for roofed: bool in [false, true]:
+		if roofed:
+			for z in 16:
+				for x in 16:
+					w.set_cell(x, 4, z, Mat.STONE)
+		var ch := Survivor.new()
+		ch.world = w
+		ch.clock = Clock.new()
+		ch.clock.time_of_day = 0.0
+		ch.body = Body.new()
+		ch.placed = beds
+		ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+		ch.vitals.energy = 10.0
+		_check(ch.lie_in(bed) and ch.vitals.asleep, "the body lies down in the bed (roof %s)" % roofed)
+		ch.at = ch.back_at
+		_check(ch.sleeps_well(ch.at) == roofed, "a good night's sleep only under a roof (%s)" % roofed)
+		ch.update(1.0)
+		_check((ch.vitals.slept_well > 0.0) == roofed, "the good night is counted (%.5f)" % ch.vitals.slept_well)
+		if roofed:
+			ch.vitals.slept_well = Vitals.RESTED_SLEEP
+		ch.vitals.energy = Vitals.MAX
+		ch.clock.time_of_day = 0.5
+		ch.update(0.1)
+		_check(not ch.vitals.asleep, "rested, the body wakes in the day (%s)" % roofed)
+		var want: float = Vitals.RESTED_DAYS / ch.clock.days(1.0)
+		_check((ch.vitals.rested > want - 1.0) == roofed and ch.vitals.rested <= want, "a rested morning only after a good night (%.1f)" % ch.vitals.rested)
+		if roofed:
+			var other := Survivor.new()
+			other.take_effects(ch.effects_now())
+			_check(absf(other.vitals.rested - ch.vitals.rested) <= 1.0, "the client's copy knows the rested morning")
+			_check(BodyState.list(other).any(func(e: Array) -> bool: return e[0] == ItemIcons.picture("rested")), "the person tab shows it")
 
 
 func _test_sleep() -> void:

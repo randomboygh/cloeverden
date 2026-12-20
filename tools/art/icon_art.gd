@@ -161,7 +161,7 @@ const PALETTE := {
 	"r": Color("#b8243a"), "U": Color("#6d7ad0"), "w": UiStyle.INK,
 	"h": UiStyle.DANGER, "a": UiStyle.ACCENT, "g": UiStyle.GOOD, "m": UiStyle.MUTED,
 	"j": Color("#54595f"), "z": Color("#9aaabb"), "Z": Color("#e0e8f0"),
-	"s": Color("#a6c26a"), "S": Color("#4e6e30"),
+	"s": Color("#a6c26a"), "S": Color("#4e6e30"), "y": Color("#f6d27a"),
 }
 
 const PICTURES := {
@@ -295,6 +295,18 @@ const PICTURES := {
 		"..hwwwh..",
 		"BtBtBtBtB",
 		".B.....B.",
+	],
+	## A rested morning (Vitals.rested): the sun rising over the land.
+	"rested": [
+		".........",
+		"....y....",
+		".y.....y.",
+		"...aaa...",
+		"..ayyya..",
+		"y.ayyya.y",
+		"ggggggggg",
+		".........",
+		".........",
 	],
 	"weight": [
 		"...mmm...",
