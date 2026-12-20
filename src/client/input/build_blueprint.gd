@@ -61,9 +61,9 @@ func _slop() -> float:
 ## itself for flattening; walls begun on walls, built or ghost, begin at their foot
 ## (Plans.stroke_base).
 func start_cell(hit: Dictionary) -> Vector3i:
-	if kind == "flatten" and not erasing:
+	if stroke_kind() == "flatten" and not erasing:
 		return hit.cell
-	if erasing or replacing or kind not in Plans.ON_BASE:
+	if erasing or replacing or stroke_kind() not in Plans.ON_BASE:
 		return hit.cell + hit.normal
 	return game.plans.stroke_base(game.actions, hit.cell, hit.normal)
 
@@ -71,7 +71,7 @@ func start_cell(hit: Dictionary) -> Vector3i:
 ## walls the ghost blocks stand as blocks (a blueprint drawn over another one begins on its
 ## plane, start_cell).
 func start_hit(pos: Vector2, hit: Dictionary) -> Dictionary:
-	if erasing or replacing or kind not in Plans.ON_BASE:
+	if erasing or replacing or stroke_kind() not in Plans.ON_BASE:
 		return hit
 	return game.controls.pick_planned(pos)
 
@@ -79,7 +79,7 @@ func start_hit(pos: Vector2, hit: Dictionary) -> Dictionary:
 func stroke_cells(s: Dictionary) -> Array[Vector3i]:
 	var p: Vector3 = game.player.position
 	if erasing or replacing:
-		return Plans.erase_box(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick, levels() and not replacing)
+		return Plans.erase_box(s.plan, s.first, s.last, stroke_height(), Vector2(p.x, p.z), thick, levels() and not replacing)
 	if Plans.is_road(chosen()):
 		# A road: one level, laid into the ground under it (Plans.road_cells).
 		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), thick) if s.plan in Plans.ROADS else []
@@ -108,7 +108,7 @@ func show_stroke(s: Dictionary) -> void:
 		# Only the blocks or only the things of the tab chosen are taken (only, in_tab).
 		var only := only()
 		var gone: Array[Vector3i] = []
-		var figure := Plans.erase_box(s.plan, s.first, s.last, height, Vector2(game.player.position.x,
+		var figure := Plans.erase_box(s.plan, s.first, s.last, stroke_height(), Vector2(game.player.position.x,
 			game.player.position.z), thick)
 		var ys := Vector2i(figure[0].y, figure[-1].y) if not figure.is_empty() else Vector2i.ZERO
 		for c in cells:
@@ -143,7 +143,7 @@ func show_stroke(s: Dictionary) -> void:
 		# reached the earthwork's levels under it too and stood much taller).
 		game.cursor.show_boxes([], gone, figure)
 		return
-	if kind == "flatten":
+	if s.plan == "flatten":
 		# The level the ground is brought to.
 		game.cursor.show_boxes(cells, [])
 		return
@@ -185,7 +185,7 @@ func end_stroke(s: Dictionary) -> void:
 			game.hud.toast("[a_blueprint_cant_be_drawn]")
 		elif not sorted.hanging.is_empty():
 			game.hud.toast("[uneven_ground_nothing_under_the]")
-	var args := [s.plan, s.first, s.last, height, thick, erasing, form_of(s.first, s.last), levels()]
+	var args := [s.plan, s.first, s.last, stroke_height(), thick, erasing, form_of(s.first, s.last), levels()]
 	if erasing:
 		# The tab chosen keeps the eraser to the blocks, or to its things (Plans.draw `only`, `tab`).
 		args.append_array([false, only(), false, filter])

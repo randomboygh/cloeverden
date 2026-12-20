@@ -724,6 +724,12 @@ const SHOTS := {
 	"build-hold-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
 		"block": "tools:torch", "hold_new": ["tools:torch", Vector3i(2, 0, 2), true]},
 	"build-tab-building": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "building"},
+	# The panel shows what works on the tab (2026-12-20): a fence keeps its line or square, a lantern
+	# the floor or ceiling switch.
+	"build-tab-fence": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
+		"block": "tools:fence"},
+	"build-tab-lantern": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
+		"block": "tools:lantern"},
 	"build-forms": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 1, "offset": Vector3(0, 0, -3)},
 	"build-forms-turned": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 3, "offset": Vector3(0, 0, -3)},
 	"build-mode-flatten": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "kind": "flatten"},

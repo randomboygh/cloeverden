@@ -10,7 +10,11 @@ extends VBoxContainer
 ## its cells in their room: as wide as the hotbar (a strip of the UI kit, SlotStrip). The chosen one is in the hand in use.
 ## Over the cells in the build mode a joined row of tabs (BuildPalette.FILTERS, queue 2з item 2):
 ## five, so the tab chosen shows its picture and name, the others their picture alone (the
-## UI kit's rule past three tabs); a tab with nothing in the bag is faded.
+## UI kit's rule past three tabs); a tab with nothing in the bag is faded. The panel shows only
+## what works on the tab chosen (the user's ask, 2026-12-20): under «Blocks» everything; under a
+## things' tab undo and redo, the eyedropper, drawing or erasing (no replacing) and the eraser of
+## all, a fence's line or square with a fence in the hand, the floor or ceiling switch with a light
+## that may hang (BuildMode.things_tab).
 ## `game` is the Main node, `mode` the mode the bar is of (BuildMode; FarmBar, which
 ## extends it, is the farming mode's bar with its own panel).
 
@@ -58,6 +62,8 @@ var mode
 var _rows: VBoxContainer
 var _row2: HBoxContainer
 var _forms: HBoxContainer
+var _shapes: HBoxContainer
+var _sizes: HBoxContainer
 var _shape: Button
 var _flatten: Button
 var _form: Button
@@ -150,8 +156,9 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_on_ceiling = _hangs.get_child(1)
 	_on_floor.custom_minimum_size = Vector2(BUTTON, BUTTON)
 	_on_ceiling.custom_minimum_size = Vector2(BUTTON, BUTTON)
-	# Over the panel, in the second row (the panel fills a portrait screen already).
-	_row2.add_child(_hangs)
+	# First in the panel: shown under the «Light» tab only, where the shapes, forms and sizes
+	# are not.
+	panel.add_child(_hangs)
 	var shapes := TabRow.split([
 		[UiStyle.icon("build_line"), "", func() -> void: game.build.next_kind()],
 		[UiStyle.icon("build_flatten"), "[level_the_ground_cut_what]",
@@ -159,6 +166,7 @@ func _make_panel(panel: HBoxContainer) -> void:
 	])
 	_shape = shapes.get_child(0)
 	_flatten = shapes.get_child(1)
+	_shapes = shapes
 	panel.add_child(shapes)
 	# No turn button (the user's pick, 2026-11-26): a lone slope rises away from the
 	# player, a double tap on its ghost turns it, the key Y the next ones.
@@ -172,6 +180,7 @@ func _make_panel(panel: HBoxContainer) -> void:
 	var sizes := TabRow.split([])
 	sizes.add_child(_height)
 	sizes.add_child(_thick)
+	_sizes = sizes
 	panel.add_child(sizes)
 	# Undo and redo of the blueprint, beside the eraser (the user's pick, 2026-11-26, 2А).
 	var history := TabRow.split([
@@ -358,9 +367,9 @@ func fit(width: float, portrait := false) -> void:
 	var one: HBoxContainer = _rows.get_child(1)
 	var across := 0.0
 	for g: Control in one.get_children() + _row2.get_children():
-		# A button not shown (the action button on a touch screen) takes no room; the floor or
-		# ceiling switch stays in the second row.
-		if g.visible and g != _hangs:
+		# Measured as under «Blocks», the widest tab: the action button not shown (a touch screen)
+		# takes no room, the floor or ceiling switch (the «Light» tab's) none either.
+		if g != _hangs and (g.visible or g != _go):
 			across += g.get_combined_minimum_size().x + 6
 	var two := across - 6 > width
 	var home: HBoxContainer = _row2 if two else one
@@ -369,9 +378,9 @@ func fit(width: float, portrait := false) -> void:
 		wide.get_parent().remove_child(wide)
 		home.add_child(wide)
 		if home == one:
-			home.move_child(wide, 1)
+			home.move_child(wide, _shapes.get_index() + 1)
 	_two = two
-	_row2.visible = two or _hangs != null and _hangs.visible
+	_row2.visible = two and wide != null and wide.visible
 	refresh()
 
 
@@ -417,10 +426,17 @@ func _look() -> int:
 ## Shows the mode's buttons anew.
 func _show_panel() -> void:
 	var b = game.build
-	var shape: Array = SHAPES.get(b.shape, SHAPES["line"])
+	# Under a things' tab only what works on things (things_tab): a fence keeps its shapes.
+	var things: bool = b.things_tab()
+	var fence: bool = things and Plans.is_fence(b.chosen())
+	_shapes.visible = not things or fence
+	_flatten.visible = not things
+	_forms.visible = not things
+	_sizes.visible = not things
+	var shape: Array = SHAPES.get(b.fence_kind() if fence else b.shape, SHAPES["line"])
 	_shape.icon = UiStyle.centred(UiStyle.icon(shape[0]))
 	_shape.tooltip_text = Lang.f("[press_for_the_next_shape]", [shape[1]])
-	TabRow.light(_shape, b.kind != "flatten")
+	TabRow.light(_shape, b.kind != "flatten" or things)
 	TabRow.light(_flatten, b.kind == "flatten")
 	# A room is of cubes: no slopes or stairs for it.
 	var formed: bool = b.forms_drawn()
@@ -448,7 +464,7 @@ func _show_panel() -> void:
 	_hangs.visible = Placed.is_light_item(b.chosen()) and Placed.hangs_on(b.chosen(), Placed.HANG_CEILING)
 	TabRow.light(_on_floor, not b.hang_up)
 	TabRow.light(_on_ceiling, b.hang_up)
-	_row2.visible = _two or _hangs.visible
+	_row2.visible = _two and _forms.visible
 	_show_go()
 	_show_lacking()
 

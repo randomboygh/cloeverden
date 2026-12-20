@@ -211,7 +211,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		return {}
 	var at := start_hit(pos, hit)
 	var first: Vector3i = ghost if erasing and ghost != null or at.is_empty() else start_cell(at)
-	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "plan": kind,
+	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "plan": stroke_kind(),
 		"first": first, "last": first, "normal": Vector3i.UP, "from": pos}
 	if on_slope:
 		# Let go where it was pressed, it was a tap on the ghost: nothing is drawn, and a
