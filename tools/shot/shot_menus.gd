@@ -65,6 +65,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 120:
 				await process_frame
 		if shot.main_menu == "changes":
+			# The tab of «Что нового» (`changes_tab`): «Итоги недели» as it opens, or "all".
+			main.menu.settings_menu().sections["changes"] = shot.get("changes_tab", "week")
 			main.menu._open_changes()
 			await process_frame
 		if shot.main_menu == "worlds":

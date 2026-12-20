@@ -6,6 +6,7 @@
 # A mushroom cave: a soft floor of mycelium, moss and mushrooms, many of them glowing.
 - id: mushroom_cave
   title: "[biomes.biomes.mushroom_cave]"
+  landmark: mushroom
   where: cave
   tier: upper
   cave_share: 1.5

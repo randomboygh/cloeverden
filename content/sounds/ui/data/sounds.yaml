@@ -17,3 +17,6 @@
 - id: call_here
   title: "[sounds.sounds.call_here]"
   volume: 0.45
+- id: discovery
+  title: "[sounds.sounds.discovery]"
+  volume: 0.5

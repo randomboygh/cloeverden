@@ -9,7 +9,9 @@ extends Control
 ## marker there (Markers): a small window by it says where it is and how far, and picks
 ## its name, its picture and its colour; a tap on a marker opens the same window to change
 ## it or take it off. A sign written (Minimap.signs) shows its first line over its mark
-## from SIGN_ZOOM on, and a tap on its mark shows all it says.
+## from SIGN_ZOOM on, and a tap on its mark shows all it says. A place discovered
+## (Knowledge.places, PlaceMarks) is a light pin with its name under it; a tap on it opens
+## a marker's window without the pictures: rename it, recolour it or take it off the maps.
 
 const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -17,6 +19,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const Places := preload("res://src/shared/game/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 
@@ -67,7 +70,7 @@ var zoom_index := FIRST_ZOOM
 var well := Rect2()
 var _scale_at := Vector2.ZERO
 ## The marker whose window is open, -1 for a new one at _new_cell, -3 for a sign's text
-## (_sign), -2 when none is.
+## (_sign), -4 for a place discovered (_place), -2 when none is.
 var editing := -2
 ## Fingers on the map by index, and how far apart two of them were when the pinch
 ## last changed the zoom.
@@ -112,6 +115,10 @@ var _sign_text: Label
 var _shared: Button
 ## The sign whose text is shown ([column, text], Minimap.signs).
 var _sign: Array = []
+## The place discovered whose window is open ([kind, x, z] of Knowledge.places).
+var _place: Array = []
+## The grid of the markers' pictures (a place keeps its own).
+var _icon_grid: GridContainer
 ## The colour a new marker gets when its picture or name is chosen first: the last picked.
 var _last_color := 0
 var _touch := false
@@ -189,6 +196,7 @@ func _build_popup() -> void:
 	grid.add_theme_constant_override("v_separation", 2)
 	box.add_child(grid)
 	_edit_rows.append(grid)
+	_icon_grid = grid
 	for i in Markers.ICONS.size() + 1:
 		var tex: Texture2D = UiStyle.icon("flag") if i == 0 else Markers.button_image(Markers.ICONS[i - 1][0], UiStyle.INK)
 		var b := Kit.icon_button(tex, "[marker_no_picture]" if i == 0 else Markers.ICONS[i - 1][1], Callable(), BUTTON - 4)
@@ -537,6 +545,10 @@ func tap(p: Vector2) -> void:
 			hit = i
 			break
 	if hit < 0:
+		var pl := minimap.place_at(p - well.position, Rect2(Vector2.ZERO, well.size), centre, zoom())
+		if not pl.is_empty():
+			_show_place(pl)
+			return
 		var s := minimap.sign_at(p - well.position, Rect2(Vector2.ZERO, well.size), centre, zoom())
 		if not s.is_empty():
 			_show_sign(s)
@@ -573,9 +585,27 @@ func _show_sign(s: Array) -> void:
 	_place_popup(s[0])
 
 
+## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
+## that takes it off the maps for good.
+func _show_place(pl: Array) -> void:
+	editing = -4
+	_place = pl
+	for r in _edit_rows:
+		r.visible = r != _icon_grid
+	_shared.visible = false
+	_sign_text.visible = false
+	_name.set_block_signals(true)
+	_name.text = minimap.place_name(pl)
+	_name.set_block_signals(false)
+	_light_buttons()
+	_place_popup(Vector2i(pl[1], pl[2]))
+
+
 ## The colour and picture buttons of the marker edited lit, the bin only for one that is set.
 func _light_buttons() -> void:
 	var m: Dictionary = markers.list[editing] if editing >= 0 else {}
+	if editing == -4:
+		m = {"color": markers.place_color(_place), "icon": ""}
 	for j in _swatches.size():
 		var lit: bool = not m.is_empty() and m.color == j
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -584,7 +614,8 @@ func _light_buttons() -> void:
 		var lit: bool = not m.is_empty() and m.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			_icons[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
-	_remove.visible = editing >= 0
+	_remove.visible = editing >= 0 or editing == -4
+	_remove.tooltip_text = "[hide_the_place]" if editing == -4 else "[remove_the_marker]"
 
 
 ## Shows the window by column `cell`, saying where it is and how far.
@@ -625,6 +656,12 @@ func _edited() -> int:
 
 
 func _pick_color(color: int) -> void:
+	if editing == -4:
+		# The colour it has tapped again gives the place its own light plate back.
+		markers.recolor_place(_place, -1 if markers.place_color(_place) == color else color)
+		_light_buttons()
+		_top.queue_redraw()
+		return
 	_last_color = color
 	var i := _edited()
 	if i >= 0:
@@ -650,7 +687,9 @@ func _pick_icon(icon: String) -> void:
 
 
 func _on_name(text: String) -> void:
-	if editing >= 0:
+	if editing == -4:
+		markers.rename_place(_place, text, Lang.t(Places.title(_place[0])))
+	elif editing >= 0:
 		markers.rename(editing, text)
 	elif editing == -1 and Markers.clean_name(text) != "":
 		_edited()
@@ -659,7 +698,9 @@ func _on_name(text: String) -> void:
 
 
 func _remove_marker() -> void:
-	if editing >= 0:
+	if editing == -4:
+		markers.hide_place(_place)
+	elif editing >= 0:
 		markers.remove(editing)
 	_hide_popup()
 
@@ -720,6 +761,7 @@ func _draw_top(l: Control) -> void:
 	var taken := []
 	if zoom() >= SIGN_ZOOM:
 		minimap.draw_signs(l, rect, centre, zoom(), taken)
+	minimap.draw_places(l, rect, centre, zoom(), true, _place if editing == -4 else [], 0.0, NAME_ZOOM, taken)
 	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, NAME_ZOOM, taken)
 	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, NAME_ZOOM, taken)
 	minimap.draw_treasure(l, rect, centre, zoom(), 4)

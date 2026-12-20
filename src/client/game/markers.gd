@@ -4,7 +4,9 @@ extends RefCounted
 ## the picture on them (a flag without one) and the name under them, and on the minimap as
 ## the picture in the colour (a dot without one), kept at its edge while beyond it;
 ## kept in the player's save (see SaveGame.track) and listed on the playtest page,
-## which can take the player to any of them.
+## which can take the player to any of them. It also keeps what the player did to the
+## discovered places (Knowledge.places, PlaceMarks): the names and colours given, the ones
+## taken off the map.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
@@ -15,6 +17,8 @@ const COLORS := [
 ]
 ## How many markers a player keeps at most.
 const MAX := 64
+## How many hidden places, and how many renamed or recoloured, are kept at most.
+const HIDDEN_MOST := 512
 ## The most letters of a marker's name.
 const NAME_MOST := 20
 ## The pictures a marker can have: id, name (a key) and the drawing, "#" a pixel of the picture
@@ -42,7 +46,12 @@ const STEM := 3
 ## "name": what the player called it, "" for none, "shared": shown to the player's team (the
 ## map's «Видна команде», Team.sync_marks)} each, the first set first.
 var list: Array = []
-## A marker was set, recoloured or taken off.
+## The discovered places hidden from the map: "kind x z" -> true (see hide_place).
+var hidden := {}
+## The discovered places renamed or recoloured: "kind x z" -> [name ("" its own), colour
+## (an index into COLORS, -1 its own light plate)].
+var place_edits := {}
+## A marker was set, recoloured or taken off, or a place hidden.
 signal changed
 
 
@@ -119,8 +128,15 @@ static func drawing(icon: String) -> Array:
 ## accent) and a stem under it whose tip, the image's bottom middle pixel, is the spot.
 static func pin_image(icon: String, color: Color, lit := false) -> Texture2D:
 	var key := "pin %s %s %s" % [icon, color.to_html(), lit]
-	if _images.has(key):
-		return _images[key]
+	if not _images.has(key):
+		var face := Color.WHITE if color.get_luminance() < 0.55 else UiStyle.DARK_INK
+		_images[key] = plate_image(drawing(icon), color, face, lit)
+	return _images[key]
+
+
+## A round plate of `color` outlined dark (in the accent when `lit`) with drawing `rows` on it
+## in `face`, and a stem under it whose tip, the image's bottom middle pixel, is the spot.
+static func plate_image(rows: Array, color: Color, face: Color, lit := false) -> Texture2D:
 	var w := PIN + 2
 	var img := Image.create_empty(w, PIN + 2 + STEM, false, Image.FORMAT_RGBA8)
 	var ink := UiStyle.ACCENT if lit else UiStyle.DARK_INK
@@ -134,23 +150,24 @@ static func pin_image(icon: String, color: Color, lit := false) -> Texture2D:
 		img.fill_rect(Rect2i(int(mid) - 1, PIN + 1 + y, 3, 1), ink)
 		if y < STEM - 1:
 			img.set_pixel(int(mid), PIN + 1 + y, color.darkened(0.3))
-	var rows := drawing(icon)
-	var face := Color.WHITE if color.get_luminance() < 0.55 else UiStyle.DARK_INK
 	var at := Vector2i((w - _width(rows)) / 2, (PIN + 2 - rows.size()) / 2)
 	for y in rows.size():
 		for x in (rows[y] as String).length():
 			if rows[y][x] == "#":
 				img.set_pixel(at.x + x, at.y + y, face)
-	_images[key] = ImageTexture.create_from_image(img)
-	return _images[key]
+	return ImageTexture.create_from_image(img)
 
 
 ## Picture `icon` of a marker on the minimap: drawn in `color`, outlined dark.
 static func dot_image(icon: String, color: Color) -> Texture2D:
 	var key := "dot %s %s" % [icon, color.to_html()]
-	if _images.has(key):
-		return _images[key]
-	var rows := drawing(icon)
+	if not _images.has(key):
+		_images[key] = outlined_image(drawing(icon), color)
+	return _images[key]
+
+
+## Drawing `rows` in `color`, outlined dark.
+static func outlined_image(rows: Array, color: Color) -> Texture2D:
 	var img := Image.create_empty(_width(rows) + 2, rows.size() + 2, false, Image.FORMAT_RGBA8)
 	for y in rows.size():
 		for x in (rows[y] as String).length():
@@ -163,8 +180,7 @@ static func dot_image(icon: String, color: Color) -> Texture2D:
 		for x in (rows[y] as String).length():
 			if rows[y][x] == "#":
 				img.set_pixel(x + 1, y + 1, color)
-	_images[key] = ImageTexture.create_from_image(img)
-	return _images[key]
+	return ImageTexture.create_from_image(img)
 
 
 ## Picture `icon` alone in `color`, for a button that picks it.
@@ -203,6 +219,55 @@ func remove(i: int) -> void:
 
 
 
+## Hides place `p` ([kind, x, z] of Knowledge.places) from the map for good.
+func hide_place(p: Array) -> void:
+	var key := place_key(p)
+	if not hidden.has(key):
+		hidden[key] = true
+		place_edits.erase(key)
+		changed.emit()
+
+
+## The name the player gave place `p`, "" for its own.
+func place_name(p: Array) -> String:
+	return place_edits.get(place_key(p), ["", -1])[0]
+
+
+## The colour the player gave place `p` (an index into COLORS), -1 for its own.
+func place_color(p: Array) -> int:
+	return place_edits.get(place_key(p), ["", -1])[1]
+
+
+## Names place `p` `name`; "" or `own` (its own name in the player's language) gives it its own back.
+func rename_place(p: Array, name: String, own: String) -> void:
+	var clean := clean_name(name)
+	_edit_place(p, "" if clean == own else clean, place_color(p))
+
+
+func recolor_place(p: Array, color: int) -> void:
+	_edit_place(p, place_name(p), clampi(color, -1, COLORS.size() - 1))
+
+
+func _edit_place(p: Array, name: String, color: int) -> void:
+	var key := place_key(p)
+	var was: Array = place_edits.get(key, ["", -1])
+	if was == [name, color]:
+		return
+	if name == "" and color < 0:
+		place_edits.erase(key)
+	elif place_edits.has(key) or place_edits.size() < HIDDEN_MOST:
+		place_edits[key] = [name, color]
+	changed.emit()
+
+
+func is_hidden(p: Array) -> bool:
+	return hidden.has(place_key(p))
+
+
+static func place_key(p: Array) -> String:
+	return "%s %d %d" % [p[0], p[1], p[2]]
+
+
 static func color_of(m: Dictionary) -> Color:
 	return COLORS[m.color][1]
 
@@ -210,7 +275,8 @@ static func color_of(m: Dictionary) -> Color:
 ## Each marker as [x, z, colour, picture, name, shown to the team]; a save from before pictures
 ## and names has the first three only, one from before the team's markers the first five.
 func to_dict() -> Dictionary:
-	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name, m.get("shared", false)])}
+	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name, m.get("shared", false)]),
+		"hidden": hidden.keys(), "places": place_edits.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -220,6 +286,17 @@ func from_dict(d: Dictionary) -> void:
 			list.append({"cell": Vector2i(int(m[0]), int(m[1])), "color": clampi(int(m[2]), 0, COLORS.size() - 1),
 				"icon": clean_icon(str(m[3])) if m.size() > 3 else "", "name": clean_name(str(m[4])) if m.size() > 4 else "",
 				"shared": m.size() > 5 and m[5] == true})
+	hidden.clear()
+	for key in d.get("hidden", []):
+		if key is String and hidden.size() < HIDDEN_MOST:
+			hidden[key] = true
+	place_edits.clear()
+	var edits: Variant = d.get("places", {})
+	if edits is Dictionary:
+		for key: Variant in edits:
+			var e: Variant = edits[key]
+			if key is String and e is Array and e.size() == 2 and place_edits.size() < HIDDEN_MOST:
+				place_edits[key] = [clean_name(str(e[0])), clampi(int(e[1]), -1, COLORS.size() - 1)]
 	changed.emit()
 
 

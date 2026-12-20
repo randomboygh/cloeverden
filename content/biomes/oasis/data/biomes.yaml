@@ -14,6 +14,7 @@
 # the palms, reeds and cattails on the banks. Palm and fan palm are bundles of "Plants", the references are soft.
 - id: oasis
   title: "[biomes.biomes.oasis]"
+  landmark: oasis
   where: by_water
   zone: hot
   clay_above: 0.35

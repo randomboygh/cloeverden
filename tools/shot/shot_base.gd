@@ -283,7 +283,7 @@ func _fake_updates() -> void:
 		line.call(749, 14, "fix", "Holes under cut slope corners", "Дыры под срезанными углами склонов"),
 		line.call(748, 13, "new", "Flat sandy shores level with the sea", "Пологие песчаные берега вровень с морем")]
 	Protocol._build_info = {"version": "0.3.757", "commit": "abc1234", "date": "2026-11-18",
-		"merged": mine[0].merged, "changes": mine}
+		"merged": mine[0].merged, "changes": mine, "weeks": _news_weeks()}
 	Updates.latest = {"version": "0.3.760", "merged": "2026-11-20T12:00:00Z", "changes": [
 		line.call(760, 20, "new", "A dot on «What's new» when a newer version is out", "Точка на «Что нового», когда вышла новая версия"),
 		line.call(759, 19, "fix", "Cacti no longer stop a boat", "Кактусы больше не останавливают лодку")] + mine}
@@ -291,6 +291,26 @@ func _fake_updates() -> void:
 	Updates.before_version = "0.3.749"
 	Updates._noted = true
 	Updates._asked = true
+
+
+## The weeks of docs/WEEKLY_NEWS.md as tools/build_info.py puts them into a build ("weeks").
+func _news_weeks() -> Array:
+	var weeks := []
+	var lang := ""
+	var week := RegEx.create_from_string("^##\\s+(\\d{4}-\\d{2}-\\d{2})\\s*[–-]+\\s*(\\d{4}-\\d{2}-\\d{2})\\s*$")
+	for line: String in FileAccess.get_file_as_string("res://docs/WEEKLY_NEWS.md").split("\n"):
+		var m := week.search(line)
+		if m != null:
+			weeks.append({"from": m.get_string(1), "to": m.get_string(2), "texts": {}})
+			lang = ""
+		elif line.begins_with("### ") and not weeks.is_empty():
+			lang = line.substr(4).strip_edges()
+			weeks[-1].texts[lang] = ""
+		elif line.begins_with("#"):
+			lang = ""
+		elif lang != "":
+			weeks[-1].texts[lang] += line + "\n"
+	return weeks
 
 
 ## Removes folder `dir` with everything in it (the own mod of an earlier editor shot).

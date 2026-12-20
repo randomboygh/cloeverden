@@ -6,6 +6,7 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
+const Places := preload("res://src/shared/game/places.gd")
 
 
 func run() -> void:
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_cave_shape()
 	_test_grottos()
 	_test_cave_kinds()
+	_test_places()
 	_test_landscape()
 	_test_volcanic()
 	_test_relief()
@@ -553,6 +555,74 @@ func _test_cave_kinds() -> void:
 		_check(found > 0, "the halls of a %s have %s (%d cells)" % [pair[0], pair[1], found])
 	_check(Mat.shader_bits[Mat.index("resources:lava")] >> Mat.GLOW_SHIFT > 0, "lava shines by itself")
 	_check(Mat.shader_bits[Mat.STONE] >> Mat.GLOW_SHIFT == 0, "stone does not")
+
+
+## The places discovered (backlog 2к item 5, Places.look): a player near a grotto's mouth or
+## a sinkhole notes it once, one far from it not; one in a hall of a crystal cave notes the
+## cave; one in volcanic land notes it; the knowledge keeps them through a save.
+func _test_places() -> void:
+	var options := {"caves": 0, "cave_shape": 2, "relief": 1, "climate": 1, "landscape": 1, "shores": 1}
+	var gen := WorldGen.new(20261018, 48, options)
+	var near := Vector2i(gen.spawn_guess.x, gen.spawn_guess.z)
+	for what: String in ["grotto", "sinkhole"]:
+		var at := gen.find_place(what, near)
+		var key := WorldData.chunk_key(at.x, at.y)
+		gen.generate_area(key - Vector2i(2, 2), key + Vector2i(2, 2))
+		var knows := Knowledge.new()
+		var far := {"position": Vector3(at.x + Places.SEE + 20, 60, at.y) * WorldData.CELL}
+		Places.look(far, knows, gen.world, gen)
+		_check(knows.places.is_empty(), "a %s %d cells away is not seen" % [what, Places.SEE + 20])
+		var by := {"position": Vector3(at.x + 6, gen.world.surface_y(at.x + 6, at.y), at.y) * WorldData.CELL}
+		Places.look(by, knows, gen.world, gen)
+		Places.look(by, knows, gen.world, gen)
+		var mine := knows.places.filter(func(p: Array) -> bool: return p[0] == what)
+		_check(mine.size() == 1 and (Vector2i(mine[0][1], mine[0][2]) - at).length() < 2,
+			"a %s 6 cells away is noted once, at its spot (%s)" % [what, knows.places])
+		var again := Knowledge.new()
+		again.from_dict(JSON.parse_string(JSON.stringify(knows.to_dict())))
+		_check(again.places == knows.places, "the places found are kept through a save")
+	# A hall of a crystal cave (cave shape 1, the upper tier).
+	var cave_gen := WorldGen.new(20261018, 48, {"caves": 1, "cave_shape": 1, "relief": 1, "climate": 1, "landscape": 1}, false)
+	var crystal := Biomes.named("crystal_cave")
+	var hall := Vector3i.MAX
+	var tried := 0
+	for r in range(0, 6000, 48):
+		for k in 16:
+			var p := Vector2i(int(cos(k * TAU / 16) * r), int(sin(k * TAU / 16) * r)) + Vector2i(cave_gen.spawn_guess.x, cave_gen.spawn_guess.z)
+			if hall != Vector3i.MAX or tried >= 6 or cave_gen.cave_kind(p.x, p.y, 0) != crystal \
+					or cave_gen.lay_out(p.x, p.y, 1, 1).heights[0] <= cave_gen.sea + 8:
+				continue
+			tried += 1
+			var key := WorldData.chunk_key(p.x, p.y)
+			cave_gen.generate_area(key - Vector2i(1, 1), key + Vector2i(1, 1))
+			hall = _hall_in(cave_gen, key, crystal)
+	_check(hall != Vector3i.MAX, "a hall of a crystal cave is found")
+	if hall != Vector3i.MAX:
+		var knows := Knowledge.new()
+		Places.look({"position": Vector3(hall) * WorldData.CELL}, knows, cave_gen.world, cave_gen)
+		_check(knows.places.any(func(p: Array) -> bool: return p[0] == "biomes:crystal_cave"), "one standing in it notes a crystal cave (%s)" % [knows.places])
+	# Volcanic land, seen from its middle.
+	var v_at := cave_gen.find_place("volcanic", Vector2i(cave_gen.spawn_guess.x, cave_gen.spawn_guess.z), 20000, 32)
+	var v_key := WorldData.chunk_key(v_at.x, v_at.y)
+	cave_gen.generate_area(v_key - Vector2i(2, 2), v_key + Vector2i(2, 2))
+	var v_knows := Knowledge.new()
+	Places.look({"position": Vector3(v_at.x, cave_gen.world.surface_y(v_at.x, v_at.y), v_at.y) * WorldData.CELL}, v_knows,
+		cave_gen.world, cave_gen)
+	_check(v_knows.places.any(func(p: Array) -> bool: return p[0] == "biomes:volcanic"), "one in volcanic land notes it (%s)" % [v_knows.places])
+
+
+## A column's air under the ground in a hall of cave kind `kind` in chunk `key`: where a player
+## stands (the floor's level + 1), Vector3i.MAX for none.
+static func _hall_in(gen: WorldGen, key: Vector2i, kind: int) -> Vector3i:
+	for lz in WorldData.CHUNK:
+		for lx in WorldData.CHUNK:
+			var x := key.x * WorldData.CHUNK + lx
+			var z := key.y * WorldData.CHUNK + lz
+			for y in range(2, gen.sea):
+				if gen.world.get_cell(x, y, z) == Mat.AIR and gen.world.get_cell(x, y - 1, z) != Mat.AIR \
+						and gen.world.earth_above(x, z, y + 1, Places.SEE) >= Places.ROOF and gen.cave_kind_at(x, y, z) == kind:
+					return Vector3i(x, y, z)
+	return Vector3i.MAX
 
 
 ## The cells of material `m` under the ground in the 5×5 chunks round chunk `key`.

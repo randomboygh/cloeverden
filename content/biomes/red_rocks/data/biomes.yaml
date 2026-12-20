@@ -13,6 +13,7 @@
 # dunes; sparse bushes.
 - id: red_rocks
   title: "[biomes.biomes.red_rocks]"
+  landmark: red_rocks
   zone: hot
   warmth: [0.86, 1.0]
   moisture: [0.36, 0.5]

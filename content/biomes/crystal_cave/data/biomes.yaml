@@ -7,6 +7,7 @@
 # of the other upper kinds, about 1.7% of the regions).
 - id: crystal_cave
   title: "[biomes.biomes.crystal_cave]"
+  landmark: crystal
   where: cave
   tier: upper
   cave_share: 0.1

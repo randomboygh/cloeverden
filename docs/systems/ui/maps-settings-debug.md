@@ -34,7 +34,15 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   (`Markers.pin_image`, a flag without one), its name under it from `NAME_ZOOM`; on the minimap the picture in its
   colour (`dot_image`, a diamond without one). Signs written (`Placed.is_sign`) are collected by `set_marks` into
   `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
-  it. Names and lines that would cover one already drawn are left out (`taken`).
+  it. The special places the player discovered (`Knowledge.places`, noted by the server's `Places.look` once a
+  second round each player: a grotto's mouth or a sinkhole within `Places.SEE` cells, the land of a biome with a
+  `landmark` seen, a hall of a cave kind with one stood in; one of a kind within `Places.same` of a known one is the
+  same) are drawn by `draw_places` (`src/client/game/place_marks.gd`): on the full map a light round pin with the
+  place's picture (`PlaceMarks.PICTURES`) and its name under it from `NAME_ZOOM`, on the minimap the picture alone;
+  `Hud._on_places` tells each new one in a toast with the quiet sound `discovery`; a tap on one's pin opens the
+  marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
+  bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. Names and lines that would cover one already
+  drawn are left out (`taken`).
 - Settings: `src/client/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
   (load, save, old keys, consents) ← `settings_apply` (`apply`) ← `settings_fullscreen` ← `settings_playtest` (the
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
@@ -45,7 +53,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
-  under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; «Update» beside
+  under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: each week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md), parts under strips with their icons, the newest week lit; written each Sunday by a scheduled thread) and «All changes» (the list above, its legend of kinds); «Update» beside
   «Back» reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
 - The sections of «Settings» and «Testing» are built once and kept (`SettingsMenu._kept`, a column and its
   `ChoiceRows` each, the others hidden in `_holder`): shown again while their rows' shape holds (`_shape`: the rows less
