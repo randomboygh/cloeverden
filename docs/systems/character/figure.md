@@ -188,6 +188,20 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   drawn once fit every form roughly). `Figure.dressed(gear, looks)` names the form's layers
   `forms/<form>/<layer>`; a figure takes its form from them (`Figure.form_of`) for the fists and the hands'
   places (`Figure.anchors(form)`), so tools are held where its hands are.
+- Looks that follow the life lived (`src/shared/game/looks_life.gd`, the user's picks of 2026-12-20; numbers in
+  `player.yaml` `life`): the server runs `LooksLife.step` in `Character.update` every `WARM_EVERY` with the game
+  days gone by and the sun on the skin (daylight, less under clouds, none under a roof or in a cave). Kept hungry
+  (satiety under `hungry`) the build goes a step thinner along `builds` in `build_days`, kept full (`full` or
+  more) a step stockier, else back to the build begun with in `return_days`; the player is told (`[looks_thinner]`,
+  `[looks_stockier]`). A build acts on the body (`effects`): `Vitals.build_hunger` (satiety's pace),
+  `Vitals.build_effort` (a jump and swimming) and `Character.build_warmth` (degrees added to what the air feels).
+  The sun's average over `sun_days` tans the skin a step at each of `tan_at` (the look's `tan`, not picked:
+  `Figure._colours` multiplies the skin's three colours by the step's `tan`). The hair grows a style longer every
+  `hair_days` along `hair_grows`, a beard every `beard_days` along `beard_grows` (from bare only for one whose face
+  has had a beard: `beardy`); a style changed by anything else (the mirror) restarts its time, as the rule
+  remembers the style it last saw. Its state is the character's `looks_life` (in the save); a change of the looks
+  emits `state_changed`, so the owner gets them in `YOU` and the others in `PERSON`. Shot `people-life` shows
+  the steps side by side (shot key `people_looks`: rows of others' looks).
 
 **Whether another player looks at the game** (`src/shared/game/presence.gd`, `src/client/presence_watch.gd`).
 The client tells the server (request `presence` [why, ago], when it changes, at once when the game goes to the

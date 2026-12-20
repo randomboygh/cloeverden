@@ -62,6 +62,11 @@ func update(delta: float) -> void:
 		_rain_into_bag(p, _warm_wait)
 		# A skill left unused fades very slowly, only while the character is in the world.
 		skills.rest(_warm_days)
+		# The looks follow the life lived: the build, the sun's tan, the hair and a beard.
+		var sun := 0.0
+		if clock != null and not _roofed(p):
+			sun = clock.daylight() * lerpf(1.0, Warmth.SHADE_CLOUDED, clampf(clock.clouds, 0.0, 1.0))
+		LooksLife.step(self, _warm_days, sun)
 		_warm_wait = 0.0
 		_warm_days = 0.0
 	if vitals.asleep:
@@ -345,7 +350,7 @@ func to_dict() -> Dictionary:
 		"sack_ends": Array(sack_ends).map(func(t: float) -> Variant: return t if is_finite(t) else null),
 		"fell_at": [fell_at.x, fell_at.y, fell_at.z] if fell_at.is_finite() else null,
 		"burning": burning.duplicate(true), "riding": riding, "vessel": vessel, "seat": seat,
-		"looks": looks.duplicate()}
+		"looks": looks.duplicate(), "looks_life": looks_life.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -363,6 +368,7 @@ func from_dict(d: Dictionary) -> void:
 			if Items.has(id) and lit[k] is Array:
 				burning[Items.get_item(id).id] = Array(lit[k]).map(func(t: Variant) -> float: return float(t))
 	looks = Looks.clean(d.looks) if d.get("looks") is Dictionary and not d.looks.is_empty() else {}
+	looks_life = LooksLife.clean(d.get("looks_life"))
 	riding = str(d.get("riding", ""))
 	if riding != "":
 		riding = Items.canon(riding)

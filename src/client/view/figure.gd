@@ -271,8 +271,15 @@ static func _colours(look: Dictionary) -> PackedVector3Array:
 	var named := {}
 	var skin: Array = d.get("skin", [])[look.skin] if look.skin < Looks.count("skin") else []
 	var hair: Dictionary = d.get("hair_colour", [])[look.hair_colour] if look.hair_colour < Looks.count("hair_colour") else {}
+	# A tanned skin (Looks `tan`, LooksLife): its colours times the step's (player.yaml life `tan`).
+	var tans: Variant = Looks.life().get("tan")
+	var step: int = int(look.get(Looks.TAN, 0))
+	var tan: Array = tans[step - 1] if tans is Array and step > 0 and step <= tans.size() and tans[step - 1] is Array else []
 	for i in 3:
 		named["skin%d" % i] = Color.html(str(skin[i])) if i < skin.size() else Color.BLACK
+		if tan.size() == 3:
+			var c: Color = named["skin%d" % i]
+			named["skin%d" % i] = Color(c.r * float(tan[0]), c.g * float(tan[1]), c.b * float(tan[2]))
 		var tones: Array = hair.get("colours", [])
 		named["hair%d" % i] = Color.html(str(tones[i])) if i < tones.size() else Color.BLACK
 	var eye: Dictionary = d.get("eyes", [])[look.eyes] if look.eyes < Looks.count("eyes") else {}

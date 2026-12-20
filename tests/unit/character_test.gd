@@ -5,6 +5,8 @@ const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Looks := preload("res://src/shared/content/looks.gd")
+const LooksLife := preload("res://src/shared/game/looks_life.gd")
 
 
 func run() -> void:
@@ -39,6 +41,7 @@ func run() -> void:
 	_test_fermenting()
 	_test_effects()
 	_test_looks()
+	_test_looks_life()
 	_test_dyed()
 	_test_fakes()
 	_test_quiet()
@@ -1504,13 +1507,73 @@ func _test_illness() -> void:
 ## save from before the looks has none (the server gives the player's then).
 func _test_looks() -> void:
 	var ch := Survivor.new()
-	ch.looks = {"build": "stocky", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 4, "eyes": 2, "face": "scar", "on_face": ""}
+	ch.looks = {"build": "stocky", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 4, "eyes": 2, "face": "scar", "on_face": "", "tan": 1}
+	ch.looks_life = {"weight": 1.7, "home": 1.0, "sun": 0.3, "hair_seen": "braids", "hair_days": 2.5}
 	var copy := Survivor.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ch.to_dict())))
 	_check(copy.looks == ch.looks, "the looks come back from the save: %s" % [copy.looks])
+	_check(copy.looks_life == ch.looks_life, "the looks' life comes back from the save: %s" % [copy.looks_life])
 	var old := Survivor.new()
 	old.from_dict({"deaths": 1})
 	_check(old.looks.is_empty(), "a save from before the looks has none")
+
+
+## The looks follow the life lived (LooksLife, player.yaml `life`): kept hungry the build
+## goes thinner, kept full stockier, fed as usual back home; the sun tans and its want
+## fades the tan; the hair and a beard grow, a style changed elsewhere restarts the growth;
+## a build acts on hunger, jumps and warmth.
+func _test_looks_life() -> void:
+	var cfg := Looks.life()
+	var days: float = cfg.build_days
+	var ch := Survivor.new()
+	ch.looks = Looks.clean({"build": "normal", "hair": "long", "face": ""})
+	ch.vitals.satiety = 10.0
+	var said: Array[String] = ch.said
+	for i in 9:
+		LooksLife.step(ch, days * 0.1, 0.0)
+	_check(ch.looks.build == "normal", "most of a step of hunger is not yet thinner (%s)" % [ch.looks_life])
+	LooksLife.step(ch, days * 0.1, 0.0)
+	_check(ch.looks.build == "thin" and said == ["[looks_thinner]"], "hungry %.1f days: thinner, and told (%s, %s)" % [days, ch.looks.build, said])
+	_check(ch.vitals.build_hunger > 1.0 and ch.build_warmth < 0.0 and ch.vitals.build_effort < 1.0,
+		"a thin body hungers faster, feels colder, jumps cheaper")
+	ch.vitals.satiety = 60.0
+	for i in 40:
+		LooksLife.step(ch, cfg.return_days * 0.05, 0.0)
+	_check(ch.looks.build == "normal", "fed as usual it goes back to the build begun with (%s)" % ch.looks.build)
+	ch.vitals.satiety = 95.0
+	for i in 40:
+		LooksLife.step(ch, days * 0.1, 0.0)
+	_check(ch.looks.build == "stocky" and said.back() == "[looks_stockier]", "kept full: stockier (%s)" % ch.looks.build)
+	var jump := Vitals.cost_of("jump") * ch.vitals._effort() * ch.vitals.build_effort
+	_check(ch.vitals.build_hunger < 1.0 and ch.build_warmth > 0.0 and jump > Vitals.cost_of("jump"),
+		"a stocky body hungers slower, feels warmer, jumps dearer")
+	# The sun.
+	var sun := Survivor.new()
+	sun.looks = Looks.clean({"skin": 4})
+	for i in 40:
+		LooksLife.step(sun, cfg.sun_days * 0.1, 0.6)
+	_check(sun.looks.tan == Looks.tan_most(), "long in the sun the skin tans fully (%s)" % [sun.looks])
+	for i in 40:
+		LooksLife.step(sun, cfg.sun_days * 0.1, 0.0)
+	_check(sun.looks.tan == 0, "out of the sun the tan fades (%s)" % [sun.looks])
+	# The hair and a beard.
+	var hair := Survivor.new()
+	hair.looks = Looks.clean({"hair": "buzz", "face": "stubble"})
+	LooksLife.step(hair, 0.01, 0.0)
+	LooksLife.step(hair, cfg.hair_days + 0.01, 0.0)
+	_check(hair.looks.hair == "short" and hair.looks.face == "beard",
+		"the hair grows a style, the beard grows (%s)" % [hair.looks])
+	# A mirror shaves: the face bare, its time starts again, and the beard comes back.
+	hair.looks.face = ""
+	LooksLife.step(hair, cfg.beard_days * 0.9, 0.0)
+	_check(hair.looks.face == "", "just shaven, no beard yet")
+	LooksLife.step(hair, cfg.beard_days, 0.0)
+	_check(hair.looks.face == "stubble", "one who wore a beard grows stubble again (%s)" % hair.looks.face)
+	var bare := Survivor.new()
+	bare.looks = Looks.clean({"face": "freckles"})
+	LooksLife.step(bare, 0.01, 0.0)
+	LooksLife.step(bare, cfg.beard_days * 5, 0.0)
+	_check(bare.looks.face == "freckles", "freckles grow no beard")
 
 
 ## A thing dyed keeps its dye in its slot (the 6th field) as it moves, is worn, comes

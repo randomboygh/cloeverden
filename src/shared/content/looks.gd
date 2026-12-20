@@ -3,7 +3,8 @@ extends RefCounted
 ## внешности»): what content/core/sprites/player.yaml `looks` offers, and a look made
 ## sound. A look is {"build": an id of `build`, "figure": an id of `figure`, "skin": place in `skin`, "hair": a style's id, "hair_colour": place in
 ## `hair_colour`, "eyes": place in `eyes`, "face": an id of `face` or "", "on_face": an id
-## of `on_face` or ""}. A character keeps its look in the world it lives in (Character
+## of `on_face` or "", "tan": how many steps the sun has tanned the skin, 0..`tan_most`}:
+## the tan is not picked but made by the life the character lives (LooksLife). A character keeps its look in the world it lives in (Character
 ## `looks`): the server takes the one a player comes with only for a new character, and
 ## makes it sound first (`clean`), as everything a socket sends.
 
@@ -17,6 +18,8 @@ const FIELDS := ["build", "figure", "skin", "hair", "hair_colour", "eyes", "face
 const COLOURS := ["skin", "hair_colour", "eyes"]
 ## The fields that may be left bare ("").
 const BARE := ["face", "on_face"]
+## The field of the tan (not picked: LooksLife sets it).
+const TAN := "tan"
 
 static var _data := {}
 ## The load of Content (Content.generation) _data was read from.
@@ -25,11 +28,32 @@ static var _read := -1
 
 ## player.yaml `looks`, read again after the mods change.
 static func data() -> Dictionary:
+	_load()
+	return _data
+
+
+## player.yaml `life`: how the looks follow the life lived (LooksLife), read again after
+## the mods change.
+static func life() -> Dictionary:
+	_load()
+	return _life
+
+
+static var _life := {}
+
+
+static func _load() -> void:
 	if _read != Content.generation:
 		_read = Content.generation
 		var all: Variant = Yaml.new().parse(Content.text(PATH), "player.yaml")
 		_data = all.looks if all is Dictionary and all.get("looks") is Dictionary else {}
-	return _data
+		_life = all.life if all is Dictionary and all.get("life") is Dictionary else {}
+
+
+## How many steps of tan there are (life `tan`: the skin's colours multiplied, a list per step).
+static func tan_most() -> int:
+	var t: Variant = life().get("tan")
+	return t.size() if t is Array else 0
 
 
 ## How many options field `field` has (a list of colours, or the ids of the others).
@@ -45,6 +69,14 @@ static func ids(field: String) -> Array:
 	var out: Array = [""] if field in BARE else []
 	if v is Dictionary:
 		out += v.keys()
+	return out
+
+
+## `v` as a look a player picked (clean): what the life lived makes (the tan) starts bare,
+## whatever a hello sends.
+static func picked(v: Variant) -> Dictionary:
+	var out := clean(v)
+	out[TAN] = 0
 	return out
 
 
@@ -87,4 +119,6 @@ static func clean(v: Variant) -> Dictionary:
 			var at: Variant = given.get(field)
 			var fallback := "" if field in BARE else str(base.get(field, ""))
 			out[field] = at if at is String and styles.has(at) else (fallback if styles.has(fallback) else "")
+	var tan: Variant = given.get(TAN)
+	out[TAN] = clampi(int(tan), 0, tan_most()) if (tan is int or tan is float and is_finite(tan)) else 0
 	return out

@@ -1031,8 +1031,9 @@ func _test_door() -> void:
 		"a hello's looks are a dictionary")
 	var odd := Looks.clean({"skin": 999, "hair": "../../secret", "hair_colour": "3", "eyes": -1.0, "face": 5,
 		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3})
-	_check(odd == {"build": "normal", "figure": "straight", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "face": "", "on_face": "glasses"},
+	_check(odd == {"build": "normal", "figure": "straight", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "face": "", "on_face": "glasses", "tan": 0},
 		"looks sent wrong fall back to the default's, field by field: %s" % [odd])
+	_check(Looks.picked({"tan": 2}).tan == 0, "a hello's looks bring no tan: the sun makes it (LooksLife)")
 	_check(Looks.clean(null) == Looks.default_look() and Looks.clean({"skin": 4.0})["skin"] == 4,
 		"no looks are the default's; a saved whole number read as a float is taken")
 	# The records of wrong passwords and of flags do not pile up (Server._prune).

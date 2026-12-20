@@ -52,6 +52,9 @@ var names: Array = []
 var band_dress: Array = []
 ## The others of `team` "away" when the shot names them (`away`): [[why, ago, [x, z], gear, looks, name, state, facing], ...].
 var away_people: Array = []
+## The others of `team` "looks" when the shot names them (`people_looks`): rows of looks, the
+## first row nearest; none for the six of the looks' own shot.
+var people_looks: Array = []
 var phone := false
 var keys_only := false
 var magenta := false
@@ -148,6 +151,16 @@ func _fake_team(main: Node, what: String) -> void:
 			var pos: Vector3 = at + Vector3((i - 2.5) * 1.5, 0.0, 2.5)
 			people.append([10 + i, "", pos, Vector2i(0, 1), ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF,
 				gear[i], false, Vector3.INF, "", "", looks[i]])
+		# Rows of others of the shot's own looks instead (LooksLife's steps side by side).
+		if not people_looks.is_empty():
+			people.clear()
+			for r in people_looks.size():
+				var row: Array = people_looks[r]
+				for i in row.size():
+					var pos: Vector3 = at + Vector3((i - (row.size() - 1) * 0.5) * 1.25, 0.0, 1.25 + r * 1.25)
+					people.append([10 + r * 10 + i, "", pos, Vector2i(0, 1), ["", ""], 0, false, false, true, "", 0.0, 0,
+						Vector3.INF, {"body": "tools:grass_cape", "legs": "tools:leg_wraps"} if row[i].get("dressed", false) else {},
+						false, Vector3.INF, "", "", row[i]])
 		var mine := {"build": "stocky", "skin": 5, "hair": "bald", "hair_colour": 1, "eyes": 1, "face": "long_beard", "on_face": "dark_glasses"}
 		main.host.player.looks = mine
 		main.character.looks = mine

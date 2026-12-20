@@ -475,6 +475,7 @@ func _open_screens(shot: Dictionary) -> void:
 	if shot.has("team"):
 		band_dress = shot.get("band", [])
 		away_people = shot.get("away", [])
+		people_looks = shot.get("people_looks", [])
 		_fake_team(main, shot.team)
 		# The figures take a few frames to come in.
 		for i in 10:
