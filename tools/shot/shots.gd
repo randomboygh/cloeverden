@@ -14,7 +14,7 @@ const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.
 	[-33.0, 3.0], [-22.5, -6.0], [-19.5, -19.5], [-9.0, -22.5], [-3.0, -12.0], [-7.5, -3.0], [0.0, 0.0]]
 
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
-const BUILD_TAB_KIT := [["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
+const BUILD_TAB_KIT := [["tools:table", 1], ["tools:wooden_bed", 1], ["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},

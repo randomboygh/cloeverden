@@ -246,9 +246,6 @@ const DEFAULTS := {
 	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
 	# it lies.
 	"build_level": 0,
-	# Blocks and things apart in the build mode (BuildMode.only; the user's ask, 2026-12-10):
-	# with a block chosen the taps and the eraser leave the things alone, with a thing the blocks.
-	"build_apart": true,
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
 	"build_room_door": false,

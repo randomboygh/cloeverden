@@ -12,7 +12,8 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 			# The earthwork flag (8th), the replace flag (9th) and what the eraser touches
 			# (10th, Plans.ONLY_*) may be left out: the ground is then taken as it lies, the
 			# shape drawn, and the eraser takes blocks and things alike; the door flag (11th:
-			# a room drawn gets a ghost door from the bag, Plans.room_door) too.
+			# a room drawn gets a ghost door from the bag, Plans.room_door) too, and the palette
+			# tab whose things the eraser touches (12th, Plans.TABS).
 			var plan_types := [TYPE_STRING, TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT]
 			for i in range(7, mini(args.size(), 9)):
 				plan_types.append(TYPE_BOOL)
@@ -20,17 +21,21 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 				plan_types.append(TYPE_INT)
 			if args.size() >= 11:
 				plan_types.append(TYPE_BOOL)
+			if args.size() >= 12:
+				plan_types.append(TYPE_STRING)
 			if _fit(args, plan_types) and args[0] in Plans.KINDS and args[6] >= 0 and args[6] < 64 \
-					and (args.size() < 10 or args[9] >= Plans.ONLY_ALL and args[9] <= Plans.ONLY_THINGS):
+					and (args.size() < 10 or args[9] >= Plans.ONLY_ALL and args[9] <= Plans.ONLY_THINGS) \
+					and (args.size() < 12 or args[11] in Plans.TABS):
 				var replace_it: bool = args.size() >= 9 and args[8]
 				var only: int = args[9] if args.size() >= 10 else Plans.ONLY_ALL
+				var tab: String = args[11] if args.size() >= 12 else ""
 				var drawn: int = session.plans.draw(actions, who, args[0], args[1], args[2], args[3], args[4], args[5],
-					args[6], args.size() >= 8 and args[7], replace_it, only)
+					args[6], args.size() >= 8 and args[7], replace_it, only, tab)
 				if drawn > 0 and args.size() >= 11 and args[10] and args[0] == "cube" and not args[5] and not replace_it:
 					session.plans.room_door(actions, who, args[1], args[2], args[3], args[4])
 				if args[5] and not replace_it and only != Plans.ONLY_BLOCKS and Plans.within_reach(who, args[1]) \
 						and Plans.within_reach(who, args[2]):
-					drawn += _take_things_in(args[0], args[1], args[2], args[3], args[4])
+					drawn += _take_things_in(args[0], args[1], args[2], args[3], args[4], tab)
 				return drawn
 		Protocol.BUILD:
 			if _fit(args, []):
@@ -74,7 +79,7 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 ## of the figure (Plans.erase_box, as high as set) go into the bag, as a tap takes each
 ## (Placed.take_up: a door or a window leaves its hole's ghost; a grave and a fire are
 ## left; the user's pick, 2026-11-30). How many were taken.
-func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick: int) -> int:
+func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick: int, tab := "") -> int:
 	var p: Vector3 = who.position
 	var box := {}
 	for c: Vector3i in Plans.erase_box(kind, a, b, height, Vector2(p.x, p.z), thick):
@@ -86,7 +91,7 @@ func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick:
 	var hi := Vector2i(maxi(a.x, b.x) + Plans.MAX_THICK, maxi(a.z, b.z) + Plans.MAX_THICK)
 	var found := []
 	for e: Dictionary in placed.near(lo, hi) + placed.lights:
-		if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
+		if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e) or not Plans.in_tab(e.item, tab):
 			continue
 		var cells: Array[Vector3i] = [e.cell]
 		if not Placed.is_light(e):

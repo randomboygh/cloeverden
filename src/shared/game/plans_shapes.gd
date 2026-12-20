@@ -85,6 +85,11 @@ const CUT := "-"
 const ONLY_ALL := 0
 const ONLY_BLOCKS := 1
 const ONLY_THINGS := 2
+## The build mode's palette tabs (BuildPalette, queue 2з item 2): blocks, then the things set
+## down by their kind. The tab chosen says what the hand works on (the user's ask, 2026-12-20:
+## in place of the setting «Blocks and things apart»): blocks alone under «blocks», only the
+## things of that tab under the others (the eraser too, draw `tab`). See tab_of.
+const TABS := ["blocks", "furniture", "decor", "light", "building"]
 ## How far over and under the level a flattening reaches, in levels, and how many
 ## columns it may take at most.
 const FLAT_UP := 8
@@ -364,3 +369,18 @@ func no_things() -> bool:
 ## GAME-112).
 func forget_player(who) -> void:
 	_last_built.erase(who.get_instance_id())
+
+
+## The palette tab (one of TABS) item `id` is under: a block (Tools.use_of "place") under
+## «blocks», a thing by its kind (Items.category), a station or a thing of another kind (music,
+## a hive) under «furniture».
+static func tab_of(id: String) -> String:
+	if Tools.use_of(id) == "place":
+		return "blocks"
+	var c := Items.category(id)
+	return c if c in TABS else "furniture"
+
+
+## Whether the eraser keeping to tab `tab` (draw; "" for any) touches thing or fence `id`.
+static func in_tab(id: String, tab: String) -> bool:
+	return tab == "" or tab_of(id) == tab

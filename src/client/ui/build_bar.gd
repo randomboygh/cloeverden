@@ -35,11 +35,8 @@ const COLUMNS := 10
 const COLUMNS_PORTRAIT := 6
 ## The panel's buttons, one button tall and at least as wide.
 const BUTTON := 30
-## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge; a
-## thing's frame is dotted with dots as big.
+## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge.
 const EDGE_WIDTH := 2
-## How faded a palette's cell of the other kind than the hand's is (_show_palette).
-const OTHER_FADE := 0.45
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
 ## How faded a palette tab with nothing in the bag is.
@@ -76,9 +73,12 @@ var _redo: Button
 ## whole blueprint or the marks near, a second press stops it.
 var _go: Button
 var _palette: PanelContainer
-## The palette's tabs (the build mode only; null in the farming mode), a button per
-## BuildPalette.FILTERS key, in order.
+## The palette's tabs (the build mode only; null in the farming mode): «Blocks» apart, then
+## the things' tabs joined (the user's ask, 2026-12-20: the blocks' tab parted from the rest,
+## as the hand works on blocks or on things), and their buttons, one per BuildPalette.FILTERS
+## key, in order.
 var _tabs: HBoxContainer
+var _tab_buttons: Array[Button] = []
 ## The palette's cells between their arrows (the kit's SlotStrip, as the hotbar's).
 var strip
 var slots: Array = []
@@ -184,7 +184,17 @@ func _make_tabs(column: VBoxContainer) -> void:
 	var parts := []
 	for k: String in mode.FILTERS:
 		parts.append([UiStyle.icon("all"), _tab_title(k), func() -> void: mode.set_filter(k)])
-	_tabs = TabRow.tabs(parts, BUTTON)
+	_tabs = HBoxContainer.new()
+	# As far apart as the panel's groups of buttons (_row).
+	_tabs.add_theme_constant_override("separation", 6)
+	for group: Array in [parts.slice(0, 1), parts.slice(1)]:
+		var row := TabRow.tabs(group, BUTTON)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tabs.add_child(row)
+		for b: Button in row.get_children():
+			_tab_buttons.append(b)
+	# The blocks' tab only as wide as it needs: the things' group takes the rest.
+	_tabs.get_child(0).size_flags_horizontal = Control.SIZE_FILL
 	column.add_child(_tabs)
 
 
@@ -200,7 +210,7 @@ func _show_tabs() -> void:
 		return
 	var keys: Array = mode.FILTERS
 	for i in keys.size():
-		var b: Button = _tabs.get_child(i)
+		var b: Button = _tab_buttons[i]
 		if not b.get_meta("drawn", false):
 			var first := Items.of_category(keys[i])
 			var pic: Texture2D = ItemIcons.of_item(first) if first != "" else null
@@ -359,49 +369,17 @@ func refresh() -> void:
 	_palette.queue_redraw()
 
 
-## The palette's edge (EDGE_WIDTH) in the colour of the action button in this mode
-## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10): in the build mode solid with a
-## block or nothing chosen and dotted with a thing (BuildMode.is_block), solid in the farming mode.
+## The palette's edge (EDGE_WIDTH), solid, in the colour of the action button in this mode
+## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10; dotted with a thing chosen until the tabs
+## took the setting «Blocks and things apart» over, 2026-12-20).
 func _draw_frame() -> void:
 	var colour: Color = UiStyle.ACTION_LOOKS[_look()][0]
-	var r := Rect2(Vector2.ZERO, _palette.size)
-	if mode != game.build or mode.chosen() == "" or mode.is_block(mode.chosen()):
-		_palette.draw_rect(r.grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
-		return
-	var w := int(r.size.x)
-	var h := int(r.size.y)
-	# Dots one edge wide with as much between (the user's pick, 2026-12-10).
-	var dash := EDGE_WIDTH
-	var gap := EDGE_WIDTH
-	for side in 4:
-		var across := side % 2 == 0
-		var length := w if across else h
-		var at := Vector2(0, 0 if side == 0 else h - EDGE_WIDTH) if across else Vector2(0 if side == 1 else w - EDGE_WIDTH, 0)
-		for piece: Vector2i in dashes(length, dash, gap):
-			var rect := Rect2(at + Vector2(piece.x, 0), Vector2(piece.y, EDGE_WIDTH)) if across \
-				else Rect2(at + Vector2(0, piece.x), Vector2(EDGE_WIDTH, piece.y))
-			_palette.draw_rect(rect, colour)
+	_palette.draw_rect(Rect2(Vector2.ZERO, _palette.size).grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
 
 
 ## The mode's index in UiStyle.ACTION_LOOKS: 1 the build mode, 2 the farming mode.
 func _look() -> int:
 	return 1 if mode == game.build else 2
-
-
-## The dashes along an edge `length` pixels long, as [start, length]: about `dash` long
-## with about `gap` between, spread evenly in whole pixels from corner to corner, so both
-## corners are coloured.
-static func dashes(length: int, dash: int, gap: int) -> Array[Vector2i]:
-	var n := maxi(1, roundi(float(length + gap) / (dash + gap)))
-	var out: Array[Vector2i] = []
-	if n == 1:
-		out.append(Vector2i(0, length))
-		return out
-	# n dashes of `dash` and n - 1 gaps fill the length: the rest is spread over the gaps.
-	var space := float(length - n * dash) / (n - 1)
-	for i in n:
-		out.append(Vector2i(roundi(i * (dash + space)), dash))
-	return out
 
 
 ## Shows the mode's buttons anew.
@@ -461,7 +439,6 @@ func _show_palette() -> void:
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
-	var apart: int = b.only() if b == game.build else Plans.ONLY_ALL
 	for i in slots.size():
 		var s = slots[i]
 		s.visible = i < shown
@@ -483,10 +460,6 @@ func _show_palette() -> void:
 		s.tag_color = UiStyle.INK
 		s.inactive = id != "" and in_bag == 0
 		s.selected = id != "" and id == held
-		# With «Blocks and things apart» the cells of the other kind than the hand's are
-		# faded: a tap there leaves them alone (BuildMode.only; the user's ask, 2026-12-10).
-		s.fade = OTHER_FADE if id != "" and apart != Plans.ONLY_ALL \
-			and (apart == Plans.ONLY_BLOCKS) != b.is_block(id) else 1.0
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]" if count == in_bag \

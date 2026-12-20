@@ -73,12 +73,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   to be taken down, `Plans.takes_down`; the earthwork's levels under it are erased too but not framed; `end_stroke` — `PLAN`;
   a room drawn with the setting «Door in a room» on, `room_door`, `build_room_door`, sends its 11th flag and gets a
   ghost door of the bag on the player's side, `Plans.room_door`, [plans.md](plans.md));
-  blocks and things apart (`only`, the setting «Blocks and things apart», `build_apart`, on by default; the
-  user's ask of 2026-12-10): with a block chosen (`is_block`) a tap passes through the things set down and the
-  ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument `Plans.ONLY_BLOCKS`);
-  with a thing chosen (a fence too) a cracked block is not mended and the eraser takes only the things, the
-  ghost things and a fence's ghost (`Plans.ONLY_THINGS`, `Plans.erases`); the palette's edge shows which
-  (solid for a block, dotted for a thing, [ui/hud.md](../ui/hud.md)) the palette's cells of the other kind are faded (`BuildBar.OTHER_FADE`), and in the world it is shaded (`_show_dim`: the global `build_dim` of `world.gdshader`, x the blocks built, y the voxel models of the things set down, `DIM` 0.65; natural ground is never shaded);
+  the tab chosen says what the hand works on (`only`, `in_tab`; the user's ask of 2026-12-20, in place of
+  the setting «Blocks and things apart» of 2026-12-10): under «Blocks» a tap passes through the things set
+  down and the ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument
+  `Plans.ONLY_BLOCKS`); under a things' tab a cracked block is not mended, a tap and carrying touch only the
+  things and ghost things of that tab (`Plans.tab_of`), and the eraser takes only them and, under «Building», a
+  fence's ghost (`Plans.ONLY_THINGS` and the 12th argument, the tab: `Plans.erases`, `Plans.in_tab`,
+  `Requests._take_things_in`); a tab tapped puts its first item of the bag in the hand in use, or empties it
+  (`set_filter`); in the world what the tab leaves alone is shaded (`_show_dim`: the global `build_dim` of
+  `world.gdshader`, x the blocks built, y the voxel models of the things set down, `DIM` 0.65; natural ground is
+  never shaded);
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of
@@ -170,7 +174,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   screen, where there is none on the panel), exit; below it the palette, made as a hotbar without hands: the
   same frame, 40 px cells, arrows and finger scrolling (`_input`), the width of the hotbar (up to 10 cells,
   in portrait up to 6: its 4 + 2 hands); the clock under its right edge (`right_edge`). Over the cells, inside
-  the palette's frame, a joined row of the tabs one button tall (queue 2з item 2): past three tabs the chosen
+  the palette's frame, a row of the tabs one button tall (queue 2з item 2), «Blocks» apart and the things'
+  tabs joined (the user's ask of 2026-12-20, `_tab_buttons`): past three tabs the chosen
   one shows its picture and name, the others the picture alone (the first item of the kind,
   `Items.of_category`, drawn once the pictures are ready), a tab with nothing in the bag or the blueprint near
   faded (`EMPTY_TAB_FADE`, `BuildMode.tab_has`); «Building» is named short (`TAB_TITLES`). The farming mode's

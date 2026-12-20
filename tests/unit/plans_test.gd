@@ -867,9 +867,6 @@ func _test_ghost_things() -> void:
 
 ## A campfire set down by the blueprint as every other thing (user 2026-11-27): its ghost is
 ## set, moved and taken off; it cooks nothing and does not burn until built from the bag.
-## The eraser with «Blocks and things apart» (Plans.ONLY_BLOCKS, ONLY_THINGS; the user's
-## ask, 2026-12-10): a block in the hand takes off only the ghost blocks, a thing only the
-## ghost things.
 ## A room drawn with the door flag (Plans.room_door): the smallest door of the bag in the
 ## middle of the wall on the player's side, nothing without a door or with walls too low.
 func _test_room_door() -> void:
@@ -912,6 +909,9 @@ func _test_room_door() -> void:
 		"no door where the walls are too low or too short")
 
 
+## The eraser by the build mode's tab (Plans.ONLY_BLOCKS, ONLY_THINGS, and the tab; the user's
+## asks, 2026-12-10, 2026-12-20): «blocks» takes off only the ghost blocks, a things' tab only
+## the ghost things of that tab.
 func _test_erase_apart() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
 	for z in 48:
@@ -939,6 +939,13 @@ func _test_erase_apart() -> void:
 	plans.draw(actions, who, "line", Vector3i(10, 1, 16), Vector3i(13, 1, 16), 1)
 	_check(plans.draw(actions, who, "line", a, b, 1, 1, true, 0, false, false, Plans.ONLY_THINGS) == 1
 		and plans.cells.size() == 4 and plans.things.is_empty(), "a thing in the hand erases the ghost thing, the blocks stay")
+	plans.put_thing(actions, who, "tools:stool", Vector3i(16, 1, 16))
+	_check(plans.draw(actions, who, "line", a, b, 1, 1, true, 0, false, false, Plans.ONLY_THINGS, "decor") == 0
+		and plans.things.size() == 1, "under another tab (decor) the ghost stool stays")
+	_check(plans.draw(actions, who, "line", a, b, 1, 1, true, 0, false, false, Plans.ONLY_THINGS, "furniture") == 1
+		and plans.things.is_empty() and plans.cells.size() == 4, "under its own tab (furniture) it goes, the blocks stay")
+	_check(Plans.tab_of(PLANKS) == "blocks" and Plans.tab_of("tools:fence") == "building" and Plans.in_tab("tools:fence", "")
+		and not Plans.in_tab("tools:fence", "furniture"), "a fence is under «building»; no tab takes any thing")
 	_check(Plans.is_fence("tools:fence") and Plans.erases(Plans.ONLY_THINGS, "tools:fence")
 		and Plans.erases(Plans.ONLY_BLOCKS, PLANKS) and not Plans.erases(Plans.ONLY_THINGS, PLANKS),
 		"a fence's ghost is a thing's, a block's a block's")
