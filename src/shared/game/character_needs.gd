@@ -12,9 +12,12 @@ extends "res://src/shared/game/character_hazards.gd"
 const CROWN_RAIN := 0.4
 
 
-func _warm(p: Vector3, days: float) -> void:
+func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var roofed := _roofed(p)
 	var fire := Warmth.fire_heat(placed, p)
+	# Sitting by a burning fire (the gesture «sit», on the ground or a seat): warmth and
+	# drying twice as fast, healing with any satiety (Vitals.fireside), golden health grows.
+	vitals.fireside = fire > 0.0 and Gestures.now_of(self, Time.get_ticks_msec() / 1000.0) == "sit"
 	var air := Warmth.air(world, clock, p, roofed)
 	var worn := Warmth.clothes(inventory.gear, inventory.gear_quality())
 	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming) + build_warmth
@@ -37,6 +40,14 @@ func _warm(p: Vector3, days: float) -> void:
 		roofed, feel, body.swimming]
 	if vitals.asleep and fire > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
 		sources.gold = ""
+	if vitals.fireside:
+		sources.fireside = ""
+		# Up to FIRE_SLEEP_GOLD, a FIRESIDE_GOLD a second; a bigger golden health (a hearty
+		# meal) is left as it is, its time too.
+		if vitals.extra < FIRE_SLEEP_GOLD + 0.01 and vitals.fortify(minf(FIRE_SLEEP_GOLD, vitals.extra + FIRESIDE_GOLD * seconds), FIRE_SLEEP_TIME):
+			sources.gold = ""
+	else:
+		sources.erase("fireside")
 
 
 ## The share of the wetting of rain and snow what is worn keeps off: the best of its

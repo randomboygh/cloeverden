@@ -59,8 +59,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`. Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
-  cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the button «Place» in the
-  bag, the request `light_put`): not solid, burns down its `burns` seconds in place (`step`, the session's
+  cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the
+  request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
+  `light_put` [id, cell, top, turn]: that cell or a level off, `light_put_spot`; both through `_light_down`;
+  the bag's narrow button enters the build mode with a light, `put_light_from_bag` stays for the request): not solid, burns down its `burns` seconds in place (`step`, the session's
   step), and one taken back by a tap carries the burnt part away into `Character.burning`; it goes out and
   vanishes if the cell was occupied or the ground under it was dug. The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.

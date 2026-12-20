@@ -6,6 +6,9 @@ extends RefCounted
 ## settings of the picture. A new shot is a new entry here.
 
 
+## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
+const BUILD_TAB_KIT := [["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
+	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -677,7 +680,14 @@ const SHOTS := {
 		"touch": true, "hide": ["chunks: grass"], "tap_thing": ["tools:window", Vector3(-3.5, 1.5, -6.98)]},
 	"build-mode-erase": {"time": 0.4, "season": 1, "plan": true, "build_mode": "erase"},
 	"build-mode-cube": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "kind": "cube"},
-	"build-mode-interior": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "interior"},
+	# The palette's tabs (BuildPalette.FILTERS): a block chosen shows «Блоки»; the other four.
+	"build-tab-furniture": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "furniture"},
+	"build-tab-decor": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "decor"},
+	"build-tab-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "light"},
+	# A torch of the «Свет» tab held up where it goes, as a thing new from the bag is.
+	"build-hold-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
+		"block": "tools:torch", "hold_new": ["tools:torch", Vector3i(2, 0, 2), true]},
+	"build-tab-building": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "building"},
 	"build-forms": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 1, "offset": Vector3(0, 0, -3)},
 	"build-forms-turned": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 3, "offset": Vector3(0, 0, -3)},
 	"build-mode-flatten": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "kind": "flatten"},
@@ -1865,6 +1875,12 @@ const SHOTS := {
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
 		"effects": {"eat": ["animals:roasted_meat", "plants:thyme_tea", "plants:mint_tea"], "wet": 0.6, "satiety": 15.0, "fire": true},
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
+	# Sitting by the campfire (backlog 2н item 3): wet and hungry, the state shows «by the fire ×2»
+	# and golden health growing; "fireside" is the same without the bag, the figure sitting.
+	"bag-person-fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
+	"fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
 	# and a stale apple's card warning of it beside the herbal tea that eases it.
 	"bag-person-ill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",

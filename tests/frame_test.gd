@@ -1457,8 +1457,10 @@ func _portrait_palette() -> void:
 	var bag_before: Array = inv.slots.duplicate()
 	for i in range(inv.HOTBAR, inv.slots.size()):
 		inv.slots[i] = null
+	# More blocks than the portrait palette's six cells: the tab «Blocks» alone needs the arrows
+	# (BuildPalette.FILTERS: the things are under their own tabs).
 	for id in ["materials:planks", "materials:brick", "materials:log_wall", "materials:cut_stone", "materials:wattle",
-			"materials:glass", "tools:door", "tools:window", "tools:stool", "tools:table"]:
+			"materials:paving", "materials:boardwalk", "materials:roof_tiles", "tools:door", "tools:table"]:
 		if Items.has(id) and inv.count(id) == 0:
 			inv.add(id, 1)
 	for i in 3:

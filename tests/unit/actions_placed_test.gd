@@ -426,6 +426,15 @@ func _test_lights() -> void:
 		"it is saved with the things")
 	_check(placed.take_up(who, e) and placed.lights.is_empty() and who.inventory.count(id) == 2
 		and who.burning[id] == [110.0], "taken back, it goes on burning from where it was")
+	# Where the build mode's «Свет» tab carries it (put_light_at): that cell, or one a level off.
+	_check(not placed.put_light_at(who, id, Vector3i(12, 2, 12), 1), "not above the level cut where carried")
+	_check(placed.light_put_spot(who, id, Vector3i(12, 3, 12), 40) == Vector3i(12, 2, 12)
+		and placed.light_put_spot(who, id, Vector3i(30, 2, 30), 40) == null, "the client finds the spot as the server will")
+	_check(placed.put_light_at(who, id, Vector3i(12, 3, 12), 40, 2) and placed.light_at(Vector3i(12, 2, 12)).item == id
+		and placed.light_at(Vector3i(12, 2, 12)).get("turn", 0) == 2 and who.inventory.count(id) == 1,
+		"a torch is set down where carried, turned as held, the level over the ground taken a cell down")
+	_check(not placed.put_light_at(who, id, Vector3i(30, 2, 30), 40) and who.inventory.count(id) == 1, "not out of reach")
+	_check(placed.take_up(who, placed.light_at(Vector3i(12, 2, 12))) and who.inventory.count(id) == 2, "taken back")
 	_check(placed.put_light_from_bag(who, id, 40), "set down again")
 	placed.step(lasts)
 	_check(placed.lights.is_empty() and who.inventory.count(id) == 1, "burned out, it is gone")

@@ -7,6 +7,7 @@ const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 
 
 func run() -> void:
@@ -23,6 +24,7 @@ func run() -> void:
 	_test_vitals()
 	_test_warmth()
 	_test_crown_rain()
+	_test_fireside()
 	_test_thirst()
 	_test_good_food()
 	_test_sleep()
@@ -203,6 +205,69 @@ func _test_crown_rain() -> void:
 		wet[crown] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * Survivor.CROWN_RAIN),
 		"under a crown rain wets CROWN_RAIN as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## Sitting by a burning fire (backlog 2н item 3, Vitals.fireside): warmth and drying go
+## FIRESIDE_PACE times as fast, the body heals hungry (not starving), golden health grows
+## FIRESIDE_GOLD a second up to FIRE_SLEEP_GOLD; standing by it, or sitting far off, none of it.
+func _test_fireside() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	var camp := Placed.new()
+	camp.world = w
+	camp.read_footprints()
+	camp.put("core:campfire", Vector3i(5, 1, 5), {"lit": true})
+	var wet := {}
+	var warm := {}
+	for sit: bool in [false, true]:
+		var ch := Survivor.new()
+		ch.world = w
+		ch.clock = Clock.new()
+		ch.body = Body.new()
+		ch.placed = camp
+		ch.at = Vector3(6.5, 1.0, 5.5) * WorldData.CELL
+		_check(Warmth.fire_heat(camp, ch.at) > 0.0, "the fire warms the spot beside it")
+		if sit:
+			_check(Gestures.make(ch, "sit", Time.get_ticks_msec() / 1000.0), "the body sits down by the fire")
+		ch.vitals.wet = 1.0
+		ch.vitals.warmth = 20.0
+		ch._warm(ch.at, 0.01, 6.0)
+		_check(ch.vitals.fireside == sit and ch.sources.has("fireside") == sit, "only sitting is by the fire (%s)" % sit)
+		wet[sit] = 1.0 - ch.vitals.wet
+		warm[sit] = ch.vitals.warmth - 20.0
+		_check(is_equal_approx(ch.vitals.extra, Survivor.FIRESIDE_GOLD * 6.0) == sit and (ch.vitals.extra > 0.0) == sit,
+			"golden health grows only sitting (%.2f)" % ch.vitals.extra)
+		for i in 60:
+			ch._warm(ch.at, 0.001, 6.0)
+		_check(is_equal_approx(ch.vitals.extra, Survivor.FIRE_SLEEP_GOLD if sit else 0.0), "up to FIRE_SLEEP_GOLD (%.2f)" % ch.vitals.extra)
+		ch.vitals.satiety = 10.0
+		ch.vitals.health = 50.0
+		ch.vitals.step(0.0, 0.1, false)
+		_check((ch.vitals.health > 50.0) == sit, "hungry, the body heals only sitting by the fire (%.1f)" % ch.vitals.health)
+		ch.vitals.satiety = 0.0
+		ch.vitals.extra = 0.0
+		ch.vitals.health = 50.0
+		ch.vitals.step(0.0, 0.1, false)
+		_check(ch.vitals.health < 50.0, "starving hurts even by the fire (%s)" % sit)
+	_check(is_equal_approx(wet[true], wet[false] * Vitals.FIRESIDE_PACE), "sitting dries twice as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+	_check(warm[true] > warm[false] * 1.5, "and warms faster (%.2f, %.2f)" % [warm[false], warm[true]])
+	var frost := Vitals.new()
+	frost.fireside = true
+	frost.warmth = 5.0
+	frost.warm(0.5, -30.0, 0.0, 0.0, false, false, 2.0)
+	_check(frost.warmth >= Vitals.COLD - 0.5 and frost.health == Vitals.MAX, "sitting by a fire in a hard frost the body is not left cold (%.1f)" % frost.warmth)
+	frost.fireside = false
+	frost.warm(0.5, -30.0, 0.0, 0.0, false, false, 2.0)
+	_check(frost.warmth < Vitals.COLD, "standing up it cools again")
+	var big := Survivor.new()
+	big.world = w
+	big.clock = Clock.new()
+	big.body = Body.new()
+	big.placed = camp
+	big.at = Vector3(6.5, 1.0, 5.5) * WorldData.CELL
+	big.vitals.fortify(20.0, 30.0)
+	Gestures.make(big, "sit", Time.get_ticks_msec() / 1000.0)
+	big._warm(big.at, 0.01, 6.0)
+	_check(big.vitals.extra == 20.0 and big.vitals.extra_time == 30.0, "a bigger golden health of a meal is left as it is")
 
 
 ## A straw hat worn shades the body from the sun (Items `sun_guard`, Warmth.sun_shade): in

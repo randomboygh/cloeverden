@@ -1093,11 +1093,13 @@ func model_mesh(id: String, turn: int) -> Mesh:
 ## `corner`, turned `turn`, before it is set down (BuildMode), in material `look` when given
 ## (the ghost of the blueprint's things, PlanThings.material: it goes into the blueprint; a
 ## door or a window into a wall stands in the opening it would cut, PlanThings.hold_hole);
-## false for one with no model of its own (a light). One at a time: drop_new takes it away.
+## a light (a torch, a candle) shows its standing model in the middle of cell `corner`; false
+## for one with no model of its own (a campfire). One at a time: drop_new takes it away.
 func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) -> bool:
 	var item := Items.get_item(id)
 	var kind: String = item.get("prop", "none")
-	if not ghostly(id):
+	var light := Placed.is_light_item(id)
+	if not ghostly(id) and not light:
 		drop_new()
 		return false
 	var key := "%s/%d" % [id, turn]
@@ -1107,13 +1109,16 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) ->
 		_held_new.layers = PixelView.LAYER_MOVING
 		game.world_root.add_child(_held_new)
 	if _held_new.get_meta("key", "") != key:
-		_held_new.mesh = _model(kind, turn).build_mesh()
+		# A light (a torch, a candle) shows its standing model, as set down (_add_lamp).
+		_held_new.mesh = _standing_turned(id, turn) if light else _model(kind, turn).build_mesh()
 		_held_new.set_meta("key", key)
 	if look != null:
 		_held_new.material_override = look
 	else:
-		_held_new.material_override = _material_of(id)
-	_held_new.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0)
+		_held_new.material_override = game.world_mat if light else _material_of(id)
+	# A light stands in the middle of its cell (_lamp_rest), a thing at its north-west corner.
+	var rest := Vector3(0.5, 0.0, 0.5) if light else Vector3.ZERO
+	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, LIFT * CELL, 0.0)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
 	fit(_held_new)
