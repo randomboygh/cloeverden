@@ -71,7 +71,7 @@ def silhouette(occ, a, k=None):
     lo = (Y - 0.5) - k * (Zp + 0.5)
     hi = (Y + 0.5) - k * (Zp - 0.5)
     for j in range(L.H):
-        c = 14.5 - j - L.EPS
+        c = 14.5 - j + L.EPS_Y
         hit = (lo < c) & (c < hi) & (col >= 0) & (col < L.W)
         img[j, col[hit]] = True
     return img

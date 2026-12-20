@@ -143,10 +143,11 @@ def label2d(m):
     return lab
 
 
-EPS = 1e-3   # the pixel centres are moved this much right and down, off the voxels' edges (Godot's camera too)
+EPS = 1e-3   # the pixel centres are moved this much right, off the voxels' edges (Godot's camera too)
+EPS_Y = float(os.environ.get('EPS_Y', '-1e-3'))   # and this much up (down if negative)
 
 
-def render_hits(occ, a, k=None):
+def render_hits(occ, a, k=None, faces=False):
     """The voxel each pixel centre sees first (flat index, -1 none) and its depth toward the camera: exact,
     each pixel's line against every voxel's cube (as the GPU rasterizes the cube faces)."""
     k = K if k is None else k
@@ -156,7 +157,7 @@ def render_hits(occ, a, k=None):
     cx, cy, cz = X[occ], Y[occ], Z[occ]
     jj, ii = np.indices((H, W))
     px = (ii + 0.5 - W / 2 + EPS).reshape(-1)
-    c = (14.5 - jj - EPS).reshape(-1)
+    c = (14.5 - jj + EPS_Y).reshape(-1)
     # the line: Zp = t, Xp = px, Y = c + k t; in the figure's frame X = px ca - t sa, Z = px sa + t ca
     O = np.stack([px * ca, c, px * sa], -1)[:, None, :]          # pixels x 1 x 3
     D = np.array([-sa, k, ca])
@@ -180,6 +181,11 @@ def render_hits(occ, a, k=None):
     idx = np.ravel_multi_index(tuple(vox[best].T), occ.shape)
     flat = np.where(any_, idx, -1).reshape(H, W)
     dep = np.where(any_, depth.max(1), -99.0).reshape(H, W)
+    if faces:
+        # the face toward the camera is the voxel's top where the line leaves the cube through y's upper plane
+        axis = tmax[np.arange(tmax.shape[0]), best].argmin(-1)
+        top = (any_ & (axis == 1)).reshape(H, W)
+        return flat, dep, top
     return flat, dep
 
 
@@ -255,7 +261,9 @@ def clean(fig):
 def shade(model, P, a, k=None, hits=None):
     """The picture (palette indices, 0 background) of the figure turned a, lit and outlined."""
     occ = model['occ']
-    flat, depth = hits if hits is not None else render_hits(occ, a, k)
+    if hits is None or len(hits) < 3:
+        hits = render_hits(occ, a, k, faces=True)
+    flat, depth, top = hits
     ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a))
     L = light_vec(P['az'], P['el'])
     Lm = np.array([L[0] * ca - L[2] * sa, L[1], L[0] * sa + L[2] * ca])
@@ -275,7 +283,8 @@ def shade(model, P, a, k=None, hits=None):
     col = np.where(head, np.array(RAMP_HEAD)[ih], np.array(RAMP_BODY)[ib])
     mat = model['mat'][f]
     for m, ci in FLAT_IDX.items():
-        col = np.where(mat == m, ci, col)
+        # a flat colour on the voxel's sides only: its top shows the skin's light (an eye seen from above)
+        col = np.where((mat == m) & ~top, ci, col)
     img = np.where(fig, col, 0).astype(np.int8)
     if P.get('neck', 0):
         # A drawn line where the body stands nearer the camera than the head right over it (under the jaw).

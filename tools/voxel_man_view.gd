@@ -30,6 +30,7 @@ uniform ivec3 ramp_body;
 uniform ivec4 flat_idx;      // the palette index of materials 1..4 (eye white, eye dark, highlight, line)
 varying vec3 n_world;
 varying vec4 info;           // openness, material, the head's steps (1) or the body's (0), outline class
+varying float face_up;       // 1 on a voxel's top face
 
 void vertex() {
 	vec4 w = MODEL_MATRIX * vec4(VERTEX, 1.0);
@@ -37,14 +38,15 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * w;
 	n_world = mat3(MODEL_MATRIX) * CUSTOM0.xyz;
 	info = vec4(CUSTOM0.w, CUSTOM1.xyz);
+	face_up = NORMAL.y;
 }
 
 void fragment() {
 	float v = dot(normalize(n_world), light) + ao * (info.x - 0.5);
 	int mat = int(round(info.y));
 	int idx;
-	if (mat > 0) {
-		idx = flat_idx[mat - 1];
+	if (mat > 0 && face_up < 0.5) {
+		idx = flat_idx[mat - 1];   // a flat colour on the sides; the top keeps the skin's light (an eye seen from above)
 	} else if (info.z > 0.5) {
 		int s = int(v > th_head.x) + int(v > th_head.y) + int(v > th_head.z) + int(v > th_head.w);
 		idx = s < 4 ? ramp_head_a[s] : ramp_head_b;

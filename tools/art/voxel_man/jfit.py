@@ -18,22 +18,37 @@ TH_BODY = np.array([-1 / 3, 1 / 3])
 views = L.load_views(L.REF)
 
 
+# The eyes: the sprite's side view shows each eye on the side of the head (white behind, dark in front) a row
+# higher than the front view shows it on the face. Where the round head lacks the voxel at the front corner
+# beside an eye, the front view sees the side eye's dark voxel at the face's edge and the side view sees the
+# front eye's white voxel; a voxel at the corner (skin) keeps the two eyes apart, each seen by its own view.
+# And one over the side eye's dark voxel, or the side view sees that voxel's top too (a dark pixel above the eye).
+EYE_CORNERS = [(sx * 3.5, y, 3.5) for sx in (-1, 1) for y in (8.5, 9.5)]
+
+
 def geometry():
     sh = S.load()
     occ, part = S.voxelize(sh)
+    X, Y, Z = L.centres()
+    for c in EYE_CORNERS:
+        v = (int(round(c[0] - 0.5 + L.G / 2)), int(round(c[1] - 0.5 + L.YOFF)), int(round(c[2] - 0.5 + L.G / 2)))
+        assert abs(X[v] - c[0]) < 1e-6 and abs(Y[v] - c[1]) < 1e-6 and abs(Z[v] - c[2]) < 1e-6
+        if not occ[v]:
+            occ[v] = True
+            part[v] = S.PART_ID['head']
     geo = S.part_normals(sh, part)
     return occ, part.reshape(-1), geo
 
 
 def seen_by(occ):
-    """voxel -> [(view, row, column)] of the pixels where a view sees it."""
+    """voxel -> [(view, row, column, sees its top)] of the pixels where a view sees it."""
     out = {}
-    hits = {a: L.render_hits(occ, a) for a in views}
+    hits = {a: L.render_hits(occ, a, faces=True) for a in views}
     for a in views:
-        flat = hits[a][0]
+        flat, _, top = hits[a]
         fig = L.clean(flat >= 0)
         for j, i in zip(*np.nonzero(fig)):
-            out.setdefault(int(flat[j, i]), []).append((a, j, i))
+            out.setdefault(int(flat[j, i]), []).append((a, j, i, bool(top[j, i])))
     return out, hits
 
 
@@ -52,9 +67,10 @@ def solve(occ, geo, seen, Lc, cand):
     nears = []
     ramps = ((True, np.array(L.RAMP_HEAD), TH_HEAD), (False, np.array(L.RAMP_BODY), TH_BODY))
     for v, px in seen.items():
-        want = np.array([views[a][j, i] for a, j, i in px])
+        want = np.array([views[a][j, i] for a, j, i, _ in px])
+        tops = np.array([t for _, _, _, t in px])
         wt = np.where(np.isin(want, EYES), EYE_WEIGHT, 1.0)  # the eyes count more than a step of skin
-        Ls = np.array([light_in(a, Lc) for a, _, _ in px])
+        Ls = np.array([light_in(a, Lc) for a, _, _, _ in px])
         vals = cand @ Ls.T                                  # candidates x pixels
         near = cand @ geo[v]
         best = (-1, -9.0, None)                             # (matches, nearness, choice)
@@ -68,8 +84,12 @@ def solve(occ, geo, seen, Lc, cand):
             cur = (ok[k] + pref, near[k], ('lit', is_head, k))
             if cur[:2] > best[:2]:
                 best = cur
+        # a flat colour shows on the voxel's sides; its top keeps the skin's light through the shape's normal
+        ramp, th = (np.array(L.RAMP_HEAD), TH_HEAD) if L.HEADV[v] else (np.array(L.RAMP_BODY), TH_BODY)
+        top_tone = ramp[np.searchsorted(th, geo[v] @ Ls.T)]
         for f in (L.FLAT_W, L.FLAT_E, L.FLAT_O):
-            ok = float(((want == L.FLAT_IDX[f]) * wt).sum())
+            shown = np.where(tops, top_tone, L.FLAT_IDX[f])
+            ok = float(((want == shown) * wt).sum())
             if ok - 0.5 > best[0]:                          # a flat colour only where it clearly wins
                 best = (ok - 0.5, -9.0, ('flat', f))
         ch = best[2]
