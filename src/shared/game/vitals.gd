@@ -101,6 +101,9 @@ const RESTED_MOST := 2400.0
 const TABLE_MOST := 4800.0
 ## The longest an illness can last (seconds): falling ill again adds its time up to this.
 const SICK_MOST := 1800.0
+## What a degree of an illness's chill weighs against a whole of its `hunger` or `effort` when
+## two illnesses meet (fall_ill): a cold's 5 degrees weigh a quarter.
+const CHILL_WEIGHT := 0.05
 ## Drink that makes one drunk (an item's `strong`: cider, beer): what is drunk wears off at
 ## DRUNK_FADE a second (a mug in four minutes); past DRUNK_SWAY of it (more than three mugs
 ## in a row) the figure reels, and the camera with it (the client's CameraRig._reel), for as
@@ -184,11 +187,16 @@ var table := 0.0
 var table_dishes := 0
 ## An illness (Illnesses, decision 210): its id, the seconds it still lasts, and while it
 ## does, how many times faster satiety goes (`sick_hunger`) and how many times more work,
-## jumps and swimming cost (`sick_effort`). It never takes health and passes by itself.
+## jumps and swimming cost (`sick_effort`), how many degrees colder the air feels (`sick_chill`, a
+## cold). It never takes health and passes by itself.
 var illness := ""
 var sick := 0.0
 var sick_hunger := 1.0
 var sick_effort := 1.0
+var sick_chill := 0.0
+## Seconds the body has been taking a chill, wet in the cold (Character._chill_through):
+## at the cold's `damp_time` it catches the cold (the client's copy has it from EFFECTS).
+var damp := 0.0
 ## What the body's build does (LooksLife.effects, set by the server every Character
 ## WARM_EVERY): how many times as fast satiety goes, and how many times as much a jump and
 ## swimming cost.
@@ -317,6 +325,8 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 ## A body freezing loses health.
 func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false, roofed := false, fire := 0.0) -> void:
 	var want := COMFORT
+	# A cold: the air feels colder.
+	feel -= sick_chill if sick > 0.0 else 0.0
 	# A warming tea: the cold is felt less, the heat not more.
 	if tea_heat > 0.0:
 		feel = maxf(feel, minf(feel + tea_heat, COMFY_HIGH))
@@ -558,16 +568,19 @@ func drink_strong(strength: float) -> bool:
 
 
 ## Falls ill with illness `id` (Illnesses) for `seconds`: satiety goes `hunger` times
-## faster and stamina costs `effort` times more until it passes. Ill again, the time adds
-## up (to SICK_MOST) and the stronger of the two illnesses holds; false with illnesses off.
-func fall_ill(id: String, seconds: float, hunger: float, effort: float) -> bool:
+## faster, stamina costs `effort` times more and the air feels `chill` degrees colder until it
+## passes. Ill again, the time adds up (to SICK_MOST) and the stronger of the two illnesses
+## holds (CHILL_WEIGHT weighs a degree of chill against the others); false with illnesses off.
+func fall_ill(id: String, seconds: float, hunger: float, effort: float, chill := 0.0) -> bool:
 	if not illnesses or seconds <= 0.0:
 		return false
-	if sick <= 0.0 or hunger + effort >= sick_hunger + sick_effort:
+	if sick <= 0.0 or hunger + effort + chill * CHILL_WEIGHT >= sick_hunger + sick_effort + sick_chill * CHILL_WEIGHT:
 		illness = id
 		sick_hunger = maxf(1.0, hunger)
 		sick_effort = maxf(1.0, effort)
+		sick_chill = maxf(0.0, chill)
 	sick = minf(SICK_MOST, sick + seconds)
+	damp = 0.0
 	return true
 
 
@@ -587,6 +600,7 @@ func get_well() -> void:
 	sick = 0.0
 	sick_hunger = 1.0
 	sick_effort = 1.0
+	sick_chill = 0.0
 
 
 ## Adds `seconds` of calm (a tea drunk), up to CALM_MAX.
@@ -670,6 +684,7 @@ func revive(share: float) -> void:
 	table_dishes = 0
 	drunk = 0.0
 	sway = 0.0
+	damp = 0.0
 	get_well()
 	hurt_by = ""
 
@@ -679,7 +694,7 @@ func to_dict() -> Dictionary:
 		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
 		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
 		"rested": rested, "slept_well": slept_well, "dishes": dishes.duplicate(),
-		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "drunk": drunk}
+		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "sick_chill": sick_chill, "damp": damp, "drunk": drunk}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -720,6 +735,8 @@ func from_dict(d: Dictionary) -> void:
 	sick = clampf(float(d.get("sick", 0.0)), 0.0, SICK_MOST)
 	sick_hunger = clampf(float(d.get("sick_hunger", 1.0)), 1.0, 5.0)
 	sick_effort = clampf(float(d.get("sick_effort", 1.0)), 1.0, 5.0)
+	sick_chill = clampf(float(d.get("sick_chill", 0.0)), 0.0, 20.0)
+	damp = clampf(float(d.get("damp", 0.0)), 0.0, 3600.0)
 	if sick <= 0.0:
 		get_well()
 	var was_drunk: Variant = d.get("drunk", 0.0)

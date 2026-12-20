@@ -19,6 +19,10 @@ const LIST: Array[Dictionary] = [
 	{"name": "clap", "title": "[clap]", "anim": "clap", "time": 3.0},
 	{"name": "sit", "title": "[sit]", "anim": "sit", "time": 0.0, "icon": false},
 ]
+## A sneeze (a cold's `sneeze`, Character._sneezes): made by the server, never asked for (not
+## in LIST, so make refuses it); it goes on while the body walks (`moves`: the figure walks on,
+## the icon shows), with its icon over the head.
+const SNEEZE := {"name": "sneeze", "title": "", "anim": "sneeze", "time": 1.5, "moves": true}
 ## Seconds the icon of a gesture shows over the head.
 const ICON_TIME := 2.5
 
@@ -29,6 +33,8 @@ static func of(name: String) -> Dictionary:
 	for g: Dictionary in LIST:
 		if g.name == name:
 			return g
+	if name == SNEEZE.name:
+		return SNEEZE
 	if name.begins_with("play_"):
 		return {"name": name, "title": "", "anim": name, "time": 0.0, "icon": false}
 	return {}
@@ -48,13 +54,25 @@ static func make(who, name: String, now: float) -> bool:
 	return true
 
 
-## The gesture `who` is making at `now`, "" for none: none once they move, swim, ride,
-## sleep or work, or its time is up (and then it is over).
+## `who` (a Character) sneezes at `now` (SNEEZE), unless asleep, swimming or making another
+## gesture (sitting by the fire is not broken off); false then.
+static func sneeze(who, now: float) -> bool:
+	var body = who.get("body")
+	if now_of(who, now) != "" or who.vitals.asleep or body != null and body.swimming:
+		return false
+	who.gesture = SNEEZE.name
+	who.gesture_until = now + SNEEZE.time
+	return true
+
+
+## The gesture `who` is making at `now`, "" for none: none once they move (but a sneeze),
+## swim, ride, sleep or work, or its time is up (and then it is over).
 static func now_of(who, now: float) -> String:
 	if who.gesture == "":
 		return ""
 	var body = who.get("body")
-	if now >= who.gesture_until or who.moving() or who.riding != "" or body != null and body.swimming \
+	var walks: bool = who.moving() and not of(who.gesture).get("moves", false)
+	if now >= who.gesture_until or walks or who.riding != "" or body != null and body.swimming \
 			or who.vitals.asleep:
 		who.gesture = ""
 	return who.gesture

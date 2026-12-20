@@ -95,8 +95,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; it passes by itself,
   ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on)
   takes that share of the time off (`Vitals.cure`), drunk thirsty or not; death ends it; the test switch
-  «Illness» (`illnesses`, cheat `illnesses`) keeps one well. The client gets it as the 13th field of `EFFECTS`
-  ([id, seconds, hunger and effort in hundredths]); the bars show the picture `sick` (`VitalsPanel.DEBUFFS`), the
+  «Illness» (`illnesses`, cheat `illnesses`) keeps one well. A cold (`core:cold`, backlog 2н item 6): a body at least
+  `damp_wet` wet in air that feels under `damp_below` degrees, not sat by a fire and not ill with it, takes a chill
+  (`Vitals.damp`, seconds, in the save; `Character._chill_through` every `WARM_EVERY`, slowed by herbalism's guard); at
+  half it is told (`[you_are_chilled_through]`), at `damp_time` it catches the cold; dry or warm again the chill eases by
+  `DAMP_EASE` a second, `DAMP_EASE_FIRE` with a fire near. Ill with it the air feels `chill` degrees colder
+  (`sick_chill`, `Vitals.warm`; `CHILL_WEIGHT` weighs it when two illnesses meet), and it sneezes once in `sneeze`
+  seconds (`Character._sneezes` → `Gestures.sneeze`, others see it; the own figure keeps gaps of its own,
+  client `Character._sneeze_here`). The client gets it as the 13th field of `EFFECTS`
+  ([id, seconds, hunger and effort in hundredths, chill in degrees]; the chill taken is the 17th field); the bars show the picture `sick` or the illness's own icon (`sneezy`), `chilled` past half the chill (`VitalsPanel.DEBUFFS`), the
   person tab's state its time (`BodyState`), an item card a stale or raw food's risk and a tea's cure
   (`FactChips._risk`); the book's article opens with the event `ill`. Visions (`visions` of an item, the glowing mushroom of `plants/mushrooms`): `Vitals.see_visions` adds
   its seconds (`visions`, up to `VISIONS_MAX`, in the save; eaten even when full), they run out in real
