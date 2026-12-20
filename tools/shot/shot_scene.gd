@@ -224,6 +224,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("trophy_room", false):
 		# A room of trophy fish (places.trophy_room): boards over and beside a fireplace on its north wall.
 		main.player.position = places.trophy_room(main.world, main.player.position)
+	if shot.has("mirror_room"):
+		# A room of mirrors (places.mirror_room): the player this many cells in front of the middle one.
+		main.player.position = places.mirror_room(main.world, main.player.position, float(shot.mirror_room))
 	if shot.get("cabin", false) or shot.has("home"):
 		# `home` [w, h]: a log home of that size with nothing inside, the player in it (places.cabin);
 		# `cabin_front`: cells south of the door the player stands (negative inside, -3 the room's middle).

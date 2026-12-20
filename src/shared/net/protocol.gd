@@ -150,6 +150,9 @@ const SIGN_TURN := "sign_turn"
 ## Pins the insect in the hand into a case on a wall, or takes the last one pinned back: [cell] (Placed.tap_pin);
 ## on a trophy board hangs the trophy fish of the kind in the hand, or takes the one there back (Placed.tap_trophy).
 const PIN_TAP := "pin_tap"
+## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
+## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
+const MIRROR_LOOKS := "mirror_looks"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's

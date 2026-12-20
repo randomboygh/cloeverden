@@ -758,6 +758,16 @@ const SHOTS := {
 	# Trophy fish (backlog 2г item 16): boards over and beside a fireplace, the pike's weight and angler over it; the
 	# bag with a trophy pike chosen (its weight and angler in the line under the bag).
 	"trophy-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "trophy_room": true, "settings": {"pixel_scale": 4}},
+	# Mirrors (the "Mirrors" bundle): a bronze, a glass and a silver one on a room's north wall, a glass one on its
+	# west wall, the player in front of the middle one facing it (seen in it), from near and from farther off.
+	"mirror-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 1.5, "face": "n", "settings": {"pixel_scale": 4}},
+	"mirror-room-turn": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 2.0, "face": "n", "turn": 1, "settings": {"pixel_scale": 4}},
+	"mirror-room-far": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 3.5, "face": "n", "settings": {"pixel_scale": 4}},
+	# The mirror's window: long blond hair (a yellow dye in the bag for it), freckles, earrings; on a phone held upright.
+	"mirror-window": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 1.5, "face": "n",
+		"mirror_window": {"dyes": [["plants:dye_yellow", 2]], "looks": {"hair": "long", "hair_colour": 6, "face": "freckles", "on_face": "earrings"}}},
+	"mirror-window-nodye": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 1.5, "face": "n",
+		"mirror_window": {"looks": {"hair": "ponytail", "hair_colour": 9, "face": "", "on_face": "glasses"}}},
 	"trophy-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
 		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:catfish", 1, "47250|randomboy"], ["animals:roach", 4], ["animals:perch", 2],
 			["animals:trophy_board", 1]], "slot": 1},

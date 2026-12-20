@@ -2627,6 +2627,24 @@ func trophy_room(w, at: Vector3) -> Vector3:
 	return (Vector3(best.x, h, row + 3) + Vector3(0.0, 0.0, 0.5)) * CELL
 
 
+## A room to show mirrors in (the "Mirrors" bundle, the log room of insect_room): on its north wall (inside) a bronze,
+## a silver and a glass mirror two cells apart, the glass one in the middle, and a glass one on its west wall; the
+## player `ahead` cells south of the middle one, in front of it.
+func mirror_room(w, at: Vector3, ahead: float) -> Vector3:
+	var room := _log_room(w, at)
+	var r: Rect2i = room[0]
+	var h: int = room[1]
+	var best: Vector3i = room[2]
+	var p = main.session.placed
+	var row := r.position.y + 1
+	var mid := best.x - 1
+	p.put("tools:mirror_bronze", Vector3i(mid - 4, h, row), {"turn": 0})
+	p.put("tools:mirror_glass", Vector3i(mid, h, row), {"turn": 0})
+	p.put("tools:mirror_silver", Vector3i(mid + 4, h, row), {"turn": 0})
+	p.put("tools:mirror_glass", Vector3i(r.position.x + 1, h, r.position.y + 3), {"turn": 3})
+	return (Vector3(best.x, h, row + ahead) + Vector3(0.0, 0.0, 0.5)) * CELL
+
+
 ## A pit dug by the player (backlog 2г item 18): `spec` [east, south of its north-west cell from `feet`, width, length
 ## south, cells deep, filled with water (a pond) or not (an empty pit)] in the ground at `feet`'s level.
 func pond(w, feet: Vector3i, spec: Array) -> void:

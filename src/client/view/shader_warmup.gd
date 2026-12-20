@@ -33,6 +33,7 @@ extends RefCounted
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
+const WallMirrorShader := preload("res://shaders/sprite_wall_mirror.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerView := preload("res://src/client/view/player.gd")
@@ -302,6 +303,19 @@ func _build() -> void:
 			kinds[mirror_key] = mirror
 		else:
 			mirror.free()
+	# A figure seen in a mirror on a wall (WallMirrors), shown only in front of one.
+	if figure != null and figure.mesh != null:
+		var seen := MeshInstance3D.new()
+		seen.mesh = figure.mesh
+		var seen_mat := ShaderMaterial.new()
+		seen_mat.shader = WallMirrorShader
+		seen.material_override = seen_mat
+		seen.layers = PixelView.LAYER_UNLIT
+		var seen_key := _key(seen)
+		if not kinds.has(seen_key):
+			kinds[seen_key] = seen
+		else:
+			seen.free()
 	# The names over the others and the letters "z" over a sleeper, shown only later.
 	var label := Label3D.new()
 	label.font = UiStyle.font()
