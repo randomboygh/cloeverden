@@ -12,7 +12,6 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
-const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 ## The colours: the lines of the frames, the time, the paler words; the ghost's rim and inside.
 const LINE := Color(0.5, 0.5, 0.5, 0.8)
@@ -147,8 +146,6 @@ func _draw_ghost(back: Transform2D) -> void:
 ## The outlines of control `c` and of the buttons, cells and panels in it, each its own shape.
 func _outlines(c: Control, back: Transform2D) -> void:
 	var box := _box_of(c)
-	if box == null and c == fade.hud.minimap:
-		box = _plain_outline()
 	if box != null or c == fade.hud.stick:
 		draw_set_transform_matrix(back * c.get_global_transform_with_canvas())
 		if c == fade.hud.stick:
@@ -180,31 +177,14 @@ static func _box_of(c: Control) -> StyleBox:
 static func _outline_of(box: StyleBox) -> StyleBox:
 	if not box is PatchBox or box.texture == null:
 		return _plain_outline()
-	var tex: Texture2D = box.texture
-	var key := tex.get_instance_id()
+	var key: int = box.texture.get_instance_id()
 	if _rims.has(key):
 		return _rims[key]
-	var img: Image = UiAtlas.image_of(tex)
-	if img == null:
-		img = tex.get_image()
 	var out: StyleBox = _plain_outline()
-	if img != null:
-		var rim := Image.create_empty(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
-		rim.fill(Color(0, 0, 0, 0))
-		var w := img.get_width()
-		var h := img.get_height()
-		for y in h:
-			for x in w:
-				if img.get_pixel(x, y).a < 0.5:
-					continue
-				var edge := x == 0 or y == 0 or x == w - 1 or y == h - 1
-				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-					if not edge and img.get_pixel(x + d.x, y + d.y).a < 0.5:
-						edge = true
-				if edge:
-					rim.set_pixel(x, y, Color.WHITE)
+	var rim := UiStyle.rim_of(box.texture)
+	if rim != null:
 		var pb := PatchBox.new()
-		pb.texture = UiAtlas.add(rim)
+		pb.texture = rim
 		pb.texture_margin_left = box.texture_margin_left
 		pb.texture_margin_top = box.texture_margin_top
 		pb.texture_margin_right = box.texture_margin_right

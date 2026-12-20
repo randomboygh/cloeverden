@@ -115,6 +115,13 @@ func _apply() -> void:
 		c.modulate.a = shown * (1.0 - dark)
 	for c: CanvasItem in others():
 		c.modulate.a = 1.0 - dark
+	# Gone from the always-on screen: the minimap (the user's pick), and the player's own figure, drawn as a ghost
+	# there (IdleScreen) and not outlined with what is round it.
+	if hud.minimap != null:
+		hud.minimap.modulate.a = 0.0 if dark > 0.0 else shown
+	var player = hud.game.get("player") if hud.game != null else null
+	if player != null:
+		player.visible = dark == 0.0
 	# The state's bars stay; its frame fades as the buttons do and is gone on the always-on screen.
 	if hud.vitals != null:
 		hud.vitals.set_frame(shown * (1.0 - dark), dark)
