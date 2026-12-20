@@ -500,6 +500,14 @@ const SHOTS := {
 		"hide": ["chunks: grass"], "turn": 1},
 	# A table new from the bag held up in the build mode where it fits (its model only) and
 	# where it does not (its cells red).
+	# A room drawn north of the player with «Дверь в комнате» on (a ghost door in its south
+	# wall), off, and on with the player west of it (the door in its west wall); grass hidden.
+	"build-room-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
+	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"]},
+	"build-room-door-west": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "turn": 6, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(3, 0, -5), Vector3i(9, 0, 1)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-hold": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
 		"hold_new": ["tools:table", Vector3i(2, 0, 2), true]},
 	"build-hold-bad": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
@@ -2550,6 +2558,9 @@ const SHOTS := {
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	"ui-settings-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings"},
 	# The graphics section of the settings: the quality preset over the settings by hand.
+	# «Настройки → Игра», scrolled to its end: «Стройка» with «Дверь в комнате».
+	"ui-settings-building": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
+		"menu_end": true},
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
 	# «Другое» with «Сохранения» on top (SavesFile): as it opens, and its buttons at work and done.
 	"ui-settings-saves": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",

@@ -192,7 +192,10 @@ const PRESENCE := "presence"
 ## round it: [kind, from, to, height, thickness, erase, form, level] (Plans.draw; the form
 ## of the blocks, WorldData.forms: a cube, a slope or stairs and the side they rise toward,
 ## and Plans.BAND for a band one block thick; `level`, which may be left out: the uneven
-## ground under the figure is levelled with it, Plans.earthwork).
+## ground under the figure is levelled with it, Plans.earthwork), and after it, each of
+## which may be left out from the end, [replace, only, door]: the blocks in the box marked to
+## be rebuilt of the one held (Plans.replace), what the eraser touches (Plans.ONLY_*), and a
+## room («cube») drawn gets the ghost of a door of the bag in its wall (Plans.room_door).
 const PLAN := "plan"
 ## Takes the blueprint's ghost off every cell near the player: [] (Plans.clear).
 const PLAN_CLEAR := "plan_clear"

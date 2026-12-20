@@ -185,6 +185,8 @@ func end_stroke(s: Dictionary) -> void:
 	var args := [s.plan, s.first, s.last, height, thick, erasing, form_of(s.first, s.last), levels()]
 	if erasing and only() != Plans.ONLY_ALL:
 		args.append_array([false, only()])
+	elif not erasing and s.plan == "cube" and room_door():
+		args.append_array([false, Plans.ONLY_ALL, true])
 	game.net.request(Protocol.PLAN, args).then(_laid)
 
 ## A figure of the blueprint drawn, taken off or marked (Plans.draw: how many cells), or a
@@ -198,6 +200,12 @@ func _laid(done: Variant) -> void:
 ## picks, 2026-11-26).
 func levels() -> bool:
 	return int(game.settings.value("build_level", 0)) == 0
+
+## Whether a room drawn gets the ghost of a door of the bag in its wall on the player's
+## side (Plans.room_door): the setting «Дверь в комнате» (Settings `build_room_door`, off by
+## default; backlog 2з item 3).
+func room_door() -> bool:
+	return bool(game.settings.value("build_room_door", false))
 
 ## The cells of stroke `s` sorted (Plans.sort) with its earthwork (Plans.earthwork):
 ## {"fit", "blocked", "hanging", "fill" (the soil under it)}.

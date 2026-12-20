@@ -56,6 +56,61 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 	var sorted := sort(actions, who, kind, a, all, block, hangs_by_shape(form), work)
 	return _add_drawn(who, item, sorted.fit, work, steps)
 
+## The ghost of a door set into a room just drawn (draw «cube» from `a` to `b`, `height`
+## high; the build mode's setting «Дверь в комнате», backlog 2з item 3): the smallest door in
+## the bag of `who` that the walls are high enough for, in the middle of the wall on their
+## side (the one they stand before, or the nearest from inside), its face outward, as
+## put_thing would set it there. Nothing where the bag holds no door, the wall is too short
+## for a door between its corners or no door fits. True if one was set.
+func room_door(actions, who, a: Vector3i, b: Vector3i, height: int, thick := 1) -> bool:
+	var placed = who.get("placed")
+	if placed == null or things.size() >= MAX_THINGS:
+		return false
+	var walls := maxi(clampi(height, MIN_HEIGHT, MAX_HEIGHT), MIN_ROOM) - 2
+	var lo := Vector2i(mini(a.x, b.x), mini(a.z, b.z))
+	var hi := Vector2i(maxi(a.x, b.x), maxi(a.z, b.z))
+	var p: Vector3 = who.position / CELL
+	# How far the player stands out past each side (SIDES order: north, east, south, west):
+	# the wall they stand before, or from inside the nearest one.
+	var past := [lo.y - p.z, p.x - (hi.x + 1), p.z - (hi.y + 1), lo.x - p.x]
+	var face := 0
+	for i in 4:
+		if past[i] > past[face]:
+			face = i
+	var along_x := face % 2 == 0
+	var length := (hi.x - lo.x if along_x else hi.y - lo.y) + 1
+	var inner := length - 2 * clampi(thick, MIN_THICK, MAX_THICK)
+	if inner < 1:
+		return false
+	var mid := (lo.x + hi.x) / 2 if along_x else (lo.y + hi.y) / 2
+	var row: int = [lo.y, hi.x, hi.y, lo.x][face]
+	var aim := Vector3i(mid, a.y + 1, row) if along_x else Vector3i(row, a.y + 1, mid)
+	# The doors of the bag, the smallest first (a gate or double doors only where it fits).
+	var doors: Array = []
+	for s in who.inventory.slots:
+		if s == null or doors.has(s[0]):
+			continue
+		var rec := Items.get_item(s[0])
+		if rec.get("door", false) and not rec.get("hatch", false) and not rec.get("fence", false) \
+				and rec.get("prop", "none") != "none":
+			doors.append(s[0])
+	var cells_of := func(id: String) -> Array: return placed.volume_of(id, Vector3i.ZERO, 0)
+	doors.sort_custom(func(x: String, y: String) -> bool: return cells_of.call(x).size() < cells_of.call(y).size())
+	for id: String in doors:
+		var cells: Array = cells_of.call(id)
+		var high := 0
+		var wide := 0
+		for c: Vector3i in cells:
+			high = maxi(high, c.y + 1)
+		wide = cells.size() / maxi(high, 1)
+		if high > walls or wide > inner:
+			continue
+		var found: Array = placed.ghost_spot(who, self, id, aim, -1, false, face)
+		if found[0] != null and not _set_thing(actions, who, placed, id, found[0], found[1]).is_empty():
+			return true
+	return false
+
+
 ## The eraser of draw: the ghost cells and things in the box round the figure go, and the
 ## blocks players built there with no ghost on them are marked to be taken down (CUT);
 ## `only` keeps it to the blocks or to the things (draw). How many cells changed.
