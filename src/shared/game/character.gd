@@ -301,9 +301,10 @@ static func cause_text(cause: String) -> Array:
 ## What acts on the body now, for the person tab's state (Protocol.EFFECTS): the timed
 ## effects of Vitals (whole seconds left, their strength), the sleep's pace, the weather's
 ## parts (felt), the toil of walking into it, what gave each timed effect (sources) and
-## the illness ([id, seconds left, hunger and effort in hundredths], [] when well) and the
-## seconds left of a rested morning (Vitals.rested), of a hearty table (Vitals.table) and how
-## many different dishes it counts (Vitals.table_dishes).
+## the illness ([id, seconds left, hunger and effort in hundredths, chill in degrees], [] when
+## well), the seconds left of a rested morning (Vitals.rested), of a hearty table (Vitals.table),
+## how many different dishes it counts (Vitals.table_dishes) and the chill taken towards a cold
+## (Vitals.damp, whole seconds).
 ## Rounded, so it changes about once a second.
 func effects_now() -> Array:
 	var v := vitals
@@ -313,8 +314,8 @@ func effects_now() -> Array:
 	return [ceili(v.extra_time) if v.extra > 0.0 else 0, roundi(v.tea_heat), ceili(v.tea_heat_time), roundi(v.vigor * 100.0),
 		ceili(v.vigor_time), ceili(v.calm), roundi(v.mending), ceili(v.mending / v.mend_rate) if v.mending > 0.0 and v.mend_rate > 0.0 else 0,
 		snappedf(v.sleep_rate, 0.1), weather, roundi(walk_toil * 100.0), sources.duplicate(),
-		[v.illness, ceili(v.sick), roundi(v.sick_hunger * 100.0), roundi(v.sick_effort * 100.0)] if v.sick > 0.0 else [],
-		ceili(v.rested), ceili(v.table), v.table_dishes]
+		[v.illness, ceili(v.sick), roundi(v.sick_hunger * 100.0), roundi(v.sick_effort * 100.0), roundi(v.sick_chill)] if v.sick > 0.0 else [],
+		ceili(v.rested), ceili(v.table), v.table_dishes, ceili(v.damp)]
 
 
 ## Takes what effects_now gave (the client's copy): an entry of the wrong kind is left out.
@@ -344,18 +345,21 @@ func take_effects(a: Array) -> void:
 	v.fireside = sources.has("fireside")
 	v.get_well()
 	var ill: Variant = a[12] if a.size() > 12 else []
-	if ill is Array and ill.size() == 4 and ill[0] is String and (ill[1] is int or ill[1] is float) \
+	if ill is Array and ill.size() >= 4 and ill[0] is String and (ill[1] is int or ill[1] is float) \
 			and (ill[2] is int or ill[2] is float) and (ill[3] is int or ill[3] is float):
 		v.illness = ill[0]
 		v.sick = float(ill[1])
 		v.sick_hunger = float(ill[2]) / 100.0
 		v.sick_effort = float(ill[3]) / 100.0
+		v.sick_chill = clampf(float(ill[4]), 0.0, 20.0) if ill.size() > 4 and (ill[4] is int or ill[4] is float) else 0.0
 	var rested: Variant = a[13] if a.size() > 13 else 0
 	v.rested = clampf(float(rested), 0.0, Vitals.RESTED_MOST) if rested is int or rested is float else 0.0
 	var table: Variant = a[14] if a.size() > 14 else 0
 	v.table = clampf(float(table), 0.0, Vitals.TABLE_MOST) if table is int or table is float else 0.0
 	var dishes: Variant = a[15] if a.size() > 15 else 0
 	v.table_dishes = clampi(int(dishes), 0, 99) if dishes is int or dishes is float else 0
+	var damp: Variant = a[16] if a.size() > 16 else 0
+	v.damp = clampf(float(damp), 0.0, 3600.0) if damp is int or damp is float else 0.0
 
 
 ## The death and this life's statistics, kept in the player's save (see SaveGame.track).

@@ -14,6 +14,7 @@ extends PanelContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
 ## The panel's height inside its frame, and the horizontal bars: health, then stamina.
 const HEIGHT := 28
@@ -56,8 +57,9 @@ const LOW := {"health": 60.0, "satiety": SHOW_FROM, "stamina": 30.0, "water": SH
 const WATCHED := ["health", "stamina", "satiety", "water", "warmth", "energy"]
 ## What hinders the body, by its picture, top to bottom of the last column.
 ## Sitting by a fire (Vitals.fireside, the person tab tells what it gives), a rested
-## morning (Vitals.rested) and a hearty table (Vitals.table) stand among them, first.
-const DEBUFFS := {"fireside": "fireside", "rested": "rested", "hearty": "hearty", "sick": "sick", "wet": "drop", "tired": "bolt", "heavy": "weight"}
+## morning (Vitals.rested) and a hearty table (Vitals.table) stand among them, first. An
+## illness with an icon of its own (a cold's) stands as that icon's name, not "sick".
+const DEBUFFS := {"fireside": "fireside", "rested": "rested", "hearty": "hearty", "sick": "sick", "chilled": "chilled", "wet": "drop", "tired": "bolt", "heavy": "weight"}
 ## The pictures a column of them holds; more go on into the next column.
 const DEBUFF_ROWS := 3
 ## Wetter than this shows the drop, and keeps the panel up.
@@ -162,7 +164,7 @@ static func critical(what: String, value: float) -> bool:
 
 ## What hinders a body of `vitals` (keys of DEBUFFS, in their order): sitting by a fire
 ## first (Vitals.fireside, a help, not a hindrance), a rested morning (Vitals.rested, a help too), a hearty table (Vitals.table, too), ill (Vitals.sick),
-## wet, out of breath (it walks slower, Vitals.TIRED), carrying more than it can
+## taking a chill towards a cold (Vitals.damp past half its `damp_time`), wet, out of breath (it walks slower, Vitals.TIRED), carrying more than it can
 ## (`overloaded`).
 static func debuffs_of(vitals, overloaded: bool) -> Array:
 	var out := []
@@ -173,7 +175,10 @@ static func debuffs_of(vitals, overloaded: bool) -> Array:
 	if vitals.table > 0.0:
 		out.append("hearty")
 	if vitals.sick > 0.0:
-		out.append("sick")
+		var icon: String = Illnesses.get_record(vitals.illness).get("icon", "")
+		out.append(icon if icon != "" and icon != "sick" and ItemIcons.UI.has(icon) else "sick")
+	if chilled(vitals):
+		out.append("chilled")
 	if vitals.wet > WET_SHOWN:
 		out.append("wet")
 	if vitals.stamina < Vitals.TIRED:
@@ -181,6 +186,13 @@ static func debuffs_of(vitals, overloaded: bool) -> Array:
 	if overloaded:
 		out.append("heavy")
 	return out
+
+
+## Whether a body of `vitals` has taken more than half the chill that brings a cold
+## (Vitals.damp against the cold's `damp_time`, Illnesses.of_damp).
+static func chilled(vitals) -> bool:
+	var r := Illnesses.of_damp()
+	return not r.is_empty() and vitals.damp >= float(r.damp_time) * 0.5
 
 
 ## The panel as wide as its bars, the standing ones shown and, when something hinders
@@ -218,7 +230,7 @@ func _draw_state() -> void:
 		# The drop is the clearer the wetter the body.
 		var tint := Color(1, 1, 1, lerpf(0.4, 1.0, _values.get("wet", 0.0))) if d == "wet" else Color.WHITE
 		var at := Vector2(x + (i / DEBUFF_ROWS) * COLUMN, (i % DEBUFF_ROWS) * DEBUFF_ROW)
-		_canvas.draw_texture(ItemIcons.picture(DEBUFFS[d]), at, tint)
+		_canvas.draw_texture(ItemIcons.picture(DEBUFFS.get(d, d)), at, tint)
 
 
 ## A standing bar at `x` under picture `icon`, filled `share` from the bottom.

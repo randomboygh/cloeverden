@@ -1173,7 +1173,11 @@ const SCHEMAS := {
 	# `water_chance`, from the pools of a swamp with `marsh_chance`. Ill, for `time` seconds satiety goes
 	# `hunger` times faster and work, jumps and swimming cost `effort` times more stamina; it never takes
 	# health and passes by itself (an item's `cures` takes a share of the time off). Additive: each record
-	# is rolled in turn, the first that takes is caught.
+	# is rolled in turn, the first that takes is caught. A cold (backlog 2n item 6): a body at least `damp_wet`
+	# wet (0: never caught so) in air that feels under `damp_below` degrees, not sat by a fire, catches it
+	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it); ill, the
+	# air feels `chill` degrees colder, and it sneezes once in `sneeze`[0]..`sneeze`[1] seconds (Gestures.SNEEZE;
+	# 0: never).
 	"illnesses": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
@@ -1183,6 +1187,11 @@ const SCHEMAS := {
 		"time": {"type": "float", "min": 1.0, "max": 1800.0, "default": 480.0},
 		"hunger": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"effort": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
+		"damp_wet": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"damp_below": {"type": "float", "min": -40.0, "max": 40.0, "default": 12.0},
+		"damp_time": {"type": "float", "min": 10.0, "max": 3600.0, "default": 180.0},
+		"chill": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
+		"sneeze": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 600.0, "default": [0.0, 0.0]},
 		"icon": {"type": "string", "default": ""},
 	},
 	# A melody every new character finds in its music window's slots (Music.presets, decision 210), in the

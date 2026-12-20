@@ -175,7 +175,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("effects"):
 			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
 			# server's character], "wet", "satiety", "water", "energy", "stamina" values, "fire":
-			# a lit campfire beside, "sit": sitting down, "load": [id, count] added to the bag, "rested": seconds of a rested morning, "dishes": [ids] remembered for a varied table, "wait": ms
+			# a lit campfire beside, "sit": sitting down, "load": [id, count] added to the bag, "rested": seconds of a rested morning, "dishes": [ids] remembered for a varied table, "ill": an illness caught, "damp": seconds of chill, "wait": ms
 			# to let it act, 2200 by default}; the server tells it within PlayerLink.EFFECTS_EVERY.
 			var hp = main.host.player
 			var fx: Dictionary = shot.effects
@@ -200,6 +200,12 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				hp.inventory.add("resources:branch", 2)
 				var e: Dictionary = pl.put("campfire", pl.spot_near(main.host.player.position + Vector3(1.5, 0.0, 0.5)))
 				pl.light(hp, e)
+			if fx.has("ill"):
+				# Falls ill with illness `ill` (an id, Character.fall_ill): a cold, a stomach.
+				hp.fall_ill(str(fx.ill))
+			if fx.has("damp"):
+				# Seconds of chill taken towards a cold (Vitals.damp).
+				hp.vitals.damp = float(fx.damp)
 			if fx.has("rested"):
 				# A rested morning (Vitals.rested) of so many seconds, as after a good night in a bed under a roof.
 				hp.vitals.rested = float(fx.rested)
