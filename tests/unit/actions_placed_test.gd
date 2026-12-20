@@ -34,6 +34,7 @@ func run() -> void:
 	_test_furnaces()
 	_test_bellows()
 	_test_lights()
+	_test_hung_lights()
 	_test_seasonal_lights()
 	_test_station_flags()
 	_test_recipe_fields()
@@ -370,6 +371,73 @@ func _test_placed() -> void:
 	_check(fire.lit, "under a roof the rain does not reach it")
 	placed.put_out(fire)
 	_check(placed.destroy(fire) and not placed.things.has(fire), "and destroyed once it is out")
+
+
+## A light hung (backlog 2з item 4): a torch on a wall beside its cell, a lantern from a ceiling over it, only
+## as its item's `light_hangs` lets it and with that wall or ceiling there; saved and moved as it hangs; with
+## its wall or ceiling dug it falls and lies on the ground below as a thing to pick up.
+func _test_hung_lights() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	# A wall along z = 9 three high and a ceiling over the row z = 10 at level 5.
+	for x in range(6, 16):
+		for y in range(2, 5):
+			w.set_cell(x, y, 9, Mat.STONE)
+		w.set_cell(x, 5, 10, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	var torch := "tools:torch"
+	var lantern := "tools:lantern"
+	var candle := "tools:candle"
+	who.give(torch, 2)
+	who.give(lantern, 2)
+	who.give(candle, 1)
+	var north := 1
+	_check(Placed.hangs_on(torch, north) and not Placed.hangs_on(torch, Placed.HANG_CEILING)
+		and Placed.hangs_on(lantern, Placed.HANG_CEILING) and Placed.hangs_on(lantern, north)
+		and not Placed.hangs_on(candle, north) and Placed.hangs_on(candle, Placed.HANG_NONE), "which lights hang where")
+	var on_wall := Vector3i(10, 3, 10)
+	_check(placed.light_put_spot(who, torch, on_wall, 40, north) == on_wall
+		and placed.light_put_spot(who, torch, on_wall, 40, 3) == null
+		and placed.light_put_spot(who, candle, on_wall, 40, north) == null, "only by its wall, only what may hang there")
+	_check(placed.put_light_at(who, torch, on_wall, 40, 0, north) and Placed.hang_of(placed.light_at(on_wall)) == north
+		and who.inventory.count(torch) == 1, "a torch hangs on the wall a level over the floor")
+	var under := Vector3i(12, 4, 10)
+	_check(not placed.put_light_at(who, torch, under, 40, 0, Placed.HANG_CEILING) and who.inventory.count(torch) == 1,
+		"a torch does not hang from a ceiling")
+	_check(placed.put_light_at(who, lantern, under, 40, 0, Placed.HANG_CEILING)
+		and Placed.hang_of(placed.light_at(under)) == Placed.HANG_CEILING, "a lantern hangs from the ceiling")
+	_check(not placed.put_light_at(who, lantern, Vector3i(13, 3, 11), 40, 0, Placed.HANG_CEILING) and who.inventory.count(lantern) == 1,
+		"not where no ceiling is over it")
+	var copy := Placed.new()
+	copy.world = w
+	copy.from_list(JSON.parse_string(JSON.stringify(placed.to_list())))
+	_check(Placed.hang_of(copy.light_at(on_wall)) == north and Placed.hang_of(copy.light_at(under)) == Placed.HANG_CEILING,
+		"saved as it hangs")
+	var e: Dictionary = placed.light_at(on_wall)
+	_check(placed.move(who, e, Vector3i(11, 3, 10), 0) and Placed.hang_of(placed.light_at(Vector3i(11, 3, 10))) == north,
+		"moved along its wall, it still hangs")
+	placed.step(1.0)
+	_check(placed.lights.size() == 2, "it stays while its wall stands")
+	# Only a chunk made whole is asked (one being generated reads air): these are.
+	for z in range(0, 48, 16):
+		for x in range(0, 48, 16):
+			w.chunk_at(x, z).final = true
+	w.set_cell(11, 3, 9, Mat.AIR)
+	w.set_cell(12, 5, 10, Mat.AIR)
+	placed.step(1.0)
+	var lying := []
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			lying.append(d[0])
+	_check(placed.lights.is_empty() and lying.count(torch) == 1 and lying.count(lantern) == 1,
+		"its wall and ceiling dug, both fall to the ground as things to pick up")
 
 
 ## What a thing set down does goes by its item's flags, its class an open word (a mod of

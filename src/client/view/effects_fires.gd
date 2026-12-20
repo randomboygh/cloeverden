@@ -147,7 +147,7 @@ func flame_style(flame: CPUParticles3D, cold: Variant, blink := false, candle :=
 	if was == key:
 		return
 	flame.set_meta(&"cold", key)
-	_candle_look(flame, key is StringName, key == &"candle_hand")
+	_candle_look(flame, key is StringName, key is StringName and key == &"candle_hand")
 	if key is StringName:
 		# A candle's: one still teardrop over the wick flickering through CANDLE_FLAME's pictures, a new one
 		# (a picture of its own to start at) as the last goes.

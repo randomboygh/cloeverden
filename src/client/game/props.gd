@@ -1009,7 +1009,8 @@ func _standing_turned(id: String, turn: int) -> Mesh:
 func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 	if node.get_meta("turn", int(e.get("turn", 0))) == turn:
 		return
-	node.mesh = _standing_turned(e.item, turn)
+	var hang := Placed.hang_of(e)
+	node.mesh = _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
 	node.set_meta("turn", turn)
 
 
@@ -1093,16 +1094,17 @@ func model_mesh(id: String, turn: int) -> Mesh:
 ## `corner`, turned `turn`, before it is set down (BuildMode), in material `look` when given
 ## (the ghost of the blueprint's things, PlanThings.material: it goes into the blueprint; a
 ## door or a window into a wall stands in the opening it would cut, PlanThings.hold_hole);
-## a light (a torch, a candle) shows its standing model in the middle of cell `corner`; false
+## a light (a torch, a candle) shows its standing model in the middle of cell `corner`, one hung
+## (`hang`, Placed.hang_of) hung there and not held up; false
 ## for one with no model of its own (a campfire). One at a time: drop_new takes it away.
-func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) -> bool:
+func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null, hang := Placed.HANG_NONE) -> bool:
 	var item := Items.get_item(id)
 	var kind: String = item.get("prop", "none")
 	var light := Placed.is_light_item(id)
 	if not ghostly(id) and not light:
 		drop_new()
 		return false
-	var key := "%s/%d" % [id, turn]
+	var key := "%s/%d/%d" % [id, turn, hang]
 	if _held_new == null or not is_instance_valid(_held_new):
 		_held_new = MeshInstance3D.new()
 		_held_new.scale = Vector3.ONE / 16.0
@@ -1110,7 +1112,11 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) ->
 		game.world_root.add_child(_held_new)
 	if _held_new.get_meta("key", "") != key:
 		# A light (a torch, a candle) shows its standing model, as set down (_add_lamp).
-		_held_new.mesh = _standing_turned(id, turn) if light else _model(kind, turn).build_mesh()
+		if light and hang != Placed.HANG_NONE:
+			# One hung on a wall or from a ceiling shows so (Placed.hang_of).
+			_held_new.mesh = _hung(id, hang, turn, _low(corner)).mesh
+		else:
+			_held_new.mesh = _standing_turned(id, turn) if light else _model(kind, turn).build_mesh()
 		_held_new.set_meta("key", key)
 	if look != null:
 		_held_new.material_override = look
@@ -1118,7 +1124,7 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) ->
 		_held_new.material_override = game.world_mat if light else _material_of(id)
 	# A light stands in the middle of its cell (_lamp_rest), a thing at its north-west corner.
 	var rest := Vector3(0.5, 0.0, 0.5) if light else Vector3.ZERO
-	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, LIFT * CELL, 0.0)
+	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, 0.0 if hang != Placed.HANG_NONE else LIFT * CELL, 0.0)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
 	fit(_held_new)
@@ -1189,7 +1195,9 @@ func shift_lamp(cell: Vector3i, by: Vector3) -> void:
 func _add_lamp(e: Dictionary) -> void:
 	var item := Items.get_item(e.item)
 	var turn := int(e.get("turn", 0))
-	var mesh: Mesh = _standing_turned(e.item, turn)
+	var hang := Placed.hang_of(e)
+	var hung := _hung(e.item, hang, turn, _low(e.cell)) if hang != Placed.HANG_NONE else {}
+	var mesh: Mesh = _standing_turned(e.item, turn) if hung.is_empty() else hung.mesh
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.set_meta("turn", turn)
@@ -1209,9 +1217,49 @@ func _add_lamp(e: Dictionary) -> void:
 	# A cold light (glowing mushrooms in a jar) glows in the middle of its jar, one burning inside (a carved
 	# pumpkin, `glow_inside`) low in its middle, a flame over the top.
 	var cold: Variant = Items.cold_light(e.item)
-	var lift := top * 0.5 if cold is Color else (top * 0.4 if item.get("glow_inside", false) else top + 0.03)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
+	var lift := Vector3(0.0, top * 0.5 if cold is Color else (top * 0.4 if item.get("glow_inside", false) else top + 0.03), 0.0)
+	if not hung.is_empty():
+		# One hung burns where its light hangs, not over the top of its chain or bracket.
+		lift = (hung.mid if cold is Color else (hung.low if item.get("glow_inside", false) else hung.top)) / 16.0 + Vector3(0.0, 0.03, 0.0)
+	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e, cold, Items.blinks(e.item),
 		Items.candle_flame(e.item))
+
+
+## Light `id` hung as `hang` says (Placed.hang_of: on the wall of side SIDES[hang - 1], or from the ceiling turned
+## `turn`), its bottom at its cell's floor when `low` (VoxelProps.hung): {"mesh", and "top", "mid", "low" — where
+## its flame, its middle and a fire inside are, in voxels from the middle of its cell's floor}.
+func _hung(id: String, hang: int, turn: int, low: bool) -> Dictionary:
+	var key := "%s/%d/%d/%s" % [id, hang, turn, low]
+	if _standing.has(key):
+		return _standing[key]
+	var ceiling := hang == Placed.HANG_CEILING
+	var h := VoxelProps.hung(Items.get_item(id), ceiling, low)
+	var quarters := turn if ceiling else hang - 1
+	var m = h.model
+	if quarters != 0:
+		m = m.get_script().new()
+		for p: Vector3i in h.model.voxels:
+			m.set_like(_quarters(p, quarters), h.model, p)
+	var found := {"mesh": m.build_mesh()}
+	for k: String in ["top", "mid", "low"]:
+		var v: Vector3 = h[k]
+		for i in quarters:
+			v = Vector3(-v.z, v.y, v.x)
+		found[k] = v
+	_standing[key] = found
+	return found
+
+
+## Voxel `p` turned `n` quarters about the model's middle (as _standing_turned turns).
+static func _quarters(p: Vector3i, n: int) -> Vector3i:
+	for i in n:
+		p = Vector3i(-p.z, p.y, p.x)
+	return p
+
+
+## Whether a light hung from the ceiling in `cell` has solid ground right under its cell (it hangs short then).
+func _low(cell: Vector3i) -> bool:
+	return game.world.is_solid(cell.x, cell.y - 1, cell.z)
 
 
 func _on_lit_changed(e: Dictionary) -> void:

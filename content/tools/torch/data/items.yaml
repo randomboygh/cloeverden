@@ -11,6 +11,7 @@
   era: core:primitive
   weight: 0.3
   stack: 5
+  light_hangs: wall
   model: torch
   icon: torch
   sprite: torch

@@ -32,6 +32,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				return placed.put_light_at(who, args[0], args[1], args[2])
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4:
 				return placed.put_light_at(who, args[0], args[1], args[2], args[3])
+			# And how it hangs (Placed.HANG_NONE ... HANG_CEILING): the server checks its wall or ceiling.
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4 \
+					and args[4] >= Placed.HANG_NONE and args[4] <= Placed.HANG_CEILING:
+				return placed.put_light_at(who, args[0], args[1], args[2], args[3], args[4])
 		Protocol.PROP_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

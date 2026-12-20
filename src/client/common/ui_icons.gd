@@ -1288,6 +1288,31 @@ const ICONS := {
 		"w.....ww..",
 		"wwwwwww...",
 	],
+	# A light stands on the floor, or hangs on a chain under the ceiling (BuildBar, backlog 2з item 4).
+	"light_floor": [
+		"..........",
+		"..........",
+		"..........",
+		"....ww....",
+		"...wyyw...",
+		"...wyyw...",
+		"...wyyw...",
+		"...wwww...",
+		"wwwwwwwwww",
+		"m.m.m.m.m.",
+	],
+	"light_ceiling": [
+		"m.m.m.m.m.",
+		"wwwwwwwwww",
+		"....w.....",
+		"....w.....",
+		"....ww....",
+		"...wyyw...",
+		"...wyyw...",
+		"...wyyw...",
+		"...wwww...",
+		"..........",
+	],
 	# Flattening: ground cut level, a hollow filled.
 	"build_flatten": [
 		"...ww.....",

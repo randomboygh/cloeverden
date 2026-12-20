@@ -8,6 +8,7 @@
   description: "[tools.items.glow_lamp.about]"
   weight: 0.6
   stack: 5
+  light_hangs: both
   model: glow_lamp
   icon: glow_lamp
   light: 4.5
@@ -19,5 +20,6 @@
   description: "[tools.items.glow_lamp_empty.about]"
   weight: 0.5
   stack: 5
+  light_hangs: both
   model: glow_lamp_empty
   icon: glow_lamp_empty

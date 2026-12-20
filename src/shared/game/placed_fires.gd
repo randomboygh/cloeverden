@@ -24,6 +24,8 @@ const WIND_WET := 2.0
 const RAIN_HEAVY := 0.9
 ## A fire is not fed while it has room for less than this many seconds.
 const FUEL_ROOM := 30.0
+## How many cells down a light that fell looks for ground to lie on (_fall_light).
+const FALL_DEPTH := 64
 ## Those who copy the world learn what a fire has left this often, in seconds of it
 ## (fuel_changed), besides when it is fed.
 const FUEL_TELL := 10.0
@@ -213,12 +215,29 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 			_remove(e)
 			if Items.burns_to(e.item) != "":
 				# A lantern burned down stands empty where it was, refilled there (refuel_light).
-				put_light(Items.burns_to(e.item), c, 0.0, int(e.get("turn", 0)))
+				put_light(Items.burns_to(e.item), c, 0.0, int(e.get("turn", 0)), hang_of(e))
 			continue
 		# Only a chunk made whole is asked: one still being generated reads air under it.
 		var chunk = world.chunk_at(c.x, c.z)
-		if chunk != null and chunk.final and not stands_light(c, floats_light(e)):
-			_remove(e)
+		if chunk != null and chunk.final and not stands_light(c, floats_light(e), hang_of(e)):
+			_fall_light(e)
+
+
+## Light `e` that lost what it stood on or hung by (its ground, wall or ceiling dug or taken)
+## falls: it is gone from its cell and lies on the ground below as a thing to pick up, what it
+## had burned lost (backlog 2з item 4, user's pick 4А); one that floats, or with no ground
+## within FALL_DEPTH cells under it, is just gone.
+func _fall_light(e: Dictionary) -> void:
+	_remove(e)
+	if floats_light(e):
+		return
+	var c: Vector3i = e.cell
+	for y in range(c.y, maxi(c.y - FALL_DEPTH, 0), -1):
+		if world.get_cell(c.x, y, c.z) != Mat.AIR and world.get_cell(c.x, y, c.z) != Mat.WATER:
+			return
+		if world.is_solid(c.x, y - 1, c.z):
+			world.add_drop(e.item, Vector3(c.x + 0.5, y, c.z + 0.5) * CELL, Dice.angle())
+			return
 
 
 ## The things of snow (`melt`) melt `days` of game time in the air round them as warm

@@ -291,6 +291,10 @@ const SCHEMAS := {
 		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
 		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
 		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A light that also hangs (backlog 2з item 4): set down at a tap on the side of a wall it hangs on that
+		# wall ("wall", "both"), at a tap on the underside of a ceiling on a chain from it ("ceiling", "both");
+		# it falls as a thing to pick up when that wall or ceiling is gone (Placed.hangs_on, HANG_CEILING).
+		"light_hangs": {"type": "enum", "values": ["none", "wall", "ceiling", "both"], "default": "none"},
 		"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# Books of one's own (backlog 2г item 27, Books): a blank book is written into the item its `writes_to`
 		# names, a written book has `book` (its text a slot's, a page of `canvas_width` × `canvas_height` points

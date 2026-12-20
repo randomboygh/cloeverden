@@ -194,8 +194,10 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		var aimed := _aimed(pos, _by_blueprint(chosen()))
 		if aimed.is_empty():
 			return {}
+		# A light: on a wall or under the ceiling as aimed (light_aim); any other thing as _aim.
+		var at: Array = light_aim(aimed, chosen())
 		return {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "put": chosen(),
-			"from": pos, "ms": Time.get_ticks_msec(), "up": false, "aim": _aim(aimed, item), "face": face_of(aimed),
+			"from": pos, "ms": Time.get_ticks_msec(), "up": false, "aim": at[0], "face": face_of(aimed), "hang": at[1],
 			"turn": kept_turns.get(chosen(), game.props.view_turn()), "kept": kept_turns.has(chosen()),
 			"spot": null, "shown": null}
 	# The ghost under the finger, when it is nearer than the cell tapped: where a stroke that

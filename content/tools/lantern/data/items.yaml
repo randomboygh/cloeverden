@@ -8,6 +8,7 @@
   description: "[tools.items.lantern.about]"
   weight: 1.2
   stack: 5
+  light_hangs: both
   model: lantern
   icon: lantern
   light: 7.0
@@ -19,6 +20,7 @@
   description: "[tools.items.lantern_empty.about]"
   weight: 1.1
   stack: 5
+  light_hangs: both
   model: lantern_empty
   icon: lantern_empty
   refills_to: lantern
