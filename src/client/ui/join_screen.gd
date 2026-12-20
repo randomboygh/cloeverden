@@ -7,7 +7,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## and the name the player goes by there; the screen opens on it while no name is kept.
 ## «Сервер», its groups parted by section strips with an icon (Kit.section): the address
 ## of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home network; read by
-## ServerList.normalize), the password when the server asks one, and the servers joined
+## ServerList.normalize), the password when the server asks one, the servers of the home
+## network found by themselves (LanFinder, not in the browser: name, players, a lock when
+## a password is asked, faded when the build differs; a tap puts the address in the
+## field) and the servers joined
 ## lately (a tap puts the address in the field, the trash forgets it in two taps). Enter in
 ## the name goes on to «Сервер» (to the password once an address is in).
 ## «Подключиться» says `chosen` with the address, the name and the password; «Назад» (or
@@ -22,6 +25,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
+const LanFinder := preload("res://src/client/net/lan_finder.gd")
 
 ## How wide the pages' rows are, as in «Создать сервер».
 const WIDTH := Kit.ROW
@@ -40,6 +44,9 @@ var _error: Label
 ## The recent servers: their strip and their rows.
 var _recent: Control
 var _recent_rows: VBoxContainer
+## The servers of the home network: who looks for them (null in the browser), their rows.
+var _lan: LanFinder
+var _lan_rows: VBoxContainer
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
 var _go: Button
@@ -94,6 +101,13 @@ func _ready() -> void:
 	_password = _field(server, "lock", "[password]", "[if_the_server_asks]")
 	_password.secret = true
 	_password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
+	if LanFinder.works():
+		server.add_child(_strip("server", "[on_this_network]"))
+		_lan_rows = Kit.column(4)
+		server.add_child(_lan_rows)
+		_lan = LanFinder.new()
+		_lan.open()
+		_fill_lan()
 	_recent = _strip("clock", "[recent]")
 	server.add_child(_recent)
 	_recent_rows = Kit.column(4)
@@ -223,6 +237,49 @@ func _fill_recent(recent: Array[Dictionary]) -> void:
 		row.add_child(_bins.guard(Kit.icon_button("trash", "[remove_the_server_from_the]", Callable(), FORGET),
 			_forget.bind(url)))
 		_recent_rows.add_child(row)
+
+
+## A row for each server of the home network (LanFinder): its name, players and
+## address, a lock when it asks a password, faded when its build is another; a tap puts
+## the address in the field (and goes to the password when one is asked). While none is
+## heard, a line says they are looked for.
+func _fill_lan() -> void:
+	for c in _lan_rows.get_children():
+		c.queue_free()
+		_lan_rows.remove_child(c)
+	var found := _lan.servers()
+	if found.is_empty():
+		_lan_rows.add_child(Kit.note("[looking_for_servers_on_this]", WIDTH))
+		return
+	for c: Dictionary in found:
+		var title: String = c.title if c.title != "" else "[server_name]"
+		var url: String = c.url
+		var asks: bool = c.password
+		var where: String = _short(url) if c.same else Lang.line("%s · %s", ["[another_version]", _short(url)])
+		var b := Kit.button(Lang.line("%s · %s/%s\n%s", [title, str(c.online), str(c.most), where]), func() -> void:
+			_url.text = url
+			_say("")
+			if asks:
+				_password.grab_focus(), WIDTH, FORGET)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		if asks:
+			b.icon = UiStyle.icon("lock")
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if not c.same:
+			b.modulate.a = 0.55
+		_lan_rows.add_child(b)
+
+
+func _process(_delta: float) -> void:
+	if _lan != null and _lan.poll(Time.get_ticks_msec() / 1000.0):
+		_fill_lan()
+		fit.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _lan != null:
+		_lan.close()
 
 
 ## Forgets the server (ServerList.forget) on the trash's second tap, lists the rest and

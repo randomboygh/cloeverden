@@ -24,6 +24,7 @@ time, a number not higher than the last is not done twice.
 | The server: the character, a player's link, the server node, saving, settings, tunnel, console | [network/server.md](network/server.md) | `src/server/*` |
 | The client side: connection, copies of the world, mod files, the server inside the game, the link | [network/client.md](network/client.md) | `src/client/net/*`, `src/client/game/character.gd` |
 | Who calls the protocol, what stays direct, pitfalls | [network/pitfalls.md](network/pitfalls.md) | `Reply`, `WorldActions` |
+| Servers found by themselves in the home network (UDP beside the WebSocket) | [network/lan.md](network/lan.md) | `src/shared/net/lan.gd`, `src/server/lan_beacon.gd`, `src/client/net/lan_finder.gd` |
 | A server for checking on GitHub, the tests | [network/testing.md](network/testing.md) | `.github/workflows/playtest.yml`, `tests/server_test.gd` |
 
 Security rules: [NETWORK_SECURITY](../security/NETWORK_SECURITY.md), [ANTI_CHEAT](../security/ANTI_CHEAT.md),
