@@ -80,6 +80,9 @@ var _redo: Button
 ## The mode's action on a PC (the touch screen's action button, F): starts the work of the
 ## whole blueprint or the marks near, a second press stops it.
 var _go: Button
+## «Сделать недостающее» (BuildMode.make_lacking): left of the action button, shown only with
+## the setting on and something short (BuildMode.offers_lacking).
+var _lacking: Button
 var _palette: PanelContainer
 ## The palette's tabs (the build mode only; null in the farming mode): «Blocks» apart, then
 ## the things' tabs joined (the user's ask, 2026-12-20: the blocks' tab parted from the rest,
@@ -188,6 +191,10 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_mode = marks.get_child(1)
 	_clear = marks.get_child(2)
 	panel.add_child(marks)
+	_lacking = TabRow.icon_button(UiStyle.icon("hammer"), "[make_what_the_blueprint_lacks]", func() -> void: game.build.make_lacking())
+	_lacking.custom_minimum_size = Vector2(BUTTON, BUTTON)
+	_lacking.visible = false
+	panel.add_child(_lacking)
 	_add_go(panel)
 	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_build_mode_key]", func() -> void: game.build.leave())
 	Keys.tip(leave, "[leave_build_mode_key]", "leave_mode")
@@ -343,6 +350,7 @@ static func width_for(columns: int) -> float:
 ## Lays the palette out for `width` UI px: as many cells as fit between the arrows, as
 ## many as the hotbar's room holds at most (COLUMNS, COLUMNS_PORTRAIT on a portrait screen).
 func fit(width: float, portrait := false) -> void:
+	_fit_for = [width, portrait]
 	var fixed := 8 + 2 * (ARROW + GAP)
 	column_count = clampi(floori((width - fixed + GAP) / (SLOT + GAP)), 1, COLUMNS_PORTRAIT if portrait else COLUMNS)
 	_show_go()
@@ -373,6 +381,9 @@ func _wide_group() -> Control:
 
 
 var _due := false
+## The width and portrait of the last fit, to lay the rows out again when a button comes or
+## goes (_show_lacking).
+var _fit_for := []
 
 
 func _refresh_later() -> void:
@@ -439,6 +450,17 @@ func _show_panel() -> void:
 	TabRow.light(_on_ceiling, b.hang_up)
 	_row2.visible = _two or _hangs.visible
 	_show_go()
+	_show_lacking()
+
+
+## Shows «Сделать недостающее» when the build mode offers it; the rows laid out again when it
+## comes or goes (it takes room in the panel's row).
+func _show_lacking() -> void:
+	var shown: bool = mode == game.build and game.build.offers_lacking()
+	if _lacking.visible != shown:
+		_lacking.visible = shown
+		if not _fit_for.is_empty():
+			fit.call_deferred(_fit_for[0], _fit_for[1])
 
 
 ## Dims the picture of button `b` with nothing to do, and lets it not be pressed.

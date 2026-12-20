@@ -190,12 +190,41 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.net.request(load("res://src/shared/net/protocol.gd").PLAN, [s.plan, s.first, s.last,
 				main.build.height, 1, true, 0, main.build.levels()])
 			await _wait_ms(1200)
+		if shot.has("lacking"):
+			# «Сделать недостающее» (backlog 2з item 5): the setting on, a workbench south of the
+			# player and logs in the bag; with `press` the button is pressed once the room is laid.
+			var hinv = main.host.player.inventory
+			# Only what it gives in the bag (a shot's bag is full of everything).
+			for i in hinv.slots.size():
+				hinv.take_slot(i, 9999)
+			for st: Array in shot.lacking.get("give", []):
+				hinv.add(st[0], st[1])
+			await _wait_ms(500)
+			main.build.choose(shot.get("block", "materials:planks"))
+			for id: String in shot.lacking.get("know", []):
+				main.host.workshop.knowledge._known[id] = true
+				main.workshop.knowledge._known[id] = true
+			var bench: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(1.5, 0.0, 1.5))
+			if bench.y >= 0:
+				main.session.placed.put("tools:workbench", bench)
+			main.settings.set_value("build_make_lacking", true)
+			await _wait_ms(800)
 		if shot.has("room_door"):
 			# The stroke let go as a player's (BuildMode.end_stroke) with the setting «Дверь в
 			# комнате» on or off: a room drawn gets the ghost of a door of the bag (Plans.room_door).
 			main.settings.set_value("build_room_door", shot.room_door)
 			main.build.end_stroke(s)
 			await _wait_ms(1500)
+			if shot.get("lacking", {}).get("press", false):
+				# Until the build mode counted the room (BuildMode.need), then the button.
+				await _wait_ms(1500)
+				var pr := Crafting.get_recipe("tools:planks")
+				print("lacking: logs %d axe %d known %s stations %s why '%s' short %s" % [main.workshop.who.inventory.count("resources:log"),
+					main.workshop.who.inventory.count("tools:stone_axe"), main.workshop.recipes().has(pr), main.workshop.stations().keys(),
+					main.workshop.why_not(pr), main.build.lacking()])
+				main.build.make_lacking()
+				await _wait_ms(1500)
+				print("lacking: queue %s" % [main.workshop.queue.jobs.map(func(j: Dictionary) -> String: return j.recipe)])
 		if shot.has("tap_thing"):
 			await _tap_thing(shot.tap_thing, feet)
 		if shot.has("press"):

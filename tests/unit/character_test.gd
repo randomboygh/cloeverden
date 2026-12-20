@@ -22,6 +22,7 @@ func run() -> void:
 	_test_gear()
 	_test_grow()
 	_test_parts()
+	_test_lacking()
 	_test_torch()
 	_test_spoil()
 	_test_vitals()
@@ -498,6 +499,27 @@ func _test_parts() -> void:
 	_check(w.inventory.count("materials:cord") == 2 and shop.why_not(scythe) == "", "made, the scythe can be started by itself")
 	var crude := CraftPlan.plan(scythe, 1, w.inventory, shop.recipes(), func(_k: Dictionary) -> bool: return false, 20)
 	_check(crude.is_empty(), "a part that cannot be started (its station, tool or season) is not planned")
+
+
+## «Сделать недостающее» for a blueprint (backlog 2з item 5): what is short is asked of the
+## recipes that make it now, by themselves or with their parts, the most short first; the
+## queue's own work counts as made.
+func _test_lacking() -> void:
+	var w := Survivor.new()
+	var shop := Workshop.new(w, Placed.new(), Rules.new())
+	for id in ["resources:branch", "resources:fiber", "materials:cord"]:
+		shop.knowledge.seen[id] = true
+	shop.knowledge.learn(false)
+	var cord := Crafting.get_recipe("materials:cord")
+	var scythe := Crafting.get_recipe("tools:wooden_scythe")
+	_check(shop.lacking_jobs({cord.makes: 3}).is_empty(), "no fibre: nothing short can be made")
+	w.inventory.add("resources:fiber", 20)
+	w.inventory.add("resources:branch", 3)
+	var jobs := shop.lacking_jobs({scythe.makes: 1, cord.makes: 3})
+	_check(jobs == [[cord.id, ceili(3.0 / float(cord.count))], [scythe.id, 1]],
+		"the cords (most short) by themselves, the scythe with its parts: %s" % [jobs])
+	_check(shop.lacking_jobs({"materials:planks": 4}).is_empty(), "no workbench near: no planks")
+	_check(shop.start(cord, 2) == 2 and shop.queued_count(cord.makes) == 2 * int(cord.count), "the queue's cords counted")
 
 
 func _test_torch() -> void:
