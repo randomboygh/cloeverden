@@ -132,7 +132,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 2 | ok |
 | `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
 | `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 2 | ok |
-| `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 18 | ok |
+| `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 19 | ok |
 | `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 24 | ok |
 | `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 94 | ok |
 | `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 46 | ok |
@@ -1400,7 +1400,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 43)
+## Knowledge book articles (`guide`, 44)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1449,6 +1449,8 @@ Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your
 | `core:cellar` | Cellar |  | Food keeps longer in a chest under a roof, and longer still in the cold of the ground: dig a pit, set a chest at its bottom and close it with a hatch. The deeper, the colder, up to five times longer at six cells down. A cave keeps food too; in winter everything keeps longer. | `core` | 1 / 0 | ok |
 | `core:tools` | Tools |  | A tap on what the tool in your hand cannot work, a tree with a pickaxe, stone with a shovel, ore too hard for the pickaxe, takes the best tool for it from the bag; so does the action button when the hand has nothing to do in front. A tool that breaks is replaced by the best of its kind from the bag.
 Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → Take the right tool». | `core` | 1 / 0 | ok |
+| `core:pickup` | What not to pick up |  | Things lying near your feet fly into the bag by themselves; «Settings → Game → Auto pickup» says which: everything, what the bag already has, food or nothing.
+What you never want, earth and stone from a pit, for one, mark in the bag: choose it and press the struck-through hand, «Don't pick up». A small red cross shows on its cell, and the pickup leaves it lying in every mode; a tap on it still takes it. Press again to take the mark off; the marked things are also listed under «Auto pickup», with a button that takes every mark off. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
 | `materials:ore_flowers` | Flowers over ore |  | Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold. | `materials/copper` | 1 / 0 | ok |
 | `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |

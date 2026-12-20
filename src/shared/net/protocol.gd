@@ -82,7 +82,7 @@ const PLACE := "place"
 const FRONT := "front"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
-## Takes the things lying near the feet: [mode, past_limit] (pick_up_near).
+## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
 const PICKUP := "pickup"
 ## Takes a raft or a boat no one sits in back up into the bag: [vessel id] (take_vessel).
 const VESSEL_TAKE := "vessel_take"

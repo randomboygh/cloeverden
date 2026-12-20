@@ -927,8 +927,13 @@ func _test_death() -> void:
 	acts.pick_up_near(ch, WorldActions.PICKUP_KNOWN)
 	_check(ch.inventory.count("resources:branch") == 3 and ch.inventory.count("core:stick") == 0,
 		"pickup «что есть» takes only what the bag already has")
+	w.heap_drop("resources:branch", spot, 2, 0.0)
+	acts.pick_up_near(ch, WorldActions.PICKUP_ALL, false, ["resources:branch", "core:stick"])
+	_check(ch.inventory.count("resources:branch") == 3 and ch.inventory.count("core:stick") == 0,
+		"things marked «Не подбирать» are left lying in every mode")
 	acts.pick_up_near(ch, WorldActions.PICKUP_ALL)
-	_check(ch.inventory.count("core:stick") == 2, "pickup «всё» takes the rest")
+	_check(ch.inventory.count("core:stick") == 2 and ch.inventory.count("resources:branch") == 5,
+		"pickup «всё» takes the rest")
 
 
 ## Food spoils with game time, stacks of it join at their age together, cold and a roof

@@ -2569,6 +2569,13 @@ const SHOTS := {
 	"land-rights": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true},
 	"land-colors": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true, "land_end": true},
 	"land-decay": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "decay": true},
+	# «Не подбирать» (backlog 2л.2): earth marked in the bag (lit button, red crosses on the cells of earth and stone);
+	# the settings' «Автоподбор» with the list and the button that takes the marks off.
+	"pickup-skip-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 0,
+		"pickup_skip": ["resources:dirt", "resources:stone"],
+		"fill": [["resources:dirt", 14], ["resources:stone", 9], ["resources:branch", 4], ["plants:apple", 3], ["tools:stone_axe", 1]]},
+	"pickup-skip-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "menu_scroll": 200,
+		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	"ui-settings-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings"},

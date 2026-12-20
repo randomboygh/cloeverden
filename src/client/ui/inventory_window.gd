@@ -179,6 +179,8 @@ var _warm_us := 0
 var _warm_frames := 0
 var _warm_told := false
 var _repair: Button
+## «Не подбирать»: the chosen stack's things left lying by the pickup (lit while marked; backlog 2л.2).
+var _skip: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
 ## The line of buttons for the chosen stack: the wide one on the left, the sorting in the
@@ -550,6 +552,8 @@ func _build_right() -> void:
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
 		game.net.request(Protocol.REPAIR, [_at]))
 	_right.add_child(_repair)
+	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
+	_right.add_child(_skip)
 	_right.add_child(_throw)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _confirming:
@@ -558,8 +562,19 @@ func _build_right() -> void:
 			_confirming = true
 			refresh())
 	_right.add_child(_destroy)
-	for b in _into.get_children() + _throw.get_children() + [_repair, _destroy]:
+	for b in _into.get_children() + _throw.get_children() + [_repair, _skip, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
+
+
+## Marks the chosen stack's things «Не подбирать», or takes the mark off (Settings.set_skip), and says so.
+func _toggle_skip() -> void:
+	var s = taken_from.slots[_at] if taken_from != null and _at >= 0 and _at < taken_from.slots.size() else null
+	if s == null:
+		return
+	var on: bool = not game.settings.skips(s[0])
+	game.settings.set_skip(s[0], on)
+	game.hud.toast(Lang.line("[not_picked_up_now]" if on else "[picked_up_again]", [Items.title(s[0])]))
+	refresh()
 
 
 ## A bush dug up: its wide button plants it in front of the player instead of taking
@@ -1298,7 +1313,8 @@ func _show_slots(bag, cells: Array) -> void:
 		# A weapon with nothing in the player's bag to shoot shows inactive.
 		var unarmed: bool = s != null and FactChips.unarmed(inv, s[0])
 		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made]
+		var skipped: bool = s != null and game.settings.skips(s[0])
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
@@ -1312,6 +1328,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3
 		cell.star = Inventory.is_trophy(s)
+		cell.skipped = skipped
 
 
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the
@@ -1382,6 +1399,11 @@ func _show_info(inv) -> void:
 	if vessel and mine:
 		_launch_item = s[0]
 		_check_launch()
+	_skip.disabled = s == null
+	var skipped: bool = s != null and game.settings.skips(s[0])
+	TabRow.light(_skip, skipped)
+	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup_on" if skipped else "no_pickup"))
+	_skip.tooltip_text = "[pick_up_again]" if skipped else "[dont_pick_up]"
 	_throw.get_child(0).disabled = not mine
 	_throw.get_child(1).disabled = not mine or s[1] < 2
 	_destroy.disabled = s == null
@@ -1421,6 +1443,9 @@ func _show_worn(inv) -> void:
 	_use.disabled = id == ""
 	_throw.get_child(0).disabled = true
 	_throw.get_child(1).disabled = true
+	_skip.disabled = true
+	TabRow.light(_skip, false)
+	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup"))
 	_destroy.disabled = true
 	TabRow.light(_destroy, false, false)
 

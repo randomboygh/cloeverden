@@ -417,6 +417,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_pickup_skip()
 	_test_requests_presence()
 	_test_requests_kite()
 	_test_requests_bell()
@@ -772,6 +773,20 @@ func _test_requests_gesture() -> void:
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
 	a.is_moving = false
+
+
+## The pickup's «Не подбирать» list (Protocol.PICKUP's third value): only strings, only so many, none too long.
+func _test_requests_pickup_skip() -> void:
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, ["resources:stone"]]) == true,
+		"a pickup with a list of ids not to take is done")
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, [7]]) == null,
+		"a list of anything but ids is refused")
+	var many := []
+	many.resize(WorldActions.PICKUP_SKIP_MAX + 1)
+	many.fill("x")
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, many]) == null, "and so is a list too long")
+	_check(req._rule(Protocol.PICKUP, [WorldActions.PICKUP_NONE, false, ["x".repeat(WorldActions.PICKUP_SKIP_ID + 1)]]) == null,
+		"and an id too long")
 
 
 ## A kite (Protocol.KITE, Kites): launched only from the hand in use that holds one the bag has, reeled in by

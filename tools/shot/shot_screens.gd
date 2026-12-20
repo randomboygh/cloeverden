@@ -5,6 +5,8 @@ extends "res://tools/shot/shot_acts.gd"
 
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
+	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
+	main.settings.values.pickup_skip = shot.get("pickup_skip", [])
 	if shot.has("music"):
 		# The window «Играть» (MusicWindow) of `instrument` on `tab`, folded into its strip
 		# of keys over the hotbar with `compact`.
@@ -188,6 +190,11 @@ func _open_screens(shot: Dictionary) -> void:
 				main.hud.settings_menu()._ask_consent(shot.ask, true)
 				await process_frame
 				await process_frame
+			if shot.has("menu_scroll"):
+				# So far down the section (pixels), again once the rows below are laid out.
+				for i in 10:
+					await process_frame
+					main.hud.settings_menu().scroll.scroll_vertical = int(shot.menu_scroll)
 			if shot.get("menu_end", false):
 				# The bottom of the section (again once the rows below are laid out).
 				await process_frame

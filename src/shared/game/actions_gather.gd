@@ -36,6 +36,9 @@ var _settling := {}
 ## What is taken by themselves (the setting «Автоподбор»): everything, only things the
 ## bag already has, only food, nothing. The sack of a death is taken in all but the last.
 enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }
+## At most so many ids a player marks «Не подбирать», each at most PICKUP_SKIP_ID long (what a request may carry).
+const PICKUP_SKIP_MAX := 64
+const PICKUP_SKIP_ID := 96
 ## Berries and branches knocked off a bush land this far from it at most (world units).
 const SCATTER := 0.45
 ## What the action button gathers first (see front_choice): food, then seeds, then the
@@ -293,7 +296,9 @@ func useful(who, target: Dictionary) -> bool:
 ## as far as the bag's weight limit goes unless `past_limit` (a setting), so digging with the button held does not overload the body
 ## (which then cannot jump out of the pit it dug); the sack of a death is taken whole. The dead take nothing: their sack
 ## lies at their feet. A beast's body (a carcass naming it, ActionsFight._wound) lies till a hand takes it (pick_up).
-func pick_up_near(who, mode := PICKUP_ALL, past_limit := false) -> void:
+## Things whose id is in `skip` («Не подбирать», marked in the bag; backlog 2л.2) are left in every mode: a tap still
+## takes them (pick_up).
+func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []) -> void:
 	if who.is_dead():
 		return
 	var feet: Vector3 = who.position
@@ -321,7 +326,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false) -> void:
 						continue
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
-					if who.inventory.room_for(id) == 0 or not _wanted(who.inventory, id, mode):
+					if who.inventory.room_for(id) == 0 or not _wanted(who.inventory, id, mode) or skip.has(id):
 						continue
 					most = -1 if past_limit else _light_enough(who.inventory, id)
 					if most == 0:
