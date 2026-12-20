@@ -920,6 +920,9 @@ func _test_vitals() -> void:
 	v.wet = 0.5
 	v.stamina = 2.0
 	_check(VitalsPanel.debuffs_of(v, true) == ["wet", "tired", "heavy"], "wet, out of breath, overloaded, in order")
+	v.fireside = true
+	_check(VitalsPanel.debuffs_of(v, true) == ["fireside", "wet", "tired", "heavy"], "sitting by a fire comes first")
+	v.fireside = false
 	var panel := VitalsPanel.new()
 	panel._ready()
 	var canvas: Control = panel._canvas

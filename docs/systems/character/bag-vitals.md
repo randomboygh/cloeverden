@@ -119,7 +119,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   snow of `resources/snow`, `drink` 4) quenches as a drink does and, when it quenched, `Vitals.chill` takes that much
   `warmth` at once (not with the cold switch off; `[the_cold_goes_through_you]`, a chip `[cools_the_body]`). Golden health (`fortify` and
   `fortify_time` of an item: roasted meat 20 for 10 min, roasted fish and primrose tea 10; asleep by a fire
-  `Character.FIRE_SLEEP_GOLD` for `FIRE_SLEEP_TIME`): `Vitals.fortify` tops `extra` up to the amount (at most
+  `Character.FIRE_SLEEP_GOLD` for `FIRE_SLEEP_TIME`; sitting by one it grows `FIRESIDE_GOLD` a second up to the same):
+  `Vitals.fortify` tops `extra` up to the amount (at most
   `EXTRA_MAX`, two meals do not add up) and makes it last `extra_time` seconds (both in the save); a wound
   takes it first (`_hurt`), it is gone when its time runs out or at death. The most health `Vitals.most` is
   `MAX` plus the cells the skills add (`SkillSet.health_bonus`, set each frame by `Character.update` →
@@ -127,7 +128,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   it back. `VITALS` carries `most` and `extra` as its 12th and 13th fields; the HUD draws health as cells of
   `Vitals.CELL`, golden ones after the red (`docs/systems/ui/hud.md`). Asleep inside a fairy ring
   (`Character.in_fairy_ring`, `Grass.fairy_ring`) sleep rests `RING_SLEEP` times faster and leaves at least
-  `RING_DREAMS` seconds of visions. Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
+  `RING_DREAMS` seconds of visions. Sitting by a burning fire (the gesture `sit` on the ground or a seat, `Gestures.now_of`, and
+  `Warmth.fire_heat` over 0; `Character._warm` sets `Vitals.fireside`): warmth and drying go `FIRESIDE_PACE` times as
+  fast, warmth goes at least to `COLD` and the frost does not hurt, the body heals at `HEAL_PER_DAY` with any satiety and water above nothing, golden health grows as above;
+  `sources.fireside` tells the person tab (`[fx_fireside]`, `body_state.gd`). Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One
   drinks at fresh water with an empty hand or any tool or thing of the hand (not a vessel, bow, food, rod, pan or net; `_drinks_bare`, backlog 2н.2) (`WorldActions.drink`: the action button facing water within

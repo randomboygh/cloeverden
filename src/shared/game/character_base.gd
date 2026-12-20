@@ -228,6 +228,9 @@ const CARRY_OVER := 2.0
 ## FIRE_SLEEP_TIME seconds (Vitals.fortify).
 const FIRE_SLEEP_GOLD := 10.0
 const FIRE_SLEEP_TIME := 300.0
+## Sitting by a burning fire golden health grows this much a second, up to FIRE_SLEEP_GOLD
+## (Character._warm, backlog 2н item 3).
+const FIRESIDE_GOLD := 1.0 / 6.0
 ## Game days a death's sack lies before it is gone with what it holds (plan/design/
 ## character.md «Смерть»: 2 days, about 80 minutes).
 const SACK_DAYS := 2.0

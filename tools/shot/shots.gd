@@ -1880,6 +1880,12 @@ const SHOTS := {
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
 		"effects": {"eat": ["animals:roasted_meat", "plants:thyme_tea", "plants:mint_tea"], "wet": 0.6, "satiety": 15.0, "fire": true},
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
+	# Sitting by the campfire (backlog 2н item 3): wet and hungry, the state shows «by the fire ×2»
+	# and golden health growing; "fireside" is the same without the bag, the figure sitting.
+	"bag-person-fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
+	"fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
 	# and a stale apple's card warning of it beside the herbal tea that eases it.
 	"bag-person-ill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
