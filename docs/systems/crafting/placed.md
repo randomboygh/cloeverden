@@ -239,6 +239,12 @@ day times the bloom and the season (`SEASON_BLOOM`) up to `hive_holds`, the part
 trees within `hive_reach` cells, measured a few rows a step (`ROWS_A_LOOK`) and anew each `BLOOM_DAYS`. Opening a
 settled hive (`Requests._bag`) calls `Hives.disturb`: outside winter, without a `calms_bees` item in the hands (a
 light only lit), it stings with `hive_sting`: a wound and the illness `hive_stung`, once in `STING_GAP` seconds.
+The bees of a settled hive pollinate what grows within its `hive_reach` (backlog 2и.6): each look
+(`Hives.index_pollen`) lists the settled hives by the chunks their reach comes into, and `Hives.pollen_at(col)` (through
+`ActionsGather.pollen_at`, the session sets `actions.hives`) gives the most `hive_crop` and `hive_fruit` of the hives
+reaching a column. `ActionsFarm.reap` gives `hive_crop` more of a bed's harvest (0.25 in both hives); a fruit
+shaken off a tree (`_from_tree`) or fallen by itself (`drop_fruit`) comes with `hive_fruit` (0.5) of a fruit more
+(`pollen_more`), not counted off the tree, so the fruit the client draws on the crown stays right.
 The client draws bees round settled hives near the player by day (`src/client/game/bees.gd`, owned by `Props`:
 a slow cloud at the entrance, a few flying to flowers on 20-second trips in steady colours, timed by the game's
 clock, the `bees` hum); the client knows a colony from the chest's items.

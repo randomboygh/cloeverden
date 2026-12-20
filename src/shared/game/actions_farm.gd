@@ -1080,6 +1080,11 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 				gives[id] = floori(gives[id] * keep + rng.randf())
 				if gives[id] <= 0:
 					gives.erase(id)
+		var more := pollen_at(Vector2i(c.x, c.z)).x
+		if more > 0.0:
+			# The bees of a hive near pollinated it: so much more of each it gives.
+			for id: String in gives.keys():
+				gives[id] = floori(gives[id] * (1.0 + more) + rng.randf())
 		var q := crop_quality(who, f, rng.randf_range(-1.0, 1.0))
 		var lies := c
 		if giant != "":
