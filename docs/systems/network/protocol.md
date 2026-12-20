@@ -33,7 +33,8 @@ goings by the event `noted` [line] (`Server._note`, a `Lang.line`: joined for th
 connection, left, the character left the world, disconnected or banned by a host, too many messages, not let
 in with the reason `Server.WHY_NOTES`), never about themselves; the HUD shows them apart (`Hud.server_note`). Teams (Т1, [territory.md](../territory.md)): the
 requests `team_*`, the events `team`, `invites`, `roster` (every other player in the world, for the tab «Team»
-to invite from however far; protocol version 7), a line to the team (`team_chat`) — to all its members in the
+to invite from however far; protocol version 7; with each one's days, skills and land, the members' time away in
+`team` and the teammates' sacks in `mates`: version 8), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with

@@ -1003,10 +1003,12 @@ func sign_at(p: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
 ## Draws the player's teammates over a map drawn as draw_ground does: a round dot of the
 ## team's colour, `r` pixels round its middle, ringed light and outlined dark so it shows
 ## on the green of the woods too, kept at the edge while they are beyond it; with
-## `names`, a member's name under the dot when it is inside.
+## `names`, a member's name under the dot when it is inside. The sacks of their deaths go
+## first, under them (draw_mate_sacks).
 func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, names := false, r := 1.0, turn := 0.0) -> void:
 	if team == null:
 		return
+	draw_mate_sacks(canvas, rect, centre, zoom, names, turn)
 	for m: Array in team.mates:
 		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
 		var box := Rect2(p - Vector2(r + 2, r + 2), Vector2(2 * r + 5, 2 * r + 5))
@@ -1026,6 +1028,34 @@ func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, n
 		var at := Vector2(floorf(box.get_center().x - w * 0.5), box.end.y + UiStyle.FONT_SIZE)
 		if at.y > rect.end.y - 2:
 			at.y = box.position.y - 3
+		canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4, UiStyle.DARK_INK)
+		canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.TEAM)
+
+
+## Draws the sacks of the teammates' deaths (Team.sacks) as the player's own are drawn
+## (draw_marks), outlined in the team's colour and kept at the edge while beyond it; on the
+## whole map (`pictures`) the sack's picture with the teammate's name under it when inside.
+func draw_mate_sacks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pictures := false, turn := 0.0) -> void:
+	var tex: Texture2D = ItemIcons.picture("sack") if pictures else null
+	for m: Array in team.sacks:
+		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
+		var box := Rect2(p - Vector2(3, 3), Vector2(7, 7))
+		if tex != null:
+			box = Rect2(p - (tex.get_size() * 0.5).floor() - Vector2(2, 2), tex.get_size() + Vector2(4, 4))
+		var inside := rect.encloses(box)
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		canvas.draw_rect(box, UiStyle.DARK_INK)
+		canvas.draw_rect(box.grow(-1), UiStyle.TEAM)
+		if tex != null:
+			canvas.draw_rect(box.grow(-2), UiStyle.DARK_INK)
+			canvas.draw_texture(tex, box.position + Vector2(2, 2))
+		else:
+			canvas.draw_rect(box.grow(-2), UiStyle.DANGER)
+		if not pictures or not inside:
+			continue
+		var font := UiStyle.font()
+		var text: String = m[1]
+		var at := Vector2(floorf(box.get_center().x - UiStyle.text_width(text) * 0.5), box.end.y + UiStyle.FONT_SIZE)
 		canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4, UiStyle.DARK_INK)
 		canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.TEAM)
 

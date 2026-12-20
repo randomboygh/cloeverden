@@ -131,9 +131,11 @@ func _fake_team(main: Node, what: String) -> void:
 	main.link.welcome["name"] = "Аня"
 	main.team.take_team({"id": 1, "name": "Лесные", "lead": 1, "members": [[1, "Аня"], [2, "Боря"]]})
 	var at: Vector3 = main.player.position
+	var cell := Vector2i(floori(at.x / main.CELL), floori(at.z / main.CELL))
 	if what == "map":
-		var cell := Vector2i(floori(at.x / main.CELL), floori(at.z / main.CELL))
-		main.team.take_mates([[2, "Боря", cell + Vector2i(4, 11)], [4, "Гена", cell + Vector2i(70, -50)]])
+		# Гена's sack lies where he died, between the two (Team.sacks).
+		main.team.take_mates([[2, "Боря", cell + Vector2i(4, 11)], [4, "Гена", cell + Vector2i(70, -50)]],
+			[[4, "Гена", cell + Vector2i(-40, 24)]])
 	var people := []
 	if what == "looks":
 		# Six others in a row before the player, each in looks of their own (PEOPLE field
@@ -216,12 +218,20 @@ func _fake_team(main: Node, what: String) -> void:
 		var hands := ["tools:torch", ""] if what == "torches" else ["", ""]
 		people.append([p[0], p[1], pos, Vector2i(0, 1), hands, 0, false, false, true, "", 0.0, 0, Vector3.INF, {}, p[3]])
 	main.others.take_people(people)
+	# What each did in the world, as the list tells it (Team.roster's days, skills, squares), known
+	# before an invitation comes (its card says it).
+	main.team.take_roster([[2, "Боря", true, true, 9, 21, 4], [3, "Вова", false, true, 3, 8, 0], [4, "Гена", false, true, 14, 30, 6]])
 	main.team.take_invites([[4, "Гена"]] if what == "invite" else [], [[5, 90.0]] if what == "panel" else [])
 	if what == "panel":
-		# Everyone in the world, however far: Вова free to invite, Гена already asked, Даша and
-		# Ева in teams of their own, Жора takes invitations only from those near, Зоя free (Team.roster).
-		main.team.take_roster([[2, "Боря", true, true], [3, "Вова", false, true], [5, "Гена", false, true],
-			[6, "Даша", true, true], [7, "Ева", true, true], [8, "Жора", false, false], [9, "Зоя", false, true]])
+		# The team of four: Боря far to the north-east, Даша dead waiting to come back, Кира gone two hours
+		# (Team.view's time away); everyone in the world, however far: Вова free to invite, Гена already
+		# asked, Ева in a team of her own, Жора takes invitations only from those near, Зоя free (Team.roster).
+		main.team.take_team({"id": 1, "name": "Лесные", "lead": 1, "members": [[1, "Аня", -1, 12, 34, 8],
+			[2, "Боря", -1, 9, 21, 4], [6, "Даша", -1, 5, 12, 0], [10, "Кира", 7300, 20, 47, 12]]})
+		main.team.take_mates([[2, "Боря", cell + Vector2i(60, -45)]], [[6, "Даша", cell + Vector2i(-20, 8)]])
+		main.team.take_roster([[2, "Боря", true, true, 9, 21, 4], [3, "Вова", false, true, 3, 8, 0],
+			[5, "Гена", false, true, 14, 30, 6], [6, "Даша", true, true, 5, 12, 0], [7, "Ева", true, true, 31, 52, 16],
+			[8, "Жора", false, false, 1, 2, 0], [9, "Зоя", false, true, 7, 15, 2]])
 	if what == "chat":
 		main.others.speak(2, "Привет! Пойдём к реке рубить деревья?")
 		main.others.speak(1, "Пойдём!")

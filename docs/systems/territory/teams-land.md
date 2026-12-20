@@ -20,8 +20,13 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   [number], `team_decline` [number, 0 — all], `team_leave` [], `team_kick` [number], `team_name` [name],
   `team_chat` [string]; the events `team` [`view`], `invites` [[[number, name]…], [[to whom, seconds left]…],
   near only] (received and sent by oneself, `Teams.sent_of`; `PlayerLink` sends at login and when it changes,
-  the sent ones — to the caller too) and `roster` [[[number, name, in a team, may be invited from here]…]] —
-  every other player in the world (`PlayerLink.roster_now`, checked with `mates`, sent when it changes), in the `people` record the last field is «in my team», in `heard` the fourth is «said to the team».
+  the sent ones — to the caller too) and `roster` [[[number, name, in a team, may be invited from here, days,
+  skills, squares]…]] — every other player in the world (`PlayerLink.roster_now`, checked with `mates`, sent
+  when it changes; the last three are `PlayerLink.stats_of`: whole game days lived `Territory.played`, the sum of
+  skill levels `Territory.skilled`, the squares of one's own claims `Territory.held_by`, queue 2ж item 4). In
+  `team` each member is [number, name, seconds away (-1: in the world), days, skills, squares]
+  (`PlayerLink.team_view`; the time one left is `Teams.last`, set by `Teams.gone` when the link leaves and kept in
+  the save; `team` is sent again whenever `roster` changes); in the `people` record the last field is «in my team», in `heard` the fourth is «said to the team».
   The server gives a line to the team to all its members in the world, wherever they are
   (`Server._on_team_chat`).
 - The client: `src/client/game/team.gd` (`game.team`: the team and invitations from the server, requests), a
@@ -30,17 +35,23 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   invitation opens it at the top of the screen with «Accept» / «Decline». On a server — the fourth tab «Team»
   of the inventory window: `src/client/ui/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the
   invitations, the strip «Your team» with the roster, the senior and «Leave the team», the strip «Players on
-  the server» with everyone else in the world and «Invite» / «waiting for an answer» / «in a team» / «only near»,
+  the server» with everyone else in the world and «Invite» / «waiting for an answer» / «in a team» / «only near»;
+  a member's row says where they are — «online · 38 m, NE» from `mates`, «waiting to come back» when dead,
+  «offline · 2 h ago» (`TeamPage.where`, `Team.away_of`) — and under every row a muted line «12 days · skills 34 ·
+  land 8» (`TeamPage.stats_text`, `Team.stats_of`), also on the person card and the card of an invitation;
   those invited who left still waiting; whom one takes invitations from is the setting «Invitations» of the tab
   «Game», `invites_near_only`, which `Team.sync_near_only` tells the server on joining and when it changes), in single
   player it is absent. The names of one's own above their heads and their lines in the chat — in the colour
   `UiStyle.TEAM`; in the chat the button «Nearby» / «Team».
-- Teammates on the map: the event `mates` [[[number, name, column]…]] — all live members of the player's team
+- Teammates on the map: the event `mates` [[[number, name, column]…], [[number, name, column]…]] — all live members of the player's team
   in the world, however far they are (`PlayerLink.mates_now`; at login and when someone moved to another
   column, over a socket no more often than `Server.MATES_EVERY` 0.5 s; outside a team — []). The client holds
   them in `Team.mates` (`mates_changed`), the minimap and the map (`Minimap.draw_mates`) draw a round dot of
   the colour `UiStyle.TEAM`, in a light ring and a dark outline, beyond the edge — at the edge in their
-  direction; on the big map the name is under the dot.
+  direction; on the big map the name is under the dot. The second list is the sacks of the teammates' deaths
+  (their `Character.sacks`, of those in the world): `Team.sacks`, drawn by `Minimap.draw_mate_sacks` as a dot (the
+  minimap) or the sack's picture with the name (the map) in a frame of the team's colour. A sack someone else
+  takes whole is forgotten by its owner too (`ActionsGather._take` over `people`).
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,

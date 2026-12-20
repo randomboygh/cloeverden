@@ -62,6 +62,11 @@ func _test_teams() -> void:
 	_check(t.invite(6, "Ева", 8, 11.0) and t.decline(8, 6, 11.0) and not t.accept(8, "Зоя", 6, 11.0), "an invitation turned down is gone")
 	_check(not t.invite(6, "Ева", 8, 11.0 + Teams.DECLINE_WAIT - 1.0) and t.invite(6, "Ева", 8, 11.0 + Teams.DECLINE_WAIT),
 		"who turned it down is asked again only DECLINE_WAIT seconds later")
+	t.gone(6, 1000.0)
+	var kept := Teams.new()
+	kept.from_dict(JSON.parse_string(JSON.stringify(t.to_dict())))
+	_check(t.away(6, 7200.0 + 1000.0) == 7200 and t.away(7, 1000.0) == -1 and kept.away(6, 1060.0) == 60,
+		"the time one left the world is kept (the save too), for «был 2 ч назад»")
 
 
 ## Three players on one server: each is told everyone in the world (ROSTER); one invites the one far away, who
@@ -87,7 +92,7 @@ func _test_team_requests() -> void:
 	var first: Array = []
 	for l in links:
 		first.append(_decoded(l.flush()))
-	_check(first[0].has([Protocol.ROSTER, [[[2, "Боря", false, true], [3, "Вова", false, true]]]]),
+	_check(first[0].has([Protocol.ROSTER, [[[2, "Боря", false, true, 0, 0, 0], [3, "Вова", false, true, 0, 0, 0]]]]),
 		"each is told everyone else in the world, however far: %s" % [first[0]])
 	var said: Array = []
 	a.requests.team_chatted.connect(func(text: String) -> void: said.append(text))
@@ -95,7 +100,7 @@ func _test_team_requests() -> void:
 	_check(_ask(c, 1, Protocol.TEAM_NEAR_ONLY, [true]) == true and s.teams.near_only.has(3), "one takes invitations only from those near")
 	var to_c: Array = _decoded(c.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.INVITES)
 	_check(not to_c.is_empty() and to_c.back()[1][2] == true, "and is told so: %s" % [to_c])
-	_check(_decoded(a.flush()).has([Protocol.ROSTER, [[[2, "Боря", false, true], [3, "Вова", false, false]]]]),
+	_check(_decoded(a.flush()).has([Protocol.ROSTER, [[[2, "Боря", false, true, 0, 0, 0], [3, "Вова", false, false, 0, 0, 0]]]]),
 		"the others' list says one far may not be invited")
 	_check(_ask(a, 2, Protocol.TEAM_INVITE, [3]) == false and s.teams.invites_of(3, 0.0).is_empty(), "and one far does not invite them")
 	_check(_ask(c, 2, Protocol.TEAM_NEAR_ONLY, [false]) == true and _ask(a, 3, Protocol.TEAM_INVITE, [3]) == true,
@@ -111,8 +116,8 @@ func _test_team_requests() -> void:
 	_check(_ask(b, 1, Protocol.TEAM_ACCEPT, [1]) == true and s.teams.together(1, 2), "and accepts")
 	var to_a := _decoded(a.flush())
 	var team: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM)
-	_check(to_a.has([Protocol.ROSTER, [[[2, "Боря", true, true], [3, "Вова", false, true]]]]), "the list says who is in a team now: %s" % [to_a])
-	_check(team.size() == 1 and team[0][1][0].members == [[1, "Аня"], [2, "Боря"]], "the lead is told the team")
+	_check(to_a.has([Protocol.ROSTER, [[[2, "Боря", true, true, 0, 0, 0], [3, "Вова", false, true, 0, 0, 0]]]]), "the list says who is in a team now: %s" % [to_a])
+	_check(team.size() == 1 and team[0][1][0].members == [[1, "Аня", -1, 0, 0, 0], [2, "Боря", -1, 0, 0, 0]], "the lead is told the team")
 	var people: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	_check(not people.is_empty() and people.back()[1].any(func(p: Array) -> bool: return p[0] == 2 and p[3] == true),
 		"and sees the other marked as one of theirs")
@@ -125,10 +130,21 @@ func _test_team_requests() -> void:
 		"however far they go: %s" % [mates])
 	_check(_decoded(a.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.MATES), "and only when they move")
 	_check(_ask(a, 6, Protocol.TEAM_CHAT, ["привет"]) == true and said == ["привет"], "a member says a line to the team")
+	b.who.sacks.append(Vector3(10.0, 1.0, 12.0))
+	s.territory.played[2] = 3.7
+	s.territory.skilled[2] = 5
+	var told := _decoded(a.flush())
+	mates = told.filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
+	_check(mates.size() == 1 and mates[0][1][1] == [[2, "Боря", Vector2i(floori(10.0 / WorldData.CELL), floori(12.0 / WorldData.CELL))]],
+		"the team sees the sack of a teammate's death on the map: %s" % [mates])
+	_check(told.has([Protocol.ROSTER, [[[2, "Боря", true, true, 3, 5, 0], [3, "Вова", false, true, 0, 0, 0]]]]),
+		"the list tells a little of what each did: %s" % [told])
+	team = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM)
+	_check(team.size() == 1 and team[0][1][0].members[1] == [2, "Боря", -1, 3, 5, 0], "and so does the team's: %s" % [team])
 	_check(_ask(b, 2, Protocol.TEAM_KICK, [1]) == false and _ask(a, 7, Protocol.TEAM_KICK, [2]) == true
 		and s.teams.team_of(2) == 0, "the lead puts the other out")
 	mates = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
-	_check(mates.size() == 1 and mates[0][1] == [[]], "and sees no one of theirs on the map: %s" % [mates])
+	_check(mates.size() == 1 and mates[0][1] == [[], []], "and sees no one of theirs on the map: %s" % [mates])
 	for l in links:
 		l.leave()
 

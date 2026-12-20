@@ -41,6 +41,10 @@ var declined := {}
 ## The players who take invitations only from one near them (set_near_only; the tab
 ## «Команда», queue 2ж item 3): {player: true}; kept in the save.
 var near_only := {}
+## When each player last left the world, in seconds of the system clock (Unix time; gone):
+## {player: seconds}; kept in the save, for the tab «Команда»'s «был 2 ч назад» (queue 2ж
+## item 4).
+var last := {}
 var next_team := 1
 
 
@@ -212,6 +216,16 @@ func seen(id: int, name: String) -> void:
 		changed.emit(members(team_of(id)))
 
 
+## Player `id` left the world at `now` (seconds of the system clock).
+func gone(id: int, now: float) -> void:
+	last[id] = now
+
+
+## Whole seconds since player `id` last left the world at `now`, -1 when not known.
+func away(id: int, now: float) -> int:
+	return maxi(0, int(now - float(last[id]))) if last.has(id) else -1
+
+
 ## What player `id` is told of their team: {"id": team, "name", "lead", "members":
 ## [[player, name]…]} or {} when in none.
 func view(id: int) -> Dictionary:
@@ -231,7 +245,8 @@ func to_dict() -> Dictionary:
 	var named := {}
 	for id: int in names:
 		named[str(id)] = names[id]
-	return {"teams": list, "names": named, "next": next_team, "near_only": near_only.keys()}
+	return {"teams": list, "names": named, "next": next_team, "near_only": near_only.keys(),
+		"last": last.keys().map(func(id: int) -> Array: return [id, last[id]])}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -241,8 +256,12 @@ func from_dict(d: Dictionary) -> void:
 	invites.clear()
 	declined.clear()
 	near_only.clear()
+	last.clear()
 	for id in d.get("near_only", []):
 		near_only[int(id)] = true
+	for e in d.get("last", []):
+		if e is Array and e.size() == 2 and (e[1] is float or e[1] is int):
+			last[int(e[0])] = float(e[1])
 	next_team = int(d.get("next", 1))
 	for e in d.get("teams", []):
 		if not e is Dictionary:

@@ -3,12 +3,13 @@ extends PanelContainer
 ## player opens it by them with their name and what can be done (call them into the
 ## team, put them out of it when the player leads, or that they are in it already);
 ## an invitation that comes opens it at the top of the screen with «Принять» and
-## «Отказаться». It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
+## «Отказаться»; both say a little of what the other did in the world (TeamPage.stats_text). It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
 ## is the Main node (game.team asks the server); the HUD holds it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const TeamPage := preload("res://src/client/ui/team_page.gd")
 
 ## Seconds the card shows for a tap on a player, and for an invitation.
 const SHOW_TIME := 6.0
@@ -44,6 +45,7 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	for m: Array in team.view.get("members", []):
 		mine = mine or m[0] == id
 	_box.add_child(UiStyle.label(name, UiStyle.TEAM if mine else UiStyle.INK))
+	_stats(id)
 	if mine and team.leads():
 		_button("[remove_from_the_team]", func() -> void: team.kick(id))
 	elif mine:
@@ -59,6 +61,7 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 func show_invite(id: int, name: String) -> void:
 	_clear()
 	_box.add_child(UiStyle.label(Lang.f("[invites_you_to_their_team]", [name])))
+	_stats(id)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	_box.add_child(row)
@@ -68,6 +71,13 @@ func show_invite(id: int, name: String) -> void:
 	reset_size()
 	_open(Vector2.INF, INVITE_TIME)
 	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
+
+
+## A line of what player `id` did in the world (Team.stats_of), when known.
+func _stats(id: int) -> void:
+	var st: Array = game.team.stats_of(id)
+	if not st.is_empty():
+		_box.add_child(UiStyle.label(TeamPage.stats_text(st), Color(UiStyle.MUTED, 0.8)))
 
 
 func _open(screen_pos: Vector2, seconds: float) -> void:
