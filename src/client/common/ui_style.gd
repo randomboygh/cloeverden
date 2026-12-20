@@ -230,6 +230,39 @@ static func _even(img: Image, stretch := true) -> Image:
 	return img
 
 
+## The rim of picture `texture`: its opaque pixels beside a clear one or the picture's edge, in white,
+## the rest clear (the always-on screen's outlines, IdleScreen, VitalsPanel); made once for each picture.
+static func rim_of(texture: Texture2D) -> Texture2D:
+	var key := texture.get_instance_id()
+	if _rims.has(key):
+		return _rims[key]
+	var img: Image = UiAtlas.image_of(texture)
+	if img == null:
+		img = texture.get_image()
+	if img == null:
+		return null
+	var w := img.get_width()
+	var h := img.get_height()
+	var rim := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	rim.fill(Color(0, 0, 0, 0))
+	for y in h:
+		for x in w:
+			if img.get_pixel(x, y).a < 0.5:
+				continue
+			var edge := x == 0 or y == 0 or x == w - 1 or y == h - 1
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if not edge and img.get_pixel(x + d.x, y + d.y).a < 0.5:
+					edge = true
+			if edge:
+				rim.set_pixel(x, y, Color.WHITE)
+	var out := UiAtlas.add(rim)
+	_rims[key] = out
+	return out
+
+
+static var _rims := {}
+
+
 ## The theme of the whole UI: pixel font, panels and buttons.
 static func theme() -> Theme:
 	# One for the HUD, the menu and the death screen: none of them changes it.

@@ -1189,6 +1189,16 @@ void fragment() {
 		EMISSION = bayer4(st) < share ? col * SECTION_RIM_BRIGHT * fade : section_stone(st, fade);
 		clouds = 0.0;
 	}
+	// The always-on screen: natural ground all one, so its levels and patches of soil draw no lines; a block built by
+	// its material, a thing of voxels by how light its voxel is (its parts: wood, cloth, metal), each face of them by
+	// its way (aod_flat_look).
+	if (aod_flat > 0.0) {
+		ALBEDO = vec3(0.0);
+		bool wild = tile != NONE && !built;
+		float id = tile == NONE ? 100.0 + floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (wild ? 0.0 : float(tile / 3));
+		EMISSION = aod_flat_look(id, wild ? vec3(0.0, 1.0, 0.0) : world_normal);
+		clouds = 0.0;
+	}
 	COMPAT_COLORS
 }
 

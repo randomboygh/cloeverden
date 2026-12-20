@@ -79,6 +79,15 @@ const float GLASS_LANES = 2.0;
 // The blur is two rings of linear taps of crt_view on the low-res picture: a few
 // hundred thousand reads a frame even on a phone.
 uniform float menu_blur = 0.0;
+// The «always on display» screen of a game left alone (HudFade, IdleScreen), 0..1: the picture goes black over the
+// first half, and the world's outlines in grey come over the second (aod_line); the world is drawn in flat colours
+// meanwhile (the global `aod_flat`, from the half on), so an outline is where one flat colour meets another.
+uniform float aod = 0.0;
+// How bright an outline is between two things, and between two faces of one thing (only the way differs).
+const float AOD_INK = 0.55;
+const float AOD_FACE_INK = 0.35;
+// Two flat colours part by more than this in a channel (they step by a fifteenth, aod_flat_look).
+const float AOD_PART = 0.03;
 const float MENU_DARK = 0.3;
 // How far the inner ring of the blur reaches, in picture pixels (the outer one twice as far).
 const float MENU_REACH = 2.8;
@@ -600,6 +609,22 @@ vec3 death_grade(vec3 c, vec2 px, float dither) {
 	return c;
 }
 
+// How much of a grey line the always-on screen draws at `uv`: a pixel of the flat picture whose right or lower
+// neighbour has another colour (another thing, or another face of it), so every outline is one pixel wide and
+// unbroken where the things meet.
+float aod_line(vec2 uv, vec2 px, sampler2D tex) {
+	vec2 c = floor(uv / px) + 0.5;
+	vec3 o = texture(tex, c * px).rgb;
+	vec3 r = abs(texture(tex, (c + vec2(1.0, 0.0)) * px).rgb - o);
+	vec3 d = abs(texture(tex, (c + vec2(0.0, 1.0)) * px).rgb - o);
+	vec3 m = max(r, d);
+	if (max(m.r, m.g) > AOD_PART) {
+		return AOD_INK;
+	}
+	return m.b > AOD_PART ? AOD_FACE_INK : 0.0;
+}
+
+
 void fragment() {
 	vec2 uv = UV;
 	// Where this pixel is on the screen, 0..1.
@@ -845,6 +870,9 @@ void fragment() {
 	}
 	if (photo_on) {
 		c = photo_look(c, UV);
+	}
+	if (aod > 0.0) {
+		c = aod < 0.5 ? c * (1.0 - 2.0 * aod) : vec3(aod_line(uv, TEXTURE_PIXEL_SIZE, TEXTURE) * (2.0 * aod - 1.0));
 	}
 	c *= 1.0 - MENU_DARK * menu_blur;
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);

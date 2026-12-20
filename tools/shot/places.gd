@@ -968,6 +968,30 @@ func cabin(w, at: Vector3, front := 4, size := Vector2i(9, 7)) -> Vector3:
 	return (Vector3(door) + Vector3(0.5, 0.0, 0.5 + front)) * CELL
 
 
+## A kitchen garden by a house (the always-on screen's shots): three wet beds of carrots `rows` long, a cell apart,
+## from `at` east, its trees, bushes and tall grass gone.
+func garden(w, at: Vector3i, rows := 6) -> void:
+	var crop := "plants:carrot"
+	var c: Dictionary = Plants.custom(crop)
+	for key: Vector2i in w.trees.keys():
+		if key.x >= at.x - 2 and key.x <= at.x + rows + 2 and key.y >= at.z - 2 and key.y <= at.z + 7:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if b.x >= at.x - 1 and b.x <= at.x + rows + 1 and b.z >= at.z - 1 and b.z <= at.z + 6:
+			w.remove_bush(b)
+	for row in 3:
+		for i in rows:
+			var x := at.x + i
+			var z := at.z + row * 2
+			var top: int = w.surface_y(x, z) - 1
+			w.set_turf(Vector3i(x, top, z), "")
+			w.set_cell(x, top, z, Mat.BED_WET)
+			if not c.is_empty():
+				w.set_field(Vector3i(x, top, z), [crop, c.grow_days * 0.8, 1.0e9])
+	for dx in range(-8, rows + 9, 8):
+		main.chunks.on_cell_changed(at + Vector3i(dx, 0, 2))
+
+
 ## Lowers each lone bump in `area` (a column of natural ground one cell higher than all
 ## four around it, no tree, bush or thing on it) to the ground round it, its top kept
 ## (grass stays grass). Returns the columns lowered.

@@ -44,6 +44,7 @@ const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
+const HudFade := preload("res://src/client/ui/hud_fade.gd")
 
 
 func run() -> void:
@@ -66,6 +67,7 @@ func run() -> void:
 	_test_saved_size()
 	_test_kept_test_switches()
 	_test_floating_stick()
+	_test_hud_fade()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -2279,4 +2281,99 @@ func _test_floating_stick() -> void:
 	zone._gui_input(up)
 	stick.floating = false
 	_check(stick.mouse_filter == Control.MOUSE_FILTER_STOP, "in its place it takes its touches again")
+	hud.free()
+
+
+class _FadeView:
+	var idle := 0.0
+	var grade_mat = null
+	var graded = null
+
+	func wake() -> void:
+		idle = 0.0
+
+
+class _FadeGame:
+	var view := _FadeView.new()
+	var player = null
+	var render_toggles = null
+
+
+class _FadeHud extends Control:
+	var game := _FadeGame.new()
+	var top_row: Control
+	var hotbar: Control
+	var minimap: Control
+	var level_box
+	var camera_box
+	var camera_fold
+	var _bag_meter
+	var stick
+	var action_button
+	var _jump
+	var clock_panel
+	var quick
+	var pinned
+	var build_bar
+	var farm_bar
+	var _keys
+	var chat
+	var here_marks
+	var toasts
+	var _server_notes
+	var vitals
+	var bag_shown := false
+
+	func bag_open() -> bool:
+		return bag_shown
+
+	func pause_open() -> bool:
+		return false
+
+	func system_menu_open() -> bool:
+		return false
+
+
+## The interface left alone (backlog 2м item 8): after 30 s the buttons fade, the minimap with them; after a
+## minute, with the always-on screen chosen, the screen goes dark, the minimap goes and the world turns to flat
+## colours for the outlines; a window open counts as not left alone; a tap wakes it all back.
+func _test_hud_fade() -> void:
+	var hud := _FadeHud.new()
+	hud.top_row = Control.new()
+	hud.hotbar = Control.new()
+	hud.minimap = Control.new()
+	for c: Control in [hud.top_row, hud.hotbar, hud.minimap]:
+		hud.add_child(c)
+	var fade := HudFade.new(hud)
+	hud.add_child(fade)
+	fade._ready()
+	var view: _FadeView = hud.game.view
+	view.idle = HudFade.FADE_AFTER + 1.0
+	fade._process(0.1)
+	_check(fade.shown == 1.0, "off by default: nothing fades")
+	fade.set_mode(2)
+	for i in 40:
+		fade._process(0.1)
+	_check(is_equal_approx(fade.shown, HudFade.FADED) and fade.dark == 0.0, "left 30 s: faded, not yet dark")
+	_check(is_equal_approx(hud.hotbar.modulate.a, HudFade.FADED), "the hotbar fades")
+	hud.bag_shown = true
+	_check(fade.idle() == 0.0, "with the bag open the game is not left alone")
+	hud.bag_shown = false
+	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 30:
+		fade._process(0.1)
+	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
+	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
+	_check(fade._flat == 1.0, "the world is drawn in flat colours")
+	fade.wake()
+	_check(view.idle == 0.0 and not fade.on_display(), "a tap wakes the game")
+	for i in 20:
+		fade._process(0.1)
+	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	fade.set_mode(1)
+	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 40:
+		fade._process(0.1)
+	_check(fade.dark == 0.0 and is_equal_approx(fade.shown, HudFade.FADED), "«fade only»: never the always-on screen")
+	RenderingServer.global_shader_parameter_set("aod_flat", 0.0)
 	hud.free()

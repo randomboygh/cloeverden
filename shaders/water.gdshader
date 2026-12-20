@@ -1063,6 +1063,12 @@ void fragment() {
 	// The bank a level up over the water going on down under it is no roof: under it the
 	// water lay in its shadow (grey triangles along a bank, the user 2026-12-02).
 	open_sky = roofed(world_pos.xz, world_pos.y + (kind == 3 ? CELL : 0.0)) ? 0.0 : 1.0;
+	// The always-on screen: water in one flat colour, whole (aod_flat_look).
+	if (aod_flat > 0.0) {
+		ALBEDO = vec3(0.0);
+		EMISSION = aod_flat_look(600.0, vec3(0.0, 1.0, 0.0));
+		ALPHA = 1.0;
+	}
 	COMPAT_COLORS
 }
 

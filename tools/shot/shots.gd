@@ -1835,6 +1835,18 @@ const SHOTS := {
 	"stick-floating-left": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
 		"settings": {"floating_stick": true, "left_handed": true}, "stick_touch": [0.86, 0.84],
 		"tall": {"stick_touch": [0.68, 0.92]}},
+	# The fading interface (queue 2м item 8, HudFade): left alone, the buttons fade; the same view with it shown.
+	"hud-faded": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"fade_hud": 2}, "faded": true},
+	"hud-shown": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"fade_hud": 2}},
+	"hud-aod": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"fade_hud": 2}, "aod": true},
+	"hud-aod-forest": {"time": 0.42, "season": 1, "forest": true, "touch": true, "settings": {"fade_hud": 2}, "aod": true},
+	"hud-aod-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true,
+		"settings": {"fade_hud": 2}, "aod": true},
+	"hud-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true,
+		"settings": {"fade_hud": 2}},
 	# A button's hint under a held finger on a touch screen (queue 2м item 6): the bag's tab, the level's
 	# button and the build bar's height.
 	"hold-tip-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_bag_meter"},

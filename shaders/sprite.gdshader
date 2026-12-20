@@ -274,6 +274,11 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(world_pos);
+	// The always-on screen: a picture (a beast, a thing, a figure) in one flat colour, its own (by its foot).
+	if (aod_flat > 0.0) {
+		ALBEDO = vec3(0.0);
+		EMISSION = aod_flat_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
+	}
 	COMPAT_COLORS
 }
 
