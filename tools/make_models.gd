@@ -5,11 +5,14 @@ extends SceneTree
 ## by hand is named in its bundle's `hand` list and left as it is (tools/hand_art.gd); name
 ## the models to make or make them all:
 ## godot --headless --path . --script res://tools/make_models.gd -- <model ...> | --all
+## The models a material's cells are drawn as (its `models`, a crystal's druses) are made too.
 
 const Items := preload("res://src/shared/content/items.gd")
 const VoxelArt := preload("res://tools/art/voxel_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Content := preload("res://src/shared/content/content.gd")
 
 ## The parts of a model drawn apart, `<model><suffix>`, that Props moves: a vane's arrow, a wind chime's
 ## tubes, a sundial's shadow.
@@ -60,6 +63,17 @@ func _init() -> void:
 			var bed := VoxelProps.model_path(item, name + "_bed")
 			if not HandArt.kept(bed) and VoxelArt.drop(name + "_bed") != null:
 				_save(VoxelArt.drop(name + "_bed"), bed, true)
+	for rec: Dictionary in Mat.RECORDS:
+		for name: String in rec.get("models", []):
+			var path := Content.asset(rec, "models/%s.png" % name)
+			if (not only.is_empty() and not name in only) or done.has(path) or HandArt.kept(path):
+				continue
+			done[path] = true
+			var model = VoxelArt.cell_model(name)
+			if model == null:
+				print("no drawing for %s" % path)
+				continue
+			_save(model, path, true)
 	quit()
 
 

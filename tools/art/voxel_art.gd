@@ -13,6 +13,7 @@ const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
+const CrystalArt := preload("res://tools/art/voxel_crystal_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -187,6 +188,12 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		"grave", "grave_stone_cross", "grave_headstone", "grave_cairn":
 			return grave(model)
 	return FurnitureArt.prop(kind)
+
+
+## The models a material's cells are drawn as in place of cubes (its `models`, ModelCells),
+## centred on the middle of the cell, the floor at 0; null for a name not drawn here.
+static func cell_model(model: String) -> VoxelModel:
+	return CrystalArt.druse(model)
 
 
 ## Things lying on the ground (see WorldData.drops), centred on the origin and lying

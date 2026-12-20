@@ -217,11 +217,12 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 				return _vary(Color(0.78, 0.76, 0.7), rng, 0.05)
 			return _vary(Color(0.3, 0.24, 0.22) * (0.9 if rng.randf() < 0.2 else 1.0), rng, 0.04)
 		"crystal":
-			# Violet facets: bands of light and dark running aslant, a white glint here and there.
+			# Rock crystal: pale, almost white facets in bands running aslant, a white glint here and there
+			# (the cells themselves are drawn as druses, ModelCells; this shows on a cut and on the icon).
 			var band := ((px + py * 2) / 3) % 3
 			if rng.randf() < 0.04:
-				return _vary(Color(0.95, 0.9, 1.0), rng, 0.02)
-			return _vary(Color(0.62, 0.42, 0.9) * [1.15, 0.95, 0.78][band], rng, 0.03)
+				return _vary(Color(0.98, 0.98, 1.0), rng, 0.01)
+			return _vary(Color(0.78, 0.77, 0.86) * [1.18, 0.98, 0.78][band], rng, 0.02)
 		"deepstone":
 			# Dark blue-grey stone with faint pale specks.
 			if rng.randf() < 0.04:

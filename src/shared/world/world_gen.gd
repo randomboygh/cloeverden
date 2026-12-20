@@ -1233,7 +1233,7 @@ static func _cave_mat(rec: Dictionary, field: String) -> int:
 ## What cave kind `rec` makes of a hall cut from `lo` to `hi` in column `col` (x, z) round
 ## the tier's middle `m`, the lens `half` tall: its floor (when the floor is the rock's
 ## own, not a descent's), a pool where it dips deepest, water up to the flood's level
-## (in _hall_water), a block of crystal on the floor or under the ceiling. Gives the
+## (in _hall_water), a block of crystal on the floor (never under the ceiling: user 2026-12-20). Gives the
 ## column's air bits less what it filled.
 func _cave_kind_cells(cells: PackedByteArray, col: int, x: int, z: int, rec: Dictionary, m: float, half: float,
 		lo: int, hi: int, natural_floor: bool, bits: int) -> int:
@@ -1253,10 +1253,9 @@ func _cave_kind_cells(cells: PackedByteArray, col: int, x: int, z: int, rec: Dic
 			_hall_water |= 1 << yc
 	var crystal := _cave_mat(rec, "crystals")
 	if crystal >= 0 and hi - lo >= 4 and _chance(x, z, 43) < rec.crystal_chance:
-		var y := lo if _chance(x, z, 44) < 0.5 else hi
-		if cells[y * layer + col] == Mat.AIR:
-			cells[y * layer + col] = crystal
-			bits &= ~(1 << y)
+		if cells[lo * layer + col] == Mat.AIR:
+			cells[lo * layer + col] = crystal
+			bits &= ~(1 << lo)
 	return bits
 
 

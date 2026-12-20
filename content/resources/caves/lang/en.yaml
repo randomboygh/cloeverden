@@ -5,10 +5,10 @@
 "[resources.caves.bundle]": "Cave rock"
 
 # content/resources/caves/data/items.yaml
-"[resources.items.crystal]": "Crystal"
+"[resources.items.crystal]": "Rock crystal"
 
 # content/resources/caves/data/materials.yaml
 "[resources.materials.mycelium]": "Mycelium"
-"[resources.materials.crystal]": "Crystal"
+"[resources.materials.crystal]": "Rock crystal"
 "[resources.materials.deepstone]": "Deep rock"
 "[resources.materials.lava]": "Lava"

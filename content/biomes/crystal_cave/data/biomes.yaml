@@ -1,9 +1,9 @@
 # A kind of cave (where: cave) of the halls of new worlds: tier — upper, or lower (deeper); cave_share — how often
 # against the other kinds of its tier; cave_floor, cave_walls — the materials of the floor and of the rock round it;
 # flood — how high still water stands (0..1); pools, pools_from — a material in pools where the floor dips deepest
-# (the hall's size over that share); crystals, crystal_chance — blocks on the floor and under the ceiling. color — on
+# (the hall's size over that share); crystals, crystal_chance — blocks on the floor. color — on
 # the map. Without any cave bundle all caves are of bare stone.
-# A crystal cave: glowing violet crystals on the floor and under the ceiling. Very rare (share 0.1 against 3.0 + 1.5 + 1.2
+# A crystal cave: glowing druses of rock crystal on the floor (none under the ceiling since 2026-12-20, half as many). Very rare (share 0.1 against 3.0 + 1.5 + 1.2
 # of the other upper kinds, about 1.7% of the regions).
 - id: crystal_cave
   title: "[biomes.biomes.crystal_cave]"
@@ -12,5 +12,5 @@
   tier: upper
   cave_share: 0.1
   crystals: resources:crystal
-  crystal_chance: 0.07
+  crystal_chance: 0.035
   color: "#9070c0"
