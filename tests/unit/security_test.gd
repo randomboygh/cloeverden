@@ -557,6 +557,24 @@ func _test_requests_signs() -> void:
 		"a book set on a bookcase near and taken back")
 	_check(req.PACED.has(Protocol.BOOK_WRITE) and req.PACED.has(Protocol.BOOK_SHELVE) and req.PACED.has(Protocol.BOOK_TAKE),
 		"books take the hands' time")
+	# Guest books (Protocol.BOOK_GUEST, BOOK_SIGN, backlog 2о item 2): the right types, a place, a text not too long,
+	# parts to take away as numbers; written in only when it is a guest book, its author's part kept.
+	var guest_text := Books.make("tools:book", "", 777, "Хозяин", "Гости", "привет", "")
+	var gshelf: Dictionary = p[0].placed.put("tools:bookcase", Vector3i(9, 2, 14), {"books": [guest_text]})
+	_check(req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "мой", []]) == false, "no guest book: nobody writes in it on the bookcase")
+	_check(req._rule(Protocol.BOOK_GUEST, [gshelf.cell, "0", true]) == null and req._rule(Protocol.BOOK_GUEST, [gshelf.cell, 0, 1]) == null
+		and req._rule(Protocol.BOOK_GUEST, [gshelf.cell, 5, true]) == false and req._rule(Protocol.BOOK_GUEST, [far_shelf.cell, 0, true]) == false,
+		"a guest book switched with the right types, on a place with a book, within reach")
+	_check(req._rule(Protocol.BOOK_GUEST, [gshelf.cell, 0, true]) == true, "a book near made a guest book")
+	_check(req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "x".repeat(Requests.BOOK_BODY_MAX + 1), []]) == null
+		and req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "", ["1"]]) == null
+		and req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "", range(Books.PARTS_MOST + 1)]) == null
+		and req._rule(Protocol.BOOK_SIGN, [gshelf.cell, "0", "", []]) == null, "a guest's text not too long, the parts numbers, not too many")
+	_check(req._rule(Protocol.BOOK_SIGN, [gshelf.cell, 0, "мой\u202e", [777]]) == true
+		and Books.parts_of(Books.read(p[0].placed.at(gshelf.cell).books[0])).size() == 2
+		and Books.parts_of(Books.read(p[0].placed.at(gshelf.cell).books[0]))[1].text == "мой"
+		and Books.read(p[0].placed.at(gshelf.cell).books[0]).title == "Гости", "a guest's part made safe, the author's never taken away")
+	_check(req.PACED.has(Protocol.BOOK_GUEST) and req.PACED.has(Protocol.BOOK_SIGN), "guest books take the hands' time")
 
 
 func _test_requests_table() -> void:

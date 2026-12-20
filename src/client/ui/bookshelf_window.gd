@@ -1,7 +1,8 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window a tap on a bookcase opens (backlog 2г item 27, user's picks 1А 5А): the books standing on it
 ## (Placed.shelve), a row each with its cover, its title and who wrote it; a tap on one opens it to read
-## (BookWindow, over this window); under them the sample books every bookcase shows (Books.samples, read only).
+## (BookWindow, over this window; a guest book, backlog 2о item 2, is marked so and written in there by anyone);
+## under them the sample books every bookcase shows (Books.samples, read only).
 ## Whoever may build where it stands sees under them, after a section strip,
 ## the written books in their bag: a tap sets one on the bookcase (Protocol.BOOK_SHELVE) while it has room.
 ## The list follows the bookcase as it comes anew (another's book set there or taken). «Закрыть» or Escape closes
@@ -72,7 +73,7 @@ func refresh() -> void:
 	for i in inv.slots.size():
 		if inv.slots[i] != null and Books.is_book(inv.slots[i][0]):
 			mine.append(i)
-	var seen := str(books) + str(mine) + str(mine.map(func(i: int) -> String: return Inventory.text_of(inv.slots[i])))
+	var seen := str(books) + str(e.get("guest", 0)) + str(mine) + str(mine.map(func(i: int) -> String: return Inventory.text_of(inv.slots[i])))
 	if seen == _seen:
 		return
 	_seen = seen
@@ -83,7 +84,10 @@ func refresh() -> void:
 	if books.is_empty():
 		_rows.add_child(Kit.note("[bookcase_empty]"))
 	for i in books.size():
-		_rows.add_child(_row(Inventory.stack(Books.written_item(), 1, 0, null, Inventory.NORMAL, books[i]), read.bind(i)))
+		var row := _row(Inventory.stack(Books.written_item(), 1, 0, null, Inventory.NORMAL, books[i]), read.bind(i))
+		if Placed.is_guest_book(e, i):
+			row.text = Lang.f("[book_guest_row]", [row.text])
+		_rows.add_child(row)
 	var samples := Books.samples()
 	if not samples.is_empty():
 		_rows.add_child(Kit.section("act_read", "", "[bookcase_samples]"))
@@ -130,13 +134,21 @@ func read_sample(k: int) -> void:
 
 func _open(w: Control) -> void:
 	_reading = w
-	_reading.closed.connect(func() -> void:
-		_reading = null
-		if is_instance_valid(panel):
-			panel.visible = true
-			refresh())
+	_reading.closed.connect(_read_closed.bind(w))
 	panel.visible = false
 	add_child(_reading)
+
+
+## The book over this window closed: the list again, or the same book opened anew (BookWindow.reopen).
+func _read_closed(w: Control) -> void:
+	_reading = null
+	if not is_instance_valid(panel):
+		return
+	if w.get("reopen") == true and w.k >= 0:
+		read.call_deferred(w.k)
+		return
+	panel.visible = true
+	refresh()
 
 
 ## The written book in slot `i` of the bag set on the bookcase.

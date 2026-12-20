@@ -162,6 +162,11 @@ const PAINT := "paint"
 const BOOK_WRITE := "book_write"
 const BOOK_SHELVE := "book_shelve"
 const BOOK_TAKE := "book_take"
+## Guest books (backlog 2о item 2): makes a book on a bookcase a guest book or not: [cell, its place there, on]
+## (Placed.guest_book); writes one's own part in a guest book there: [cell, place, text, the writers whose parts
+## go] (Placed.sign_book).
+const BOOK_GUEST := "book_guest"
+const BOOK_SIGN := "book_sign"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]

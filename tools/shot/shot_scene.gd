@@ -705,11 +705,14 @@ func _settle(shot: Dictionary) -> void:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target;
 			# {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text); {books}: [[cover's dye, title]]
-			# on a bookcase (Placed.shelve); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
+			# on a bookcase (Placed.shelve), [cover, title, [[by, author, text]]] a book of those parts, {guest} which are
+			# guest books (a bit each, Placed.guest_book); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
-					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))})
+					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
+						b[0], b[2][0][0], b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": q[0], "author": q[1], "text": q[2]}), "")),
+				"guest": int(more.get("guest", 0))})
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)
@@ -864,6 +867,21 @@ func _settle(shot: Dictionary) -> void:
 	if shot.has("mine_land"):
 		var at := Vector3i((main.player.position / main.CELL + Vector3(shot.mine_land[0], 0.0, shot.mine_land[1])).floor())
 		main.session.territory.add_claim(by, main.session.placed.put(Items.with_prop("post"), at, {"by": by}))
+	# Another's land round a boundary post (`others_land`: [east, south] cells), so the player may not build there.
+	if shot.has("others_land"):
+		var at := Vector3i((main.player.position / main.CELL + Vector3(shot.others_land[0], 0.0, shot.others_land[1])).floor())
+		var t = main.session.territory
+		var claim: int = t.add_claim(by + 1, main.session.placed.put(Items.with_prop("post"), at, {"by": by + 1}), "Аня")
+		# Its squares round the post, as painted by hand (Territory.paint), the player's spot in them.
+		var squares: Array = []
+		for dx in range(-4, 5):
+			for dz in range(-4, 5):
+				var sq: Vector2i = t.square_of(at) + Vector2i(dx, dz)
+				if not t.squares.has(sq):
+					squares.append(sq)
+		t._assign(squares, claim)
+		for i in 30:
+			await process_frame
 	# Bells a teammate rang ([east, south] cells off): marked on the minimap, kept at its edge (Main.bell_rang) for ten
 	# minutes, longer than the shot takes.
 	for r: Array in shot.get("rang", []):

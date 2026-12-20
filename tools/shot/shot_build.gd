@@ -754,6 +754,11 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		main.hud.open_bookcase(near)
 		for i in 6:
 			await process_frame
+		if shot.has("bookcase_read"):
+			# `bookcase_read` k: book k of the bookcase read over the list (a guest book opens on «Текст»).
+			main.hud.sign_window.read(int(shot.bookcase_read))
+			for i in 6:
+				await process_frame
 		if shot.has("bookcase_sample"):
 			# `bookcase_sample` k: sample book k read over the list; `book_tab` its tab.
 			main.hud.sign_window.read_sample(int(shot.bookcase_sample))

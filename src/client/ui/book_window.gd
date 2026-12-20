@@ -10,7 +10,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## draws its cover in the painter (BookMapWindow, «Нарисовать обложку») and takes others' parts away (a
 ## cross at each). «Сохранить» writes the book through the server (Protocol.BOOK_WRITE), green once the bag
 ## holds it, amber at the next change. Anyone else reads it. A book on a bookcase is taken into the bag by
-## «Забрать» (Protocol.BOOK_TAKE) by whoever may build there.
+## «Забрать» (Protocol.BOOK_TAKE) by whoever may build there, who also makes it a guest book or not by a switch
+## (Protocol.BOOK_GUEST, backlog 2о item 2). A guest book opens on «Текст»: anyone near writes their own part
+## there as in the bag, saved through Protocol.BOOK_SIGN (green once the bookcase holds it); whoever may build
+## there takes others' parts away (not the author's).
 ## `game` is the Main node; it stands in Hud.sign_window, or over the bookcase's list (its `closed` tells it).
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -23,6 +26,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const BookMapWindow := preload("res://src/client/ui/book_map_window.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 
 const WIDTH := Kit.WIDTH
 const ROW_H := Kit.BUTTON_H
@@ -48,6 +52,10 @@ var item := ""
 ## The cover's dye ("" the book's own colours): the window is tinted in it (user 2026-12-17).
 var cover := ""
 var writes := false
+## Whether the book stands on a bookcase as a guest book (Placed.sign_book): the player writes their part there.
+var guest := false
+## Set when the window closes to be opened anew (the book made a guest book or no more one).
+var reopen := false
 ## Whether the player is the book's author (or the book is blank): names it, draws its cover, takes parts away.
 var is_author := false
 ## The player's number, and the letters the others' parts leave the player's own.
@@ -119,8 +127,9 @@ func _ready() -> void:
 		book = Books.read(Inventory.text_of(s)) if Books.is_book(item) else Books.read("")
 	cover = book.cover if Books.is_book(item) else Inventory.dye_of(s)
 	me = game.link.my_id(0)
-	writes = slot >= 0 and Books.any_book(item)
-	is_author = writes and (Books.is_blank(item) or book.by == me)
+	guest = slot < 0 and sample < 0 and Placed.is_guest_book(game.placed.at(cell), k)
+	writes = slot >= 0 and Books.any_book(item) or guest
+	is_author = slot >= 0 and writes and (Books.is_blank(item) or book.by == me)
 	full = true
 	build("", 4, WIDTH)
 	_tint()
@@ -135,11 +144,11 @@ func _ready() -> void:
 		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(p)
 	box.add_child(_bottom())
-	show_tab(0)
+	show_tab(1 if guest else 0)
 	_changed()
-	if writes:
+	if slot >= 0:
 		game.character.state_changed.connect(_bag_changed)
-	elif slot < 0 and sample < 0:
+	elif sample < 0:
 		game.placed.added.connect(_shelf_changed)
 	show_fitted()
 
@@ -216,6 +225,10 @@ func _text_page() -> Control:
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		page.add_child(scroll)
 		return page
+	if guest and not _may_take():
+		var note := Kit.note("[book_guest_note]")
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(note)
 	if is_author:
 		page.add_child(Kit.caption("[book_title]"))
 		_title = Kit.field("[book_title_hint]", 0.0, Books.TITLE_MOST)
@@ -229,7 +242,7 @@ func _text_page() -> Control:
 			own = p.text
 			continue
 		var part := _part(p, true)
-		if is_author:
+		if is_author or guest and _may_take() and p.by != book.by:
 			var cross := TabRow.icon_button(UiStyle.icon("close"), Lang.f("[book_remove_part]", [p.author]), drop_part.bind(p.by, part))
 			part.get_child(part.get_child_count() - 1).add_child(cross)
 		others.add_child(part)
@@ -272,6 +285,8 @@ func _part(p: Dictionary, signed: bool) -> VBoxContainer:
 	text.custom_minimum_size.x = WIDTH - 24
 	col.add_child(text)
 	var row := Kit.row(4)
+	# Room for the signature under the text (a row with no cross was shorter than its line, and overlapped it).
+	row.custom_minimum_size.y = ROW_H * 0.75
 	if signed and p.author != "":
 		var sign := Kit.note(Lang.f("[book_signature]", [p.author]))
 		sign.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -299,9 +314,23 @@ func _bottom() -> Control:
 	if writes:
 		_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
 		col.add_child(_save)
-	elif slot < 0 and sample < 0 and _may_take():
-		col.add_child(Kit.button("[book_take]", take, 0.0, ROW_H))
+	if slot < 0 and sample < 0 and _may_take():
+		var row := Kit.row(8)
+		var on := Kit.check("[book_guest]", guest, 0.0, ROW_H)
+		on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		on.toggled.connect(set_guest)
+		row.add_child(on)
+		var take_it := Kit.button("[book_take]", take, 0.0, ROW_H)
+		take_it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(take_it)
+		col.add_child(row)
 	return col
+
+
+## The switch «Гостевая книга»: the book on the bookcase made one or not; the window opens anew over the list
+## when the bookcase says so (`_shelf_changed`).
+func set_guest(on: bool) -> void:
+	game.net.request(Protocol.BOOK_GUEST, [cell, k, on])
 
 
 ## Whether the player may take books off this bookcase (build where it stands).
@@ -438,11 +467,15 @@ func _send(picture: String, dye: Variant = null) -> void:
 		dye = cover
 	var w := _written()
 	_sent = {"title": w.title, "body": w.body, "picture": picture if is_author else book.picture, "cover": dye if is_author else cover}
+	if guest:
+		game.net.request(Protocol.BOOK_SIGN, [cell, k, _body.text.left(Books.BODY_MOST * 2), _drop.duplicate()])
+		return
 	game.net.request(Protocol.BOOK_WRITE, [slot, str(w.title).left(Books.TITLE_MOST * 4), _body.text.left(Books.BODY_MOST * 2),
 		_sent.picture, _drop.duplicate(), _sent.cover])
 
 
-## The bag changed: when the book in the slot says what was sent, it is saved (a blank one is a book now).
+## The bag (or the bookcase of a guest book) changed: when the book says what was sent, it is saved (a blank one
+## is a book now).
 func _bag_changed() -> void:
 	var s = stack()
 	if s == null or not Books.is_book(s[0]) or _sent.is_empty():
@@ -468,10 +501,18 @@ func _bag_changed() -> void:
 	UiStyle.succeed(_save, not changed())
 
 
-## A bookcase came anew: this one without the book shown (taken by someone) closes the window.
+## A bookcase came anew: this one without the book shown (taken by someone), or with the book made a guest book
+## or no more one, closes the window (opened anew, it is the book as it is now); a guest book saved is told.
 func _shelf_changed(e: Dictionary) -> void:
-	if e.get("cell") == cell and stack() == null:
+	if e.get("cell") != cell:
+		return
+	if stack() == null:
 		close()
+	elif Placed.is_guest_book(e, k) != guest:
+		reopen = true
+		close()
+	elif guest:
+		_bag_changed()
 
 
 ## «Забрать»: the book into the bag; the window closes.
