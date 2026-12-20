@@ -14,9 +14,9 @@
 
 # content/plants/beekeeping/data/items.yaml
 "[plants.items.log_hive]": "Log hive"
-"[plants.items.log_hive.about]": "A hollowed log with a lid. Set it down among flowers: in spring and summer a swarm settles in it within a day or two, and the bees fill it with honeycombs. Take them out with a smoker or a burning torch in hand, or the bees sting."
+"[plants.items.log_hive.about]": "A hollowed log with a lid. Set it down among flowers: in spring and summer a swarm settles in it within a day or two, and the bees fill it with honeycombs. Take them out with a smoker or a burning torch in hand, or the bees sting. Its bees pollinate the beds and fruit trees round it: they bear more."
 "[plants.items.frame_hive]": "Frame hive"
-"[plants.items.frame_hive.about]": "A box of planks on legs with frames inside. Bees settle in it as in a log hive, but it holds twice the honeycombs and they fill it twice as fast."
+"[plants.items.frame_hive.about]": "A box of planks on legs with frames inside. Bees settle in it as in a log hive, but it holds twice the honeycombs and they fill it twice as fast. Its bees pollinate the beds and fruit trees round it: they bear more."
 "[plants.items.bee_colony]": "Bee colony"
 "[plants.items.bee_colony.about]": "A swarm of bees with its queen. It lives in a hive; carried to another hive, it settles there."
 "[plants.items.honeycomb]": "Honeycomb"

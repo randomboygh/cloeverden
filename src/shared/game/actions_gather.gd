@@ -33,6 +33,8 @@ const SHAKE_SIDE := 1.3
 const SHAKEN_WAIT_MS := 1500
 ## Where things shaken off lie -> until when (Time.get_ticks_msec) they are not taken by themselves.
 var _settling := {}
+## The beehives, whose bees pollinate the beds and fruit trees round them (Hives.pollen_at); null for none.
+var hives
 ## What is taken by themselves (the setting «Автоподбор»): everything, only things the
 ## bag already has, only food, nothing. The sack of a death is taken in all but the last.
 enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }
@@ -679,6 +681,9 @@ func _from_tree(who, col: Vector2i) -> bool:
 		# A herbalist now and then finds a seed more (SkillSet.seed_luck), not counted off the tree.
 		if k == 1 and Dice.unit() < _seed_luck(who) - 1.0:
 			many += 1
+		# A tree the bees of a hive pollinate bears more: a fruit more now and then, not counted off it.
+		if k == 0:
+			many += pollen_more(1, pollen_at(col).y)
 		_fall_off(col, id, many, q, who.position)
 	if _in_leaf(col, s):
 		for id: String in Items.shaken_off():
@@ -773,7 +778,8 @@ func drop_fruit(col: Vector2i, at: Vector3, angle: float) -> bool:
 		return false
 	world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
 	world.note_light(col.x, col.y)
-	world.heap_drop(s.fruit, at, 1, angle, Quality.NORMAL, lies_until(s.fruit))
+	var many := 1 + pollen_more(1, pollen_at(col).y)
+	world.heap_drop(s.fruit, at, many, angle, Quality.NORMAL, lies_until(s.fruit))
 	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return true
 
@@ -823,6 +829,21 @@ func has_crown(col: Vector2i) -> bool:
 
 func _tree_twigs_left(col: Vector2i, s: Dictionary) -> int:
 	return s.twigs - world.tree_twigs.get(col, 0)
+
+
+## How much more column `col` gives for the bees of the hives round it (Hives.pollen_at): x the
+## share more of a bed's harvest, y of a fruit tree's fruit; zero without hives.
+func pollen_at(col: Vector2i) -> Vector2:
+	return hives.pollen_at(col) if hives != null else Vector2.ZERO
+
+
+## How many more of `n` things a share `more` of pollination adds (the whole part, and the
+## rest by chance).
+static func pollen_more(n: int, more: float) -> int:
+	if more <= 0.0 or n <= 0:
+		return 0
+	var extra := float(n) * more
+	return floori(extra) + (1 if Dice.unit() < extra - floorf(extra) else 0)
 
 
 ## How much fruit the tree with its trunk in `col` (of species `s`) has left to pick now:

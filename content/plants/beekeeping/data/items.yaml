@@ -25,6 +25,8 @@
   hive_bees: bee_colony
   hive_sting: 0.6
   hive_stung: bee_stings
+  hive_crop: 0.25
+  hive_fruit: 0.5
 - id: frame_hive
   title: "[plants.items.frame_hive]"
   description: "[plants.items.frame_hive.about]"
@@ -45,6 +47,8 @@
   hive_bees: bee_colony
   hive_sting: 0.6
   hive_stung: bee_stings
+  hive_crop: 0.25
+  hive_fruit: 0.5
 - id: bee_colony
   title: "[plants.items.bee_colony]"
   description: "[plants.items.bee_colony.about]"

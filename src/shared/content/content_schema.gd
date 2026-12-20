@@ -537,6 +537,10 @@ const SCHEMAS := {
 		"hive_bees": {"type": "ref:items", "soft": true, "default": "", "rel": "produces"},
 		"hive_sting": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"hive_stung": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
+		# Settled, its bees pollinate what grows within `hive_reach`: a bed reaped there gives `hive_crop` more of
+		# its harvest, a fruit tree `hive_fruit` more of each fruit shaken or fallen off it (shares, 0.25 a quarter).
+		"hive_crop": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		"hive_fruit": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		# Held in the hand, it keeps the bees of a hive opened from stinging (a smoker, a burning torch).
 		"calms_bees": {"type": "bool", "default": false},
 		# A wasp nest (Wasps, backlog 2г.2): the chance a shake of a tree in leaf outside winter drops it

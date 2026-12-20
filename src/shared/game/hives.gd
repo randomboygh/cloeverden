@@ -15,6 +15,10 @@ extends RefCounted
 ## One who takes from a settled hive outside winter without something that `calms_bees` in
 ## a hand (a smoker; a torch only burning) is stung at its `hive_sting` of the times, once in
 ## STING_GAP seconds at most: a little health and its `hive_stung` illness.
+## The bees of a settled hive pollinate what grows within its `hive_reach` cells (backlog 2и.6):
+## a bed reaped there gives its `hive_crop` share more, a fruit tree there gives its `hive_fruit`
+## share more of each fruit shaken or fallen off it (pollen_at; the hives round each chunk are
+## indexed at each look, so a reap or a fall looks only at a few).
 ## A rule of the server: it takes the one acting as `who` and tells what changed by its signals.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -59,6 +63,8 @@ var _rng := Dice.fresh()
 var _job := {}
 ## When each one was last stung at each hive: "who id|cell" -> seconds.
 var _stings := {}
+## The settled hives whose reach comes into each chunk: chunk key -> [hive things] (index_pollen).
+var _pollen := {}
 
 
 ## Whether thing `e` is a beehive (its item's `hive`).
@@ -81,6 +87,7 @@ func step(seconds: float) -> void:
 	if _wait > 0.0 or placed == null or clock == null:
 		return
 	_wait = EVERY
+	index_pollen()
 	var now: float = clock.now()
 	var days := 0.0 if _at < 0.0 else maxf(now - _at, 0.0)
 	_at = now
@@ -124,6 +131,44 @@ func grow(e: Dictionary, days: float, share: float) -> bool:
 		combs += 1
 		made = true
 	return made
+
+
+## Indexes the settled hives that pollinate (their `hive_crop` or `hive_fruit`) by the chunks
+## their `hive_reach` comes into (pollen_at).
+func index_pollen() -> void:
+	_pollen = {}
+	if placed == null:
+		return
+	for e: Dictionary in placed.hives:
+		var rec := Items.get_item(e.item)
+		if not settled_in(e) or float(rec.get("hive_crop", 0.0)) + float(rec.get("hive_fruit", 0.0)) <= 0.0:
+			continue
+		var reach := int(rec.get("hive_reach", 16))
+		var c: Vector3i = e.cell
+		var k0 := WorldData.chunk_key(c.x - reach, c.z - reach)
+		var k1 := WorldData.chunk_key(c.x + reach, c.z + reach)
+		for kz in range(k0.y, k1.y + 1):
+			for kx in range(k0.x, k1.x + 1):
+				var key := Vector2i(kx, kz)
+				if not _pollen.has(key):
+					_pollen[key] = []
+				_pollen[key].append(e)
+
+
+## How much more column `col` (x, z) gives for the bees of the hives round it (index_pollen):
+## x the share more of a bed's harvest, y of a fruit tree's fruit, each the most of the settled
+## hives within their `hive_reach`; zero where none is.
+func pollen_at(col: Vector2i) -> Vector2:
+	var most := Vector2.ZERO
+	for e: Dictionary in _pollen.get(WorldData.chunk_key(col.x, col.y), []):
+		var rec := Items.get_item(e.item)
+		var reach := int(rec.get("hive_reach", 16))
+		var c: Vector3i = e.cell
+		if (Vector2i(c.x, c.z) - col).length_squared() > reach * reach:
+			continue
+		most.x = maxf(most.x, float(rec.get("hive_crop", 0.0)))
+		most.y = maxf(most.y, float(rec.get("hive_fruit", 0.0)))
+	return most
 
 
 ## Measures some rows of the bloom of the hive whose bloom is the oldest (see the top).
