@@ -203,6 +203,9 @@ const SCHEMAS := {
 		# of melting (`melts`); it stands on one cell (Props._add_sprite).
 		"picture": {"type": "word", "default": ""},
 		"storage": {"type": "int", "min": 0, "default": 0},
+		# A thing that stores anyone may open, in any claim, whatever its owner lets the others do
+		# with the chests there (a box «для путников», backlog 2о item 1; Placed.may_open).
+		"open_to_all": {"type": "bool", "default": false},
 		# A station that works by itself (a drying rack, a smokehouse, a compost bin): a recipe
 		# started at it leaves its work there and goes on in game time without the one who
 		# started it, `alone` times its `time` (Workshop.leave); what is made waits in the

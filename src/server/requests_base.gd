@@ -183,7 +183,7 @@ func _bag(where: Variant):
 		return _opened[where]
 	if where is Vector3i:
 		var e: Dictionary = _near(where)
-		if e.is_empty() or not session.territory.may(who, e.cell, "chests"):
+		if e.is_empty() or not session.placed.may_open(who, e):
 			return null
 		# A hand in a beehive: its bees may sting (Hives).
 		if Hives.is_hive(e):

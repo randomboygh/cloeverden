@@ -23,6 +23,9 @@ class ChestsKept:
 	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
 		return claim.is_empty() or action != "chests"
 
+	func may(_who, c: Vector3i, action: String) -> bool:
+		return allowed(claim_at(c), 0, action)
+
 
 func run() -> void:
 	_test_placed()
@@ -946,6 +949,13 @@ func _test_craft_from_chests() -> void:
 	shop.cancel(0)
 	_check(who.inventory.count("resources:branch") == 2 and who.inventory.count("materials:cord") == 1
 		and who.inventory.count("resources:flint") == 1, "a cancel gives it all back into the bag")
+	# A box «для путников» (backlog 2о item 1): anyone opens it and crafts from it in another's claim, a chest beside
+	# it stays the claim's.
+	who.position = Vector3(30.5, 2.0, 20.5) * WorldData.CELL
+	var box := placed.put("tools:travel_box", Vector3i(31, 2, 18))
+	_check(not placed.may_open(who, kept) and placed.may_open(who, box)
+		and shop.stock().chests.has(box.items) and not shop.stock().chests.has(kept.items),
+		"a stranger opens and crafts from the box for travellers in another's claim, not from the chest beside it")
 
 
 ## A station that works by itself (Items.alone, Workshop.leave; decision of 2026-12-19): the
