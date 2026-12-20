@@ -21,7 +21,10 @@ var view := {}
 var invites: Array = []
 var sent: Array = []
 var mates: Array = []
+var sacks: Array = []
 var roster: Array = []
+## When `view` came (Time seconds): a member's time away grows from it (away_of).
+var _view_at := 0.0
 ## The player takes invitations only from one near them, as the server holds it
 ## (Protocol.TEAM_NEAR_ONLY; the setting «Приглашения» decides, sync_near_only).
 var near_only := false
@@ -40,6 +43,7 @@ func _init(g = null) -> void:
 
 func take_team(v: Dictionary) -> void:
 	view = v
+	_view_at = Time.get_ticks_msec() / 1000.0
 	changed.emit()
 
 
@@ -55,20 +59,63 @@ func take_invites(list: Array, out: Array = [], near := false) -> void:
 	changed.emit()
 
 
-func take_mates(list: Array) -> void:
-	var good := list.filter(func(e: Variant) -> bool:
-		return e is Array and e.size() == 3 and e[0] is int and e[1] is String and e[2] is Vector2i)
-	if good != mates:
+func take_mates(list: Array, lying: Array = []) -> void:
+	var good := list.filter(_is_spot)
+	var bags := lying.filter(_is_spot)
+	if good != mates or bags != sacks:
 		mates = good
+		sacks = bags
 		mates_changed.emit()
+
+
+## An entry [id, name, column] of `mates` or `sacks`.
+static func _is_spot(e: Variant) -> bool:
+	return e is Array and e.size() == 3 and e[0] is int and e[1] is String and e[2] is Vector2i
 
 
 func take_roster(list: Array) -> void:
 	var good := list.filter(func(e: Variant) -> bool:
-		return e is Array and e.size() == 4 and e[0] is int and e[1] is String and e[2] is bool and e[3] is bool)
+		return e is Array and e.size() == 7 and e[0] is int and e[1] is String and e[2] is bool and e[3] is bool \
+			and e[4] is int and e[5] is int and e[6] is int)
 	if good != roster:
 		roster = good
 		changed.emit()
+
+
+## Whether player `id` is in the world now (in the roster).
+func online(id: int) -> bool:
+	for p: Array in roster:
+		if p[0] == id:
+			return true
+	return false
+
+
+## Whole seconds member entry `m` (of view.members) has been away from the world, -1 when
+## they are in it or it is not known.
+func away_of(m: Array) -> int:
+	if m.size() < 3 or not (m[2] is int) or m[2] < 0 or online(m[0]):
+		return -1
+	return m[2] + int(Time.get_ticks_msec() / 1000.0 - _view_at)
+
+
+## Player `id`'s [days lived, skills, squares of land], from the roster or the team's view,
+## [] when not known.
+func stats_of(id: int) -> Array:
+	for p: Array in roster:
+		if p[0] == id:
+			return p.slice(4, 7)
+	for m: Array in view.get("members", []):
+		if m[0] == id and m.size() >= 6 and m[3] is int and m[4] is int and m[5] is int:
+			return m.slice(3, 6)
+	return []
+
+
+## The column teammate `id` stands in, null when not alive in the world (mates).
+func column_of(id: int) -> Variant:
+	for m: Array in mates:
+		if m[0] == id:
+			return m[2]
+	return null
 
 
 ## The invitations sent still waiting: [[id, seconds left]…].

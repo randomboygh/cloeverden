@@ -241,6 +241,7 @@ func _init(s) -> void:
 
 ## Takes the player out of the session, and the link off the session's signals.
 func leave() -> void:
+	session.teams.gone(who.id, Time.get_unix_time_from_system())
 	session.remove_player(who)
 	var placed = session.placed
 	placed.added.disconnect(_on_placed)
@@ -443,7 +444,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		out.append(_event(Protocol.VITALS, _vitals))
 	if _team:
 		_team = false
-		out.append(_event(Protocol.TEAM, [session.teams.view(who.id)]))
+		out.append(_event(Protocol.TEAM, [team_view()]))
 	if _invites:
 		_invites = false
 		var now := Time.get_ticks_msec() / 1000.0
@@ -558,11 +559,14 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		var mates := mates_now()
 		if mates != _mates:
 			_mates = mates
-			out.append(_event(Protocol.MATES, [mates]))
+			out.append(_event(Protocol.MATES, mates))
 		var roster := roster_now()
 		if roster != _roster:
 			_roster = roster
 			out.append(_event(Protocol.ROSTER, [roster]))
+			# Who of the team is in the world, and since when one who left is away.
+			if session.teams.team_of(who.id) != 0:
+				_team = true
 	if requests.ai_debug and (_minds_sent < 0.0 or now - _minds_sent >= MINDS_EVERY):
 		_minds_sent = now
 		out.append(_event(Protocol.MINDS, session.wildlife.minds_near(who.position, MINDS_REACH)))
@@ -788,32 +792,63 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 
 
 ## Every other player in the world, by id: [[id, name, in a team, may be invited from here
-## (not one taking invitations only from those near, farther)], …], for the tab
-## «Команда» to invite from (Protocol.ROSTER).
+## (not one taking invitations only from those near, farther), days, skills, squares (stats_of)],
+## …], for the tab «Команда» to invite from (Protocol.ROSTER).
 func roster_now() -> Array:
 	var out := []
 	for p in session.players:
 		if p == who or p.get("player_name") == null:
 			continue
 		var far: bool = session.teams.near_only.has(p.id) and p.position.distance_to(who.position) > Requests.TEAM_REACH
-		out.append([p.id, p.player_name, session.teams.team_of(p.id) != 0, not far])
+		out.append([p.id, p.player_name, session.teams.team_of(p.id) != 0, not far] + stats_of(p.id))
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
 
 
+## A little of what player `id` has done in the world, for the tab «Команда» and the
+## player's card (queue 2ж item 4): [whole game days lived, the sum of their skills' levels,
+## the squares of the land they claimed] (Territory.played, skilled, held_by).
+func stats_of(id: int) -> Array:
+	var t = session.territory
+	return [int(float(t.played.get(id, 0.0))), int(t.skilled.get(id, 0)), t.held_by(id)]
+
+
+## The player's team as Teams.view tells it, each member's entry [id, name] followed by
+## [whole seconds since they left the world (-1: in it now, or never seen leaving), days,
+## skills, squares (stats_of)] (Protocol.TEAM).
+func team_view() -> Dictionary:
+	var v: Dictionary = session.teams.view(who.id)
+	if v.is_empty():
+		return v
+	var here := {}
+	for p in session.players:
+		here[p.id] = true
+	var now := Time.get_unix_time_from_system()
+	for m: Array in v.members:
+		m.append(-1 if here.has(m[0]) else session.teams.away(m[0], now))
+		m.append_array(stats_of(m[0]))
+	return v
+
+
 ## The player's teammates alive in the world, wherever they are, by id: [[id, name,
-## column], …] ([] in no team), for the map (Protocol.MATES).
+## column], …] ([] in no team), and the sacks of their deaths still lying ([[id, name,
+## column], …]), for the map (Protocol.MATES).
 func mates_now() -> Array:
 	var out := []
+	var sacks := []
 	if session.teams.team_of(who.id) == 0:
-		return out
+		return [out, sacks]
 	for p in session.players:
-		if p == who or p.get("player_name") == null or p.is_dead() or not session.teams.together(who.id, p.id):
+		if p == who or p.get("player_name") == null or not session.teams.together(who.id, p.id):
+			continue
+		for at: Vector3 in p.sacks:
+			sacks.append([p.id, p.player_name, Vector2i(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))])
+		if p.is_dead():
 			continue
 		var pp: Vector3 = p.position
 		out.append([p.id, p.player_name, Vector2i(floori(pp.x / WorldData.CELL), floori(pp.z / WorldData.CELL))])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return out
+	return [out, sacks]
 
 
 ## The teams of players `ids` changed: this player's own when among them (the PEOPLE

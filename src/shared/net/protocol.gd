@@ -20,7 +20,9 @@ extends RefCounted
 ## it at the same moment.
 ## 6: whether another player looks at the game (PRESENCE, the PERSON entry's presence).
 ## 7: every player in the world (ROSTER), and TEAM_INVITE reaches them however far.
-const VERSION := 7
+## 8: a little of each player's doings in ROSTER and TEAM, since when a member is away (TEAM),
+## the sacks of the teammates' deaths (MATES).
+const VERSION := 8
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -507,16 +509,20 @@ const HEARD := "heard"
 ## connection, left, was disconnected or not let in: [line (Lang.line)]. Only to a
 ## player the server holds a host (op, or the owner who made it in the game).
 const NOTED := "noted"
-## The player's team (Teams.view): [{"id", "name", "lead", "members": [[id, name]…]}],
-## {} for none; on joining and when it changes.
+## The player's team (Teams.view, PlayerLink.team_view): [{"id", "name", "lead", "members":
+## [[id, name, whole seconds since they left the world (-1: in it, or not known), days lived,
+## skills, squares of land (PlayerLink.stats_of)]…]}], {} for none; on joining, when it
+## changes and when ROSTER does.
 const TEAM := "team"
-## Where the player's teammates are, for the map: [[[id, name, column (Vector2i x, z)]…]],
-## all of them alive in the world however far, sorted by id ([] in no team); on joining
-## and when one moves to another column (twice a second at most over a socket).
+## Where the player's teammates are, for the map: [[[id, name, column (Vector2i x, z)]…],
+## [[id, name, column]…]]: all of them alive in the world however far, sorted by id, and the
+## sacks of their deaths still lying (Character.sacks, of those in the world) ([] in no
+## team); on joining and when one moves to another column (twice a second at most over a socket).
 const MATES := "mates"
 ## Every other player in the world, for the tab «Команда» to invite from (Teams; queue 2ж
 ## item 3): [[[id, name, in a team (bool), may be invited from here (bool: false when they
-## take invitations only from one near, Teams.near_only, and are farther)]…]], sorted by id; on joining and when one comes,
+## take invitations only from one near, Teams.near_only, and are farther), days lived, skills,
+## squares of land (ints, PlayerLink.stats_of)]…]], sorted by id; on joining and when one comes,
 ## goes, is renamed, joins or leaves a team or comes into or out of reach (checked as often as MATES).
 const ROSTER := "roster"
 ## The invitations to a team waiting for the player, and those the player sent that wait

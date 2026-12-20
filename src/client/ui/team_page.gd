@@ -15,9 +15,15 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldList := preload("res://src/client/ui/world_list.gd")
 
 ## The least width of its buttons.
 const WIDTH := 200
+
+## The eight sides a teammate may be in, short (from the north clockwise).
+const SIDES := ["[side_n]", "[side_ne]", "[side_e]", "[side_se]", "[side_s]", "[side_sw]", "[side_w]", "[side_nw]"]
+## Nearer than this (cells), a teammate stands by the player.
+const BY := 3
 
 ## The server's rule of fighting players, in words (Fights.MODES).
 const PVP_TITLES := {"off": "[off_pvp]", "land": "[by_territory_rights]", "all": "[everywhere]"}
@@ -59,6 +65,7 @@ func refresh() -> void:
 	var me: int = game.link.my_id(-1)
 	for e: Array in team.invites:
 		_box.add_child(UiStyle.label(Lang.f("[invites_you_to_their_team]", [e[1]])))
+		_stats(_box, e[0])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
 		_box.add_child(row)
@@ -71,16 +78,19 @@ func refresh() -> void:
 			mine[m[0]] = true
 			var tags := []
 			if m[0] == me:
-				tags.append("[you]")
+				tags.append(Lang.t("[you]"))
+			else:
+				tags.append(where(m))
 			if m[0] == team.view.lead:
-				tags.append("[leader]")
+				tags.append(Lang.t("[leader]"))
 			var kick := Callable()
 			if team.leads() and m[0] != me:
 				kick = team.kick.bind(m[0])
-				tags.append("[remove]")
-			var b := _button(_box, str(m[1]), kick, ", ".join(tags.map(Lang.t)))
+				tags.append(Lang.t("[remove]"))
+			var b := _button(_box, str(m[1]), kick, " · ".join(tags))
 			b.add_theme_color_override("font_color", UiStyle.TEAM)
 			b.add_theme_color_override("font_disabled_color", UiStyle.TEAM)
+			_stats(_box, m[0])
 		_button(_box, "[leave_the_team]", team.leave)
 	elif team.invites.is_empty():
 		_box.add_child(UiStyle.label("[you_are_not_in_a]", UiStyle.MUTED))
@@ -102,6 +112,7 @@ func refresh() -> void:
 			_button(_box, str(p[1]), Callable(), Lang.t("[only_from_those_near]"))
 		else:
 			_button(_box, str(p[1]), _invite.bind(p[0], str(p[1])), Lang.t("[invite]"))
+		_stats(_box, p[0])
 	if listed.is_empty():
 		_box.add_child(UiStyle.label("[nobody_else_in_the_world]", UiStyle.MUTED))
 	# One invited who has left the world since still waits for an answer.
@@ -118,6 +129,52 @@ func refresh() -> void:
 		_button(_box, "[drop_the_protection]", team.give_up_protection)
 	if on_layout.is_valid():
 		on_layout.call_deferred()
+
+
+## Where teammate entry `m` (of Team.view.members) is, in words: in the world, how far and
+## to which side («в игре · 120 м, СВ», «рядом»), lying dead, or since when away («был 2 ч назад»).
+func where(m: Array) -> String:
+	var team = game.team
+	if team.online(m[0]):
+		var at: Variant = team.column_of(m[0])
+		if at == null:
+			return Lang.t("[fallen]")
+		var me: Vector3 = game.player.position / game.CELL if game.player != null else Vector3.ZERO
+		return Lang.t("[in_the_game]") + " · " + way(Vector2(at) + Vector2(0.5, 0.5) - Vector2(me.x, me.z), game.CELL)
+	var away: int = team.away_of(m)
+	if away < 0:
+		return Lang.t("[not_in_the_game]")
+	# In local time: «вчера» turns at the player's midnight.
+	var now := int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	return Lang.f("[was_here]", [WorldList.ago_unix(now - away, now)])
+
+
+## "120 m, NE" for a way `d` in cells, `cell` metres a cell; "near" closer than BY cells.
+static func way(d: Vector2, cell: float) -> String:
+	if d.length() < BY:
+		return Lang.t("[near_you]")
+	var side := posmod(roundi(atan2(d.x, -d.y) / (TAU / 8.0)), 8)
+	return Lang.f("[m_side]", [roundi(d.length() * cell), Lang.t(SIDES[side])])
+
+
+## Under a row of player `id`: a little of what they did in the world (Team.stats_of), when
+## known.
+func _stats(parent: Node, id: int) -> void:
+	var st: Array = game.team.stats_of(id)
+	if st.is_empty():
+		return
+	var l := UiStyle.label(stats_text(st), Color(UiStyle.MUTED, 0.8))
+	l.add_theme_constant_override("line_spacing", 0)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 8)
+	pad.add_theme_constant_override("margin_top", -4)
+	pad.add_child(l)
+	parent.add_child(pad)
+
+
+## [days, skills, squares] (Team.stats_of) in words: «12 дн. · навыки 34 · земля 8».
+static func stats_text(st: Array) -> String:
+	return Lang.f("[player_stats]", [st[0], st[1], st[2]])
 
 
 ## Invites player `id` named `name` (the list's row), saying so.

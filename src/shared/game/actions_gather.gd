@@ -483,6 +483,10 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 			who.nag("sack_full", "[not_everything_was_taken_the]")
 		if rest.is_empty():
 			_forget_sack(who, d[1])
+			# A teammate brought it back: its owner's maps (and the team's) no longer mark it.
+			for p in people:
+				if p != who:
+					_forget_sack(p, d[1])
 		return [] if rest.is_empty() else [d[0], d[1], d[2], rest] + d.slice(4)
 	var n := count(d)
 	var worn: int = d[3].get("worn", 0) if d.size() > 3 and d[3] is Dictionary else 0
