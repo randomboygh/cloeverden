@@ -942,6 +942,16 @@ func _test_requests_music() -> void:
 	_check(req.SPARING.has(Protocol.TEAM_INVITE) and req.SPARING.has(Protocol.TEAM_NEAR_ONLY),
 		"invitations, which reach anyone in the world, are spared, and so is the switch of whom from")
 	_check(req._rule(Protocol.TEAM_NEAR_ONLY, ["yes"]) == null, "the switch takes only a bool")
+	# The team's marks (queue 2ж item 5): a call and the markers shown are spared, of the right shape only.
+	_check(req.SPARING.has(Protocol.CALL_HERE) and req.SPARING.has(Protocol.MARKS_SHARE), "calls and shown markers are spared")
+	_check(req._rule(Protocol.CALL_HERE, [Vector3(1, 2, 3)]) == null and req._rule(Protocol.CALL_HERE, [Vector2i(1 << 30, 0)]) == null,
+		"a call takes a column within the world's reach only")
+	_check(req._rule(Protocol.CALL_HERE, [Vector2i(3, 4)]) == false, "and one in no team calls no one")
+	var many := []
+	for i in 65:
+		many.append([i, i, 0, "", ""])
+	_check(req._rule(Protocol.MARKS_SHARE, [many]) == null and req._rule(Protocol.MARKS_SHARE, ["x"]) == null,
+		"shown markers come as a list of 64 at most")
 	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
 	var told: Variant = req._rule(Protocol.TIME, [])

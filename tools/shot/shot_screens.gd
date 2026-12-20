@@ -498,6 +498,10 @@ func _open_screens(shot: Dictionary) -> void:
 			main.hud.open_team()
 		for i in 3:
 			await process_frame
+		if shot.team == "here":
+			# The calls just came: their waves run in the picture.
+			for c: Array in main.team.calls:
+				c[4] = Time.get_ticks_msec() / 1000.0 - 0.5
 		# The lights in their hands join the lights' real shadows picked (the shots stop Effects' clock that picks).
 		main.effects.pick_shadow_fires(PixelView.screen_plane(main.player.position))
 		for i in 3:

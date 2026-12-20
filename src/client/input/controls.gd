@@ -102,6 +102,9 @@ var stroke := {}
 ## list kept the finger (no glide to the chest, DragScroll.glide_to) and the slot under it
 ## picked on the lift (the user's report of 2026-11-27).
 var prop_press := {}
+## The next tap on the world calls the team there instead of acting (the gesture «Указать» in a
+## team, Hud._wheel_gesture; call_at).
+var pointing := false
 ## Seconds until the hands can swing again.
 var cooldown := 0.0
 var _cursor_clock := 0.0
@@ -303,9 +306,12 @@ func unhandled_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_RIGHT:
 				tap(1, event.position, MOUSE_BUTTON_RIGHT)
 			MOUSE_BUTTON_MIDDLE:
-				# The build mode's eyedropper on a PC (BuildMode.pick_at).
+				# The build mode's eyedropper on a PC (BuildMode.pick_at); out of it a call
+				# «Сюда» of the team to the spot (call_at).
 				if game.build.on and not game.hud.covers(event.position):
 					game.build.pick_at(event.position)
+				elif not game.build.on and not game.hud.covers(event.position) and game.team.has_team():
+					call_at(event.position)
 			MOUSE_BUTTON_WHEEL_UP:
 				# From a hand not on the hotbar (-1), up goes to the last slot.
 				var at := _slot_index()
@@ -314,12 +320,34 @@ func unhandled_input(event: InputEvent) -> void:
 				select_slot((_slot_index() + 1) % n)
 
 
+## Calls the team to the column under screen point `pos` (Team.call_here; queue 2ж item 5): the
+## cell the view meets there, the figure turned to it pointing; true when asked.
+func call_at(pos: Vector2) -> bool:
+	var hit := pick(pos)
+	if hit.is_empty():
+		return false
+	var cell: Vector3i = hit.cell
+	if not game.team.call_here(Vector2i(cell.x, cell.z)):
+		return false
+	var at := (Vector3(cell) + Vector3(0.5, 0.0, 0.5)) * CELL
+	if game.player != null:
+		game.player.face_point(at)
+		if game.player.gesture != "point":
+			game.hud.make_gesture("point")
+	return true
+
+
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
 ## stay held): another player there opens their card (PersonCard), else something to take or open there first (a thing on the ground or set
 ## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, prop_press), else what the hand's item is
 ## for (see Tools.use_of): a tool or bare hands work the cell (or the bush) as the action
 ## button works in front, in its order (WorldActions.dig_at).
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	if pointing:
+		# After the gesture «Указать» in a team the tap calls the team there, the hands do nothing.
+		pointing = false
+		call_at(pos)
+		return
 	if hand != active:
 		set_active(hand)
 	if touch and game.settings.debug_tips:

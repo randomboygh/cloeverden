@@ -122,7 +122,8 @@ func _fake_servers() -> void:
 ## A team for the shots of teams: the player (number 1) leads «Лесные» with Боря,
 ## who stands by them with Вова, not in it; `what` is "invite" (Гена's invitation),
 ## "person" (Вова's card, tapped), "panel" (the list of everyone in the world on the tab «Команда»), "chat" (Боря says a line, the player answers), "map" (Гена in the team
-## too, far away, both on the map), "torches" (both hold a torch), "torches_near" (both with a torch among the things
+## too, far away, both on the map), "here" (as "map" with calls «Сюда» of Боря near and Гена far and
+## the markers they show the team), "torches" (both hold a torch), "torches_near" (both with a torch among the things
 ## of the shadows' scene, Shots.others_torches: Боря east of the player, Вова by the birch), "looks" (six others in looks
 ## of their own, the player in one too), "band" (Боря on a drum, Вова on gusli, beside the player, the notes over
 ## them, Player.tunes) or "" (the figures alone).
@@ -132,6 +133,14 @@ func _fake_team(main: Node, what: String) -> void:
 	main.team.take_team({"id": 1, "name": "Лесные", "lead": 1, "members": [[1, "Аня"], [2, "Боря"]]})
 	var at: Vector3 = main.player.position
 	var cell := Vector2i(floori(at.x / main.CELL), floori(at.z / main.CELL))
+	if what == "here":
+		# Calls «Сюда» (Team.calls): Боря's near the player, Гена's far to the north-east; markers
+		# Боря and Гена show the team (Team.marks).
+		main.team.take_mates([[2, "Боря", cell + Vector2i(4, 11)], [4, "Гена", cell + Vector2i(70, -50)]])
+		main.team.take_call(2, "Боря", cell + Vector2i(6, -8), 30.0)
+		main.team.take_call(4, "Гена", cell + Vector2i(90, -60), 30.0)
+		main.team.take_marks([[2, "Боря", cell.x - 34, cell.y - 26, 1, "cave", "Пещера"],
+			[4, "Гена", cell.x + 52, cell.y + 20, 3, "ore", "Железо"], [2, "Боря", cell.x - 8, cell.y + 44, 4, "", ""]])
 	if what == "map":
 		# Гена's sack lies where he died, between the two (Team.sacks).
 		main.team.take_mates([[2, "Боря", cell + Vector2i(4, 11)], [4, "Гена", cell + Vector2i(70, -50)]],

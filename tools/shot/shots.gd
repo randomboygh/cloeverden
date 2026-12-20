@@ -10,6 +10,8 @@ extends RefCounted
 ## player.
 const MARKERS_NAMED := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5], [44, 14, 0, "danger", "Медведь"], [-12, 22, 4, "treasure", "Клад"], [60, -50, 2, "mountain", "Вершина"], [-60, 30, 3, "forest"], [20, -60, 5, "star", "Красивый вид"], [-30, 50, 1, "question"]]
 
+const MARKERS_SIX := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5]]
+
 const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.0], [-43.5, -16.5], [-46.5, -4.5],
 	[-33.0, 3.0], [-22.5, -6.0], [-19.5, -19.5], [-9.0, -22.5], [-3.0, -12.0], [-7.5, -3.0], [0.0, 0.0]]
 
@@ -2870,6 +2872,17 @@ const SHOTS := {
 	"ui-map-sign": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 6,
 		"markers": MARKERS_NAMED, "map_tap": [2, 3]},
 	"ui-minimap-labels": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED},
+	# The team's marks (queue 2ж item 5): calls «Сюда» of Боря near and Гена far, the markers they show the team,
+	# the player's own «Дом» shown too (its corner); the window of «Дом» with «Видна команде»; a finger held for a
+	# call; the calls in the world (the mark over the spot, Гена's at the screen's edge) and on the minimap.
+	"team-here-map": {"time": 0.45, "season": 1, "touch": true, "team": "here", "map": true, "map_zoom": 4,
+		"markers": MARKERS_SIX, "share_markers": [0]},
+	"team-here-popup": {"time": 0.45, "season": 1, "touch": true, "team": "here", "map": true, "map_zoom": 5,
+		"markers": MARKERS_SIX, "share_markers": [0], "map_tap": [30, -20]},
+	"team-here-hold": {"time": 0.45, "season": 1, "touch": true, "team": "here", "map": true, "map_zoom": 5,
+		"markers": MARKERS_SIX, "map_hold": [-20, 24]},
+	"team-here-world": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "here",
+		"hide": ["chunks: grass"]},
 	"ui-test-marks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "marks",
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]]},
 	# The main menu over the live world (the pause menu's way back to it), over the painted

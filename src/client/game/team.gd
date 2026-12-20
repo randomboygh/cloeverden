@@ -6,15 +6,26 @@ extends RefCounted
 ## members are, however far (`mates`: [[id, name, column]…], Protocol.MATES; the map
 ## and the minimap draw them), every other player in the world (`roster`: [[id, name,
 ## in a team, may be invited from here]…], Protocol.ROSTER; the tab «Команда» invites from it),
-## and whether the player takes invitations only from one near (`near_only`). Asks the server to
-## invite, accept, decline, leave, put out and rename through `game.net`.
+## and whether the player takes invitations only from one near (`near_only`), the calls «Сюда» of
+## the team (`calls`, Protocol.CALLED) and the markers the teammates show it (`marks`,
+## Protocol.TEAM_MARKS). Asks the server to invite, accept, decline, leave, put out, rename, call
+## the team (call_here) and show it the player's markers (sync_marks) through `game.net`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Markers := preload("res://src/client/game/markers.gd")
 
 ## The team or the invitations changed.
 signal changed
 ## A teammate moved to another column, came or went.
 signal mates_changed
+## A call «Сюда» came (take_call) or one's time ran out (calls_now).
+signal calls_changed
+## The markers the teammates show the team changed (take_marks).
+signal marks_changed
+
+## Seconds between a change of the player's markers and telling the server the ones shown
+## to the team (sync_marks): a name typed letter by letter is told once.
+const SHARE_WAIT := 1.0
 
 var game
 var view := {}
@@ -34,6 +45,17 @@ var near_only := false
 var pvp := "land"
 var protected := 0
 var fight := 0
+## The calls «Сюда» shown, one a caller, the newest last: [[caller's id, name, column (Vector2i),
+## until (Time seconds), came (Time seconds)]…].
+var calls: Array = []
+## The markers the teammates show the team: [[owner, owner's name, column (Vector2i), colour,
+## picture id, name]…].
+var marks: Array = []
+## The player's markers last told to the server as shown to the team, null when they are to
+## be told whatever they are (joining, coming into a team).
+var _shared_sent: Variant = null
+## When the player's markers are to be told (Time seconds), 0 for not.
+var _share_at := 0.0
 
 
 ## `g` is the Main node (null in a unit test that gives only what it reads).
@@ -42,9 +64,12 @@ func _init(g = null) -> void:
 
 
 func take_team(v: Dictionary) -> void:
+	if view.is_empty():
+		_shared_sent = null
 	view = v
 	_view_at = Time.get_ticks_msec() / 1000.0
 	changed.emit()
+	sync_marks()
 
 
 func take_invites(list: Array, out: Array = [], near := false) -> void:
@@ -181,6 +206,79 @@ func sync_near_only() -> void:
 	var want: bool = game.settings.value("invites_near_only", false) == true
 	if want != near_only:
 		game.net.request(Protocol.TEAM_NEAR_ONLY, [want])
+
+
+## Calls the team to column `cell` (Protocol.CALL_HERE); without a team says so instead.
+## True when asked.
+func call_here(cell: Vector2i) -> bool:
+	if not has_team():
+		if game != null and game.hud != null:
+			game.hud.toast("[join_a_team_first]")
+		return false
+	game.net.request(Protocol.CALL_HERE, [cell])
+	return true
+
+
+## A call «Сюда» of teammate `id` named `name` to column `cell`, shown for `seconds`: it takes
+## the place of their last; its quiet sound plays (Main.called).
+func take_call(id: int, name: String, cell: Vector2i, seconds: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	calls = calls.filter(func(c: Array) -> bool: return c[0] != id and c[3] > now)
+	calls.append([id, name, cell, now + seconds, now])
+	calls_changed.emit()
+	if game != null and game.has_method("called"):
+		game.called(cell, id)
+
+
+## True while a call «Сюда» is shown (`calls`, even one whose time just ran out: calls_now).
+func has_calls() -> bool:
+	return not calls.is_empty()
+
+
+## The calls still shown (`calls`), the ones whose time ran out dropped.
+func calls_now() -> Array:
+	var now := Time.get_ticks_msec() / 1000.0
+	var left := calls.filter(func(c: Array) -> bool: return c[3] > now)
+	if left.size() != calls.size():
+		calls = left
+		calls_changed.emit()
+	return calls
+
+
+func take_marks(list: Array) -> void:
+	var good := []
+	for e: Variant in list:
+		if e is Array and e.size() == 7 and e[0] is int and e[1] is String and e[2] is int and e[3] is int \
+				and e[4] is int and e[5] is String and e[6] is String:
+			good.append([e[0], e[1], Vector2i(e[2], e[3]), clampi(e[4], 0, Markers.COLORS.size() - 1),
+				Markers.clean_icon(e[5]), Markers.clean_name(e[6])])
+	if good != marks:
+		marks = good
+		marks_changed.emit()
+
+
+## The player's markers changed: they are told to the server SHARE_WAIT later (step).
+func markers_changed() -> void:
+	_share_at = Time.get_ticks_msec() / 1000.0 + SHARE_WAIT
+
+
+## Tells the server the player's markers shown to the team (Markers.shared_list,
+## Protocol.MARKS_SHARE) when they are not what it was last told.
+func sync_marks() -> void:
+	_share_at = 0.0
+	if game == null or game.net == null or game.markers == null or not game.link.welcomed():
+		return
+	var list: Array = game.markers.shared_list()
+	if list == _shared_sent:
+		return
+	_shared_sent = list
+	game.net.request(Protocol.MARKS_SHARE, [list])
+
+
+## Called each frame: tells the server the markers once they settled (markers_changed).
+func step() -> void:
+	if _share_at > 0.0 and Time.get_ticks_msec() / 1000.0 >= _share_at:
+		sync_marks()
 
 
 func say(text: String) -> void:

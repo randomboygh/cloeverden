@@ -18,6 +18,7 @@ const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 
 ## UI pixels per map pixel (a map pixel is two by two cells); below one the map
 ## shrinks, so a long walk fits on the screen; the closest parts the marks of things
@@ -38,6 +39,11 @@ const SHADE := Color(0, 0, 0, 0.55)
 const TOUCH_MOUSE_MS := 1000
 ## A press that moves less than this (UI pixels) is a tap.
 const TAP_SLOP := 6.0
+## Seconds a finger or the mouse's left button is held still on the map to call the team there
+## (a call «Сюда», Team.call_here; queue 2ж item 5); the ring that fills under it shows after
+## HOLD_SHOW of them.
+const HOLD_CALL := 0.5
+const HOLD_SHOW := 0.12
 ## Lengths of the scale bar, in cells; the one drawn is the longest no wider than
 ## SCALE_WIDTH.
 const SCALES := [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
@@ -76,6 +82,10 @@ var _last_player := Vector2i(1 << 30, 0)
 ## Where a press began and whether it moved past TAP_SLOP (then it is no tap).
 var _press_at := Vector2.ZERO
 var _moved := false
+## When the press held still for a call began (Time msec), -1 for none (_hold_step); whether
+## that press called already, so its lift is no tap.
+var _hold_from := -1
+var _held_done := false
 var _new_cell := Vector2i.ZERO
 var _panel := UiStyle.panel()
 var _buttons: VBoxContainer
@@ -98,6 +108,8 @@ var _name: LineEdit
 var _icons: Array[Button] = []
 var _edit_rows: Array[Control] = []
 var _sign_text: Label
+## The switch «Видна команде» of the marker edited.
+var _shared: Button
 ## The sign whose text is shown ([column, text], Minimap.signs).
 var _sign: Array = []
 ## The colour a new marker gets when its picture or name is chosen first: the last picked.
@@ -167,6 +179,10 @@ func _build_popup() -> void:
 	_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
 	box.add_child(_name)
 	_edit_rows.append(_name)
+	# The marker shown to the player's team (Team.sync_marks), only in a team (_show_popup).
+	_shared = Kit.check("[seen_by_the_team]")
+	_shared.toggled.connect(_on_shared)
+	box.add_child(_shared)
 	var grid := GridContainer.new()
 	grid.columns = ICON_ROW
 	grid.add_theme_constant_override("h_separation", 2)
@@ -241,8 +257,12 @@ func fit(screen: Vector2, touch: bool) -> void:
 	_where.position = Vector2(info_x, info_y)
 	_clock.position = Vector2(info_x, info_y + UiStyle.FONT_SIZE + 4)
 	var top := maxf(inner.position.y + _title.size.y, _clock.position.y + UiStyle.FONT_SIZE) + GAP + 1
-	_hint.text = "[a_tap_places_a_marker]" if touch \
-			else "[a_click_places_a_marker]"
+	# In a team a long press calls it (_hold_begin).
+	var in_team: bool = minimap != null and minimap.team != null and minimap.team.has_team()
+	if in_team:
+		_hint.text = "[a_tap_places_a_marker_a_hold_calls]" if touch else "[a_click_places_a_marker_a_hold_calls]"
+	else:
+		_hint.text = "[a_tap_places_a_marker]" if touch else "[a_click_places_a_marker]"
 	# The hint right of the scale bar, or on a line of its own under it on a narrow screen.
 	# Measured in the player's language from the font, never from the label's own size:
 	# a label keeps the height of its last wrapping until it is laid out again, and that
@@ -288,6 +308,9 @@ func redraw_trail() -> void:
 
 
 func open() -> void:
+	if size != Vector2.ZERO:
+		# The hint says what a long press does in a team.
+		fit(size, _touch)
 	centre = Vector2(minimap.player_cell)
 	_fingers.clear()
 	_pinched = false
@@ -326,9 +349,11 @@ func zoom() -> float:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
-	if minimap.player_cell != _last_player:
+	if minimap.player_cell != _last_player or minimap.team != null and not minimap.team.calls.is_empty():
+		# A call «Сюда» shown: its waves run.
 		_last_player = minimap.player_cell
 		_top.queue_redraw()
+	_hold_step()
 	_update_info()
 
 
@@ -367,12 +392,15 @@ func _gui_input(event: InputEvent) -> void:
 			if _fingers.is_empty():
 				_press_at = event.position
 				_moved = false
+				_hold_begin()
 			else:
 				_moved = true
+				_hold_from = -1
 			_fingers[event.index] = event.position
 		else:
 			_fingers.erase(event.index)
-			if _fingers.is_empty() and not _moved:
+			_hold_from = -1
+			if _fingers.is_empty() and not _moved and not _held_done:
 				tap(event.position)
 		_pinch = _spread()
 		if _fingers.size() >= 2:
@@ -395,6 +423,7 @@ func _gui_input(event: InputEvent) -> void:
 		_fingers[event.index] = event.position
 		if not _moved and event.position.distance_to(_press_at) > TAP_SLOP:
 			_moved = true
+			_hold_from = -1
 			_hide_popup()
 		if _fingers.size() == 1 and _moved and not _pinched:
 			# By the finger's own last place, not the event's `relative`.
@@ -419,8 +448,11 @@ func _gui_input(event: InputEvent) -> void:
 				if event.pressed:
 					_press_at = event.position
 					_moved = false
-				elif not _moved:
-					tap(event.position)
+					_hold_begin()
+				else:
+					_hold_from = -1
+					if not _moved and not _held_done:
+						tap(event.position)
 			MOUSE_BUTTON_WHEEL_UP:
 				if event.pressed:
 					zoom_by(1, event.position)
@@ -430,6 +462,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_drag:
 		if not _moved and event.position.distance_to(_press_at) > TAP_SLOP:
 			_moved = true
+			_hold_from = -1
 			_hide_popup()
 		if _moved:
 			_pan(event.relative)
@@ -462,6 +495,29 @@ func _spread() -> float:
 		return 0.0
 	var p: Array = _fingers.values()
 	return (p[0] as Vector2).distance_to(p[1])
+
+
+## A press began at _press_at: held still HOLD_CALL seconds over the map it calls the team
+## there (_hold_step), only in a team and with no marker's window open.
+func _hold_begin() -> void:
+	_held_done = false
+	var in_team: bool = minimap.team != null and minimap.team.has_team()
+	_hold_from = Time.get_ticks_msec() if in_team and editing == -2 and well.has_point(_press_at) else -1
+
+
+## Each frame: a press held still long enough calls the team to the column under it.
+func _hold_step() -> void:
+	if _hold_from < 0:
+		return
+	var held := (Time.get_ticks_msec() - _hold_from) / 1000.0
+	if held >= HOLD_SHOW:
+		_top.queue_redraw()
+	if held >= HOLD_CALL:
+		_hold_from = -1
+		_held_done = true
+		_top.queue_redraw()
+		if minimap.team.call_here(Vector2i(cell_at(_press_at).floor())) and game != null:
+			Vibration.buzz(game, 20)
 
 
 ## A tap at `p`: closes the marker's window when one is open, else opens it for the
@@ -499,6 +555,8 @@ func _show_popup(i: int) -> void:
 	_name.set_block_signals(true)
 	_name.text = "" if i < 0 else markers.list[i].name
 	_name.set_block_signals(false)
+	_shared.visible = minimap.team != null and minimap.team.has_team()
+	_shared.show_value(i >= 0 and markers.list[i].get("shared", false))
 	_light_buttons()
 	_place_popup(_new_cell if i < 0 else (markers.list[i].cell as Vector2i))
 
@@ -509,6 +567,7 @@ func _show_sign(s: Array) -> void:
 	_sign = s
 	for r in _edit_rows:
 		r.visible = false
+	_shared.visible = false
 	_sign_text.visible = true
 	_sign_text.text = Lang.written(s[1])
 	_place_popup(s[0])
@@ -570,6 +629,14 @@ func _pick_color(color: int) -> void:
 	var i := _edited()
 	if i >= 0:
 		markers.recolor(i, color)
+		_light_buttons()
+		_top.queue_redraw()
+
+
+func _on_shared(on: bool) -> void:
+	var i := _edited()
+	if i >= 0:
+		markers.set_shared(i, on)
 		_light_buttons()
 		_top.queue_redraw()
 
@@ -654,15 +721,25 @@ func _draw_top(l: Control) -> void:
 	if zoom() >= SIGN_ZOOM:
 		minimap.draw_signs(l, rect, centre, zoom(), taken)
 	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, NAME_ZOOM, taken)
+	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, NAME_ZOOM, taken)
 	minimap.draw_treasure(l, rect, centre, zoom(), 4)
 	if editing == -1:
 		# The spot a new marker would go.
 		var s := Minimap.to_screen(Vector2(_new_cell), rect, centre, zoom())
 		l.draw_rect(Rect2(s - Vector2(2, 2), Vector2(5, 5)), UiStyle.DARK_INK)
 		l.draw_rect(Rect2(s - Vector2(1, 1), Vector2(3, 3)), UiStyle.ACCENT)
+	if _hold_from >= 0:
+		# The press held for a call: a ring filling round it.
+		var held := (Time.get_ticks_msec() - _hold_from) / 1000.0
+		if held >= HOLD_SHOW:
+			var share := clampf((held - HOLD_SHOW) / (HOLD_CALL - HOLD_SHOW), 0.0, 1.0)
+			var at := _press_at - well.position
+			l.draw_arc(at, 15.0, 0.0, TAU, 32, Color(UiStyle.DARK_INK, 0.6), 5.0)
+			l.draw_arc(at, 15.0, -PI / 2.0, -PI / 2.0 + TAU * share, 32, UiStyle.TEAM, 3.0)
 	var r := 1.0 + clampi(zoom_index - 2, 0, 4)
 	minimap.draw_mates(l, rect, centre, zoom(), true, r)
 	minimap.draw_calls(l, rect, centre, zoom(), 2)
+	minimap.draw_heres(l, rect, centre, zoom(), 2, 0.0, true)
 	var p := Minimap.to_screen(Vector2(minimap.player_cell), rect, centre, zoom())
 	if rect.grow(-r - 1).has_point(p):
 		l.draw_rect(Rect2(p - Vector2(r + 1, r + 1), Vector2(2 * r + 3, 2 * r + 3)), UiStyle.DARK_INK)

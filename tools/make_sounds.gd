@@ -86,6 +86,8 @@ const SOUNDS := {
 	"open": ["sounds/ui", 1, false],
 	"close": ["sounds/ui", 1, false],
 	"level_up": ["sounds/ui", 1, false],
+	# A teammate's call «Сюда» (Team.take_call): quiet, short, unlike the bell's peal.
+	"call_here": ["sounds/ui", 1, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -715,6 +717,18 @@ func _open(_v: int) -> PackedFloat32Array:
 func _close(_v: int) -> PackedFloat32Array:
 	var b := Synth.mix(_wood_hit(440.0, 0.025), _wood_hit(330.0, 0.025), 0.8, 0.06)
 	return Synth.normalize(b, 0.35)
+
+
+## A call «Сюда» of the team: two soft glassy notes a fifth apart, the second higher and a little
+## longer (a «here!»), quiet and short beside the bell (_bell_ring).
+func _call_here(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.9)
+	var notes := [[783.99, 0.18], [1174.66, 0.35]]
+	for i in notes.size():
+		var n := Synth.tone(0.8, notes[i][0], [[1.0, 1.0, 1.6], [2.0, 0.18, 0.8], [3.0, 0.05, 0.5]])
+		n = Synth.env(n, 0.006, notes[i][1])
+		b = Synth.mix(b, n, 0.8 if i == 0 else 1.0, i * 0.13)
+	return Synth.fade(Synth.normalize(b, 0.4), 0.002, 0.15)
 
 
 ## A skill's new level: four soft bell notes rising (C, E, G, C), the last held.

@@ -141,12 +141,47 @@ func _test_team_requests() -> void:
 		"the list tells a little of what each did: %s" % [told])
 	team = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM)
 	_check(team.size() == 1 and team[0][1][0].members[1] == [2, "Боря", -1, 3, 5, 0], "and so does the team's: %s" % [team])
-	_check(_ask(b, 2, Protocol.TEAM_KICK, [1]) == false and _ask(a, 7, Protocol.TEAM_KICK, [2]) == true
+	_test_team_marks(s, a, b, c)
+	_check(_ask(b, 3, Protocol.TEAM_KICK, [1]) == false and _ask(a, 8, Protocol.TEAM_KICK, [2]) == true
 		and s.teams.team_of(2) == 0, "the lead puts the other out")
-	mates = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
+	told = _decoded(a.flush())
+	mates = told.filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
 	_check(mates.size() == 1 and mates[0][1] == [[], []], "and sees no one of theirs on the map: %s" % [mates])
+	_check(told.has([Protocol.TEAM_MARKS, [[]]]), "nor the other's markers: %s" % [told])
 	for l in links:
 		l.leave()
+
+
+## The team's marks (queue 2ж item 5) between Аня (`a`) and Боря (`b`) of one team, Вова (`c`) of
+## none: a call «Сюда» told to the team near the spot or the caller, not again at once; markers
+## shown to the team cleaned and kept in the save. Asks with Аня's seq 7, Боря's 2, Вова's 4.
+func _test_team_marks(s, a, b, c) -> void:
+	_check(_ask(c, 4, Protocol.CALL_HERE, [Vector2i(8, 8)]) == false, "one in no team calls no one")
+	b.who.teleport(Vector3(60.0, 1.0, 4.0))
+	a.flush()
+	b.flush()
+	_check(_ask(a, 7, Protocol.CALL_HERE, [Vector2i(8, 8)]) == true, "a member calls the team to a spot")
+	var to_a: Array = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.CALLED)
+	var to_b: Array = _decoded(b.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.CALLED)
+	_check(to_a == [[Protocol.CALLED, [1, "Аня", Vector2i(8, 8), Teams.CALL_TIME]]], "the caller sees their call: %s" % [to_a])
+	_check(to_b == to_a, "and so does a teammate within its reach: %s" % [to_b])
+	_check(_decoded(c.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.CALLED), "but not one of another team")
+	_check(not s.teams.call_here(1, Vector2i(8, 8), s.teams._called[1] + 0.5), "not again at once")
+	b.who.teleport(Vector3(900.0, 1.0, -700.0))
+	_check(s.teams.call_here(1, Vector2i(8, 8), s.teams._called[1] + Teams.CALL_GAP), "again a moment later")
+	_check(_decoded(b.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.CALLED),
+		"a teammate far from the spot and the caller is not told")
+	b.who.teleport(Vector3(16.0, 1.0, 4.0))
+	_check(_ask(b, 2, Protocol.MARKS_SHARE, [[[10, 12, 2, "cave", "Грот"], ["bad"], [1, 2, 99, "Bad Icon!", "я".repeat(50)]]]) == true,
+		"a member shows the team markers")
+	var marks: Array = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM_MARKS)
+	_check(marks == [[Protocol.TEAM_MARKS, [[[2, "Боря", 10, 12, 2, "cave", "Грот"],
+		[2, "Боря", 1, 2, Teams.MARK_COLORS - 1, "", "я".repeat(Teams.MARK_NAME_MAX)]]]]],
+		"the teammates see them, the bad ones left out and the odd ones cleaned: %s" % [marks])
+	_check(s.teams.shared_for(2).is_empty(), "the owner is not told their own")
+	var kept := Teams.new()
+	kept.from_dict(JSON.parse_string(JSON.stringify(s.teams.to_dict())))
+	_check(kept.shared_for(1) == s.teams.shared_for(1) and kept.shared_for(1).size() == 2, "the save keeps them")
 
 
 ## The squares of a claim: painted next to its own within the radius, not on another's,

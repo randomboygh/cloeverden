@@ -39,7 +39,8 @@ const PIN := 11
 const STEM := 3
 
 ## {"cell": Vector2i column, "color": index into COLORS, "icon": an id of ICONS or "",
-## "name": what the player called it, "" for none} each, the first set first.
+## "name": what the player called it, "" for none, "shared": shown to the player's team (the
+## map's «Видна команде», Team.sync_marks)} each, the first set first.
 var list: Array = []
 ## A marker was set, recoloured or taken off.
 signal changed
@@ -55,7 +56,7 @@ func add(cell: Vector2i, color: int, icon := "", name := "") -> int:
 	if list.size() >= MAX:
 		return -1
 	list.append({"cell": cell, "color": clampi(color, 0, COLORS.size() - 1), "icon": clean_icon(icon),
-		"name": clean_name(name)})
+		"name": clean_name(name), "shared": false})
 	changed.emit()
 	return list.size() - 1
 
@@ -64,6 +65,23 @@ func set_icon(i: int, icon: String) -> void:
 	if i >= 0 and i < list.size() and list[i].icon != clean_icon(icon):
 		list[i].icon = clean_icon(icon)
 		changed.emit()
+
+
+## Shows marker `i` to the player's team (`on`) or keeps it the player's own.
+func set_shared(i: int, on: bool) -> void:
+	if i >= 0 and i < list.size() and list[i].get("shared", false) != on:
+		list[i].shared = on
+		changed.emit()
+
+
+## The markers shown to the team, as the server takes them (Protocol.MARKS_SHARE): [[x, z,
+## colour, picture id, name]…].
+func shared_list() -> Array:
+	var out := []
+	for m: Dictionary in list:
+		if m.get("shared", false):
+			out.append([m.cell.x, m.cell.y, m.color, m.icon, m.name])
+	return out
 
 
 func rename(i: int, name: String) -> void:
@@ -189,10 +207,10 @@ static func color_of(m: Dictionary) -> Color:
 	return COLORS[m.color][1]
 
 
-## Each marker as [x, z, colour, picture, name]; a save from before pictures and names has
-## the first three only.
+## Each marker as [x, z, colour, picture, name, shown to the team]; a save from before pictures
+## and names has the first three only, one from before the team's markers the first five.
 func to_dict() -> Dictionary:
-	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name])}
+	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name, m.get("shared", false)])}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -200,7 +218,8 @@ func from_dict(d: Dictionary) -> void:
 	for m in d.get("list", []):
 		if m is Array and m.size() >= 3 and list.size() < MAX:
 			list.append({"cell": Vector2i(int(m[0]), int(m[1])), "color": clampi(int(m[2]), 0, COLORS.size() - 1),
-				"icon": clean_icon(str(m[3])) if m.size() > 3 else "", "name": clean_name(str(m[4])) if m.size() > 4 else ""})
+				"icon": clean_icon(str(m[3])) if m.size() > 3 else "", "name": clean_name(str(m[4])) if m.size() > 4 else "",
+				"shared": m.size() > 5 and m[5] == true})
 	changed.emit()
 
 

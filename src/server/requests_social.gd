@@ -35,6 +35,13 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.TEAM_NEAR_ONLY:
 			if _fit(args, [TYPE_BOOL]):
 				return session.teams.set_near_only(who.id, args[0])
+		Protocol.CALL_HERE:
+			# Anywhere in the world's reach (the map shows far); not while dead (WHILE_DEAD).
+			if _fit(args, [TYPE_VECTOR2I]) and absi(args[0].x) <= 1 << 24 and absi(args[0].y) <= 1 << 24:
+				return session.teams.call_here(who.id, args[0], _now())
+		Protocol.MARKS_SHARE:
+			if _fit(args, [TYPE_ARRAY]) and (args[0] as Array).size() <= session.teams.SHARED_MAX:
+				return session.teams.share(who.id, args[0])
 		Protocol.TEAM_LEAVE:
 			return session.teams.leave(who.id)
 		Protocol.TEAM_KICK:

@@ -244,7 +244,7 @@ func toggle_gestures() -> void:
 		gesture_wheel.close()
 		return
 	gesture_wheel = GestureWheel.new(game)
-	gesture_wheel.chosen.connect(make_gesture)
+	gesture_wheel.chosen.connect(_wheel_gesture)
 	gesture_wheel.closed.connect(func() -> void:
 		gesture_wheel = null
 		_gesture_button.modulate = Color.WHITE)
@@ -253,10 +253,20 @@ func toggle_gestures() -> void:
 
 
 ## The player makes gesture `name` (Gestures.LIST): their figure at once, the others
-## through the server (Protocol.GESTURE).
+## through the server (Protocol.GESTURE). «Указать» chosen in the wheel in a team makes the next
+## tap on the world a call «Сюда» there (Controls.pointing).
 func make_gesture(name: String) -> void:
 	game.player.set_gesture(name)
 	game.net.request(Protocol.GESTURE, [name])
+
+
+## Gesture `name` chosen in the wheel (make_gesture); «Указать» in a team waits for a tap on the
+## world to call the team there.
+func _wheel_gesture(name: String) -> void:
+	make_gesture(name)
+	if name == "point" and game.team.has_team():
+		game.controls.pointing = true
+		toast("[tap_where_to_call_the_team]")
 
 
 ## Opens or closes the bag over the running game.

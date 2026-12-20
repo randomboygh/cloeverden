@@ -17,6 +17,19 @@ const INVITE_TIME := 120.0
 const DECLINE_WAIT := 60.0
 ## Letters a team's name keeps at most.
 const NAME_MAX := 24
+## A call «Сюда» (call_here, queue 2ж item 5): seconds the teammates see it, how far from it
+## (or from the one who called) a teammate is told of it, in world units (64 m: the bell is
+## heard twice as far and its mark kept twice as long, `bell_reach`, `bell_call`), and seconds
+## before the same player may call again (a new call takes the place of their last).
+const CALL_TIME := 30.0
+const CALL_REACH := 128.0
+const CALL_GAP := 2.0
+## The markers a player shares with their team (share): how many at most, the most letters
+## of a name and of a picture's id, how many colours (Markers.COLORS on the client).
+const SHARED_MAX := 64
+const MARK_NAME_MAX := 20
+const MARK_ICON_MAX := 16
+const MARK_COLORS := 6
 
 ## The players whose team changed (they joined, left, were put out, a member came or
 ## went, the lead or the name changed).
@@ -25,6 +38,8 @@ signal changed(ids: Array)
 signal invited(to: int, from: int, from_name: String)
 ## Player `id` now takes invitations only from one near them, or from anyone (near_only).
 signal near_changed(id: int)
+## Player `id` called their team to column `cell` (call_here).
+signal called(id: int, cell: Vector2i)
 
 ## The teams by number: {"name", "lead": player, "members": [players, the first come
 ## first]}.
@@ -45,6 +60,13 @@ var near_only := {}
 ## {player: seconds}; kept in the save, for the tab «Команда»'s «был 2 ч назад» (queue 2ж
 ## item 4).
 var last := {}
+## The markers each player shows their team (share; the map's «Видна команде»): {player:
+## [[x, z, colour, picture id, name]…]}; kept in the save, shown to the team while the
+## player is in one, also while they are away.
+var shared := {}
+## When each player last called (call_here), in seconds of the session: {player: seconds};
+## not saved.
+var _called := {}
 var next_team := 1
 
 
@@ -226,6 +248,71 @@ func away(id: int, now: float) -> int:
 	return maxi(0, int(now - float(last[id]))) if last.has(id) else -1
 
 
+## Player `id` calls their team to column `cell` at `now` (seconds): only in a team, and
+## not again within CALL_GAP; true when done (`called`; the server tells the teammates near,
+## PlayerLink._on_called).
+func call_here(id: int, cell: Vector2i, now: float) -> bool:
+	if team_of(id) == 0 or now - float(_called.get(id, -CALL_GAP)) < CALL_GAP:
+		return false
+	_called[id] = now
+	called.emit(id, cell)
+	return true
+
+
+## Player `id` shows their team markers `list` ([[x, z, colour, picture id, name]…], the
+## whole list each time; [] for none): entries that do not fit are left out, the rest
+## cleaned and cut to SHARED_MAX; true when what is kept changed.
+func share(id: int, list: Array) -> bool:
+	var good := []
+	for m: Variant in list:
+		if good.size() >= SHARED_MAX:
+			break
+		var e := clean_mark(m)
+		if not e.is_empty():
+			good.append(e)
+	if good == shared.get(id, []):
+		return false
+	if good.is_empty():
+		shared.erase(id)
+	else:
+		shared[id] = good
+	return true
+
+
+## Marker `m` as `shared` keeps it, [] when it is not [int x, int z, int colour, String
+## picture, String name] with x and z within the world's reach: the colour clamped, the picture
+## id lower-case letters and "_" of MARK_ICON_MAX at most (else none), the name on one line of
+## MARK_NAME_MAX letters.
+static func clean_mark(m: Variant) -> Array:
+	if not (m is Array and m.size() == 5 and m[0] is int and m[1] is int and m[2] is int \
+			and m[3] is String and m[4] is String):
+		return []
+	if absi(m[0]) > 1 << 24 or absi(m[1]) > 1 << 24:
+		return []
+	var icon: String = m[3]
+	if icon.length() > MARK_ICON_MAX or not icon.is_valid_ascii_identifier() or icon.to_lower() != icon:
+		icon = ""
+	var name := ""
+	for ch in (m[4] as String).left(MARK_NAME_MAX * 2):
+		name += ch if ch.unicode_at(0) >= 32 and ch.unicode_at(0) != 127 else " "
+	return [m[0], m[1], clampi(m[2], 0, MARK_COLORS - 1), icon, name.strip_edges().left(MARK_NAME_MAX)]
+
+
+## The markers the team of player `id` shows them, theirs left out: [[owner, owner's name,
+## x, z, colour, picture id, name]…] by owner ([] in no team).
+func shared_for(id: int) -> Array:
+	var out := []
+	var t := team_of(id)
+	if t == 0:
+		return out
+	for m: int in teams[t].members:
+		if m == id or not shared.has(m):
+			continue
+		for e: Array in shared[m]:
+			out.append([m, str(names.get(m, ""))] + e)
+	return out
+
+
 ## What player `id` is told of their team: {"id": team, "name", "lead", "members":
 ## [[player, name]…]} or {} when in none.
 func view(id: int) -> Dictionary:
@@ -246,7 +333,8 @@ func to_dict() -> Dictionary:
 	for id: int in names:
 		named[str(id)] = names[id]
 	return {"teams": list, "names": named, "next": next_team, "near_only": near_only.keys(),
-		"last": last.keys().map(func(id: int) -> Array: return [id, last[id]])}
+		"last": last.keys().map(func(id: int) -> Array: return [id, last[id]]),
+		"shared": shared.keys().map(func(id: int) -> Array: return [id, shared[id]])}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -257,6 +345,14 @@ func from_dict(d: Dictionary) -> void:
 	declined.clear()
 	near_only.clear()
 	last.clear()
+	shared.clear()
+	_called.clear()
+	for e in d.get("shared", []):
+		if e is Array and e.size() == 2 and e[1] is Array:
+			# JSON gives numbers back as floats.
+			share(int(e[0]), (e[1] as Array).map(func(m: Variant) -> Variant:
+				return [int(m[0]), int(m[1]), int(m[2]), m[3], m[4]] if m is Array and m.size() == 5 \
+					and (m[0] is float or m[0] is int) and (m[1] is float or m[1] is int) and (m[2] is float or m[2] is int) else m))
 	for id in d.get("near_only", []):
 		near_only[int(id)] = true
 	for e in d.get("last", []):

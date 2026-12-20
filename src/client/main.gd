@@ -172,6 +172,7 @@ func _make_game_modules() -> void:
 	save.track("farm", farm)
 	markers = Markers.new()
 	save.track("markers", markers)
+	markers.changed.connect(team.markers_changed)
 	trail = Trail.new()
 	save.track("trail", trail)
 	view.build(self)

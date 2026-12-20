@@ -27,6 +27,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const TeamMarksDraw := preload("res://src/client/ui/team_marks_draw.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
@@ -649,8 +650,53 @@ func call_at(at: Vector3, seconds: float) -> void:
 func _process(_delta: float) -> void:
 	_top.queue_redraw()
 	var now := Time.get_ticks_msec() / 1000.0
+	if team != null and not team.calls.is_empty():
+		# A call «Сюда»'s waves, and its going when its time is over.
+		var left: int = team.calls.size()
+		if team.calls_now().size() != left:
+			painted.emit()
+		if not team.calls.is_empty():
+			return
 	if not calls.any(func(c: Array) -> bool: return now - c[2] < RIPPLE_TIME):
 		set_process(false)
+
+
+## A call «Сюда» came or went, or the team's shown markers changed (Team.calls_changed,
+## marks_changed): drawn again, and each frame while a call is shown (its waves, its end).
+func team_marks_changed() -> void:
+	_top.queue_redraw()
+	painted.emit()
+	if team != null and not team.calls.is_empty():
+		set_process(true)
+
+
+## Draws the calls «Сюда» of the team (Team.calls) over a map drawn as draw_ground does, kept at
+## the edge while beyond it, `px` pixels a pixel of the mark, with their waves for a moment after
+## each came; with `names`, the caller's name under the mark.
+func draw_heres(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0,
+		names := false) -> void:
+	if team == null:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	for c: Array in team.calls:
+		var box := TeamMarksDraw.draw_here(canvas, rect, to_screen(Vector2(c[2]), rect, centre, zoom, turn), px, now - c[4])
+		if names and c[1] != "":
+			_draw_name(canvas, rect, c[1], Vector2(box.get_center().x, box.end.y + 1 + UiStyle.FONT_SIZE), UiStyle.TEAM, [], true)
+
+
+## Draws the markers the teammates show the team (Team.marks) over a map drawn as draw_ground
+## does: on the whole map (`pins`) as pins with a corner of the team's colour, the marker's name
+## with its owner's under it from zoom `names` on; on the minimap as pictures kept at the edge.
+func draw_team_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, turn := 0.0,
+		names := INF, taken: Array = []) -> void:
+	if team == null:
+		return
+	for m: Array in team.marks:
+		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
+		var box := TeamMarksDraw.draw_shared(canvas, rect, p, Markers.COLORS[m[3]][1], m[4], pins)
+		if pins and box.has_area() and zoom >= names:
+			var text: String = m[1] if m[5] == "" else Lang.f("[shared_marker_name]", [m[5], m[1]])
+			_draw_name(canvas, rect, text, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.TEAM, taken)
 
 
 ## The pixels of a ring `r` pixels round its middle (a midpoint circle: one pixel wide, no gaps).
@@ -927,6 +973,9 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 				canvas.draw_rect(Rect2(p.x, p.y - 10, 1, 10), UiStyle.INK)
 				canvas.draw_rect(Rect2(p.x + 1, p.y - 10, 6, 4), color)
 				canvas.draw_rect(Rect2(p.x + 1, p.y - 7, 6, 1), color.darkened(0.3))
+			if m.get("shared", false):
+				# Seen by the team (the map's «Видна команде»).
+				TeamMarksDraw.draw_corner(canvas, box)
 			if m.name != "" and (zoom >= names or i == lit):
 				_draw_name(canvas, rect, m.name, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken, i == lit)
 		elif m.icon != "":
@@ -1096,9 +1145,11 @@ func _draw_top(l: Control) -> void:
 	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
 	draw_treasure(l, inner, Vector2(player_cell), 1.0, 3, t)
+	draw_team_markers(l, inner, Vector2(player_cell), 1.0, false, t)
 	draw_mates(l, inner, Vector2(player_cell), 1.0, false, 1.0, t)
 	draw_homes(l, inner, Vector2(player_cell), 1.0, t)
 	draw_calls(l, inner, Vector2(player_cell), 1.0, 1, t, true)
+	draw_heres(l, inner, Vector2(player_cell), 1.0, 1, t)
 	l.draw_rect(Rect2(CORNER, 0, side - 2 * CORNER, 1), UiStyle.WELL_SHADE)
 	l.draw_rect(Rect2(0, CORNER, 1, side - 2 * CORNER), UiStyle.WELL_SHADE)
 	var mid := (inner.size * 0.5).floor()
