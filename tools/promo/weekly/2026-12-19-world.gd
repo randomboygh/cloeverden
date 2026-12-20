@@ -33,7 +33,7 @@ static var SHOTS := {
 	"world-cliffs": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "cliffs", "looks": LOOKS, "wear": MILD}),
 	"world-rapids": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "rapids", "looks": LOOKS, "wear": MILD}),
 	"world-lake": CLIP.merged({"time": 0.33, "season": 1, "weather": "clear", "place": "lake", "lilies": 0.5, "walk_way": [0, 1], "looks": LOOKS, "wear": MILD}).merged(ROW),
-	"world-canyon": CLIP.merged(WALK).merged({"time": 0.6, "season": 1, "weather": "clear", "search_from": [-2400, -1300], "place": "mesa", "looks": LOOKS, "wear": LIGHT}),
+	"world-canyon": CLIP.merged({"time": 0.6, "season": 1, "weather": "clear", "search_from": [-2400, -1300], "place": "mesa", "walk_way": [-1, 0], "looks": LOOKS, "wear": LIGHT}).merged(WALK),
 	"world-rocky": CLIP.merged(WALK).merged({"time": 0.62, "season": 1, "weather": "clear", "search_from": [-3216, -1328], "place": "rocky_desert", "looks": LOOKS, "wear": LIGHT}),
 	"world-desert": CLIP.merged(WALK).merged({"time": 0.55, "season": 1, "weather": "clear", "search_from": [-3888, -1296], "place": "desert", "grove_of": "plants:cactus", "gust": 1.5, "wind": 0.4, "tumbleweeds": 2, "looks": LOOKS, "wear": LIGHT}),
 	"world-savanna": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "search_from": [-4464, -1776], "place": "savanna", "looks": LOOKS, "wear": LIGHT}),
