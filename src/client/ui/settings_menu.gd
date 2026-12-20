@@ -1068,6 +1068,9 @@ func _interface_rows() -> Array:
 		rows.append(["[controls_hand]", ["[right_handed]", "[left_handed]"],
 			func() -> int: return int(s.values.left_handed),
 			func(i: int) -> void: s.set_value("left_handed", i == 1)])
+		rows.append(["[stick_kind]", ["[stick_fixed]", "[stick_floating]"],
+			func() -> int: return int(s.values.floating_stick),
+			func(i: int) -> void: s.set_value("floating_stick", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

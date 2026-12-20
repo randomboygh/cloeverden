@@ -163,6 +163,12 @@ var _hand_right
 var second_hand := false
 ## The setting «Раскладка» «Для левши»: the stick on the right, the buttons on the left.
 var left_handed := false
+## The setting «Стик» «Плавающий»: a finger in the stick's part of the screen (StickZone)
+## brings the stick under itself.
+var floating_stick := false
+var stick_zone
+## Where the stick stands untouched, in the HUD's pixels (Hud._place).
+var stick_home := Vector2.ZERO
 var hotbar_slots := []
 var _bar_row: HBoxContainer
 ## The hotbar's slots between their arrows (kit's SlotStrip): which are shown.

@@ -2,6 +2,8 @@ extends Control
 ## On-screen joystick for touch screens. `value` is the stick offset, up to 1 in length.
 ## It follows its own finger, so the other thumb can press buttons at the same time
 ## (Godot turns only the first finger into mouse events).
+## Floating (the setting «Стик» «Плавающий», `floating`), it takes no touches of its own:
+## a StickZone round it moves it under the finger and hands it the finger's events.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
@@ -10,19 +12,39 @@ const RADIUS := 56.0
 const NONE := -1
 const MOUSE := -2
 
+## Its finger let go (a floating stick goes back to its place then).
+signal released
+
 var value := Vector2.ZERO
 ## The touch index holding the stick, MOUSE for a real mouse, or NONE.
 var _finger := NONE
 var _touch_ms := -100000
+## Whether a StickZone hands it its fingers (it takes none itself then).
+var floating := false:
+	set(on):
+		floating = on
+		mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(RADIUS * 2.0, RADIUS * 2.0)
 	size = custom_minimum_size
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if floating else Control.MOUSE_FILTER_STOP
+
+
+## Whether a finger or the mouse holds it.
+func held() -> bool:
+	return _finger != NONE
 
 
 func _gui_input(event: InputEvent) -> void:
+	if take(event, event.position if "position" in event else Vector2.ZERO):
+		accept_event()
+
+
+## Takes `event` of the stick's finger, `pos` being where it is in the stick's own pixels;
+## true when the event is the stick's (the caller accepts it).
+func take(event: InputEvent, pos: Vector2) -> bool:
 	var finger := NONE
 	var pressed := false
 	if event is InputEventScreenTouch:
@@ -31,38 +53,39 @@ func _gui_input(event: InputEvent) -> void:
 		pressed = event.pressed
 	elif event is InputEventScreenDrag:
 		if event.index == _finger:
-			_set_from(event.position)
-		accept_event()
-		return
+			_set_from(pos)
+		return true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		# The first finger also arrives as mouse events, and browsers may add clicks of
 		# their own after a tap; its touch events already count.
-		accept_event()
 		if event.device == InputEvent.DEVICE_ID_EMULATION or Time.get_ticks_msec() - _touch_ms < 1000:
-			return
+			return true
 		finger = MOUSE
 		pressed = event.pressed
 	elif event is InputEventMouseMotion:
 		if _finger == MOUSE:
-			_set_from(event.position)
-		accept_event()
-		return
+			_set_from(pos)
+		return true
 	else:
-		return
-	accept_event()
+		return false
 	if pressed and _finger == NONE:
 		_finger = finger
-		_set_from(event.position)
+		_set_from(pos)
 	elif not pressed and finger == _finger:
 		_finger = NONE
 		value = Vector2.ZERO
 		queue_redraw()
+		released.emit()
+	return true
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		var was := _finger != NONE
 		_finger = NONE
 		value = Vector2.ZERO
+		if was:
+			released.emit()
 
 
 func _set_from(p: Vector2) -> void:

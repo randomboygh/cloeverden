@@ -12,7 +12,8 @@ extends RefCounted
 
 ##
 ## Beside it, the biome map: a texel per column the same way holding its biome (Chunk.biome)
-## in r and how much of the snow of the heights lies on it (Chunk.frost) in g,
+## in r, how much of the snow of the heights lies on it (Chunk.frost) in g and how warm
+## molten rock beside makes it in b (HOT_REACH: no snow lies round a crater's lava),
 ## and the factors each biome's tints multiply each material by (biome_tints, a texel
 ## for material m and biome b at m, b), for biome_tint in ground.gdshaderinc.
 
@@ -63,6 +64,9 @@ const VARY_HUE := 0.05
 var image: Image
 var texture: ImageTexture
 var biome_image: Image
+## The columns of each chunk filled whose top shines by itself (lava; Mat.GLOW_SHIFT), as
+## indices in the chunk; chunks without any are left out.
+var hot_cols := {}
 var biome_texture: ImageTexture
 var tints_texture: ImageTexture
 var low_image: Image
@@ -86,8 +90,9 @@ func prepare(_w = null) -> void:
 	low_image = Image.create_empty(LOW_SIZE, LOW_SIZE, false, Image.FORMAT_RGBA8)
 	low_texture = ImageTexture.create_from_image(low_image)
 	PixelTextures.set_global("ground_low", low_texture)
-	biome_image = Image.create_empty(WRAP, WRAP, false, Image.FORMAT_RG8)
-	biome_image.fill(Color(1, 1, 1))
+	biome_image = Image.create_empty(WRAP, WRAP, false, Image.FORMAT_RGB8)
+	biome_image.fill(Color(1, 1, 0))
+	hot_cols.clear()
 	biome_texture = ImageTexture.create_from_image(biome_image)
 	PixelTextures.set_global("biome_map", biome_texture)
 	tints_texture = ImageTexture.create_from_image(tints())
@@ -143,6 +148,7 @@ func fill_chunk(w, key: Vector2i) -> void:
 	var data := PackedByteArray()
 	data.resize(n * n * 4)
 	var c = w.chunks.get(key)
+	var hot := PackedInt32Array()
 	if c != null:
 		var air: PackedInt64Array = c.air
 		var water: PackedInt64Array = c.water
@@ -158,6 +164,8 @@ func fill_chunk(w, key: Vector2i) -> void:
 				data[col * 4] = maxi(data[col * 4], covers.get(Vector2i(key.x * n + col % n, key.y * n + col / n), 0))
 			data[col * 4 + 1] = (CROWN if leaf[col] != 0 else 0) | (top_bits(cells[(top << WorldData.LAYER_SHIFT) | col], sloped[col], top) if top >= 0 else 0)
 			data[col * 4 + 2] = top + 1
+			if top >= 0 and Mat.shader_bits[cells[(top << WorldData.LAYER_SHIFT) | col]] >> Mat.GLOW_SHIFT & 15 != 0:
+				hot.append(col)
 			data[col * 4 + 3] = 255 if top >= 0 and water[col] & (1 << top) else deep_code(c, col, top)
 	image.blit_rect(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, data),
 		Rect2i(0, 0, n, n), Vector2i((key.x * n) & MASK, (key.y * n) & MASK))
@@ -175,14 +183,82 @@ func fill_chunk(w, key: Vector2i) -> void:
 	low_image.blit_rect(Image.create_from_data(m, m, false, Image.FORMAT_RGBA8, lows),
 		Rect2i(0, 0, m, m), Vector2i(((key.x * n) & MASK) / LOW, ((key.y * n) & MASK) / LOW))
 	if c != null:
-		var pairs := PackedByteArray()
-		pairs.resize(2 * n * n)
-		for i in n * n:
-			pairs[2 * i] = c.biome[i]
-			pairs[2 * i + 1] = c.frost[i]
-		biome_image.blit_rect(Image.create_from_data(n, n, false, Image.FORMAT_RG8, pairs),
-			Rect2i(0, 0, n, n), Vector2i((key.x * n) & MASK, (key.y * n) & MASK))
-		biomes_dirty = true
+		# A chunk whose lava changed warms the chunks beside it too.
+		var was: PackedInt32Array = hot_cols.get(key, PackedInt32Array())
+		if hot.is_empty():
+			hot_cols.erase(key)
+		else:
+			hot_cols[key] = hot
+		_fill_biomes(w, key)
+		if hot != was:
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					if (dx != 0 or dz != 0) and w.chunks.has(key + Vector2i(dx, dz)):
+						_fill_biomes(w, key + Vector2i(dx, dz))
+
+
+## How far round molten rock (cells) the snow melts: all of it a cell round, thinning out
+## to none HOT_REACH cells away (b of the biome map; world.gdshader).
+const HOT_REACH := 3
+
+
+## Fills the biome map's columns of chunk `key`: its biomes, its frost and the warmth of the
+## lava in it and in the chunks beside (hot_cols). The warmth is a distance over the chunk
+## with a margin of HOT_REACH, in two chamfer passes: a pool of lava costs no more than one cell.
+func _fill_biomes(w, key: Vector2i) -> void:
+	var c = w.chunks.get(key)
+	if c == null:
+		return
+	var n: int = w.CHUNK
+	var r := HOT_REACH
+	var side := n + 2 * r
+	var far := PackedFloat32Array()
+	var any := false
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var cols: PackedInt32Array = hot_cols.get(key + Vector2i(dx, dz), PackedInt32Array())
+			for col in cols:
+				var gx := col % n + dx * n + r
+				var gz := col / n + dz * n + r
+				if gx < 0 or gz < 0 or gx >= side or gz >= side:
+					continue
+				if not any:
+					any = true
+					far.resize(side * side)
+					far.fill(r + 1.0)
+				far[gz * side + gx] = 0.0
+	if any:
+		for i in side * side:
+			var gx := i % side
+			if gx > 0:
+				far[i] = minf(far[i], far[i - 1] + 1.0)
+			if i >= side:
+				far[i] = minf(far[i], far[i - side] + 1.0)
+				if gx > 0:
+					far[i] = minf(far[i], far[i - side - 1] + 1.41)
+				if gx < side - 1:
+					far[i] = minf(far[i], far[i - side + 1] + 1.41)
+		for i in range(side * side - 1, -1, -1):
+			var gx := i % side
+			if gx < side - 1:
+				far[i] = minf(far[i], far[i + 1] + 1.0)
+			if i < side * (side - 1):
+				far[i] = minf(far[i], far[i + side] + 1.0)
+				if gx < side - 1:
+					far[i] = minf(far[i], far[i + side + 1] + 1.41)
+				if gx > 0:
+					far[i] = minf(far[i], far[i + side - 1] + 1.41)
+	var data := PackedByteArray()
+	data.resize(3 * n * n)
+	for i in n * n:
+		data[3 * i] = c.biome[i]
+		data[3 * i + 1] = c.frost[i]
+		if any:
+			var d := far[(i / n + r) * side + i % n + r]
+			data[3 * i + 2] = int(clampf(1.0 - (d - 1.0) / r, 0.0, 1.0) * 255.0)
+	biome_image.blit_rect(Image.create_from_data(n, n, false, Image.FORMAT_RGB8, data),
+		Rect2i(0, 0, n, n), Vector2i((key.x * n) & MASK, (key.y * n) & MASK))
+	biomes_dirty = true
 
 
 ## The bits of the roof map's g under the crown's (CROWN) for the column whose top is

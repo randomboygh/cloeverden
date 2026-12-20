@@ -16,3 +16,14 @@
   dye_strength: 0.3
   prop: chest
   storage: 16
+# A box «для путников» (backlog 2о item 1): anyone may open it, in any claim (open_to_all), whatever the
+# claim's owner lets the others do with its chests; a plain crate so it is told from one's own chests.
+- id: travel_box
+  title: "[tools.items.travel_box]"
+  weight: 5.0
+  stack: 1
+  icon: travel_box
+  model: travel_box
+  prop: travel_box
+  storage: 16
+  open_to_all: true

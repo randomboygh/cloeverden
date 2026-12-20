@@ -164,6 +164,9 @@ const DEFAULTS := {
 	# The touch controls for the left hand (Hud.set_left_handed): the stick on the right,
 	# the jump and the action buttons on the left.
 	"left_handed": false,
+	# The touch stick floats (Hud.set_floating_stick): a finger in its part of the screen
+	# brings it under itself; off by default, it stands in its place (the user's pick).
+	"floating_stick": false,
 	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,

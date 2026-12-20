@@ -84,6 +84,13 @@ func swing(who, e: Dictionary) -> bool:
 	return true
 
 
+## Whether `who` may open thing `e` that stores: one whose item anyone may open (its
+## `open_to_all`: a box «для путников», backlog 2о item 1) or one where the land gives
+## them its chests (Territory "chests"); false with a word to them.
+func may_open(who, e: Dictionary) -> bool:
+	return Items.get_item(e.item).open_to_all or territory == null or territory.may(who, e.cell, "chests")
+
+
 ## Seconds a bell sounds after a stroke: a touch while it still does is not a new one (ring).
 const BELL_GAP := 2.0
 

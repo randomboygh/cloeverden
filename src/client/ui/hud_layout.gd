@@ -182,13 +182,16 @@ func _place() -> void:
 	if left_handed:
 		# «Для левши»: the stick on the right, the action button in the left corner, the
 		# jump beside it (the right-handed layout mirrored).
-		stick.position = Vector2(w - MARGIN - 4 - stick_size.x, bottom - stick_size.y)
+		stick_home = Vector2(w - MARGIN - 4 - stick_size.x, bottom - stick_size.y)
 		action_button.position = Vector2(MARGIN, bottom - action_button.size.y * k)
 		_jump.position = Vector2(MARGIN + action_w + 6, bottom - _jump.size.y * k)
 	else:
-		stick.position = Vector2(MARGIN + 4, bottom - stick_size.y)
+		stick_home = Vector2(MARGIN + 4, bottom - stick_size.y)
 		action_button.position = Vector2(w - MARGIN - action_w, bottom - action_button.size.y * k)
 		_jump.position = Vector2(action_button.position.x - 6 - jump_w, bottom - _jump.size.y * k)
+	# A floating stick held stays under its finger.
+	if not stick.held():
+		stick.position = stick_home
 	var gap := _controls_gap()
 
 	# A phone held upright shows one hand, the hand in use, unless «Вторая рука» says
@@ -230,7 +233,7 @@ func _place() -> void:
 		if gap.y - gap.x >= bw:
 			x = clampf(x, gap.x, gap.y - bw)
 		else:
-			y = minf(stick.position.y, _jump.position.y) - 8 - bh
+			y = minf(stick_home.y, _jump.position.y) - 8 - bh
 			if mode_bar != null and not portrait:
 				x = maxf(MARGIN, minf(x, _right_column() - 8 - bw))
 	# The clock under the hotbar's right end, overlapping its outline.
@@ -245,12 +248,13 @@ func _place() -> void:
 	_bag_meter.position = Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
 	_bag_meter.visible = mode_bar == null
 
+	_place_stick_zone(y)
 	_place_keys()
 	# The chat in the bottom left corner: over the stick (the buttons «для левши»), over
 	# the hotbar where they share the left of the screen.
 	var chat_bottom := bottom
 	if touch:
-		chat_bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick.position.y) - 6
+		chat_bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
 	if x < MARGIN + ChatBox.WIDTH + 8:
 		chat_bottom = minf(chat_bottom, _bag_meter.position.y - 4)
 	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN)
@@ -289,6 +293,36 @@ func _place_keys() -> void:
 ## setting «Вторая рука» off (Settings `second_hand`).
 func one_hand() -> bool:
 	return touch and portrait and not second_hand
+
+
+## The floating stick's part of the screen (StickZone): the strip under the hotbar `bar_y`
+## (the HUD's pixels; the clock under the bar counted) on the stick's side, up to the
+## middle of the free span between the stick and the buttons. The hotbar, the chat and
+## the buttons lie over it and keep their touches.
+func _place_stick_zone(bar_y: float) -> void:
+	stick.floating = touch and floating_stick
+	stick_zone.visible = stick.floating
+	stick_zone.home = stick_home
+	if not stick.floating:
+		return
+	var gap := _controls_gap()
+	var middle := floorf((gap.x + gap.y) * 0.5)
+	var top := minf(bar_y + _shown_bar().size.y + clock_panel.size.y - 2, stick_home.y)
+	if left_handed:
+		stick_zone.position = Vector2(middle, top)
+		stick_zone.size = Vector2(size.x - middle, size.y - top)
+	else:
+		stick_zone.position = Vector2(0, top)
+		stick_zone.size = Vector2(middle, size.y - top)
+
+
+## Sets the stick floating or back on its place («Интерфейс» → «Стик»).
+func set_floating_stick(on: bool) -> void:
+	if floating_stick == on:
+		return
+	floating_stick = on
+	if size != Vector2.ZERO:
+		_place()
 
 
 ## Puts the stick on the right and the jump and the action buttons on the left, or back
@@ -446,7 +480,7 @@ func bottom_bar_rect() -> Rect2:
 	var bar := _shown_bar()
 	var left := float(MARGIN)
 	var right := size.x - MARGIN
-	if touch and bar.position.y + bar.size.y > minf(stick.position.y, _jump.position.y):
+	if touch and bar.position.y + bar.size.y > minf(stick_home.y, _jump.position.y):
 		var gap := _controls_gap()
 		left = gap.x
 		right = gap.y
@@ -458,8 +492,8 @@ func bottom_bar_rect() -> Rect2:
 func _controls_gap() -> Vector2:
 	var stick_w: float = stick.size.x * stick.scale.x
 	if left_handed:
-		return Vector2(_jump.position.x + _jump.size.x * _jump.scale.x + 8, stick.position.x - 8)
-	return Vector2(stick.position.x + stick_w + 8, _jump.position.x - 8)
+		return Vector2(_jump.position.x + _jump.size.x * _jump.scale.x + 8, stick_home.x - 8)
+	return Vector2(stick_home.x + stick_w + 8, _jump.position.x - 8)
 
 
 ## The bar shown at the bottom: the hotbar, or the build or the farming mode's bar.

@@ -18,6 +18,7 @@ func run() -> void:
 	_test_deep_shore()
 	_test_underwater_bed()
 	_test_shapes()
+	_test_hot_ring()
 
 
 ## Wild stone floor with a two-level wild stone block at x, z 3..6 missing its
@@ -790,3 +791,30 @@ func _ref_fill(w: WorldData, x: int, y: int, z: int, k: int) -> bool:
 			return true
 		y -= 1
 	return false
+
+
+## The snow melts round lava (RoofMap._fill_biomes, the biome map's b): full on and beside
+## a glowing cell, thinning out HOT_REACH cells away, none past it, across a chunk's edge
+## too, whichever of the two chunks was filled first.
+func _test_hot_ring() -> void:
+	var lava := -1
+	for m in Mat.COUNT:
+		if Mat.shader_bits[m] >> Mat.GLOW_SHIFT & 15 != 0:
+			lava = m
+			break
+	if lava < 0:
+		return
+	var w := WorldData.new(6, Vector2i(32, 16))
+	for z in 16:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	w.set_cell(15, 0, 8, lava)
+	var roof := RoofMap.new()
+	roof.prepare()
+	roof.fill_chunk(w, Vector2i(1, 0))
+	roof.fill_chunk(w, Vector2i(0, 0))
+	var b := func(x: int, z: int) -> float: return roof.biome_image.get_pixel(x, z).b
+	_check(b.call(15, 8) > 0.99 and b.call(16, 8) > 0.99, "no snow on lava nor a cell beside it (%f, %f)" % [b.call(15, 8), b.call(16, 8)])
+	_check(b.call(17, 8) > 0.2 and b.call(17, 8) < 0.99, "the warmth thins out two cells off, in the next chunk too (%f)" % b.call(17, 8))
+	_check(b.call(15 + RoofMap.HOT_REACH + 1, 8) == 0.0 and b.call(4, 8) == 0.0, "none farther off")
+	_check(b.call(15, 8 + RoofMap.HOT_REACH + 1) == 0.0, "none farther off north or south")
