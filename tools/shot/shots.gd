@@ -2539,6 +2539,7 @@ const SHOTS := {
 			[{"face": ""}, {"face": "stubble"}, {"face": "beard"}, {"face": "long_beard"}, {"face": "moustache", "hair_colour": 0}, {"face": "beard", "hair_colour": 0}]]},
 	"team-torches": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "team": "torches"},
 	"team-chat": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat"},
+	"chat-phrases": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "chat_phrases": true},
 	"chat-lines": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},

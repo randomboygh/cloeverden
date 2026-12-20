@@ -445,6 +445,14 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		main.hud.server_note(Lang.line("[s_joined_the_server_for]", ["Гена"]))
 		main.hud.server_note(Lang.line("[s_lost_the_connection_the]", ["Вова", 30]))
 		await create_timer(1.0).timeout
+	if shot.get("chat_phrases", false):
+		# The quick phrases over the chat's field, opened as the chat's button does on a
+		# touch screen; two phrases said, each read in the player's language.
+		for l: Array in [[2, "Боря", "[phrase_by_the_fire]"], [-1, "Аня", "[phrase_coming]"]]:
+			main.hud.chat.hear(l[0], l[1], l[2])
+			main.others.speak(l[0], l[2])
+		main.hud.chat.open(false)
+		await create_timer(1.0).timeout
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
