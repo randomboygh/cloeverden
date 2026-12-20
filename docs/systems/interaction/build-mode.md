@@ -64,7 +64,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   with it (it set the light down in front before, 2026-12-20); `choose`,
   the eyedropper and a thing new in the bag show their item's tab, the tab is kept with the player), the shape, the kind of block (`form`:
   block, slope from below, slope from above, steps, then the three as a band, `band`, `form_index`,
-  `FORM_COUNT`; only for a line, a plane and a square, `forms_drawn` — the button is off for a room and for a road, `road`, whose shape button skips the room and whose height is off; a flight rises along the stroke, a stroke of one column away from the player,
+  `FORM_COUNT`; only for a line, a plane and a square, `forms_drawn` — while the shape is a roof the button goes round
+  the roofs instead, shed, gable, hipped, `roof_kind` (kept with the player; `form_of` sends it with `roof_side`: the
+  slopes rise across the rectangle's shorter side, away from the player, Y turns them a quarter too; the height and
+  thickness are off for a roof, which rises a level a cell; backlog 2з item 6) — the button is off for a room and for a road, `road`, whose shape button skips the room and whose height is off; a flight rises along the stroke, a stroke of one column away from the player,
   the key Y turns the next ones a quarter (`turn`, `turns`: not kept, back to 0 on entering), a double tap on
   the ghost of one drawn turns it (`_second_ghost_tap` within `GHOST_TAP_MS`, `PLAN_TURN`, `Plans.turn_form`;
   no «turn» button since 2026-11-26); `form_of` goes into `PLAN`), the height (its own for each figure, `heights`: floor 1, line and square 3,

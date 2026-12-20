@@ -516,6 +516,26 @@ const SHOTS := {
 	# where it does not (its cells red).
 	# A room drawn north of the player with «Дверь в комнате» on (a ghost door in its south
 	# wall), off, and on with the player west of it (the door in its west wall); grass hidden.
+	# The shape «roof» (backlog 2з item 6): a shed, a gable and a hipped roof of tiles built over
+	# plank walls, seen from the south and turned; one roof drawn over walls as a blueprint, the panel showing it.
+	"build-roofs": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "hud": false, "xray": false,
+		"flights": [[0, "square", Vector3i(-13, 0, -6), Vector3i(-7, 0, -2), 3], [1, "roof", Vector3i(-13, 3, -6), Vector3i(-7, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3], [10, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(7, 0, -6), Vector3i(13, 0, -2), 3], [3, "roof", Vector3i(7, 3, -6), Vector3i(13, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roofs-turned": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "hud": false, "xray": false, "turn": 1,
+		"flights": [[0, "square", Vector3i(-13, 0, -6), Vector3i(-7, 0, -2), 3], [1, "roof", Vector3i(-13, 3, -6), Vector3i(-7, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3], [10, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(7, 0, -6), Vector3i(13, 0, -2), 3], [3, "roof", Vector3i(7, 3, -6), Vector3i(13, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roofs-turned-back": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "hud": false, "xray": false, "turn": 7,
+		"flights": [[0, "square", Vector3i(-13, 0, -6), Vector3i(-7, 0, -2), 3], [1, "roof", Vector3i(-13, 3, -6), Vector3i(-7, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3], [10, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(7, 0, -6), Vector3i(13, 0, -2), 3], [3, "roof", Vector3i(7, 3, -6), Vector3i(13, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roof-ghost-phone": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "touch": true, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "ghost": true,
+		"flights": [[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3, "materials:planks", false],
+			[3, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roof-ghost": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "ghost": true,
+		"flights": [[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3, "materials:planks", false],
+			[3, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"]]},
 	"build-room-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,

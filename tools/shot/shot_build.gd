@@ -102,14 +102,25 @@ func _build_and_farm(shot: Dictionary) -> void:
 			var hp = main.host.player
 			hp.hands = ["materials:planks", ""]
 			hp.active = 0
-			var block := Mat.index(Items.get_item("materials:planks").get("place", ""))
 			for fl: Array in shot.flights:
+				# An optional sixth field: the block of that one (a roof of tiles over walls of planks).
+				var item: String = fl[5] if fl.size() > 5 else "materials:planks"
+				hp.hands = [item, ""]
+				var drawn: Array = main.session.plans.cells.keys()
 				main.session.plans.draw(main.session.actions, hp, fl[1], feet + fl[2], feet + fl[3], fl[4], 1, false, fl[0])
-			if not shot.get("ghost", false):
-				for c: Vector3i in main.session.plans.cells.keys():
-					main.session.actions.build_cell(c, block, main.session.plans.forms.get(c, 0))
-				main.session.plans.erase(main.session.actions, hp, main.session.plans.cells.keys())
-			main.build.set_form(shot.flights[-1][0] & 3, shot.flights[-1][0] & 32 != 0)
+				if not shot.get("ghost", false) or fl.size() > 6 and not fl[6]:
+					# A seventh field false: this one built even in a shot of ghosts (the walls under a roof's ghost).
+					var made := Mat.index(Items.get_item(item).get("place", ""))
+					for c: Vector3i in main.session.plans.cells.keys():
+						if not drawn.has(c):
+							main.session.actions.build_cell(c, made, main.session.plans.forms.get(c, 0))
+					var new_cells: Array = main.session.plans.cells.keys().filter(func(c: Vector3i) -> bool: return not drawn.has(c))
+					main.session.plans.erase(main.session.actions, hp, new_cells)
+			hp.hands = ["materials:planks", ""]
+			if shot.flights[-1][1] == "roof":
+				main.build.roof_kind = shot.flights[-1][0] & 3
+			else:
+				main.build.set_form(shot.flights[-1][0] & 3, shot.flights[-1][0] & 32 != 0)
 			main.build.set_kind(shot.flights[-1][1])
 			main.build.set_height(shot.flights[-1][4])
 			for i in 30:

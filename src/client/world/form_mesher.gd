@@ -1,6 +1,6 @@
 extends "res://src/client/world/mesh_faces.gd"
 ## Draws the built blocks that are not whole cubes (WorldData.forms: the build mode's
-## ramps, upturned ramps, stairs and the notches under a band of stairs) for ChunkMesher: each form is laid out rising
+## ramps, upturned ramps, stairs, the notches under a band of stairs and a hipped roof's corners) for ChunkMesher: each form is laid out rising
 ## toward the north and turned to the side it faces. A face on the side of the cell is
 ## left out where a cell that hides what is behind it lies beside, unless that one is a
 ## form too that leaves its side open (`covers_side`); the sloping and inner faces are
@@ -10,6 +10,7 @@ const RAMP := WorldData.FORM_RAMP
 const UPPER := WorldData.FORM_UPPER
 const STAIRS := WorldData.FORM_STAIRS
 const NOTCH := WorldData.FORM_NOTCH
+const HIP := WorldData.FORM_HIP
 ## The faces of each form rising north: [direction (DIRS) of the side of the cell the
 ## face lies on, -1 inside the cell; the normal; the corners]. The normal of a slope is
 ## worked out from its corners.
@@ -39,6 +40,15 @@ const SHAPES := {
 		[1, Vector3.LEFT, [Vector3(0, 0.5, 0), Vector3(0, 1, 0), Vector3(0, 1, 0.5), Vector3(0, 0.5, 0.5)]],
 		[0, Vector3.RIGHT, [Vector3(1, 0, 0), Vector3(1, 0.5, 0), Vector3(1, 0.5, 1), Vector3(1, 0, 1)]],
 		[0, Vector3.RIGHT, [Vector3(1, 0.5, 0), Vector3(1, 1, 0), Vector3(1, 1, 0.5), Vector3(1, 0.5, 0.5)]],
+	],
+	# A hipped roof's corner, rising north and east: two slopes meeting on the diagonal
+	# up to the north-east corner.
+	HIP: [
+		[3, Vector3.DOWN, [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)]],
+		[5, Vector3.FORWARD, [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0)]],
+		[0, Vector3.RIGHT, [Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(1, 0, 1)]],
+		[-1, Vector3.ZERO, [Vector3(0, 0, 0), Vector3(1, 1, 0), Vector3(0, 0, 1)]],
+		[-1, Vector3.ZERO, [Vector3(1, 1, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)]],
 	],
 	NOTCH: [
 		[2, Vector3.UP, [Vector3(0, 1, 0.5), Vector3(1, 1, 0.5), Vector3(1, 1, 1), Vector3(0, 1, 1)]],
@@ -76,6 +86,8 @@ static func covers_side(form: int, d: int) -> bool:
 		return true
 	if kind == NOTCH:
 		return false
+	if kind == HIP:
+		return d == 3
 	var turns := form >> 2 & 3
 	if d == turn_dir(5, turns):
 		return true

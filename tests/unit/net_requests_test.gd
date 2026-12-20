@@ -518,7 +518,7 @@ func _test_requests_blueprint() -> void:
 	host.flush(net)
 	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][1] == "materials:planks" \
 		and e[1][0].size() == 6 and e[1][2].count(ramp) == 3 and e[1][2].count(0) == 3), "and the ghost is told to the client, forms too")
-	_check(net.request(Protocol.PLAN, ["roof", g0, g0, 1, 1, false, 0]).value == null, "a shape of no known kind is refused")
+	_check(net.request(Protocol.PLAN, ["dome", g0, g0, 1, 1, false, 0]).value == null, "a shape of no known kind is refused")
 	_check(net.request(Protocol.PLAN, ["line", g0, g0, 1, 1, true, 0, false, false, 3]).value == null
 		and net.request(Protocol.PLAN, ["line", g0, g0, 1, 1, true, 0, false, false, "all"]).value == null
 		and s.plans.cells.size() == 6, "an eraser touching neither blocks nor things is refused")
