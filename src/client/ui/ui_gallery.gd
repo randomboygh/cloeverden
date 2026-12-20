@@ -224,8 +224,8 @@ func _buttons_page() -> void:
 	row = _flow()
 	row.add_child(TabRow.split([[UiStyle.icon("prev"), "[back]", say.bind("[back]")],
 		["[middle]", "", say.bind("[middle]")], [UiStyle.icon("next"), "[forward]", say.bind("[forward]")]]))
-	var two := TabRow.split([["[take_n2]", "", say.bind("[take_n2]")], ["[place_n2]", "", say.bind("[place_n2]")]])
-	UiStyle.accent(two.get_child(0))
+	var two := TabRow.split([["[place_n2]", "", say.bind("[place_n2]")], ["[take_n2]", "", say.bind("[take_n2]")]])
+	UiStyle.accent(two.get_child(1))
 	row.add_child(two)
 	_caption("[action_pair_two_pictures_in]")
 	row = _flow()
@@ -237,7 +237,7 @@ func _buttons_page() -> void:
 		b.custom_minimum_size = Vector2(BUTTON_H, BUTTON_H)
 		fire.add_child(b)
 	row.add_child(fire)
-	# The bag's wide amber «eat» with the narrow «set down» beside it (InventoryWindow._left).
+	# The bag's wide amber «eat» with the narrow «set down» left of it (InventoryWindow._use_side).
 	var use := HBoxContainer.new()
 	use.add_theme_constant_override("separation", -2)
 	var eat := Kit.accent_button("[eat_one]", say.bind("[eat_one]"))
@@ -249,6 +249,7 @@ func _buttons_page() -> void:
 	down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	down.tooltip_text = "[place_in_front]"
 	use.add_child(down)
+	use.move_child(down, 0)
 	row.add_child(use)
 	_caption("[something_new_behind_it_a]")
 	row = _flow()
