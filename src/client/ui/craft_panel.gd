@@ -384,6 +384,8 @@ func _ready() -> void:
 	_wash.custom_minimum_size = Vector2(TabRow.WIDE - _redye.custom_minimum_size.x + 2, 30)
 	UiStyle.accent(_redye)
 	_redye.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
+	# At the right edge, where «сделать» stands (the main button on the right).
+	_vat_line.size_flags_horizontal = Control.SIZE_SHRINK_END
 	box.add_child(_vat_line)
 
 	var queue := _panel(bottom)
