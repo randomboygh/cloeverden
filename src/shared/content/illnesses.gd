@@ -1,6 +1,7 @@
 extends RefCounted
 ## The illnesses (decision 210), read from `content/*/data/illnesses.yaml` (see Content):
-## what a character catches from food gone stale and from raw water drunk by hand, and how
+## what a character catches from food gone stale, from raw water drunk by hand and from being
+## wet in the cold (a cold), and how
 ## it acts until it passes (Vitals.fall_ill). Shared, so the server rolls them and the
 ## client names them.
 
@@ -80,6 +81,31 @@ static func from_water(marsh: bool, roll: Callable, guard := 0.0) -> String:
 	return ""
 
 
+## The illness caught by being wet in the cold (its `damp_wet` above 0, the first loaded), {}
+## for none (Character._chill_through).
+static func of_damp() -> Dictionary:
+	for r: Dictionary in ALL:
+		if float(r.get("damp_wet", 0.0)) > 0.0:
+			return r
+	return {}
+
+
+## Whether a body `wet` (0..1) in air that feels `feel` degrees is taking a chill towards
+## illness `r` (its `damp_wet` and `damp_below`).
+static func chilling(r: Dictionary, wet: float, feel: float) -> bool:
+	var least := float(r.get("damp_wet", 0.0))
+	return least > 0.0 and wet >= least and feel < float(r.get("damp_below", 12.0))
+
+
+## Seconds to the next sneeze of illness `r` rolled with `roll` (0..1), 0 for one that
+## does not sneeze.
+static func sneeze_gap(r: Dictionary, roll: float) -> float:
+	var gap: Array = r.get("sneeze", [0.0, 0.0])
+	if gap.size() != 2 or float(gap[1]) <= 0.0:
+		return 0.0
+	return lerpf(float(gap[0]), float(gap[1]), clampf(roll, 0.0, 1.0))
+
+
 ## What is wrong with the loaded illnesses for the engine: a chance from stale food that
 ## falls as the food rots.
 static func check() -> PackedStringArray:
@@ -88,4 +114,7 @@ static func check() -> PackedStringArray:
 		var c: Array = r.get("stale_chance", [0.0, 0.0])
 		if float(c[0]) > float(c[1]):
 			out.append("illnesses: `%s` stale_chance %s falls as food rots" % [r.id, str(c)])
+		var g: Array = r.get("sneeze", [0.0, 0.0])
+		if float(g[0]) > float(g[1]):
+			out.append("illnesses: `%s` sneeze %s goes from the longer gap" % [r.id, str(g)])
 	return out
