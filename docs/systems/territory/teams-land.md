@@ -13,12 +13,15 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   `team_of(id)`, `view(id)` — what a player sees. The signals `changed(ids)` (whose team changed) and
   `invited(to, from, name)`. Stored in the server's `world.json` (`to_dict` / `from_dict`, `ServerStore`,
   `server_main.gd`); the session holds `Session.teams`.
-- The protocol (`src/shared/net/protocol.gd`): the requests `team_invite` [number] (a player within
-  `Requests.TEAM_REACH` 30 units, as far as the chat is heard), `team_accept` [number], `team_decline`
-  [number, 0 — all], `team_leave` [], `team_kick` [number], `team_name` [name], `team_chat` [string]; the
-  events `team` [`view`] and `invites` [[[number, name]…], [[to whom, seconds left]…]] (received and sent by
-  oneself, `Teams.sent_of`; `PlayerLink` sends at login and when it changes, the sent ones — to the caller
-  too), in the `people` record the last field is «in my team», in `heard` the fourth is «said to the team».
+- The protocol (`src/shared/net/protocol.gd`): the requests `team_invite` [number] (any player alive in the
+  world, however far, since queue 2ж item 3; one who takes invitations only from those near — `Teams.near_only`,
+  the request `team_near_only` [on] — only within `Requests.TEAM_REACH` 30 units; after a refusal the same one
+  may not ask again for `Teams.DECLINE_WAIT` 60 s; both requests are in `Requests.SPARING`), `team_accept`
+  [number], `team_decline` [number, 0 — all], `team_leave` [], `team_kick` [number], `team_name` [name],
+  `team_chat` [string]; the events `team` [`view`], `invites` [[[number, name]…], [[to whom, seconds left]…],
+  near only] (received and sent by oneself, `Teams.sent_of`; `PlayerLink` sends at login and when it changes,
+  the sent ones — to the caller too) and `roster` [[[number, name, in a team, may be invited from here]…]] —
+  every other player in the world (`PlayerLink.roster_now`, checked with `mates`, sent when it changes), in the `people` record the last field is «in my team», in `heard` the fourth is «said to the team».
   The server gives a line to the team to all its members in the world, wherever they are
   (`Server._on_team_chat`).
 - The client: `src/client/game/team.gd` (`game.team`: the team and invitations from the server, requests), a
@@ -26,7 +29,10 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   `src/client/ui/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»); an arrived
   invitation opens it at the top of the screen with «Accept» / «Decline». On a server — the fourth tab «Team»
   of the inventory window: `src/client/ui/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the
-  roster, the senior, invitations, «You invited: …, waiting for an answer», «Leave the team»), in single
+  invitations, the strip «Your team» with the roster, the senior and «Leave the team», the strip «Players on
+  the server» with everyone else in the world and «Invite» / «waiting for an answer» / «in a team» / «only near»,
+  those invited who left still waiting; whom one takes invitations from is the setting «Invitations» of the tab
+  «Game», `invites_near_only`, which `Team.sync_near_only` tells the server on joining and when it changes), in single
   player it is absent. The names of one's own above their heads and their lines in the chat — in the colour
   `UiStyle.TEAM`; in the chat the button «Nearby» / «Team».
 - Teammates on the map: the event `mates` [[[number, name, column]…]] — all live members of the player's team

@@ -19,7 +19,8 @@ extends RefCounted
 ## 5: the server's clock (TIME) and a melody's start by it in MUSIC, so every client hears
 ## it at the same moment.
 ## 6: whether another player looks at the game (PRESENCE, the PERSON entry's presence).
-const VERSION := 6
+## 7: every player in the world (ROSTER), and TEAM_INVITE reaches them however far.
+const VERSION := 7
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -303,10 +304,12 @@ const PREPARE := "prepare"
 ## players within the chat's reach, HEARD; a line that begins with "/" is a command,
 ## done for the server's hosts only, its answer coming back as HEARD from the server).
 const CHAT := "chat"
-## Teams (Teams, decision 50): invites the player numbered [id] (one in the world near
-## enough to hear the chat); accepts the invitation of [id]; turns down that of [id] (0:
+## Teams (Teams, decision 50): invites the player numbered [id] (one alive in the world,
+## however far: the list of the tab «Команда», ROSTER); accepts the invitation of [id]; turns down that of [id] (0:
 ## all); leaves the team []; the lead puts out member [id]; the lead names the team
-## [name]; says a line to the team wherever its members are [text]. Each true when done.
+## [name]; says a line to the team wherever its members are [text]; takes invitations only
+## from one near (within Requests.TEAM_REACH) [on] or from anyone in the world (on false;
+## Teams.near_only, told back in INVITES). Each true when done.
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
@@ -314,6 +317,7 @@ const TEAM_LEAVE := "team_leave"
 const TEAM_KICK := "team_kick"
 const TEAM_NAME := "team_name"
 const TEAM_CHAT := "team_chat"
+const TEAM_NEAR_ONLY := "team_near_only"
 ## Territory (Territory, decision 15): paints a square of land for a claim of the
 ## player's or their team's [square (Vector2i), on] or clears it (on false); true when done.
 const LAND_PAINT := "land_paint"
@@ -510,8 +514,14 @@ const TEAM := "team"
 ## all of them alive in the world however far, sorted by id ([] in no team); on joining
 ## and when one moves to another column (twice a second at most over a socket).
 const MATES := "mates"
+## Every other player in the world, for the tab «Команда» to invite from (Teams; queue 2ж
+## item 3): [[[id, name, in a team (bool), may be invited from here (bool: false when they
+## take invitations only from one near, Teams.near_only, and are farther)]…]], sorted by id; on joining and when one comes,
+## goes, is renamed, joins or leaves a team or comes into or out of reach (checked as often as MATES).
+const ROSTER := "roster"
 ## The invitations to a team waiting for the player, and those the player sent that wait
-## for an answer: [[[id, name]…], [[id, seconds left]…]]; when they change.
+## for an answer, and whether the player takes them only from one near (TEAM_NEAR_ONLY):
+## [[[id, name]…], [[id, seconds left]…], near only]; when they change.
 const INVITES := "invites"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and

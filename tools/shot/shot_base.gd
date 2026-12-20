@@ -121,7 +121,7 @@ func _fake_servers() -> void:
 ## tanned, the craft tab at the rack.
 ## A team for the shots of teams: the player (number 1) leads «Лесные» with Боря,
 ## who stands by them with Вова, not in it; `what` is "invite" (Гена's invitation),
-## "person" (Вова's card, tapped), "chat" (Боря says a line, the player answers), "map" (Гена in the team
+## "person" (Вова's card, tapped), "panel" (the list of everyone in the world on the tab «Команда»), "chat" (Боря says a line, the player answers), "map" (Гена in the team
 ## too, far away, both on the map), "torches" (both hold a torch), "torches_near" (both with a torch among the things
 ## of the shadows' scene, Shots.others_torches: Боря east of the player, Вова by the birch), "looks" (six others in looks
 ## of their own, the player in one too), "band" (Боря on a drum, Вова on gusli, beside the player, the notes over
@@ -216,7 +216,12 @@ func _fake_team(main: Node, what: String) -> void:
 		var hands := ["tools:torch", ""] if what == "torches" else ["", ""]
 		people.append([p[0], p[1], pos, Vector2i(0, 1), hands, 0, false, false, true, "", 0.0, 0, Vector3.INF, {}, p[3]])
 	main.others.take_people(people)
-	main.team.take_invites([[4, "Гена"]] if what == "invite" else [])
+	main.team.take_invites([[4, "Гена"]] if what == "invite" else [], [[5, 90.0]] if what == "panel" else [])
+	if what == "panel":
+		# Everyone in the world, however far: Вова free to invite, Гена already asked, Даша and
+		# Ева in teams of their own, Жора takes invitations only from those near, Зоя free (Team.roster).
+		main.team.take_roster([[2, "Боря", true, true], [3, "Вова", false, true], [5, "Гена", false, true],
+			[6, "Даша", true, true], [7, "Ева", true, true], [8, "Жора", false, false], [9, "Зоя", false, true]])
 	if what == "chat":
 		main.others.speak(2, "Привет! Пойдём к реке рубить деревья?")
 		main.others.speak(1, "Пойдём!")

@@ -1005,6 +1005,14 @@ func _game_rows() -> Array:
 		["[resow_when_reaping]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.resow),
 			func(i: int) -> void: s.set_value("resow", i == 1)],
+		# Invitations to a team from anyone in the world or only from one near (Team.sync_near_only:
+		# told to the server played on now and to every server on joining).
+		_section("team", "[team_n3]"),
+		["[invitations]", ["[from_everyone]", "[only_from_those_near]"],
+			func() -> int: return int(s.values.invites_near_only),
+			func(i: int) -> void:
+				s.set_value("invites_near_only", i == 1)
+				game.team.sync_near_only()],
 		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
 		_section("shield", "[survival]"),
 		["[eat_and_drink_by_itself]", ["[off]", "[on]"],

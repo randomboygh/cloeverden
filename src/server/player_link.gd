@@ -3,7 +3,7 @@ extends RefCounted
 ## and workshop in the session, their requests (Requests), and the events that go back
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
-## team, MATES, where its members are; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
+## team, MATES, where its members are; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
 ## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
@@ -76,6 +76,8 @@ var _persons := {}
 var mates_every := 0.0
 var _mates_sent := -1.0
 var _mates: Variant = null
+## The list of every player last sent (ROSTER, checked with MATES), null to send it again.
+var _roster: Variant = null
 ## The client gets its copy of the world from here (a socket); false over the loop.
 var send_world := false
 ## The chunks the client holds (sent and not forgotten), and those to send again.
@@ -232,6 +234,7 @@ func _init(s) -> void:
 	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
 	session.teams.invited.connect(_on_invited)
+	session.teams.near_changed.connect(_on_near_changed)
 	session.territory.claims_changed.connect(_on_claims)
 	session.territory.squares_changed.connect(_on_squares)
 
@@ -270,6 +273,7 @@ func leave() -> void:
 	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
 	session.teams.invited.disconnect(_on_invited)
+	session.teams.near_changed.disconnect(_on_near_changed)
 	session.territory.claims_changed.disconnect(_on_claims)
 	session.territory.squares_changed.disconnect(_on_squares)
 	session.plans.changed.disconnect(_on_plan)
@@ -317,6 +321,7 @@ func rejoin() -> void:
 	_persons.clear()
 	_mates_sent = -1.0
 	_mates = null
+	_roster = null
 	_sent.clear()
 	_again.clear()
 	_cells.clear()
@@ -442,7 +447,8 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _invites:
 		_invites = false
 		var now := Time.get_ticks_msec() / 1000.0
-		out.append(_event(Protocol.INVITES, [session.teams.invites_of(who.id, now), session.teams.sent_of(who.id, now)]))
+		out.append(_event(Protocol.INVITES, [session.teams.invites_of(who.id, now), session.teams.sent_of(who.id, now),
+			session.teams.near_only.has(who.id)]))
 	if _claims:
 		_claims = false
 		out.append(_event(Protocol.CLAIMS, [session.territory.claims_view()]))
@@ -553,6 +559,10 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if mates != _mates:
 			_mates = mates
 			out.append(_event(Protocol.MATES, [mates]))
+		var roster := roster_now()
+		if roster != _roster:
+			_roster = roster
+			out.append(_event(Protocol.ROSTER, [roster]))
 	if requests.ai_debug and (_minds_sent < 0.0 or now - _minds_sent >= MINDS_EVERY):
 		_minds_sent = now
 		out.append(_event(Protocol.MINDS, session.wildlife.minds_near(who.position, MINDS_REACH)))
@@ -777,6 +787,20 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		out.append(_event(Protocol.PEOPLE, changed))
 
 
+## Every other player in the world, by id: [[id, name, in a team, may be invited from here
+## (not one taking invitations only from those near, farther)], …], for the tab
+## «Команда» to invite from (Protocol.ROSTER).
+func roster_now() -> Array:
+	var out := []
+	for p in session.players:
+		if p == who or p.get("player_name") == null:
+			continue
+		var far: bool = session.teams.near_only.has(p.id) and p.position.distance_to(who.position) > Requests.TEAM_REACH
+		out.append([p.id, p.player_name, session.teams.team_of(p.id) != 0, not far])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return out
+
+
 ## The player's teammates alive in the world, wherever they are, by id: [[id, name,
 ## column], …] ([] in no team), for the map (Protocol.MATES).
 func mates_now() -> Array:
@@ -820,6 +844,12 @@ func _on_squares(list: Array) -> void:
 ## Player `to` was invited to a team (or by this one).
 func _on_invited(to: int, from: int, _name: String) -> void:
 	if to == who.id or from == who.id:
+		_invites = true
+
+
+## Player `id` now takes invitations only from one near, or from anyone: told back to them.
+func _on_near_changed(id: int) -> void:
+	if id == who.id:
 		_invites = true
 
 

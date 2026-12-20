@@ -48,21 +48,25 @@ func _test_teams() -> void:
 		and not t.accept(4, "Гена", 1, Teams.INVITE_TIME + 1.0), "an invitation left waiting too long is gone")
 	_check(not t.kick(2, 3) and t.kick(1, 3) and t.team_of(3) == 0, "only the lead puts a member out")
 	_check(not t.rename(2, "Forest") and t.rename(1, "  Лесные  ") and t.view(2).name == "Лесные", "only the lead names the team")
+	t.set_near_only(2, true)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(t.to_dict()))
 	var back := Teams.new()
 	back.from_dict(saved)
-	_check(back.view(1) == t.view(1) and back.together(1, 2) and back.next_team == t.next_team,
+	_check(back.view(1) == t.view(1) and back.together(1, 2) and back.next_team == t.next_team and back.near_only.has(2),
 		"the save keeps the teams through JSON")
 	_check(t.leave(1) and t.team_of(2) == 0 and t.team_of(1) == 0 and t.teams.is_empty(),
 		"a team left with one member is gone")
 	_check(t.invite(5, "Дима", 6, 10.0) and t.accept(6, "Ева", 5, 10.0) and t.invite(5, "Дима", 7, 10.0)
 		and t.accept(7, "Жора", 5, 10.0) and t.leave(5) and t.view(6).lead == 6 and t.view(7).members.size() == 2,
 		"when the lead leaves, the member longest there leads")
-	_check(t.invite(6, "Ева", 8, 11.0) and t.decline(8, 6) and not t.accept(8, "Зоя", 6, 11.0), "an invitation turned down is gone")
+	_check(t.invite(6, "Ева", 8, 11.0) and t.decline(8, 6, 11.0) and not t.accept(8, "Зоя", 6, 11.0), "an invitation turned down is gone")
+	_check(not t.invite(6, "Ева", 8, 11.0 + Teams.DECLINE_WAIT - 1.0) and t.invite(6, "Ева", 8, 11.0 + Teams.DECLINE_WAIT),
+		"who turned it down is asked again only DECLINE_WAIT seconds later")
 
 
-## Two players on one server: one invites the other near them, who accepts; both are
-## told their team (the one asking first sees the invitation wait), each sees the other marked in PEOPLE; one far is not invited; a
+## Three players on one server: each is told everyone in the world (ROSTER); one invites the one far away, who
+## turns it down and is not asked again at once, and the other near them, who accepts; both are
+## told their team (the one asking first sees the invitation wait), each sees the other marked in PEOPLE; a
 ## line to the team is said only by one in a team.
 func _test_team_requests() -> void:
 	var w := WorldData.new(8, Vector2i(32, 32))
@@ -80,21 +84,34 @@ func _test_team_requests() -> void:
 	var a: PlayerLink = links[0]
 	var b: PlayerLink = links[1]
 	var c: PlayerLink = links[2]
+	var first: Array = []
 	for l in links:
-		l.flush()
+		first.append(_decoded(l.flush()))
+	_check(first[0].has([Protocol.ROSTER, [[[2, "Боря", false, true], [3, "Вова", false, true]]]]),
+		"each is told everyone else in the world, however far: %s" % [first[0]])
 	var said: Array = []
 	a.requests.team_chatted.connect(func(text: String) -> void: said.append(text))
 	_check(_ask(a, 1, Protocol.TEAM_CHAT, ["привет"]) == null and said.is_empty(), "one in no team says nothing to a team")
-	_check(_ask(a, 2, Protocol.TEAM_INVITE, [3]) == false, "a player far away is not invited")
-	_check(_ask(a, 3, Protocol.TEAM_INVITE, [2]) == true, "a player near is invited")
+	_check(_ask(c, 1, Protocol.TEAM_NEAR_ONLY, [true]) == true and s.teams.near_only.has(3), "one takes invitations only from those near")
+	var to_c: Array = _decoded(c.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.INVITES)
+	_check(not to_c.is_empty() and to_c.back()[1][2] == true, "and is told so: %s" % [to_c])
+	_check(_decoded(a.flush()).has([Protocol.ROSTER, [[[2, "Боря", false, true], [3, "Вова", false, false]]]]),
+		"the others' list says one far may not be invited")
+	_check(_ask(a, 2, Protocol.TEAM_INVITE, [3]) == false and s.teams.invites_of(3, 0.0).is_empty(), "and one far does not invite them")
+	_check(_ask(c, 2, Protocol.TEAM_NEAR_ONLY, [false]) == true and _ask(a, 3, Protocol.TEAM_INVITE, [3]) == true,
+		"taking them from anyone again, a player far away is invited (the tab's list)")
+	_check(_ask(c, 3, Protocol.TEAM_DECLINE, [1]) == true and _ask(a, 4, Protocol.TEAM_INVITE, [3]) == false,
+		"who turned it down is not asked again at once")
+	_check(_ask(a, 5, Protocol.TEAM_INVITE, [2]) == true, "a player near is invited")
 	var out := _decoded(b.flush())
-	_check(out.has([Protocol.INVITES, [[[1, "Аня"]], []]]), "the invited is told who asks: %s" % [out])
+	_check(out.has([Protocol.INVITES, [[[1, "Аня"]], [], false]]), "the invited is told who asks: %s" % [out])
 	var sent: Array = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.INVITES)
 	_check(not sent.is_empty() and sent.back()[1][1].size() == 1 and sent.back()[1][1][0][0] == 2,
 		"the one who asks is told the invitation waits: %s" % [sent])
 	_check(_ask(b, 1, Protocol.TEAM_ACCEPT, [1]) == true and s.teams.together(1, 2), "and accepts")
 	var to_a := _decoded(a.flush())
 	var team: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM)
+	_check(to_a.has([Protocol.ROSTER, [[[2, "Боря", true, true], [3, "Вова", false, true]]]]), "the list says who is in a team now: %s" % [to_a])
 	_check(team.size() == 1 and team[0][1][0].members == [[1, "Аня"], [2, "Боря"]], "the lead is told the team")
 	var people: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	_check(not people.is_empty() and people.back()[1].any(func(p: Array) -> bool: return p[0] == 2 and p[3] == true),
@@ -107,8 +124,8 @@ func _test_team_requests() -> void:
 	_check(mates.size() == 1 and mates[0][1][0][0][2] == Vector2i(floori(900.0 / WorldData.CELL), floori(-700.0 / WorldData.CELL)),
 		"however far they go: %s" % [mates])
 	_check(_decoded(a.flush()).all(func(e: Array) -> bool: return e[0] != Protocol.MATES), "and only when they move")
-	_check(_ask(a, 4, Protocol.TEAM_CHAT, ["привет"]) == true and said == ["привет"], "a member says a line to the team")
-	_check(_ask(b, 2, Protocol.TEAM_KICK, [1]) == false and _ask(a, 5, Protocol.TEAM_KICK, [2]) == true
+	_check(_ask(a, 6, Protocol.TEAM_CHAT, ["привет"]) == true and said == ["привет"], "a member says a line to the team")
+	_check(_ask(b, 2, Protocol.TEAM_KICK, [1]) == false and _ask(a, 7, Protocol.TEAM_KICK, [2]) == true
 		and s.teams.team_of(2) == 0, "the lead puts the other out")
 	mates = _decoded(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
 	_check(mates.size() == 1 and mates[0][1] == [[]], "and sees no one of theirs on the map: %s" % [mates])

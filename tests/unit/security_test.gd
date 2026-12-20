@@ -930,6 +930,9 @@ func _test_requests_music() -> void:
 		"nobody joins themself or nobody")
 	_check(req._rule(Protocol.PLAY_STOP, []) == true and not music.playing.has(a.id)
 		and req._rule(Protocol.PLAY_STOP, []) == false, "it stops, once")
+	_check(req.SPARING.has(Protocol.TEAM_INVITE) and req.SPARING.has(Protocol.TEAM_NEAR_ONLY),
+		"invitations, which reach anyone in the world, are spared, and so is the switch of whom from")
+	_check(req._rule(Protocol.TEAM_NEAR_ONLY, ["yes"]) == null, "the switch takes only a bool")
 	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
 	var told: Variant = req._rule(Protocol.TIME, [])

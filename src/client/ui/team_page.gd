@@ -3,9 +3,10 @@ extends ScrollContainer
 ## territory-pvp.md), shown only on a server, where teams are (ServerLink.welcome; the user's
 ## ask 2026-11-02 moved it there from the pause menu): the team's members (the lead
 ## marked «старший», the player «вы»; the lead's tap on a member puts them out), the
-## invitations waiting with «Принять» and «Отказаться», those the player sent still
-## waiting for an answer, «Выйти из команды», how to
-## call someone in, the server's rule of fighting players and the newcomer's protection
+## invitations waiting with «Принять» and «Отказаться», «Выйти из команды», every other
+## player in the world (Team.roster, queue 2ж item 3) with «Пригласить» however far, «ждём
+## ответа», «в команде» or «только от тех, кто рядом» (one who takes invitations only from
+## those near, the setting «Приглашения»), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
 ## with «Снять защиту». No title: the tab names it. It follows game.team as it changes,
 ## scrolls when the screen is lower than it (InventoryWindow sets its height), its rows
 ## inset as the settings' (UiStyle.inset). `game` is the Main node.
@@ -63,8 +64,11 @@ func refresh() -> void:
 		_box.add_child(row)
 		_button(row, "[accept]", team.accept.bind(e[0]), "", WIDTH / 2 - 2).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_button(row, "[decline]", team.decline.bind(e[0]), "", WIDTH / 2 - 2).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mine := {}
 	if team.has_team():
+		_box.add_child(Kit.section("team", "", "[your_team]"))
 		for m: Array in team.view.members:
+			mine[m[0]] = true
 			var tags := []
 			if m[0] == me:
 				tags.append("[you]")
@@ -80,21 +84,47 @@ func refresh() -> void:
 		_button(_box, "[leave_the_team]", team.leave)
 	elif team.invites.is_empty():
 		_box.add_child(UiStyle.label("[you_are_not_in_a]", UiStyle.MUTED))
+	# Everyone else in the world, however far: a tap invites (queue 2ж item 3).
+	_box.add_child(Kit.section("person", "", "[players_on_the_server]"))
+	var waiting := {}
 	for e: Array in team.sent_waiting():
+		waiting[e[0]] = true
+	var listed := {}
+	for p: Array in team.roster:
+		if mine.has(p[0]):
+			continue
+		listed[p[0]] = true
+		if waiting.has(p[0]):
+			_button(_box, str(p[1]), Callable(), Lang.t("[waiting_for_an_answer]"))
+		elif p[2]:
+			_button(_box, str(p[1]), Callable(), Lang.t("[in_a_team]"))
+		elif not p[3]:
+			_button(_box, str(p[1]), Callable(), Lang.t("[only_from_those_near]"))
+		else:
+			_button(_box, str(p[1]), _invite.bind(p[0], str(p[1])), Lang.t("[invite]"))
+	if listed.is_empty():
+		_box.add_child(UiStyle.label("[nobody_else_in_the_world]", UiStyle.MUTED))
+	# One invited who has left the world since still waits for an answer.
+	for e: Array in team.sent_waiting():
+		if listed.has(e[0]):
+			continue
 		var who: String = game.others.name_of(e[0]) if game.others != null else ""
 		if who == "":
 			who = Lang.f("[player_n3]", [e[0]])
 		_box.add_child(UiStyle.label(Lang.f("[you_invited_waiting_for_an]", [who]), UiStyle.MUTED))
-	var hint := UiStyle.label("[to_invite_someone_to_your]", UiStyle.MUTED)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(hint)
 	_box.add_child(UiStyle.label(Lang.line("[pvp_mode]", [PVP_TITLES.get(team.pvp, team.pvp)]), UiStyle.MUTED))
 	if team.protected > 0 and team.pvp != "off":
 		_box.add_child(UiStyle.label(Lang.f("[newcomer_protection_min_more]", [team.protected]), UiStyle.MUTED))
 		_button(_box, "[drop_the_protection]", team.give_up_protection)
 	if on_layout.is_valid():
 		on_layout.call_deferred()
+
+
+## Invites player `id` named `name` (the list's row), saying so.
+func _invite(id: int, name: String) -> void:
+	game.team.invite(id)
+	if game.hud != null:
+		game.hud.toast(Lang.line("[invitation_sent]", [name]))
 
 
 ## A button of the page, `tag` at its right edge; one with no action is disabled.

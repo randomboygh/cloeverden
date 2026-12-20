@@ -161,6 +161,9 @@ const DEFAULTS := {
 	# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds._auto);
 	# off by default (the user's pick, 2026-12-19).
 	"auto_eat": false,
+	# Invitations to a team only from one near (Team.near_only, told to every server on
+	# joining; queue 2ж item 3): off by default, anyone in the world may invite.
+	"invites_near_only": false,
 	# The touch controls for the left hand (Hud.set_left_handed): the stick on the right,
 	# the jump and the action buttons on the left.
 	"left_handed": false,
