@@ -2277,6 +2277,9 @@ const SHOTS := {
 	# with an axe being made and more queued.
 	"craft": {"time": 0.42, "season": 1, "touch": true, "craft": true},
 	"craft-pc": {"time": 0.42, "season": 1, "craft": true},
+	# More jobs than the queue's cells: rows «×N» (the user's pick, 2026-12-20).
+	"craft-queue-rows": {"time": 0.42, "season": 1, "touch": true, "craft": true,
+		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
 	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
 	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
 	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},

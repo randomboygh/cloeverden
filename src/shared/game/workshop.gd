@@ -316,7 +316,7 @@ func parts_plan(r: Dictionary, times := 1, from = null) -> Array:
 	if not _ready_but_materials(r, near, from):
 		return []
 	return CraftPlan.plan(r, times, from, recipes(), func(k: Dictionary) -> bool: return _ready_but_materials(k, near, from),
-		CraftQueue.MAX_JOBS - queue.jobs.size())
+		queue.room())
 
 
 ## How many of item `id` the jobs of the queue make (their recipes' counts).
@@ -384,6 +384,16 @@ func cancel(i: int) -> void:
 		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s))
 	if queue.jobs.is_empty():
 		paused = false
+
+
+## Cancels the row of the queue job `i` is in (CraftQueue.groups: the jobs of one recipe
+## side by side, one cell «×N»), the last first.
+func cancel_row(i: int) -> void:
+	for g: Array in queue.groups():
+		if i >= g[0] and i < g[0] + g[1]:
+			for k in range(g[0] + g[1] - 1, g[0] - 1, -1):
+				cancel(k)
+			return
 
 
 ## Cancels every job of the queue, the last first.

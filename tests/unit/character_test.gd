@@ -520,6 +520,23 @@ func _test_lacking() -> void:
 		"the cords (most short) by themselves, the scythe with its parts: %s" % [jobs])
 	_check(shop.lacking_jobs({"materials:planks": 4}).is_empty(), "no workbench near: no planks")
 	_check(shop.start(cord, 2) == 2 and shop.queued_count(cord.makes) == 2 * int(cord.count), "the queue's cords counted")
+	shop.cancel_all()
+	# The queue in rows «×N» (the user's pick, 2026-12-20): many jobs of one recipe are one row.
+	w.inventory.add("resources:fiber", 600)
+	var n: int = shop.start(cord, 1000)
+	_check(n == CraftQueue.MAX_RUNS and shop.queue.groups() == [[0, CraftQueue.MAX_RUNS]], "a recipe queued past 20 jobs is one row: %d" % n)
+	shop.cancel_row(5)
+	_check(shop.queue.jobs.is_empty(), "the row cancelled whole")
+	shop.queue.jobs.clear()
+	for i in CraftQueue.MAX_JOBS:
+		shop.queue.jobs.append({"recipe": cord.id if i % 2 == 0 else scythe.id, "left": 1.0, "n": i})
+	_check(not shop.queue.has_room(cord) and shop.queue.has_room(scythe), "20 rows: only the last row's recipe goes on")
+	shop.queue.jobs.clear()
+	w.inventory.add("resources:branch", 6)
+	var chain := CraftPlan.plan(scythe, 3, w.inventory, shop.recipes(), func(_k: Dictionary) -> bool: return true, 50)
+	var ids := chain.map(func(k: Dictionary) -> String: return k.id)
+	_check(ids == [cord.id, cord.id, cord.id, cord.id, cord.id, cord.id, scythe.id, scythe.id, scythe.id],
+		"the parts of three scythes side by side, then the scythes: %s" % [ids])
 
 
 func _test_torch() -> void:
