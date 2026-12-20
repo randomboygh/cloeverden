@@ -152,6 +152,8 @@ var wisps: CPUParticles3D
 ## How thick a frost's steam is now (0..1), and seconds to the next look at the icy water's spots.
 var frost_steam := 0.0
 var _ice_look := 0.0
+## A frost's steam pinned >= 0 (the benchmark's case `steam`, shots), whatever the air.
+var steam_pin := -1.0
 ## The fallen leaves floating on the water in autumn (WaterLeaves).
 var leaves: MultiMeshInstance3D
 var _steam_home := Vector2.INF
@@ -543,6 +545,9 @@ func _steam(sky, clock, indoor: bool) -> void:
 		if since > 0.16:
 			k *= 0.5
 			frost *= DAY_SHARE
+	if steam_pin >= 0.0 and _on(STEAM_PART):
+		frost = steam_pin
+		k = maxf(k, 1.0)
 	frost_steam = frost
 	var view: Vector2 = game.view.cam_target
 	_ice_look -= SLOW_LOOK
