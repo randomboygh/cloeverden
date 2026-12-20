@@ -104,6 +104,10 @@ const SCHEMAS := {
 		# The colour of the light it casts round itself where it shows to the air, day and
 		# night (lava, crystals: GlowLights at the cells nearest the view); none by default.
 		"light": {"type": "color", "default": null},
+		# Voxel models (`models/<name>.png` of its mod) drawn in place of its cube, one of them by
+		# the cell: standing on the floor, hanging upside down from a roof (a crystal's druses,
+		# ModelCells); the cell itself stays a whole block to walk and dig. None by default.
+		"models": {"type": "list", "of": "string", "default": []},
 		# The colour of the star ore of it shows through the stone to a skilled digger (the
 		# miner's sense, OreSense); none: its texture's colour, lighter.
 		"glint": {"type": "color", "default": null},
@@ -1044,7 +1048,7 @@ const SCHEMAS := {
 		# kinds of that tier (upper, or lower: TIER_GAP deeper). Its floor and the rock round it
 		# are of these materials ("" leaves stone); water stands over the floor to the share
 		# `flood` of a hall's height; where the floor dips deepest (the hall's size over
-		# `pools_from`, 0..1) it is a pool of `pools`; on the floor and from the ceiling a
+		# `pools_from`, 0..1) it is a pool of `pools`; on the floor a
 		# column now and then (`crystal_chance`) is a block of `crystals`.
 		"tier": {"type": "enum", "values": ["upper", "lower"], "default": "upper"},
 		"cave_share": {"type": "float", "min": 0.0, "default": 1.0},

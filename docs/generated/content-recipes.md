@@ -221,8 +221,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Amber pendant `tools:amber_pendant` | Amber pendant ×1 | Amber ×1, Cord ×1 | hands | knife | 5 s | — | 3 | 1. Primitive tools | — |
 | Gold ring `tools:gold_ring` | Gold ring ×1 | Gold ingot ×1 | Anvil | — | 6 s | Smithing 8 | 14 | 5. Iron | — |
 | Silver ring `tools:silver_ring` | Silver ring ×1 | Silver ingot ×1 | Anvil | — | 6 s | Smithing 8 | 14 | 5. Iron | — |
-| Crystal pendant `tools:crystal_pendant` | Crystal pendant ×1 | Crystal ×1, Silver ingot ×1, Cord ×1 | Anvil | — | 8 s | Smithing 8 | 14 | 5. Iron | — |
-| Gold circlet `tools:gold_circlet` | Gold circlet ×1 | Gold ingot ×1, Crystal ×1 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
+| Rock crystal pendant `tools:crystal_pendant` | Rock crystal pendant ×1 | Rock crystal ×1, Silver ingot ×1, Cord ×1 | Anvil | — | 8 s | Smithing 8 | 14 | 5. Iron | — |
+| Gold circlet `tools:gold_circlet` | Gold circlet ×1 | Gold ingot ×1, Rock crystal ×1 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Gold goblet `tools:gold_goblet` | Gold goblet ×1 | Gold ingot ×2 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |

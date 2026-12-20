@@ -425,7 +425,7 @@ const ART := {
 		"............",
 		"............",
 	]],
-	"gold_circlet": [["gold", "purple"], [
+	"gold_circlet": [["gold", "crystal"], [
 		"............",
 		"............",
 		"............",
@@ -453,7 +453,7 @@ const ART := {
 		".....ee.....",
 		"............",
 	]],
-	"crystal_pendant": [["silver", "purple"], [
+	"crystal_pendant": [["silver", "crystal"], [
 		"............",
 		".,c,....,c,.",
 		".,b,....,b,.",

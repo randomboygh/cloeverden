@@ -104,7 +104,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:sea_tune` | Sheet of notes | Materials | A sheet of notes from a bottle, a tune someone wrote far away. Read it in the bag to hear it and save it to your melodies. | `resources/bottle` | 0. Survival without tools | 0 / 1 | warnings: 1 |
 | `resources:treasure_map` | Piece of a map | Materials | A torn piece of an old map with a red cross on it. While it is in the bag, the cross shows on the minimap: dig there with a shovel. | `resources/bottle` | 0. Survival without tools | 1 / 1 | warnings: 1 |
 | `resources:treasure_box` | Traveller's chest | Furniture | A little old chest a traveller buried long ago. Set it down to keep things in it. | `resources/bottle` | 0. Survival without tools | 12 / 1 | ok |
-| `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 4 | ok |
+| `resources:crystal` | Rock crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 4 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 54 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 121 | ok |
 | `materials:coral` | Piece of coral | Materials | A branch of coral broken off a reef round a far island. Strung into beads or set on a table. | `materials/coral` | 0. Survival without tools | 0 / 5 | ok |
@@ -445,9 +445,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:steel_pickaxe` | Steel pickaxe | Tools |  | `tools/pickaxe` | 6. Steel | 1 / 1 | ok |
 | `tools:gold_ring` | Gold ring | Clothes and bags | A ring beaten out of gold. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 2 | ok |
 | `tools:silver_ring` | Silver ring | Clothes and bags | A ring beaten out of silver. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 2 | warnings: 1 |
-| `tools:gold_circlet` | Gold circlet | Clothes and bags | A thin band of gold with a crystal set in it, worn round the head. | `tools/precious` | 5. Iron | 0 / 1 | ok |
+| `tools:gold_circlet` | Gold circlet | Clothes and bags | A thin band of gold with a rock crystal set in it, worn round the head. | `tools/precious` | 5. Iron | 0 / 1 | ok |
 | `tools:amber_pendant` | Amber pendant | Clothes and bags | A drop of amber bored through and hung on a cord. Worn on the neck for beauty. | `tools/precious` | 1. Primitive tools | 0 / 2 | warnings: 1 |
-| `tools:crystal_pendant` | Crystal pendant | Clothes and bags | A cave crystal set in silver, on a cord. In the dark it glows faintly round you. | `tools/precious` | 5. Iron | 0 / 2 | ok |
+| `tools:crystal_pendant` | Rock crystal pendant | Clothes and bags | A piece of cave rock crystal set in silver, on a cord. In the dark it glows faintly round you. | `tools/precious` | 5. Iron | 0 / 2 | ok |
 | `tools:gold_goblet` | Gold goblet | Decor | A goblet raised out of gold. Stands on a table for beauty. | `tools/precious` | 5. Iron | 0 / 2 | ok |
 | `tools:silver_goblet` | Silver goblet | Decor | A goblet raised out of silver. Stands on a table for beauty. | `tools/precious` | 5. Iron | 0 / 2 | ok |
 | `tools:rain_barrel` | Rain barrel | Stations | An open barrel. Under the open sky it fills with rain; holds less than a hide catcher but takes one cell. | `tools/rain_barrel` | 1. Primitive tools | 0 / 1 | ok |
@@ -876,7 +876,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:amber_pendant` | Amber pendant | Clothes and bags |  | `tools/precious` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:gold_ring` | Gold ring | Clothes and bags |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
 | `tools:silver_ring` | Silver ring | Clothes and bags |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
-| `tools:crystal_pendant` | Crystal pendant | Clothes and bags |  | `tools/precious` | 5. Iron | 5 / 0 | ok |
+| `tools:crystal_pendant` | Rock crystal pendant | Clothes and bags |  | `tools/precious` | 5. Iron | 5 / 0 | ok |
 | `tools:gold_circlet` | Gold circlet | Clothes and bags |  | `tools/precious` | 5. Iron | 4 / 0 | ok |
 | `tools:gold_goblet` | Gold goblet | Decor |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
 | `tools:silver_goblet` | Silver goblet | Decor |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
@@ -1041,7 +1041,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:planks` | Planks |  |  | `materials/planks` | 1 / 1 | ok |
 | `materials:boardwalk` | Boardwalk |  |  | `materials/planks` | 1 / 1 | ok |
 | `resources:mycelium` | Mycelium | mycelium |  | `resources/caves` | 2 / 1 | ok |
-| `resources:crystal` | Crystal |  |  | `resources/caves` | 1 / 3 | ok |
+| `resources:crystal` | Rock crystal |  |  | `resources/caves` | 1 / 3 | ok |
 | `resources:deepstone` | Deep rock |  |  | `resources/caves` | 1 / 2 | ok |
 | `resources:lava` | Lava |  |  | `resources/caves` | 0 / 2 | ok |
 | `materials:reef` | Reef | coral |  | `materials/coral` | 1 / 1 | ok |

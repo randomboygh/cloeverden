@@ -79,6 +79,7 @@ const RAMPS := {
 	"pink": ["#5a1440", "#a02866", "#d84a8c", "#f47cb0", "#ffc8e0"],
 	"purple": ["#3a1448", "#6a2880", "#9a48b0", "#c47cd8", "#ecc4f8"],
 	"white": ["#4a4a58", "#a4a4b4", "#d0d0d8", "#f0f0f0", "#ffffff"],
+	"crystal": ["#3e3a56", "#7a7698", "#b0acc8", "#dcdaea", "#ffffff"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	"wheat": ["#5a3c0c", "#9a7020", "#d0a438", "#ecd064", "#fff4b0"],
 	"bread": ["#4a2410", "#8a4c1c", "#c47e34", "#e4ac58", "#f8dc98"],
