@@ -1100,11 +1100,13 @@ void surf_crest(vec2 tex, float s, float time, float bayer, out float white, out
 	float br_next = b - 0.8 - (3.2 + 2.5 * rough) * next;
 	// How far each has stood up while it has not broken yet: hardly at all far out,
 	// the most just before it breaks.
-	float rise = size * smoothstep(-SURF_OUT, br, crest) * step(crest, br);
+	float near = smoothstep(-SURF_OUT, br, crest);
+	float rise = size * near * step(crest, br);
 	float rise_next = next * smoothstep(-SURF_OUT, br_next, came) * step(came, br_next);
 	float fizz = hash12(tex + wave * 17.0);
 	if (u < 1.0 + floor(rise * (1.5 + rough)) && rise > 0.05) {
-		white = fizz < rise * 1.3 - 0.05 ? 1.0 : 0.0;
+		// Far out only the lighter swell; the white texels come as it nears its break.
+		white = fizz < (rise * 1.3 - 0.05) * smoothstep(0.55, 0.85, near) ? 1.0 : 0.0;
 		lift = 0.9 * rise;
 	} else if (u < 6.0 && rise > 0.05) {
 		lift = 0.4 * rise * step(bayer, 1.0 - u / 6.0);
