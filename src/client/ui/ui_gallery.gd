@@ -197,6 +197,11 @@ func _buttons_page() -> void:
 	var main_off := Kit.accent_button("[disabled]")
 	main_off.disabled = true
 	row.add_child(main_off)
+	# A window's row of buttons: the main one on the right, the others left of it.
+	_caption("[main_button_on_the_right]")
+	row = _flow()
+	row.add_child(Kit.button("[cancel]", say.bind("[cancel]")))
+	row.add_child(Kit.accent_button("[save]", say.bind("[save]")))
 	_caption("[risky_ones_take_two_taps]")
 	row = _flow()
 	var bin := Kit.button("[delete]")

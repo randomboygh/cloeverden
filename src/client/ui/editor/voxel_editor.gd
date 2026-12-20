@@ -137,19 +137,20 @@ func _ready() -> void:
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_said.visible = false
 	box.add_child(_said)
+	# The main button on the right of its row, the others left of it (Kit's rule).
 	_actions = Kit.row(4)
-	var save_b := Kit.accent_button("[save]", save)
-	save_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions.add_child(save_b)
-	_undo = Kit.button("[editor_undo]", undo)
-	_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions.add_child(_undo)
 	var close_b := Kit.button("[close]")
 	close_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close_b.pressed.connect(func() -> void:
 		if not unsaved or _ask.ask(close_b):
 			close())
 	_actions.add_child(close_b)
+	_undo = Kit.button("[editor_undo]", undo)
+	_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.add_child(_undo)
+	var save_b := Kit.accent_button("[save]", save)
+	save_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.add_child(save_b)
 	box.add_child(_actions)
 	set_tool(SliceGrid.Tool.PAINT)
 	_fill_palette()
