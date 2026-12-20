@@ -729,6 +729,46 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			m.set_frame(maxi(m._covers.find(str(b.draw)), 0))
 			for i in 3:
 				await process_frame
+	if shot.has("note_window"):
+		# A player's note opened (OwnNoteWindow, backlog 2о item 4): `note_window` {mode: "write" a blank one in
+		# the bag with `body` typed, "mine" one the player wrote, "read" another's in the bag, "ground" another's
+		# lying before the player, "hung" another's hung on the wall nearest; body, author}.
+		var nw: Dictionary = shot.note_window
+		var mode := str(nw.get("mode", "write"))
+		var text := Notes.make("tools:note", 0 if mode == "mine" else 7, "Randomboy" if mode == "mine" else str(nw.get("author", "Мира")),
+			str(nw.get("body", "")))
+		var inv = main.host.player.inventory
+		if mode in ["write", "mine", "read"]:
+			if mode == "write":
+				inv.add("tools:blank_note", 3)
+			else:
+				inv.add("tools:note", 1, 0, null, Inventory.NORMAL, text)
+			for i in 3:
+				await process_frame
+			for i in inv.slots.size():
+				if inv.slots[i] != null and inv.slots[i][0] == ("tools:blank_note" if mode == "write" else "tools:note"):
+					main.hud.open_own_note(i)
+					break
+		elif mode == "ground":
+			var at: Vector3 = main.player.position + Vector3(0.0, 0.0, 1.0) * main.CELL
+			main.world.add_drop("tools:note", at, 0.0, Inventory.drop_data(Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, text)))
+			var key := WorldData.chunk_key(floori(at.x / main.CELL), floori(at.z / main.CELL))
+			main.session.actions.drops_changed.emit(key)
+			for i in 3:
+				await process_frame
+			main.hud.open_own_note([key, main.world.drops_at(key).size() - 1])
+		else:
+			for e: Dictionary in main.session.placed.things:
+				if Placed.is_note(e):
+					main.hud.open_own_note(e.cell)
+					break
+		for i in 4:
+			await process_frame
+		if mode == "write" and main.hud.sign_window != null:
+			main.hud.sign_window._body.text = str(nw.get("body", ""))
+			main.hud.sign_window._changed()
+			for i in 2:
+				await process_frame
 	if shot.has("mirror_window"):
 		# The window of the nearest mirror (MirrorWindow): `mirror_window` {"dyes": [[dye, count]] put in the bag
 		# first, "looks": the rows stepped to these (Looks fields)}.

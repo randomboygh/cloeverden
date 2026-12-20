@@ -14,6 +14,7 @@ const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
@@ -166,7 +167,7 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[refuel_n2]", true]
 		if Placed.is_light(e):
 			return [title, "", true]
-		if Placed.is_sign(e):
+		if Placed.is_sign(e) or Placed.is_note(e):
 			return [title, "[read_n2]", true]
 		if Placed.is_canvas(e):
 			return [title, "[paint_n2]", true]
@@ -245,6 +246,9 @@ func act_of(target: Dictionary) -> Array:
 		var d: Array = game.world.drops[target.drop[0]][target.drop[1]]
 		if d[0] == Items.SACK:
 			return [Lang.t("[belongings_sack]"), "[take_n2]", true]
+		if Notes.is_note(str(d[0])):
+			# A player's note lying is read first, taken from its window (OwnNoteWindow).
+			return [Lang.t(Items.title(d[0])), "[read_n2]", true]
 		var n: int = WorldActions.count(d)
 		return [Lang.f("[item_count]", [Lang.t(Items.title(d[0])), n]) if n > 1 else Lang.t(Items.title(d[0])), "[pick_up_n2]", true]
 	var cell: Vector3i = target.bush
@@ -273,6 +277,12 @@ func gather(target: Dictionary) -> bool:
 		return rung.done and rung.value is bool and rung.value
 	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop)):
 		game.hud.open_sign(target.prop)
+		return true
+	if target.has("prop") and Placed.is_note(target.prop):
+		game.hud.open_own_note(target.prop.cell)
+		return true
+	if target.has("drop") and _note_drop(target.drop):
+		game.hud.open_own_note(target.drop.duplicate())
 		return true
 	if target.has("prop") and Placed.is_bookcase(target.prop):
 		game.hud.open_bookcase(target.prop)
@@ -347,6 +357,12 @@ func gather(target: Dictionary) -> bool:
 		return lifted.done and lifted.value is bool and lifted.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.
+func _note_drop(at: Array) -> bool:
+	var list: Array = game.world.drops_at(at[0])
+	return at[1] >= 0 and at[1] < list.size() and Notes.is_note(str(list[at[1]][0]))
 
 
 ## The wind's sides as a vane tells them, where it comes from, by eighths from the north

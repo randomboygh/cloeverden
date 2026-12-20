@@ -39,11 +39,17 @@ func _init() -> void:
 		done[path] = true
 		if HandArt.kept(path):
 			continue
-		var model = VoxelArt.prop(prop, name) if prop != "none" else VoxelArt.drop(name)
+		# A thing with a model of its own set down (`placed_model`: a note hangs flat) lies as its `model`.
+		var placed: String = item.get("placed_model", "")
+		var lies: bool = prop == "none" or placed != ""
+		var model = VoxelArt.drop(name) if lies else VoxelArt.prop(prop, name)
 		if model == null:
 			print("no drawing for %s" % path)
 			continue
-		_save(model, path, prop == "none")
+		_save(model, path, lies)
+		var placed_path := VoxelProps.model_path(item, placed) if placed != "" else ""
+		if placed != "" and not HandArt.kept(placed_path) and VoxelArt.prop(prop, placed) != null:
+			_save(VoxelArt.prop(prop, placed), placed_path, false)
 		# Parts drawn apart and moved by the view (a vane's arrow, a chime's tubes, a sundial's shadow).
 		for suffix: String in PARTS:
 			var part := VoxelProps.model_path(item, name + suffix)

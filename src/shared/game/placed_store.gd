@@ -170,7 +170,7 @@ func read_footprints(anew := false) -> void:
 			sizes[kind] = 1
 			middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
 			continue
-		var name: String = rec.get("model", "")
+		var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
 		var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
 		var img: Image = Content.picture(path) if path != "" else null
 		if img != null:
@@ -358,7 +358,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false):
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) or rec.get("note", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})

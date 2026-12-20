@@ -113,6 +113,23 @@ func open_written(i: int) -> void:
 	add_child(sign_window)
 
 
+## Opens the window of a player's note (OwnNoteWindow, Notes): `place` a slot of the bag (an int, the bag closed),
+## a drop on the ground ([chunk key, its place]) or a wall's cell (a Vector3i, Placed.is_note).
+func open_own_note(place: Variant) -> void:
+	if sign_window != null:
+		sign_window.close()
+	if place is int:
+		if bag.visible:
+			bag.toggle()
+		sign_window = OwnNoteWindow.of_slot(game, place)
+	elif place is Array:
+		sign_window = OwnNoteWindow.on_ground(game, place[0], place[1])
+	else:
+		sign_window = OwnNoteWindow.hung(game, place)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the window that reads the thing of slot array `s` in the bag (Treasure.reads): a
 ## note's words, the way to a map's cross, a sheet of notes' tune (TuneWindow). It stands in
 ## the sign window's place.

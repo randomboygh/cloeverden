@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/notes/bundle.yaml
+"[tools.notes.bundle]": "Записки"
+
+# content/tools/notes/data/items.yaml
+"[tools.items.blank_note]": "Чистый листок"
+"[tools.items.blank_note.about]": "Напишите на нём пару строк и подпишите, потом оставьте кому-нибудь: бросьте на землю, повесьте на стену или дерево, положите в сундук."
+"[tools.items.note]": "Записка"
+"[tools.items.note.about]": "Записка, написанная от руки и подписанная. Прочитать её может любой, изменить только тот, кто написал. С земли её берут только касанием."
+
+# content/tools/notes/data/recipes.yaml
+"[tools.recipes.blank_note]": "Чистые листки"

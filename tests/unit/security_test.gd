@@ -19,6 +19,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
@@ -597,6 +598,23 @@ func _test_requests_signs() -> void:
 		and req._rule(Protocol.BOOK_COPY_SHELF, [gshelf.cell, "0"]) == null and req._rule(Protocol.BOOK_COPY_SHELF, [far_shelf.cell, 0]) == false
 		and req._rule(Protocol.BOOK_COPY_SHELF, [gshelf.cell, 5]) == false, "copying: the right types, a slot, a bookcase near with a book there")
 	_check(req.PACED.has(Protocol.BOOK_COPY) and req.PACED.has(Protocol.BOOK_COPY_SHELF), "copying takes the hands' time")
+	# A note of one's own (Protocol.NOTE_WRITE, backlog 2о item 4): the right types, a slot of the bag, words not too long,
+	# made safe and cut; another's note is not changed.
+	var blank: int = a.inventory.add("tools:blank_note", 1)
+	var ns := -1
+	for i in a.inventory.slots.size():
+		if a.inventory.slots[i] != null and a.inventory.slots[i][0] == "tools:blank_note":
+			ns = i
+	_check(blank == 1 and req._rule(Protocol.NOTE_WRITE, ["0", "x"]) == null and req._rule(Protocol.NOTE_WRITE, [ns, 7]) == null
+		and req._rule(Protocol.NOTE_WRITE, [9999, "x"]) == null and req._rule(Protocol.NOTE_WRITE, [ns, "x".repeat(Requests.NOTE_MAX + 1)]) == null,
+		"a note: the right types, a slot of the bag, words not too long")
+	_check(req._rule(Protocol.NOTE_WRITE, [ns, "Тут\u202e\n" + "y".repeat(500)]) == true
+		and Notes.read(Inventory.text_of(a.inventory.slots[ns])).body == "Тут\n" + "y".repeat(Notes.letters("tools:note") - 4),
+		"what is written is made safe and cut to the note")
+	a.inventory.slots[ns] = Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, Notes.make("tools:note", 77, "Чужой", "его"))
+	_check(req._rule(Protocol.NOTE_WRITE, [ns, "моё"]) == false and Notes.read(Inventory.text_of(a.inventory.slots[ns])).body == "его",
+		"another's note is not changed")
+	_check(req.PACED.has(Protocol.NOTE_WRITE), "writing a note takes the hands' time")
 
 
 func _test_requests_table() -> void:
