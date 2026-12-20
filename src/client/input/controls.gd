@@ -797,7 +797,7 @@ func action_name() -> String:
 		# Blocks the eraser marked are taken down first (Plans.build): «Разобрать».
 		if game.plans.taking_down(game.actions, game.character):
 			return "[take_down]"
-		return "[level]" if game.build.kind == "flatten" else "[build]"
+		return "[level]" if game.build.stroke_kind() == "flatten" else "[build]"
 	if game.farm.on:
 		return game.farm.button_name()
 	if game.crew != null and game.crew.offered():
