@@ -58,8 +58,8 @@ region of about `CAVE_REGION` cells of a tier, its edges bent by `CAVE_WOBBLE`, 
 (`WorldGen.cave_kind(x, z, tier)`), and `_cave_kind_cells` gives its halls the kind's floor (`cave_floor`:
 mycelium, on which `Grass._cave_floor` grows moss and mushrooms, glowing ones too), a pool of `pools` where the floor
 dips deepest (lava; the hall's size over `pools_from` of `HALL_MOST`), still water to `flood` (at most
-`FLOOD_HEADROOM` under the ceiling, its bits in `_hall_water`), blocks of `crystals` on the floor or under the
-ceiling by `crystal_chance`, and `cave_walls` (deep rock) `CAVE_WALL` levels round its halls and in a thinning shell
+`FLOOD_HEADROOM` under the ceiling, its bits in `_hall_water`), blocks of `crystals` on the floor (never under the
+ceiling since 2026-12-20) by `crystal_chance`, and `cave_walls` (deep rock) `CAVE_WALL` levels round its halls and in a thinning shell
 beside them; with no cave bundle the caves are bare stone as before). Lava (`burns`) burns a body that stands
 on it or walks into it and throws it back (`Character._touch_hot`), and a thing dropped on it burns up
 (`WorldCells.add_drop`, a death's sack stays); lava and crystals (`light`) light the cave round them

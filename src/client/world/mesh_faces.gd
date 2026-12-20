@@ -136,6 +136,10 @@ static var _curves := {}
 ## world when a mesh job starts (ChunkMesher.start_rect, build_cap): its water stands
 ## to the top of the cell (water_top).
 static var sea_level := 12
+## Material -> the meshes of the voxel models its cells are drawn as in place of cubes (its
+## `models`), eight ways each (ModelCells.ways); filled on the main thread by ModelCells.prepare
+## while the workers are kept out, only read by them.
+static var model_cells := {}
 
 
 ## Takes the materials of the bundles now loaded (Mods.activate): leaves are a role a
@@ -145,6 +149,7 @@ static func forget() -> void:
 	WATER = Mat.WATER
 	LEAVES = Mat.LEAVES
 	_covers_lut = PackedByteArray()
+	model_cells = {}
 
 
 ## Per direction: corners in clockwise order seen from outside, and the normal.

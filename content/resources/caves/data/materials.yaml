@@ -19,8 +19,9 @@
   mow: core:dirt
   step: step_dirt
   hit: dig
-# Crystal: a block of violet crystal grown on the floor and from the ceiling of a crystal cave; it glows. Broken
-# with a pickaxe it gives a crystal, which is set down again as a glowing block.
+# Rock crystal: a druse of pale, almost white crystal points grown on the floor and from the ceiling of a crystal
+# cave, drawn as one of its `models` (tools/art/voxel_crystal_art.gd) on a whole cell; it glows. Broken with a pickaxe
+# it gives rock crystal, which is set down again as a glowing druse.
 - id: crystal
   title: "[resources.materials.crystal]"
   priority: 5
@@ -31,7 +32,8 @@
   hardness: 2
   toughness: 2
   glow: 0.8
-  light: "#a77cff"
+  light: "#cfd8ff"
+  models: [crystal_druse_1, crystal_druse_2, crystal_druse_3]
   step: step_stone
 # Deep rock: dark blue-grey stone round the halls of the lower tier. Harder than stone; gives stone.
 - id: deepstone

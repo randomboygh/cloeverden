@@ -96,6 +96,8 @@ class Job extends RefCounted:
 	var cracked := {}
 	## The cells drawn as air (`holes`) as the job began: a worker thread reads these.
 	var holes := {}
+	## The materials drawn as voxel models (MeshFaces.model_cells) as the job began.
+	var models := {}
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -137,6 +139,7 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int, part :=
 	job.x = x0
 	job.part = part
 	job.holes = holes
+	job.models = model_cells
 	if sea_level != w.sea_level:
 		# Written only when it differs: a worker thread may be reading it (ChunkWorkers).
 		sea_level = w.sea_level
@@ -362,6 +365,11 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		if Mat.lit[m] != 0 and (nb[0] == AIR or nb[1] == AIR or nb[2] == AIR or nb[3] == AIR or nb[4] == AIR or nb[5] == AIR):
 			job.glows.append((base + Vector3(0.5, 1.0, 0.5)) * CELL)
 			job.glow_mats.append(m)
+		if not job.models.is_empty() and job.models.has(m):
+			# Not marked built: the model's own colours are its voxels' (mark_built takes the blue).
+			built_from = -1
+			_model_cell(job, solid, cov, nb, base, m)
+			continue
 		# The surf over land level with the sea, over its slope, or over its whole top where
 		# a corner is cut (the water there is as high, water_top).
 		if not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and not cov[nb[2]] \
@@ -563,6 +571,26 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	if built_from >= 0:
 		mark_built(solid, built_from)
 	return true
+
+
+## A cell of material `m` drawn as one of its voxel models (MeshFaces.model_cells: a crystal's
+## druse) at `base`: hanging from the roof where it has one and no floor, else standing, turned
+## and picked by the cell. It hides its neighbours' faces as a cube does, so the faces of the
+## covering cells round it toward it (the floor's top, a wall, the roof's underside) are drawn here.
+static func _model_cell(job: Job, buf: MeshBuffers, cov: PackedByteArray, nb: PackedByteArray, base: Vector3,
+		m: int) -> void:
+	var models: Dictionary = job.models
+	var no_tiles := float(NO_TILES)
+	for d in 6:
+		var n := nb[d]
+		if cov[n] and not models.has(n):
+			var face := d ^ 1
+			var tile := n * 3 + (0 if face == FACE_TOP else (2 if face == FACE_BOTTOM else 1))
+			_add_cell_face(buf, face, base + Vector3(DIRS[d]), Color(1, 1, 1), Vector2(pack(tile, 0, 0), no_tiles))
+	var ways: Array = models[m]
+	var h := hash(Vector3i(base))
+	var hang := cov[nb[2]] and not cov[nb[3]]
+	buf.append(base, ways[(h >> 2) % (ways.size() / 8) * 8 + (h & 3) + (4 if hang else 0)])
 
 
 ## Whether a neighbour of padded cell `i` is a built block of a form (see Forms).

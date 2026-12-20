@@ -8,6 +8,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const ModelCells := preload("res://src/client/view/model_cells.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
@@ -18,6 +19,7 @@ static func forget_materials() -> void:
 	TableLock.begin_change()
 	PixelTextures.forget()
 	MeshFaces.forget()
+	ModelCells.prepare()
 	TableLock.end_change()
 
 
@@ -26,6 +28,9 @@ static func forget_materials() -> void:
 static func forget_files() -> void:
 	Lang.reread()
 	VoxelProps.forget()
+	TableLock.begin_change()
+	ModelCells.prepare()
+	TableLock.end_change()
 	ItemIcons.forget()
 	KnowledgeBook.forget()
 	Figure.forget()

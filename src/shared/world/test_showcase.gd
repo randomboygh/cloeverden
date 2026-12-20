@@ -285,8 +285,6 @@ func extras(x: int, z: int) -> Array:
 			var share := maxi(4, int(float(rec.get("crystal_chance", 0.05)) * 300.0))
 			if roll < share:
 				out.append([g + 1, g + 1, crystal, WorldData.WILD])
-			elif roll >= 100 - share:
-				out.append([g + 4, g + 4, crystal, WorldData.WILD])
 	# The board's wall beside the start camp.
 	if BOARD_WALL.has_point(Vector2i(x, z)):
 		out.append([g + 1, g + 3, planks, WorldData.WILD])

@@ -22,6 +22,11 @@ const FILTERS := Plans.TABS
 const DIM := 0.65
 ## The shapes the shape button goes round (Plans.KINDS but flattening).
 const SHAPES := ["line", "plane", "square", "cube"]
+## The shapes a fence is drawn as (Plans.draw: one segment high, a line or around).
+const FENCE_SHAPES := ["line", "square"]
+## How many levels high the eraser's box is under a things' tab (stroke_height): a plane
+## on the floor reaching the things standing on it and the lights under a ceiling.
+const THINGS_ERASE_HEIGHT := 4
 ## The heights the shapes begin with.
 const DEFAULT_HEIGHTS := {"line": 3, "plane": 1, "square": 3, "cube": 5}
 ## How many forms the form button goes round (form_index).
@@ -218,6 +223,7 @@ func choose(id: String) -> void:
 	game.controls.put_in_hand(id, -1, false)
 	# The palette shows the tab of what is chosen (the eyedropper, the item the mode is entered with).
 	filter = tab_of(id)
+	_fit_tab()
 	changed.emit()
 
 ## Tab `f` chosen on the bar: the hand in use takes the tab's first item of the bag (what is
@@ -235,7 +241,35 @@ func set_filter(f: String) -> void:
 				first = id
 				break
 		game.controls.put_in_hand(first, -1, false)
+	_fit_tab()
 	changed.emit()
+
+## The panel shows only what works on the tab chosen (the user's ask, 2026-12-20): replacing
+## the material is of blocks alone, so a things' tab turns it off.
+func _fit_tab() -> void:
+	if things_tab():
+		replacing = false
+
+## Whether a things' tab is chosen (any but «blocks»): the hand works on things, the panel
+## has no shapes, forms, heights or thickness (BuildBar), but a fence's line or square.
+func things_tab() -> bool:
+	return filter != "blocks"
+
+## The shape a fence chosen is drawn as: the shape chosen when it is one of FENCE_SHAPES.
+func fence_kind() -> String:
+	return kind if kind in FENCE_SHAPES else FENCE_SHAPES[0]
+
+## The shape a stroke draws or erases: the one chosen under «blocks»; under a things' tab the
+## eraser takes a plane box THINGS_ERASE_HEIGHT levels high (stroke_height), a fence is drawn
+## as fence_kind.
+func stroke_kind() -> String:
+	if not things_tab():
+		return kind
+	return "plane" if erasing else fence_kind()
+
+## How many levels high a stroke is (stroke_kind).
+func stroke_height() -> int:
+	return THINGS_ERASE_HEIGHT if things_tab() and erasing else height
 
 ## Whether the bag (or, for what the blueprint near needs, the chests) holds anything under
 ## tab `f`: the bar dims an empty tab.
@@ -263,13 +297,14 @@ static func is_block(id: String) -> bool:
 func only() -> int:
 	return Plans.ONLY_BLOCKS if filter == "blocks" else Plans.ONLY_THINGS
 
-## The panel's draw/erase/replace button: drawing → erasing → replacing → drawing.
+## The panel's draw/erase/replace button: drawing → erasing → replacing → drawing; under a
+## things' tab drawing ↔ erasing (replacing is of blocks).
 func next_mode() -> void:
 	if replacing:
 		replacing = false
 	elif erasing:
 		erasing = false
-		replacing = true
+		replacing = not things_tab()
 	else:
 		erasing = true
 	changed.emit()
@@ -348,6 +383,9 @@ static func lowest(k: String) -> int:
 ## The shape button: the next of the four shapes round, or back to the last one from
 ## flattening.
 func next_kind() -> void:
+	if things_tab():
+		set_kind(FENCE_SHAPES[(FENCE_SHAPES.find(fence_kind()) + 1) % FENCE_SHAPES.size()])
+		return
 	var round: Array = SHAPES.filter(func(k: String) -> bool: return k in Plans.ROADS) if road() else SHAPES
 	set_kind(shape if kind not in SHAPES else round[(round.find(kind) + 1) % round.size()])
 

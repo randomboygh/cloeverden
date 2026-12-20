@@ -5,10 +5,10 @@
 "[resources.caves.bundle]": "Пещерные породы"
 
 # content/resources/caves/data/items.yaml
-"[resources.items.crystal]": "Кристалл"
+"[resources.items.crystal]": "Хрусталь"
 
 # content/resources/caves/data/materials.yaml
 "[resources.materials.mycelium]": "Грибница"
-"[resources.materials.crystal]": "Кристалл"
+"[resources.materials.crystal]": "Хрусталь"
 "[resources.materials.deepstone]": "Глубинная порода"
 "[resources.materials.lava]": "Лава"

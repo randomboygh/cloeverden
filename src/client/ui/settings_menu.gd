@@ -29,6 +29,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
+const MapLayers := preload("res://src/client/ui/map_layers.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -1132,6 +1133,13 @@ func _interface_rows() -> Array:
 			func() -> int: return s.values.minimap_size,
 			func(i: int) -> void: s.set_value("minimap_size", i)],
 	])
+	# What the maps show (MapLayers, the same switches as the whole map's window «Показывать на карте»).
+	rows.append(_section("map_layers", "[show_on_the_map]"))
+	for k: Array in MapLayers.KINDS:
+		var kind: String = k[0]
+		rows.append([k[2], ["[off]", "[on]"],
+			func() -> int: return int(not MapLayers.parse(str(s.values.map_hidden)).has(kind)),
+			func(i: int) -> void: s.show_on_map(kind, i == 1)])
 	rows.append_array([
 		_section("menu", "[buttons_n2]"),
 		["[level_and_cut]", ["[off]", "[on]"],

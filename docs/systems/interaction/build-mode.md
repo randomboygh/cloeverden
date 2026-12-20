@@ -96,7 +96,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `Requests._take_things_in`); a tab tapped puts its first item of the bag in the hand in use, or empties it
   (`set_filter`); in the world what the tab leaves alone is shaded (`_show_dim`: the global `build_dim` of
   `world.gdshader`, x the blocks built, y the voxel models of the things set down, `DIM` 0.65; natural ground is
-  never shaded);
+  never shaded); under a things' tab (`things_tab`) the panel shows only what works on things (the user's
+  ask of 2026-12-20, `BuildBar._show_panel`): no shapes, flattening, forms, height or thickness, but a
+  fence's line or square (`FENCE_SHAPES`, `fence_kind`), the floor or ceiling switch with a light that may
+  hang; `next_mode` goes draw ↔ erase (replacing is of blocks); a stroke of the eraser there is a plane box
+  `THINGS_ERASE_HEIGHT` (4) levels high whatever shape is chosen (`stroke_kind`, `stroke_height`);
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of
@@ -182,7 +186,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/ui/build_bar.gd` — the mode's panel in place of the hotbar, in one row: buttons switched in a
   circle (the figure — `next_kind`, next to it «level»; the kind of block — `next_form`, its hint telling that
   a double tap turns a lone slope's ghost, no «turn» button since 2026-11-26; the
-  figure's height and the walls' thickness — a plane has no thickness; draw/erase paired with «clear» — a
+  figure's height and the walls' thickness — a plane has no thickness; under a things' tab only undo/redo,
+  the eyedropper, draw/erase, «clear», a fence's shape and a light's floor/ceiling switch, first in the row; draw/erase paired with «clear» — a
   second touch within 3 s), on PC the mode's action button (`_go`: an icon with no label, «Build» / «Work» in
   the hint, at work — paused and lit; calls `toggle_auto`, like F and the big action button on a touch
   screen, where there is none on the panel), exit; below it the palette, made as a hotbar without hands: the

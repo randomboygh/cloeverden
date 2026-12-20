@@ -160,6 +160,9 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 		await process_frame
+	# The kinds the maps leave out (MapLayers.KINDS, backlog 2к item 6), on the minimap too.
+	if shot.has("map_hidden"):
+		main.hud.minimap.set_hidden(shot.map_hidden)
 	if shot.get("map", false):
 		main.hud.map_view.open()
 		main.hud.map_view.zoom_index = shot.get("map_zoom", main.hud.map_view.FIRST_ZOOM)
@@ -167,6 +170,9 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		if shot.has("map_tap"):
 			var mv: Control = main.hud.map_view
 			mv.tap(mv.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(shot.map_tap[0], shot.map_tap[1]))))
+		if shot.get("map_layers", false):
+			# The window of what the maps show, open beside its button.
+			main.hud.map_view.toggle_layers()
 		if shot.has("map_hold"):
 			# A finger held on the map for a call «Сюда», its ring two thirds full (MapView._hold_step).
 			var mv: Control = main.hud.map_view

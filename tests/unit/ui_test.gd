@@ -21,6 +21,7 @@ const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
+const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
@@ -68,6 +69,7 @@ func run() -> void:
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
+	_test_map_layers()
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
@@ -1446,6 +1448,43 @@ func _test_map_fit() -> void:
 	# A key is measured as its words in the player's language.
 	_check(UiStyle.text_width("[a_tap_places_a_marker]") == UiStyle.text_width(Lang.t("[a_tap_places_a_marker]")),
 		"a key measures as its words")
+
+
+## What the maps show (backlog 2к item 6): a kind switched off in the map's window is left off the maps (signs are
+## not tapped), told to be kept in the settings, and the setting's value is read back without unknown ids; a new
+## marker placed while the markers are off switches them on again.
+func _test_map_layers() -> void:
+	var map := MapView.new()
+	map.minimap = Minimap.new()
+	map._ready()
+	map.fit(Vector2(400, 820), true)
+	var mm: Minimap = map.minimap
+	_check(MapView.MapLayers.KINDS.all(func(k: Array) -> bool: return mm.shows(k[0])), "everything is shown at first")
+	var told := []
+	map.layers.changed.connect(func(off: Array) -> void: told.assign(off))
+	map.toggle_layers()
+	_check(map.layers.visible and map.layers.position.x + map.layers.size.x <= map._buttons.position.x,
+		"the window opens left of the buttons")
+	map.layers.set_shown("signs", false)
+	map.layers.set_shown("trail", false)
+	_check(told == ["signs", "trail"] and not mm.shows("signs") and not mm.shows("trail") and mm.shows("markers"),
+		"the kinds switched off go off the maps: %s" % [told])
+	mm.signs = [[Vector2i(10, 10), "Дом"]]
+	var r := Rect2(0, 0, 200, 200)
+	_check(mm.sign_at(Minimap.to_screen(Vector2(10, 10), r, Vector2(10, 10), 1.0), r, Vector2(10, 10), 1.0).is_empty(),
+		"a sign switched off is not tapped")
+	_check(Minimap.kind_of_mark([Vector2i.ZERO, Items.SACK, true]) == "sacks"
+		and Minimap.kind_of_mark([Vector2i.ZERO, "core:raft", true]) == "boats"
+		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things", "each mark has its kind")
+	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
+	map.tap(map.well.position + Vector2(5, 5))
+	_check(not map.layers.visible, "a tap on the map closes the window")
+	map.markers = Markers.new()
+	map.layers.set_shown("markers", false)
+	map.tap(map.well.get_center())
+	_check(mm.shows("markers"), "a new marker brings the markers back")
+	map.minimap.free()
+	map.free()
 
 
 ## Where each test finger is, so a drag carries its `relative` as the engine's do.

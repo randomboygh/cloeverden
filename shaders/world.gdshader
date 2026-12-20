@@ -108,6 +108,15 @@ const int GLOW_SHIFT = 14;
 const float GLOW_GAIN = 1.3;
 // How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
 const float VOXEL_GLOW = 0.8;
+// Rock crystal now and then glints (ModelCells' druses): a little four-pointed star, a voxel and its arms
+// of SPARKLE_ARM voxels along the face, flashing up and fading. Only glowing voxels of the crystal's pale
+// blue-grey (crystal_voxel; a forge's coals, a jar's mushrooms are not); each voxel may be a star's middle
+// once a SPARKLE_PERIOD seconds for SPARKLE_SHARE of it, and only SPARKLE_FEW of them ever are.
+const float SPARKLE_PERIOD = 5.0;
+const float SPARKLE_SHARE = 0.05;
+const float SPARKLE_FEW = 0.03;
+const int SPARKLE_ARM = 2;
+const vec3 SPARKLE_COLOR = vec3(1.0, 1.0, 1.1);
 // The material's boundaries with the tops beside run in waves both ways (a trodden path,
 // Mat.WAVY): how far, in texels, and how wide the waves are (per world unit).
 const int WAVY = 262144;
@@ -540,6 +549,43 @@ float snow_glint(vec2 wt, vec3 cam) {
 	float flare = sin(fract(t) * 3.14159);
 	return h > 1.0 - GLINT_SHARE ? flare * (h > 1.0 - GLINT_SHARE * GLINT_STARS ? 2.0 : 1.0) : 0.0;
 }
+
+// Whether a glowing voxel's colour is the rock crystal's: pale to mid blue-grey, its blue the most.
+bool crystal_voxel(vec3 c) {
+	return c.b >= c.r && c.b >= c.g && c.b - min(c.r, c.g) < 0.2 && c.b > 0.25;
+}
+
+
+// How bright a crystal's glint is at `pos` (world units) on a face of normal `n` at `time`: the
+// stars whose middles lie on the voxel or along its arms on the face (see SPARKLE_*), 0 for none.
+float sparkle(vec3 pos, vec3 n, float time) {
+	vec3 v = floor(pos * 16.0 - n * 0.25);
+	// The face's two axes.
+	vec3 a = abs(n.x) > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+	vec3 b = abs(n.z) > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+	float most = 0.0;
+	for (int k = -SPARKLE_ARM; k <= SPARKLE_ARM; k++) {
+		for (int side = 0; side < 2; side++) {
+			if (k == 0 && side == 1) {
+				continue;
+			}
+			vec3 mid = v + (side == 0 ? a : b) * float(k);
+			if (hash13(mid + 17.0) >= SPARKLE_FEW) {
+				continue;
+			}
+			float phase = fract(time / SPARKLE_PERIOD + hash13(mid) * 7.31);
+			if (phase < SPARKLE_SHARE) {
+				float t = phase / SPARKLE_SHARE;
+				// Up sharply, then fading; the arms shorter as it fades.
+				float up = min(t * 4.0, 1.0) * (1.0 - t);
+				float reach = 1.0 - float(abs(k)) / float(SPARKLE_ARM + 1) - t * 0.5;
+				most = max(most, up * max(reach, 0.0) * 2.0);
+			}
+		}
+	}
+	return most;
+}
+
 
 void fragment() {
 	// Cut levels still cast their shadows, so caves and rooms stay in the dark.
@@ -1122,6 +1168,9 @@ void fragment() {
 	} else if ((flag & 16) != 0) {
 		// A voxel of a model that shines by itself (VoxelModel.glowing): a forge's coals, glowing mushrooms in a jar.
 		EMISSION += lit_col * VOXEL_GLOW;
+		if (crystal_voxel(col)) {
+			EMISSION += SPARKLE_COLOR * sparkle(world_pos, world_normal, game_time);
+		}
 	}
 	// Walls get less sky light than tops.
 	AO = ao * (top ? 1.0 : 0.8);

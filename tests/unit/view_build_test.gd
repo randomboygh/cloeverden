@@ -12,6 +12,7 @@ func run() -> void:
 	_test_farm_sheets()
 	_test_blueprint_need()
 	_test_palette_tabs()
+	_test_things_tab()
 
 
 ## The palette's tabs (BuildMode.tab_of, passes; queue 2з item 2): blocks, furniture with the
@@ -30,6 +31,31 @@ func _test_palette_tabs() -> void:
 		_check(under.size() == 1, "%s is under exactly one tab: %s" % [id, under])
 	_check(BuildModeScript.FILTERS.all(func(f: String) -> bool: return not BuildModeScript.passes("plants:bouquet", f)),
 		"a thing not built with is under no tab")
+
+
+## Under a things' tab the panel and the strokes keep to what works on things (the user's ask,
+## 2026-12-20): drawing ↔ erasing with no replacing, a fence drawn as a line or around, the
+## eraser a plane box THINGS_ERASE_HEIGHT levels high whatever shape is chosen.
+func _test_things_tab() -> void:
+	var b = BuildModeScript.new(null)
+	b.filter = "blocks"
+	b.kind = "cube"
+	b.height = 5
+	_check(b.stroke_kind() == "cube" and b.stroke_height() == 5, "under «blocks» the shape chosen is drawn")
+	b.next_mode()
+	b.next_mode()
+	_check(b.replacing, "under «blocks» the mode button reaches replacing")
+	b.next_mode()
+	b.filter = "furniture"
+	_check(b.things_tab(), "furniture is a things' tab")
+	_check(b.stroke_kind() == "line", "a fence is drawn as a line when the shape is a room: %s" % b.stroke_kind())
+	b.next_mode()
+	_check(b.erasing and b.stroke_kind() == "plane" and b.stroke_height() == BuildModeScript.THINGS_ERASE_HEIGHT,
+		"under a things' tab the eraser is a plane box: %s %d" % [b.stroke_kind(), b.stroke_height()])
+	b.next_mode()
+	_check(not b.erasing and not b.replacing, "under a things' tab the mode button goes back to drawing, not replacing")
+	b.kind = "flatten"
+	_check(b.stroke_kind() == "line", "flattening is not drawn under a things' tab")
 
 
 ## The build mode's strokes (PlanGhost.bodies): a wall of five cells is one body, no

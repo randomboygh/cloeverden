@@ -22,6 +22,7 @@ const Markers := preload("res://src/client/game/markers.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const MapLayers := preload("res://src/client/ui/map_layers.gd")
 
 ## UI pixels per map pixel (a map pixel is two by two cells); below one the map
 ## shrinks, so a long walk fits on the screen; the closest parts the marks of things
@@ -122,6 +123,9 @@ var _icon_grid: GridContainer
 ## The colour a new marker gets when its picture or name is chosen first: the last picked.
 var _last_color := 0
 var _touch := false
+## The window of what the maps show (MapLayers), opened by its button down the right.
+var layers: MapLayers
+var _layers_button: Button
 
 
 func _ready() -> void:
@@ -147,6 +151,7 @@ func _ready() -> void:
 		centre = Vector2(minimap.player_cell)
 		_hide_popup()
 		redraw())
+	_layers_button = _button("map_layers", "[show_on_the_map]", toggle_layers)
 	_title = Kit.title("[map_n2]")
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(_title)
@@ -157,6 +162,9 @@ func _ready() -> void:
 	_hint = UiStyle.label("", UiStyle.MUTED)
 	add_child(_hint)
 	_build_popup()
+	layers = MapLayers.new()
+	layers.changed.connect(_on_layers)
+	add_child(layers)
 
 
 func _button(icon: String, tip: String, action: Callable) -> Button:
@@ -298,6 +306,32 @@ func fit(screen: Vector2, touch: bool) -> void:
 	_top.position = well.position
 	_top.size = well.size
 	_hide_popup()
+	if layers != null:
+		layers.visible = false
+	redraw()
+
+
+## Opens the window of what the maps show beside its button, or closes it.
+func toggle_layers() -> void:
+	if layers.visible:
+		layers.visible = false
+		return
+	_hide_popup()
+	layers.show_hidden(minimap.hidden_kinds.keys())
+	layers.reset_size()
+	# By its place in the column, not its position: the column may not be laid out yet.
+	var at := _buttons.position + Vector2(0.0, _layers_button.get_index() * (BUTTON + GAP))
+	layers.position = Vector2(at.x - GAP - layers.size.x, at.y).clamp(Vector2(MARGIN, MARGIN),
+		size - layers.size - Vector2(MARGIN, MARGIN))
+	layers.visible = true
+	layers.move_to_front()
+
+
+## The kinds the player switched off (MapLayers): taken off both maps and kept in the settings.
+func _on_layers(hidden: Array) -> void:
+	minimap.set_hidden(hidden)
+	if game != null and game.settings != null:
+		game.settings.set_map_hidden(hidden)
 	redraw()
 
 
@@ -335,6 +369,7 @@ func close() -> void:
 	_pinched = false
 	_mouse_drag = false
 	_hide_popup()
+	layers.visible = false
 
 
 ## Zooms in (`d` 1) or out (-1); with `at` (a point of this control) the column under
@@ -531,13 +566,16 @@ func _hold_step() -> void:
 ## A tap at `p`: closes the marker's window when one is open, else opens it for the
 ## marker whose flag is there, or for a new marker at that spot.
 func tap(p: Vector2) -> void:
+	if layers.visible:
+		layers.visible = false
+		return
 	if editing != -2:
 		_hide_popup()
 		return
 	if markers == null or not well.has_point(p):
 		return
 	var hit := -1
-	for i in range(markers.list.size() - 1, -1, -1):
+	for i in range(markers.list.size() - 1 if minimap.shows("markers") else -1, -1, -1):
 		var at := point_of(Vector2(markers.list[i].cell))
 		var box := Rect2(at.x - 3, at.y - 13, 13, 16) if markers.list[i].icon == "" \
 				else Rect2(at.x - 7, at.y - 16, 15, 17)
@@ -555,6 +593,10 @@ func tap(p: Vector2) -> void:
 			return
 		var c := cell_at(p).floor()
 		_new_cell = Vector2i(c)
+		# A new marker is never made unseen: the markers switched off come back.
+		if not minimap.shows("markers"):
+			layers.show_hidden(minimap.hidden_kinds.keys())
+			layers.set_shown("markers", true)
 	_show_popup(hit)
 
 
@@ -715,7 +757,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			open()
 		get_viewport().set_input_as_handled()
 	elif event.physical_keycode == KEY_ESCAPE and visible:
-		if editing != -2:
+		if layers.visible:
+			layers.visible = false
+		elif editing != -2:
 			_hide_popup()
 		else:
 			close()

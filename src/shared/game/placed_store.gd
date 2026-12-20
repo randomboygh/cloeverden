@@ -341,7 +341,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `items` what a thing that stores holds (Inventory.to_dict), `lit` false a fire put
 ## there cold, `fuel` the seconds a fire has left (a new one's `fuel_start` when left out),
 ## `by` who put it from their bag (an int), `turn`, `open` a door, `text` a sign's words,
-## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
+## `mark` the name of whoever made it (Marks), `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
@@ -360,6 +360,9 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) or rec.get("note", false):
 		e.text = sign_text(item, str(more.get("text", "")))
+	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
+	if mark != "":
+		e.mark = mark
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
 	if rec.get("door", false):
@@ -512,7 +515,7 @@ static func more_of(d: Dictionary) -> Dictionary:
 	for k: String in SAVED_NUMBERS:
 		if d.get(k) is float or d.get(k) is int:
 			more[k] = int(d[k]) if SAVED_NUMBERS[k] == 0.0 else float(d[k])
-	for k: String in ["text", "wreath"]:
+	for k: String in ["text", "wreath", "mark"]:
 		if d.get(k) is String:
 			more[k] = d[k]
 	if d.get("open") is bool:

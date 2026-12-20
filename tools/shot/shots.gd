@@ -724,6 +724,12 @@ const SHOTS := {
 	"build-hold-light": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
 		"block": "tools:torch", "hold_new": ["tools:torch", Vector3i(2, 0, 2), true]},
 	"build-tab-building": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "filter": "building"},
+	# The panel shows what works on the tab (2026-12-20): a fence keeps its line or square, a lantern
+	# the floor or ceiling switch.
+	"build-tab-fence": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
+		"block": "tools:fence"},
+	"build-tab-lantern": {"kit": BUILD_TAB_KIT, "time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
+		"block": "tools:lantern"},
 	"build-forms": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 1, "offset": Vector3(0, 0, -3)},
 	"build-forms-turned": {"time": 0.4, "season": 1, "forms": true, "hud": false, "turn": 3, "offset": Vector3(0, 0, -3)},
 	"build-mode-flatten": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "kind": "flatten"},
@@ -821,6 +827,15 @@ const SHOTS := {
 	"travel-box": {"time": 0.4, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
 		"put": [["tools:chest", [-3.0, -2.0]], ["tools:travel_box", [0.0, -2.0]], ["tools:big_chest", [3.0, -2.0]]]},
 	"travel-box-bag": {"time": 0.4, "season": 1, "bag": true, "give": "tools:travel_box"},
+	# Maker's marks (backlog 2о item 5): things made by hand name their maker in the bag (a chip beside quality), a
+	# chest set down names its maker on its strip.
+	"marks-bag": {"time": 0.4, "season": 1, "bag": true, "slot": 0,
+		"fill": [["tools:stone_axe", 1, "\u001cАня"], ["tools:linen_shirt", 1, "plants:dye_red\u001cЛёва"], ["tools:wooden_chair", 1, "\u001crandomboy"],
+			["tools:stool", 2, "\u001cАня"], ["tools:stool", 1, "\u001cЛёва"], ["tools:pipe", 1, "\u001cМира"], ["resources:log", 6]]},
+	"marks-bag-dyed": {"time": 0.4, "season": 1, "bag": true, "slot": 1,
+		"fill": [["tools:stone_axe", 1, "\u001cАня"], ["tools:linen_shirt", 1, "plants:dye_red\u001cЛёва"], ["tools:wooden_chair", 1, "\u001crandomboy"],
+			["tools:stool", 2, "\u001cАня"], ["tools:stool", 1, "\u001cЛёва"], ["tools:pipe", 1, "\u001cМира"], ["resources:log", 6]]},
+	"marks-chest": {"time": 0.4, "season": 1, "chests": true, "box_text": "\u001cАня"},
 	# A cellar (backlog 2g item 8): the bag by a chest and a cellar bin at the bottom of a pit six cells deep
 	# under planks, their strips saying how much longer food keeps; the two on open ground for their look.
 	"cellar-bag": {"time": 0.4, "season": 1, "cellar": 6, "bag": true, "storage_at": 0},
@@ -2936,6 +2951,17 @@ const SHOTS := {
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-map-place-tap": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 5,
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_tap": [80, 100]},
+	# What the maps show (backlog 2к item 6): the window of the switches open over a map with everything, then with
+	# the markers, the signs, the sacks and the way walked switched off; the minimap with those off too.
+	"ui-map-layers": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "sacks": [[6.0, -3.0]], "trail": TRAIL_WAY,
+		"map_layers": true},
+	"ui-map-layers-off": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "sacks": [[6.0, -3.0]], "trail": TRAIL_WAY,
+		"map_hidden": ["markers", "signs", "sacks", "trail"], "map_layers": true},
+	"ui-minimap-layers-off": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED,
+		"found_places": PLACES_FOUND, "sacks": [[6.0, -3.0]], "trail": TRAIL_WAY,
+		"map_hidden": ["markers", "sacks", "trail"]},
 	"ui-minimap-places": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-test-marks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "marks",
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]]},
