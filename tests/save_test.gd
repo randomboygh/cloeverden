@@ -1568,6 +1568,59 @@ func _auto_tool(main: Node) -> void:
 	c.hands[1] = ""
 
 
+## A tap beyond the reach walks the body there (TapWalk) and works the cell once near; the stick stops the walk.
+func _tap_walk(main: Node) -> void:
+	main.build.leave()
+	main.controls.set_touch(true)
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	await _frames(2)
+	var c = main.controls
+	c.active = 0
+	c.hands[0] = ""
+	var feet: Vector3i = c.feet()
+	var facing: String = main.player.facing
+	var cell := Vector3i(feet.x + 16, feet.y - 1, feet.z)
+	var saved := {}
+	for x in range(feet.x - 1, cell.x + 2):
+		for z in range(feet.z - 2, feet.z + 14):
+			for y in range(feet.y - 1, feet.y + 14):
+				saved[Vector3i(x, y, z)] = main.world.get_cell(x, y, z)
+				main.world.set_cell(x, y, z, Mat.DIRT if y == feet.y - 1 else Mat.AIR)
+	await _frames(3)
+	var center := (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+	var pos: Vector2 = main.view.screen_of(center)
+	_check(c.pick(pos).get("cell") == cell, "a finger on the far cell picks it (%s, wanted %s)" % [c.pick(pos), cell])
+	c.tap(0, pos)
+	_check(c.tap_walk.walking(), "a tap on a cell beyond the reach walks there")
+	var until := Time.get_ticks_msec() + 8000
+	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not c.tap_walk.walking() and not main.actions.too_far(main.character, cell, c.tool_record().reach),
+		"the body walked within reach of the cell tapped (at %s, the cell %s)" % [c.feet(), cell])
+	_check(not c.stroke.is_empty() or c.cooldown > 0.0, "once near, the cell is worked")
+	await _wait_ms(1500)
+	# The stick stops a walk; then the body walks back, to stand where it stood for the next parts.
+	var back := (Vector3(feet) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL + Vector3(0.0, 0.5, 0.0)
+	c.tap_walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
+	await _frames(2)
+	var walked: bool = c.tap_walk.walking()
+	c.bench_move = Vector2(0.0, 1.0)
+	c.read_move()
+	c.bench_move = Vector2.ZERO
+	_check(walked and not c.tap_walk.walking(), "the stick stops the walk to a tap (walked %s)" % walked)
+	c.tap_walk.start(back, 0.6 * WorldData.CELL, feet, func() -> void: pass)
+	until = Time.get_ticks_msec() + 8000
+	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(c.feet() == feet, "the walk back ends where the body stood (%s, %s)" % [c.feet(), feet])
+	c.tap_walk.stop()
+	main.player.facing = facing
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k])
+	await _frames(2)
+
+
 ## What the parts of _run() share, set as they run.
 var main: Node
 var mm
@@ -2073,6 +2126,7 @@ func _run_clear_data() -> void:
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
 	await _auto_tool(main)
+	await _tap_walk(main)
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)

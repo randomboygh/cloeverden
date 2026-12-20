@@ -1753,6 +1753,13 @@ const SHOTS := {
 		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 25.0, "satiety": 5.0, "energy": 35.0}},
 	# The list of tools a held hand opens (HandTools, backlog 2м item 9): the finger over the
 	# axe (facing a tree), the hand holding the pickaxe.
+	# A tap on a tree beyond the reach (TapWalk, backlog 2м item 7): the body walks to it round what is in the way and
+	# chops it once near.
+	"tap-walk": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
+		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 60, "frames_ms": 100, "acts": [[0, 0, "tap_far", -6, -18]]},
+	"tap-walk-round": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
+		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 60, "frames_ms": 100,
+		"offset": Vector3(0.0, 0.0, 5.0), "acts": [[0, 0, "wall", -12, -2, 2, -2, 3], [0, 0, "tap_far", -4, -18]]},
 	"hand-tools": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
 			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
