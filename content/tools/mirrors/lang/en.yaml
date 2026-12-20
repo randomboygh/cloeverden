@@ -1,0 +1,13 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/mirrors/bundle.yaml
+"[tools.mirrors.bundle]": "Mirrors"
+
+# content/tools/mirrors/data/items.yaml
+"[tools.items.mirror_bronze]": "Bronze mirror"
+"[tools.items.mirror_bronze.about]": "An oval of polished bronze. Hang it on a wall: it shows you a little dim and warm. Tap it to change your hair and face."
+"[tools.items.mirror_silver]": "Silver mirror"
+"[tools.items.mirror_silver.about]": "Polished silver in a silver frame. Hang it on a wall: it shows you bright and clear. Tap it to change your hair and face."
+"[tools.items.mirror_glass]": "Glass mirror"
+"[tools.items.mirror_glass.about]": "Glass in a wooden frame, as tall as a wall. Hang it on a wall: it shows you clearest of all. Tap it to change your hair and face."

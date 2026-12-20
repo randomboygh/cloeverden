@@ -646,6 +646,30 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			m.set_frame(maxi(m._covers.find(str(b.draw)), 0))
 			for i in 3:
 				await process_frame
+	if shot.has("mirror_window"):
+		# The window of the nearest mirror (MirrorWindow): `mirror_window` {"dyes": [[dye, count]] put in the bag
+		# first, "looks": the rows stepped to these (Looks fields)}.
+		var spec: Dictionary = shot.mirror_window
+		for d: Array in spec.get("dyes", []):
+			main.host.player.inventory.add(str(d[0]), int(d[1]))
+		for i in 3:
+			await process_frame
+		var near := {}
+		for e: Dictionary in main.placed.things:
+			if Placed.is_mirror(e) and (near.is_empty() or Vector3(e.cell).distance_to(main.player.position / main.CELL)
+					< Vector3(near.cell).distance_to(main.player.position / main.CELL)):
+				near = e
+		main.hud.open_mirror(near)
+		for i in 4:
+			await process_frame
+		var w = main.hud.sign_window
+		for field: String in spec.get("looks", {}):
+			w.looks[field] = spec.looks[field]
+		w.looks = Looks.at_mirror(w.was, w.looks)
+		w.choices.refresh()
+		w._show()
+		for i in 6:
+			await process_frame
 	if shot.has("bookcase_window"):
 		# The list of the books on the nearest bookcase (BookshelfWindow), the written books `bookcase_window` gives
 		# ([[cover, title]]) in the bag first.

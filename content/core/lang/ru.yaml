@@ -4303,6 +4303,11 @@
 
 # src/client/ui/book_window.gd, bookshelf_window.gd, src/shared/game/books.gd, placed.gd (books of one's own)
 "[books_n2]": "книги"
+"[mirror_n2]": "посмотреться"
+"[mirror_apply]": "Сменить"
+"[mirror_pick]": "Выбери новую причёску или лицо."
+"[mirror_hair_free]": "Причёска и лицо меняются бесплатно."
+"[mirror_hair_dye]": "Новый цвет волос: %s, 1 шт. (в сумке: %d)."
 "[write_in_the_book]": "Писать в книге"
 "[book_named]": "%s «%s»"
 "[book_cover]": "Обложка"

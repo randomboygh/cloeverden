@@ -573,6 +573,12 @@ static func is_trophy_board(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.get("item", "")).get("trophy_board", false)
 
 
+## True for a mirror hung on a wall (an item with `mirror`, the "Mirrors" bundle): a tap opens its window, where
+## the hair and the face are changed (Placed.at_mirror); a figure in front of it is seen in it (WallMirrors).
+static func is_mirror(e: Dictionary) -> bool:
+	return not is_light(e) and (Items.get_item(e.get("item", "")).get("mirror", []) as Array).size() == 4
+
+
 ## The fish on trophy board `e`: {"fish": its item id, "grams", "angler"}, {} for none.
 static func trophy_of(e: Dictionary) -> Dictionary:
 	var text: String = e.get("text", "")

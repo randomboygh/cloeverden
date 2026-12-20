@@ -41,6 +41,8 @@ static func prop(model: String):
 			return brick_stove()
 		"wall_hide":
 			return wall_hide()
+		"mirror_bronze", "mirror_silver", "mirror_glass":
+			return mirror(model)
 		"flower_frame":
 			return flower_frame()
 		"door_wreath":
@@ -837,3 +839,88 @@ static func frame_hive() -> VoxelModel:
 		for x in range(2, 6):
 			m.set_voxel(Vector3i(x, 12, z), WOOD_DARK * (1.3 if x < 4 else 1.05) if x != 4 else WOOD_DARK * 0.8)
 	return m
+
+
+## A mirror hung on a wall (the "Mirrors" bundle), two cells wide, against the back (north, z 0): its glass (the
+## item's `mirror` [left, bottom, width, height], an oval for `mirror_round`) a voxel out from the wall, its frame round
+## it a voxel further out. The glass is drawn as it looks with nothing in front of it: a polished bronze warm with a
+## pale streak, silver cold and bright, glass the palest with two slanting glints; what stands in front is put on
+## it in the game (WallMirrors).
+static func mirror(model: String) -> VoxelModel:
+	var m := VoxelModel.new()
+	match model:
+		"mirror_bronze":
+			_mirror_glass(m, Rect2i(3, 4, 10, 16), true, Color(0.72, 0.52, 0.3), Color(0.9, 0.74, 0.5))
+			var rim := Color(0.5, 0.34, 0.18)
+			var rim_light := Color(0.66, 0.46, 0.26)
+			# The rim: the voxels round the oval, two thick, lighter on its upper left.
+			for y in range(2, 22):
+				for x in range(1, 15):
+					if _in_oval(Rect2i(3, 4, 10, 16), x, y):
+						continue
+					if _in_oval(Rect2i(2, 3, 12, 18), x, y) or _in_oval(Rect2i(1, 4, 14, 16), x, y) or _in_oval(Rect2i(3, 2, 10, 20), x, y):
+						var c := rim_light if x + (21 - y) < 16 else rim
+						m.set_voxel(Vector3i(x, y, 0), rim * 0.8)
+						m.set_voxel(Vector3i(x, y, 1), c)
+						m.set_voxel(Vector3i(x, y, 2), c * (1.08 if (x + y) % 3 == 0 else 1.0))
+			# A knob it hangs by at the top.
+			for x in range(7, 9):
+				m.set_voxel(Vector3i(x, 22, 0), rim * 0.8)
+				m.set_voxel(Vector3i(x, 22, 1), rim_light)
+		"mirror_silver":
+			_mirror_glass(m, Rect2i(3, 3, 10, 18), false, Color(0.7, 0.75, 0.8), Color(0.93, 0.95, 0.98))
+			var frame := Color(0.74, 0.76, 0.8)
+			var dark := Color(0.5, 0.52, 0.58)
+			for y in range(1, 23):
+				for x in range(1, 15):
+					if x >= 3 and x < 13 and y >= 3 and y < 21:
+						continue
+					var edge := x == 1 or x == 14 or y == 1 or y == 22
+					var c := dark if edge else frame * (1.1 if (x + y) % 4 == 0 else 1.0)
+					m.set_voxel(Vector3i(x, y, 0), dark * 0.8)
+					m.set_voxel(Vector3i(x, y, 1), c)
+					m.set_voxel(Vector3i(x, y, 2), c)
+			# A crest on the top and little balls in the corners.
+			for x in range(6, 10):
+				m.set_voxel(Vector3i(x, 23, 1), frame)
+			m.set_voxel(Vector3i(7, 24, 1), frame * 1.1)
+			m.set_voxel(Vector3i(8, 24, 1), frame * 1.1)
+			for c: Vector2i in [Vector2i(1, 1), Vector2i(14, 1), Vector2i(1, 22), Vector2i(14, 22)]:
+				m.set_voxel(Vector3i(c.x, c.y, 3), frame * 1.15)
+		_:
+			_mirror_glass(m, Rect2i(3, 2, 10, 20), false, Color(0.68, 0.78, 0.82), Color(0.94, 0.98, 1.0))
+			var wood := WOOD
+			var dark := WOOD_DARK
+			for y in range(0, 24):
+				for x in range(1, 15):
+					if x >= 3 and x < 13 and y >= 2 and y < 22:
+						continue
+					var edge := x == 1 or x == 14 or y == 0 or y == 23
+					var c := dark if edge else wood * (0.94 if (x * 3 + y) % 5 == 0 else 1.0)
+					m.set_voxel(Vector3i(x, y, 0), dark * 0.85)
+					m.set_voxel(Vector3i(x, y, 1), c)
+					m.set_voxel(Vector3i(x, y, 2), c)
+	return m
+
+
+## Whether voxel `x`, `y` is in the oval `r` fills.
+static func _in_oval(r: Rect2i, x: int, y: int) -> bool:
+	var c := Vector2(r.position) + Vector2(r.size) * 0.5
+	var d := (Vector2(x + 0.5, y + 0.5) - c) / (Vector2(r.size) * 0.5)
+	return d.length_squared() <= 1.0
+
+
+## The glass of a mirror in `r` (an oval for `round`), a voxel out from the wall: `dark` low, `light` high, a pale
+## slanting glint across it.
+static func _mirror_glass(m: VoxelModel, r: Rect2i, round: bool, dark: Color, light: Color) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if round and not _in_oval(r, x, y):
+				continue
+			var t := float(y - r.position.y) / maxf(r.size.y - 1, 1)
+			var c := dark.lerp(light, t * 0.7)
+			var slant := (x - r.position.x) + (y - r.position.y)
+			if slant % 13 == 9 or slant % 13 == 10 or slant % 13 == 7 and y > r.position.y + r.size.y / 2:
+				c = c.lerp(Color.WHITE, 0.45)
+			m.set_voxel(Vector3i(x, y, 0), c * 0.6)
+			m.set_voxel(Vector3i(x, y, 1), c)

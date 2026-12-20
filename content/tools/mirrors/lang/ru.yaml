@@ -1,0 +1,13 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/mirrors/bundle.yaml
+"[tools.mirrors.bundle]": "Зеркала"
+
+# content/tools/mirrors/data/items.yaml
+"[tools.items.mirror_bronze]": "Бронзовое зеркало"
+"[tools.items.mirror_bronze.about]": "Овал из полированной бронзы. Повесь на стену: в нём ты чуть тусклее и теплее. Нажми, чтобы сменить причёску и лицо."
+"[tools.items.mirror_silver]": "Серебряное зеркало"
+"[tools.items.mirror_silver.about]": "Полированное серебро в серебряной раме. Повесь на стену: в нём ты ясный и светлый. Нажми, чтобы сменить причёску и лицо."
+"[tools.items.mirror_glass]": "Стеклянное зеркало"
+"[tools.items.mirror_glass.about]": "Стекло в деревянной раме во всю стену. Повесь на стену: в нём видно яснее всего. Нажми, чтобы сменить причёску и лицо."
