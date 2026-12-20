@@ -979,6 +979,7 @@ func _game_rows() -> Array:
 			func(i: int) -> void:
 				s.set_language(Lang.LANGS[i][0])
 				_fill.call_deferred()],
+	] + _auto_rows() + [
 		_section("clock", "[time_and_weather]"),
 		# Shorter to the left, longer to the right (the user's pick, 2026-12-04): TIME_SPEEDS
 		# goes from the slowest clock, so the row shows it backwards.
@@ -1000,7 +1001,60 @@ func _game_rows() -> Array:
 			func() -> int: return int(s.values.real_weather),
 			func(i: int) -> void: s.set_value("real_weather", i == 1), "", _solo],
 	] + ([{"note": "[set_by_the_server]"}] if game.link.join_url != "" else []) + [
-		_section("bag", "[picking_up]"),
+		# Invitations to a team from anyone in the world or only from one near (Team.sync_near_only:
+		# told to the server played on now and to every server on joining).
+		_section("team", "[team_n3]"),
+		["[invitations]", ["[from_everyone]", "[only_from_those_near]"],
+			func() -> int: return int(s.values.invites_near_only),
+			func(i: int) -> void:
+				s.set_value("invites_near_only", i == 1)
+				game.team.sync_near_only()],
+		_section("person", "[feel]"),
+		["[screen_shake]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.shake),
+			func(i: int) -> void: s.set_value("shake", i == 1)],
+		# The pause menu over a game on this device sent to the background (Away).
+		["[pause_when_away]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.pause_away),
+			func(i: int) -> void: s.set_value("pause_away", i == 1)],
+		# Faded and «нет» where the browser or device cannot buzz (a computer,
+		# Safari, some phones' own browsers).
+		# The steps of Vibration: off, only the important, the usual, all.
+		["[vibration]", ["[off]", "[vibration_important]", "[vibration_usual]", "[everything]"],
+			func() -> int: return int(s.values.vibration) if Vibration.supported() else -1,
+			_set_vibration, "[no_n2]", Vibration.supported],
+		# The build mode: a door, a window, furniture from the bag set into the blueprint as a
+		# ghost (built after its blocks) or set down at once (the user's pick, 2026-11-26, 2А).
+		_section("hammer", "[building]"),
+		["[things_from_the_bag]", ["[by_blueprint]", "[at_once]"],
+			func() -> int: return int(s.values.build_things),
+			func(i: int) -> void: s.set_value("build_things", i)],
+		# A figure drawn on uneven ground levels it, as «выровнять», or takes it as it lies
+		# (the user's picks, 2026-11-26).
+		["[ground_under_a_figure]", ["[level_it]", "[as_it_lies]"],
+			func() -> int: return int(s.values.build_level),
+			func(i: int) -> void: s.set_value("build_level", i)],
+		# The build mode's «Сделать недостающее»: what the blueprint near lacks queued to be
+		# made with its parts (BuildMode.make_lacking; backlog 2з item 5, off by default).
+		["[make_lacking_setting]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.build_make_lacking),
+			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
+	]
+
+
+## «Автоматические действия» of the `game` tab: every switch of a thing the game does by itself
+## (Settings.AUTOMATIONS and the pickup), under «Упрощённый режим» that turns them all on or off at once
+## (Settings.set_simple_mode; lit while every one is on, the user's ask 2026-12-20).
+func _auto_rows() -> Array:
+	var s = game.settings
+	return [
+		_section("star", "[automatic_actions]"),
+		["[simple_mode]", ["[off]", "[on]"],
+			func() -> int: return int(s.simple_mode() == 1),
+			func(i: int) -> void:
+				s.set_simple_mode(i == 1)
+				refresh.call_deferred()],
+		# Which things lying near fly into the bag by themselves, past the load too (Gathering).
 		["[auto_pickup]", ["[everything]", "[whats_there]", "[food_n2]", "[nothing]"],
 			func() -> int: return s.values.pickup,
 			func(i: int) -> void: s.set_value("pickup", i)],
@@ -1016,60 +1070,24 @@ func _game_rows() -> Array:
 		["[resow_when_reaping]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.resow),
 			func(i: int) -> void: s.set_value("resow", i == 1)],
-		# Invitations to a team from anyone in the world or only from one near (Team.sync_near_only:
-		# told to the server played on now and to every server on joining).
-		_section("team", "[team_n3]"),
-		["[invitations]", ["[from_everyone]", "[only_from_those_near]"],
-			func() -> int: return int(s.values.invites_near_only),
-			func(i: int) -> void:
-				s.set_value("invites_near_only", i == 1)
-				game.team.sync_near_only()],
 		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
-		_section("shield", "[survival]"),
 		["[eat_and_drink_by_itself]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.auto_eat),
 			func(i: int) -> void: s.set_value("auto_eat", i == 1)],
-		_section("person", "[feel]"),
-		["[screen_shake]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.shake),
-			func(i: int) -> void: s.set_value("shake", i == 1)],
-		# The pause menu over a game on this device sent to the background (Away).
-		["[pause_when_away]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.pause_away),
-			func(i: int) -> void: s.set_value("pause_away", i == 1)],
-		# Faded and «нет» where the browser or device cannot buzz (a computer,
-		# Safari, some phones' own browsers).
-		# The steps of Vibration: off, only the important, the usual, all.
-		["[vibration]", ["[off]", "[vibration_important]", "[vibration_usual]", "[everything]"],
-			func() -> int: return int(s.values.vibration) if Vibration.supported() else -1,
-			_set_vibration, "[no_n2]", Vibration.supported],
+		# A tap beyond the reach walks there and does what it does (TapWalk).
+		["[walk_to_a_tap]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.tap_walk),
+			func(i: int) -> void: s.set_value("tap_walk", i == 1)],
 		# A thing whose parts are short made with them: the parts queued before it where
 		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
-		_section("hammer", "[crafting]"),
 		["[make_with_parts]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.craft_parts),
 			func(i: int) -> void: s.set_value("craft_parts", i == 1)],
-		# The build mode: a door, a window, furniture from the bag set into the blueprint as a
-		# ghost (built after its blocks) or set down at once (the user's pick, 2026-11-26, 2А).
-		_section("hammer", "[building]"),
-		["[things_from_the_bag]", ["[by_blueprint]", "[at_once]"],
-			func() -> int: return int(s.values.build_things),
-			func(i: int) -> void: s.set_value("build_things", i)],
-		# A figure drawn on uneven ground levels it, as «выровнять», or takes it as it lies
-		# (the user's picks, 2026-11-26).
-		["[ground_under_a_figure]", ["[level_it]", "[as_it_lies]"],
-			func() -> int: return int(s.values.build_level),
-			func(i: int) -> void: s.set_value("build_level", i)],
 		# A room drawn gets the ghost of a door of the bag in its wall on the player's side
 		# (Plans.room_door; backlog 2з item 3, off by default).
 		["[door_in_a_room]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_room_door),
 			func(i: int) -> void: s.set_value("build_room_door", i == 1)],
-		# «Создавать недостающие блоки»: the auto build queues what the blueprint near lacks,
-		# with its parts, and waits for it (BuildMode.make_lacking; backlog 2з item 5, off by default).
-		["[make_lacking_setting]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.build_make_lacking),
-			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
 	]
 
 
@@ -1124,10 +1142,6 @@ func _interface_rows() -> Array:
 		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
 			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
 			func(i: int) -> void: s.set_value("low_windows", i)])
-	# A tap beyond the reach walks there and does what it does (TapWalk).
-	rows.append(["[walk_to_a_tap]", ["[off]", "[on]"],
-		func() -> int: return int(s.values.tap_walk),
-		func(i: int) -> void: s.set_value("tap_walk", i == 1)])
 	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),

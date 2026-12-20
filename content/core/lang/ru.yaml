@@ -4580,3 +4580,5 @@
 "[sleepers_count]": "Спят %d из %d"
 "[sleepers_awake]": "Не спят: %s"
 "[sleepers_awake_more]": "Не спят: %s и другие"
+"[automatic_actions]": "Автоматические действия"
+"[simple_mode]": "Упрощённый режим"

@@ -225,6 +225,38 @@ func set_value(key: String, v: Variant) -> void:
 	save()
 
 
+## «Упрощённый режим» (the settings' «Автоматические действия»): every switch of a thing the game does by
+## itself for the player, on or off at once: the right tool into the hand (AutoTool), resowing a bed reaped,
+## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
+## thing lacks queued before it (craft) and the door's ghost in a room drawn (build mode).
+const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door"]
+## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
+const SIMPLE_PICKUP_ON := 0
+const SIMPLE_PICKUP_OFF := 3
+
+
+## The simple mode as the settings stand: 1 every automation on (the pickup takes everything), 0 every one
+## off (the pickup takes nothing), -1 some on and some off.
+func simple_mode() -> int:
+	var on := 0
+	for k: String in AUTOMATIONS:
+		on += int(bool(values[k]))
+	if on == AUTOMATIONS.size() and int(values.pickup) == SIMPLE_PICKUP_ON:
+		return 1
+	if on == 0 and int(values.pickup) == SIMPLE_PICKUP_OFF:
+		return 0
+	return -1
+
+
+## Turns every automation on or off (simple_mode), applied and saved once.
+func set_simple_mode(on: bool) -> void:
+	for k: String in AUTOMATIONS:
+		values[k] = on
+	values.pickup = SIMPLE_PICKUP_ON if on else SIMPLE_PICKUP_OFF
+	apply()
+	save()
+
+
 ## Keeps the kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»).
 func set_map_hidden(kinds: Array) -> void:
 	set_value("map_hidden", ",".join(kinds))
