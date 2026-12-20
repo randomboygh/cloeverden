@@ -205,6 +205,26 @@ func set_value(key: String, v: Variant) -> void:
 	save()
 
 
+## Whether the pickup leaves things of `id` lying («Не подбирать»).
+func skips(id: String) -> bool:
+	return (values.pickup_skip as Array).has(id)
+
+
+## The ids marked «Не подбирать», in the order they were marked.
+func skip_list() -> Array:
+	return values.pickup_skip
+
+
+## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
+## the server takes (WorldActions.PICKUP_SKIP_MAX).
+func set_skip(id: String, on: bool) -> void:
+	var ids: Array = (values.pickup_skip as Array).duplicate()
+	ids.erase(id)
+	if on:
+		ids.append(id)
+	set_value("pickup_skip", ids.slice(maxi(0, ids.size() - WorldActions.PICKUP_SKIP_MAX)))
+
+
 ## «Кнопки камеры»: 0 hidden, 1 the cross folded into one button, 2 open (Hud.set_cross).
 func set_camera_cross(i: int) -> void:
 	values.camera_cross = maxi(0, i - 1)

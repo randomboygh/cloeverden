@@ -405,4 +405,7 @@ func update(delta: float) -> void:
 		return
 	_pickup_clock = 0.0
 	var v: Dictionary = game.settings.values
-	game.net.request(Protocol.PICKUP, [int(v.pickup), bool(v.pickup_heavy)])
+	var skip: Array = v.pickup_skip
+	# The things marked «Не подбирать» go along, when there are any (the server keeps no list).
+	game.net.request(Protocol.PICKUP, [int(v.pickup), bool(v.pickup_heavy), skip] if not skip.is_empty() \
+		else [int(v.pickup), bool(v.pickup_heavy)])

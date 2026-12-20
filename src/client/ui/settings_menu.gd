@@ -31,6 +31,7 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
@@ -607,6 +608,19 @@ func _shape(rows: Array) -> Array:
 	return out
 
 
+## «Не подбирать»: the things marked in the bag (Settings.pickup_skip) by name, and a button taking every
+## mark off; none while nothing is marked.
+func _skip_rows() -> Array:
+	var ids: Array = game.settings.skip_list()
+	if ids.is_empty():
+		return []
+	var names := ", ".join(ids.map(func(id: String) -> String: return Lang.t(Items.title(id))))
+	return [{"note": Lang.f("[not_picked_up_list]", [names])},
+		{"action": "[pick_up_everything_again]", "do": func() -> void:
+			game.settings.set_value("pickup_skip", [])
+			_fill.call_deferred()}]
+
+
 ## The rows of section `key` (see PAGES): [name, values, getter, setter] each, and
 ## [..., the value shown when the getter gives -1] for the quality preset, [..., "",
 ## a Callable telling whether the row works now] for a row that is dimmed and does
@@ -982,6 +996,7 @@ func _game_rows() -> Array:
 		["[over_the_load]", ["[dont_take]", "[take]"],
 			func() -> int: return int(s.values.pickup_heavy),
 			func(i: int) -> void: s.set_value("pickup_heavy", i == 1)],
+	] + _skip_rows() + [
 		# The right tool from the bag into the hand by itself (AutoTool).
 		["[take_the_right_tool]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.auto_tool),

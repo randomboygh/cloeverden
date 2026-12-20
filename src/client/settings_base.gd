@@ -213,6 +213,9 @@ const DEFAULTS := {
 	"pickup": 0,
 	# They do so past the bag's weight limit too.
 	"pickup_heavy": false,
+	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked in the bag's item
+	# menu; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
+	"pickup_skip": [],
 	# The right tool from the bag goes into the hand by itself, and the same kind follows one
 	# that broke (AutoTool; backlog 2л.1, on by default).
 	"auto_tool": true,

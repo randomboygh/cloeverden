@@ -59,6 +59,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `Mirror.send_input` before the FRONT request), so the mouse pours into a pit and lets fish out as F does.
 - `src/client/game/gathering.gd` — what a touch gathers and the hint for it (`act_of`: the name, the word, whether it can be done), picking up near the player (a
   beast's body lying is hit round its middle, `BODY_UP`, `BODY_GROW` px farther).
+- Auto pickup: every half second `gathering.gd` asks `Protocol.PICKUP` with the setting's mode (all / what the bag
+  has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
+  world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and
+  takes the list only as strings, at most `PICKUP_SKIP_MAX`, none longer than `PICKUP_SKIP_ID` (`requests_hands.gd`).
+  The bag's item menu toggles the mark (struck-through hand, lit while marked; a red cross on the cell,
+  `HotbarSlot.skipped`); «Settings → Game → Pickup» lists the marked things with «Pick everything up again».
 - `src/client/game/character.gd` — the character's copy on the client; `who` for what the client reads from the
   rules itself (the cursor frame, hints). The rules over the world go on the server, where `who` is
   `src/server/player.gd`.
