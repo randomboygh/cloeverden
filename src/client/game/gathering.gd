@@ -166,6 +166,9 @@ func act_of(target: Dictionary) -> Array:
 	if target.has("prop"):
 		var e: Dictionary = target.prop
 		var title := Lang.t(Items.title(e.item))
+		# A thing made by hand names its maker (Marks).
+		if e.get("mark", "") != "":
+			title = Lang.f("[thing_by_s]", [title, e.mark])
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":
 			return [title, "[refuel_n2]", true]
 		if Placed.is_light(e):

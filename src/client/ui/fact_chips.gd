@@ -150,14 +150,16 @@ const NEW := -(1 << 30)
 ## how long food keeps and how fresh a stack is (`fresh` 0..1, below 0 for one made new).
 ## What a weapon shoots, with `ammo` of it in the bag (-1: not counted, a recipe).
 ## The stack's quality `q` (below 0 for a recipe: not shown) and what it does to food,
-## warmth, a tool's swing and its swings (Quality).
-static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1) -> Array:
+## warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks).
+static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "") -> Array:
 	var it := Items.get_item(id)
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
 	if q >= 0:
 		groups.append(["[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
 			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.MAX])]]])
+	if maker != "":
+		groups.append(["[maker]", [[UiStyle.icon("hammer"), maker, false, Lang.f("[made_by_s]", [maker])]]])
 	if Items.food(id) > 0.0:
 		var food := [[ItemIcons.picture("food"), "+%d" % roundi(Items.food(id) * k), false, "[satiety]"]]
 		var keeps := Items.spoils(id)

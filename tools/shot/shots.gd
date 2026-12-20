@@ -821,6 +821,15 @@ const SHOTS := {
 	"travel-box": {"time": 0.4, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
 		"put": [["tools:chest", [-3.0, -2.0]], ["tools:travel_box", [0.0, -2.0]], ["tools:big_chest", [3.0, -2.0]]]},
 	"travel-box-bag": {"time": 0.4, "season": 1, "bag": true, "give": "tools:travel_box"},
+	# Maker's marks (backlog 2о item 5): things made by hand name their maker in the bag (a chip beside quality), a
+	# chest set down names its maker on its strip.
+	"marks-bag": {"time": 0.4, "season": 1, "bag": true, "slot": 0,
+		"fill": [["tools:stone_axe", 1, "\u001cАня"], ["tools:linen_shirt", 1, "plants:dye_red\u001cЛёва"], ["tools:wooden_chair", 1, "\u001crandomboy"],
+			["tools:stool", 2, "\u001cАня"], ["tools:stool", 1, "\u001cЛёва"], ["tools:pipe", 1, "\u001cМира"], ["resources:log", 6]]},
+	"marks-bag-dyed": {"time": 0.4, "season": 1, "bag": true, "slot": 1,
+		"fill": [["tools:stone_axe", 1, "\u001cАня"], ["tools:linen_shirt", 1, "plants:dye_red\u001cЛёва"], ["tools:wooden_chair", 1, "\u001crandomboy"],
+			["tools:stool", 2, "\u001cАня"], ["tools:stool", 1, "\u001cЛёва"], ["tools:pipe", 1, "\u001cМира"], ["resources:log", 6]]},
+	"marks-chest": {"time": 0.4, "season": 1, "chests": true, "box_text": "\u001cАня"},
 	# A cellar (backlog 2g item 8): the bag by a chest and a cellar bin at the bottom of a pit six cells deep
 	# under planks, their strips saying how much longer food keeps; the two on open ground for their look.
 	"cellar-bag": {"time": 0.4, "season": 1, "cellar": 6, "bag": true, "storage_at": 0},

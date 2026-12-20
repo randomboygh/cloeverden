@@ -61,6 +61,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`) and the chip
   «Quality» in the description (`FactChips.item_groups`, where durability, satiety and warmth are too — with
   quality).
+- `src/shared/game/marks.gd` — maker's marks (backlog 2о item 5): a thing made by hand that is a tool or a weapon,
+  clothes or a bag, an instrument or furniture (`Marks.marked`: `Items.category` in `KINDS`, nothing whose text says
+  something else: signs, canvases, books, notes, trophies) carries its maker's name (`Player.player_name`, made safe,
+  24 letters). It is kept after the slot's own text (`Inventory.text_of`: a dye's id or nothing) past the control mark
+  `MARK`, so it goes wherever a slot's text goes (a chest, the ground, a save, the craft panel's dye); what reads the
+  dye reads `Marks.own` of it (`Inventory.dye_of`), the name is `Inventory.maker_of`. Things of two makers do not
+  join. Worn, the name is `Inventory.gear_by` (saved as `gear_by`); set down, it is the thing's `mark` apart from its
+  `text` (`Placed.put`, `record`, `more_of`; given back by `take_up`). `Workshop._receive` and `add_work` sign what
+  is made. Shown: a chip with the maker beside «Quality» (`FactChips.item_groups`' `maker`), the strip of a chest
+  set down and the pointer's hint over a thing set down (`[thing_by_s]`).
 - `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
   cancels it into the bag, so into the sack: `Character.dying` → `Workshop._on_dying`); pause and cancel with a
   return; each work has its number (`serial`, saved), by it the by-products are decided. A job queued after its parts

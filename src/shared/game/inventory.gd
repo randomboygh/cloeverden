@@ -12,6 +12,7 @@ extends RefCounted
 const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 
 ## Slots of a bag without a backpack, and the weight carried at full pace (kg) with no
 ## strength (Character sets weight_limit from SkillSet.carry_bonus).
@@ -47,9 +48,10 @@ signal changed
 ## things in it, [id, count, worn, contents or null, quality] for things of a quality
 ## other than NORMAL (see quality, held), [id, count, worn, null, quality, text] for a
 ## sign with words on it, taken up from where it stood (see text_of), or for a thing
-## dyed, the id of its dye as the text (see dye_of), or null for an empty one. Stacks of
-## one item join whatever their quality, at the quality of the two together; signs only
-## with the same words, dyed things only of the same dye.
+## dyed, the id of its dye as the text (see dye_of), and after it the name of whoever made
+## a thing that carries it (Marks, maker_of), or null for an empty one. Stacks of one item
+## join whatever their quality, at the quality of the two together; signs only with the
+## same words, dyed things only of the same dye, marked things only of the same maker.
 var slots: Array = []
 var weight_limit := WEIGHT_LIMIT
 ## Whether a chest with things in it may go in (not into another chest).
@@ -65,6 +67,8 @@ var gear := {}
 var gear_dye := {}
 ## The quality of what is worn, by slot, only for what is of a quality other than NORMAL.
 var gear_q := {}
+## Who made what is worn, by slot (Marks), only for what carries a maker's name.
+var gear_by := {}
 ## The slots of the bag without anything on the back.
 var base := SLOTS
 ## Slots a playtest added to `base` (see grow; «Бесплатные предметы» makes room for one
@@ -138,8 +142,13 @@ static func text_of(s) -> String:
 ## The dye of stack `s` (a slot's array, or null): the id of the dye item a thing that
 ## can be dyed (Items.dyeable) was dyed with, kept as its text; "" for its own colours.
 static func dye_of(s) -> String:
-	var d := text_of(s)
+	var d := Marks.own(text_of(s))
 	return d if d != "" and Items.dyeable(s[0]) else ""
+
+
+## The name of whoever made stack `s` (a slot's array, or null; Marks), "" for none.
+static func maker_of(s) -> String:
+	return Marks.maker(text_of(s)) if s != null and Marks.marked(s[0]) else ""
 
 
 ## The shortest slot array for `n` of item `id` worn by `worn`, holding `contents` (or
@@ -190,12 +199,14 @@ func wear(i: int) -> String:
 	var packed: Variant = contents(i)
 	var q := quality(s)
 	var dye := dye_of(s)
+	var by := maker_of(s)
 	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, q, text_of(s)) if s[1] > 1 else null
 	if gear.has(on):
 		take_off(on, i)
 	gear[on] = s[0]
 	_set_dye(on, dye)
 	_set_q(on, q)
+	_set_by(on, by)
 	if on == "back":
 		_unpack_back(packed)
 	changed.emit()
@@ -215,10 +226,11 @@ func take_off(on: String, at := -1) -> String:
 	if at < 0:
 		return "full"
 	var packed: Variant = _pack_back() if on == "back" else null
-	slots[at] = stack(id, 1, 0, packed, gear_q.get(on, NORMAL), gear_dye.get(on, ""))
+	slots[at] = stack(id, 1, 0, packed, gear_q.get(on, NORMAL), _gear_text(on))
 	gear.erase(on)
 	gear_dye.erase(on)
 	gear_q.erase(on)
+	gear_by.erase(on)
 	changed.emit()
 	return ""
 
@@ -228,6 +240,18 @@ func _set_dye(on: String, dye: String) -> void:
 		gear_dye.erase(on)
 	else:
 		gear_dye[on] = dye
+
+
+func _set_by(on: String, by: String) -> void:
+	if by == "":
+		gear_by.erase(on)
+	else:
+		gear_by[on] = by
+
+
+## The slot text of what is worn in body slot `on`: its dye and its maker's name (Marks).
+func _gear_text(on: String) -> String:
+	return Marks.join(gear.get(on, ""), gear_dye.get(on, ""), gear_by.get(on, ""))
 
 
 func _set_q(on: String, q: int) -> void:
@@ -254,7 +278,7 @@ func gear_quality() -> Dictionary:
 ## without what a bag on the back holds: for its description and chips.
 func gear_stack(on: String) -> Variant:
 	var id: String = gear.get(on, "")
-	return stack(id, 1, 0, null, gear_q.get(on, NORMAL), gear_dye.get(on, "")) if id != "" else null
+	return stack(id, 1, 0, null, gear_q.get(on, NORMAL), _gear_text(on)) if id != "" else null
 
 
 ## Makes the bag `n` slots wider than its own `base` (0: back to its own); the slots of a
@@ -983,13 +1007,19 @@ func tool_quality(id: String) -> int:
 	return NORMAL if at.is_empty() else quality(slots[at[0]])
 
 
+## Who made tool `id` in use (Marks): of the stack that wears first, "" for none.
+func tool_maker(id: String) -> String:
+	var at := _wear_order(id)
+	return "" if at.is_empty() else maker_of(slots[at[0]])
+
+
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":
 ## its own colours again).
 func set_dye(i: int, dye: String) -> void:
 	var s = slots[i]
 	if s == null or not Items.dyeable(s[0]):
 		return
-	slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), dye)
+	slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), Marks.join(s[0], dye, maker_of(s)))
 	changed.emit()
 
 
@@ -997,7 +1027,7 @@ func set_dye(i: int, dye: String) -> void:
 func mend(i: int) -> void:
 	var s = slots[i]
 	if s != null and _worn(s) > 0:
-		slots[i] = stack(s[0], s[1], 0, null, quality(s))
+		slots[i] = stack(s[0], s[1], 0, null, quality(s), text_of(s))
 		changed.emit()
 
 
@@ -1119,11 +1149,15 @@ static func _read(id: String, s: Array) -> Array:
 	var inside: Variant = s[3] if s.size() >= 4 and s[3] is Dictionary else null
 	var q: int = int(s[4]) if s.size() >= 5 and (s[4] is int or s[4] is float) else NORMAL
 	var text: String = text_of(s).left(TEXT_MOST)
+	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark.
+	var by := Marks.maker(text)
+	text = Marks.own(text)
 	# A dyed thing keeps a dye there is; a dye gone from the game leaves its own colours.
 	if text != "" and Items.dyeable(id) and not Items.is_dye(Items.canon(text)):
 		text = ""
 	elif text != "" and Items.dyeable(id):
 		text = Items.get_item(Items.canon(text)).id
+	text = Marks.join(id, text, by)
 	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
 	# (A stack grown so is never more than one slot holds.)
 	var n := 1 if inside != null else int(s[1])
@@ -1146,6 +1180,8 @@ func to_dict() -> Dictionary:
 		d.gear_dyes = gear_dye.duplicate()
 	if not gear_q.is_empty():
 		d.gear_q = gear_q.duplicate()
+	if not gear_by.is_empty():
+		d.gear_by = gear_by.duplicate()
 	if grown > 0:
 		d.grown = grown
 	if not works.is_empty():
@@ -1161,6 +1197,8 @@ func from_dict(d: Dictionary) -> void:
 	gear = {}
 	gear_dye = {}
 	gear_q = {}
+	gear_by = {}
+	var bys: Dictionary = d.get("gear_by") if d.get("gear_by") is Dictionary else {}
 	var qs: Dictionary = d.get("gear_q") if d.get("gear_q") is Dictionary else {}
 	var worn: Variant = d.get("gear")
 	if worn is Dictionary:
@@ -1173,6 +1211,7 @@ func from_dict(d: Dictionary) -> void:
 					_set_dye(str(on), Items.get_item(Items.canon(dye)).id)
 				var q: Variant = qs.get(on, NORMAL)
 				_set_q(str(on), int(q) if (q is int or q is float) and is_finite(float(q)) else NORMAL)
+				_set_by(str(on), Marks.maker(Marks.join(id, "", str(bys.get(on, "")))))
 	var g: Variant = d.get("grown", 0)
 	var n: int = clampi(int(g), 0, MOST_GROWN) if (g is int or g is float) and is_finite(float(g)) else 0
 	base += n - grown

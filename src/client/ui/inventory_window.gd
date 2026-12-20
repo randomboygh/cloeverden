@@ -44,6 +44,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -1393,7 +1394,7 @@ func _show_info(inv) -> void:
 			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
+				else trophy if trophy != "" else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
@@ -1403,7 +1404,7 @@ func _show_info(inv) -> void:
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
-			taken_from.quality_at(_at)))
+			taken_from.quality_at(_at), Inventory.maker_of(s)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
@@ -1471,8 +1472,9 @@ func _show_worn(inv) -> void:
 		# A light in the second hand is the second one lit when the first holds one too.
 		var k := 1 if hand and h == 1 and game.controls.hands[0] == id and inv.count(id) > 1 else 0
 		var q: int = inv.tool_quality(id) if hand else inv.gear_quality().get(_worn, Inventory.NORMAL)
+		var by: String = inv.tool_maker(id) if hand else inv.gear_by.get(_worn, "")
 		_facts.show_groups(FactChips.item_groups(id, 1, 0, Items.weight(id), game.character.burn_left(id, k) if hand else 1.0,
-			-1.0, -1, q))
+			-1.0, -1, q, by))
 	elif _worn == "back":
 		_info.text = Lang.f("[bag_slots_always_with_you]", [inv.base])
 		_facts.show_groups([])
@@ -1614,7 +1616,10 @@ func _chest_line(e: Dictionary) -> Control:
 		kind = "boat"
 	if not UiStyle.ICONS.has(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
-	var line := Kit.section(kind, Lang.t(Items.title(e.item)))
+	# A chest made by hand names its maker on the strip, paler (Marks).
+	var title := Lang.t(Items.title(e.item))
+	var by: String = e.get("mark", "")
+	var line := Kit.section(kind, Lang.f("[thing_by_s]", [title, by]) if by != "" else title, by)
 	var longer := _keeps_longer(e)
 	if longer > 1.0:
 		# After the picture, paler: «(clock ×N)», how many times longer food keeps here.
