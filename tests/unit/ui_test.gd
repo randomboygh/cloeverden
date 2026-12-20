@@ -58,6 +58,7 @@ func run() -> void:
 	_test_screen_effects()
 	_test_fading_list()
 	_test_chat_lines()
+	_test_chat_phrases()
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
@@ -2091,6 +2092,41 @@ class _BenchHud:
 
 	func toggle_bag() -> void:
 		open = not open
+
+
+## The quick phrases (backlog 2ж item 2): their button shows them, a tap says the phrase's
+## key as an ordinary line of chat and closes the field, and every phrase has words.
+func _test_chat_phrases() -> void:
+	var net := _ChatNet.new()
+	var chat = ChatBox.new({"link": _ChatLink.new(), "net": net, "team": _ChatTeam.new()})
+	chat._ready()
+	chat.open(false)
+	_check(chat.is_open() and not chat._phrases.visible, "the chat opens with its phrases folded")
+	chat.toggle_phrases()
+	_check(chat._phrases.visible and chat._phrases.get_child_count() == ChatBox.PHRASES.size(),
+		"the button shows the %d phrases" % ChatBox.PHRASES.size())
+	chat.field.text = "half a line"
+	chat.say_phrase("[phrase_thanks]")
+	_check(net.asked == [ChatBox.Protocol.CHAT, ["[phrase_thanks]"]], "a phrase goes as its key: %s" % [net.asked])
+	_check(not chat.is_open() and not chat._phrases.visible and chat.field.text == "half a line",
+		"a phrase said closes the field and its phrases, what was typed stays")
+	for key: String in ChatBox.PHRASES:
+		_check(Lang.is_key(key) and Lang.english().text_of(key) != key, "phrase %s has words" % key)
+	chat.free()
+
+
+## A server's requests, kept (the chat's phrases).
+class _ChatNet:
+	var asked := []
+
+	func request(kind: String, args: Array) -> void:
+		asked = [kind, args]
+
+
+## Not in a team (the chat's whom button).
+class _ChatTeam:
+	func has_team() -> bool:
+		return false
 
 
 ## A server link with a welcome, for the chat (ServerLink.my_id).

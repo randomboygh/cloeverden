@@ -286,6 +286,11 @@ func _buttons_page() -> void:
 	Kit.see_through(clear)
 	clear.custom_minimum_size = Vector2(BUTTON_H, BUTTON_H)
 	row.add_child(clear)
+	# Light buttons over the world, white and see-through (the chat's quick phrases).
+	_caption("[light_buttons_over_the_world]")
+	row = _flow()
+	for key: String in ["[phrase_hello]", "[phrase_thanks]", "[phrase_by_the_fire]"]:
+		row.add_child(Kit.glass_button(key, say.bind(key)))
 
 
 func _tabs_page() -> void:

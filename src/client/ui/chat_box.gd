@@ -11,8 +11,8 @@ extends VBoxContainer
 ## line said among them (in single player, with no server to hear it, it is put in the
 ## chat here). `typing` keeps the keys from walking the character. `game` is the
 ## Main node; the HUD places the box (place). Its buttons and field are the UI kit's.
-## The button right of the field opens the quick phrases over it (PHRASES, backlog 2ж
-## item 2), a column of see-through white buttons (UiStyle.glass_button) at the left edge with
+## The button left of the field opens the quick phrases over it (PHRASES, backlog 2ж
+## item 2), a column of see-through white buttons (Kit.glass_button) at the left edge with
 ## no panel behind: a tap
 ## says one at once to whom the button chooses. A phrase goes as its key, a line of chat like any
 ## other, and each player reads it in their own language (Lang.written puts a line that is
@@ -92,15 +92,7 @@ func _ready() -> void:
 	_phrases.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phrases.visible = false
 	for key: String in PHRASES:
-		var b := Kit.button(key, say_phrase.bind(key), 0, PHRASE_H)
-		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(state, UiStyle.glass_button(state))
-		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			b.add_theme_color_override(c, Color.WHITE)
-		b.add_theme_color_override("font_outline_color", UiStyle.EDGE)
-		b.add_theme_constant_override("outline_size", 4)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_phrases.add_child(b)
+		_phrases.add_child(Kit.glass_button(key, say_phrase.bind(key), PHRASE_H))
 	add_child(_phrases)
 	add_child(_row)
 	var h := Kit.row(4)
@@ -108,12 +100,12 @@ func _ready() -> void:
 	_whom = Kit.button("", _switch_whom, 0, Kit.FIELD_H)
 	_whom.tooltip_text = "[who_hears_it_those_nearby]"
 	h.add_child(_whom)
+	_phrase_button = Kit.icon_button("phrases", "[quick_phrases]", toggle_phrases, Kit.FIELD_H)
+	h.add_child(_phrase_button)
 	field = Kit.field("[say_to_those_nearby]", WIDTH - 40, MAX)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.text_submitted.connect(func(_t: String) -> void: submit())
 	h.add_child(field)
-	_phrase_button = Kit.icon_button("phrases", "[quick_phrases]", toggle_phrases, Kit.FIELD_H)
-	h.add_child(_phrase_button)
 	var send := Kit.button("›", submit, Kit.FIELD_H, Kit.FIELD_H)
 	send.tooltip_text = "[say]"
 	h.add_child(send)
