@@ -1409,7 +1409,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:night` | Night |  | At night it is dark and some beasts go hunting. A campfire or a torch gives light and keeps the animals off. When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
 | `core:hunger` | Satiety |  | Satiety is the bar under the loaf, 100 at most. It drops by 60 a game day, so a full stomach lasts about a day and a half.
 Below 25 you are hungry: stamina fills only to 60 and comes back half as fast. Wounds heal only while satiety is over 50. At zero you lose 100 health a game day.
-Eat berries, mushrooms, fish and meat: the card of a food shows how much it fills, and better quality fills more. A hearty meal also gives golden health. | `core` | 0 / 0 | ok |
+Eat berries, mushrooms, fish and meat: the card of a food shows how much it fills, and better quality fills more. A hearty meal also gives golden health.
+A varied table: three different dishes (cooked, dried, salted, a jam, a bread; the card of such food shows a steaming bowl) eaten within a game day make a hearty table while it holds: stamina comes back a quarter faster, and as it begins you get a cell of golden health. Eating the same every day is no harm. | `core` | 0 / 0 | ok |
 | `core:thirst` | Water |  | Water is the bar under the mug, 100 at most. It drops by 70 a game day, half as fast again while you are hot.
 Below 25 you are thirsty: stamina fills only to 60, comes back half as fast, and wounds do not heal. At zero you lose 120 health a game day, faster than from hunger.
 Drink at a river or a lake, or carry water in a waterskin or a bucket.
