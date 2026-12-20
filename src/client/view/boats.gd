@@ -32,6 +32,9 @@ const SINK := 1.0 / 16.0
 const SLIDE := 12.0
 ## How much larger than the sheared box of a model its cull box is (world units).
 const FIT_MARGIN := 0.25
+## How high the shadow a vessel casts is (voxels of its model from the keel, _shade_of): under its floor's top, a
+## half voxel over the water.
+const SHADE_HIGH := 1.5
 ## How long one stroke of the oars takes, in seconds, while the vessel goes at its own
 ## pace (its item's `vessel` times Body.SPEED): the rower's `row` animation and the oars
 ## go by the same clock, the vessel's `phase`, which runs as fast as the vessel really
@@ -176,15 +179,17 @@ func take(r: Array) -> void:
 		node.mesh = _mesh(r[1])
 		node.material_override = game.low_mat
 		node.scale = Vector3.ONE / 16.0
-		node.position = r[2] - Vector3(0.0, SINK, 0.0)
+		node.position = PixelView.snap(r[2] - Vector3(0.0, SINK, 0.0))
 		node.rotation.y = float(r[3])
 		node.layers = PixelView.LAYER_MOVING
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(_shade_of(node))
 		_fit(node)
 		add_child(node)
 		var trail: Array[Vector4] = []
 		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "phase": 0.0, "pace": 1.0, "rowed": false,
 			"paddle": oars_of(r[1]) == 1,
-			"trail": trail, "going": 0.0}
+			"trail": trail, "going": 0.0, "pos": r[2] - Vector3(0.0, SINK, 0.0)}
 		var n := Vessels.cargo_of(r[1])
 		one.store = {"item": r[1], "items": Inventory.new(n) if n > 0 else null, "cell": str(r[0]), "vessel": r[0]}
 		vessels[r[0]] = one
@@ -328,11 +333,15 @@ func _process(delta: float) -> void:
 			else:
 				at = p + Vector3(sin(turn), 0.0, cos(turn)) * ActionsBoat.BACK_SEAT * CELL
 		var k := minf(1.0, SLIDE * delta) if id != mine else 1.0
-		var was := node.position
-		node.position = node.position.lerp(at - Vector3(0.0, SINK, 0.0), k)
+		var was: Vector3 = one.pos
+		one.pos = was.lerp(at - Vector3(0.0, SINK, 0.0), k)
+		# Drawn on the world's pixel grid, as the figure in it is (Player.place_sprite): at a fraction of a pixel
+		# its voxels fell on the screen's pixels each frame anew, the hull jerking against its rower and its
+		# planks' dark lines flickering.
+		node.position = PixelView.snap(one.pos)
 		node.rotation.y = lerp_angle(node.rotation.y, turn, k)
 		_fit(node)
-		var going: bool = (node.position - was).length() > GOING * delta
+		var going: bool = (one.pos - was).length() > GOING * delta
 		if id == mine:
 			going = game.player.glide_speed() > GOING
 		_trail(one, node, going, delta)
@@ -342,7 +351,7 @@ func _process(delta: float) -> void:
 				# The player rows while pushing the stick, not while it coasts on.
 				rowed = game.character.seat == 0 and game.player.steering()
 			if rowed:
-				var speed := Vector2(node.position.x - was.x, node.position.z - was.z).length() / CELL / maxf(delta, 0.001)
+				var speed := Vector2(one.pos.x - was.x, one.pos.z - was.z).length() / CELL / maxf(delta, 0.001)
 				one.phase += delta * stroke_pace(one, one.item, speed, rowed, delta) / ROW_PERIOD
 			else:
 				one.rowed = false
@@ -508,6 +517,24 @@ static func _oar() -> VoxelModel:
 		for z in range(-1, 2):
 			m.set_voxel(Vector3i(x, 0, z), blade)
 	return m
+
+
+## The shadow vessel `node` casts in the sun: its model squashed to its keel's SHADE_HIGH voxels, so the hull's
+## sides and seats throw no shadow onto its own floor. The sun's map is laid on the world's texels, the hull glides
+## over them: the shadows of its seats and ribs on its planks came and went as dark spots while it went.
+func _shade_of(node: MeshInstance3D) -> MeshInstance3D:
+	var box: AABB = node.mesh.get_aabb()
+	var shade := MeshInstance3D.new()
+	shade.name = "Shade"
+	shade.mesh = node.mesh
+	shade.material_override = game.low_mat
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.layers = PixelView.LAYER_MOVING
+	var k := minf(1.0, SHADE_HIGH / maxf(box.size.y, 0.001))
+	shade.scale = Vector3(1.0, k, 1.0)
+	shade.position.y = box.position.y * (1.0 - k)
+	shade.custom_aabb = box.grow(16.0)
+	return shade
 
 
 ## Sets the box the camera culls `node` by to where the shaders draw it (the shear
