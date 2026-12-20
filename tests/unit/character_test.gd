@@ -10,6 +10,7 @@ const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 
 
 func run() -> void:
@@ -46,6 +47,7 @@ func run() -> void:
 	_test_calm()
 	_test_herbal_tea()
 	_test_illness()
+	_test_cold()
 	_test_fermenting()
 	_test_effects()
 	_test_looks()
@@ -1773,6 +1775,90 @@ func _test_illness() -> void:
 	_check(ch.vitals.sick == 0.0, "death ends it")
 	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
 	_check(seen.vitals.sick == 0.0, "and the client hears it is over")
+
+
+## A cold (backlog 2н item 6): wet in the cold long enough catches it, warned at half; drying,
+## warmth or a fire eases the chill back; ill, the air feels colder, no health, food or stamina
+## taken; it sneezes (a gesture the others see, never asked for by a client), and the client hears
+## both the chill and the illness.
+func _test_cold() -> void:
+	var r := Illnesses.get_record("core:cold")
+	_check(not r.is_empty() and Illnesses.of_damp() == r, "the core has a cold caught in the wet")
+	_check(Illnesses.from_food(0.0, 1.0, func() -> float: return 0.0) != r.id and Illnesses.from_water(true, func() -> float: return 0.0) != r.id,
+		"never from food or water")
+	_check(Illnesses.chilling(r, 1.0, 5.0) and not Illnesses.chilling(r, 0.2, 5.0) and not Illnesses.chilling(r, 1.0, 20.0),
+		"only wet and in the cold")
+	var g := Illnesses.sneeze_gap(r, 0.5)
+	_check(g >= float(r.sneeze[0]) and g <= float(r.sneeze[1]) and Illnesses.sneeze_gap(Illnesses.get_record("core:upset_stomach"), 0.5) == 0.0,
+		"a cold sneezes, a stomach does not")
+	var ch := Survivor.new()
+	ch.clock = Clock.new()
+	ch.body = Body.new()
+	ch.vitals.wet = 1.0
+	var need := float(r.damp_time)
+	ch._chill_through(5.0, 0.0, need * 0.4)
+	_check(ch.vitals.sick == 0.0 and is_equal_approx(ch.vitals.damp, need * 0.4), "a chill is taken, not yet a cold")
+	var eased := Survivor.new()
+	eased.vitals.damp = need * 0.4
+	eased.vitals.wet = 0.0
+	eased._chill_through(5.0, 0.0, 10.0)
+	var by_fire := Survivor.new()
+	by_fire.vitals.damp = need * 0.4
+	by_fire.vitals.wet = 0.0
+	by_fire._chill_through(5.0, 10.0, 10.0)
+	_check(eased.vitals.damp < need * 0.4 and by_fire.vitals.damp < eased.vitals.damp, "dry, the chill eases; faster by a fire")
+	var sat := Survivor.new()
+	sat.vitals.wet = 1.0
+	sat.vitals.fireside = true
+	sat._chill_through(5.0, 10.0, need * 2.0)
+	_check(sat.vitals.sick == 0.0, "sitting by a fire one never catches it")
+	ch._chill_through(5.0, 0.0, need * 0.2)
+	_check(VitalsPanel.chilled(ch.vitals) and VitalsPanel.debuffs_of(ch.vitals, false).has("chilled"), "past half the bars show the chill")
+	ch._chill_through(5.0, 0.0, need * 0.5)
+	_check(ch.vitals.illness == r.id and ch.vitals.sick > 0.0 and ch.vitals.damp == 0.0 and is_equal_approx(ch.vitals.sick_chill, r.chill),
+		"long wet in the cold: a cold")
+	_check(VitalsPanel.debuffs_of(ch.vitals, false).has(r.icon), "the bars show the cold's own icon")
+	# Ill: the air feels colder, nothing else is taken.
+	var plain := Vitals.new()
+	var ill := Vitals.new()
+	ill.fall_ill(r.id, r.time, r.hunger, r.effort, r.chill)
+	plain.warm(0.02, 5.0)
+	ill.warm(0.02, 5.0)
+	_check(ill.warmth < plain.warmth, "the cold makes the air feel colder: %s %s" % [ill.warmth, plain.warmth])
+	plain.step(0.0, 0.5, false)
+	ill.step(0.0, 0.5, false)
+	_check(is_equal_approx(ill.satiety, plain.satiety) and is_equal_approx(ill.health, plain.health), "no food nor health taken")
+	var copy := Vitals.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(ill.to_dict())))
+	_check(is_equal_approx(copy.sick_chill, ill.sick_chill), "the chill is kept in the save")
+	# A stomach caught on top holds (the stronger), the time adds up.
+	var stomach := Illnesses.get_record("core:upset_stomach")
+	var left := ill.sick
+	ill.fall_ill(stomach.id, stomach.time, stomach.hunger, stomach.effort)
+	_check(ill.illness == stomach.id and ill.sick > left and ill.sick_chill == 0.0, "the stronger illness holds")
+	# It sneezes now and then, standing or walking; the others are told of it as a gesture.
+	var now := Time.get_ticks_msec() / 1000.0
+	ch._sneeze_in = 0.0
+	ch._sneezes(0.5)
+	_check(ch._sneeze_in > 0.0 and ch.gesture == "", "the time to the first sneeze is set")
+	ch._sneezes(float(r.sneeze[1]) + 1.0)
+	_check(Gestures.now_of(ch, now) == "sneeze", "a sneeze")
+	_check(not Gestures.make(ch, "sneeze", now), "a sneeze is never asked for")
+	ch.vitals.asleep = true
+	ch.gesture = ""
+	_check(not Gestures.sneeze(ch, now), "nor made asleep")
+	ch.vitals.asleep = false
+	# The client hears the chill and the cold, and the person tab shows them.
+	var seen := Survivor.new()
+	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
+	_check(seen.vitals.illness == r.id and is_equal_approx(seen.vitals.sick_chill, r.chill), "the client's copy knows the cold")
+	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[3] == Lang.f("[fx_ill_chill]", [Lang.t(r.title), roundi(r.chill), BodyState._clock(seen.vitals.sick)])),
+		"the person tab tells of the chill")
+	var damp := Survivor.new()
+	damp.vitals.damp = need * 0.6
+	seen.take_effects(JSON.parse_string(JSON.stringify(damp.effects_now())))
+	_check(seen.vitals.sick == 0.0 and is_equal_approx(seen.vitals.damp, ceilf(need * 0.6)), "the client hears the chill taken")
+	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[1] == "60%"), "the person tab shows how far to a cold")
 
 
 ## The looks go with the character's save, through JSON, made sound on the way back; a

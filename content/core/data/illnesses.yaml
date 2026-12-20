@@ -15,3 +15,21 @@
   time: 480
   hunger: 1.5
   effort: 1.5
+# A cold (backlog 2н item 6): caught by a body half wet or more (damp_wet) in air that feels under damp_below
+# degrees for damp_time seconds, not sat by a fire (Character._chill_through: drying, warming or a fire near
+# eases it back; a warning at half). For `time` seconds the air feels `chill` degrees colder and the body
+# sneezes now and then (once in sneeze[0]..sneeze[1] seconds, a gesture those near see); it never takes health,
+# costs no more stamina nor food, and passes by itself; a herbal tea takes a share of it off.
+- id: cold
+  title: "[core.illnesses.cold]"
+  description: "[core.illnesses.cold.about]"
+  icon: sneezy
+  order: 1
+  time: 600
+  hunger: 1.0
+  effort: 1.0
+  damp_wet: 0.5
+  damp_below: 12.0
+  damp_time: 180
+  chill: 5.0
+  sneeze: [20.0, 40.0]
