@@ -1726,7 +1726,7 @@ func _run_craft() -> void:
 
 func _run_marker() -> void:
 	# A marker, and a far region of the map as if explored, one pixel painted red.
-	main.markers.add(Vector2i(120, -40), 4)
+	main.markers.add(Vector2i(120, -40), 4, "cave", "Грот\tу реки, очень длинное имя")
 	mm = main.hud.minimap
 	far = Vector2i(40, -40)
 	mm.region(far).image.set_pixel(3, 5, Color.RED)
@@ -1878,6 +1878,13 @@ func _run_server_store() -> void:
 	_check(absf(main.host.player.vitals.satiety - 42.0) < 1.0, "the character's satiety comes back")
 	_check(main.markers.list.size() == 1 and main.markers.list[0].cell == Vector2i(120, -40) and main.markers.list[0].color == 4,
 		"the markers come back")
+	# Their picture and name too, the name cut to Markers.NAME_MOST, the tab a space; a save from before them reads.
+	_check(main.markers.list[0].icon == "cave" and main.markers.list[0].name == "Грот у реки, очень д",
+		"a marker's picture and name come back: %s" % [main.markers.list[0]])
+	var older = load("res://src/client/game/markers.gd").new()
+	older.from_dict({"list": [[3, 4, 2], [5, 6, 1, "nope", 7]]})
+	_check(older.list.size() == 2 and older.list[0].icon == "" and older.list[0].name == "" and older.list[1].icon == ""
+		and older.list[1].name == "7", "markers saved before pictures and names read: %s" % [older.list])
 	mm = main.hud.minimap
 	_check(explored.all(func(k: Vector2i) -> bool: return mm.regions.has(k)), "the explored map comes back")
 	_check(mm.regions.has(far) and mm.regions[far].image.get_pixel(3, 5).is_equal_approx(Color.RED),

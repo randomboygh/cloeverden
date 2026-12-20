@@ -1,8 +1,12 @@
 extends RefCounted
-## The markers the player sets on the map: a column and a colour each, drawn on the
-## whole map as flags and on the minimap as dots (kept at its edge while beyond it),
+## The markers the player sets on the map: a column, a colour, a picture (ICONS, or none)
+## and a name each (backlog 2к item 4), drawn on the whole map as pins of their colour with
+## the picture on them (a flag without one) and the name under them, and on the minimap as
+## the picture in the colour (a dot without one), kept at its edge while beyond it;
 ## kept in the player's save (see SaveGame.track) and listed on the playtest page,
 ## which can take the player to any of them.
+
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## The colours a marker can have: name and colour.
 const COLORS := [
@@ -11,21 +15,161 @@ const COLORS := [
 ]
 ## How many markers a player keeps at most.
 const MAX := 64
+## The most letters of a marker's name.
+const NAME_MOST := 20
+## The pictures a marker can have: id, name (a key) and the drawing, "#" a pixel of the picture
+## (at most 7 by 7), drawn in white or dark on the colour of the pin (pin_image) or in the
+## colour itself outlined dark (dot_image).
+const ICONS := [
+	["home", "[marker_home]", ["...#...", "..###..", ".#####.", "#######", ".##.##.", ".##.##.", ".##.##."]],
+	["cave", "[marker_cave]", ["..###..", ".#####.", "###.###", "##...##", "##...##", "#.....#", "#.....#"]],
+	["ore", "[marker_ore]", [".#####.", "##.#.##", "#..#..#", "...#...", "...#...", "...#...", "...#..."]],
+	["danger", "[marker_danger]", [".#####.", "#######", "#..#..#", "#######", ".##.##.", ".#####.", ".#.#.#."]],
+	["treasure", "[marker_treasure]", ["##...##", "###.###", ".#####.", "..###..", ".#####.", "###.###", "##...##"]],
+	["water", "[marker_water]", ["..##..#", ".####.#", "#.#####", "######.", ".####.#", "..##..#"]],
+	["field", "[marker_field]", ["##...##", "###.###", ".##.##.", "...#...", "...#...", "#######"]],
+	["forest", "[marker_forest]", ["...#...", "..###..", ".#####.", "..###..", ".#####.", "#######", "...#..."]],
+	["boat", "[marker_boat]", ["...#...", "...##..", "...###.", "...####", "...#...", "#######", ".#####."]],
+	["mountain", "[marker_mountain]", ["...#...", "..###..", "..####.", ".######", ".######", "#######"]],
+	["star", "[marker_star]", ["...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", ".#...#."]],
+	["question", "[marker_question]", [".####.", "##..##", "....##", "...##.", "..##..", "......", "..##.."]],
+]
+## The pin's plate (pin_image): its side, and the stem under it to the spot.
+const PIN := 11
+const STEM := 3
 
-## {"cell": Vector2i column, "color": index into COLORS} each, the first set first.
+## {"cell": Vector2i column, "color": index into COLORS, "icon": an id of ICONS or "",
+## "name": what the player called it, "" for none} each, the first set first.
 var list: Array = []
 ## A marker was set, recoloured or taken off.
 signal changed
 
 
-## Sets a marker of colour `color` at column `cell`; the index of the new marker, -1
-## when there are MAX already.
-func add(cell: Vector2i, color: int) -> int:
+## Pictures made by pin_image and dot_image, by their id, colour and kind.
+static var _images := {}
+
+
+## Sets a marker of colour `color` at column `cell`, with picture `icon` and name `name`;
+## the index of the new marker, -1 when there are MAX already.
+func add(cell: Vector2i, color: int, icon := "", name := "") -> int:
 	if list.size() >= MAX:
 		return -1
-	list.append({"cell": cell, "color": clampi(color, 0, COLORS.size() - 1)})
+	list.append({"cell": cell, "color": clampi(color, 0, COLORS.size() - 1), "icon": clean_icon(icon),
+		"name": clean_name(name)})
 	changed.emit()
 	return list.size() - 1
+
+
+func set_icon(i: int, icon: String) -> void:
+	if i >= 0 and i < list.size() and list[i].icon != clean_icon(icon):
+		list[i].icon = clean_icon(icon)
+		changed.emit()
+
+
+func rename(i: int, name: String) -> void:
+	if i >= 0 and i < list.size() and list[i].name != clean_name(name):
+		list[i].name = clean_name(name)
+		changed.emit()
+
+
+## `icon` when it is an id of ICONS, else "".
+static func clean_icon(icon: String) -> String:
+	for e: Array in ICONS:
+		if e[0] == icon:
+			return icon
+	return ""
+
+
+## A name as a marker keeps it: on one line, a control mark made a space, at most NAME_MOST letters.
+static func clean_name(name: String) -> String:
+	var out := ""
+	for ch in name:
+		out += ch if ch.unicode_at(0) >= 32 and ch.unicode_at(0) != 127 else " "
+	return out.strip_edges().left(NAME_MOST)
+
+
+## The drawing of picture `icon` (ICONS), [] for none.
+static func drawing(icon: String) -> Array:
+	for e: Array in ICONS:
+		if e[0] == icon:
+			return e[2]
+	return []
+
+
+## The pin of a marker on the whole map: a round plate of `color` outlined dark with picture
+## `icon` on it (white on a dark colour, dark on a light one; `lit` outlines it in the
+## accent) and a stem under it whose tip, the image's bottom middle pixel, is the spot.
+static func pin_image(icon: String, color: Color, lit := false) -> Texture2D:
+	var key := "pin %s %s %s" % [icon, color.to_html(), lit]
+	if _images.has(key):
+		return _images[key]
+	var w := PIN + 2
+	var img := Image.create_empty(w, PIN + 2 + STEM, false, Image.FORMAT_RGBA8)
+	var ink := UiStyle.ACCENT if lit else UiStyle.DARK_INK
+	var mid := (w - 1) * 0.5
+	for y in PIN + 2:
+		for x in w:
+			var d := Vector2(x - mid, y - mid).length()
+			if d <= mid + 0.25:
+				img.set_pixel(x, y, ink if d > mid - 1.0 else color)
+	for y in STEM:
+		img.fill_rect(Rect2i(int(mid) - 1, PIN + 1 + y, 3, 1), ink)
+		if y < STEM - 1:
+			img.set_pixel(int(mid), PIN + 1 + y, color.darkened(0.3))
+	var rows := drawing(icon)
+	var face := Color.WHITE if color.get_luminance() < 0.55 else UiStyle.DARK_INK
+	var at := Vector2i((w - _width(rows)) / 2, (PIN + 2 - rows.size()) / 2)
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "#":
+				img.set_pixel(at.x + x, at.y + y, face)
+	_images[key] = ImageTexture.create_from_image(img)
+	return _images[key]
+
+
+## Picture `icon` of a marker on the minimap: drawn in `color`, outlined dark.
+static func dot_image(icon: String, color: Color) -> Texture2D:
+	var key := "dot %s %s" % [icon, color.to_html()]
+	if _images.has(key):
+		return _images[key]
+	var rows := drawing(icon)
+	var img := Image.create_empty(_width(rows) + 2, rows.size() + 2, false, Image.FORMAT_RGBA8)
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "#":
+				for o: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(2, 1), Vector2i(1, 2)]:
+					var q := Vector2i(x, y) + o
+					if img.get_pixelv(q).a == 0.0:
+						img.set_pixelv(q, UiStyle.DARK_INK)
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "#":
+				img.set_pixel(x + 1, y + 1, color)
+	_images[key] = ImageTexture.create_from_image(img)
+	return _images[key]
+
+
+## Picture `icon` alone in `color`, for a button that picks it.
+static func button_image(icon: String, color: Color) -> Texture2D:
+	var key := "button %s %s" % [icon, color.to_html()]
+	if _images.has(key):
+		return _images[key]
+	var rows := drawing(icon)
+	var img := Image.create_empty(7, 7, false, Image.FORMAT_RGBA8)
+	var at := Vector2i((7 - _width(rows)) / 2, (7 - rows.size()) / 2)
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "#":
+				img.set_pixel(at.x + x, at.y + y, color)
+	_images[key] = ImageTexture.create_from_image(img)
+	return _images[key]
+
+
+static func _width(rows: Array) -> int:
+	var w := 0
+	for r: String in rows:
+		w = maxi(w, r.length())
+	return w
 
 
 func recolor(i: int, color: int) -> void:
@@ -45,15 +189,18 @@ static func color_of(m: Dictionary) -> Color:
 	return COLORS[m.color][1]
 
 
+## Each marker as [x, z, colour, picture, name]; a save from before pictures and names has
+## the first three only.
 func to_dict() -> Dictionary:
-	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color])}
+	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name])}
 
 
 func from_dict(d: Dictionary) -> void:
 	list.clear()
 	for m in d.get("list", []):
-		if m is Array and m.size() == 3:
-			list.append({"cell": Vector2i(int(m[0]), int(m[1])), "color": clampi(int(m[2]), 0, COLORS.size() - 1)})
+		if m is Array and m.size() >= 3 and list.size() < MAX:
+			list.append({"cell": Vector2i(int(m[0]), int(m[1])), "color": clampi(int(m[2]), 0, COLORS.size() - 1),
+				"icon": clean_icon(str(m[3])) if m.size() > 3 else "", "name": clean_name(str(m[4])) if m.size() > 4 else ""})
 	changed.emit()
 
 

@@ -2055,11 +2055,12 @@ func _add_action(text: String, action: Callable, confirm := false) -> Button:
 	return b
 
 
-## A marker (game.markers, `i`) as a row: its colour, its name and column, and a
-## button that takes the player there and back into the game.
+## A marker (game.markers, `i`) as a row: its colour, its name (the colour's when it has
+## none) and column, and a button that takes the player there and back into the game.
 func _add_marker(i: int) -> void:
 	var m: Dictionary = game.markers.list[i]
-	_add_place(Markers.color_of(m), Markers.COLORS[m.color][0], m.cell, "[teleport_to_a_marker]")
+	_add_place(Markers.color_of(m), m.name if m.name != "" else Markers.COLORS[m.color][0], m.cell,
+		"[teleport_to_a_marker]")
 
 
 ## The row of the typed place: "X [..] Y [..]" and a button that takes the player to that

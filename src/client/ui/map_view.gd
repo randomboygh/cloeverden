@@ -6,8 +6,10 @@ extends Control
 ## (close, closer, farther, back to the player). It opens centred on the player, moves
 ## by dragging (a finger or the mouse), zooms by pinching, the mouse wheel or the
 ## buttons, and closes by the cross, Escape or M. A tap (or a click) on the map sets a
-## marker there (Markers): a small window by it picks the colour, says where it is and
-## how far; a tap on a marker opens the same window to recolour it or take it off.
+## marker there (Markers): a small window by it says where it is and how far, and picks
+## its name, its picture and its colour; a tap on a marker opens the same window to change
+## it or take it off. A sign written (Minimap.signs) shows its first line over its mark
+## from SIGN_ZOOM on, and a tap on its mark shows all it says.
 
 const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -41,6 +43,11 @@ const TAP_SLOP := 6.0
 const SCALES := [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const SCALE_WIDTH := 72
 const SWATCH := 12
+## The least zoom the markers' names show at (the open one's always), and the signs' lines.
+const NAME_ZOOM := 2.0
+const SIGN_ZOOM := 3.0
+## Icon buttons in a row of the marker's window.
+const ICON_ROW := 7
 
 var minimap: Minimap
 ## The player's markers, set by Hud; null in a map without them.
@@ -53,7 +60,8 @@ var zoom_index := FIRST_ZOOM
 ## The map's sunken rectangle, in this control's pixels, and where the scale bar is drawn.
 var well := Rect2()
 var _scale_at := Vector2.ZERO
-## The marker whose window is open, -1 for a new one at _new_cell, -2 when none is.
+## The marker whose window is open, -1 for a new one at _new_cell, -3 for a sign's text
+## (_sign), -2 when none is.
 var editing := -2
 ## Fingers on the map by index, and how far apart two of them were when the pinch
 ## last changed the zoom.
@@ -85,6 +93,15 @@ var _popup: PanelContainer
 var _popup_info: Label
 var _swatches: Array[Button] = []
 var _remove: Button
+var _name: LineEdit
+## The picture buttons: none first, then Markers.ICONS in order.
+var _icons: Array[Button] = []
+var _edit_rows: Array[Control] = []
+var _sign_text: Label
+## The sign whose text is shown ([column, text], Minimap.signs).
+var _sign: Array = []
+## The colour a new marker gets when its picture or name is chosen first: the last picked.
+var _last_color := 0
 var _touch := false
 
 
@@ -130,7 +147,8 @@ func _button(icon: String, tip: String, action: Callable) -> Button:
 	return b
 
 
-## The window of a marker: where it is and how far, the colours, and a bin to take it off.
+## The window of a marker: where it is and how far, its name, the pictures, the colours, a
+## bin to take it off and a tick to close it; or what a sign says.
 func _build_popup() -> void:
 	_popup = PanelContainer.new()
 	_popup.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
@@ -141,9 +159,31 @@ func _build_popup() -> void:
 	_popup.add_child(box)
 	_popup_info = UiStyle.label("", UiStyle.MUTED)
 	box.add_child(_popup_info)
+	_sign_text = UiStyle.label("", UiStyle.INK)
+	_sign_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	box.add_child(_sign_text)
+	_name = Kit.field("[marker_name]", 0.0, Markers.NAME_MOST)
+	_name.text_changed.connect(_on_name)
+	_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
+	box.add_child(_name)
+	_edit_rows.append(_name)
+	var grid := GridContainer.new()
+	grid.columns = ICON_ROW
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 2)
+	box.add_child(grid)
+	_edit_rows.append(grid)
+	for i in Markers.ICONS.size() + 1:
+		var tex: Texture2D = UiStyle.icon("flag") if i == 0 else Markers.button_image(Markers.ICONS[i - 1][0], UiStyle.INK)
+		var b := Kit.icon_button(tex, "[marker_no_picture]" if i == 0 else Markers.ICONS[i - 1][1], Callable(), BUTTON - 4)
+		b.add_theme_constant_override("h_separation", 0)
+		b.pressed.connect(_pick_icon.bind("" if i == 0 else Markers.ICONS[i - 1][0]))
+		grid.add_child(b)
+		_icons.append(b)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 2)
 	box.add_child(row)
+	_edit_rows.append(row)
 	for i in Markers.COLORS.size():
 		var b := Kit.icon_button(_swatch(Markers.COLORS[i][1]), (Markers.COLORS[i][0] as String).capitalize(),
 			Callable(), BUTTON - 4)
@@ -155,6 +195,7 @@ func _build_popup() -> void:
 		_swatches.append(b)
 	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker, BUTTON - 4)
 	row.add_child(_remove)
+	row.add_child(Kit.icon_button("check", "[close]", _hide_popup, BUTTON - 4))
 
 
 ## A square of `color` outlined dark, for a colour's button.
@@ -434,10 +475,16 @@ func tap(p: Vector2) -> void:
 	var hit := -1
 	for i in range(markers.list.size() - 1, -1, -1):
 		var at := point_of(Vector2(markers.list[i].cell))
-		if Rect2(at.x - 3, at.y - 13, 13, 16).has_point(p):
+		var box := Rect2(at.x - 3, at.y - 13, 13, 16) if markers.list[i].icon == "" \
+				else Rect2(at.x - 7, at.y - 16, 15, 17)
+		if box.has_point(p):
 			hit = i
 			break
 	if hit < 0:
+		var s := minimap.sign_at(p - well.position, Rect2(Vector2.ZERO, well.size), centre, zoom())
+		if not s.is_empty():
+			_show_sign(s)
+			return
 		var c := cell_at(p).floor()
 		_new_cell = Vector2i(c)
 	_show_popup(hit)
@@ -446,14 +493,45 @@ func tap(p: Vector2) -> void:
 ## Opens the window of marker `i`, or of a new one at _new_cell (-1).
 func _show_popup(i: int) -> void:
 	editing = i
-	var cell := _new_cell if i < 0 else (markers.list[i].cell as Vector2i)
-	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
-	_popup_info.text = Lang.f("[x_y_cells_from_you]", [cell.x, cell.y, roundi(away)])
+	for r in _edit_rows:
+		r.visible = true
+	_sign_text.visible = false
+	_name.set_block_signals(true)
+	_name.text = "" if i < 0 else markers.list[i].name
+	_name.set_block_signals(false)
+	_light_buttons()
+	_place_popup(_new_cell if i < 0 else (markers.list[i].cell as Vector2i))
+
+
+## Opens a window with what sign `s` ([column, text]) says.
+func _show_sign(s: Array) -> void:
+	editing = -3
+	_sign = s
+	for r in _edit_rows:
+		r.visible = false
+	_sign_text.visible = true
+	_sign_text.text = Lang.written(s[1])
+	_place_popup(s[0])
+
+
+## The colour and picture buttons of the marker edited lit, the bin only for one that is set.
+func _light_buttons() -> void:
+	var m: Dictionary = markers.list[editing] if editing >= 0 else {}
 	for j in _swatches.size():
-		var lit: bool = i >= 0 and markers.list[i].color == j
+		var lit: bool = not m.is_empty() and m.color == j
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			_swatches[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
-	_remove.visible = i >= 0
+	for j in _icons.size():
+		var lit: bool = not m.is_empty() and m.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			_icons[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
+	_remove.visible = editing >= 0
+
+
+## Shows the window by column `cell`, saying where it is and how far.
+func _place_popup(cell: Vector2i) -> void:
+	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
+	_popup_info.text = Lang.f("[x_y_cells_from_you]", [cell.x, cell.y, roundi(away)])
 	_popup.visible = true
 	_popup.reset_size()
 	# Below and to the right of the spot, inside the map.
@@ -470,16 +548,47 @@ func _hide_popup() -> void:
 	if editing == -2:
 		return
 	editing = -2
+	if _name.has_focus():
+		_name.release_focus()
 	_popup.visible = false
 	_top.queue_redraw()
 
 
-func _pick_color(color: int) -> void:
+## The marker edited, set first when it is a new one (with the last colour picked); -1 when
+## there are Markers.MAX already.
+func _edited() -> int:
 	if editing == -1:
-		markers.add(_new_cell, color)
-	elif editing >= 0:
-		markers.recolor(editing, color)
-	_hide_popup()
+		var i := markers.add(_new_cell, _last_color, "", _name.text)
+		if i < 0:
+			return -1
+		editing = i
+	return editing
+
+
+func _pick_color(color: int) -> void:
+	_last_color = color
+	var i := _edited()
+	if i >= 0:
+		markers.recolor(i, color)
+		_light_buttons()
+		_top.queue_redraw()
+
+
+func _pick_icon(icon: String) -> void:
+	var i := _edited()
+	if i >= 0:
+		markers.set_icon(i, icon)
+		_light_buttons()
+		_top.queue_redraw()
+
+
+func _on_name(text: String) -> void:
+	if editing >= 0:
+		markers.rename(editing, text)
+	elif editing == -1 and Markers.clean_name(text) != "":
+		_edited()
+		_light_buttons()
+	_top.queue_redraw()
 
 
 func _remove_marker() -> void:
@@ -540,7 +649,11 @@ func _draw_top(l: Control) -> void:
 	var rect := Rect2(Vector2.ZERO, l.size)
 	minimap.draw_land(l, rect, centre, zoom())
 	minimap.draw_marks(l, rect, centre, zoom(), true)
-	minimap.draw_markers(l, rect, centre, zoom(), true, editing)
+	# The texts (the signs' lines, the markers' names) leave out those that would cover one drawn.
+	var taken := []
+	if zoom() >= SIGN_ZOOM:
+		minimap.draw_signs(l, rect, centre, zoom(), taken)
+	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, NAME_ZOOM, taken)
 	minimap.draw_treasure(l, rect, centre, zoom(), 4)
 	if editing == -1:
 		# The spot a new marker would go.
