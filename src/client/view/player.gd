@@ -874,6 +874,13 @@ static func _picture(rows: Array) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
+## Turns the figure to world point `at` (a call «Сюда» pointed at, Controls.call_at).
+func face_point(at: Vector3) -> void:
+	var to := Vector2(at.x - position.x, at.z - position.z)
+	if to.length() > 0.1 * CELL:
+		facing = SpriteSheet.direction_of(to)
+
+
 ## Starts gesture `name` (Gestures.LIST, "" stops it); the same one going goes on.
 func set_gesture(name: String) -> void:
 	if name == gesture:

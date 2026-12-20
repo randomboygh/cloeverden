@@ -28,7 +28,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is
   forgotten too — `_input`), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
   page). A marker has a colour, a picture of `Markers.ICONS` or none, and a name of up to `NAME_MOST` letters (saved as
-  `[x, z, colour, picture, name]`, older saves have the first three): the map's window of a marker (`_show_popup`) sets
+  `[x, z, colour, picture, name, shown to the team]`, older saves have the first three or five; «Видна команде»
+  and the team's calls «Сюда»: [teams-land.md](../territory/teams-land.md)): the map's window of a marker (`_show_popup`) sets
   them, a new marker is made at the first pick; on the full map a marker with a picture is a round pin of its colour
   (`Markers.pin_image`, a flag without one), its name under it from `NAME_ZOOM`; on the minimap the picture in its
   colour (`dot_image`, a diamond without one). Signs written (`Placed.is_sign`) are collected by `set_marks` into

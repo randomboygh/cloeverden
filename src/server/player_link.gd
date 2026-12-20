@@ -78,6 +78,9 @@ var _mates_sent := -1.0
 var _mates: Variant = null
 ## The list of every player last sent (ROSTER, checked with MATES), null to send it again.
 var _roster: Variant = null
+## The teammates' markers shown to the team last sent (TEAM_MARKS, checked with MATES), null
+## to send them again.
+var _team_marks: Variant = null
 ## The client gets its copy of the world from here (a socket); false over the loop.
 var send_world := false
 ## The chunks the client holds (sent and not forgotten), and those to send again.
@@ -235,6 +238,7 @@ func _init(s) -> void:
 	session.teams.changed.connect(_on_team)
 	session.teams.invited.connect(_on_invited)
 	session.teams.near_changed.connect(_on_near_changed)
+	session.teams.called.connect(_on_called)
 	session.territory.claims_changed.connect(_on_claims)
 	session.territory.squares_changed.connect(_on_squares)
 
@@ -275,6 +279,7 @@ func leave() -> void:
 	session.teams.changed.disconnect(_on_team)
 	session.teams.invited.disconnect(_on_invited)
 	session.teams.near_changed.disconnect(_on_near_changed)
+	session.teams.called.disconnect(_on_called)
 	session.territory.claims_changed.disconnect(_on_claims)
 	session.territory.squares_changed.disconnect(_on_squares)
 	session.plans.changed.disconnect(_on_plan)
@@ -323,6 +328,7 @@ func rejoin() -> void:
 	_mates_sent = -1.0
 	_mates = null
 	_roster = null
+	_team_marks = null
 	_sent.clear()
 	_again.clear()
 	_cells.clear()
@@ -567,6 +573,10 @@ func flush(room := -1) -> Array[PackedByteArray]:
 			# Who of the team is in the world, and since when one who left is away.
 			if session.teams.team_of(who.id) != 0:
 				_team = true
+		var marks: Array = session.teams.shared_for(who.id)
+		if marks != _team_marks:
+			_team_marks = marks
+			out.append(_event(Protocol.TEAM_MARKS, [marks]))
 	if requests.ai_debug and (_minds_sent < 0.0 or now - _minds_sent >= MINDS_EVERY):
 		_minds_sent = now
 		out.append(_event(Protocol.MINDS, session.wildlife.minds_near(who.position, MINDS_REACH)))
@@ -1184,6 +1194,22 @@ func _player_of(id: int):
 		if p.id == id:
 			return p
 	return null
+
+
+## Player `by` called their team to column `cell` (Teams.call_here): told to this player when
+## they are in that team (the caller too) and within Teams.CALL_REACH of the column or of the
+## caller. Told over the loop too: the team is the server's to know.
+func _on_called(by: int, cell: Vector2i) -> void:
+	var caller = _player_of(by)
+	if caller == null or not session.teams.together(by, who.id):
+		return
+	var at := Vector2((cell.x + 0.5) * WorldData.CELL, (cell.y + 0.5) * WorldData.CELL)
+	var me := Vector2(who.position.x, who.position.z)
+	var reach: float = session.teams.CALL_REACH
+	if me.distance_to(at) > reach and me.distance_to(Vector2(caller.position.x, caller.position.z)) > reach:
+		return
+	_push(Protocol.CALLED, [by, str(caller.get("player_name") if caller.get("player_name") != null else ""), cell,
+		session.teams.CALL_TIME])
 
 
 func _on_rang(e: Dictionary, by: int) -> void:

@@ -22,7 +22,9 @@ extends RefCounted
 ## 7: every player in the world (ROSTER), and TEAM_INVITE reaches them however far.
 ## 8: a little of each player's doings in ROSTER and TEAM, since when a member is away (TEAM),
 ## the sacks of the teammates' deaths (MATES).
-const VERSION := 8
+## 9: a call «Сюда» to the team (CALL_HERE, CALLED) and the markers shown to it (MARKS_SHARE,
+## TEAM_MARKS).
+const VERSION := 9
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -324,6 +326,13 @@ const TEAM_KICK := "team_kick"
 const TEAM_NAME := "team_name"
 const TEAM_CHAT := "team_chat"
 const TEAM_NEAR_ONLY := "team_near_only"
+## Calls the player's team to a column, the map's long press or the gesture «Указать» (queue 2ж
+## item 5): [column (Vector2i x, z)] (Teams.call_here; in a team, not within Teams.CALL_GAP of
+## the last call).
+const CALL_HERE := "call_here"
+## The markers the player shows their team (the map's «Видна команде»): [[[x, z, colour,
+## picture id, name]…]], the whole list each time (Teams.share).
+const MARKS_SHARE := "marks_share"
 ## Territory (Territory, decision 15): paints a square of land for a claim of the
 ## player's or their team's [square (Vector2i), on] or clears it (on false); true when done.
 const LAND_PAINT := "land_paint"
@@ -529,6 +538,14 @@ const MATES := "mates"
 ## squares of land (ints, PlayerLink.stats_of)]…]], sorted by id; on joining and when one comes,
 ## goes, is renamed, joins or leaves a team or comes into or out of reach (checked as often as MATES).
 const ROSTER := "roster"
+## A teammate called the team to a column (CALL_HERE, Teams.call_here), told to each member
+## within Teams.CALL_REACH of the column or of the caller, the caller too: [caller's id, name,
+## column (Vector2i), seconds it is shown (Teams.CALL_TIME)].
+const CALLED := "called"
+## The markers the player's teammates show the team (MARKS_SHARE, Teams.shared_for): [[[owner,
+## owner's name, x, z, colour, picture id, name]…]]; on joining and when they change (checked as
+## often as MATES).
+const TEAM_MARKS := "team_marks"
 ## The invitations to a team waiting for the player, and those the player sent that wait
 ## for an answer, and whether the player takes them only from one near (TEAM_NEAR_ONLY):
 ## [[[id, name]…], [[id, seconds left]…], near only]; when they change.

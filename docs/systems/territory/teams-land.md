@@ -52,6 +52,24 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (their `Character.sacks`, of those in the world): `Team.sacks`, drawn by `Minimap.draw_mate_sacks` as a dot (the
   minimap) or the sack's picture with the name (the map) in a frame of the team's colour. A sack someone else
   takes whole is forgotten by its owner too (`ActionsGather._take` over `people`).
+- The team's marks (queue 2ж item 5, protocol 9). A call «Сюда»: the request `call_here` [column] —
+  `Teams.call_here`, only in a team, not within `CALL_GAP` 2 s of the player's last (a new call takes the place of
+  the last on the clients); `Teams.called` → `PlayerLink._on_called` tells `called` [caller, name, column,
+  `CALL_TIME` 30 s] to each member within `CALL_REACH` 128 units (64 m) of the column or of the caller, the caller
+  too (the bell is heard twice as far and kept twice as long). The client: `Team.calls` (`take_call`, `calls_now`
+  drops the old), `Main.called` plays `call_here` (sounds/ui, quiet) from the spot and the edge mark; the maps draw
+  `Minimap.draw_heres` (`TeamMarksDraw.HERE_MARK`, a ring of `UiStyle.TEAM` with an arrow down, waves for 2.4 s,
+  the caller's name on the big map), the world `HereMarks` (the mark over `Main.call_point`, a beam, «38 м · Аня»,
+  at the screen's edge when off it). Asked by a long press on the big map (`MapView.HOLD_CALL` 0.5 s, a ring fills
+  under the finger), by the gesture «Указать» chosen in the wheel then a tap on the world (`Controls.pointing`,
+  `call_at`), and on a PC by the middle mouse button out of the build mode. Without a team: «Сначала вступите в
+  команду». Markers shown to the team: the switch «Видна команде» in a marker's window (in a team) sets
+  `Markers.shared`; `Team.sync_marks` sends the whole list (`marks_share`, `SHARE_WAIT` 1 s after the last change,
+  again on joining and on coming into a team); `Teams.share` cleans it (`clean_mark`, `SHARED_MAX` 64) and keeps it
+  in the save (`teams.shared`), shown to the team while the player is in one, also while away; `team_marks`
+  (`Teams.shared_for`, checked as often as `mates`) → `Team.marks`, drawn by `Minimap.draw_team_markers` as the
+  owner's pin with a square of the team's colour on its corner and «name · owner» under it (own shared markers get
+  the corner too).
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,
