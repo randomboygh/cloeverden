@@ -173,6 +173,9 @@ const DEFAULTS := {
 	# A tap beyond the reach on a tree, a bush, a thing or a cell walks the body there and does what the tap
 	# does (TapWalk; backlog 2м item 7, on by default).
 	"tap_walk": true,
+	# The buttons fade while the view drifts round by itself, left alone (HudFade; backlog 2м item 8,
+	# off by default).
+	"fade_hud": false,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,

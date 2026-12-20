@@ -459,11 +459,15 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "pixel_scale",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "pixel_scale",
 			"camera_cross", "camera_zoom"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	# The switch «Делать вместе с заготовками» (craft-parts shots).
 	main.settings.set_value("craft_parts", shot.get("settings", {}).get("craft_parts", false))
+	# `faded`: the interface faded as when the game is left alone (HudFade), and kept so for the shot.
+	main.hud.fader.set_process(not shot.get("faded", false))
+	main.hud.fader.shown = main.hud.fader.FADED if shot.get("faded", false) else 1.0
+	main.hud.fader._apply()
 	# `cross_open`: the folded camera cross opened, and kept open for the shot.
 	if shot.get("cross_open", false):
 		main.hud.open_cross()

@@ -192,6 +192,7 @@ func apply() -> void:
 		hud.show_second_hand(values.second_hand)
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
+		hud.fader.set_on(values.fade_hud)
 		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
 
 

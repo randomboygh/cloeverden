@@ -1119,6 +1119,10 @@ func _interface_rows() -> Array:
 	rows.append(["[walk_to_a_tap]", ["[off]", "[on]"],
 		func() -> int: return int(s.values.tap_walk),
 		func(i: int) -> void: s.set_value("tap_walk", i == 1)])
+	# The buttons fade while the game is left alone (HudFade).
+	rows.append(["[fade_when_idle]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.fade_hud),
+		func(i: int) -> void: s.set_value("fade_hud", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
