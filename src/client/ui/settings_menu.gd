@@ -1101,6 +1101,10 @@ func _interface_rows() -> Array:
 		rows.append(["[stick_kind]", ["[stick_fixed]", "[stick_floating]"],
 			func() -> int: return int(s.values.floating_stick),
 			func(i: int) -> void: s.set_value("floating_stick", i == 1)])
+		# Where the bag's window stands on a phone held upright (Hud.set_low_windows).
+		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
+			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
+			func(i: int) -> void: s.set_value("low_windows", i)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

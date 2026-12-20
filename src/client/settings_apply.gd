@@ -192,6 +192,7 @@ func apply() -> void:
 		hud.show_second_hand(values.second_hand)
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
+		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
 
 
 ## The computer's window as `window_mode` says: done by the next part,

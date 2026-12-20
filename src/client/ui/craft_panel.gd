@@ -1226,7 +1226,10 @@ func _where(r: Dictionary) -> String:
 ## Takes `px` UI pixels off the cells of recipes (they scroll), so the window fits the
 ## screen's height.
 func shrink_list(px: float) -> void:
-	_cap = maxi(slot, int(_scroll.custom_minimum_size.y - ceilf(px)))
+	# The row's height is the cells' or the kinds' beside them, whichever is taller.
+	var row_h := maxf(_scroll.custom_minimum_size.y, maxf(_tabs.get_combined_minimum_size().y,
+		_wear_tabs.get_combined_minimum_size().y))
+	_cap = maxi(slot, int(row_h - ceilf(px)))
 	_fit_list()
 
 
@@ -1239,9 +1242,10 @@ func _fit_list() -> bool:
 	if full > mini(_cap, ROWS * row - 4):
 		var rows := clampi((mini(_cap, ROWS * row - 4) + 4) / row, 1, ROWS)
 		h = rows * row - 4
-	# As many kinds on the left as fit beside ROWS rows of cells.
-	_tabs.fit_height(ROWS * row - 4)
-	_wear_tabs.fit_height(ROWS * row - 4)
+	# As many kinds on the left as fit beside ROWS rows of cells, fewer when the window
+	# has less room (shrink_list).
+	_tabs.fit_height(mini(_cap, ROWS * row - 4))
+	_wear_tabs.fit_height(mini(_cap, ROWS * row - 4))
 	if h == _scroll.custom_minimum_size.y:
 		return false
 	_scroll.custom_minimum_size.y = h

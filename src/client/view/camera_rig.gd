@@ -123,6 +123,9 @@ var _web := OS.has_feature("web")
 var cam_target := Vector2.ZERO
 ## How far the reel swings the camera off cam_target this frame (_reel), in the screen plane.
 var cam_reeled := Vector2.ZERO
+## How many screen pixels above the middle the view shows the player (Hud.lift_view: a
+## window at the bottom of an upright phone would cover them); cam_target glides there.
+var lift := 0.0
 ## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
 ## player; Vector3.INF follows the player.
 var free_at := Vector3.INF
@@ -1048,6 +1051,8 @@ func update(delta: float) -> void:
 	_glide(delta)
 	ease_eye(delta)
 	var target: Vector2 = PixelView.screen_plane(_eye())
+	if lift != 0.0:
+		target.y += lift / maxf(view_scale, 0.01) / PixelView.PIXELS_PER_UNIT
 	var reeled := _reel(delta, player)
 	if free_at.is_finite():
 		target = PixelView.screen_plane(free_at)

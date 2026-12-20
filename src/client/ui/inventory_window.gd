@@ -62,6 +62,13 @@ const EDGE := 4
 ## Room kept free at the bottom of the screen for the hotbar (its frame and the tab
 ## with the bag's load on it).
 const HOTBAR := 68
+## Where the window stands (`low`).
+enum { MIDDLE, OVER_BAR, TO_BOTTOM }
+## The room between a window at the bottom (OVER_BAR) and the hotbar, in UI pixels.
+const LOW_GAP := 6
+## The most of an upright screen's height a window at the bottom (`low`) takes: the
+## rest above it is where the view shows the character (Hud.lift_view).
+const LOW_SHARE := 0.5
 ## The room inside the window's frame (UiStyle.TIGHT).
 const FRAME := 6
 ## The gap between the columns of tabs and the slots.
@@ -853,6 +860,17 @@ func toggle() -> void:
 		open()
 
 
+## Where the window stands on a phone held upright («Интерфейс» → «Окна»;
+## Hud.set_low_windows): MIDDLE of the room over the hotbar; OVER_BAR at the bottom,
+## LOW_GAP over the hotbar; or TO_BOTTOM, over the hotbar too. At the bottom it is no taller
+## than half the screen, and the view moves the character up into the room above it when
+## the window would cover them (Hud.lift_view). A landscape screen has it in the middle.
+var low := MIDDLE
+## The top of the hotbar and its tab of the bag's load, in UI pixels from the screen's top
+## (the HUD sets it; negative: HOTBAR off the bottom).
+var bar_top := -1.0
+
+
 ## Lays the window out for a screen `screen` UI pixels large: eight slots across with
 ## a column of tabs on each side, the slots smaller when the larger do not fit; the
 ## window keeps one width on every tab (the craft tab's, wider on a wide screen).
@@ -947,10 +965,16 @@ static func _side_width(side: int) -> int:
 func _place() -> void:
 	_place_queued = false
 	var screen := get_parent_area_size()
-	var room := Vector2(screen.x, screen.y - HOTBAR)
+	var bottom := low != MIDDLE and screen.y > screen.x
+	# Over the hotbar too at TO_BOTTOM; LOW_GAP over it at OVER_BAR.
+	var room := Vector2(screen.x, screen.y - (0 if bottom and low == TO_BOTTOM else HOTBAR))
+	if bottom and low == OVER_BAR:
+		room.y = (bar_top if bar_top > 0.0 else room.y) - LOW_GAP
 	# The most the window stands: the room above the hotbar, no more than every other
-	# window (Kit.window_tall).
+	# window (Kit.window_tall), at the bottom no more than LOW_SHARE of the screen.
 	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
+	if bottom:
+		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
 	var full := list.get_combined_minimum_size()
 	var row := slot + 4
@@ -997,6 +1021,8 @@ func _place() -> void:
 		scroll.custom_minimum_size.y = rows * row - 4
 		reset_size()
 	position = ((room - size) * 0.5).floor().max(Vector2(EDGE, EDGE))
+	if bottom:
+		position.y = maxf(EDGE, room.y - size.y - EDGE)
 
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it,

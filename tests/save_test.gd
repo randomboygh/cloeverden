@@ -803,12 +803,54 @@ func _photo_mode(main: Node) -> void:
 	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
 
 
+## «Интерфейс → Окна» (queue 2м item 5) on a phone held upright: the bag's window stands at the
+## bottom, a gap over the hotbar's tab or over the hotbar too, no taller than half the screen,
+## the view lifting the character over a window that would cover them; landscape keeps the middle.
+func _low_windows(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var root: Window = main.get_tree().root
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	var tall: Vector2 = hud.size
+	_check(tall.y > tall.x, "an upright screen for the check: %s" % tall)
+	for tab: String in ["bag", "craft"]:
+		bag.show_tab(tab)
+		hud.set_low_windows(bag.OVER_BAR)
+		await _frames(2)
+		var bottom: float = bag.position.y + bag.size.y
+		_check(absf(bottom - (bag.bar_top - bag.LOW_GAP - bag.EDGE)) < 1.0 and bag.size.y <= tall.y * 0.5,
+			"«над панелью»: the %s's window ends a gap over the hotbar: %.0f over %.0f" % [tab, bottom, bag.bar_top])
+		var covers: bool = bag.position.y < tall.y * 0.5 + hud.FIGURE_ROOM
+		_check((main.view.lift > 0.0) == covers, "the view lifts the character only over a window covering them: %.1f" % main.view.lift)
+		hud.set_low_windows(bag.TO_BOTTOM)
+		await _frames(2)
+		_check(absf(bag.position.y + bag.size.y - (tall.y - bag.EDGE)) < 1.0,
+			"«до низа»: the %s's window ends at the screen's bottom: %.0f" % [tab, bag.position.y + bag.size.y])
+	hud.set_low_windows(bag.MIDDLE)
+	await _frames(2)
+	_check(main.view.lift == 0.0, "the middle again: the view on the character again")
+	root.size = Vector2i(1304, 600)
+	await _frames(2)
+	hud.set_low_windows(bag.TO_BOTTOM)
+	await _frames(2)
+	var wide: Vector2 = hud.size
+	var room: float = wide.y - bag.HOTBAR
+	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.position.y - maxf(bag.EDGE, floorf((room - bag.size.y) * 0.5))) < 1.0,
+		"a landscape screen keeps the window in the middle: %.0f %s" % [bag.position.y, wide])
+	hud.set_low_windows(bag.MIDDLE)
+	root.size = was
+	await _frames(2)
+
+
 func _every_window(main: Node) -> void:
 	var hud = main.hud
 	hud.toggle_bag()
 	for tab: String in ["person", "bag", "craft", "team", "land"]:
 		hud.bag.show_tab(tab)
 		await _sweep("the bag's tab " + tab)
+	await _low_windows(main)
 	hud.toggle_bag()
 	hud.map_view.open()
 	await _sweep("the map")

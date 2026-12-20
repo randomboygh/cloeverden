@@ -2959,6 +2959,8 @@
 "[stick_kind]": "Стик"
 "[stick_fixed]": "На месте"
 "[stick_floating]": "Плавающий"
+"[windows_over_bar]": "Над панелью"
+"[windows_to_bottom]": "До низа"
 "[minimap]": "Миникарта"
 "[scale]": "Масштаб"
 "[shadow_quality]": "Качество теней"

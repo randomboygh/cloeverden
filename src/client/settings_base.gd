@@ -167,6 +167,9 @@ const DEFAULTS := {
 	# The touch stick floats (Hud.set_floating_stick): a finger in its part of the screen
 	# brings it under itself; off by default, it stands in its place (the user's pick).
 	"floating_stick": false,
+	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
+	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
+	"low_windows": 0,
 	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,

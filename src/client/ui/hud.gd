@@ -380,6 +380,9 @@ func _build_windows() -> void:
 	add_child(bag)
 	# However the window closes (the button, its cross, a key), the button follows it.
 	bag.visibility_changed.connect(_on_bag_shown)
+	# A window at the bottom moves the view up while it covers the character (lift_view).
+	bag.visibility_changed.connect(lift_view)
+	bag.item_rect_changed.connect(lift_view)
 	game.character.state_changed.connect(_counts_later)
 
 

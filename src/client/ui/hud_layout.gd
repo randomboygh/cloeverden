@@ -25,6 +25,12 @@ const UI_STEPS := [-2, -1, 0, 1, 2]
 const PC_SCALES := [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
 ## The size of the joystick and the touch buttons, the same five steps.
 const CONTROL_SIZES := [0.7, 0.85, 1.0, 1.2, 1.4]
+## A window at the bottom whose top is less than this many UI pixels below the middle of
+## the screen covers the character: the view lifts them (lift_view).
+const FIGURE_ROOM := 28
+## Where the view shows the character over a window at the bottom: this share of the way
+## down from the top of the screen to the window's top (lift_view).
+const LIFT_AT := 0.55
 ## How long a tap on the folded camera cross opens it, in seconds after the last press on
 ## one of its buttons.
 const CROSS_OPEN := 4.0
@@ -264,6 +270,8 @@ func _place() -> void:
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
 	if settings_window != null:
 		settings_window.fit(size)
+	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.
+	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.fit(size)
 	map_view.fit(size, touch)
 	refresh_counts()
@@ -333,6 +341,35 @@ func set_left_handed(on: bool) -> void:
 	left_handed = on
 	if size != Vector2.ZERO:
 		_place()
+
+
+## Stands the bag's window (the bag, the craft, a chest) at the bottom of a phone held
+## upright, over the hotbar or over it too, the view moving the character up above it
+## («Интерфейс» → «Окна»).
+## `where`: InventoryWindow.MIDDLE, OVER_BAR or TO_BOTTOM.
+func set_low_windows(where: int) -> void:
+	if bag.low == where:
+		return
+	bag.low = where
+	if size != Vector2.ZERO:
+		bag.fit(size)
+	lift_view()
+
+
+## The bag's window shown, moved or hidden: while it stands at the bottom over the
+## middle of the screen, where the character is, the view shows them halfway down the
+## room above it (CameraRig.lift); else in the middle again.
+func lift_view() -> void:
+	if game.view == null:
+		return
+	var px := 0.0
+	if bag.visible and bag.low != InventoryWindow.MIDDLE and size.y > size.x:
+		var k := get_global_transform_with_canvas().get_scale().y
+		var top := bag.get_global_transform_with_canvas().origin.y
+		var mid := size.y * k * 0.5
+		if top < mid + FIGURE_ROOM * k:
+			px = mid - top * LIFT_AT
+	game.view.lift = px
 
 
 ## Shows or hides the second hand on a phone held upright («Интерфейс» → «Вторая рука»).
