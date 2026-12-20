@@ -385,9 +385,10 @@ func _novelty_cases() -> Array:
 		return out
 	for n: Array in NOVELTIES:
 		out.append(_case("new", "novelties", n[0], "novelties", n[1]))
-	# A frost's steam over open water (2д.5) held on by the lake's shore, against its day there.
-	out.append(_case("new", "places", "water, day", "water", {"ref": "first", "anchor": true}))
-	out.append(_case("new", "novelties", "water, day: frost steam held", "water", {"steam": 1.0}))
+	# A frost's steam over open water (2д.5) held on by the lake's shore, against its day there (named apart from the
+	# water run's own "water, day": a case is in one run only).
+	out.append(_case("new", "places", "lake shore, day", "water", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "lake shore, day: frost steam held", "water", {"steam": 1.0}))
 	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
 	for id: String in ids:
 		if float(Items.get_item(id).get("light", 0.0)) > 0.0:
