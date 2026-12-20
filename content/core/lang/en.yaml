@@ -946,6 +946,8 @@
 "[field.items.power.about]": "The tool's strength against hardness"
 "[field.items.area]": "Area"
 "[field.items.area.about]": "Cells one swing takes"
+"[field.items.area_row]": "Area in a row"
+"[field.items.area_row.about]": "The cells of a swing lie in a row across the way to the cell"
 "[field.items.mows]": "Mows"
 "[field.items.mows.about]": "Which grass it cuts"
 "[field.items.swing]": "Swing"

@@ -42,7 +42,7 @@ third field of its record is the mark of a little tree, not wetness; `can_water`
 trunk is thin, `Growth.YOUNG_GIRTH`, by the sapling's record under it: `Growth.young_at`; a felled one gives
 only twigs: `young_tree`, `Felling.fell(…, young)`), a grown one becomes a tree (`grow_tree`: the little tree
 is removed by `Felling.clear`, then `Growth.place`) if there is room above it; a hoe (`tools/hoe`, class
-`hoe`), a sickle (`tools/sickle`, class `sickle`), a watering can (`tools/watering_can`, class `can`); beds —
+`hoe`), a sickle (`tools/sickle`, class `sickle`), watering cans of wood, copper and iron (`tools/watering_can`, class `can`); beds —
 `WorldData.fields`. Items with `tool`, `power`, `area`, `reach`, `swing`, `mows`, `durability`, `repair`,
 `anim`, `hands`, `trail` (kind `items`); materials with `dig`, `hardness`, `item`, `bonus`, `mow`, `mow_gives` (kind
 `materials`); trees and bushes — what they give (`log`, `twig`, `seed`, `fruit`). Building takes blocks from the

@@ -217,16 +217,38 @@ func _fields_round(feet: Vector3i) -> bool:
 	return false
 
 
-## The cells round `cell` (it first, then the ones beside it on its level, Tools.area_cells)
-## that pass `fits` and lie within reach of the tool `t` of `who`, as many as it works in
-## a swing (`area`).
+## The cells round `cell` (it first, then the ones beside it on its level, Tools.area_cells;
+## for a tool with `area_row`, row_cells) that pass `fits` and lie within reach of the tool
+## `t` of `who`, as many as it works in a swing (`area`).
 func farm_cells(who, cell: Vector3i, t: Dictionary, fits: Callable) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
-	for c in Tools.area_cells(cell, Vector3i.UP):
+	var round_it := row_cells(who, cell, t.get("area", 1)) if t.get("area_row", false) else Tools.area_cells(cell, Vector3i.UP)
+	for c in round_it:
 		if out.size() >= maxi(1, t.get("area", 1)):
 			break
 		if fits.call(c) and not too_far(who, c, t.reach):
 			out.append(c)
+	return out
+
+
+## `cell` and `n` - 1 more on its level in a row across the way from the feet of `who` to it
+## (the nearer of the four ways; the way they face when it is under the feet), nearest first,
+## each side by turns.
+static func row_cells(who, cell: Vector3i, n: int) -> Array[Vector3i]:
+	var feet: Vector3i = who.feet()
+	var dx := cell.x - feet.x
+	var dz := cell.z - feet.z
+	var way := Vector2i(signi(dx), 0) if absi(dx) >= absi(dz) else Vector2i(0, signi(dz))
+	if way == Vector2i.ZERO:
+		way = who.facing_step()
+	var across := Vector3i(-way.y, 0, way.x) if way != Vector2i.ZERO else Vector3i.RIGHT
+	var out: Array[Vector3i] = [cell]
+	var k := 1
+	while out.size() < n:
+		out.append(cell + across * k)
+		if out.size() < n:
+			out.append(cell - across * k)
+		k += 1
 	return out
 
 
