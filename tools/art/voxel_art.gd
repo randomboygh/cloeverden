@@ -342,7 +342,8 @@ static func drop(model: String) -> VoxelModel:
 			return _wax_cake()
 		"smoker":
 			return _smoker()
-		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam":
+		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam", \
+				"pear_jam", "plum_jam":
 			return _jam(JAMS[model])
 		"mead_wort":
 			return _jug(Color(0.9, 0.68, 0.28))
@@ -3642,7 +3643,8 @@ static func _lantern(empty := false) -> VoxelModel:
 ## The jams of the "Beekeeping" bundle: the colour of each, as its berry's.
 const JAMS := {"blueberry_jam": Color(0.24, 0.26, 0.5), "raspberry_jam": Color(0.72, 0.18, 0.3),
 	"currant_jam": Color(0.22, 0.12, 0.24), "cranberry_jam": Color(0.7, 0.16, 0.16), "rosehip_jam": Color(0.76, 0.3, 0.16),
-	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3)}
+	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3),
+	"pear_jam": Color(0.78, 0.52, 0.2), "plum_jam": Color(0.36, 0.14, 0.34)}
 
 
 ## A swarm of bees, a clump hanging together: dark bodies with yellow bands.

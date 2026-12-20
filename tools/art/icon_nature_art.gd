@@ -2166,6 +2166,8 @@ const VARIANTS := {
 	"rowan_jam": ["raspberry_jam", {"raspberry": "orange"}],
 	"cherry_jam": ["raspberry_jam", {"raspberry": "finred"}],
 	"apple_jam": ["raspberry_jam", {"raspberry": "yellow"}],
+	"pear_jam": ["raspberry_jam", {"raspberry": "nut"}],
+	"plum_jam": ["raspberry_jam", {"raspberry": "purple"}],
 	"mead": ["kvass", {"roast": "gold"}],
 	"mead_wort": ["kvass_wort", {"roast": "gold"}],
 }

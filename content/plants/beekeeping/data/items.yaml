@@ -191,6 +191,28 @@
   icon: apple_jam
   model: apple_jam
   anim: eat
+- id: pear_jam
+  title: "[plants.items.pear_jam]"
+  description: "[plants.items.pear_jam.about]"
+  weight: 0.3
+  stack: 10
+  food: 16
+  dish: true
+  heal: 1
+  icon: pear_jam
+  model: pear_jam
+  anim: eat
+- id: plum_jam
+  title: "[plants.items.plum_jam]"
+  description: "[plants.items.plum_jam.about]"
+  weight: 0.35
+  stack: 10
+  food: 14
+  dish: true
+  heal: 2
+  icon: plum_jam
+  model: plum_jam
+  anim: eat
 - id: mead_wort
   title: "[plants.items.mead_wort]"
   description: "[plants.items.mead_wort.about]"

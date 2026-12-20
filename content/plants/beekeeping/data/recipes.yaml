@@ -1,7 +1,7 @@
 # Recipes of the "Beekeeping" bundle: the log hive hollowed with an axe out of a log ("Resources"), a plank lid tied
 # with cord ("Materials"), crafting level 1; the frame hive of planks at the workbench ("Tools"), building level 2;
 # the smoker, a clay pot ("Tools", the potter's wheel) stuffed with dry grass, by hand; a honeycomb pressed by hand
-# into two honeys and a beeswax, the wax candle of wax and a fiber wick; the jams, three berries (two apples) and a
+# into two honeys and a beeswax, the wax candle of wax and a fiber wick; the jams, three berries (two apples or pears, four plums) and a
 # honey boiled in a clay pot on the core's campfire, the mead wort of honey and a full waterskin (given back empty),
 # the honey gingerbread of flour ("Ears") and honey in the oven: cooking level 6; jams and mead wort cooking level 5 (decision 202, the skills rebalance #1389).
 - id: log_hive
@@ -121,6 +121,26 @@
   skill: cook
   level: 5
   needs: {apple: 2, honey: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: pear_jam
+  title: "[plants.recipes.pear_jam]"
+  makes: pear_jam
+  skill: cook
+  level: 5
+  needs: {pear: 2, honey: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: plum_jam
+  title: "[plants.recipes.plum_jam]"
+  makes: plum_jam
+  skill: cook
+  level: 5
+  needs: {plum: 4, honey: 1}
   tools: [pot]
   at: core:campfire
   process: cook
