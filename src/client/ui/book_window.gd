@@ -316,11 +316,11 @@ func _bottom() -> Control:
 		_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
 	if writes and copies:
 		var line := Kit.row(8)
-		_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(_save)
 		var copy_it := Kit.button("[book_copy]", copy_book, 0.0, ROW_H)
 		copy_it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(copy_it)
+		_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(_save)
 		col.add_child(line)
 	elif writes:
 		col.add_child(_save)
