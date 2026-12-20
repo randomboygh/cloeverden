@@ -174,7 +174,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   screen, where there is none on the panel), exit; below it the palette, made as a hotbar without hands: the
   same frame, 40 px cells, arrows and finger scrolling (`_input`), the width of the hotbar (up to 10 cells,
   in portrait up to 6: its 4 + 2 hands); the clock under its right edge (`right_edge`). Over the cells, inside
-  the palette's frame, a joined row of the tabs one button tall (queue 2з item 2): past three tabs the chosen
+  the palette's frame, a row of the tabs one button tall (queue 2з item 2), «Blocks» apart and the things'
+  tabs joined (the user's ask of 2026-12-20, `_tab_buttons`): past three tabs the chosen
   one shows its picture and name, the others the picture alone (the first item of the kind,
   `Items.of_category`, drawn once the pictures are ready), a tab with nothing in the bag or the blueprint near
   faded (`EMPTY_TAB_FADE`, `BuildMode.tab_has`); «Building» is named short (`TAB_TITLES`). The farming mode's

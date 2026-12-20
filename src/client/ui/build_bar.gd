@@ -73,9 +73,12 @@ var _redo: Button
 ## whole blueprint or the marks near, a second press stops it.
 var _go: Button
 var _palette: PanelContainer
-## The palette's tabs (the build mode only; null in the farming mode), a button per
-## BuildPalette.FILTERS key, in order.
+## The palette's tabs (the build mode only; null in the farming mode): «Blocks» apart, then
+## the things' tabs joined (the user's ask, 2026-12-20: the blocks' tab parted from the rest,
+## as the hand works on blocks or on things), and their buttons, one per BuildPalette.FILTERS
+## key, in order.
 var _tabs: HBoxContainer
+var _tab_buttons: Array[Button] = []
 ## The palette's cells between their arrows (the kit's SlotStrip, as the hotbar's).
 var strip
 var slots: Array = []
@@ -181,7 +184,17 @@ func _make_tabs(column: VBoxContainer) -> void:
 	var parts := []
 	for k: String in mode.FILTERS:
 		parts.append([UiStyle.icon("all"), _tab_title(k), func() -> void: mode.set_filter(k)])
-	_tabs = TabRow.tabs(parts, BUTTON)
+	_tabs = HBoxContainer.new()
+	# As far apart as the panel's groups of buttons (_row).
+	_tabs.add_theme_constant_override("separation", 6)
+	for group: Array in [parts.slice(0, 1), parts.slice(1)]:
+		var row := TabRow.tabs(group, BUTTON)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tabs.add_child(row)
+		for b: Button in row.get_children():
+			_tab_buttons.append(b)
+	# The blocks' tab only as wide as it needs: the things' group takes the rest.
+	_tabs.get_child(0).size_flags_horizontal = Control.SIZE_FILL
 	column.add_child(_tabs)
 
 
@@ -197,7 +210,7 @@ func _show_tabs() -> void:
 		return
 	var keys: Array = mode.FILTERS
 	for i in keys.size():
-		var b: Button = _tabs.get_child(i)
+		var b: Button = _tab_buttons[i]
 		if not b.get_meta("drawn", false):
 			var first := Items.of_category(keys[i])
 			var pic: Texture2D = ItemIcons.of_item(first) if first != "" else null
