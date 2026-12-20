@@ -1537,6 +1537,9 @@ func _chest_line(e: Dictionary) -> Control:
 	var kind: String = rec.get("prop", "none")
 	if not UiStyle.ICONS.has(kind):
 		kind = rec.get("icon", "none")
+	# A raft's or boat's cargo (or one in the bag): a boat under sail.
+	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
+		kind = "boat"
 	if not UiStyle.ICONS.has(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	var line := Kit.section(kind, Lang.t(Items.title(e.item)))

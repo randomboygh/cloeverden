@@ -726,17 +726,33 @@ func _test_cargo() -> void:
 	_check(again.of(v.id).items.count("materials:planks") == 5, "the world's save keeps what a boat carries")
 	var raft := again.launch(RAFT, Vector3.ZERO, 0.0)
 	_check(raft.items.slots.size() == 2 and not again.to_list().back().has("items"), "an empty raft is saved without cargo")
-	# Laden it is not taken up into the bag.
+	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
+	ch.cargo_kg = hold.weight()
+	var full: float = Items.get_item(BOAT).cargo_full
+	_check(ch.cargo_kg > 0.0 and ch.vessel_pace() < WorldActions.vessel_of(BOAT)
+		and is_equal_approx(ch.cargo_slow(BOAT, full * 3.0), 1.0 - Items.get_item(BOAT).cargo_slow),
+		"a laden boat goes slower: %.2f of %.2f" % [ch.vessel_pace(), WorldActions.vessel_of(BOAT)])
+	actions.step_boats(0.1, [ch])
+	_check(is_equal_approx(ch.cargo_kg, hold.weight()), "the rules keep what the rower's vessel carries")
+	# Laden it is taken up like a chest with things, and launched again it carries them.
 	ch.facing = Vector2i(1, 0)
 	actions.boat(ch)
 	ch.update(0.1)
 	_check(ch.vessel == 0, "ashore")
 	ch.at = Vector3(v.at.x, ch.at.y, v.at.z) + Vector3(1.5, 0.0, 0.0) * WorldData.CELL
-	var said: int = ch.said.size()
-	_check(not actions.take_vessel(ch, v.id) and actions.vessels.list.size() == 1 and ch.said.size() > said,
-		"a laden boat is not taken into the bag, and the player is told to unload it")
-	_check(hold.move_all_to([ch.inventory]) > 0 and hold.is_empty(), "unloaded into the bag")
-	_check(actions.take_vessel(ch, v.id) and ch.inventory.count(BOAT) == 1, "an empty boat is taken up")
+	_check(actions.take_vessel(ch, v.id) and actions.vessels.list.is_empty() and ch.inventory.count(BOAT) == 1,
+		"a laden boat is taken into the bag")
+	var at_bag: int = ch.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == BOAT)
+	var inside = ch.inventory.open(at_bag)
+	_check(inside != null and inside.count("materials:planks") == 5 and ch.inventory.slot_weight(at_bag) > Items.weight(BOAT),
+		"with its things in it, which weigh with it")
+	ch.at = Vector3(2.5, 3.0, 8.5) * WorldData.CELL
+	ch.hands = [BOAT, ""]
+	ch.facing = Vector2i(1, 0)
+	actions.boat(ch)
+	var again2: Dictionary = actions.vessels.of(ch.vessel)
+	_check(not again2.is_empty() and again2.items.count("materials:planks") == 5 and ch.inventory.count(BOAT) == 0,
+		"launched again it carries them")
 	# Another's water: the stranger may not reach into a vessel moored there.
 	var w2 := _lake()
 	var a := _rower(w2, RAFT)

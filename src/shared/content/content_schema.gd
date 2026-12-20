@@ -478,6 +478,10 @@ const SCHEMAS := {
 		# The slots of a vessel's cargo (Vessels): things put in it ride with it and stay in
 		# it moored; it goes back into the bag only empty (ActionsBoat.take_vessel).
 		"cargo": {"type": "int", "min": 0, "max": 32, "default": 0},
+		# What it carries slows it (Character.cargo_slow): by `cargo_slow` of its pace at
+		# `cargo_full` kg and past it, in even steps below.
+		"cargo_full": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"cargo_slow": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},

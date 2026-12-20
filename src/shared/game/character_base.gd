@@ -196,6 +196,9 @@ var sources := {}
 ## How much of the slowing of an overloaded bag (Inventory.speed_factor) a vessel feels:
 ## the water carries the rest.
 const LOAD_AFLOAT := 0.5
+## What the vessel ridden carries, kg (its cargo, Vessels): kept by the rules on the server
+## (ActionsBoat.step_boats), by Main from the client's copy (Boats.store_of). Not saved.
+var cargo_kg := 0.0
 ## Where the body is, in world units (see _where).
 var position: Vector3:
 	get:

@@ -754,6 +754,17 @@ const ICONS := {
 		"mmmmmmmmm",
 		".mmmmmmm.",
 	],
+	# A boat under its sail: the strip of a raft's or boat's cargo in the bag window.
+	"boat": [
+		"....m....",
+		"....mm...",
+		"....mmm..",
+		"....mmmm.",
+		"....m....",
+		"mmmmmmmmm",
+		".mmmmmmm.",
+		"..mmmmm..",
+	],
 	"chest": [
 		".mmmmmmm.",
 		"mmmmmmmmm",
