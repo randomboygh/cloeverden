@@ -53,7 +53,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
-  under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; «Update» beside
+  under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: each week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md), parts under strips with their icons, the newest week lit; written each Sunday by a scheduled thread) and «All changes» (the list above, its legend of kinds); «Update» beside
   «Back» reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
 - The sections of «Settings» and «Testing» are built once and kept (`SettingsMenu._kept`, a column and its
   `ChoiceRows` each, the others hidden in `_holder`): shown again while their rows' shape holds (`_shape`: the rows less

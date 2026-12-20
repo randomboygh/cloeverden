@@ -14,7 +14,8 @@ extends PanelContainer
 ## see _server_rows). The playtest page also
 ## shows the version of the build and opens the list of recent changes ("changes" page,
 ## its legend of kinds above the buttons; the main menu opens it too), no taller than the
-## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down.
+## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down; its tab
+## «Итоги недели» tells each week shortly for a player (docs/WEEKLY_NEWS.md, _add_weeks).
 ## With the player's consent («Другое» → «Конфиденциальность», ConsentWindow, the policy
 ## on the "privacy" page) «Другое» has the section «Отладка» (diag_rows) with the journal's
 ## windows: «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs
@@ -105,10 +106,12 @@ const PAGES := {
 	"analytics": DiagReport.TABS["analytics"],
 	"details": DiagReport.TABS["details"],
 }
+## The tabs of «Что нового»: the week in brief (build_info "weeks") and every change, one by one.
+const CHANGE_TABS := [["week", "[week_in_brief]"], ["all", "[all_changes]"]]
 ## Sections with nothing to set yet: their tabs are dimmed, «скоро».
 const SOON := []
 ## Sections as long as there is something in them: no taller page for them, they scroll.
-const LISTS := ["marks", "system", "freezes", "errors", "last", "bench", "place", "mods", "values", "journal", "reports"]
+const LISTS := ["week", "all", "marks", "system", "freezes", "errors", "last", "bench", "place", "mods", "values", "journal", "reports"]
 ## The journal's windows (DiagReport): their tabs pictures, the one shown named, so they never
 ## widen the window (_make_tabs, _add_diag); as tall as the settings, whatever their tab.
 const SHARED_TABS := ["analytics", "details"]
@@ -137,7 +140,7 @@ var game
 ## which page is shown.
 var page := ""
 ## The section shown on each page with tabs (see PAGES); kept between openings.
-var sections := {"settings": "game", "test": "world", "analytics": "system", "details": "place"}
+var sections := {"settings": "game", "test": "world", "changes": "week", "analytics": "system", "details": "place"}
 var _title: Label
 var _tabs: HBoxContainer
 var tab_buttons := {}
@@ -426,8 +429,8 @@ func _fill() -> void:
 	_keep.visible = which == "test"
 	_kept_lit = which == "test" and game.settings.test_kept()
 	UiStyle.succeed(_keep, _kept_lit)
-	_tabs.visible = PAGES.has(which)
-	_legend.visible = which == "changes" and not info.changes.is_empty()
+	_tabs.visible = PAGES.has(which) or which == "changes"
+	_legend.visible = which == "changes" and sections.changes == "all" and not info.changes.is_empty()
 	# A section gone since it was shown («Отладка» once the consent was taken back): the first.
 	var tabs := tabs_of(which)
 	if not tabs.is_empty() and not tabs.any(func(t: Array) -> bool: return t[0] == sections.get(which, "")):
@@ -461,7 +464,12 @@ func _fill() -> void:
 		c.visible = c == list
 	if which == "changes":
 		_title.text = "[whats_new]"
-		_add_changes(info.changes)
+		for k in tab_buttons:
+			TabRow.light(tab_buttons[k], k == sections.changes)
+		if sections.changes == "week":
+			_add_weeks(info.get("weeks", []))
+		else:
+			_add_changes(info.changes)
 	elif which in SHARED_TABS:
 		_title.text = "[analytics]" if which == "analytics" else "[detailed_data]"
 		_add_diag(which, sections[which])
@@ -1687,7 +1695,7 @@ func fit(screen: Vector2) -> void:
 	var tall := list.get_combined_minimum_size().y
 	if PAGES.has(page):
 		tall = _tall
-	if page in SHARED_TABS:
+	if page in SHARED_TABS or page == "changes":
 		# Their tabs are lists of any length: the window stands as tall as the settings', whatever
 		# the tab, so the tabs never move; a longer tab scrolls.
 		tall = _page_height("settings", _columns)
@@ -1727,6 +1735,8 @@ func tabs_of(which: String) -> Array:
 		if diag == null:
 			diag = DiagReport.new(game)
 		return diag.tabs(which)
+	if which == "changes":
+		return CHANGE_TABS
 	return PAGES.get(which, [])
 
 
@@ -1755,6 +1765,79 @@ func _add_changes(changes: Array) -> void:
 	_changes_group_strips = _changes_left[0].group != "old"
 	_changes_group = "" if _changes_group_strips else "old"
 	_more_changes()
+
+
+## «Итоги недели»: each week of `weeks` (newest first, tools/build_info.py) under a strip with its
+## days, its text in the game's language (else English): the first line a headline, «@<icon> <title>»
+## lines the strips of its parts (docs/WEEKLY_NEWS.md), «- » lines points of a list, the rest
+## paragraphs. The newest week stands lit, the older ones dimmed.
+func _add_weeks(weeks: Array) -> void:
+	_changes_left = []
+	if weeks.is_empty():
+		list.add_child(_paragraph("[the_week_in_brief_appears]", UiStyle.MUTED))
+		return
+	for i in weeks.size():
+		var w = weeks[i]
+		if not w is Dictionary:
+			continue
+		var ink := UiStyle.INK if i == 0 else UiStyle.MUTED
+		var days := Label.new()
+		days.text = week_days(str(w.get("from", "")), str(w.get("to", "")))
+		days.add_theme_color_override("font_color", UiStyle.ACCENT if i == 0 else UiStyle.MUTED)
+		days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		days.custom_minimum_size.x = content_width()
+		list.add_child(days)
+		var first := true
+		for line: String in week_text(w).split("\n"):
+			line = line.strip_edges()
+			if line == "":
+				continue
+			if line.begins_with("@"):
+				var cut := line.find(" ")
+				var icon := line.substr(1, cut - 1) if cut > 0 else line.substr(1)
+				var title := line.substr(cut + 1).strip_edges() if cut > 0 else ""
+				list.add_child(Kit.section(icon if UiStyle.ICONS.has(icon) else "star", title, title))
+			elif first:
+				list.add_child(_paragraph(line, ink))
+			elif line.begins_with("- "):
+				list.add_child(_point(line.substr(2), ink))
+			else:
+				list.add_child(_paragraph(line, ink))
+			first = false
+
+
+## The text of week `w` in the game's language, else English, else any.
+static func week_text(w: Dictionary) -> String:
+	var texts = w.get("texts", {})
+	if not texts is Dictionary or texts.is_empty():
+		return ""
+	for code: String in [Lang.code, "en"]:
+		if texts.has(code):
+			return str(texts[code])
+	return str(texts.values()[0])
+
+
+## The days of a week as numbers, «14.12 – 20.12.2026», from its Monday and Sunday "YYYY-MM-DD".
+static func week_days(from: String, to: String) -> String:
+	var a := from.split("-")
+	var b := to.split("-")
+	if a.size() != 3 or b.size() != 3:
+		return from + " – " + to
+	return a[2] + "." + a[1] + " – " + b[2] + "." + b[1] + "." + b[0]
+
+
+## A point of a list: a dot and its wrapped text beside it, as wide as the rows.
+func _point(text: String, color: Color) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var dot := UiStyle.label("•", UiStyle.ACCENT)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(dot)
+	var l := UiStyle.label(text, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(content_width() - 6 - 8, 0)
+	row.add_child(l)
+	return row
 
 
 ## The strip over a group of changes (see _changes_group).
@@ -1808,7 +1891,7 @@ func _more_changes() -> void:
 
 ## Scrolled within a screen of the end of the changes made: the next ones.
 func _on_scrolled(value: float) -> void:
-	if page != "changes" or _changes_left.is_empty():
+	if page != "changes" or sections.changes != "all" or _changes_left.is_empty():
 		return
 	var bar := scroll.get_v_scroll_bar()
 	if value + bar.page >= bar.max_value - scroll.size.y:
