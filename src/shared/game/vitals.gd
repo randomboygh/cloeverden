@@ -27,8 +27,8 @@ const STARVE_PER_DAY := 100.0
 const WELL_FED := 50.0
 const HEAL_PER_DAY := 50.0
 ## Sitting by a burning fire (`fireside`, Character._warm) the body heals at HEAL_PER_DAY
-## with any satiety and water above nothing, and its warmth and drying go FIRESIDE_PACE
-## times as fast (backlog 2н item 3).
+## with any satiety and water above nothing, its warmth and drying go FIRESIDE_PACE
+## times as fast, its warmth goes at least to COLD and the frost does not hurt it (backlog 2н item 3).
 const FIRESIDE_PACE := 2.0
 ## Water lost per game day (THIRST_HOT times that while hot), and what is left when
 ## thirst starts to show: as hunger, a lower stamina cap and no healing; with none left
@@ -280,10 +280,15 @@ func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false,
 	elif feel > COMFY_HIGH:
 		want = COMFORT + (feel - COMFY_HIGH) * PER_DEGREE_HOT
 	want = clampf(want, 0.0, MAX)
+	# Sitting by a fire the body is never left cold: warmth goes at least to COLD and the
+	# frost does not hurt (the user's pick, backlog 2н item 3).
+	var sat_by_fire := fireside and fire > 0.0
+	if sat_by_fire:
+		want = maxf(want, COLD)
 	if not cold:
 		want = COMFORT
 		warmth = COMFORT
-	var pace := FIRESIDE_PACE if fireside and fire > 0.0 else 1.0
+	var pace := FIRESIDE_PACE if sat_by_fire else 1.0
 	warmth += (want - warmth) * minf(1.0, WARM_PACE * pace * days)
 	if swimming:
 		wet = 1.0
@@ -292,7 +297,7 @@ func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false,
 	else:
 		var dry := DRY_FIRE * clampf(fire / 15.0, 0.0, 1.0) + (DRY_ROOF if roofed else DRY)
 		wet = maxf(0.0, wet - dry * pace * days)
-	if warmth < FREEZING:
+	if warmth < FREEZING and not sat_by_fire:
 		_hurt(FREEZE_PER_DAY * days, "cold")
 
 

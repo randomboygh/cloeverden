@@ -247,6 +247,14 @@ func _test_fireside() -> void:
 		_check(ch.vitals.health < 50.0, "starving hurts even by the fire (%s)" % sit)
 	_check(is_equal_approx(wet[true], wet[false] * Vitals.FIRESIDE_PACE), "sitting dries twice as fast (%.3f, %.3f)" % [wet[false], wet[true]])
 	_check(warm[true] > warm[false] * 1.5, "and warms faster (%.2f, %.2f)" % [warm[false], warm[true]])
+	var frost := Vitals.new()
+	frost.fireside = true
+	frost.warmth = 5.0
+	frost.warm(0.5, -30.0, 0.0, 0.0, false, false, 2.0)
+	_check(frost.warmth >= Vitals.COLD - 0.5 and frost.health == Vitals.MAX, "sitting by a fire in a hard frost the body is not left cold (%.1f)" % frost.warmth)
+	frost.fireside = false
+	frost.warm(0.5, -30.0, 0.0, 0.0, false, false, 2.0)
+	_check(frost.warmth < Vitals.COLD, "standing up it cools again")
 	var big := Survivor.new()
 	big.world = w
 	big.clock = Clock.new()

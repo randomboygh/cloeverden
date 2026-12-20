@@ -130,7 +130,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`Character.in_fairy_ring`, `Grass.fairy_ring`) sleep rests `RING_SLEEP` times faster and leaves at least
   `RING_DREAMS` seconds of visions. Sitting by a burning fire (the gesture `sit` on the ground or a seat, `Gestures.now_of`, and
   `Warmth.fire_heat` over 0; `Character._warm` sets `Vitals.fireside`): warmth and drying go `FIRESIDE_PACE` times as
-  fast, the body heals at `HEAL_PER_DAY` with any satiety and water above nothing, golden health grows as above;
+  fast, warmth goes at least to `COLD` and the frost does not hurt, the body heals at `HEAL_PER_DAY` with any satiety and water above nothing, golden health grows as above;
   `sources.fireside` tells the person tab (`[fx_fireside]`, `body_state.gd`). Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One
