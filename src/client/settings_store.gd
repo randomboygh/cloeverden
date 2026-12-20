@@ -233,6 +233,12 @@ func use_page_quality() -> void:
 	values.merge(QUALITIES[i], true)
 
 
+## Keeps the kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»).
+func set_map_hidden(kinds: Array) -> void:
+	values.map_hidden = ",".join(kinds)
+	save()
+
+
 ## Stars the world in folder `dir` (its name) or takes its star off, and keeps that.
 func set_favorite(dir: String, on: bool) -> void:
 	var name := dir.get_file()

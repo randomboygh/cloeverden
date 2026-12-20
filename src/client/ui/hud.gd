@@ -246,6 +246,8 @@ func _build_map() -> void:
 	minimap.open_map.connect(map_view.open)
 	minimap.land = game.land
 	minimap.team = game.team
+	if game.get("settings") != null:
+		minimap.set_hidden(MapView.MapLayers.parse(str(game.settings.value("map_hidden", ""))))
 	game.team.mates_changed.connect(minimap.redraw)
 	game.team.mates_changed.connect(map_view.redraw)
 	game.team.calls_changed.connect(minimap.team_marks_changed)
