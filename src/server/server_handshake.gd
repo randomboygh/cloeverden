@@ -134,7 +134,7 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		# The looks the player comes with go to a new character (or one saved before
 		# there were looks); one met again keeps its own.
 		if a.link.who.looks.is_empty():
-			a.link.who.looks = Looks.clean(args[6] if args.size() == 7 else {})
+			a.link.who.looks = Looks.picked(args[6] if args.size() == 7 else {})
 		a.link.who.find_home(session.placed)
 		session.teams.seen(a.id, a.name)
 		accounts[a.key] = a

@@ -20,6 +20,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
+const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 
@@ -173,6 +174,11 @@ var music_rest := 1.0
 ## How the character looks (Looks: the skin, hair, eyes, face), {} until one is given:
 ## then the default's. Kept in the save, so it belongs to the world.
 var looks := {}
+## How the life lived has been changing the looks (LooksLife: the build's drift, the sun's
+## average, the hair's and the beard's growth), in the save.
+var looks_life := {}
+## How many degrees warmer the air feels to this build (LooksLife.effects).
+var build_warmth := 0.0
 var vessel := 0
 var seat := 0
 ## The current of the river where the body is (Currents), in cells a second: set on

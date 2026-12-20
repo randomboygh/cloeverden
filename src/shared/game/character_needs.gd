@@ -20,7 +20,7 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	vitals.fireside = fire > 0.0 and Gestures.now_of(self, Time.get_ticks_msec() / 1000.0) == "sit"
 	var air := Warmth.air(world, clock, p, roofed)
 	var worn := Warmth.clothes(inventory.gear, inventory.gear_quality())
-	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming)
+	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming) + build_warmth
 	if not roofed and not body.swimming:
 		feel = Warmth.sun_shade(clock, sun_guard(), feel)
 	if body.swimming and world != null and world.icy():

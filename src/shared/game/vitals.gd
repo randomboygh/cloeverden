@@ -159,6 +159,11 @@ var illness := ""
 var sick := 0.0
 var sick_hunger := 1.0
 var sick_effort := 1.0
+## What the body's build does (LooksLife.effects, set by the server every Character
+## WARM_EVERY): how many times as fast satiety goes, and how many times as much a jump and
+## swimming cost.
+var build_hunger := 1.0
+var build_effort := 1.0
 ## How much strong drink is in the body, in mugs (see drink_strong), and the seconds of
 ## swaying walk still to come (the client's copy has only this, told by Protocol VITALS).
 var drunk := 0.0
@@ -201,7 +206,7 @@ var busy := 0.0
 ## past the limit); `toil` 0..1: how hard the weather makes the walking (see TOIL_COST).
 func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil := 0.0) -> void:
 	if hunger:
-		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days * (sick_hunger if sick > 0.0 else 1.0))
+		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days * build_hunger * (sick_hunger if sick > 0.0 else 1.0))
 	if thirst:
 		water = maxf(0.0, water - THIRST_PER_DAY * days * (THIRST_HOT if warmth > HOT else 1.0))
 	if asleep:
@@ -244,7 +249,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		if health >= most:
 			mending = 0.0
 	if swimming and fatigue:
-		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * _effort() * delta)
+		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * build_effort * _effort() * delta)
 		if stamina <= 0.0:
 			_hurt(DROWN * delta, "water")
 	else:
@@ -340,7 +345,7 @@ func stamina_cap() -> float:
 func spend(action: String, share := 1.0) -> bool:
 	if not fatigue:
 		return true
-	var cost := cost_of(action, share) * _effort()
+	var cost := cost_of(action, share) * _effort() * (build_effort if action == "jump" else 1.0)
 	if stamina < cost:
 		return false
 	stamina -= cost
@@ -355,7 +360,7 @@ static func cost_of(action: String, share := 1.0) -> float:
 
 
 func can(action: String, share := 1.0) -> bool:
-	return not fatigue or stamina >= cost_of(action, share) * _effort()
+	return not fatigue or stamina >= cost_of(action, share) * _effort() * (build_effort if action == "jump" else 1.0)
 
 
 ## What stamina costs now as a share of its price: less with a tea of strength (vigor),

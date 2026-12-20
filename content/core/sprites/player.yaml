@@ -262,3 +262,37 @@ looks:
     earrings: "[face_earrings]"
     nose_ring: "[face_nose_ring]"
   default: {build: normal, figure: straight, skin: 2, hair: short, hair_colour: 2, eyes: 0}
+# life — how the looks follow the life the character lives (LooksLife, decided 2026-12-20):
+# the body's build drifts with how full it is kept, the sun tans the skin, the hair and a beard
+# grow until cut at a mirror. Times are in game days.
+life:
+  # The build, as a place along `builds` (thin, normal, stocky): kept hungry (satiety under
+  # `hungry`) it goes a build thinner in `build_days`, kept full (satiety at `full` or more)
+  # a build stockier; else it goes back to the build the character began with, `return_days`
+  # a build. It changes once the drift has come to the next build, all but `build_margin`.
+  builds: [thin, normal, stocky]
+  hungry: 25
+  full: 80
+  build_days: 3
+  return_days: 6
+  build_margin: 0.05
+  # What each build does: satiety goes `hunger` times as fast, the air feels `warmth` degrees
+  # warmer, a jump and swimming cost `effort` times as much.
+  effects:
+    thin: {hunger: 1.1, warmth: -1.5, effort: 0.85}
+    stocky: {hunger: 0.85, warmth: 1.5, effort: 1.15}
+  # The tan: the sun on the skin under the open sky (daylight, less under clouds), averaged
+  # over `sun_days`; each step of `tan` (the skin's colours multiplied by red, green, blue) is
+  # reached at that average of `tan_at`, left `tan_margin` under it.
+  sun_days: 4
+  tan_at: [0.22, 0.36]
+  tan_margin: 0.03
+  tan:
+    - [0.93, 0.86, 0.80]
+    - [0.85, 0.74, 0.65]
+  # The hair grows a style longer every `hair_days`, along `hair_grows`; a beard every
+  # `beard_days` along `beard_grows` (from bare for one who has grown or picked a beard).
+  hair_days: 6
+  hair_grows: {buzz: short, short: bob, bob: long, mohawk: short}
+  beard_days: 3
+  beard_grows: {"": stubble, stubble: beard, moustache: beard, beard: long_beard}

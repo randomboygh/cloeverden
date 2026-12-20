@@ -3593,6 +3593,8 @@
 # src/shared/game/character.gd
 "[you_woke_up]": "Вы проснулись"
 "[you_slept_well]": "Вы выспались"
+"[looks_thinner]": "Вы немного похудели"
+"[looks_stockier]": "Вы немного поправились"
 "[at_the_starting_campfire]": "У костра старта"
 "[at_your_bed]": "У своей кровати"
 "[at_your_campfire]": "У своего костра"

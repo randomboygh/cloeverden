@@ -3593,6 +3593,8 @@
 # src/shared/game/character.gd
 "[you_woke_up]": "You woke up"
 "[you_slept_well]": "You slept well"
+"[looks_thinner]": "You have grown a little thinner"
+"[looks_stockier]": "You have filled out a little"
 "[at_the_starting_campfire]": "At the starting campfire"
 "[at_your_bed]": "At your bed"
 "[at_your_campfire]": "At your campfire"

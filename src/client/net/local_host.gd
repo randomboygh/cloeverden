@@ -175,7 +175,7 @@ var _trusted := false
 ## none: a new one, or one saved before there were looks. Called after the save is read.
 func take_looks() -> void:
 	if player.looks.is_empty():
-		player.looks = Looks.clean(ServerList.player_looks())
+		player.looks = Looks.picked(ServerList.player_looks())
 
 
 ## Takes the message in `bytes` to the server and gives back what the server sends:

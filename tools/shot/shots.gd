@@ -2511,6 +2511,14 @@ const SHOTS := {
 	"people-away-gif": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 100},
 	"team-person": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person"},
 	"people-looks": {"time": 0.45, "season": 1, "find": "meadow", "team": "looks", "hide": ["chunks: grass", "chunks: crowns", "chunks: crown shadows"]},
+	# The looks of a life lived (LooksLife) side by side, nearest row first: the builds bare and
+	# dressed; the tan's steps on a light and a dark skin; the hair growing; a beard growing.
+	"people-life": {"time": 0.45, "season": 1, "weather": "clear", "place": "meadow", "team": "looks", "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass"],
+		"people_looks": [
+			[{"build": "thin"}, {"build": "normal"}, {"build": "stocky"}, {"build": "thin", "dressed": true}, {"build": "normal", "dressed": true}, {"build": "stocky", "dressed": true}],
+			[{"skin": 1}, {"skin": 1, "tan": 1}, {"skin": 1, "tan": 2}, {"skin": 4}, {"skin": 4, "tan": 1}, {"skin": 4, "tan": 2}],
+			[{"hair": "buzz"}, {"hair": "short"}, {"hair": "bob"}, {"hair": "long"}, {"hair": "mohawk", "hair_colour": 6}, {"hair": "short", "hair_colour": 6}],
+			[{"face": ""}, {"face": "stubble"}, {"face": "beard"}, {"face": "long_beard"}, {"face": "moustache", "hair_colour": 0}, {"face": "beard", "hair_colour": 0}]]},
 	"team-torches": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "team": "torches"},
 	"team-chat": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat"},
 	"chat-lines": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true},
