@@ -85,6 +85,15 @@ func open_bookcase(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
+## Opens the window of mirror `e` (Placed.is_mirror, MirrorWindow): the hair and the face to change.
+func open_mirror(e: Dictionary) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = MirrorWindow.new(game, e)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the book in slot `i` of the bag to read or write (BookWindow), the bag closed.
 func open_written(i: int) -> void:
 	if sign_window != null:

@@ -164,7 +164,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   hello, a save). The character keeps it in `Character.looks` (saved in `character`, {} until given): the
   server gives a new character the looks of its hello (7th field, `ServerList.player_looks` from the
   «Персонаж» tab), single player `LocalHost.take_looks` after the save is read; a character met again keeps
-  its own (it belongs to its world); bots look random. It reaches the own client in `YOU` (the state) and the
+  its own (it belongs to its world), but for the hair and the face, which a mirror changes (`Looks.MIRROR`, `Looks.at_mirror`, [placed.md](../crafting/placed.md) «Mirrors»); bots look random. It reaches the own client in `YOU` (the state) and the
   others as field 18 of `PEOPLE`. `Figure.dressed(gear, looks)` puts `player/face/<face>.png`,
   `player/hair/<hair>.png` (none for bald) and `player/face/<on_face>.png` in the hair slot, drawn by
   `tools/art/player_looks_art.gd` (`HAIRS`, `FACES`, from the design `chibi_v7.py`). The colours are the

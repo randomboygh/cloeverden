@@ -56,6 +56,7 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 const OthersScript := preload("res://src/client/view/others.gd")
 const InstrumentsScript := preload("res://src/client/audio/instruments.gd")
 const SignLabelsScript := preload("res://src/client/view/sign_labels.gd")
+const WallMirrorsScript := preload("res://src/client/view/wall_mirrors.gd")
 const BoatsScript := preload("res://src/client/view/boats.gd")
 const CreaturesScript := preload("res://src/client/game/creatures.gd")
 const IceViewScript := preload("res://src/client/view/ice_view.gd")
@@ -127,6 +128,8 @@ var ice_view
 var others
 ## The text of the signs near, over them (SignLabels).
 var sign_labels
+## The figures seen in the mirrors on walls (WallMirrors).
+var wall_mirrors
 ## The rafts and boats on the water (Boats).
 var boats
 var effects
@@ -255,7 +258,7 @@ const BUILT_BY := {
 		"world_root", "death_fx"],
 	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
 	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
-		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "boats", "effects", "fire_shadows",
+		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "wall_mirrors", "boats", "effects", "fire_shadows",
 		"sun_rays", "cursor", "plan_view"],
 	Phase.PLAY: ["shaders"],
 }

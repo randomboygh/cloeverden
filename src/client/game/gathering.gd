@@ -172,6 +172,8 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[paint_n2]", true]
 		if Placed.is_bookcase(e):
 			return [title, "[books_n2]", true]
+		if Placed.is_mirror(e):
+			return [title, "[mirror_n2]", true]
 		if Placed.is_trophy_board(e):
 			match Placed.trophy_action(e, game.character.held(), game.character.inventory):
 				"hang":
@@ -272,6 +274,9 @@ func gather(target: Dictionary) -> bool:
 		return true
 	if target.has("prop") and Placed.is_bookcase(target.prop):
 		game.hud.open_bookcase(target.prop)
+		return true
+	if target.has("prop") and Placed.is_mirror(target.prop):
+		game.hud.open_mirror(target.prop)
 		return true
 	if target.has("prop") and Placed.is_bed(target.prop):
 		var lain = game.net.request(Protocol.LIE_IN, [target.prop.cell])

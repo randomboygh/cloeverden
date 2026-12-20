@@ -344,6 +344,12 @@ const SCHEMAS := {
 		"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
 		"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"trophy_board": {"type": "bool", "default": false},
+		# A mirror hung on a wall (`wall`): the glass on its model's front face, in voxels [left, bottom, width,
+		# height]; a figure in front of it is seen there (WallMirrors), a tap opens the mirror's window (Looks.MIRROR).
+		# `mirror_round`: an oval glass; `mirror_tint`: the colour the glass tints what it shows.
+		"mirror": {"type": "list", "of": "int", "len": 4, "min": 0, "max": 32, "default": []},
+		"mirror_round": {"type": "bool", "default": false},
+		"mirror_tint": {"type": "color", "default": null},
 		# Set on a table, it wilts (a vase of flowers): after this many game days there it turns into `wilts_to`
 		# by itself (Placed.wilt); 0 never.
 		"wilts": {"type": "float", "min": 0.0, "default": 0.0},
