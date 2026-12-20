@@ -77,6 +77,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return kiln()
 		"chest":
 			return chest()
+		"travel_box":
+			return travel_box()
 		"cellar_bin":
 			return cellar_bin()
 		"treasure_box":
@@ -1938,6 +1940,63 @@ static func chest() -> VoxelModel:
 	m.set_voxel(Vector3i(7, 5, 13), seam * 0.5)
 	m.set_voxel(Vector3i(8, 5, 13), seam * 0.5)
 	m.set_voxel(Vector3i(7, 6, 13), seam * 0.5)
+	return m
+
+
+## A box «для путников» (backlog 2о item 1), anyone may open it: not a chest but a plain crate
+## of pale fresh planks, slats along x with dark gaps between them, darker corner posts, a
+## diagonal brace across the front and the back, a flat lid of planks front to back with
+## two battens, rope handles on the east and west sides and a traveller's mark painted on
+## the lid in ochre (a staff over a path), no iron and no lock.
+static func travel_box() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.78, 0.62, 0.4)
+	var post := Color(0.56, 0.4, 0.24)
+	var gap := Color(0.2, 0.13, 0.08)
+	var rope := Color(0.74, 0.66, 0.46)
+	var paint := Color(0.86, 0.36, 0.18)
+	# The body: slats two voxels high with a dark voxel of gap over each, hollow but dark inside.
+	for y in range(0, 8):
+		for z in range(3, 13):
+			for x in range(1, 15):
+				var edge_x: bool = x == 1 or x == 14
+				var edge_z: bool = z == 3 or z == 12
+				if not (edge_x or edge_z or y == 0):
+					m.set_voxel(Vector3i(x, y, z), gap)
+					continue
+				var c := wood * (0.94 + 0.06 * float((y / 3 + x / 5 + z / 5) % 2))
+				if y % 3 == 2:
+					c = gap
+				if (x * 7 + y * 13 + z * 3) % 13 == 0:
+					c = c * 0.92
+				if edge_x and edge_z:
+					c = post
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The braces: a darker plank from a bottom corner to the other top corner, front and back.
+	for x in range(2, 14):
+		var y := clampi(int(round((x - 2) * 7.0 / 11.0)), 0, 7)
+		for z in [3, 12]:
+			m.set_voxel(Vector3i(x, y, z), post * 1.15)
+	# The lid: planks front to back, a voxel of seam between them, two battens along x.
+	for z in range(3, 13):
+		for x in range(1, 15):
+			var c := wood * (1.08 if (x / 3) % 2 == 0 else 1.0)
+			if x % 3 == 0:
+				c = wood * 0.8
+			m.set_voxel(Vector3i(x, 8, z), c)
+	for x in range(1, 15):
+		for z in [4, 11]:
+			m.set_voxel(Vector3i(x, 9, z), post * 1.1)
+	# The mark on the lid between the battens: a staff leaning over a path of three steps.
+	for p: Vector2i in [Vector2i(9, 5), Vector2i(8, 6), Vector2i(8, 7), Vector2i(7, 8), Vector2i(7, 9), Vector2i(10, 5),
+			Vector2i(4, 9), Vector2i(5, 9), Vector2i(10, 9), Vector2i(11, 9)]:
+		m.set_voxel(Vector3i(p.x, 8, p.y + 0), paint)
+	# The rope handles: a loop on each side, out a voxel from the slats.
+	for x in [0, 15]:
+		for z in range(6, 10):
+			m.set_voxel(Vector3i(x, 5, z), rope)
+		for z in [6, 9]:
+			m.set_voxel(Vector3i(x, 4, z), rope * 0.85)
 	return m
 
 

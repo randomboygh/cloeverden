@@ -49,6 +49,9 @@ const SCHEMAS := {
 		# Its boundaries with the tops beside wind in waves both ways, like the edge of bare
 		# ground, not along the cells (a trodden path; world.gdshader WAVY).
 		"wavy": {"type": "bool", "default": false},
+		# Molten rock: its tops and sides are drawn flowing, plates of crust drifting on it,
+		# bright waves running over it and bubbles bursting (lava; world.gdshader MOLTEN).
+		"molten": {"type": "bool", "default": false},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
@@ -203,6 +206,9 @@ const SCHEMAS := {
 		# of melting (`melts`); it stands on one cell (Props._add_sprite).
 		"picture": {"type": "word", "default": ""},
 		"storage": {"type": "int", "min": 0, "default": 0},
+		# A thing that stores anyone may open, in any claim, whatever its owner lets the others do
+		# with the chests there (a box «для путников», backlog 2о item 1; Placed.may_open).
+		"open_to_all": {"type": "bool", "default": false},
 		# A station that works by itself (a drying rack, a smokehouse, a compost bin): a recipe
 		# started at it leaves its work there and goes on in game time without the one who
 		# started it, `alone` times its `time` (Workshop.leave); what is made waits in the

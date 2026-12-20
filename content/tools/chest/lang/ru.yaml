@@ -6,6 +6,8 @@
 
 # content/tools/chest/data/items.yaml
 "[tools.items.chest]": "Сундук"
+"[tools.items.travel_box]": "Ящик для путников"
 
 # content/tools/chest/data/recipes.yaml
 "[tools.recipes.chest]": "Сундук"
+"[tools.recipes.travel_box]": "Ящик для путников"

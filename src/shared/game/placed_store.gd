@@ -691,7 +691,8 @@ func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 
 ## What the things that store (chests, baskets) within `reach` world units of world point
 ## `p` hold, nearest first (their Inventory each). With `who`, only those it may open: a
-## claim's with the right to its chests (Territory "chests", as Requests open one).
+## claim's with the right to its chests (Territory "chests", as Requests open one) or one
+## anyone may open (its item's `open_to_all`, see Placed.may_open).
 func chests_near(p: Vector3, reach: float, who = null) -> Array:
 	var c := p / CELL
 	var r := reach / CELL
@@ -704,7 +705,8 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 		if e.items == null:
 			continue
 		var d := center(e).distance_to(p)
-		if d <= reach and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
+		if d <= reach and (land == null or Items.get_item(e.item).open_to_all
+				or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
 			found.append([d, e.items])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return found.map(func(f: Array) -> Variant: return f[1])

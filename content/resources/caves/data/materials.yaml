@@ -54,6 +54,7 @@
   drains: true
   dig: none
   glow: 1.0
+  molten: true
   light: "#ff7a2a"
   burns: 3.0
   step: step_stone
