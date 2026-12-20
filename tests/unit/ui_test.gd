@@ -17,6 +17,7 @@ const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
+const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
@@ -54,6 +55,7 @@ func run() -> void:
 	_test_cell_strips()
 	_test_vitals()
 	_test_quick_choice()
+	_test_hand_tools()
 	_test_gallery()
 	_test_screen_effects()
 	_test_fading_list()
@@ -913,6 +915,27 @@ func _test_quick_choice() -> void:
 	_check(listed.size() == 3 and listed[0] == 2 and not listed.has(3), "the hold lists the food, the stalest first, no tool")
 	inv.slots[4] = Inventory.stack("tools:waterskin_full", 1)
 	_check(QuickNeeds.best_drink(inv) == 4 and QuickNeeds.choices(inv, true) == [4], "drinks from the waterskin")
+
+
+## The list of tools a held hand opens (HandTools.choices): what works what is in front first,
+## then bare hands, the best of each class, lights; the hand's worse tool still among them.
+func _test_hand_tools() -> void:
+	var inv := Inventory.new()
+	inv.slots[0] = Inventory.stack("tools:stone_axe", 1)
+	inv.slots[1] = Inventory.stack("tools:iron_axe", 1)
+	inv.slots[2] = Inventory.stack("tools:copper_pickaxe", 1)
+	inv.slots[3] = Inventory.stack("tools:torch", 2)
+	inv.slots[4] = Inventory.stack("plants:raspberry", 5)
+	var ids := HandTools.choices(inv, "", ["pickaxe"])
+	_check(ids == ["tools:copper_pickaxe", "", "tools:iron_axe", "tools:torch"],
+		"the tool for what is in front, hands, the best axe, the torch; no food: %s" % [ids])
+	ids = HandTools.choices(inv, "tools:stone_axe", [])
+	_check(ids[0] == "" and ids.has("tools:stone_axe") and ids.has("tools:iron_axe"), "the held worse axe is listed: %s" % [ids])
+	for i in 8:
+		inv.slots[5 + i] = Inventory.stack(["tools:pipe", "tools:drum", "tools:gusli", "tools:fishing_rod", "tools:flint_knife",
+			"tools:wooden_shovel", "tools:kite", "tools:lantern"][i], 1)
+	ids = HandTools.choices(inv, "tools:stone_axe", [])
+	_check(ids.size() == HandTools.LIST_ROWS and ids.has("tools:stone_axe"), "at most LIST_ROWS, the held one kept: %s" % [ids])
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.
