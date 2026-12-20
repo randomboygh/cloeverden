@@ -61,6 +61,9 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var river_from: float = rivers_from[settings.rivers]
 	var wide: bool = settings.get("landscape", 0) >= 1
 	var wet_fade := wet_fade_wide if wide else 0.04
+	# Drylands 1: the hottest and driest biomes by windows the zoned climate reaches
+	# (Biomes dry_warmth), and the oases by a desert's moisture away from water.
+	var dry: bool = settings.get("drylands", 0) >= 1
 	# Volcanic land: its region noise, the level over which it lies and the soil noise's
 	# level under which a hot spring lies.
 	var volcanic_rec := Biomes.of(Biomes.VOLCANIC) if volcano_grid >= 0 else {}
@@ -196,8 +199,8 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			f |= STRATA
 			var hot := t > 0.55 and m < 0.62
 			top = (beach if soil[j] < _byte(0.0) else bank) if hot else Mat.GRASS
-			if hot and Biomes.pick(t, m) != Biomes.NONE:
-				b = Biomes.pick(t, m)
+			if hot and Biomes.pick(t, m, dry) != Biomes.NONE:
+				b = Biomes.pick(t, m, dry)
 		elif kind == HIGHLAND:
 			b = _biome(Biomes.PLATEAU)
 			top = Mat.STONE if height >= sea + 14 else Mat.GRASS
@@ -259,14 +262,23 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			# With edges 1 the biome is picked by a warmth and a moisture stirred a little, so two
 			# biomes meet in a band of patches, not on a line (edge_fray).
 			var fray := (edge[j] / 127.5 - 1.0) * edge_fray if edge_grid >= 0 else 0.0
-			b = Biomes.pick(t + fray, m - fray)
+			b = Biomes.pick(t + fray, m - fray, dry)
 			if b == Biomes.NONE:
-				b = Biomes.pick(t, m)
+				b = Biomes.pick(t, m, dry)
 			# New worlds: by a lake or a river a desert turns green (an oasis).
 			var gr: Array = rows[b] if b < rows.size() else []
-			if wide and not gr.is_empty() and gr[G_BY_WATER] >= 0 \
-					and fresh < gr[G_BY_WATER_REACH] + _chance(x0 + lx * lay.step, z0, 43) * 4.0:
-				b = gr[G_BY_WATER]
+			# With drylands 1 the biome that greens is the one of the moisture away from
+			# water: the land by the water is wetter by up to wet_fade × 5, which took it out
+			# of the desert's window before the oasis was asked for.
+			var wb := b
+			if dry and fresh < OASIS_LOOK:
+				wb = Biomes.pick(t + fray, (moist[j] / 255.0) * 0.6 + 0.4 - 5 * wet_fade - fray, true)
+				if wb == Biomes.NONE:
+					wb = b
+			var wr: Array = rows[wb] if wb < rows.size() else []
+			if wide and not wr.is_empty() and wr[G_BY_WATER] >= 0 \
+					and fresh < wr[G_BY_WATER_REACH] + _chance(x0 + lx * lay.step, z0, 43) * 4.0:
+				b = wr[G_BY_WATER]
 				gr = rows[b] if b < rows.size() else []
 			if gr.is_empty():
 				top = Biomes.top(b, grounds)
@@ -293,7 +305,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				top = _patches(b, top, soil[j])
 		# A dry bed through land that lies under snow (a canyon in the ice waste) is
 		# snow too, not sand.
-		if zoned and top == beach and wt < 0 and not watery and Biomes.top(Biomes.pick(t, m), grounds) == snow:
+		if zoned and top == beach and wt < 0 and not watery and Biomes.top(Biomes.pick(t, m, dry), grounds) == snow:
 			top = snow
 		if cut == GORGE and wt < 0:
 			# The floor of a gorge: scree between sheer walls.
@@ -349,6 +361,9 @@ func _patches(b: int, top: int, soil: int) -> int:
 ## lookups it was a quarter of a climate biome's column (2026-12-10). Made again when the
 ## biome tables change (mods read again).
 const G_TOP := 0
+## Drylands 1: fresh water farther than this many cells greens no biome (the widest
+## by_water_reach 64, its chance 4 more), so the biome away from water is not looked up.
+const OASIS_LOOK := 68.0
 const G_STONE_BELOW := 1
 const G_STONE := 2
 const G_CLAY_ABOVE := 3

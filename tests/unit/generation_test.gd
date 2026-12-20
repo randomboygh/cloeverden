@@ -42,6 +42,7 @@ func run() -> void:
 	_test_islands()
 	_test_banks()
 	_test_swamps()
+	_test_drylands()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1540,6 +1541,32 @@ func _test_sea_water() -> void:
 		counts.append([water, sea])
 	_check(counts[0][1] > counts[0][0] / 2 and counts[1][1] == 0 and counts[2][1] == 0 and counts[1][0] > 0
 		and counts[2][0] > 0, "the sea's water is marked, a lake's and a river's are not (%s)" % [counts])
+
+
+## Dry lands (drylands 1): in the zoned climate of new worlds, which is never as hot nor as dry
+## as the old one, the red rocks and the salt flat lie by their dry windows and a desert greens by
+## its water into an oasis; without the setting the same desert, by the default world's start, has
+## none of them.
+func _test_drylands() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 1, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1}
+	var names := ["red_rocks", "salt_flat", "oasis"]
+	var found := []
+	for dry in [0, 1]:
+		opts.drylands = dry
+		var gen := WorldGen.new(20261018, 48, opts, false)
+		var counts := [0, 0, 0]
+		var n := 192
+		var step := 16
+		for row in n:
+			var lay := gen.lay_out(-3700 - n * step / 2, -1900 - n * step / 2 + row * step, n, 1, step)
+			for i in n:
+				for k in names.size():
+					counts[k] += 1 if lay.biome[i] == Biomes.named(names[k]) else 0
+		found.append(counts)
+	_check(found[0] == [0, 0, 0], "without drylands the zoned climate has no red rocks, salt flat nor oasis (%s)" % [found[0]])
+	_check(found[1][0] > 50 and found[1][1] > 5 and found[1][2] > 5,
+		"with drylands the desert has red rocks, a salt flat and oases (%s)" % [found[1]])
 
 
 ## Gentle banks (banks 1): by a river the dry columns beside its water lie at the water's level
