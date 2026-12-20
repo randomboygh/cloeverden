@@ -448,13 +448,20 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "pixel_scale",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "pixel_scale",
 			"camera_cross", "camera_zoom"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	# `cross_open`: the folded camera cross opened, and kept open for the shot.
 	if shot.get("cross_open", false):
 		main.hud.open_cross()
 		main.hud._cross_left = 1.0e9
+	# `stick_touch` [x, y]: a finger held there (shares of the screen), for the floating stick.
+	if shot.has("stick_touch"):
+		main.hud.stick_zone.visible = true
+		var e := InputEventScreenTouch.new()
+		e.pressed = true
+		e.position = Vector2(shot.stick_touch[0], shot.stick_touch[1]) * main.hud.size - main.hud.stick_zone.position
+		main.hud.stick_zone._gui_input(e)
 	await process_frame
 	await process_frame
 

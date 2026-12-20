@@ -1686,6 +1686,12 @@ const SHOTS := {
 	# «Управление под левую руку»: the stick on the right, the jump and the action on the left.
 	"left-handed": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
 		"settings": {"left_handed": true}},
+	# The floating stick: held under a finger in its part of the screen, right-handed and left.
+	"stick-floating": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"floating_stick": true}, "stick_touch": [0.14, 0.84], "tall": {"stick_touch": [0.32, 0.92]}},
+	"stick-floating-left": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"floating_stick": true, "left_handed": true}, "stick_touch": [0.86, 0.84],
+		"tall": {"stick_touch": [0.68, 0.92]}},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
