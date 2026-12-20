@@ -736,6 +736,17 @@ const ICONS := {
 		"wwwwww",
 	],
 	# Even both ways with 45° edges (user 2026-12-14): an odd one gets its middle doubled (UiStyle._even).
+	# «>|»: only the parts a thing lacks (CraftPanel).
+	"parts": [
+		"w....w",
+		"ww...w",
+		"www..w",
+		"wwww.w",
+		"wwww.w",
+		"www..w",
+		"ww...w",
+		"w....w",
+	],
 	"play": [
 		"w...",
 		"ww..",

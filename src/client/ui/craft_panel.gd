@@ -31,6 +31,8 @@ const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
+const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
+const Workshop := preload("res://src/shared/game/workshop.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -118,6 +120,9 @@ var _title_room := 100
 var _make: HBoxContainer
 ## «сделать», «×5» and «MAX».
 var _make_one: Button
+## «>|» before «сделать»: only the parts a thing lacks, queued at once (the switch
+## «Делать вместе с заготовками» off; the user's pick, 2026-12-19).
+var _make_parts: Button
 var _make_five: Button
 var _make_most: Button
 ## «Повторить последнее» by the pin: the last recipe asked for, chosen and asked once more
@@ -333,26 +338,31 @@ func _ready() -> void:
 	# One line: «сделать» (amber, as wide as the inventory's action button) on the left,
 	# joined to «×5» when five can be made and «MAX» when more than one can (then
 	# «сделать» takes two thirds of its width and each of them a third); the stations on
-	# the right (hands first, then those near, then the far ones dimmed).
+	# the right (hands first, then those near, then the far ones dimmed). A thing whose
+	# parts are short but can be made gets «>|» (a third, amber) before a faded «сделать».
 	_make = HBoxContainer.new()
 	_make.add_theme_constant_override("separation", 4)
 	box.add_child(_make)
 	var make := TabRow.split([
+		[UiStyle.icon("parts"), "[make_the_parts]", _start_parts],
 		[UiStyle.icon("hammer"), "[make_one]", func() -> void: _start(1)],
 		["×5", "[make_five]", func() -> void: _start(5)],
 		["MAX", "[make_as_many_as_the]", func() -> void: _start(MOST)],
 	])
-	_make_one = make.get_child(0)
-	_make_five = make.get_child(1)
-	_make_most = make.get_child(2)
-	for b: Button in [_make_one, _make_five, _make_most]:
+	_make_parts = make.get_child(0)
+	_make_one = make.get_child(1)
+	_make_five = make.get_child(2)
+	_make_most = make.get_child(3)
+	for b: Button in [_make_parts, _make_one, _make_five, _make_most]:
 		b.custom_minimum_size.y = 30
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiStyle.accent(_make_one)
-	# Its picture dark on the amber.
-	for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-		_make_one.add_theme_color_override(c, UiStyle.DARK_INK)
-	_make_one.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
+	_make_parts.visible = false
+	for b: Button in [_make_parts, _make_one]:
+		UiStyle.accent(b)
+		# Its picture dark on the amber.
+		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+			b.add_theme_color_override(c, UiStyle.DARK_INK)
+		b.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
 	_make.add_child(make)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -738,7 +748,10 @@ func _start(n: int) -> void:
 ## Asks the server to queue recipe `id` `n` times (in dye `dye`, "" for its own colours),
 ## remembered for «Повторить последнее».
 func _ask_for(id: String, n: int, dye: String) -> void:
-	if dye != "":
+	if bool(game.settings.value("craft_parts", false)):
+		# The parts it lacks queued first where what is there makes them (Workshop.start).
+		game.net.request(Protocol.CRAFT, [id, n, dye, Workshop.PARTS_WITH])
+	elif dye != "":
 		game.net.request(Protocol.CRAFT, [id, n, dye])
 	else:
 		game.net.request(Protocol.CRAFT, [id, n])
@@ -781,6 +794,12 @@ func _light_pin() -> void:
 	var on: bool = game.hud != null and game.hud.pinned != null and game.hud.pinned_recipe() == _chosen and _chosen != ""
 	TabRow.light(_pin, on)
 	_pin.tooltip_text = "[unpin]" if on else "[pin_the_recipe]"
+
+
+## «>|»: only the parts the chosen recipe lacks, queued at once (Workshop.PARTS_ONLY);
+## «сделать» starts it once they are made.
+func _start_parts() -> void:
+	game.net.request(Protocol.CRAFT, [_chosen, 1, "", Workshop.PARTS_ONLY])
 
 
 ## The «Краситель» row of recipe `r`: shown for a thing that can be dyed, a square of its
@@ -1093,14 +1112,35 @@ func _show_details(near: Dictionary) -> void:
 	_show_dyes(r)
 	if _dye != "" and _dye_row.visible:
 		needs.append(_dye_chip(1))
-	_facts.show_groups([["[materials]", needs], ["[where]", at],
-		["[with]", tools], ["[time]", time], ["[product]", made], ["[byproduct_n2]", also]])
 	var can := Crafting.can_make(r, inv, near, game.workshop.season())
 	var times := _times(r, inv) if can else 0
+	# Its materials short and the switch «Делать вместе с заготовками» on: the parts made
+	# first from what is there (Workshop.parts_plan), each with how many, and it can be started.
+	# Switched off, «>|» queues only those parts; «сделать» waits for them.
+	var parts := []
+	var with_parts := bool(game.settings.value("craft_parts", false))
+	var parts_only := false
+	var once: Dictionary = {} if can else CraftPlan.parts_of(r, game.workshop.parts_plan(r, 1, inv))
+	if not once.is_empty():
+		for id: String in once:
+			parts.append([ItemIcons.of_item(id), "×%d" % once[id], false, Lang.t(Items.title(id))])
+		if with_parts:
+			times = CraftPlan.times_in(r, game.workshop.parts_plan(r, MOST, inv))
+			can = times > 0
+		else:
+			parts_only = true
+	_facts.show_groups([["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
+		["[with]", tools], ["[time]", time], ["[product]", made], ["[byproduct_n2]", also]])
 	_make_one.disabled = not can
 	_make_five.visible = times >= 5
 	_make_most.visible = times > 1
-	if _make_most.visible:
+	_make_parts.visible = parts_only
+	# Its parts already in the queue: «>|» waits for them too.
+	_make_parts.disabled = parts_only and game.workshop.queued_any(once)
+	if parts_only:
+		_make_one.custom_minimum_size.x = roundf(TabRow.WIDE * 2.0 / 3.0)
+		_make_parts.custom_minimum_size.x = TabRow.WIDE - _make_one.custom_minimum_size.x + 2
+	elif _make_most.visible:
 		_make_one.custom_minimum_size.x = roundf(TabRow.WIDE * 2.0 / 3.0)
 		for b: Button in [_make_five, _make_most]:
 			b.custom_minimum_size.x = TabRow.WIDE - _make_one.custom_minimum_size.x + 2
