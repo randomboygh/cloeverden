@@ -180,9 +180,10 @@ def main(date: str, frames: str) -> None:
             if i and gone > reach + 1e-6:
                 break
             x, y = scr(q)
-            r = 13 if i == 0 else 10
-            d.ellipse((x - r - 2, y - r - 2, x + r + 2, y + r + 2), fill=EDGE)
-            d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255) if i == 0 else ROUTE)
+            # A white mark ringed dark, the start's a little bigger.
+            r = m.get("mark", 15) + (3 if i == 0 else 0)
+            d.ellipse((x - r - 4, y - r - 4, x + r + 4, y + r + 4), fill=EDGE)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255))
             if i < len(legs):
                 gone += legs[i]
         img = img.convert("RGBA")
