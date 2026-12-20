@@ -10,6 +10,13 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
+  a compass may keep only some kinds (`compass_keeps` of `COMPASS_KINDS`, the water compass of the first era: bed and
+  fire) and show no rose (`compass_rose`); the compasses in the bag add up (`set_compass`);
+  the way the player walked (`src/client/game/trail.gd`, kept in the player's save like the markers, walked by `hud.gd`
+  every state update) is drawn in the map's own pixels (Bresenham per point, laid as the trail grows, `Trail.pixels`),
+  fading with age: without a compass the last minute dotted 2 on 2 off (`TRAIL_BARE`, `Trail.dash`), with one as long
+  as its `compass_trail` (10 min) whole; on the minimap's land layer (turned with it) and on its own clipped layer of
+  the full map — `draw_trail`, `Trail.runs`;
   a bell the player or a teammate rang (`Protocol.RANG`, `Main.bell_rang`) is a small bronze bell kept at the edge for its
   `bell_call` seconds, on the full map too — `call_at`, `draw_calls`, `BELL_MARK`;
   a red cross for each piece of a map in the bag (Treasure.spots_in, set by Hud with the compass's check), kept at the

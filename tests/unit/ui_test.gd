@@ -20,6 +20,7 @@ const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
+const Trail := preload("res://src/client/game/trail.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
@@ -64,6 +65,7 @@ func run() -> void:
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
+	_test_trail()
 	_test_bell_calls()
 	_test_vibration()
 	_test_fling()
@@ -1286,7 +1288,43 @@ func _test_compass_homes() -> void:
 		for x in Minimap.ROSE_SIDE:
 			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
+	# The water compass keeps only the bed and the fire, and shows no rose (`compass_keeps`, `compass_rose`).
+	var water := Items.get_item("tools:water_compass")
+	_check(water.get("compass", false) and water.get("compass_keeps", []) == ["bed", "fire"] and not water.get("compass_rose", true)
+		and Items.get_item("tools:compass").get("compass_keeps", ["x"]).is_empty(), "the water compass keeps the bed and the fire only")
+	mm.set_compass(true, ["bed", "fire"], false)
+	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
+	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])
+	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).size() == 1, "but keeps the own bed far off")
 	mm.free()
+
+
+## The way walked lately (Trail): a straight walk is one piece of line, a turn adds a point, a jump starts a new
+## piece, points older than KEEP go, and the save gives the same line back.
+func _test_trail() -> void:
+	var t := Trail.new()
+	for x in 41:
+		t.walk(1.0, Vector2i(x, 0))
+	_check(t.cells.size() == 2, "a straight walk is one piece of line: %s" % [t.cells])
+	for z in range(1, 21):
+		t.walk(1.0, Vector2i(40, z))
+	_check(t.cells.size() == 3 and t.cells[1] == Vector2(40.5, 0.5), "a turn adds a point: %s" % [t.cells])
+	t.walk(1.0, Vector2i(400, 400))
+	_check(t.cells.size() == 4 and t.starts[3] == 1 and t.runs(4).size() == 2, "a jump starts a new piece")
+	# The map's pixels: from (40.5, 0.5) to (40.5, 20.5) is map pixels (20, 0)..(20, 10), the first one the line
+	# before has; dotted 2 on, 2 off.
+	_check(t.pixels[2].size() == 20 and t.pixels[2][0] == Vector2(20, 1.5) and t.pixels[2][19] == Vector2(21, 10.5)
+		and t.dashed[2].size() == 10, "the line from a point lays the map's pixels to it, the dots every other two: %s" % [t.pixels[2]])
+	t.walk(1.0, Vector2i(410, 400))
+	_check(t.runs(4).size() == 2 and t.runs(4, Trail.KEEP, true).size() == 2, "two pieces: %s" % [t.runs(4)])
+	var back := Trail.new()
+	back.from_dict(JSON.parse_string(JSON.stringify(t.to_dict())))
+	_check(back.cells == t.cells and back.starts == t.starts and back.pixels == t.pixels, "the save gives the trail back")
+	t.walk(Trail.KEEP + 1.0, Vector2i(410, 404))
+	t.walk(1.0, Vector2i(410, 410))
+	_check(t.cells.size() == 2 and t.starts[0] == 1 and t.pixels[0].size() == 2, "points older than half an hour go, the first left its own pixel: %s" % [t.cells])
+	_check(back.runs(4).all(func(r: Array) -> bool: return (r[0] as PackedVector2Array).size() % 2 == 0 and r[1] >= 0.0 and r[1] <= 1.0),
+		"each run has a line and an age")
 
 
 ## A bell rung by the player or a teammate (Main.bell_rang) is marked on the maps for its time: rung

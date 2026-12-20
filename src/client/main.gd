@@ -172,6 +172,8 @@ func _make_game_modules() -> void:
 	save.track("farm", farm)
 	markers = Markers.new()
 	save.track("markers", markers)
+	trail = Trail.new()
+	save.track("trail", trail)
 	view.build(self)
 	world_root = view.world_root
 	death_fx = DeathFx.new(self)

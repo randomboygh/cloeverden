@@ -6,6 +6,10 @@ extends RefCounted
 ## settings of the picture. A new shot is a new entry here.
 
 
+## The way of the trail shots (shot key `trail`): from the campfire far to the north-west, along and round, to the
+## player.
+const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.0], [-43.5, -16.5], [-46.5, -4.5],
+	[-33.0, 3.0], [-22.5, -6.0], [-19.5, -19.5], [-9.0, -22.5], [-3.0, -12.0], [-7.5, -3.0], [0.0, 0.0]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -2668,6 +2672,16 @@ const SHOTS := {
 	# The same with the camera turned three eighths: the wind rose turned with it.
 	"compass-turned": {"time": 0.45, "season": 1, "touch": true, "warm": true, "turn": 3, "carry": "tools:compass", "mine": [["tools:grass_mat", [-90.0, -30.0]],
 		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
+	# The way walked lately on the minimap and on the map (Trail, backlog 2к item 2), a water compass in the bag: only
+	# the bed and the campfire far off kept at the minimap's edge, no wind rose (the chest and the workbench are not).
+	"trail-minimap": {"time": 0.45, "season": 1, "touch": true, "warm": true, "carry": "tools:water_compass", "mine": [["tools:grass_mat", [-96.0, -44.0]],
+		["core:campfire", [-92.0, -36.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "trail": TRAIL_WAY, "trail_seconds": 570.0},
+	"trail-map": {"time": 0.45, "season": 1, "touch": true, "warm": true, "carry": "tools:water_compass", "mine": [["tools:grass_mat", [-96.0, -44.0]],
+		["core:campfire", [-92.0, -36.0]]], "trail": TRAIL_WAY, "map": true, "map_zoom": 4},
+	# Without a compass: only the last minute of the trail, dotted (Trail.dash; `trail_dashes` tries other dashes).
+	"trail-bare": {"time": 0.45, "season": 1, "touch": true, "warm": true, "trail": TRAIL_WAY, "trail_seconds": 66.0},
+	"trail-bare-map": {"time": 0.45, "season": 1, "touch": true, "warm": true, "trail": TRAIL_WAY, "trail_seconds": 66.0, "map": true, "map_zoom": 4},
+	"water-compass-bag": {"time": 0.45, "season": 1, "touch": true, "warm": true, "bag": true, "give": "tools:water_compass"},
 	"compass-bag": {"time": 0.45, "season": 1, "touch": true, "warm": true, "bag": true, "give": "tools:compass"},
 	"compass-none": {"time": 0.45, "season": 1, "touch": true, "warm": true, "mine": [["tools:grass_mat", [-90.0, -30.0]],
 		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},

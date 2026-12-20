@@ -7,6 +7,10 @@
 # content/tools/compass/data/items.yaml
 "[tools.items.compass]": "Compass"
 "[tools.items.compass.about]": "An iron needle on a copper case under glass. Kept in the bag, it keeps the marks of your bed, fire, chest and station (the nearest of each) and of your land at the edge of the minimap when you wander off, and shows the north."
+"[tools.items.water_compass]": "Water compass"
+"[tools.items.water_compass.about]": "A sliver of lodestone floating in a wooden bowl of water. Kept in the bag, it keeps the marks of your bed and campfire at the edge of the minimap when you wander off."
 
 # content/tools/compass/data/recipes.yaml
 "[tools.recipes.compass]": "Compass"
+"[tools.recipes.water_compass]": "Water compass"
+"[tools.recipes.water_compass_from_needle]": "Water compass (needle)"

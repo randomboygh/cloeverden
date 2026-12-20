@@ -549,6 +549,14 @@ const SCHEMAS := {
 		# their own land stay at the edge of the minimap while beyond it, and the north shows there (a compass,
 		# Minimap.draw_homes).
 		"compass": {"type": "bool", "default": false},
+		# A compass keeping only these kinds of the bearer's things at the minimap's edge (Minimap.HOME_KINDS: bed,
+		# fire, chest, station, land; none listed: all of them), and whether it shows the north (a needle floating in
+		# a bowl of water keeps only the bed and the fire, and shows no wind rose).
+		"compass_keeps": {"type": "list", "of": "word", "default": []},
+		"compass_rose": {"type": "bool", "default": true},
+		# Seconds of play of the way walked a compass shows on the maps as a line (Minimap.draw_trail; without one only
+		# the last minute shows, dotted).
+		"compass_trail": {"type": "float", "min": 0.0, "max": 1800.0, "default": 600.0},
 		# Set down, a touch rings it (a bell, Placed.ring): every player within this many cells hears it, the farther
 		# the quieter, and the ringer and their team see where it rang at the edge of the minimap for `bell_call`
 		# seconds.

@@ -37,6 +37,8 @@ const STEP := 2
 ## The kinds of the player's own things a compass keeps at the edge, the nearest of each
 ## (see home_kind).
 const HOME_KINDS := ["bed", "fire", "chest", "station"]
+## Every kind a compass may keep (an item's `compass_keeps`): HOME_KINDS and the player's own land.
+const COMPASS_KINDS := ["bed", "fire", "chest", "station", "land"]
 ## The panel's frame round the map: its outline and highlight, then a sunken edge.
 const FRAME := 4
 ## The radius of the map's rounded corners, in UI pixels.
@@ -55,6 +57,12 @@ const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := Color(0.1, 0.1, 0.12)
+## The trail's line (draw_trail): its colour, the steps it fades in and how bright its oldest end stays.
+const TRAIL := Color("#f4e6b8")
+const TRAIL_BANDS := 4
+const TRAIL_OLDEST := 0.3
+## Seconds of the trail shown without a compass, dotted.
+const TRAIL_BARE := 60.0
 ## The cross of a piece of a map (draw_treasure).
 const TREASURE := Color("#e0483a")
 ## The wind rose a compass shows in the top right corner (see rose_image): its side in pixels,
@@ -77,6 +85,8 @@ var regions := {}
 var unsaved := {}
 ## The player's markers (set by Hud), or null.
 var markers: Markers
+## The way the player walked lately (Trail, set by Hud), or null: a fading line on both maps (draw_trail).
+var trail
 ## The player's team (Team, set by Hud), or null: its other members drawn wherever they
 ## are (see draw_mates).
 var team
@@ -102,6 +112,11 @@ var homes: Array = []
 ## (call_at, draw_calls).
 var calls: Array = []
 var compass := false
+## The kinds of COMPASS_KINDS the compasses in the bag keep, and whether one shows the north (set_compass).
+var compass_keeps: Array = COMPASS_KINDS
+var compass_rose := true
+## Seconds of the trail the compasses in the bag show (the longest `compass_trail`, set_compass).
+var compass_trail := 600.0
 ## The spots the pieces of a map in the player's bag mark (Treasure.spots_in): a red cross
 ## each, kept at the edge while beyond it (set_treasure, draw_treasure).
 var treasure: Array = []
@@ -199,7 +214,8 @@ func _init() -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
 	add_child(_ground)
 	_land = ground_layer(func(l: Control) -> void:
-		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER, true)
+		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
+		draw_trail(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER, true)
 	add_child(_land)
 	_top = Layer.new(_draw_top)
 	_top.position = Vector2(FRAME, FRAME)
@@ -447,11 +463,15 @@ static func home_kind(id: String) -> String:
 	return ""
 
 
-## Turns on or off what a compass in the bag shows (see draw_homes).
-func set_compass(on: bool) -> void:
-	if on != compass:
+## Turns on or off what a compass in the bag shows (see draw_homes): the kinds of COMPASS_KINDS it keeps at the
+## edge and whether it shows the wind rose (compass_rose).
+func set_compass(on: bool, keeps: Array = COMPASS_KINDS, rose := true, trail_s := 600.0) -> void:
+	if on != compass or keeps != compass_keeps or rose != compass_rose or trail_s != compass_trail:
 		compass = on
-		_top.queue_redraw()
+		compass_keeps = keeps
+		compass_rose = rose
+		compass_trail = trail_s
+		redraw()
 
 
 ## The crosses of the maps in the bag (columns, see treasure).
@@ -491,7 +511,7 @@ func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, t
 ## With a compass (set_compass), a wind rose in the top right corner of `rect`, its north
 ## ray towards the north of a map turned `turn` with the camera, under the marks.
 func draw_rose(canvas: CanvasItem, rect: Rect2, turn := 0.0) -> void:
-	if not compass or rect.size.x < ROSE_MIN_SIDE:
+	if not compass or not compass_rose or rect.size.x < ROSE_MIN_SIDE:
 		return
 	var way := posmod(roundi(turn / TAU * ROSE_TURNS), ROSE_TURNS)
 	if not _roses.has(way):
@@ -546,7 +566,7 @@ func edge_homes(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array
 	var nearest := {}
 	var seen := {}
 	for h: Array in homes:
-		if seen.has(h[2]):
+		if seen.has(h[2]) or not compass_keeps.has(h[2]):
 			continue
 		var p := to_screen(Vector2(h[0]), rect, centre, zoom, turn)
 		if rect.grow(-2).has_point(p):
@@ -556,7 +576,7 @@ func edge_homes(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array
 		var d := Vector2(h[0]).distance_squared_to(centre)
 		if not nearest.has(h[2]) or d < nearest[h[2]][0]:
 			nearest[h[2]] = [d, p, _mark_color(h[1])]
-	var land_at := _own_land(rect, centre, zoom, turn)
+	var land_at := _own_land(rect, centre, zoom, turn) if compass_keeps.has("land") else []
 	if not land_at.is_empty():
 		nearest["land"] = land_at
 	return nearest.values().map(func(n: Array) -> Array: return [n[1], n[2]])
@@ -806,6 +826,28 @@ func draw_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) ->
 				edge = true
 				break
 		canvas.draw_rect(box.intersection(rect), Color(color, 0.95 if edge else 0.4))
+
+
+## Draws the trail (Trail) over a map drawn as draw_ground does, unturned (the minimap's layer turns itself): squares
+## of the map's own pixels (a pixel for STEP cells, `zoom` UI pixels a side, on the ground's grid) in TRAIL, a faint
+## dark pixel under each, fading from the newest to the oldest in TRAIL_BANDS steps. Without a compass only the last
+## TRAIL_BARE seconds, dotted (Trail.dash); with one as long as the longest the compasses in the bag keep
+## (compass_trail), whole. The pixels are laid by Trail as the trail grows and moved onto the map here by a transform
+## over the whole array (in the engine, not one by one).
+func draw_trail(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	if trail == null or trail.cells.is_empty():
+		return
+	var dots := not compass
+	var runs: Array = trail.runs(TRAIL_BANDS, TRAIL_BARE if dots else compass_trail, dots)
+	var t := Transform2D(0.0, Vector2(zoom, zoom), 0.0, (rect.get_center() - centre / STEP * zoom).floor())
+	var under := Transform2D(0.0, Vector2(zoom, zoom), 0.0, t.origin + Vector2(0.0, zoom))
+	for ink in 2:
+		for run: Array in runs:
+			var a: float = lerpf(1.0, TRAIL_OLDEST, run[1])
+			if ink == 0:
+				canvas.draw_multiline(under * (run[0] as PackedVector2Array), Color(UiStyle.DARK_INK, 0.5 * a), zoom)
+			else:
+				canvas.draw_multiline(t * (run[0] as PackedVector2Array), Color(TRAIL, a), zoom)
 
 
 ## Draws the marks of the things placed and the sacks over a map drawn as draw_ground

@@ -835,6 +835,24 @@ func _settle(shot: Dictionary) -> void:
 	# `carry`: an item put in the bag without opening it (a compass).
 	if shot.has("carry"):
 		main.host.player.give(shot.carry, 1)
+	# The way walked lately (shot key `trail`: [east, south] cells off the player, oldest first, ending where they
+	# stand): walked through cell by cell over the trail's half hour, as Hud.update_state walks it (Trail.walk).
+	# `trail_dashes`: [pixels drawn, left out] of the dotted trail without a compass (Trail.dash).
+	main.trail.dash = shot.get("trail_dashes", [2, 2])
+	if shot.has("trail"):
+		main.trail.from_dict({})
+		var here: Vector2 = Vector2(main.player.position.x, main.player.position.z) / main.CELL
+		var way: Array = shot.trail
+		var cells_along := 0.0
+		for i in range(1, way.size()):
+			cells_along += Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i - 1][0], way[i - 1][1]))
+		var dt: float = shot.get("trail_seconds", main.trail.KEEP * 0.95) / maxf(1.0, cells_along)
+		for i in range(1, way.size()):
+			var a := Vector2(way[i - 1][0], way[i - 1][1])
+			var b := Vector2(way[i][0], way[i][1])
+			for k in ceili(a.distance_to(b)):
+				main.trail.walk(dt, Vector2i((here + a.lerp(b, k / a.distance_to(b))).floor()))
+		main.trail.walk(dt, Vector2i(here.floor()))
 	var me: Variant = main.host.player.get("id")
 	var by: int = me if me is int else 0
 	for m: Array in shot.get("mine", []):

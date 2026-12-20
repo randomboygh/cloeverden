@@ -7,6 +7,10 @@
 # content/tools/compass/data/items.yaml
 "[tools.items.compass]": "Компас"
 "[tools.items.compass.about]": "Железная стрелка в медном корпусе под стеклом. Если он лежит в сумке, метки вашей кровати, костра, сундука и станка (ближайших каждого вида) и вашей земли держатся на краю миникарты, когда уходите далеко, и на ней виден север."
+"[tools.items.water_compass]": "Водяной компас"
+"[tools.items.water_compass.about]": "Осколок магнитного камня плавает в деревянной плошке с водой. Если он лежит в сумке, метки вашей кровати и костра держатся на краю миникарты, когда уходите далеко."
 
 # content/tools/compass/data/recipes.yaml
 "[tools.recipes.compass]": "Компас"
+"[tools.recipes.water_compass]": "Водяной компас"
+"[tools.recipes.water_compass_from_needle]": "Водяной компас (игла)"
