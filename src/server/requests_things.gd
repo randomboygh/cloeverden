@@ -87,6 +87,11 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				if not e.is_empty() and Placed.is_trophy_board(e):
 					return placed.tap_trophy(who, e)
 				return not e.is_empty() and Placed.is_case(e) and placed.tap_pin(who, e)
+		Protocol.MIRROR_LOOKS:
+			# A look is a few short fields (Looks.clean keeps only the known ones, each among the options).
+			if _fit(args, [TYPE_VECTOR3I, TYPE_DICTIONARY]) and args[1].size() <= LOOKS_MOST:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.at_mirror(who, e, args[1])
 		Protocol.SIGN_WRITE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= SIGN_MAX:
 				var e: Dictionary = _near(args[0])

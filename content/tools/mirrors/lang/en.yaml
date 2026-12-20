@@ -11,3 +11,8 @@
 "[tools.items.mirror_silver.about]": "Polished silver in a silver frame. Hang it on a wall: it shows you bright and clear. Tap it to change your hair and face."
 "[tools.items.mirror_glass]": "Glass mirror"
 "[tools.items.mirror_glass.about]": "Glass in a wooden frame, as tall as a wall. Hang it on a wall: it shows you clearest of all. Tap it to change your hair and face."
+
+# content/tools/mirrors/data/recipes.yaml
+"[tools.recipes.mirror_bronze]": "Bronze mirror"
+"[tools.recipes.mirror_silver]": "Silver mirror"
+"[tools.recipes.mirror_glass]": "Glass mirror"

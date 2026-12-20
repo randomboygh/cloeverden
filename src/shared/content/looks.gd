@@ -101,11 +101,21 @@ static func hair_dye(i: int) -> String:
 	return str(all[i].get("dye", ""))
 
 
-## Look `now` with the fields a mirror changes (MIRROR) taken from `wanted`, made sound: what a mirror makes of
-## a look asked for, the rest of the character's own kept.
+## Look `now` with the fields a mirror changes (MIRROR) that `wanted` gives, each among the options, taken from it:
+## what a mirror makes of a look asked for, the rest of the character's own kept (a field left out or not among the
+## options stays as it was).
 static func at_mirror(now: Dictionary, wanted: Variant) -> Dictionary:
-	var asked := clean(wanted)
-	var out := now.duplicate()
+	var out := clean(now)
+	if not wanted is Dictionary:
+		return out
 	for field: String in MIRROR:
-		out[field] = asked[field]
-	return clean(out)
+		if not wanted.has(field):
+			continue
+		var tried := out.duplicate()
+		tried[field] = wanted[field]
+		var made := clean(tried)
+		# Sound only when clean kept what was asked (a colour's place may come as a float from JSON).
+		if str(made[field]) == str(wanted[field]) or made[field] is int and (wanted[field] is float or wanted[field] is int) \
+				and float(made[field]) == float(wanted[field]):
+			out = made
+	return out

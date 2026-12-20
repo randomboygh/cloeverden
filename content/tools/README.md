@@ -76,6 +76,8 @@ content/tools/
   paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24 (cloth and planks at the workbench), made
                                 with a picture (`canvas_picture`), hung on a wall and painted at a touch with the dyes' shades
                                 (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)
+  mirrors/                      mirrors hung on a wall (bronze, silver, glass): a figure in front is seen in the glass (`mirror`,
+                                `mirror_round`, `mirror_tint`), a touch changes the hair and the face (a new hair colour takes a dye)
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
                                 with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
                                 the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)

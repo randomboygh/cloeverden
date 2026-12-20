@@ -11,3 +11,8 @@
 "[tools.items.mirror_silver.about]": "Полированное серебро в серебряной раме. Повесь на стену: в нём ты ясный и светлый. Нажми, чтобы сменить причёску и лицо."
 "[tools.items.mirror_glass]": "Стеклянное зеркало"
 "[tools.items.mirror_glass.about]": "Стекло в деревянной раме во всю стену. Повесь на стену: в нём видно яснее всего. Нажми, чтобы сменить причёску и лицо."
+
+# content/tools/mirrors/data/recipes.yaml
+"[tools.recipes.mirror_bronze]": "Бронзовое зеркало"
+"[tools.recipes.mirror_silver]": "Серебряное зеркало"
+"[tools.recipes.mirror_glass]": "Стеклянное зеркало"

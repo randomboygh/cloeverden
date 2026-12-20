@@ -7,6 +7,7 @@ extends RefCounted
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Looks := preload("res://src/shared/content/looks.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")

@@ -163,6 +163,22 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
   (`tools/art/voxel_art.gd` `trophy_board`) in the colours of its own model; `SignLabels` tells its fish, weight and
   angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
+- Mirrors (the bundle `tools/mirrors`: bronze, an oval, and silver from two bars by a smith, glass from glass and planks,
+  all at the workbench; user's picks 1А 2Б 3Г 4Б 5А, 2026-12-20) — an item with `mirror` [left, bottom, width, height] of
+  its glass in the model's voxels on its front face (`mirror_round` an oval, `mirror_tint` what the glass tints), hung
+  on a wall like a canvas (`wall`; `Placed.is_mirror`). `src/client/view/wall_mirrors.gd` draws the player and the other
+  players standing within `REACH` in front of a mirror near the view on its glass (at most `MOST`): a copy of the sprite
+  with `shaders/sprite_wall_mirror.gdshader`, the frame of the way the figure faces turned back across the glass and
+  flipped (`seen_frame`), each corner of the upright picture moved along the view's line onto the glass's plane, so it
+  lies on the glass at any camera turn and what stands in front covers it; only the figures are drawn again, nothing of
+  the room. A figure farther off is seen a little deeper (`DEPTH`, not a real mirror's full depth: the whole figure shows
+  in a mirror a wall high). A tap opens `src/client/ui/mirror_window.gd` (the figure without its hat and rows of the hair
+  style, hair colour, face and what is worn on it, `Looks.MIRROR`); «Сменить» sends request `mirror_looks` [cell, look]
+  (paced, a mirror within reach, `Placed.at_mirror`: `Looks.at_mirror` takes only those fields, each among the options,
+  the body, skin and eyes stay; a new hair colour takes one dye of its colour, `Looks.hair_dye` from player.yaml's
+  `hair_colour` `dye`, any dye when that one is not in the game). The character tells of it (`state_changed`): the own
+  client gets it in `YOU`, the others in `PERSON`. Shot flags `mirror-room`, `mirror-room-far`, `mirror-room-turn`
+  (`places.mirror_room`), `mirror-window`, `mirror-window-nodye` (`mirror_window`).
 - Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
   `src/shared/game/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
   [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`
