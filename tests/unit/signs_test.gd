@@ -47,6 +47,7 @@ func run() -> void:
 	_test_rugs()
 	_test_rug_on_wall()
 	_test_book_write()
+	_test_book_copy()
 	_test_bookcase()
 	_test_guest_book()
 	_test_banners()
@@ -614,6 +615,31 @@ func _test_guest_book() -> void:
 		and Books.read(placed.at(e.cell).books[0]).title == "Гости", "a book before it taken, it stays the guest book")
 	_check(placed.guest_book(host, placed.at(e.cell), 0, false) and not Placed.is_guest_book(placed.at(e.cell), 0)
 		and not placed.sign_book(guest, placed.at(e.cell), 0, "Ещё"), "switched off, no one writes in it there")
+
+func _test_book_copy() -> void:
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Writer.new()
+	var text := Books.make_parts("tools:book", "plants:dye_red", 0, "Аня", "Карта", [{"by": 0, "author": "Аня", "text": "на юг"}, {"by": 5, "author": "Лёва", "text": "и вброд"}], "")
+	who.inventory.slots[0] = Inventory.stack("tools:book", 1, 0, null, Inventory.NORMAL, text)
+	_check(not Books.copy_slot(who, 0) and who.said.size() == 1 and Inventory.text_of(who.inventory.slots[0]) == text,
+		"no blank book: nothing copied, they are told")
+	who.inventory.add("tools:blank_book", 2, 0, null, Inventory.NORMAL, "plants:dye_blue")
+	_check(Books.copy_slot(who, 0), "copied onto a blank book")
+	var books := 0
+	var blanks := 0
+	for s in who.inventory.slots:
+		if s != null and Books.is_book(s[0]):
+			books += 1
+			_check(Inventory.text_of(s) == text, "the copy has the same cover, authors, parts")
+		elif s != null and Books.is_blank(s[0]):
+			blanks += s[1]
+	_check(books == 2 and blanks == 1, "one blank book used up, the original kept: %d books, %d blank" % [books, blanks])
+	_check(not Books.copy_slot(who, 5) and not Books.copy_slot(who, 3), "a slot with no written book copies nothing")
+	var e: Dictionary = placed.put("tools:bookcase", Vector3i(10, 1, 10), {"books": [text]})
+	_check(placed.copy_book(who, e, 0) and not placed.copy_book(who, e, 1) and placed.at(e.cell).books == [text],
+		"a book on a shelf is copied by anyone near, and stays; a place with no book is none")
+	_check(not placed.copy_book(who, e, 0), "the last blank book used up: no third copy")
 
 func _slot_of(who, id: String) -> int:
 	for i in who.inventory.slots.size():

@@ -592,6 +592,11 @@ func _test_requests_signs() -> void:
 		and Books.parts_of(Books.read(p[0].placed.at(gshelf.cell).books[0]))[1].text == "мой"
 		and Books.read(p[0].placed.at(gshelf.cell).books[0]).title == "Гости", "a guest's part made safe, the author's never taken away")
 	_check(req.PACED.has(Protocol.BOOK_GUEST) and req.PACED.has(Protocol.BOOK_SIGN), "guest books take the hands' time")
+	# Copying a book (Protocol.BOOK_COPY, BOOK_COPY_SHELF, backlog 2о item 3): the right types, a slot of the bag, a bookcase within reach.
+	_check(req._rule(Protocol.BOOK_COPY, ["0"]) == null and req._rule(Protocol.BOOK_COPY, [9999]) == null
+		and req._rule(Protocol.BOOK_COPY_SHELF, [gshelf.cell, "0"]) == null and req._rule(Protocol.BOOK_COPY_SHELF, [far_shelf.cell, 0]) == false
+		and req._rule(Protocol.BOOK_COPY_SHELF, [gshelf.cell, 5]) == false, "copying: the right types, a slot, a bookcase near with a book there")
+	_check(req.PACED.has(Protocol.BOOK_COPY) and req.PACED.has(Protocol.BOOK_COPY_SHELF), "copying takes the hands' time")
 
 
 func _test_requests_table() -> void:

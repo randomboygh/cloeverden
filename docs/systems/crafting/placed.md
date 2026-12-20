@@ -208,6 +208,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `Books.with_part` as in the bag): title, author and cover stay; whoever may build there drops others' parts, never
   the author's. The list marks it «· гостевая»; it opens on «Текст», the switch and «Забрать» in one row for
   whoever may build there. Shot flags `guest-shelf`, `guest-owner`, `guest-traveller` (`others_land`).
+  Copying (backlog 2о item 3): «Переписать» in a written book's window (in the bag or on a shelf, not the Library)
+  makes a written book of the same text (cover, author, parts, page) from the first blank book in the bag, which is
+  used up; nothing else is paid (`Books.copy`, requests `book_copy` [slot] and `book_copy_shelf` [cell, place], paced;
+  on a shelf anyone near may, it stays there; `Placed.copy_book`).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,
