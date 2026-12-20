@@ -5,8 +5,8 @@
   groups: [berries, viburnum_berries]
   weight: 0.05
   stack: 50
-  food: 2
-  spoils: 5
+  food: 1
+  spoils: 6
   rots_to: core:rot
   model: viburnum
   icon: viburnum
@@ -19,7 +19,7 @@
   weight: 0.05
   stack: 50
   food: 4
-  spoils: 10
+  spoils: 11
   rots_to: core:rot
   model: viburnum_frosted
   icon: viburnum_frosted

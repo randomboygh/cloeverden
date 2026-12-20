@@ -5,7 +5,6 @@
 "[plants.cranberry.bundle]": "Cranberry"
 
 # content/plants/cranberry/data/items.yaml
-"[group.cranberries]": "Cranberries (any)"
 "[plants.items.cranberry]": "Cranberry"
 "[plants.items.cranberry_frosted]": "Frosted cranberries"
 "[plants.items.cranberry_frosted.about]": "Picked after the frost: sweeter and more filling than in autumn, and they keep longer."

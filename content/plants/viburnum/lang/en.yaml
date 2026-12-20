@@ -8,7 +8,6 @@
 "[plants.bushes.viburnum]": "Guelder rose"
 
 # content/plants/viburnum/data/items.yaml
-"[group.viburnum_berries]": "Guelder rose (any)"
 "[plants.items.viburnum]": "Guelder rose berries"
 "[plants.items.viburnum_bush]": "Guelder rose bush"
 "[plants.items.viburnum_frosted]": "Frosted guelder rose"

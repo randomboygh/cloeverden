@@ -197,6 +197,10 @@
 
 # content/plants/blueberry/data/items.yaml
 "[group.berries]": "Ягоды (любые)"
+"[group.cranberries]": "Клюква (любая)"
+"[group.rowan_berries]": "Рябина (любая)"
+"[group.viburnum_berries]": "Калина (любая)"
+"[group.rosehips]": "Шиповник (любой)"
 
 # content/plants/mushrooms/data/items.yaml
 "[group.mushrooms]": "Грибы (любые)"
@@ -1145,6 +1149,8 @@
 "[field.items.grave.about]": "Крест на месте смерти"
 "[field.items.spoils]": "Портится"
 "[field.items.spoils.about]": "Сколько игровых дней хранится; 0 — вечно"
+"[field.items.frosted]": "После мороза"
+"[field.items.frosted.about]": "Что собирается вместо этого морозным утром: слаще, хранится дольше"
 "[field.items.rots_to]": "Гниёт в"
 "[field.items.rots_to.about]": "Во что превращается, испортившись"
 "[field.items.gnawed]": "Обглоданная"
@@ -1645,6 +1651,8 @@
 "[field.trees.roots_on.about]": "На какой земле, кроме травы и почвы, укореняются семена"
 "[field.trees.fruit]": "Плоды"
 "[field.trees.fruit.about]": "Что собирают с дерева руками, пока плоды спелые (летом и в начале осени); часть падает, когда дерево срубают"
+"[field.trees.winter_fruit]": "Плоды зимой"
+"[field.trees.winter_fruit.about]": "Доля урожая, что висит зимой, от 0 до 1"
 "[field.trees.fruits]": "Плодов в год"
 "[field.trees.fruits.about]": "Сколько плодов дерево даёт за год"
 "[field.trees.fruit_drop]": "Паданцев в день"
@@ -1677,6 +1685,8 @@
 "[field.bushes.fruit.about]": "Что даёт сбор"
 "[field.bushes.fruit_count]": "Число плодов"
 "[field.bushes.fruit_count.about]": "Плодов: от, до"
+"[field.bushes.winter_fruit]": "Плоды зимой"
+"[field.bushes.winter_fruit.about]": "Доля урожая, что висит зимой, от 0 до 1"
 "[field.bushes.twigs]": "Ветки"
 "[field.bushes.twigs.about]": "Сколько веток даёт"
 "[field.bushes.twig]": "Ветка"
@@ -2125,6 +2135,8 @@
 "[field.plants.root.about]": "Что даёт копание земли под ним: предмет, сколько"
 "[field.plants.winter]": "Зимой"
 "[field.plants.winter.about]": "Остаётся зимой"
+"[field.plants.snow_berries]": "Ягоды под снегом"
+"[field.plants.snow_berries.about]": "Ягоды видны сквозь снег и собираются зимой"
 "[field.plants.nectar]": "Нектар"
 "[field.plants.nectar.about]": "Насколько растение кормит пчёл улья рядом"
 "[field.plants.sprite]": "Спрайт"

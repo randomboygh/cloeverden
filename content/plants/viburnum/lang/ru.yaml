@@ -8,7 +8,6 @@
 "[plants.bushes.viburnum]": "Калина"
 
 # content/plants/viburnum/data/items.yaml
-"[group.viburnum_berries]": "Калина (любая)"
 "[plants.items.viburnum]": "Калина"
 "[plants.items.viburnum_bush]": "Куст калины"
 "[plants.items.viburnum_frosted]": "Калина после мороза"

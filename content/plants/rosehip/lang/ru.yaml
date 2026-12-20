@@ -8,7 +8,6 @@
 "[plants.bushes.rosehip]": "Шиповник"
 
 # content/plants/rosehip/data/items.yaml
-"[group.rosehips]": "Шиповник (любой)"
 "[plants.items.rosehip]": "Шиповник"
 "[plants.items.rosehip_frosted]": "Шиповник после мороза"
 "[plants.items.rosehip_frosted.about]": "Собран после мороза: слаще и сытнее осеннего и дольше не портится."

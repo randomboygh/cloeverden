@@ -5,9 +5,8 @@
 "[plants.rowan.bundle]": "Rowan"
 
 # content/plants/rowan/data/items.yaml
-"[plants.items.rowan]": "Rowan"
 "[plants.items.rowan_seeds]": "Rowan seeds"
-"[group.rowan_berries]": "Rowan (any)"
+"[plants.items.rowan]": "Rowan"
 "[plants.items.rowan_frosted]": "Frosted rowan"
 "[plants.items.rowan_frosted.about]": "Picked after the frost: sweeter and more filling than in autumn, and it keeps longer."
 
