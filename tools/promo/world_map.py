@@ -89,14 +89,22 @@ def main(date: str, frames: str) -> None:
     names = [s.get("place", s["title"]) for s in cfg["scenes"] if s["shot"] != m["shot"]]
     if "home" in m:
         names = [m.get("home_name", "Home")] + names
-    rows = (len(names) + 1) // 2
     marks = [0.0]
     for leg in legs:
         marks.append(marks[-1] + leg)
-    tags = [promo.text_layer(f"{nm} {d / 2000:.1f} km", m.get("list_scale", 3), ROUTE)
-            for nm, d in zip(names, [0.0] + walked if "home" in m else walked)]
-    list_top, list_gap = int(weekly.H * m.get("list_y", 0.04)), m.get("list_gap", 8)
-    tag_h = max(t.height for t in tags) + list_gap
+    # A line a place, like a chat's messages: the place's name big and white, the way walked small after it.
+    tags = []
+    for nm, d in zip(names, [0.0] + walked if "home" in m else walked):
+        name = promo.text_layer(nm, m.get("name_scale", 5))
+        far_tag = promo.text_layer(f"{d / 2000:.1f} km", m.get("list_scale", 3), ROUTE)
+        tag = Image.new("RGBA", (name.width + 20 + far_tag.width, name.height), (0, 0, 0, 0))
+        tag.alpha_composite(name, (0, 0))
+        tag.alpha_composite(far_tag, (name.width + 20, name.height - far_tag.height))
+        tags.append(tag)
+    tag_h = max(t.height for t in tags) + m.get("list_gap", 10)
+    shown = m.get("list_rows", 4)
+    # The rows' middle at `list_y` of the height (1/6: the middle of the upper third).
+    list_bottom = int(weekly.H * m.get("list_y", 0.25) + (shown - 2) * tag_h / 2)
     came = [None] * len(pts)
     shade_top = None
     for f in range(n):
@@ -135,16 +143,35 @@ def main(date: str, frames: str) -> None:
         def scr(q):
             return (q[0] - box[0]) * s, (q[1] - box[1]) * s
 
-        sl = [scr(q) for q in line]
-        if len(sl) > 1:
-            d.line(sl, fill=EDGE, width=12, joint="curve")
-            d.line(sl, fill=ROUTE, width=6, joint="curve")
+        # A wide dashed line: dashes `dash` land pixels long with gaps `gap` between, counted from the way's start
+        # (they keep their places on the land as the camera moves), each ringed dark.
+        dash, gap = m.get("dash", [26, 16])
+        pieces, run = [], 0.0
+        for a, b in zip(line, line[1:]):
+            leg = math.dist(a, b)
+            u = 0.0
+            while u < leg:
+                phase = run % (dash + gap)
+                left = (dash - phase) if phase < dash else (dash + gap - phase)
+                v = min(leg, u + left)
+                if phase < dash:
+                    pieces.append((a[0] + (b[0] - a[0]) * u / leg, a[1] + (b[1] - a[1]) * u / leg,
+                                   a[0] + (b[0] - a[0]) * v / leg, a[1] + (b[1] - a[1]) * v / leg))
+                run += v - u
+                u = v
+        wide = m.get("width", 12)
+        for colour, width in ((EDGE, wide + 6), (ROUTE, wide)):
+            for x0, y0, x1, y1 in pieces:
+                p0, p1 = scr((x0, y0)), scr((x1, y1))
+                d.line([p0, p1], fill=colour, width=width)
+                for q in (p0, p1):
+                    d.ellipse((q[0] - width / 2, q[1] - width / 2, q[0] + width / 2, q[1] + width / 2), fill=colour)
         gone = 0.0
         for i, q in enumerate(pts):
             if i and gone > reach + 1e-6:
                 break
             x, y = scr(q)
-            r = 9 if i == 0 else 6
+            r = 13 if i == 0 else 10
             d.ellipse((x - r - 2, y - r - 2, x + r + 2, y + r + 2), fill=EDGE)
             d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255) if i == 0 else ROUTE)
             if i < len(legs):
@@ -152,25 +179,29 @@ def main(date: str, frames: str) -> None:
         img = img.convert("RGBA")
         if shade_top is None:
             # A dusk over the top of the map that the list reads against: dark at the top, gone under the list.
-            bottom = list_top + rows * tag_h + 60
+            bottom = list_bottom + tag_h + 60
             shade_top = Image.new("RGBA", (weekly.W, bottom), (12, 10, 18, 0))
             for y in range(bottom):
-                ImageDraw.Draw(shade_top).line([(0, y), (weekly.W, y)], fill=(12, 10, 18, int(130 * (1 - y / bottom))))
+                ImageDraw.Draw(shade_top).line([(0, y), (weekly.W, y)], fill=(12, 10, 18, int(150 * (1 - y / bottom))))
         img.alpha_composite(shade_top)
-        for i, tag in enumerate(tags):
+        for i in range(len(tags)):
             if came[i] is None and marks[i] <= reach + 1e-6 and (i == 0 or reach > 0.0):
                 came[i] = t
+        for i, tag in enumerate(tags):
             if came[i] is None:
                 continue
-            # Fades in over 0.4 s, rising 12 px into its place.
-            a = smooth((t - came[i]) / 0.4)
-            col, row = divmod(i, rows)
-            x = weekly.W * (0.04 + 0.5 * col)
-            y = list_top + row * tag_h + (1.0 - a) * 12
-            if a < 1.0:
+            # As a chat's message: the newest comes in at the bottom, rising from under it and fading in, and
+            # pushes the older ones up a row each (smoothly), the oldest fading out above `list_rows` rows.
+            a = smooth((t - came[i]) / 0.35)
+            up = sum(smooth((t - came[j]) / 0.35) for j in range(i + 1, len(tags)) if came[j] is not None)
+            alpha = a * min(1.0, max(0.0, shown - up))
+            if alpha <= 0.0:
+                continue
+            y = list_bottom - up * tag_h + (1.0 - a) * tag_h * 0.7
+            if alpha < 1.0:
                 tag = tag.copy()
-                tag.putalpha(tag.getchannel("A").point(lambda v, a=a: int(v * a)))
-            img.alpha_composite(tag, (int(x), int(y)))
+                tag.putalpha(tag.getchannel("A").point(lambda v, k=alpha: int(v * k)))
+            img.alpha_composite(tag, (int((weekly.W - tag.width) / 2), int(y)))
         img.convert("RGB").save(os.path.join(frames, f"{m['shot']}-b{f + 1:03d}.png"))
 
 

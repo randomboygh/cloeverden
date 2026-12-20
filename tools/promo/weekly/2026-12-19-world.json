@@ -157,8 +157,15 @@
     ],
     "lag": 0.18,
     "way_y": 0.56,
-    "list_y": 0.035,
-    "list_scale": 3
+    "list_scale": 3,
+    "list_y": 0.1667,
+    "list_rows": 4,
+    "name_scale": 5,
+    "width": 12,
+    "dash": [
+      40,
+      26
+    ]
   },
   "end": {
     "seconds": 2.8,
