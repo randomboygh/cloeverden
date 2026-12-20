@@ -1315,6 +1315,9 @@ const SHOTS := {
 		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "greenhouse": 0.6},
 	"greenhouse-turned": {"time": 0.42, "season": 3, "find": "meadow", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}, "turn": 1,
 		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "greenhouse": 0.6},
+	# Three patches of dry beds south of the player, the middle of each watered by one swing: the wooden can (1 bed), the copper (3), the iron (5).
+	"water-cans": {"time": 0.5, "season": 1, "weather": "clear", "place": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
+		"water_cans": true, "hands": {"tool": "tools:iron_watering_can_full", "facing": "s", "stay": true}},
 	"compost-beds": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
 		"farm_fed": 0.3},
 	"compost-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4}, "turn": 6,

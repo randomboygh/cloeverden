@@ -33,6 +33,7 @@ func run() -> void:
 	_test_nature()
 	_test_paths()
 	_test_water_keeps()
+	_test_metal_cans()
 	_test_save()
 	_test_marks()
 	_test_wild()
@@ -422,6 +423,52 @@ func _test_water_keeps() -> void:
 		"watered wheat stays: %s" % [w.field_at(crop)])
 	_check(Plants.is_sapling(actions.crop_on(root)) and w.field_at(root)[2] < 1.0 and not w.trees.has(Vector2i(11, 11)),
 		"a watered sapling stays a sapling: %s" % [w.field_at(root)])
+
+
+## The copper and the iron can (backlog 2и item 3) water 3 and 5 beds a swing in a row across
+## the way to the bed tapped, and hold 20 and 40 waterings a fill.
+func _test_metal_cans() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	for z in range(4, 17):
+		for x in range(4, 17):
+			w.set_cell(x, 1, z, Mat.BED)
+	var wet := func(cells: Array) -> int:
+		var n := 0
+		for c: Vector3i in cells:
+			n += 1 if w.get_cell(c.x, c.y, c.z) == Mat.BED_WET else 0
+		return n
+	var all_wet := func() -> int:
+		var n := 0
+		for z in range(4, 17):
+			for x in range(4, 17):
+				n += 1 if w.get_cell(x, 1, z) == Mat.BED_WET else 0
+		return n
+	who.inventory.add("tools:iron_watering_can_full", 1)
+	who.item = "tools:iron_watering_can_full"
+	actions.dig_at(who, Vector3i(10, 1, 7), Vector3i.UP)
+	var row: Array[Vector3i] = []
+	for x in range(8, 13):
+		row.append(Vector3i(x, 1, 7))
+	_check(wet.call(row) == 5 and all_wet.call() == 5, "an iron can waters five beds in a row across the way north: %d" % all_wet.call())
+	who.inventory.add("tools:copper_watering_can_full", 1)
+	who.item = "tools:copper_watering_can_full"
+	actions.dig_at(who, Vector3i(13, 1, 10), Vector3i.UP)
+	_check(wet.call([Vector3i(13, 1, 9), Vector3i(13, 1, 10), Vector3i(13, 1, 11)]) == 3 and all_wet.call() == 8,
+		"a copper can waters three beds in a row across the way east: %d" % all_wet.call())
+	var uses := func(can: String) -> int:
+		var n := 0
+		while who.inventory.count(can) > 0 and n < 100:
+			who.item = can
+			actions.water(who, [Vector3i(5, 1, 5)] as Array[Vector3i])
+			n += 1
+		return n
+	_check(uses.call("tools:copper_watering_can_full") == 17 and who.inventory.count("tools:copper_watering_can") == 1,
+		"a copper can holds twenty waterings a fill (three spent above), then is empty")
+	_check(uses.call("tools:iron_watering_can_full") == 35 and who.inventory.count("tools:iron_watering_can") == 1,
+		"an iron can holds forty waterings a fill (five spent above), then is empty")
 
 
 func _top_leaf(w: WorldData, x: int, z: int) -> int:

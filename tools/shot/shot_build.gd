@@ -386,6 +386,45 @@ func _build_and_farm(shot: Dictionary) -> void:
 		for i in 30:
 			await process_frame
 		print("farm_fed: heaps shown in %d chunks" % main.props._fed_nodes.size())
+	if shot.has("water_cans"):
+		# Three 5x3 patches of dry beds south of the player (west, middle, east), level with the feet, the middle bed of
+		# each watered by one swing of a can by the rules: the wooden can (one bed), the copper one
+		# (three) and the iron one (five).
+		var who = main.host.player
+		var sa = main.session.actions
+		var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+		for i in 60:
+			if main.world.surface_y(col.x, col.y) > 0:
+				break
+			await process_frame
+		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		var cans := ["tools:watering_can_full", "tools:copper_watering_can_full", "tools:iron_watering_can_full"]
+		for k in 3:
+			var mid := feet + Vector3i(-7 + 7 * k, 0, 4)
+			for dz in [-1, 0, 1]:
+				for dx in [-2, -1, 0, 1, 2]:
+					var cell := mid + Vector3i(dx, 0, dz)
+					# Level with the feet: earth below, air above, so a swing finds every bed.
+					for y in range(feet.y - 3, feet.y + 4):
+						var m := Mat.DIRT if y < feet.y else (Mat.BED if y == feet.y else Mat.AIR)
+						if main.world.get_cell(cell.x, y, cell.z) != m:
+							main.world.set_material(cell.x, y, cell.z, m)
+							sa.cell_changed.emit(Vector3i(cell.x, y, cell.z))
+			mid.y = feet.y
+			who.inventory.add(cans[k], 1)
+			# One swing's beds as a player standing just north of the patch waters them (a row
+			# across the way for the cans with `area_row`), watered by the rules.
+			var stood: Vector3i = who.feet_cell
+			who.feet_cell = Vector3i(mid.x, mid.y + 1, mid.z - 2)
+			var t: Dictionary = Items.get_item(cans[k])
+			var row: Array[Vector3i] = []
+			for c in sa.row_cells(who, mid, t.get("area", 1)):
+				if sa.can_water(c):
+					row.append(c)
+			who.feet_cell = stood
+			sa.water(who, row, cans[k])
+		for i in 30:
+			await process_frame
 	if shot.has("ripe_beds"):
 		# Patches of beds round the player, each [west, north, width, depth (cells from the feet), seed item], sown,
 		# watered and grown ripe by the rules (the scarecrow and the crows, tools/scarecrow).

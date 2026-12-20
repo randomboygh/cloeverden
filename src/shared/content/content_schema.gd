@@ -165,6 +165,8 @@ const SCHEMAS := {
 		"groups": {"type": "list", "of": "word", "default": []},
 		"power": {"type": "int", "min": 0, "default": 0},
 		"area": {"type": "int", "min": 1, "default": 1},
+		# Its `area` cells lie in a row across the way to the cell worked (a watering can), not round it.
+		"area_row": {"type": "bool", "default": false},
 		"mows": {"type": "enum", "values": ["none", "tall", "all"], "default": "none"},
 		"swing": {"type": "float", "min": 0.05, "default": 0.5},
 		"plant": {"type": "ref:bushes", "default": "", "rel": "grows_into", "via": "plant"},

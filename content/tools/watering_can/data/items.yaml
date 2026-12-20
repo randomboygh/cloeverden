@@ -1,7 +1,8 @@
 # Items of the "Watering can" bundle of the "Tools and crafting" mod. An empty can taken in the hand is filled at
 # fresh water (fills_to), like the waterskin; with a full one (tool: can) beds are watered: a watered bed stays
 # wet for two days, and what is sown on it grows (src/shared/game/actions_farm.gd). durability - how many
-# cells one fill of water waters; once emptied, the can is empty again (empties_to).
+# cells one fill of water waters; once emptied, the can is empty again (empties_to). area - how many beds one
+# swing waters, area_row - in a row across the way to the bed (the copper can 3, the iron one 5).
 - id: watering_can
   title: "[tools.items.watering_can]"
   description: "[tools.items.watering_can.about]"
@@ -22,3 +23,47 @@
   reach: 8
   durability: 10
   empties_to: watering_can
+- id: copper_watering_can
+  title: "[tools.items.copper_watering_can]"
+  description: "[tools.items.copper_watering_can.about]"
+  weight: 1.2
+  stack: 1
+  icon: copper_watering_can
+  fills_to: copper_watering_can_full
+- id: copper_watering_can_full
+  title: "[tools.items.copper_watering_can_full]"
+  description: "[tools.items.copper_watering_can_full.about]"
+  weight: 3.6
+  stack: 1
+  icon: copper_watering_can_full
+  tool: can
+  anim: dig
+  area: 3
+  area_row: true
+  swing: 0.6
+  water_swing: 0.55
+  reach: 8
+  durability: 20
+  empties_to: copper_watering_can
+- id: iron_watering_can
+  title: "[tools.items.iron_watering_can]"
+  description: "[tools.items.iron_watering_can.about]"
+  weight: 1.4
+  stack: 1
+  icon: iron_watering_can
+  fills_to: iron_watering_can_full
+- id: iron_watering_can_full
+  title: "[tools.items.iron_watering_can_full]"
+  description: "[tools.items.iron_watering_can_full.about]"
+  weight: 4.6
+  stack: 1
+  icon: iron_watering_can_full
+  tool: can
+  anim: dig
+  area: 5
+  area_row: true
+  swing: 0.6
+  water_swing: 0.5
+  reach: 8
+  durability: 40
+  empties_to: iron_watering_can
