@@ -1568,7 +1568,7 @@ func _auto_tool(main: Node) -> void:
 	c.hands[1] = ""
 
 
-## A tap beyond the reach walks the body there (TapWalk) and works the cell once near; the stick stops the walk.
+## A tap on ground beyond the reach walks the body onto it (TapWalk); the stick stops the walk.
 func _tap_walk(main: Node) -> void:
 	main.build.leave()
 	main.controls.set_touch(true)
@@ -1592,13 +1592,14 @@ func _tap_walk(main: Node) -> void:
 	var pos: Vector2 = main.view.screen_of(center)
 	_check(c.pick(pos).get("cell") == cell, "a finger on the far cell picks it (%s, wanted %s)" % [c.pick(pos), cell])
 	c.tap(0, pos)
-	_check(c.tap_walk.walking(), "a tap on a cell beyond the reach walks there")
+	_check(c.tap_walk.walking(), "a tap on ground beyond the reach walks there")
 	var until := Time.get_ticks_msec() + 8000
 	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
 		await process_frame
-	_check(not c.tap_walk.walking() and not main.actions.too_far(main.character, cell, c.tool_record().reach),
-		"the body walked within reach of the cell tapped (at %s, the cell %s)" % [c.feet(), cell])
-	_check(not c.stroke.is_empty() or c.cooldown > 0.0, "once near, the cell is worked")
+	var at: Vector3i = c.feet()
+	_check(not c.tap_walk.walking() and absi(at.x - cell.x) <= 1 and absi(at.z - cell.z) <= 1,
+		"the body walked onto the ground tapped (at %s, the cell %s)" % [at, cell])
+	_check(main.world.get_cell(cell.x, cell.y, cell.z) == Mat.DIRT, "far ground tapped is walked to, not dug")
 	await _wait_ms(1500)
 	# The stick stops a walk; then the body walks back, to stand where it stood for the next parts.
 	var back := (Vector3(feet) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL + Vector3(0.0, 0.5, 0.0)
@@ -1609,7 +1610,7 @@ func _tap_walk(main: Node) -> void:
 	c.read_move()
 	c.bench_move = Vector2.ZERO
 	_check(walked and not c.tap_walk.walking(), "the stick stops the walk to a tap (walked %s)" % walked)
-	c.tap_walk.start(back, 0.6 * WorldData.CELL, feet, func() -> void: pass)
+	c.tap_walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
 	until = Time.get_ticks_msec() + 8000
 	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
 		await process_frame

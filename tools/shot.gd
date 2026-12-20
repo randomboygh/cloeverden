@@ -551,6 +551,14 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 					for y in range(y0, y0 + int(act[7])):
 						main.world.set_cell(x, y, z, Mat.STONE)
 						main.chunks.on_cell_changed(Vector3i(x, y, z))
+		"tap_ground":
+			# [dx, dz]: at the first frame a finger taps the ground that many cells off the player (Controls.tap): far
+			# off, the body walks onto it (TapWalk).
+			if not first:
+				return
+			var c := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) + Vector2i(int(act[3]), int(act[4]))
+			var top := Vector3(c.x + 0.5, main.world.surface_y(c.x, c.y), c.y + 0.5) * CELL
+			main.controls.tap(main.controls.active, main.view.screen_of(top))
 		"tap_far":
 			# [dx, dz]: at the first frame a finger taps the trunk of the tree nearest that many cells off the player
 			# (Controls.tap): beyond the reach the body walks there and chops it (TapWalk, backlog 2м item 7).

@@ -53,6 +53,8 @@ const TOUCH_TIP_TIME := 4.0
 const STRIKE := 0.5
 ## Seconds from the blow that fells a tree to its thud on the ground (Vibration "tree").
 const TREE_DOWN := 0.35
+## How near the middle of a cell of ground tapped far off the body walks, world units (onto it, TapWalk).
+const STAND_ON := 0.75
 
 var game
 var touch := false
@@ -438,11 +440,33 @@ func _walk_to_far(hand: int, pos: Vector2, use: String) -> bool:
 	if hit.is_empty():
 		return false
 	var cell: Vector3i = hit.cell
-	var center := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL
-	if not tap_walk.worth(center, t.reach * CELL) or not words.cell_word_anywhere(hand, cell)[1]:
+	if _far_work(hand, cell):
+		# A tree is chopped at its trunk, the one cell of it the axe must be near (WorldActions.dig_at).
+		var tree: Variant = game.actions.tree_of(cell)
+		if tree != null and Tools.can_chop(t):
+			cell = game.actions.trunk_cell(game.character, tree)
+		var center := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL
+		if not tap_walk.worth(center, t.reach * CELL):
+			return false
+		tap_walk.start(center, t.reach * CELL, cell, _work_again.bind(hand, cell))
+		return true
+	# Ground with nothing to do on it: the body walks onto it (the user's pick 1В).
+	var top := (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL
+	if game.world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR or not tap_walk.worth(top, STAND_ON):
 		return false
-	tap_walk.start(center, t.reach * CELL, cell, _work_again.bind(hand, cell))
+	tap_walk.start(top, STAND_ON, cell, func() -> void: pass)
 	return true
+
+
+## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
+## (chopped, branches broken off), a plant picked, grass mowed with a scythe. Digging is not: a tap on far ground walks.
+func _far_work(hand: int, cell: Vector3i) -> bool:
+	if not words.cell_word_anywhere(hand, cell)[1]:
+		return false
+	var t := tool_record()
+	if game.actions.tree_of(cell) != null:
+		return true
+	return Tools.mows(t) and game.actions.can_mow(cell, t) and (t.tool == "scythe" or game.actions.picking(cell) != "")
 
 
 ## Walked to thing `at` (world units) tapped with hand `hand`: taps it again where it is on the screen now, if it is
@@ -1595,6 +1619,8 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		var tree: Variant = actions.tree_of(cell)
 		if tree != null and (t.tool in ["axe", "hand"] or m == Mat.LOG):
 			var trunk: Vector3i = actions.trunk_cell(who, tree)
+			if Tools.can_chop(t):
+				near = not actions.too_far(who, trunk, t.reach)
 			var ok: bool = near and (t.tool == "axe" or t.tool == "hand" and actions.useful(who, {"tree": tree}))
 			game.cursor.show_cells([trunk if t.tool == "axe" else cell], ok)
 			return

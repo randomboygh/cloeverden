@@ -17,6 +17,19 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   pickaxe and a shovel are swapped (`swappable`); a light in the hand in use stays, the tool goes into the other
   hand. The hands go to the server at once (`Mirror.send_input`) before the request; nothing new in the protocol.
   Test: `save_test.gd` (`_auto_tool`).
+- `src/client/input/tap_walk.gd` — walking to what was tapped (backlog 2м item 7, decision 223; setting «Дойти по
+  касанию», `tap_walk`, on by default): `Controls.tap` with nothing within reach under the finger asks
+  `_walk_to_far` — a thing to gather or open (`Gathering.target_at` with `most`, what `act_of` does something with),
+  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a plant
+  picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
+  first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
+  step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left), `FRAME_USEC` a frame;
+  meanwhile the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
+  as do a jump, a mode and another tap), `jump` jumps onto a higher column; near (`NEAR` of the reach) it calls the
+  deed: `_tap_again` taps the thing where it is on the screen now, `_work_again` strokes the cell once. Stuck for
+  `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the body
+  (`reach` 3, counted to the trunk wherever the crown was tapped: `ActionsDig.dig_at`). Test: `save_test.gd`
+  (`_tap_walk`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.

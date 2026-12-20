@@ -13,13 +13,14 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
 const CELL := WorldData.CELL
-## The farthest goal, in cells from the player (the user's pick: almost the whole upright screen).
-const MOST := 20
+## The farthest goal, in cells from the player (the user's pick: anything on the screen; an upright phone shows
+## some 45 cells from top to bottom).
+const MOST := 48
 ## The way is looked for this many cells round the straight line's box, past MOST.
 const ROOM := 6
 ## The most columns looked at for one way, and the time a frame spends on it, µs (the phone is ~10×
 ## slower: its search takes a few frames).
-const MOST_NODES := 3000
+const MOST_NODES := 4000
 const FRAME_USEC := 3000
 ## The highest step up a way takes (jumped; a jump goes ~1.45 cells up) and the deepest drop, in cells.
 const CLIMB := 1.2

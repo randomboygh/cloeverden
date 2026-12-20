@@ -1709,14 +1709,25 @@ func _stand_by(cell: Vector3i) -> void:
 					continue
 				var x := cell.x + dx
 				var z := cell.z + dz
-				var y: int = w.surface_y(x, z)
-				if y <= 0 or absi(y - cell.y) > 4 or w.get_cell(x, y, z) != Mat.AIR or w.get_cell(x, y + 1, z) != Mat.AIR \
-						or w.trees.has(Vector2i(x, z)) or w.blocker_top(x, y, z) > 0.0:
+				var y := _stand_y(x, z, cell.y)
+				if y <= 0 or w.trees.has(Vector2i(x, z)) or w.blocker_top(x, y, z) > 0.0:
 					continue
 				await _go((Vector3(x, y, z) + Vector3(0.5, 0.0, 0.5)) * CELL)
 				main.player.facing = SpriteSheet.direction_of(Vector2(-dx, -dz))
 				return
 	await _go((Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
+
+
+## The level a body stands on in column (`x`, `z`) within 4 of level `near`, under a low crown's leaves too (walked
+## through; the axe reaches the cells next to the body only): ground with two cells of air or leaves over it. 0 for none.
+func _stand_y(x: int, z: int, near: int) -> int:
+	var w = main.world
+	var open := [Mat.AIR, Mat.LEAVES]
+	for y in range(mini(near + 4, w.size_y - 2), maxi(near - 4, 1) - 1, -1):
+		if w.get_cell(x, y, z) in open and w.get_cell(x, y + 1, z) in open and not w.get_cell(x, y - 1, z) in open \
+				and w.get_cell(x, y - 1, z) != Mat.WATER:
+			return y
+	return 0
 
 
 ## Goes back to where `key` (what was sought, see _found) was last found, when that lies

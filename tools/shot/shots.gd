@@ -1760,6 +1760,9 @@ const SHOTS := {
 	"tap-walk-round": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
 		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 60, "frames_ms": 100,
 		"offset": Vector3(0.0, 0.0, 5.0), "acts": [[0, 0, "wall", -12, -2, 2, -2, 3], [0, 0, "tap_far", -4, -18]]},
+	# A tap on far ground walks onto it (the user's pick 1В).
+	"tap-walk-ground": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"],
+		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 40, "frames_ms": 100, "acts": [[0, 0, "tap_ground", 6, 14]]},
 	"hand-tools": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
 			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],

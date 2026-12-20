@@ -128,9 +128,10 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[the_water_is_frozen]", false]
 	if cell.y <= 0 or m == Mat.AIR:
 		return ["", true]
-	if not _anywhere and actions.too_far(who, cell, t.reach):
-		return ["[too_far_n3]", false]
 	var tree: Variant = actions.tree_of(cell)
+	var near: Vector3i = actions.trunk_cell(who, tree) if tree != null and Tools.can_chop(t) else cell
+	if not _anywhere and actions.too_far(who, near, t.reach):
+		return ["[too_far_n3]", false]
 	if tree != null and t.tool == "axe":
 		return ["[chop_n2]", true]
 	if tree != null and t.tool == "hand":
