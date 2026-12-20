@@ -61,7 +61,7 @@ const RECORDED := [Protocol.PLAN, Protocol.PLAN_TURN, Protocol.PLAN_CLEAR, Proto
 const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Protocol.CHAT, Protocol.TEAM_INVITE,
 	Protocol.TEAM_ACCEPT, Protocol.TEAM_DECLINE, Protocol.TEAM_LEAVE, Protocol.TEAM_KICK, Protocol.TEAM_NAME,
 	Protocol.TEAM_CHAT, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
-	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE, Protocol.TIME]
+	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE, Protocol.TIME, Protocol.RESOW]
 ## The requests that take no hands' time but are told to every player or change what they
 ## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a bell rung, heard far;
 ## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure): at

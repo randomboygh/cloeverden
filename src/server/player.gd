@@ -76,6 +76,9 @@ var _sim := Vector3.INF
 var _credit := CATCH_UP_MAX
 ## Claims refused since joining (for the server's log of what looks wrong).
 var refused_moves := 0
+## A bed the player reaps is sown again with seeds of its crop (ActionsFarm.resow): the
+## client's setting «Пересевать при сборе», told by Protocol.RESOW; on until told.
+var resow := true
 
 
 ## The server's stand-in for the client's body: what the rules read of it comes with

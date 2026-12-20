@@ -13,7 +13,8 @@ extends "res://tests/unit/test_case.gd"
 ## two ripe flowers of colours that cross, side by side and watered, make a third;
 ## weeds come up on beds by themselves, slow the crop as they grow, die in winter, stay when
 ## the crop is reaped and in a chunk's save, and are weeded by hand or with a hoe for weeds;
-## beds by a ditch of fresh water, or round a drip barrel that holds water, water themselves.
+## beds by a ditch of fresh water, or round a drip barrel that holds water, water themselves;
+## a bed reaped is sown again with seeds of its crop, from the bag or the harvest, when the setting is on.
 
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -48,6 +49,7 @@ func run() -> void:
 	_test_pecked()
 	_test_weeds()
 	_test_auto_water()
+	_test_resow()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -1411,3 +1413,85 @@ func _test_auto_water() -> void:
 	w.set_cell(26, w.sea_level, 27, Mat.AIR)
 	w.set_cell(26, w.sea_level - 1, 27, Mat.WATER)
 	_check(actions.by_ditch(salt), "fresh water a level lower does")
+
+
+## A bed reaped with the setting on (ActionsFarm.resow, backlog 2и item 4) is sown again at once:
+## with a seed of the bag first, else one of its own harvest taken off it; the fertiliser stays;
+## a giant's four beds all; off, the bed stays empty; not in winter outside a greenhouse.
+func _test_resow() -> void:
+	const TURNIP := "plants:turnip"
+	const SEEDS := "plants:turnip_seeds"
+	var crop: Dictionary = Plants.BY_ID[TURNIP]
+	var was: float = crop.giant_chance
+	crop.giant_chance = 0.0
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	who.resow = true
+	var beds: Array[Vector3i] = [Vector3i(9, 1, 8), Vector3i(10, 1, 8), Vector3i(11, 1, 8)]
+	who.inventory.add(SEEDS, 4)
+	who.item = "tools:stone_hoe"
+	for c in beds:
+		actions.dig_at(who, c, Vector3i.UP)
+		actions.plant_at(who, SEEDS, c)
+		actions.wet(c, clock.now() + 100.0)
+	actions.grow_fields(crop.grow_days, 0.0)
+	_check(actions.ripe_at(beds[0]) and who.inventory.count(SEEDS) == 1, "three turnips ripe, one seed left in the bag")
+	who.item = ""
+	actions.dig_at(who, beds[0], Vector3i.UP)
+	_check(actions.crop_on(beds[0]) == TURNIP and actions.growth(beds[0]) == 0.0 and who.inventory.count(SEEDS) == 0,
+		"a bed reaped by hand is sown again with the bag's seed")
+	var lying := func() -> int:
+		var n := 0
+		for key: Vector2i in w.drops:
+			for d: Array in w.drops[key]:
+				n += WorldActions.count(d) if d[0] == SEEDS else 0
+		return n
+	var before: int = lying.call()
+	actions.dig_at(who, beds[1], Vector3i.UP)
+	_check(actions.crop_on(beds[1]) == TURNIP and lying.call() == before + int(crop.gives[SEEDS]) - 1,
+		"with no seed in the bag one of the harvest's is sown, the rest lie on the bed")
+	who.resow = false
+	actions.dig_at(who, beds[2], Vector3i.UP)
+	_check(actions.crop_on(beds[2]) == "" and Mat.is_bed(w.get_cell(11, 1, 8)), "with the setting off the bed stays empty")
+	who.resow = true
+	# Peas feed the bed: sown again it stays fed.
+	var peas_bed := Vector3i(13, 1, 8)
+	who.item = "tools:stone_hoe"
+	actions.dig_at(who, peas_bed, Vector3i.UP)
+	who.inventory.add("plants:peas", 1)
+	actions.plant_at(who, "plants:peas", peas_bed)
+	actions.wet(peas_bed, clock.now() + 100.0)
+	actions.grow_fields(Plants.BY_ID["plants:peas"].grow_days, 0.0)
+	who.item = ""
+	actions.dig_at(who, peas_bed, Vector3i.UP)
+	_check(actions.crop_on(peas_bed) == "plants:peas" and actions.fed_at(peas_bed),
+		"peas sown again from their own harvest keep the bed fertilised")
+	# Winter: reaped under the open sky the bed stays empty.
+	actions.wet(beds[0], clock.now() + 100.0)
+	actions.grow_fields(crop.grow_days, 0.0)
+	clock.season = 3
+	who.inventory.add(SEEDS, 2)
+	actions.dig_at(who, beds[0], Vector3i.UP)
+	_check(actions.crop_on(beds[0]) == "" and who.inventory.count(SEEDS) == 2, "no resowing in winter outside a greenhouse")
+	clock.season = 1
+	crop.giant_chance = 1.0
+	var square: Array[Vector3i] = [Vector3i(8, 1, 12), Vector3i(9, 1, 12), Vector3i(8, 1, 13), Vector3i(9, 1, 13)]
+	who.inventory.add(SEEDS, 10)
+	for c in square:
+		who.item = "tools:stone_hoe"
+		actions.dig_at(who, c, Vector3i.UP)
+		actions.plant_at(who, SEEDS, c)
+		actions.wet(c, clock.now() + 100.0)
+	actions.grow_fields(crop.grow_days, 0.0)
+	var seeds: int = who.inventory.count(SEEDS)
+	who.item = ""
+	_check(w.giant_root(square[3]) != null, "four ripe beds grow into a giant")
+	actions.dig_at(who, square[3], Vector3i.UP)
+	var all := true
+	for c in square:
+		all = all and actions.crop_on(c) == TURNIP
+	_check(all and who.inventory.count(SEEDS) == seeds - 4, "a giant reaped sows all four of its beds again")
+	crop.giant_chance = was

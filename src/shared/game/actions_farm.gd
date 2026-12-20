@@ -473,6 +473,14 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 	if not Plants.is_sapling(item.crop) and not Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) \
 			and not dry_crop(item.crop):
 		q = maxi(Quality.MIN, roundi(q * WILD_QUALITY))
+	_sow_record(item, cell, q)
+	skilled(who, "farm", item.sow_swing)
+	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
+
+
+## Puts the record of crop item `item` sown at quality `q` on `cell` (see sow): the fertiliser
+## and the weeds of the bed stay.
+func _sow_record(item: Dictionary, cell: Vector3i, q: int) -> void:
 	var f: Variant = world.field_at(cell)
 	var record := [item.crop, 0.0, f[2] if f != null else 0.0]
 	if Plants.is_sapling(item.crop) and item.get("tree", "") != "":
@@ -483,8 +491,6 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 		_set_fed(record, fed_of(f))
 		_set_weeds(record, weeds_of(f))
 	world.set_field(cell, record)
-	skilled(who, "farm", item.sow_swing)
-	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 
 
 ## The ground in front of `who` that item `id` is planted on (see ActionsBuild.plant_spot):
@@ -1077,9 +1083,12 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 		if giant != "":
 			# The whole giant comes in at once, lying at its root.
 			lies = world.giant_root(c)
+			var beds: Array[Vector3i] = []
 			for part: Vector3i in WorldData.GIANT_PARTS:
 				var at: Vector3i = lies + part
 				world.set_field(at, ["", 0.0, world.field_at(at)[2]])
+				beds.append(at)
+			resow(who, beds, f[0], gives, q)
 		else:
 			var left: Variant = null
 			if Mat.is_bed(world.get_cell(c.x, c.y, c.z)):
@@ -1089,6 +1098,9 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 				_set_fed(left, float(Plants.BY_ID.get(f[0], {}).get("leaves_fed", 0.0)))
 				_set_weeds(left, weeds_of(f))
 			world.set_field(c, left)
+			if left != null:
+				var bed: Array[Vector3i] = [c]
+				resow(who, bed, f[0], gives, q)
 		keys[WorldData.chunk_key(c.x, c.z)] = true
 		if gives.is_empty():
 			continue
@@ -1108,6 +1120,59 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 	if t.tool != "hand":
 		_wear(who, tool)
 	return done
+
+
+## Sows crop `crop` again on beds `cells` just reaped (backlog 2и item 4), unless `who` turned
+## it off (their `resow` false, the setting «Пересевать при сборе», Protocol.RESOW): a seed of
+## it from the bag, else one of the harvest `gives` (taken off it; of the crop's quality `q`).
+## Only on tilled beds `who` may build on and where it may be sown now (no winter outside a
+## greenhouse); no swing of its own, the farming points of a sowing. True if any was sown.
+func resow(who, cells: Array[Vector3i], crop: String, gives: Dictionary, q: int) -> bool:
+	if who.get("resow") == false or not Plants.is_crop(crop):
+		return false
+	var sown := false
+	for c in cells:
+		if not Mat.is_bed(world.get_cell(c.x, c.y, c.z)) or not _may(who, c, "build"):
+			continue
+		var id := _seed_in_bag(who, crop)
+		var from_bag := id != ""
+		if not from_bag:
+			id = _seed_in(gives.keys(), crop)
+			if id == "":
+				break
+		var item := Items.get_item(id)
+		if not can_sow(item, c):
+			continue
+		var seed_q := q
+		if from_bag:
+			var took := []
+			who.inventory.remove(item.id, 1, took)
+			seed_q = Quality.of_materials(took)
+		else:
+			gives[id] -= 1
+			if gives[id] <= 0:
+				gives.erase(id)
+		_sow_record(item, c, seed_q)
+		skilled(who, "farm", item.sow_swing)
+		sown = true
+	return sown
+
+
+## The first seed of crop `crop` in the bag of `who` (an item whose `crop` it is), "" for none.
+func _seed_in_bag(who, crop: String) -> String:
+	for s: Variant in who.inventory.slots:
+		if s != null and who.inventory.count(s[0]) > 0 and _seed_in([s[0]], crop) != "":
+			return s[0]
+	return ""
+
+
+## The first of item ids `ids` that is a seed of crop `crop` (not a fertiliser), "" for none.
+static func _seed_in(ids: Array, crop: String) -> String:
+	for id: String in ids:
+		var item := Items.get_item(id)
+		if item.get("crop", "") == crop and item.get("fertilises", 0.0) <= 0.0:
+			return id
+	return ""
 
 
 # --- Weeds (ideas 2г item 33) -------------------------------------------------------------

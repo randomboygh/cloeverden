@@ -53,6 +53,22 @@ func _send_changed_cheats() -> void:
 	send_cheats()
 
 
+## The player's «Пересевать при сборе» and the connection it was told to ([on, net id]).
+var _resow_told: Array = []
+
+
+## Tells the world's server the setting «Пересевать при сборе» (Protocol.RESOW, ActionsFarm.resow)
+## when it or the connection changed since it was last told.
+func _tell_resow() -> void:
+	if game == null or game.net == null:
+		return
+	var now := [bool(values.resow), game.net.get_instance_id()]
+	if now == _resow_told:
+		return
+	_resow_told = now
+	game.net.request(Protocol.RESOW, [now[0]])
+
+
 ## The switches as they go on the wire (CHEAT_SWITCHES), each field's value from `fields`
 ## when it has it, else this page's.
 func cheats_of(fields := {}) -> Dictionary:
@@ -80,6 +96,7 @@ func apply() -> void:
 	# The playtest switches go to the server, in this world as on a server (its rules come
 	# back by Protocol.RULES), when they changed.
 	_send_changed_cheats()
+	_tell_resow()
 	var sky = game.sky
 	var shadows: int = values.shadow_quality
 	if sky != null and sky.sun != null:

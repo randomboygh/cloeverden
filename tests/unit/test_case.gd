@@ -209,6 +209,8 @@ class Who extends RefCounted:
 	var seat := 0
 	## The brush it places with (Tools.BRUSHES).
 	var brush_index := 0
+	## A bed it reaps is sown again (ActionsFarm.resow): off here, farming_test._test_resow turns it on.
+	var resow := false
 
 	func feet() -> Vector3i:
 		return Vector3i((position / WorldData.CELL).floor())
