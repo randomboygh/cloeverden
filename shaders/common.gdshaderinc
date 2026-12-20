@@ -1072,7 +1072,7 @@ float surf_wet(vec2 tex, float far, float wave, float p, float base, float time)
 // the next. `white`: 1 the white water, below it the thinner foam of its lace (0 none);
 // `lift`: how much lighter (above 0) or darker (below) the water is. `bayer` dithers
 // between the shades.
-void surf_crest(vec2 tex, float s, float time, float bayer, out float white, out float lift) {
+void surf_crest(vec2 tex, float s, float time, float bayer, float clear, out float white, out float lift) {
 	white = 0.0;
 	lift = 0.0;
 	vec2 xz = tex / TEXELS;
@@ -1104,6 +1104,11 @@ void surf_crest(vec2 tex, float s, float time, float bayer, out float white, out
 	float rise = size * near * step(crest, br);
 	float rise_next = next * smoothstep(-SURF_OUT, br_next, came) * step(came, br_next);
 	float fizz = hash12(tex + wave * 17.0);
+	// Over clear shallows (`clear` 1) a crest lightened the pale water to a white line
+	// across a whole reef (the user 2026-12-20): there it shows only just before it breaks.
+	float comb = mix(1.0, smoothstep(0.75, 0.95, near), clear);
+	rise *= comb;
+	rise_next *= mix(1.0, smoothstep(0.75, 0.95, smoothstep(-SURF_OUT, br_next, came)), clear);
 	if (u < 1.0 + floor(rise * (1.5 + rough)) && rise > 0.05) {
 		// Far out only the lighter swell; the white texels come as it nears its break.
 		white = fizz < (rise * 1.3 - 0.05) * smoothstep(0.55, 0.85, near) ? 1.0 : 0.0;
@@ -1122,7 +1127,9 @@ void surf_crest(vec2 tex, float s, float time, float bayer, out float white, out
 		float band = (2.0 + 3.0 * size) * (1.0 + rough) + 4.0 * size * (1.0 - smoothstep(0.0, 1.5, since));
 		float rag = texture(cloud_noise, xz / 1.3 + vec2(wave * 0.53, 0.0)).r;
 		float edge = band + (rag - 0.5) * 5.0;
-		if (u < edge) {
+		// Where the band runs thinner than a few texels it drew a thin dashed white line
+		// rolling across a wide reef (the user 2026-12-20): there it has gone to lace.
+		if (u < edge && edge > 4.5) {
 			white = max(white, u < edge - 1.5 || fizz > 0.3 ? 1.0 : 0.6);
 		} else {
 			float age = u / (run * CELL_TEXELS);
