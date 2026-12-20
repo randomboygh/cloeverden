@@ -1815,8 +1815,9 @@ func _test_cold() -> void:
 	ch._chill_through(5.0, 0.0, need * 0.2)
 	_check(VitalsPanel.chilled(ch.vitals) and VitalsPanel.debuffs_of(ch.vitals, false).has("chilled"), "past half the bars show the chill")
 	ch._chill_through(5.0, 0.0, need * 0.5)
-	_check(ch.vitals.illness == r.id and ch.vitals.sick > 0.0 and ch.vitals.damp == 0.0 and is_equal_approx(ch.vitals.sick_chill, r.chill),
-		"long wet in the cold: a cold")
+	_check(ch.vitals.cold_illness == r.id and ch.vitals.cold_sick > 0.0 and ch.vitals.sick == 0.0 and ch.vitals.damp == 0.0
+		and is_equal_approx(ch.vitals.sick_chill, r.chill) and ch.vitals.ill(), "long wet in the cold: a cold")
+	_check(ch.said.is_empty() or not ch.said.any(func(t: String) -> bool: return t.contains("chilled")), "no line said on the way")
 	_check(VitalsPanel.debuffs_of(ch.vitals, false).has(r.icon), "the bars show the cold's own icon")
 	# Ill: the air feels colder, nothing else is taken.
 	var plain := Vitals.new()
@@ -1831,11 +1832,21 @@ func _test_cold() -> void:
 	var copy := Vitals.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ill.to_dict())))
 	_check(is_equal_approx(copy.sick_chill, ill.sick_chill), "the chill is kept in the save")
-	# A stomach caught on top holds (the stronger), the time adds up.
+	_check(copy.cold_illness == r.id and is_equal_approx(copy.cold_sick, ill.cold_sick), "the cold too")
+	# A stomach caught on top: both at once, each its own; a tea takes its share off both.
 	var stomach := Illnesses.get_record("core:upset_stomach")
-	var left := ill.sick
+	var left := ill.cold_sick
 	ill.fall_ill(stomach.id, stomach.time, stomach.hunger, stomach.effort)
-	_check(ill.illness == stomach.id and ill.sick > left and ill.sick_chill == 0.0, "the stronger illness holds")
+	_check(ill.illness == stomach.id and ill.cold_illness == r.id and is_equal_approx(ill.cold_sick, left) and ill.sick_chill == r.chill
+		and is_equal_approx(ill.sick_hunger, stomach.hunger), "a stomach and a cold at once")
+	var both := Vitals.new()
+	both.from_dict(ill.to_dict())
+	both.cure(0.5)
+	_check(is_equal_approx(both.sick, ill.sick * 0.5) and is_equal_approx(both.cold_sick, ill.cold_sick * 0.5), "a tea eases both")
+	var bars := VitalsPanel.debuffs_of(ill, false)
+	_check(bars.has("sick") and bars.has(r.icon), "the bars show both icons")
+	ill.step(float(stomach.time) + 1.0, 0.0, false)
+	_check(ill.sick == 0.0 and ill.illness == "" and ill.cold_sick > 0.0, "each passes in its own time")
 	# It sneezes now and then, standing or walking; the others are told of it as a gesture.
 	var now := Time.get_ticks_msec() / 1000.0
 	ch._sneeze_in = 0.0
@@ -1851,13 +1862,13 @@ func _test_cold() -> void:
 	# The client hears the chill and the cold, and the person tab shows them.
 	var seen := Survivor.new()
 	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
-	_check(seen.vitals.illness == r.id and is_equal_approx(seen.vitals.sick_chill, r.chill), "the client's copy knows the cold")
-	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[3] == Lang.f("[fx_ill_chill]", [Lang.t(r.title), roundi(r.chill), BodyState._clock(seen.vitals.sick)])),
+	_check(seen.vitals.cold_illness == r.id and seen.vitals.sick == 0.0 and is_equal_approx(seen.vitals.sick_chill, r.chill), "the client's copy knows the cold")
+	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[3] == Lang.f("[fx_ill_chill]", [Lang.t(r.title), roundi(r.chill), BodyState._clock(seen.vitals.cold_sick)])),
 		"the person tab tells of the chill")
 	var damp := Survivor.new()
 	damp.vitals.damp = need * 0.6
 	seen.take_effects(JSON.parse_string(JSON.stringify(damp.effects_now())))
-	_check(seen.vitals.sick == 0.0 and is_equal_approx(seen.vitals.damp, ceilf(need * 0.6)), "the client hears the chill taken")
+	_check(seen.vitals.cold_sick == 0.0 and is_equal_approx(seen.vitals.damp, ceilf(need * 0.6)), "the client hears the chill taken")
 	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[1] == "60%"), "the person tab shows how far to a cold")
 
 
