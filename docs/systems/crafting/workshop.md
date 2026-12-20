@@ -66,7 +66,14 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   return; each work has its number (`serial`, saved), by it the by-products are decided. A job queued after its parts
   (`add(r, inv, dye, later)`) may wait for its materials (`wait`, saved): `claim(inv)` takes them when it comes
   first, before it is worked on (`Workshop.update`; spent meanwhile, it is cancelled with «Не хватило материалов
-  на …»).
+  на …»). Its rows (`groups`: jobs of one recipe and dye side by side) are at most `MAX_JOBS` (20), its jobs at most
+  `MAX_RUNS` (200) in all (`has_room`, `room`; the user's pick, 2026-12-20): a house's planks are one row. The craft
+  tab shows a cell a job when they fit, else a cell a row with how many it makes «×N» (`CraftPanel._rows`); the cross
+  on such a cell cancels the whole row (request `craft_cancel` [i, true], `Workshop.cancel_row`). «MAX» asks for
+  `MAX_RUNS`. A plan's chain is ordered by depth (`CraftPlan.grouped`): all the parts, then what uses them.
+- `Workshop.queued_count(id)` — how many of an item the queue makes; `Workshop.lacking_jobs(short)` — for the build
+  mode's «Сделать недостающее» (backlog 2з item 5): for each item short, the first recipe known that makes it and
+  can start now, by itself or with its parts, [recipe id, times] each, the most short first.
 - `src/shared/game/craft_plan.gd` — making a thing together with its parts (decision 217, the player's switch
   «Делать вместе с заготовками» in «Настройки → Игра → Изготовление», `craft_parts`, off by default): `plan(r,
   times, from, known, ok, room)` puts before recipe `r` the known recipes that make the materials it lacks (and
