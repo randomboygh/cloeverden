@@ -701,10 +701,10 @@ func _settle(shot: Dictionary) -> void:
 		elif spot.y >= 0:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target;
-			# {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text); {books}: [[cover's dye, title]]
+			# {shared}: a thing that stores opened to all (Placed.share); {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text); {books}: [[cover's dye, title]]
 			# on a bookcase (Placed.shelve); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
-				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
+				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)), "shared": more.get("shared", false),
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
 					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))})
 			# {water}: what a rain catcher holds, a share of its most.
