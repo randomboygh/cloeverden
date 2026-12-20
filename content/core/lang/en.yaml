@@ -562,6 +562,7 @@
 "[the_blueprint_near_needs_the_bag_and_chests_have]": "Blueprint near needs %s, the bag and the chests near have %s"
 "[nothing_to_build_no_blocks]": "Nothing to build: no blocks"
 "[nothing_to_build_no_items]": "Nothing to build: no items"
+"[building_tab]": "Building"
 
 # src/client/ui/character_page.gd
 "[name]": "Name"
@@ -2926,6 +2927,9 @@
 "[controls_hand]": "Controls for"
 "[right_handed]": "Right hand"
 "[left_handed]": "Left hand"
+"[stick_kind]": "Stick"
+"[stick_fixed]": "In place"
+"[stick_floating]": "Floating"
 "[minimap]": "Minimap"
 "[scale]": "Scale"
 "[shadow_quality]": "Shadow quality"

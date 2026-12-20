@@ -40,6 +40,17 @@ func _filters() -> Array:
 	return ["all"]
 
 
+## The filter the palette shows as the mode is entered: the farming mode's bar shows no
+## filters, so it holds everything.
+func _start_filter() -> String:
+	return "all"
+
+
+## Item `id`, new in the bag, was taken into the hand (_on_bag_changed).
+func _took(_id: String) -> void:
+	pass
+
+
 ## Whether item `id` is in the palette under the filter now.
 func _in_palette(_id: String) -> bool:
 	return false
@@ -80,8 +91,7 @@ func _begin() -> void:
 	on = true
 	erasing = false
 	auto = false
-	# The bar shows no filters for now: the palette holds everything.
-	filter = "all"
+	filter = _start_filter()
 	c.cancel_stroke()
 	_watch()
 	_show(true)
@@ -100,12 +110,23 @@ func _watch() -> void:
 	_counts = _palette_counts()
 
 
+## The bag's counts of what the mode works with under any filter (_watched_item), not only the
+## tab shown: a thing new in the bag is taken into the hand and shows its tab (_took).
 func _palette_counts() -> Dictionary:
 	var out := {}
 	var inv = game.character.inventory
+	for s in game.character.slots():
+		if s != null and not out.has(s[0]) and _watched_item(s[0]):
+			out[s[0]] = inv.count(s[0])
 	for id in palette():
 		out[id] = inv.count(id)
 	return out
+
+
+## Whether the bag's item `id` is watched for coming into the bag (_on_bag_changed): one on
+## the palette under the filter now, by default.
+func _watched_item(id: String) -> bool:
+	return _in_palette(id)
 
 
 func _on_bag_changed() -> void:
@@ -115,6 +136,7 @@ func _on_bag_changed() -> void:
 		for id: String in now:
 			if now[id] > int(_counts.get(id, 0)) and id != game.controls.held():
 				game.controls.put_in_hand(id, -1, false)
+				_took(id)
 				changed.emit()
 				break
 	_counts = now

@@ -24,6 +24,13 @@ the bottom right corner and the action button in the bottom left with the jump b
 mirrored (`left_handed`, `Hud.set_left_handed`, `Hud._place`); the hotbar, the mode bars and the music keys take
 the room between them (`Hud._controls_gap`, `bottom_bar_rect`), the chat stands over the buttons then.
 
+The floating stick (queue 2м item 4): «Interface → Stick» floating makes a finger pressed anywhere in the strip under
+the hotbar on the stick's side (up to the middle of the free span before the buttons) bring the stick under itself,
+whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.set_floating_stick`,
+`Hud._place_stick_zone`, `stick_home`). The strip is a `StickZone` (`src/client/input/stick_zone.gd`) under every
+other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
+the stick (`TouchStick.take`), which takes none of its own while floating.
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
