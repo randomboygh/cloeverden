@@ -160,6 +160,8 @@ var _hand_left
 var _hand_right
 ## The setting «Вторая рука»: the right hand shows on a phone held upright too.
 var second_hand := false
+## The setting «Раскладка» «Для левши»: the stick on the right, the buttons on the left.
+var left_handed := false
 var hotbar_slots := []
 var _bar_row: HBoxContainer
 ## The hotbar's slots between their arrows (kit's SlotStrip): which are shown.

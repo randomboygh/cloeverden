@@ -175,11 +175,21 @@ func _place() -> void:
 	for c: Control in [stick, action_button, _jump]:
 		c.scale = Vector2(k, k)
 	var stick_size: Vector2 = stick.size * k
-	stick.position = Vector2(MARGIN + 4, bottom - stick_size.y)
 	action_button.size = action_button.custom_minimum_size
-	action_button.position = Vector2(w - MARGIN - action_button.size.x * k, bottom - action_button.size.y * k)
 	_jump.size = _jump.custom_minimum_size
-	_jump.position = Vector2(action_button.position.x - 6 - _jump.size.x * k, bottom - _jump.size.y * k)
+	var action_w := action_button.size.x * k
+	var jump_w := _jump.size.x * k
+	if left_handed:
+		# «Для левши»: the stick on the right, the action button in the left corner, the
+		# jump beside it (the right-handed layout mirrored).
+		stick.position = Vector2(w - MARGIN - 4 - stick_size.x, bottom - stick_size.y)
+		action_button.position = Vector2(MARGIN, bottom - action_button.size.y * k)
+		_jump.position = Vector2(MARGIN + action_w + 6, bottom - _jump.size.y * k)
+	else:
+		stick.position = Vector2(MARGIN + 4, bottom - stick_size.y)
+		action_button.position = Vector2(w - MARGIN - action_w, bottom - action_button.size.y * k)
+		_jump.position = Vector2(action_button.position.x - 6 - jump_w, bottom - _jump.size.y * k)
+	var gap := _controls_gap()
 
 	# A phone held upright shows one hand, the hand in use, unless «Вторая рука» says
 	# otherwise; the slot it frees goes to the bag's first row.
@@ -204,7 +214,7 @@ func _place() -> void:
 		# screen over them.
 		var across := w - 2 * MARGIN
 		if touch and not portrait:
-			var between: float = (_jump.position.x - 8) - (stick.position.x + stick_size.x + 8)
+			var between: float = gap.y - gap.x
 			if between >= mode_bar.width_for(6):
 				across = between
 			else:
@@ -217,10 +227,8 @@ func _place() -> void:
 	var x := floorf((w - bw) * 0.5)
 	var y := bottom - bh
 	if touch:
-		var free_left: float = stick.position.x + stick_size.x + 8
-		var free_right := _jump.position.x - 8
-		if free_right - free_left >= bw:
-			x = clampf(x, free_left, free_right - bw)
+		if gap.y - gap.x >= bw:
+			x = clampf(x, gap.x, gap.y - bw)
 		else:
 			y = minf(stick.position.y, _jump.position.y) - 8 - bh
 			if mode_bar != null and not portrait:
@@ -238,9 +246,11 @@ func _place() -> void:
 	_bag_meter.visible = mode_bar == null
 
 	_place_keys()
-	# The chat in the bottom left corner: over the stick, over the hotbar where they
-	# share the left of the screen.
-	var chat_bottom: float = stick.position.y - 6 if touch else bottom
+	# The chat in the bottom left corner: over the stick (the buttons «для левши»), over
+	# the hotbar where they share the left of the screen.
+	var chat_bottom := bottom
+	if touch:
+		chat_bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick.position.y) - 6
 	if x < MARGIN + ChatBox.WIDTH + 8:
 		chat_bottom = minf(chat_bottom, _bag_meter.position.y - 4)
 	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN)
@@ -279,6 +289,16 @@ func _place_keys() -> void:
 ## setting «Вторая рука» off (Settings `second_hand`).
 func one_hand() -> bool:
 	return touch and portrait and not second_hand
+
+
+## Puts the stick on the right and the jump and the action buttons on the left, or back
+## («Интерфейс» → «Раскладка»).
+func set_left_handed(on: bool) -> void:
+	if left_handed == on:
+		return
+	left_handed = on
+	if size != Vector2.ZERO:
+		_place()
 
 
 ## Shows or hides the second hand on a phone held upright («Интерфейс» → «Вторая рука»).
@@ -427,9 +447,19 @@ func bottom_bar_rect() -> Rect2:
 	var left := float(MARGIN)
 	var right := size.x - MARGIN
 	if touch and bar.position.y + bar.size.y > minf(stick.position.y, _jump.position.y):
-		left = stick.position.x + stick.size.x * stick.scale.x + 8
-		right = _jump.position.x - 8
+		var gap := _controls_gap()
+		left = gap.x
+		right = gap.y
 	return Rect2(left, bar.position.y, right - left, bar.size.y)
+
+
+## The free span between the touch controls of the two corners, in the HUD's pixels: x its
+## left edge, y its right (the stick and the buttons trade sides «для левши»).
+func _controls_gap() -> Vector2:
+	var stick_w: float = stick.size.x * stick.scale.x
+	if left_handed:
+		return Vector2(_jump.position.x + _jump.size.x * _jump.scale.x + 8, stick.position.x - 8)
+	return Vector2(stick.position.x + stick_w + 8, _jump.position.x - 8)
 
 
 ## The bar shown at the bottom: the hotbar, or the build or the farming mode's bar.

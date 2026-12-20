@@ -19,6 +19,11 @@ zoom back), the photo mode over the right turn. By default it is folded into one
 (`open_cross`, `_fold_cross`). «Interface → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
 `Hud.set_cross`, `Settings.set_camera_cross`).
 
+The touch controls for the left hand (queue 2м item 3): «Interface → Controls for» left hand puts the stick in
+the bottom right corner and the action button in the bottom left with the jump beside it, the right-handed layout
+mirrored (`left_handed`, `Hud.set_left_handed`, `Hud._place`); the hotbar, the mode bars and the music keys take
+the room between them (`Hud._controls_gap`, `bottom_bar_rect`), the chat stands over the buttons then.
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
