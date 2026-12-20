@@ -66,6 +66,14 @@ func open_prop(e: Dictionary) -> void:
 		bag.show_station(e)
 
 
+## Opens the bag with the cargo of a raft or boat beside it (Boats.store_of: an entry
+## like a chest's).
+func open_store(e: Dictionary) -> void:
+	if not bag.visible:
+		toggle_bag()
+	bag.show_chest(e)
+
+
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
 ## (Placed.is_canvas): its picture to paint.
 func open_sign(e: Dictionary) -> void:

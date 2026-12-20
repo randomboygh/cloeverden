@@ -170,7 +170,8 @@ static func _now() -> float:
 
 ## The bag `where` names: the player's for null, a chest's for the cell of the thing
 ## that holds it, a bag or chest lying in the player's bag for its slot (opened, see
-## Inventory.open; its things go back after the request); null for a cell with no such
+## Inventory.open; its things go back after the request), a raft's or boat's cargo for its id
+## as a String (ActionsBoat.cargo); null for a cell with no such
 ## thing within reach, or a slot without one.
 func _bag(where: Variant):
 	if where == null:
@@ -190,6 +191,9 @@ func _bag(where: Variant):
 		if Hives.is_hive(e):
 			session.hives.disturb(who, e)
 		return e.get("items")
+	# A raft's or boat's cargo, by its id (Protocol.BAG_PUT).
+	if where is String and where.is_valid_int():
+		return session.actions.cargo(who, where.to_int())
 	return null
 
 

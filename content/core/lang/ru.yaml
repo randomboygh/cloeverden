@@ -1242,6 +1242,12 @@
 "[field.items.hull.about]": "Половина ширины, половина длины и сужение носа в клетках: часть, которая должна лежать на открытой воде"
 "[field.items.oars]": "Вёсла"
 "[field.items.oars.about]": "Как гребут: 2 — пара вёсел, 1 — одно короткое весло, 0 — без вёсел"
+"[field.items.cargo]": "Груз"
+"[field.items.cargo.about]": "Ячейки для вещей: едут с судном и остаются в нём у берега"
+"[field.items.cargo_full]": "Полная загрузка"
+"[field.items.cargo_full.about]": "Сколько килограммов груза замедляют сильнее всего"
+"[field.items.cargo_slow]": "Замедление полной"
+"[field.items.cargo_slow.about]": "Какую долю скорости отнимает полный груз"
 "[field.items.trap]": "Ловушка"
 "[field.items.trap.about]": "С какого расстояния манит ловушка с приманкой"
 "[field.items.trap_picky]": "Силок"
@@ -3506,6 +3512,7 @@
 
 # src/shared/game/actions_boat.gd
 "[now_you_are_rowing]": "Теперь гребёте вы"
+"[take_the_vessel_into_the_bag]": "Забрать в сумку"
 
 # src/shared/game/actions_build.gd
 "[not_in_the_bag]": "В сумке нет: %s"

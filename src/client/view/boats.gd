@@ -21,6 +21,8 @@ const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const Body := preload("res://src/shared/game/body.gd")
+const Vessels := preload("res://src/shared/game/vessels.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 
 const CELL := WorldData.CELL
 ## The model of a vessel sits this far under the feet of those in it (world units): its
@@ -36,6 +38,11 @@ const FIT_MARGIN := 0.25
 ## goes (a tail wind, the swimming skill and a load quicken or slow the strokes), as the
 ## walk goes as fast as the body (Player.gait).
 const ROW_PERIOD := 1.0
+## Where a vessel's cargo is seen when it carries anything: this share of the way from its
+## middle to its bow (its model's length), before the rower; a sack (VoxelProps.sack) in a
+## vessel at least CARGO_SACK_WIDE voxels wide, a small bundle in a narrower one (a raft).
+const CARGO_AHEAD := 0.6
+const CARGO_SACK_WIDE := 14
 ## Seconds the strokes' pace takes to follow the speed the vessel really goes at; the
 ## slowest and fastest it strokes, shares of ROW_PERIOD's pace (a vessel held against
 ## the wind still rows slowly; a jump of its position does not spin the oars).
@@ -70,7 +77,10 @@ const PADDLE_SIDE := 0.7
 const PADDLE_AHEAD := 0.2
 
 var game
-## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told.
+## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told, and "store":
+## what the bag window shows of its cargo (as a chest's entry: {"item", "items" (an
+## Inventory of its `cargo` slots, filled by take_cargo; null for none), "cell" (how a
+## request names it: the id as a String, Protocol.BAG_PUT), "vessel": id}).
 var vessels := {}
 var _meshes := {}
 ## bench_high by item and seat.
@@ -173,11 +183,87 @@ func take(r: Array) -> void:
 		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "phase": 0.0, "pace": 1.0, "rowed": false,
 			"paddle": oars_of(r[1]) == 1,
 			"trail": trail, "going": 0.0}
+		var n := Vessels.cargo_of(r[1])
+		one.store = {"item": r[1], "items": Inventory.new(n) if n > 0 else null, "cell": str(r[0]), "vessel": r[0]}
 		vessels[r[0]] = one
 		set_process(true)
 	one.item = r[1]
 	one.at = r[2]
 	one.turn = float(r[3])
+
+
+## Takes what a vessel carries: [id, Inventory.to_dict()] (Protocol.VESSEL_CARGO).
+func take_cargo(r: Array) -> void:
+	if r.size() != 2 or not r[0] is int or not r[1] is Dictionary or not vessels.has(r[0]):
+		return
+	var one: Dictionary = vessels[r[0]]
+	var inv = one.store.items
+	if inv != null:
+		inv.from_dict(r[1])
+		_show_cargo(one)
+
+
+## The cargo's meshes: a sack (true) and a bundle (false).
+var _cargo_meshes := {}
+
+
+## A sack (a bundle on a narrow vessel) lies in vessel `one` toward its bow while it carries
+## anything (CARGO_AHEAD), on its floor there (the top of its model's middle column at that row).
+func _show_cargo(one: Dictionary) -> void:
+	var laden: bool = one.store.items != null and not one.store.items.is_empty()
+	var sack: MeshInstance3D = one.get("sack")
+	if not laden:
+		if sack != null:
+			sack.visible = false
+		return
+	if sack == null:
+		var box: AABB = one.node.mesh.get_aabb()
+		var wide := box.size.x >= CARGO_SACK_WIDE
+		if not _cargo_meshes.has(wide):
+			_cargo_meshes[wide] = (VoxelProps.sack() if wide else VoxelProps.bundle()).build_mesh()
+		var model = VoxelProps.drop(Items.get_item(one.item)) if Items.has(one.item) else null
+		var row := floori(box.end.z * CARGO_AHEAD)
+		var floor_y := 0
+		if model != null:
+			for p: Vector3i in model.voxels:
+				if p.z == row and p.x >= -1 and p.x <= 0:
+					floor_y = maxi(floor_y, p.y + 1)
+		sack = MeshInstance3D.new()
+		sack.mesh = _cargo_meshes[wide]
+		sack.material_override = game.low_mat
+		sack.layers = PixelView.LAYER_MOVING
+		sack.position = Vector3(0.0, floor_y, row)
+		one.node.add_child(sack)
+		one.sack = sack
+	sack.visible = true
+
+
+## The cargo of vessel `id` as the bag window shows it (its "store"), {} for none.
+func store_of(id: int) -> Dictionary:
+	var one: Dictionary = vessels.get(id, {})
+	return one.store if not one.is_empty() and one.store.items != null else {}
+
+
+## True when vessel `id` carries something (as last told).
+func laden(id: int) -> bool:
+	var e := store_of(id)
+	return not e.is_empty() and not e.items.is_empty()
+
+
+## The cargoes ("store" entries) of the vessels within `reach` world units of `at` (to the
+## edge of the hull, Vessels.far_to), and the one sat in (`sat`, 0 for none), each with
+## its distance: [[distance, entry]…].
+func stores_near(at: Vector3, reach: float, sat: int) -> Array:
+	var out := []
+	for id: int in vessels:
+		var e := store_of(id)
+		if e.is_empty():
+			continue
+		var one: Dictionary = vessels[id]
+		var d := Vessels.far_to({"item": one.item, "at": one.at, "turn": one.turn}, at)
+		if id == sat or d <= reach and absf(one.at.y - at.y) < 2.0:
+			out.append([0.0 if id == sat else d, e])
+	return out
 
 
 func take_gone(id: int) -> void:

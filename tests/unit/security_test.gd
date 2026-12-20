@@ -491,6 +491,22 @@ func _test_requests_far_raft() -> void:
 	_check(req.handle(Protocol.request(Protocol.VESSEL_JUMP, 116, []))[1] == false and a.vessel == 0,
 		"no leap off a vessel by one on foot")
 	_check(req._rule(Protocol.VESSEL_JUMP, [1]) == null, "nor a leap asked with anything")
+	# A boat's cargo (backlog 2к item 3) is reached only within the hand's reach.
+	var boat: Dictionary = p[0].actions.vessels.launch("tools:boat", a.position + Vector3(40.0, 0.0, 0.0), 0.0)
+	boat.items.add("resources:stone", 5)
+	a.inventory.add("resources:branch", 1)
+	var k: int = a.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "resources:branch")
+	_check(req._rule(Protocol.BAG_MOVE, [str(boat.id), 0, null]) == null and boat.items.count("resources:stone") == 5,
+		"nothing is taken out of a boat out of reach")
+	_check(req._rule(Protocol.BAG_MOVE, [null, k, str(boat.id)]) == null and boat.items.count("resources:branch") == 0,
+		"nor put into it")
+	_check(req._rule(Protocol.BAG_MOVE, ["x", 0, null]) == null and req._rule(Protocol.BAG_MOVE, ["999", 0, null]) == null,
+		"a cargo named by no number, or by one no vessel has, is no bag")
+	boat.at = a.position + Vector3(0.5, 0.0, 0.0)
+	_check(req._rule(Protocol.BAG_MOVE, [str(boat.id), 0, null]) == 5 and a.inventory.count("resources:stone") == 5,
+		"within reach it is")
+	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 117, [boat.id]))[1] is bool, "a boat near is asked to be taken up")
+	p[0].actions.vessels.remove(boat.id)
 
 
 func _test_requests_signs() -> void:

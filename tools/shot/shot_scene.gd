@@ -206,6 +206,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		hp.seat = 0
 		main.character.riding = shot.ride
 		main.character.vessel = v.id
+		# What it carries: [[item, count]…] (a vessel's cargo, backlog 2к item 3).
+		for c: Array in shot.get("cargo", []):
+			v.items.add(c[0], c[1])
 	if shot.has("find"):
 		main.player.position = places.find(main.world, main.player.position, shot.find, shot.get("find_margin", 2))
 	if shot.get("edge", false):

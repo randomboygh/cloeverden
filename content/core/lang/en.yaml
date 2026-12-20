@@ -1242,6 +1242,12 @@
 "[field.items.hull.about]": "Half the width, half the length and the bow's taper, in cells: the part that must lie on open water"
 "[field.items.oars]": "Oars"
 "[field.items.oars.about]": "How it is rowed: 2 a pair of oars, 1 one short oar, 0 none"
+"[field.items.cargo]": "Cargo"
+"[field.items.cargo.about]": "Slots of things it carries; they ride with it and stay in it at the shore"
+"[field.items.cargo_full]": "Full load"
+"[field.items.cargo_full.about]": "Kilograms of cargo at which it is slowest"
+"[field.items.cargo_slow]": "Slowing when full"
+"[field.items.cargo_slow.about]": "Share of its pace a full load takes off"
 "[field.items.trap]": "Trap"
 "[field.items.trap.about]": "Cells a baited trap lures from"
 "[field.items.trap_picky]": "Snare"
@@ -3506,6 +3512,7 @@
 
 # src/shared/game/actions_boat.gd
 "[now_you_are_rowing]": "Now you are rowing"
+"[take_the_vessel_into_the_bag]": "Take it into the bag"
 
 # src/shared/game/actions_build.gd
 "[not_in_the_bag]": "Not in the bag: %s"

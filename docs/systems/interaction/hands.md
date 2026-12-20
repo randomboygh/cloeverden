@@ -187,7 +187,17 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY`, within `DRIFT_CHUNKS` chunks of the players, sinks what lies over
   open water to the bottom (left on the ice before the thaw, a sack too) and carries piles on a river's bed
-  while the water ahead is of the same level, ice holds)
+  while the water ahead is of the same level, ice holds; cargo, backlog 2к item 3: a vessel of `cargo` slots (raft 2,
+  boat 6) holds an `Inventory` in its record (`Vessels._hold`, saved with it in `to_list` when laden, told to every
+  client as `vessel_cargo` by `Vessels.loaded`, spoiling as in the open by `Vessels.spoil`, a step of the session);
+  the bag requests name it by its id as a String (`ActionsBoat.cargo`: alive, sitting in it or within the hand's
+  reach of its hull, `Vessels.far_to`, and the right «chests» where it floats); `take_vessel` takes a laden one
+  into the bag as a chest with things (its stack's contents; `Inventory.room_of` counts `cargo`, so it opens in the
+  bag like a chest in the bag) and `_launch` gives them back to it; what it carries slows it
+  (`Character.cargo_slow`: the item's `cargo_slow` at `cargo_full` kg, `cargo_kg` kept by `step_boats` and by Main
+  from the client's copy); on the client `Boats` keeps a chest-like entry (`store`, `stores_near`), the bag window lists
+  it among the chests near under the icon `boat`, a tap on a vessel with cargo slots opens it (`HudMenus.open_store`; the head's «take»
+  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`))
   ← `world_actions.gd` (the action button `act_in_front` / `front_kind` / `front_choice`, `on_season`; a beast's
   body lying before the feet is taken, «take», «Pick up», after an animal to strike and before a shot; a touch
   or click on a cell — `dig_at` in the same order as the button, only at the cell and not in front of the

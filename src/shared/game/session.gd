@@ -482,6 +482,7 @@ func step_things(delta: float) -> void:
 	_slow_days += clock.days(d)
 	if _slow_wait >= SLOW_THINGS:
 		placed.step_spoil(_slow_days, clock.season == clock.WINTER, _slow_wait, players)
+		actions.vessels.spoil(_slow_days, clock.season == clock.WINTER)
 		placed.melt(_slow_days, clock)
 		placed.wilt(clock.now())
 		_slow_wait = 0.0

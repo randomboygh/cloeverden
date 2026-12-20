@@ -229,6 +229,7 @@ func _init(s) -> void:
 	actions.taken.connect(_on_taken)
 	actions.vessels.changed.connect(_on_vessel)
 	actions.vessels.gone.connect(_on_vessel_gone)
+	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
 	session.teams.invited.connect(_on_invited)
 	session.territory.claims_changed.connect(_on_claims)
@@ -266,6 +267,7 @@ func leave() -> void:
 	actions.taken.disconnect(_on_taken)
 	actions.vessels.changed.disconnect(_on_vessel)
 	actions.vessels.gone.disconnect(_on_vessel_gone)
+	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
 	session.teams.invited.disconnect(_on_invited)
 	session.territory.claims_changed.disconnect(_on_claims)
@@ -509,6 +511,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		_props_queue()
 		out.append(_event(Protocol.PLANS, [session.plans.to_list()]))
 		out.append(_event(Protocol.VESSELS, [session.actions.vessels.records()]))
+		for v: Dictionary in session.actions.vessels.list.values():
+			if Vessels.laden(v):
+				out.append(_event(Protocol.VESSEL_CARGO, Vessels.cargo_record(v)))
 		for a in session.wildlife.animals:
 			out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
 		_snapped.clear()
@@ -1013,6 +1018,14 @@ func _on_vessel(v: Dictionary) -> void:
 
 func _on_vessel_gone(id: int) -> void:
 	_push(Protocol.VESSEL_GONE, [id])
+
+
+## What a vessel carries changed: told to every player (the vessels are few, and the one
+## who comes near must see it already).
+func _on_vessel_cargo(id: int) -> void:
+	var v: Dictionary = session.actions.vessels.of(id)
+	if not v.is_empty():
+		_push(Protocol.VESSEL_CARGO, Vessels.cargo_record(v))
 
 
 func _on_knocked(dir: Vector2, speed: float, hop: float) -> void:

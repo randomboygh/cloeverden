@@ -238,7 +238,9 @@ func act_of(target: Dictionary) -> Array:
 			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]), word, true]
 		return [title, "[craft_n2]", true]
 	if target.has("vessel"):
-		return [Lang.t(Items.title(game.boats.vessels[target.vessel].item)), "[pick_up_into_bag_n2]", true]
+		# One that carries things opens like a chest (its cargo beside the bag).
+		var word := "[open]" if not game.boats.store_of(target.vessel).is_empty() else "[pick_up_into_bag_n2]"
+		return [Lang.t(Items.title(game.boats.vessels[target.vessel].item)), word, true]
 	if target.has("drop"):
 		var d: Array = game.world.drops[target.drop[0]][target.drop[1]]
 		if d[0] == Items.SACK:
@@ -336,6 +338,9 @@ func gather(target: Dictionary) -> bool:
 		return drawn.done and drawn.value is bool and drawn.value
 	if target.has("prop"):
 		game.hud.open_prop(target.prop)
+		return true
+	if target.has("vessel") and not game.boats.store_of(target.vessel).is_empty():
+		game.hud.open_store(game.boats.store_of(target.vessel))
 		return true
 	if target.has("vessel"):
 		var lifted = game.net.request(Protocol.VESSEL_TAKE, [target.vessel])
