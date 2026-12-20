@@ -116,6 +116,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   with a reason releases the button. The blueprint (`near`, `build`, `clear`, erasing by a box) does not
   touch the marking, and vice versa. Requests: `FARM` [work, from, to, square, erase], `FARM_WORK` (in
   `PACED`), `FARM_CLEAR`.
+- `src/client/game/bed_marks.gd` (`BedMarks`, owned by `Props`) — while the farm mode is on, a blue drop hangs
+  over each crop near the player (`REACH` cells, at most `MOST`) that grows dry and a golden sparkle over each
+  ripe one (a giant's once, on its root bed), so the garden shows where to water and where to reap (queue 2и
+  item 7). A bed is dry by its material (`Mat.BED`: the server sends the cell, not the record, when a bed is
+  watered or dries); a wild crop by its record's `wet_until`, sent again (`looks_changed`) when it is watered
+  (`ActionsFarm.wet`) or rain or a ditch wets it. One MultiMesh of the particle shader (`shape` of two frames),
+  drawn `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
+  `ground-farm-marks`.
 - `src/shared/content/tools.gd` — what a tool can do: a material says what digs it (`dig`), how hard it is
   (`hardness`: a gate — a pickaxe or axe needs strength not less) and how tough (`toughness`, with no field —
   as the hardness: a blow of a tool weaker than it lasts strength/toughness times longer, `swing_time`), an
