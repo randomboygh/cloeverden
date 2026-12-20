@@ -89,6 +89,7 @@ func _make_input_and_settings() -> void:
 	perf.visible = false
 	team = Team.new(self)
 	crew = Crew.new(self)
+	trade = Trade.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()

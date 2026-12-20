@@ -455,6 +455,8 @@ func _build_windows() -> void:
 	add_child(chat)
 	person = PersonCard.new(game)
 	add_child(person)
+	if game.trade != null:
+		game.trade.changed.connect(_on_trade)
 	bag = InventoryWindow.new(game)
 	add_child(bag)
 	# However the window closes (the button, its cross, a key), the button follows it.

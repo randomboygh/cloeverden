@@ -425,6 +425,9 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() in [1, 2, 3] and args[0] is Array:
 				game.team.take_invites(args[0], args[1] if args.size() >= 2 and args[1] is Array else [],
 					args.size() == 3 and args[2] == true)
+		Protocol.TRADE:
+			if args is Array and args.size() == 3 and args[0] is Array and args[1] is Array and args[2] is int:
+				game.trade.take(args[0], args[1], args[2])
 		Protocol.CLAIMS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.land.take_claims(args[0])

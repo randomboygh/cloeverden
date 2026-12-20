@@ -6,6 +6,7 @@ extends "res://tests/unit/test_case.gd"
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Crews := preload("res://src/shared/game/crews.gd")
+const Trades := preload("res://src/shared/game/trades.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 ## The most a tick of _test_load may cost on average, ms: CI's machines are about 10×
 ## a phone, a server's tick runs 20 a second (50 ms) and must leave room for the sockets.
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_saved()
 	_test_notice_seen()
 	_test_crews()
+	_test_trades()
 	_test_load()
 	_test_close()
 
@@ -681,3 +683,93 @@ func _test_crews() -> void:
 	_check(crews.helps.is_empty() and is_equal_approx(lead.crew_pace, 1.0), "the job done, the help ends and the pace is the lead's own")
 	s.remove_player(lead)
 	_check(not crews.works.has(lead.id), "a player gone leaves no work behind")
+
+
+## A character with a server's id and name, as Trades asks of the players.
+class Trader extends Mate:
+	var player_name := ""
+
+
+## Trading (Trades, queue 2ж item 7): only one near is asked; turned down, the same asking waits;
+## agreed, each offers slots of their own bag, any change takes both agreements back, both agreeing
+## swap the things whole; a bag without room stops the swap with nothing moved; a stack offered
+## that leaves its slot leaves the offer; parted too far, the trade breaks off; leaving ends it.
+func _test_trades() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var tr = s.trades
+	var people: Array = []
+	for i in 3:
+		var m := Trader.new()
+		m.id = 1 + i
+		m.player_name = ["Аня", "Боря", "Вова"][i]
+		m.body = Body.new()
+		m.at = Vector3(4.0 + i * 2.0, 1.0, 4.0) if i < 2 else Vector3(60.0, 1.0, 60.0)
+		s.add_player(m, Workshop.new(m, s.placed, s.rules))
+		people.append(m)
+	var a: Trader = people[0]
+	var b: Trader = people[1]
+	var far: Trader = people[2]
+	var told: Array = []
+	tr.changed.connect(func(ids: Array) -> void: told.append(ids))
+	var now := 100.0
+	_check(not tr.ask(a, far, now) and a.nags.has("[come_closer_to_trade]"), "one far away is not asked to trade")
+	_check(not tr.ask(a, a, now), "nor is oneself")
+	_check(tr.ask(a, b, now) and tr.view(b.id, s.players)[0] == [[a.id, "Аня"]] and tr.view(a.id, s.players)[2] == b.id,
+		"one near is asked: the asking waits for them, the asker waits for the answer")
+	_check(tr.answer(b, a, a.id, false, now) and not tr.trading(a.id) and a.said.size() == 1, "turned down, the asker is told")
+	_check(not tr.ask(a, b, now + 1.0), "and may not ask again at once")
+	_check(tr.ask(a, b, now + Trades.DECLINE_WAIT + 1.0), "but a little later")
+	_check(not tr.answer(b, a, 999, true, now), "an asking nobody made is not answered")
+	_check(tr.answer(b, a, a.id, true, now + Trades.DECLINE_WAIT + 2.0) and tr.trading(a.id) and tr.trading(b.id)
+		and tr.view(b.id, s.players)[0].is_empty(), "agreed, the trade starts and the asking is gone")
+	a.inventory.add("resources:stone", 10)
+	b.inventory.add("tools:stone_axe", 1)
+	var stone := a.inventory.slots.find(a.inventory.slots.filter(func(x: Variant) -> bool: return x != null and x[0] == "resources:stone")[0])
+	var axe := b.inventory.slots.find(b.inventory.slots.filter(func(x: Variant) -> bool: return x != null and x[0] == "tools:stone_axe")[0])
+	_check(not tr.ready(a, true, s.players), "nothing offered by anyone: nothing to agree to")
+	_check(tr.put(a, stone, 999) and tr.view(a.id, s.players)[1][2] == [[stone, 10]], "an offer counts at most the stack")
+	_check(not tr.put(a, 15, 1), "an empty slot is not offered")
+	_check(tr.put(a, stone, 6) and tr.put(b, axe, 1), "each offers from their own bag")
+	_check(tr.view(a.id, s.players)[1][3][0][0] == "tools:stone_axe", "each sees what the other offers")
+	_check(tr.ready(a, true, s.players) and tr.view(b.id, s.players)[1][5], "one agrees, the other sees it")
+	tr.put(b, axe, 0)
+	_check(not tr.view(b.id, s.players)[1][5], "a change of an offer takes the agreement back")
+	tr.put(b, axe, 1)
+	# A stack offered that leaves its slot leaves the offer.
+	var stones = a.inventory.take_slot(stone, 10)
+	tr.step(s.players, now + 30.0)
+	_check(tr.view(a.id, s.players)[1][2].is_empty(), "the stack gone from its slot is gone from the offer")
+	a.inventory.slots[stone] = stones
+	tr.put(a, stone, 6)
+	# Боря's bag full, his axe kept: nothing moves.
+	tr.put(b, axe, 0)
+	var room: Array = []
+	for i in b.inventory.slots.size():
+		if b.inventory.slots[i] == null:
+			b.inventory.slots[i] = ["resources:log", 1]
+			room.append(i)
+	a.said.clear()
+	tr.ready(a, true, s.players)
+	tr.ready(b, true, s.players)
+	_check(tr.trading(a.id) and a.inventory.count("resources:stone") == 10 and b.inventory.count("tools:stone_axe") == 1
+		and a.said.size() == 1 and not tr.view(a.id, s.players)[1][4], "no room in a bag: nothing moves, both are told and asked again")
+	for i: int in room:
+		b.inventory.slots[i] = null
+	tr.put(b, axe, 1)
+	tr.ready(b, true, s.players)
+	_check(tr.ready(a, true, s.players) and not tr.trading(a.id) and not tr.trading(b.id), "both agreeing end the trade")
+	_check(a.inventory.count("resources:stone") == 4 and a.inventory.count("tools:stone_axe") == 1
+		and b.inventory.count("resources:stone") == 6 and b.inventory.count("tools:stone_axe") == 0, "and swap the things whole")
+	# Parted too far, the trade breaks off; leaving the world ends the next one.
+	tr.ask(a, b, now + 200.0)
+	tr.answer(b, a, a.id, true, now + 200.0)
+	b.at = Vector3(4.0 + Trades.SLACK + 6.0, 1.0, 4.0)
+	tr.step(s.players, now + 201.0)
+	_check(not tr.trading(a.id) and b.said.has("[too_far_apart_to_trade]"), "parted too far, the trade breaks off")
+	b.at = Vector3(6.0, 1.0, 4.0)
+	tr.ask(a, b, now + 300.0)
+	tr.answer(b, a, a.id, true, now + 300.0)
+	s.remove_player(a)
+	_check(not tr.trading(b.id) and not tr.trading(a.id), "one leaving the world ends their trade")
+	_check(not told.is_empty(), "the changes are told")

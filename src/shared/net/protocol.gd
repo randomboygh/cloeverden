@@ -25,7 +25,8 @@ extends RefCounted
 ## 9: a call «Сюда» to the team (CALL_HERE, CALLED) and the markers shown to it (MARKS_SHARE,
 ## TEAM_MARKS).
 ## 10: the explored map passed to a teammate near (MAP_PIECE both ways).
-const VERSION := 10
+## 11: trading between two players (TRADE_ASK, TRADE_ANSWER, TRADE_PUT, TRADE_READY, TRADE_CANCEL, TRADE).
+const VERSION := 11
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -323,6 +324,15 @@ const CHAT := "chat"
 ## [name]; says a line to the team wherever its members are [text]; takes invitations only
 ## from one near (within Requests.TEAM_REACH) [on] or from anyone in the world (on false;
 ## Teams.near_only, told back in INVITES). Each true when done.
+## Trading (Trades, queue 2ж item 7): asks the player numbered [id] standing within
+## Trades.REACH to trade; answers the asking of [id] [id, yes]; offers [slot, count] of the bag
+## (0 takes the slot back); agrees to the trade as it stands [on] (both agreeing swap the things);
+## breaks the trade or the player's asking off []. Each true when done.
+const TRADE_ASK := "trade_ask"
+const TRADE_ANSWER := "trade_answer"
+const TRADE_PUT := "trade_put"
+const TRADE_READY := "trade_ready"
+const TRADE_CANCEL := "trade_cancel"
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
@@ -563,6 +573,10 @@ const TEAM_MARKS := "team_marks"
 ## for an answer, and whether the player takes them only from one near (TEAM_NEAR_ONLY):
 ## [[[id, name]…], [[id, seconds left]…], near only]; when they change.
 const INVITES := "invites"
+## The player's trade (Trades.view): [askings waiting for them [[id, name]…], the trade ([] none:
+## [other's id, other's name, own offer [[slot, count]…], the other's offer as stacks, own
+## agreement, the other's]), whom they asked and wait for (0 none)]; when it changes.
+const TRADE := "trade"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and
 ## when one is made or gone, a team changes or an owner sets their rights or colour.

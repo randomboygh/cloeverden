@@ -2739,6 +2739,9 @@ const SHOTS := {
 	"team-chat": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat"},
 	"chat-phrases": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "chat_phrases": true},
 	"chat-lines": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true},
+	"trade-window": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade"},
+	"trade-agree": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade_agree"},
+	"trade-ask": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "trade_ask"},
 	"team-invite": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "invite"},
 	"team-panel": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "panel", "team_panel": true},
 	# Teammates on the map: Боря near, Гена far to the north-east beyond the minimap's edge.
