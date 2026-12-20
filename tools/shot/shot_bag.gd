@@ -422,6 +422,14 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		await _search(main.hud.bag._search, shot.bag_search)
 	if shot.get("craft", false):
 		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false))
+		if shot.has("queue_more"):
+			# More queued after the axe: [[item given, how many], ...] then [[recipe, times], ...];
+			# past the cells the queue shows its rows «×N» (CraftQueue.groups).
+			var qinv = main.host.player.inventory
+			for st: Array in shot.queue_more[0]:
+				qinv.add(st[0], st[1])
+			for q: Array in shot.queue_more[1]:
+				main.host.workshop.start(Crafting.get_recipe(q[0]), q[1])
 		if shot.has("recipe"):
 			main.host.player.inventory.add("materials:cord", 2)
 			# Dyes in the bag, one picked in the «Краситель» row (a thing that can be dyed);

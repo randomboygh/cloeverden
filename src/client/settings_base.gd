@@ -252,6 +252,9 @@ const DEFAULTS := {
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
 	"build_room_door": false,
+	# Whether the build mode shows «Сделать недостающее» (BuildMode.make_lacking): the craft
+	# queue gets what the blueprint near lacks (backlog 2з item 5, off by default).
+	"build_make_lacking": false,
 	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
 	# (wind, rain, water, birds) and the interface among them.
 	"music_volume": 3,

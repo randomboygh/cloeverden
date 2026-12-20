@@ -58,7 +58,7 @@ const DYE_SIDE := 20
 const QUEUE_INFO := 56
 const QUEUE_BUTTONS := 94
 ## What «MAX» asks for: the whole queue, as far as the materials go.
-const MOST := CraftQueue.MAX_JOBS
+const MOST := CraftQueue.MAX_RUNS
 
 var game
 ## The side of a cell (set by the window, see InventoryWindow.fit).
@@ -173,6 +173,9 @@ var _cells := {}
 var _chosen := ""
 ## The job of the queue chosen, and the seconds left last shown.
 var _job := 0
+## The queue's cells as rows of jobs, [index of the first job, how many] each (_show_queue):
+## a job each when they fit, else the queue's rows «×N».
+var _rows: Array = []
 var _left_shown := -1
 var _dirty := true
 ## The frame of the last refresh: a refresh asked for again in that frame (the window's
@@ -431,7 +434,7 @@ func _ready() -> void:
 		game.net.request(Protocol.CRAFT_PAUSE, [not game.workshop.paused]).then(func(_v: Variant) -> void: refresh_now()))
 	_controls.add_child(_pause)
 	_controls.add_child(TabRow.split([
-		[UiStyle.icon("close"), "[cancel_the_selected_one]", func() -> void: game.net.request(Protocol.CRAFT_CANCEL, [_job])],
+		[UiStyle.icon("close"), "[cancel_the_selected_one]", func() -> void: _cancel_chosen()],
 		[UiStyle.icon("cancel_all"), "[cancel_all]", func() -> void: game.net.request(Protocol.CRAFT_CANCEL_ALL, [])],
 	]))
 	game.workshop.changed.connect(refresh)
@@ -1128,7 +1131,8 @@ func _show_details(near: Dictionary) -> void:
 		for id: String in once:
 			parts.append([ItemIcons.of_item(id), "×%d" % once[id], false, Lang.t(Items.title(id))])
 		if with_parts:
-			times = CraftPlan.times_in(r, game.workshop.parts_plan(r, MOST, inv))
+			# Planned up to a row's worth only: the panel plans it again at each change.
+			times = CraftPlan.times_in(r, game.workshop.parts_plan(r, CraftQueue.MAX_JOBS, inv))
 			can = times > 0
 		else:
 			parts_only = true
@@ -1169,7 +1173,8 @@ func _show_queue() -> void:
 	var jobs: Array = shop.queue.jobs
 	# An empty queue is not shown.
 	_queue_panel.visible = not jobs.is_empty()
-	_queue_count.text = "%d/%d" % [jobs.size(), CraftQueue.MAX_JOBS]
+	var groups: Array = shop.queue.groups()
+	_queue_count.text = "%d/%d" % [groups.size(), CraftQueue.MAX_JOBS]
 	for c in [_controls, _job_row, _job_info]:
 		c.visible = not jobs.is_empty()
 	_pause.icon = UiStyle.icon("play" if shop.paused else "pause")
@@ -1179,7 +1184,19 @@ func _show_queue() -> void:
 		_job = 0
 		return
 	_job = clampi(_job, 0, jobs.size() - 1)
-	var n := mini(jobs.size(), _job_fit)
+	# A cell for each job when they all fit, else one for each row «×N» (the jobs of one
+	# recipe side by side: CraftQueue.groups; the user's pick, 2026-12-20).
+	_rows = groups
+	if jobs.size() <= _job_fit:
+		_rows = []
+		for i in jobs.size():
+			_rows.append([i, 1])
+	var n := mini(_rows.size(), _job_fit)
+	var at := 0
+	for k in _rows.size():
+		if _job >= _rows[k][0] and _job < _rows[k][0] + _rows[k][1]:
+			at = k
+			_job = _rows[k][0]
 	while _job_slots.size() < n:
 		var cell = HotbarSlot.new(JOB_SLOT)
 		cell.pressed.connect(_choose_job.bind(_job_slots.size()))
@@ -1190,18 +1207,20 @@ func _show_queue() -> void:
 		var cell = _job_slots[i]
 		cell.visible = i < n
 		if cell.visible:
-			var r := Crafting.get_recipe(jobs[i].recipe)
+			var row: Array = _rows[i]
+			var r := Crafting.get_recipe(jobs[row[0]].recipe)
 			cell.texture = ItemIcons.of_item(r.get("makes", ""))
-			cell.number = "×%d" % r.count if r.get("count", 1) > 1 else ""
-			cell.selected = i == _job
-	_job_more.visible = jobs.size() > n
-	_job_more.text = "+%d" % (jobs.size() - n)
+			var made := int(r.get("count", 1)) * int(row[1])
+			cell.number = "×%d" % made if made > 1 else ""
+			cell.selected = i == at
+	_job_more.visible = _rows.size() > n
+	_job_more.text = "+%d" % (_rows.size() - n)
 	# The job chosen by its time left (its name is on its cell's tooltip).
 	var r := Crafting.get_recipe(jobs[_job].recipe)
 	var name := r.get("title", jobs[_job].recipe) as String
 	var text := ""
 	if _job > 0:
-		text = Lang.f("[phrase_n4]", [(_job + 1)])
+		text = Lang.f("[phrase_n4]", [(at + 1)])
 	elif shop.paused:
 		text = "[paused]"
 	elif shop.waiting():
@@ -1212,13 +1231,23 @@ func _show_queue() -> void:
 	_job_label.text = text
 	_job_label.tooltip_text = name
 	for i in n:
-		_job_slots[i].tooltip_text = Crafting.get_recipe(jobs[i].recipe).get("title", "")
+		_job_slots[i].tooltip_text = Crafting.get_recipe(jobs[_rows[i][0]].recipe).get("title", "")
 	_progress.value = shop.queue.progress()
 
 
+## Cell `i` of the queue tapped: its job (the first of its row) chosen.
 func _choose_job(i: int) -> void:
-	_job = i
+	_job = _rows[i][0] if i < _rows.size() else i
 	_show_queue()
+
+
+## The chosen cell of the queue cancelled: its job, or its whole row when it shows one «×N».
+func _cancel_chosen() -> void:
+	for row: Array in _rows:
+		if row[0] == _job and row[1] > 1:
+			game.net.request(Protocol.CRAFT_CANCEL, [_job, true])
+			return
+	game.net.request(Protocol.CRAFT_CANCEL, [_job])
 
 
 ## What the first job waits for: its station, a tool or a thing it keeps.

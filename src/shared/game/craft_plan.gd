@@ -42,7 +42,48 @@ static func plan(r: Dictionary, times: int, from, known: Array, ok: Callable, ro
 		have = next
 		out.append_array(chain)
 	# No parts in it: its own materials are there, the plain queue makes it.
-	return out if out.any(func(k: Dictionary) -> bool: return k.id != r.id) else []
+	return grouped(out) if out.any(func(k: Dictionary) -> bool: return k.id != r.id) else []
+
+
+## Chain `chain` (plan's) with the jobs of one recipe side by side, so that the queue shows
+## them as one row «×N» (CraftQueue.groups): ordered by how deep in parts a recipe is (a
+## recipe after those making what it needs), keeping the order within a depth. Every part
+## stays before what uses it.
+static func grouped(chain: Array) -> Array:
+	var by_makes := {}
+	for k: Dictionary in chain:
+		by_makes[k.makes] = true
+	var rank := {}
+	for k: Dictionary in chain:
+		_rank(k, chain, by_makes, rank, 0)
+	var first := {}
+	for i in chain.size():
+		if not first.has(chain[i].id):
+			first[chain[i].id] = i
+	var out := chain.duplicate()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if rank[a.id] != rank[b.id]:
+			return rank[a.id] < rank[b.id]
+		return first[a.id] < first[b.id])
+	return out
+
+
+## How deep recipe `k` is among chain `chain`'s recipes: 0 when none of them makes what it
+## needs, else one more than the deepest that does; into `rank` (recipe id -> depth).
+static func _rank(k: Dictionary, chain: Array, by_makes: Dictionary, rank: Dictionary, depth: int) -> int:
+	if rank.has(k.id):
+		return rank[k.id]
+	var most := 0
+	if depth <= MAX_DEPTH + 1:
+		for id: String in k.needs:
+			if not by_makes.has(id):
+				continue
+			for m: Dictionary in chain:
+				if m.makes == id and m.id != k.id:
+					most = maxi(most, _rank(m, chain, by_makes, rank, depth + 1) + 1)
+					break
+	rank[k.id] = most
+	return most
 
 
 ## How many times recipe `r` is among chain `chain` (plan's).

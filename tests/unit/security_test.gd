@@ -1713,8 +1713,17 @@ func _test_dye() -> void:
 	# With its parts made first (the player's switch): a dye "" for none, the switch a bool.
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 207, [r, 1, "", true]))[1] == null and req.handle(Protocol.request(Protocol.CRAFT, 208, [r, 1, "", 3]))[1] == null, "the parts' mode is a number of the three")
 	_check(req.handle(Protocol.request(Protocol.CRAFT, 211, [r, 1, "nothing:at_all", 1]))[1] == null, "with the parts a dye there is not is refused too")
-	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_JOBS,
-		"with the parts no more is queued than the queue holds")
+	_check(req.handle(Protocol.request(Protocol.CRAFT, 212, [r, 1000000, "", 1]))[1] is int and shop.queue.jobs.size() <= CraftQueue.MAX_RUNS
+		and shop.queue.groups().size() <= CraftQueue.MAX_JOBS, "with the parts no more is queued than the queue holds")
+	# A row of the queue cancelled («×N»): an index and a bool, any index safe.
+	var rows: int = shop.queue.groups().size()
+	_check(req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 213, [99999, true]))[1] == true and shop.queue.groups().size() == rows
+		and req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 214, [-5, true]))[1] == true and shop.queue.groups().size() == rows,
+		"cancelling a row that is not there changes nothing")
+	_check(req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 215, [0, "yes"]))[1] == null, "a row's switch is a bool")
+	if rows > 0:
+		_check(req.handle(Protocol.request(Protocol.CRAFT_CANCEL, 216, [0, true]))[1] == true and shop.queue.groups().size() == rows - 1,
+			"the first row cancelled whole")
 
 
 ## A thing dyed anew or washed at a dye vat over the socket: only near a vat, a thing

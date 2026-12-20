@@ -265,7 +265,8 @@ const CRAFT_FREE := "craft_free"
 ## «Бесплатные предметы» turned on), or the bag back to its own slots: [on]
 ## (Workshop.give_all, take_back_all).
 const GIVE_ALL := "give_all"
-## Cancels a job of the queue: [i] (Workshop.cancel).
+## Cancels a job of the queue: [i] (Workshop.cancel), or with [i, true] the whole row it is in
+## (one cell «×N», Workshop.cancel_row).
 const CRAFT_CANCEL := "craft_cancel"
 ## Cancels every job (Workshop.cancel_all).
 const CRAFT_CANCEL_ALL := "craft_cancel_all"
