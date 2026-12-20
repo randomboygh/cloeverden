@@ -6,7 +6,7 @@
 
 # content/animals/smoking/data/items.yaml
 "[animals.items.smokehouse]": "Коптильня"
-"[animals.items.smokehouse.about]": "Дощатая будка на каменной топке. Разожги и подкладывай топливо: пока она тлеет, сырое мясо и рыба внутри коптятся."
+"[animals.items.smokehouse.about]": "Дощатая будка на каменной топке. Разожги и подкладывай топливо: пока она тлеет, сырое мясо и рыба внутри коптятся сами: стоять рядом не нужно, приходи за ними позже."
 "[animals.items.smoked_meat]": "Копчёное мясо"
 "[animals.items.smoked_meat.about]": "Мясо, прокопчённое в коптильне. Не портится и сытнее вяленого."
 "[animals.items.smoked_fish]": "Копчёная рыба"

@@ -236,7 +236,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:door_2x2` | Door 2×2 | Construction | A double plank door, two cells wide and two high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_2x3` | Door 2×3 | Construction | A tall double door, two cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_3x3` | Gate 3×3 | Construction | Big double plank gates for an opening in a wall, three cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 13 | ok |
+| `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it by itself: no need to stand by, come back for it later. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 13 | ok |
 | `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 11 | ok |
 | `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 5 | ok |
 | `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 9 | ok |
@@ -248,7 +248,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:tooth` | Tooth | Materials | A big beast's tooth. Bored and strung, it makes a necklace. | `animals/game` | 1. Primitive tools | 0 / 2 | ok |
 | `animals:salted_meat` | Salted meat | Food | Raw meat rubbed with salt. It keeps for two months instead of two days: a store for winter and the long road. | `animals/salting` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:salted_fish` | Salted fish | Food | Fish rubbed with salt. It keeps for forty days instead of a day and a half. | `animals/salting` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:smokehouse` | Smokehouse | Stations | A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked. | `animals/smoking` | 1. Primitive tools | 0 / 3 | ok |
+| `animals:smokehouse` | Smokehouse | Stations | A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked by themselves: no need to stand by, come back for them later. | `animals/smoking` | 1. Primitive tools | 0 / 3 | ok |
 | `animals:smoked_meat` | Smoked meat | Food | Meat smoked in a smokehouse. It never spoils and feeds better than jerky. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:smoked_fish` | Smoked fish | Food | Fish smoked in a smokehouse. It never spoils: a store for winter. | `animals/smoking` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:bone_glue` | Bone glue | Materials | Glue boiled out of bones. Holds a composite bow together. | `materials/bone_glue` | 3. Pottery and early metalworking | 0 / 4 | ok |
@@ -268,7 +268,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 3 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food | Crisp dark sheets dried on the rack. They keep long and fill more than fresh. | `resources/flotsam` | 2. Wood, bone and leather | 0 / 1 | ok |
-| `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost. | `plants/compost` | 1. Primitive tools | 0 / 5 | ok |
+| `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost by themselves: come back for it later. | `plants/compost` | 1. Primitive tools | 0 / 5 | ok |
 | `plants:compost` | Compost | Materials | Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped. | `plants/compost` | 1. Primitive tools | 0 / 4 | ok |
 | `plants:weeds` | Weeds | Materials | Weeds pulled from a bed, roots and all. They rot down into compost in the compost bin or can be twisted into fibre. | `plants/weeds` | 0. Survival without tools | 1 / 4 | ok |
 | `tools:grass_mat` | Grass bedding | Furniture | An armful of dry grass tied with cord. Sleeping on it is better than on bare ground. | `tools/bedding` | 1. Primitive tools | 0 / 1 | ok |

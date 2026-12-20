@@ -161,6 +161,9 @@ const DEFAULTS := {
 	# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds._auto);
 	# off by default (the user's pick, 2026-12-19).
 	"auto_eat": false,
+	# The touch controls for the left hand (Hud.set_left_handed): the stick on the right,
+	# the jump and the action buttons on the left.
+	"left_handed": false,
 	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
 	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
 	"minimap_size": 1,
@@ -282,6 +285,9 @@ const DEFAULTS := {
 	# New worlds have pools and mires all over their swamps, not only where a swamp lies at the
 	# sea's level (WorldGen swamps 1); worlds made before keep their swamps (0).
 	"world_swamps": 1,
+	# New worlds have red rocks, salt flats and oases (WorldGen drylands 1); worlds made
+	# before keep their biomes (0).
+	"world_drylands": 1,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
@@ -611,7 +617,7 @@ func world_mods() -> Array:
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
 ## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands, banks,
-## swamps.
+## swamps, drylands.
 func world_options() -> Dictionary:
 	var out := {}
 	for k in LandLayout.SETTING_KEYS:

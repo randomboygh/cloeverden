@@ -291,7 +291,11 @@ func _spoil_since(e: Dictionary, step: float) -> void:
 
 ## What chest `e` holds spoils `days` at the full pace of the season (slower under a roof
 ## and deeper under the ground, keep_rate).
+## The work left in a station that works by itself (Items.alone: a drying rack, a smokehouse,
+## a compost bin) goes on the same days, a fire's only while it burns (Inventory.work).
 func _spoil_chest(e: Dictionary, days: float) -> void:
+	if not e.items.works.is_empty() and (e.lit or not is_fire(e)):
+		e.items.work(days)
 	e.items.spoil(days, keep_rate(e))
 
 

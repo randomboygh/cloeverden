@@ -16,6 +16,9 @@
   zone: steppe
   warmth: [0.54, 0.66]
   moisture: [0.42, 0.52]
+  # New worlds (drylands 1): the wetter edge of the warm land, so the steppe has the drier side.
+  dry_warmth: [0.54, 0.66]
+  dry_moisture: [0.5, 0.55]
   trees: {plants:birch: 0.45, plants:oak: 0.4, plants:pine: 0.1, plants:rowan: 0.05}
   tree_chance: 0.006
   groves: 0.14

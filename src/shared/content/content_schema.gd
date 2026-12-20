@@ -203,6 +203,12 @@ const SCHEMAS := {
 		# of melting (`melts`); it stands on one cell (Props._add_sprite).
 		"picture": {"type": "word", "default": ""},
 		"storage": {"type": "int", "min": 0, "default": 0},
+		# A station that works by itself (a drying rack, a smokehouse, a compost bin): a recipe
+		# started at it leaves its work there and goes on in game time without the one who
+		# started it, `alone` times its `time` (Workshop.leave); what is made waits in the
+		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
+		# works only while it burns.
+		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
@@ -920,6 +926,11 @@ const SCHEMAS := {
 		"zone": {"type": "enum", "values": ["", "polar", "north", "temperate", "steppe", "hot", "tropic", "mountain"], "default": ""},
 		"warmth": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.0, 1.0]},
 		"moisture": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.0, 1.0]},
+		# With the world setting drylands 1 the windows the biome is picked by instead of warmth and
+		# moisture (empty: the same): the zoned climate of new worlds is milder and wetter than the old
+		# one, so the windows of the hottest and driest biomes are moved to where it reaches.
+		"dry_warmth": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": []},
+		"dry_moisture": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": []},
 		"top": {"type": "enum", "values": ["grass", "dirt", "stone", "sand", "clay", "snow", "peat", "salt", "ice", "scree"], "default": "grass"},
 		"stone_below": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
 		"clay_above": {"type": "float", "min": -1.0, "max": 1.0, "default": 1.0},

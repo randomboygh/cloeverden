@@ -15,6 +15,18 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`),
   `time_of(r)` and `blow_of(r)` (a job at a lit station near with bellows beside it, the item's `blows`, goes
   `blow_pace` times faster: `Placed.blow_pace`, `Placed.blower_of` within `BLOW_REACH`); the signals `changed`, `made`.
+- Stations that work by themselves (item field `alone` with `storage`: the drying rack, the smokehouse, the compost
+  bin; decision of 2026-12-19, «пассивные станки», library `plan/design/crafting.md`): `Workshop.start` of a recipe
+  made at one (`works_alone`) calls `leave` instead of queueing. The materials are taken at once, the work is the
+  character's then (skill points, tool wear, the quality at its hand and the station's cap, a by-product by the
+  queue's serial), and what it makes goes into the station's slots as work not yet ready (`Inventory.add_work`,
+  `alone_station`: of the kind, the most free slots): `alone_days` = `time` at the skill's pace × `alone` game
+  seconds. `Inventory.works` (slot → days, saved and sent with the store's `to_dict`) keeps such slots out of
+  taking, moving, joining, sorting, counting and spoiling; their age counts the way (`work`, a strip like
+  fermenting, `brewing`). The stores' walk of spoiling (`PlacedFires._spoil_chest`) works them on in game time
+  with nobody near, a fire only while it burns. `why_not` says «Нет места» when the station has no slots for what it
+  makes; the craft tab shows the game hours. A tap on such a station opens its slots while anything is in them,
+  else its recipes (`HudMenus.open_prop`). Jobs of these recipes queued in an older save still finish in the queue.
 - `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`) and builds the blueprint's blocks
   from (`Plans.stock_of`): the bag and the chests near it
   may open (`Placed.chests_near`: within `Stock.REACH` = `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
