@@ -2,7 +2,7 @@
 # python3 tools/promo/weekly/2026-12-19-world.score.py tools/promo/weekly/2026-12-19-world.score.yaml
 import sys
 S = 12
-SCENES = ["tundra", "taiga", "swamp", "birch", "glacier", "alpine", "lake", "crystal", "cliffs", "maple", "rapids", "canyon", "beach", "desert", "savanna", "volcano", "jungle", "reef"]
+SCENES = ["tundra", "taiga", "swamp", "birch", "glacier", "alpine", "lake", "crystal", "cliffs", "maple", "rapids", "canyon", "beach", "desert", "oasis", "salt", "redrocks", "savanna", "volcano", "jungle", "reef"]
 LAST = 40
 CH = {"I": [0, 2, 4], "IV": [3, 5, 7], "V": [4, 6, 8], "vi": [5, 7, 9], "ii": [1, 3, 5], "iii": [2, 4, 6]}
 A = "2:2 4:2 7:2 6:3 5:1 4:2"
@@ -48,15 +48,17 @@ def drum(pattern):
 prog = {"birch": ["I", "V"], "maple": ["IV", "I"], "swamp": ["vi", "IV"], "lake": ["I", "V"], "rapids": ["IV", "V"], "cliffs": ["ii", "V"],
         "volcano": ["vi", "V"], "crystal": ["IV", "I"], "alpine": ["I", "IV"], "glacier": ["vi", "IV"], "taiga": ["I", "V"],
         "tundra": ["IV", "I"], "canyon": ["vi", "V"], "desert": ["vi", "V"], "savanna": ["I", "IV"],
-        "jungle": ["vi", "IV"], "beach": ["IV", "V"], "reef": ["I", "I"]}
+        "jungle": ["vi", "IV"], "beach": ["IV", "V"], "reef": ["I", "I"],
+        "waterfall": ["IV", "I"], "oasis": ["I", "IV"], "salt": ["ii", "V"], "redrocks": ["vi", "V"]}
 for i, n in enumerate(SCENES):
     p = prog[n]
-    put("pluck", i, waltz(p) if n not in ("crystal", "glacier", "reef", "swamp") else bass(p))
+    put("pluck", i, waltz(p) if n not in ("crystal", "glacier", "reef", "swamp", "salt") else bass(p))
 lead = {"birch": ("flute", A), "maple": ("flute", B), "swamp": ("flute_low", A_low), "lake": ("flute", C),
         "rapids": ("flute", A), "cliffs": ("pipe", B), "volcano": ("choir", "5:6 4:6"), "crystal": ("bell", A_hi), "alpine": ("pipe", A),
         "glacier": ("bell", "14:6 13:3 11:3"), "taiga": ("pipe", B), "tundra": ("flute", C), "canyon": ("gusli", A_min),
         "desert": ("flute", A_min), "savanna": ("pipe", C), "jungle": ("kalimba", A_hi),
-        "beach": ("flute", C), "reef": ("bell", A_hi)}
+        "beach": ("flute", C), "reef": ("bell", A_hi),
+        "waterfall": ("flute", C), "oasis": ("kalimba", A), "salt": ("bell", "14:6 13:3 11:3"), "redrocks": ("pipe", D)}
 for i, n in enumerate(SCENES):
     t, text = lead[n]
     put(t, i, text)
@@ -68,9 +70,9 @@ for i, n in enumerate(SCENES):
     put("pad", i, hold(p))
     if n in ("volcano",):
         put("boom", i, "-7:6 -7:6")
-    if n in ("canyon", "desert", "savanna", "jungle"):
+    if n in ("canyon", "desert", "oasis", "redrocks", "savanna", "jungle"):
         put("tap", i, "0:2 0?:1 0?:1 0:2 0:2 0?:1 0?:1 0:2")
-    if n == "rapids":
+    if n in ("rapids", "waterfall"):
         put("gusli", i, arp(p, 0))
 # The map: the theme whole, with all the voices, a chord to close.
 m = len(SCENES)

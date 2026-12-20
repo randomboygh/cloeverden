@@ -40,6 +40,10 @@ static var SHOTS := {
 	"world-jungle": CLIP.merged(WALK).merged({"time": 0.4, "season": 1, "weather": "clear", "search_from": [-5008, -1552], "place": "jungle", "edge": true, "clear_trees": [-8, 2, 30, 28], "looks": LOOKS, "wear": LIGHT}),
 	"world-swamp": CLIP.merged(WALK).merged({"time": 0.3, "season": 1, "weather": "clear", "search_from": [1200, -144], "place": "swamp", "looks": LOOKS, "wear": MILD}),
 	"world-beach": CLIP.merged(WALK).merged({"time": 0.7, "season": 1, "weather": "clear", "search_from": [112, -2992], "place": "sea_palms", "clear_trees": [-40, -3, 56, 18], "gust": 0.6, "wind": PI / 4, "no_leaves": true, "looks": LOOKS, "wear": LIGHT}),
+	# The drylands: an oasis in the desert, the white salt flat, the red rock mesas.
+	"world-oasis": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "at": [-3778, -1541], "looks": LOOKS, "wear": LIGHT}),
+	"world-salt": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "weather": "clear", "search_from": [-3952, -2736], "place": "salt_flat", "looks": LOOKS, "wear": LIGHT}),
+	"world-redrocks": CLIP.merged(WALK).merged({"time": 0.62, "season": 1, "weather": "clear", "search_from": [-4240, -2384], "place": "red_rocks", "looks": LOOKS, "wear": LIGHT}),
 	# The far islands' coral reef, rowed over at noon (the corals seen through the shallows).
 	"world-reef": CLIP.merged(ROW).merged({"time": 0.5, "season": 1, "weather": "clear", "at": [-5304, -804], "water": 3, "looks": LOOKS, "wear": LIGHT}),
 }
