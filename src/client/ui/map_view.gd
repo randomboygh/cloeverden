@@ -79,6 +79,7 @@ var _where: Label
 var _clock: Label
 var _hint: Label
 var _ground: Minimap.Layer
+var _trail: Minimap.Layer
 var _top: Minimap.Layer
 var _popup: PanelContainer
 var _popup_info: Label
@@ -93,6 +94,10 @@ func _ready() -> void:
 	_ground = Minimap.ground_layer(func(l: Control) -> void:
 		minimap.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER)
 	add_child(_ground)
+	# The trail (Trail) between the ground and the marks, clipped to the map's rounded rectangle as the ground is.
+	_trail = Minimap.ground_layer(func(l: Control) -> void:
+		minimap.draw_trail(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER, true)
+	add_child(_trail)
 	_top = Minimap.Layer.new(_draw_top)
 	add_child(_top)
 	_buttons = VBoxContainer.new()
@@ -220,6 +225,7 @@ func fit(screen: Vector2, touch: bool) -> void:
 	well = Rect2(inner.position.x + 1, top, right - inner.position.x - 2, bottom - top)
 	_scale_at = Vector2(well.position.x, well.end.y + GAP + 1)
 	Minimap.place_ground(_ground, well)
+	Minimap.place_ground(_trail, well)
 	_top.position = well.position
 	_top.size = well.size
 	_hide_popup()
@@ -230,7 +236,14 @@ func fit(screen: Vector2, touch: bool) -> void:
 func redraw() -> void:
 	queue_redraw()
 	_ground.queue_redraw()
+	_trail.queue_redraw()
 	_top.queue_redraw()
+
+
+## The trail changed (Trail.changed): only its layer is drawn again, and only while the map is open.
+func redraw_trail() -> void:
+	if visible:
+		_trail.queue_redraw()
 
 
 func open() -> void:

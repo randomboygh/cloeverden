@@ -7,3 +7,18 @@
   needs: {iron_needle: 1, materials:copper_bar: 1, materials:glass: 1}
   at: anvil
   time: 8
+# The water compass carved by hand: a bowl of a "Resources" log with a knife (class knife) in the bag, as the
+# wooden gold pan is, and a sliver of lodestone laid on the water in it.
+- id: water_compass
+  title: "[tools.recipes.water_compass]"
+  makes: water_compass
+  needs: {materials:lodestone: 1, resources:log: 1}
+  tools: [knife]
+  time: 6
+# Or with a bone needle ("Needle" bundle) floating on the water in place of the lodestone (the user's pick 2026-12-20).
+- id: water_compass_from_bone_needle
+  title: "[tools.recipes.water_compass_from_bone_needle]"
+  makes: water_compass
+  needs: {bone_needle: 1, resources:log: 1}
+  tools: [knife]
+  time: 6

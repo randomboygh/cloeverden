@@ -856,6 +856,22 @@ const ART := {
 		".....cnb....",
 		"........n...",
 	]],
+	# A water compass (tools/compass): a wooden bowl of water, a sliver of lodestone floating in it, its red end to
+	# the north.
+	"water_compass": [["wood", "water", "iron", "red"], [
+		"............",
+		"............",
+		"...cddddc...",
+		".ccgghhggfb.",
+		"cbgggggnoeba",
+		"cbggjknngfba",
+		"cbgkjgggffba",
+		".abfeffeeaa.",
+		"..abbbbbba..",
+		"...aaaaaa...",
+		"............",
+		"............",
+	]],
 	# A compass: a copper case round a bone dial under glass, its needle red to the north
 	# and iron to the south.
 	"compass": [["copper", "bone", "red", "iron"], [

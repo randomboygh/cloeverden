@@ -87,6 +87,7 @@ const Away := preload("res://src/client/away.gd")
 const PresenceWatch := preload("res://src/client/presence_watch.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const Trail := preload("res://src/client/game/trail.gd")
 const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Land := preload("res://src/client/game/land.gd")
@@ -168,6 +169,8 @@ var moving: Moving
 var gathering: Gathering
 ## The markers the player set on the map.
 var markers: Markers
+## The way the player walked lately, drawn on the maps.
+var trail: Trail
 ## The player's team and the invitations to one, as the server tells them.
 var team: Team
 ## Work in a group: what the player may join and whom they help, as the server tells it.
@@ -254,7 +257,7 @@ enum Phase {NONE, MODULES, UI, WORLD, PLAY}
 const BUILT_BY := {
 	Phase.MODULES: ["perf", "team", "crew", "land", "controls", "build", "farm", "settings", "auto_quality",
 		"mod_reload", "sound", "save", "rules", "view", "chunks", "sky", "clock", "props", "placed",
-		"wildlife", "character", "trip", "gathering", "hands", "workshop", "mirror", "markers",
+		"wildlife", "character", "trip", "gathering", "hands", "workshop", "mirror", "markers", "trail",
 		"world_root", "death_fx"],
 	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
 	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
