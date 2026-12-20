@@ -519,6 +519,9 @@ const KITE_UP := 8
 const HELPING := 16
 ## Another player went out of the zone or the world: [id].
 const PERSON_GONE := "person_gone"
+## Who sleeps, told to a player while they sleep and once when they wake ([] then):
+## [[asleep, all living players, [names of those awake]]] (Session.sleepers).
+const SLEEPERS := "sleepers"
 ## A line of chat heard: [id of who said it (0 the server), their name, the text, said
 ## to the team].
 const HEARD := "heard"

@@ -964,6 +964,9 @@ func _test_sleep() -> void:
 	_check(s.sleep_speed() == 1.0, "awake players keep time")
 	ch.vitals.asleep = true
 	_check(s.sleep_speed() == Session.SLEEP_SPEED, "with everyone asleep the night goes by fast")
+	_check(s.sleepers() == [1, 1, []], "one player asleep of one")
+	ch.vitals.asleep = false
+	_check(s.sleepers()[0] == 0 and s.sleepers()[1] == 1 and s.sleepers()[2].size() == 1, "an awake player is counted and named")
 
 
 func _test_vitals() -> void:

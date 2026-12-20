@@ -4563,3 +4563,6 @@
 "[map_shows_mates]": "Соратники"
 "[map_shows_bells]": "Колокола"
 "[map_shows_land]": "Земля"
+"[sleepers_count]": "Спят %d из %d"
+"[sleepers_awake]": "Не спят: %s"
+"[sleepers_awake_more]": "Не спят: %s и другие"

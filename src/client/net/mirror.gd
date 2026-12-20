@@ -404,6 +404,9 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.MATES:
 			if args is Array and args.size() in [1, 2] and args[0] is Array:
 				game.team.take_mates(args[0], args[1] if args.size() == 2 and args[1] is Array else [])
+		Protocol.SLEEPERS:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				game.hud.take_sleepers(args[0])
 		Protocol.ROSTER:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.team.take_roster(args[0])
