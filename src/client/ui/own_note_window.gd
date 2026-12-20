@@ -193,7 +193,15 @@ func _changed() -> void:
 	var most := Notes.letters(_note_item())
 	_count.text = Lang.f("[book_letters]", [n, most])
 	_count.add_theme_color_override("font_color", UiStyle.MUTED if n <= most else UiStyle.DANGER)
-	UiStyle.succeed(_save, not changed())
+	_paint_save()
+
+
+## «Сохранить» amber while there is something to save, green once the note says it.
+func _paint_save() -> void:
+	if changed():
+		UiStyle.accent(_save)
+	else:
+		UiStyle.succeed(_save, true)
 
 
 ## Whether the words differ from the note's (a blank one is never saved).
@@ -204,7 +212,7 @@ func changed() -> bool:
 ## «Сохранить»: the words written through the server; green once the bag holds them (`_bag_changed`).
 func save() -> void:
 	if not changed() or Notes.clean(_note_item(), _body.text) == "":
-		UiStyle.succeed(_save, not changed())
+		_paint_save()
 		return
 	_sent = Notes.clean(_note_item(), _body.text)
 	game.net.request(Protocol.NOTE_WRITE, [slot, _body.text.left(Notes.letters(_note_item()) * 2)])
@@ -218,7 +226,7 @@ func _bag_changed() -> void:
 	_sent = ""
 	item = s[0]
 	text = Inventory.text_of(s)
-	UiStyle.succeed(_save, not changed())
+	_paint_save()
 
 
 ## «Взять»: the note on the ground into the bag; the window closes.
