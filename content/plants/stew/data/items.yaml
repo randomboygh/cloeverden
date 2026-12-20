@@ -8,6 +8,7 @@
   weight: 0.4
   stack: 5
   food: 16
+  dish: true
   heal: 2
   drink: 8
   warms: 6
@@ -23,6 +24,7 @@
   weight: 0.4
   stack: 5
   food: 18
+  dish: true
   heal: 2
   drink: 8
   warms: 6

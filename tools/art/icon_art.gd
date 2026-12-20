@@ -308,6 +308,18 @@ const PICTURES := {
 		".........",
 		".........",
 	],
+	## A hearty table (Vitals.table): a steaming bowl of soup.
+	"hearty": [
+		"...Z..Z..",
+		"..Z..Z...",
+		"..Z..Z...",
+		"...Z..Z..",
+		"BaayaayaB",
+		"BtttttttB",
+		".BtttttB.",
+		"..BBBBB..",
+		".........",
+	],
 	"weight": [
 		"...mmm...",
 		"..m...m..",

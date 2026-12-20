@@ -265,6 +265,11 @@ func eat(i: int) -> bool:
 	if fed_warm:
 		say("[warmth_spreads_through_the_body]")
 	_gave(s[0], fed_gold, fed_warm, false, false, visions > 0.0)
+	# Different dishes within a game day make a hearty table (Vitals.eat_dish).
+	if Items.dish(s[0]) and clock != null and clock.days(1.0) > 0.0:
+		if vitals.eat_dish(s[0], Vitals.TABLE_DAYS / clock.days(1.0)):
+			sources.gold = ""
+			say("[hearty_table]")
 	_catch_from_food(i)
 	var eaten: String = s[0]
 	inventory.take_slot(i, 1)

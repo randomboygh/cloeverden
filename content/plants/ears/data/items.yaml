@@ -21,6 +21,7 @@
   weight: 0.2
   stack: 10
   food: 25
+  dish: true
   heal: 3
   drink: 2
   model: flatbread

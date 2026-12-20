@@ -34,6 +34,7 @@
   weight: 0.25
   stack: 20
   food: 30
+  dish: true
   heal: 5
   drink: 5
   fortify: 20
@@ -72,6 +73,7 @@
   weight: 0.12
   stack: 20
   food: 18
+  dish: true
   heal: 3
   model: jerky
   icon: jerky

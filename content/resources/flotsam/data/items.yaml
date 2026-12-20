@@ -33,5 +33,6 @@
   weight: 0.05
   stack: 30
   food: 7
+  dish: true
   icon: dried_seaweed
   anim: eat

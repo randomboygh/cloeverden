@@ -32,6 +32,7 @@ func run() -> void:
 	_test_good_food()
 	_test_sleep()
 	_test_rested()
+	_test_table()
 	_test_changes()
 	_test_death()
 	_test_fall()
@@ -719,6 +720,48 @@ func _test_thirst() -> void:
 		"a full waterskin is drunk and becomes empty")
 	_check(Tools.use_of("tools:waterskin_full") == "eat" and Items.get_item("tools:waterskin").fills_to == "tools:waterskin_full",
 		"a full waterskin is drunk from the hand, an empty one is filled")
+
+
+## A varied table (backlog 2н item 5): TABLE_DISHES different dishes (an item's `dish`)
+## within TABLE_DAYS of game time give a hearty table: stamina back TABLE_REST times as
+## fast, TABLE_GOLD golden health as it begins; it ends as the first of them drops out.
+func _test_table() -> void:
+	_check(Items.dish("animals:roasted_meat") and not Items.dish("animals:raw_meat") and not Items.dish("plants:raspberry"),
+		"roasted meat is a dish, raw meat and berries are not")
+	var v := Vitals.new()
+	_check(not v.eat_dish("a", 100.0) and not v.eat_dish("b", 200.0) and v.table == 0.0 and v.table_dishes == 2,
+		"two dishes are no table yet")
+	_check(not v.eat_dish("a", 300.0) and v.table == 0.0 and v.table_dishes == 2, "the same dish again counts once")
+	_check(v.eat_dish("c", 400.0) and is_equal_approx(v.table, 200.0), "a third different one makes it, until the first of them drops out")
+	_check(is_equal_approx(v.extra, Vitals.TABLE_GOLD) and v.extra_time >= 200.0, "with a cell of golden health")
+	_check(not v.eat_dish("d", 400.0) and is_equal_approx(v.extra, Vitals.TABLE_GOLD) and is_equal_approx(v.table, 300.0),
+		"another dish makes it last, gives no more gold")
+	var plain := Vitals.new()
+	plain.stamina = 10.0
+	v.stamina = 10.0
+	plain.step(1.0, 0.0, false)
+	v.step(1.0, 0.0, false)
+	_check(is_equal_approx(v.stamina - 10.0, (plain.stamina - 10.0) * Vitals.TABLE_REST), "stamina comes back faster")
+	var copy := Vitals.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(v.to_dict())))
+	_check(copy.table_dishes == 4 and is_equal_approx(copy.table, v.table), "the dishes survive a save")
+	v.step(300.0, 0.0, false)
+	_check(v.table == 0.0 and v.table_dishes == 2, "it ends when fewer than three are remembered")
+	var ch := Survivor.new()
+	ch.clock = Clock.new()
+	for id: String in ["animals:roasted_meat", "plants:raspberry", "animals:smoked_meat", "animals:roasted_meat"]:
+		ch.vitals.satiety = 10.0
+		ch.inventory.add(id, 1)
+		ch.eat(0)
+	_check(ch.vitals.table_dishes == 2 and ch.vitals.table == 0.0, "eaten dishes are counted, berries are not")
+	ch.vitals.satiety = 10.0
+	ch.inventory.add("animals:jerky", 1)
+	ch.eat(0)
+	var per_second: float = ch.clock.days(1.0)
+	_check(ch.vitals.table > 0.0 and ch.vitals.table <= Vitals.TABLE_DAYS / per_second + 0.01, "a third makes a hearty table for a game day")
+	var effects := Survivor.new()
+	effects.take_effects(ch.effects_now())
+	_check(effects.vitals.table > 0.0 and effects.vitals.table_dishes == 3, "the client's copy learns of it")
 
 
 ## A good night (backlog 2н item 4): asleep in a bed under a roof RESTED_SLEEP game days and

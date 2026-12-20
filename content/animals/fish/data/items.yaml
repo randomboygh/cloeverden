@@ -135,6 +135,7 @@
   weight: 0.3
   stack: 20
   food: 18
+  dish: true
   heal: 4
   drink: 5
   fortify: 10

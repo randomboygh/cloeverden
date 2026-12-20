@@ -7,6 +7,7 @@
   weight: 0.03
   stack: 50
   food: 6
+  dish: true
   model: dried_berries
   icon: dried_berries
   anim: eat
@@ -16,6 +17,7 @@
   weight: 0.03
   stack: 30
   food: 12
+  dish: true
   model: dried_mushrooms
   icon: dried_mushrooms
   anim: eat
@@ -25,6 +27,7 @@
   weight: 0.05
   stack: 20
   food: 9
+  dish: true
   heal: 1
   model: pastila
   icon: pastila

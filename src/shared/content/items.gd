@@ -370,6 +370,11 @@ static func food(id: String) -> float:
 	return get_item(id).get("food", 0.0)
 
 
+## Whether food `id` is a dish that counts for a varied table (its `dish`, Vitals.eat_dish).
+static func dish(id: String) -> bool:
+	return get_item(id).get("dish", false)
+
+
 ## The water vessel `id` holds full (its `holds`; 0 for no vessel of water): its slot
 ## keeps how much of it is missing (Inventory.water_left).
 static func holds(id: String) -> int:

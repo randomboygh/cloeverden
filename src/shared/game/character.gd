@@ -302,7 +302,8 @@ static func cause_text(cause: String) -> Array:
 ## effects of Vitals (whole seconds left, their strength), the sleep's pace, the weather's
 ## parts (felt), the toil of walking into it, what gave each timed effect (sources) and
 ## the illness ([id, seconds left, hunger and effort in hundredths], [] when well) and the
-## seconds left of a rested morning (Vitals.rested).
+## seconds left of a rested morning (Vitals.rested), of a hearty table (Vitals.table) and how
+## many different dishes it counts (Vitals.table_dishes).
 ## Rounded, so it changes about once a second.
 func effects_now() -> Array:
 	var v := vitals
@@ -313,7 +314,7 @@ func effects_now() -> Array:
 		ceili(v.vigor_time), ceili(v.calm), roundi(v.mending), ceili(v.mending / v.mend_rate) if v.mending > 0.0 and v.mend_rate > 0.0 else 0,
 		snappedf(v.sleep_rate, 0.1), weather, roundi(walk_toil * 100.0), sources.duplicate(),
 		[v.illness, ceili(v.sick), roundi(v.sick_hunger * 100.0), roundi(v.sick_effort * 100.0)] if v.sick > 0.0 else [],
-		ceili(v.rested)]
+		ceili(v.rested), ceili(v.table), v.table_dishes]
 
 
 ## Takes what effects_now gave (the client's copy): an entry of the wrong kind is left out.
@@ -351,6 +352,10 @@ func take_effects(a: Array) -> void:
 		v.sick_effort = float(ill[3]) / 100.0
 	var rested: Variant = a[13] if a.size() > 13 else 0
 	v.rested = clampf(float(rested), 0.0, Vitals.RESTED_MOST) if rested is int or rested is float else 0.0
+	var table: Variant = a[14] if a.size() > 14 else 0
+	v.table = clampf(float(table), 0.0, Vitals.TABLE_MOST) if table is int or table is float else 0.0
+	var dishes: Variant = a[15] if a.size() > 15 else 0
+	v.table_dishes = clampi(int(dishes), 0, 99) if dishes is int or dishes is float else 0
 
 
 ## The death and this life's statistics, kept in the player's save (see SaveGame.track).
