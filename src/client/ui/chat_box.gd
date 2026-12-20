@@ -11,8 +11,9 @@ extends VBoxContainer
 ## line said among them (in single player, with no server to hear it, it is put in the
 ## chat here). `typing` keeps the keys from walking the character. `game` is the
 ## Main node; the HUD places the box (place). Its buttons and field are the UI kit's.
-## Over the field stand the quick phrases (PHRASES, backlog 2ж item 2): a tap says one at
-## once to whom the button chooses. A phrase goes as its key, a line of chat like any
+## The button right of the field opens the quick phrases over it (PHRASES, backlog 2ж
+## item 2), a column of see-through buttons at the left edge with no panel behind: a tap
+## says one at once to whom the button chooses. A phrase goes as its key, a line of chat like any
 ## other, and each player reads it in their own language (Lang.written puts a line that is
 ## a key into words, in the chat and over the head). On a touch screen the chat's button
 ## opens the phrases and the field without the keyboard: a tap in the field brings it.
@@ -42,7 +43,7 @@ const PHRASES: Array[String] = [
 	"[phrase_by_the_fire]", "[phrase_lets_go]", "[phrase_careful]",
 ]
 ## The phrase buttons' height and the gap between them.
-const PHRASE_H := 22
+const PHRASE_H := 24
 const PHRASE_GAP := 3
 
 var game
@@ -54,6 +55,9 @@ var _shown := {}
 ## Where the box's bottom stays (place): the list grows up from it.
 var _bottom := 0.0
 var _row: PanelContainer
+## The column of quick phrases over the field (shown by its button) and that button.
+var _phrases: VBoxContainer
+var _phrase_button: Button
 var field: LineEdit
 ## Whom a line goes to: those near, or the team (shown only to one in a team).
 var _to_team := false
@@ -83,17 +87,18 @@ func _ready() -> void:
 	_row.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(4, 3, 4, 3)))
 	_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	_row.visible = false
-	add_child(_row)
-	var column := Kit.column(4)
-	_row.add_child(column)
-	var phrases := HFlowContainer.new()
-	phrases.add_theme_constant_override("h_separation", PHRASE_GAP)
-	phrases.add_theme_constant_override("v_separation", PHRASE_GAP)
+	_phrases = Kit.column(PHRASE_GAP)
+	_phrases.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phrases.visible = false
 	for key: String in PHRASES:
-		phrases.add_child(Kit.button(key, say_phrase.bind(key), 0, PHRASE_H))
-	column.add_child(phrases)
+		var b := Kit.button(key, say_phrase.bind(key), 0, PHRASE_H)
+		Kit.see_through(b)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_phrases.add_child(b)
+	add_child(_phrases)
+	add_child(_row)
 	var h := Kit.row(4)
-	column.add_child(h)
+	_row.add_child(h)
 	_whom = Kit.button("", _switch_whom, 0, Kit.FIELD_H)
 	_whom.tooltip_text = "[who_hears_it_those_nearby]"
 	h.add_child(_whom)
@@ -101,9 +106,17 @@ func _ready() -> void:
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.text_submitted.connect(func(_t: String) -> void: submit())
 	h.add_child(field)
+	_phrase_button = Kit.icon_button("phrases", "[quick_phrases]", toggle_phrases, Kit.FIELD_H)
+	h.add_child(_phrase_button)
 	var send := Kit.button("›", submit, Kit.FIELD_H, Kit.FIELD_H)
 	send.tooltip_text = "[say]"
 	h.add_child(send)
+
+
+## Shows the quick phrases over the field, or hides them.
+func toggle_phrases() -> void:
+	_phrases.visible = not _phrases.visible
+	_refresh()
 
 
 ## The button of whom a line goes to: the other ones; the field keeps the keys.
@@ -145,6 +158,7 @@ func open(keys := true) -> void:
 func close() -> void:
 	field.release_focus()
 	_row.visible = false
+	_phrases.visible = false
 	_refresh()
 
 
