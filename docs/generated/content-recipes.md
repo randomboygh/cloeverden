@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 273 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 274 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 44 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 60 | Campfire, Smokehouse, Kiln |
@@ -178,6 +178,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bookcase `tools:bookcase` | Bookcase ×1 | Planks ×6 | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
 | Wide bookcase `tools:wide_bookcase` | Wide bookcase ×1 | Planks ×10 | Workbench | — | 12 s | — | 5 | 1. Primitive tools | — |
 | Wall shelf `tools:wall_shelf` | Wall shelf ×1 | Planks ×2, Cord ×1 | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
+| Blank notes `tools:blank_note` | Blank note ×2 | Paper ×1, Charcoal ×1 | hands | — | 1 s | — | 5 | 3. Pottery and early metalworking | — |
 | Small canvas `tools:canvas_small` | Small canvas ×1 | Cloth ×1, Planks ×1 | Workbench | — | 4 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Wide canvas `tools:canvas_wide` | Wide canvas ×1 | Cloth ×2, Planks ×2 | Workbench | — | 5 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Tall canvas `tools:canvas_tall` | Tall canvas ×1 | Cloth ×2, Planks ×2 | Workbench | — | 5 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |

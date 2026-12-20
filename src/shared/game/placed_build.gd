@@ -259,11 +259,14 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 
 
 ## `who` takes placed thing `e` back into the bag, a thing that stores with what it holds
-## (its weight and theirs go to the bag), a sign with its words, an opening leaving ghost
+## (its weight and theirs go to the bag), a sign with its words, a note with its words (its writer too, where
+## they may not build), an opening leaving ghost
 ## blocks in its hole; not a campfire (see put_out and destroy), and a
 ## fireplace only put out (is_hearth). True if it was taken.
 func take_up(who, e: Dictionary) -> bool:
-	if territory != null and not territory.may(who, e.cell, "build"):
+	# A note hung up is taken down by whoever may build there and by its writer (backlog 2о item 4, user's pick).
+	var writer := is_note(e) and Notes.is_writer(who, e.get("text", ""))
+	if territory != null and not writer and not territory.may(who, e.cell, "build"):
 		return false
 	if is_light(e):
 		return take_light(who, e)

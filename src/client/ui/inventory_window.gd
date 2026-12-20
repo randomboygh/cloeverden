@@ -43,6 +43,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -102,7 +103,8 @@ const USES := {
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
 	"farm": ["act_plant", "[garden_farming_mode]"], "launch": ["act_place", "[launch_on_the_water]"], "off": ["take", "[take_off]"], "free": ["take", "[free_the_hand]"],
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
-	"write_book": ["act_read", "[write_in_the_book]"],
+	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
+	"hang_note": ["act_place", "[hang_the_note]"],
 }
 
 var game
@@ -478,6 +480,11 @@ func _build_actions(info: VBoxContainer) -> void:
 	# user's ask, 2026-12-20).
 	_set_down = _button("", func() -> void:
 		var id: String = taken_from.slots[_at][0]
+		# A written note is hung on the wall (or the trunk) in front, as a picture is set down (backlog 2о item 4).
+		if Notes.is_note(id):
+			if game.props.put_from_bag(id, _at):
+				close()
+			return
 		close()
 		game.build.enter(id))
 	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.build[0]))
@@ -498,6 +505,8 @@ func _build_use() -> void:
 		var id: String = taken_from.slots[_at][0]
 		if Books.any_book(id):
 			game.hud.open_written(_at)
+		elif Notes.any_note(id):
+			game.hud.open_own_note(_at)
 		elif Items.wear_on(id) != "":
 			# Worn, it leaves the bag for its slot of the figure, which is chosen then: the
 			# button turns to «Снять».
@@ -1384,10 +1393,13 @@ func _show_info(inv) -> void:
 			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) and not Books.is_book(id) else ""]
+				else trophy if trophy != "" else Lang.t("[with_writing]") if Inventory.text_of(s) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
+		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
+			# A note by who signed it (Notes).
+			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
 		var shoots: String = Items.get_item(id).get("ammo", "")
 		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
@@ -1396,7 +1408,10 @@ func _show_info(inv) -> void:
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
 	_repair.visible = mine and inv.worn(_at) > 0
-	_set_down.visible = mine and Placed.is_light_item(s[0])
+	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]))
+	var hangs: bool = s != null and Notes.is_note(s[0])
+	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.hang_note[0] if hangs else USES.build[0]))
+	_set_down.tooltip_text = USES.hang_note[1] if hangs else USES.build[1]
 	_fit_name()
 	var heals: bool = s != null and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
 	var drinks: bool = s != null and Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
@@ -1411,6 +1426,10 @@ func _show_info(inv) -> void:
 	if s != null and Books.any_book(s[0]):
 		# A book is written in its window (BookWindow) by whoever holds it (Books.may_write).
 		_show_use("write_book")
+		_use.disabled = not mine
+	elif s != null and Notes.any_note(s[0]):
+		# A blank note, or one the player wrote, is written in its window (OwnNoteWindow); anyone else's read there.
+		_show_use("write_note" if Notes.is_blank(s[0]) or Notes.read(Inventory.text_of(s)).by == game.link.my_id(0) else "read")
 		_use.disabled = not mine
 	elif refuel:
 		_show_use("refuel")

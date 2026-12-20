@@ -21,7 +21,8 @@ static var _read := {}
 ## crate for a prop without a model file.
 static func prop(kind: String) -> VoxelModel:
 	var item := Items.get_item(Items.with_prop(kind))
-	var m := of_item(item, false)
+	# Set down it may have a model of its own (`placed_model`: a note hangs flat, lies rolled up).
+	var m := of_item(item, false) if item.get("placed_model", "") == "" else of_item(item, false, "", item.placed_model)
 	if m == null:
 		return crate()
 	if Items.in_wall(item):
@@ -67,9 +68,10 @@ static func drop(item: Dictionary) -> VoxelModel:
 
 
 ## The model of `item`'s `model` from its mod's `models/` folder, null for none; `suffix` names
-## another form of it beside it (`<model><suffix>.png`: a fertiliser's `_bed`, its crumbs on a bed).
-static func of_item(item: Dictionary, centred: bool, suffix := "") -> VoxelModel:
-	var name: String = item.get("model", "")
+## another form of it beside it (`<model><suffix>.png`: a fertiliser's `_bed`, its crumbs on a bed); `model`
+## another model of its mod in the place of its own (its `placed_model`).
+static func of_item(item: Dictionary, centred: bool, suffix := "", model := "") -> VoxelModel:
+	var name: String = item.get("model", "") if model == "" else model
 	if name == "":
 		return null
 	name += suffix

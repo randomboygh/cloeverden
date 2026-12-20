@@ -133,6 +133,9 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.BOOK_COPY:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return Books.copy_slot(who, args[0])
+		Protocol.NOTE_WRITE:
+			if _fit(args, [TYPE_INT, TYPE_STRING]) and args[1].length() <= NOTE_MAX and _slot(who.inventory, args[0]):
+				return Notes.write(who, args[0], args[1])
 		Protocol.BOOK_COPY_SHELF:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
 				var e: Dictionary = _near(args[0])
