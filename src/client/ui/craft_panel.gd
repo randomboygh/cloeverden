@@ -1078,6 +1078,10 @@ func _show_details(near: Dictionary) -> void:
 	var secs: float = game.workshop.time_of(r)
 	var time := [[UiStyle.icon("clock"), Lang.f("[s]", [roundi(secs)]), false, tr("[crafting_time]") +
 		(Lang.f("[without_the_skill_s]", [roundi(r.time)]) if roundi(secs) < roundi(r.time) else "")]]
+	if game.workshop.works_alone(r):
+		# Left at a station that works by itself: game hours, and the character is free meanwhile.
+		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.alone_days(r) * 24.0))]), false,
+			tr("[makes_itself_hint]")]]
 	var also := []
 	for e: Dictionary in r.also:
 		var share := roundi(e.chance * 100.0)

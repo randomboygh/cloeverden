@@ -118,6 +118,8 @@ static func world_dir(seed_value: int, options: Dictionary) -> String:
 		digits += "b%d" % int(options.banks)
 	if int(options.get("swamps", 0)) != 0:
 		digits += "w%d" % int(options.swamps)
+	if int(options.get("drylands", 0)) != 0:
+		digits += "d%d" % int(options.drylands)
 	return "%s/%d-%s" % [root, seed_value, digits]
 
 

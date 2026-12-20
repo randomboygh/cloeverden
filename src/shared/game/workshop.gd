@@ -23,6 +23,7 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -178,7 +179,12 @@ func why_not(r: Dictionary) -> String:
 func _why_not(r: Dictionary, from) -> String:
 	if not knowledge.knows(r) and not Crafting.level_reached(r, knowledge.skills):
 		return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
-	return Crafting.why_not(r, from, stations(), season())
+	var why := Crafting.why_not(r, from, stations(), season())
+	if why == "" and works_alone(r):
+		var e := alone_station(r)
+		if e.is_empty() or Inventory.slots_for(Crafting.outputs(r, queue.serial)) > e.items.slots.count(null):
+			return Lang.line("[station_full]", [Items.title(r.at)])
+	return why
 
 
 ## The season of the clock (an index of Clock.SEASON_IDS), -1 with no clock.
@@ -195,6 +201,8 @@ func start(r: Dictionary, times := 1, dye := "") -> int:
 	if why_dye != "":
 		who.nag("craft", why_dye)
 		return 0
+	if works_alone(r):
+		return leave(r, times, dye, from)
 	var n := 0
 	while n < times and _why_not(r, from) == "" and queue.add(r, from, dye):
 		n += 1
@@ -202,6 +210,80 @@ func start(r: Dictionary, times := 1, dye := "") -> int:
 		var why := _why_not(r, from)
 		why = why if why != "" or dye == "" else "[no_dye_left]"
 		who.nag("craft", why if why != "" else "[the_queue_is_full]")
+	return n
+
+
+## Whether recipe `r` is made at a station that works by itself (Items.alone: a drying rack,
+## a smokehouse, a compost bin): its work is left there (leave), not queued.
+static func works_alone(r: Dictionary) -> bool:
+	return r.get("at", "") != "" and Items.alone(r.at) > 0.0
+
+
+## The station that works by itself near the character that recipe `r` is left at: of its
+## kind, with the most free slots ({} for none near).
+func alone_station(r: Dictionary) -> Dictionary:
+	return placed.alone_station(who.position + Vector3(0.0, 0.5, 0.0), REACH, r.at, who)
+
+
+## The game days the work of recipe `r` left at a station that works by itself takes: its
+## `time` (at the skill of its work) `alone` times over, in game time; none when crafting
+## is instant.
+func alone_days(r: Dictionary) -> float:
+	if rules != null and rules.instant_craft:
+		return 0.0
+	var sk = who.get("skills")
+	var pace: float = 1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))
+	return float(r.time) * pace * Items.alone(r.at) / Clock.DAY_LENGTH
+
+
+## Leaves the work of recipe `r`, `times` times as the materials in `from` and the station's
+## free slots allow, at the station that works by itself near (alone_station; decision of
+## 2026-12-19, «пассивные станки»): the materials are taken now, what it makes waits in the
+## station's slots until its alone_days have gone by (Inventory.add_work), and the character
+## is free to go. The work is the character's now: its skill gets the points, its tools wear,
+## the quality is the materials' at its hand (as update). Returns how many times.
+func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
+	from = from if from != null else stock()
+	var e := alone_station(r)
+	var got_all := {}
+	var q_of := {}
+	var n := 0
+	var sk = who.get("skills")
+	while n < times and not e.is_empty() and _why_not(r, from) == "":
+		var got := Crafting.outputs(r, queue.serial)
+		# A skilled hand makes one more now and then (cooking).
+		var more := yield_role(r)
+		if more != "" and sk != null and sk.extra(more):
+			got[r.makes] = got.get(r.makes, 0) + 1
+		var all := got_all.duplicate()
+		for id: String in got:
+			all[id] = all.get(id, 0) + got[id]
+		if Inventory.slots_for(all) > e.items.slots.count(null):
+			break
+		var took := []
+		if dye != "" and from.count(dye) < 1 + int(r.get("needs", {}).get(dye, 0)) or not Crafting.take(r, from, took):
+			break
+		if dye != "":
+			from.remove(dye, 1, took)
+		queue.serial += 1
+		var q := Quality.made(r, took, quality_cap(r))
+		for id: String in got:
+			q_of[id] = Inventory.blend(q_of.get(id, q), got_all.get(id, 0), q, got[id])
+		got_all = all
+		_wear_tools(r)
+		who.note("crafted", r.count)
+		if sk != null:
+			sk.gain_recipe(role_of(r), r.id, points_of(r))
+		n += 1
+	if n == 0:
+		var why := _why_not(r, from)
+		who.nag("craft", why if why != "" else Lang.line("[station_full]", [Items.title(r.at)]))
+		return 0
+	var days := alone_days(r)
+	for id: String in got_all:
+		e.items.add_work(id, got_all[id], days, q_of[id], dye if id == r.makes else "")
+	who.say(Lang.line("[left_to_work]", [r.title, maxi(1, ceili(days * 24.0))]))
+	made.emit(r)
 	return n
 
 

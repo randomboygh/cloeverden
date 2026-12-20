@@ -6,7 +6,7 @@
 
 # content/plants/compost/data/items.yaml
 "[plants.items.compost_bin]": "Compost bin"
-"[plants.items.compost_bin.about]": "A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost."
+"[plants.items.compost_bin.about]": "A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost by themselves: come back for it later."
 "[plants.items.compost]": "Compost"
 "[plants.items.compost.about]": "Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped."
 

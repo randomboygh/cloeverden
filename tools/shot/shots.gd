@@ -2288,6 +2288,7 @@ const SHOTS := {
 		"drops": ["animals:raw_meat", "animals:salted_meat", "animals:jerky", "animals:roasted_meat", "resources:salt",
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
+	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
 	"craft-dry": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather"},
 	# Stew (backlog 2b.2): the four bowls lying among what they are boiled of, a bowl in the
 	# hand; the bag with a bowl chosen (its card: food, water, warmth); the recipe of meat stew.

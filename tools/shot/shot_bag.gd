@@ -404,6 +404,29 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 				main.hud.bag.craft._dye = shot.dye
 				main.hud.bag.craft.refresh_now()
+		if shot.get("alone_open", false):
+			# A station that works by itself (Workshop.leave): what was left at the rack half done,
+			# one more of it ready, its slots opened as a tap on it opens them.
+			for e: Dictionary in main.session.placed.things:
+				if e.items != null and Items.alone(e.item) > 0.0:
+					if e.items.works.is_empty():
+						main.host.workshop.start(Crafting.get_recipe(shot.get("recipe", "materials:leather")), 2)
+					e.items.work(0.5 * maxf(0.001, main.host.workshop.alone_days(Crafting.get_recipe(shot.get("recipe", "materials:leather")))))
+					e.items.add("materials:leather", 1)
+					for i in 6:
+						await process_frame
+					main.hud.open_prop(e)
+					main.hud.bag.refresh_state()
+					for i in 30:
+						await process_frame
+					var k: int = main.hud.bag.chests.map(func(c: Dictionary) -> String: return c.item).find(e.item)
+					if k >= 0:
+						print("its slots on the client: ", main.hud.bag.chests[k].items.slots, " works ", main.hud.bag.chests[k].items.works)
+					print("alone station strip: ", k, " of ", main.hud.bag.chests.map(func(c: Dictionary) -> String: return c.item))
+					if k >= 0 and k < main.hud.bag.chest_grids.size():
+						main.hud.bag.scroll.scroll_vertical = int(main.hud.bag.chest_grids[k].line.position.y) - 4
+					for i in 6:
+						await process_frame
 		if shot.get("unknown", false) or shot.get("idle", false):
 			while not main.host.workshop.queue.jobs.is_empty():
 				main.host.workshop.queue.cancel(0)

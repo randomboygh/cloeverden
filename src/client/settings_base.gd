@@ -285,6 +285,9 @@ const DEFAULTS := {
 	# New worlds have pools and mires all over their swamps, not only where a swamp lies at the
 	# sea's level (WorldGen swamps 1); worlds made before keep their swamps (0).
 	"world_swamps": 1,
+	# New worlds have red rocks, salt flats and oases (WorldGen drylands 1); worlds made
+	# before keep their biomes (0).
+	"world_drylands": 1,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
@@ -614,7 +617,7 @@ func world_mods() -> Array:
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
 ## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands, banks,
-## swamps.
+## swamps, drylands.
 func world_options() -> Dictionary:
 	var out := {}
 	for k in LandLayout.SETTING_KEYS:

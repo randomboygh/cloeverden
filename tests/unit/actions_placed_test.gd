@@ -41,6 +41,7 @@ func run() -> void:
 	_test_spoil_walk()
 	_test_cellar()
 	_test_craft_from_chests()
+	_test_alone_station()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -955,3 +956,66 @@ func _test_craft_from_chests() -> void:
 	_check(not placed.may_open(who, kept) and placed.may_open(who, box)
 		and shop.stock().chests.has(box.items) and not shop.stock().chests.has(kept.items),
 		"a stranger opens and crafts from the box for travellers in another's claim, not from the chest beside it")
+
+
+## A station that works by itself (Items.alone, Workshop.leave; decision of 2026-12-19): the
+## work is left in its slots and goes on in game time with nobody by it; a fire's only while
+## it burns; what is ready is taken like a chest's things; the work keeps through a save.
+func _test_alone_station() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Who.new()
+	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
+	_check(Items.is_station("tools:drying_rack") and Items.alone("tools:drying_rack") > 0.0
+		and Items.is_station("animals:smokehouse") and Items.alone("plants:compost_bin") > 0.0
+		and Items.alone("tools:workbench") == 0.0 and not Items.is_station("tools:chest"),
+		"a drying rack, a smokehouse and a compost bin are stations that work by themselves")
+	var rack := placed.put("tools:drying_rack", Vector3i(19, 2, 21))
+	var shop := Workshop.new(who, placed, Rules.new())
+	var jerky := Crafting.get_recipe("animals:jerky")
+	who.inventory.add("animals:raw_meat", 30)
+	_check(rack.items != null and shop.stations().has("tools:drying_rack") and shop.why_not(jerky) == "",
+		"a rack stores and is a station near: %s" % Lang.t(shop.why_not(jerky)))
+	_check(shop.start(jerky, 3) == 3 and shop.queue.jobs.is_empty() and who.inventory.count("animals:raw_meat") == 27,
+		"three jerkies are left at the rack, not queued: the meat is taken now")
+	var at: int = rack.items.slots.find_custom(func(st) -> bool: return st != null)
+	_check(at >= 0 and rack.items.works.has(at) and rack.items.slots[at][1] == 3 and rack.items.count("animals:jerky") == 0
+		and rack.items.brewing(at) == 0.0, "they wait in one slot of the rack, not ready, not counted")
+	_check(rack.items.take_slot(at, 1) == null and rack.items.move_slot(at, who.inventory) == 0
+		and not rack.items.put_into(at, who.inventory, 10) and who.inventory.count("animals:jerky") == 0,
+		"what is not ready is not taken out")
+	rack.items.add("animals:jerky", 2)
+	_check(rack.items.slots[at][1] == 3 and rack.items.count("animals:jerky") == 2, "a jerky put in by hand does not join the work")
+	var days := shop.alone_days(jerky)
+	_check(days > 0.05 and days < 1.0, "the work takes some game hours: %.2f days" % days)
+	# The character walks far away: the work goes on.
+	who.position = Vector3(5.5, 2.0, 5.5) * WorldData.CELL
+	placed.spoil(days * 0.5, false)
+	_check(rack.items.works.has(at) and absf(rack.items.brewing(at) - 0.5) < 0.05, "half the time on, half done: %.2f" % rack.items.brewing(at))
+	# A save in the middle keeps the work and how far it went.
+	var again := Inventory.new(rack.items.slots.size())
+	again.from_dict(JSON.parse_string(JSON.stringify(rack.items.to_dict())))
+	_check(again.works.has(at) and absf(again.brewing(at) - 0.5) < 0.05, "a save keeps the work and its way")
+	placed.spoil(days * 0.6, false)
+	_check(rack.items.works.is_empty() and rack.items.count("animals:jerky") == 5, "the rest of the time on, the jerkies are ready")
+	_check(rack.items.move_slot(at, who.inventory) == 3 and who.inventory.count("animals:jerky") == 3, "and taken like a chest's")
+	# A full rack takes no more work.
+	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
+	for i in rack.items.slots.size():
+		if rack.items.slots[i] == null:
+			rack.items.add_work("animals:raw_meat", 1, 1.0)
+	_check(shop.why_not(jerky) != "" and shop.start(jerky) == 0, "a rack with no slot free takes no work: %s" % Lang.t(shop.why_not(jerky)))
+	# A smokehouse smokes only while it burns.
+	var smoke := placed.put("animals:smokehouse", Vector3i(22, 2, 19))
+	smoke.items.add_work("animals:smoked_meat", 2, 0.1)
+	smoke.lit = false
+	placed.spoil(0.2, false)
+	_check(smoke.items.works.size() == 1 and smoke.items.count("animals:smoked_meat") == 0, "a cold smokehouse smokes nothing")
+	smoke.lit = true
+	placed.spoil(0.2, false)
+	_check(smoke.items.works.is_empty() and smoke.items.count("animals:smoked_meat") == 2, "lit, it smokes")
