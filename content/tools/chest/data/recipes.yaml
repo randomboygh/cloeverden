@@ -11,6 +11,6 @@
 - id: travel_box
   title: "[tools.recipes.travel_box]"
   makes: travel_box
-  needs: {materials:planks: 5, materials:cord: 1}
+  needs: {materials:planks: 5}
   at: workbench
   time: 8

@@ -105,7 +105,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:treasure_box` | Traveller's chest | Furniture | A little old chest a traveller buried long ago. Set it down to keep things in it. | `resources/bottle` | 0. Survival without tools | 12 / 1 | ok |
 | `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 4 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 54 | ok |
-| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 122 | ok |
+| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 121 | ok |
 | `materials:coral` | Piece of coral | Materials | A branch of coral broken off a reef round a far island. Strung into beads or set on a table. | `materials/coral` | 0. Survival without tools | 0 / 5 | ok |
 | `materials:coral_beads` | Coral beads | Clothes and bags | Six pieces of coral on a cord. Worn for their looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | warnings: 1 |
 | `materials:coral_pendant` | Coral pendant | Clothes and bags | A piece of coral on a cord. Worn for its looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | ok |
@@ -667,7 +667,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:arrow` | Arrows | Materials |  | `tools/bow` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:cellar_bin` | Cellar bin | Furniture |  | `tools/cellar_bin` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:chest` | Chest | Furniture |  | `tools/chest` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:travel_box` | Box for travellers | Furniture |  | `tools/chest` | 1. Primitive tools | 4 / 0 | ok |
+| `tools:travel_box` | Box for travellers | Furniture |  | `tools/chest` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:bandana` | Bandana | Clothes and bags |  | `tools/cloth_clothes` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:hood` | Hood | Clothes and bags |  | `tools/cloth_clothes` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `tools:linen_shirt` | Linen shirt | Clothes and bags |  | `tools/cloth_clothes` | 2. Wood, bone and leather | 4 / 0 | ok |
