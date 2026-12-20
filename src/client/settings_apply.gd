@@ -193,6 +193,7 @@ func apply() -> void:
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
 		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
+		hud.set_map_hidden(str(values.map_hidden))
 
 
 ## The computer's window as `window_mode` says: done by the next part,
@@ -221,6 +222,20 @@ func set_value(key: String, v: Variant) -> void:
 		values.auto_quality = false
 	apply()
 	save()
+
+
+## Keeps the kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»).
+func set_map_hidden(kinds: Array) -> void:
+	set_value("map_hidden", ",".join(kinds))
+
+
+## Switches kind `kind` of MapLayers.KINDS on or off on the maps (the settings' rows of «Показывать на карте»).
+func show_on_map(kind: String, on: bool) -> void:
+	var off := Array(str(values.map_hidden).split(",", false))
+	off.erase(kind)
+	if not on:
+		off.append(kind)
+	set_map_hidden(off)
 
 
 ## Whether the pickup leaves things of `id` lying («Не подбирать»).

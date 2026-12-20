@@ -50,7 +50,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   land claimed with its banners). A kind switched off is drawn on neither map and its pins are not tapped
   (`Minimap.shows`, `hidden_kinds`, `set_hidden`, `kind_of_mark`); the player and the north always show. Kept in the
   setting `map_hidden` (comma-separated, the same in every world, read by `Hud._build_map`); a new marker placed while
-  the markers are off switches them on again.
+  the markers are off switches them on again. The same switches stand on the settings' tab «Interface» under the strip
+  «Show on the map» (`SettingsMenu._interface_rows`, `Settings.show_on_map`; applied by `Hud.set_map_hidden`).
 - Settings: `src/client/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
   (load, save, old keys, consents) ← `settings_apply` (`apply`) ← `settings_fullscreen` ← `settings_playtest` (the
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its

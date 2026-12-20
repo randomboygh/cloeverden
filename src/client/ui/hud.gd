@@ -237,6 +237,15 @@ func _build_camera() -> void:
 	_show_cross()
 
 
+## The kinds the maps leave out (the setting `map_hidden`, comma-separated ids of MapLayers.KINDS).
+func set_map_hidden(text: String) -> void:
+	if minimap == null:
+		return
+	minimap.set_hidden(MapView.MapLayers.parse(text))
+	if map_view != null:
+		map_view.redraw()
+
+
 ## The big map, opened from the minimap, and what redraws them both.
 func _build_map() -> void:
 	map_view = MapView.new()
@@ -247,7 +256,7 @@ func _build_map() -> void:
 	minimap.land = game.land
 	minimap.team = game.team
 	if game.get("settings") != null:
-		minimap.set_hidden(MapView.MapLayers.parse(str(game.settings.value("map_hidden", ""))))
+		set_map_hidden(str(game.settings.value("map_hidden", "")))
 	game.team.mates_changed.connect(minimap.redraw)
 	game.team.mates_changed.connect(map_view.redraw)
 	game.team.calls_changed.connect(minimap.team_marks_changed)
