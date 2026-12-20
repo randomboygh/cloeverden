@@ -16,6 +16,10 @@
   zone: hot
   warmth: [0.86, 1.0]
   moisture: [0.36, 0.5]
+  # New worlds (drylands 1): their zoned climate is rarely this hot, so the window is the
+  # hottest of what a desert there gets.
+  dry_warmth: [0.8, 1.0]
+  dry_moisture: [0.36, 0.52]
   top: clay
   stone_below: -0.1
   bushes: {plants:shrub: 1.0}

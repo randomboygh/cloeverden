@@ -81,6 +81,10 @@ static func refresh(only: Variant = null) -> void:
 		b.tree_shares = _shares(b.trees, Trees.SPECIES)
 		b.bush_shares = _shares(b.bushes, Bushes.TYPES)
 		b.area = (b.warmth[1] - b.warmth[0]) * (b.moisture[1] - b.moisture[0])
+		# The windows with the setting drylands 1 (see dry_warmth), and their area.
+		b.dry_w = b.dry_warmth if b.dry_warmth.size() == 2 else b.warmth
+		b.dry_m = b.dry_moisture if b.dry_moisture.size() == 2 else b.moisture
+		b.dry_area = (b.dry_w[1] - b.dry_w[0]) * (b.dry_m[1] - b.dry_m[0])
 		# The mods' grounds by index (-1 where the field is empty or its bundle not loaded).
 		for f: String in ["ground", "ground_below", "ground_above", "crater", "moss"]:
 			b[f + "_mat"] = Mat.index(b[f]) if b[f] != "" else -1
@@ -140,7 +144,7 @@ static func refresh(only: Variant = null) -> void:
 ## plays with its own, swapping the tables round the layout of each frame.
 static func tables() -> Array:
 	return [RECORDS, IDS, SEA, BEACH, ROCK, PLATEAU, SWAMP, ALPINE, GLACIER, CLIMATE, VARIANTS, CAVES, CAVE_SHARES, VOLCANIC, SNOWLESS_FROM,
-		_pick_ids, _pick_win, ISLAND]
+		_pick_ids, _pick_win, ISLAND, _dry_ids, _dry_win]
 
 
 ## Puts back tables `t` (see tables).
@@ -163,6 +167,8 @@ static func use(t: Array) -> void:
 	_pick_ids = t[15]
 	_pick_win = t[16]
 	ISLAND = t[17]
+	_dry_ids = t[18]
+	_dry_win = t[19]
 
 
 ## Whether biome `a` comes before `c`: the smaller window first, the first loaded on a tie.
@@ -199,13 +205,18 @@ static func named(name: String) -> int:
 
 
 ## The climate biome of a column of warmth `t` and moisture `m` (0..1 each), NONE when no
-## loaded biome holds them.
-static func pick(t: float, m: float) -> int:
+## loaded biome holds them; with `dry` (the world setting drylands 1) by the windows
+## dry_warmth and dry_moisture where a biome has them.
+static func pick(t: float, m: float, dry := false) -> int:
 	# The windows as packed numbers (_pick_win): through the records' dictionaries a pick
 	# took 4.6 us, a sixth of laying out a column (2026-12-10).
-	var w := _pick_win
+	var w := _dry_win if dry else _pick_win
+	if dry:
+		# Cold mountains of the polar zone cool below 0, beyond every window: with drylands 1
+		# they take the coldest biome, not none.
+		t = clampf(t, 0.0, 1.0)
 	var o := 0
-	for i: int in _pick_ids:
+	for i: int in (_dry_ids if dry else _pick_ids):
 		if t >= w[o] and t <= w[o + 1] and m >= w[o + 2] and m <= w[o + 3]:
 			return i
 		o += 4
@@ -216,6 +227,10 @@ static func pick(t: float, m: float) -> int:
 ## from and to, moisture from and to), for pick.
 static var _pick_ids := PackedInt32Array()
 static var _pick_win := PackedFloat64Array()
+## The same with the setting drylands 1: by the windows dry_warmth and dry_moisture, the
+## smaller of those first.
+static var _dry_ids := PackedInt32Array()
+static var _dry_win := PackedFloat64Array()
 
 
 static func _pick_tables() -> void:
@@ -224,6 +239,18 @@ static func _pick_tables() -> void:
 	for i: int in CLIMATE:
 		var b: Dictionary = RECORDS[i]
 		_pick_win.append_array([float(b.warmth[0]), float(b.warmth[1]), float(b.moisture[0]), float(b.moisture[1])])
+	var dry: Array = CLIMATE.duplicate()
+	dry.sort_custom(_dry_specific)
+	_dry_ids = PackedInt32Array(dry)
+	_dry_win = PackedFloat64Array()
+	for i: int in dry:
+		var b: Dictionary = RECORDS[i]
+		_dry_win.append_array([float(b.dry_w[0]), float(b.dry_w[1]), float(b.dry_m[0]), float(b.dry_m[1])])
+
+
+## Whether biome `a` comes before `c` with the setting drylands 1 (see _specific).
+static func _dry_specific(a: int, c: int) -> bool:
+	return RECORDS[a].dry_area < RECORDS[c].dry_area if RECORDS[a].dry_area != RECORDS[c].dry_area else a < c
 
 
 ## The biome of the relief biome `b` (BEACH, SWAMP...) for a column of warmth `t` and
