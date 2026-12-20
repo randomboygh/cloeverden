@@ -503,6 +503,13 @@ func hold_air(key: String, value: float) -> void:
 		air.held[key] = value
 
 
+## Holds a frost's steam over open water at `value` whatever the air (WaterEffects.steam_pin; the benchmark's case
+## `steam`), or lets it go when `value` is negative.
+func hold_steam(value: float) -> void:
+	if water != null:
+		water.steam_pin = value
+
+
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while
 ## (the photo mode's sky, PhotoMode): snow takes seconds to come down from the top of the view.
 var fill_next := false

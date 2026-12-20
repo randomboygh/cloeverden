@@ -88,6 +88,34 @@ class WindSky:
 	var wind_now := Vector2.ZERO
 
 
+## A lake of water 4 levels deep (x < 20, columns) frozen over west of x = 10, with the holes cut
+## in its ice (all open water east of 10), for WaterEffects' frost steam.
+class IcyLake:
+	var ice_holes := {}
+
+	func frozen_at(x: int, z: int) -> bool:
+		return x < 10 and not ice_holes.has(Vector2i(x, z))
+
+	func water_col(x: int, _z: int) -> int:
+		return 0b1111 if x < 20 else 0
+
+	func top_level(bits: int) -> int:
+		return 3 if bits != 0 else -1
+
+	func get_cell(_x: int, _y: int, _z: int) -> int:
+		return 0
+
+	func water_top(_y: int) -> float:
+		return 0.5
+
+	func icy() -> bool:
+		return true
+
+
+class LakeGame:
+	var world := IcyLake.new()
+
+
 ## A pond (x < `bank`, columns) open to the sky with a wood round it, for WaterLeaves; `sea`
 ## makes it the sea's, `frozen` frozen over.
 class Pond:
@@ -224,6 +252,7 @@ func run() -> void:
 	_test_merged_things()
 	_test_small_effects()
 	_test_water_leaves()
+	_test_frost_steam()
 	_test_petals()
 	_test_wind_share()
 	_test_hot_ground()
@@ -1405,3 +1434,34 @@ func _test_wildfire_flames() -> void:
 		and e._grass_sets.all(func(h: Dictionary) -> bool: return not (h.flames as CPUParticles3D).emitting),
 		"out, nothing burns and the light goes")
 	e.free()
+
+
+## A frost's steam over open water (2д.5): none from FROST_STEAM up, all at FROST_FULL; its spots
+## on open water only, an open hole in the ice near the view among the puffs' first, a crusted one not.
+func _test_frost_steam() -> void:
+	_check(WaterEffects.steam_strength(WaterEffects.FROST_STEAM) == 0.0 and WaterEffects.steam_strength(5.0) == 0.0,
+		"no frost steam in mild air")
+	_check(WaterEffects.steam_strength(WaterEffects.FROST_FULL) == 1.0 and WaterEffects.steam_strength(-40.0) == 1.0,
+		"all of it in a hard frost")
+	var mid := WaterEffects.steam_strength((WaterEffects.FROST_STEAM + WaterEffects.FROST_FULL) * 0.5)
+	_check(absf(mid - 0.5) < 0.01, "half of it halfway (%s)" % mid)
+	var game := LakeGame.new()
+	game.world.ice_holes[Vector2i(4, 2)] = 1.0
+	game.world.ice_holes[Vector2i(6, 2)] = -1.0
+	var fx := WaterEffects.new(game, null)
+	fx.steam = CPUParticles3D.new()
+	fx.wisps = CPUParticles3D.new()
+	fx._place_steam(Vector2(2.5, 1.5), 0.0)
+	var at := fx.steam.position
+	var on_open := true
+	for v: Vector3 in fx.steam.emission_points:
+		var c := Vector2i(floori((v.x + at.x) / WorldData.CELL), floori((v.z + at.z) / WorldData.CELL))
+		on_open = on_open and c.x < 20 and (c.x >= 10 or c == Vector2i(4, 2))
+	_check(not fx.steam.emission_points.is_empty() and on_open, "the steam's spots on open water only")
+	var hole := false
+	for v: Vector3 in fx.wisps.emission_points:
+		hole = hole or Vector2i(floori((v.x + at.x) / WorldData.CELL), floori((v.z + at.z) / WorldData.CELL)) == Vector2i(4, 2)
+	_check(hole and fx.wisps.emission_points.size() <= WaterEffects.WISP_SPOTS, "steam puffs over the open hole")
+	fx.steam.free()
+	fx.wisps.free()
+	fx.free()
