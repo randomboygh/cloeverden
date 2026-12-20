@@ -11,6 +11,10 @@ extends RefCounted
 
 ## Seconds an invitation waits for an answer.
 const INVITE_TIME := 120.0
+## Seconds after a player turned an invitation down before the same one may invite them
+## again (an invitation reaches anyone in the world, the tab's list: no one is asked over
+## and over).
+const DECLINE_WAIT := 60.0
 ## Letters a team's name keeps at most.
 const NAME_MAX := 24
 
@@ -19,6 +23,8 @@ const NAME_MAX := 24
 signal changed(ids: Array)
 ## Player `to` was invited by player `from` named `from_name`.
 signal invited(to: int, from: int, from_name: String)
+## Player `id` now takes invitations only from one near them, or from anyone (near_only).
+signal near_changed(id: int)
 
 ## The teams by number: {"name", "lead": player, "members": [players, the first come
 ## first]}.
@@ -29,6 +35,12 @@ var of := {}
 var names := {}
 ## The invitations waiting, by the player invited: {from player: when (seconds)}.
 var invites := {}
+## The invitations turned down lately, by the player who turned them down: {from player:
+## when (seconds)}; not saved.
+var declined := {}
+## The players who take invitations only from one near them (set_near_only; the tab
+## «Команда», queue 2ж item 3): {player: true}; kept in the save.
+var near_only := {}
 var next_team := 1
 
 
@@ -52,10 +64,11 @@ func members(t: int) -> Array:
 
 
 ## Player `from` (named `from_name`) invites player `to` (named `to_name`): false when
-## `to` is in a team already, is `from`, or has this invitation waiting. A player in no
+## `to` is in a team already, is `from`, has this invitation waiting or turned one of
+## `from`'s down less than DECLINE_WAIT seconds ago (declined_lately). A player in no
 ## team who invites makes a team when the other accepts.
 func invite(from: int, from_name: String, to: int, now: float) -> bool:
-	if from == to or team_of(to) != 0:
+	if from == to or team_of(to) != 0 or declined_lately(from, to, now):
 		return false
 	_expire(now)
 	var waiting: Dictionary = invites.get(to, {})
@@ -113,11 +126,29 @@ func accept(id: int, name: String, from: int, now: float) -> bool:
 	return true
 
 
-## Player `id` turns down the invitation of `from` (all of them for `from` 0).
-func decline(id: int, from: int) -> bool:
+## True when player `to` turned an invitation of `from` down less than DECLINE_WAIT
+## seconds before `now`.
+func declined_lately(from: int, to: int, now: float) -> bool:
+	var when: Variant = declined.get(to, {}).get(from)
+	return when != null and now - float(when) < DECLINE_WAIT
+
+
+## Player `id` turns down the invitation of `from` (all of them for `from` 0) at `now`
+## (seconds; those who invited may not ask again for DECLINE_WAIT seconds).
+func decline(id: int, from: int, now := 0.0) -> bool:
 	var waiting: Dictionary = invites.get(id, {})
 	# Those who invited learn it (their invitations sent, sent_of).
 	var told: Array = waiting.keys() if from == 0 else ([from] if waiting.has(from) else [])
+	var lately: Dictionary = declined.get(id, {})
+	for f in lately.keys():
+		if now - float(lately[f]) >= DECLINE_WAIT:
+			lately.erase(f)
+	for f: int in told:
+		lately[f] = now
+	if lately.is_empty():
+		declined.erase(id)
+	else:
+		declined[id] = lately
 	var done: bool
 	if from == 0:
 		done = invites.erase(id)
@@ -161,6 +192,19 @@ func rename(by: int, name: String) -> bool:
 	return true
 
 
+## Player `id` takes invitations only from one near them (`on`), or from anyone in the
+## world; true when it changed. The reach is the server's (Requests.TEAM_REACH).
+func set_near_only(id: int, on: bool) -> bool:
+	if near_only.has(id) == on:
+		return false
+	if on:
+		near_only[id] = true
+	else:
+		near_only.erase(id)
+	near_changed.emit(id)
+	return true
+
+
 ## Player `id` is now named `name` (they came in under it): the teams list it so.
 func seen(id: int, name: String) -> void:
 	if team_of(id) != 0 and names.get(id) != name:
@@ -187,7 +231,7 @@ func to_dict() -> Dictionary:
 	var named := {}
 	for id: int in names:
 		named[str(id)] = names[id]
-	return {"teams": list, "names": named, "next": next_team}
+	return {"teams": list, "names": named, "next": next_team, "near_only": near_only.keys()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -195,6 +239,10 @@ func from_dict(d: Dictionary) -> void:
 	of.clear()
 	names.clear()
 	invites.clear()
+	declined.clear()
+	near_only.clear()
+	for id in d.get("near_only", []):
+		near_only[int(id)] = true
 	next_team = int(d.get("next", 1))
 	for e in d.get("teams", []):
 		if not e is Dictionary:

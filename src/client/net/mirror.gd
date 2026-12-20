@@ -404,9 +404,13 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.MATES:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.team.take_mates(args[0])
+		Protocol.ROSTER:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				game.team.take_roster(args[0])
 		Protocol.INVITES:
-			if args is Array and args.size() in [1, 2] and args[0] is Array:
-				game.team.take_invites(args[0], args[1] if args.size() == 2 and args[1] is Array else [])
+			if args is Array and args.size() in [1, 2, 3] and args[0] is Array:
+				game.team.take_invites(args[0], args[1] if args.size() >= 2 and args[1] is Array else [],
+					args.size() == 3 and args[2] == true)
 		Protocol.CLAIMS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.land.take_claims(args[0])
