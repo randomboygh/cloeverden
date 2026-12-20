@@ -502,6 +502,20 @@ func _show_overlays(shot: Dictionary) -> void:
 		main.markers.set_shared(i, true)
 	if shot.has("markers"):
 		await process_frame
+	# Places discovered (backlog 2к item 5): [dx, dz, kind] each (a name and a colour given after them), noted by the server's knowledge as if seen, so the
+	# client gets them as in play (the toast of each, the pins on the maps).
+	for pl: Array in shot.get("found_places", []):
+		main.host.workshop.knowledge.find_place(pl[2], Vector2i((main.player.position / CELL).floor().x,
+			(main.player.position / CELL).floor().z) + Vector2i(pl[0], pl[1]))
+	if shot.has("found_places"):
+		for i in 20:
+			await process_frame
+	# A name and a colour the player gave a place: [dx, dz, kind, name, colour].
+	for pl: Array in shot.get("found_places", []):
+		if pl.size() > 3:
+			var p := [pl[2], int((main.player.position / CELL).floor().x) + pl[0], int((main.player.position / CELL).floor().z) + pl[1]]
+			main.markers.rename_place(p, pl[3], "")
+			main.markers.recolor_place(p, pl[4])
 	if shot.get("test", false):
 		main.hud.toggle_test()
 		main.hud.settings_menu().show_section(shot.get("section", "world"))

@@ -88,6 +88,7 @@ const SOUNDS := {
 	"level_up": ["sounds/ui", 1, false],
 	# A teammate's call «Сюда» (Team.take_call): quiet, short, unlike the bell's peal.
 	"call_here": ["sounds/ui", 1, false],
+	"discovery": ["sounds/ui", 1, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -740,6 +741,15 @@ func _level_up(_v: int) -> PackedFloat32Array:
 		n = Synth.env(n, 0.004, 0.45 if i < notes.size() - 1 else 1.0)
 		b = Synth.mix(b, n, 0.8 if i < notes.size() - 1 else 1.0, i * 0.09)
 	return Synth.fade(Synth.normalize(b, 0.5), 0.002, 0.2)
+
+
+## A place discovered (Places): two soft bells a fourth apart, G then C, and a faint shimmer, quiet.
+func _discovery(_v: int) -> PackedFloat32Array:
+	var b := Synth.mix(_bell(783.99, 0.5), _bell(1046.5, 0.6), 0.75, 0.16)
+	var shimmer := Synth.shape(Synth.grains(1.4, 24.0, 0.01, 5500.0, 2.0, rng, 3.0),
+		func(t: float, l: float) -> float: return minf(t / 0.3, 1.0) * (1.0 - t / l))
+	b = Synth.mix(b, Synth.normalize(shimmer, 0.1), 1.0, 0.12)
+	return Synth.fade(Synth.normalize(b, 0.35), 0.002, 0.4)
 
 
 # --- A death ------------------------------------------------------------------

@@ -7,6 +7,7 @@
 # biomes (content/biomes/meadow/data/biomes.yaml).
 - id: island
   title: "[biomes.biomes.island]"
+  landmark: island
   where: island
   zone: temperate
   stone_below: -0.7
@@ -18,6 +19,7 @@
   color: "#6f9a4e"
 - id: tropical_island
   title: "[biomes.biomes.tropical_island]"
+  landmark: island
   where: island
   zone: tropic
   warmth: [0.66, 1.0]
@@ -34,6 +36,7 @@
   color: "#e8dfb4"
 - id: rocky_island
   title: "[biomes.biomes.rocky_island]"
+  landmark: island
   where: island
   zone: polar
   warmth: [0.0, 0.3]

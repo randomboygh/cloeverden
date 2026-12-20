@@ -6,6 +6,7 @@
 # A lava cave: the lower tier, in deep rock, with pools of glowing lava where the floor dips deepest.
 - id: lava_cave
   title: "[biomes.biomes.lava_cave]"
+  landmark: lava
   where: cave
   tier: lower
   cave_share: 1.0

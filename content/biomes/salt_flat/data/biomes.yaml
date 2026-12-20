@@ -13,6 +13,7 @@
 # (top: salt, salt is the bundle "Resources: Salt", without it sand), here and there clay; no trees, no bushes.
 - id: salt_flat
   title: "[biomes.biomes.salt_flat]"
+  landmark: salt
   zone: steppe
   warmth: [0.64, 0.9]
   moisture: [0.2, 0.36]

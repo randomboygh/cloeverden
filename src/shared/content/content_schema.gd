@@ -1031,6 +1031,10 @@ const SCHEMAS := {
 		# client's AirEffects, by the biome under the player), 0..1; 0 none.
 		"aurora": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"color": {"type": "color"},
+		# A special place (backlog 2к item 5, Places): a player who sees the biome's land (or
+		# stands in a hall of this kind of cave) gets it on their map with this picture (an id
+		# of the client's PlaceMarks.PICTURES) and the biome's title; "" none.
+		"landmark": {"type": "enum", "values": ["", "island", "oasis", "volcano", "crystal", "lava", "mushroom", "flooded", "glacier", "salt", "red_rocks"], "default": ""},
 		# The colour the biome's ground and water take instead of their own, by the names
 		# of the `top` field and water (white sand and turquoise water by a tropical beach,
 		# yellow grass in a savanna): the client tints the texture toward it.

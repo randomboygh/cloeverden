@@ -6,6 +6,7 @@
 # A flooded cave: still water stands over the floor, a way through stays above it.
 - id: flooded_cave
   title: "[biomes.biomes.flooded_cave]"
+  landmark: flooded
   where: cave
   tier: upper
   cave_share: 1.2
