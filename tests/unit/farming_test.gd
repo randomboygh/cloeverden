@@ -50,6 +50,7 @@ func run() -> void:
 	_test_weeds()
 	_test_auto_water()
 	_test_resow()
+	_test_frost_warning()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -143,9 +144,27 @@ func _test_growth() -> void:
 	actions.grow_fields(days, 0.0)
 	_check(actions.ripe_at(bed) and Plants.stage(WHEAT, w.field_at(bed)[1]) == Plants.BY_ID[WHEAT].frames - 1,
 		"and ripens, the last frame its picture")
+	# Winter takes an unripe crop, the bed stays; a ripe one waits for spring and is reaped in winter (2и item 5).
+	var green := Vector3i(11, 1, 9)
+	actions.dig_at(who, green, Vector3i.UP)
+	actions.plant_at(who, GRAIN, green)
+	actions.wet(green, clock.now() + 100.0)
+	actions.grow_fields(days * 0.5, 0.0)
+	_check(actions.crop_on(green) == WHEAT and not actions.ripe_at(green), "a second bed half grown")
 	clock.season = Clock.WINTER
 	actions.grow_fields(0.1, 0.0)
-	_check(actions.crop_on(bed) == "" and Mat.is_bed(w.get_cell(bed.x, bed.y, bed.z)), "winter kills the crop, the bed stays")
+	_check(actions.crop_on(green) == "" and Mat.is_bed(w.get_cell(green.x, green.y, green.z)), "winter kills an unripe crop, the bed stays")
+	_check(actions.ripe_at(bed) and actions.crop_on(bed) == WHEAT, "a ripe crop lives through the winter")
+	actions.grow_fields(30.0, 0.0)
+	_check(actions.ripe_at(bed), "and waits for the harvest all winter")
+	clock.season = 0
+	actions.grow_fields(0.1, 0.0)
+	_check(actions.ripe_at(bed), "till spring")
+	clock.season = Clock.WINTER
+	who.item = ""
+	actions.reap(who, [bed], "")
+	_check(actions.crop_on(bed) == "", "and is reaped in winter")
+	who.item = "tools:stone_hoe"
 	clock.season = 1
 	# Rain wets the open beds, not those under a roof; a dry time dries them.
 	var roofed := Vector3i(14, 1, 14)
@@ -836,12 +855,18 @@ func _test_wild() -> void:
 	actions.reap(who, [ripe], "")
 	_check(actions.crop_on(ripe) == "" and w.field_at(ripe) == null and w.get_cell(ripe.x, ripe.y, ripe.z) == Mat.GRASS,
 		"reaped, the grass is left with no record")
+	var unripe := 0
+	for x in cells:
+		unripe += 1 if w.field_at(x) != null and not actions.ripe_at(x) else 0
 	clock.season = Clock.WINTER
 	actions.grow_fields(0.1, 0.0)
 	var left := 0
 	for x in cells:
-		left += 1 if w.field_at(x) != null else 0
-	_check(left == 0, "winter kills a wild sowing, nothing is left")
+		left += 1 if w.field_at(x) != null and not actions.ripe_at(x) else 0
+	_check(left == 0, "winter kills an unripe wild sowing, nothing of it is left (%d were)" % unripe)
+	for x in cells:
+		if w.field_at(x) != null:
+			w.set_field(x, null)
 	clock.season = 1
 	# The marks to sow sow wild with no hoe in the bag.
 	var plans := Plans.new()
@@ -1495,3 +1520,34 @@ func _test_resow() -> void:
 		all = all and actions.crop_on(c) == TURNIP
 	_check(all and who.inventory.count(SEEDS) == seeds - 4, "a giant reaped sows all four of its beds again")
 	crop.giant_chance = was
+
+
+## In the last Clock.FROST_WARN_DAYS of autumn every player is told by day, once a day, to bring
+## the harvest in (ActionsFarm.warn_frost); not earlier, not at night, not in winter (2и item 5).
+func _test_frost_warning() -> void:
+	var setup := _world()
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	clock.real_season = false
+	clock.season = Clock.AUTUMN
+	clock.season_clock = 0.0
+	clock.time_of_day = 0.5
+	var told := func() -> int: return who.said.count("[frost_soon_reap]") + who.said.count(Lang.t("[frost_soon_reap]"))
+	actions.warn_frost([who])
+	_check(not clock.frost_soon() and told.call() == 0, "early in autumn nobody is warned")
+	clock.season_clock = clock.season_days - 1.5
+	actions.warn_frost([who])
+	actions.warn_frost([who])
+	_check(clock.frost_soon() and told.call() == 1, "two days before winter the player is told once")
+	clock.day += 1
+	clock.time_of_day = 0.0
+	actions.warn_frost([who])
+	_check(told.call() == 1, "not at night")
+	clock.time_of_day = 0.5
+	actions.warn_frost([who])
+	_check(told.call() == 2, "and again on the next day")
+	clock.season = Clock.WINTER
+	clock.day += 1
+	actions.warn_frost([who])
+	_check(not clock.frost_soon() and told.call() == 2, "not in winter")

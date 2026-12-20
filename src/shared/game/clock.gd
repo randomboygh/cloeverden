@@ -33,6 +33,10 @@ const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 const SPRING := 0
 const AUTUMN := 2
 const WINTER := 3
+## The last days of autumn, before winter's frosts take the unripe crops (frost_soon): the
+## players are told to bring the harvest in (ActionsFarm.warn_frost) and hoarfrost whitens the
+## mornings (Sky.hoarfrost_target).
+const FROST_WARN_DAYS := 2.0
 ## Days from one full moon to the next. The first night of a world is a bright one.
 const MOON_DAYS := 8.0
 const MOON_START := 0.75
@@ -348,6 +352,19 @@ func season_part() -> float:
 		var d := Time.get_date_dict_from_system()
 		return clampf((d.month % 3 + (d.day - 1) / 31.0) / 3.0, 0.0, 1.0)
 	return clampf(season_clock / season_days, 0.0, 1.0)
+
+
+## The days of the game left until the next season begins (by the device's date with
+## real_season: a season is a quarter of a year of real days).
+func days_to_season_end() -> float:
+	if real_season:
+		return (1.0 - season_part()) * 365.25 / 4.0
+	return maxf(0.0, season_days - season_clock)
+
+
+## Whether these are the last FROST_WARN_DAYS days of autumn.
+func frost_soon() -> bool:
+	return season == AUTUMN and days_to_season_end() <= FROST_WARN_DAYS
 
 
 ## How much of the day's light there is now, 0 at night and 1 by day (dawn and dusk

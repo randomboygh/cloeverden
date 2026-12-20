@@ -295,8 +295,10 @@ void vertex() {
 		// Plants under a roof or an overhang see no snow and no rain.
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
 		snow_here = sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
-		// Tufts and herbs sink under the snow, reeds and ears poke out of it.
-		float sink = kind == REED ? 0.3 : (kind == EAR ? 0.5 : 0.9);
+		// Tufts and herbs sink under the snow, reeds, ears and the crops on the beds (the third looks
+		// texel's blue) poke out of it.
+		bool crop = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).b > 0.5;
+		float sink = kind == REED || crop ? 0.3 : (kind == EAR ? 0.5 : 0.9);
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - snow_here * sink);
 		life = 0.0;
 		if (kind == SPORE) {
@@ -442,7 +444,8 @@ void fragment() {
 		}
 		col = m.rgb * mix(vec3(1.0), grass_tint, 0.4) * custom.y;
 	} else if (kind == CUSTOM) {
-		if (snow_here > 0.6) {
+		// A crop (the third looks texel's blue) stays over the snow: a ripe one waits there for the harvest.
+		if (snow_here > 0.6 && texelFetch(plant_texture, ivec2(int(plant_column + 0.5) * 8 + 2, 24), 0).b < 0.5) {
 			discard;
 		}
 		col = m.rgb * custom.y;

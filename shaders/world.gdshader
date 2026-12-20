@@ -771,7 +771,8 @@ void fragment() {
 		}
 		vec3 texel_col = tile_texel(pick, tm);
 		tex_lum = dot(texel_col, vec3(1.0 / 3.0));
-		if (relief_deep(pick / 3) > 0.0) {
+		// (Also for hoarfrost on bare ground: it whitens the texels lighter than the one behind, a bed's ridges.)
+		if (relief_deep(pick / 3) > 0.0 || (hoarfrost > 0.0 && top && pick % 3 == 0)) {
 			tex_up = dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0));
 		}
 		vec3 base_col = col;
@@ -935,6 +936,13 @@ void fragment() {
 			frost = tex_up < deep_line && tex_lum >= deep_line ? max(frost, 0.6) : frost;
 		} else if ((flag & 2) != 0) {
 			frost = fract(world_pos.y / CELL) > 1.0 - 1.0 / CELL_TEXELS ? 1.1 : 0.0;
+		}
+		if (top && !built && !roof && pick % 3 == 0 && pick != GRASS * 3) {
+			// Bare ground and the beds tilled on it: frost on the texels lighter than the one behind
+			// (the crests of a bed's ridges, the lumps of the soil), a few specks between, the ground
+			// paled toward a cold blue.
+			frost = max(frost, tex_lum > tex_up + 0.08 ? 0.8 : 0.05);
+			col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * HOAR_TINT, hoarfrost * 0.25);
 		}
 		if (top && pick == GRASS * 3 && !roof) {
 			// The turf under the frosted grass is drained of its green toward a pale cold blue.
