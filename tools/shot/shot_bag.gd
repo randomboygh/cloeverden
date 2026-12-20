@@ -219,6 +219,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("hand_tools"):
 			# The list of tools a held hand of the hotbar opens (HandTools.open): 0 left, 1 right;
 			# `hand_tools_lit` lights its row so many from the bottom (the finger over it).
+			if main.hud.bag.visible:
+				main.hud.toggle_bag()
+				await process_frame
 			main.hud.hand_tools.open(int(shot.hand_tools))
 			await process_frame
 			var rows: Array = main.hud.hand_tools._rows

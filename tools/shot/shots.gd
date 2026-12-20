@@ -1733,6 +1733,11 @@ const SHOTS := {
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
 			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
 		"hands": {"tool": "tools:copper_pickaxe", "facing": "n"}, "trees": true, "hand_tools": 0, "hand_tools_lit": 1},
+	"hand-tools-right": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
+		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
+			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
+		"hands": {"tool": "tools:copper_pickaxe", "other": "tools:torch", "facing": "n"}, "trees": true, "hand_tools": 1, "settings": {"second_hand": true},
+		"hand_tools_lit": 2},
 	# A phone held upright: the left hand only and one more cell of the bag (Hud.one_hand);
 	# with «Вторая рука в портрете» on, both hands and four cells.
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},

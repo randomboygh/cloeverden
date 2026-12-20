@@ -2,7 +2,8 @@ extends Node
 ## The list of tools a hand of the hotbar opens when held (backlog 2м item 9, decision 223):
 ## a press held on a hand's cell (HotbarSlot.holds) slides a column of what that hand may
 ## take up over the cell (choices: the tools that work what is in front first, then bare
-## hands, the best tool of each class in the bag, lights, instruments, kites); the finger,
+## hands, the best tool of each class in the bag, lights, instruments, kites), its left
+## edge on the hotbar's (user 2026-12-20); the finger,
 ## still down, slides to one and lets go to put it in that hand (Controls.put_in_hand: what
 ## the hand held goes back as with any change). Let go on the cell, the list stays for a tap;
 ## let go anywhere else, it closes. A tap on the cell while it is open closes it (Hud.tap_hand).
@@ -15,11 +16,13 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
-## The most rows of the list, a row's height and its picture's side (twice an item's icon),
-## in UI px.
+## The most rows of the list, a row's height and its picture's side (twice an item's
+## 12-pixel icon), in UI px.
 const LIST_ROWS := 8
-const ROW_HEIGHT := 36
-const ICON := 32
+const ROW_HEIGHT := 28
+const ICON := 24
+## How long a hand's cell is held to open the list, ms (user 2026-12-20: as the quick needs).
+const HOLD_MS := 350
 ## The room before and after a row's picture, UI px.
 const PAD := 4
 ## The room between the list and the cell, UI px.
@@ -30,6 +33,8 @@ const FOR_DIG := {"pickaxe": "pickaxe", "shovel": "shovel", "axe": "axe"}
 var game
 ## Where the list goes (the HUD), so it lies over the rest.
 var host: Control
+## Whose left edge the list stands on (the hotbar's panel); null, the cell's.
+var edge: Control
 ## The list (null when closed), the hand it is of, its rows with the item of each.
 var list: PanelContainer
 var hand := -1
@@ -49,6 +54,7 @@ func attach(slot, h: int) -> void:
 	_slots[h] = slot
 	slot.on_release = true
 	slot.holds = true
+	slot.hold_ms = HOLD_MS
 	slot.held.connect(_held.bind(h))
 	slot.gui_input.connect(_on_slot_input.bind(slot))
 
@@ -147,7 +153,8 @@ func open(h: int) -> void:
 	var screen: Vector2 = list.get_viewport_rect().size
 	var scale: Vector2 = list.get_global_transform().get_scale()
 	var w := list.size.x * scale.x
-	var x := clampf(r.position.x, 0.0, maxf(0.0, screen.x - w))
+	var left: float = edge.get_global_rect().position.x if edge != null and edge.is_visible_in_tree() else r.position.x
+	var x := clampf(left, 0.0, maxf(0.0, screen.x - w))
 	list.global_position = Vector2(x, maxf(0.0, r.position.y - list.size.y * scale.y - gap)).floor()
 	_light(Vector2(-1, -1))
 

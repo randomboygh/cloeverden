@@ -159,6 +159,8 @@ var on_release := false
 ## When set (with on_release), a press held HOLD_MS still is `held`, not a tap.
 var holds := false
 const HOLD_MS := 500
+## How long this slot's hold lasts, ms (HOLD_MS unless its owner asks another).
+var hold_ms := HOLD_MS
 ## How far a held finger may move and still be held, in UI pixels.
 const HOLD_SLIP := 8.0
 var _hold_from := Vector2.ZERO
@@ -295,7 +297,7 @@ func _start_hold(at: Vector2) -> void:
 	if not holds:
 		return
 	_hold_from = at
-	get_tree().create_timer(HOLD_MS / 1000.0, true).timeout.connect(_hold_done.bind(_hold_turn))
+	get_tree().create_timer(hold_ms / 1000.0, true).timeout.connect(_hold_done.bind(_hold_turn))
 
 
 func _hold_done(turn: int) -> void:

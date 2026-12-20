@@ -273,6 +273,7 @@ func _build_hotbar() -> void:
 	# Held, a hand opens the list of tools over it (HandTools).
 	hand_tools = HandTools.new(game)
 	hand_tools.host = self
+	hand_tools.edge = hotbar
 	add_child(hand_tools)
 	hand_tools.attach(_hand_left, 0)
 	hand_tools.attach(_hand_right, 1)
