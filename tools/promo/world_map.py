@@ -28,7 +28,7 @@ import make_weekly as weekly  # noqa: E402
 
 # Cells a world unit (WorldData.CELL is half a unit).
 CELLS_PER_UNIT = 2
-ROUTE = (255, 226, 160)
+ROUTE = (255, 226, 160)  # the way walked on the list
 EDGE = (40, 30, 24)
 
 
@@ -169,7 +169,7 @@ def main(date: str, frames: str) -> None:
                 run += v - u
                 u = v
         wide = m.get("width", 12)
-        for colour, width in ((EDGE, wide + 6), (ROUTE, wide)):
+        for colour, width in ((EDGE, wide + 6), ((255, 255, 255), wide)):
             for x0, y0, x1, y1 in pieces:
                 p0, p1 = scr((x0, y0)), scr((x1, y1))
                 d.line([p0, p1], fill=colour, width=width)
@@ -181,7 +181,7 @@ def main(date: str, frames: str) -> None:
                 break
             x, y = scr(q)
             # A white mark ringed dark, the start's a little bigger.
-            r = m.get("mark", 15) + (3 if i == 0 else 0)
+            r = m.get("mark", 14) + (3 if i == 0 else 0)
             d.ellipse((x - r - 4, y - r - 4, x + r + 4, y + r + 4), fill=EDGE)
             d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255))
             if i < len(legs):
