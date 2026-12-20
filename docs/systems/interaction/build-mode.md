@@ -70,7 +70,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a stroke of walls — line, square, room, `Plans.ON_BASE` — begun on a wall, built, ghost (`start_hit`:
   `Controls.pick_planned`) or marked to be taken down, begins at its foot (`start_cell` → `Plans.stroke_base`,
   the user's ask of 2026-12-07); on the ground, a floor or a ceiling it begins on top, as a floor does anywhere; when erasing a box of the figure as high as set, red over the ghost in it and the blocks built it will mark
-  to be taken down, `Plans.takes_down`; the earthwork's levels under it are erased too but not framed; `end_stroke` — `PLAN`);
+  to be taken down, `Plans.takes_down`; the earthwork's levels under it are erased too but not framed; `end_stroke` — `PLAN`;
+  a room drawn with the setting «Door in a room» on, `room_door`, `build_room_door`, sends its 11th flag and gets a
+  ghost door of the bag on the player's side, `Plans.room_door`, [plans.md](plans.md));
   blocks and things apart (`only`, the setting «Blocks and things apart», `build_apart`, on by default; the
   user's ask of 2026-12-10): with a block chosen (`is_block`) a tap passes through the things set down and the
   ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument `Plans.ONLY_BLOCKS`);

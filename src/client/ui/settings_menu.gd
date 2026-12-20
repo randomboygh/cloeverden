@@ -1021,6 +1021,11 @@ func _game_rows() -> Array:
 		["[blocks_and_things_apart]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_apart),
 			func(i: int) -> void: s.set_value("build_apart", i == 1)],
+		# A room drawn gets the ghost of a door of the bag in its wall on the player's side
+		# (Plans.room_door; backlog 2з item 3, off by default).
+		["[door_in_a_room]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.build_room_door),
+			func(i: int) -> void: s.set_value("build_room_door", i == 1)],
 	]
 
 

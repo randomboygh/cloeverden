@@ -645,6 +645,9 @@ func _test_requests_far_ghost() -> void:
 		and req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, 5]) == null
 		and req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, true, 0, true, false, false]) == null,
 		"a blueprint whose «level» or «replace» is no bool, whose eraser's «only» is no ONLY_*, or with more arguments, is refused")
+	_check(req._rule(Protocol.PLAN, ["cube", Vector3i.ZERO, Vector3i.ZERO, 5, 1, false, 0, true, false, 0, 1]) == null
+		and req._rule(Protocol.PLAN, ["cube", Vector3i.ZERO, Vector3i.ZERO, 5, 1, false, 0, true, false, 0, true, true]) == null,
+		"a room whose «door» is no bool, or with an argument past it, is refused")
 	_check(req._rule(Protocol.PLAN_TURN, ["x"]) == null and req._rule(Protocol.PLAN_TURN, []) == null
 		and req._rule(Protocol.PLAN_TURN, [far_ghost]) == 0 and p[0].plans.forms[far_ghost] == WorldData.FORM_RAMP,
 		"a ghost slope is turned only by a cell, and only within reach")

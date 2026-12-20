@@ -88,6 +88,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   an older loader skips them), told to the copies by `GHOST_THING` / `GHOST_THING_GONE`. Requests
   `PLAN_THING` [item, aim, view turn, kept, face], `PLAN_THING_MOVE` [cell, to, turn, face], `PLAN_THING_TAKE`
   [cell].
+  A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
+  default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
+  `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough
+  for, set as `put_thing` would in the middle of the wall on the player's side (the side they stand past most;
+  from inside the nearest), its face outward. Nothing leaves the bag; no door, no ghost door.
   Undo and redo (`plan_history.gd`, the user's picks of 2026-11-26, 1А 2А): each player's request that changes
   the blueprint (`Requests.RECORDED`: `PLAN` drawing or erasing, `PLAN_TURN`, `PLAN_CLEAR`, `PLAN_THING`,
   `PLAN_THING_MOVE`, `PLAN_THING_TAKE`) is one step of their own history (`Requests.history`, `begin` / `end`

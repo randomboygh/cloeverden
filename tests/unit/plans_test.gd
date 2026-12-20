@@ -22,6 +22,7 @@ func run() -> void:
 	_test_take_down()
 	_test_stroke_base()
 	_test_ghost_things()
+	_test_room_door()
 	_test_erase_apart()
 	_test_ghost_campfire()
 	_test_undo()
@@ -869,6 +870,48 @@ func _test_ghost_things() -> void:
 ## The eraser with «Blocks and things apart» (Plans.ONLY_BLOCKS, ONLY_THINGS; the user's
 ## ask, 2026-12-10): a block in the hand takes off only the ghost blocks, a thing only the
 ## ghost things.
+## A room drawn with the door flag (Plans.room_door): the smallest door of the bag in the
+## middle of the wall on the player's side, nothing without a door or with walls too low.
+func _test_room_door() -> void:
+	var w := _flat()
+	var placed := _placed(w)
+	var plans := Plans.new()
+	placed.plans = plans
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Builder.new()
+	who.placed = placed
+	who.item = PLANKS
+	# The player stands south of a room from x 10..16, z 10..15.
+	who.position = Vector3(13.5, 1.0, 19.5) * WorldData.CELL
+	plans.draw(actions, who, "cube", Vector3i(10, 1, 10), Vector3i(16, 1, 15), 5)
+	_check(not plans.room_door(actions, who, Vector3i(10, 1, 10), Vector3i(16, 1, 15), 5) and plans.things.is_empty(),
+		"no door in the bag: the room stays as drawn")
+	who.inventory.add("tools:door_2x2", 1)
+	who.inventory.add("tools:door", 1)
+	_check(plans.room_door(actions, who, Vector3i(10, 1, 10), Vector3i(16, 1, 15), 5) and plans.things.size() == 1,
+		"with doors in the bag the room gets a ghost door")
+	var door: Dictionary = plans.things[0]
+	_check(door.item == "tools:door" and door.cells.has(Vector3i(13, 2, 15)) and door.cells.has(Vector3i(13, 3, 15))
+		and door.turn % 2 == 0 and not plans.cells.has(Vector3i(13, 2, 15)) and plans.cells.has(Vector3i(13, 4, 15)),
+		"the smallest door, in the middle of the south wall, on the floor, the blocks over it kept: %s" % [door])
+	_check(who.inventory.count("tools:door") == 1, "nothing leaves the bag")
+	# The player inside, nearest the west wall of another room: the door goes there.
+	plans.draw(actions, who, "cube", Vector3i(24, 1, 10), Vector3i(30, 1, 16), 4)
+	who.position = Vector3(25.5, 2.0, 13.5) * WorldData.CELL
+	_check(plans.room_door(actions, who, Vector3i(24, 1, 10), Vector3i(30, 1, 16), 4) and plans.things.size() == 2,
+		"(a door in the second room)")
+	var west: Dictionary = plans.things[1]
+	_check(west.cells.has(Vector3i(24, 2, 13)) and west.turn % 2 == 1, "from inside, in the nearest wall: %s" % [west])
+	# Walls one level high (a room of 3) take no door two high; a wall two cells long none.
+	who.position = Vector3(13.5, 1.0, 30.5) * WorldData.CELL
+	plans.draw(actions, who, "cube", Vector3i(10, 1, 22), Vector3i(16, 1, 26), 3)
+	plans.draw(actions, who, "cube", Vector3i(20, 1, 22), Vector3i(21, 1, 26), 5)
+	_check(not plans.room_door(actions, who, Vector3i(10, 1, 22), Vector3i(16, 1, 26), 3)
+		and not plans.room_door(actions, who, Vector3i(20, 1, 22), Vector3i(21, 1, 26), 5) and plans.things.size() == 2,
+		"no door where the walls are too low or too short")
+
+
 func _test_erase_apart() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
 	for z in 48:

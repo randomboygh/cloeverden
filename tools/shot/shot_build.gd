@@ -187,6 +187,12 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.net.request(load("res://src/shared/net/protocol.gd").PLAN, [s.plan, s.first, s.last,
 				main.build.height, 1, true, 0, main.build.levels()])
 			await _wait_ms(1200)
+		if shot.has("room_door"):
+			# The stroke let go as a player's (BuildMode.end_stroke) with the setting «Дверь в
+			# комнате» on or off: a room drawn gets the ghost of a door of the bag (Plans.room_door).
+			main.settings.set_value("build_room_door", shot.room_door)
+			main.build.end_stroke(s)
+			await _wait_ms(1500)
 		if shot.has("tap_thing"):
 			await _tap_thing(shot.tap_thing, feet)
 		if shot.has("press"):
