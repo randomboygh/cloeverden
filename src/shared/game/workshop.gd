@@ -23,6 +23,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 
@@ -299,7 +300,7 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 		return 0
 	var days := alone_days(r)
 	for id: String in got_all:
-		e.items.add_work(id, got_all[id], days, q_of[id], dye if id == r.makes else "")
+		e.items.add_work(id, got_all[id], days, q_of[id], Marks.join(id, dye if id == r.makes else "", Marks.name_of(who)))
 	who.say(Lang.line("[left_to_work]", [r.title, maxi(1, ceili(days * 24.0))]))
 	made.emit(r)
 	return n
@@ -544,10 +545,10 @@ func waiting() -> bool:
 
 
 ## Puts `n` of item `id` worn by `worn` of quality `q` (dyed with `dye`, "" none; a canvas
-## painted with `picture`, Picture.made) into the bag; what does not fit goes on the ground at
-## the feet.
+## painted with `picture`, Picture.made) into the bag, signed with the maker's name where it
+## carries one (Marks); what does not fit goes on the ground at the feet.
 func _receive(id: String, n: int, worn := 0, q := Quality.NORMAL, dye := "", picture := "") -> void:
-	Inventory.give_or_lay(who, id, n, worn, q, dye if dye != "" else picture)
+	Inventory.give_or_lay(who, id, n, worn, q, Marks.join(id, dye if dye != "" else picture, Marks.name_of(who)))
 
 
 # --- Wear -------------------------------------------------------------------------

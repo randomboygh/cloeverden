@@ -288,7 +288,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.bag.tap_slot(0, main.hud.bag.chests.find(main.hud.bag.chest_entry))
 	if shot.get("chests", false):
 		var box: String = shot.get("box", "tools:chest")
-		main.host.player.inventory.add(box, 1)
+		# {box_text}: the box's slot text (a maker's mark, Marks).
+		main.host.player.inventory.add(box, 1, 0, null, Inventory.NORMAL, str(shot.get("box_text", "")))
 		main.player.facing = "e"
 		main.props.put_from_bag(box)
 		main.session.placed.chest_items.add("plants:raspberry", 12)
@@ -296,6 +297,14 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.bag.show_tab("bag")
 		main.hud.bag._kinds.pick("")
 		main.hud.bag.tap_slot(0)
+		if shot.get("box_text", "") != "":
+			# The chest's strip scrolled to, its maker on it.
+			for i in 4:
+				await process_frame
+			print("chests: ", main.hud.bag.chests.map(func(e: Dictionary) -> String: return "%s %s" % [e.item, e.get("mark", "")]))
+			var grids: Array = main.hud.bag.chest_grids
+			if not grids.is_empty():
+				main.hud.bag.scroll.scroll_vertical = int(grids[0].line.position.y) - 60
 		if shot.get("take_all", false):
 			# Things in the bag and more in the chest, then «Забрать всё».
 			for st in [["resources:stone", 7], ["resources:fiber", 5], ["tools:stone_axe", 1]]:

@@ -668,7 +668,7 @@ func turn_sign(who, e: Dictionary) -> bool:
 func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
-		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"text": text, "mark": e.get("mark", ""), "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
 		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []),
 		"guest": e.get("guest", 0)})
 	world.note_edit(e.cell.x, e.cell.z)

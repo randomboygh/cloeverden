@@ -243,9 +243,9 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 			_level_ground(spot + o + Vector3i(0, -1, 0))
 		_remove_bush(spot + o)
 	var by: Variant = who.get("id")
-	# A sign taken up with words on it says them again (Inventory.text_of).
+	# A sign taken up with words on it says them again (Inventory.text_of); a thing keeps its maker's name apart (Marks).
 	var e := put(item.id, spot, {"items": taken[3] if taken.size() > 3 else null, "by": by if by is int else 0, "turn": turn,
-		"text": Inventory.text_of(taken), "cut": cut})
+		"text": Marks.own(Inventory.text_of(taken)), "mark": Inventory.maker_of(taken), "cut": cut})
 	if plans != null:
 		# Set into a hole the blueprint was to wall up (one left by an opening taken out),
 		# it takes the ghost blocks' place; where ghost things stood it takes theirs.
@@ -289,8 +289,8 @@ func take_up(who, e: Dictionary) -> bool:
 	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them. A trophy board gives
 	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
 	var trophy := trophy_of(e)
-	var text: String = "" if is_trophy_board(e) else e.get("text", "")
 	var back := taken_down_as(e.item)
+	var text: String = "" if is_trophy_board(e) else Marks.join(back, e.get("text", ""), e.get("mark", ""))
 	if (inv.add(back, 1, 0, e.items.to_dict(), Inventory.NORMAL, text) if full else who.give(back, 1, 0, Inventory.NORMAL, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
@@ -354,7 +354,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
-		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"text": e.get("text", ""), "mark": e.get("mark", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
 		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
