@@ -228,7 +228,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `launch`, `move` (the signal `changed` when it moved by `TELL_MOVE` or turned by `TELL_TURN`), `remove`
   (`gone`), `near`, `record` for the client, `to_list` / `from_list` — in the world's save (`vessels` in the
   meta); who sits where is with the characters. On the client `src/client/view/boats.gd`: the item's model on
-  the water, one's own vessel under one's own body; a touch of an empty one — `gathering.gd` («Pick up into
+  the water (on the world's pixel grid, its shadows on itself by `hull_shade.gd`, see
+  [shadows-shaders.md](../rendering/shadows-shaders.md)), one's own vessel under one's own body; a touch of an empty one — `gathering.gd` («Pick up into
   the bag»).
 - `src/shared/game/crews.gd` — work in a group (decision 210, queue 2в item 9; Session's `crews`): a long work of
   one player (felling a tree, digging, building by the blueprint, a job at a station) may be joined by those

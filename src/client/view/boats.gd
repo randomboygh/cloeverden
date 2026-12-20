@@ -23,6 +23,7 @@ const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const HullShade := preload("res://src/client/view/hull_shade.gd")
 
 const CELL := WorldData.CELL
 ## The model of a vessel sits this far under the feet of those in it (world units): its
@@ -32,9 +33,15 @@ const SINK := 1.0 / 16.0
 const SLIDE := 12.0
 ## How much larger than the sheared box of a model its cull box is (world units).
 const FIT_MARGIN := 0.25
-## How high the shadow a vessel casts is (voxels of its model from the keel, _shade_of): under its floor's top, a
-## half voxel over the water.
-const SHADE_HIGH := 1.5
+## How high the copy of a vessel's keel that casts the shadow under it is (voxels of its model from the keel,
+## _casters): under its floor's top, a half voxel over the water.
+const KEEL_HIGH := 1.5
+## How far past the lowest face it may shade (voxels along the light's height) the copy of the whole model that casts
+## the vessel's long shadow is moved away from the light (_casters, _shade).
+const CAST_CLEAR := 0.5
+## How many faces of a vessel's model a frame looks at for its shadows on itself (HullShade.shaded): a boat's ~1,000
+## in ~7 frames, at a few tenths of a millisecond a frame on a PC.
+const SHADE_FACES := 160
 ## How long one stroke of the oars takes, in seconds, while the vessel goes at its own
 ## pace (its item's `vessel` times Body.SPEED): the rower's `row` animation and the oars
 ## go by the same clock, the vessel's `phase`, which runs as fast as the vessel really
@@ -87,7 +94,8 @@ var game
 ## Inventory of its `cargo` slots, filled by take_cargo; null for none), "cell" (how a
 ## request names it: the id as a String, Protocol.BAG_PUT), "vessel": id}).
 var vessels := {}
-var _meshes := {}
+## The HullShade of each item's model (its mesh, its shadows on itself) by item.
+var _hulls := {}
 ## bench_high by item and seat.
 static var _benches := {}
 ## The voxels of a drop's model (VoxelProps.drop) a cell long.
@@ -175,21 +183,24 @@ func take(r: Array) -> void:
 		return
 	var one: Dictionary = vessels.get(r[0], {})
 	if one.is_empty():
+		var hull = _hull(r[1])
 		var node := MeshInstance3D.new()
-		node.mesh = _mesh(r[1])
+		node.mesh = hull.mesh
 		node.material_override = game.low_mat
 		node.scale = Vector3.ONE / 16.0
 		node.position = PixelView.snap(r[2] - Vector3(0.0, SINK, 0.0))
 		node.rotation.y = float(r[3])
 		node.layers = PixelView.LAYER_MOVING
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(_shade_of(node))
-		_fit(node)
+		var casters := _casters(node, hull.mesh)
 		add_child(node)
 		var trail: Array[Vector4] = []
 		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "phase": 0.0, "pace": 1.0, "rowed": false,
 			"paddle": oars_of(r[1]) == 1,
-			"trail": trail, "going": 0.0, "pos": r[2] - Vector3(0.0, SINK, 0.0)}
+			"trail": trail, "going": 0.0, "pos": r[2] - Vector3(0.0, SINK, 0.0),
+			"hull": hull, "keel": casters[0], "cast": casters[1], "shade": -2, "faces": PackedInt32Array()}
+		_shade(one, node)
+		_fit(one)
 		var n := Vessels.cargo_of(r[1])
 		one.store = {"item": r[1], "items": Inventory.new(n) if n > 0 else null, "cell": str(r[0]), "vessel": r[0]}
 		vessels[r[0]] = one
@@ -239,6 +250,8 @@ func _show_cargo(one: Dictionary) -> void:
 		sack.mesh = _cargo_meshes[wide]
 		sack.material_override = game.low_mat
 		sack.layers = PixelView.LAYER_MOVING
+		# Its shadow on the floor would flicker as the hull's did (HullShade): none.
+		sack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sack.position = Vector3(0.0, floor_y, row)
 		one.node.add_child(sack)
 		one.sack = sack
@@ -302,11 +315,12 @@ static func bench_high(item: String, seat: int) -> float:
 	return high
 
 
-func _mesh(item: String) -> Mesh:
-	if not _meshes.has(item):
+## The HullShade of `item`'s model (a bundle for an item without one): its mesh and its shadows on itself.
+func _hull(item: String):
+	if not _hulls.has(item):
 		var model = VoxelProps.drop(Items.get_item(item)) if Items.has(item) else null
-		_meshes[item] = (model if model != null else VoxelProps.bundle()).build_mesh()
-	return _meshes[item]
+		_hulls[item] = HullShade.new(model if model != null else VoxelProps.bundle(), SINK * PixelView.PIXELS_PER_UNIT)
+	return _hulls[item]
 
 
 func _process(delta: float) -> void:
@@ -340,7 +354,8 @@ func _process(delta: float) -> void:
 		# planks' dark lines flickering.
 		node.position = PixelView.snap(one.pos)
 		node.rotation.y = lerp_angle(node.rotation.y, turn, k)
-		_fit(node)
+		_shade(one, node)
+		_fit(one)
 		var going: bool = (one.pos - was).length() > GOING * delta
 		if id == mine:
 			going = game.player.glide_speed() > GOING
@@ -519,26 +534,86 @@ static func _oar() -> VoxelModel:
 	return m
 
 
-## The shadow vessel `node` casts in the sun: its model squashed to its keel's SHADE_HIGH voxels, so the hull's
-## sides and seats throw no shadow onto its own floor. The sun's map is laid on the world's texels, the hull glides
-## over them: the shadows of its seats and ribs on its planks came and went as dark spots while it went.
-func _shade_of(node: MeshInstance3D) -> MeshInstance3D:
-	var box: AABB = node.mesh.get_aabb()
-	var shade := MeshInstance3D.new()
-	shade.name = "Shade"
-	shade.mesh = node.mesh
-	shade.material_override = game.low_mat
-	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	shade.layers = PixelView.LAYER_MOVING
-	var k := minf(1.0, SHADE_HIGH / maxf(box.size.y, 0.001))
-	shade.scale = Vector3(1.0, k, 1.0)
-	shade.position.y = box.position.y * (1.0 - k)
-	shade.custom_aabb = box.grow(16.0)
-	return shade
+## The copies of vessel `node`'s model (`mesh`) that cast its shadow in the sun, [keel, whole]: the model casts none,
+## its shadows on itself are its faces shaded (HullShade, _shade). The sun's shadow map is laid on the world's
+## texels and the hull glides over them: the shadows of its seats and sides on its own floor came and went there as
+## dark spots. The keel's KEEL_HIGH voxels cast the shadow right under it, on any bed; the whole model, moved away
+## from the light until it can reach nothing of itself (_shade), the shadow its sides throw farther over the bed and
+## the shore when the sun is low.
+func _casters(node: MeshInstance3D, mesh: Mesh) -> Array:
+	var box: AABB = mesh.get_aabb()
+	var out := []
+	for keel: bool in [true, false]:
+		var c := MeshInstance3D.new()
+		c.name = "Keel" if keel else "Cast"
+		c.mesh = mesh
+		c.material_override = game.low_mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		c.layers = PixelView.LAYER_MOVING
+		if keel:
+			var k := minf(1.0, KEEL_HIGH / maxf(box.size.y, 0.001))
+			c.scale = Vector3(1.0, k, 1.0)
+			c.position.y = box.position.y * (1.0 - k)
+		node.add_child(c)
+		out.append(c)
+	return out
 
 
-## Sets the box the camera culls `node` by to where the shaders draw it (the shear
-## moves it far from its own box, see PixelView.sheared_box).
-func _fit(node: MeshInstance3D) -> void:
-	var to_world := node.transform
-	node.custom_aabb = to_world.affine_inverse() * PixelView.sheared_box(to_world * node.mesh.get_aabb(), FIT_MARGIN)
+## Shades the faces of vessel `one`'s model (drawn by `node`) it keeps the sun or the moon from (HullShade) for the
+## way the light comes from now, turned as the vessel is, and moves the copy casting its long shadow (_casters) that
+## far away from the light. The light shines in the drawn world (PixelView.light_dir): what stands in its way from a
+## world point lies along that way unsheared.
+func _shade(one: Dictionary, node: MeshInstance3D) -> void:
+	var hull = one.hull
+	var way: Vector3 = (node.basis.inverse() * PixelView.unshear_dir(PixelView.light_dir(game.sky.to_sun))).normalized()
+	var key: int = HullShade.key_of(way)
+	var cast: MeshInstance3D = one.cast
+	cast.position = -way * ((hull.top - hull.low + CAST_CLEAR) / way.y) if key >= 0 and hull.low < INF else Vector3.ZERO
+	# A way being worked out is finished first (SHADE_FACES a frame), then the newest is taken up.
+	var working: int = one.get("working", -2)
+	if working != -2:
+		var done = hull.shaded(working, SHADE_FACES)
+		if done == null:
+			return
+		one.erase("working")
+		one.shade = working
+		_shaded(one, node, done)
+	if key == one.shade:
+		return
+	var faces = hull.shaded(key, SHADE_FACES)
+	if faces == null:
+		one.working = key
+		return
+	one.shade = key
+	_shaded(one, node, faces)
+
+
+## Draws vessel `one`'s model (by `node`) with faces `faces` shaded (HullShade.shaded).
+func _shaded(one: Dictionary, node: MeshInstance3D, faces: PackedInt32Array) -> void:
+	var hull = one.hull
+	if faces == one.faces:
+		return
+	one.faces = faces
+	if faces.is_empty():
+		node.mesh = hull.mesh
+		return
+	var own: ArrayMesh = one.get("own_mesh")
+	if own == null:
+		own = ArrayMesh.new()
+		one.own_mesh = own
+	own.clear_surfaces()
+	own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, hull.shaded_arrays(faces))
+	node.mesh = own
+
+
+## Sets the boxes the camera and the sun's shadow cull vessel `one`'s model and the copies casting its shadow by to
+## where the shaders draw them (the shear moves them far from their own boxes, see PixelView.sheared_box).
+func _fit(one: Dictionary) -> void:
+	var node: MeshInstance3D = one.node
+	_fit_box(node, node.transform)
+	for c: MeshInstance3D in [one.keel, one.cast]:
+		_fit_box(c, node.transform * c.transform)
+
+
+func _fit_box(m: MeshInstance3D, to_world: Transform3D) -> void:
+	m.custom_aabb = to_world.affine_inverse() * PixelView.sheared_box(to_world * m.mesh.get_aabb(), FIT_MARGIN)

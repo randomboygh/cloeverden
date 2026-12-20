@@ -83,6 +83,9 @@ const float GRASS_FRAY = 5.0;
 // in UV2, tile NONE.
 const int NO_MATERIAL = 63;
 const int NONE = -1;
+// A voxel's face its own model keeps from the sun or the moon (flag bit 128 on material 63, MeshFaces.SHADED_VOXEL,
+// HullShade: a boat's seats and sides over its floor): light() takes it as in the sun's shadow.
+const int SHADED_VOXEL = 128;
 // The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
 // (BuildMode._show_dim), 1 for none.
 global uniform vec2 build_dim;
@@ -1166,7 +1169,16 @@ void light() {
 		// to its sheared place (see unshear_dir): the foot of a wall beside it too.
 		vec3 to_light = LIGHT_IS_DIRECTIONAL ? LIGHT
 			: normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
-		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+		// A face its own model keeps from the sun (SHADED_VOXEL) is in its shadow whatever the shadow map says: a
+		// boat's shadows on itself, worked out a voxel at a time, move with it (the map's flickered, HullShade).
+		float sun_att = ATTENUATION;
+		if (LIGHT_IS_DIRECTIONAL) {
+			int pa = int(round(packed.x));
+			if (pa % 64 == NO_MATERIAL && ((pa / 16384) & SHADED_VOXEL) != 0) {
+				sun_att = 0.0;
+			}
+		}
+		vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 			light_stretch(INV_VIEW_MATRIX, LIGHT));
 		// Nor what a block stands between it and the light.
 		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),

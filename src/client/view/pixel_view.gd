@@ -311,6 +311,16 @@ static func _shear(p: Vector3, u: Vector2, sq: float, sl: float) -> Vector3:
 	return Vector3(s.x, p.y, s.y)
 
 
+## The way from a drawn (sheared) point to another, `d`, as the way between the world points they were: shear
+## undone (unshear_dir in common.gdshaderinc). The sun shines in the drawn world (light_dir): what stands in the way
+## of its light from a world point lies along unshear_dir of it.
+static func unshear_dir(d: Vector3) -> Vector3:
+	var s := Vector2(d.x, d.z) - up * (slope * d.y)
+	var along := s.dot(up)
+	s += up * (along / squash - along)
+	return Vector3(s.x, d.y, s.y)
+
+
 ## The box that what a mesh with box `a` draws takes up once the shaders have moved
 ## each point (shear), in every view of box_views, `margin` world units larger all
 ## round for what the shaders sway or raise a little (leaves, grass, ice). Set as a

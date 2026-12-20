@@ -180,8 +180,10 @@ func cut_below(rows: int):
 	return out
 
 
-func build_mesh() -> ArrayMesh:
-	var faces := ChunkMesher.face_table()
+## The mesh of the model, a quad a voxel's open face. `faces`, when given, gets each quad's voxel and side (the
+## ChunkMesher.DIRS index in w) in the mesh's order: quad k is vertices 4k to 4k + 3 (HullShade).
+func build_mesh(faces = null) -> ArrayMesh:
+	var table := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var no_tiles := float(ChunkMesher.NO_TILES)
@@ -192,10 +194,12 @@ func build_mesh() -> ArrayMesh:
 			var dir: Vector3i = ChunkMesher.DIRS[d]
 			if _hidden(p, dir):
 				continue
-			var face: Dictionary = faces[d]
+			var face: Dictionary = table[d]
 			var pts := []
 			for c in face.corners:
 				pts.append(base + c)
+			if faces != null:
+				faces.append(Vector4i(p.x, p.y, p.z, d))
 			var flag := _flag(p)
 			# The world shader doubles the colour by its alpha (a snowdrift's relief shade,
 			# see world.gdshader): half alpha keeps the voxel's own colour.
