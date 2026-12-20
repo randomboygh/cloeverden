@@ -17,7 +17,8 @@
   effort: 1.5
 # A cold (backlog 2н item 6): caught by a body half wet or more (damp_wet) in air that feels under damp_below
 # degrees for damp_time seconds, not sat by a fire (Character._chill_through: drying, warming or a fire near
-# eases it back; a warning at half). For `time` seconds the air feels `chill` degrees colder and the body
+# eases it back; the bars show the chill from half). Held beside an upset stomach at once (one with a `chill`,
+# Vitals.cold_illness). For `time` seconds the air feels `chill` degrees colder and the body
 # sneezes now and then (once in sneeze[0]..sneeze[1] seconds, a gesture those near see); it never takes health,
 # costs no more stamina nor food, and passes by itself; a herbal tea takes a share of it off.
 - id: cold
