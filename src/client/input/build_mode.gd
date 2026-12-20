@@ -90,9 +90,16 @@ func update(delta: float) -> void:
 			game.hud.toast("[blueprint_built]")
 			changed.emit()
 			return
+		# With «Создавать недостающие блоки» on, what the blueprint lacks goes into the craft
+		# queue at once, and the work waits for it while the queue makes it.
+		if makes_lacking() and _lacking_asked == 0 and not lacking().is_empty():
+			make_lacking()
 		if not _has_blocks():
+			if _waits_for_lacking():
+				return
 			auto = false
-			game.character.nag("no_block", "[no_blocks_in_the_bag_or_chests]")
+			game.character.nag("no_block", "[no_blocks_in_the_bag_or_chests]" if not makes_lacking()
+				else "[nothing_the_blueprint_lacks_can_be_made]")
 			changed.emit()
 			return
 	game.controls.build_step()

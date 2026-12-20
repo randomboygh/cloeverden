@@ -1,9 +1,17 @@
 extends "res://src/client/input/build_palette.gd"
 ## The build mode's count of what the blueprint near the player needs (see build_mode.gd):
 ## what the palette shows short (the ghosts drawn red), and the action button that builds
-## the blueprint by itself (`auto`), «Сделать недостающее» (make_lacking).
+## the blueprint by itself (`auto`), making what it lacks on the way (make_lacking).
 
 const Workshop := preload("res://src/shared/game/workshop.gd")
+
+## The requests of make_lacking not answered yet (no more asked meanwhile).
+var _lacking_asked := 0
+## When make_lacking last asked (Time.get_ticks_msec), so that a queue that takes less than
+## the blueprint lacks (full, or the materials short) is not asked again each check.
+var _lacking_at := -100000
+## make_lacking asks at most this often, in ms.
+const LACKING_EVERY_MS := 3000
 
 ## The action button: down builds the blueprint until its last cell, a second press stops.
 func toggle_auto() -> void:
@@ -11,23 +19,19 @@ func toggle_auto() -> void:
 		auto = false
 	elif game.plans.cell_count() == game.farm.marks() and game.plans.no_things():
 		game.character.nag("plan_none", "[no_blueprint_draw_one_on]")
-	elif not _has_blocks():
-		game.character.nag("no_block", "[no_blocks_in_the_bag_or_chests]")
+	elif not _has_blocks() and not _waits_for_lacking():
+		game.character.nag("no_block", "[no_blocks_in_the_bag_or_chests]" if not makes_lacking()
+			else "[nothing_the_blueprint_lacks_can_be_made]")
 	else:
 		auto = true
 		_check_clock = CHECK_TIME
 	changed.emit()
 
-## Whether «Сделать недостающее» is offered (plan/backlog.md 2з item 5): the setting
-## (Settings `build_make_lacking`, off by default) is on and the blueprint near is short of
-## something the bag (and the chests near) lack.
-func offers_lacking() -> bool:
-	if not on or not bool(game.settings.value("build_make_lacking", false)):
-		return false
-	for id: String in _need:
-		if short_of(id):
-			return true
-	return false
+## Whether the auto build also makes what the blueprint lacks (plan/backlog.md 2з item 5,
+## the user's rework of 2026-12-21): the setting «Создавать недостающие блоки» (Settings
+## `build_make_lacking`, off by default).
+func makes_lacking() -> bool:
+	return bool(game.settings.value("build_make_lacking", false))
 
 ## What the blueprint near lacks, item id -> how many: what it needs (need) less what the
 ## bag and the chests near have (have) and the craft queue already makes.
@@ -41,26 +45,45 @@ func lacking() -> Dictionary:
 			out[id] = n
 	return out
 
-## «Сделать недостающее»: queues what makes the blocks and things the blueprint near lacks
-## (Workshop.lacking_jobs), each with the parts it lacks made first (Workshop.PARTS_WITH, as
-## «Делать вместе с заготовками»), the most short first; the server takes what fits the
-## queue and nags for the rest. Says how many were queued when the replies are back.
-func make_lacking() -> void:
+## Queues what makes the blocks and things the blueprint near lacks (Workshop.lacking_jobs),
+## each with the parts it lacks made first (Workshop.PARTS_WITH, as «Делать вместе с
+## заготовками»), the most short first; the server takes what fits the queue. Says how many
+## were queued when the replies are back; false when nothing could be asked for.
+func make_lacking() -> bool:
 	var short := lacking()
-	if short.is_empty():
-		game.character.nag("lacking", "[the_craft_queue_makes_all_the_blueprint]")
-		return
+	if short.is_empty() or _lacking_asked > 0 or Time.get_ticks_msec() - _lacking_at < LACKING_EVERY_MS:
+		return false
 	var jobs: Array = game.workshop.lacking_jobs(short)
 	if jobs.is_empty():
-		game.character.nag("lacking", "[nothing_the_blueprint_lacks_can_be_made]")
-		return
-	var replies := [jobs.size(), 0]
+		return false
+	_lacking_asked = jobs.size()
+	_lacking_at = Time.get_ticks_msec()
+	var made := [0]
 	for job: Array in jobs:
 		game.net.request(Protocol.CRAFT, [job[0], job[1], "", Workshop.PARTS_WITH]).then(func(n: Variant) -> void:
-			replies[0] -= 1
-			replies[1] += int(n) if n is int else 0
-			if replies[0] == 0 and replies[1] > 0:
-				game.character.say(Lang.line("[queued_for_the_blueprint]", [replies[1]])))
+			_lacking_asked -= 1
+			made[0] += int(n) if n is int else 0
+			if _lacking_asked == 0 and made[0] > 0:
+				game.character.say(Lang.line("[queued_for_the_blueprint]", [made[0]])))
+	return true
+
+## Whether the craft queue makes something the blueprint near needs (Workshop.queued_count)
+## and can go on with it (its station near: not Workshop.waiting).
+func _making_need() -> bool:
+	if game.workshop.waiting() or game.workshop.paused:
+		return false
+	for id: String in _need:
+		if game.workshop.queued_count(id) > 0:
+			return true
+	return false
+
+## Whether the auto build goes on without blocks to build from now: with «Создавать
+## недостающие блоки» on, while the craft queue makes what the blueprint needs or what it
+## lacks has just been queued.
+func _waits_for_lacking() -> bool:
+	if not makes_lacking():
+		return false
+	return _lacking_asked > 0 or _making_need() or make_lacking()
 
 ## What the blueprint within PLAN_REACH of the player needs, item id -> how many: one block
 ## of its item for each ghost cell (a slope or stairs too; digging out takes none), one
