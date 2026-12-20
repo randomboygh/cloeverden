@@ -96,7 +96,9 @@ func _ready() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(state, UiStyle.glass_button(state))
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			b.add_theme_color_override(c, UiStyle.DARK_INK)
+			b.add_theme_color_override(c, Color.WHITE)
+		b.add_theme_color_override("font_outline_color", UiStyle.EDGE)
+		b.add_theme_constant_override("outline_size", 4)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_phrases.add_child(b)
 	add_child(_phrases)
