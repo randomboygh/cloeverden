@@ -133,6 +133,10 @@ func _drag_new(s: Dictionary) -> void:
 	# A rug over the side of a wall shows hung there (Placed.put_as).
 	var shows: String = s.put if ghost else Placed.put_as(s.put, int(s.get("face", -1)))
 	game.props.hold_new(shows, at, found[1], game.plan_view.ghost_material() if ghost else null)
+	if Placed.is_light_item(s.put):
+		# One cell, framed as a light set down and carried is (drag).
+		game.cursor.show_boxes([at] if s.spot != null else [], [] if s.spot != null else [at])
+		return
 	game.plan_view.hold_hole(cut_cells(shows, at, found[1]) if s.spot != null else [])
 	_frame(shows, at, found[1], s.spot != null)
 
@@ -229,6 +233,9 @@ func cut_cells(id: String, at: Vector3i, turn: int) -> Array[Vector3i]:
 ## go; turn].
 func _spot_new(s: Dictionary, ghost: bool) -> Array:
 	var found: Array
+	if Placed.is_light_item(s.put):
+		# A light (the «Свет» tab) goes in the cell aimed at or a level off, as the server looks.
+		return [game.placed.light_put_spot(game.character, s.put, s.aim, game.chunks.top_level()), s.turn]
 	if ghost:
 		found = game.placed.ghost_spot(game.character, game.plans, s.put, s.aim, s.turn, s.kept, s.get("face", -1))
 		if not Plans.within_reach(game.character, s.aim):
@@ -288,7 +295,10 @@ func release(s: Dictionary) -> void:
 		# Where it cannot go (no room, out of reach) nothing is asked and nothing said (user
 		# 2026-11-27: no [no_room_here]); a tap let go before it was looked for is looked for now.
 		var spot: Variant = s.spot if s.shown != null else _spot_new(s, ghost)[0]
-		if spot != null and ghost:
+		if spot != null and Placed.is_light_item(s.put):
+			# A light of the «Свет» tab: set down at once where it hung (Placed.put_light_at).
+			game.net.request(Protocol.LIGHT_PUT, [s.put, spot, game.chunks.top_level(), int(s.turn)])
+		elif spot != null and ghost:
 			# Into the blueprint, built after its blocks (the user's picks, 2026-11-26, 2А: a tap too).
 			game.net.request(Protocol.PLAN_THING, [s.put, s.aim, s.turn, s.kept, int(s.get("face", -1))]).then(_laid)
 		elif spot != null:

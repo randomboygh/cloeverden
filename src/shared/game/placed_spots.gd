@@ -655,6 +655,20 @@ func light_spot(who, top: int, floats := false) -> Variant:
 	return null
 
 
+## The cell light `id` from the bag of `who` goes in when set down at `aim` (the build mode, as
+## things are: put_light_at): `aim` or the cell below or above it that fits, at or below level
+## `top`, within reach; null for none. The client looks for it as the server does.
+func light_put_spot(who, id: String, aim: Vector3i, top: int) -> Variant:
+	if not in_reach(who, aim):
+		return null
+	var floats: bool = Items.get_item(id).get("floats", false)
+	for dy: int in [0, -1, 1]:
+		var c := aim + Vector3i(0, dy, 0)
+		if _light_fits(who, c, top, {}, floats):
+			return c
+	return null
+
+
 ## Whether a light can stand in `cell`: air over solid ground (one that `floats`: the top
 ## cell of open water, see stands_light), no higher than `top`, clear of `who`, of the
 ## things and of the other lights.
