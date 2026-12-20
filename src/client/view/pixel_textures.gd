@@ -223,9 +223,10 @@ static func build_plants() -> ImageTexture:
 				not c.get("winter", true)))
 			# The third: red 1 for a plant lying flat on the water (`grows: water`), green 1 for one never drawn
 			# mirrored (`mirror: false`), blue 1 for a crop, which stands out of the snow (a ripe one waits out
-			# the winter on its bed, ActionsFarm) where the wild plants sink under it (grass.gdshader).
+			# the winter on its bed, ActionsFarm) where the wild plants sink under it, blue 0.5 for one whose
+			# berries show over the snow (`snow_berries`: cranberries; grass.gdshader).
 			img.set_pixel(PLANT_W * (PLANTS + c.first + k) + 2, PLANT_H, Color(1.0 if c.get("grows", "") == "water" else 0.0,
-				0.0 if c.get("mirror", true) else 1.0, 1.0 if c.kind == Plants.KINDS.CROP else 0.0, 1))
+				0.0 if c.get("mirror", true) else 1.0, 1.0 if c.kind == Plants.KINDS.CROP else (0.5 if c.get("snow_berries", false) else 0.0), 1))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for v in 4:

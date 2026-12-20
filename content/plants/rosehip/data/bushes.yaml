@@ -10,6 +10,7 @@
   spread: [0.3, 0.42, 0.22]
   fruit: rosehip
   fruit_count: [2, 4]
+  winter_fruit: 0.3
   twigs: 3
   twig: resources:branch
   item: rosehip_bush

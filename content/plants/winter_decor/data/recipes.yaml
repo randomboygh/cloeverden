@@ -6,7 +6,8 @@
   makes: spruce_wreath
   skill: gather
   level: 1
-  needs: {resources:branch: 4, cone: 2, rowan: 3, materials:cord: 1}
+  needs: {resources:branch: 4, cone: 2, materials:cord: 1}
+  any: {rowan_berries: 3}
   time: 5
   seasons: [winter]
 - id: spruce_garland
@@ -14,6 +15,7 @@
   makes: spruce_garland
   skill: gather
   level: 2
-  needs: {resources:branch: 6, cone: 3, rowan: 4, materials:cord: 2}
+  needs: {resources:branch: 6, cone: 3, materials:cord: 2}
+  any: {rowan_berries: 4}
   time: 8
   seasons: [winter]

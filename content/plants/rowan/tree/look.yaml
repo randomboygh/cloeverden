@@ -13,6 +13,10 @@ leaves: ["#112628", "#1d3b39", "#3d5b3c", "#517453", "#709a6f", "#a1c176", "#c3e
 bark: ["#282323", "#524640", "#7d6d5e", "#baa794"]
 blossom: ["#45402c", "#6b6448", "#978e6c", "#c3b994", "#e2d9b6", "#f2ecd2", "#fdfaea"]
 autumn: ["#c03a1c"]
+fruit: ["#d2501e", "#e0642a", "#b8401a", "#c84a20"]
+fruit_size: 2
+fruit_share: 0.6
+fruit_pairs: true
 since: 5
 looks:
   - {size: 0.42, variant: 0, trunk: 3, ring: [[0, 0, 0, 1.8], [11.1, -0.2, -0.6, 1.6], [18.2, 0.1, -1.2, 1.6], [21, 0.4, -1.4, 1.1]], crown: [-2, -2, 5, 5, "AAADAQICAwEAAAICAgICAwICAwECAgIDAgMCAgICAgICAgIDAgICAgMBAgICAgICAAA="]}

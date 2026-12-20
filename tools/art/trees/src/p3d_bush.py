@@ -33,6 +33,10 @@ W, H, OX, OY = 80, 80, 40, 60
 CLUMP_R = {False: 3.5, True: 3.0}         # a clump's leaves within this (px) of its middle: a bush's, a small one's
 CLUMP_GAP = 0.8                           # the clumps' places this x CLUMP_R apart (Body.place)
 BERRIES_A_CLUMP = 3
+# A bunch of berries (a bush's `bunch`: the guelder rose's): berries 2 px across at these places (px), BUNCHES_A_CLUMP
+# bunches on a clump with berries
+BUNCH = [(0, 0), (2, 0), (1, 2)]
+BUNCHES_A_CLUMP = 2
 POOL = 16                                 # the clumps' drawings a bush (clumps_of): the game keeps as many a bush in its
                                           # codes (tools/art/trees/src/export_bush.py), twice with berries
 JD, JTS, SIDE, DH, HEART_ADD = 0.05, (-0.25, 0.0, 0.0, 0.25), 0.5, 0.75, 0.5     # crown_tree's leaf light
@@ -51,12 +55,17 @@ BUSHES = {
                                        (5.0, 1.05, 0.8, 0.2, 12.0, 1.6)], amp=0.7, stems=5, foot=2.0, hips=True),
     'blueberry': dict(tint='#305436', berries='#333d85', share=0.6, style='dots', bark='willow_bark', small=True,
                       width=17.0, lumps=[(6.4, 0.6, 0.45, 0.0, 3.6, 0.0)], amp=0.7, stems=7, foot=2.6),
+    # the guelder rose (backlog 2д.4, 2026-12-20): a taller bush of oak-like lobed leaves, its scarlet berries in
+    # bunches (bunch: BUNCH), which hang on the bare twigs in winter
+    'viburnum': dict(tint='#3c6630', berries='#d42a26', share=0.6, style='122', bark='grey_bark', small=False,
+                     width=22.4, lumps=[(5.2, 1.1, 0.85, -3.2, 12.5, 0.4), (5.4, 1.1, 0.85, 3.0, 12.0, -0.8),
+                                        (4.8, 1.1, 0.85, 0.0, 15.0, 1.2)], amp=0.7, stems=4, foot=1.8, bunch=True),
     'shrub': dict(tint='#33542b', berries=None, share=0.0, style='round', bark=None, small=False, width=19.0,
                   lumps=[(6.6, 0.85, 0.7, 0.0, 8.0, 0.0)], amp=0.9, stems=6, foot=2.0),
     'juniper': dict(tint='#2f564a', berries='#50668a', share=0.3, style='frond', bark=None, small=True, light=1.0,
                     floor=2.0, width=17.6, lumps=[(6.8, 0.7, 0.5, 0.0, 4.4, 0.0)], amp=0.5, stems=6, foot=1.2),
 }
-KEYS = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'juniper')
+KEYS = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'juniper', 'viburnum')
 TWIG_R = 0.2               # a twig (px): a line a pixel wide (p3d_tubes.cast_view keeps it a pixel)
 BARE_OUTLINE_R = 0.15      # in winter every twig is outlined (p3d_broadleaf.game_wood): a twig a pixel wide is
                            # a line in the outline's tone, as the dead tree's thin twigs
@@ -309,7 +318,8 @@ def leafy(o):
             tone[mm] = tk
         col = colour(ramp, np.clip(tone, 1.0, len(ramp) - 1))
         if j in berried:
-            berry_dots(col, X - X.min(), Y - Y.min(), hexc(spec['berries']), dm, spec.get('hips', False), rng)
+            berry_dots(col, X - X.min(), Y - Y.min(), hexc(spec['berries']), dm, spec.get('hips', False), rng,
+                       bunch=spec.get('bunch', False))
         clumps.append((key_, Y, X, col))
     # the core's colours (lit as the body, two steps under the leaves)
     ys_, xs_ = np.nonzero(core)
@@ -407,20 +417,36 @@ THICK = 0.45
 TWIG_APART = 1.5            # px of depth: the wood toward the sun this much farther is another twig behind
 
 
-def berry_dots(col, xs, ys, ripe, dm, hips, rng, count=BERRIES_A_CLUMP, where=None):
-    """BERRIES_A_CLUMP berries on the clump's leaves (pixels xs, ys of col, 0-based), 2 px across (a hip 2 x 3), the
-    lower half more, apart: shine, middle and shade as the game's (x1.45, x1, x0.72), x0.8 on the bush's shaded side."""
+def berry_shape(hips, bunch=False):
+    """A berry's pixels (dx, dy, its light: shine x1.45, middle x1, shade x0.72), a hip 2 x 3, a bunch (BUNCH) its
+    berries' together."""
+    one = [(0, 0, 1.45), (1, 0, 1.0), (0, 1, 1.0), (1, 1, 0.72)]
+    if hips: return one + [(0, 2, 0.72), (1, 2, 0.72)]
+    if not bunch: return one
+    out = {}
+    for bx, by in BUNCH:
+        for dx, dy, k in one:
+            out[(bx + dx, by + dy)] = k
+    return [(x, y, k) for (x, y), k in out.items()]
+
+
+def berry_dots(col, xs, ys, ripe, dm, hips, rng, count=BERRIES_A_CLUMP, where=None, bunch=False):
+    """BERRIES_A_CLUMP berries on the clump's leaves (pixels xs, ys of col, 0-based), 2 px across (a hip 2 x 3, a
+    bunch: berry_shape), the lower half more, apart: shine, middle and shade as the game's (x1.45, x1, x0.72), x0.8 on
+    the bush's shaded side."""
     at = {(int(x), int(y)): i for i, (x, y) in enumerate(zip(xs, ys)) if where is None or where[i]}
     w, h = int(xs.max()) + 1, int(ys.max()) + 1
-    shape = [(0, 0, 1.45), (1, 0, 1.0), (0, 1, 1.0), (1, 1, 0.72)]
-    if hips: shape = [(0, 0, 1.45), (1, 0, 1.0), (0, 1, 1.0), (1, 1, 0.72), (0, 2, 0.72), (1, 2, 0.72)]
+    shape = berry_shape(hips, bunch)
+    sw, sh = max(s[0] for s in shape) + 1, max(s[1] for s in shape) + 1
+    gap = sw if bunch else 2
+    if bunch: count = BUNCHES_A_CLUMP
     lit = 1.0 if dm > -0.1 else 0.8
     placed = []
-    for _ in range(80):
+    for _ in range(120 if bunch else 80):
         if len(placed) >= count: break
-        p = (rng.randint(0, max(0, w - 2)), int(round((h - 2) * math.sqrt(rng.random()))))
+        p = (rng.randint(0, max(0, w - sw)), int(round((h - (sh if bunch else 2)) * math.sqrt(rng.random()))))
         if not all((p[0] + dx, p[1] + dy) in at for dx, dy, _ in shape): continue
-        if any(abs(q[0] - p[0]) <= 2 and abs(q[1] - p[1]) <= 2 for q in placed): continue
+        if any(abs(q[0] - p[0]) <= gap and abs(q[1] - p[1]) <= gap for q in placed): continue
         placed.append(p)
         for dx, dy, k in shape:
             col[at[(p[0] + dx, p[1] + dy)]] = np.clip(ripe * k * lit, 0, 255).astype(np.uint8)

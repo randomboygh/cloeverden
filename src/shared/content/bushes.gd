@@ -11,6 +11,14 @@ const Content := preload("res://src/shared/content/content.gd")
 ## gives and what the client draws.
 const BERRY_AMOUNT := [0.0, 1.0, 0.55, 0.0]
 
+
+## The share of the berries of bush record `b` (or the fruit of a tree species: the same fields) ripe in `season`:
+## BERRY_AMOUNT's, in winter its `winter_fruit` (what still hangs then: rowan, rose hip, guelder rose; backlog 2д.4).
+static func ripe_share(b: Dictionary, season: int) -> float:
+	if season == BERRY_AMOUNT.size() - 1:
+		return float(b.get("winter_fruit", 0.0))
+	return BERRY_AMOUNT[clampi(season, 0, BERRY_AMOUNT.size() - 1)]
+
 ## Where a bush grows is the biomes' say (Biomes: a biome's `bushes` shares), not the
 ## bush's: the generator asks the biome of a column for a bush, never for a type by name.
 

@@ -30,7 +30,8 @@
   skill: craft
   level: 3
   count: 2
-  needs: {cranberry: 3, tools:waterskin_full: 1}
+  needs: {tools:waterskin_full: 1}
+  any: {cranberries: 3}
   tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire

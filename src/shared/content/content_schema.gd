@@ -395,6 +395,9 @@ const SCHEMAS := {
 		# Inventory.spoil), then turns into `rots_to` (nothing if none); 0 keeps for ever.
 		"spoils": {"type": "float", "min": 0.0, "default": 0.0},
 		"rots_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# What this fruit is when picked off its plant after the frost (backlog 2д.4: rowan, rose hip, guelder rose,
+		# cranberry sweeter and more filling): the item given instead on a frosty morning's ground (Warmth.frosty).
+		"frosted": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes"},
 		# A beast's carcass eaten past half by beasts (Wildlife.GNAWED) lies as this (what is
 		# left of a deer is a small carcass); none: it stays itself till eaten whole.
 		"gnawed": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes"},
@@ -938,6 +941,8 @@ const SCHEMAS := {
 		# when it is felled then. The client draws them on its crown (look.yaml `fruit`).
 		"fruit": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"fruits": {"type": "int", "min": 0, "default": 0},
+		# The share of its fruit that still hangs in winter (rowan): picked then, after the frost (its item's `frosted`).
+		"winter_fruit": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# How many of its ripe fruit fall by themselves a day (Storms: ripe past
 		# Trees.FRUIT_FALL_FROM), to lie under its crown.
 		"fruit_drop": {"type": "float", "min": 0.0, "max": 5.0, "default": 0.0},
@@ -969,6 +974,8 @@ const SCHEMAS := {
 		"volume": {"type": "string", "default": ""},
 		"fruit": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"fruit_count": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [0, 0]},
+		# The share of its berries that still hangs in winter (rose hip, guelder rose), as a tree's `winter_fruit`.
+		"winter_fruit": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"twigs": {"type": "int", "min": 0, "default": 0},
 		"twig": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"item": {"type": "ref:items", "default": "", "rel": "drops", "via": "dig_out"},
@@ -1423,6 +1430,8 @@ const SCHEMAS := {
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
 		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},
+		# Its berries show over the snow in winter and it is picked from under it (cranberries, backlog 2д.4).
+		"snow_berries": {"type": "bool", "default": false},
 		"sprite": {"type": "string", "default": ""},
 		"frames": {"type": "int", "min": 1, "default": 1},
 		# How many cards side by side draw one frame (a sapling wider than a crop): the

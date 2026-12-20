@@ -54,6 +54,16 @@ const WATER_MOST := 22.0
 const ICE_WATER := -15.0
 
 
+## The berries after the frost (backlog 2д.4, Warmth.frosty): the mornings are frosty where the air at a clear dawn
+## of the season (the biome's and the season's, DAY_SWING under the day's warmest) is below FROST degrees, in winter
+## and from FROST_AUTUMN of autumn on (the cold biomes' first frosts).
+const FROST := 0.0
+const FROST_AUTUMN := 0.5
+## Clock's autumn and winter (its SEASON_IDS).
+const AUTUMN := 2
+const WINTER := 3
+
+
 ## The air at world point `p` (world units), by its column's biome in `world`, the
 ## season, the hour (daily) and the weather of `clock`, under the open sky; `roofed`
 ## keeps the weather off. The air the playtest page pins (Clock.air_pin) takes the place
@@ -79,6 +89,26 @@ static func air(world, clock, p: Vector3, roofed := false) -> float:
 			var w: Dictionary = clock.felt(b)
 			out -= RAIN_CHILL * w.get("rain", 0.0) + SNOW_CHILL * w.get("snow", 0.0) + WIND_CHILL * w.get("wind", 0.0)
 	return out
+
+
+## Whether the mornings are frosty at world point `p` now (FROST): what the frost has touched there is sweeter
+## (an item's `frosted`). By the biome and the season alone, not the weather of the day: the same all the day long;
+## the air the playtest page pins takes the biome's and the season's place.
+static func frosty(world, clock, p: Vector3) -> bool:
+	if clock == null or not (clock.season == WINTER or (clock.season == AUTUMN and clock.season_part() >= FROST_AUTUMN)):
+		return false
+	var base: float
+	if clock.air_pinned():
+		base = clock.air_pin
+	else:
+		var t := 0.5
+		var b: int = world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL)) if world != null \
+			else WorldData.NO_BIOME
+		if b >= 0 and b < Biomes.RECORDS.size():
+			var w: Array = Biomes.RECORDS[b].warmth
+			t = (w[0] + w[1]) * 0.5
+		base = lerpf(COLDEST, WARMEST, t) + SEASON[clampi(clock.season, 0, 3)]
+	return base - DAY_SWING < FROST
 
 
 ## How many degrees colder than the warmest of the day the air is now, by `clock`'s

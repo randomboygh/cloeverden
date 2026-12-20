@@ -1,0 +1,19 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/viburnum/bundle.yaml
+"[plants.viburnum.bundle]": "Guelder rose"
+
+# content/plants/viburnum/data/bushes.yaml
+"[plants.bushes.viburnum]": "Guelder rose"
+
+# content/plants/viburnum/data/items.yaml
+"[group.viburnum_berries]": "Guelder rose (any)"
+"[plants.items.viburnum]": "Guelder rose berries"
+"[plants.items.viburnum_bush]": "Guelder rose bush"
+"[plants.items.viburnum_frosted]": "Frosted guelder rose"
+"[plants.items.viburnum_frosted.about]": "Picked after the frost: sweeter and more filling than in autumn, and they keep longer."
+
+# content/plants/viburnum/data/guide.yaml
+"[plants.guide.winter_berries]": "Berries after the frost"
+"[plants.guide.winter_berries.about]": "Rowan, guelder rose and rose hips keep some of their berries on the bare twigs through the winter, and cranberries wait under the snow by the water. Once the mornings turn frosty they grow sweeter: picked then, they are more filling and keep longer, and they serve wherever the autumn ones do. Where the winter stays warm they never sweeten."

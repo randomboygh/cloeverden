@@ -1,7 +1,7 @@
 # The bundle's items: fields as for the core's items (content/core/data/items.yaml).
 - id: rosehip
   title: "[plants.items.rosehip]"
-  groups: [berries]
+  groups: [berries, rosehips]
   weight: 0.05
   stack: 50
   food: 2
@@ -9,6 +9,20 @@
   rots_to: core:rot
   model: rosehip
   icon: rosehip
+  anim: eat
+  frosted: rosehip_frosted
+# Rose hips picked after the frost (backlog 2д.4): sweeter, more filling, they keep longer; they serve where hips do.
+- id: rosehip_frosted
+  title: "[plants.items.rosehip_frosted]"
+  description: "[plants.items.rosehip_frosted.about]"
+  groups: [berries, rosehips]
+  weight: 0.05
+  stack: 50
+  food: 4
+  spoils: 10
+  rots_to: core:rot
+  model: rosehip_frosted
+  icon: rosehip_frosted
   anim: eat
 - id: rosehip_bush
   title: "[plants.items.rosehip_bush]"

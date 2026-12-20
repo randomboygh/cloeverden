@@ -843,7 +843,9 @@ func _test_bush_volumes() -> void:
 		var lk: Dictionary = mine[Growth.variant_of(Vector2i(cells[j].x, cells[j].z), mine.size())]
 		all += lk.quads
 		var evergreen: bool = TreeVolumes.bush_years[types[j]] == TreeVolumes.YEAR_EVERGREEN
-		bare += lk.quads if evergreen else lk.parts[1].quads + int(lk.get("winter_quads", 0))
+		# (and the berries it keeps on its twigs in winter: winter_berries, backlog 2д.4)
+		bare += lk.quads if evergreen else lk.parts[1].quads + int(lk.get("winter_quads", 0)) \
+			+ (int(lk.winter_berries.quads) if lk.has("winter_berries") else 0)
 		# A leafy bush's winter is its balls of snow on its twigs (export_bush.snow_balls), clumps of BALL_BIT.
 		var balls: Array = lk.get("winter", [])
 		if not evergreen and (balls.is_empty() or balls[0].quads < 3 or balls[1].quads != 0
@@ -941,8 +943,8 @@ func _test_fruit_cards() -> void:
 	Growth.place(w, 8, 1, 8, apple, 1.0)
 	var col := Vector2i(8, 8)
 	var i := Growth.standing_look(w, col)
-	var was := TreeVolumes.fruit_share
-	TreeVolumes.set_fruit(1.0)
+	var was := TreeVolumes.fruit_season
+	TreeVolumes.set_fruit(1)
 	var hanging := TreeVolumes.build(w, 0, 0)
 	w.tree_fruits[col] = 1000
 	var picked := TreeVolumes.build(w, 0, 0)

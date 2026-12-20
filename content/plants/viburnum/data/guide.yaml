@@ -1,0 +1,8 @@
+# The knowledge book's article on the berries after the frost (backlog 2д.4): it opens with the first winter (fields
+# as for the core's guide.yaml).
+- id: winter_berries
+  title: "[plants.guide.winter_berries]"
+  description: "[plants.guide.winter_berries.about]"
+  order: 42
+  opens: winter
+  item: viburnum_frosted

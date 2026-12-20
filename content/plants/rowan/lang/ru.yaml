@@ -7,6 +7,9 @@
 # content/plants/rowan/data/items.yaml
 "[plants.items.rowan]": "Рябина"
 "[plants.items.rowan_seeds]": "Семена рябины"
+"[group.rowan_berries]": "Рябина (любая)"
+"[plants.items.rowan_frosted]": "Рябина после мороза"
+"[plants.items.rowan_frosted.about]": "Собрана после мороза: слаще и сытнее осенней и дольше не портится."
 
 # content/plants/rowan/data/trees.yaml
 "[plants.trees.rowan]": "Рябина"

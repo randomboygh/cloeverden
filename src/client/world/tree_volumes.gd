@@ -86,6 +86,9 @@ const YEAR_BARE := 1
 const YEAR_DRY := 2
 const YEAR_DEAD := 3
 const YEAR_HOT := 4
+## The berries a bare bush or tree keeps on its twigs in winter (its record's `winter_fruit`, backlog 2д.4: rowan, rose
+## hip, guelder rose): laid as their own part with this year (winter_berries), drawn without the leaves round them.
+const YEAR_BERRIES := 5
 ## Added to a falling tree's turn in its corners' COLOR.a (falling_mesh; tree_volume.gdshader's FALLING).
 const FALLING := 128
 ## World units the shader lays a card out past its place (a clump's half side and LIFT, the wind): the margin
@@ -451,6 +454,10 @@ static func setup() -> bool:
 		if not (p.get("fruit", []) as Array).is_empty():
 			for li in mine.size() + little.size():
 				_fruits(mine[li] if li < mine.size() else little[li - mine.size()], p, i * 64 + li)
+			var share := float(Trees.SPECIES[i].get("winter_fruit", 0.0))
+			for lk: Dictionary in mine + little:
+				if share > 0.0 and lk.has("fruit"):
+					lk.winter_berries = _winter_fruit(lk.fruit, share)
 	var bush_ramps := _bushes(pics, modules, fronds, barks, maps)
 	if pics.is_empty():
 		return false
@@ -615,6 +622,8 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
 			_shaded(lk, one)
+			if float(b.get("winter_fruit", 0.0)) > 0.0:
+				lk.winter_berries = _winter_clumps(lk.parts[0], float(b.winter_fruit))
 	return rows
 
 
@@ -1230,7 +1239,7 @@ static func _lay_item(job: PairJob, it) -> bool:
 		var crown := crown_now(year)
 		var marked := year + (PICKED if fruit_picked(w, c) else 0)
 		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0) \
-			+ _fruit_quads(lk, crown, marked)
+			+ _fruit_quads(lk, crown, marked) + _winter_berry_quads(lk, crown)
 		if job.quads + more > MAX_QUADS:
 			return false
 		_lay(job.surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
@@ -1265,7 +1274,8 @@ static func _lay_item(job: PairJob, it) -> bool:
 		var year: int = bush_years[type]
 		var winter := winter_now(lk, year)
 		var crown := crown_now(year)
-		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0)
+		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0) \
+			+ _winter_berry_quads(lk, crown)
 		if job.quads + more > MAX_QUADS:
 			return false
 		_lay(job.surfaces, lk, c, Foliage.bush_foot(w, cell), Growth.OWN_LOOK,
@@ -1327,6 +1337,10 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 	# Its fruit with its crown (_fruits; none once picked: PICKED), casting no shadow of its own.
 	if _fruit_quads(lk, crown, year) > 0:
 		surfaces[0].add(lk.fruit, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+	# What still hangs on its bare twigs in winter (winter_berries), its own year's, a picked one's gone (PICKED).
+	if _winter_berry_quads(lk, crown) > 0:
+		surfaces[0].add(lk.winter_berries, t, turned, Vector2(p.x, p.z), turn, 8 * step,
+			YEAR_BERRIES + (year & PICKED))
 	# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
 	for part: Dictionary in winter:
 		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
@@ -1342,6 +1356,46 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 ## crown or not (`crown`): none without its crown or once picked.
 static func _fruit_quads(lk: Dictionary, crown: bool, year: int) -> int:
 	return lk.fruit.quads if crown and lk.has("fruit") and (year & PICKED) == 0 else 0
+
+
+## How many quads the berries look `lk` keeps on its bare twigs in winter (winter_berries) add while its crown is not
+## drawn (`crown` false: gone bare), none else.
+static func _winter_berry_quads(lk: Dictionary, crown: bool) -> int:
+	return lk.winter_berries.quads if not crown and lk.has("winter_berries") else 0
+
+
+## A bush's winter berries (backlog 2д.4): the clumps of its crown `crown` with berries (BERRY_BIT) that the shader
+## shows a share `share` of in summer by their own random (tree_volume.gdshader: fract(cu.z x 3.7) < berry_amount),
+## those of them under `share`: drawn with YEAR_BERRIES, their berries alone.
+static func _winter_clumps(crown: Dictionary, share: float) -> Dictionary:
+	var custom: PackedFloat32Array = crown.custom
+	return _part_of(crown, func(q: int) -> bool:
+		var cx := custom[q * 16]
+		var bits := floori((cx + 0.5) / 8.0)
+		return roundi(cx - bits * 8.0) == 0 and (bits >> 7) & 1 == 1 and fposmod(custom[q * 16 + 2] * 3.7, 1.0) < share)
+
+
+## A tree's winter fruit (backlog 2д.4: the rowan's): the cards of its `fruit` part (_fruits) whose own random (the
+## word's top 10 bits) is under `share`, drawn with YEAR_BERRIES on its bare crown's places.
+static func _winter_fruit(fruit: Dictionary, share: float) -> Dictionary:
+	var custom: PackedFloat32Array = fruit.custom
+	return _part_of(fruit, func(q: int) -> bool: return (roundi(custom[q * 16 + 1]) >> 12) / 1024.0 < share)
+
+
+## The quads of `part` (four corners each) that `keep` (a quad's index -> bool) keeps, as a part of their own.
+static func _part_of(part: Dictionary, keep: Callable) -> Dictionary:
+	var out := {"pos": PackedVector3Array(), "nrm": PackedVector3Array(), "uv": PackedVector2Array(),
+		"custom": PackedFloat32Array(), "spheroid": PackedFloat32Array(), "quads": 0, "tone": part.tone}
+	for q in int(part.quads):
+		if not keep.call(q):
+			continue
+		out.pos.append_array((part.pos as PackedVector3Array).slice(q * 4, q * 4 + 4))
+		out.nrm.append_array((part.nrm as PackedVector3Array).slice(q * 4, q * 4 + 4))
+		out.uv.append_array((part.uv as PackedVector2Array).slice(q * 4, q * 4 + 4))
+		out.custom.append_array((part.custom as PackedFloat32Array).slice(q * 16, q * 16 + 16))
+		out.spheroid.append_array((part.spheroid as PackedFloat32Array).slice(q * 16, q * 16 + 16))
+		out.quads += 1
+	return out
 
 
 ## The look of sapling record `f` (WorldData.fields) in column `col` drawn in 3D, {} for none: a sapling not grown a
@@ -1407,16 +1461,16 @@ static func has_picked_fruit(w, x0: int, z0: int) -> bool:
 	return false
 
 
-## How much of a tree's fruit is ripe now (Bushes.BERRY_AMOUNT of the season, set by Sky: set_fruit), as
-## ActionsGather.tree_fruits_left counts it.
-static var fruit_share := 0.0
+## The season whose ripe fruit the trees show (set by Sky: set_fruit): a species' share of it ripe is
+## Bushes.ripe_share's, as ActionsGather.tree_fruits_left counts it.
+static var fruit_season := 0
 
 
-## Sets fruit_share; true when it changed (the chunks' trees are to be drawn again).
-static func set_fruit(share: float) -> bool:
-	if is_equal_approx(share, fruit_share):
+## Sets fruit_season; true when it changed (the chunks' trees are to be drawn again).
+static func set_fruit(season: int) -> bool:
+	if season == fruit_season:
 		return false
-	fruit_share = share
+	fruit_season = season
 	return true
 
 
@@ -1424,10 +1478,11 @@ static func set_fruit(share: float) -> bool:
 ## while some is ripe): it is drawn with its fruit gone (PICKED).
 static func fruit_picked(w, c: Vector2i) -> bool:
 	var sp: int = w.trees.get(c, -1)
-	if sp < 0 or fruit_share <= 0.0 or not w.tree_fruits.has(c):
+	if sp < 0 or not w.tree_fruits.has(c):
 		return false
 	var s: Dictionary = Trees.SPECIES[sp]
-	return s.fruit != "" and int(w.tree_fruits[c]) >= roundi(s.fruits * fruit_share)
+	var share := Bushes.ripe_share(s, fruit_season)
+	return share > 0.0 and s.fruit != "" and int(w.tree_fruits[c]) >= roundi(s.fruits * share)
 
 
 ## Whether a tree of `year` (YEAR_*) draws its crown now: not one gone bare (stage LEAVES_GONE).

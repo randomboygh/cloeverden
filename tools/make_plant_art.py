@@ -739,6 +739,18 @@ def main():
     berry_model("currant", "currant", (40, 28, 52, 255), (110, 80, 130, 255))
     berry_model("rosehip", "rosehip", (200, 50, 30, 255), (240, 120, 90, 255))
     berry_model("cranberry", "cranberry", (176, 36, 48, 255), (226, 90, 96, 255))
+    winter_berries()
+
+
+def winter_berries():
+    """The guelder rose's berries and the berries after the frost (backlog 2d.4): a frosted berry a shade deeper, its
+    shine the frost's pale bloom. Alone: python3 -c 'import make_plant_art as m; m.winter_berries()' (from tools/)."""
+    berry_model("viburnum", "viburnum", (212, 42, 38, 255), (244, 120, 100, 255))
+    frost = (232, 236, 244, 255)
+    berry_model("viburnum_frosted", "viburnum", (176, 30, 34, 255), frost)
+    berry_model("rowan_frosted", "rowan", (196, 70, 28, 255), frost)
+    berry_model("rosehip_frosted", "rosehip", (170, 40, 28, 255), frost)
+    berry_model("cranberry_frosted", "cranberry", (150, 28, 44, 255), frost)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,10 @@
 "[plants.bushes.rosehip]": "Шиповник"
 
 # content/plants/rosehip/data/items.yaml
+"[group.rosehips]": "Шиповник (любой)"
 "[plants.items.rosehip]": "Шиповник"
+"[plants.items.rosehip_frosted]": "Шиповник после мороза"
+"[plants.items.rosehip_frosted.about]": "Собран после мороза: слаще и сытнее осеннего и дольше не портится."
 "[plants.items.rosehip_bush]": "Куст шиповника"
 "[plants.items.rosehip_tea]": "Отвар шиповника"
 "[plants.items.rosehip_tea.about]": "Кисловатый красный отвар: облегчает болезнь и за минуту понемногу залечивает раны."

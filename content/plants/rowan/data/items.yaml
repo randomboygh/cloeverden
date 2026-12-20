@@ -1,7 +1,7 @@
 # The bundle's items: fields as for the core's items (content/core/data/items.yaml).
 - id: rowan
   title: "[plants.items.rowan]"
-  groups: [berries]
+  groups: [berries, rowan_berries]
   weight: 0.05
   stack: 50
   food: 2
@@ -11,6 +11,20 @@
   icon: rowan
   anim: eat
   pips: {rowan_seeds: 0.25}
+  frosted: rowan_frosted
+# Rowan picked after the frost (backlog 2д.4): sweeter, more filling, it keeps longer; it serves where rowan does.
+- id: rowan_frosted
+  title: "[plants.items.rowan_frosted]"
+  description: "[plants.items.rowan_frosted.about]"
+  groups: [berries, rowan_berries]
+  weight: 0.05
+  stack: 50
+  food: 4
+  spoils: 8
+  rots_to: core:rot
+  model: rowan_frosted
+  icon: rowan_frosted
+  anim: eat
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: rowan_seeds
   title: "[plants.items.rowan_seeds]"

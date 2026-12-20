@@ -1183,7 +1183,7 @@ func _slow_weather(delta: float) -> void:
 		game.chunks.refresh_trees("leaves")
 	berry_amount = lerpf(berry_amount, BERRY_AMOUNT[season], k2)
 	# The trees whose ripe fruit has all been picked are drawn without it (TreeVolumes.fruit_picked).
-	if TreeVolumes.set_fruit(BERRY_AMOUNT[season]) and game.get("chunks") != null:
+	if TreeVolumes.set_fruit(season) and game.get("chunks") != null:
 		game.chunks.refresh_trees("fruit")
 	blossom_amount = lerpf(blossom_amount, blossom_target(season, clock.season_part()), k2)
 	fruit_ripe = fruit_ripe.lerp(fruit_target(season, clock.season_part()), k2)

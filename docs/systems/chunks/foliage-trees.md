@@ -249,7 +249,11 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   end of summer (`Trees.fruit_ripeness`, `Sky.fruit_ripe`: x how ripe, each fruit `FRUIT_SPREAD` ahead or behind, in
   `FRUIT_STAGES`; y how much hangs); others show theirs as the berries (`berry_amount`). Once hands (or its own
   fall, `Storms`) have taken as many as its season gives (`TreeVolumes.fruit_picked`, the server's `tree_fruits`) it
-  is drawn with none (`TreeVolumes._fruit_quads`: no fruit cards on a tree marked `PICKED`). On a PC a bare winter tree is
+  is drawn with none (`TreeVolumes._fruit_quads`: no fruit cards on a tree marked `PICKED`). A species with
+  `winter_fruit` (the rowan, backlog 2д.4) keeps that share of its fruit cards on its bare crown in winter
+  (`TreeVolumes._winter_fruit`: the cards whose own random is under it, laid as `winter_berries` with year
+  `YEAR_BERRIES` while the crown is not drawn; the shader shows them all till picked); `fruit_picked` counts by
+  `Bushes.ripe_share` of the season Sky gives (`set_fruit`). On a PC a bare winter tree is
   1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
   Stumps, pieces of wood and the fall in 3D: `export_p3d.py` cuts each look's tubes where `look.yaml`'s stumps of its
   size stand (`p3d_wood.py`: `stump`, its top at the picture's `top`; a palm's trunk by `palm_stump`), so
@@ -290,7 +294,11 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   16 drawings cut from its tree leaf style (LEAF_BIT x (1 + its row) + its place), lit as a broadleaf's by its lump's
   map, lifted as the mockup's; one of `BERRY_BIT` shows the same drawing with berries (16 modules on) while they are
   ripe (`berry_amount`, by its own random) and the bush is not picked, a berry's pixel role 3 in the drawing (shine,
-  middle, shade, a step darker on the bush's shaded side, not tinted by the season). The juniper's fronds are tufts lit
+  middle, shade, a step darker on the bush's shaded side, not tinted by the season). A bush with `winter_fruit` (rose
+  hip, guelder rose: backlog 2д.4) keeps that share of its berried clumps on its bare twigs in winter
+  (`TreeVolumes._winter_clumps`, laid as `winter_berries` with year `YEAR_BERRIES` while its crown is gone): the
+  shader draws such a clump's berry pixels alone (the rest discarded) till the bush is picked. The guelder rose's
+  berries hang in bunches (`p3d_bush.BUNCH`, a bush's `bunch`). The juniper's fronds are tufts lit
   by one ball over the whole bush (as the pine's), its own light a step up (its ramp keeps none under step 2), one
   berry of 2 x 2 px on a frond of `BERRY_BIT` on its rachis, a dark dome behind by the fronds' bands. A bush going bare
   loses its clumps in autumn as a tree its cards; its wood once the leaves go is the mockup's bare twigs: outlined down

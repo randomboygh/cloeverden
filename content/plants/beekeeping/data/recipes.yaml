@@ -77,7 +77,8 @@
   makes: cranberry_jam
   skill: cook
   level: 5
-  needs: {cranberry: 3, honey: 1}
+  needs: {honey: 1}
+  any: {cranberries: 3}
   tools: [pot]
   at: core:campfire
   process: cook
@@ -87,7 +88,8 @@
   makes: rosehip_jam
   skill: cook
   level: 5
-  needs: {rosehip: 3, honey: 1}
+  needs: {honey: 1}
+  any: {rosehips: 3}
   tools: [pot]
   at: core:campfire
   process: cook
@@ -97,7 +99,8 @@
   makes: rowan_jam
   skill: cook
   level: 5
-  needs: {rowan: 3, honey: 1}
+  needs: {honey: 1}
+  any: {rowan_berries: 3}
   tools: [pot]
   at: core:campfire
   process: cook

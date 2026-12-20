@@ -5,7 +5,10 @@
 "[plants.cranberry.bundle]": "Клюква"
 
 # content/plants/cranberry/data/items.yaml
+"[group.cranberries]": "Клюква (любая)"
 "[plants.items.cranberry]": "Клюква"
+"[plants.items.cranberry_frosted]": "Клюква после мороза"
+"[plants.items.cranberry_frosted.about]": "Собрана после мороза: слаще и сытнее осенней и дольше не портится."
 "[plants.items.cranberry_seeds]": "Семена клюквы"
 "[plants.items.cranberry_seeds.about]": "Мелкие семена. Посейте их на грядку или прямо на траву весной."
 

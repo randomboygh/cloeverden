@@ -8,7 +8,10 @@
 "[plants.bushes.rosehip]": "Rose hip"
 
 # content/plants/rosehip/data/items.yaml
+"[group.rosehips]": "Rose hips (any)"
 "[plants.items.rosehip]": "Rose hip"
+"[plants.items.rosehip_frosted]": "Frosted rose hips"
+"[plants.items.rosehip_frosted.about]": "Picked after the frost: sweeter and more filling than in autumn, and they keep longer."
 "[plants.items.rosehip_bush]": "Rose hip bush"
 "[plants.items.rosehip_tea]": "Rosehip tea"
 "[plants.items.rosehip_tea.about]": "A tart red brew: it eases an illness and slowly mends wounds over a minute."

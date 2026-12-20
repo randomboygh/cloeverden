@@ -3185,6 +3185,9 @@ const SHOTS := {
 	"ground-wild-pumpkin": {"time": 0.42, "season": 1, "at": [209, -15], "hide": ["player"]},
 	"ground-wild-sunflower": {"time": 0.42, "season": 1, "at": [224, -10], "hide": ["player"]},
 	"ground-herbs": {"time": 0.42, "season": 1, "at": [202, -4], "hide": ["player"]},
+	# Cranberries in their pen in winter, under the snow (backlog 2д.4: picked then, after the frost).
+	"ground-cranberry-winter": {"time": 0.45, "season": 3, "snow": 0.6, "weather": "clear", "at": [189, -30],
+		"settings": {"pixel_scale": 4}, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0]},
 	# The bird cherry's pen (white blossom) and the cherry's (pale pink) in spring and in summer.
 	"ground-cherry-spring": {"time": 0.42, "season": 0, "at": [219, -60]},
 	"ground-cherry-summer": {"time": 0.42, "season": 1, "at": [219, -60]},
@@ -3488,14 +3491,14 @@ static func young(name: String) -> Dictionary:
 
 
 ## The bushes' row (bushes): every bush (tools/art/trees/src/p3d_bush.py KEYS and the banana).
-const BUSH_ROW := ["raspberry", "currant", "rosehip", "blueberry", "shrub", "juniper", "banana"]
+const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana"]
 
 
 ## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass and the fluff hidden, no
 ## interface, named `bushes[-v<variant>][-t<their turn: eighths>][-c<camera turn>][-h<time x 100>][-s<season>]
 ## [-w<snow x 100>][-p (picked)][-n (no shadows)][-e (the player hidden)][-l<camera tilted low by n>][-k<steep by n>]
 ## [-y<the player at the shrub, (n - 20) / 10 units south of its foot: walking through it>][-o<one bush's id alone>]
-## [-G (no ground, no water)][-m<frames: the player walks north through the shrub (with -y), n frames 0.1 s apart at
+## [-G (no ground, no water)][-z<pixel scale index: nearer>][-m<frames: the player walks north through the shrub (with -y), n frames 0.1 s apart at
 ## half pace>][-d<the player (n - 20) / 10 units west of the shrub, walking east through it, as -m>][-r (rain)]`: for comparing them with the 3D mockup (p3d_bush.py); `-o…-G` with --magenta shoots a
 ## bush's picture for «Книга знаний» (tools/art/trees/book_pictures.py). {} for another name.
 static func bushes(name: String) -> Dictionary:
@@ -3550,6 +3553,9 @@ static func bushes(name: String) -> Dictionary:
 			"r":
 				shot.weather = "rain"
 				shot.rain = true
+			"z":
+				# Nearer: the pixel scale's index (settings.pixel_scale).
+				shot.settings = {"pixel_scale": n}
 	return shot
 
 
