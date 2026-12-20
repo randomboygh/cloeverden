@@ -121,7 +121,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   clap, sit: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`), `make` (the
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
-  movement, in water, in a boat, in sleep). The character stores `gesture`, `gesture_until`; the server sends
+  movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
+  the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the
+  figure walks on, its icon `g_sneeze` shows) and ends by its time; animation `sneeze` of `player.yaml`. The character stores `gesture`, `gesture_until`; the server sends
   the gesture in the `people` record (field 17). A tap on a seat (`Placed.is_seat`, an item with `seat`: the
   stool, chairs, benches) is the request `sit_on` (`Character.sit_on`: the body put on the seat, `Placed.sit_spot`,
   over the middle of the seat in front of a chair's back, on a bench at the place nearest it, at the seat's height

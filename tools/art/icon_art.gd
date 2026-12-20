@@ -284,6 +284,30 @@ const PICTURES := {
 		".SsssssS.",
 		"..SSSSS..",
 	],
+	## A cold (the illness `cold`): a pale face, eyes squeezed shut, a drop at the nose.
+	"sneezy": [
+		"..UUUUU..",
+		".UZZZZZU.",
+		"UZUUZUUZU",
+		"UZZZZZZZU",
+		"UZZZjZZZU",
+		"UZZZUZZZU",
+		"UZZjjjZZU",
+		".UZZZZZU.",
+		"..UUUUU..",
+	],
+	## Taking a chill, wet in the cold (Vitals.damp, towards a cold): a drop and a snowflake.
+	"chilled": [
+		"......Z.Z",
+		"...U...Z.",
+		"...Z..Z.Z",
+		"..UZU....",
+		".UZZZU...",
+		".UZUZU...",
+		"UZZZZUU..",
+		"UZZZUUU..",
+		".UUUUU...",
+	],
 	## Sitting by a fire (Vitals.fireside): a flame over two logs.
 	"fireside": [
 		"....a....",
