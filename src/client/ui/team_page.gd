@@ -5,8 +5,8 @@ extends ScrollContainer
 ## marked «старший», the player «вы»; the lead's tap on a member puts them out), the
 ## invitations waiting with «Принять» and «Отказаться», «Выйти из команды», every other
 ## player in the world (Team.roster, queue 2ж item 3) with «Пригласить» however far, «ждём
-## ответа», «в команде» or «только от тех, кто рядом», «Приглашения»: от всех / только рядом (a tap
-## switches, Team.set_near_only), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
+## ответа», «в команде» or «только от тех, кто рядом» (one who takes invitations only from
+## those near, the setting «Приглашения»), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
 ## with «Снять защиту». No title: the tab names it. It follows game.team as it changes,
 ## scrolls when the screen is lower than it (InventoryWindow sets its height), its rows
 ## inset as the settings' (UiStyle.inset). `game` is the Main node.
@@ -104,9 +104,6 @@ func refresh() -> void:
 			_button(_box, str(p[1]), _invite.bind(p[0], str(p[1])), Lang.t("[invite]"))
 	if listed.is_empty():
 		_box.add_child(UiStyle.label("[nobody_else_in_the_world]", UiStyle.MUTED))
-	# Whom the player takes invitations from: anyone, or only one near (Teams.near_only).
-	var near: bool = team.near_only
-	_button(_box, "[invitations]", team.set_near_only.bind(not near), Lang.t("[only_from_those_near]" if near else "[from_everyone]"))
 	# One invited who has left the world since still waits for an answer.
 	for e: Array in team.sent_waiting():
 		if listed.has(e[0]):

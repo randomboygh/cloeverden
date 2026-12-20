@@ -31,7 +31,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   of the inventory window: `src/client/ui/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the
   invitations, the strip «Your team» with the roster, the senior and «Leave the team», the strip «Players on
   the server» with everyone else in the world and «Invite» / «waiting for an answer» / «in a team» / «only near»,
-  the switch «Invitations: from everyone / only near», those invited who left still waiting), in single
+  those invited who left still waiting; whom one takes invitations from is the setting «Invitations» of the tab
+  «Game», `invites_near_only`, which `Team.sync_near_only` tells the server on joining and when it changes), in single
   player it is absent. The names of one's own above their heads and their lines in the chat — in the colour
   `UiStyle.TEAM`; in the chat the button «Nearby» / «Team».
 - Teammates on the map: the event `mates` [[[number, name, column]…]] — all live members of the player's team

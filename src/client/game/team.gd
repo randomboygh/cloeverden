@@ -22,7 +22,8 @@ var invites: Array = []
 var sent: Array = []
 var mates: Array = []
 var roster: Array = []
-## The player takes invitations only from one near them (Protocol.TEAM_NEAR_ONLY).
+## The player takes invitations only from one near them, as the server holds it
+## (Protocol.TEAM_NEAR_ONLY; the setting «Приглашения» decides, sync_near_only).
 var near_only := false
 ## Fighting, as the server tells it (Protocol.FIGHT; the rules are src/shared/game/
 ## fights.gd): the server's mode ("off", "land", "all"), whole minutes of the player's
@@ -44,6 +45,7 @@ func take_team(v: Dictionary) -> void:
 
 func take_invites(list: Array, out: Array = [], near := false) -> void:
 	near_only = near
+	sync_near_only()
 	invites = list.filter(func(e: Variant) -> bool: return e is Array and e.size() == 2 and e[0] is int)
 	var now := Time.get_ticks_msec() / 1000.0
 	sent = []
@@ -123,9 +125,15 @@ func rename(name: String) -> void:
 	game.net.request(Protocol.TEAM_NAME, [name])
 
 
-## Takes invitations only from one near (`on`), or from anyone in the world.
-func set_near_only(on: bool) -> void:
-	game.net.request(Protocol.TEAM_NEAR_ONLY, [on])
+## Tells the server whom the player takes invitations from, as the setting «Приглашения»
+## says (invites_near_only), when the server holds otherwise: INVITES comes on joining, so
+## every server learns it then.
+func sync_near_only() -> void:
+	if game == null or game.settings == null or game.net == null or not game.link.welcomed():
+		return
+	var want: bool = game.settings.value("invites_near_only", false) == true
+	if want != near_only:
+		game.net.request(Protocol.TEAM_NEAR_ONLY, [want])
 
 
 func say(text: String) -> void:
