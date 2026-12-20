@@ -106,11 +106,12 @@ func open_written(i: int) -> void:
 
 
 ## Opens the window that reads the thing of slot array `s` in the bag (Treasure.reads): a
-## note's words, the way to a map's cross. It stands in the sign window's place.
+## note's words, the way to a map's cross, a sheet of notes' tune (TuneWindow). It stands in
+## the sign window's place.
 func open_note(s: Array) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = NoteWindow.new(game, s)
+	sign_window = TuneWindow.new(game, s) if Treasure.is_tune(s[0]) else NoteWindow.new(game, s)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 

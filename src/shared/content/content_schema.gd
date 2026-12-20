@@ -646,6 +646,14 @@ const SCHEMAS := {
 		# A note that comes with its words (Treasure.open): the texts one of which it is given
 		# with, kept as its slot's text and read in the bag.
 		"notes": {"type": "list", "of": "string", "default": []},
+		# A thing opened from the bag gives, by `opens_or_chance`, `opens_or` in the place of the
+		# note with words among its `opens_to` (a sheet of notes instead of a traveller's note).
+		"opens_or": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "open"},
+		"opens_or_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A sheet of notes (Treasure.open, SeaTune): given with a number, kept as its slot's text,
+		# from which a tune is composed, read in the bag, heard and saved to the player's melodies;
+		# its tune is named one of these texts (by its number).
+		"tune_titles": {"type": "list", "of": "string", "default": []},
 		# A piece of a map (Treasure.open): given with a spot this many cells away, [least,
 		# most], kept as its slot's text and marked on its holder's minimap and map; `treasure`
 		# is buried there (WorldData.buried), found by whoever digs there first.

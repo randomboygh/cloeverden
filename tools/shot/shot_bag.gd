@@ -135,6 +135,19 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				for i in inv.slots.size():
 					if inv.slots[i] != null and inv.slots[i][0] == shot.read:
 						slot = i
+		if shot.has("tune"):
+			# A sheet of notes out of a bottle with the tune of number `tune` (SeaTune); with
+			# `tune_kept` the tune is among the player's melodies already.
+			var who = main.host.player
+			Inventory.give_or_lay(who, "resources:sea_tune", 1, 0, Inventory.NORMAL, str(shot.tune))
+			for i in who.inventory.slots.size():
+				if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "resources:sea_tune":
+					slot = i
+					if shot.get("tune_kept", false):
+						main.session.music.save(who, main.session.music.mine(who).size(), Treasure.tune_of(who.inventory.slots[i]))
+			var since := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - since < 600:
+				await process_frame
 		if shot.has("worn"):
 			# The tool in the slot worn by so many swings: the panel's spanner shows.
 			var inv = main.host.player.inventory

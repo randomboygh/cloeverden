@@ -32,7 +32,8 @@ const MOST_HOLD := 12.0
 const MOST_SKEW := 2.0
 ## A note this late (seconds) is not struck any more: it was missed (no frames meanwhile).
 const LATE := 0.25
-## The id of the melody listened to in the editor.
+## The id of the melody listened to in the editor; a sheet of notes' tune heard by a band
+## (`listen_band`) takes the ids from it down, a track each.
 const LISTEN := -1
 
 ## The melodies heard or the one listened to started or stopped.
@@ -118,6 +119,44 @@ func listen(melody: Dictionary, from: int, item: String, part := "main") -> void
 	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
 
 
+## Plays `melody` here only from its start, each of its tracks on the first item that plays
+## that track (Items' `instrument`; the tune on the pipe's, else any): a sheet of notes heard
+## in the bag (TuneWindow). False when no instrument is there to play it. Stopped by
+## `stop_band`.
+func listen_band(melody: Dictionary) -> bool:
+	stop_band()
+	var by_track := {}
+	for id: String in Items.IDS:
+		var t: String = Items.get_item(id).get("instrument", "")
+		if t != "" and Items.get_item(id).get("note_sound", "") != "" and not by_track.has(t):
+			by_track[t] = id
+	if by_track.is_empty():
+		return false
+	var lead: String = by_track.get("pipe", by_track.values()[0])
+	var k := 0
+	for t: String in melody.get("tracks", {}):
+		var item: String = by_track.get(t, lead) if t != "main" else lead
+		if t == "drum" and not by_track.has("drum"):
+			continue
+		heard(LISTEN - k, item, melody, t, 0.0)
+		k += 1
+	return k > 0
+
+
+## Stops a band's tune (`listen_band`).
+func stop_band() -> void:
+	for k in Melody.TRACKS.size():
+		stopped(LISTEN - k)
+
+
+## Whether a band's tune (`listen_band`) is heard now.
+func band_playing() -> bool:
+	for k in Melody.TRACKS.size():
+		if shows.has(LISTEN - k):
+			return true
+	return false
+
+
 ## Player `id` held a live key of semitone `semi` above C4 on `item` (`on`), or let it go.
 func live(id: int, item: String, semi: int, on: bool) -> void:
 	if on:
@@ -174,7 +213,7 @@ func lead_near() -> int:
 	var best := 0
 	var best_d := Music.JOIN_REACH * 0.5
 	for id: int in shows:
-		if id == LISTEN or id == me:
+		if id <= LISTEN or id == me:
 			continue
 		var d := _where(id).distance_to(game.player.global_position)
 		if d <= best_d:
@@ -336,7 +375,7 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 ## A little note rises over player `id`'s figure (Player.tune_up): one of their notes was
 ## heard. Not for the editor's own notes (LISTEN), heard by this player alone.
 func _rise(id: int) -> void:
-	if id == LISTEN:
+	if id <= LISTEN:
 		return
 	var f = null
 	if id == game.link.my_id(0):
@@ -350,6 +389,6 @@ func _rise(id: int) -> void:
 ## Where player `id` stands (world units): the player themself, another, INF unknown.
 ## The own id is my_id(0): single player has no welcome and its server player is id 0.
 func _where(id: int) -> Vector3:
-	if id == LISTEN or id == game.link.my_id(0):
+	if id <= LISTEN or id == game.link.my_id(0):
 		return game.player.global_position if game.player != null and game.player.is_inside_tree() else Vector3.INF
 	return game.others.position_of(id) if game.others != null else Vector3.INF

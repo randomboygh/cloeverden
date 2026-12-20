@@ -117,7 +117,7 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
   one line of buttons: on the left a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
-  which way the map's cross lies, `Treasure`), for a light — a joined «take | place» (2/3 yellow and 1/3 plain), on
+  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «take | place» (2/3 yellow and 1/3 plain), on
   the right, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
   stays on the thing where it went), «all into the chest» and, if the chest holds something, «take all», a
   wrench «Repair» for a worn tool (at a repair station, for materials), «drop | drop all» and a trash can. A

@@ -46,7 +46,7 @@ const LINKS := {
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use", "items.refill_with": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.wilts_to": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.lies_as": "empties",
-	"items.opens_to": "gives", "items.treasure": "use", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
+	"items.opens_to": "gives", "items.opens_or": "gives", "items.treasure": "use", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.writes_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
@@ -71,7 +71,7 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 ## `fertilises` (put on a bed, compost), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
 ## `hive` (a beehive, Hives), `calms_bees` (held at a hive).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "fertilises", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map"]
+	"dye", "on_table", "wreath", "compass", "fertilises", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
 ## blow into another station (`blows`), a beehive (`hive`): no warning when no recipe is made at it (see _stations).

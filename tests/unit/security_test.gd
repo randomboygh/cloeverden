@@ -1918,9 +1918,10 @@ func _test_requests_open() -> void:
 	a.give("resources:message_bottle", 1)
 	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "resources:message_bottle")[0])
 	_check(req._rule(Protocol.OPEN, [i]) == true and a.inventory.count("resources:message_bottle") == 0
-		and a.inventory.count("resources:treasure_map") == 1 and a.inventory.count("resources:traveller_note") == 1,
-		"a bottle in the bag opens into its note and map")
-	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:glass_bottle"]:
+		and a.inventory.count("resources:treasure_map") == 1
+		and a.inventory.count("resources:traveller_note") + a.inventory.count("resources:sea_tune") == 1,
+		"a bottle in the bag opens into its note (or a sheet of notes) and map")
+	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:sea_tune", "resources:glass_bottle"]:
 		a.inventory.remove(id, a.inventory.count(id))
 
 

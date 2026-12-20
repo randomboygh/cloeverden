@@ -52,7 +52,7 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 ### Twins (7)
 
 - Mushroom `plants:mushroom`, Honey fungus `plants:honey_fungus`
-- Traveller's note `resources:traveller_note`, Piece of a map `resources:treasure_map`
+- Traveller's note `resources:traveller_note`, Sheet of notes `resources:sea_tune`, Piece of a map `resources:treasure_map`
 - Coral beads `materials:coral_beads`, Shell beads `tools:shell_beads`, Amber pendant `tools:amber_pendant`
 - Cabbage white `animals:butterfly_white`, Brimstone `animals:butterfly_yellow`, Small tortoiseshell `animals:butterfly_orange`, Common blue `animals:butterfly_blue`, Purple emperor `animals:butterfly_purple`, Ladybird `animals:ladybird`, Stag beetle `animals:stag_beetle`, Rose chafer `animals:rose_chafer`, Grasshopper `animals:grasshopper`, Dragonfly `animals:dragonfly`
 - Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`

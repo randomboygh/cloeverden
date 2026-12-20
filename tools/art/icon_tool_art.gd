@@ -724,6 +724,21 @@ const ART := {
 		"..cbffebbaa.",
 		"...bbbbbaa..",
 	]],
+	# A sheet of notes out of a bottle: a staff of four lines, two notes on it.
+	"sea_tune": [["linen", "black"], [
+		"............",
+		"..cdddddcb..",
+		"..cdccccceb.",
+		"..cgggeggeb.",
+		"..cbbbebbeb.",
+		"..cgggegeeb.",
+		"..cbbbebeea.",
+		"..cggeeggga.",
+		"..cbbeebbba.",
+		"..cggggggga.",
+		"..cbbbbbbaa.",
+		"...bbbbbaa..",
+	]],
 	# A piece of a map, its edges torn: a dotted way to a red cross where the chest is buried.
 	"treasure_map": [["linen", "red", "ochre"], [
 		"............",
