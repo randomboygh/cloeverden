@@ -1818,9 +1818,12 @@ const SHOTS := {
 		"tall": {"stick_touch": [0.68, 0.92]}},
 	# The fading interface (queue 2м item 8, HudFade): left alone, the buttons fade; the same view with it shown.
 	"hud-faded": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"fade_hud": true}, "faded": true},
+		"settings": {"fade_hud": 2}, "faded": true},
 	"hud-shown": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"fade_hud": true}},
+		"settings": {"fade_hud": 2}},
+	"hud-aod": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
+		"settings": {"fade_hud": 2}, "aod": true},
+	"hud-aod-forest": {"time": 0.42, "season": 1, "forest": true, "touch": true, "settings": {"fade_hud": 2}, "aod": true},
 	# A button's hint under a held finger on a touch screen (queue 2м item 6): the bag's tab, the level's
 	# button and the build bar's height.
 	"hold-tip-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_bag_meter"},

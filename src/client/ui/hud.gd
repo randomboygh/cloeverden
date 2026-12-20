@@ -36,7 +36,7 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
-## Fades the buttons while the game is left alone (the setting `fade_hud`, HudFade).
+## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
 
 

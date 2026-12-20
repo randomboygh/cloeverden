@@ -79,6 +79,17 @@ const float GLASS_LANES = 2.0;
 // The blur is two rings of linear taps of crt_view on the low-res picture: a few
 // hundred thousand reads a frame even on a phone.
 uniform float menu_blur = 0.0;
+// The «always on display» screen of a game left alone (HudFade, IdleScreen), 0..1: black, the
+// world's outlines in grey (aod_line). The picture is read with a linear filter meanwhile (HudFade).
+uniform float aod = 0.0;
+// A change of hue (AOD_HUE..AOD_HUE_FULL) or a big change of brightness (AOD_BRIGHT..AOD_BRIGHT_FULL)
+// over 4×4 pixel patches AOD_STEP pixels apart draws a line: not a leaf's or a blade's texture.
+const float AOD_HUE = 0.25;
+const float AOD_HUE_FULL = 0.35;
+const float AOD_BRIGHT = 0.7;
+const float AOD_BRIGHT_FULL = 0.9;
+const float AOD_STEP = 2.0;
+const float AOD_INK = 0.55;
 const float MENU_DARK = 0.3;
 // How far the inner ring of the blur reaches, in picture pixels (the outer one twice as far).
 const float MENU_REACH = 2.8;
@@ -600,6 +611,46 @@ vec3 death_grade(vec3 c, vec2 px, float dither) {
 	return c;
 }
 
+// The 4×4 pixels round texel corner `c` (in pixels) averaged, read as four 2×2 linear taps.
+vec3 aod_patch(vec2 c, vec2 px, sampler2D tex) {
+	return (texture(tex, (c + vec2(-1.0, -1.0)) * px).rgb + texture(tex, (c + vec2(1.0, -1.0)) * px).rgb
+		+ texture(tex, (c + vec2(-1.0, 1.0)) * px).rgb + texture(tex, (c + vec2(1.0, 1.0)) * px).rgb) * 0.25;
+}
+
+
+// The patch's hue (its colour over its sum) in xyz and its brightness in w.
+vec4 aod_look(vec2 c, vec2 px, sampler2D tex) {
+	vec3 p = aod_patch(c, px, tex);
+	return vec4(p / max(p.r + p.g + p.b, 0.001), dot(p, vec3(0.299, 0.587, 0.114)));
+}
+
+
+// How much of a grey line the always-on screen draws at `uv`: the slope (Sobel) of the hue and of
+// the brightness over the patches round this pixel, only the strong ones, on the darker side.
+float aod_line(vec2 uv, vec2 px, sampler2D tex) {
+	vec2 c = floor(uv / px);
+	float k = AOD_STEP;
+	vec4 a = aod_look(c + vec2(-k, -k), px, tex);
+	vec4 b = aod_look(c + vec2(0.0, -k), px, tex);
+	vec4 d = aod_look(c + vec2(k, -k), px, tex);
+	vec4 e = aod_look(c + vec2(-k, 0.0), px, tex);
+	vec4 f = aod_look(c + vec2(k, 0.0), px, tex);
+	vec4 g = aod_look(c + vec2(-k, k), px, tex);
+	vec4 h = aod_look(c + vec2(0.0, k), px, tex);
+	vec4 m = aod_look(c + vec2(k, k), px, tex);
+	vec4 gx = (d + 2.0 * f + m) - (a + 2.0 * e + g);
+	vec4 gy = (g + 2.0 * h + m) - (a + 2.0 * b + d);
+	float hue = sqrt(dot(gx.xyz, gx.xyz) + dot(gy.xyz, gy.xyz));
+	float bright = length(vec2(gx.w, gy.w));
+	// Only on the darker side of an edge, so a line is half as thick.
+	vec4 o = aod_look(c, px, tex);
+	if (o.w * 8.0 > a.w + b.w + d.w + e.w + f.w + g.w + h.w + m.w) {
+		return 0.0;
+	}
+	return max(smoothstep(AOD_HUE, AOD_HUE_FULL, hue), smoothstep(AOD_BRIGHT, AOD_BRIGHT_FULL, bright)) * AOD_INK;
+}
+
+
 void fragment() {
 	vec2 uv = UV;
 	// Where this pixel is on the screen, 0..1.
@@ -845,6 +896,9 @@ void fragment() {
 	}
 	if (photo_on) {
 		c = photo_look(c, UV);
+	}
+	if (aod > 0.0) {
+		c = mix(c, vec3(aod_line(uv, TEXTURE_PIXEL_SIZE, TEXTURE)), aod);
 	}
 	c *= 1.0 - MENU_DARK * menu_blur;
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
