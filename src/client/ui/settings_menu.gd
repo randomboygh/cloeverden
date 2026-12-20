@@ -283,8 +283,11 @@ func _ready() -> void:
 	box.add_child(copy_row)
 	copy_tab = _bottom(copy_row, "[copy_tab]", func() -> void: _copy_text(copy_tab, tab_text))
 	_copy_all = _bottom(copy_row, "[copy_all]", func() -> void: _copy_text(_copy_all, shown_text))
+	# «Назад» first and «Обновить» (the main one, when shown) last: the main button stands
+	# on the right of its row, the others left of it (Kit's rule).
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
+	_back = _bottom(buttons, "[back]", go_back)
 	_changes = _bottom(buttons, "[whats_new]", open.bind("changes", "test"))
 	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
@@ -292,7 +295,6 @@ func _ready() -> void:
 	_asks.guard(clear, _clear_tab)
 	_update = _bottom(buttons, "[update]", _update_game)
 	UiStyle.accent(_update)
-	_back = _bottom(buttons, "[back]", go_back)
 	_setup_choices(choices)
 
 

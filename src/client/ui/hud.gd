@@ -97,6 +97,7 @@ func _build_left() -> void:
 	vitals = VitalsPanel.new()
 	state.add_child(vitals)
 	vitals.mouse_filter = Control.MOUSE_FILTER_STOP
+	vitals.gui_input.connect(_on_vitals_input)
 	quick = QuickNeeds.new(game)
 	quick.host = self
 	state.add_child(quick)
@@ -672,6 +673,17 @@ func show_body(kind: String, n: int) -> void:
 ## Whether the bag's window is open.
 func bag_open() -> bool:
 	return bag != null and bag.visible
+
+
+## A tap on the state's panel opens the character's tab (a touch, or a click that does not copy one).
+func _on_vitals_input(event: InputEvent) -> void:
+	var tap: bool = event is InputEventScreenTouch and event.pressed
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		tap = true
+	if tap:
+		vitals.accept_event()
+		open_person()
 
 
 ## Opens the bag's window on the character's tab (the benchmark's taps on a hand).

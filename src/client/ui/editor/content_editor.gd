@@ -146,13 +146,14 @@ func _ready() -> void:
 	_said = UiStyle.label("", UiStyle.MUTED)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_said)
+	# The main button on the right of its row, the others left of it (Kit's rule).
 	_actions = Kit.row(4)
-	_save = Kit.accent_button("[save]", save)
-	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions.add_child(_save)
 	_undo = Kit.button("[editor_undo]", undo)
 	_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions.add_child(_undo)
+	_save = Kit.accent_button("[save]", save)
+	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.add_child(_save)
 	box.add_child(_actions)
 	_back = Kit.button("[back]", _back_asked)
 	box.add_child(_back)

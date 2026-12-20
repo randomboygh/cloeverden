@@ -91,7 +91,8 @@ func _ready() -> void:
 					_switches[e[2]] = s
 					_list.add_child(s)
 	var bottom := Kit.row(4)
-	for b: Button in [Kit.button("[sfx_all_off]", all_off), Kit.button("[close]", close)]:
+	# «Закрыть» left, the action right (Kit's rule: the main button on the right).
+	for b: Button in [Kit.button("[close]", close), Kit.button("[sfx_all_off]", all_off)]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(b)
 	box.add_child(bottom)
