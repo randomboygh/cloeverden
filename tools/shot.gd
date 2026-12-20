@@ -154,6 +154,7 @@ func _run() -> void:
 		await _greenhouse(shot)
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
+		await _hold_tip(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
 	quit()

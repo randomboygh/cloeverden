@@ -45,8 +45,13 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
   the hint over the ground, above all windows and the main menu; Godot's own hints are switched off by
-  `gui/timers/tooltip_delay_sec` in `project.godot`; on a touch screen and for a button whose label says the
-  same, nothing; the hint over the ground on PC — only with «Debug hints»; the mouse wheel over a window or
+  `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
+  screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
+  (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
+  stays, and the control forgets that press, so the lift presses nothing (a BaseButton by `disabled` on and off,
+  a HotbarSlot by `cancel_tap`); a control that does something of its own on a hold (`holds`, a `held` signal,
+  a press-mode button or one with `button_down` connected, meta `ButtonTips.OWN_HOLD`) or whose press can't be
+  taken back shows none (test save_test `_tip_by_hold`, shots `hold-tip-*`, shot key `hold_tip`); the hint over the ground on PC — only with «Debug hints»; the mouse wheel over a window or
   button does not scroll the item panel, `Hud.wheel_taken`), `chat_box.gd` (chat on a server, С6: the last
   lines in the bottom left corner above the joystick or the panel, in a `FadingList` growing up from its
   bottom: a new line comes up from transparency, and after 12 s (or pushed out by newer ones: 5 shown, 10 while

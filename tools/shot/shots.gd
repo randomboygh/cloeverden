@@ -1752,6 +1752,12 @@ const SHOTS := {
 	"stick-floating-left": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
 		"settings": {"floating_stick": true, "left_handed": true}, "stick_touch": [0.86, 0.84],
 		"tall": {"stick_touch": [0.68, 0.92]}},
+	# A button's hint under a held finger on a touch screen (queue 2м item 6): the bag's tab, the level's
+	# button and the build bar's height.
+	"hold-tip-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_bag_meter"},
+	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
+	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
+		"hold_tip": "build:_height"},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
