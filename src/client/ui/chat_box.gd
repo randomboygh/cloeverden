@@ -12,7 +12,8 @@ extends VBoxContainer
 ## chat here). `typing` keeps the keys from walking the character. `game` is the
 ## Main node; the HUD places the box (place). Its buttons and field are the UI kit's.
 ## The button right of the field opens the quick phrases over it (PHRASES, backlog 2ж
-## item 2), a column of see-through buttons at the left edge with no panel behind: a tap
+## item 2), a column of see-through white buttons (UiStyle.glass_button) at the left edge with
+## no panel behind: a tap
 ## says one at once to whom the button chooses. A phrase goes as its key, a line of chat like any
 ## other, and each player reads it in their own language (Lang.written puts a line that is
 ## a key into words, in the chat and over the head). On a touch screen the chat's button
@@ -92,7 +93,10 @@ func _ready() -> void:
 	_phrases.visible = false
 	for key: String in PHRASES:
 		var b := Kit.button(key, say_phrase.bind(key), 0, PHRASE_H)
-		Kit.see_through(b)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			b.add_theme_stylebox_override(state, UiStyle.glass_button(state))
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(c, UiStyle.DARK_INK)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_phrases.add_child(b)
 	add_child(_phrases)
