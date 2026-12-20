@@ -1018,9 +1018,9 @@ func _test_requests_refuel() -> void:
 	a.inventory.remove("materials:tar", 2)
 
 
-## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn], queue 2з
-## item 2): not out of reach, not a thing that is no light, not with a cell or a level of no
-## kind, and the bag keeps it each time.
+## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn, hang], queue 2з
+## items 2 and 4): not out of reach, not a thing that is no light, not with a cell or a level of no
+## kind, not hung where no wall or ceiling holds it, and the bag keeps it each time.
 func _test_requests_light_at() -> void:
 	a.give("tools:torch", 1)
 	var had: int = a.inventory.count("tools:torch")
@@ -1035,6 +1035,15 @@ func _test_requests_light_at() -> void:
 		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 4]) == null
 		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, "1"]) == null
 		and a.inventory.count("tools:torch") == had, "nor with a cell, a level or a turn that is out of bounds or no number")
+	# Hung (backlog 2з item 4): a hang out of bounds or no number is no request; one with no wall or ceiling
+	# there, or one the light may not hang so (a torch from a ceiling), is refused and the bag keeps it.
+	_check(req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, 6]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, -1]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, "1"]) == null
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, 1]) == false
+		and req._rule(Protocol.LIGHT_PUT, ["tools:torch", Vector3i(9, 2, 9), 99, 0, 5]) == false
+		and p[0].placed.light_at(Vector3i(9, 2, 9)).is_empty() and a.inventory.count("tools:torch") == had,
+		"a light hangs only by a wall or a ceiling there, and only as its item may")
 	a.inventory.remove("tools:chest", 1)
 	a.inventory.remove("tools:torch", had)
 

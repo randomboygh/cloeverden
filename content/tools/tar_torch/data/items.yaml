@@ -7,6 +7,7 @@
   description: "[tools.items.tar_torch.about]"
   weight: 0.4
   stack: 5
+  light_hangs: wall
   model: tar_torch
   icon: tar_torch
   sprite: tar_torch

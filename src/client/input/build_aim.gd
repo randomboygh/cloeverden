@@ -24,6 +24,20 @@ static func face_of(hit: Dictionary) -> int:
 	var n: Vector3i = hit.get("normal", Vector3i.UP)
 	return Placed.SIDES.find(n) if n.y == 0 else -1
 
+## How light `id` set down at a tap on hit `hit` (VoxelRaycast.cast) hangs (backlog 2з item 4,
+## Placed.hang_of): on the side of a wall tapped, on that wall; on the underside of a ceiling, from
+## it; else (or when its item does not hang so, Placed.hangs_on) it stands, HANG_NONE.
+static func hang_of_hit(hit: Dictionary, id: String) -> int:
+	if hit.is_empty() or not Placed.is_light_item(id):
+		return Placed.HANG_NONE
+	var n: Vector3i = hit.get("normal", Vector3i.UP)
+	var hang := Placed.HANG_NONE
+	if n == Vector3i.DOWN:
+		hang = Placed.HANG_CEILING
+	elif n.y == 0:
+		hang = Placed.SIDES.find(-n) + 1
+	return hang if Placed.hangs_on(id, hang) else Placed.HANG_NONE
+
 ## The cell of thing `e` under screen point `pos`, from its north-west cell (the thing
 ## dragged keeps it under the finger).
 func _grab(e: Dictionary, pos: Vector2) -> Vector3i:

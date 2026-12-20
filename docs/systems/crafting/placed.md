@@ -63,8 +63,15 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
   `light_put` [id, cell, top, turn]: that cell or a level off, `light_put_spot`; both through `_light_down`;
   the bag's narrow button enters the build mode with a light, `put_light_from_bag` stays for the request): not solid, burns down its `burns` seconds in place (`step`, the session's
-  step), and one taken back by a tap carries the burnt part away into `Character.burning`; it goes out and
-  vanishes if the cell was occupied or the ground under it was dug. The lights' records are in the same
+  step), and one taken back by a tap carries the burnt part away into `Character.burning`. A light whose item
+  has `light_hangs` (backlog 2з item 4: torches "wall"; lanterns, oil and glow lamps, the firefly jar "both")
+  also hangs: tapped on the side of a wall in the build mode it hangs on that wall, on the underside of a ceiling
+  from it (`BuildMode.hang_of_hit`; the record's `hang`: `HANG_NONE`, 1–4 the wall on side `SIDES[hang - 1]`,
+  `HANG_CEILING`; `hangs_on`, `light_put_spot`/`put_light_at` with a hang take only that cell, `light_put`'s 5th
+  argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
+  its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling
+  on a chain; `Props._hung`). A light that lost its ground, wall or ceiling falls (`_fall_light`): it lies as a
+  thing to pick up on the ground below, what it burned lost (a floating one is just gone). The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.
 - Rain catchers (`rain_water`: a hide on posts `tools:rain_catcher` 240, a barrel `tools:rain_barrel` 120, a drip barrel
   `tools:drip_barrel` 150): a

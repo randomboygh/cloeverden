@@ -658,9 +658,12 @@ func light_spot(who, top: int, floats := false) -> Variant:
 ## The cell light `id` from the bag of `who` goes in when set down at `aim` (the build mode, as
 ## things are: put_light_at): `aim` or the cell below or above it that fits, at or below level
 ## `top`, within reach; null for none. The client looks for it as the server does.
-func light_put_spot(who, id: String, aim: Vector3i, top: int) -> Variant:
+func light_put_spot(who, id: String, aim: Vector3i, top: int, hang := HANG_NONE) -> Variant:
 	if not in_reach(who, aim):
 		return null
+	if hang != HANG_NONE:
+		# Hung on the wall or from the ceiling tapped: that cell only (backlog 2з item 4).
+		return aim if hangs_on(id, hang) and _light_fits(who, aim, top, {}, false, hang) else null
 	var floats: bool = Items.get_item(id).get("floats", false)
 	for dy: int in [0, -1, 1]:
 		var c := aim + Vector3i(0, dy, 0)
@@ -670,10 +673,10 @@ func light_put_spot(who, id: String, aim: Vector3i, top: int) -> Variant:
 
 
 ## Whether a light can stand in `cell`: air over solid ground (one that `floats`: the top
-## cell of open water, see stands_light), no higher than `top`, clear of `who`, of the
+## cell of open water; one hung, `hang`: by its wall or under its ceiling; see stands_light), no higher than `top`, clear of `who`, of the
 ## things and of the other lights.
-func _light_fits(who, cell: Vector3i, top: int, own := {}, floats := false) -> bool:
-	if cell.y > top or not stands_light(cell, floats):
+func _light_fits(who, cell: Vector3i, top: int, own := {}, floats := false, hang := HANG_NONE) -> bool:
+	if cell.y > top or not stands_light(cell, floats, hang):
 		return false
 	var there := light_at(cell)
 	if who.overlaps_cell(cell) or world.blockers.has(cell) or world.ladders.has(cell) or not there.is_empty() and not is_same(there, own):
@@ -682,9 +685,13 @@ func _light_fits(who, cell: Vector3i, top: int, own := {}, floats := false) -> b
 
 
 ## The cell light `e` would stand in moved to `cell`: that cell, or the one below or above
-## it that fits (its own cell counted free); null when there is none.
+## it that fits (its own cell counted free); null when there is none. One hung is hung there
+## as it was when it can be, else stands (moved_hang).
 func light_move_spot(who, e: Dictionary, cell: Vector3i) -> Variant:
 	var floats := floats_light(e)
+	if hang_of(e) != HANG_NONE and _light_fits(who, cell, cell.y, e, false, hang_of(e)):
+		# One hung stays hung where its wall or ceiling goes on (moved_hang).
+		return cell
 	for dy: int in [0, -1, 1]:
 		var c := cell + Vector3i(0, dy, 0)
 		if _light_fits(who, c, c.y, e, floats):
@@ -693,8 +700,18 @@ func light_move_spot(who, e: Dictionary, cell: Vector3i) -> Variant:
 
 
 ## Whether a light may stand in `cell` as for the ground under it: air over solid ground, or for one
-## that `floats` the top cell of water not frozen over, with air over it (as a fish trap's, _wet).
-func stands_light(cell: Vector3i, floats := false) -> bool:
+## that `floats` the top cell of water not frozen over, with air over it (as a fish trap's, _wet); one
+## hung (`hang`) air with a solid cell on its wall's side or over it.
+func stands_light(cell: Vector3i, floats := false, hang := HANG_NONE) -> bool:
 	if floats:
 		return _wet(cell)
-	return world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR and world.is_solid(cell.x, cell.y - 1, cell.z)
+	if world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR:
+		return false
+	var on := cell + (Vector3i.UP if hang == HANG_CEILING else (SIDES[hang - 1] if hang >= 1 and hang <= 4 else Vector3i.DOWN))
+	return world.is_solid(on.x, on.y, on.z)
+
+
+## How light `e` moved to `cell` hangs: as it did when its wall or ceiling is there too, else
+## it stands (light_move_spot).
+func moved_hang(e: Dictionary, cell: Vector3i) -> int:
+	return hang_of(e) if stands_light(cell, false, hang_of(e)) else HANG_NONE

@@ -9,6 +9,7 @@
   description: "[tools.items.firefly_jar.about]"
   weight: 0.5
   stack: 5
+  light_hangs: both
   model: firefly_jar
   icon: firefly_jar
   light: 2.6

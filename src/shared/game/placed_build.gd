@@ -535,8 +535,9 @@ func _move_light(who, e: Dictionary, cell: Vector3i, turn: int) -> bool:
 		return true
 	if not who.act("place"):
 		return false
+	var hang := moved_hang(e, spot)
 	_remove(e)
-	put_light(e.item, spot, float(e.burnt), turn)
+	put_light(e.item, spot, float(e.burnt), turn, hang)
 	world.note_edit(spot.x, spot.z)
 	return true
 
@@ -558,23 +559,23 @@ func put_light_from_bag(who, id: String, top: int) -> bool:
 ## thing is, from its «Свет» tab): the cell or the one below or above it that fits
 ## (light_put_spot), at or below level `top`, within reach, turned `turn` quarters. True if it
 ## was set down.
-func put_light_at(who, id: String, aim: Vector3i, top: int, turn := 0) -> bool:
+func put_light_at(who, id: String, aim: Vector3i, top: int, turn := 0, hang := HANG_NONE) -> bool:
 	if not is_light_item(id) or who.inventory.count(id) < 1:
 		return false
 	if not in_reach(who, aim):
 		who.nag("put", "[too_far]")
 		return false
-	var spot: Variant = light_put_spot(who, id, aim, top)
+	var spot: Variant = light_put_spot(who, id, aim, top, hang)
 	if spot == null:
 		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
-	return _light_down(who, id, spot, turn)
+	return _light_down(who, id, spot, turn, hang)
 
 
 ## Light `id` of the bag of `who` set down at `spot` (put_light_from_bag, put_light_at) if the
 ## land and the hands' strength let them: the one burning in a hand first, with what it has
 ## burned. True if it was set down.
-func _light_down(who, id: String, spot: Vector3i, turn := 0) -> bool:
+func _light_down(who, id: String, spot: Vector3i, turn := 0, hang := HANG_NONE) -> bool:
 	if territory != null and not territory.may(who, spot, "build"):
 		return false
 	if not who.act("place"):
@@ -586,7 +587,7 @@ func _light_down(who, id: String, spot: Vector3i, turn := 0) -> bool:
 			burnt = float(lit.pop_front())
 	if who.inventory.remove(id, 1) < 1:
 		return false
-	put_light(id, spot, burnt, turn)
+	put_light(id, spot, burnt, turn, hang)
 	world.note_edit(spot.x, spot.z)
 	return true
 

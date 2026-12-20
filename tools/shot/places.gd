@@ -1421,6 +1421,44 @@ func build_room(w, at: Vector3) -> Vector3:
 	return (Vector3(a + Vector3i(7, 0, 6)) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## Lights hung on walls and from a ceiling (backlog 2з item 4) on flat ground near `at`: a floor of planks 9×5,
+## log walls four high on its west, north and east sides, open to the south (the view), a plank ceiling one row
+## deep along the north wall; torches and lanterns on the walls inside, lanterns under the ceiling's edge. Returns
+## where the player stands, before the room.
+func hung_room(w, at: Vector3) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var a := spot + Vector3i(-4, 0, -6)
+	for x in range(a.x - 1, a.x + 10):
+		for z in range(a.z - 1, a.z + 9):
+			w.set_cell(x, a.y - 1, z, planks if z < a.z + 5 else w.get_cell(x, a.y - 1, z))
+			for y in range(a.y, a.y + 8):
+				var m := Mat.AIR
+				if z < a.z + 5 and (z == a.z - 1 or x == a.x - 1 or x == a.x + 9) and y < a.y + 4:
+					m = logs
+				elif z >= a.z - 1 and z <= a.z and x >= a.x - 1 and x <= a.x + 9 and y == a.y + 4:
+					m = planks
+				if w.get_cell(x, y, z) != m:
+					w.set_cell(x, y, z, m)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - a.x - 4) < 24 and key.y - a.z > -30 and key.y - a.z < 24:
+			w.remove_tree(key.x, key.y)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - a.x - 4) <= 16 and c.z - a.z >= -12 and c.z - a.z <= 14:
+			w.remove_bush(c)
+	var p = main.session.placed
+	# [item, cell from the room's north-west corner, hang]: 1 the wall to the north, 2 east, 4 west, 5 the ceiling.
+	for h: Array in [["tools:torch", Vector3i(1, 1, 0), 1], ["tools:tar_torch", Vector3i(7, 1, 0), 1],
+			["tools:lantern", Vector3i(4, 1, 0), 1], ["tools:oil_lamp", Vector3i(0, 1, 3), 4], ["tools:glow_lamp", Vector3i(8, 1, 3), 2],
+			["tools:lantern", Vector3i(2, 3, 0), 5], ["tools:firefly_jar", Vector3i(6, 3, 0), 5]]:
+		p.put_light(h[0], a + h[1], 0.0, 0, h[2])
+	for dx in range(-24, 25, 8):
+		for dz in range(-24, 17, 8):
+			main.chunks.on_cell_changed(a + Vector3i(4 + dx, 0, 3 + dz))
+	return (Vector3(a + Vector3i(4, 0, 7)) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A house of two floors for the build cut of the floors (2026-11-27) on flat ground near
 ## `at`: two rooms of brick 9×7, each five levels high as the build mode's room (a floor of
 ## planks, walls three high, a ceiling of planks), the upper one on the lower one's

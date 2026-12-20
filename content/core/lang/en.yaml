@@ -1059,6 +1059,8 @@
 "[field.items.canvas_fringe.about]": "A canvas with it is a woven rug: it lies on the floor (unless hung on a wall), fringed in this colour at its short ends instead of a frame"
 "[field.items.hangs_as]": "Hangs on a wall as"
 "[field.items.hangs_as.about]": "The thing it becomes when set down at a tap on the side of a wall in the build mode (a rug hung up)"
+"[field.items.light_hangs]": "A light hangs"
+"[field.items.light_hangs.about]": "Where the light also hangs in the build mode: on a wall at a tap on its side, from a ceiling at a tap under it, or both; it falls when that wall or ceiling is gone"
 "[field.items.lies_as]": "Taken down as"
 "[field.items.lies_as.about]": "The thing it goes back into the bag as when taken down (a rug hung on a wall)"
 "[field.items.writes_to]": "Written, becomes"

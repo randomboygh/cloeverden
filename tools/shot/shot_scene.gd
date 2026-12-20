@@ -92,6 +92,8 @@ func _go_to_place(shot: Dictionary) -> void:
 	if shot.has("lit_room"):
 		main.player.position = places.lit_room(main.world, main.player.position, shot.lit_room == "open",
 			shot.get("lamps", false), shot.get("door_first", false))
+	if shot.get("hung_room", false):
+		main.player.position = places.hung_room(main.world, main.player.position)
 	if shot.get("furniture", false):
 		main.player.position = places.furniture(main.world, main.player.position)
 	if shot.get("seats", false):
@@ -831,6 +833,23 @@ func _settle(shot: Dictionary) -> void:
 							break
 		if spot.y >= 0:
 			main.session.placed.put_light(put[0], spot)
+	# Lights hung (backlog 2з item 4): [item, [x, z] cells from the player, "wall" | "ceiling"]; on the wall to the north
+	# of the nearest free cell (seen from the south), else another side, or from the ceiling over it, within 5 cells.
+	for put: Array in shot.get("put_hung", []):
+		var feet := Vector3i((main.player.position / main.CELL).floor())
+		var placed = main.session.placed
+		var done := false
+		for r in range(0, 6):
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if done or maxi(absi(dx), absi(dz)) != r:
+						continue
+					for dy in ([1, 0, 2] if put[2] == "wall" else [3, 2, 4, 1]):
+						var c := Vector3i(feet.x + int(put[1][0]) + dx, feet.y + dy, feet.z + int(put[1][1]) + dz)
+						for hang: int in ([1, 2, 4, 3] if put[2] == "wall" else [Placed.HANG_CEILING]):
+							if not done and placed.light_at(c).is_empty() and placed.at(c).is_empty() and placed.stands_light(c, false, hang):
+								placed.put_light(put[0], c, 0.0, 0, hang)
+								done = true
 	for i in 3:
 		await process_frame
 	main.effects.pick_shadow_fires(PixelView.screen_plane(main.player.position))

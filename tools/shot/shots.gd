@@ -823,6 +823,10 @@ const SHOTS := {
 	# A shut brick room, a door and two windows in its east wall (places.lit_room): the
 	# morning sun and lanterns outside at night shine in through the windows always and
 	# through the door only open.
+	# Lights hung on walls and from a ceiling (backlog 2з item 4, places.hung_room): by night and by day.
+	"hung-lights": {"time": 0.95, "season": 1, "moon": 0.0, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"hung-lights-day": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"hung-lights-close": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"light-room": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut"},
 	"light-room-door": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut", "door_first": true},
 	"light-room-door-open": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "open", "door_first": true},
