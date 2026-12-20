@@ -545,6 +545,8 @@
 "[redo_ctrl_y]": "Redo (Ctrl+Y)"
 "[remove_all_blueprints_nearby_press]": "Remove all blueprints nearby (press twice)"
 "[leave_build_mode_key]": "Leave build mode (%s)"
+"[light_on_the_floor]": "The light stands on the floor"
+"[light_under_the_ceiling]": "The light hangs under the ceiling: tap the floor below it"
 "[build_the_whole_blueprint_nearby]": "Build the whole blueprint nearby (%s)"
 "[stop_key]": "Stop (%s)"
 "[press_again_to_remove_all]": "Press again to remove all blueprints nearby"

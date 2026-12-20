@@ -66,7 +66,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   step), and one taken back by a tap carries the burnt part away into `Character.burning`. A light whose item
   has `light_hangs` (backlog 2з item 4: torches "wall"; lanterns, oil and glow lamps, the firefly jar "both")
   also hangs: tapped on the side of a wall in the build mode it hangs on that wall, on the underside of a ceiling
-  from it (`BuildMode.hang_of_hit`; the record's `hang`: `HANG_NONE`, 1–4 the wall on side `SIDES[hang - 1]`,
+  from it (`BuildMode.hang_of_hit`; the camera never shows that underside, so with a light that may hang from a
+  ceiling in the hand the build bar shows «на пол / под потолок» over its panel, and «под потолок» hangs it from the
+  ceiling over the floor cell tapped, `BuildMode.hang_up`, `light_aim`, CEILING_REACH cells up; the record's `hang`: `HANG_NONE`, 1–4 the wall on side `SIDES[hang - 1]`,
   `HANG_CEILING`; `hangs_on`, `light_put_spot`/`put_light_at` with a hang take only that cell, `light_put`'s 5th
   argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
   its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling

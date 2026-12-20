@@ -61,6 +61,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 		if shot.has("filter"):
 			# A palette tab other than the chosen item's (BuildPalette.FILTERS).
 			main.build.set_filter(shot.filter)
+		# A light under the ceiling (the panel's «Под потолок», BuildMode.set_hang_up).
+		main.build.set_hang_up(shot.get("hang_up", false))
 		main.build.set_erasing(shot.build_mode == "erase")
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).
@@ -127,11 +129,12 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.controls._cursor_clock = 1e9
 		if shot.has("hold_new"):
 			# A thing new from the bag held up where it goes (a stroke with "put", its finger
-			# off the screen): [item, from the feet, fits]; not fitting, its cells shown red.
+			# off the screen): [item, from the feet, fits, (a light's hang)]; not fitting, its cells shown red.
 			var at: Vector3i = feet + shot.hold_new[1]
 			main.controls.stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(-100, -100),
 				"held": true, "pending": false, "put": shot.hold_new[0], "from": Vector2(-100, -100), "ms": 0,
-				"up": true, "aim": at, "turn": 0, "kept": false, "spot": null, "shown": null}
+				"up": true, "aim": at, "turn": 0, "kept": false, "spot": null, "shown": null,
+				"hang": int(shot.hold_new[3]) if shot.hold_new.size() > 3 else 0}
 			for i in 3:
 				await process_frame
 			if not shot.hold_new[2]:

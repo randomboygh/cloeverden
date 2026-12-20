@@ -3,6 +3,12 @@ extends "res://src/client/input/build_blueprint.gd"
 ## the face pressed, a thing set down beside one of its kind, where a thing is grabbed,
 ## the double tap that turns a thing and the single tap that takes it.
 
+## How many cells over the cell tapped a light under the ceiling looks for its ceiling (light_aim).
+const CEILING_REACH := 8
+## The panel's «Под потолок» (set_hang_up): a light that may hang from a ceiling, tapped on a floor,
+## hangs from the ceiling over it (light_aim).
+var hang_up := false
+
 ## What a thing new from the bag is aimed at for a finger or the mouse at screen point
 ## `pos` (VoxelRaycast.cast's hit): the place right under it (user 2026-11-26: no lift over
 ## the finger). With `planned` the blueprint's ghost blocks are met as blocks
@@ -37,6 +43,33 @@ static func hang_of_hit(hit: Dictionary, id: String) -> int:
 	elif n.y == 0:
 		hang = Placed.SIDES.find(-n) + 1
 	return hang if Placed.hangs_on(id, hang) else Placed.HANG_NONE
+
+
+## Whether light `id` in the hand goes under the ceiling (the panel's «Под потолок», hang_up; the
+## camera never shows a ceiling's underside, user 2026-12-20): it may hang so.
+func hangs_up(id: String) -> bool:
+	return hang_up and Placed.hangs_on(id, Placed.HANG_CEILING)
+
+
+## Where light `id` set down at a tap on hit `hit` goes and how it hangs: [cell, hang]. On the side of a
+## wall it hangs on it (hang_of_hit); with «Под потолок» on (hangs_up) a tap on a floor hangs it from the
+## ceiling over that cell, in the air cell under the first solid one within CEILING_REACH; else as tapped.
+func light_aim(hit: Dictionary, id: String) -> Array:
+	var aim := _aim(hit, Items.get_item(id))
+	var hang := hang_of_hit(hit, id)
+	if hang == Placed.HANG_NONE and hangs_up(id):
+		for up in range(0, CEILING_REACH):
+			var c := aim + Vector3i(0, up, 0)
+			if game.world.is_solid(c.x, c.y + 1, c.z):
+				return [c, Placed.HANG_CEILING] if not game.world.is_solid(c.x, c.y, c.z) else [aim, hang]
+	return [aim, hang]
+
+
+## Sets whether lights go under the ceiling (the panel's switch, hangs_up).
+func set_hang_up(on: bool) -> void:
+	hang_up = on
+	changed.emit()
+
 
 ## The cell of thing `e` under screen point `pos`, from its north-west cell (the thing
 ## dragged keeps it under the finger).

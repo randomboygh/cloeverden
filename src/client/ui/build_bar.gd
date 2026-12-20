@@ -24,6 +24,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 
 ## The hotbar's cells, gaps and arrows (the kit's SlotStrip).
 const SLOT := SlotStrip.SLOT
@@ -66,6 +67,13 @@ var _mode: Button
 var _clear: Button
 ## The eyedropper (BuildMode.picking): the next tap on the world takes what is there.
 var _pick: Button
+## A light on the floor or under the ceiling (BuildMode.set_hang_up), shown only with a light in the hand
+## that may hang from a ceiling (BuildMode.hangs_on).
+var _hangs: HBoxContainer
+var _on_floor: Button
+var _on_ceiling: Button
+## Whether the forms stand in the second row (fit).
+var _two := false
 ## Undo and redo of the blueprint (BuildMode.undo, redo), dimmed with nothing to do.
 var _undo: Button
 var _redo: Button
@@ -130,6 +138,17 @@ func _init(g, m = null) -> void:
 
 ## The mode's buttons in row `panel`.
 func _make_panel(panel: HBoxContainer) -> void:
+	# Floor or ceiling for a light (user's pick 2026-12-20: the camera never shows a ceiling's underside).
+	_hangs = TabRow.split([
+		[UiStyle.icon("light_floor"), "[light_on_the_floor]", func() -> void: game.build.set_hang_up(false)],
+		[UiStyle.icon("light_ceiling"), "[light_under_the_ceiling]", func() -> void: game.build.set_hang_up(true)],
+	])
+	_on_floor = _hangs.get_child(0)
+	_on_ceiling = _hangs.get_child(1)
+	_on_floor.custom_minimum_size = Vector2(BUTTON, BUTTON)
+	_on_ceiling.custom_minimum_size = Vector2(BUTTON, BUTTON)
+	# Over the panel, in the second row (the panel fills a portrait screen already).
+	_row2.add_child(_hangs)
 	var shapes := TabRow.split([
 		[UiStyle.icon("build_line"), "", func() -> void: game.build.next_kind()],
 		[UiStyle.icon("build_flatten"), "[level_the_ground_cut_what]",
@@ -331,8 +350,9 @@ func fit(width: float, portrait := false) -> void:
 	var one: HBoxContainer = _rows.get_child(1)
 	var across := 0.0
 	for g: Control in one.get_children() + _row2.get_children():
-		# A button not shown (the action button on a touch screen) takes no room.
-		if g.visible:
+		# A button not shown (the action button on a touch screen) takes no room; the floor or
+		# ceiling switch stays in the second row.
+		if g.visible and g != _hangs:
 			across += g.get_combined_minimum_size().x + 6
 	var two := across - 6 > width
 	var home: HBoxContainer = _row2 if two else one
@@ -342,7 +362,8 @@ func fit(width: float, portrait := false) -> void:
 		home.add_child(wide)
 		if home == one:
 			home.move_child(wide, 1)
-	_row2.visible = two
+	_two = two
+	_row2.visible = two or _hangs != null and _hangs.visible
 	refresh()
 
 
@@ -413,6 +434,10 @@ func _show_panel() -> void:
 	_light_clear(_clear, _asks.armed == _clear)
 	_dim(_undo, b.undos == 0)
 	_dim(_redo, b.redos == 0)
+	_hangs.visible = Placed.is_light_item(b.chosen()) and Placed.hangs_on(b.chosen(), Placed.HANG_CEILING)
+	TabRow.light(_on_floor, not b.hang_up)
+	TabRow.light(_on_ceiling, b.hang_up)
+	_row2.visible = _two or _hangs.visible
 	_show_go()
 
 

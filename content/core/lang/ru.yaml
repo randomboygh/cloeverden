@@ -545,6 +545,8 @@
 "[redo_ctrl_y]": "Повторить (Ctrl+Y)"
 "[remove_all_blueprints_nearby_press]": "Убрать все чертежи рядом (нажать дважды)"
 "[leave_build_mode_key]": "Выйти из режима строительства (%s)"
+"[light_on_the_floor]": "Свет ставится на пол"
+"[light_under_the_ceiling]": "Свет вешается под потолок: коснитесь пола под ним"
 "[build_the_whole_blueprint_nearby]": "Построить весь чертёж рядом (%s)"
 "[stop_key]": "Остановить (%s)"
 "[press_again_to_remove_all]": "Нажмите ещё раз, чтобы убрать все чертежи рядом"

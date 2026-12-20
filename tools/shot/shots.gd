@@ -826,6 +826,13 @@ const SHOTS := {
 	# Lights hung on walls and from a ceiling (backlog 2з item 4, places.hung_room): by night and by day.
 	"hung-lights": {"time": 0.95, "season": 1, "moon": 0.0, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
 	"hung-lights-day": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	# A lantern held under the ceiling in the build mode, «Под потолок» on (BuildBar).
+	"hung-lights-build": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3},
+		"build_mode": "draw", "stroke": false, "kit": [["tools:lantern", 3]], "block": "tools:lantern", "hang_up": true,
+		"hold_new": ["tools:lantern", Vector3i(0, 3, -7), true, 5]},
+	"hung-lights-build-phone": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "touch": true,
+		"build_mode": "draw", "stroke": false, "kit": [["tools:lantern", 3]], "block": "tools:lantern", "hang_up": true,
+		"hold_new": ["tools:lantern", Vector3i(0, 3, -7), true, 5]},
 	"hung-lights-close": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"light-room": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut"},
 	"light-room-door": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut", "door_first": true},
