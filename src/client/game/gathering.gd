@@ -211,7 +211,8 @@ func act_of(target: Dictionary) -> Array:
 		if Placed.is_bell(e):
 			return [title, "[ring_n2]", true]
 		if e.items != null:
-			return [title, "[open]", true]
+			# One opened to all over its land's rights says so (Placed.share).
+			return [Lang.f("[for_travellers_title]", [title]) if e.get("shared", false) else title, "[open]", true]
 		if Placed.is_vane(e):
 			return [title, "[read_the_weather_n2]", true]
 		if Placed.is_sundial(e):

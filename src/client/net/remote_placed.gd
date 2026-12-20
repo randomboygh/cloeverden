@@ -1,6 +1,6 @@
 extends "res://src/shared/game/placed.gd"
 ## The client's copy of the things placed on cells (Placed), fed by the server's events
-## (Protocol.PROPS, PROP, PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; Mirror): the same records and the
+## (Protocol.PROPS, PROP, PROP_GONE, PROP_LIT, PROP_OPENED, PROP_SHARED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; Mirror): the same records and the
 ## same signals, so what draws the things (Props), looks for them (Gathering, the
 ## inventory window, the craft panel, the map) and listens to them (sounds, the freeze
 ## log) sees no difference. It changes nothing in the world by itself: a thing is
@@ -47,6 +47,18 @@ func take_open(cell: Vector3i, open: bool) -> void:
 	e.open = open
 	_block(e)
 	opened.emit(e)
+
+
+## The thing that stores at `cell` was opened to all or closed again (`on`, Placed.share).
+func take_shared(cell: Vector3i, on: bool) -> void:
+	var e := at(cell)
+	if e.is_empty() or e.items == null or e.get("shared", false) == on:
+		return
+	if on:
+		e.shared = true
+	else:
+		e.erase("shared")
+	shared_changed.emit(e)
 
 
 ## The campfire at `cell` has `fuel` seconds left to burn. Between the server's word

@@ -112,6 +112,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.turn_sign(who, e)
+		Protocol.CHEST_SHARE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_BOOL]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.share(who, e, args[1])
 		Protocol.PROP_DESTROY:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

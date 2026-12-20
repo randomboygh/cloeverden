@@ -84,6 +84,30 @@ func swing(who, e: Dictionary) -> bool:
 	return true
 
 
+## Whether `who` may open thing `e` that stores: one open to all (`shared`, share) or
+## one where the land gives them its chests (Territory "chests"); false with a word to
+## them.
+func may_open(who, e: Dictionary) -> bool:
+	return e.get("shared", false) or territory == null or territory.may(who, e.cell, "chests")
+
+
+## `who` opens thing `e` that stores (a chest, a basket) to all, over the land's rights to
+## its chests, or closes it again (`on` false), where the land lets them build: a chest
+## «для путников» (backlog 2о item 1). True if it is as asked.
+func share(who, e: Dictionary, on: bool) -> bool:
+	if e.items == null or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	if e.get("shared", false) == on:
+		return true
+	if on:
+		e.shared = true
+	else:
+		e.erase("shared")
+	shared_changed.emit(e)
+	world.note_edit(e.cell.x, e.cell.z)
+	return true
+
+
 ## Seconds a bell sounds after a stroke: a touch while it still does is not a new one (ring).
 const BELL_GAP := 2.0
 

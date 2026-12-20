@@ -203,6 +203,18 @@ func may_here(claim: Dictionary) -> Array:
 	return out
 
 
+## True when the player may open a thing that stores at `cell` to all (Placed.share, a
+## chest «для путников»): it stands in a claim where they may build (their own, their
+## team's as its owner lets the team, another's that lets them).
+func may_share(cell: Vector3i) -> bool:
+	var claim := copy.claim_at(cell)
+	if claim.is_empty():
+		return false
+	if claim.by != me() and mine(claim.by):
+		return copy.rights_of(claim.by)[0] & (1 << Territory.ACTIONS.find("build")) != 0
+	return copy.allowed(claim, me(), "build")
+
+
 ## The claim at square `sq` ({} for none).
 func claim_of(sq: Vector2i) -> Dictionary:
 	var id: int = copy.squares.get(sq, 0)

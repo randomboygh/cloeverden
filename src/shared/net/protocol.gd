@@ -147,6 +147,8 @@ const PROP_PLUCK := "prop_pluck"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
+## Open a thing that stores to all over the land's rights to its chests, or close it: [cell, on] (Placed.share).
+const CHEST_SHARE := "chest_share"
 ## Pins the insect in the hand into a case on a wall, or takes the last one pinned back: [cell] (Placed.tap_pin);
 ## on a trophy board hangs the trophy fish of the kind in the hand, or takes the one there back (Placed.tap_trophy).
 const PIN_TAP := "pin_tap"
@@ -413,6 +415,8 @@ const PROP_GONE := "prop_gone"
 const PROP_LIT := "prop_lit"
 ## A door was opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
+## A thing that stores was opened to all or closed again: [cell, shared] (Placed.shared_changed).
+const PROP_SHARED := "prop_shared"
 ## What a campfire has left to burn: [cell, seconds] (Placed.fuel_changed).
 const PROP_FUEL := "prop_fuel"
 ## What a rain catcher holds: [cell, water] (Placed.water_changed).

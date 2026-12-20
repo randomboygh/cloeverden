@@ -65,6 +65,8 @@ signal melted(e: Dictionary)
 signal burnt_down(e: Dictionary)
 ## Door `e` was opened or shut (its `open`).
 signal opened(e: Dictionary)
+## A thing that stores was opened to all or closed again (Placed.share; e.shared).
+signal shared_changed(e: Dictionary)
 ## Bell `e` was rung by player `by` (their Player.id, 0 for none): the server tells the players
 ## within its `bell_reach` (PlayerLink._on_rang).
 signal rang(e: Dictionary, by: int)
@@ -387,7 +389,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "text" for a sign written or a thing dyed, "grave" for a cross,
+## "open" for a door open, "shared" for a thing that stores open to all (Placed.share), "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "text" for a sign written or a thing dyed, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -433,6 +435,8 @@ static func record(e: Dictionary) -> Dictionary:
 			d[k] = e[k] if SAVED_NUMBERS[k] == 0.0 else snappedf(e[k], SAVED_NUMBERS[k])
 	if e.get("open", false):
 		d.open = true
+	if e.get("shared", false):
+		d.shared = true
 	if e.get("wreath", "") != "":
 		d.wreath = e.wreath
 	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):

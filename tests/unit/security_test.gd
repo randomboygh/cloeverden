@@ -505,6 +505,14 @@ func _test_requests_signs() -> void:
 	_check(req._rule(Protocol.SIGN_WRITE, [far_sign.cell, "too far"]) == false and req._rule(Protocol.SIGN_TURN, [far_sign.cell]) == false,
 		"a sign out of reach is neither written nor turned")
 	_check(req.PACED.has(Protocol.SIGN_WRITE) and req.PACED.has(Protocol.SIGN_TURN), "writing and turning take the hands' time")
+	# A chest «для путников» (Protocol.CHEST_SHARE, backlog 2о item 1): a cell and a bool, within reach, a thing that stores.
+	var far_chest: Dictionary = p[0].placed.put("tools:chest", Vector3i(28, 2, 30))
+	_check(req._rule(Protocol.CHEST_SHARE, [far_chest.cell, 1]) == null and req._rule(Protocol.CHEST_SHARE, [far_chest.cell]) == null
+		and req._rule(Protocol.CHEST_SHARE, [far_chest.cell, true]) == false and not far_chest.has("shared"),
+		"a chest is opened to all only by a cell and a bool, and not out of reach")
+	_check(req._rule(Protocol.CHEST_SHARE, [sign.cell, true]) == false and not p[0].placed.at(sign.cell).has("shared"),
+		"a thing that stores nothing is not opened to all")
+	_check(req.PACED.has(Protocol.CHEST_SHARE), "opening a chest to all takes the hands' time")
 	# A canvas (Protocol.PAINT, backlog 2в item 10): a picture's text only, not too long, made safe; the dyes
 	# it paints with anew are paid, none missing; out of reach nothing.
 	var canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(9, 2, 10))

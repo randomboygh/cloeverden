@@ -394,6 +394,9 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.items.brews = rec.get("brews", false)
 		if more.get("items") is Dictionary:
 			e.items.from_dict(more.items)
+		# Open to all, over the land's rights to its chests (share, backlog 2о item 1).
+		if more.get("shared", false) == true:
+			e.shared = true
 		if chest_items == null:
 			chest_items = e.items
 	things.append(e)
@@ -513,6 +516,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 			more[k] = d[k]
 	if d.get("open") is bool:
 		more.open = d.open
+	if d.get("shared") is bool:
+		more.shared = d.shared
 	more.lit = d.get("out", false) != true
 	if d.get("items") is Dictionary:
 		more.items = d.items
@@ -665,7 +670,8 @@ func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 
 ## What the things that store (chests, baskets) within `reach` world units of world point
 ## `p` hold, nearest first (their Inventory each). With `who`, only those it may open: a
-## claim's with the right to its chests (Territory "chests", as Requests open one).
+## claim's with the right to its chests (Territory "chests", as Requests open one) or
+## one open to all (`shared`, see may_open).
 func chests_near(p: Vector3, reach: float, who = null) -> Array:
 	var c := p / CELL
 	var r := reach / CELL
@@ -678,7 +684,7 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 		if e.items == null:
 			continue
 		var d := center(e).distance_to(p)
-		if d <= reach and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
+		if d <= reach and (land == null or e.get("shared", false) or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
 			found.append([d, e.items])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return found.map(func(f: Array) -> Variant: return f[1])
