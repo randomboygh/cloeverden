@@ -73,7 +73,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ground's level or one up or down, gives a sown bed not ripe yet its `drip_water` (`_drip`, `water_changed`); a bed
   that found neither is looked at again only after `AUTO_RECHECK` days (`_auto_next`, a first look waits a share of it by
   the cell, so a world's beds are not all searched at once); it teaches no skill, and a flower watered so crosses as
-  after rain; Foliage draws
+  after rain; a bed reaped is sown again (`resow`, backlog 2и item 4): with a seed of its crop from the bag, else one of
+  the harvest's `gives`, on a tilled bed the reaper may build on and where `can_sow` holds (no winter outside a
+  greenhouse), the bed's fertiliser and weeds kept, every bed of a giant; no swing of its own, the farming points of a
+  sowing; off when the player's `resow` is false (the setting «Пересевать при сборе», `resow`, told by request `resow`
+  at the start and on a change, `Settings._tell_resow`; the unit tests' Who has it off); Foliage draws
   two or three cards of their frame between the crop's rows (`_weeds`, `WEED_SPOTS`); only its frame up to the eaves and standing on the ground is solid (`GREENHOUSE_SOLID`; the doorway, two whole cells wide, is walked through under its lintel), a body inside is roofed
   (`Character._roofed`); the client roofs its columns on the roof map (`RoofMap.cover`, no snow or rain there) and draws its
   panes as glass (`VoxelModel.glass`, PNG alpha `GLASS_ALPHA`, face flag `GLASS_VOXEL`: world.gdshader keeps `GLASS_SHOWN` of

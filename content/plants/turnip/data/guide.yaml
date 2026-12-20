@@ -1,0 +1,8 @@
+# The knowledge book's article on sowing a reaped bed again (backlog 2и item 4; fields as for the core's
+# guide.yaml): open once a skill has grown, beside the weeds'.
+- id: resow
+  title: "[plants.guide.resow]"
+  description: "[plants.guide.resow.about]"
+  order: 52
+  opens: skill
+  item: turnip_seeds

@@ -193,6 +193,9 @@ const GESTURE := "gesture"
 ## Why the player does not look at the game now, when that changed: [why, ago] (Presence:
 ## STATES, the seconds it has been so).
 const PRESENCE := "presence"
+## Whether a bed the player reaps is sown again with seeds of its crop (the setting
+## «Пересевать при сборе», ActionsFarm.resow): [on]; true. Told at the start and when it changes.
+const RESOW := "resow"
 ## Draws a shape of the blueprint with the block held, or takes the ghost off the box
 ## round it: [kind, from, to, height, thickness, erase, form, level] (Plans.draw; the form
 ## of the blocks, WorldData.forms: a cube, a slope or stairs and the side they rise toward,

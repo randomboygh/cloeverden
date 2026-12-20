@@ -762,6 +762,11 @@ func _test_requests_presence() -> void:
 	_check(a.presence == "hidden" and a.presence_at == now, "a connection lost shows the character gone from the game")
 	Presence.back(a)
 	_check(a.presence == "", "and coming back shows them looking")
+	# The setting «Пересевать при сборе» (Protocol.RESOW): only a bool, kept on the player.
+	_check(req._rule(Protocol.RESOW, ["no"]) == null and req._rule(Protocol.RESOW, []) == null and a.resow,
+		"no resow switch but a bool; on until told")
+	_check(req._rule(Protocol.RESOW, [false]) == true and not a.resow and req._rule(Protocol.RESOW, [true]) == true and a.resow,
+		"the player turns resowing off and on")
 
 
 func _test_requests_gesture() -> void:

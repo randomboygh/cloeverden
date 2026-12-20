@@ -222,6 +222,9 @@ const DEFAULTS := {
 	# The right tool from the bag goes into the hand by itself, and the same kind follows one
 	# that broke (AutoTool; backlog 2л.1, on by default).
 	"auto_tool": true,
+	# A bed reaped is sown again with seeds of its crop (ActionsFarm.resow; backlog 2и item 4,
+	# on by default), told to the server (Protocol.RESOW).
+	"resow": true,
 	# The camera shakes when the body is hurt (see BodyFeedback).
 	"shake": true,
 	# A game on this device stops under its pause menu when it goes to the background (Away;

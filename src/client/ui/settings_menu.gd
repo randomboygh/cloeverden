@@ -1001,6 +1001,10 @@ func _game_rows() -> Array:
 		["[take_the_right_tool]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.auto_tool),
 			func(i: int) -> void: s.set_value("auto_tool", i == 1)],
+		# A bed reaped is sown again from the bag or its harvest (ActionsFarm.resow).
+		["[resow_when_reaping]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.resow),
+			func(i: int) -> void: s.set_value("resow", i == 1)],
 		# The body eats and drinks from the bag by itself when hungry or thirsty (QuickNeeds).
 		_section("shield", "[survival]"),
 		["[eat_and_drink_by_itself]", ["[off]", "[on]"],
