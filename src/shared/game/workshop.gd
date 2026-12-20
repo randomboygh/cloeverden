@@ -316,7 +316,41 @@ func parts_plan(r: Dictionary, times := 1, from = null) -> Array:
 	if not _ready_but_materials(r, near, from):
 		return []
 	return CraftPlan.plan(r, times, from, recipes(), func(k: Dictionary) -> bool: return _ready_but_materials(k, near, from),
-		CraftQueue.MAX_JOBS - queue.jobs.size())
+		queue.room())
+
+
+## How many of item `id` the jobs of the queue make (their recipes' counts).
+func queued_count(id: String) -> int:
+	var n := 0
+	for j: Dictionary in queue.jobs:
+		var r := Crafting.get_recipe(j.recipe)
+		if r.get("makes", "") == id:
+			n += int(r.count)
+	return n
+
+
+## What to ask the workshop to start (start) for the items of `short` (item id -> how many
+## are short; «Сделать недостающее» for a blueprint, plan/backlog.md 2з item 5): for each,
+## the first recipe the character knows that makes it and can be started now, by itself
+## or with the parts it lacks made first (parts_plan, as «Делать вместе с заготовками»);
+## [recipe id, times] each, the most short first. An item no recipe can make now is left
+## out.
+func lacking_jobs(short: Dictionary) -> Array:
+	var ids := short.keys()
+	ids.sort_custom(func(x: String, y: String) -> bool:
+		return short[x] > short[y] if short[x] != short[y] else x < y)
+	var from = stock()
+	var out := []
+	for id: String in ids:
+		if int(short[id]) <= 0:
+			continue
+		for r: Dictionary in recipes():
+			if r.makes != id or works_alone(r):
+				continue
+			if _why_not(r, from) == "" or not parts_plan(r, 1, from).is_empty():
+				out.append([r.id, ceili(float(short[id]) / maxf(1.0, float(r.count)))])
+				break
+	return out
 
 
 ## Whether a job of the queue makes one of the items of `ids` (item id -> anything).
@@ -350,6 +384,16 @@ func cancel(i: int) -> void:
 		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s))
 	if queue.jobs.is_empty():
 		paused = false
+
+
+## Cancels the row of the queue job `i` is in (CraftQueue.groups: the jobs of one recipe
+## side by side, one cell «×N»), the last first.
+func cancel_row(i: int) -> void:
+	for g: Array in queue.groups():
+		if i >= g[0] and i < g[0] + g[1]:
+			for k in range(g[0] + g[1] - 1, g[0] - 1, -1):
+				cancel(k)
+			return
 
 
 ## Cancels every job of the queue, the last first.

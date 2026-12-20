@@ -1056,6 +1056,11 @@ func _game_rows() -> Array:
 		["[door_in_a_room]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_room_door),
 			func(i: int) -> void: s.set_value("build_room_door", i == 1)],
+		# The build mode's «Сделать недостающее»: what the blueprint near lacks queued to be
+		# made with its parts (BuildMode.make_lacking; backlog 2з item 5, off by default).
+		["[make_lacking_setting]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.build_make_lacking),
+			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
 	]
 
 

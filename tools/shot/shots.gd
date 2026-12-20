@@ -516,6 +516,15 @@ const SHOTS := {
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"]},
+	"build-lacking": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"],
+		"lacking": {"give": [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6]], "know": ["tools:planks"]}},
+	"build-lacking-pressed": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"],
+		"lacking": {"give": [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6]], "know": ["tools:planks"], "press": true}},
+	"build-lacking-phone": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "touch": true, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
+		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": false, "hide": ["chunks: grass"],
+		"lacking": {"give": [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6]], "know": ["tools:planks"], "press": true}},
 	"build-room-door-west": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "turn": 6, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(3, 0, -5), Vector3i(9, 0, 1)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-hold": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false,
@@ -2268,6 +2277,9 @@ const SHOTS := {
 	# with an axe being made and more queued.
 	"craft": {"time": 0.42, "season": 1, "touch": true, "craft": true},
 	"craft-pc": {"time": 0.42, "season": 1, "craft": true},
+	# More jobs than the queue's cells: rows «×N» (the user's pick, 2026-12-20).
+	"craft-queue-rows": {"time": 0.42, "season": 1, "touch": true, "craft": true,
+		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
 	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
 	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
 	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},

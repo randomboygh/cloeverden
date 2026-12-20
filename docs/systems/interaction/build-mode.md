@@ -193,3 +193,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the cell's number, `_have` (looked at each `CHECK_TIME`, since a chest changes without the bag), `short_of`, the
   auto build's `_has_blocks` and the tip; the cell stays dimmed while the bag has none (the hand holds only the bag's:
   a tap says the block is in a chest near, take some to draw).
+  «Сделать недостающее» (backlog 2з item 5, setting «Кнопка «Сделать недостающее»» in «Игра → Стройка»,
+  `build_make_lacking`, off by default): with the setting on and something short (`BuildMode.offers_lacking`) the
+  panel shows a hammer button left of the action button (`BuildBar._lacking`; the rows laid out again when it comes or
+  goes). A tap (`make_lacking`) takes what the blueprint near lacks (`lacking`: need less have less what the craft
+  queue already makes, `Workshop.queued_count`), asks `Workshop.lacking_jobs` for the recipes and sends a request
+  `craft` [id, times, "", PARTS_WITH] for each, as «Делать вместе с заготовками»; the server queues what fits and
+  nags for the rest, the client says how many were queued. A station near and materials are needed.

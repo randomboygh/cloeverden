@@ -29,6 +29,13 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_INT]):
 				workshop.cancel(args[0])
 				return true
+			# The whole row job i is in (one cell «×N» of the queue): [i, true].
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				if args[1]:
+					workshop.cancel_row(args[0])
+				else:
+					workshop.cancel(args[0])
+				return true
 		Protocol.CRAFT_CANCEL_ALL:
 			workshop.cancel_all()
 			return true
