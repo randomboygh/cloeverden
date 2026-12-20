@@ -12,6 +12,8 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 var game
+## The reach is not asked (cell_word_anywhere).
+var _anywhere := false
 
 
 func _init(g) -> void:
@@ -95,6 +97,14 @@ func cell_word(hand: int, cell: Vector3i) -> Array:
 	return out
 
 
+## As cell_word, wherever `cell` is (a tap beyond the reach walks there, TapWalk).
+func cell_word_anywhere(hand: int, cell: Vector3i) -> Array:
+	_anywhere = true
+	var out := cell_word(hand, cell)
+	_anywhere = false
+	return out
+
+
 ## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a drink or a
 ## vessel filled from the water there, a tree chopped or its branches broken off, grass cut, digging; [its word,
 ## whether it can be done], with why not when not.
@@ -118,9 +128,10 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[the_water_is_frozen]", false]
 	if cell.y <= 0 or m == Mat.AIR:
 		return ["", true]
-	if actions.too_far(who, cell, t.reach):
-		return ["[too_far_n3]", false]
 	var tree: Variant = actions.tree_of(cell)
+	var near: Vector3i = actions.trunk_cell(who, tree) if tree != null and Tools.can_chop(t) else cell
+	if not _anywhere and actions.too_far(who, near, t.reach):
+		return ["[too_far_n3]", false]
 	if tree != null and t.tool == "axe":
 		return ["[chop_n2]", true]
 	if tree != null and t.tool == "hand":

@@ -153,10 +153,12 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	if cell.y == 0 or m == Mat.AIR:
 		return {}
 	var t: Dictionary = who.tool()
-	if too_far(who, cell, t.reach):
+	var tree: Variant = tree_of(cell)
+	# An axe must be near the trunk, wherever the crown was tapped (the user's ask 2026-12-20: the axe reaches the
+	# cells next to the body only).
+	if too_far(who, trunk_cell(who, tree) if tree != null and Tools.can_chop(t) else cell, t.reach):
 		who.nag("far", "[too_far]")
 		return {}
-	var tree: Variant = tree_of(cell)
 	if tree != null:
 		if Tools.can_chop(t):
 			return chop(who, trunk_cell(who, tree))

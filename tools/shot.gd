@@ -539,6 +539,43 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 			var foot := WorldData.level_of(logs & -logs)
 			var side := Vector2(_chop_from - best).normalized()
 			main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(roundi(side.x), 0, roundi(side.y)))
+		"wall":
+			# [dx0, dz0, dx1, dz1, high]: at the first frame a stone wall that high over the ground on that box of cells off
+			# the player (the way round it, tap_far).
+			if not first:
+				return
+			var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+			for z in range(from.y + int(act[4]), from.y + int(act[6]) + 1):
+				for x in range(from.x + int(act[3]), from.x + int(act[5]) + 1):
+					var y0 := int(main.world.surface_y(x, z))
+					for y in range(y0, y0 + int(act[7])):
+						main.world.set_cell(x, y, z, Mat.STONE)
+						main.chunks.on_cell_changed(Vector3i(x, y, z))
+		"tap_ground":
+			# [dx, dz]: at the first frame a finger taps the ground that many cells off the player (Controls.tap): far
+			# off, the body walks onto it (TapWalk).
+			if not first:
+				return
+			var c := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) + Vector2i(int(act[3]), int(act[4]))
+			var top := Vector3(c.x + 0.5, main.world.surface_y(c.x, c.y), c.y + 0.5) * CELL
+			main.controls.tap(main.controls.active, main.view.screen_of(top))
+		"tap_far":
+			# [dx, dz]: at the first frame a finger taps the trunk of the tree nearest that many cells off the player
+			# (Controls.tap): beyond the reach the body walks there and chops it (TapWalk, backlog 2м item 7).
+			if not first:
+				return
+			var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+			var aim := from + Vector2i(int(act[3]), int(act[4]))
+			var best := Vector2i.ZERO
+			var best_d := 1 << 30
+			for col: Vector2i in main.world.trees:
+				var d := (col - aim).length_squared()
+				if d < best_d and main.world.log_col(col.x, col.y) != 0:
+					best_d = d
+					best = col
+			var logs: int = main.world.log_col(best.x, best.y)
+			var trunk := Vector3(best.x + 0.5, WorldData.level_of(logs & -logs) + 1.5, best.y + 0.5) * CELL
+			main.controls.tap(main.controls.active, main.view.screen_of(trunk))
 		"drink":
 			# [mugs]: that much strong drink at this frame (Vitals.drink_strong): the reel and the blur come in from here.
 			if first:

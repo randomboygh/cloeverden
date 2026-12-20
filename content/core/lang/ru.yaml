@@ -3113,6 +3113,8 @@
 "[nothing]": "ничего"
 "[over_the_load]": "Сверх груза"
 "[take_the_right_tool]": "Сам брать инструмент"
+"[walk_to_a_tap]": "Дойти по касанию"
+"[cant_get_there]": "Туда не пройти"
 "[resow_when_reaping]": "Пересевать при сборе"
 "[dont_take]": "не брать"
 "[take]": "брать"

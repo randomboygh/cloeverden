@@ -13,11 +13,11 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Class | Item | Power | Blow, s | Cells | Reach | Durability, blows | Era | Weight |
 |---|---|---|---|---|---|---|---|---|
 | hands | Hands | 1 | 0.45 | 1 | 8 | — | 0 | — |
-| Axes | Stone axe | 2 | 0.60 | 1 | 9 | 360 | 1 | 1.5 |
-| Axes | Copper axe | 3 | 0.50 | 1 | 9 | 900 | 3 | 1.8 |
-| Axes | Bronze axe | 4 | 0.45 | 1 | 9 | 1500 | 4 | 1.9 |
-| Axes | Iron axe | 5 | 0.40 | 1 | 9 | 2400 | 5 | 2.1 |
-| Axes | Steel axe | 6 | 0.36 | 1 | 9 | 3600 | 6 | 2.1 |
+| Axes | Stone axe | 2 | 0.60 | 1 | 3 | 360 | 1 | 1.5 |
+| Axes | Copper axe | 3 | 0.50 | 1 | 3 | 900 | 3 | 1.8 |
+| Axes | Bronze axe | 4 | 0.45 | 1 | 3 | 1500 | 4 | 1.9 |
+| Axes | Iron axe | 5 | 0.40 | 1 | 3 | 2400 | 5 | 2.1 |
+| Axes | Steel axe | 6 | 0.36 | 1 | 3 | 3600 | 6 | 2.1 |
 | Pickaxes | Wooden pickaxe | 2 | 0.80 | 1 | 10 | 90 | 1 | 1.2 |
 | Pickaxes | Stone pickaxe | 2 | 0.55 | 1 | 10 | 450 | 1 | 2.0 |
 | Pickaxes | Copper pickaxe | 3 | 0.45 | 1 | 10 | 1050 | 3 | 2.4 |

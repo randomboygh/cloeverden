@@ -170,6 +170,9 @@ const DEFAULTS := {
 	# The touch stick floats (Hud.set_floating_stick): a finger in its part of the screen
 	# brings it under itself; off by default, it stands in its place (the user's pick).
 	"floating_stick": false,
+	# A tap beyond the reach on a tree, a bush, a thing or a cell walks the body there and does what the tap
+	# does (TapWalk; backlog 2м item 7, on by default).
+	"tap_walk": true,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,
