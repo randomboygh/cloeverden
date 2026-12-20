@@ -133,6 +133,9 @@ var compass_trail := 600.0
 ## The spots the pieces of a map in the player's bag mark (Treasure.spots_in): a red cross
 ## each, kept at the edge while beyond it (set_treasure, draw_treasure).
 var treasure: Array = []
+## The kinds of what the maps show that the player switched off (MapLayers.KINDS, the map's «Показывать»; saved as
+## the setting `map_hidden`, set by Hud): a kind here is drawn on neither map nor tapped on the whole map.
+var hidden_kinds := {}
 ## The wind rose's pictures by turn (see draw_homes).
 var _roses := {}
 var sea := 0
@@ -284,6 +287,23 @@ func redraw() -> void:
 	_ground.queue_redraw()
 	_land.queue_redraw()
 	_top.queue_redraw()
+
+
+## Whether the maps draw the things of kind `kind` (MapLayers.KINDS): not switched off.
+func shows(kind: String) -> bool:
+	return not hidden_kinds.has(kind)
+
+
+## Switches off the kinds in `kinds` (MapLayers.KINDS) and on the others, and draws the map again.
+func set_hidden(kinds: Array) -> void:
+	var now := {}
+	for k: String in kinds:
+		now[k] = true
+	if now == hidden_kinds:
+		return
+	hidden_kinds = now
+	redraw()
+	painted.emit()
 
 
 ## An empty map of a new world.
@@ -504,6 +524,8 @@ func set_treasure(spots: Array) -> void:
 ## does: red, outlined dark, `r` pixels from the middle to a tip, kept at the edge while
 ## beyond it.
 func draw_treasure(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, r := 3, turn := 0.0) -> void:
+	if not shows("treasure"):
+		return
 	for at: Vector2i in treasure:
 		var p := to_screen(Vector2(at), rect, centre, zoom, turn)
 		var box := Rect2(p - Vector2(r + 1, r + 1), Vector2(2 * r + 3, 2 * r + 3))
@@ -518,7 +540,7 @@ func draw_treasure(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float
 ## With a compass (set_compass), over a map drawn as draw_ground does: the dots of
 ## edge_homes kept at the edge, towards them.
 func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> void:
-	if not compass:
+	if not compass or not shows("things"):
 		return
 	for h: Array in edge_homes(rect, centre, zoom, turn):
 		var box := Rect2(h[0].floor() - Vector2(2, 2), Vector2(5, 5))
@@ -680,7 +702,7 @@ func team_marks_changed() -> void:
 ## each came; with `names`, the caller's name under the mark.
 func draw_heres(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0,
 		names := false) -> void:
-	if team == null:
+	if team == null or not shows("mates"):
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	for c: Array in team.calls:
@@ -694,7 +716,7 @@ func draw_heres(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 ## with its owner's under it from zoom `names` on; on the minimap as pictures kept at the edge.
 func draw_team_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, turn := 0.0,
 		names := INF, taken: Array = []) -> void:
-	if team == null:
+	if team == null or not shows("markers"):
 		return
 	for m: Array in team.marks:
 		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
@@ -739,6 +761,8 @@ func _drop_calls() -> void:
 ## at the edge while beyond it, `px` pixels a pixel of it; with `waves`, light rings running out of it
 ## and fading for RIPPLE_TIME after a stroke (the minimap), cut at the map's edge.
 func draw_calls(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0, waves := false) -> void:
+	if not shows("bells"):
+		return
 	var n: int = BELL_MARK.size()
 	var now := Time.get_ticks_msec() / 1000.0
 	for c: Array in calls:
@@ -863,7 +887,7 @@ func draw_banners(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 ## player's own (or their team's) land and of others' land on explored ground shaded
 ## in its owner's colour, its edges brighter.
 func draw_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
-	if land == null or land.copy.squares.is_empty():
+	if land == null or land.copy.squares.is_empty() or not shows("land"):
 		return
 	var squares: Dictionary = land.copy.squares
 	var claims: Dictionary = land.copy.claims
@@ -899,7 +923,7 @@ func draw_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) ->
 ## (compass_trail), whole. The pixels are laid by Trail as the trail grows and moved onto the map here by a transform
 ## over the whole array (in the engine, not one by one).
 func draw_trail(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
-	if trail == null or trail.cells.is_empty():
+	if trail == null or trail.cells.is_empty() or not shows("trail"):
 		return
 	var dots := not compass
 	var runs: Array = trail.runs(TRAIL_BANDS, TRAIL_BARE if dots else compass_trail, dots)
@@ -925,6 +949,8 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 	for m: Array in marks:
 		var p := to_screen(Vector2(m[0]), rect, centre, zoom, turn)
 		var sack: bool = m[1] == Items.SACK
+		if not shows(kind_of_mark(m)):
+			continue
 		var tex: Texture2D = null
 		if pictures:
 			tex = ItemIcons.picture("sack") if sack else ItemIcons.of_item(m[1])
@@ -944,7 +970,15 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 			dots.append([box.grow(-1), _mark_color(m[1])])
 	for d: Array in dots:
 		canvas.draw_rect(d[0], d[1])
-	draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
+	if shows("land"):
+		draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
+
+
+## The kind of MapLayers.KINDS mark `m` of `marks` is: a sack, a raft or a boat on the water, or a thing placed.
+static func kind_of_mark(m: Array) -> String:
+	if m[1] == Items.SACK:
+		return "sacks"
+	return "boats" if m.size() > 2 else "things"
 
 
 ## Draws the markers over a map drawn as draw_ground does: dots kept at the edge (a marker
@@ -954,7 +988,7 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 ## under its pin, left out where it would cover a text in `taken` (Rect2s, its own added).
 func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, flags := false, lit := -1, turn := 0.0,
 		names := INF, taken: Array = []) -> void:
-	if markers == null:
+	if markers == null or not shows("markers"):
 		return
 	for i in markers.list.size():
 		var m: Dictionary = markers.list[i]
@@ -1005,6 +1039,8 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 ## accent, its name always), else as their pictures (the minimap).
 func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pins := false, lit: Array = [],
 		turn := 0.0, names := INF, taken: Array = []) -> void:
+	if not shows("places"):
+		return
 	for pl: Array in PlaceMarks.shown(knowledge, markers):
 		var p := to_screen(Vector2(pl[1], pl[2]), rect, centre, zoom, turn)
 		var picture := Places.landmark(pl[0])
@@ -1030,6 +1066,8 @@ func place_name(pl: Array) -> String:
 ## The place discovered whose pin on the whole map (draw_places with `pins`) is under `at`,
 ## [] for none.
 func place_at(at: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
+	if not shows("places"):
+		return []
 	var shown := PlaceMarks.shown(knowledge, markers)
 	for i in range(shown.size() - 1, -1, -1):
 		var p := to_screen(Vector2(shown[i][1], shown[i][2]), rect, centre, zoom)
@@ -1060,6 +1098,8 @@ static func _draw_name(canvas: CanvasItem, rect: Rect2, text: String, at: Vector
 ## like a sign's, left out where it would cover another (`taken`, Rect2s, gets each plate); the marks are drawn
 ## already (draw_marks).
 func draw_signs(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, taken: Array = []) -> void:
+	if not shows("signs"):
+		return
 	var font := UiStyle.font()
 	for s: Array in signs:
 		var p := to_screen(Vector2(s[0]), rect, centre, zoom)
@@ -1085,6 +1125,8 @@ static func first_line(text: String) -> String:
 
 ## The sign written whose mark is under point `p` of a map drawn as draw_ground does, as [column, text]; [] for none.
 func sign_at(p: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
+	if not shows("signs"):
+		return []
 	for s: Array in signs:
 		var at := to_screen(Vector2(s[0]), rect, centre, zoom)
 		if Rect2(at - Vector2(8, 16), Vector2(16, 20)).has_point(p):
@@ -1100,7 +1142,10 @@ func sign_at(p: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
 func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, names := false, r := 1.0, turn := 0.0) -> void:
 	if team == null:
 		return
-	draw_mate_sacks(canvas, rect, centre, zoom, names, turn)
+	if shows("sacks"):
+		draw_mate_sacks(canvas, rect, centre, zoom, names, turn)
+	if not shows("mates"):
+		return
 	for m: Array in team.mates:
 		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
 		var box := Rect2(p - Vector2(r + 2, r + 2), Vector2(2 * r + 5, 2 * r + 5))

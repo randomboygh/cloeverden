@@ -2936,6 +2936,17 @@ const SHOTS := {
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-map-place-tap": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 5,
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_tap": [80, 100]},
+	# What the maps show (backlog 2к item 6): the window of the switches open over a map with everything, then with
+	# the markers, the signs, the sacks and the way walked switched off; the minimap with those off too.
+	"ui-map-layers": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "sacks": [[6.0, -3.0]], "trail": TRAIL_WAY,
+		"map_layers": true},
+	"ui-map-layers-off": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "sacks": [[6.0, -3.0]], "trail": TRAIL_WAY,
+		"map_hidden": ["markers", "signs", "sacks", "trail"], "map_layers": true},
+	"ui-minimap-layers-off": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED,
+		"found_places": PLACES_FOUND, "sacks": [[6.0, -3.0]], "trail": TRAIL_WAY,
+		"map_hidden": ["markers", "sacks", "trail"]},
 	"ui-minimap-places": {"time": 0.45, "season": 1, "touch": true, "markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-test-marks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "marks",
 		"markers": [[30, -20, 0], [-40, 10, 1], [12, 36, 2], [-24, -44, 3], [140, 30, 4], [-70, -60, 5]]},
