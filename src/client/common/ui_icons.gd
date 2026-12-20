@@ -1000,6 +1000,19 @@ const ICONS := {
 		"m.mmmmm.m",
 		"mmmmmmmmm",
 	],
+	# A crate nailed shut with a cross of boards (the travellers' box).
+	"travel_box": [
+		"mmmmmmmmmm",
+		"mm......mm",
+		"m.m....m.m",
+		"m..m..m..m",
+		"m...mm...m",
+		"m...mm...m",
+		"m..m..m..m",
+		"m.m....m.m",
+		"mm......mm",
+		"mmmmmmmmmm",
+	],
 	"to_chest": [
 		"....ww....",
 		"....ww....",
