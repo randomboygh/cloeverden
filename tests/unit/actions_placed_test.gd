@@ -20,17 +20,11 @@ class ChestsKept:
 	func claim_at(c: Vector3i) -> Dictionary:
 		return {"by": 9} if c.x >= 30 else {}
 
-	func allowed(claim: Dictionary, id: int, action: String) -> bool:
-		return claim.is_empty() or claim.by == id or not action in ["chests", "build"]
+	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
+		return claim.is_empty() or action != "chests"
 
-	func may(who, c: Vector3i, action: String) -> bool:
-		var id: Variant = who.get("id")
-		return allowed(claim_at(c), id if id is int else 0, action)
-
-
-## The owner of ChestsKept's claim.
-class Owner extends Who:
-	var id := 9
+	func may(_who, c: Vector3i, action: String) -> bool:
+		return allowed(claim_at(c), 0, action)
 
 
 func run() -> void:
@@ -954,18 +948,10 @@ func _test_craft_from_chests() -> void:
 	shop.cancel(0)
 	_check(who.inventory.count("resources:branch") == 2 and who.inventory.count("materials:cord") == 1
 		and who.inventory.count("resources:flint") == 1, "a cancel gives it all back into the bag")
-	# A chest «для путников» (backlog 2о item 1): its owner opens it to all, over the claim's rights.
+	# A box «для путников» (backlog 2о item 1): anyone opens it and crafts from it in another's claim, a chest beside
+	# it stays the claim's.
 	who.position = Vector3(30.5, 2.0, 20.5) * WorldData.CELL
-	_check(not placed.share(who, kept, true) and not kept.get("shared", false) and not placed.may_open(who, kept),
-		"a stranger neither opens a chest in another's claim nor opens it to all")
-	var owner := Owner.new()
-	var other := placed.put("tools:chest", Vector3i(34, 2, 20))
-	_check(placed.share(owner, kept, true) and kept.shared and placed.may_open(who, kept)
-		and shop.stock().chests.has(kept.items) and not shop.stock().chests.has(other.items),
-		"opened to all by its owner, a stranger opens and crafts from that chest, not from the other beside it")
-	var copy := Placed.new()
-	copy.world = w
-	copy.from_list(placed.to_list())
-	_check(copy.at(kept.cell).get("shared", false) and not copy.at(other.cell).has("shared"), "a save keeps which chest is open to all")
-	_check(placed.share(owner, kept, false) and not kept.has("shared") and not placed.may_open(who, kept),
-		"closed again it is the claim's as before")
+	var box := placed.put("tools:travel_box", Vector3i(31, 2, 18))
+	_check(not placed.may_open(who, kept) and placed.may_open(who, box)
+		and shop.stock().chests.has(box.items) and not shop.stock().chests.has(kept.items),
+		"a stranger opens and crafts from the box for travellers in another's claim, not from the chest beside it")

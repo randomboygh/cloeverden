@@ -192,7 +192,6 @@ func watch(placed) -> void:
 	placed.joined.connect(_on_opened)
 	placed.water_changed.connect(_on_water_changed)
 	placed.melt_changed.connect(_on_opened)
-	placed.shared_changed.connect(_on_opened)
 
 
 ## The player died or came back: the sack of their death is hidden from them while
@@ -295,9 +294,9 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = [], covers: Array = [], shared := false):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture, ",".join(stuck),
-		",".join(covers), shared]
+		picture := "", stuck: Array = [], covers: Array = []):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture, ",".join(stuck),
+		",".join(covers)]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
 		if Picture.is_canvas(Items.with_prop(kind)) and not Items.get_item(Items.with_prop(kind)).get("banner", false):
@@ -325,9 +324,6 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_water(m, water)
 		if wreath != "":
 			m = _with_wreath(m, wreath)
-		if shared:
-			# A chest «для путников» (Placed.share): a ribbon tied round it.
-			m = _with_ribbon(m)
 		if not top.is_empty() and not pinned:
 			m = _with_top(m, kind, top)
 		if not stuck.is_empty():
@@ -553,7 +549,7 @@ func _model_of(e: Dictionary, turn: int):
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) else str(Placed.trophy_of(e).get("fish", "")),
-		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), e.get("shared", false))
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover))
 
 
 
@@ -633,43 +629,6 @@ func _add_top_lamps(e: Dictionary) -> void:
 func _shift_top_lamps(e: Dictionary, by: Vector3) -> void:
 	for rec: Dictionary in _top_lamps.get(e.cell, []):
 		game.effects.shift_lamp(rec, by)
-
-
-## The ribbon of a chest «для путников» (Placed.share): its colour and its shade.
-const RIBBON := Color("#c8402e")
-const RIBBON_SHADE := Color("#8e2a1f")
-
-
-## Model `m` of a thing that stores with a ribbon tied round it, so a passer-by sees from afar
-## that anyone may open it (Placed.share): a band two voxels wide across its middle over the
-## top and down the faces it crosses, and a bow of a few voxels on the top.
-static func _with_ribbon(m):
-	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
-	var hi := -lo
-	for p: Vector3i in m.voxels:
-		lo = Vector3i(mini(lo.x, p.x), mini(lo.y, p.y), mini(lo.z, p.z))
-		hi = Vector3i(maxi(hi.x, p.x), maxi(hi.y, p.y), maxi(hi.z, p.z))
-	var tied = m.get_script().new()
-	for p: Vector3i in m.voxels:
-		tied.set_like(p, m, p)
-	var mid := (lo.x + hi.x) / 2
-	for p: Vector3i in m.voxels:
-		if p.x != mid and p.x != mid + 1:
-			continue
-		# Only the outside: a voxel with open air above, before or behind it.
-		var up: bool = not m.voxels.has(p + Vector3i.UP)
-		if up or not m.voxels.has(p + Vector3i(0, 0, -1)) or not m.voxels.has(p + Vector3i(0, 0, 1)):
-			tied.set_voxel(p, RIBBON if up else RIBBON_SHADE)
-	# The bow: two loops either side of the band's knot on the top, at the middle of its depth.
-	var z := (lo.z + hi.z) / 2
-	var top := lo.y
-	for p: Vector3i in m.voxels:
-		if p.x == mid and p.z == z:
-			top = maxi(top, p.y)
-	for o: Vector3i in [Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i(-1, 1, -1), Vector3i(-2, 1, -1), Vector3i(2, 1, 1),
-			Vector3i(3, 1, 1), Vector3i(-1, 1, 1), Vector3i(2, 1, -1)]:
-		tied.set_voxel(Vector3i(mid, top, z) + o, RIBBON)
-	return tied
 
 
 ## Door model `m` with the wreath `wreath` (an item's, Placed.hang_wreath) on its front: the

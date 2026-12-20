@@ -350,7 +350,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		if world.is_solid(c.x, c.y - 1, c.z):
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
-	put(e.item, spot, {"items": items, "shared": e.get("shared", false), "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
+	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
 		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
 	if plans != null:

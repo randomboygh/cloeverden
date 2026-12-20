@@ -4,7 +4,7 @@ extends RefCounted
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
-## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_SHARED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
+## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
@@ -201,7 +201,6 @@ func _init(s) -> void:
 	placed.water_changed.connect(_on_water)
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
-	placed.shared_changed.connect(_on_shared)
 	placed.rang.connect(_on_rang)
 	session.music.saved.connect(_on_melody_saved)
 	session.music.noted.connect(_on_music_note)
@@ -247,7 +246,6 @@ func leave() -> void:
 	placed.water_changed.disconnect(_on_water)
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
-	placed.shared_changed.disconnect(_on_shared)
 	placed.rang.disconnect(_on_rang)
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
@@ -1053,12 +1051,6 @@ func _on_lit(e: Dictionary) -> void:
 func _on_opened(e: Dictionary) -> void:
 	if _near_thing(e):
 		_push(Protocol.PROP_OPENED, [e.cell, e.open])
-
-
-## A thing that stores was opened to all or closed again (Placed.share).
-func _on_shared(e: Dictionary) -> void:
-	if _near_thing(e):
-		_push(Protocol.PROP_SHARED, [e.cell, e.get("shared", false)])
 
 
 ## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its

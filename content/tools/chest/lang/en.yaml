@@ -6,6 +6,8 @@
 
 # content/tools/chest/data/items.yaml
 "[tools.items.chest]": "Chest"
+"[tools.items.travel_box]": "Box for travellers"
 
 # content/tools/chest/data/recipes.yaml
 "[tools.recipes.chest]": "Chest"
+"[tools.recipes.travel_box]": "Box for travellers"

@@ -203,6 +203,9 @@ const SCHEMAS := {
 		# of melting (`melts`); it stands on one cell (Props._add_sprite).
 		"picture": {"type": "word", "default": ""},
 		"storage": {"type": "int", "min": 0, "default": 0},
+		# A thing that stores anyone may open, in any claim, whatever its owner lets the others do
+		# with the chests there (a box «для путников», backlog 2о item 1; Placed.may_open).
+		"open_to_all": {"type": "bool", "default": false},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).

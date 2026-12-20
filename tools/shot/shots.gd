@@ -760,11 +760,11 @@ const SHOTS := {
 	# A cross where a death's sack was (Placed.put_grave), who died there over it.
 	"grave": {"time": 0.4, "season": 1, "signs": "grave"},
 	"build-openings-dusk": {"time": 0.8, "season": 1, "moon": 0.0, "openings": "wall"},
-	# A chest «для путников» (backlog 2о item 1): a plain chest, then a chest and a big chest opened to all, a ribbon tied
-	# round each; the bag by one in the player's land, its button «для путников» lit.
-	"travel-chest": {"time": 0.4, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
-		"put": [["tools:chest", [-3.0, -2.0]], ["tools:chest", [0.0, -2.0], {"shared": true}], ["tools:big_chest", [3.0, -2.0], {"shared": true}]]},
-	"travel-chest-bag": {"time": 0.4, "season": 1, "find": "meadow", "land": false, "put": [["tools:chest", [1.0, -1.5], {"shared": true}]], "bag": true},
+	# A box «для путников» (backlog 2о item 1), anyone may open it: beside a chest and a big chest for the difference;
+	# the box in the bag.
+	"travel-box": {"time": 0.4, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["tools:chest", [-3.0, -2.0]], ["tools:travel_box", [0.0, -2.0]], ["tools:big_chest", [3.0, -2.0]]]},
+	"travel-box-bag": {"time": 0.4, "season": 1, "bag": true, "give": "tools:travel_box"},
 	# A cellar (backlog 2g item 8): the bag by a chest and a cellar bin at the bottom of a pit six cells deep
 	# under planks, their strips saying how much longer food keeps; the two on open ground for their look.
 	"cellar-bag": {"time": 0.4, "season": 1, "cellar": 6, "bag": true, "storage_at": 0},

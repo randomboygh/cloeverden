@@ -100,6 +100,21 @@ const ART := {
 		"..aaaaaaaa..",
 		"............",
 	]],
+	# A box «для путников» (backlog 2о item 1): a pale crate, slats with dark gaps, a brace, an ochre mark on the lid.
+	"travel_box": [["wood", "red"], [
+		"............",
+		"............",
+		".cddddddddb.",
+		".cdddddhgdb.",
+		".cdddhgdddb.",
+		".AAAAAAAAAA.",
+		".bccccccbcb.",
+		".AAAAAAAAAA.",
+		".bccccbcccb.",
+		".AAAAAAAAAA.",
+		".bcbcccccca.",
+		"..aaaaaaaa..",
+	]],
 	# The traveller's little chest (resources/bottle): smaller than the chest, a brass lock.
 	"treasure_box": [["wood", "iron", "gold"], [
 		"............",

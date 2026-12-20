@@ -142,8 +142,6 @@ var _grid: GridContainer
 var slots := []
 ## The chest's buttons in the head, and the gap over its slots.
 var _chest_buttons: HBoxContainer
-## «для путников»: the chest shown opened to all (lit) or not; shown in the player's land.
-var _share_button: Button
 var _to_chest: Button
 ## The list of the bag's slots and the chests'.
 var list: VBoxContainer
@@ -311,13 +309,6 @@ func _build_head(box: VBoxContainer) -> HBoxContainer:
 		let_go()
 		game.net.request(Protocol.PROP_TAKE, [e.cell]).then(func(_v: Variant) -> void: refresh())))
 	_chest_buttons.get_child(0).custom_minimum_size = Vector2(30, 30)
-	# A chest in the player's land opened to all over its rights (Placed.share), lit when it is.
-	_share_button = TabRow.icon_button(UiStyle.icon("backpack"), "[chest_for_travellers]", func() -> void:
-		var e := chest_entry
-		if not e.is_empty() and not e.has("packed"):
-			game.net.request(Protocol.CHEST_SHARE, [e.cell, not e.get("shared", false)]).then(func(_v: Variant) -> void: refresh()))
-	_share_button.custom_minimum_size = Vector2(30, 30)
-	_chest_buttons.add_child(_share_button)
 	return head
 
 
@@ -1257,10 +1248,6 @@ func _show_bag(inv, chest) -> void:
 	_chest_buttons.visible = chest != null
 	# A chest set down is taken up; one in the bag is there already.
 	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed")
-	var shared: bool = chest_entry.get("shared", false)
-	_share_button.visible = chest != null and not chest_entry.has("packed") and game.land.may_share(chest_entry.cell)
-	TabRow.light(_share_button, shared)
-	_share_button.tooltip_text = "[chest_for_travellers_on]" if shared else "[chest_for_travellers]"
 	_into.visible = chest != null
 	if chest != null:
 		var out: bool = taken_from != null and taken_from != inv
