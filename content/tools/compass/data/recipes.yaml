@@ -16,8 +16,8 @@
   tools: [knife]
   time: 6
 # Or with a bone needle ("Needle" bundle) floating on the water in place of the lodestone (the user's pick 2026-12-20).
-- id: water_compass_from_needle
-  title: "[tools.recipes.water_compass_from_needle]"
+- id: water_compass_from_bone_needle
+  title: "[tools.recipes.water_compass_from_bone_needle]"
   makes: water_compass
   needs: {bone_needle: 1, resources:log: 1}
   tools: [knife]

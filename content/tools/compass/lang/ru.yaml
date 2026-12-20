@@ -13,4 +13,4 @@
 # content/tools/compass/data/recipes.yaml
 "[tools.recipes.compass]": "Компас"
 "[tools.recipes.water_compass]": "Водяной компас"
-"[tools.recipes.water_compass_from_needle]": "Водяной компас (игла)"
+"[tools.recipes.water_compass_from_bone_needle]": "Водяной компас (игла)"
