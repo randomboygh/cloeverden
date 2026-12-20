@@ -79,6 +79,8 @@ var missing: Array = []
 ## written into its folder, the same as missing bundles (audit DATA-4).
 var broken := ""
 var player_record := {}
+## No camp of the start in a new world: a move to another world brings the player's own (Moving).
+var no_camp := false
 ## The player was put back where the save had them (else they start at the spawn).
 var player_placed := false
 ## Saving runs once the player has been in the world; switched off, the save under way is ended first (the world's
@@ -249,7 +251,7 @@ func restore_clock(clock) -> void:
 ## teams and fights a server kept stay in `meta`.
 func restore_world() -> void:
 	var session = game.session
-	session.from_saved(meta if has_save else {}, game.player.position, false)
+	session.from_saved(meta if has_save else {}, Vector3.INF if no_camp else game.player.position, false)
 	if not has_save:
 		session.decay.on = session.decay.on and int(game.settings.value("world_decay", 1)) != 0
 
@@ -399,11 +401,16 @@ func _world_record() -> Dictionary:
 	# The things placed come from the session (WorldText), not as they were read.
 	m.erase("placed")
 	m.merge(own, true)
+	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": player_parts()}
+
+
+## The player's record as it is now: the place and every part kept (track).
+func player_parts() -> Dictionary:
 	var p: Vector3 = game.player.position
 	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
 	for name: String in sections:
 		record[name] = sections[name].to_dict()
-	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": record}
+	return record
 
 
 # --- The benchmark's autosave case (optimization row 9) -----------------------------------------

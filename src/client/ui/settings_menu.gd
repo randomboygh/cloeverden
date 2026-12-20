@@ -32,6 +32,8 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const Moving := preload("res://src/client/game/moving.gd")
+const Relocation := preload("res://src/shared/game/relocation.gd")
 const Sound := preload("res://src/client/audio/sound.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
@@ -509,6 +511,8 @@ func _add_rows(rows: Array) -> void:
 			_add_place(r.color, r.place, r.cell, r.tip)
 		elif r is Dictionary and r.has("coords"):
 			_add_coords()
+		elif r is Dictionary and r.has("move_coords"):
+			_add_move_coords()
 		elif r is Dictionary and r.has("section"):
 			list.add_child(Kit.section(r.section, r.title, r.title))
 		elif r is Dictionary and r.has("note"):
@@ -688,7 +692,39 @@ func _world_rows() -> Array:
 		["[building_decay_stage]", Settings.DECAY_DAYS.map(func(v: float) -> String: return "[normal_ui]" if v == 0.0 else Lang.f("[n_days]", [str(int(v)) if v == floorf(v) else str(v)])),
 			func() -> int: return s.decay_days,
 			func(i: int) -> void: s.set_decay_days(i), "", _may],
+	] + _moving_rows()
+
+
+## The section «Переезд» of the `world` tab (Moving, single player): where to (a new world, a saved one), the columns
+## there (typed, may be left empty), the radius of what goes, whether a copy stays, and the button.
+func _moving_rows() -> Array:
+	var single: bool = game.host != null and game.link.join_url == ""
+	var rows := [_section("go", "[moving_house]"), {"note": "[moving_takes_what_you_built]"}]
+	if not single:
+		rows.append({"note": "[moving_only_in_single_player]"})
+		return rows
+	var names := ["[a_new_world]"]
+	for w: Dictionary in Moving.others(game.world_seed, game.world_options):
+		var called: String = Lang.f("[world_day]", [w.seed, w.day])
+		if w.seed == WorldStore.TEST_SEED or w.seed == WorldStore.DEMO_SEED:
+			called = "[test_world_n2]" if w.seed == WorldStore.TEST_SEED else "[demo_world_n2]"
+		names.append(called)
+	Moving.to = clampi(Moving.to, 0, names.size() - 1)
+	var may := func() -> bool: return game.settings.may_cheat()
+	rows += [
+		["[move_to]", names, func() -> int: return Moving.to, func(i: int) -> void: Moving.to = i, "", may],
+		{"move_coords": true},
+		["[moving_radius_cells]", Relocation.RADII.map(func(r: int) -> String: return str(r)),
+			func() -> int: return maxi(0, Relocation.RADII.find(Moving.radius)),
+			func(i: int) -> void: Moving.radius = Relocation.RADII[i], "", may],
+		["[keep_a_copy_here]", ["[off]", "[on]"], func() -> int: return int(Moving.keep_copy),
+			func(i: int) -> void: Moving.keep_copy = i == 1, "", may],
+		{"action": "[move_house]", "confirm": true, "works": game.settings.may_cheat(), "do": func() -> void:
+			var why: String = game.moving.start()
+			if why != "":
+				game.hud.toast(why)},
 	]
+	return rows
 
 
 ## The `player` tab: the playtest switches of movement, work and survival, and the
@@ -2006,6 +2042,29 @@ func _add_coords() -> void:
 		if get_tree().paused:
 			game.hud.toggle_menu())
 	row.add_child(b)
+
+
+## The columns a move goes to (Moving.at_x, at_z), typed: empty for near where the player was in that world, or its
+## spawn.
+func _add_move_coords() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.custom_minimum_size = Vector2(ROW_WIDTH, ARROW)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid().add_child(row)
+	var l := UiStyle.label("[move_to_x_y]")
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	for axis: String in ["x", "z"]:
+		var f := Kit.field(Moving.at_x if axis == "x" else Moving.at_z, 0.0, 24, ARROW)
+		f.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
+		f.placeholder_text = "X" if axis == "x" else "Y"
+		f.text_changed.connect(func(t: String) -> void:
+			if axis == "x":
+				Moving.at_x = t
+			else:
+				Moving.at_z = t)
+		row.add_child(f)
 
 
 ## The column typed as `x` and `y`: whole numbers, or the two numbers of a line like

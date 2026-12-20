@@ -104,6 +104,38 @@ convert the saves of old versions.
 - `src/shared/content/mods.gd` — `of_world(meta)`: the bundles of a saved world by its `world.json` (shared
   code: the server opens worlds by the same); `missing(meta)`: the mods and bundles it lists that are not here.
 
+**Moving house to another world** (a playtest action, «Testing» → «World» → «Moving house», single player, where
+the cheats work). `src/client/game/moving.gd` (`Moving`): where to (a new world with the generator settings of this
+one, or another saved world: `Moving.others`), the columns there (typed, may be left empty: then where the player was
+in that world, or its spawn), the radius of what goes (`Relocation.RADII`, 24 by default) and «Keep a copy here».
+`start` gathers what the player made round them (`Relocation.gather`), adds the player's parts
+(`SaveGame.player_parts` without the place, the markers and what of the character belongs to that world:
+`Moving.carried`), writes it as JSON to `moving.json` beside the worlds (`WorldStore.root`; a copy in
+`moving_last.json` stays), takes it out of this world unless a copy stays (`Relocation.take_out`), saves and starts
+the scene again in the world asked for (`switch_world`, `replace_world` for a new one). That scene reads the file
+right after `choose_world` (`Moving.read`, only when it names this world): the player's record is made of the parts
+carried over the ones of here, a new world gets no camp of the start (`SaveGame.no_camp`, `Session.from_saved` with
+`camp_at` INF) nor a new bag. Once the world round the player is made, `Moving.update` (every frame of play) holds the
+player over the target while `Relocation` looks for a place a few candidates a frame (`BUDGET_US` 4 ms), then sets it
+all down (`Relocation.apply`), builds the chunks there again, puts the player where they stood in it, checks every
+block, thing (with what it holds), light and bed (`Relocation.check`), says so in a toast
+(`[moved_all_d_blocks_d]` or `[moving_lost_d_blocks_d]`) and the journal (category `world`, what was lost), deletes
+`moving.json` and saves.
+`src/shared/game/relocation.gd` (`Relocation`, plain data all through: materials and items by id, cells off an
+origin): what the player made is every cell within the radius the generator did not leave (`WorldData.WILD` cleared)
+but water, leaves and trunks (trees grow and fall by `set_cell`), the things set down that are not another player's
+(`by`), the lights and the records of beds and sown grass; each column they take is kept as a profile from the lowest
+of its ground (`wild_top`), its lowest built cell and its lowest dug cell up to its highest built cell or thing: built
+cells as they are (material, form), the generator's ground as ground, air as air. The search tries places ring by
+ring (`STEP` 2) round the target out to `SEARCH` 40 columns, each scored by the change the profiles would make there
+(ground to dig or fill, water, trees, cells another built: `WATER_COST`, `TREE_COST`, `MADE_COST`; the vertical shift
+the median of the columns'), only where the chunks are made and no thing stands; the first ring with a place of mean
+change `GOOD` or less ends it, else the best. `apply` takes away the trees on and round the footprint (their trunks,
+the leaves nearer them than any tree kept), writes each profile (built cells as they were, ground only where there is
+none, air where there was air), clears the column over it and fills it under it down to the ground, then sets the
+beds, the sown grass, the things (`Placed.put` with `Placed.more_of` of their records) and the lights.
+Test `relocation_test.gd`.
+
 **A world whose bundle is missing is not opened** (audit DATA-3, the owner's pick): its cells, trees and
 creatures of that bundle would be lost at the first save, and the bundle would drop out of `mods` and `known`
 for good. Single player (`SaveGame.missing`) leaves the save unread and unwritten, `main.begin_world` does not

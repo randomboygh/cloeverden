@@ -2520,6 +2520,9 @@ const SHOTS := {
 	"ui-settings-game-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game", "menu_end": true},
 	"ui-settings-effects": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics", "menu_end": true},
 	"ui-test-pc": {"time": 0.45, "season": 1, "menu": true, "page": "test"},
+	# The world tab's end: «Переезд» (moving house to another world: where to, near which columns, the radius, a copy).
+	"ui-test-world-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"menu_end": true},
 	# The playtest page's other tabs: the player's switches and the tools button, debugging.
 	"ui-test-player": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player"},
 	"ui-test-player-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player",
