@@ -2,9 +2,9 @@ extends Node
 ## The interface left alone (backlog 2м item 8, the setting `fade_hud`, off by default; the user's
 ## picks 2026-12-20). After FADE_AFTER seconds with no key, tap or stick (CameraRig.idle) the
 ## buttons, the hotbar, the minimap and the touch controls fade to FADED over FADE_OUT seconds;
-## the state (health and the strips) stays. With `fade_hud` 2, after AOD_AFTER seconds the screen
+## the state's bars stay whole, its frame fades with them. With `fade_hud` 2, after AOD_AFTER seconds the screen
 ## goes on «always on display» (IdleScreen, the grade's `aod`): black, the world in grey outlines,
-## the player as a ghost, the interface as bare frames, the time large at the top. Anything that
+## the player as a ghost, the interface as bare outlines of its own shapes, the state's bars in grey, the time large at the top. Anything that
 ## wakes the view brings the interface back in FADE_IN; out of the always-on screen the first tap
 ## or key only brings it all back, smoothly over AOD_OUT (IdleScreen._input), the next one acts.
 ## A faded button takes a tap as it is. Nothing fades while a window or the pause is open.
@@ -96,14 +96,18 @@ func _process(delta: float) -> void:
 ## The parts that fade: what stands on the screen all the time, not the state or the messages.
 func parts() -> Array:
 	var list := [hud.top_row, hud.level_box, hud.minimap, hud.camera_box, hud.camera_fold, hud.hotbar,
-		hud._bag_meter, hud.stick, hud.action_button, hud._jump, hud.clock_panel, hud.pinned, hud.build_bar,
+		hud._bag_meter, hud.stick, hud.action_button, hud._jump, hud.clock_panel, hud.quick, hud.pinned, hud.build_bar,
 		hud.farm_bar, hud._keys]
 	return list.filter(func(c) -> bool: return c != null)
 
 
-## What only the always-on screen hides: the state, the toasts, the chat.
+## What only the always-on screen hides: the toasts, the server's notices, the chat, the marks.
 func others() -> Array:
-	return [hud._left, hud.chat, hud.here_marks].filter(func(c) -> bool: return c != null)
+	var list := [hud.chat, hud.here_marks]
+	for l in [hud.toasts, hud._server_notes]:
+		if l != null:
+			list.append(l.get_parent())
+	return list.filter(func(c) -> bool: return c != null)
 
 
 func _apply() -> void:
@@ -111,6 +115,9 @@ func _apply() -> void:
 		c.modulate.a = shown * (1.0 - dark)
 	for c: CanvasItem in others():
 		c.modulate.a = 1.0 - dark
+	# The state's bars stay; its frame fades as the buttons do and is gone on the always-on screen.
+	if hud.vitals != null:
+		hud.vitals.set_frame(shown * (1.0 - dark), dark)
 	var game = hud.game
 	var view = game.get("view") if game != null else null
 	if view != null and view.grade_mat != null:

@@ -2,7 +2,8 @@ extends Control
 ## The «always on display» screen of a game left alone (HudFade, the setting `fade_hud` 2; the
 ## user's picks 2026-12-20). Over the world, which the grade turns black with grey outlines
 ## (grade.gdshader `aod`), it draws the player as a ghost (its frame's pixels: a pale rim and a
-## sparse dither inside, as DeathFx's ghost), the interface's parts as bare frames, and at the top
+## sparse dither inside, as DeathFx's ghost), the interface's parts as bare outlines of their own shapes
+## (a pixel wide, cut from their frames' pictures), and at the top
 ## the time of the device large, the game's name over it and the season, the air, the day and the
 ## game's time under it, smaller and paler. The first tap or key on it is taken here and only wakes
 ## the game (HudFade.wake); the screen then fades away and the next one acts.
@@ -10,6 +11,8 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const PatchBox := preload("res://src/client/common/patch_box.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 ## The colours: the lines of the frames, the time, the paler words; the ghost's rim and inside.
 const LINE := Color(0.5, 0.5, 0.5, 0.8)
@@ -34,6 +37,9 @@ var _rim: Array[bool] = []
 ## Whether a press was taken here, and its release is taken too.
 var _taking := false
 var _left := 0.0
+## The outlines made of the frames' pictures (_outline_of), by the picture's id; the plain one.
+static var _rims := {}
+static var _plain: StyleBoxFlat
 
 
 func _init(f) -> void:
@@ -115,9 +121,8 @@ func _draw() -> void:
 	_draw_ghost(back)
 	for c: Control in fade.parts():
 		if c.visible:
-			_frames(c, back)
-	if fade.hud.vitals != null and fade.hud.vitals.is_visible_in_tree():
-		_frame(fade.hud.vitals, back)
+			_outlines(c, back)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_time()
 
 
@@ -139,22 +144,103 @@ func _draw_ghost(back: Transform2D) -> void:
 		draw_rect(Rect2(at, size), GHOST_RIM if _rim[i] else GHOST_FILL)
 
 
-## The frames of control `c` and the buttons, cells and panels in it.
-func _frames(c: Control, back: Transform2D) -> void:
-	if c is Button or c is PanelContainer or c.get_script() != null and not c is Container:
-		_frame(c, back)
+## The outlines of control `c` and of the buttons, cells and panels in it, each its own shape.
+func _outlines(c: Control, back: Transform2D) -> void:
+	var box := _box_of(c)
+	if box == null and c == fade.hud.minimap:
+		box = _plain_outline()
+	if box != null or c == fade.hud.stick:
+		draw_set_transform_matrix(back * c.get_global_transform_with_canvas())
+		if c == fade.hud.stick:
+			_stick_outline(c)
+		else:
+			_outline_of(box).draw(get_canvas_item(), Rect2(Vector2.ZERO, c.size))
 		if not c is PanelContainer:
 			return
 	for k in c.get_children():
 		if k is Control and k.visible:
-			_frames(k, back)
+			_outlines(k, back)
 
 
-func _frame(c: Control, back: Transform2D) -> void:
-	var r: Rect2 = back * c.get_global_rect()
-	if r.size.x < 4.0 or r.size.y < 4.0:
-		return
-	draw_rect(r.grow(-0.5), LINE, false, 1.0)
+## The frame control `c` is drawn with: a cell's own, a button's, a panel's.
+static func _box_of(c: Control) -> StyleBox:
+	var own = c.get("_box")
+	if own is PatchBox:
+		return own
+	if c is Button:
+		return c.get_theme_stylebox("normal")
+	if c is PanelContainer:
+		return c.get_theme_stylebox("panel")
+	return null
+
+
+## The outline of frame `box`: a frame of the same picture cut to its rim (its opaque pixels beside a
+## clear one or the picture's edge), a pixel wide, in LINE; made once for each picture. A frame not
+## drawn from a picture is outlined as its rect.
+static func _outline_of(box: StyleBox) -> StyleBox:
+	if not box is PatchBox or box.texture == null:
+		return _plain_outline()
+	var tex: Texture2D = box.texture
+	var key := tex.get_instance_id()
+	if _rims.has(key):
+		return _rims[key]
+	var img: Image = UiAtlas.image_of(tex)
+	if img == null:
+		img = tex.get_image()
+	var out: StyleBox = _plain_outline()
+	if img != null:
+		var rim := Image.create_empty(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+		rim.fill(Color(0, 0, 0, 0))
+		var w := img.get_width()
+		var h := img.get_height()
+		for y in h:
+			for x in w:
+				if img.get_pixel(x, y).a < 0.5:
+					continue
+				var edge := x == 0 or y == 0 or x == w - 1 or y == h - 1
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					if not edge and img.get_pixel(x + d.x, y + d.y).a < 0.5:
+						edge = true
+				if edge:
+					rim.set_pixel(x, y, Color.WHITE)
+		var pb := PatchBox.new()
+		pb.texture = UiAtlas.add(rim)
+		pb.texture_margin_left = box.texture_margin_left
+		pb.texture_margin_top = box.texture_margin_top
+		pb.texture_margin_right = box.texture_margin_right
+		pb.texture_margin_bottom = box.texture_margin_bottom
+		pb.modulate_color = LINE
+		out = pb
+	_rims[key] = out
+	return out
+
+
+static func _plain_outline() -> StyleBox:
+	if _plain == null:
+		_plain = StyleBoxFlat.new()
+		_plain.draw_center = false
+		_plain.set_border_width_all(1)
+		_plain.border_color = LINE
+	return _plain
+
+
+## The stick's octagon and its knob's, as TouchStick draws them, a pixel wide.
+func _stick_outline(stick: Control) -> void:
+	var c: Vector2 = (stick.size * 0.5).floor()
+	_octagon_line(c, stick.RADIUS)
+	_octagon_line((c + stick.value * stick.RADIUS).floor(), stick.RADIUS * 0.4 + 2.0)
+
+
+func _octagon_line(c: Vector2, r: float) -> void:
+	r = roundf(r)
+	var k := roundf(r * 0.4)
+	var h := Vector2(0.5, 0.5)
+	var pts := PackedVector2Array([c + Vector2(-r + k, -r), c + Vector2(r - k, -r), c + Vector2(r, -r + k),
+		c + Vector2(r, r - k), c + Vector2(r - k, r), c + Vector2(-r + k, r), c + Vector2(-r, r - k),
+		c + Vector2(-r, -r + k), c + Vector2(-r + k, -r)])
+	for i in pts.size():
+		pts[i] += h
+	draw_polyline(pts, LINE, 1.0)
 
 
 ## The time of the device, the game's name over it, the season, the air, the day and the game's time under it.

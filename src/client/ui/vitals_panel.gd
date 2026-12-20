@@ -80,12 +80,18 @@ var gold_cells := 0
 var _most := Vitals.MAX
 var _extra := 0.0
 var _canvas: Control
+## The panel's frame and fill, see-through while the game is left alone (set_frame).
+var _frame_box: StyleBox
+## Grey for the always-on screen (set_frame): the bars' colours turned to their brightness.
+const GREY_SHADER := "shader_type canvas_item;\nuniform float grey = 0.0;\nvoid fragment() {\n" \
+	+ "\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tCOLOR = vec4(mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), grey), c.a);\n}\n"
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
+	_frame_box = UiStyle.panel(UiStyle.TIGHT)
+	add_theme_stylebox_override("panel", _frame_box)
 	_canvas = Control.new()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_state)
@@ -278,3 +284,18 @@ func _row(y: int, icon: String, bar: Rect2, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(0, y))
 	_canvas.draw_rect(bar, UiStyle.WELL)
 	_canvas.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * clampf(share, 0.0, 1.0)), bar.size.y)), color)
+
+
+## The game left alone (HudFade): the frame and the fill shown `alpha` (the bars stay whole), and
+## the bars' colours `grey` of the way to grey (the always-on screen).
+func set_frame(alpha: float, grey: float) -> void:
+	if _frame_box.get("modulate_color") is Color and _frame_box.modulate_color.a != alpha:
+		_frame_box.modulate_color.a = alpha
+		queue_redraw()
+	if grey > 0.0 and _canvas.material == null:
+		var sh := Shader.new()
+		sh.code = GREY_SHADER
+		_canvas.material = ShaderMaterial.new()
+		_canvas.material.shader = sh
+	if _canvas.material != null:
+		_canvas.material.set_shader_parameter("grey", grey)

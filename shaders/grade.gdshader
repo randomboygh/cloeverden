@@ -625,8 +625,16 @@ vec4 aod_look(vec2 c, vec2 px, sampler2D tex) {
 }
 
 
+// Which side of an outline a patch is on, as one number: its brightness, with the red over the green
+// so that an orange crown beside a green one of the same brightness parts from it too.
+float aod_side(vec4 l) {
+	return l.w + 0.5 * (l.x - l.y);
+}
+
+
 // How much of a grey line the always-on screen draws at `uv`: the slope (Sobel) of the hue and of
-// the brightness over the patches round this pixel, only the strong ones, on the darker side.
+// the brightness over the patches round this pixel, only the strong ones; and only a pixel wide:
+// on the pixels of the darker side whose neighbour (a pixel off) is on the lighter side.
 float aod_line(vec2 uv, vec2 px, sampler2D tex) {
 	vec2 c = floor(uv / px);
 	float k = AOD_STEP;
@@ -642,12 +650,28 @@ float aod_line(vec2 uv, vec2 px, sampler2D tex) {
 	vec4 gy = (g + 2.0 * h + m) - (a + 2.0 * b + d);
 	float hue = sqrt(dot(gx.xyz, gx.xyz) + dot(gy.xyz, gy.xyz));
 	float bright = length(vec2(gx.w, gy.w));
-	// Only on the darker side of an edge, so a line is half as thick.
-	vec4 o = aod_look(c, px, tex);
-	if (o.w * 8.0 > a.w + b.w + d.w + e.w + f.w + g.w + h.w + m.w) {
+	float strong = max(smoothstep(AOD_HUE, AOD_HUE_FULL, hue), smoothstep(AOD_BRIGHT, AOD_BRIGHT_FULL, bright));
+	if (strong <= 0.0) {
 		return 0.0;
 	}
-	return max(smoothstep(AOD_HUE, AOD_HUE_FULL, hue), smoothstep(AOD_BRIGHT, AOD_BRIGHT_FULL, bright)) * AOD_INK;
+	// The middle between the two sides: the mean of the patches round.
+	float mid = 0.0;
+	vec4 ring[8] = vec4[8](a, b, d, e, f, g, h, m);
+	for (int i = 0; i < 8; i++) {
+		mid += aod_side(ring[i]);
+	}
+	mid /= 8.0;
+	vec4 o = aod_look(c, px, tex);
+	if (aod_side(o) > mid) {
+		return 0.0;
+	}
+	float lit = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec2 n = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
+		vec4 q = aod_look(c + n, px, tex);
+		lit = max(lit, step(mid, aod_side(q)));
+	}
+	return strong * lit * AOD_INK;
 }
 
 
