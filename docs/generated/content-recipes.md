@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 269 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 271 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 44 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 60 | Campfire, Smokehouse, Kiln |
@@ -271,6 +271,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Straw target `tools:straw_target` | Straw target ×1 | Fiber ×12, Cord ×2, Planks ×2 | Workbench | — | 10 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Straw dummy `tools:straw_dummy` | Straw dummy ×1 | Log ×2, Fiber ×10, Cord ×2 | Workbench | — | 10 s | Craftsmanship 1 | 4 | 1. Primitive tools | — |
 | Watering can `tools:watering_can` | Watering can ×1 | Planks ×3, Cord ×1 | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
+| Copper watering can `tools:copper_watering_can` | Copper watering can ×1 | Copper ingot ×2 | Workbench | — | 5 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
+| Iron watering can `tools:iron_watering_can` | Iron watering can ×1 | Iron ingot ×2 | Anvil | — | 5 s | Smithing 7 | 14 | 5. Iron | — |
 | Waterskin `tools:waterskin` | Waterskin ×1 | Leather ×1, Cord ×1 | hands | bone needle (wear 1) | 6 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Bait from a mussel `animals:bait_from_mussel` | Bait ×4; by-product: Pearl ×1 (4%) | Pearl mussel ×1 | hands | knife | 2 s | — | 3 | 1. Primitive tools | Bait `tools:bait` |
 | Pearl necklace `animals:pearl_necklace` | Pearl necklace ×1 | Pearl ×6, Cord ×1 | hands | knife | 6 s | Craftsmanship 3 | 3 | 1. Primitive tools | — |

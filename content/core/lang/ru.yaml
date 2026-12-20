@@ -946,6 +946,8 @@
 "[field.items.power.about]": "Сила инструмента против твёрдости"
 "[field.items.area]": "Площадь"
 "[field.items.area.about]": "Сколько клеток за один взмах"
+"[field.items.area_row]": "Площадь рядом"
+"[field.items.area_row.about]": "Клетки взмаха лежат в ряд поперёк пути к клетке"
 "[field.items.mows]": "Косит"
 "[field.items.mows.about]": "Какую траву режет"
 "[field.items.swing]": "Взмах"

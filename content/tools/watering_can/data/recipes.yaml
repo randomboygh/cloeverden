@@ -1,7 +1,23 @@
-# Recipe of the "Watering can" bundle: planks and rope ("Materials") are assembled at the workbench.
+# Recipes of the "Watering can" bundle: planks and rope ("Materials") are assembled at the workbench; the copper
+# can is beaten out of copper bars at the workbench and the iron one at the anvil, like the copper and the iron hoe.
 - id: watering_can
   title: "[tools.recipes.watering_can]"
   makes: watering_can
   needs: {materials:planks: 3, materials:cord: 1}
   at: workbench
+  time: 5
+- id: copper_watering_can
+  title: "[tools.recipes.copper_watering_can]"
+  makes: copper_watering_can
+  skill: smith
+  level: 3
+  needs: {materials:copper_bar: 2}
+  at: workbench
+  time: 5
+- id: iron_watering_can
+  title: "[tools.recipes.iron_watering_can]"
+  makes: iron_watering_can
+  level: 7
+  needs: {materials:iron_bar: 2}
+  at: anvil
   time: 5

@@ -9,6 +9,16 @@
 "[tools.items.watering_can.about]": "Empty. Take it in hand and touch fresh water to fill it."
 "[tools.items.watering_can_full]": "Watering can with water"
 "[tools.items.watering_can_full.about]": "Waters the beds. The water lasts for ten cells."
+"[tools.items.copper_watering_can]": "Copper watering can"
+"[tools.items.copper_watering_can.about]": "Empty. Take it in hand and touch fresh water to fill it."
+"[tools.items.copper_watering_can_full]": "Copper watering can with water"
+"[tools.items.copper_watering_can_full.about]": "Waters three beds at a swing. The water lasts for twenty cells."
+"[tools.items.iron_watering_can]": "Iron watering can"
+"[tools.items.iron_watering_can.about]": "Empty. Take it in hand and touch fresh water to fill it."
+"[tools.items.iron_watering_can_full]": "Iron watering can with water"
+"[tools.items.iron_watering_can_full.about]": "Waters five beds at a swing. The water lasts for forty cells."
 
 # content/tools/watering_can/data/recipes.yaml
 "[tools.recipes.watering_can]": "Watering can"
+"[tools.recipes.copper_watering_can]": "Copper watering can"
+"[tools.recipes.iron_watering_can]": "Iron watering can"

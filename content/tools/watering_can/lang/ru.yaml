@@ -9,6 +9,16 @@
 "[tools.items.watering_can.about]": "Пустая. Возьми в руку и коснись пресной воды, чтобы наполнить."
 "[tools.items.watering_can_full]": "Лейка с водой"
 "[tools.items.watering_can_full.about]": "Поливает грядки. Воды хватает на десять клеток."
+"[tools.items.copper_watering_can]": "Медная лейка"
+"[tools.items.copper_watering_can.about]": "Пустая. Возьми в руку и коснись пресной воды, чтобы наполнить."
+"[tools.items.copper_watering_can_full]": "Медная лейка с водой"
+"[tools.items.copper_watering_can_full.about]": "Поливает три грядки за взмах. Воды хватает на двадцать клеток."
+"[tools.items.iron_watering_can]": "Железная лейка"
+"[tools.items.iron_watering_can.about]": "Пустая. Возьми в руку и коснись пресной воды, чтобы наполнить."
+"[tools.items.iron_watering_can_full]": "Железная лейка с водой"
+"[tools.items.iron_watering_can_full.about]": "Поливает пять грядок за взмах. Воды хватает на сорок клеток."
 
 # content/tools/watering_can/data/recipes.yaml
 "[tools.recipes.watering_can]": "Лейка"
+"[tools.recipes.copper_watering_can]": "Медная лейка"
+"[tools.recipes.iron_watering_can]": "Железная лейка"
