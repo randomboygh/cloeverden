@@ -39,7 +39,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   would till (`wild_crop`; `plant_spot` takes a free bed in front first): the ground stays, the record lives
   on it, a can and rain wet it like a bed, the crop keeps `WILD_QUALITY` (0.5) of its seed's quality, and when
   its sprout first grows on only `WILD_SPROUTS` (0.3) come up (`wild_sprouts`), the rest are lost; reaped or
-  in winter its record goes; a crop's `grows` says where its seeds go (`sown_on`, `_sow_fits`; the seeds of every
+  unripe in winter its record goes; a crop's `grows` says where its seeds go (`sown_on`, `_sow_fits`; the seeds of every
   wild plant but the corals (`grows: seafloor`, animals: never sown), 2026-12-16: the wild plant's `finds` give `<plant>_seeds`, sown into `sown_<plant>` whose four stages
   `tools/make_sown_art.gd` draws from the wild plant's picture): `water` on the surface of still water no deeper than
   its `water_depth` (`float_spot`: not the sea's or a river's; a water lily), `bare` on open ground other than grass
@@ -87,8 +87,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a
   time through `Sweep`, all of them once in `FAR_FIELDS` s, each catching up the days since its last look and
   wet by a rain that fell since: GAME-10; `grow_fields` looks at every bed at once, for tests): rain `Clock.rain` ≥ `RAIN_WETS` wets beds under the open sky, a wet one dries after `WET_DAYS` (2 days), a
-  crop on a wet bed grows in the warm seasons (`grow_days` days to ripe), in winter and under a block it
-  dies; the stage is the picture's frame, its change sends `looks_changed`; the experience goes to the skill
+  crop on a wet bed grows in the warm seasons (`grow_days` days to ripe), in winter (unripe: a ripe one waits
+  out the winter for the harvest, 2и item 5) and under a block it dies; in the last `Clock.FROST_WARN_DAYS` of autumn
+  (`Clock.frost_soon`) `warn_frost` tells each player by day once a day `[frost_soon_reap]`; the stage is the picture's frame, its change sends `looks_changed`; the experience goes to the skill
   «Farming», role `farm`)
   ← `actions_nature.gd` (nature by itself, day by day in the warm seasons, decision 178, answers 1В and 2Б:
   `step_nature` — a step of the session, a row of a chunk's columns once per `NATURE_EVERY`, chunk after

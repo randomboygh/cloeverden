@@ -1460,6 +1460,17 @@ const SHOTS := {
 	# The crops of the bed beside each other, their four stages: turnip and carrot to compare, pumpkin, sunflower.
 	"crop-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	# The last morning of autumn (backlog 2и item 5): hoarfrost on the beds, the crops and the bare ground, and the
+	# same without it; the ripe crops waiting out the winter under the snow (the crops are drawn with the grass: not hidden).
+	"beds-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	"beds-frost-off": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 0.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
+	"beds-winter": {"time": 0.42, "season": 3, "snow": 0.5, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:sunflower", "plants:peas"]},
 	# The sown flowers in their seven colours (backlog 2г item 32, crossing), their four stages: yellow, white and red
 	# from the wild, then orange, pink, violet and blue of crossing.
 	"flower-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},

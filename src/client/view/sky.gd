@@ -116,6 +116,10 @@ const HOAR_EVENING := 0.85
 const HOAR_MELT := Vector2(0.27, 0.45)
 const HOAR_CLOUDS := Vector2(0.3, 0.6)
 const HOAR_EASE_DAYS := 0.03
+## In the last days of autumn (Clock.frost_soon) a night whose coldest is below HOAR_WARN_BELOW
+## degrees leaves at least HOAR_WARN of the hoarfrost, under clouds too.
+const HOAR_WARN_BELOW := 12.0
+const HOAR_WARN := 0.8
 ## Diamond dust (diamond_dust_target, Effects' `diamond` specks): on a calm clear day in a hard
 ## frost the air in the sun glitters with tiny drifting ice crystals, from DUST_FROM degrees
 ## (all of it at DUST_FULL), in the sun's light from DUST_SUN.x to DUST_SUN.y; clouds take
@@ -507,6 +511,11 @@ static func hoarfrost_target(clock, air: float) -> float:
 	var coldest: float = air + Warmth.daily(clock) - swing
 	var cold := clampf((HOAR_FREEZE - coldest) / HOAR_DEPTH, 0.0, 1.0)
 	var clear := 1.0 - smoothstep(HOAR_CLOUDS.x, HOAR_CLOUDS.y, clouds)
+	if clock.frost_soon() and coldest < HOAR_WARN_BELOW:
+		# The last mornings before winter are white wherever the nights are not warm, clouds or
+		# not: the frosts are coming for the crops (Clock.FROST_WARN_DAYS).
+		cold = maxf(cold, HOAR_WARN)
+		clear = maxf(clear, HOAR_WARN)
 	var s: float = clock.sun_time()
 	var when: float
 	if s >= HOAR_MELT.x and s < HOAR_EVENING:

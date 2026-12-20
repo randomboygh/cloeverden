@@ -26,7 +26,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   sides, `aside`; the UV flipped at the end of `vertex()`), for variety: the engine's tufts, flowers, reeds, moss and
   mushrooms and the mods' plants but those with `mirror: false` (the third looks texel's green), whose pictures have
   the light drawn on one side (the autumn mushrooms, morels, puffballs, cacti, pumpkins, turnips, the giant crops,
-  water lilies; user 2026-12-17: only the flowers and what has no plain light on one side).
+  water lilies; user 2026-12-17: only the flowers and what has no plain light on one side). A crop (Plants kind
+  `crop`, the third looks texel's blue) sinks under snow only as a reed does and is never hidden by it: a ripe one
+  waits out the winter on its bed for the harvest (backlog 2и item 5).
 - Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log and only that, wherever on the trunk it was struck
   (`Felling.fell`: a taller stump is neither a stump nor a tree to `Growth.stump_look`/`standing_look`, so it never fell
   on screen; struck again,

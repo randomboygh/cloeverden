@@ -129,12 +129,15 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `hoarfrost`, `Sky.hoarfrost_target`): after a clear night whose coldest at sunrise (the air now less the cooling
   left, `Warmth.daily`) is below `HOAR_FREEZE`, it grows from `HOAR_EVENING` to sunrise and melts from `HOAR_MELT.x`
   to `HOAR_MELT.y` of the sun's time (late morning); clouds (`HOAR_CLOUDS`) and anything falling keep it off, a change
-  eases over `HOAR_EASE_DAYS`; `hoar_pin` for shots (`hoarfrost`, `hoarfrost-half`, `hoarfrost-fences`). Drawn as
+  eases over `HOAR_EASE_DAYS`; in the last days of autumn (`Clock.frost_soon`, the warning before winter takes the
+  unripe crops) a night colder than `HOAR_WARN_BELOW` leaves at least `HOAR_WARN` of it, clouds or not; `hoar_pin` for
+  shots (`hoarfrost`, `hoarfrost-half`, `hoarfrost-fences`, `beds-frost`). Drawn as
   `HOAR_COLOR`: `grass.gdshader` drains and pales the plants toward `HOAR_TINT` and whitens each blade's top texel
   (one more fetch of the plant texture, only while there is frost); `tree_volume.gdshader` the bushes' leaves with
   nothing over them in the drawing; `leaves.gdshader` the rims of leaf bundles; `world.gdshader` the open edges of
   tops, the courses of roof tiles (`relief_deep`), a wall's top texel under the open sky and the tops of things of
-  voxels (fences); none under a roof or by a fire; `diamond_dust` — the diamond dust of a hard frost
+  voxels (fences), and on bare ground and beds the texels lighter than the one behind (a bed's ridges, one more
+  fetch of the texture only while there is frost); none under a roof or by a fire; `diamond_dust` — the diamond dust of a hard frost
   (`Sky.diamond_dust_target`): from `DUST_FROM` degrees (all of it at `DUST_FULL`) on a calm clear sunny day, none
   under clouds (`DUST_CLOUDS`), in a wind (`DUST_WIND`) or with anything falling, easing over `DUST_EASE_DAYS`;
   `dust_pin` for shots (`diamond-dust`); drawn by `Effects.diamond` (`effects.gd` `_make_diamond_dust`): up to
