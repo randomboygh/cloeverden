@@ -583,6 +583,13 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	clock.season = own_season
 	if started < times:
 		return _fail("%s cannot be started at the camp: %s" % [r.title, why])
+	if main.host.workshop.works_alone(r):
+		# Left at a station that works by itself (Workshop.leave): game time goes by on it
+		# and what is ready is taken out of its slots into the bag.
+		for e: Dictionary in main.session.placed.things:
+			if e.items != null and not e.items.works.is_empty():
+				e.items.work(1000.0)
+				e.items.move_all(inv)
 	var frames := 0
 	while not main.host.workshop.queue.jobs.is_empty() and frames < 600:
 		# The crafting clock runs fast; the rule that the station must be near still holds.

@@ -618,12 +618,38 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var land = get("territory") if who != null else null
 	var id: Variant = who.get("id") if who != null else 0
 	for e: Dictionary in near(lo, hi):
-		if e.items == null and e.lit and center(e).distance_to(p) <= reach \
+		if (e.items == null or Items.alone(e.item) > 0.0) and e.lit and center(e).distance_to(p) <= reach \
 				and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true
 	return out
+
+
+## The station that works by itself (Items.alone) within `reach` world units of world point
+## `p` that `who` may use, making what station `id` makes (`id` or one serving it), with the
+## most free slots, nearest first among those; {} for none.
+func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
+	var c := p / CELL
+	var r := reach / CELL
+	var land = get("territory") if who != null else null
+	var by: Variant = who.get("id") if who != null else 0
+	var best := {}
+	var best_free := -1
+	var best_d := INF
+	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
+		if e.items == null or Items.alone(e.item) <= 0.0 or not e.lit \
+				or not (e.item == id or id in Items.get_item(e.item).serves):
+			continue
+		var d := center(e).distance_to(p)
+		if d > reach or land != null and not land.allowed(land.claim_at(e.cell), by if by is int else 0, "chests"):
+			continue
+		var free: int = e.items.slots.count(null)
+		if free > best_free or free == best_free and d < best_d:
+			best = e
+			best_free = free
+			best_d = d
+	return best
 
 
 ## The record of the bellows (an item's `blows`) set down beside placed thing `e` that blow

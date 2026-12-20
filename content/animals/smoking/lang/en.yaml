@@ -6,7 +6,7 @@
 
 # content/animals/smoking/data/items.yaml
 "[animals.items.smokehouse]": "Smokehouse"
-"[animals.items.smokehouse.about]": "A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked."
+"[animals.items.smokehouse.about]": "A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked by themselves: no need to stand by, come back for them later."
 "[animals.items.smoked_meat]": "Smoked meat"
 "[animals.items.smoked_meat.about]": "Meat smoked in a smokehouse. It never spoils and feeds better than jerky."
 "[animals.items.smoked_fish]": "Smoked fish"

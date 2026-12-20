@@ -10,3 +10,7 @@
   icon: drying_rack
   model: drying_rack
   prop: drying_rack
+  # Works by itself: what is started at it dries on its own for 6 times the recipe's time of game time and waits
+  # in its 6 slots (Workshop.leave).
+  storage: 6
+  alone: 6
