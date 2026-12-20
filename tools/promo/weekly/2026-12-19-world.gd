@@ -33,7 +33,7 @@ static var SHOTS := {
 	"world-cliffs": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "cliffs", "looks": LOOKS, "wear": MILD}),
 	"world-rapids": CLIP.merged(WALK).merged({"time": 0.42, "season": 1, "weather": "clear", "place": "rapids", "looks": LOOKS, "wear": MILD}),
 	"world-lake": CLIP.merged({"time": 0.33, "season": 1, "weather": "clear", "place": "lake", "lilies": 0.5, "nudge": [-5, 15], "looks": LOOKS, "wear": MILD}).merged(ROW),
-	"world-canyon": CLIP.merged(WALK).merged({"time": 0.6, "season": 1, "weather": "clear", "at": [-2380, -1250], "y": 35, "looks": LOOKS, "wear": LIGHT}),
+	"world-canyon": CLIP.merged(WALK).merged({"time": 0.6, "season": 1, "weather": "clear", "at": [-2506, -1094], "looks": LOOKS, "wear": LIGHT}),
 	"world-rocky": CLIP.merged(WALK).merged({"time": 0.62, "season": 1, "weather": "clear", "search_from": [-3216, -1328], "place": "rocky_desert", "looks": LOOKS, "wear": LIGHT}),
 	"world-desert": CLIP.merged(WALK).merged({"time": 0.55, "season": 1, "weather": "clear", "search_from": [-3888, -1296], "place": "desert", "grove_of": "plants:cactus", "gust": 1.5, "wind": 0.4, "tumbleweeds": 2, "looks": LOOKS, "wear": LIGHT}),
 	"world-savanna": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "search_from": [-4464, -1776], "place": "savanna", "looks": LOOKS, "wear": LIGHT}),
@@ -41,9 +41,9 @@ static var SHOTS := {
 	"world-swamp": CLIP.merged(WALK).merged({"time": 0.3, "season": 1, "weather": "clear", "search_from": [1200, -144], "place": "swamp", "looks": LOOKS, "wear": MILD}),
 	"world-beach": CLIP.merged(WALK).merged({"time": 0.7, "season": 1, "weather": "clear", "search_from": [112, -2992], "place": "sea_palms", "clear_trees": [-40, -3, 56, 18], "gust": 0.6, "wind": PI / 4, "no_leaves": true, "looks": LOOKS, "wear": LIGHT}),
 	# The drylands: an oasis in the desert, the white salt flat, the red rock mesas.
-	"world-oasis": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "at": [-3778, -1541], "looks": LOOKS, "wear": LIGHT}),
-	"world-salt": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "weather": "clear", "search_from": [-3952, -2736], "place": "salt_flat", "looks": LOOKS, "wear": LIGHT}),
-	"world-redrocks": CLIP.merged(WALK).merged({"time": 0.62, "season": 1, "weather": "clear", "search_from": [-4240, -2384], "place": "red_rocks", "looks": LOOKS, "wear": LIGHT}),
+	"world-oasis": CLIP.merged(WALK).merged({"time": 0.5, "season": 1, "weather": "clear", "at": [-3761, -1540], "looks": LOOKS, "wear": LIGHT}),
+	"world-salt": CLIP.merged(WALK).merged({"time": 0.45, "season": 1, "weather": "clear", "at": [-4008, -2716], "looks": LOOKS, "wear": LIGHT}),
+	"world-redrocks": CLIP.merged(WALK).merged({"time": 0.62, "season": 1, "weather": "clear", "at": [-4652, -2642], "looks": LOOKS, "wear": LIGHT}),
 	# The far islands' coral reef, rowed over at noon (the corals seen through the shallows).
 	"world-reef": CLIP.merged(ROW).merged({"time": 0.5, "season": 1, "weather": "clear", "at": [-5304, -804], "water": 3, "looks": LOOKS, "wear": LIGHT}),
 }

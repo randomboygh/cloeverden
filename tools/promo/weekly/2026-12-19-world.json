@@ -85,70 +85,70 @@
     {
       "shot": "world-canyon",
       "seconds": 3.2,
-      "badge": "9.5 KM",
+      "badge": "9.6 KM",
       "title": "Canyons",
       "place": "Canyon"
     },
     {
       "shot": "world-beach",
       "seconds": 3.2,
-      "badge": "10.5 KM",
+      "badge": "10.6 KM",
       "title": "Palm beaches",
       "place": "Palm beach"
     },
     {
       "shot": "world-desert",
       "seconds": 3.2,
-      "badge": "12.1 KM",
+      "badge": "12.2 KM",
       "title": "Deserts",
       "place": "Desert"
     },
     {
       "shot": "world-oasis",
       "seconds": 3.2,
-      "badge": "12.4 KM",
+      "badge": "12.6 KM",
       "title": "Oases",
       "place": "Oasis"
     },
     {
       "shot": "world-salt",
       "seconds": 3.2,
-      "badge": "13.0 KM",
+      "badge": "13.2 KM",
       "title": "Salt flats",
       "place": "Salt flat"
     },
     {
       "shot": "world-redrocks",
       "seconds": 3.2,
-      "badge": "13.3 KM",
+      "badge": "13.5 KM",
       "title": "Red rocks",
       "place": "Red rocks"
     },
     {
       "shot": "world-savanna",
       "seconds": 3.2,
-      "badge": "13.5 KM",
+      "badge": "13.7 KM",
       "title": "Savanna",
       "place": "Savanna"
     },
     {
       "shot": "world-volcano",
       "seconds": 3.2,
-      "badge": "14.2 KM",
+      "badge": "14.4 KM",
       "title": "Volcanoes",
       "place": "Volcano"
     },
     {
       "shot": "world-jungle",
       "seconds": 3.2,
-      "badge": "14.9 KM",
+      "badge": "15.1 KM",
       "title": "Jungle",
       "place": "Jungle"
     },
     {
       "shot": "world-reef",
       "seconds": 3.2,
-      "badge": "15.3 KM",
+      "badge": "15.5 KM",
       "title": "Coral reefs",
       "place": "Coral reef"
     },
