@@ -27,7 +27,13 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `shaders/map_ground.gdshader`, which tints the green land by the season's `grass_tint` and whitens the land but water and hot sand by `snow_amount`), `map_view.gd` (full screen; a pinch moves the map after the middle of the
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is
   forgotten too — `_input`), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
-  page).
+  page). A marker has a colour, a picture of `Markers.ICONS` or none, and a name of up to `NAME_MOST` letters (saved as
+  `[x, z, colour, picture, name]`, older saves have the first three): the map's window of a marker (`_show_popup`) sets
+  them, a new marker is made at the first pick; on the full map a marker with a picture is a round pin of its colour
+  (`Markers.pin_image`, a flag without one), its name under it from `NAME_ZOOM`; on the minimap the picture in its
+  colour (`dot_image`, a diamond without one). Signs written (`Placed.is_sign`) are collected by `set_marks` into
+  `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
+  it. Names and lines that would cover one already drawn are left out (`taken`).
 - Settings: `src/client/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
   (load, save, old keys, consents) ← `settings_apply` (`apply`) ← `settings_fullscreen` ← `settings_playtest` (the
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its

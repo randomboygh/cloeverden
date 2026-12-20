@@ -495,7 +495,7 @@ func _show_overlays(shot: Dictionary) -> void:
 			await process_frame
 	for m: Array in shot.get("markers", []):
 		main.markers.add(Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z) \
-				+ Vector2i(m[0], m[1]), m[2])
+				+ Vector2i(m[0], m[1]), m[2], m[3] if m.size() > 3 else "", m[4] if m.size() > 4 else "")
 	if shot.has("markers"):
 		await process_frame
 	if shot.get("test", false):

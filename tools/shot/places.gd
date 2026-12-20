@@ -1291,11 +1291,11 @@ func signs(w, at: Vector3, near := "posts") -> Vector3:
 			for dz in [-8, 0]:
 				main.chunks.on_cell_changed(Vector3i(spot.x + dx, y, spot.z + dz))
 		return (Vector3(spot) + Vector3(0.5, 0.0, -2.5)) * CELL
-	p.put("tools:notice_board", Vector3i(spot.x, y, spot.z - 6), null, true, -1.0, null, 0, false,
-		"Правила лагеря:\nне рубить у ручья\nкостёр тушить на ночь\nсундук общий")
+	p.put("tools:notice_board", Vector3i(spot.x, y, spot.z - 6),
+		{"text": "Правила лагеря:\nне рубить у ручья\nкостёр тушить на ночь\nсундук общий"})
 	sign_cell = Vector3i(spot.x - 2, y, spot.z - 1)
-	p.put("tools:sign", sign_cell, null, true, -1.0, null, 0, false, "Лагерь «Ручей»\nдобро пожаловать")
-	p.put("tools:signpost", Vector3i(spot.x + 2, y, spot.z + 2), null, true, -1.0, null, 0, false, "К озеру\n120 шагов")
+	p.put("tools:sign", sign_cell, {"text": "Лагерь «Ручей»\nдобро пожаловать"})
+	p.put("tools:signpost", Vector3i(spot.x + 2, y, spot.z + 2), {"text": "К озеру\n120 шагов"})
 	for c: Vector3i in w.bushes.keys():
 		if c.x >= spot.x - 9 and c.x <= spot.x + 9 and c.z >= spot.z - 11 and c.z <= spot.z + 6:
 			w.remove_bush(c)
