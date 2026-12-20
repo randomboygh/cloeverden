@@ -104,8 +104,10 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
   scrolls away with the rows; with words it stays pinned at the list's top, a cross at its end empties it (the user
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
-  grid after a pale strip (the colour of the death screen's headings) with a schematic chest
-  `UiStyle.icon("chest")` (`_chest_line`, insets `CHEST_GAP`); a bag or chest in a cell has a strip of
+  grid after a pale strip (the colour of the death screen's headings) with a schematic picture of
+  the storage (`_chest_line`, insets `CHEST_GAP`): the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
+  a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
+  a new storage prop draws its silhouette there; a bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
   the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without: a picture and the name (the amount only if more than one), at the

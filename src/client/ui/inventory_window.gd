@@ -1520,10 +1520,13 @@ func _make_chest_grids() -> void:
 
 ## The strip between the bag and a chest (or two chests): a pale line with a schematic
 ## picture of what holds the slots, drawn like the weight's on the load line: of its kind
-## when UiStyle draws one by its `prop` (a cupboard, a barrel), else a chest's (a sack's for
-## a bag in the bag).
+## when UiStyle draws one by its `prop` (a cupboard, a barrel) or, for a bag in the bag,
+## by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag in the bag).
 func _chest_line(e: Dictionary) -> Control:
-	var kind: String = Items.get_item(e.item).get("prop", "none")
+	var rec: Dictionary = Items.get_item(e.item)
+	var kind: String = rec.get("prop", "none")
+	if not UiStyle.ICONS.has(kind):
+		kind = rec.get("icon", "none")
 	if not UiStyle.ICONS.has(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	var line := Kit.section(kind, Lang.t(Items.title(e.item)))
