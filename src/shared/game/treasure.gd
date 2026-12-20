@@ -10,7 +10,10 @@ extends RefCounted
 ## while the piece is in the bag (only theirs: the user's pick 2026-12-17). Whoever digs
 ## there first (`dug`, from ActionsDig.dig), map or not, finds the little chest holding
 ## `loot_count` things picked by its `loot` shares; a map of that spot in the digger's bag
-## is spent.
+## is spent. By the bottle's `opens_or_chance` its `opens_or` comes in the place of the note:
+## a sheet of notes (`tune_titles`) with a number as its slot's text, from which SeaTune
+## composes the same tune on the server and on every client (`tune_of`); read in the bag, it
+## is heard and saved to the player's melodies (TuneWindow).
 
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -18,6 +21,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const SeaTune := preload("res://src/shared/game/sea_tune.gd")
 
 ## How many spots are tried for a map before the last one tried is taken as it is.
 const TRIES := 24
@@ -40,9 +44,27 @@ static func is_map(id: String) -> bool:
 	return not Items.get_item(id).get("treasure_map", []).is_empty()
 
 
-## Whether item `id` is read in the bag: a note with words, a piece of a map.
+## Whether item `id` is a sheet of notes with a tune on it (`tune_titles`).
+static func is_tune(id: String) -> bool:
+	return not Items.get_item(id).get("tune_titles", []).is_empty()
+
+
+## Whether item `id` is read in the bag: a note with words, a piece of a map, a sheet of notes.
 static func reads(id: String) -> bool:
-	return not Items.get_item(id).get("notes", []).is_empty() or is_map(id)
+	return not Items.get_item(id).get("notes", []).is_empty() or is_map(id) or is_tune(id)
+
+
+## The tune of the sheet of notes in slot array `s` (its text the number it is composed
+## from, named one of the sheet's `tune_titles` by it): a melody (Melody.clean), null for none.
+static func tune_of(s) -> Variant:
+	if s == null or not is_tune(s[0]):
+		return null
+	var text := Inventory.text_of(s)
+	if not text.is_valid_int():
+		return null
+	var number := text.to_int()
+	var titles: Array = Items.get_item(s[0]).tune_titles
+	return SeaTune.compose(number, str(titles[posmod(number, titles.size())]))
 
 
 ## The spot of the map in slot array `s` (its text "x,z"), null for none.
@@ -87,12 +109,20 @@ static func open(who, i: int, world, territory, gen) -> bool:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	var id: String = s[0]
+	var instead: String = Items.get_item(id).get("opens_or", "")
+	var swap := instead != "" and Items.has(instead) and Dice.unit() < float(Items.get_item(id).get("opens_or_chance", 0.0))
 	inv.take_slot(i, 1)
 	var from := Vector2i(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
-	for out: String in gives:
+	for give: String in gives:
+		var out := give
+		if swap and not Items.get_item(give).get("notes", []).is_empty():
+			out = instead
+			swap = false
 		var item := Items.get_item(out)
-		for n in int(gives[out]):
+		for n in int(gives[give]):
 			var text := ""
+			if is_tune(out):
+				text = str(1 + Dice.below(1 << 30))
 			var notes: Array = item.get("notes", [])
 			if not notes.is_empty():
 				text = str(notes[Dice.below(notes.size())])

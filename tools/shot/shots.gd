@@ -1160,6 +1160,9 @@ const SHOTS := {
 	"bottle-bag": {"time": 0.42, "season": 1, "bag": true, "give": "resources:message_bottle"},
 	"bottle-note": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:traveller_note"},
 	"bottle-minimap": {"time": 0.42, "season": 1, "place": "beach", "hide": ["chunks: grass"], "bag": true, "bottle_open": true, "bag_closed": true},
+	# A sheet of notes out of a bottle read in the bag (TuneWindow), and once its tune is saved.
+	"bottle-tune": {"time": 0.42, "season": 1, "bag": true, "tune": 3, "read": true},
+	"bottle-tune-kept": {"time": 0.42, "season": 1, "bag": true, "tune": 5, "tune_kept": true, "read": true},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},

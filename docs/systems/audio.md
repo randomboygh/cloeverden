@@ -169,6 +169,18 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   Over another player they start over the name (`Player.tune_high`, set by Others). Shot `music-notes`.
 - By a burning fire with music within `Music.FIRE_NEAR` (8 cells) of it, stamina comes back at rest
   `Music.FIRE_REST` (×1.5) faster (`Character.music_rest`).
+- Tunes from the sea: a third of the message bottles (`resources/bottle`, `opens_or_chance`) hold a sheet of notes
+  (`resources:sea_tune`) instead of the traveller's note. It comes with a number as its slot's text
+  (`Treasure.open`), from which `src/shared/game/sea_tune.gd` composes the same melody on the server and on every
+  client (`Treasure.tune_of`, named one of the sheet's `tune_titles` by the number): the game's music's ways
+  (`music_score.gd`) with a motif of its own, a random key, mode (major, minor, dorian, the two pentatonics), meter
+  (4/4, 3/4, 6/8) and pace, 8–16 bars, the tune plus the gusli's chords (strummed or broken), the pipe's held tones and
+  second voice and, in about half, the drum, so players can play it together. Read in the bag it opens
+  `src/client/ui/tune_window.gd` (Hud.open_note): its name, length and instruments, the tune drawn on a staff, ▶
+  (`Instruments.listen_band`: each track on its instrument, only here) and «Сохранить в мои мелодии» (`MELODY_SAVE`
+  past the last; «Уже в моих мелодиях» once the same name and notes are there). The sheet stays: it can be given on.
+  A change of `sea_tune.gd` changes the tunes of sheets already found (the melodies saved stay). Hear tunes with
+  `tools/music_preview.gd -- --tune <number> <out.wav>`; shots `bottle-tune`, `bottle-tune-kept`.
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
   `drum_tap`); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
 
