@@ -284,6 +284,18 @@ const PICTURES := {
 		".SsssssS.",
 		"..SSSSS..",
 	],
+	## Sitting by a fire (Vitals.fireside): a flame over two logs.
+	"fireside": [
+		"....a....",
+		"...aa....",
+		"...aha.a.",
+		"..ahha.a.",
+		".ahhwhaa.",
+		".ahwwwha.",
+		"..hwwwh..",
+		"BtBtBtBtB",
+		".B.....B.",
+	],
 	"weight": [
 		"...mmm...",
 		"..m...m..",

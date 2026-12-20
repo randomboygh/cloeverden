@@ -1863,7 +1863,7 @@ const SHOTS := {
 	# and golden health growing; "fireside" is the same without the bag, the figure sitting.
 	"bag-person-fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
 		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
-	"fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "close_bag": true,
+	"fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
 		"effects": {"wet": 0.8, "satiety": 15.0, "warmth": 25.0, "fire": true, "sit": true, "wait": 15000}},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
 	# and a stale apple's card warning of it beside the herbal tea that eases it.
