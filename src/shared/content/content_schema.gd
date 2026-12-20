@@ -146,6 +146,9 @@ const SCHEMAS := {
 		# (Vitals.cure). `sickens`: the chance eating it makes one ill even fresh (Illnesses).
 		"cures": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"sickens": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A dish (cooked, dried, salted, a jam, a bread; not a raw find nor a drink): different
+		# ones eaten within a game day make a hearty table (Vitals.eat_dish, backlog 2n item 5).
+		"dish": {"type": "bool", "default": false},
 		# A drink that makes one a little drunk: each one drunk adds this much (Vitals.drink_strong;
 		# past a few the walk sways for a while). Fermenting (the "Fermenting" bundle): set in a
 		# store with `brews` (a fermenting barrel), it turns into `ferments_to` after `ferments`

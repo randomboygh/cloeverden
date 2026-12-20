@@ -200,7 +200,7 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
-  and a column of what acts on the body — sitting by a fire and a rested morning first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
+  and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,
   user's picks 2026-12-20: a hand's cell of the hotbar held 0.35 s (`HotbarSlot.holds`, `hold_ms`) opens a column
   on the hotbar's left edge over it, the first choice nearest the finger: the best tool for what the body faces

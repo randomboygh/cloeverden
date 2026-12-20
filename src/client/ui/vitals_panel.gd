@@ -55,9 +55,9 @@ const NOTICE := 4.0
 const LOW := {"health": 60.0, "satiety": SHOW_FROM, "stamina": 30.0, "water": SHOW_FROM, "energy": SHOW_FROM}
 const WATCHED := ["health", "stamina", "satiety", "water", "warmth", "energy"]
 ## What hinders the body, by its picture, top to bottom of the last column.
-## Sitting by a fire (Vitals.fireside, the person tab tells what it gives) and a rested
-## morning (Vitals.rested) stand among them, first.
-const DEBUFFS := {"fireside": "fireside", "rested": "rested", "sick": "sick", "wet": "drop", "tired": "bolt", "heavy": "weight"}
+## Sitting by a fire (Vitals.fireside, the person tab tells what it gives), a rested
+## morning (Vitals.rested) and a hearty table (Vitals.table) stand among them, first.
+const DEBUFFS := {"fireside": "fireside", "rested": "rested", "hearty": "hearty", "sick": "sick", "wet": "drop", "tired": "bolt", "heavy": "weight"}
 ## The pictures a column of them holds; more go on into the next column.
 const DEBUFF_ROWS := 3
 ## Wetter than this shows the drop, and keeps the panel up.
@@ -161,7 +161,7 @@ static func critical(what: String, value: float) -> bool:
 
 
 ## What hinders a body of `vitals` (keys of DEBUFFS, in their order): sitting by a fire
-## first (Vitals.fireside, a help, not a hindrance), a rested morning (Vitals.rested, a help too), ill (Vitals.sick),
+## first (Vitals.fireside, a help, not a hindrance), a rested morning (Vitals.rested, a help too), a hearty table (Vitals.table, too), ill (Vitals.sick),
 ## wet, out of breath (it walks slower, Vitals.TIRED), carrying more than it can
 ## (`overloaded`).
 static func debuffs_of(vitals, overloaded: bool) -> Array:
@@ -170,6 +170,8 @@ static func debuffs_of(vitals, overloaded: bool) -> Array:
 		out.append("fireside")
 	if vitals.rested > 0.0:
 		out.append("rested")
+	if vitals.table > 0.0:
+		out.append("hearty")
 	if vitals.sick > 0.0:
 		out.append("sick")
 	if vitals.wet > WET_SHOWN:

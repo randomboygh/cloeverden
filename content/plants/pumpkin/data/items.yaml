@@ -27,6 +27,7 @@
   weight: 0.3
   stack: 10
   food: 10
+  dish: true
   heal: 1
   warms: 3
   warms_time: 300

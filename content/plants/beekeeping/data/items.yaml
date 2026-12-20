@@ -105,6 +105,7 @@
   weight: 0.3
   stack: 10
   food: 14
+  dish: true
   heal: 2
   icon: blueberry_jam
   model: blueberry_jam
@@ -115,6 +116,7 @@
   weight: 0.3
   stack: 10
   food: 15
+  dish: true
   heal: 2
   icon: raspberry_jam
   model: raspberry_jam
@@ -125,6 +127,7 @@
   weight: 0.3
   stack: 10
   food: 13
+  dish: true
   heal: 3
   icon: currant_jam
   model: currant_jam
@@ -135,6 +138,7 @@
   weight: 0.3
   stack: 10
   food: 12
+  dish: true
   heal: 3
   icon: cranberry_jam
   model: cranberry_jam
@@ -145,6 +149,7 @@
   weight: 0.3
   stack: 10
   food: 12
+  dish: true
   heal: 4
   icon: rosehip_jam
   model: rosehip_jam
@@ -155,6 +160,7 @@
   weight: 0.3
   stack: 10
   food: 11
+  dish: true
   heal: 3
   icon: rowan_jam
   model: rowan_jam
@@ -165,6 +171,7 @@
   weight: 0.3
   stack: 10
   food: 16
+  dish: true
   heal: 2
   icon: cherry_jam
   model: cherry_jam
@@ -175,6 +182,7 @@
   weight: 0.3
   stack: 10
   food: 15
+  dish: true
   heal: 1
   icon: apple_jam
   model: apple_jam
@@ -209,6 +217,7 @@
   weight: 0.1
   stack: 20
   food: 18
+  dish: true
   heal: 2
   spoils: 20
   rots_to: core:rot

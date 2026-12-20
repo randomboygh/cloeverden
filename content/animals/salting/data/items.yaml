@@ -6,6 +6,7 @@
   weight: 0.3
   stack: 20
   food: 20
+  dish: true
   heal: 3
   spoils: 60
   rots_to: core:rot
@@ -18,6 +19,7 @@
   weight: 0.3
   stack: 20
   food: 12
+  dish: true
   heal: 2
   spoils: 40
   rots_to: core:rot

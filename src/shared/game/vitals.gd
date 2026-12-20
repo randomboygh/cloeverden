@@ -53,6 +53,15 @@ const SLEEP_BELOW := 90.0
 const RESTED_SLEEP := 0.25
 const RESTED_DAYS := 0.5
 const RESTED_SHARE := 0.25
+## A varied table (backlog 2n item 5): TABLE_DISHES different dishes (an item's `dish`)
+## eaten within TABLE_DAYS of game time give a «hearty table» while it holds: stamina comes
+## back TABLE_REST times as fast, and as it begins TABLE_GOLD golden health more (one cell)
+## over what the food gave, up to EXTRA_MAX, lasting as long as the table. No penalty for
+## the same food every day.
+const TABLE_DISHES := 3
+const TABLE_DAYS := 1.0
+const TABLE_REST := 1.25
+const TABLE_GOLD := 10.0
 ## Stamina back per second at rest, and its cap while hungry.
 const REST := 12.0
 const HUNGRY_CAP := 60.0
@@ -88,6 +97,8 @@ const VIGOR_MOST := 0.9
 const TEA_TIME_MOST := 1800.0
 ## The longest rested morning, seconds (half of the longest game day, 80 minutes).
 const RESTED_MOST := 2400.0
+## The longest a dish is remembered for the table, seconds (TABLE_DAYS of the longest game day, 80 minutes).
+const TABLE_MOST := 4800.0
 ## The longest an illness can last (seconds): falling ill again adds its time up to this.
 const SICK_MOST := 1800.0
 ## Drink that makes one drunk (an item's `strong`: cider, beer): what is drunk wears off at
@@ -164,6 +175,13 @@ var vigor_time := 0.0
 ## A rested morning (see RESTED_DAYS): seconds left; and the game days slept well this sleep.
 var rested := 0.0
 var slept_well := 0.0
+## The dishes eaten lately (id -> seconds until it drops out of the table, TABLE_DAYS), the
+## seconds the hearty table still lasts (while TABLE_DISHES of them are remembered: the
+## time of the one that drops out first among them) and how many different ones there are
+## (the client's copy has these two from EFFECTS, not `dishes`).
+var dishes := {}
+var table := 0.0
+var table_dishes := 0
 ## An illness (Illnesses, decision 210): its id, the seconds it still lasts, and while it
 ## does, how many times faster satiety goes (`sick_hunger`) and how many times more work,
 ## jumps and swimming cost (`sick_effort`). It never takes health and passes by itself.
@@ -245,6 +263,12 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 			vigor = 0.0
 	if rested > 0.0:
 		rested = maxf(0.0, rested - delta)
+	if not dishes.is_empty():
+		for id: String in dishes.keys():
+			dishes[id] -= delta
+			if dishes[id] <= 0.0:
+				dishes.erase(id)
+		_set_table()
 	if sick > 0.0:
 		sick = maxf(0.0, sick - delta)
 		if sick <= 0.0:
@@ -277,6 +301,8 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 			rest *= 2.0
 		else:
 			rest *= rest_rate
+		if table > 0.0:
+			rest *= TABLE_REST
 		if load_factor > 1.0:
 			rest *= 0.5
 		if fatigue and toil > 0.0:
@@ -393,6 +419,34 @@ func wake_rested(seconds: float) -> bool:
 		return false
 	rested = minf(RESTED_MOST, seconds)
 	return true
+
+
+## Remembers dish `id` eaten now for the table, for `seconds` (TABLE_DAYS of game time, the
+## caller's clock); true when the hearty table begins with it, which also gives TABLE_GOLD
+## golden health over what there is (up to EXTRA_MAX), lasting at least as long as the table.
+func eat_dish(id: String, seconds: float) -> bool:
+	if id == "" or seconds <= 0.0:
+		return false
+	var was := table > 0.0
+	dishes[id] = minf(TABLE_MOST, seconds)
+	_set_table()
+	if was or table <= 0.0:
+		return false
+	extra = minf(EXTRA_MAX, extra + TABLE_GOLD)
+	extra_time = maxf(extra_time, table)
+	return true
+
+
+## Counts the dishes remembered: the table lasts while TABLE_DISHES of them are, so as long
+## as the TABLE_DISHES-th longest of their times.
+func _set_table() -> void:
+	table_dishes = dishes.size()
+	if table_dishes < TABLE_DISHES:
+		table = 0.0
+		return
+	var times: Array = dishes.values()
+	times.sort()
+	table = float(times[times.size() - TABLE_DISHES])
 
 
 ## Eats something worth `food` satiety; false when already full.
@@ -611,6 +665,9 @@ func revive(share: float) -> void:
 	vigor_time = 0.0
 	rested = 0.0
 	slept_well = 0.0
+	dishes = {}
+	table = 0.0
+	table_dishes = 0
 	drunk = 0.0
 	sway = 0.0
 	get_well()
@@ -621,7 +678,7 @@ func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
 		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
 		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
-		"rested": rested, "slept_well": slept_well,
+		"rested": rested, "slept_well": slept_well, "dishes": dishes.duplicate(),
 		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "drunk": drunk}
 
 
@@ -648,6 +705,13 @@ func from_dict(d: Dictionary) -> void:
 		vigor = 0.0
 	rested = clampf(float(d.get("rested", 0.0)), 0.0, RESTED_MOST)
 	slept_well = clampf(float(d.get("slept_well", 0.0)), 0.0, 1.0)
+	dishes = {}
+	var ate: Variant = d.get("dishes", {})
+	if ate is Dictionary:
+		for id: Variant in ate:
+			if id is String and (ate[id] is float or ate[id] is int) and float(ate[id]) > 0.0:
+				dishes[id] = minf(TABLE_MOST, float(ate[id]))
+	_set_table()
 	extra = clampf(float(d.get("extra", 0.0)), 0.0, EXTRA_MAX)
 	extra_time = clampf(float(d.get("extra_time", 0.0)), 0.0, 1800.0)
 	if extra_time <= 0.0:

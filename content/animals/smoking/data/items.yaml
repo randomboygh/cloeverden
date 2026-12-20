@@ -27,6 +27,7 @@
   weight: 0.15
   stack: 20
   food: 26
+  dish: true
   heal: 4
   model: smoked_meat
   icon: smoked_meat
@@ -37,6 +38,7 @@
   weight: 0.15
   stack: 20
   food: 16
+  dish: true
   heal: 3
   model: smoked_fish
   icon: smoked_fish

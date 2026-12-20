@@ -175,7 +175,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("effects"):
 			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
 			# server's character], "wet", "satiety", "water", "energy", "stamina" values, "fire":
-			# a lit campfire beside, "sit": sitting down, "load": [id, count] added to the bag, "rested": seconds of a rested morning, "wait": ms
+			# a lit campfire beside, "sit": sitting down, "load": [id, count] added to the bag, "rested": seconds of a rested morning, "dishes": [ids] remembered for a varied table, "wait": ms
 			# to let it act, 2200 by default}; the server tells it within PlayerLink.EFFECTS_EVERY.
 			var hp = main.host.player
 			var fx: Dictionary = shot.effects
@@ -186,6 +186,10 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 					if st != null and st[0] == id:
 						hp.eat(i)
 						break
+			for id: String in fx.get("dishes", []):
+				# Dishes remembered for a varied table (Vitals.eat_dish), 1150 s each: a shot's
+				# clock stands still, so eating them would not count.
+				hp.vitals.eat_dish(id, 1150.0)
 			for k: String in ["wet", "satiety", "water", "energy", "stamina", "warmth"]:
 				if fx.has(k):
 					hp.vitals.set(k, float(fx[k]))

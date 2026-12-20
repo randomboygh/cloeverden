@@ -1951,6 +1951,16 @@ const SHOTS := {
 		"effects": {"rested": 1150.0, "eat": ["plants:mint_tea"], "satiety": 35.0}},
 	"rested": {"time": 0.3, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
 		"effects": {"rested": 1150.0, "wet": 0.5, "satiety": 35.0}},
+	# A varied table (backlog 2н item 5): the person tab's state with a hearty table, with two
+	# dishes of three; "table" is the HUD's steaming bowl by the bars; "bag-dish" a dish's card.
+	"bag-person-table": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky", "animals:smoked_meat"], "satiety": 70.0}},
+	"bag-person-table-count": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky"], "satiety": 70.0}},
+	"table": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky", "animals:smoked_meat"], "satiety": 70.0, "wet": 0.5}},
+	"bag-dish": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
+		"fill": [["animals:roasted_meat", 3], ["plants:raspberry", 4]], "slot": 0},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,
 	# and a stale apple's card warning of it beside the herbal tea that eases it.
 	"bag-person-ill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",

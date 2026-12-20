@@ -17,6 +17,7 @@
   weight: 0.1
   stack: 20
   food: 12
+  dish: true
   heal: 1
   model: roasted_seeds
   icon: roasted_seeds

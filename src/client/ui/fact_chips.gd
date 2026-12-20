@@ -11,6 +11,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Workshop := preload("res://src/shared/game/workshop.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
+const Vitals := preload("res://src/shared/game/vitals.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -174,6 +175,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.warms(id) > 0.0:
 			food.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
+		# A dish counts for a varied table (Vitals.eat_dish).
+		if Items.dish(id):
+			food.append([ItemIcons.picture("hearty"), "", false, Lang.f("[a_dish_for_a_hearty_table]", [Vitals.TABLE_DISHES])])
 		groups.append(["[food]", food])
 	if Items.drink(id) > 0.0:
 		var drink := [[ItemIcons.picture("water"), "+%d" % roundi(Items.drink(id) * k), false, "[water]"]]
