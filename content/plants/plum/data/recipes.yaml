@@ -1,0 +1,12 @@
+# Recipes of the "Plum tree" bundle: four plums dry on the drying rack ("Tools") into two handfuls of prunes that
+# never spoil. Food, so cooking opens it at level 1, as the dried berries (decision 202).
+- id: prunes
+  title: "[plants.recipes.prunes]"
+  makes: prunes
+  level: 1
+  skill: cook
+  count: 2
+  needs: {plum: 4}
+  at: tools:drying_rack
+  process: refine
+  time: 8

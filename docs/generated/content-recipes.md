@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 274 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 44 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Refining (`refine`) | 46 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 60 | Campfire, Smokehouse, Kiln |
 
@@ -318,6 +318,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Dried mushrooms `plants:dried_mushrooms` | Dried mushrooms ×1 | Mushrooms (any) ×3 | Drying rack | — | 8 s | Cook 1 | 4 | 2. Wood, bone and leather | — |
 | Apple pastila `plants:pastila` | Pastila ×2 | Apple ×3 | Drying rack | — | 10 s | Craftsmanship 2 | 4 | 2. Wood, bone and leather | Berry pastila `plants:pastila_from_berries` |
 | Berry pastila `plants:pastila_from_berries` | Pastila ×2 | Apple ×2, Berries (any) ×4 | Drying rack | — | 10 s | Craftsmanship 2 | 4 | 2. Wood, bone and leather | Apple pastila `plants:pastila` |
+| Dried pears `plants:dried_pears` | Dried pears ×2 | Pear ×3 | Drying rack | — | 8 s | Cook 1 | 4 | 2. Wood, bone and leather | — |
+| Prunes `plants:prunes` | Prunes ×2 | Plums ×4 | Drying rack | — | 8 s | Cook 1 | 4 | 2. Wood, bone and leather | — |
 | Puffball powder `plants:puffball_powder` | Puffball powder ×2 | Puffball ×1 | Drying rack | — | 8 s | Herbalism 4 | 4 | 2. Wood, bone and leather | — |
 | Plank of driftwood `resources:planks_from_driftwood` | Planks ×1 | Driftwood ×1 | Workbench | axe | 2 s | — | 4 | 1. Primitive tools | Planks `tools:planks` |
 | Dried seaweed `resources:dried_seaweed` | Dried seaweed ×1 | Seaweed ×2 | Drying rack | — | 6 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |

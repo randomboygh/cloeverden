@@ -1,0 +1,35 @@
+# Tree species: how it looks (fields as for the oak, content/plants/oak/data/trees.yaml). The plum is a small tree,
+# a short trunk under a broad uneven crown, white blossom in spring, dark blue plums in summer and early autumn. Its
+# bark is its own (textures/plum_bark.png, tools/make_plant_art.py), darker than its kin the cherry's. Where it
+# grows is up to the biomes.
+# seed — plum pits: left by a felled plum tree now and then (seed_chance), picked by hand in autumn (seeds) and left of a plum eaten (its pips).
+- id: plum
+  nectar: 0.8
+  title: "[plants.trees.plum]"
+  shape: lobed
+  leaf: scales
+  leaves: broad
+  blossom: "#f8f4f6"
+  trunk: [2, 3]
+  girth: [10, 14]
+  taper: 0.4
+  crook: 3
+  roots: [0, 2]
+  crown: [1.7, 1.2, 1.5]
+  tints: ["#4a7d42", "#52853f", "#45763d"]
+  picture: tree/look.yaml
+  book: tree/book.png
+  bare: 1.0
+  bark: plum_bark
+  log: resources:log
+  twig: resources:branch
+  hits: 12
+  stump_sprouts: 1.0
+  twigs: 4
+  fruit: plum
+  fruits: 9
+  fruit_drop: 0.2
+  seed: plum_pit
+  seeds: 2
+  seed_chance: 0.8
+  seed_fall: [1, 3]

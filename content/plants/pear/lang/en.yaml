@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/pear/bundle.yaml
+"[plants.pear.bundle]": "Pear tree"
+
+# content/plants/pear/data/items.yaml
+"[plants.items.pear]": "Pear"
+"[plants.items.pear_seeds]": "Pear seeds"
+"[plants.items.dried_pears]": "Dried pears"
+"[plants.items.dried_pears.about]": "Pear halves dried on a rack, sweet and chewy. They never spoil."
+
+# content/plants/pear/data/recipes.yaml
+"[plants.recipes.dried_pears]": "Dried pears"
+
+# content/plants/pear/data/trees.yaml
+"[plants.trees.pear]": "Pear tree"

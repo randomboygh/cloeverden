@@ -1,0 +1,34 @@
+# Tree species: how it looks (fields as for the oak, content/plants/oak/data/trees.yaml). The pear grows taller and
+# narrower than the apple, an upright egg of a crown on a longer trunk, white blossom in spring, yellow-green pears in
+# summer and early autumn. Its bark is the shared grey one (content/plants/common). Where it grows is up to the biomes.
+# seed — pear seeds: left by a felled pear tree now and then (seed_chance), picked by hand in autumn (seeds) and left of a pear eaten (its pips).
+- id: pear
+  nectar: 0.8
+  title: "[plants.trees.pear]"
+  shape: round
+  leaf: scales
+  leaves: broad
+  blossom: "#f4f2ea"
+  trunk: [3, 4]
+  girth: [12, 16]
+  taper: 0.4
+  crook: 1
+  roots: [1, 2]
+  crown: [1.6, 1.8, 1.6]
+  tints: ["#3f7a3a", "#46823c", "#3a7236"]
+  picture: tree/look.yaml
+  book: tree/book.png
+  bare: 1.0
+  bark: grey_bark
+  log: resources:log
+  twig: resources:branch
+  hits: 18
+  stump_sprouts: 1.0
+  twigs: 3
+  fruit: pear
+  fruits: 5
+  fruit_drop: 0.15
+  seed: pear_seeds
+  seeds: 4
+  seed_chance: 0.8
+  seed_fall: [1, 3]

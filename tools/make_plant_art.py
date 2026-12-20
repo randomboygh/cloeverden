@@ -630,6 +630,32 @@ def berry_model(name, bundle, colour, shine, size=3):
     print(path)
 
 
+def fruit_model(name, bundle, colour, shine, radii, stalk=None):
+    """A fruit as a row of square slices from the bottom up, each a disc of its radius in `radii` (the pear wide
+    below and narrow at the stalk, the plum an oval); `stalk`: a dark slice of one voxel on top."""
+    levels = len(radii) + (1 if stalk else 0)
+    img = Image.new("RGBA", (16 * levels, 16), (0, 0, 0, 0))
+    cx, cy = 7, 7
+    for level, r in enumerate(radii):
+        for y in range(16):
+            for x in range(16):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    lit = x < cx and y < cy and level >= len(radii) // 2
+                    img.putpixel((level * 16 + x, y), shine if lit else colour)
+    if stalk:
+        img.putpixel((len(radii) * 16 + cx, cy), stalk)
+    path = os.path.join(ROOT, bundle, "models", "%s.png" % name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    hand_art.save(img, path)
+    print(path)
+
+
+def fruits():
+    """The pear's and the plum's models (2и.8): `python3 tools/make_plant_art.py fruits`."""
+    fruit_model("pear", "pear", (196, 184, 70, 255), (232, 222, 120, 255), (2.2, 2.6, 2.2, 1.6, 1.1), (92, 64, 40, 255))
+    fruit_model("plum", "plum", (70, 48, 108, 255), (128, 104, 168, 255), (1.6, 2.1, 1.6), (92, 64, 40, 255))
+
+
 # The barks of the trees added with the crown shapes: name, dark, light, options.
 # The atlas had room for 21 materials and barks together then (PixelTextures.MOST_MATERIALS,
 # 63 now), so the grey bark in common/ is shared by linden, poplar, fir and bird cherry,
@@ -638,6 +664,8 @@ NEW_BARKS = [
     ("common", (92, 90, 84), (156, 152, 142), {"marks": ((64, 60, 54), 6), "seed": 9, "file": "grey_bark"}),
     ("cherry", (88, 44, 40), (150, 86, 74), {"marks": ((178, 128, 110), 10), "seed": 13}),
     ("deadwood", (104, 100, 92), (192, 186, 172), {"marks": ((60, 54, 48), 10), "seed": 15}),
+    # The plum's (2и.8): the cherry's kin, darker and greyer, its lenticels paler.
+    ("plum", (70, 44, 46), (128, 92, 88), {"marks": ((156, 124, 112), 8), "seed": 17}),
 ]
 
 
@@ -707,6 +735,10 @@ def main():
         sprite("clover", CLOVER, across=2, shades=CLOVER_SHADES)
         sedge()
         return
+    if sys.argv[1:] == ["fruits"]:
+        fruits()
+        bark(*NEW_BARKS[-1][:3], **NEW_BARKS[-1][3])
+        return
     if sys.argv[1:] == ["crops"]:
         crops()
         return
@@ -740,6 +772,7 @@ def main():
     berry_model("rosehip", "rosehip", (200, 50, 30, 255), (240, 120, 90, 255))
     berry_model("cranberry", "cranberry", (176, 36, 48, 255), (226, 90, 96, 255))
     winter_berries()
+    fruits()
 
 
 def winter_berries():

@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/plum/bundle.yaml
+"[plants.plum.bundle]": "Слива"
+
+# content/plants/plum/data/items.yaml
+"[plants.items.plum]": "Слива"
+"[plants.items.plum_pit]": "Сливовая косточка"
+"[plants.items.prunes]": "Чернослив"
+"[plants.items.prunes.about]": "Сливы, высушенные на сушилке до черноты и морщин. Не портится и полезен для живота."
+
+# content/plants/plum/data/recipes.yaml
+"[plants.recipes.prunes]": "Чернослив"
+
+# content/plants/plum/data/trees.yaml
+"[plants.trees.plum]": "Слива"

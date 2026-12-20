@@ -1,0 +1,33 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The plum (2и.8): a small fruit
+# tree of the meadows and river valleys; its blue plums hang thick, and dry on the drying rack ("Tools") into prunes
+# that never spoil (recipes.yaml).
+- id: plum
+  title: "[plants.items.plum]"
+  weight: 0.06
+  stack: 30
+  food: 3
+  spoils: 5
+  rots_to: core:rot
+  model: plum
+  icon: plum
+  anim: eat
+  pips: {plum_pit: 0.25}
+# The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: plum_pit
+  title: "[plants.items.plum_pit]"
+  weight: 0.02
+  stack: 50
+  model: plum_pit
+  icon: plum_pit
+  tree: plum
+- id: prunes
+  title: "[plants.items.prunes]"
+  description: "[plants.items.prunes.about]"
+  weight: 0.03
+  stack: 50
+  food: 5
+  dish: true
+  heal: 1
+  model: prunes
+  icon: prunes
+  anim: eat

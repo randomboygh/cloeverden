@@ -3,7 +3,7 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Oak, spruce, birch, pine, willow, apple, rowan, maple, red maple, linden, poplar, larch, fir, cherry,
-bird cherry, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, mangrove), bushes (shrub,
+bird cherry, pear, plum, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, mangrove), bushes (shrub,
 raspberry, blueberry, currant, rosehip, banana, juniper), herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle,
 fern, clover, cranberry, flax, sedge, cattail, water lily, madder, woad, sundew, evening primrose, wild thyme, mint, monstera, mimosa, cacti), moss and
 mushrooms, crops (wheat, turnip, carrot, peas), their seeds, berries and fruits, grain and what is made of all this:
@@ -34,6 +34,10 @@ content/plants/
   fir/, cherry/,        branches all year round); only the cherry and the dead tree have their own bark, the grey bark
   bird_cherry/,         common/textures/grey_bark.png is shared by the linden, poplar, fir and bird cherry, the maple and
   deadwood/             larch have the log's bark
+  pear/, plum/          "Pear" (an upright egg of a crown on a taller trunk, yellow-green pears; the grey bark) and "Plum" (a
+                        small tree, a broad uneven crown, blue plums; its own bark): fruit trees of the meadows (the pear
+                        also at forest edges, the plum in floodplains), white blossom in spring; their fruit dries on the drying
+                        rack into dried pears and prunes (data/recipes.yaml), their seeds and pits grow the tree (backlog 2и.8)
   red_maple/            "Red maple": a maple with a crimson crown all year round (the "Maple wood" biome)
   acacia/               "Acacia": a flat umbrella crown on a thin crooked trunk (the "Savanna" biome)
   palm/, ceiba/,        "Palm" (shape: palm — a tuft of hanging leaves on a tall bare trunk, drops

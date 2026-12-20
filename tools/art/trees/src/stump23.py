@@ -75,6 +75,8 @@ SPECIES_WOOD = {
     'red_maple':   (-8, 0.82, 1.05, False, 1, 1.0),
     'bird_cherry': (0, 0.90, 1.02, False, 1, 1.0),
     'rowan':       (-5, 1.00, 1.00, False, 1, 1.0),
+    'pear':        (4, 0.85, 1.04, False, 1, 1.1),
+    'plum':        (-18, 1.05, 0.94, True, 1, 1.0),
     'willow':      (-4, 0.72, 1.06, False, 1, 1.2),
     'deadwood':    (0, 0.22, 0.86, False, 4, 1.0),
     'spruce':      (10, 0.78, 1.08, False, 1, 0.9),
