@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Wolne kolumny wokół nowego drzewa"
 "[field.trees.seed_tries]": "Próby rozsiewu"
 "[field.trees.seed_tries.about]": "Próby znalezienia miejsca"
+"[field.trees.stump_sprouts]": "Odrosty z pnia"
+"[field.trees.stump_sprouts.about]": "Ciepłe lata, aż pień w ziemi wypuści młode drzewo (0 nigdy)"
 "[field.trees.tags]": "Znaczniki"
 "[field.trees.tags.about]": "Słowa do wyszukiwania i raportów"
 "[field.trees.provisional]": "Tymczasowe"

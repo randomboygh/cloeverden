@@ -260,6 +260,23 @@ func _build_and_farm(shot: Dictionary) -> void:
 			sa.fell(main.host.player, cell + Vector3i.UP)
 		for i in 30:
 			await process_frame
+	if shot.has("sprout"):
+		# The felled clearing's stumps (places.clearing, `fell`) a warm year on (ActionsNature.sprout_stumps):
+		# "stump" as felled, "young" the broadleaf one a young tree, "grown" that grown up (the conifer's stays).
+		var na = main.actions
+		for i in 30:
+			await process_frame
+		for c: Vector3i in places.felling_at:
+			na.sprout_stumps(WorldData.chunk_key(c.x, c.z), c.z)
+		if shot.sprout != "stump":
+			na.clock.warm_days += ceili(10.0 * na.warm_year())
+			for c: Vector3i in places.felling_at:
+				na.sprout_stumps(WorldData.chunk_key(c.x, c.z), c.z)
+		if shot.sprout == "grown":
+			for i in 20:
+				na.grow_fields(10.0, 0.0)
+		for i in 150:
+			await process_frame
 	if shot.has("farm_mode"):
 		# The farming mode by the test world's farm: seeds, a bush, a hoe, a can of water
 		# and a sickle in the bag, marks of every work drawn by the server (to till and

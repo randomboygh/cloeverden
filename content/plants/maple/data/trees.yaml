@@ -17,6 +17,7 @@
   log: resources:log
   twig: resources:branch
   hits: 20
+  stump_sprouts: 1.0
   twigs: 4
   seed: maple_samara
   seeds: 2

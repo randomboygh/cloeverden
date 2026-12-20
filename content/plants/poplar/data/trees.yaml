@@ -17,6 +17,7 @@
   log: resources:log
   twig: resources:branch
   hits: 16
+  stump_sprouts: 1.0
   twigs: 3
   seed: poplar_fluff
   seeds: 2

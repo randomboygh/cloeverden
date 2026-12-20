@@ -97,7 +97,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   earth of the lattice with no trunks within its `seed_room` (the tree's `seeding`, `seed_reach`, `seed_tries`;
   all content data, the chances by record cached for the row) — a sapling (`sapling_of`: its own or one like it by
   the leaves; a bed's record `[sapling, days, 0, tree]`, the fourth field is the kind, `sapling_tree`) that
-  grows like a planted one; on occupied ground — as everywhere; `overgrow` at a chunk's first row: a trodden path nobody walked for its `overgrow_days` turns back into the ground it was, faded steps are forgotten)
+  grows like a planted one; `sprout_stumps` (decision 222, item 3): a stump left in the ground (one log on its foot,
+  no lying piece, no young tree's) of a species with `stump_sprouts` (warm years; broadleaf, not palms, mangrove or
+  deadwood) becomes a young tree of its kind in place (`place_young` + a young sapling record under it) that many
+  warm years after the day nature first saw it a stump (`WorldData.tree_cut`, a `TREE_MAPS` record saved with the
+  tree; stumps from felling, storms and fires alike); no room over it or no rooting ground — it waits;
+  on occupied ground — as everywhere; `overgrow` at a chunk's first row: a trodden path nobody walked for its `overgrow_days` turns back into the ground it was, faded steps are forgotten)
   ← `actions_tame.gd` (taming from the hand, decision 178: `tended` — the animal in front within
   `TEND_REACH` whose kind has `tame_food`: a wild one if its food is in the hand, one's own tame one always;
   `tend_kind` — «feed», «shear», «stay», «follow»; `tend` (the kind's `tend_swing` seconds) with the action button before a blow: feeds (after

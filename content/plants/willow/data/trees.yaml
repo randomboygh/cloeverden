@@ -21,6 +21,7 @@
   log: resources:log
   twig: resources:branch
   hits: 20
+  stump_sprouts: 1.0
   twigs: 6
   seed: willow_catkin
   seeds: 2

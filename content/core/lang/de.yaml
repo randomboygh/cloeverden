@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Freie Spalten um einen neuen Baum"
 "[field.trees.seed_tries]": "Samenversuche"
 "[field.trees.seed_tries.about]": "Versuche, eine Stelle zu finden"
+"[field.trees.stump_sprouts]": "Stockausschlag"
+"[field.trees.stump_sprouts.about]": "Warme Jahre, bis ein Stumpf im Boden zu einem jungen Baum austreibt (0 nie)"
 "[field.trees.tags]": "Schlagwörter"
 "[field.trees.tags.about]": "Wörter für Suche und Berichte"
 "[field.trees.provisional]": "Vorläufig"

@@ -149,8 +149,58 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 			world.set_field(spot, [sapling, 0.0, 0.0, s.id])
 			world.note_edit(spot.x, spot.z)
 			looks[WorldData.chunk_key(spot.x, spot.z)] = true
+	sprout_stumps(key, z)
 	for k in looks:
 		looks_changed.emit(k)
+
+
+## The stumps of chunk `key` whose column is in row `z` (world z) grow back (decision 222,
+## item 3): a stump of a species with `stump_sprouts` (broadleaf: conifers and palms do not),
+## left in the ground, becomes a young tree of its kind (place_young, its sapling's record
+## young under it, ActionsFarm.grow_young) that many warm years after it was first seen a stump
+## (WorldData.tree_cut, noted here: a stump felled, blown over or burnt counts from its first
+## warm day worked, one in a world saved before this from the day it is loaded). One with no
+## room for the young tree over it, or on ground no root takes, waits. True if one grew.
+func sprout_stumps(key: Vector2i, z: int) -> bool:
+	var grew := false
+	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
+		if col.y != z:
+			continue
+		var t: int = world.trees[col]
+		var s: Dictionary = Trees.SPECIES[t] if t >= 0 and t < Trees.SPECIES.size() else {}
+		var foot := _stump_foot(col)
+		if s.is_empty() or s.stump_sprouts <= 0.0 or foot == NO_GROUND:
+			world.tree_cut.erase(col)
+			continue
+		if not world.tree_cut.has(col):
+			world.tree_cut[col] = clock.warm_days
+			world.note_light(col.x, col.y)
+			continue
+		if clock.warm_days - int(world.tree_cut[col]) < s.stump_sprouts * warm_year():
+			continue
+		var ground := Vector3i(col.x, foot - 1, col.y)
+		var sapling := sapling_of(s.id)
+		if sapling == "" or _room(Vector3i(col.x, foot, col.y)) + 1 < YOUNG_HEIGHT \
+				or not _ground_roots(world.get_cell(ground.x, ground.y, ground.z)) \
+				or world.field_at(ground) != null:
+			continue
+		var p: Dictionary = Plants.BY_ID[sapling]
+		_place_tree(ground, t, 0.0)
+		world.set_field(ground, [sapling, p.grow_days * p.get("young", 0.0), 1.0, s.id])
+		grew = true
+	return grew
+
+
+## The level of the one log of the stump standing in column `col` (a noted tree cut down to
+## its foot, nothing lying there, no young tree's), NO_GROUND for none.
+func _stump_foot(col: Vector2i) -> int:
+	var bits: int = world.log_col(col.x, col.y)
+	if bits == 0 or bits & (bits - 1) != 0 or world.tree_pieces.has(col):
+		return NO_GROUND
+	var foot: int = world.level_of(bits)
+	if foot < 1 or Growth.young_at(world, col.x, foot, col.y) or world.get_cell(col.x, foot - 1, col.y) == Mat.LOG:
+		return NO_GROUND
+	return foot
 
 
 ## The trodden paths of chunk `key` nobody walked for their `overgrow_days` grow over

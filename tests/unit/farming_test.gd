@@ -31,6 +31,7 @@ func run() -> void:
 	_test_tree_seeds()
 	_test_room_and_bag()
 	_test_nature()
+	_test_stump_sprouts()
 	_test_paths()
 	_test_water_keeps()
 	_test_metal_cans()
@@ -661,6 +662,57 @@ func _test_nature() -> void:
 	days.season = 1
 	days._pass_time(Clock.DAY_LENGTH)
 	_check(days.warm_days == 1, "a summer day is")
+
+
+## A stump left in the ground (decision 222, item 3): a broadleaf one becomes a young tree of
+## its kind its species' `stump_sprouts` warm years after it was first seen, then grows up
+## like a sapling; a conifer's never does; the count is saved with the chunk; an uprooted one
+## is forgotten.
+func _test_stump_sprouts() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var birch := Trees.index("plants:birch")
+	var spruce := Trees.index("plants:spruce")
+	_check(Trees.SPECIES[birch].stump_sprouts > 0.0 and Trees.SPECIES[spruce].stump_sprouts == 0.0,
+		"a birch's stump grows back, a spruce's does not")
+	var b := Vector2i(21, 21)
+	var sp := Vector2i(25, 21)
+	Growth.place(w, b.x, 2, b.y, birch, 0.6)
+	Growth.place(w, sp.x, 2, sp.y, spruce, 0.6)
+	Felling.fell(w, Vector3i(b.x, 3, b.y), Vector2(1.0, 0.0))
+	Felling.fell(w, Vector3i(sp.x, 3, sp.y), Vector2(-1.0, 0.0))
+	_check(w.log_col(b.x, b.y) == 1 << 2 and w.log_col(sp.x, sp.y) == 1 << 2, "both felled to a stump")
+	var key := WorldData.chunk_key(b.x, b.y)
+	clock.warm_days = 10
+	actions.regrow_row(key, b.y - key.y * WorldData.CHUNK, 0.0)
+	_check(w.tree_cut.get(b) == 10 and not w.tree_cut.has(sp), "nature notes the day it first sees a broadleaf stump: %s" % [w.tree_cut])
+	var again := WorldData.new(16, Vector2i(32, 32))
+	_check(again.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key)))) and again.tree_cut.get(b) == 10,
+		"the stump's day comes back with the chunk")
+	var year := int(ceil(Trees.SPECIES[birch].stump_sprouts * actions.warm_year()))
+	clock.warm_days = 10 + year - 1
+	_check(not actions.sprout_stumps(key, b.y) and w.log_col(b.x, b.y) == 1 << 2, "a day short of its year it is a stump")
+	clock.warm_days = 10 + year
+	_check(actions.sprout_stumps(key, b.y), "a year on it grows")
+	var f: Variant = w.field_at(Vector3i(b.x, 1, b.y))
+	_check(Growth.young_at(w, b.x, 2, b.y) and f != null and f[3] == "plants:birch" and w.trees.get(b) == birch
+		and not w.tree_cut.has(b), "the birch's stump is a young birch now: %s" % [f])
+	_check(w.log_col(sp.x, sp.y) == 1 << 2, "the spruce's stays a stump")
+	for i in 20:
+		actions.grow_fields(10.0, 0.0)
+	_check(w.field_at(Vector3i(b.x, 1, b.y)) == null and not Growth.young_at(w, b.x, 2, b.y)
+		and w.log_col(b.x, b.y) != 1 << 2 and w.trees.get(b) == birch, "the young birch grows up into a birch")
+	# An uprooted stump is forgotten.
+	var o := Vector2i(17, 25)
+	Growth.place(w, o.x, 2, o.y, birch, 0.6)
+	Felling.fell(w, Vector3i(o.x, 3, o.y), Vector2(1.0, 0.0))
+	actions.sprout_stumps(WorldData.chunk_key(o.x, o.y), o.y)
+	_check(w.tree_cut.has(o), "another stump noted")
+	Felling.fell(w, Vector3i(o.x, 2, o.y), Vector2(1.0, 0.0))
+	actions.sprout_stumps(WorldData.chunk_key(o.x, o.y), o.y)
+	_check(not w.tree_cut.has(o), "uprooted, its day is forgotten")
 
 
 ## A trodden path (ActionsDig.wear): natural grass walked over half its `tread_steps` is

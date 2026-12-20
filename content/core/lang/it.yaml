@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Colonne libere intorno a un nuovo albero"
 "[field.trees.seed_tries]": "Tentativi del seme"
 "[field.trees.seed_tries.about]": "Tentativi per trovare un posto"
+"[field.trees.stump_sprouts]": "Polloni dal ceppo"
+"[field.trees.stump_sprouts.about]": "Anni caldi prima che un ceppo nel terreno dia un albero giovane (0 mai)"
 "[field.trees.tags]": "Etichette"
 "[field.trees.tags.about]": "Parole per la ricerca e i rapporti"
 "[field.trees.provisional]": "Provvisorio"

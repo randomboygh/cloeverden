@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Вільних стовпців навколо нового дерева"
 "[field.trees.seed_tries]": "Спроби насіння"
 "[field.trees.seed_tries.about]": "Спроб знайти місце"
+"[field.trees.stump_sprouts]": "Порость від пня"
+"[field.trees.stump_sprouts.about]": "Теплих років, поки невикорчуваний пень не дасть молоде дерево (0 — ніколи)"
 "[field.trees.tags]": "Теги"
 "[field.trees.tags.about]": "Слова для пошуку й звітів"
 "[field.trees.provisional]": "Тимчасове"
