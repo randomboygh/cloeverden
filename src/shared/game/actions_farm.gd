@@ -818,7 +818,7 @@ func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 
 
 ## Makes bed `cell` wet until time `until` (Clock.now), wet to look at (Mat.BED_WET); a
-## wild crop's ground keeps its look.
+## wild crop's ground keeps its look, its record goes to the clients again (looks_changed).
 func wet(cell: Vector3i, until: float) -> void:
 	var f: Variant = world.field_at(cell)
 	if f == null:
@@ -830,6 +830,9 @@ func wet(cell: Vector3i, until: float) -> void:
 	world.set_field(cell, g)
 	if Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
 		_look_wet(cell, true)
+	elif g[0] != "" and g[2] != f[2]:
+		# A wild crop shows its wetness by its record alone (BedMarks): sent again.
+		looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 
 
 ## Gives bed `cell` the material of its wetness.
@@ -1476,6 +1479,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			continue
 		# Under glass a crop lives through the winter, slower; no rain reaches it.
 		var glass := under_glass(cell, winter) if winter or rained >= 0.0 or _glass_on else 0.0
+		var wet_until: float = f[2]
 		if rained >= 0.0 and glass <= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
 			f[2] = rained + WET_DAYS
 			changed = true
@@ -1487,6 +1491,10 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			changed = true
 			if bed and Plants.CROSSES.has(f[0]):
 				rain_crossed.append(cell)
+		# A wild crop's wetness shows in no cell of its own: its record goes again to the clients
+		# (the drops over the dry crops of the farming mode, BedMarks).
+		if not bed and f[2] != wet_until:
+			looks = true
 		if bed:
 			_look_wet(cell, is_wet)
 			if _grow_weeds(cell, f, days, now, winter and glass <= 0.0, glass > 0.0):

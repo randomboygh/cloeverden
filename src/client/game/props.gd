@@ -36,6 +36,7 @@ const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
+const BedMarks := preload("res://src/client/game/bed_marks.gd")
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -173,6 +174,8 @@ var ore_sense
 var wasps
 ## The wind chimes and the sundials set down (GardenDecor).
 var decor
+## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
+var bed_marks
 
 
 func _init(g) -> void:
@@ -183,6 +186,7 @@ func _init(g) -> void:
 	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
+	bed_marks = BedMarks.new(g)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -733,7 +737,8 @@ static func sprite_view(turn: int) -> int:
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
 ## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
-## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor).
+## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); in the
+## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks).
 func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
 	if cut != _cut_at:
@@ -747,6 +752,7 @@ func update() -> void:
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	wasps.update()
 	decor.update()
+	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
