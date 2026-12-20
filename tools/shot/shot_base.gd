@@ -434,6 +434,37 @@ func _place_ice_holes() -> Array:
 	return fires
 
 
+## Three open holes cut in the nearest frozen water at least 3 cells deep within 30 cells (a
+## torn patch), the player put on the ice 3 cells north of them (the holes toward the camera).
+func _by_open_hole() -> void:
+	var w = main.world
+	var p: Vector3 = main.player.position / CELL
+	var best := Vector2i(1 << 20, 0)
+	for dz in range(-30, 31):
+		for dx in range(-30, 31):
+			var c := Vector2i(floori(p.x) + dx, floori(p.z) + dz)
+			if Vector2(c - Vector2i(floori(p.x), floori(p.z))).length() >= Vector2(best - Vector2i(floori(p.x), floori(p.z))).length():
+				continue
+			var ok := true
+			for k: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, -3), Vector2i(1, -3)]:
+				var bits: int = w.water_col(c.x + k.x, c.y + k.y)
+				var top: int = w.top_level(bits) if bits != 0 else -1
+				if bits == 0 or not w.frozen_at(c.x + k.x, c.y + k.y) or top < 2 or not (bits & (1 << (top - 2))):
+					ok = false
+					break
+			if ok:
+				best = c
+	if best.x == 1 << 20:
+		return
+	var now: float = main.session.clock.now()
+	for k: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]:
+		w.ice_holes[best + k] = now
+	var y: int = w.surface_y(best.x, best.y - 3)
+	main.player.position = Vector3(best.x + 0.5, y, best.y - 3 + 0.5) * CELL
+	main.chunks.build_around()
+	main.session.ice.changed.emit()
+
+
 ## The player put on the nearest column of thin ice (WorldCells.thin_ice) within 40 cells,
 ## facing the camera; `break_it` breaks it under the feet (Ice.break_at), as standing on it
 ## too long does.

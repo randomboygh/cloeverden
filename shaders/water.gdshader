@@ -82,6 +82,12 @@ const vec3 FIRE_GLINT = vec3(1.0, 0.62, 0.28);
 // origin as the wind turns; how rough they are is the wind's own (wind_rough).
 uniform vec4 waves = vec4(0.0, 0.0, 1.0, 1.0);
 
+// Steam lying on open water in a frost (WaterEffects._steam): how thick, 0 none .. 1 a
+// hard frost's sea smoke. Wisps of it drift downwind (the waves' way) over the open water
+// and the holes in the ice, none on the ice itself (steam_wisps).
+uniform float steam_haze = 0.0;
+const vec3 STEAM_COLOR = vec3(0.9, 0.93, 0.97);
+
 // Half the width of a fall's spray and how far its foam spills to each side, in cells
 // (MeshFaces.SPRAY_HALF, WaterMesher.FOAM_SIDE).
 const float SPRAY_HALF = 0.75;
@@ -388,6 +394,22 @@ const float WAKE_LEN = 0.22;
 const float WAKE_ACROSS = 0.4;
 const float WAKE_SLANT = 0.6;
 const float WAKE_CHURN = 0.22;
+
+// How much of the steam lying on the water covers texel `tex`, 0..1 in dithered steps:
+// a slow noise stretched along the waves' way (one of 8, see wind_waves) drifting
+// downwind, its banks thicker and wider the harder the frost (steam_haze).
+float steam_wisps(vec2 tex, float bayer) {
+	float way = bayer < waves.z ? waves.y : waves.x;
+	vec2 d = round(vec2(cos(way * PI / 4.0), sin(way * PI / 4.0)));
+	d /= length(d);
+	float u = dot(tex, d) - game_time * 3.0;
+	float v = dot(tex, vec2(-d.y, d.x));
+	float a = texture(cloud_noise, vec2(u / 220.0, v / 36.0)).r;
+	float b = texture(cloud_noise, vec2((u - game_time * 2.0) / 70.0, v / 14.0) + 0.43).r;
+	float n = a * 0.75 + b * 0.25;
+	float k = smoothstep(0.56 - 0.12 * steam_haze, 0.78 - 0.1 * steam_haze, n);
+	return floor(k * 2.0 + bayer * 0.99) / 2.0 * (0.18 + 0.2 * steam_haze);
+}
 
 vec3 boat_waves(vec2 tex, float y) {
 	vec2 q = (tex + 0.5) / TEXELS;
@@ -1012,6 +1034,11 @@ void fragment() {
 	if (ice > 0.0 && world_normal.y > 0.5 && (falls < 1.5 || falls > 2.5)) {
 		// Scuffs of frost on the ice, under the fog like the ground's footprints.
 		col *= mix(vec3(1.0), footprint(world_pos), ice);
+	}
+	if (steam_haze > 0.0 && ice < 1.0 && world_normal.y > 0.5) {
+		float s = steam_wisps(tex, bayer);
+		col = mix(col, STEAM_COLOR, s);
+		alpha = mix(alpha, 1.0, s);
 	}
 	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()

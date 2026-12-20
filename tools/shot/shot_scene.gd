@@ -630,6 +630,8 @@ func _settle(shot: Dictionary) -> void:
 		await _place_depths(shot.depths)
 	if shot.get("ice_holes", false):
 		added_fires.append_array(_place_ice_holes())
+	if shot.get("by_hole", false):
+		_by_open_hole()
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:
