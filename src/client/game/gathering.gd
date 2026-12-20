@@ -45,8 +45,9 @@ func _init(g) -> void:
 ## {"bush": cell}, {"prop": a record of Props.placed} or {"vessel": id} (a raft or a boat
 ## no one sits in, Boats), with "at" its position in world units. Bushes are within the
 ## reach of the tool in hand, things on the ground, placed things and vessels within
-## REACH (ActionsBoat.TAKE_REACH).
-func target_at(screen_pos: Vector2) -> Dictionary:
+## REACH (ActionsBoat.TAKE_REACH). With `most` (world units) every kind is looked for that far instead (a tap
+## beyond the reach walks there, TapWalk).
+func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 	if not game.ready_to_play:
 		return {}
 	var view = game.view
@@ -56,12 +57,14 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 	var best_d := radius
 	var player_pos: Vector3 = game.player.position + Vector3(0.0, 0.5, 0.0)
 	var world = game.world
-	var bush_reach: float = game.controls.tool_record().reach * CELL
+	var bush_reach: float = most if most > 0.0 else game.controls.tool_record().reach * CELL
+	var reach: float = most if most > 0.0 else REACH
+	var take_reach: float = most if most > 0.0 else WorldActions.TAKE_REACH
 	# A placed thing is big: it is hit 6 px farther than the radius, and the nearest wins.
 	var prop_d := radius + 6.0
 	for e: Dictionary in game.placed.things + game.placed.lights:
 		var at: Vector3 = game.placed.center(e)
-		if at.distance_to(player_pos) <= REACH:
+		if at.distance_to(player_pos) <= reach:
 			var d := _screen_distance(at, vp_pos)
 			if d < prop_d:
 				prop_d = d
@@ -73,7 +76,7 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 	if game.character.vessel == 0:
 		for id in game.boats.vessels:
 			var at: Vector3 = game.boats.vessels[id].at
-			if at.distance_to(game.player.position) <= WorldActions.TAKE_REACH and not _sat_in(id):
+			if at.distance_to(game.player.position) <= take_reach and not _sat_in(id):
 				var d := _screen_distance(at, vp_pos)
 				if d < prop_d:
 					prop_d = d
@@ -91,7 +94,7 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 				var body := WorldActions.is_body(list[i])
 				var d := _screen_distance(at + Vector3(0.0, BODY_UP if body else 0.1, 0.0), vp_pos) \
 					- (BODY_GROW if body else 0.0)
-				if d < best_d and at.distance_to(player_pos) <= REACH:
+				if d < best_d and at.distance_to(player_pos) <= reach:
 					best_d = d
 					best = {"drop": [key, i], "at": at}
 			var x0: int = key.x << WorldData.SHIFT

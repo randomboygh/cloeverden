@@ -37,6 +37,7 @@ const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
+const TapWalk := preload("res://src/client/input/tap_walk.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -65,6 +66,9 @@ var mouse_pos := Vector2(-1, -1)
 var action_hints := true
 ## The right tool from the bag into the hand by itself (AutoTool, the setting `auto_tool`).
 var auto_tool: AutoTool
+## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`), and its way this frame.
+var tap_walk: TapWalk
+var _walk_dir := Vector2.ZERO
 var words
 const WORDS_WAIT_MS := 1000
 var _words_key := []
@@ -130,6 +134,7 @@ func _init(g) -> void:
 	gestures = CameraGestures.new(g)
 	words = PointerWords.new(g)
 	auto_tool = AutoTool.new(g)
+	tap_walk = TapWalk.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -322,6 +327,8 @@ func unhandled_input(event: InputEvent) -> void:
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if hand != active:
 		set_active(hand)
+	# A tap stops a walk to the last one (TapWalk).
+	tap_walk.stop()
 	if touch and game.settings.debug_tips:
 		game.hud.show_tip(pos, _tip_text(pos), true)
 		_touch_tip_clock = TOUCH_TIP_TIME
@@ -366,6 +373,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		# it (WorldActions.dig_at), held as long as the finger is.
 		_start_stroke(button, pos, true, aim)
 		return
+	if target.is_empty() and _walk_to_far(hand, pos, use):
+		return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
 		# Hands and a sword at a bush work as at any cell, as the action button does: what is
 		# worth most there and round it first (WorldActions.dig_at, tap_choice).
@@ -400,6 +409,59 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_fly_kite()
 		_:
 			_start_stroke(button, pos, true)
+
+
+## A tap at `pos` with hand `hand` beyond the reach, on what a tap there would gather or open, or on a cell the
+## hand would work (`use` what its item is for): the body walks there (TapWalk) and taps it again once near. True
+## when it walks.
+func _walk_to_far(hand: int, pos: Vector2, use: String) -> bool:
+	if not tap_walk.on():
+		return false
+	var t := tool_record()
+	var far: Dictionary = game.gathering.target_at(pos, TapWalk.MOST * CELL)
+	if not far.is_empty():
+		if not (use in ["tool", "hand"] or not far.has("bush") or t.tool in ["hand", "sword"]):
+			return false
+		# Only what a tap there does something with (a part of a house, a light set down only look).
+		var act: Array = game.gathering.act_of(far)
+		if act[1] == "" or not act[2]:
+			return false
+		var at: Vector3 = far.at
+		var reach: float = t.reach * CELL if far.has("bush") else game.gathering.REACH
+		if not tap_walk.worth(at, reach):
+			return false
+		tap_walk.start(at, reach, Vector3i((at / CELL).floor()), _tap_again.bind(hand, at))
+		return true
+	if not use in ["tool", "hand"]:
+		return false
+	var hit := pick(pos)
+	if hit.is_empty():
+		return false
+	var cell: Vector3i = hit.cell
+	var center := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL
+	if not tap_walk.worth(center, t.reach * CELL) or not words.cell_word_anywhere(hand, cell)[1]:
+		return false
+	tap_walk.start(center, t.reach * CELL, cell, _work_again.bind(hand, cell))
+	return true
+
+
+## Walked to thing `at` (world units) tapped with hand `hand`: taps it again where it is on the screen now, if it is
+## there still (a thing lying there may have flown into the bag on the way).
+func _tap_again(hand: int, at: Vector3) -> void:
+	var pos: Vector2 = game.view.screen_of(at)
+	var target: Dictionary = game.gathering.target_at(pos)
+	if not target.is_empty() and target.at.distance_to(at) < CELL:
+		tap(hand, pos)
+
+
+## Walked to cell `cell` tapped with hand `hand`: works it once, as a tap near does.
+func _work_again(hand: int, cell: Vector3i) -> void:
+	if game.world == null or game.world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR:
+		return
+	if hand != active:
+		set_active(hand)
+	var center := (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL
+	_start_stroke(MOUSE_BUTTON_LEFT, game.view.screen_of(center), true, cell)
 
 
 ## Gathers or opens `target` (see Gathering.gather) with the hand in use, its swing
@@ -442,6 +504,9 @@ func update(delta: float) -> void:
 	_check_hands()
 	if game.view.first_person:
 		look.update()
+	if tap_walk.walking() and (_own_jump() or mode().on):
+		tap_walk.stop()
+	_walk_dir = tap_walk.move(delta)
 	game.build.update(delta)
 	game.farm.update(delta)
 	_label_clock -= delta
@@ -818,6 +883,11 @@ func _eat_held() -> void:
 
 ## Whether the jump key or the jump button is held.
 func jump() -> bool:
+	return _own_jump() or tap_walk.jump()
+
+
+## Whether the player's own jump key or button is held (not the walk to a tap's).
+func _own_jump() -> bool:
 	return (Keys.held("jump") and not _typing()) or jump_held
 
 
@@ -856,6 +926,13 @@ func read_move() -> Vector2:
 		v += game.hud.stick_value()
 	# The benchmark's walk through new land (Benchmark._walk), as the keys would.
 	v += bench_move
+	# The keys and the stick stop a walk to a tap (TapWalk); without them it walks.
+	if v != Vector2.ZERO:
+		if tap_walk.walking():
+			tap_walk.stop()
+			_walk_dir = Vector2.ZERO
+	elif tap_walk.walking():
+		return _walk_dir
 	# The keys and the stick push the way they point on the screen, however the
 	# camera is turned.
 	return PixelView.world_dir(v)

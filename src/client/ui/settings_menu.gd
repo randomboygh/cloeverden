@@ -1105,6 +1105,10 @@ func _interface_rows() -> Array:
 		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
 			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
 			func(i: int) -> void: s.set_value("low_windows", i)])
+	# A tap beyond the reach walks there and does what it does (TapWalk).
+	rows.append(["[walk_to_a_tap]", ["[off]", "[on]"],
+		func() -> int: return int(s.values.tap_walk),
+		func(i: int) -> void: s.set_value("tap_walk", i == 1)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
