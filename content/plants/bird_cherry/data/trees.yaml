@@ -19,6 +19,7 @@
   log: resources:log
   twig: resources:branch
   hits: 12
+  stump_sprouts: 1.0
   twigs: 4
   seed: bird_cherry
   seeds: 2

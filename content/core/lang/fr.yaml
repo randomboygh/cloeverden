@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Colonnes libres autour d'un nouvel arbre"
 "[field.trees.seed_tries]": "Essais de semis"
 "[field.trees.seed_tries.about]": "Essais pour trouver un endroit"
+"[field.trees.stump_sprouts]": "Rejet de souche"
+"[field.trees.stump_sprouts.about]": "Années chaudes avant qu'une souche laissée en terre donne un jeune arbre (0 jamais)"
 "[field.trees.tags]": "Étiquettes"
 "[field.trees.tags.about]": "Mots pour la recherche et les rapports"
 "[field.trees.provisional]": "Provisoire"

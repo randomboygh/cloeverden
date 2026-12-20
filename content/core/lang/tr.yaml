@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Yeni bir ağacın çevresindeki boş sütunlar"
 "[field.trees.seed_tries]": "Tohum denemeleri"
 "[field.trees.seed_tries.about]": "Bir yer bulmak için denemeler"
+"[field.trees.stump_sprouts]": "Kütükten sürgün"
+"[field.trees.stump_sprouts.about]": "Toprakta kalan kütüğün genç ağaca dönmesine kadar ılık yıllar (0 asla)"
 "[field.trees.tags]": "Etiketler"
 "[field.trees.tags.about]": "Arama ve raporlar için sözcükler"
 "[field.trees.provisional]": "Geçici"

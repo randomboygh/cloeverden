@@ -905,6 +905,10 @@ const SCHEMAS := {
 		"seed_reach": {"type": "int", "min": 1, "default": 7},
 		"seed_room": {"type": "int", "min": 0, "default": 3},
 		"seed_tries": {"type": "int", "min": 1, "default": 4},
+		# Nature on its own (ActionsNature.sprout_stumps): a stump of it left in the ground (not
+		# uprooted) grows into a young tree of its kind this many warm years (spring to autumn)
+		# after it was cut; 0 never (conifers, palms).
+		"stump_sprouts": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 	},
 	"bushes": {
 		# The bundle's picture of the bush for its card in «Книга знаний» (bush/book.png, shot in

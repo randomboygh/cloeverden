@@ -2892,6 +2892,14 @@ const SHOTS := {
 	# The last oak sapling grown into a tree, then felled: its crown's shadow goes with it.
 	"ground-sapling-tree": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "grown"},
 	"ground-sapling-felled": {"time": 0.42, "season": 1, "at": [85, 30], "sapling_tree": "felled"},
+	# A birch and a spruce felled on a clearing, then a warm year on: the birch's stump a young birch, then a birch
+	# (ActionsNature.sprout_stumps); the spruce's stump stays. Grass hidden.
+	"stump-sprout-0": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "trees": ["plants:birch", "plants:spruce"],
+		"weather": "clear", "hide": ["chunks: grass"], "hud": false, "xray": false, "sprout": "stump"},
+	"stump-sprout-1": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "trees": ["plants:birch", "plants:spruce"],
+		"weather": "clear", "hide": ["chunks: grass"], "hud": false, "xray": false, "sprout": "young"},
+	"stump-sprout-2": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "trees": ["plants:birch", "plants:spruce"],
+		"weather": "clear", "hide": ["chunks: grass"], "hud": false, "xray": false, "sprout": "grown"},
 	# The farming mode (FarmMode): the palette of seeds and bushes, the panel, marks of
 	# every work, a square stroke to sow held.
 	"ground-farm-mode": {"time": 0.42, "season": 1, "at": [69, 29], "farm_mode": "draw"},

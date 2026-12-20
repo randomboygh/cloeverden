@@ -2207,6 +2207,8 @@
 "[field.trees.seed_room.about]": "Colunas livres ao redor de uma árvore nova"
 "[field.trees.seed_tries]": "Tentativas de semente"
 "[field.trees.seed_tries.about]": "Tentativas de achar um lugar"
+"[field.trees.stump_sprouts]": "Rebrota do toco"
+"[field.trees.stump_sprouts.about]": "Anos quentes até um toco no chão dar uma árvore jovem (0 nunca)"
 "[field.trees.tags]": "Etiquetas"
 "[field.trees.tags.about]": "Palavras para busca e relatórios"
 "[field.trees.provisional]": "Provisório"

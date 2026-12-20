@@ -151,6 +151,9 @@ var tree_fruits := {}
 ## log cell: which piece (Growth.PIECE_LOG, PIECE_FALLEN, PIECE_BROKEN). The generator lays
 ## them, the axe takes them (Felling.fell).
 var tree_pieces := {}
+## The stumps nature counts the warm days of (ActionsNature.sprout_stumps), by the column of
+## the stump: the warm day (Clock.warm_days) it was first seen a stump. Saved with its tree.
+var tree_cut := {}
 ## What grows on grass cells the player changed, by chunk (Vector2i) and then by cell:
 ## "" for grass cut short (its tall plants gone until spring, see Gathering.mow), or the
 ## id of the crop sown there (see Plants; Foliage draws it). Saved with the chunk.
@@ -234,7 +237,7 @@ const GATHERED_BUSH := ["bush_picked", "bush_twigs"]
 const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs"]
 ## Per-tree records (by the trunk's column, Vector2i), kept and saved with the chunk of
 ## the trunk.
-const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces"]
+const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces", "tree_cut"]
 
 ## What the bodies stand on of the snowdrifts (src/shared/world/drifts.gd): empty until a
 ## body first needs it. An edit marks the mounds of the chunks it may change stale
@@ -404,6 +407,7 @@ func remove_chunk(key: Vector2i) -> void:
 		tree_seeds.erase(t)
 		tree_fruits.erase(t)
 		tree_pieces.erase(t)
+		tree_cut.erase(t)
 	tree_chunks.erase(key)
 	for cell: Vector3i in form_chunks.get(key, {}):
 		forms.erase(cell)
@@ -768,6 +772,7 @@ func add_tree(x: int, z: int, species: int) -> void:
 	var at := Vector2i(x, z)
 	trees[at] = species
 	tree_pieces.erase(at)
+	tree_cut.erase(at)
 	if track_edits and not drift_state.is_empty():
 		_drifts_stale(x, z)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
@@ -785,6 +790,7 @@ func remove_tree(x: int, z: int) -> void:
 	tree_seeds.erase(at)
 	tree_fruits.erase(at)
 	tree_pieces.erase(at)
+	tree_cut.erase(at)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
 	if tree_chunks.has(key):
 		tree_chunks[key].erase(at)

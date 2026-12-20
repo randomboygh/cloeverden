@@ -20,6 +20,7 @@
   log: resources:log
   twig: resources:branch
   hits: 16
+  stump_sprouts: 1.0
   twigs: 4
   seed: birch_catkin
   seeds: 2

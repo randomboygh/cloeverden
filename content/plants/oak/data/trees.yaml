@@ -21,6 +21,8 @@
 # girth — [min, max] trunk thickness at the ground in pixels (a cell is 8, up to 24 — three cells), each tree has its own;
 # taper — by how many pixels the trunk gets thinner with each cell upward; crook — by how many
 # pixels the trunk can bend sideways; roots — [min, max] roots at the base.
+# stump_sprouts — how many warm years (spring to autumn) after felling a stump left in the ground grows into
+# a young tree of its species; no field or 0 — it never does (conifers, palms).
 - id: oak
   title: "[plants.trees.oak]"
   shape: lobed
@@ -39,6 +41,7 @@
   log: resources:log
   twig: resources:branch
   hits: 24
+  stump_sprouts: 1.0
   twigs: 4
   seed: acorn
   seeds: 3
