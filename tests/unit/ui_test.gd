@@ -1287,8 +1287,8 @@ func _test_map_share() -> void:
 	_check(into.take(1, Vector2i.ZERO, asked[0][1][2]), "a piece that comes shows what was not seen")
 	var img: Image = b.regions[Vector2i.ZERO].image
 	_check(img.get_pixel(1, 1) == Color.BLUE and img.get_pixel(px - 1, 1) == Color.BLUE, "the player's own map stays")
-	_check(img.get_pixel(1, px - 1) == Color.RED and img.get_pixel(px - 1, px - 1).a == 0.0,
-		"the teammate's shows only where nothing was seen")
+	_check(img.get_pixel(1, px - 1) == Color(1, 0, 0, Minimap.PALE / 255.0) and img.get_pixel(px - 1, px - 1).a == 0.0,
+		"the teammate's shows only where nothing was seen, marked pale: %s" % img.get_pixel(1, px - 1))
 	_check(b.unsaved.has(Vector2i.ZERO) and b.stamps.get(Vector2i.ZERO, 0) == 1 and into.got.has(1),
 		"it is kept for the save and passed on as painted")
 	_check(not into.take(1, Vector2i.ZERO, asked[0][1][2]), "the same piece again adds nothing")

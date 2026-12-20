@@ -80,8 +80,9 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   `SEND_BYTES` a step of 0.25 s; a piece goes to the same teammate again only once painted since
   (`Minimap.stamps`, `bump`); a refused one is passed again; a teammate who left the world is passed it all again.
   A piece that comes (`MapShare.take`, sizes checked, the decompressed size fixed) is laid under the player's own
-  map (`Image.blend_rect` of their own pixels over it): only what they had not seen shows, the same as their own,
-  kept in the save; once a teammate's pieces stop for 4 s, the toast «Карта дополнена: Боря» (`[map_added_by]`).
+  map: only what they had not seen shows, marked with alpha `Minimap.PALE` and drawn paler by
+  `shaders/map_ground.gdshader` (`PALE_WASH`; the user's pick 2026-12-21) until their own chunk paints it opaque,
+  kept in the save and passed on pale; once a teammate's pieces stop for 4 s, the toast «Карта дополнена: Боря» (`[map_added_by]`).
   Shots `team-map-before`, `team-map-shared` (shot key `mate_map`).
 
 **How it is built (Т2: land)**

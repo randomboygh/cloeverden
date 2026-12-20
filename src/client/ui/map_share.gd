@@ -4,8 +4,8 @@ extends Node
 ## chunks, its pixels packed with zstd, Protocol.MAP_PIECE through the server), the pieces nearest
 ## to the player first, at most SEND_BYTES a step; a piece goes again to the same teammate only
 ## once it was painted since (Minimap.stamps). A piece that comes is laid under the player's own map
-## (take): only where the player has seen nothing yet does the teammate's land show, the same as
-## their own, kept in the save with it; once a teammate's pieces stop coming for QUIET seconds
+## (take): only where the player has seen nothing yet does the teammate's land show, paler than their
+## own until they see it themselves (Minimap.PALE; user's pick 2026-12-21), kept in the save with it; once a teammate's pieces stop coming for QUIET seconds
 ## the player is told «Карта дополнена: …» when anything was added. What passed is not kept: a
 ## teammate who left the world and came back is passed the map again. `minimap` and `game` are set
 ## by Hud.
@@ -14,6 +14,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Minimap := preload("res://src/client/ui/minimap.gd")
 
 ## Seconds between steps (what is passed, who is near).
 const STEP_TIME := 0.25
@@ -162,12 +163,20 @@ func take(from: int, p: Vector2i, data: PackedByteArray) -> bool:
 	var r: Dictionary = minimap.region(rk)
 	var img: Image = r.image
 	var at := Vector2i((p.x - rk.x * per) * px, (p.y - rk.y * per) * px)
-	var own := img.get_region(Rect2i(at, Vector2i(px, px)))
-	var before := own.get_data()
-	# The player's own pixels (opaque) over the teammate's: theirs shows only where nothing was seen.
-	theirs.blend_rect(own, Rect2i(0, 0, px, px), Vector2i.ZERO)
-	if theirs.get_data() == before:
+	var own := img.get_region(Rect2i(at, Vector2i(px, px))).get_data()
+	# Only where the player has seen nothing, the teammate's land in their colours, marked as not seen by the player
+	# (alpha Minimap.PALE, drawn paler until the player paints it themselves): one piece's pixels, a few thousand.
+	var changed := false
+	for i in range(3, raw.size(), 4):
+		if own[i] == 0 and raw[i] != 0:
+			own[i - 3] = raw[i - 3]
+			own[i - 2] = raw[i - 2]
+			own[i - 1] = raw[i - 1]
+			own[i] = Minimap.PALE
+			changed = true
+	if not changed:
 		return false
+	theirs = Image.create_from_data(px, px, false, Image.FORMAT_RGBA8, own)
 	img.blit_rect(theirs, Rect2i(0, 0, px, px), at)
 	r.dirty = true
 	minimap.unsaved[rk] = true

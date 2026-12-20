@@ -22,6 +22,9 @@ global uniform vec3 grass_tint;
 global uniform float snow_amount;
 // The colour of snow on the map, before the shade of the ground's height.
 const vec3 MAP_SNOW = vec3(0.84, 0.88, 0.94);
+// Land a teammate passed that the player has not seen (alpha Minimap.PALE, under 1): washed this much towards a
+// light grey of its own brightness.
+const float PALE_WASH = 0.5;
 
 varying vec2 local;
 
@@ -72,6 +75,10 @@ vec4 ground(sampler2D tex, vec2 ps, vec2 uv) {
 	float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	float snow = water || warm ? 0.0 : clamp(snow_amount * 1.5, 0.0, 1.0) * mix(0.75, 1.0, smoothstep(0.15, 0.35, lum));
 	c.rgb = mix(c.rgb, MAP_SNOW * (0.72 + 0.5 * lum), snow);
+	if (c.a < 0.99) {
+		c.rgb = mix(c.rgb, vec3(0.35 + 0.6 * dot(c.rgb, vec3(0.3, 0.59, 0.11))), PALE_WASH);
+	}
+	c.a = 1.0;
 	return c;
 }
 

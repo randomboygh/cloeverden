@@ -59,6 +59,9 @@ const CHUNK_PX := WorldData.CHUNK / STEP
 const PIECE := 8
 const PIECE_SHIFT := 3
 const PIECE_PX := PIECE * CHUNK_PX
+## The alpha of a pixel a teammate passed and the player has not seen themselves (MapShare.take): drawn paler
+## (shaders/map_ground.gdshader, alpha under 1), opaque again once the player's own chunk paints it.
+const PALE := 191
 ## The way the camera looks, up on the screen (see set_view_up).
 var view_up := Vector2(0.0, -1.0)
 ## Colours of the ground by its top, shaded by height: the colour of each material's
