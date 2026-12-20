@@ -36,6 +36,7 @@ const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
+const AutoTool := preload("res://src/client/input/auto_tool.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -62,6 +63,8 @@ var mouse_pos := Vector2(-1, -1)
 ## stays WORDS_WAIT_MS in one frame of the cursor (with the same hands), when `action_hints` (the setting
 ## «Подсказки действий»); the hint key shows it at once either way.
 var action_hints := true
+## The right tool from the bag into the hand by itself (AutoTool, the setting `auto_tool`).
+var auto_tool: AutoTool
 var words
 const WORDS_WAIT_MS := 1000
 var _words_key := []
@@ -126,6 +129,7 @@ func _init(g) -> void:
 	look = LookSwipe.new(g)
 	gestures = CameraGestures.new(g)
 	words = PointerWords.new(g)
+	auto_tool = AutoTool.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -608,7 +612,11 @@ func _check_hands() -> void:
 		if hands[h] != "" and inv.count(hands[h]) == 0:
 			# The last empty jar caught fireflies: the hand keeps the full one (Items.catches_to).
 			var caught := Items.catches_to(hands[h])
+			var gone: String = hands[h]
 			hands[h] = caught if caught != "" and inv.count(caught) > 0 else ""
+			# A tool that broke: the best of its class from the bag takes its place (AutoTool).
+			if hands[h] == "":
+				auto_tool.for_gone(h, gone)
 			changed = true
 	if hands[0] != "" and hands[0] == hands[1] and _kept_in_hand(hands[0]) and inv.count(hands[0]) < 2:
 		hands[1 - active] = ""
@@ -1296,6 +1304,7 @@ func training_aim(target: Dictionary) -> Variant:
 ## WorldActions.dig_at). True if anything was done.
 func dig_at(cell: Vector3i, normal: Vector3i) -> bool:
 	_wait_reply()
+	auto_tool.for_cell(cell)
 	var r = game.net.request(Protocol.DIG, [cell, normal]).then(_did)
 	return r.done and r.value is Dictionary and not r.value.is_empty()
 
@@ -1355,6 +1364,7 @@ func act_in_front() -> void:
 		"kite":
 			_fly_kite()
 			return
+	auto_tool.for_front()
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)

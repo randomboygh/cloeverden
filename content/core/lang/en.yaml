@@ -3003,6 +3003,7 @@
 "[food_n2]": "food"
 "[nothing]": "nothing"
 "[over_the_load]": "Over the load"
+"[take_the_right_tool]": "Take the right tool"
 "[dont_take]": "don't take"
 "[take]": "take"
 "[feel]": "Feel"
@@ -4338,3 +4339,5 @@
 "[moving_looking_for_a_place]": "Looking for a place for your buildings…"
 "[moved_all_d_blocks_d]": "Moved, nothing lost: %d blocks, %d things, %d inside them"
 "[moving_lost_d_blocks_d]": "Moved, but lost: %d blocks, %d things, %d inside them (see the journal)"
+"[core.guide.tools.about]": "A tap on what the tool in your hand cannot work, a tree with a pickaxe, stone with a shovel, ore too hard for the pickaxe, takes the best tool for it from the bag; so does the action button when the hand has nothing to do in front. A tool that breaks is replaced by the best of its kind from the bag.\nWeapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → Take the right tool»."
+"[core.guide.tools]": "Tools"

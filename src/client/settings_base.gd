@@ -207,6 +207,9 @@ const DEFAULTS := {
 	"pickup": 0,
 	# They do so past the bag's weight limit too.
 	"pickup_heavy": false,
+	# The right tool from the bag goes into the hand by itself, and the same kind follows one
+	# that broke (AutoTool; backlog 2л.1, on by default).
+	"auto_tool": true,
 	# The camera shakes when the body is hurt (see BodyFeedback).
 	"shake": true,
 	# A game on this device stops under its pause menu when it goes to the background (Away;
