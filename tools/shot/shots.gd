@@ -2731,12 +2731,12 @@ const SHOTS := {
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
 	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
-		"lang": "ru", "menu_scroll": 40},
+		"lang": "ru", "menu_scroll": 225},
 	"ui-settings-auto-on": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
-		"lang": "ru", "menu_scroll": 40, "simple_mode": true},
+		"lang": "ru", "menu_scroll": 225, "simple_mode": true},
 	"ui-settings-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings"},
 	# The graphics section of the settings: the quality preset over the settings by hand.
-	# «Настройки → Игра», scrolled to its end: «Стройка» with «Дверь в комнате».
+	# «Настройки → Игра», scrolled to its end: «Стройка».
 	"ui-settings-building": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
 		"menu_end": true},
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},

@@ -228,8 +228,10 @@ func set_value(key: String, v: Variant) -> void:
 ## «Упрощённый режим» (the settings' «Автоматические действия»): every switch of a thing the game does by
 ## itself for the player, on or off at once: the right tool into the hand (AutoTool), resowing a bed reaped,
 ## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
-## thing lacks queued before it (craft) and the door's ghost in a room drawn (build mode).
-const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door"]
+## thing lacks queued before it (craft), the door's ghost in a room drawn
+## and what a blueprint lacks made (build mode).
+const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door",
+	"build_make_lacking"]
 ## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
 const SIMPLE_PICKUP_ON := 0
 const SIMPLE_PICKUP_OFF := 3

@@ -66,6 +66,7 @@ func run() -> void:
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
+	_test_simple_mode()
 	_test_floating_stick()
 	_test_hud_fade()
 	_test_menu_sparrow()
@@ -1174,6 +1175,28 @@ func _test_saved_size() -> void:
 	_check(not Settings.size_hud(hud, saved), "the same sizes again change nothing")
 	hud.free()
 
+
+## «Упрощённый режим» turns every automation and the pickup on or off at once, and is lit only while all
+## of them are on (Settings.simple_mode, set_simple_mode).
+func _test_simple_mode() -> void:
+	# The settings without a game: applying and saving left out.
+	var quiet := GDScript.new()
+	quiet.source_code = "extends \"res://src/client/settings.gd\"\nfunc apply() -> void:\n\tpass\nfunc save() -> void:\n\tpass\n"
+	quiet.reload()
+	var s = quiet.new(null)
+	_check(s.simple_mode() == -1, "as the game comes some automations are on and some off")
+	s.set_simple_mode(true)
+	_check(s.simple_mode() == 1 and s.values.pickup == Settings.SIMPLE_PICKUP_ON
+		and Settings.AUTOMATIONS.all(func(k: String) -> bool: return s.values[k] == true), "on: every one on")
+	s.values.resow = false
+	_check(s.simple_mode() == -1, "one turned off by hand: no longer all")
+	s.set_simple_mode(false)
+	_check(s.simple_mode() == 0 and s.values.pickup == Settings.SIMPLE_PICKUP_OFF
+		and Settings.AUTOMATIONS.all(func(k: String) -> bool: return s.values[k] == false), "off: every one off")
+	s.values.pickup = 0
+	_check(s.simple_mode() == -1, "the pickup on alone: not all off")
+	_check(Settings.AUTOMATIONS.all(func(k: String) -> bool: return Settings.DEFAULTS.has(k)),
+		"every automation is a saved setting")
 
 ## «Сохранить» of «Тестирование» keeps the playtest switches for the next start, in their own
 ## section of the settings' file; a value the page does not offer is not taken back.

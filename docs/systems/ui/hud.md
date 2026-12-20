@@ -213,7 +213,7 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep
   (`Protocol.SLEEP`: the server takes the body to the nearest own bed); a hold of «поесть»/«попить» opens a
   list of the bag's food or drinks under the button (`choices`, the stalest first): slide and let go on one,
-  or let go on the button and tap; the setting `auto_eat` («Игра → Выживание», off) eats and drinks by itself
+  or let go on the button and tap; the setting `auto_eat` («Игра → Автоматические действия», off) eats and drinks by itself
   under `Vitals.HUNGRY`/`THIRSTY`, a bite in `AUTO_PAUSE`), `sleep_screen.gd`
   (clear, over the whole screen in sleep but under the HUD's buttons and windows: a tap on the world, a step, the jump or the action wakes, `Protocol.SLEEP`; the bag, the map, the menu and the other buttons do not, and the action that woke does nothing until let go, `Controls.hold_off_action`; the picture
   dreams meanwhile, `CameraRig.dream`: grade.gdshader `dream` makes bright things glow, sinks the colours

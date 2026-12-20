@@ -979,7 +979,6 @@ func _game_rows() -> Array:
 			func(i: int) -> void:
 				s.set_language(Lang.LANGS[i][0])
 				_fill.call_deferred()],
-	] + _auto_rows() + [
 		_section("clock", "[time_and_weather]"),
 		# Shorter to the left, longer to the right (the user's pick, 2026-12-04): TIME_SPEEDS
 		# goes from the slowest clock, so the row shows it backwards.
@@ -1000,7 +999,7 @@ func _game_rows() -> Array:
 		["[real_weather]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.real_weather),
 			func(i: int) -> void: s.set_value("real_weather", i == 1), "", _solo],
-	] + ([{"note": "[set_by_the_server]"}] if game.link.join_url != "" else []) + [
+	] + ([{"note": "[set_by_the_server]"}] if game.link.join_url != "" else []) + _auto_rows() + [
 		# Invitations to a team from anyone in the world or only from one near (Team.sync_near_only:
 		# told to the server played on now and to every server on joining).
 		_section("team", "[team_n3]"),
@@ -1034,11 +1033,6 @@ func _game_rows() -> Array:
 		["[ground_under_a_figure]", ["[level_it]", "[as_it_lies]"],
 			func() -> int: return int(s.values.build_level),
 			func(i: int) -> void: s.set_value("build_level", i)],
-		# The build mode's «Сделать недостающее»: what the blueprint near lacks queued to be
-		# made with its parts (BuildMode.make_lacking; backlog 2з item 5, off by default).
-		["[make_lacking_setting]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.build_make_lacking),
-			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
 	]
 
 
@@ -1088,6 +1082,11 @@ func _auto_rows() -> Array:
 		["[door_in_a_room]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_room_door),
 			func(i: int) -> void: s.set_value("build_room_door", i == 1)],
+		# «Создавать недостающие блоки»: the auto build queues what the blueprint near lacks,
+		# with its parts, and waits for it (BuildMode.make_lacking; backlog 2з item 5, off by default).
+		["[make_lacking_setting]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.build_make_lacking),
+			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
 	]
 
 

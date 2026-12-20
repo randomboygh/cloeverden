@@ -177,9 +177,7 @@ func _open_screens(shot: Dictionary) -> void:
 				Journal.warn("net", w)
 			# «Сохранения» of «Другое» shown with no system file dialog (Xvfb has none).
 			preload("res://src/client/ui/saves_file.gd").everywhere = shot.get("saves_file", false)
-			# The window in another language than English (a code of Lang.LANGS), and «Упрощённый режим» set.
-			if shot.has("lang"):
-				Lang.use(shot.lang)
+			# «Упрощённый режим» set (`lang` in tools/shot.gd gives the window another language).
 			if shot.has("simple_mode"):
 				main.settings.set_simple_mode(shot.simple_mode)
 			main.hud.open_settings(shot.page)
