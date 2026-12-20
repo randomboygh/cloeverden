@@ -89,7 +89,7 @@ float surf_mirror(vec2 xz) {
 	float far = floor(d * CELL_TEXELS) / CELL_TEXELS;
 	if (far < SWASH_BASE) {
 		float white, lift;
-		surf_crest(floor(xz * TEXELS), far, game_time, 0.0, white, lift);
+		surf_crest(floor(xz * TEXELS), far, game_time, 0.0, 0.0, white, lift);
 		if (white > 0.0) {
 			return 0.0;
 		}
