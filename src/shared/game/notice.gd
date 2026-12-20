@@ -123,7 +123,7 @@ func _events(who, knows, clock) -> void:
 		"tired": v.fatigue and v.energy < Vitals.SLEEPY,
 		"death": who.deaths > 0,
 		"skill": who.get("skills") != null and who.skills.total() > 0,
-		"ill": v.sick > 0.0,
+		"ill": v.ill(),
 	}
 	if clock != null:
 		var weather: Dictionary = clock.felt_at(clock.world, who.position)

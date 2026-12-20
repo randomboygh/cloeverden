@@ -163,7 +163,7 @@ static func critical(what: String, value: float) -> bool:
 
 
 ## What hinders a body of `vitals` (keys of DEBUFFS, in their order): sitting by a fire
-## first (Vitals.fireside, a help, not a hindrance), a rested morning (Vitals.rested, a help too), a hearty table (Vitals.table, too), ill (Vitals.sick),
+## first (Vitals.fireside, a help, not a hindrance), a rested morning (Vitals.rested, a help too), a hearty table (Vitals.table, too), ill (Vitals.sick; a cold beside it, Vitals.cold_sick, its own icon),
 ## taking a chill towards a cold (Vitals.damp past half its `damp_time`), wet, out of breath (it walks slower, Vitals.TIRED), carrying more than it can
 ## (`overloaded`).
 static func debuffs_of(vitals, overloaded: bool) -> Array:
@@ -175,8 +175,11 @@ static func debuffs_of(vitals, overloaded: bool) -> Array:
 	if vitals.table > 0.0:
 		out.append("hearty")
 	if vitals.sick > 0.0:
-		var icon: String = Illnesses.get_record(vitals.illness).get("icon", "")
-		out.append(icon if icon != "" and icon != "sick" and ItemIcons.UI.has(icon) else "sick")
+		out.append(_ill_icon(vitals.illness))
+	if vitals.cold_sick > 0.0:
+		var icon := _ill_icon(vitals.cold_illness)
+		if not icon in out:
+			out.append(icon)
 	if chilled(vitals):
 		out.append("chilled")
 	if vitals.wet > WET_SHOWN:
@@ -186,6 +189,12 @@ static func debuffs_of(vitals, overloaded: bool) -> Array:
 	if overloaded:
 		out.append("heavy")
 	return out
+
+
+## The bars' key for illness `id`: its own icon (a cold's), else "sick".
+static func _ill_icon(id: String) -> String:
+	var icon: String = Illnesses.get_record(id).get("icon", "")
+	return icon if icon != "" and icon != "sick" and ItemIcons.UI.has(icon) else "sick"
 
 
 ## Whether a body of `vitals` has taken more than half the chill that brings a cold

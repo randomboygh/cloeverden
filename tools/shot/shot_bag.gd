@@ -201,8 +201,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				var e: Dictionary = pl.put("campfire", pl.spot_near(main.host.player.position + Vector3(1.5, 0.0, 0.5)))
 				pl.light(hp, e)
 			if fx.has("ill"):
-				# Falls ill with illness `ill` (an id, Character.fall_ill): a cold, a stomach.
-				hp.fall_ill(str(fx.ill))
+				# Falls ill with illness `ill` (an id or a list of them, Character.fall_ill): a cold, a stomach.
+				for id: String in (fx.ill if fx.ill is Array else [fx.ill]):
+					hp.fall_ill(id)
 			if fx.has("damp"):
 				# Seconds of chill taken towards a cold (Vitals.damp).
 				hp.vitals.damp = float(fx.damp)

@@ -140,7 +140,7 @@ func update(delta: float) -> void:
 ## (Gestures.sneeze) and does not tell this client its own, so the figure keeps gaps of its own
 ## of the same length (Illnesses.sneeze_gap), not breaking off another gesture.
 func _sneeze_here(delta: float) -> void:
-	var r := Illnesses.get_record(vitals.illness) if vitals.sick > 0.0 else {}
+	var r := Illnesses.get_record(vitals.cold_illness) if vitals.cold_sick > 0.0 else {}
 	var gap := Illnesses.sneeze_gap(r, randf()) if not r.is_empty() else 0.0
 	if gap <= 0.0:
 		_sneeze_in = 0.0

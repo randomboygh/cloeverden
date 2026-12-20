@@ -84,13 +84,17 @@ static func _timed(who, v, out: Array) -> void:
 		var ill := Illnesses.get_record(v.illness)
 		var name: String = Lang.t(ill.get("title", "[fx_ill_word]"))
 		var tip := Lang.f("[fx_ill]", [name, roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0), left])
-		# A cold: no hunger, no effort, the air colder.
-		if v.sick_chill > 0.0 and v.sick_hunger <= 1.0 and v.sick_effort <= 1.0:
-			tip = Lang.f("[fx_ill_chill]", [name, roundi(v.sick_chill), left])
 		out.append([ItemIcons.picture(ill.get("icon", "sick") if ill.get("icon", "") != "" else "sick"), left, BAD, tip])
+	# A cold, held beside the other (Vitals.cold_sick): the air colder.
+	if v.cold_sick > 0.0:
+		var left := _clock(v.cold_sick)
+		var ill := Illnesses.get_record(v.cold_illness)
+		var name: String = Lang.t(ill.get("title", "[fx_ill_word]"))
+		out.append([ItemIcons.picture(ill.get("icon", "sick") if ill.get("icon", "") != "" else "sick"), left, BAD,
+			Lang.f("[fx_ill_chill]", [name, roundi(v.sick_chill), left])])
 	# Taking a chill, wet in the cold: how far towards a cold (Vitals.damp, its `damp_time`).
 	var damp := Illnesses.of_damp()
-	if not damp.is_empty() and v.damp > 0.0 and v.sick <= 0.0:
+	if not damp.is_empty() and v.damp > 0.0 and v.cold_sick <= 0.0:
 		var share := roundi(clampf(v.damp / float(damp.damp_time), 0.0, 1.0) * 100.0)
 		out.append([ItemIcons.picture("chilled"), "%d%%" % share, BAD, Lang.f("[fx_chilled]", [share])])
 
