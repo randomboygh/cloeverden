@@ -358,6 +358,12 @@ func sleep_rate(p: Vector3) -> float:
 	return rate
 
 
+## Whether sleep at `p` is a good night's (Vitals.RESTED_SLEEP): in a bed (Placed.bed_under:
+## a mat, a bedroll, a bed, a tent) under a roof (a tent is one).
+func sleeps_well(p: Vector3) -> bool:
+	return placed != null and not placed.bed_under(p).is_empty() and _roofed(p)
+
+
 ## True when world point `p` lies inside a fairy ring (Grass.fairy_ring) on the open
 ## ground: not under a roof.
 func in_fairy_ring(p: Vector3) -> bool:

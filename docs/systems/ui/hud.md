@@ -187,7 +187,7 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
   a thinner stamina bar under it, then standing bars: warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
-  and a column of what hinders the body — wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
+  and a column of what acts on the body — sitting by a fire and a rested morning first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
   of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
   button with its picture and strip, all three while the bag is open; a tap eats the food that spoils

@@ -1,7 +1,7 @@
 extends RefCounted
 ## What acts on the character now, for the «Состояние» strip of the person tab
 ## (person_effects.gd): the timed effects of food and drink (golden health, a poultice, a
-## warming tea or stew, a tea of strength, calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
+## warming tea or stew, a tea of strength, a rested morning, calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
 ## it feels, cold or hot, the clothes, a campfire and sitting by it, a roof, wet, walking into the weather).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
@@ -58,6 +58,10 @@ static func _timed(who, v, out: Array) -> void:
 		var left := _clock(v.vigor_time)
 		out.append([_picture(who, "vigor", "bolt"), "-%d%% %s" % [roundi(v.vigor * 100.0), left], GOOD,
 			Lang.f("[fx_vigor]", [roundi(v.vigor * 100.0), left])])
+	if v.rested > 0.0:
+		var left := _clock(v.rested)
+		out.append([ItemIcons.picture("rested"), "-%d%% %s" % [roundi(Vitals.RESTED_SHARE * 100.0), left], GOOD,
+			Lang.f("[fx_rested]", [roundi(Vitals.RESTED_SHARE * 100.0), left])])
 	if v.calm > 0.0:
 		var left := _clock(v.calm)
 		out.append([_picture(who, "calm", "sleep"), left, GOOD, Lang.f("[fx_calm]", [str(Vitals.CALM_SLEEP), left])])

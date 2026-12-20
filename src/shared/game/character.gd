@@ -33,6 +33,8 @@ func update(delta: float) -> void:
 	var was := vitals.health
 	if vitals.asleep:
 		vitals.sleep_rate = sleep_rate(p)
+		if sleeps_well(p):
+			vitals.slept_well += clock.days(delta)
 		if in_fairy_ring(p) and vitals.visions < RING_DREAMS:
 			vitals.see_visions(RING_DREAMS - vitals.visions)
 	# The spot is asked of the world again only in another cell, after a bump or every SPOT_EVERY.
@@ -74,8 +76,11 @@ func update(delta: float) -> void:
 			vitals.sleep(false)
 			say("[you_woke_up]")
 		elif vitals.energy >= vitals.MAX and clock.daylight() > 0.5:
+			# Woken by itself after a good night: a rested morning (Vitals.RESTED_DAYS of game time).
+			var per_second: float = clock.days(1.0)
+			var good := vitals.wake_rested(Vitals.RESTED_DAYS / per_second if per_second > 0.0 else 0.0)
 			vitals.sleep(false)
-			say("[you_slept_well]")
+			say("[rested_morning]" if good else "[you_slept_well]")
 	_endure(delta)
 	if inventory.heavy and stride > STILL and stride < STRIDE_MAX and share >= CARRY_FROM:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
@@ -296,7 +301,8 @@ static func cause_text(cause: String) -> Array:
 ## What acts on the body now, for the person tab's state (Protocol.EFFECTS): the timed
 ## effects of Vitals (whole seconds left, their strength), the sleep's pace, the weather's
 ## parts (felt), the toil of walking into it, what gave each timed effect (sources) and
-## the illness ([id, seconds left, hunger and effort in hundredths], [] when well).
+## the illness ([id, seconds left, hunger and effort in hundredths], [] when well) and the
+## seconds left of a rested morning (Vitals.rested).
 ## Rounded, so it changes about once a second.
 func effects_now() -> Array:
 	var v := vitals
@@ -306,7 +312,8 @@ func effects_now() -> Array:
 	return [ceili(v.extra_time) if v.extra > 0.0 else 0, roundi(v.tea_heat), ceili(v.tea_heat_time), roundi(v.vigor * 100.0),
 		ceili(v.vigor_time), ceili(v.calm), roundi(v.mending), ceili(v.mending / v.mend_rate) if v.mending > 0.0 and v.mend_rate > 0.0 else 0,
 		snappedf(v.sleep_rate, 0.1), weather, roundi(walk_toil * 100.0), sources.duplicate(),
-		[v.illness, ceili(v.sick), roundi(v.sick_hunger * 100.0), roundi(v.sick_effort * 100.0)] if v.sick > 0.0 else []]
+		[v.illness, ceili(v.sick), roundi(v.sick_hunger * 100.0), roundi(v.sick_effort * 100.0)] if v.sick > 0.0 else [],
+		ceili(v.rested)]
 
 
 ## Takes what effects_now gave (the client's copy): an entry of the wrong kind is left out.
@@ -342,6 +349,8 @@ func take_effects(a: Array) -> void:
 		v.sick = float(ill[1])
 		v.sick_hunger = float(ill[2]) / 100.0
 		v.sick_effort = float(ill[3]) / 100.0
+	var rested: Variant = a[13] if a.size() > 13 else 0
+	v.rested = clampf(float(rested), 0.0, Vitals.RESTED_MOST) if rested is int or rested is float else 0.0
 
 
 ## The death and this life's statistics, kept in the player's save (see SaveGame.track).
