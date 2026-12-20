@@ -1727,6 +1727,12 @@ const SHOTS := {
 		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}, "quick_list": "satiety"},
 	"quick-needs-one": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 25.0, "satiety": 5.0, "energy": 35.0}},
+	# The list of tools a held hand opens (HandTools, backlog 2м item 9): the finger over the
+	# axe (facing a tree), the hand holding the pickaxe.
+	"hand-tools": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
+		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
+			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
+		"hands": {"tool": "tools:copper_pickaxe", "facing": "n"}, "trees": true, "hand_tools": 0, "hand_tools_lit": 1},
 	# A phone held upright: the left hand only and one more cell of the bag (Hud.one_hand);
 	# with «Вторая рука в портрете» on, both hands and four cells.
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},
