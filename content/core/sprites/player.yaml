@@ -205,19 +205,21 @@ looks:
     - ["6e4630", "54321f", "3c2214"]
     - ["54362a", "3e261c", "2a1810"]
     - ["f2c4b0", "d89a86", "b0705e"]
+  # A colour's `dye`: the dye a mirror takes to colour the hair so (Looks.hair_dye); without the dye's
+  # bundle any dye does.
   hair_colour:
-    - {name: "[hair_black]", colours: ["3a3a50", "2a2a3c", "1a1a28"]}
-    - {name: "[hair_dark]", colours: ["5a3a26", "432a1a", "2c1a10"]}
-    - {name: "[hair_chestnut]", colours: ["8a5a36", "6b4228", "4a2c1a"]}
-    - {name: "[hair_light_brown]", colours: ["b07e4c", "8e6036", "684226"]}
-    - {name: "[hair_copper]", colours: ["a8482a", "7e3018", "541e0e"]}
-    - {name: "[hair_ginger]", colours: ["e05a2a", "b03e1e", "7a2814"]}
-    - {name: "[hair_blond]", colours: ["ffe36a", "f0c040", "c09028"]}
-    - {name: "[hair_platinum]", colours: ["f4ecc8", "d8c896", "aa9a6a"]}
-    - {name: "[hair_grey]", colours: ["d8d8d8", "a8a8a8", "787878"]}
-    - {name: "[hair_blue]", colours: ["5a9ae0", "2e64b0", "1c3e7a"]}
-    - {name: "[hair_green]", colours: ["4cb05a", "1e7a4a", "134c3c"]}
-    - {name: "[hair_pink]", colours: ["f49ac4", "d0609a", "943a6a"]}
+    - {name: "[hair_black]", dye: "plants:dye_black", colours: ["3a3a50", "2a2a3c", "1a1a28"]}
+    - {name: "[hair_dark]", dye: "plants:dye_brown", colours: ["5a3a26", "432a1a", "2c1a10"]}
+    - {name: "[hair_chestnut]", dye: "plants:dye_brown", colours: ["8a5a36", "6b4228", "4a2c1a"]}
+    - {name: "[hair_light_brown]", dye: "plants:dye_ochre", colours: ["b07e4c", "8e6036", "684226"]}
+    - {name: "[hair_copper]", dye: "plants:dye_rust", colours: ["a8482a", "7e3018", "541e0e"]}
+    - {name: "[hair_ginger]", dye: "plants:dye_red", colours: ["e05a2a", "b03e1e", "7a2814"]}
+    - {name: "[hair_blond]", dye: "plants:dye_yellow", colours: ["ffe36a", "f0c040", "c09028"]}
+    - {name: "[hair_platinum]", dye: "plants:dye_white", colours: ["f4ecc8", "d8c896", "aa9a6a"]}
+    - {name: "[hair_grey]", dye: "plants:dye_grey", colours: ["d8d8d8", "a8a8a8", "787878"]}
+    - {name: "[hair_blue]", dye: "plants:dye_blue", colours: ["5a9ae0", "2e64b0", "1c3e7a"]}
+    - {name: "[hair_green]", dye: "plants:dye_green", colours: ["4cb05a", "1e7a4a", "134c3c"]}
+    - {name: "[hair_pink]", dye: "plants:dye_pink", colours: ["f49ac4", "d0609a", "943a6a"]}
   eyes:
     - {name: "[eyes_dark]", colour: "272727"}
     - {name: "[eyes_brown]", colour: "6a3e22"}

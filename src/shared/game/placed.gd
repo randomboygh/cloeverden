@@ -332,6 +332,34 @@ func tap_trophy(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` changes their hair and face at mirror `e` (the "Mirrors" bundle; anyone near may, the land's rights
+## aside): look `wanted` gives only the fields a mirror changes (Looks.at_mirror; the body, the skin, the eyes
+## stay). A new hair colour takes one dye of that colour from the bag (Looks.hair_dye), any dye when that dye is
+## not in the game; without one nothing changes. True if the look changed; the character tells of it
+## (state_changed), so the client and the others see it.
+func at_mirror(who, e: Dictionary, wanted: Variant) -> bool:
+	if not is_mirror(e) or not wanted is Dictionary:
+		return false
+	var now: Dictionary = Looks.clean(who.looks)
+	var look := Looks.at_mirror(now, wanted)
+	if look == now:
+		return false
+	if look.hair_colour != now.hair_colour:
+		var dye := Looks.hair_dye(look.hair_colour)
+		if not Items.has(dye):
+			dye = ""
+			for s: Variant in who.inventory.slots:
+				if s != null and Items.is_dye(s[0]):
+					dye = s[0]
+					break
+		if dye == "" or who.inventory.remove(dye, 1) < 1:
+			who.nag("dye", "[mirror_needs_dye]")
+			return false
+	who.looks = look
+	who.state_changed.emit()
+	return true
+
+
 ## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
 ## use and a slot there empty (the lowest, Placed.top_slot_for), it is set there; else the highest thing there:
 ## one with `top_light` is lit or put out, another goes back into the bag. The table is set down anew with it,

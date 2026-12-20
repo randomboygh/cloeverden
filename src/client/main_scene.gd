@@ -198,6 +198,9 @@ func _build_scene() -> void:
 	sign_labels = SignLabelsScript.new(self)
 	world_root.add_child(sign_labels)
 	sign_labels.watch(placed)
+	wall_mirrors = WallMirrorsScript.new(self)
+	world_root.add_child(wall_mirrors)
+	wall_mirrors.watch(placed)
 	boats = BoatsScript.new(self)
 	world_root.add_child(boats)
 	player.perf = perf

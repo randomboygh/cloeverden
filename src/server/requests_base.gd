@@ -26,6 +26,8 @@ const Hives := preload("res://src/shared/game/hives.gd")
 const SIGN_MAX := 600
 ## The longest picture a canvas is sent to be painted with (Picture.MOST_TEXT).
 const PAINT_MAX := Picture.MOST_TEXT
+## The most fields a look asked for at a mirror may have (Looks.FIELDS has 8).
+const LOOKS_MOST := 16
 ## The longest title and text a book is sent to be written with (Books cuts them to its).
 const BOOK_TITLE_MAX := Books.TITLE_MOST * 4
 const BOOK_BODY_MAX := Books.BODY_MOST * 2
@@ -45,7 +47,7 @@ const REVIVE_NEAR := 1.0
 ## player may be ahead of the clock (a quick finger along a stroke, a reply late).
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
-	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP,
+	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the

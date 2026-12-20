@@ -17,6 +17,9 @@ const FIELDS := ["build", "figure", "skin", "hair", "hair_colour", "eyes", "face
 const COLOURS := ["skin", "hair_colour", "eyes"]
 ## The fields that may be left bare ("").
 const BARE := ["face", "on_face"]
+## The fields a mirror changes (the "Mirrors" bundle): the hair and the face; the body, the skin and the
+## eyes stay as the character was made.
+const MIRROR := ["hair", "hair_colour", "face", "on_face"]
 
 static var _data := {}
 ## The load of Content (Content.generation) _data was read from.
@@ -87,4 +90,32 @@ static func clean(v: Variant) -> Dictionary:
 			var at: Variant = given.get(field)
 			var fallback := "" if field in BARE else str(base.get(field, ""))
 			out[field] = at if at is String and styles.has(at) else (fallback if styles.has(fallback) else "")
+	return out
+
+
+## The dye a mirror takes to colour the hair colour `i` of `hair_colour` (its `dye`), "" for none named.
+static func hair_dye(i: int) -> String:
+	var all: Variant = data().get("hair_colour")
+	if not all is Array or i < 0 or i >= all.size() or not all[i] is Dictionary:
+		return ""
+	return str(all[i].get("dye", ""))
+
+
+## Look `now` with the fields a mirror changes (MIRROR) that `wanted` gives, each among the options, taken from it:
+## what a mirror makes of a look asked for, the rest of the character's own kept (a field left out or not among the
+## options stays as it was).
+static func at_mirror(now: Dictionary, wanted: Variant) -> Dictionary:
+	var out := clean(now)
+	if not wanted is Dictionary:
+		return out
+	for field: String in MIRROR:
+		if not wanted.has(field):
+			continue
+		var tried := out.duplicate()
+		tried[field] = wanted[field]
+		var made := clean(tried)
+		# Sound only when clean kept what was asked (a colour's place may come as a float from JSON).
+		if str(made[field]) == str(wanted[field]) or made[field] is int and (wanted[field] is float or wanted[field] is int) \
+				and float(made[field]) == float(wanted[field]):
+			out = made
 	return out

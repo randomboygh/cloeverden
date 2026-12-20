@@ -581,6 +581,30 @@ func _test_requests_table() -> void:
 		"a case out of reach pins nothing, a tap with no cell is refused")
 	_check(req._rule(Protocol.PIN_TAP, [sign.cell]) == false, "a sign is no case")
 	_check(req.PACED.has(Protocol.PIN_TAP), "pinning an insect takes the hands' time")
+	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
+	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
+	var mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(6, 2, 6))
+	var far_mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(28, 2, 18))
+	a.looks = Looks.clean({"build": "thin", "skin": 4, "hair": "short", "hair_colour": 0, "eyes": 1})
+	var many := {}
+	for i in Requests.LOOKS_MOST + 1:
+		many["f%d" % i] = 0
+	_check(req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, "long"]) == null and req._rule(Protocol.MIRROR_LOOKS, ["x", {}]) == null
+		and req._rule(Protocol.MIRROR_LOOKS, [mirror.cell]) == null and req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, many]) == null,
+		"a mirror's look is a dictionary of a few fields at a cell")
+	_check(req._rule(Protocol.MIRROR_LOOKS, [far_mirror.cell, {"hair": "long"}]) == false and a.looks.hair == "short"
+		and req._rule(Protocol.MIRROR_LOOKS, [sign.cell, {"hair": "long"}]) == false, "a mirror out of reach or a sign changes nothing")
+	_check(req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, {"hair": "long", "build": "stocky", "skin": 0, "eyes": 3, "face": "nothing"}]) == true
+		and a.looks.hair == "long" and a.looks.build == "thin" and a.looks.skin == 4 and a.looks.eyes == 1 and a.looks.face == "",
+		"the hair changes at a mirror, the body, skin and eyes stay, a face there is not is none")
+	var blond: int = Looks.data().hair_colour.find_custom(func(c) -> bool: return c is Dictionary and c.get("dye", "") == "plants:dye_yellow")
+	a.inventory.remove("plants:dye_yellow", a.inventory.count("plants:dye_yellow"))
+	_check(blond >= 0 and req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, {"hair": "long", "hair_colour": blond}]) == false
+		and a.looks.hair_colour == 0, "no new hair colour without its dye")
+	a.inventory.add("plants:dye_yellow", 2)
+	_check(req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, {"hair": "long", "hair_colour": blond}]) == true
+		and a.looks.hair_colour == blond and a.inventory.count("plants:dye_yellow") == 1, "a new hair colour takes one dye of its colour")
+	_check(req.PACED.has(Protocol.MIRROR_LOOKS), "changing the looks at a mirror takes the hands' time")
 	_check(req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 4]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, -1]) == null
 		and req._rule(Protocol.PROP_MOVE, [sign.cell, "x", 1]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell]) == null,
 		"a thing is not moved with a turn out of bounds or a place that is no cell")

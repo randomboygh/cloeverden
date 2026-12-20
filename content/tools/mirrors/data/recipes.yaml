@@ -1,0 +1,25 @@
+# Recipes of the "Mirrors" bundle: a bronze or a silver mirror is a bar beaten flat and polished by a smith at the workbench, a
+# glass one "Materials" glass set in a plank frame there. All the recipe fields are in docs/DATA_MODEL.md.
+- id: mirror_bronze
+  title: "[tools.recipes.mirror_bronze]"
+  makes: mirror_bronze
+  skill: smith
+  level: 5
+  needs: {materials:bronze_bar: 2}
+  at: workbench
+  time: 6
+- id: mirror_silver
+  title: "[tools.recipes.mirror_silver]"
+  makes: mirror_silver
+  skill: smith
+  level: 5
+  needs: {materials:silver_bar: 2}
+  at: workbench
+  time: 6
+- id: mirror_glass
+  title: "[tools.recipes.mirror_glass]"
+  makes: mirror_glass
+  level: 3
+  needs: {materials:glass: 2, materials:planks: 2}
+  at: workbench
+  time: 5
