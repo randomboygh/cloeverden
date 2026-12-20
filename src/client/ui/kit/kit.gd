@@ -106,6 +106,8 @@ static func button(text: String, action := Callable(), width := 0.0, height := B
 
 
 ## The button to press (amber, dark text): «Создать мир», «Подключиться», «Сохранить».
+## In a row of buttons it is the last, on the right; «Назад», «Отмена» and the other helpers
+## stand left of it (the owner's rule, 2026-12-20; docs/systems/ui/kit.md «Rows of buttons»).
 static func accent_button(text: String, action := Callable(), width := 0.0, height := BUTTON_H) -> Button:
 	var b := button(text, action, width, height)
 	UiStyle.accent(b)

@@ -65,8 +65,9 @@ func show_invite(id: int, name: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	_box.add_child(row)
-	_button("[accept]", func() -> void: game.team.accept(id), row)
+	# «Принять», the main one, on the right (Kit's rule).
 	_button("[decline]", func() -> void: game.team.decline(id), row)
+	_button("[accept]", func() -> void: game.team.accept(id), row)
 	var hud: Control = get_parent()
 	reset_size()
 	_open(Vector2.INF, INVITE_TIME)

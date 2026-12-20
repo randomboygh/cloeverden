@@ -127,11 +127,11 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   top right the lock of the first row (on: sorting and «all into the chest» do not touch the hotbar; off —
   everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together), groups with
   captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then
-  one line of buttons: on the left a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
+  one line of buttons (the main one on the right, the kit's rule): on the right a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
-  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «take | place» (2/3 yellow and 1/3 plain), on
-  the right, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
+  which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «place | take» (1/3 plain and 2/3 yellow), on
+  the left, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
   stays on the thing where it went), «all into the chest» and, if the chest holds something, «take all», a
   wrench «Repair» for a worn tool (at a repair station, for materials), «drop | drop all» and a trash can. A
   weapon with nothing to shoot (`ammo` not in the bag, `FactChips.unarmed`) is pale in the cells of the bag,
@@ -145,10 +145,10 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   deep blue, a light pale yellow → orange → red. A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
-  free things), otherwise the crafting window is wider than the bag; then one line: on the left a yellow «make»
-  as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» beside it, from five
-  — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the right the stations in a row (hands, near
-  ones, then far ones pale — as many as fit). In the recipe's head, before «?», a pin pins the recipe (lit while
+  free things), otherwise the crafting window is wider than the bag; then one line: on the right a yellow «make»
+  as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» before it, from five
+  — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the left the stations in a row (hands, near
+  ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
   recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe
   pinned stands in the left column under the state (`PinnedRecipe`, the toasts under it): its name with a cross, a

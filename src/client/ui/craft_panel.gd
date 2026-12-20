@@ -335,24 +335,25 @@ func _ready() -> void:
 	_dye_cells.add_theme_constant_override("h_separation", 4)
 	_dye_cells.add_theme_constant_override("v_separation", 4)
 	_dye_row.add_child(_dye_cells)
-	# One line: «сделать» (amber, as wide as the inventory's action button) on the left,
-	# joined to «×5» when five can be made and «MAX» when more than one can (then
-	# «сделать» takes two thirds of its width and each of them a third); the stations on
-	# the right (hands first, then those near, then the far ones dimmed). A thing whose
-	# parts are short but can be made gets «>|» (a third, amber) before a faded «сделать».
+	# One line (Kit's rule, the owner's pick 2026-12-20: the main button on the right): the
+	# stations on the left (hands first, then those near, then the far ones dimmed);
+	# «сделать» (amber, as wide as the inventory's action button) on the right, joined after
+	# «MAX» when more than one can be made and «×5» when five can (then «сделать» takes two
+	# thirds of its width and each of them a third). A thing whose parts are short but can
+	# be made gets «>|» (a third, amber) after a faded «сделать».
 	_make = HBoxContainer.new()
 	_make.add_theme_constant_override("separation", 4)
 	box.add_child(_make)
 	var make := TabRow.split([
-		[UiStyle.icon("parts"), "[make_the_parts]", _start_parts],
-		[UiStyle.icon("hammer"), "[make_one]", func() -> void: _start(1)],
-		["×5", "[make_five]", func() -> void: _start(5)],
 		["MAX", "[make_as_many_as_the]", func() -> void: _start(MOST)],
+		["×5", "[make_five]", func() -> void: _start(5)],
+		[UiStyle.icon("hammer"), "[make_one]", func() -> void: _start(1)],
+		[UiStyle.icon("parts"), "[make_the_parts]", _start_parts],
 	])
-	_make_parts = make.get_child(0)
-	_make_one = make.get_child(1)
-	_make_five = make.get_child(2)
-	_make_most = make.get_child(3)
+	_make_most = make.get_child(0)
+	_make_five = make.get_child(1)
+	_make_one = make.get_child(2)
+	_make_parts = make.get_child(3)
 	for b: Button in [_make_parts, _make_one, _make_five, _make_most]:
 		b.custom_minimum_size.y = 30
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -363,26 +364,28 @@ func _ready() -> void:
 		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 			b.add_theme_color_override(c, UiStyle.DARK_INK)
 		b.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
-	_make.add_child(make)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_make.add_child(gap)
 	_stations = HBoxContainer.new()
 	_stations.add_theme_constant_override("separation", 2)
 	_stations.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_make.add_child(_stations)
-	# At a dye vat, in place of «сделать»: «Перекрасить» (amber, the dye picked) joined to
-	# «Отмыть» (the vat's `washes`).
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_make.add_child(gap)
+	_make.add_child(make)
+	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
+	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
-		[UiStyle.icon("hammer"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
 		[UiStyle.icon("hammer"), "[wash_the_dye_out]", func() -> void: _redye_chosen("")],
+		[UiStyle.icon("hammer"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
 	])
-	_redye = _vat_line.get_child(0)
-	_wash = _vat_line.get_child(1)
+	_wash = _vat_line.get_child(0)
+	_redye = _vat_line.get_child(1)
 	_redye.custom_minimum_size = Vector2(roundf(TabRow.WIDE * 2.0 / 3.0), 30)
 	_wash.custom_minimum_size = Vector2(TabRow.WIDE - _redye.custom_minimum_size.x + 2, 30)
 	UiStyle.accent(_redye)
 	_redye.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
+	# At the right edge, where «сделать» stands (the main button on the right).
+	_vat_line.size_flags_horizontal = Control.SIZE_SHRINK_END
 	box.add_child(_vat_line)
 
 	var queue := _panel(bottom)
