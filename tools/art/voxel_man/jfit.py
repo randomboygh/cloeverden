@@ -18,26 +18,51 @@ TH_BODY = np.array([-1 / 3, 1 / 3])
 views = L.load_views(L.REF)
 
 
-# The eyes: the sprite's side view shows each eye on the side of the head (white behind, dark in front) a row
-# higher than the front view shows it on the face. Where the round head lacks the voxel at the front corner
-# beside an eye, the front view sees the side eye's dark voxel at the face's edge and the side view sees the
-# front eye's white voxel; a voxel at the corner (skin) keeps the two eyes apart, each seen by its own view.
-# And one over the side eye's dark voxel, or the side view sees that voxel's top too (a dark pixel above the eye).
-EYE_CORNERS = [(sx * 3.5, y, 3.5) for sx in (-1, 1) for y in (8.5, 9.5)]
+# The eyes: one eye on each side of the head, seen by the front view and by the side view alike. The front view
+# shows the left eye's white at X -2.5 and its dark at X -1.5; the side view (turn 90, the -X side) the white at
+# Z 1.5 and the dark at Z 2.5: so the white voxel stands at (-2.5, y, 1.5) and the dark one at (-1.5, y, 2.5), on
+# the head's diagonal facet (45 degrees), and nothing stands in front of them from either view. On the eye's rows
+# the head is cut along that facet, |X| + Z <= 4 (the face X -0.5..0.5 at Z 3.5, the side X -3.5 to Z 0.5).
+EYE_Y = [float(y) for y in os.environ.get('EYE_Y', '6.5 7.5').split()]
+CUT_Y = [float(y) for y in os.environ.get('CUT_Y', '6.5 7.5 8.5').split()]
+EYE_VOX = [((sx * 2.5, y, 1.5), L.FLAT_W) for sx in (-1, 1) for y in EYE_Y] + \
+          [((sx * 1.5, y, 2.5), L.FLAT_E) for sx in (-1, 1) for y in EYE_Y]
+
+
+# Voxels added by hand (x,y,z ...): the chin, which the side view saw through the cheek the cut took away.
+EXTRA = [tuple(map(float, t.split(','))) for t in os.environ.get('EXTRA', '-0.5,5.5,3.5 0.5,5.5,3.5').split()]
+
+
+def vox_index(c):
+    return (int(round(c[0] - 0.5 + L.G / 2)), int(round(c[1] - 0.5 + L.YOFF)), int(round(c[2] - 0.5 + L.G / 2)))
 
 
 def geometry():
     sh = S.load()
     occ, part = S.voxelize(sh)
     X, Y, Z = L.centres()
-    for c in EYE_CORNERS:
-        v = (int(round(c[0] - 0.5 + L.G / 2)), int(round(c[1] - 0.5 + L.YOFF)), int(round(c[2] - 0.5 + L.G / 2)))
-        assert abs(X[v] - c[0]) < 1e-6 and abs(Y[v] - c[1]) < 1e-6 and abs(Z[v] - c[2]) < 1e-6
-        if not occ[v]:
-            occ[v] = True
-            part[v] = S.PART_ID['head']
+    for y in CUT_Y:
+        j = vox_index((0, y, 0))[1]
+        cut = (np.abs(X[:, j, :]) + Z[:, j, :] > 4.0 + 1e-6)
+        occ[:, j, :] &= ~cut
+        diag = (np.abs(np.abs(X[:, j, :]) + Z[:, j, :] - 4.0) < 1e-6) & (Z[:, j, :] > 0) & (np.abs(X[:, j, :]) < 4)
+        add = diag & ~occ[:, j, :]
+        occ[:, j, :] |= add
+        part[:, j, :][add] = S.PART_ID['head']
+    for c in EXTRA:
+        v = vox_index(c)
+        occ[v] = True
+        part[v] = S.PART_ID['head']
+    for c, _ in EYE_VOX:
+        v = vox_index(c)
+        assert occ[v], c
     geo = S.part_normals(sh, part)
     return occ, part.reshape(-1), geo
+
+
+def eye_voxels():
+    """flat index -> flat material of the eyes' voxels."""
+    return {int(np.ravel_multi_index(vox_index(c), (L.G,) * 3)): m for c, m in EYE_VOX}
 
 
 def seen_by(occ):
@@ -87,7 +112,7 @@ def solve(occ, geo, seen, Lc, cand):
         # a flat colour shows on the voxel's sides; its top keeps the skin's light through the shape's normal
         ramp, th = (np.array(L.RAMP_HEAD), TH_HEAD) if L.HEADV[v] else (np.array(L.RAMP_BODY), TH_BODY)
         top_tone = ramp[np.searchsorted(th, geo[v] @ Ls.T)]
-        for f in (L.FLAT_W, L.FLAT_E, L.FLAT_O):
+        for f in (L.FLAT_O,):                              # the eyes' colours only on the eyes' voxels
             shown = np.where(tops, top_tone, L.FLAT_IDX[f])
             ok = float(((want == shown) * wt).sum())
             if ok - 0.5 > best[0]:                          # a flat colour only where it clearly wins
@@ -126,6 +151,9 @@ def classes(occ, hits):
 if __name__ == '__main__':
     occ, part, geo = geometry()
     seen, hits = seen_by(occ)
+    eyes = eye_voxels()
+    for v in eyes:
+        seen.pop(v, None)                                   # the eyes are set, not fitted
     cand = sphere(4000)
     best = None
     # The light of the drawing: its highlight is up and left on every view, so the sun stands in front, left, high.
@@ -145,6 +173,8 @@ if __name__ == '__main__':
                 best = (r, az + daz, el + de)
     (mat, head, nrm, tot), az, el = best
     print('light az', az, 'el', el, 'skin and eye pixels matched + 10 x normals kept', round(tot, 2), flush=True)
+    for v, f in eyes.items():
+        mat[v] = f
     cls = classes(occ, hits)
     P = {'az': float(az), 'el': float(el), 'ao': 0.0, 'sh': 0.0, 'fc': 0.0, 'neck': 0,
          'th_head': TH_HEAD.tolist(), 'th_body': TH_BODY.tolist()}

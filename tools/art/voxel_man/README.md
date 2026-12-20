@@ -7,7 +7,7 @@ lit and shaded so that its renders look like the views. The plan and the state: 
 
 - `shape.py`: the figure as rounded parts (head, ears, torso, arms, legs: superellipsoids), voxelized, fitted to
   the four silhouettes (and kept free of voxel-corner nubs between the views). `shape.json` is the kept fit.
-- `jfit.py`: each voxel's material (skin by the head's or the body's tone steps, eye white, eye dark, line) and its
+- `jfit.py`: one eye on each side of the head, two voxels (white, dark) on the head's diagonal facet that both the front and the side view see (`EYE_Y`, `CUT_Y`, `EXTRA` pick its rows); each voxel's material (skin by the head's or the body's tone steps, eye white, eye dark, line) and its
   normal (a normal map) fitted at once to the views' pixels; the light searched in front, left, high; the
   outline class (dark or light outline beside it) by votes. `fit.py` + `nfit.py`: the older fit (visual hull).
 - `lookdev.py`: the prototype renderer = the Godot shaders: exact pixel lines against the voxels' cubes, the
