@@ -752,6 +752,7 @@ func _test_requests_far_water() -> void:
 		"no drawing from a well out of reach")
 	_check(req._rule(Protocol.GESTURE, ["dance_forever"]) == false and a.gesture == "" and req._rule(Protocol.GESTURE, [3]) == null,
 		"no gesture of a name that is none, or of no name")
+	_check(req._rule(Protocol.GESTURE, ["sneeze"]) == false and a.gesture == "", "no sneeze asked for: only a cold makes one (Gestures.SNEEZE)")
 
 
 ## Whether a player looks at the game (Presence) is a state of a short list, said seldom:

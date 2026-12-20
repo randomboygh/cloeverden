@@ -536,10 +536,15 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 			return
 		work_kind = ""
 	if gesture != "":
-		if dir.length() > 0.1 or body.swimming or riding != "":
+		# A sneeze (Gestures.SNEEZE) goes on while walking, the walk drawn, and ends by its time.
+		var g := Gestures.of(gesture)
+		var walks := dir.length() > 0.1
+		var moves: bool = g.get("moves", false)
+		if moves and Time.get_ticks_msec() / 1000.0 - _gesture_from >= float(g.time):
 			gesture = ""
-		else:
-			var g := Gestures.of(gesture)
+		elif walks and not moves or body.swimming or riding != "":
+			gesture = ""
+		elif not walks:
 			if not g.is_empty() and sheet.animations.has(g.anim):
 				if anim != g.anim:
 					anim = g.anim

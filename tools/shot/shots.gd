@@ -1970,6 +1970,18 @@ const SHOTS := {
 		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky"], "satiety": 70.0}},
 	"table": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
 		"effects": {"dishes": ["animals:roasted_meat", "animals:jerky", "animals:smoked_meat"], "satiety": 70.0, "wet": 0.5}},
+	# A cold (backlog 2н item 6): the person tab ill with a cold and half way to one (wet in the cold), the
+	# HUD's icons by the bars for each; "sneeze" the figure sneezing, frames for a GIF, the icon over the head.
+	"bag-person-ill-cold": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"ill": "core:cold", "satiety": 70.0}},
+	"bag-person-chilled": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"damp": 110.0, "wet": 0.8, "satiety": 70.0, "wait": 600}},
+	"cold-bars": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"ill": "core:cold", "satiety": 70.0, "wet": 0.5}},
+	"chilled-bars": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hide": ["chunks: grass"], "bag": true, "slot": -1, "close_bag": true,
+		"effects": {"damp": 110.0, "wet": 0.8, "satiety": 70.0, "wait": 600}},
+	"sneeze": {"time": 0.42, "season": 1, "signs": "none", "hud": false, "hide": ["chunks: grass"], "gesture": "sneeze", "gesture_hold": true, "settings": {"pixel_scale": 4},
+		"frames_every": 12, "frames_ms": 120},
 	"bag-dish": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
 		"fill": [["animals:roasted_meat", 3], ["plants:raspberry", 4]], "slot": 0},
 	# Ill (an upset stomach, Illnesses): the person tab's state, the HUD's mark by the bars,

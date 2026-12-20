@@ -114,6 +114,11 @@ animations:
   clap:
     frames: [58, 59]
     fps: 6.0
+  # A cold's sneeze (Gestures.SNEEZE, made by the server, 1.5 s): a breath in with the eyes
+  # shut (the nod's frame), the head jerked down (the bow's deeper frame), and up again.
+  sneeze:
+    frames: [50, 50, 57, 0, 0, 0]
+    fps: 4.0
   # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
   # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
   play_pipe:

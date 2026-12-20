@@ -669,6 +669,9 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("gesture"):
 		main.hud.make_gesture(shot.gesture)
+		if shot.get("gesture_hold", false):
+			# A gesture that ends by its time (a sneeze) and its icon held on through a slow shot.
+			main.player._gesture_from = Time.get_ticks_msec() / 1000.0 + 3600.0
 		for i in 6:
 			await process_frame
 	if shot.get("gesture_wheel", false):

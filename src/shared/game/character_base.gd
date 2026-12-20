@@ -216,6 +216,8 @@ var _spot_seat := 1.0
 ## Seconds and days of play since warmth and spoiling were last worked out (WARM_EVERY).
 var _warm_wait := 0.0
 var _warm_days := 0.0
+## Seconds to the next sneeze while ill with a cold (Character._sneezes; 0: not counting).
+var _sneeze_in := 0.0
 ## The lights lit, by item id: the seconds each one lit has burned (see _burn_light),
 ## the first for the first hand that holds one. Kept in the save.
 var burning := {}

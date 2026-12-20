@@ -325,6 +325,16 @@ const ICONS := {
 		"kaaaaaaaaak",
 		"kkkkkkkkkkk",
 	],
+	# A sneeze (a cold's, Gestures.SNEEZE, over the head): a puff of breath with drops flying off.
+	"g_sneeze": [
+		"..kkkk.....",
+		".kbbbbk.kk.",
+		"kbbwbbbkkbk",
+		"kbwbbbbbkk.",
+		"kbbbbbbk.kk",
+		".kbbbbk.kbk",
+		"..kkkk...kk",
+	],
 	# A keyboard: keys in rows, the space bar under them («Клавиши»).
 	"keyboard": [
 		"wwwwwwwwwww",
