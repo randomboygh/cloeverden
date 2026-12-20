@@ -15,6 +15,7 @@ const Trades := preload("res://src/shared/game/trades.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 
 const WIDTH := Kit.WIDTH
 const SLOT := 36
@@ -55,8 +56,11 @@ func _ready() -> void:
 	_count_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_count_row.add_child(Kit.icon_button("minus", "[trade_fewer]", func() -> void: _step(-1)))
 	_count = UiStyle.label("", UiStyle.INK)
-	_count.custom_minimum_size.x = 96
+	# On the shade of a choice row's value, between its arrows (ChoiceRows.value_shade).
+	_count.custom_minimum_size = Vector2(96, Kit.SQUARE)
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_count.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
 	_count_row.add_child(_count)
 	_count_row.add_child(Kit.icon_button("plus", "[trade_more]", func() -> void: _step(1)))
 	_count_row.add_child(Kit.button("[trade_all]", func() -> void: _step(1 << 20), 64))
