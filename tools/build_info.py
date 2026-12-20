@@ -12,7 +12,7 @@ the n-th line of each language is the n-th change, and the client shows the game
 English, else Russian ("text" is the Russian one, or the English one when there is none).
 
 "merged" is when the build's PR was merged: a client tells a newer build by it (the number of a
-smaller PR merged later goes down). `--latest` writes the small copy the web build carries beside
+smaller PR merged later goes down). "weeks" is the week in brief, from docs/WEEKLY_NEWS.md (see weeks()). `--latest` writes the small copy the web build carries beside
 it as latest.json, which every build of main asks for to show an update (src/client/net/updates.gd).
 
     python3 tools/build_info.py [out.json]   (GITHUB_TOKEN, GITHUB_REPOSITORY, HEAD_SHA from CI)
@@ -29,6 +29,10 @@ import urllib.request
 
 ENTRIES = 500  # changes, the newest
 LATEST = 100  # of them in latest.json: what a build that far behind gets by updating
+WEEKS = 12  # the newest weeks of docs/WEEKLY_NEWS.md in a build
+NEWS = "docs/WEEKLY_NEWS.md"
+WEEK = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})\s*[–-]+\s*(\d{4}-\d{2}-\d{2})\s*$")
+WEEK_LANG = re.compile(r"^###\s+([a-z]{2})\s*$")
 PAGES = 10  # of 100 closed PRs at most, read until ENTRIES lines are found
 # «Что нового» is Russian, "What's new" is English, "What's new (xx)" is the language xx.
 LINE = re.compile(r"^\s*(?:\*\*)?(?:Что нового|What['’]s new(?:\s*\(([a-z]{2})\))?)\s*(?:\[([^\]]*)\])?\s*:(?:\*\*)?\s*(.+?)\s*$",
@@ -78,6 +82,35 @@ def lines_of(body: str) -> list:
         out.append({"kind": kind(tag), "text": texts.get("ru") or texts.get("en") or next(iter(texts.values())),
                     "texts": texts})
     return out
+
+
+def weeks(path: str = NEWS) -> list:
+    """The week in brief: [{"from", "to", "texts": {language: text}}], newest first, as the weeks stand
+    in `path` ("## <monday> – <sunday>", then "### <language>" and its text up to the next heading)."""
+    out, lang = [], None
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        w = WEEK.match(line)
+        if w:
+            out.append({"from": w.group(1), "to": w.group(2), "texts": {}})
+            lang = None
+            continue
+        l = WEEK_LANG.match(line)
+        if l and out:
+            lang = l.group(1)
+            out[-1]["texts"][lang] = []
+            continue
+        if line.startswith("#"):
+            lang = None
+        elif out and lang:
+            out[-1]["texts"][lang].append(line)
+    for w in out:
+        w["texts"] = {k: "\n".join(v).strip() for k, v in w["texts"].items() if "\n".join(v).strip()}
+    return [w for w in out if w["texts"]][:WEEKS]
 
 
 def stage() -> str:
@@ -133,6 +166,7 @@ def main() -> None:
         "commit": commit,
         "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
         "merged": "",
+        "weeks": weeks(),
         "changes": [],
     }
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
