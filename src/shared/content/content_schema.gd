@@ -475,6 +475,9 @@ const SCHEMAS := {
 		"windage": {"type": "float", "min": 0.0, "default": 0.0},
 		"hull": {"type": "list", "of": "float", "len": 3, "min": 0.0, "max": 8.0, "default": []},
 		"oars": {"type": "int", "min": 0, "max": 2, "default": 0},
+		# The slots of a vessel's cargo (Vessels): things put in it ride with it and stay in
+		# it moored; it goes back into the bag only empty (ActionsBoat.take_vessel).
+		"cargo": {"type": "int", "min": 0, "max": 32, "default": 0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1301,7 +1304,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

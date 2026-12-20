@@ -361,6 +361,9 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.VESSEL_GONE:
 			if args is Array and args.size() == 1 and args[0] is int:
 				game.boats.take_gone(args[0])
+		Protocol.VESSEL_CARGO:
+			if args is Array:
+				game.boats.take_cargo(args)
 		Protocol.ANIMAL:
 			if args is Array:
 				game.wildlife.take_born(args)

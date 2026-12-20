@@ -1,0 +1,8 @@
+# The knowledge book's article on rafts and boats: it opens the first time the character sits in one afloat
+# (Notice, the event `afloat`; fields as for the core's guide.yaml).
+- id: boats
+  title: "[tools.guide.boats]"
+  description: "[tools.guide.boats.about]"
+  order: 52
+  opens: afloat
+  item: boat

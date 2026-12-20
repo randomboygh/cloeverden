@@ -258,8 +258,9 @@ const REDYE := "redye"
 ## [cell, dye] (Workshop.redye_placed).
 const REDYE_THING := "redye_thing"
 ## Puts a stack into a slot of the bag or a chest: [from, i, to, j] (Inventory.put_into);
-## a bag or chest is null for the player's bag, the cell of the chest, or (an int) the slot of
-## the player's bag a bag or chest with things lies in (Inventory.open); so for the requests below.
+## a bag or chest is null for the player's bag, the cell of the chest, (an int) the slot of
+## the player's bag a bag or chest with things lies in (Inventory.open), or (a String: the
+## id's digits) the cargo of a raft or boat (ActionsBoat.cargo); so for the requests below.
 const BAG_PUT := "bag_put"
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
@@ -449,6 +450,9 @@ const CLOCK := "clock"
 const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
+## What a raft or boat carries: [id, Inventory.to_dict()], on joining for each laden one and
+## then at each change (Vessels.loaded).
+const VESSEL_CARGO := "vessel_cargo"
 ## An animal came into the world: [id, kind, tint, position].
 const ANIMAL := "animal"
 ## An animal left the world: [id].

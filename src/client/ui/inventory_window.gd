@@ -307,6 +307,10 @@ func _build_head(box: VBoxContainer) -> HBoxContainer:
 	_chest_buttons.add_child(TabRow.icon_button(UiStyle.icon("take"), "[take_the_chest_into_the]", func() -> void:
 		var e := chest_entry
 		let_go()
+		# A raft or boat goes back into the bag only empty (ActionsBoat.take_vessel says why not).
+		if e.has("vessel"):
+			game.net.request(Protocol.VESSEL_TAKE, [e.vessel]).then(func(_v: Variant) -> void: refresh())
+			return
 		game.net.request(Protocol.PROP_TAKE, [e.cell]).then(func(_v: Variant) -> void: refresh())))
 	_chest_buttons.get_child(0).custom_minimum_size = Vector2(30, 30)
 	return head
@@ -1250,7 +1254,9 @@ func _show_bag(inv, chest) -> void:
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
 	_chest_buttons.visible = chest != null
 	# A chest set down is taken up; one in the bag is there already.
-	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed")
+	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed") \
+		and (not chest_entry.has("vessel") or chest_entry.vessel != game.character.vessel)
+	_chest_buttons.get_child(0).tooltip_text = "[take_the_vessel_into_the_bag]" if chest_entry.has("vessel") else "[take_the_chest_into_the]"
 	_into.visible = chest != null
 	if chest != null:
 		var out: bool = taken_from != null and taken_from != inv
@@ -1446,14 +1452,18 @@ func refresh_state() -> void:
 	# window (a few times a second: looking for the water is not free).
 	if _launch_look >= 0 and _worn == "" and _use.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
 		_check_launch()
-	var near := []
+	var found := []
 	var here: Vector3 = game.player.position
 	for e: Dictionary in game.placed.things:
-		if e.items != null and game.placed.center(e).distance_to(here) <= game.gathering.REACH + 1.0:
-			near.append(e)
+		if e.items != null:
+			var d: float = game.placed.center(e).distance_to(here)
+			if d <= game.gathering.REACH + 1.0:
+				found.append([d, e])
+	# The cargo of the rafts and boats within reach, and of the one sat in.
+	found.append_array(game.boats.stores_near(here, game.gathering.REACH + 1.0, game.character.vessel))
 	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
-	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-		return game.placed.center(x).distance_to(here) < game.placed.center(y).distance_to(here))
+	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var near := found.map(func(f: Array) -> Dictionary: return f[1])
 	var seen := ""
 	for e in near:
 		seen += str(e.cell)
@@ -1559,7 +1569,7 @@ func _chest_line(e: Dictionary) -> Control:
 ## cellar bin) than in a plain chest in the open (PlacedFires.keep_rate); 0 for none (a
 ## bag in the bag, a hive whose honey never spoils).
 func _keeps_longer(e: Dictionary) -> float:
-	if e.has("packed") or not e.has("cell"):
+	if e.has("packed") or e.has("vessel") or not e.has("cell"):
 		return 0.0
 	var rate: float = game.placed.keep_rate(e)
 	return 1.0 / rate if rate > 0.0 else 0.0

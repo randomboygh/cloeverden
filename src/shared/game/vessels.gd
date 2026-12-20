@@ -4,17 +4,21 @@ extends RefCounted
 ## up into the bag. Two may sit in one: the first aboard rows it (seat 0, the body moves
 ## it), the other is carried (seat 1). Who sits where is the characters' (Character.vessel,
 ## seat), not kept here. A record: {"id", "item" (the vessel's item), "at" (world units,
-## the middle of the hull on the water), "turn" (radians, the way it last went: 0 south)}.
-## Kept in the world's save (to_list); told to the clients by `changed` and `gone`.
+## the middle of the hull on the water), "turn" (radians, the way it last went: 0 south),
+## "items" (its cargo: an Inventory of its item's `cargo` slots, null for none)}.
+## Kept in the world's save (to_list); told to the clients by `changed`, `gone` and `loaded`.
 
 const Items := preload("res://src/shared/content/items.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 
 ## A vessel was launched or moved (a move told once it went TELL_MOVE or turned TELL_TURN).
 signal changed(v: Dictionary)
 ## A vessel was taken up.
 signal gone(id: int)
+## What vessel `id` carries changed (its "items").
+signal loaded(id: int)
 
 ## How far (world units) and how much (radians) a vessel moves before it is told again.
 const TELL_MOVE := 0.1
@@ -30,6 +34,7 @@ func launch(item: String, at: Vector3, turn: float) -> Dictionary:
 	var v := {"id": _next, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn}
 	_next += 1
 	list[v.id] = v
+	_hold(v)
 	changed.emit(v)
 	return v
 
@@ -53,6 +58,34 @@ func remove(id: int) -> void:
 		gone.emit(id)
 
 
+## Gives vessel `v` the slots of its item's `cargo` (null for none), told by `loaded` as
+## they change; the id is bound, not the record (an inventory holding a callable to the
+## record that holds it would never be freed).
+func _hold(v: Dictionary) -> void:
+	var n := cargo_of(v.item)
+	v["items"] = Inventory.new(n) if n > 0 else null
+	if v.items != null:
+		v.items.changed.connect(loaded.emit.bind(v.id))
+
+
+## The cargo slots of vessel item `item` (its `cargo`), 0 when it carries nothing.
+static func cargo_of(item: String) -> int:
+	return int(Items.get_item(item).get("cargo", 0)) if item != "" and Items.has(item) else 0
+
+
+## What the vessels carry spoils `days` of game time (Inventory.spoil) at the open air's
+## pace of the season (no roof over the water). The session's step; the vessels are few.
+func spoil(days: float, winter: bool) -> void:
+	for v: Dictionary in list.values():
+		if laden(v):
+			v.items.spoil(days, Inventory.spoil_rate(winter, false))
+
+
+## True when vessel `v` carries something.
+static func laden(v: Dictionary) -> bool:
+	return v.get("items") != null and not v.items.is_empty()
+
+
 ## The seats of vessel `v` (its item's `seats`), 0 when its item is not loaded.
 static func seats(v: Dictionary) -> int:
 	return Items.get_item(v.get("item", "")).get("seats", 0)
@@ -72,15 +105,21 @@ func near(at: Vector3, reach: float) -> Dictionary:
 	var best := {}
 	var best_d := reach
 	for v: Dictionary in list.values():
-		var h := hull_of(v.item)
-		var d := Vector2(at.x - v.at.x, at.z - v.at.z) / WorldData.CELL
-		var ahead := Vector2(sin(v.turn), cos(v.turn))
-		var off := Vector2(maxf(0.0, absf(d.dot(Vector2(ahead.y, -ahead.x))) - h.x), maxf(0.0, absf(d.dot(ahead)) - h.y))
-		var far := (off.length() + Body.HULL if off != Vector2.ZERO else minf(d.length(), Body.HULL)) * WorldData.CELL
+		var far := far_to(v, at)
 		if far <= best_d and absf(v.at.y - at.y) < 2.0:
 			best_d = far
 			best = v
 	return best
+
+
+## How far (world units, across the ground) `at` is from vessel `v`: to the edge of its
+## hull (hull_of, turned its way) and Body.HULL past it.
+static func far_to(v: Dictionary, at: Vector3) -> float:
+	var h := hull_of(v.item)
+	var d := Vector2(at.x - v.at.x, at.z - v.at.z) / WorldData.CELL
+	var ahead := Vector2(sin(v.turn), cos(v.turn))
+	var off := Vector2(maxf(0.0, absf(d.dot(Vector2(ahead.y, -ahead.x))) - h.x), maxf(0.0, absf(d.dot(ahead)) - h.y))
+	return (off.length() + Body.HULL if off != Vector2.ZERO else minf(d.length(), Body.HULL)) * WorldData.CELL
 
 
 ## What a client is told of vessel `v`: [id, item, at, turn].
@@ -92,10 +131,18 @@ func records() -> Array:
 	return list.values().map(func(v: Dictionary) -> Array: return record(v))
 
 
+## What a client is told of the cargo of vessel `v`: [id, Inventory.to_dict()] ({} for none).
+static func cargo_record(v: Dictionary) -> Array:
+	return [v.id, v.items.to_dict() if v.get("items") != null else {}]
+
+
 ## The vessels for the world's save (numbers only: it is JSON).
 func to_list() -> Array:
 	return list.values().map(func(v: Dictionary) -> Dictionary:
-		return {"id": v.id, "item": v.item, "at": [v.at.x, v.at.y, v.at.z], "turn": v.turn})
+		var d := {"id": v.id, "item": v.item, "at": [v.at.x, v.at.y, v.at.z], "turn": v.turn}
+		if laden(v):
+			d["items"] = v.items.to_dict()
+		return d)
 
 
 ## Puts back the vessels of the world's save, each told (`changed`): in single player the
@@ -113,6 +160,12 @@ func from_list(saved: Array) -> void:
 		var at := Vector3(float(d.at[0]), float(d.at[1]), float(d.at[2]))
 		var turn := float(d.get("turn", 0.0))
 		var id := int(d.get("id", _next))
-		list[id] = {"id": id, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn}
+		var v := {"id": id, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn}
+		list[id] = v
+		_hold(v)
+		if v.items != null and d.get("items") is Dictionary:
+			v.items.from_dict(d.items)
 		_next = maxi(_next, id + 1)
-		changed.emit(list[id])
+		changed.emit(v)
+		if laden(v):
+			loaded.emit(id)

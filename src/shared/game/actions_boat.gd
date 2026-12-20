@@ -7,7 +7,8 @@ extends "res://src/shared/game/actions_pond.gd"
 ## rows, a second is carried (seat 1) wherever the rower takes it. The action button
 ## facing the shore steps ashore and leaves the vessel moored where it floats (a rower
 ## leaving hands the oars to the one carried); a tap on a moored vessel no one sits in
-## takes it back up into the bag (take_vessel). Water freezing under a vessel puts its
+## takes it back up into the bag (take_vessel), but only empty: what it carries (its `cargo`
+## slots, Vessels) is put in and taken out like a chest's (cargo, the bag window). Water freezing under a vessel puts its
 ## riders on the nearest shore (step_boats); a death leaves the vessel where it floats.
 ## The jump button afloat leaps off (jump_off, plan/backlog.md answer 3): onto the shore
 ## near, else into the open water beside, the vessel left moored where it floats; the
@@ -411,7 +412,8 @@ func leave_boat(who, at: Vector3) -> void:
 
 
 ## Takes vessel `id` no one sits in, within TAKE_REACH of `who` on foot, back up into the
-## bag (on the ground there when the bag is full); false when it cannot be.
+## bag (on the ground there when the bag is full); false when it cannot be, and when it
+## carries something (unload it first).
 func take_vessel(who, id: int) -> bool:
 	var v: Dictionary = vessels.of(id)
 	if v.is_empty() or vessel_id(who) != 0 or who.is_dead() or not riders(id).is_empty():
@@ -421,11 +423,29 @@ func take_vessel(who, id: int) -> bool:
 		return false
 	if not _may(who, _cell_of(v.at), "build"):
 		return false
+	if VesselsScript.laden(v):
+		who.say("[unload_the_vessel_first]")
+		return false
 	vessels.remove(id)
 	if who.give(v.item, 1) < 1:
 		world.heap_drop(v.item, p, 1, 0.0)
 		drops_changed.emit(WorldData.chunk_key(floori(p.x / CELL), floori(p.z / CELL)))
 	return true
+
+
+## The cargo (an Inventory) of vessel `id` when `who` may reach into it: alive, sitting in
+## it or within the hand's reach of its hull (Vessels.far_to), with the right to the chests
+## where it floats (Territory "chests"); null otherwise or for a vessel that carries nothing.
+func cargo(who, id: int):
+	var v: Dictionary = vessels.of(id)
+	if v.is_empty() or v.get("items") == null or who.is_dead():
+		return null
+	if vessel_id(who) != id and (VesselsScript.far_to(v, who.position) > HAND_REACH + REACH_SLACK
+			or absf(v.at.y - who.position.y) > 2.0):
+		return null
+	if not _may(who, _cell_of(v.at), "chests"):
+		return null
+	return v.items
 
 
 ## The vessels over `seconds` of play: each rowed goes where its rower is, turned the way
