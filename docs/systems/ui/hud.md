@@ -31,6 +31,14 @@ whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.s
 other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
+The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
+and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
+hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too (`low_windows`,
+`InventoryWindow.low` `MIDDLE`/`OVER_BAR`/`TO_BOTTOM`, `Hud.set_low_windows`); at the bottom it is no taller than
+`LOW_SHARE` half the screen (the craft's kinds column shrinks with its cells, `CraftPanel.shrink_list`). When its top
+comes within `FIGURE_ROOM` of the middle, where the character stands, the view glides them up to `LIFT_AT` of the way
+down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps the middle.
+
 - The game: `hud.gd` (the main screen; parts by topic, decision 168: `hud_parts.gd` — nodes and state, small
   details ← `hud_messages.gd` — the loading line, messages, the hint ← `hud_layout.gd` — the layout over the
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
