@@ -44,6 +44,8 @@ const WAVY := 1 << 18
 ## Under snow the lines of its top's texture darker than `snow_relief` show through as blue
 ## shades: bits 19..21 hold (snow_relief - 0.2) / 0.02, 1..7, 0 for none.
 const SNOW_RELIEF_SHIFT := 19
+## The material is molten rock, drawn flowing (`molten`: lava).
+const MOLTEN := 1 << 22
 ## The bit main.gd adds for the log and the barks: they clear round the player.
 const TRUNK := 128
 const GROUNDS := ["none", "soil", "sand", "rock"]
@@ -163,7 +165,7 @@ static func refresh() -> void:
 		flags.append((SOLID if r.solid else 0) | (ROOF if r.roof else 0) | (SLOPE if r.slope else 0))
 		corner_shape.append(["sharp", "soft", "round"].find(r.corners))
 		layers.append(r.layers)
-		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
+		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
 		burns.append(r.burns)
 		decays.append(r.decay)
 		lights.append(r.light)

@@ -18,6 +18,8 @@ var glows: Node3D
 var lit: Node3D
 ## The will-o'-the-wisps over the swamps at night (Wisps, moved by Sky).
 var wisps: Node3D
+## The sparks and black smoke over a crater's lava (LavaVents).
+var vents: Node3D
 ## The windows lit from inside by the fires and lights in their rooms (WindowGlow).
 var windows := WindowGlow.new()
 ## The heat shimmer, the drops on the screen, the breath and the sun's path on water
@@ -187,6 +189,9 @@ func _ready() -> void:
 	add_child(lit)
 	wisps = Wisps.new()
 	add_child(wisps)
+	vents = LavaVents.new()
+	add_child(vents)
+	vents.setup(self)
 	windows.fire_full = FIRE_ENERGY
 
 
@@ -346,6 +351,8 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	glows.most = mini(GlowLights.LIGHTS, room - lit.most)
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
+	if world != null:
+		vents.update(delta, view, world)
 	windows.update(delta, sky, fires, lamps, roofed)
 
 
@@ -428,6 +435,7 @@ func set_glows(key: Vector2i, at: PackedVector3Array) -> void:
 ## The cells of chunk `key` that cast light, of materials `mats` (ChunkStreamer.lights_found).
 func set_lights(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray) -> void:
 	lit.set_spots(key, at, mats)
+	vents.set_spots(key, at, mats)
 
 
 # --- What the other modules ask of the effects' parts (UI-4: one step, not the parts) ------
