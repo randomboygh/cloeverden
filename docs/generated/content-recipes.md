@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 265 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 266 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 44 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 60 | Campfire, Smokehouse, Kiln |
@@ -71,6 +71,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Arrows `tools:arrow` | Arrow ×4 | Branch ×1, Flint ×1, Fiber ×1 | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Bone-tipped arrows `tools:arrow_from_bone` |
 | Cellar bin `tools:cellar_bin` | Cellar bin ×1 | Planks ×8, Clay ×6 | Workbench | — | 14 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Chest `tools:chest` | Chest ×1 | Planks ×6 | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
+| Box for travellers `tools:travel_box` | Box for travellers ×1 | Planks ×5, Cord ×1 | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
 | Bandana `tools:bandana` | Bandana ×1 | Cloth ×1 | Workbench | bone needle (wear 1) | 3 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Hood `tools:hood` | Hood ×1 | Cloth ×2, Cord ×1 | Workbench | bone needle (wear 1) | 6 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Linen shirt `tools:linen_shirt` | Linen shirt ×1 | Cloth ×3, Cord ×1 | Workbench | bone needle (wear 2) | 10 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |

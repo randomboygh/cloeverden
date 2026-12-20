@@ -977,6 +977,8 @@
 "[field.items.prop.about]": "Каким предметом ставится"
 "[field.items.storage]": "Хранилище"
 "[field.items.storage.about]": "Сколько ячеек хранит"
+"[field.items.open_to_all]": "Открыт всем"
+"[field.items.open_to_all.about]": "Открыть может любой на любой земле, что бы ни разрешал её хозяин для сундуков"
 "[field.items.fire]": "Огонь"
 "[field.items.fire.about]": "Горит: костёр или очаг"
 "[field.items.repairs]": "Чинит"
