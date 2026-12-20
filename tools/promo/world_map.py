@@ -55,12 +55,13 @@ def main(date: str, frames: str) -> None:
     for s, d in zip(shots, walked):
         # A cell is half a metre.
         print(f"{s}: {d / 2000:.1f} km")
-    # The land: a square a pixel every `step` cells, as tall as the whole way's view (`far`: cells a screen pixel
-    # when the camera has drawn back), centred on the way.
+    # The land: a square a pixel every `step` cells, a little taller than the whole way's view (`far`: cells a
+    # screen pixel when the camera has drawn back), centred on the way.
     step, far = m["step"], m["far"]
     xs, zs = [p[0] for p in way], [p[1] for p in way]
     cx, cz = int((min(xs) + max(xs)) / 2), int((min(zs) + max(zs)) / 2)
-    side = weekly.H * far // step
+    # Taller than the view by the way's shift off the middle (`way_y`) both ways, so no edge shows drawn back.
+    side = int(weekly.H * far / step * (1 + 2 * abs(m.get("way_y", 0.5) - 0.5))) + 8
     png = os.path.join(frames, "world-map-land.png")
     if not os.path.exists(png):
         subprocess.run(["timeout", "3600", os.environ.get("GODOT", "godot"), "--headless", "--path", promo.ROOT,
