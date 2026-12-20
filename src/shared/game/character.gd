@@ -58,7 +58,7 @@ func update(delta: float) -> void:
 	_warm_days += clock.days(delta)
 	if _warm_wait >= WARM_EVERY:
 		_spoil(p, _warm_days)
-		_warm(p, _warm_days)
+		_warm(p, _warm_days, _warm_wait)
 		_rain_into_bag(p, _warm_wait)
 		# A skill left unused fades very slowly, only while the character is in the world.
 		skills.rest(_warm_days)
@@ -328,6 +328,7 @@ func take_effects(a: Array) -> void:
 		for k: Variant in a[11]:
 			if a[11][k] is String:
 				sources[str(k)] = a[11][k]
+	v.fireside = sources.has("fireside")
 	v.get_well()
 	var ill: Variant = a[12] if a.size() > 12 else []
 	if ill is Array and ill.size() == 4 and ill[0] is String and (ill[1] is int or ill[1] is float) \

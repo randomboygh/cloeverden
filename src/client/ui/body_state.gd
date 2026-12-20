@@ -3,7 +3,7 @@ extends RefCounted
 ## (person_effects.gd): the timed effects of food and drink (golden health, a poultice, a
 ## warming tea or stew, a tea of strength, calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
-## it feels, cold or hot, the clothes, a campfire, a roof, wet, walking into the weather).
+## it feels, cold or hot, the clothes, a campfire and sitting by it, a roof, wet, walking into the weather).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
 ## the felt parts of its warmth (Character.felt), what gave each timed effect
 ## (Character.sources). Each entry: [picture, short letters, kind (GOOD, BAD, PLAIN), tooltip].
@@ -15,6 +15,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
+const CharacterBase := preload("res://src/shared/game/character_base.gd")
 
 const GOOD := 1
 const BAD := -1
@@ -133,6 +134,9 @@ static func _weather(who, v, out: Array) -> void:
 		var fire := int(felt[1])
 		if fire >= SHOWN_DEGREES:
 			out.append([ItemIcons.of_item(Items.with_prop("campfire")), "+%d°" % fire, GOOD, Lang.f("[fx_fire]", [fire])])
+			if who.sources.has("fireside"):
+				out.append([ItemIcons.picture("heart_gold"), "x%d" % roundi(Vitals.FIRESIDE_PACE), GOOD,
+					Lang.f("[fx_fireside]", [roundi(Vitals.FIRESIDE_PACE), roundi(CharacterBase.FIRE_SLEEP_GOLD)])])
 		if bool(felt[3]):
 			out.append([UiStyle.icon("roof"), "+%d°" % roundi(Warmth.ROOF), GOOD, Lang.f("[fx_roof]", [roundi(Warmth.ROOF)])])
 	if v.wet > WET_SHOWN:
