@@ -237,25 +237,9 @@ static func write(who, i: int, title: String, body: String, picture: String, dro
 		if inv.count(dye) < 1:
 			who.nag("book", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
 			return false
-	var parts: Array[Dictionary] = []
-	var others := 0
-	var mine := -1
-	for p in parts_of(old):
-		if owner and p.by != me and p.by in drop:
-			continue
-		if p.by == me:
-			mine = parts.size()
-		else:
-			others += p.text.length()
-		parts.append(p)
-	var own := clean_body(body, BODY_MOST - others)
-	if mine >= 0:
-		parts[mine] = {"by": me, "author": name, "text": own}
-	elif own != "":
-		if parts.size() >= PARTS_MOST:
-			who.nag("book", "[book_is_full]")
-			return false
-		parts.append({"by": me, "author": name, "text": own})
+	var parts: Variant = with_part(who, old, body, drop if owner else [])
+	if parts == null:
+		return false
 	var text := make_parts(item, cover, old.by, old.author, title if owner else old.title, parts, clean)
 	if is_book(s[0]) and text == Inventory.text_of(s):
 		return true
@@ -274,3 +258,31 @@ static func write(who, i: int, title: String, body: String, picture: String, dro
 	inv.slots[i] = Inventory.stack(item, 1, 0, null, Inventory.quality(s), text)
 	inv.changed.emit()
 	return true
+
+
+## The parts of book `old` (read) with `who`'s own part made `body` (changed, or added at the end; empty, it
+## goes) and the parts of the other writers numbered in `drop` taken away; its letters are what the others'
+## leave of BODY_MOST. Null when it would be one part more than PARTS_MOST (`who` is told `[book_is_full]`).
+static func with_part(who, old: Dictionary, body: String, drop: Array = []) -> Variant:
+	var me := _id(who)
+	var name: String = str(who.get("player_name")) if who.get("player_name") != null else ""
+	var parts: Array[Dictionary] = []
+	var others := 0
+	var mine := -1
+	for p in parts_of(old):
+		if p.by != me and p.by in drop:
+			continue
+		if p.by == me:
+			mine = parts.size()
+		else:
+			others += p.text.length()
+		parts.append(p)
+	var own := clean_body(body, BODY_MOST - others)
+	if mine >= 0:
+		parts[mine] = {"by": me, "author": name, "text": own}
+	elif own != "":
+		if parts.size() >= PARTS_MOST:
+			who.nag("book", "[book_is_full]")
+			return null
+		parts.append({"by": me, "author": name, "text": own})
+	return parts

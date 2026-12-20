@@ -201,6 +201,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Текст»; «Место», «Дата», «Подпись» put text in at the caret; the cover drawn and recoloured in
   `book_map_window.gd`, the paint window). Shot flags `books`, `books-shelf-window`, `books-cover`, `books-write`,
   `books-write-other`, `books-read`, `books-read-text`, `books-blank`, `books-draw-cover`, `books-sample*`.
+  Guest books (backlog 2о item 2): the bookcase's record keeps `guest`, a bit per place in `books` (off when a
+  book is set there; the bits move with the books when one is taken). Whoever may build there switches it
+  (`Placed.guest_book`, request `book_guest` [cell, place, on]); in a guest book anyone near writes their own signed
+  part without taking it (`Placed.sign_book`, request `book_sign` [cell, place, text, parts to drop], both paced,
+  `Books.with_part` as in the bag): title, author and cover stay; whoever may build there drops others' parts, never
+  the author's. The list marks it «· гостевая»; it opens on «Текст», the switch and «Забрать» in one row for
+  whoever may build there. Shot flags `guest-shelf`, `guest-owner`, `guest-traveller` (`others_land`).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,

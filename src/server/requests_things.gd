@@ -117,6 +117,15 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.unshelve(who, e, args[1])
+		Protocol.BOOK_GUEST:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_BOOL]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.guest_book(who, e, args[1], args[2])
+		Protocol.BOOK_SIGN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING, TYPE_ARRAY]) and args[2].length() <= BOOK_BODY_MAX \
+					and args[3].size() <= Books.PARTS_MOST and args[3].all(func(x) -> bool: return x is int):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.sign_book(who, e, args[1], args[2], args[3])
 		Protocol.SIGN_TURN:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

@@ -404,6 +404,9 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 ## written book (Books) on each of its spots, kept in its record as `books` (their texts, in the order set
 ## there), drawn as spines in their covers' colours (Props). Anyone near reads them (the client's copy of the
 ## record); whoever may build there sets them there and takes them back (user's pick 4А).
+## A guest book (backlog 2о item 2): whoever may build there switches a book on it to be one (`guest`, a bit a
+## place in `books`, off when set there); in a guest book anyone near writes a signed part of their own without
+## taking it (Placed.sign_book), and whoever may build there takes others' parts away, its author's kept.
 
 ## `who` sets the written book in slot `i` of their bag on bookcase `e`, where the land lets them build, on its
 ## first free spot. The bookcase is set down anew with it, so every copy hears of it (removed, added). True if
@@ -439,6 +442,49 @@ func unshelve(who, e: Dictionary, k: int) -> bool:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	books.remove_at(k)
+	var guest := int(e.get("guest", 0))
+	e.guest = (guest & ((1 << k) - 1)) | ((guest >> (k + 1)) << k)
+	_renew_with(e, "books", books)
+	return true
+
+
+## Whether book `k` of bookcase `e` is a guest book (Placed.sign_book).
+static func is_guest_book(e: Dictionary, k: int) -> bool:
+	return k >= 0 and k < 30 and int(e.get("guest", 0)) & (1 << k) != 0
+
+
+## `who` makes book `k` of bookcase `e` a guest book (`on`) or not, where the land lets them build. True if it
+## is so.
+func guest_book(who, e: Dictionary, k: int, on: bool) -> bool:
+	if not is_bookcase(e) or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	if k < 0 or k >= e.get("books", []).size():
+		return false
+	if is_guest_book(e, k) == on:
+		return true
+	var guest := int(e.get("guest", 0)) ^ (1 << k)
+	_renew_with(e, "guest", guest)
+	return true
+
+
+## `who`, near, writes in guest book `k` of bookcase `e` without taking it: their own part `body` (Books.with_part:
+## changed, added, or gone when empty); where the land lets them build, also the parts of the writers numbered
+## in `drop` taken away, but never the author's. Its title, author and page stay. True if the book says it.
+func sign_book(who, e: Dictionary, k: int, body: String, drop: Array = []) -> bool:
+	if not is_bookcase(e) or not is_guest_book(e, k):
+		return false
+	var books: Array = e.get("books", []).duplicate()
+	if k >= books.size():
+		return false
+	var old := Books.read(books[k])
+	var may_drop: bool = territory == null or territory.may(who, e.cell, "build")
+	var parts: Variant = Books.with_part(who, old, body, drop.filter(func(by) -> bool: return by != old.by) if may_drop else [])
+	if parts == null:
+		return false
+	var text := Books.make_parts(Books.written_item(), old.cover, old.by, old.author, old.title, parts, old.picture)
+	if text == books[k]:
+		return true
+	books[k] = text
 	_renew_with(e, "books", books)
 	return true
 
@@ -614,7 +660,8 @@ func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
 	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
 		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", [])})
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []),
+		"guest": e.get("guest", 0)})
 	world.note_edit(e.cell.x, e.cell.z)
 
 
