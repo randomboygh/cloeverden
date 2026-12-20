@@ -102,9 +102,18 @@ def main(date: str, frames: str) -> None:
         tag.alpha_composite(far_tag, (name.width + 20, name.height - far_tag.height))
         tags.append(tag)
     tag_h = max(t.height for t in tags) + m.get("list_gap", 10)
-    shown = m.get("list_rows", 4)
-    # The rows' middle at `list_y` of the height (1/6: the middle of the upper third).
-    list_bottom = int(weekly.H * m.get("list_y", 0.25) + (shown - 2) * tag_h / 2)
+    shrink, fade = m.get("shrink", 0.85), m.get("fade", 0.8)
+    least, faint = m.get("least", 0.4), m.get("faint", 0.2)
+    # The newest row stands at `list_y` of the height.
+    list_bottom = int(weekly.H * m.get("list_y", 0.3))
+    # How far up, in rows of the full height, a row `u` rows up stands: the rows under it shrink as they go.
+    knee = math.log(least) / math.log(shrink)
+
+    def lift(u):
+        if u <= knee:
+            return (1.0 - shrink ** u) / -math.log(shrink)
+        return (1.0 - least) / -math.log(shrink) + (u - knee) * least
+
     came = [None] * len(pts)
     shade_top = None
     for f in range(n):
@@ -190,18 +199,20 @@ def main(date: str, frames: str) -> None:
         for i, tag in enumerate(tags):
             if came[i] is None:
                 continue
-            # As a chat's message: the newest comes in at the bottom, rising from under it and fading in, and
-            # pushes the older ones up a row each (smoothly), the oldest fading out above `list_rows` rows.
+            # The newest comes in at the bottom, rising from under it and fading in, and pushes the older ones up
+            # (smoothly); each row up stays, a share `fade` paler and `shrink` smaller than the one under it
+            # (down to `least` of the size and `faint` of the light).
             a = smooth((t - came[i]) / 0.35)
             up = sum(smooth((t - came[j]) / 0.35) for j in range(i + 1, len(tags)) if came[j] is not None)
-            alpha = a * min(1.0, max(0.0, shown - up))
-            if alpha <= 0.0:
-                continue
-            y = list_bottom - up * tag_h + (1.0 - a) * tag_h * 0.7
+            size = max(least, shrink ** up)
+            alpha = a * max(faint, fade ** up)
+            y = list_bottom - lift(up) * tag_h + (1.0 - a) * tag_h * 0.7
+            if size < 1.0:
+                tag = tag.resize((max(1, round(tag.width * size)), max(1, round(tag.height * size))), Image.BILINEAR)
             if alpha < 1.0:
                 tag = tag.copy()
                 tag.putalpha(tag.getchannel("A").point(lambda v, k=alpha: int(v * k)))
-            img.alpha_composite(tag, (int((weekly.W - tag.width) / 2), int(y)))
+            img.alpha_composite(tag, (int((weekly.W - tag.width) / 2), int(y + tag_h * (1.0 - size) / 2)))
         img.convert("RGB").save(os.path.join(frames, f"{m['shot']}-b{f + 1:03d}.png"))
 
 
