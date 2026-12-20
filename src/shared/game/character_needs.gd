@@ -41,7 +41,7 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 		rain *= guard
 		snow *= guard
 	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
-	_chill_through(feel - (vitals.sick_chill if vitals.sick > 0.0 else 0.0), fire, seconds)
+	_chill_through(feel - (vitals.sick_chill if vitals.cold_sick > 0.0 else 0.0), fire, seconds)
 	_sneezes(seconds)
 	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
 		roofed, feel, body.swimming]
@@ -209,7 +209,7 @@ func eat(i: int) -> bool:
 		elif given > 0.0:
 			say(Lang.line("[health]", [roundi(heal)]))
 		if cured:
-			say("[the_illness_eases]" if vitals.sick > 0.0 else "[the_illness_is_gone]")
+			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		return true
 	if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 and Items.calm(s[0]) <= 0.0 and Items.fortify(s[0]) <= 0.0:
 		return _drink_vessel(i)
@@ -242,7 +242,7 @@ func eat(i: int) -> bool:
 		if strong:
 			say("[strength_comes_back]")
 		if cured:
-			say("[the_illness_eases]" if vitals.sick > 0.0 else "[the_illness_is_gone]")
+			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
 		_catch_from_food(i)
@@ -323,19 +323,16 @@ func _catch_from_food(i: int) -> void:
 
 ## Wet in the cold (Illnesses.chilling of the cold, air that feels `feel` degrees), not sat by
 ## a fire and not ill with it already, the body takes a chill for `seconds` (Vitals.damp; the
-## herbalism skill's guard slows it): it is told at half and catches the cold at its
-## `damp_time`. Otherwise the chill eases, faster with a fire near (`fire` degrees).
+## herbalism skill's guard slows it): it catches the cold at its `damp_time` (the bars show the
+## chill from half on, VitalsPanel.chilled; no line is said, the user's pick). Otherwise the chill eases, faster with a fire near (`fire` degrees).
 func _chill_through(feel: float, fire: float, seconds: float) -> void:
 	var r := Illnesses.of_damp()
 	if r.is_empty() or not vitals.illnesses or not vitals.cold:
 		vitals.damp = 0.0
 		return
 	var need := float(r.damp_time)
-	if Illnesses.chilling(r, vitals.wet, feel) and not vitals.fireside and vitals.illness != r.id:
-		var was := vitals.damp
+	if Illnesses.chilling(r, vitals.wet, feel) and not vitals.fireside and vitals.cold_sick <= 0.0:
 		vitals.damp += seconds * (1.0 - clampf(skills.guard(), 0.0, 0.9))
-		if was < need * 0.5 and vitals.damp >= need * 0.5:
-			say("[you_are_chilled_through]")
 		if vitals.damp >= need:
 			fall_ill(r.id)
 			vitals.damp = 0.0
@@ -346,7 +343,7 @@ func _chill_through(feel: float, fire: float, seconds: float) -> void:
 ## Ill with an illness that sneezes (its `sneeze`), the body sneezes once in a while
 ## (Gestures.sneeze: those near see it); a sneeze that cannot be made now waits for the next.
 func _sneezes(seconds: float) -> void:
-	var r := Illnesses.get_record(vitals.illness) if vitals.sick > 0.0 else {}
+	var r := Illnesses.get_record(vitals.cold_illness) if vitals.cold_sick > 0.0 else {}
 	var gap := Illnesses.sneeze_gap(r, Dice.unit()) if not r.is_empty() else 0.0
 	if gap <= 0.0:
 		_sneeze_in = 0.0

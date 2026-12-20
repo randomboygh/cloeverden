@@ -1175,9 +1175,10 @@ const SCHEMAS := {
 	# health and passes by itself (an item's `cures` takes a share of the time off). Additive: each record
 	# is rolled in turn, the first that takes is caught. A cold (backlog 2n item 6): a body at least `damp_wet`
 	# wet (0: never caught so) in air that feels under `damp_below` degrees, not sat by a fire, catches it
-	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it); ill, the
-	# air feels `chill` degrees colder, and it sneezes once in `sneeze`[0]..`sneeze`[1] seconds (Gestures.SNEEZE;
-	# 0: never).
+	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it). An illness with
+	# a `chill` is held beside another one at once (Vitals.cold_illness): the air feels that many degrees
+	# colder, its `hunger` and `effort` unused; it sneezes once in `sneeze`[0]..`sneeze`[1] seconds
+	# (Gestures.SNEEZE; 0: never).
 	"illnesses": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
