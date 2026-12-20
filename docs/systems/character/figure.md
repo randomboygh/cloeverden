@@ -175,7 +175,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   may use those colours (`view_sprites_test`). The sheet is not recoloured on the CPU: 475 thousand pixels a layer
   take seconds on a phone. The «Персонаж» tab (`character_page.gd`) has a row for each.
 - Body forms (PR 3b; no sex is picked, every form is for everyone): the looks' `build` (thin: arms a pixel
-  wide; normal; stocky: the torso two pixels wider, the arms and the hanging hands a pixel further out) and
+  wide, the torso two pixels narrower, its outermost pixel each side left out, the arms and the hanging hands a
+  pixel in, from the side the belly a pixel back, the user's pick of 2026-12-20; normal; stocky: the torso two pixels wider, the arms and the hanging hands a pixel further out) and
   `figure` (straight; bust: the shade `V` under it from the front, two pixels forward from the side; curvy:
   the bust and the thighs a pixel wider, the seat a pixel back). `tools/art/player_forms_art.gd` says what
   each draws otherwise, of the rows of any body drawn (`FormsArt.body`: the stand's and the walk's frames alike;
