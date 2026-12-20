@@ -270,6 +270,8 @@ func _place() -> void:
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
 	if settings_window != null:
 		settings_window.fit(size)
+	# A window over the hotbar (OVER_BAR) stands over the tab of the bag's load on it too.
+	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.fit(size)
 	map_view.fit(size, touch)
 	refresh_counts()
@@ -342,11 +344,13 @@ func set_left_handed(on: bool) -> void:
 
 
 ## Stands the bag's window (the bag, the craft, a chest) at the bottom of a phone held
-## upright, the view moving the character up above it («Интерфейс» → «Окна»).
-func set_low_windows(on: bool) -> void:
-	if bag.low == on:
+## upright, over the hotbar or over it too, the view moving the character up above it
+## («Интерфейс» → «Окна»).
+## `where`: InventoryWindow.MIDDLE, OVER_BAR or TO_BOTTOM.
+func set_low_windows(where: int) -> void:
+	if bag.low == where:
 		return
-	bag.low = on
+	bag.low = where
 	if size != Vector2.ZERO:
 		bag.fit(size)
 	lift_view()
@@ -359,7 +363,7 @@ func lift_view() -> void:
 	if game.view == null:
 		return
 	var px := 0.0
-	if bag.visible and bag.low and size.y > size.x:
+	if bag.visible and bag.low != InventoryWindow.MIDDLE and size.y > size.x:
 		var k := get_global_transform_with_canvas().get_scale().y
 		var top := bag.get_global_transform_with_canvas().origin.y
 		var mid := size.y * k * 0.5

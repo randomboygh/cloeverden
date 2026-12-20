@@ -2959,6 +2959,8 @@
 "[stick_kind]": "Stick"
 "[stick_fixed]": "In place"
 "[stick_floating]": "Floating"
+"[windows_over_bar]": "Over the bar"
+"[windows_to_bottom]": "To the bottom"
 "[minimap]": "Minimap"
 "[scale]": "Scale"
 "[shadow_quality]": "Shadow quality"
