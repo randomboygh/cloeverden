@@ -9,12 +9,24 @@ rng = np.random.default_rng(1)
 views = L.load_views(L.REF)
 
 
+SHAPE = os.environ.get('SHAPE') == '1'   # the rounded parts of shape.py instead of the visual hull
+
+
 def make(p, s_n, s_ao):
-    occ = L.hull(views, p)
-    m = {'occ': occ, 'nrm': L.normals(occ, s_n), 'open': L.openness(occ, s_ao)}
+    if SHAPE:
+        import shape as S
+        sh = S.load()
+        occ, part = S.voxelize(sh)
+        geo = S.part_normals(sh, part)
+        # The parts' own normals, eased a little toward the whole figure's (s_n: how much)
+        nrm = geo + s_n * L.normals(occ, 1.2)
+        nrm /= np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-9)
+        m = {'occ': occ, 'nrm': nrm, 'open': L.openness(occ, s_ao), 'part': part.reshape(-1)}
+    else:
+        occ = L.hull(views, p)
+        m = {'occ': occ, 'nrm': L.normals(occ, s_n), 'open': L.openness(occ, s_ao)}
     m['mat'] = np.zeros(L.G ** 3, np.int8)
-    ys = np.unravel_index(np.arange(L.G ** 3), (L.G,) * 3)[1]
-    m['cls'] = (ys >= L.HEAD_Y).astype(np.int8)
+    m['cls'] = L.HEADV.astype(np.int8)
     m['hits'] = {a: L.render_hits(occ, a) for a in views}
     return m
 
@@ -82,11 +94,10 @@ def fit_flats(m, P, allow=(L.FLAT_W, L.FLAT_E, L.FLAT_H, L.FLAT_O), penalty=0.5)
             g[L.LIT] += wt * (imgs[a][j, i] == c[j, i])
             for f in allow:
                 g[f] += wt * (L.FLAT_IDX[f] == c[j, i])
-    ys = np.unravel_index(np.arange(L.G ** 3), (L.G,) * 3)[1]
     n = 0
     for v, g in gain.items():
         best = max(allow, key=lambda f: g[f])
-        if g[best] - penalty > g[L.LIT] and (best not in (L.FLAT_W, L.FLAT_E) or ys[v] >= L.HEAD_Y):
+        if g[best] - penalty > g[L.LIT] and (best not in (L.FLAT_W, L.FLAT_E) or L.HEADV[v]):
             m['mat'][v] = best
             n += 1
     return n
@@ -94,7 +105,10 @@ def fit_flats(m, P, allow=(L.FLAT_W, L.FLAT_E, L.FLAT_H, L.FLAT_O), penalty=0.5)
 
 if __name__ == '__main__':
     results = []
-    for p, s_n, s_ao in itertools.product([2.0, 2.5, 3.0, None] if BASIC else [2.5, 3.0, None], [0.8, 1.2, 1.6] if BASIC else [1.0, 1.4], [1.5, 2.5]):
+    combos = itertools.product([2.0, 2.5, 3.0, None] if BASIC else [2.5, 3.0, None], [0.8, 1.2, 1.6] if BASIC else [1.0, 1.4], [1.5, 2.5])
+    if SHAPE:
+        combos = itertools.product([None], [0.0, 0.5, 1.0], [1.5, 2.5])
+    for p, s_n, s_ao in combos:
         m = make(p, s_n, s_ao)
         best, P = -1, None
         for t in range(400):
@@ -125,4 +139,4 @@ if __name__ == '__main__':
               '| outline px wrong', int(((c == L.IDX['O']) | (c == L.IDX['o']) | (imgs[a] == L.IDX['O']) | (imgs[a] == L.IDX['o'])).__and__(c != imgs[a]).sum()))
     P = {k: (v.tolist() if isinstance(v, np.ndarray) else float(v)) for k, v in P.items()}
     json.dump({'p': p, 's_n': s_n, 's_ao': s_ao, 'P': P}, open(L.OUT + '/fit.json', 'w'))
-    np.savez(L.OUT + '/model.npz', occ=m['occ'], mat=m['mat'], cls=m['cls'])
+    np.savez(L.OUT + '/model.npz', occ=m['occ'], mat=m['mat'], cls=m['cls'], nrm=m['nrm'])

@@ -19,15 +19,14 @@ def fit_normals(m, P, geo, max_dev=70.0):
     cand = sphere()
     L_ = L.light_vec(P['az'], P['el'])
     cons = {}   # voxel -> list of (light in figure frame, extra, lo, hi)
-    ys = np.unravel_index(np.arange(L.G ** 3), (L.G,) * 3)[1]
     for a, c in F.views.items():
         flat, _ = m['hits'][a]
         ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a))
-        Lm = np.array([L_[0] * ca + L_[2] * sa, L_[1], -L_[0] * sa + L_[2] * ca])
+        Lm = np.array([L_[0] * ca - L_[2] * sa, L_[1], L_[0] * sa + L_[2] * ca])
         extra = P['ao'] * (m['open'] - 0.5) - (P['sh'] * L.shadows(m['occ'], a, L_) if P['sh'] > 0 else 0)
         for j, i in zip(*np.nonzero(flat >= 0)):
             v = flat[j, i]
-            ramp, th = (L.RAMP_HEAD, np.sort(P['th_head'])) if ys[v] >= L.HEAD_Y else (L.RAMP_BODY, np.sort(P['th_body']))
+            ramp, th = (L.RAMP_HEAD, np.sort(P['th_head'])) if L.HEADV[v] else (L.RAMP_BODY, np.sort(P['th_body']))
             if c[j, i] not in ramp:
                 continue
             r = ramp.index(c[j, i])
@@ -52,14 +51,15 @@ def fit_normals(m, P, geo, max_dev=70.0):
 
 
 if __name__ == '__main__':
+    os.environ['GEO'] = '1'   # start from the shape's own normals, not an earlier fit
     m, P, cfg = load_model()
     m['hits'] = {a: L.render_hits(m['occ'], a) for a in F.views}
     geo = m['nrm'].copy()
     s0, _ = F.evaluate(m, P)
-    for dev in (30, 50, 70):
+    for dev in (30, 50, 70, 90):
         m['nrm'] = fit_normals(m, P, geo, dev)
         F.fit_flats(m, P, allow=(L.FLAT_W, L.FLAT_E, L.FLAT_O))
         s1, imgs = F.evaluate(m, P)
         print('max normal turn', dev, 'deg: match', s0, '->', s1, 'of 532', flush=True)
     np.save(L.OUT + '/nrm.npy', m['nrm'])
-    np.savez(L.OUT + '/model.npz', occ=m['occ'], mat=m['mat'], cls=m['cls'])
+    np.savez(L.OUT + '/model.npz', occ=m['occ'], mat=m['mat'], cls=m['cls'], nrm=geo)

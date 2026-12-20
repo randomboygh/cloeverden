@@ -12,8 +12,10 @@ def load_model():
     cfg = json.load(open(L.OUT + '/fit.json'))
     z = np.load(L.OUT + '/model.npz')
     occ = z['occ']
-    m = {'occ': occ, 'nrm': L.normals(occ, cfg['s_n']), 'open': L.openness(occ, cfg['s_ao']), 'mat': z['mat'], 'cls': z['cls']}
-    import os
+    nrm = z['nrm'] if 'nrm' in z else L.normals(occ, cfg['s_n'])
+    m = {'occ': occ, 'nrm': nrm, 'open': L.openness(occ, cfg['s_ao']), 'mat': z['mat'], 'cls': z['cls']}
+    if 'head' in z:
+        m['head'] = z['head']
     if os.path.exists(L.OUT + '/nrm.npy') and os.environ.get('GEO') != '1':
         m['nrm'] = np.load(L.OUT + '/nrm.npy')
     P = {k: (np.array(v) if isinstance(v, list) else v) for k, v in cfg['P'].items()}

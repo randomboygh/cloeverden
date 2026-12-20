@@ -16,7 +16,10 @@ PAL = {'.': (160, 194, 84), 'O': (145, 88, 65), 'o': (181, 110, 75), 's': (224, 
 CH = list(PAL)
 IDX = {c: i for i, c in enumerate(CH)}
 RGB = np.array([PAL[c] for c in CH], np.uint8)
-W, H, G = 20, 17, 16
+W, H = 20, 17
+K = float(os.environ.get('K', '0'))   # tops foreshortened by K (the game's camera: 1)
+G = 16 if K == 0 else 24   # voxel grid; heights from -YOFF
+YOFF = 0 if K == 0 else 6
 VIEWS = {0: (34, 48, 12), 90: (51, 32, 10), 180: (34, 16, 12), -90: (19, 32, 10)}
 HEAD_Y = 5          # voxel rows from here up are the head
 RAMP_HEAD = [IDX[c] for c in 'smblh']
@@ -66,10 +69,14 @@ def interior(c):
 
 def centres():
     g = np.indices((G, G, G)).astype(np.float32)
-    return g[0] - G / 2 + 0.5, g[1] + 0.5, g[2] - G / 2 + 0.5
+    return g[0] - G / 2 + 0.5, g[1] + 0.5 - YOFF, g[2] - G / 2 + 0.5
 
 
-def project(a, k=0.0):
+HEADV = None
+
+
+def project(a, k=None):
+    k = K if k is None else k
     """Pixel (column, row) of every voxel centre for turn a."""
     X, Y, Z = centres()
     ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a))
@@ -109,6 +116,8 @@ def hull(views, p=2.0):
         for j, i in zip(*np.nonzero(inside & ~img)):
             i_, j_ = project(a)
             cand = np.argwhere(occ & (i_ == i) & (j_ == j))
+            if len(cand) == 0:
+                continue
             X, Y, Z = centres()
             best = min(cand, key=lambda v: X[tuple(v)] ** 2 + Z[tuple(v)] ** 2)
             out[tuple(best)] = True
@@ -134,27 +143,44 @@ def label2d(m):
     return lab
 
 
-def render_hits(occ, a, k=0.0, step=0.05):
-    """The voxel each pixel centre sees first (flat index, -1 none) and its depth toward the camera."""
+EPS = 1e-3   # the pixel centres are moved this much right and down, off the voxels' edges (Godot's camera too)
+
+
+def render_hits(occ, a, k=None):
+    """The voxel each pixel centre sees first (flat index, -1 none) and its depth toward the camera: exact,
+    each pixel's line against every voxel's cube (as the GPU rasterizes the cube faces)."""
+    k = K if k is None else k
     ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a))
-    Xp = (np.arange(W) + 0.5 - W / 2)[None, :, None]
-    Yp = (14.5 - np.arange(H))[:, None, None]
-    Zp = np.arange(G / 2 + 2, -G / 2 - 2, -step)[None, None, :] + step / 2
-    X = Xp * ca - Zp * sa
-    Z = Xp * sa + Zp * ca
-    Y = Yp + k * Zp
-    xi = np.floor(X + G / 2).astype(int); yi = np.floor(Y).astype(int); zi = np.floor(Z + G / 2).astype(int)
-    xi, yi, zi = np.broadcast_arrays(xi, yi, zi)
-    ok = (xi >= 0) & (xi < G) & (yi >= 0) & (yi < G) & (zi >= 0) & (zi < G)
-    hit = np.zeros(ok.shape, bool)
-    hit[ok] = occ[xi[ok], yi[ok], zi[ok]]
-    first = hit.argmax(axis=2)
-    any_ = hit.any(axis=2)
+    vox = np.argwhere(occ)
+    X, Y, Z = centres()
+    cx, cy, cz = X[occ], Y[occ], Z[occ]
     jj, ii = np.indices((H, W))
-    cx, cy, cz = [np.clip(q[jj, ii, first], 0, G - 1) for q in (xi, yi, zi)]
-    flat = np.where(any_, np.ravel_multi_index((cx, cy, cz), (G, G, G)), -1)
-    depth = np.where(any_, Zp[0, 0, first], -99.0)
-    return flat, depth
+    px = (ii + 0.5 - W / 2 + EPS).reshape(-1)
+    c = (14.5 - jj - EPS).reshape(-1)
+    # the line: Zp = t, Xp = px, Y = c + k t; in the figure's frame X = px ca - t sa, Z = px sa + t ca
+    O = np.stack([px * ca, c, px * sa], -1)[:, None, :]          # pixels x 1 x 3
+    D = np.array([-sa, k, ca])
+    lo = np.stack([cx, cy, cz], -1)[None, :, :] - 0.5             # 1 x voxels x 3
+    hi = lo + 1.0
+    with np.errstate(divide='ignore', invalid='ignore'):
+        inv = np.where(np.abs(D) > 1e-12, 1.0 / np.where(np.abs(D) > 1e-12, D, 1.0), np.inf)
+        t1 = (lo - O) * inv
+        t2 = (hi - O) * inv
+    flatD = np.abs(D) <= 1e-12
+    inside = ((O > lo) & (O < hi))                                 # a coordinate the line does not move in
+    tmin = np.where(flatD, -np.inf, np.minimum(t1, t2))
+    tmax = np.where(flatD, np.inf, np.maximum(t1, t2))
+    ok_axes = np.where(flatD, inside, True).all(-1)
+    enter = tmin.max(-1)
+    leave = tmax.min(-1)
+    hit = ok_axes & (enter < leave)
+    depth = np.where(hit, leave, -np.inf)
+    best = depth.argmax(1)
+    any_ = hit.any(1)
+    idx = np.ravel_multi_index(tuple(vox[best].T), occ.shape)
+    flat = np.where(any_, idx, -1).reshape(H, W)
+    dep = np.where(any_, depth.max(1), -99.0).reshape(H, W)
+    return flat, dep
 
 
 def blur3(v, s):
@@ -188,12 +214,12 @@ def light_vec(az, el):
 def shadows(occ, a, L, reach=10, nudge=0.6):
     """1 where the voxel's centre, nudged out along the light, is hidden from the light by the figure."""
     ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a))
-    Lm = np.array([L[0] * ca + L[2] * sa, L[1], -L[0] * sa + L[2] * ca])   # camera frame -> figure frame
+    Lm = np.array([L[0] * ca - L[2] * sa, L[1], L[0] * sa + L[2] * ca])   # camera frame -> figure frame
     X, Y, Z = [c.reshape(-1) for c in centres()]
     sh = np.zeros(X.size, bool)
     for t in np.arange(nudge + 0.5, reach, 0.5):
         xi = np.floor(X + Lm[0] * t + G / 2).astype(int)
-        yi = np.floor(Y + Lm[1] * t).astype(int)
+        yi = np.floor(Y + Lm[1] * t + YOFF).astype(int)
         zi = np.floor(Z + Lm[2] * t + G / 2).astype(int)
         ok = (xi >= 0) & (xi < G) & (yi >= 0) & (yi < G) & (zi >= 0) & (zi < G)
         hit = np.zeros(X.size, bool)
@@ -202,22 +228,48 @@ def shadows(occ, a, L, reach=10, nudge=0.6):
     return sh
 
 
-def shade(model, P, a, k=0.0, hits=None):
+def shift(m, dj, di):
+    """m moved so that out[j, i] = m[j + dj, i + di] (False outside)."""
+    out = np.zeros_like(m)
+    H_, W_ = m.shape
+    out[max(0, -dj):H_ - max(0, dj), max(0, -di):W_ - max(0, di)] = m[max(0, dj):H_ - max(0, -dj) if dj < 0 else H_, max(0, di):W_ - max(0, -di) if di < 0 else W_][:H_ - abs(dj), :W_ - abs(di)]
+    return out
+
+
+def clean(fig):
+    """The silhouette without what a voxel's corner turned to the camera adds: lone pixels (fewer than two of
+    four neighbours, one pass: the canvas shader of tools/voxel_man_view.gd does the same), and a nub of one or two pixels on a top (bottom) edge over (under) a row two pixels wider each way."""
+    fig = fig & (neighbours_count(fig) >= 2)
+    f = lambda dj, di: shift(fig, dj, di)
+    nub = np.zeros_like(fig)
+    for e in (-1, 1):   # a top edge (the row above empty), then a bottom one
+        edge = fig & ~f(e, 0)
+        wide = f(-e, 0) & f(-e, -2) & f(-e, 2)
+        t = lambda dj, di: shift(edge, dj, di)
+        first = edge & ~f(0, -1) & (~f(0, 1) | (t(0, 1) & ~f(0, 2)))
+        second = edge & t(0, -1) & ~f(0, -2) & ~f(0, 1)
+        nub |= (first | second) & wide
+    return fig & ~nub
+
+
+def shade(model, P, a, k=None, hits=None):
     """The picture (palette indices, 0 background) of the figure turned a, lit and outlined."""
     occ = model['occ']
     flat, depth = hits if hits is not None else render_hits(occ, a, k)
     ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a))
     L = light_vec(P['az'], P['el'])
-    Lm = np.array([L[0] * ca + L[2] * sa, L[1], -L[0] * sa + L[2] * ca])
+    Lm = np.array([L[0] * ca - L[2] * sa, L[1], L[0] * sa + L[2] * ca])
     v = model['nrm'] @ Lm + P['ao'] * (model['open'] - 0.5)
     # Facing the camera (k = 0: the figure frame's z turned toward it): rims darker.
     v = v + P.get('fc', 0.0) * (-model['nrm'][:, 0] * sa + model['nrm'][:, 2] * ca - 0.5)
     if P['sh'] > 0:
         v = v - P['sh'] * shadows(occ, a, L)
     fig = flat >= 0
+    # A lone pixel sticking out of the silhouette (a voxel's corner when the figure turns) is left out.
+    fig = clean(fig)
     f = np.where(fig, flat, 0)
     val = v[f]
-    head = (np.unravel_index(f, (G, G, G))[1] >= HEAD_Y)
+    head = model['head'][f] if 'head' in model else HEADV[f]
     ih = np.searchsorted(np.sort(P['th_head']), val)
     ib = np.searchsorted(np.sort(P['th_body']), val)
     col = np.where(head, np.array(RAMP_HEAD)[ih], np.array(RAMP_BODY)[ib])
@@ -227,10 +279,10 @@ def shade(model, P, a, k=0.0, hits=None):
     img = np.where(fig, col, 0).astype(np.int8)
     if P.get('neck', 0):
         # A drawn line where the body stands nearer the camera than the head right over it (under the jaw).
-        ys = np.unravel_index(f, (G, G, G))[1]
-        up_head = np.zeros_like(fig); up_head[1:] = fig[:-1] & (ys[:-1] >= HEAD_Y)
+        hv = HEADV[f]
+        up_head = np.zeros_like(fig); up_head[1:] = fig[:-1] & hv[:-1]
         near = np.zeros_like(fig); near[1:] = depth[1:] > depth[:-1] + 0.5
-        img[fig & (ys < HEAD_Y) & up_head & near] = IDX['o']
+        img[fig & ~hv & up_head & near] = IDX['o']
     # Outline: background beside the figure (4 ways); O where a neighbour's voxel is of the dark class.
     cls = model['cls'][f]
     dark = fig & (cls == 1)
@@ -253,3 +305,6 @@ def score(views, imgs, weighted=False):
 
 def to_rgb(img, scale=1):
     return Image.fromarray(RGB[img]).resize((W * scale, H * scale), Image.NEAREST)
+
+
+HEADV = (centres()[1] >= 5 + 3 * K).reshape(-1)   # voxels of the head (its tone steps, its outline)
