@@ -142,7 +142,7 @@ player placed), and the miner's sense (backlog 2л.4): from `sense_from` (3) a s
 a pickaxe) now and then shows a star of the ore's own colour on the face of stone nearest to ore hidden behind it,
 1 cell behind at level 3 up to `sense_reach` (3) at the last, with half of `sense_chance` (0.6) at level 3 and all of
 it at the last (`SkillSet.ore_sense`). Only the digger's client draws it, from its own copy of the cells: `Controls._did`
-→ `OreSense.struck` (`src/client/game/ore_sense.gd`, owned by Props; ore that shows never glints, faces the camera sees
+→ `Props.ore_struck` → `OreSense.struck` (`src/client/game/ore_sense.gd`, owned by Props; ore that shows never glints, faces the camera sees
 win; at most (2 × (reach + 1) + 1)³ cells a strike), nothing goes over the network. Fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
 the stamina swimming costs (`Vitals.swim_effort`), and a shot misses (`ActionsFight.miss_chance`: `MISS_FAR` at
 the weapon's whole range by the share of it, `MISS_TIRED` more with no stamina, × (1 − `aim` × the share) of

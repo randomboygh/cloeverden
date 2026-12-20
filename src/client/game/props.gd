@@ -1585,6 +1585,12 @@ func _fold_taken(key: Vector2i) -> bool:
 	return true
 
 
+## The player's tool struck stone at `cell`, meeting it `delay` seconds from now: ore hidden
+## behind it may glint (OreSense, the miner's sense).
+func ore_struck(cell: Vector3i, delay: float) -> void:
+	ore_sense.struck(cell, delay)
+
+
 ## Draws a shot in flight (WorldActions.shoot, its `shot`: [kind, from, to, seconds]):
 ## the model of the thing shot flies from `from` to `to` (world units) in a low arc,
 ## turned along its way, and is gone where it lands (it lies there as a drop); it leaves

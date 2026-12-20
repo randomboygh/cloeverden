@@ -1239,7 +1239,7 @@ func _did(done: Variant) -> bool:
 				game.effects.tree_shaken(done.at, done.time * STRIKE, game.player.position)
 			# Ore hidden behind the stone struck may glint through it (the miner's sense, OreSense).
 			if not done.has("placed") and Mat.RECORDS[done.stuff].get("dig", "") == "pickaxe":
-				game.props.ore_sense.struck(Vector3i((done.at / CELL).floor()), done.time * STRIKE)
+				game.props.ore_struck(Vector3i((done.at / CELL).floor()), done.time * STRIKE)
 			# A tree shudders and drops a few leaves as the axe meets its trunk.
 			if done.stuff == Mat.LOG and not done.has("placed") and game.effects.trees != null:
 				game.effects.tree_hit(done.at, done.time * STRIKE, game.player.position)
