@@ -4371,6 +4371,8 @@
 "[sfx_level_up]": "Новый уровень"
 "[sfx_shake]": "Тряска экрана"
 "[sfx_menu_blur]": "Размытие за меню"
+"[sfx_idle_faded]": "Приглушённый интерфейс"
+"[sfx_idle_clock]": "Экран-часы"
 "[sfx_all_off]": "Выключить всё"
 "[sfx_look_light]": "Свет"
 "[sfx_look_dust]": "Прах"

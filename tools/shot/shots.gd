@@ -2818,6 +2818,8 @@ const SHOTS := {
 		"hold": [["view", "dream", 1.0]]}},
 	"screen-fx-heart": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 120, "wait": 2.0,
 		"hold": [["body", "heart", 0.8], ["body", "cold", 1.0]]}},
+	"screen-fx-idle": {"time": 0.45, "season": 1, "clearing": true, "touch": true, "screen_fx": {"scroll": 9999, "wait": 3.0,
+		"hold": [["fade", "aod", true]]}},
 	"ui-gallery-vibration": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "vibration"},
 	"ui-gallery-vibration-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "vibration",
 		"gallery_scroll": 9999},

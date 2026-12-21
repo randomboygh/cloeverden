@@ -4371,6 +4371,8 @@
 "[sfx_level_up]": "New level"
 "[sfx_shake]": "Screen shake"
 "[sfx_menu_blur]": "Blur behind a menu"
+"[sfx_idle_faded]": "Interface faded"
+"[sfx_idle_clock]": "Clock screen"
 "[sfx_all_off]": "All off"
 "[sfx_look_light]": "Light"
 "[sfx_look_dust]": "Dust"
