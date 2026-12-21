@@ -1,7 +1,9 @@
 # Items of the "Bow" bundle of the "Tools and crafting" mod: a weapon that is thrown or shot.
 # range - how far (in cells), ammo - what it shoots (one from the bag per shot; without it the weapon
-# itself is thrown); the hit on an animal is power. The action button shoots where the character is looking, a touch on the ground - where
-# it was touched; the shot hits the first animal in its path, and what was fired lies where it fell.
+# itself is thrown); the hit on an animal is power; draw - seconds to draw it to the full (held longer, the shot is
+# stronger, flies farther and truer; a single press shoots weakly). Held, the action button draws toward the beast or
+# player ahead, a touch toward what was touched; let go, it shoots within the wedge shown, and what was fired lies
+# where it fell.
 - id: wooden_bow
   title: "[tools.items.wooden_bow]"
   description: "[tools.items.wooden_bow.about]"
@@ -17,6 +19,7 @@
   swing: 0.6
   reach: 4
   range: 30
+  draw: 1.0
   ammo: arrow
   durability: 750
   repair: {materials:cord: 1}

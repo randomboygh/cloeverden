@@ -262,6 +262,11 @@ const HEAD_DOWN := 1.0
 ## `slash`, ROD_OUT) and the line is drawn (FishingLine); `line_bite` while a fish
 ## bites, the float pulled under.
 var line_at := Vector3.INF
+## The weapon in the hand in use drawn (WeaponAim; another's by Protocol.DRAWING): the share of its draw (0..1;
+## below 0 not drawn) and the point it is aimed at (INF: the way the body faces). The figure holds the pose of its
+## work (an arrow drawn to the cheek, a sling swung, a spear drawn back, a blade raised) while it stands.
+var draw_pose := -1.0
+var draw_at := Vector3.INF
 var line_bite := false
 var fishing_line: MeshInstance3D
 ## The wind the kite in the hand in use feels (Clock.storm_wind where the figure stands, 0
@@ -282,6 +287,8 @@ const KITE_HAND := 0.95
 const ROD_OUT := 3
 const ROD_AHEAD := 0.75
 const ROD_HIGH := 1.05
+## The share of a draw from which the figure shows the weapon drawn to the full (its pose's third frame).
+const DRAWN_FROM := 0.35
 ## Where the flames of the lights held burn, in world units, one a hand that holds
 ## one: the brightest pixel of what the hand holds in the frame shown
 ## (SpriteSheet.spots); empty when none shows.
@@ -450,7 +457,7 @@ func _use(s: SpriteSheet) -> void:
 ## when INF): `kind` is one of player.yaml `works`, or "" for the one of the
 ## tool in that hand. A swing that comes while one is past its strike starts anew, so
 ## work held down keeps swinging.
-func work(kind: String, seconds: float, at := Vector3.INF) -> void:
+func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void:
 	kind = work_kind_for(kind)
 	if work_kind != "" and _work_time < work_length * 0.5:
 		return
@@ -458,7 +465,8 @@ func work(kind: String, seconds: float, at := Vector3.INF) -> void:
 	gesture = ""
 	work_kind = kind
 	work_length = maxf(seconds, MIN_WORK)
-	_work_time = 0.0
+	# A drawn shot let go plays from the moment it is loosed (`start` of the work), not from raising the bow.
+	_work_time = work_length * clampf(start, 0.0, 0.99)
 	work_n += 1
 	work_at = at
 	if at != Vector3.INF:
@@ -551,6 +559,19 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 					anim_time = 0.0
 				anim_time += delta
 				return
+	if draw_pose >= 0.0 and not body.swimming and riding == "":
+		# The weapon drawn: turned to its aim, the frame before it is loosed (the one before while barely drawn).
+		var pose := work_kind_for("")
+		if draw_at.is_finite():
+			var to := Vector2(draw_at.x - position.x, draw_at.z - position.z)
+			if to.length() > 0.1 * CELL:
+				facing = SpriteSheet.direction_of(to)
+		var frames: int = sheet.animations[pose].frames.size()
+		# A blade held on to strike harder (WeaponAim.begin_blow) stays raised: its next frame is the cut.
+		var f := clampi(2 if draw_pose >= DRAWN_FROM and pose != "slash" else 1, 0, maxi(frames - 2, 0))
+		anim = pose
+		anim_time = (f + 0.5) / sheet.animations[pose].fps
+		return
 	if line_at.is_finite() and dir.length() <= 0.1 and not body.swimming and sheet.animations.has("slash"):
 		# The rod held out over the water, towards the float.
 		var to := Vector2(line_at.x - position.x, line_at.z - position.z)

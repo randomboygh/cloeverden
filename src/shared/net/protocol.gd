@@ -26,7 +26,8 @@ extends RefCounted
 ## TEAM_MARKS).
 ## 10: the explored map passed to a teammate near (MAP_PIECE both ways).
 ## 11: trading between two players (TRADE_ASK, TRADE_ANSWER, TRADE_PUT, TRADE_READY, TRADE_CANCEL, TRADE).
-const VERSION := 11
+## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
+const VERSION := 12
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -90,6 +91,10 @@ const DIG := "dig"
 const PLACE := "place"
 ## The action button: works in front of the player below the cut: [top] (act_in_front).
 const FRONT := "front"
+## Begins to draw the weapon that shoots in the hand (a bow's string), or lets it down unshot: [on] (draw).
+const DRAW := "draw"
+## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
+const SHOOT := "shoot"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
 ## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
@@ -542,13 +547,15 @@ const PERSON := "person"
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
 ## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
-## blows do not decide the way a tree falls (TreeHits.fall), the lead's do], …].
+## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
+## that shoots in their hand (ActionsFight.draw)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
 const ON_GROUND := 4
 const KITE_UP := 8
 const HELPING := 16
+const DRAWING := 32
 ## Another player went out of the zone or the world: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):

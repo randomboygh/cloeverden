@@ -46,7 +46,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 		if not who.act("swing"):
 			return {}
 		var tool: Dictionary = weapon if not weapon.is_empty() else who.tool()
-		var landed: bool = fights.strike(who, other, tool.power, at)
+		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at)
 		if tool.tool != "hand":
 			who.use_tool()
 		var blow := _work(tool.swing, "", other.position + Vector3(0.0, 0.6, 0.0))
@@ -67,7 +67,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	# weapon's alone: Fights.strike.
 	var sk = who.get("skills")
 	var lands: float = t.swing * (sk.pace("hunt") if sk != null else 1.0) * BLOW_AT
-	_wound(who, a, _blow(who, "hunt", t.power), lands)
+	_wound(who, a, drawn_blow(who, t, _blow(who, "hunt", t.power)), lands)
 	if t.tool != "hand":
 		who.use_tool()
 	var done := _work(skilled(who, "hunt", t.swing), "", where + Vector3(0.0, 0.3, 0.0))
@@ -213,26 +213,94 @@ func fall_through(cell: Vector3i) -> Vector3:
 
 
 ## How fast a shot flies, in world units a second (for the flight drawn: the shot itself
-## lands at once), and how wide the way it is aimed counts, as the cosine of the half angle.
+## lands at once).
 const SHOT_SPEED := 14.0
-const AIM_CONE := 0.9
-## The scatter of a shot (decision 32, 202): the chance it misses what it is aimed at, at the
-## weapon's whole range with no hunting skill (nearer, less: by the share of the range), and
-## what tiredness adds to it with no stamina left (less tired, a share of it). The hunting
-## skill's `aim` takes its share of the miss off at the last level (SkillSet.aim).
-const MISS_FAR := 0.5
-const MISS_TIRED := 0.25
-## How far to the side a missed shot lands, in cells, at most.
-const MISS_ASIDE := 2.0
+## The aim of a shot (the user's ask 2026-12-21): the half angle (radians) of the wedge it flies within, let go at
+## once (LOOSE) and drawn to the full (DRAWN), with no hunting skill and rested; the skill's `aim` takes its share
+## off at the last level (SkillSet.aim), no stamina left widens it by TIRED_SPREAD of itself. The client draws the
+## same wedge (AimWedge) as the weapon is drawn.
+const SPREAD_LOOSE := 0.42
+const SPREAD_DRAWN := 0.1
+const TIRED_SPREAD := 0.5
+## What a shot let go at once keeps of the weapon's power and range (drawn to the full: all of them).
+const LOOSE_POWER := 0.4
+const LOOSE_RANGE := 0.5
+## How far past a body's edge (world units) a shot's line still meets it.
+const SHOT_GRACE := 0.12
+
+
+## `who` begins to draw the weapon that shoots in the hand in use (`on`), or lets it down unshot: the shot that
+## follows (shoot) is as strong as the time it was drawn (draw_share). False with no such weapon in the hand.
+func draw(who, on: bool) -> bool:
+	if not on:
+		who.draw_from = INF
+		return true
+	var arm := Tools.weapon(who.held())
+	if not Tools.shoots(arm) and not Tools.hunts(arm):
+		who.draw_from = INF
+		return false
+	who.draw_from = Time.get_ticks_msec() / 1000.0
+	return true
+
+
+## The share (0..1) of the whole draw of weapon record `item` that `who` has drawn now: 0 when it is not drawn
+## (draw), 1 for one with no such clock (a test's).
+static func draw_share(who, item: Dictionary) -> float:
+	var from: Variant = who.get("draw_from")
+	if from == null:
+		return 1.0
+	if not is_finite(float(from)):
+		return 0.0 if float(from) > 0.0 else 1.0
+	return clampf((Time.get_ticks_msec() / 1000.0 - float(from)) / Tools.draw_time(item), 0.0, 1.0)
+
+
+## How much stronger the blow of a sword or a knife held drawn (draw) the whole of its `draw` is: up to this many
+## times its power (the user's pick 2026-12-21: a blow held on as a bow is drawn).
+const STRONG_BLOW := 1.5
+
+
+## The power `power` of a blow of `who`'s weapon record `item` grown by how long it was held drawn (STRONG_BLOW), and
+## the draw put down: a blow not drawn (a test's double, or the button pressed and let go at once) is as it was.
+static func drawn_blow(who, item: Dictionary, power: int) -> int:
+	var from: Variant = who.get("draw_from")
+	if from == null or not is_finite(float(from)):
+		return power
+	var k := clampf((Time.get_ticks_msec() / 1000.0 - float(from)) / Tools.draw_time(item), 0.0, 1.0)
+	who.draw_from = INF
+	return maxi(1, roundi(power * lerpf(1.0, STRONG_BLOW, k)))
+
+
+## The half angle (radians) of the wedge a shot of `who` drawn `share` of the whole flies within (SPREAD_LOOSE ..
+## SPREAD_DRAWN), wider when tired, narrower with the hunting skill. The client draws it (AimWedge).
+static func spread(who, share: float) -> float:
+	var half := lerpf(SPREAD_LOOSE, SPREAD_DRAWN, clampf(share, 0.0, 1.0))
+	var v = who.get("vitals")
+	if v != null:
+		half *= 1.0 + TIRED_SPREAD * (1.0 - clampf(v.stamina / v.MAX, 0.0, 1.0))
+	var sk = who.get("skills")
+	if sk != null:
+		half *= sk.aim("hunt")
+	return half
+
+
+## How far (world units) a shot of weapon record `item` drawn `share` of the whole flies.
+static func shot_reach(item: Dictionary, share: float) -> float:
+	return float(item.get("range", 0)) * CELL * lerpf(LOOSE_RANGE, 1.0, clampf(share, 0.0, 1.0))
+
+
+## The power of a shot of weapon record `item` drawn `share` of the whole (at least 1).
+static func shot_power(item: Dictionary, share: float) -> int:
+	return maxi(1, roundi(float(item.get("power", 1)) * lerpf(LOOSE_POWER, 1.0, clampf(share, 0.0, 1.0))))
 
 
 ## A shot of the weapon in hand (a spear thrown, a stone from a sling, an arrow from a
-## bow) toward `aim` (world units; the way `who` faces when not finite), as far as the
-## weapon's `range`: it hits the first animal along that way (Wildlife.in_front within
-## AIM_CONE, up a tree too) unless a solid cell stops it first (a crown's leaves do not,
-## nor the trunk the animal sits on), and what was shot lies where it ended up,
-## to be picked up again. Nothing to shoot (no `ammo` in the bag): a word and an idle swing.
-func shoot(who, aim := Vector3.INF) -> Dictionary:
+## bow) toward `aim` (world units; the way `who` faces when not finite), drawn `share` of the whole (draw_share by
+## default: as long as `who` drew it): it flies within the wedge of `spread` round that way (more often near its
+## middle) as far as `shot_reach`, and hits with `shot_power` the first animal or player one may hit whose body its
+## line passes (up a tree too), unless a solid cell stops it first (a crown's leaves do not, nor the trunk the
+## animal sits on), or a straw target on the way takes it; what was shot lies where it ended up, to be picked up
+## again. Nothing to shoot (no `ammo` in the bag): a word and an idle swing.
+func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var item := Tools.weapon(who.held())
 	if not Tools.shoots(item):
 		return {}
@@ -240,37 +308,42 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	if who.inventory.count(ammo) == 0:
 		who.nag("ammo", Lang.line("[nothing_to_shoot_needs]", [Items.title(ammo)]))
 		return {"swing": IDLE_SWING}
+	if share < 0.0:
+		share = draw_share(who, item)
+	if "draw_from" in who:
+		who.draw_from = INF
 	if not who.act("swing", "hunt"):
 		return {}
 	var at: Vector3 = who.position
 	var from := at + Vector3(0.0, 0.6, 0.0)
 	var s: Vector2i = who.facing_step()
-	var dir := Vector2(s).normalized()
+	var aimed := Vector2(s).normalized()
 	if aim.is_finite() and Vector2(aim.x - at.x, aim.z - at.z).length() > 0.05:
-		dir = Vector2(aim.x - at.x, aim.z - at.z).normalized()
-	var reach: float = item.range * CELL
-	var a = wildlife.in_front(at, dir, reach, AIM_CONE, true) if wildlife != null else null
+		aimed = Vector2(aim.x - at.x, aim.z - at.z).normalized()
+	# Where in the wedge it flies: two dice, so the middle is likelier than the edges.
+	var dir := aimed.rotated(spread(who, share) * (Dice.unit() + Dice.unit() - 1.0))
+	var reach := shot_reach(item, share)
+	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE) if wildlife != null else null
 	# Another player whom one may hit, nearer than the animal, takes the shot.
-	var foe = _foe(who, dir, reach, AIM_CONE)
+	var foe = _foe_on_line(who, dir, reach)
 	if foe != null and a != null and Vector2(a.pos.x - at.x, a.pos.z - at.z).length() < Vector2(foe.position.x - at.x, foe.position.z - at.z).length():
 		foe = null
 	if foe != null:
 		a = null
-	var to: Vector3 = a.pos + Vector3(0.0, 0.3, 0.0) if a != null else from + Vector3(dir.x, 0.0, dir.y) * reach
-	if foe != null:
+	var to: Vector3 = from + Vector3(dir.x, 0.0, dir.y) * reach
+	if a != null:
+		to = a.pos + Vector3(0.0, 0.3, 0.0)
+	elif foe != null:
 		to = foe.position + Vector3(0.0, 0.6, 0.0)
-	if (a != null or foe != null) and Dice.unit() < miss_chance(who, from.distance_to(to) / maxf(reach, 0.01)):
-		# Missed: it flies past, a little to the side, and lands beyond.
-		var side := Vector3(-dir.y, 0.0, dir.x) * (1.0 if Dice.unit() < 0.5 else -1.0) * (0.35 + 0.65 * Dice.unit()) * MISS_ASIDE * CELL
-		to = to + side + Vector3(dir.x, 0.0, dir.y) * CELL
-		a = null
-		foe = null
+	elif aim.is_finite() and absf(aim.y - from.y) < reach:
+		# Up or down to what was aimed at (a straw target's middle), as far as the shot flies.
+		to = from + (Vector3(dir.x, 0.0, dir.y) * reach + Vector3(0.0, aim.y - from.y, 0.0))
 	# Along the way, the first solid cell stops it: not a crown's leaves (it flies through
 	# them at one up a tree), nor the column of the animal it hits (one up a trunk sits in it).
 	var steps := maxi(1, ceili(from.distance_to(to) / (CELL * 0.5)))
 	var end := to
 	var column := Vector2i(_cell_at(a.pos).x, _cell_at(a.pos).z) if a != null else Vector2i(1 << 30, 0)
-	# A straw target on the way takes the shot (Placed.is_target), as a beast does: it may miss it too.
+	# A straw target on the way takes the shot (Placed.is_target), as a beast does.
 	var target := {}
 	for i in range(1, steps + 1):
 		var c := _cell_at(from.lerp(to, float(i) / steps))
@@ -283,7 +356,7 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 			foe = null
 			break
 		var e: Dictionary = placed.training_at(c) if placed != null else {}
-		if not e.is_empty() and Placed.is_target(e) and Dice.unit() >= miss_chance(who, from.distance_to(Placed.center(e)) / maxf(reach, 0.01)):
+		if not e.is_empty() and Placed.is_target(e):
 			end = from.lerp(to, float(i - 1) / steps)
 			target = e
 			a = null
@@ -304,9 +377,10 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
+	var power := shot_power(item, share)
 	if a != null:
-		_wound(who, a, _blow(who, "hunt", item.power), from.distance_to(end) / SHOT_SPEED)
-	var struck: bool = foe != null and fights.strike(who, foe, item.power, at)
+		_wound(who, a, _blow(who, "hunt", power), from.distance_to(end) / SHOT_SPEED)
+	var struck: bool = foe != null and fights.strike(who, foe, power, at)
 	if not target.is_empty():
 		train(who, target, item.swing)
 		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
@@ -323,18 +397,20 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	return done
 
 
-## The chance a shot of `who` misses what it is aimed at `share` of the weapon's range
-## away (0..1): MISS_FAR of the share, more when tired (MISS_TIRED with no stamina), less
-## with the hunting skill (SkillSet.aim).
-static func miss_chance(who, share: float) -> float:
-	var miss := MISS_FAR * clampf(share, 0.0, 1.0)
-	var v = who.get("vitals")
-	if v != null:
-		miss += MISS_TIRED * (1.0 - clampf(v.stamina / v.MAX, 0.0, 1.0))
-	var sk = who.get("skills")
-	if sk != null:
-		miss *= sk.aim("hunt")
-	return clampf(miss, 0.0, 1.0)
+## The other player along a shot's line `dir` from `who` within `reach` (Fights.on_line) whom `who` may hit; a word
+## to `who` (Fights.why_not) when the one there may not be hit; null for none.
+func _foe_on_line(who, dir: Vector2, reach: float):
+	if fights == null or people.size() < 2:
+		return null
+	var other = fights.on_line(who, people, dir, reach, SHOT_GRACE)
+	if other == null:
+		return null
+	var no: Dictionary = fights.why_not(who, other)
+	if no.is_empty():
+		return other
+	if not no.get("quiet", false):
+		who.nag("pvp", no.why)
+	return null
 
 
 # --- Drinking --------------------------------------------------------------------------

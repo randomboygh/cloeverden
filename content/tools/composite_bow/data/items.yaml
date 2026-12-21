@@ -16,6 +16,7 @@
   swing: 0.6
   reach: 4
   range: 36
+  draw: 1.2
   ammo: arrow
   durability: 1350
   repair: {materials:bone_glue: 1}

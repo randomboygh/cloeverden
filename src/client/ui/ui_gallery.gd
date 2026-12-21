@@ -61,7 +61,7 @@ const VIBRATIONS := {
 	"land": "[vib_land]", "click": "[vib_click]", "broke": "[vib_broke]", "fire": "[vib_fire]",
 	"splash": "[vib_splash]", "shot": "[vib_shot]", "call": "[vib_call]", "wake": "[vib_wake]",
 	"season": "[vib_season]", "strike": "[vib_strike]", "catch": "[vib_catch]", "lay": "[vib_lay]",
-	"block": "[vib_block]",
+	"block": "[vib_block]", "notch": "[vib_notch]", "drawn": "[vib_drawn]",
 }
 ## The steps of the setting a pattern needs, as the tab's captions.
 const VIBRATION_STEPS := [[Vibration.IMPORTANT, "[vib_step_important]"], [Vibration.USUAL, "[vib_step_usual]"],

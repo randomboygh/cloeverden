@@ -54,6 +54,13 @@ const SOUNDS := {
 	"rustle": ["plants/wood", 3, false],
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
+	# A weapon drawn and shot (WeaponAim): the ticks of the draw, the bow let go, the shot's flight, its hit.
+	"draw_tick": ["sounds/player", 1, false],
+	"blow_charge": ["sounds/player", 1, false],
+	"bow_loose": ["tools/bow", 2, false],
+	"shot_fly": ["sounds/player", 2, false],
+	"shot_hit": ["sounds/player", 2, false],
+	"shot_land": ["sounds/player", 2, false],
 	"bell_ring": ["tools/bell", 1, false],
 	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
 	"wind_chime": ["tools/wind_chime", 4, false],
@@ -629,6 +636,73 @@ func _swish(_v: int) -> PackedFloat32Array:
 	var w := Synth.bandpass(Synth.white(0.22, rng), func(t: float) -> float: return 400.0 + up * sin(PI * t / 0.22), 1.5)
 	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
 	return Synth.normalize(w, 0.45)
+
+
+## One notch of a draw, as a kitchen timer's dial is turned: a very soft, rounded, light tick, more a tap than a
+## click (the user's picks 2026-12-21; the game plays it higher as the draw goes on, WeaponAim).
+func _draw_tick(_v: int) -> PackedFloat32Array:
+	var tip := Synth.env(Synth.tone(0.05, 1300.0, [[1.0, 1.0, 0.01]]), 0.003, 0.01)
+	var tap := Synth.env(Synth.lowpass(Synth.white(0.04, rng), 1800.0), 0.002, 0.006)
+	return Synth.normalize(Synth.lowpass(Synth.mix(Synth.normalize(tip, 1.0), Synth.normalize(tap, 1.0), 0.2), 2200.0), 0.2)
+
+
+## A blow of a sword or a knife held on (WeaponAim.begin_blow): a gust of air gathering, rising as long as the
+## strongest blow takes to gather (0.8 s), with a faint low hum of tension under it; stopped as the blow is struck
+## (the user's picks 2026-12-21).
+func _blow_charge(_v: int) -> PackedFloat32Array:
+	var length := 1.1
+	var rise := 0.8
+	var gather := func(t: float, l: float) -> float: return clampf(t / 0.08, 0.0, 1.0) * clampf((l - t) / 0.2, 0.0, 1.0) \
+		* (0.5 + 0.5 * minf(t / rise, 1.0))
+	var air := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 500.0 + 1900.0 * t / length, 3.0)
+	air = Synth.shape(air, gather)
+	var hz := func(t: float) -> float: return 110.0 + 170.0 * pow(minf(t / rise, 1.0), 0.8)
+	var hum := Synth.tone(length, hz, [[1.0, 1.0, 0.0], [2.0, 0.5, 0.0], [3.0, 0.33, 0.0], [4.0, 0.25, 0.0], [5.0, 0.2, 0.0], [6.0, 0.17, 0.0]])
+	hum = Synth.lowpass(Synth.lowpass(hum, 900.0), 900.0)
+	hum = Synth.shape(hum, func(t: float, l: float) -> float: var k := minf(t / rise, 1.0); return gather.call(t, l) \
+		* (1.0 + 0.15 * k * sin(TAU * (6.0 + 10.0 * k) * t)))
+	var b := Synth.mix(Synth.gain(Synth.normalize(air, 1.0), 0.94), Synth.normalize(hum, 1.0), 0.06)
+	return Synth.normalize(b, 0.3)
+
+
+## A bow let go: a short thwack of the string with a crisp snap on top, a little brighter than a draw's tick, no
+## ringing tone (the user's picks 2026-12-21).
+func _bow_loose(_v: int) -> PackedFloat32Array:
+	var thwack := Synth.env(Synth.lowpass(Synth.white(0.08, rng), rng.randf_range(600.0, 800.0)), 0.001, 0.016)
+	var snap := Synth.env(Synth.bandpass(Synth.white(0.03, rng), rng.randf_range(3200.0, 3800.0), 2.5), 0.0003, 0.005)
+	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(snap, 1.0), 0.7), 0.55)
+
+
+## A shot flying past: a barely heard whistle with some air in it, falling as it passes (the user's picks 2026-12-21).
+func _shot_fly(_v: int) -> PackedFloat32Array:
+	var length := 0.3
+	var hi := rng.randf_range(2300.0, 2500.0)
+	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 800.0 * t / length, 4.5)
+	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
+	return Synth.normalize(w, 0.06)
+
+
+## A shot striking home: a soft, low thump with a hint of wood and a light rustle (the user's picks 2026-12-21,
+## between a wooden thock and a dull thump).
+func _shot_hit(_v: int) -> PackedFloat32Array:
+	var length := 0.25
+	var hz := rng.randf_range(100.0, 110.0)
+	var wood := Synth.tone(length, func(t: float) -> float: return hz * (1.0 + 0.3 * exp(-t / 0.01)), [[1.0, 1.0, 0.05]])
+	wood = Synth.env(wood, 0.001, 1000.0)
+	var thump := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), 280.0), 280.0), 0.0015, 0.03)
+	var rustle := Synth.env(Synth.lowpass(Synth.white(length, rng), 2500.0), 0.002, 0.03)
+	var b := Synth.mix(Synth.gain(wood, 0.35), Synth.gain(thump, 5.0))
+	b = Synth.mix(b, rustle, 0.04)
+	return Synth.normalize(Synth.lowpass(b, 600.0), 0.6)
+
+
+## A shot that missed going into the ground: a quiet, short dull tick, lighter than a hit (the user's pick 2026-12-21).
+func _shot_land(_v: int) -> PackedFloat32Array:
+	var length := 0.12
+	var tick := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), rng.randf_range(900.0, 1100.0)), 1000.0), 0.0005, 0.012)
+	var thud := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), 250.0), 250.0), 0.001, 0.02)
+	var b := Synth.mix(Synth.normalize(tick, 1.0), Synth.normalize(thud, 1.0), 0.6)
+	return Synth.normalize(Synth.lowpass(b, 1400.0), 0.35)
 
 
 func _mow(_v: int) -> PackedFloat32Array:

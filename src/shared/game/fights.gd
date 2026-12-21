@@ -123,6 +123,30 @@ func in_front(who, players: Array, dir: Vector2, reach := STRIKE_REACH, cone := 
 	return best
 
 
+## The other player (alive) a shot of `who` along `dir` (over the ground) meets first within `reach` world units:
+## the nearest whose body (RADIUS and `grace` more) the line passes, at a height a shot reaches; null for none.
+func on_line(who, players: Array, dir: Vector2, reach: float, grace: float):
+	var at: Vector3 = who.position
+	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
+	if way == Vector2.ZERO:
+		return null
+	var best = null
+	var best_d := INF
+	for p in players:
+		if p == who or p.is_dead():
+			continue
+		var pos: Vector3 = p.position
+		if pos.y + HEIGHT < at.y - 0.5 or pos.y > at.y + HEIGHT:
+			continue
+		var off := Vector2(pos.x - at.x, pos.z - at.z)
+		var along := off.dot(way)
+		if along < 0.0 or along - RADIUS > reach or along >= best_d or absf(off.cross(way)) > RADIUS + grace:
+			continue
+		best = p
+		best_d = along
+	return best
+
+
 ## `who` hits `other` with `power` (the weapon's) from world point `from`: when they may
 ## (why_not; else a word to `who`), `other` loses `pvp_damage` × power health, is thrown
 ## back and hears who hit them; both are tagged; `who` loses their protection. Whether

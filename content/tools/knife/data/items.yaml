@@ -14,6 +14,7 @@
   trail: true
   power: 1
   swing: 0.3
+  draw: 0.8
   reach: 4
   durability: 360
   repair: {resources:flint: 1}
@@ -29,6 +30,7 @@
   trail: true
   power: 2
   swing: 0.3
+  draw: 0.8
   reach: 4
   durability: 750
   repair: {materials:copper_bar: 1}
@@ -44,6 +46,7 @@
   trail: true
   power: 3
   swing: 0.3
+  draw: 0.8
   reach: 4
   durability: 1200
   repair: {materials:bronze_bar: 1}
@@ -59,6 +62,7 @@
   trail: true
   power: 4
   swing: 0.3
+  draw: 0.8
   reach: 4
   durability: 2400
   repair: {materials:iron_bar: 1}
@@ -74,6 +78,7 @@
   trail: true
   power: 5
   swing: 0.3
+  draw: 0.8
   reach: 4
   durability: 3600
   repair: {materials:steel_bar: 1}
