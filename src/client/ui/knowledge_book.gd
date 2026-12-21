@@ -86,6 +86,8 @@ const PICTURE := 76
 ## landscape screen they share a window of two parts (Kit.WIDTH_DOUBLE, see layout).
 const WIDTH := Kit.WIDTH
 const ROW_H := 30
+## The room between the rows of a list.
+const GAP := 4
 ## The picture of a row: an item's icon at twice its size.
 const ICON := 24
 ## The square of a card's picture: 2×2 bag slots (InventoryWindow.SLOT), the picture
@@ -122,7 +124,7 @@ var _tabs: HBoxContainer
 var _body: BoxContainer
 var _list_side: VBoxContainer
 var _search: PullSearch
-var rows_box: VBoxContainer
+var rows_box: Control
 var _list: ScrollContainer
 var _card_side: VBoxContainer
 var card_box: VBoxContainer
@@ -156,6 +158,13 @@ var _rows_of := {}
 var _strips_of := {}
 var _lower_of := {}
 var _none_of := {}
+## By tab: the rows the search leaves, [their place from the column's top, id] in order; the
+## rows shown now (those near the view, _show_rows), id -> their place.
+var _laid_of := {}
+var _near_of := {}
+## How tall a row of the lists stands (its button's least height, at least ROW_H), measured on
+## the first row made.
+var _row_tall := 0.0
 ## The recipes shown (_recipe_ids), and those of each thing, known first (_recipes_of),
 ## gathered once; the ids of each tab in their order (ids_of).
 var _shown_recipes: Array = []
@@ -221,6 +230,8 @@ func _ready() -> void:
 	_search = PullSearch.new(DragScroll.of(_list))
 	_search.changed.connect(_on_search)
 	_list_side.add_child(_list)
+	_list.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	_list.resized.connect(_show_rows)
 	_search.mount()
 	_card_side = Kit.column(6)
 	_card_side.custom_minimum_size.x = WIDTH
@@ -697,65 +708,140 @@ func _fill_list() -> void:
 	_filter()
 
 
-## Builds the column of rows of tab `k`, all shown.
+## Builds the column of tab `k`: its strips and its «nothing here» note at once, its rows only
+## when they come near the view (_show_rows). A column of every row took ~300 ms on a PC to
+## build and ~130 ms to lay out each time it was shown again (611 things), seconds on a phone.
 func _build_list(k: String) -> void:
-	var column := Kit.column(4)
-	var rows := {}
+	var column := Control.new()
+	column.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var strips: Array = []
 	var lower := {}
 	var kind := ""
 	for id: String in ids_of(k):
-		var title := Lang.t(_title_of(k, id))
 		var g := group_of(k, id)
-		if g != kind:
+		if g != kind or strips.is_empty():
 			kind = g
 			var strip := _strip(k, g, id)
+			strip.visible = false
 			column.add_child(strip)
 			strips.append([strip, []])
-		var b := _pic_row(_picture_of(k, id), title, go_card.bind(CARD_OF[k], id),
-			(k == "items" or k == "stations") and _dim(id))
-		Kit.dot(b, marks.any_new(keys_of(k, id)))
-		if k == "creatures":
-			_bites_mark(b, id)
-		rows[id] = b
 		lower[id] = PullSearch.haystack(_title_of(k, id))
-		if not strips.is_empty():
-			strips[-1][1].append(id)
-		column.add_child(b)
+		strips[-1][1].append(id)
 	var none := Kit.caption("[nothing_here_yet]")
 	none.custom_minimum_size.y = ROW_H
 	none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	Kit.text_room(none)
+	_place(none, 0.0, ROW_H)
 	column.add_child(none)
 	_holder.add_child(column)
 	_columns[k] = column
-	_rows_of[k] = rows
+	_rows_of[k] = {}
 	_strips_of[k] = strips
 	_lower_of[k] = lower
 	_none_of[k] = none
+	_laid_of[k] = []
+	_near_of[k] = {}
 
 
-## Shows the rows of the tab shown whose title holds the search, the strips over them.
+## Row `id` of tab `k`, made the first time it is needed.
+func _row_of(k: String, id: String) -> Button:
+	var rows: Dictionary = _rows_of[k]
+	if rows.has(id):
+		return rows[id]
+	var b := _pic_row(_picture_of(k, id), Lang.t(_title_of(k, id)), go_card.bind(CARD_OF[k], id),
+		(k == "items" or k == "stations") and _dim(id))
+	Kit.dot(b, marks.any_new(keys_of(k, id)))
+	if k == "creatures":
+		_bites_mark(b, id)
+	b.visible = false
+	rows[id] = b
+	_columns[k].add_child(b)
+	return b
+
+
+## Control `c` stretched across its column from `y`, `tall` high.
+static func _place(c: Control, y: float, tall: float) -> void:
+	c.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	c.offset_left = 0
+	c.offset_right = 0
+	c.offset_top = y
+	c.offset_bottom = y + tall
+
+
+## Lays out the rows of the tab shown whose title holds the search, the strips over them; the
+## rows near the view are shown (_show_rows).
 func _filter() -> void:
 	var find := _search.words()
-	var rows: Dictionary = _rows_of[tab]
 	var lower: Dictionary = _lower_of[tab]
-	var shown := 0
-	for id: String in rows:
-		var on: bool = find == "" or lower[id].contains(find)
-		rows[id].visible = on
-		if on:
-			shown += 1
+	var laid: Array = []
+	var y := 0.0
 	for strip: Array in _strips_of[tab]:
-		var any := false
+		var on: Array = []
 		for id: String in strip[1]:
-			if rows[id].visible:
-				any = true
-				break
-		strip[0].visible = any
+			if find == "" or lower[id].contains(find):
+				on.append(id)
+		var s: Control = strip[0]
+		s.visible = not on.is_empty()
+		if on.is_empty():
+			continue
+		if _row_tall == 0.0:
+			_row_tall = maxf(ROW_H, _row_of(tab, on[0]).get_combined_minimum_size().y)
+		var tall := maxf(Kit.SECTION_H, s.get_combined_minimum_size().y)
+		_place(s, y, tall)
+		y += tall + GAP
+		for id: String in on:
+			laid.append([y, id])
+			y += _row_tall + GAP
+	_laid_of[tab] = laid
 	var none: Label = _none_of[tab]
-	none.visible = shown == 0
+	none.visible = laid.is_empty()
 	none.text = "[nothing_found]" if find != "" else "[nothing_here_yet]"
+	if laid.is_empty():
+		y = ROW_H + GAP
+	_columns[tab].custom_minimum_size.y = y - GAP
+	# Rows laid out anew stand elsewhere: all hidden, those near the view shown again.
+	for id: String in _near_of[tab]:
+		_rows_of[tab][id].visible = false
+	_near_of[tab] = {}
+	_show_rows()
+
+
+## Shows the rows of the tab shown within a screen of the view (made the first time), hides the
+## rest: only those take a part of a frame.
+func _show_rows() -> void:
+	if not _laid_of.has(tab):
+		return
+	var column: Control = _columns[tab]
+	# Where the column stands in what the list scrolls (its place there does not move).
+	var at := 0.0
+	var n: Control = column
+	while n.get_parent() != _list and n.get_parent() is Control:
+		at += n.position.y
+		n = n.get_parent()
+	# Half a screen more above and below: a row comes in made, and few rows are shown (a phone's
+	# browser looks for the control under the finger's last place among them every frame).
+	var seen := maxf(_list.size.y, _tall)
+	var top := _list.scroll_vertical - at - 0.5 * seen
+	var bottom := _list.scroll_vertical - at + 1.5 * seen
+	var laid: Array = _laid_of[tab]
+	var was: Dictionary = _near_of[tab]
+	var near := {}
+	var i := laid.bsearch_custom([top - _row_tall, ""], func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	while i < laid.size() and laid[i][0] <= bottom:
+		var id: String = laid[i][1]
+		var y: float = laid[i][0]
+		near[id] = y
+		# Placed again only when it came near or the search moved it.
+		if was.get(id, -1.0) != y:
+			var b := _row_of(tab, id)
+			_place(b, y, _row_tall)
+			b.visible = true
+		i += 1
+	for id: String in was:
+		if not near.has(id):
+			_rows_of[tab][id].visible = false
+	_near_of[tab] = near
 
 
 ## The search's words changed, or its field came or went (the list keeps its height: the field
@@ -767,6 +853,10 @@ func _on_search() -> void:
 	_words = w
 	_filter()
 	_list.scroll_vertical = 0
+
+
+func _on_scrolled(_v: float) -> void:
+	_show_rows()
 
 
 ## The strip over group `g` of tab `k`, whose first row is `first`.

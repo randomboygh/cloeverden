@@ -277,7 +277,7 @@ bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
 while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the language, `ItemIcons.made`, the
-world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A kit window hears no keys while hidden. It puts no shade
+world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
 of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Five joined tabs
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,

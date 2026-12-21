@@ -493,6 +493,9 @@ func _now() -> int:
 static func _let_go(node: Node) -> void:
 	# Internal children too: a text field's cover (TextField).
 	for c in node.get_children(true):
+		# A hidden button holds no press (a long list's rows out of view, KnowledgeBook._show_rows).
+		if c is CanvasItem and not (c as CanvasItem).visible:
+			continue
 		var b := c as BaseButton
 		if b != null and not b.disabled:
 			b.disabled = true
