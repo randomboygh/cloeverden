@@ -241,6 +241,10 @@ var fog_ring := 0.0
 const FOG_RING_FROM := 0.5
 const FOG_RING_FULL := 0.95
 const FOG_RING_EASE := 0.4
+## The ring at the thickest by night and by day (grade.gdshader `fog_ring_look`): how far its clear middle reaches,
+## how opaque its edge is (the user's pick «Б», 2026-12-22: by day clearer and wider).
+const FOG_RING_NIGHT := Vector2(0.2, 0.95)
+const FOG_RING_DAY := Vector2(0.28, 0.75)
 ## How far the fog's banks have drifted with the wind.
 var fog_drift := Vector2.ZERO
 ## How far the haze's banks over the picture have drifted (grade.gdshader haze_offset):
@@ -1012,6 +1016,7 @@ func _update_fog(golden: float, delta: float) -> void:
 		# The fog's own colour, as dark as the sky's light (by night the edges go dark grey, not glow).
 		var dim := lerpf(0.12, 0.95, sky_light)
 		grade_mat.set_shader_parameter("fog_ring_color", Color(col.r * dim, col.g * dim, col.b * dim))
+		grade_mat.set_shader_parameter("fog_ring_look", FOG_RING_NIGHT.lerp(FOG_RING_DAY, clampf(sky_light, 0.0, 1.0)))
 	col = col * lerpf(0.6, 1.1, sky_light)
 	if not fog_on or not out:
 		f.x = 0.0

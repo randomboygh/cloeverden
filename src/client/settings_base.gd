@@ -140,6 +140,8 @@ const DEFAULTS := {
 	# Red and blue drifting apart towards the screen's edges (grade.gdshader `chroma`, Crt.CHROMA). Not part of the
 	# quality presets.
 	"chroma": false,
+	# A faint glow and softness towards the edges (grade.gdshader `soft_glow`, Crt.SOFT_GLOW). Not in the presets.
+	"soft_glow": false,
 	"pixel_scale": 2,
 	"fps_limit": 0,
 	"vsync": 0,
