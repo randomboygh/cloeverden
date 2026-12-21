@@ -2089,14 +2089,15 @@ func _test_demo_world() -> void:
 			if not opening:
 				_demo_stands(w, id, c, Items.get_item(id).get("wall", false) or id == str(plan.stairs), wrong)
 	for e: Dictionary in placed.lights:
-		_demo_stands(w, e.item, e.cell, false, wrong)
+		_demo_stands(w, e.item, e.cell, Placed.hang_of(e) != Placed.HANG_NONE, wrong)
+		_demo_hung(w, e, wrong)
 	var animals: Array = gen.plan_animals()
 	for a: Dictionary in animals:
 		var c := Vector3i((Vector3(a.at[0], a.at[1], a.at[2]) / WorldData.CELL).floor())
 		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or not Mat.is_solid(w.get_cell(c.x, c.y - 1, c.z)):
 			wrong.append("a %s not on the ground at %s" % [a.kind, c])
 	_check(things.size() > 1000 and animals.size() > 5 and wrong.is_empty(),
-		"the demo world's %d things and %d animals stand free on firm ground: %s" % [things.size(), animals.size(), wrong.slice(0, 8)])
+		"the demo world's %d things and %d animals stand free on firm ground: %s" % [things.size(), animals.size(), wrong.slice(0, 80)])
 	# The crowns and trunks of the trees keep off what the plan builds with.
 	var built := {}
 	for role: String in plan.blocks:
@@ -2116,6 +2117,16 @@ func _test_demo_world() -> void:
 						if built.has(w.get_cell(x + d.x, y + d.y, z + d.z)):
 							grown[box.get_center()] = true
 	_check(grown.is_empty(), "no tree grows into the demo world's buildings, walls and towers: %s" % [grown.keys()])
+
+
+## Notes in `wrong` when light `e` of the demo world hangs on no wall or under no ceiling.
+func _demo_hung(w: WorldData, e: Dictionary, wrong: Array) -> void:
+	var hang: int = Placed.hang_of(e)
+	if hang == Placed.HANG_NONE:
+		return
+	var by: Vector3i = e.cell + (Vector3i.UP if hang == Placed.HANG_CEILING else Placed.SIDES[hang - 1])
+	if not w.is_solid(by.x, by.y, by.z):
+		wrong.append("%s hung on nothing at %s" % [e.item, e.cell])
 
 
 ## Notes in `wrong` when thing `id` of the demo world stands at cell `c` in a block, or over

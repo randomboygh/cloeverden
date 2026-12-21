@@ -145,7 +145,7 @@ func _tower_rows(p: Dictionary, x: int, z: int, g: int, out: Array) -> void:
 # --- Buildings -----------------------------------------------------------------------
 
 
-## Building `b` of the plan ([use, x, z, w, d, front, storeys, style]) as a part: its blocks,
+## Building `b` of the plan ([use, x, z, w, d, front, storeys, style, roof]) as a part: its blocks,
 ## its use, its openings, chimney and stairs worked out (_openings).
 func _house(b: Array) -> void:
 	var uses: Variant = plan().get("uses", {})
@@ -158,7 +158,7 @@ func _house(b: Array) -> void:
 	var r := Rect2i(int(b[1]), int(b[2]), int(b[3]), int(b[4]))
 	var h := {"kind": PART_HOUSE, "use": str(b[0]), "rect": r, "box": r.grow(1), "front": SIDES.get(str(b[5]), 2),
 		"storeys": maxi(1, int(b[6])), "storey": int(use.get("storey", 4)), "open": bool(use.get("open", false)),
-		"roof": str(use.get("roof", "gable")), "mats": mats, "plot": -1, "use_rec": use,
+		"roof": str(b[8]) if b.size() > 8 else str(use.get("roof", "gable")), "mats": mats, "plot": -1, "use_rec": use,
 		"posts": str(use.get("walls", "")) == "posts"}
 	h.ridge_x = r.size.x >= r.size.y
 	_openings(h)
@@ -214,7 +214,7 @@ func _openings(h: Dictionary) -> void:
 	# The chimney: on the post nearest the middle of a gable wall, the back one when the
 	# door is in a gable, else the one on the right of the way in.
 	h.chimney = NO_CELL
-	if bool(use.get("chimney", false)) and h.roof == "gable":
+	if bool(use.get("chimney", false)) and h.roof in ["gable", "hip"]:
 		var gables := [1, 3] if h.ridge_x else [0, 2]
 		var side := (front + 2) % 4 if front in gables else (front + 3) % 4
 		var n := _side_len(r, side)
@@ -361,14 +361,16 @@ func _house_rows(h: Dictionary, x: int, z: int, out: Array) -> void:
 ## The highest level a building's roof rises over its base (the ridge).
 static func _roof_rise(h: Dictionary) -> int:
 	var r: Rect2i = h.rect
-	var span: int = (mini(r.size.x, r.size.y) if h.roof == "pyramid" else (r.size.y if h.ridge_x else r.size.x)) + 2
+	var span: int = (mini(r.size.x, r.size.y) if h.roof in ["pyramid", "hip"] else (r.size.y if h.ridge_x else r.size.x)) + 2
 	return (span - 1) / 2
 
 
 ## The roof of building `h` on column x, z from level `base` (over its walls): a cell out
-## round them, rising a cell a cell in to a ridge along its longer side (a peak on a
-## pyramid's), a shell two cells thick (hollow, so the view under it opens as under a
-## ceiling), its tops ramps rising toward the ridge; the gable walls under it.
+## round them, rising a cell a cell in to a ridge along its longer side (from all four
+## sides on a hipped roof, `hip`, and a pyramid's, its corners hip corners as Plans.roof
+## makes them), a shell two cells thick (hollow, so the view under it opens as under a
+## ceiling), its tops ramps rising toward the ridge, a flat ridge flush with their tops; the
+## gable walls under it.
 func _roof_rows(h: Dictionary, x: int, z: int, base: int, out: Array) -> void:
 	var r: Rect2i = h.rect
 	var north := z - (r.position.y - 1)
@@ -383,19 +385,22 @@ func _roof_rows(h: Dictionary, x: int, z: int, base: int, out: Array) -> void:
 	var form := WorldData.FORM_CUBE
 	var gable := false
 	var eaves := false
-	if h.roof == "pyramid":
-		k = mini(mini(north, south), mini(west, east))
-		var dirs := []
-		if north == k and north != south:
-			dirs.append(2)
-		if south == k and north != south:
-			dirs.append(0)
-		if west == k and west != east:
-			dirs.append(1)
-		if east == k and west != east:
-			dirs.append(3)
-		if not dirs.is_empty():
-			form = WorldData.FORM_RAMP | int(dirs[0]) << 2
+	if h.roof == "pyramid" or h.roof == "hip":
+		var dx := mini(west, east)
+		var dz := mini(north, south)
+		k = mini(dx, dz)
+		var sx := 1 if west < east else 3
+		var sz := 2 if north < south else 0
+		var rx := dx == k and west != east
+		var rz := dz == k and north != south
+		if rx and rz:
+			# North-east 0, south-east 1, south-west 2, north-west 3: the corner it rises to.
+			var corner := (0 if sz == 0 else 1) if sx == 1 else (2 if sz == 2 else 3)
+			form = WorldData.FORM_HIP | corner << 2
+		elif rx:
+			form = WorldData.FORM_RAMP | sx << 2
+		elif rz:
+			form = WorldData.FORM_RAMP | sz << 2
 	elif h.ridge_x:
 		k = mini(north, south)
 		if north != south:
@@ -410,7 +415,9 @@ func _roof_rows(h: Dictionary, x: int, z: int, base: int, out: Array) -> void:
 		eaves = z == r.position.y - 1 or z == r.end.y
 	if gable and r.has_point(Vector2i(x, z)) and k > 1 and not h.posts:
 		out.append([base, base + k - 2, wall_m, 0])
-	out.append([base + (k if eaves else maxi(k - 1, 0)), base + k, roof_m, 0, form])
+	# A flat cell (the ridge of an odd width, a peak) lies flush with the ramps' tops beside it.
+	var drop := 1 if form == WorldData.FORM_CUBE and k > 0 else 0
+	out.append([maxi(base + (k if eaves else maxi(k - 1, 0)) - drop, base), base + k - drop, roof_m, 0, form])
 
 
 # --- The cells of a chunk --------------------------------------------------------------
