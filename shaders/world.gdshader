@@ -133,6 +133,12 @@ float relief_deep(int m) {
 	return n == 0 ? 0.0 : 0.2 + 0.02 * float(n);
 }
 const float WAVY_REACH = 14.0;
+// A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks) keeps its tiles
+// unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark).
+const int WEAR_SHIFT = 23;
+const int WEAR_WOOD = 1;
+const int WEAR_TILE = 2;
+const int WEAR_STONE = 3;
 const float WAVY_SCALE = 5.0;
 // Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
 // crust drift and turn on it with glowing cracks round them, bright waves roll over the
@@ -325,14 +331,14 @@ float section_fade(vec2 st, vec2 frag, vec2 size) {
 	return (floor(v) + (bayer4(st) < fract(v) ? 1.0 : 0.0)) / SECTION_STEPS;
 }
 
-// The texel at `p` of a slanted face with normal `n` laid in its own plane: x along its
+// The texel at `p` of a slanted face with normal `n` laid in its own plane (not wrapped to the tile): x along its
 // level line, to the right seen from outside; y down it (on an upright face, down the
 // height, as on a straight wall). Its texels keep their size on screen, as a flat top's
 // (one a pixel in the view the camera rests at, rest_ground), not stretched to the slope's
 // true length: a slope is unrolled cell by cell, a cell's run down it taking the whole
 // number of texels nearest to the rows it covers on screen, so the courses of a roof's
 // tiles or a ramp's bricks run along it and start at a cell's edge the same way in each.
-ivec2 plane_texel(vec3 p, vec3 n) {
+vec2 plane_uv(vec3 p, vec3 n) {
 	float hl = length(n.xz);
 	vec2 hn = hl > 0.001 ? n.xz / hl : vec2(0.0, 1.0);
 	float u = dot(p.xz, vec2(hn.y, -hn.x)) * TEXELS;
@@ -344,7 +350,7 @@ ivec2 plane_texel(vec3 p, vec3 n) {
 		float course = max(1.0, round(CELL_TEXELS / abs(n.y) * shown));
 		v = dot(p.xz, hn) / CELL * course;
 	}
-	return ivec2(mod(floor(vec2(u, v)), TEXELS));
+	return floor(vec2(u, v));
 }
 
 // The rock's section at texel `st`: stone in blocks of tones, a texel here and there a
@@ -381,6 +387,72 @@ float crack_mark(ivec2 t, vec3 pos, vec3 n) {
 		}
 	}
 	return shade;
+}
+
+// The marks of wear over texel `f` of a laid pattern's face (`f` counts the face's texels,
+// not wrapped to its tile; `salt` tells the faces apart), as a factor of its colour, by the
+// kind of wear (WEAR_WOOD, WEAR_TILE, WEAR_STONE). `joint`: the texel is one of the
+// pattern's dark lines (a gap of boards, a joint of setts, a course of tiles), `below_joint`
+// the texel under such a line (an edge of a board, a tile, a stone). Every mark is in whole
+// texels: a texel here and there a shade off, broad patches dithered at their edges (stains,
+// faded or worn spots, lichen), thin cracks wandering across a block of texels, chips off an
+// element's edge, and by kind knots and grain in wood, moss in the joints of stone and tiles.
+vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint) {
+	vec3 k = vec3(1.0);
+	float s = hash12(f + salt * 13.0 + 3.0);
+	k *= s < 0.07 ? 0.9 : (s > 0.95 ? 1.07 : 1.0);
+	float dither = (bayer4(f) - 0.5) * 0.06;
+	vec2 at = f / (TEXELS * 4.0) + salt * 0.37;
+	float stain = texture(cloud_noise, at).r + dither;
+	float worn = texture(cloud_noise, at * 1.7 + vec2(0.43, 0.19)).r + dither;
+	if (kind == WEAR_WOOD) {
+		// Dark wet or weathered patches, greyed sun-bleached ones; streaks of grain along the
+		// boards, now and then a knot.
+		k *= stain > 0.64 ? vec3(0.8, 0.76, 0.72) : vec3(1.0);
+		k *= worn > 0.68 ? vec3(1.08, 1.06, 1.1) : vec3(1.0);
+		if (!joint) {
+			k *= hash12(vec2(floor(f.x / 5.0), f.y) + salt) < 0.14 ? 0.92 : 1.0;
+			k *= s > 0.99 ? 0.62 : 1.0;
+		}
+	} else if (kind == WEAR_TILE) {
+		// Lichen in pale green-yellow patches, faded tiles, soot-dark ones.
+		k *= stain > 0.66 ? (joint ? vec3(0.8, 1.05, 0.6) : vec3(0.92, 1.02, 0.78)) : vec3(1.0);
+		k *= worn > 0.7 ? vec3(1.07, 1.05, 1.03) : (worn < 0.26 ? vec3(0.88) : vec3(1.0));
+	} else {
+		// Damp dark patches, worn pale spots, moss in the joints.
+		k *= stain > 0.66 ? vec3(0.84, 0.85, 0.88) : vec3(1.0);
+		k *= worn > 0.7 ? vec3(1.07) : vec3(1.0);
+		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.58) {
+			k *= vec3(0.78, 1.0, 0.6);
+		}
+	}
+	// Chips off an element's edge: a texel or two under a joint gone dark.
+	if (below_joint && hash12(floor(vec2(f.x / 2.0, f.y)) + salt + 41.0) < (kind == WEAR_TILE ? 0.1 : 0.14)) {
+		k *= 0.62;
+	}
+	// A crack in now and then a block of 8 by 8 texels: down from a texel of its top
+	// 3 to 6 texels, a step aside now and then; fewer in wood (a split along it instead).
+	vec2 b = floor(f / CELL_TEXELS);
+	float h = hash12(b + salt * 7.0 + 61.0);
+	if (!joint && h < (kind == WEAR_WOOD ? 0.06 : 0.12)) {
+		ivec2 t = ivec2(f - b * CELL_TEXELS);
+		if (kind == WEAR_WOOD) {
+			t = t.yx;
+		}
+		int x = 1 + int(hash12(b + salt + 5.0) * 6.0);
+		int len = 3 + int(hash12(b + salt + 9.0) * 4.0);
+		int y0 = int(hash12(b + salt + 15.0) * 3.0);
+		for (int y = 0; y < 8; y++) {
+			if (y > y0) {
+				float r = hash12(b * 3.1 + vec2(float(y), salt));
+				x = clamp(x + (r < 0.3 ? -1 : (r > 0.7 ? 1 : 0)), 0, 7);
+			}
+			if (y == t.y && y >= y0 && y < y0 + len && t.x == x) {
+				k *= 0.55;
+			}
+		}
+	}
+	return k;
 }
 
 void vertex() {
@@ -816,8 +888,12 @@ void fragment() {
 				}
 			}
 		}
-		ivec2 tm = ivec2(mod(floor(across * TEXELS), TEXELS));
-		if (top) {
+		// A laid pattern (wear) keeps its tiles as drawn; the face's texel unwrapped (`face`)
+		// lays its marks of wear.
+		int wear = (material_bits[pick / 3] >> WEAR_SHIFT) & 3;
+		vec2 face = floor(across * TEXELS);
+		ivec2 tm = ivec2(mod(face, TEXELS));
+		if (top && wear == 0) {
 			tm = tile_mirror(tm, floor(world_pos.xz));
 		}
 		// The cut of a tree's trunk (its end grain, TrunkMesher: vertex alpha under 1) is
@@ -834,13 +910,15 @@ void fragment() {
 			// rests at, so they hold still on the slope while it turns; along the
 			// world's sides (rest_ground), so a turned camera sees the planks of a slope
 			// run as those of the tops beside it.
-			tm = ivec2(mod(floor(rest_ground(world_pos) * TEXELS), TEXELS));
+			face = floor(rest_ground(world_pos) * TEXELS);
+			tm = ivec2(mod(face, TEXELS));
 			// A built slope (a roof's pitch, a ramp of bricks or stone) and an upright
 			// slanted wall are drawn in their own plane instead: their courses run along
-			// the slope, as a roof's tiles lie on it (plane_texel).
+			// the slope, as a roof's tiles lie on it (plane_uv).
 			vec3 sn = normalize(world_normal);
 			if (built || abs(sn.y) < 0.1) {
-				tm = plane_texel(world_pos + vec3(1.0 / (32.0 * TEXELS)), sn);
+				face = plane_uv(world_pos + vec3(1.0 / (32.0 * TEXELS)), sn);
+				tm = ivec2(mod(face, TEXELS));
 			}
 		}
 		// A cap of the cut shows the inside of the cells it cuts: soil, not turf.
@@ -855,6 +933,17 @@ void fragment() {
 		}
 		vec3 base_col = col;
 		col *= texel_col;
+		if (wear != 0 && !cap) {
+			// The face's plane: its normal's axis and how far along it, so each face of a
+			// house has marks of its own and they run on across its cells.
+			vec3 an = abs(world_normal);
+			float plane = an.y > 0.5 ? floor(world_pos.y / CELL + 0.5) : floor(dot(world_pos, sign(world_normal) * step(0.5, an)) / CELL + 0.5);
+			float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
+			float deep = max(relief_deep(pick / 3), 0.3);
+			bool joint = tex_lum < deep;
+			bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
+			col *= wear_mark(wear, face, salt, joint, under);
+		}
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
 		// the soil under it and keep their colour.
 		if (pick % 3 == 0 || pick / 3 != GRASS) {

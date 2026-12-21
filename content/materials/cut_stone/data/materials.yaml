@@ -1,6 +1,7 @@
 # Cut stone as a cell: broken with a pickaxe, hard as brick, returns itself. Fields as for
 # the core's materials.
 - id: cut_stone
+  wear: stone
   title: "[materials.materials.cut_stone]"
   hotbar: 10
   item: cut_stone
@@ -15,6 +16,7 @@
 # trodden path (pace), never grows over and does not decay. Broken with a pickaxe it gives its setts
 # back and leaves earth.
 - id: paving
+  wear: stone
   title: "[materials.materials.paving]"
   slope: true
   corners: soft
