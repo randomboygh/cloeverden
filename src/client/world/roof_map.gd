@@ -34,6 +34,9 @@ const MASK := WRAP - 1
 ## another biome) one colour runs into the other over a few cells.
 const LOW := 4
 const LOW_SIZE := WRAP / LOW
+## Chunks the map holds each way (WRAP / WorldData.CHUNK): chunk `key`'s columns lie in
+## slot `key` modulo SLOTS (slot).
+const SLOTS := WRAP / WorldData.CHUNK
 ## The size of the tints: every material the atlas holds, every biome byte.
 const TINT_MATERIALS := 64
 const TINT_BIOMES := 256
@@ -78,6 +81,13 @@ var biomes_dirty := false
 ## Columns a thing set down roofs over (a greenhouse, Props): Vector2i(x, z) -> the roof's
 ## level plus one, as the map's r, kept when the column's cells change.
 var covers := {}
+## The chunk each slot was last filled from (slot -> key). A chunk SLOTS chunks away
+## takes the same texels, and a chunk the player changed (a base) is kept while the player
+## is far (WorldGen.forget), so it is not made again on the way back: the streamer fills it
+## anew when it shows it and the slot holds another place's columns (owns; ChunkStreamer
+## _check_roof). Before it the base kept that place's roofs, caves and crowns: no snow on
+## its land, fallen leaves on a house's floor (player's report 2026-12-22).
+var owners := {}
 
 
 ## An empty map, to be filled chunk by chunk.
@@ -93,6 +103,7 @@ func prepare(_w = null) -> void:
 	biome_image = Image.create_empty(WRAP, WRAP, false, Image.FORMAT_RGB8)
 	biome_image.fill(Color(1, 1, 0))
 	hot_cols.clear()
+	owners.clear()
 	biome_texture = ImageTexture.create_from_image(biome_image)
 	PixelTextures.set_global("biome_map", biome_texture)
 	tints_texture = ImageTexture.create_from_image(tints())
@@ -141,9 +152,20 @@ func build(w) -> void:
 	flush()
 
 
+## The slot of the map chunk `key`'s columns lie in.
+static func slot(key: Vector2i) -> Vector2i:
+	return Vector2i(key.x & (SLOTS - 1), key.y & (SLOTS - 1))
+
+
+## Whether the map holds chunk `key`'s columns now, not those of a chunk SLOTS chunks away.
+func owns(key: Vector2i) -> bool:
+	return owners.get(slot(key), null) == key
+
+
 ## Fills the columns of chunk `key` straight from its masks (see WorldData.roof_level);
 ## an absent chunk leaves them open.
 func fill_chunk(w, key: Vector2i) -> void:
+	owners[slot(key)] = key
 	var n: int = w.CHUNK
 	var data := PackedByteArray()
 	data.resize(n * n * 4)
@@ -207,7 +229,7 @@ const HOT_REACH := 3
 ## with a margin of HOT_REACH, in two chamfer passes: a pool of lava costs no more than one cell.
 func _fill_biomes(w, key: Vector2i) -> void:
 	var c = w.chunks.get(key)
-	if c == null:
+	if c == null or not owns(key):
 		return
 	var n: int = w.CHUNK
 	var r := HOT_REACH
@@ -302,7 +324,8 @@ static func deep_code(c, col: int, top: int) -> int:
 
 ## Refreshes the column of a changed cell.
 func touch(w, cell: Vector3i) -> void:
-	if image == null:
+	# A cell of a place whose slot shows another: it is filled whole when shown again.
+	if image == null or not owns(WorldData.chunk_key(cell.x, cell.z)):
 		return
 	var top: int = w.top_level(~(w.air_col(cell.x, cell.z) | w.leaf_col(cell.x, cell.z)) & w.all_bits)
 	var bits := CROWN if w.leaf_col(cell.x, cell.z) != 0 else 0
@@ -335,7 +358,7 @@ func cover(w, cols: Array, roof: int) -> void:
 			covers.erase(c)
 		else:
 			covers[c] = roof + 1
-		if image == null:
+		if image == null or not owns(WorldData.chunk_key(c.x, c.y)):
 			continue
 		var px := image.get_pixel(c.x & MASK, c.y & MASK)
 		px.r = maxi(w.roof_level(c.x, c.y) + 1 if w != null else 0, covers.get(c, 0)) / 255.0

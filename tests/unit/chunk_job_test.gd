@@ -126,6 +126,9 @@ class FakeRoof extends RefCounted:
 	func touch(_w, _cell: Vector3i) -> void:
 		pass
 
+	func owns(_key: Vector2i) -> bool:
+		return true
+
 	func flush() -> void:
 		pass
 
