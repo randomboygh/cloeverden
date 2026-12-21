@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## each working when tapped (the user's ask 2026-11-11), so a change to a shared piece
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
 ## ScrollColumn) is seen at once in all its looks, on a phone too. It is made of the kit
-## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList. Opened from «Тестирование» →
+## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -14,6 +14,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
+const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -516,6 +517,21 @@ func _lists_page() -> void:
 			fading.drop(shown.pop_front())
 		say("[add_a_line]")))
 	_list.add_child(area)
+	# The list a held button opens (HoldList): the hand's tools, the food and the drinks.
+	_caption("[a_list_a_hold_opens]")
+	var held := HoldList.new()
+	held.z_index = 0
+	held.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for id: String in ["tools:iron_axe", "tools:copper_pickaxe", "tools:torch", ""]:
+		held.add_row(ItemIcons.of_item(id) if id != "" else ItemIcons.picture("hand"),
+			Lang.t(Items.title(id) if id != "" else "[hands]"), id, id == "tools:copper_pickaxe")
+	held.light_row(0)
+	held.picked.connect(_held_picked)
+	_list.add_child(held)
+
+
+func _held_picked(id: String) -> void:
+	say(Items.title(id) if id != "" else "[hands]")
 
 
 func _windows_page() -> void:

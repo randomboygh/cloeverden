@@ -212,14 +212,14 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   user's picks 2026-12-20: a hand's cell of the hotbar held 0.35 s (`HotbarSlot.holds`, `hold_ms`) opens a column
   on the hotbar's left edge over it, the first choice nearest the finger: the best tool for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8, the hand's own thing in gold even when not the best; the finger slides to a row, lit by a frame, and lets
+  at most 8, the hand's own thing in gold even when not the best; the list is the kit's `HoldList`; the finger slides to a row, lit by a frame, and lets
   go to put it in that hand (`Controls.put_in_hand`); let go on the cell, it stays for a tap; a press elsewhere or a
   tap on the cell closes it; the action button is not touched), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
   of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
   button with its picture and strip, all three while the bag is open; a tap eats the food that spoils
   soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep
   (`Protocol.SLEEP`: the server takes the body to the nearest own bed); a hold of «поесть»/«попить» opens a
-  list of the bag's food or drinks under the button (`choices`, the stalest first): slide and let go on one,
+  list of the bag's food or drinks under the button (`choices`, the stalest first; the kit's `HoldList`, as the hand's tools): slide and let go on one,
   or let go on the button and tap; the setting `auto_eat` («Игра → Автоматические действия», off) eats and drinks by itself
   under `Vitals.HUNGRY`/`THIRSTY`, a bite in `AUTO_PAUSE`), `sleep_screen.gd`
   (clear, over the whole screen in sleep but under the HUD's buttons and windows: a tap on the world, a step, the jump or the action wakes, `Protocol.SLEEP`; the bag, the map, the menu and the other buttons do not, and the action that woke does nothing until let go, `Controls.hold_off_action`; the picture
