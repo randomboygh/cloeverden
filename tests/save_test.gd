@@ -1763,10 +1763,11 @@ func _marker_walk(main: Node) -> void:
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
 	# The last steps as the tap walk's (a far walk ends ARRIVE cells off), a few tries on a slow machine.
+	var back := start + Vector3(0.0, 0.5, 0.0)
 	for i in 3:
-		if c.feet() == feet:
+		if _flat_to(main, start) < 0.25 * WorldData.CELL:
 			break
-		walk.start(start + Vector3(0.0, 0.5, 0.0), 0.3 * WorldData.CELL, feet, func() -> void: pass)
+		walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
 		until = Time.get_ticks_msec() + 8000
 		while walk.walking() and Time.get_ticks_msec() < until:
 			await process_frame
@@ -1776,7 +1777,14 @@ func _marker_walk(main: Node) -> void:
 	for k: Vector3i in saved:
 		main.world.set_cell(k.x, k.y, k.z, saved[k])
 	await _frames(2)
-	_check(c.feet() == feet, "the walk back ends where the body stood (%s, %s)" % [c.feet(), feet])
+	_check(_flat_to(main, start) < 0.25 * WorldData.CELL,
+		"the walk to a marker's test walks back where the body stood (%s, %s)" % [main.player.position, start])
+
+
+## How far the player stands from `at` across the ground, world units.
+func _flat_to(main: Node, at: Vector3) -> float:
+	var p: Vector3 = main.player.position
+	return Vector2(p.x - at.x, p.z - at.z).length()
 
 
 ## What the parts of _run() share, set as they run.
