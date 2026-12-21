@@ -141,6 +141,9 @@ var game
 ## which page is shown.
 var page := ""
 ## The section shown on each page with tabs (see PAGES); kept between openings.
+## The week «Итоги недели» shows: 0 the newest, more the older (_add_weeks); the newest again as
+## «Что нового» opens.
+var week_at := 0
 var sections := {"settings": "game", "test": "world", "changes": "week", "analytics": "system", "details": "place"}
 var _title: Label
 var _tabs: HBoxContainer
@@ -360,6 +363,8 @@ func open(which: String, back := "test") -> void:
 	page = which
 	if which in SUB_PAGES:
 		_back_to = back
+	if which == "changes":
+		week_at = 0
 	_fill()
 
 
@@ -1796,43 +1801,56 @@ func _add_changes(changes: Array) -> void:
 	_more_changes()
 
 
-## «Итоги недели»: each week of `weeks` (newest first, tools/build_info.py) under a strip with its
-## days, its text in the game's language (else English): the first line a headline, «@<icon> <title>»
-## lines the strips of its parts (docs/WEEKLY_NEWS.md), «- » lines points of a list, the rest
-## paragraphs. The newest week stands lit, the older ones dimmed.
+## «Итоги недели»: one week of `weeks` (newest first, tools/build_info.py), the one `week_at` picks,
+## under a row of its days between arrows to the older (left) and the newer (right) one; its text
+## in the game's language (else English): the first line a headline, «@<icon> <title>» lines the
+## strips of its parts (docs/WEEKLY_NEWS.md), «- » lines points of a list, the rest paragraphs.
+## The newest week's days stand lit, an older one's dimmed.
 func _add_weeks(weeks: Array) -> void:
 	_changes_left = []
+	weeks = weeks.filter(func(w) -> bool: return w is Dictionary)
 	if weeks.is_empty():
 		list.add_child(_paragraph("[the_week_in_brief_appears]", UiStyle.MUTED))
 		return
-	for i in weeks.size():
-		var w = weeks[i]
-		if not w is Dictionary:
+	week_at = clampi(week_at, 0, weeks.size() - 1)
+	var w: Dictionary = weeks[week_at]
+	var bar := Kit.row(4)
+	bar.custom_minimum_size.x = content_width()
+	var older := Kit.icon_button("prev", "[older_week]", _turn_week.bind(1))
+	older.disabled = week_at >= weeks.size() - 1
+	bar.add_child(older)
+	var days := Label.new()
+	days.text = week_days(str(w.get("from", "")), str(w.get("to", "")))
+	days.add_theme_color_override("font_color", UiStyle.ACCENT if week_at == 0 else UiStyle.MUTED)
+	days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	days.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	days.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(days)
+	var newer := Kit.icon_button("next", "[newer_week]", _turn_week.bind(-1))
+	newer.disabled = week_at == 0
+	bar.add_child(newer)
+	list.add_child(bar)
+	var first := true
+	for line: String in week_text(w).split("\n"):
+		line = line.strip_edges()
+		if line == "":
 			continue
-		var ink := UiStyle.INK if i == 0 else UiStyle.MUTED
-		var days := Label.new()
-		days.text = week_days(str(w.get("from", "")), str(w.get("to", "")))
-		days.add_theme_color_override("font_color", UiStyle.ACCENT if i == 0 else UiStyle.MUTED)
-		days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		days.custom_minimum_size.x = content_width()
-		list.add_child(days)
-		var first := true
-		for line: String in week_text(w).split("\n"):
-			line = line.strip_edges()
-			if line == "":
-				continue
-			if line.begins_with("@"):
-				var cut := line.find(" ")
-				var icon := line.substr(1, cut - 1) if cut > 0 else line.substr(1)
-				var title := line.substr(cut + 1).strip_edges() if cut > 0 else ""
-				list.add_child(Kit.section(icon if UiStyle.ICONS.has(icon) else "star", title, title))
-			elif first:
-				list.add_child(_paragraph(line, ink))
-			elif line.begins_with("- "):
-				list.add_child(_point(line.substr(2), ink))
-			else:
-				list.add_child(_paragraph(line, ink))
-			first = false
+		if line.begins_with("@"):
+			var cut := line.find(" ")
+			var icon := line.substr(1, cut - 1) if cut > 0 else line.substr(1)
+			var title := line.substr(cut + 1).strip_edges() if cut > 0 else ""
+			list.add_child(Kit.section(icon if UiStyle.ICONS.has(icon) else "star", title, title))
+		elif first or not line.begins_with("- "):
+			list.add_child(_paragraph(line, UiStyle.INK))
+		else:
+			list.add_child(_point(line.substr(2), UiStyle.INK))
+		first = false
+
+
+## The arrows of «Итоги недели»: `by` weeks older (1) or newer (-1).
+func _turn_week(by: int) -> void:
+	week_at = maxi(0, week_at + by)
+	_fill()
 
 
 ## The text of week `w` in the game's language, else English, else any.

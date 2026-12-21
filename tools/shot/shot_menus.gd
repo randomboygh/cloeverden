@@ -68,6 +68,9 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			# The tab of «Что нового» (`changes_tab`): «Итоги недели» as it opens, or "all".
 			main.menu.settings_menu().sections["changes"] = shot.get("changes_tab", "week")
 			main.menu._open_changes()
+			# An older week of «Итоги недели» (`week_at`), as its left arrow turns to.
+			if shot.has("week_at"):
+				main.menu.settings_menu()._turn_week(int(shot.week_at))
 			await process_frame
 		if shot.main_menu == "worlds":
 			_fake_saves()
