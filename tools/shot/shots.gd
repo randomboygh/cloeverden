@@ -3052,6 +3052,16 @@ const SHOTS := {
 		"changes_tab": "all"},
 	# «Итоги недели», the tab «Что нового» opens on: the weeks of docs/WEEKLY_NEWS.md.
 	"ui-main-menu-week": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},
+	# Its left arrow pressed twice: two weeks back, both arrows on.
+	"ui-main-menu-week-older": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true, "week_at": 2},
+	# Its strips as in «Все изменения»: the week the update brings, one new since the build run
+	# before, an earlier one dimmed.
+	"ui-main-menu-week-coming": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
+		"week_groups": true},
+	"ui-main-menu-week-new": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
+		"week_groups": true, "week_at": 1},
+	"ui-main-menu-week-old": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
+		"week_groups": true, "week_at": 3},
 	# The settings over the main menu in the developer mode: «Другое» with its «Отладка».
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},

@@ -50,6 +50,7 @@ const HudFade := preload("res://src/client/ui/hud_fade.gd")
 func run() -> void:
 	_test_two_tap()
 	_test_world_ago()
+	_test_week_groups()
 	_test_choice_rows()
 	_test_window()
 	_test_scroll_keep()
@@ -667,6 +668,23 @@ func _test_world_ago() -> void:
 		_check(got != "" and Lang.t(cases[saved]) != got or cases[saved] in ["[ago_now]", "[ago_today]", "[ago_yesterday]", "[ago_last_week]", "[ago_last_month]", "[ago_long]"] and got == Lang.t(cases[saved]),
 			"ago %s -> %s" % [saved, got])
 	_check(WorldList.ago("", now) == "", "no time, no words")
+
+
+## «Итоги недели» tells the weeks as «Все изменения» tells changes: coming with the update, new
+## since the build run before, earlier.
+func _test_week_groups() -> void:
+	var week := func(from: String, to: String) -> Dictionary:
+		return {"from": from, "to": to, "texts": {"en": from}}
+	var mine := [week.call("2026-12-07", "2026-12-13"), week.call("2026-11-30", "2026-12-06"),
+		week.call("2026-11-23", "2026-11-29")]
+	var latest := [week.call("2026-12-14", "2026-12-20"), mine[0]]
+	var got: Array = SettingsMenu.week_groups(mine, latest, "2026-12-13T21:00:00Z", "2026-12-05T12:00:00Z")
+	var groups := got.map(func(w: Dictionary) -> String: return "%s %s" % [w.from, w.group])
+	_check(groups == ["2026-12-14 coming", "2026-12-07 new", "2026-11-30 new", "2026-11-23 old"],
+		"weeks coming, new and earlier: %s" % [groups])
+	got = SettingsMenu.week_groups(mine, [], "2026-12-13T21:00:00Z", "")
+	_check(got.size() == 3 and got.all(func(w: Dictionary) -> bool: return w.group == "old"),
+		"no build run before and no newer one: every week the same")
 
 
 func _test_two_tap() -> void:

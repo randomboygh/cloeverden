@@ -1517,6 +1517,8 @@
 "[week_in_brief]": "Woche kurz"
 "[all_changes]": "Alle Änderungen"
 "[the_week_in_brief_appears]": "Die Woche in Kürze erscheint in einem Build von der Website."
+"[older_week]": "Frühere Woche"
+"[newer_week]": "Spätere Woche"
 "[update_to]": "Auf %s aktualisieren"
 "[new_since]": "Neu seit %s"
 "[new_since_last_run]": "Neu seit deinem letzten Start"

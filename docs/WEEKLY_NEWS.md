@@ -75,3 +75,267 @@ A cozy week: a home full of crafts, a garden that grows with you and winter magi
 - Управление для левой руки и фоторежим.
 @person Ваш персонаж
 - Худеет или полнеет, загорает на солнце, а волосы и борода растут, пока их не подстричь.
+
+## 2026-12-07 – 2026-12-13
+
+### en
+A new name, food that keeps all winter and wild nature that can burn: Cloeverden grows up.
+@act_eat Kitchen and pantry
+- Salt meat and fish, or smoke them in a smokehouse so they never spoil.
+- Boil vegetable, mushroom and meat stews and fish soup in a clay pot; a hand quern grinds grain twice as fast, acorns too.
+@storm Wild nature
+- Dry thunderstorms: lightning sets trees alight, and a forest fire creeps downwind until rain or water stops it.
+- The burn heals in stages: morels first, then fireweed for tea, young trees and at last grass.
+- Where people walk often, the grass wears into a path that grows over when left alone.
+@light Light in the dark
+- An oil lamp from the potter's wheel and a mushroom lamp that glows without fire; a burnt-out lantern is refilled, not lost.
+- On the highest shadow quality every fire and lantern casts real shadows, of grass and bushes too.
+@map_bell Around home
+- A bell everyone within 128 m hears; your team sees on the minimap where it rang.
+- A compass keeps your own bed, fire and chests at the minimap's edge, and a fish trap catches fish while you are away.
+- Treasures to find: gold and silver rings, amber and crystal pendants, goblets for the table.
+@backpack Gear
+- Snowshoes for deep snow, a tarred cloak against rain and snow, and forge bellows for faster smelting.
+- Crafting takes materials from the chests within reach, not only from the bag.
+@sliders Easier to play
+- The character tab shows what helps and hinders your body right now; the book explains health, warmth and skills.
+- Export all your worlds and settings to a file and bring them back on another device.
+
+### ru
+Новое имя, еда, которая хранится всю зиму, и дикая природа, которая может загореться: Cloeverden взрослеет.
+@act_eat Кухня и припасы
+- Солите мясо и рыбу или коптите их в коптильне, чтобы они никогда не портились.
+- Варите овощное, грибное и мясное рагу и уху в глиняном горшке; ручная мельница мелет зерно вдвое быстрее, и жёлуди тоже.
+@storm Дикая природа
+- Сухие грозы: молния поджигает деревья, и лесной пожар ползёт по ветру, пока его не остановит дождь или вода.
+- Гарь оживает по шагам: сперва сморчки, потом иван-чай для чая, молодые деревья и наконец трава.
+- Где часто ходят, трава вытаптывается в тропинку, которая без людей снова зарастает.
+@light Свет в темноте
+- Масляная лампа с гончарного круга и грибной светильник, светящий без огня; догоревший фонарь заправляют, а не теряют.
+- На самом высоком качестве теней каждый костёр и фонарь отбрасывает настоящие тени, и от травы с кустами тоже.
+@map_bell Вокруг дома
+- Колокол слышат все в 128 м; ваша команда видит на мини-карте, где он прозвонил.
+- Компас держит ваши кровать, костёр и сундуки у края мини-карты, а верша ловит рыбу, пока вас нет.
+- Сокровища: золотые и серебряные кольца, подвески из янтаря и хрусталя, кубки для стола.
+@backpack Снаряжение
+- Снегоступы для глубокого снега, просмолённый плащ от дождя и снега и кузнечные мехи для быстрой плавки.
+- Крафт берёт материалы из сундуков рядом, а не только из сумки.
+@sliders Играть проще
+- Вкладка персонажа показывает, что сейчас помогает и мешает телу; книга объясняет здоровье, тепло и навыки.
+- Все миры и настройки можно сохранить в файл и вернуть на другом устройстве.
+
+## 2026-11-30 – 2026-12-06
+
+### en
+The world lives by the seasons: autumn colours, winter drifts, hunting packs and a book of everything you learn.
+@act_read Book of knowledge
+- A book in the pause menu with every recipe, thing and station you know, the animals and plants you met and short articles about the world.
+- Skills open new recipes as they grow, and a skill left unused fades only slowly.
+@season Seasons
+- In autumn each tree turns its own colour and leaves float down rivers; in spring blossom petals fall under the trees.
+- Meadow flowers change with the seasons, and cherries and apples ripen on the trees to be picked by hand.
+@snow Winter
+- Snowdrifts heap up against walls and cliffs, and you can walk on them; fresh snow fills old footprints.
+- Thin ice cracks underfoot, puddles freeze overnight, and snow falls off the crowns when you chop or pass by.
+@wind Wind and storms
+- Wind leans the flames, carries seeds and makes walking hard; a storm can blow an old tree over.
+- Storms wash driftwood, shells and amber up on the sea shore.
+@trap Hunting
+- Wolves hunt in packs, and predators leave carcasses that crows and foxes finish off.
+- Animals live by districts: a hunted-out place stays empty for a while. Walk slowly to stalk wary beasts.
+@boat Out in the world
+- New worlds have grottos and sinkholes into huge halls underground, and water lilies on still shallows.
+- A demo world: an island with a castle and a walled town; a rowing boat you can jump from ashore or into the water.
+@sliders Easier to play
+- Search in the bag and in crafting, things to set down sorted into tabs, and keys you can rebind on a computer.
+- Star your favourite worlds; «Load a game» shows your character and a map of the place.
+
+### ru
+Мир живёт по сезонам: осенние краски, зимние сугробы, волчьи стаи и книга всего, что вы узнали.
+@act_read Книга знаний
+- Книга в меню паузы: все известные рецепты, вещи и станки, встреченные звери и растения и короткие статьи о мире.
+- С ростом навыков открываются новые рецепты, а заброшенный навык угасает очень медленно.
+@season Времена года
+- Осенью каждое дерево желтеет по-своему и листья плывут по рекам; весной под деревьями опадают лепестки цветения.
+- Луговые цветы меняются по сезонам, а вишни и яблоки зреют на деревьях, и их можно рвать руками.
+@snow Зима
+- Сугробы наметает у стен и скал, по ним можно ходить; свежий снег засыпает старые следы.
+- Тонкий лёд трещит под ногами, лужи замерзают за ночь, а снег сыплется с крон, когда рубите или проходите мимо.
+@wind Ветер и бури
+- Ветер клонит пламя, разносит семена и мешает идти; буря может повалить старое дерево.
+- Шторма выносят на морской берег плавник, ракушки и янтарь.
+@trap Охота
+- Волки охотятся стаей, а хищники оставляют туши, которые доедают вороны и лисы.
+- Звери живут по округам: выбитое место надолго пустеет. Идите медленно, чтобы подкрасться к осторожному зверю.
+@boat В мире
+- В новых мирах есть гроты и провалы в огромные подземные залы, а на тихом мелководье растут кувшинки.
+- Демо-мир: остров с замком и городом за стеной; цельная лодка, из которой можно спрыгнуть на берег или в воду.
+@sliders Играть проще
+- Поиск в сумке и в крафте, ставящиеся вещи по вкладкам и переназначение клавиш на компьютере.
+- Отмечайте любимые миры звездой; «Загрузить игру» показывает персонажа и карту местности.
+
+## 2026-11-23 – 2026-11-29
+
+### en
+Trees grow in 3D, building turns into a blueprint you can undo, and homes get furniture, wells and tiled roofs.
+@log Trees in 3D
+- Every tree, bush, stump and sapling is drawn in 3D: crowns of leaf clumps and needle fronds, whole from any side.
+- Trees blossom in spring, carry snow in winter and sway in the wind; a felled tree falls whole and casts its shadow.
+- Logs, fallen and broken trunks lie in the woods to be chopped up.
+@build_plane Building
+- The blueprint shows the building to be in its real materials, and doors, windows and furniture go into it too.
+- Undo and redo, an eyedropper, a paint roller to swap materials and floors switched one by one.
+- The ground under a new building levels itself, and a missing material shows in red.
+@cupboard Home
+- Chairs, benches, stone tables, beds, bookcases and a safe; set a jug, bread or a candlestick on a table.
+- A well and a bucket, red, slate and glazed roof tiles, a wreath for the door; doors open by themselves as you walk in.
+@snow Winter fun
+- Build a snowman from snow, branches, charcoal and a carrot; in the warmth it melts away.
+@wind Wind
+- Gusts roll over the fields in waves, and campfires glow warm through the fog.
+@farm_sow Garden and hunting
+- Sow seeds straight on grass without tilling, though fewer come up; a baited trap catches rabbits while you are away.
+
+### ru
+Деревья стали объёмными, стройка превратилась в чертёж с отменой, а в домах появились мебель, колодцы и черепица.
+@log Деревья в 3D
+- Все деревья, кусты, пни и ростки теперь объёмные: кроны из пучков листьев и лап хвои, целые с любой стороны.
+- Весной деревья цветут, зимой держат снег и качаются на ветру; срубленное дерево падает целиком и отбрасывает тень.
+- В лесу лежат брёвна, упавшие и сломанные стволы, их можно разрубить.
+@build_plane Стройка
+- Чертёж показывает будущий дом в настоящих материалах, в него ставятся и двери, окна, мебель.
+- Отмена и повтор, пипетка, валик для замены материала и переключение этажей.
+- Земля под новым домом выравнивается сама, а нехватка материала видна красным.
+@cupboard Дом
+- Стулья, скамьи, каменные столы, кровати, книжные шкафы и сейф; на стол можно поставить кувшин, хлеб или подсвечник.
+- Колодец и ведро, красная, сланцевая и глазурованная черепица, венок на дверь; двери открываются сами, когда вы входите.
+@snow Зимние забавы
+- Слепите снеговика из снега, веток, угля и морковки; в тепле он тает.
+@wind Ветер
+- Порывы волнами бегут по полям, а костры тепло светятся сквозь туман.
+@farm_sow Огород и охота
+- Сейте прямо в траву без вспашки, хоть всходит и меньше; ловушка с приманкой ловит кроликов, пока вас нет.
+
+## 2026-11-16 – 2026-11-22
+
+### en
+Make the game your own: a new chibi character with looks and clothes, a content editor and a much wider world.
+@person Your character
+- The character is now a chibi with a big head: pick hair, skin, eyes, beard, build and figure.
+- New clothes, hats, shoes and jewellery, and twelve dyes boiled from plants and minerals to colour them in a dye vat.
+@boat A wider world
+- Biomes are much larger and rivers longer; caves with glowing mushrooms, crystals, flooded halls and lava.
+- Deserts with cacti and tumbleweeds, misty swamps, rare volcanic land and a rainbow after rain.
+@rain Water and weather
+- Waves wash up low sandy shores and leave foam on wet sand; the wind ripples the water and whitens its crests.
+- Water freezes slowly from the shallows; rain fills barrels, catchers and waterskins, and sea water can be boiled fresh.
+@trap Animals
+- The boar, fox, deer, hare, bear and small birds are redrawn; a killed animal lies where it fell until picked up.
+- The black grouse lives in forests and bogs; a struck animal flinches and flashes red.
+@gauge New skills
+- Hardiness adds health cells, Strength lets you carry more, and roasted food or sleep by a fire gives golden health.
+@hammer Ruins and the editor
+- Abandoned buildings slowly crack and crumble into ruins; a cracked block is mended for free.
+- A content editor: change any item, creature or recipe, paint item models and share your mod as a file or with your server.
+
+### ru
+Игра под себя: новый персонаж-чиби с внешностью и одеждой, редактор контента и куда более просторный мир.
+@person Ваш персонаж
+- Персонаж теперь чиби с большой головой: выбирайте волосы, кожу, глаза, бороду, телосложение и фигуру.
+- Новая одежда, шапки, обувь и украшения, а двенадцать красок из растений и минералов окрашивают их в чане.
+@boat Мир шире
+- Биомы стали намного больше, реки длиннее; пещеры со светящимися грибами, кристаллами, затопленными залами и лавой.
+- Пустыни с кактусами и перекати-полем, туманные болота, редкие вулканические земли и радуга после дождя.
+@rain Вода и погода
+- Волны набегают на низкий песчаный берег и оставляют пену на мокром песке; ветер рябит воду и белит гребни.
+- Вода замерзает постепенно от мелководья; дождь наполняет бочки, сборники и бурдюки, а морскую воду можно выпарить.
+@trap Звери
+- Кабан, лиса, олень, заяц, медведь и мелкие птицы перерисованы; убитый зверь лежит, пока его не подберут.
+- В лесах и на болотах живёт тетерев; от удара зверь вздрагивает и вспыхивает красным.
+@gauge Новые навыки
+- Закалка добавляет клетки здоровья, Сила позволяет нести больше, а жареная еда и сон у костра дают золотое здоровье.
+@hammer Руины и редактор
+- Брошенные постройки трескаются и рассыпаются в руины; треснувший блок чинится бесплатно.
+- Редактор контента: меняйте любую вещь, зверя или рецепт, рисуйте модели вещей и делитесь модом файлом или на своём сервере.
+
+## 2026-11-09 – 2026-11-15
+
+### en
+The game comes to Android, and the world fills with small wonders: glowing surf, will-o'-the-wisps and steam over morning water.
+@device On Android
+- The game installs on Android phones with its own icon: play alone, join a server or host one, even with bots.
+- Join a server with other mods: the game downloads what it lacks by itself. The phone vibrates for a bite or a falling tree.
+@sun Living air and water
+- Reflections in water, the sun's glittering path at dawn and dusk, rings from jumping fish and steam on cold mornings.
+- Breath steams in frost, midges and dragonflies dance over water, the air shimmers over fires.
+- In winter snowflakes and frost creep in at the screen's edges, and low health makes them pulse red.
+@moon Wonders of nature
+- Will-o'-the-wisps over swamps at night, surf glowing blue with plankton, and mushroom fairy rings that bring good dreams.
+- Giant puffballs, sundew, mimosa and the evening primrose; amber, geodes and ammonites hidden in stone.
+- Ferns in the forests and clover meadows where hares and deer come to graze.
+@fish_trap Winter fishing
+- Cut a hole in the ice with an ice pick or an auger and fish through it with a winter rod.
+@build_plane Building
+- Drag things to a new place in build mode; they drop into place with a puff of dust and a thud.
+- Caves are entered by descents into roomy domed halls.
+
+### ru
+Игра пришла на Android, а мир наполнился маленькими чудесами: светящийся прибой, блуждающие огоньки и пар над утренней водой.
+@device На Android
+- Игра ставится на телефоны Android со своим значком: играйте одни, подключайтесь к серверу или создавайте свой, даже с ботами.
+- Можно зайти на сервер с другими модами: игра сама скачает недостающее. Телефон вибрирует от поклёвки или падения дерева.
+@sun Живой воздух и вода
+- Отражения в воде, солнечная дорожка на рассвете и закате, круги от рыбы и пар над водой холодным утром.
+- Пар изо рта на морозе, мошкара и стрекозы над водой, марево над кострами.
+- Зимой снежинки и иней ползут по краям экрана, а при малом здоровье края пульсируют красным.
+@moon Чудеса природы
+- Блуждающие огоньки над болотами ночью, прибой, светящийся синим от планктона, и ведьмины кольца грибов, дарящие добрые сны.
+- Гигантские дождевики, росянка, мимоза и ночная примула; янтарь, жеоды и аммониты в камне.
+- Папоротники в лесах и клеверные луга, куда приходят пастись зайцы и олени.
+@fish_trap Зимняя рыбалка
+- Пробейте лунку пешнёй или ледобуром и ловите через неё зимней удочкой.
+@build_plane Стройка
+- В режиме стройки вещи перетаскиваются на новое место и встают с облачком пыли и стуком.
+- В пещеры ведут спуски в просторные залы со сводами.
+
+## 2026-11-02 – 2026-11-08
+
+### en
+The week survival took shape: warmth, thirst and sleep, a home with doors and furniture, a garden, teams and land of your own.
+@person Survival
+- Keep warm with clothes of fibre and fur, drink from lakes or a waterskin, and sleep on a mat or in a bed.
+- When every player sleeps, the night passes quickly; after a death you rise at your bed or campfire.
+@build_square Building
+- A build mode with blueprints of walls, floors and rooms, slopes and steps, built block by block from the bag.
+- Doors, windows, ladders, hatches, fences with gates, a brick fireplace and furniture: tables, stools, beds, cupboards.
+@farm_sow Garden and animals
+- Hoe beds, water them and grow wheat, turnips, carrots, peas and flax through the seasons; plant acorns and cones.
+- Tame a hare with carrots and shear its fluff for yarn; animals are redrawn, and boars, bears and wolves attack.
+@team Together
+- Form teams, set a boundary post to claim land and choose what others may do on it.
+- Fight other players where the server allows; greet each other with gestures and write on signs.
+@fish_trap Fishing and rivers
+- Real fishing with a float and worms for bait, six kinds of fish; rivers flow to the sea and carry rafts and boats.
+@star Skills and quality
+- Nine skills grow as you work; a skilled hand makes sturdier tools and gathers more, and things have quality from 1 to 100.
+- The game speaks ten languages.
+
+### ru
+Неделя, когда сложилось выживание: тепло, жажда и сон, дом с дверями и мебелью, огород, команды и своя земля.
+@person Выживание
+- Грейтесь одеждой из волокна и меха, пейте из озёр или бурдюка и спите на циновке или в кровати.
+- Когда спят все игроки, ночь проходит быстро; после смерти вы встаёте у своей кровати или костра.
+@build_square Стройка
+- Режим стройки с чертежами стен, полов и комнат, скосами и ступенями: дом встаёт блок за блоком из сумки.
+- Двери, окна, лестницы, люки, заборы с калитками, кирпичный камин и мебель: столы, табуреты, кровати, шкафы.
+@farm_sow Огород и звери
+- Вскапывайте грядки тяпкой, поливайте и растите пшеницу, репу, морковь, горох и лён по сезонам; сажайте жёлуди и шишки.
+- Приручите зайца морковкой и стригите его пух на пряжу; звери перерисованы, а кабаны, медведи и волки нападают.
+@team Вместе
+- Собирайтесь в команды, ставьте межевой столб, чтобы занять землю, и решайте, что на ней можно другим.
+- Сражайтесь с другими игроками, где позволяет сервер; приветствуйте друг друга жестами и пишите на табличках.
+@fish_trap Рыбалка и реки
+- Настоящая рыбалка с поплавком и червями для наживки, шесть видов рыбы; реки текут к морю и несут плоты и лодки.
+@star Навыки и качество
+- Девять навыков растут в работе; умелые руки делают прочнее и собирают больше, а у вещей есть качество от 1 до 100.
+- Игра говорит на десяти языках.

@@ -1517,6 +1517,8 @@
 "[week_in_brief]": "Resumen semanal"
 "[all_changes]": "Todos los cambios"
 "[the_week_in_brief_appears]": "El resumen semanal aparece en una versión del sitio web."
+"[older_week]": "Semana anterior"
+"[newer_week]": "Semana siguiente"
 "[update_to]": "Actualizar %s"
 "[new_since]": "Novedades desde %s"
 "[new_since_last_run]": "Novedades desde tu última partida"
