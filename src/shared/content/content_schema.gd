@@ -701,6 +701,18 @@ const SCHEMAS := {
 		# by these shares, a thing of a bundle left out of the world skipped.
 		"loot": {"type": "shares", "of": "ref:items", "soft": true, "default": {}, "rel": "produces"},
 		"loot_count": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 20, "default": [1, 1]},
+		# A bottle a player sends by sea (SeaPost): a written note and at most one thing put into
+		# it (its `storage`), each thing weighing at most `cast_weight`, it is thrown into the sea
+		# by its button in the bag and sails as `casts_to` (a sealed bottle, opened in the bag:
+		# its `sea_post`). It washes up in a storm `sails_days` after near another player, or near
+		# the one who threw it once `sails_home_days` have gone by with nobody else to find it.
+		"casts_to": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "cast"},
+		"cast_weight": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.5},
+		"sails_days": {"type": "float", "min": 0.0, "max": 60.0, "default": 3.0},
+		"sails_home_days": {"type": "float", "min": 0.0, "max": 200.0, "default": 20.0},
+		# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
+		# put into it; opened it gives them and its `opens_to` (the empty bottle).
+		"sea_post": {"type": "bool", "default": false},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
@@ -1594,7 +1606,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

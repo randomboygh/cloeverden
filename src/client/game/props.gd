@@ -1645,23 +1645,27 @@ func ore_struck(cell: Vector3i, delay: float) -> void:
 	ore_sense.struck(cell, delay)
 
 
-## Draws a shot in flight (WorldActions.shoot, its `shot`: [kind, from, to, seconds]):
-## the model of the thing shot flies from `from` to `to` (world units) in a low arc,
-## turned along its way, and is gone where it lands (it lies there as a drop); it leaves
-## `later` seconds from now.
+## Draws a shot in flight (WorldActions.shoot, its `shot`: [kind, from, to, seconds], and how high over its way
+## it flies at most, world units, for one thrown high: a bottle into the sea): the model of the thing shot flies from
+## `from` to `to` (world units) in a low arc, turned along its way, and is gone where it lands (it lies there as a
+## drop); it leaves `later` seconds from now.
 func fly_shot(shot: Array, later := 0.0) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _drop_mesh(shot[0])
 	node.material_override = game.world_mat
-	# Scaled 1/16: the shear would cull it by its small box.
-	node.extra_cull_margin = CULL_MARGIN
 	var from: Vector3 = shot[1]
 	var to: Vector3 = shot[2]
 	var flat := Vector2(to.x - from.x, to.z - from.z)
 	var turn := Basis(Vector3.UP, -flat.angle()).scaled(Vector3.ONE / 16.0)
 	node.transform = Transform3D(turn, from)
+	# A fifth: how high over its way it flies at most (a bottle thrown into the sea, high).
+	var arc: float = float(shot[4]) if shot.size() > 4 else flat.length() * 0.12
+	# Culled by the sheared box of its whole way (fit), grown by the way's length as the box goes along with it:
+	# the margin alone (a shear of y units north) culled it high over the sea's level.
+	var way := AABB(from, Vector3.ZERO).expand(to).expand((from + to) * 0.5 + Vector3(0.0, arc, 0.0))
+	way = way.grow(way.size.length())
+	node.custom_aabb = node.transform.affine_inverse() * PixelView.sheared_box(way, FIT_MARGIN)
 	game.world_root.add_child(node)
-	var arc := flat.length() * 0.12
 	var tween := node.create_tween()
 	if later > 0.0:
 		# Shown only once it leaves the hand (an arrow loosed on the shot's third frame).

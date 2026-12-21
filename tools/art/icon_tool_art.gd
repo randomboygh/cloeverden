@@ -695,6 +695,22 @@ const ART := {
 		"...cbbbaa...",
 		"............",
 	]],
+	# A bottle of one's own to send by sea (backlog 2о item 7): the empty bottle uncorked, its cork beside it, waiting
+	# for a note and a little thing.
+	"post_bottle": [["glass", "cord"], [
+		"............",
+		"............",
+		".....dc.....",
+		".....dc.....",
+		"....cdcb....",
+		"...cdcbbb...",
+		"...cdbbbb...",
+		"...cdbbba...",
+		"...cdbbba.gf",
+		"...cdbbba.gf",
+		"...cbbbaa.ff",
+		"............",
+	]],
 	"glass_bottle_full": [["glass", "cord", "water"], [
 		"............",
 		".....gf.....",

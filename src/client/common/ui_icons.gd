@@ -1974,6 +1974,19 @@ const ICONS := {
 		"..wwwwww..",
 		"..wwwwww..",
 	],
+	# Throw into the sea: a bottle flying aslant over the waves (SeaPost).
+	"act_cast": [
+		".......ww.",
+		"......ww..",
+		".....www..",
+		"....wwww..",
+		"...wwww...",
+		"...www....",
+		"..........",
+		".ww...ww..",
+		"w..w.w..w.",
+		"....w....w",
+	],
 	# Read: a sheet with lines of writing, its corner folded.
 	"act_read": [
 		".wwwwww...",

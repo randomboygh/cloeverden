@@ -2,6 +2,9 @@ extends "res://tools/shot/shot_screens.gd"
 ## The bag, chests, fires, vats and the craft window in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+## The bag's slot of a bottle to throw into the sea as the frames begin (`sea_cast`, shot.gd); -1 for none.
+var cast_slot := -1
+
 
 ## The bag, the chests, the fires and vats, and the craft window.
 func _open_bag(shot_name: String, shot: Dictionary) -> void:
@@ -148,6 +151,36 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			var since := Time.get_ticks_msec()
 			while Time.get_ticks_msec() - since < 600:
 				await process_frame
+		if shot.has("sea_bottle"):
+			# A bottle of one's own to send by sea (SeaPost, backlog 2о item 7) holding a note the player wrote,
+			# saying `sea_bottle`, and a pearl, chosen in the bag.
+			var inv = main.host.player.inventory
+			var held = Inventory.new(2)
+			held.slots[0] = Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL,
+				Notes.make("tools:note", int(main.host.player.get("id")), "Randomboy", str(shot.sea_bottle)))
+			held.slots[1] = Inventory.stack("animals:pearl", 1)
+			inv.add("resources:post_bottle", 1, 0, held.to_dict())
+			inv.add("tools:blank_note", 2)
+			for i in inv.slots.size():
+				if inv.slots[i] != null and inv.slots[i][0] == "resources:post_bottle":
+					slot = i
+			# Taken two cells from the sea's water nearest, where the bottle may be thrown.
+			var pp: Vector3 = main.player.position / main.CELL
+			var best := 1 << 30
+			var to := Vector2i(floori(pp.x), floori(pp.z))
+			for dz in range(-20, 21):
+				for dx in range(-20, 21):
+					var c := Vector2i(floori(pp.x) + dx, floori(pp.z) + dz)
+					if main.world.sea(c.x, main.world.sea_level, c.y) and dx * dx + dz * dz < best:
+						best = dx * dx + dz * dz
+						to = c
+			var back := (Vector2(pp.x, pp.z) - Vector2(to) - Vector2(0.5, 0.5)).normalized() * 2.0
+			var col := Vector2i((Vector2(to) + Vector2(0.5, 0.5) + back).floor())
+			main.player.position = Vector3(col.x + 0.5, main.world.surface_y(col.x, col.y), col.y + 0.5) * main.CELL
+			for i in 3:
+				await process_frame
+			for i in 3:
+				await process_frame
 		if shot.has("worn"):
 			# The tool in the slot worn by so many swings: the panel's spanner shows.
 			var inv = main.host.player.inventory
@@ -158,6 +191,11 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 		if slot >= 0:
 			main.hud.bag.tap_slot(slot)
+		if shot.get("sea_cast", false) and slot >= 0:
+			# «Бросить в море» on the bottle chosen, as the frames begin (shot.gd): it flies to the water and
+			# splashes in (SeaPost); the bag shut for them.
+			cast_slot = slot
+			main.hud.toggle_bag()
 		if shot.get("bag_closed", false):
 			# The bag shut again: the minimap with what the bag holds marked on it.
 			main.hud.toggle_bag()

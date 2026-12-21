@@ -92,7 +92,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
-	"wash": "washed up by a storm on", "open": "opened from", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
+	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with"}
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
@@ -179,6 +179,9 @@ func _make_ways() -> void:
 		# A storm washes it up on the sea's sand (Storms.wash_up).
 		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
 			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
+		# Washed up sealed, a bottle a player threw into the sea (SeaPost).
+		if item.get("casts_to", "") != "" and Items.has(item.casts_to):
+			_way("items/" + Items.get_item(item.casts_to).id, "cast", "items/" + id)
 		# Dug up where a piece of a map shows, with the map in the bag (Treasure).
 		if item.get("treasure", "") != "" and Items.has(item.treasure):
 			_way("items/" + item.treasure, "treasure", "items/" + id)

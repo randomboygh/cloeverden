@@ -3,6 +3,7 @@ extends "res://src/shared/game/actions_base.gd"
 ## to, chopping and felling), gathering berries and branches off bushes and trees,
 ## digging a bush out, and taking the things that lie on the ground into the bag.
 
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -412,8 +413,8 @@ func expire_sacks(now: float, players: Array) -> Array:
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				# A hunter's kill rotted away (Wildlife.ROT_DAYS), or the sea took back what a
-				# storm washed up (wash_up).
-				world.take_drop(key, i)
+				# storm washed up (wash_up): a player's bottle sails on (SeaPost.back).
+				SeaPost.back(world, world.take_drop(key, i), now)
 				gone = true
 		if not left:
 			world.timed.erase(key)

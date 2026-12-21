@@ -22,6 +22,7 @@ const Dice := preload("res://src/shared/game/dice.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const SeaTune := preload("res://src/shared/game/sea_tune.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
 ## How many spots are tried for a map before the last one tried is taken as it is.
 const TRIES := 24
@@ -99,6 +100,9 @@ static func open(who, i: int, world, territory, gen) -> bool:
 	var s = inv.slots[i] if i >= 0 and i < inv.slots.size() else null
 	if s == null or not opens(s[0]):
 		return false
+	# A bottle a player sent by sea gives what they put in it (SeaPost).
+	if SeaPost.sealed(s[0]):
+		return SeaPost.open(who, i)
 	var gives: Dictionary = Items.get_item(s[0]).opens_to
 	var free := 0
 	for k in inv.slots.size():

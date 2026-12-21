@@ -6,7 +6,7 @@
 
 # content/resources/bottle/data/guide.yaml
 "[resources.guide.message_bottle]": "Message in a bottle"
-"[resources.guide.message_bottle.about]": "Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Sometimes instead of the note there is a sheet of notes: read it in the bag to hear the tune and save it to your melodies. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first."
+"[resources.guide.message_bottle.about]": "Now and then a storm brings a corked bottle to the sandy shore of the sea. Inside is a note from a traveller who walked this land long ago, and a piece of a map. Sometimes instead of the note there is a sheet of notes: read it in the bag to hear the tune and save it to your melodies. Open the bottle in the bag: while the map is in your bag, its red cross shows on the minimap and the map. Dig at the cross with a shovel to find the traveller's little chest. Only you see the cross, but the chest is anyone's who digs there first. Make a bottle of your own from an empty bottle and a branch for a cork: put your note and one small thing into it and throw it into the sea. In a storm a few days later it washes up near another player."
 
 # content/resources/bottle/data/items.yaml
 "[resources.items.message_bottle]": "Bottle with a message"
@@ -23,6 +23,8 @@
 "[resources.items.treasure_map.about]": "A torn piece of an old map with a red cross on it. While it is in the bag, the cross shows on the minimap: dig there with a shovel."
 "[resources.items.treasure_box]": "Traveller's chest"
 "[resources.items.treasure_box.about]": "A little old chest a traveller buried long ago. Set it down to keep things in it."
+"[resources.items.post_bottle]": "Bottle for a message"
+"[resources.items.post_bottle.about]": "An empty bottle with a cork. Drag a written note into it, and one small thing if you like, then throw it into the sea from the bag. Some day a storm will bring it to the shore of someone you may never meet."
 "[resources.tunes.1]": "Song of the North Wind"
 "[resources.tunes.2]": "Lullaby of the Surf"
 "[resources.tunes.3]": "Gull over the Bay"
@@ -43,3 +45,7 @@
 "[resources.tunes.18]": "Moon on the Waves"
 "[resources.tunes.19]": "Song of the Old Pier"
 "[resources.tunes.20]": "Rain over the Sea"
+
+# content/resources/bottle/data/recipes.yaml
+"[resources.recipes.post_bottle]": "Bottle for a message"
+"[resources.recipes.glass_bottle]": "Glass bottle"
