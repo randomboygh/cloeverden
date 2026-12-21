@@ -263,7 +263,7 @@ func _make_ghost() -> void:
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.size = side
 	if _from is HotbarSlot:
-		for p: String in ["texture", "icon_size", "number", "tag", "tag_color", "grade", "star", "strip", "fill", "fill_color"]:
+		for p: String in ["texture", "icon_size", "number", "tag", "tag_color", "grade", "star", "liked", "strip", "fill", "fill_color"]:
 			g.set(p, _from.get(p))
 	g.selected = true
 	# Its shadow on the cells under it: lifted off them.
