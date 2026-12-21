@@ -243,6 +243,9 @@ func _init(g) -> void:
 	theme = UiStyle.theme()
 	_ui = Control.new()
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Scaled as the HUD (often by a fraction on a phone): its pixel font and pictures sharp
+	# as the HUD's (hud.gd), not smeared by the default linear filter.
+	_ui.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_ui)
 	_can_share = Share.images_available()
 	_build_bar()
