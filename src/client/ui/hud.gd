@@ -779,7 +779,9 @@ func update_state(all := false) -> void:
 	var text := "%d°" % view.turn_degrees()
 	if view.tilt_steps != 0:
 		text += "\n%+d" % view.tilt_steps
-	_fold_cross(get_process_delta_time())
+	# The time since the last pass, not one frame's: this runs every STATE_EVERY, and a frame's
+	# delta made the open cross and level column stay ~6× longer than CROSS_OPEN (2026-12-21).
+	_fold_cross(passed)
 	if text != camera_text:
 		camera_text = text
 		camera_label.text = text

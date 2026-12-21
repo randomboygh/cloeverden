@@ -1140,6 +1140,14 @@ func _run_ui_size() -> void:
 	hud.open_level()
 	corner.append(hud.level_shown() == hud.level_box)
 	main.settings.reset()
+	# Opened, both fold back CROSS_OPEN seconds later (the count took one frame per STATE_EVERY
+	# pass and kept them open ~6× longer, 2026-12-21).
+	hud.open_cross()
+	hud.open_level()
+	var fold_at := Time.get_ticks_msec() + int(hud.CROSS_OPEN * 1000.0) + 700
+	while Time.get_ticks_msec() < fold_at:
+		await process_frame
+	corner.append(hud.cross_shown() == hud.camera_fold and hud.level_shown() == hud.level_fold)
 	_check(not false in corner, "minimap sizes and hidden level and camera buttons: %s" % [corner])
 	# The camera's middle keeps its size whatever its text; a tap just off a button is
 	# not one on the world, one further off is.
