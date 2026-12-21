@@ -119,6 +119,11 @@ var land
 var _note: Label
 ## The player's column.
 var player_cell := Vector2i.ZERO
+## The column the body walks to by itself (MarkerWalk, «Идти сюда»; WalkPanel sets it), INF for none: a dotted
+## line from the player to it (draw_walk).
+var walk_goal := Vector2.INF
+## Pixels between the dots of that line.
+const WALK_DOTS := 3
 ## The things placed and the sacks, [middle column, item id or Items.SACK] each (see
 ## set_marks), and the colour of each item's mark by id.
 var marks: Array = []
@@ -994,6 +999,25 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 		draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
 
 
+## The walk to a marker far off (walk_goal): a dotted line from the player towards it, every WALK_DOTS pixels a
+## pixel of the accent outlined dark, to the edge of `rect` while beyond it.
+func draw_walk(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> void:
+	if not walk_goal.is_finite():
+		return
+	var a := to_screen(Vector2(player_cell), rect, centre, zoom, turn)
+	var b := to_screen(walk_goal, rect, centre, zoom, turn)
+	var inner := rect.grow(-2)
+	var dir := a.direction_to(b)
+	for i in range(2, floori(a.distance_to(b) / WALK_DOTS) + 1):
+		var p := (a + dir * i * WALK_DOTS).floor()
+		if not inner.has_point(p):
+			if i > 2:
+				break
+			continue
+		canvas.draw_rect(Rect2(p - Vector2.ONE, Vector2(3, 3)), Color(UiStyle.DARK_INK, 0.7))
+		canvas.draw_rect(Rect2(p, Vector2.ONE), UiStyle.ACCENT)
+
+
 ## The kind of MapLayers.KINDS mark `m` of `marks` is: a sack, a raft or a boat on the water, a cross
 ## where a player died (an item with `grave`) or another thing placed.
 static func kind_of_mark(m: Array) -> String:
@@ -1259,6 +1283,7 @@ func _draw_top(l: Control) -> void:
 	var inner := Rect2(Vector2.ZERO, l.size)
 	var t := turn()
 	draw_rose(l, inner, t)
+	draw_walk(l, inner, Vector2(player_cell), 1.0, t)
 	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
 	draw_places(l, inner, Vector2(player_cell), 1.0, false, [], t)
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)

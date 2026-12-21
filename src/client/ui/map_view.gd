@@ -708,7 +708,8 @@ func _walk_there() -> void:
 	var spot := _spot()
 	if spot.is_empty() or game == null or game.get("controls") == null:
 		return
-	if game.controls.tap_walk.go_to(spot[0], spot[1], spot[2]):
+	var walk = game.controls.tap_walk
+	if walk.go_to(spot[0], spot[1], spot[2]):
 		close()
 
 
@@ -836,6 +837,7 @@ func _draw_scale(at: Vector2) -> void:
 func _draw_top(l: Control) -> void:
 	var rect := Rect2(Vector2.ZERO, l.size)
 	minimap.draw_land(l, rect, centre, zoom())
+	minimap.draw_walk(l, rect, centre, zoom())
 	minimap.draw_marks(l, rect, centre, zoom(), true)
 	# The texts (the signs' lines, the markers' names) leave out those that would cover one drawn.
 	var taken := []

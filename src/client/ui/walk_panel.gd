@@ -6,6 +6,7 @@ extends PanelContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## How often the cells left are written again, ms.
 const LOOK_EVERY := 250
@@ -57,6 +58,11 @@ func watch(walk) -> void:
 
 func _on_changed(walk) -> void:
 	visible = walk.walking_far()
+	# The dotted line to the goal on the maps (Minimap.draw_walk).
+	if game != null and game.get("hud") != null and game.hud.minimap != null:
+		var mm = game.hud.minimap
+		mm.walk_goal = Vector2(walk.far.x, walk.far.z) / WorldData.CELL - Vector2(0.5, 0.5) if visible else Vector2.INF
+		mm.redraw()
 	if not visible:
 		return
 	_icon.texture = walk.far_pin if walk.far_pin != null else UiStyle.icon("walk_to")

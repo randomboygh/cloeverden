@@ -46,6 +46,11 @@ var _health := 0.0
 var _waited_from := 0
 
 
+func _health_now() -> float:
+	var c = game.character
+	return c.vitals.health
+
+
 func walking_far() -> bool:
 	return far.is_finite()
 
@@ -73,7 +78,7 @@ func go_to(cell: Vector2i, name: String, pin: Texture2D = null) -> bool:
 	far_name = name
 	far_pin = pin
 	frame_goal = false
-	_health = game.character.vitals.health
+	_health = _health_now()
 	_beasts = _beasts_near()
 	_look_clock = 0.0
 	if far_left() <= ARRIVE:
@@ -99,10 +104,10 @@ func move(delta: float) -> Vector2:
 	if not can_walk():
 		stop()
 		return Vector2.ZERO
-	if game.character.vitals.health < _health - 0.01:
+	if _health_now() < _health - 0.01:
 		_stop_saying("[walk_stopped_hurt]")
 		return Vector2.ZERO
-	_health = game.character.vitals.health
+	_health = _health_now()
 	_look_clock -= delta
 	if _look_clock <= 0.0:
 		_look_clock = LOOK_EVERY

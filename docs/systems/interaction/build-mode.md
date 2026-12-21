@@ -33,6 +33,18 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   after a tap on ground is followed (`Controls.follow`, `_follow`): every `FOLLOW_EVERY` the column under it is the
   goal anew (`start(..., quiet)`: no «[cant_get_there]»); let go, the walk ends where it was going; a second finger,
   the stick, a jump or a mode ends the following. Test: `save_test.gd` (`_tap_walk`, `_tap_walk_follow`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
+- `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
+  instance `Controls.tap_walk`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
+  (`MapView._walk_there`) calls `go_to(cell, name, pin)`. The body walks a leg at a time: TapWalk's way to the point
+  `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
+  looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
+  nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. Columns with water deeper than `WADE` are not
+  stood in; land not built ahead is waited for (`WAIT_MS`). It stops there («[walk_arrived]»), at water, a drop or a
+  wall it finds no way round (`_what_blocks`), when it is hurt, when a beast heavier than `BEAST_MASS` not near at the
+  start comes within `BEAST_NEAR`, and as TapWalk at the stick, the keys, a jump or a tap. The HUD's
+  `src/client/ui/walk_panel.gd` (under the state) shows where to and the cells left, its cross stops the walk, and
+  sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
+  (`_marker_walk`); shots `walk-popup`, `walk-going`.
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.

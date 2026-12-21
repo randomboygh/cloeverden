@@ -59,7 +59,8 @@ var _since := 0.0
 var _tries := 0
 ## Whether a way not found ends the walk without a word (a finger followed, Controls.follow: it looks again soon).
 var _quiet := false
-## The cursor frames the goal's cell while walking.
+## The cursor frames the goal's cell while walking, and the body walks straight at it while the way is looked
+## for (a walk to a marker far off, MarkerWalk, does neither: it waits for the way, which keeps out of deep water).
 var frame_goal := true
 
 
@@ -131,6 +132,8 @@ func move(delta: float) -> Vector2:
 		_run_search()
 	if not _search.is_empty() or _way.is_empty():
 		# Straight on while the way is looked for (a phone takes a few frames).
+		if not frame_goal:
+			return Vector2.ZERO
 		var ahead := Vector2(goal.x - p.x, goal.z - p.z)
 		return ahead.normalized() if ahead.length() > 0.05 * CELL else Vector2.ZERO
 	# Stuck (a beast in the way, a door shut): the way is looked for again, a few times.
