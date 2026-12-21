@@ -1,0 +1,10 @@
+# Recipes of the "Potato" bundle: potatoes baked by the campfire, two at a time. Cooking level 0 opens it: the first
+# hot food of a new farm. Recipe fields are in docs/DATA_MODEL.md.
+- id: baked_potato
+  title: "[plants.recipes.baked_potato]"
+  makes: baked_potato
+  count: 2
+  needs: {potato: 2}
+  at: core:campfire
+  process: cook
+  time: 4

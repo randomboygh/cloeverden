@@ -484,6 +484,10 @@ static func drop(model: String) -> VoxelModel:
 			return _roasted_acorns()
 		"vegetable_stew":
 			return _stew(Color(0.8, 0.62, 0.26), Color(0.9, 0.5, 0.2), Color(0.42, 0.66, 0.24))
+		"shchi":
+			return _stew(Color(0.84, 0.74, 0.44), Color(0.82, 0.9, 0.66), Color(0.9, 0.8, 0.56))
+		"borscht":
+			return _stew(Color(0.7, 0.14, 0.2), Color(0.82, 0.9, 0.66), Color(0.9, 0.8, 0.56))
 		"mushroom_stew":
 			return _stew(Color(0.6, 0.4, 0.22), Color(0.62, 0.38, 0.2), Color(0.86, 0.8, 0.66))
 		"meat_stew":
@@ -528,6 +532,14 @@ static func drop(model: String) -> VoxelModel:
 			return _stew(Color(0.86, 0.84, 0.74), Color(0.96, 0.94, 0.88), Color(0.6, 0.36, 0.58))
 		"sour_carrot":
 			return _stew(Color(0.9, 0.56, 0.26), Color(0.96, 0.7, 0.36), Color(0.8, 0.42, 0.18))
+		"brined_cabbage":
+			return _stew(Color(0.4, 0.56, 0.7), Color(0.84, 0.92, 0.7), Color(0.56, 0.74, 0.46))
+		"brined_beet":
+			return _stew(Color(0.4, 0.56, 0.7), Color(0.58, 0.12, 0.26), Color(0.36, 0.6, 0.3))
+		"sauerkraut":
+			return _stew(Color(0.86, 0.86, 0.66), Color(0.94, 0.94, 0.78), Color(0.76, 0.8, 0.54))
+		"sour_beet":
+			return _stew(Color(0.62, 0.14, 0.3), Color(0.76, 0.24, 0.4), Color(0.48, 0.1, 0.22))
 		"vinegar":
 			return _bottle(Color(0.36, 0.66, 0.62), Color(0.8, 0.56, 0.24))
 		"pickled_mushrooms":

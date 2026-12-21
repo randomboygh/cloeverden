@@ -6,7 +6,7 @@
 
 # content/animals/stew/data/items.yaml
 "[animals.items.meat_stew]": "Мясная похлёбка"
-"[animals.items.meat_stew.about]": "Мясо, сваренное с репой и морковью. Сытнее жареного, немного лечит и надолго согревает."
+"[animals.items.meat_stew.about]": "Мясо, сваренное с репой или луком и морковью. Сытнее жареного, немного лечит и надолго согревает."
 "[animals.items.fish_soup]": "Уха"
 "[animals.items.fish_soup.about]": "Рыба, сваренная с морковью. Сытнее жареной рыбы, а горячая миска согревает."
 

@@ -1589,6 +1589,14 @@ const SHOTS := {
 	# same four as they are beside it (places.giant_beds).
 	"giant-crops": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"giant_beds": ["plants:turnip", "plants:carrot", "plants:pumpkin", "plants:peas", "plants:sunflower"]},
+	# The vegetables of backlog 2и item 9: potato, cabbage, onion and beet, their four stages, and their giants.
+	"veg-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["plants:potato", "plants:cabbage", "plants:onion", "plants:beet", "plants:turnip"]},
+	"veg-wild-onion": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "place": "forest", "find": "plants:wild_onion", "settings": {"pixel_scale": 4}},
+	"veg-wild-cabbage": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "place": "beach", "find": "plants:wild_cabbage", "settings": {"pixel_scale": 4}},
+	"veg-wild-beet": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "place": "beach", "find": "plants:wild_beet", "settings": {"pixel_scale": 4}},
+	"veg-giants": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"giant_beds": ["plants:potato", "plants:cabbage", "plants:onion", "plants:beet"]},
 	# Weeds on beds (ideas 2г item 33): an empty bed, carrot, turnip, peas and pumpkin, rows of none, a sprout, a
 	# rosette and grown weeds (places.weed_beds).
 	"weed-beds": {"time": 0.42, "season": 1, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},

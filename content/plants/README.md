@@ -65,6 +65,10 @@ content/plants/
                         (crafting 1), whose face glows (`glow_inside`); burned down it is an empty one a new candle lights
                         (`refill_with`); a giant pumpkin as the giant turnip. Pictures: tools/art/plants/pumpkin_sunflower.py,
                         the lantern tools/art/voxel_seasonal_art.gd, the giants tools/art/plants/giant_crops.py
+  potato/, cabbage/,    "Potato", "Cabbage", "Onion", "Beet" (backlog 2и item 9): crops as the turnip's, with giants; the seed
+  onion/, beet/         potato comes with the harvest, the other seeds also from cutting herbs or tall grass and off the wild
+                        plants: wild onion (ramsons) in leafy woods and floodplains, wild cabbage and sea beet by the water
+                        (`water_cover`); potatoes bake by the campfire (cooking 0). Pictures: tools/art/plants/vegetables.py
   sunflower/            "Sunflower": a tall crop two cells wide from sunflower seeds, picked off the wild sunflower of
                         the steppe and forest steppe; seeds are eaten, roasted by the campfire (cooking 1) or pressed at
                         the quern into sunflower oil (cooking 2), which refills a lamp or lantern (lamp_oil)
@@ -108,8 +112,9 @@ content/plants/
                         first cold (`guide.yaml`); fireweed grows thick on a burn greening after a forest fire (`on:
                         [resources:green_burn]`), its dried leaves brew into fireweed tea (`heal`); needs "Tools", so it
                         never joins an old world; drawn by tools/art/plants/herbal_tea.py and fireweed.py
-  stew/                 "Stew": vegetable stew (turnip, carrot, peas) and mushroom stew (mushrooms, a turnip), boiled
-                        with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
+  stew/                 "Stew": vegetable stew (turnip, carrot, peas), mushroom stew (mushrooms, a turnip) and shchi
+                        (cabbage, potatoes, an onion), boiled with a full waterskin in a pot of "Tools" on the campfire
+                        (cooking level 2), borscht (beet, cabbage, potato, onion) at level 3; a bowl fills more than
                         what went in and warms like a tea (`warms`); meat stew and fish soup are in "Animals" (`stew/`)
   quern/                "Hand quern": two millstones on a board, a station of one cell made at the workbench of cut stone
                         (crafting level 1); four grains give two flours there in half the time of grinding by hand, and
@@ -124,7 +129,7 @@ content/plants/
                         into two sheets of pastila (cooking level 2)
   fermenting/           "Fermenting": the fermenting barrel (planks, branches, cord at the workbench, crafting level 2), a store of
                         8 cells where what has `ferments` turns into its `ferments_to` in game days: kvass wort (2 flatbreads,
-                        a full waterskin) into kvass in 1 day, turnips and carrots in brine (with salt) sour in 3 (cooking
+                        a full waterskin) into kvass in 1 day, turnips, carrots, cabbage and beets in brine (with salt) sour in 3 (cooking
                         level 1); apple juice into cider in 3, beer wort (grain boiled in a pot) into beer in 4, cider left on
                         into vinegar in 7, mushrooms pickled in vinegar (cooking level 2); cider and beer are `strong`; the
                         book's article «Fermenting» opens in the first autumn

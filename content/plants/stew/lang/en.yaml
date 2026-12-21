@@ -13,3 +13,9 @@
 # content/plants/stew/data/recipes.yaml
 "[plants.recipes.vegetable_stew]": "Vegetable stew"
 "[plants.recipes.mushroom_stew]": "Mushroom stew"
+"[plants.items.shchi]": "Shchi"
+"[plants.items.shchi.about]": "Cabbage soup with potatoes and an onion. Filling and hot: warms you for a while."
+"[plants.items.borscht]": "Borscht"
+"[plants.items.borscht.about]": "A red soup of beet, cabbage, potatoes and an onion. The most filling of the soups; warms you for a while."
+"[plants.recipes.shchi]": "Shchi"
+"[plants.recipes.borscht]": "Borscht"

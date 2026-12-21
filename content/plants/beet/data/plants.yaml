@@ -1,0 +1,43 @@
+# Beet — a crop (kind crop, grows field, like the turnip): grows on a wet bed in spring, summer and autumn
+# grow_days days, one frame per stage (sprites/plants/beet.png, tools/art/plants/vegetables.py: a sprout on a red stalk, young leaves, big leaves on red stalks, ripe with the red root's shoulder out of the earth);
+# it is picked by hand or with a sickle. The first beet seeds come from tall grass cut now and then (the `finds` patch).
+- id: beet
+  kind: crop
+  title: "[plants.plants.beet]"
+  sprite: beet
+  mirror: false
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {beet: 2, beet_seeds: 2}
+  giant: giant_beet
+  giant_chance: 0.01
+- id: tall_grass
+  patch: true
+  finds+: {beet_seeds: 0.03}
+# Giant beet (kind giant, as the giant turnip): four ripe beet beds side by side grown together.
+- id: giant_beet
+  kind: giant
+  title: "[plants.plants.giant_beet]"
+  sprite: giant_beet
+  mirror: false
+  across: 2
+  sway: 0.1
+  gives: {beet: 12, beet_seeds: 6}
+# Sea beet: glossy leaves on red stalks with green flower spikes, by the water: on sea beaches and river banks (kind custom, two looks, as the wild pumpkin;
+# user pick 2026-12-21): picked by hand for its seeds, the first ones beside those found when cutting grass.
+- id: wild_beet
+  kind: custom
+  title: "[plants.plants.wild_beet]"
+  sprite: wild_beet
+  frames: 2
+  sway: 0.4
+  grows: meadow
+  cover: 0.002
+  near_water: 5
+  water_cover: 0.12
+  clumps: 0.4
+  pick: true
+  gives: {beet_seeds: 3}
+  winter: false
+  biomes: [biomes:beach, biomes:meadow, biomes:floodplain, biomes:steppe, biomes:forest_steppe]

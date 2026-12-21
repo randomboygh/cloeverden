@@ -18,9 +18,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 276 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 46 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Refining (`refine`) | 48 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 62 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -346,6 +346,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Kvass wort `plants:kvass_wort` | Kvass wort ×2; by-product: Waterskin ×1 | Flatbread ×2, Waterskin with water ×1 | hands | — | 4 s | Cook 1 | 6 | 3. Pottery and early metalworking | — |
 | Turnip in brine `plants:brined_turnip` | Turnip in brine ×3 | Turnip ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Carrot in brine `plants:brined_carrot` | Carrot in brine ×3 | Carrot ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
+| Cabbage in brine `plants:brined_cabbage` | Cabbage in brine ×3 | Cabbage ×1, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
+| Beet in brine `plants:brined_beet` | Beet in brine ×3 | Beet ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Apple juice `plants:apple_juice` | Apple juice ×2 | Apple ×4 | hands | — | 4 s | Cook 4 | 1 | 0. Survival without tools | — |
 | Pickled mushrooms `plants:pickled_mushrooms` | Pickled mushrooms ×4 | Vinegar ×1, Mushrooms (any) ×4 | hands | — | 4 s | Cook 4 | 6 | 1. Primitive tools | — |
 | Dried thyme `plants:dried_thyme` | Dried thyme ×1 | Thyme sprigs ×3 | Drying rack | — | 6 s | Herbalism 1 | 4 | 2. Wood, bone and leather | — |
@@ -386,6 +388,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Recipe | Makes | Uses up | Station | Tools | Time | Opens at | Depth | Era | Alternatives |
 |---|---|---|---|---|---|---|---|---|---|
 | Roast mushrooms `plants:fried_mushrooms` | Roast mushrooms ×1 | Mushrooms (any) ×4 | Campfire (or Fireplace) | — | 4 s | — | 1 | 0. Survival without tools | — |
+| Baked potato `plants:baked_potato` | Baked potato ×2 | Potato ×2 | Campfire (or Fireplace) | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Roasted acorns `plants:roasted_acorns` | Roasted acorns ×1 | Acorn ×6 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Roast fish `animals:roasted_fish` | Roast fish ×1 | Branch ×1, Fish (any) ×1 | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | — |
 | Roast meat `animals:roasted_meat` | Roast meat ×1 | Raw meat ×1, Branch ×1 | Campfire (or Fireplace) | — | 4 s | — | 2 | 0. Survival without tools | — |
@@ -403,7 +406,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Baked mussels `animals:baked_clams_from_mussel` | Baked shellfish ×1; by-product: Pearl ×1 (12%) | Pearl mussel ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked clams `animals:baked_clams_from_clam` |
 | Clam chowder `animals:clam_chowder_from_clam` | Clam chowder ×2; by-product: Waterskin ×1 | Clam ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Mussel chowder `animals:clam_chowder_from_mussel` |
 | Mussel chowder `animals:clam_chowder_from_mussel` | Clam chowder ×2; by-product: Waterskin ×1; by-product: Pearl ×1 (15%) | Pearl mussel ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Clam chowder `animals:clam_chowder_from_clam` |
-| Meat stew `animals:meat_stew` | Meat stew ×2; by-product: Waterskin ×1 | Raw meat ×2, Turnip ×1, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
+| Meat stew `animals:meat_stew` | Meat stew ×2; by-product: Waterskin ×1 | Raw meat ×2, Turnip ×1, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Meat stew `animals:meat_stew_from_onion` |
+| Meat stew `animals:meat_stew_from_onion` | Meat stew ×2; by-product: Waterskin ×1 | Raw meat ×2, Onion ×1, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Meat stew `animals:meat_stew` |
 | Fish soup `animals:fish_soup` | Fish soup ×2; by-product: Waterskin ×1 | Carrot ×1, Waterskin with water ×1, Fish (any) ×2 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Blueberry jam `plants:blueberry_jam` | Blueberry jam ×1 | Blueberry ×3, Honey ×1 | Campfire (or Fireplace) | clay pot | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
 | Raspberry jam `plants:raspberry_jam` | Raspberry jam ×1 | Raspberry ×3, Honey ×1 | Campfire (or Fireplace) | clay pot | 4 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
@@ -443,6 +447,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Rosehip tea `plants:rosehip_tea` | Rosehip tea ×2; by-product: Waterskin ×1 | Waterskin with water ×1, Rose hips (any) ×6 | Campfire (or Fireplace) | clay pot | 4 s | Herbalism 3 | 8 | 3. Pottery and early metalworking | — |
 | Vegetable stew `plants:vegetable_stew` | Vegetable stew ×2; by-product: Waterskin ×1 | Turnip ×1, Carrot ×1, Peas ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Mushroom stew `plants:mushroom_stew` | Mushroom stew ×2; by-product: Waterskin ×1 | Turnip ×1, Waterskin with water ×1, Mushrooms (any) ×4 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
+| Shchi `plants:shchi` | Shchi ×2; by-product: Waterskin ×1 | Cabbage ×1, Potato ×2, Onion ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
+| Borscht `plants:borscht` | Borscht ×2; by-product: Waterskin ×1 | Beet ×1, Cabbage ×1, Potato ×1, Onion ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |
 | Boil sea water in a pot `tools:waterskin_full_from_pot` | Waterskin with water ×1; by-product: Salt ×1 (50%) | Waterskin with sea water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Boil sea water `tools:waterskin_full_from_waterskin_sea`, Melt snow in a pot `tools:waterskin_full_from_snow` |
 | Boiled crayfish `tools:boiled_crayfish` | Boiled crayfish ×5; by-product: Waterskin ×1 | Crayfish ×5, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 1 | 8 | 3. Pottery and early metalworking | — |
 | Crayfish soup `tools:crayfish_soup` | Crayfish soup ×2; by-product: Waterskin ×1 | Crayfish ×5, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |

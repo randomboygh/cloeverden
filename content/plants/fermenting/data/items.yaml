@@ -157,3 +157,51 @@
   model: pickled_mushrooms
   icon: pickled_mushrooms
   anim: eat
+# Cabbage and beet in brine and what they turn into (backlog 2и item 9), as the turnip's.
+- id: brined_cabbage
+  title: "[plants.items.brined_cabbage]"
+  description: "[plants.items.brined_cabbage.about]"
+  weight: 0.25
+  stack: 20
+  spoils: 4
+  rots_to: core:rot
+  ferments: 3
+  ferments_to: sauerkraut
+  model: brined_cabbage
+  icon: brined_cabbage
+- id: sauerkraut
+  title: "[plants.items.sauerkraut]"
+  description: "[plants.items.sauerkraut.about]"
+  weight: 0.2
+  stack: 20
+  food: 9
+  drink: 3
+  heal: 1
+  spoils: 120
+  rots_to: core:rot
+  model: sauerkraut
+  icon: sauerkraut
+  anim: eat
+- id: brined_beet
+  title: "[plants.items.brined_beet]"
+  description: "[plants.items.brined_beet.about]"
+  weight: 0.25
+  stack: 20
+  spoils: 4
+  rots_to: core:rot
+  ferments: 3
+  ferments_to: sour_beet
+  model: brined_beet
+  icon: brined_beet
+- id: sour_beet
+  title: "[plants.items.sour_beet]"
+  description: "[plants.items.sour_beet.about]"
+  weight: 0.2
+  stack: 20
+  food: 11
+  heal: 1
+  spoils: 120
+  rots_to: core:rot
+  model: sour_beet
+  icon: sour_beet
+  anim: eat

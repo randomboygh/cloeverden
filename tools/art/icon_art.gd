@@ -81,6 +81,8 @@ const RAMPS := {
 	"white": ["#4a4a58", "#a4a4b4", "#d0d0d8", "#f0f0f0", "#ffffff"],
 	"crystal": ["#3e3a56", "#7a7698", "#b0acc8", "#dcdaea", "#ffffff"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
+	# A cabbage head's pale whitish green (plants/cabbage).
+	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],
 	"wheat": ["#5a3c0c", "#9a7020", "#d0a438", "#ecd064", "#fff4b0"],
 	"bread": ["#4a2410", "#8a4c1c", "#c47e34", "#e4ac58", "#f8dc98"],
 	"mushroom": ["#3a180c", "#6e3218", "#a0582c", "#c8844a", "#ecbc84"],
