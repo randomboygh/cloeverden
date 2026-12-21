@@ -1183,7 +1183,7 @@ func _test_door() -> void:
 	cfg.max_players = 8
 	var net := Server.new(null, cfg, {})
 	var hello := func(name: String, key := "", password := "тайна", from := "10.0.0.9") -> String:
-		return net._refusal([Protocol.VERSION, Protocol.build_version(), name, key, password, ""], from)
+		return net._refusal([Protocol.VERSION, Protocol.code_version(), name, key, password, ""], from)
 	_check(hello.call("Аня") == "" and hello.call("  ") == Protocol.WHY_NAME, "a name is needed")
 	_check(hello.call("Server") == Protocol.WHY_TAKEN and hello.call("ADMIN") == Protocol.WHY_TAKEN, "the server's own names are not taken")
 	var a := Server.Account.new()
@@ -1205,14 +1205,14 @@ func _test_door() -> void:
 		"after many wrong passwords a new player from that address waits")
 	_check(hello.call("Аня", "k1") == "", "one the server knows comes in all the same")
 	_check(hello.call("Вася", "x".repeat(1000)) == Protocol.WHY_VERSION, "a key of another shape is not one")
-	_check(net._refusal([Protocol.VERSION, Protocol.build_version(), "Аня", "k1", "тайна", 5], "10.0.0.9") == Protocol.WHY_VERSION
-		and net._refusal([Protocol.VERSION, Protocol.build_version(), "Аня", "k1", "тайна"], "10.0.0.9") == Protocol.WHY_VERSION,
+	_check(net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна", 5], "10.0.0.9") == Protocol.WHY_VERSION
+		and net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна"], "10.0.0.9") == Protocol.WHY_VERSION,
 		"a hello that does not name its mod files by a word is of another version")
 	# The looks a new character takes (a 7th field) come as a dictionary or not at all, and
 	# whatever is in it is made sound (Looks.clean): unknown styles, colours out of the
 	# lists, numbers as text and other fields go.
-	_check(net._refusal([Protocol.VERSION, Protocol.build_version(), "Аня", "k1", "тайна", "", {"hair": "long"}], "10.0.0.9") == ""
-		and net._refusal([Protocol.VERSION, Protocol.build_version(), "Аня", "k1", "тайна", "", "long"], "10.0.0.9") == Protocol.WHY_VERSION,
+	_check(net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна", "", {"hair": "long"}], "10.0.0.9") == ""
+		and net._refusal([Protocol.VERSION, Protocol.code_version(), "Аня", "k1", "тайна", "", "long"], "10.0.0.9") == Protocol.WHY_VERSION,
 		"a hello's looks are a dictionary")
 	var odd := Looks.clean({"skin": 999, "hair": "../../secret", "hair_colour": "3", "eyes": -1.0, "face": 5,
 		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3})

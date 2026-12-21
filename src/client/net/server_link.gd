@@ -277,8 +277,10 @@ func _on_welcome(v: Variant) -> void:
 		var why: String = v.get("why", "") if v is Dictionary else ""
 		if why == Protocol.WHY_MODS and _take_mods(v):
 			return
-		join_error = {Protocol.WHY_VERSION: "[different_game_version_reload_the]",
-			Protocol.WHY_PASSWORD: "[wrong_password]", Protocol.WHY_FULL: "[server_is_full]",
+		if why == Protocol.WHY_VERSION:
+			join_error = version_note(v)
+			return
+		join_error = {Protocol.WHY_PASSWORD: "[wrong_password]", Protocol.WHY_FULL: "[server_is_full]",
 			Protocol.WHY_NAME: "[a_name_is_required]", Protocol.WHY_BANNED: "[the_server_host_has_banned]",
 			Protocol.WHY_LIST: "[this_server_lets_in_only]",
 			Protocol.WHY_TAKEN: "[this_name_is_already_taken]",
@@ -297,6 +299,29 @@ func _on_welcome(v: Variant) -> void:
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(str(v.get("key", "")))
+
+
+## Why a server of another version did not let this game in (the refusal `v`), and who of
+## the two is to update: told by when each build was merged, else by the protocols; a
+## server of before the refusal told its version (decision 227) is the older.
+static func version_note(v: Dictionary) -> String:
+	var mine := Protocol.build_version()
+	var build: Variant = v.get("build")
+	if not build is String:
+		return "[the_server_s_game_is_older]"
+	var merged: String = v.get("merged") if v.get("merged") is String else ""
+	var protocol: int = v.get("protocol") if v.get("protocol") is int else Protocol.VERSION
+	var older := 0  # -1 the server is older, 1 this game is
+	if merged != "" and Protocol.build_merged() != "" and merged != Protocol.build_merged():
+		older = -1 if merged < Protocol.build_merged() else 1
+	elif protocol != Protocol.VERSION:
+		older = -1 if protocol < Protocol.VERSION else 1
+	var theirs := Protocol.clean_text(build, 32)
+	if older < 0:
+		return Lang.line("[the_server_s_game_is_older_s]", [theirs, mine])
+	if older > 0:
+		return Lang.line("[your_game_is_older_s_s]", [mine, theirs])
+	return Lang.line("[another_game_version_s_s]", [mine, theirs])
 
 
 ## The server plays with other mods' files than this game (the refusal `v`,

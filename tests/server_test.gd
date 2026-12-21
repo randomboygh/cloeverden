@@ -233,11 +233,14 @@ func _run_refusals() -> void:
 	var old = Socket.new()
 	sockets.append(old)
 	old.open("ws://127.0.0.1:%d" % PORT)
-	var old_reply = old.net.request(Protocol.HELLO, [Protocol.VERSION + 1, Protocol.build_version(), "Дед", "", PASSWORD])
+	var old_reply = old.net.request(Protocol.HELLO, [Protocol.VERSION + 1, Protocol.code_version(), "Дед", "", PASSWORD])
 	_check(await _until(func() -> bool: return old_reply.done and old.ended),
 		"a hello of another protocol version is answered and the socket closed")
 	_check(old_reply.value is Dictionary and old_reply.value.get("ok") == false and old_reply.value.get("why") == Protocol.WHY_VERSION
 		and old.close_code == 4000, "with the refusal 'version': %s, code %d" % [old_reply.value, old.close_code])
+	_check(old_reply.value is Dictionary and old_reply.value.get("build") == Protocol.build_version()
+		and old_reply.value.get("protocol") == Protocol.VERSION and old_reply.value.get("merged") is String,
+		"the refusal 'version' tells the server's build, merge time and protocol: %s" % [old_reply.value])
 	var wrong := _bot("Боря", "", "не тот")
 	_check(await _until(func() -> bool: return wrong.reply.done and wrong.socket.ended)
 		and wrong.reply.value.get("why") == Protocol.WHY_PASSWORD, "the wrong password is refused")
@@ -844,7 +847,7 @@ func _mods(node: Node) -> void:
 		var bytes: PackedByteArray = got.get(list[rel][0], PackedByteArray())
 		right += 1 if ModFiles.hash_of(bytes) == list[rel][0] and bytes == FileAccess.get_file_as_bytes("res://content/" + rel) else 0
 	_check(right == wanted.size(), "each with the bytes its hash names (%d of %d)" % [right, wanted.size()])
-	var again = s.net.request(Protocol.HELLO, [Protocol.VERSION, Protocol.build_version(), "Модник", "", "", net.content.digest])
+	var again = s.net.request(Protocol.HELLO, [Protocol.VERSION, Protocol.code_version(), "Модник", "", "", net.content.digest])
 	_check(await _until(func() -> bool: return again.done) and again.value.get("ok") == true and node.session.players.size() == players + 1,
 		"a hello naming the server's files is welcome on the same connection: %s" % [again.value])
 	var was: String = net.content.digest

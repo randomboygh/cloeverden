@@ -49,7 +49,8 @@ const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
 
-## The first request over a socket: [VERSION, the build's version (build_version), the
+## The first request over a socket: [VERSION, the version of the code a client and a
+## server share (code_version), the
 ## player's name, the key the server gave the player before ("" the first time), the
 ## server's password ("" when it asks none), the hash that names the mods' files the game
 ## plays with (Content.playing), the looks a new character takes (Looks; one the server
@@ -60,7 +61,9 @@ const BUILD_INFO := "res://build_info.json"
 ## order the cells are numbered), "spawn", "at" (where the character is)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const HELLO := "hello"
-## Why a server refuses a player (HELLO): the protocol or the build is another, the
+## Why a server refuses a player (HELLO): the protocol or the shared code is another (the
+## refusal also has the server's "build" (build_version), "merged" (build_merged) and
+## "protocol" (VERSION), so the game tells who of the two is to update), the
 ## password is wrong, the server is full, the name is empty.
 const WHY_VERSION := "version"
 const WHY_PASSWORD := "password"
@@ -711,14 +714,33 @@ static func game_name() -> String:
 
 
 ## The version of this build ("0.2.253": the stage and the last PR merged, "0.2.253+pr7"
-## a pull request's build, "dev" a run from the editor or a test): a client and a
-## server of different builds do not play, since their content may differ (decision
-## 153, 5А: the mods are built in).
+## a pull request's build, "dev" a run from the editor or a test), as players see it.
+## Whether a client and a server play together is told by code_version, not by this.
 static func build_version() -> String:
 	var data := build_info()
 	if data.get("version") is String and data.version != "":
 		return data.version
 	return "dev"
+
+
+## The version of the code a client and a server must share to play together: the hash of
+## src/shared/ and src/server/ CI writes (tools/build_info.py "code"; decision 227), so
+## builds that differ only in the client (interface, drawing, sound) play together; the
+## mods are matched apart (HELLO's hash, WHY_MODS). "dev" from the editor or a test; a
+## build_info.json of before the hash gives its build's version, as then.
+static func code_version() -> String:
+	var data := build_info()
+	if data.get("code") is String and data.code != "":
+		return data.code
+	var build := build_version()
+	return "dev" if build == "dev" else "build:" + build
+
+
+## When this build's pull request was merged (build_info "merged", an ISO time that sorts
+## as text), "" when it tells none: a client and a server compare it to tell the older.
+static func build_merged() -> String:
+	var data := build_info()
+	return data.merged if data.get("merged") is String else ""
 
 
 ## BUILD_INFO as written by CI ({} without one), read once: the file does not change

@@ -34,7 +34,7 @@ const TITLE_MOST := 32
 ## The card a server sends: its WebSocket's `port`, `title`, players `online` of `most`,
 ## whether it asks a `password`.
 static func card(port: int, title: String, online: int, most: int, password: bool) -> PackedByteArray:
-	return JSON.stringify({"g": GAME, "b": Protocol.build_version(), "p": Protocol.VERSION, "port": port,
+	return JSON.stringify({"g": GAME, "b": Protocol.build_version(), "c": Protocol.code_version(), "p": Protocol.VERSION, "port": port,
 		"name": Protocol.clean_text(title, TITLE_MOST), "n": online, "max": most, "pw": password}).to_utf8_buffer()
 
 
@@ -70,7 +70,7 @@ static func card_of(bytes: PackedByteArray, ip: String) -> Dictionary:
 	var title: String = Protocol.clean_text(str(d.get("name", "")), TITLE_MOST)
 	return {"url": "ws://%s:%d" % [ip, int(port)], "title": title, "online": int(n), "most": int(most),
 		"password": d.get("pw") is bool and d.pw,
-		"same": d.get("b") is String and d.b == Protocol.build_version() and d.get("p") is float and int(d.p) == Protocol.VERSION}
+		"same": d.get("c") is String and d.c == Protocol.code_version() and d.get("p") is float and int(d.p) == Protocol.VERSION}
 
 
 ## Whether `ip` is an address of a home network (or this machine): only those are

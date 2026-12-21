@@ -68,7 +68,7 @@ func open(address: String) -> Error:
 ## server's, Content.playing, when not given); `looks` the looks a new character takes
 ## (Looks).
 func hello(name: String, key := "", password := "", mods := "", looks := {}):
-	return net.request(Protocol.HELLO, [Protocol.VERSION, Protocol.build_version(), name, key, password,
+	return net.request(Protocol.HELLO, [Protocol.VERSION, Protocol.code_version(), name, key, password,
 		mods if mods != "" else Content.playing(), looks])
 
 

@@ -484,6 +484,10 @@
 # src/client/net/server_link.gd
 "[invalid_server_address]": "Неверный адрес сервера"
 "[different_game_version_reload_the]": "Версия игры другая — обновите страницу"
+"[the_server_s_game_is_older]": "На сервере игра старее: попросите хозяина обновить её"
+"[the_server_s_game_is_older_s]": "На сервере игра старее (%s, у вас %s): попросите хозяина обновить её"
+"[your_game_is_older_s_s]": "Ваша игра старее (%s, на сервере %s): обновите её или перезагрузите страницу в браузере"
+"[another_game_version_s_s]": "Другая версия игры (у вас %s, на сервере %s)"
 "[the_server_host_has_banned]": "Хозяин сервера заблокировал вас"
 "[this_server_lets_in_only]": "Сервер пускает только своих: попросите хозяина добавить ваше имя"
 "[this_name_is_already_taken]": "Это имя уже занято — выберите другое"

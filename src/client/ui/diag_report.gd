@@ -352,7 +352,8 @@ func _system() -> Array:
 	var info: Dictionary = Protocol.build_info()
 	var static_mb := roundi(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
 	var out := [
-		"%s %s · %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?"), info.get("date", "?")],
+		"%s %s · %s · %s · code %s, protocol %d" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?"),
+			info.get("date", "?"), Protocol.code_version(), Protocol.VERSION],
 		"Device: %s, %s, screen %dx%d, window %dx%d, %s, %s" % [OS.get_name(), OS.get_model_name(), screen.x, screen.y,
 			view.x, view.y, RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name()],
 		_processor(),

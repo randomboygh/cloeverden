@@ -11,6 +11,11 @@ the merged PRs, newest first; a PR may have several, and a line without a kind i
 the n-th line of each language is the n-th change, and the client shows the game's language, else
 English, else Russian ("text" is the Russian one, or the English one when there is none).
 
+"code" names the code a client and a server must share to play together (decision 227): a hash
+of the git tree of CODE (src/shared/ and src/server/, the server's whole code; read from git, so the
+checkout's line endings do not change it), so builds that differ only in the client play together
+(Protocol.code_version; "dev" outside a git checkout).
+
 "merged" is when the build's PR was merged: a client tells a newer build by it (the number of a
 smaller PR merged later goes down). "weeks" is the week in brief, from docs/WEEKLY_NEWS.md (see weeks()). `--latest` writes the small copy the web build carries beside
 it as latest.json, which every build of main asks for to show an update (src/client/net/updates.gd).
@@ -20,6 +25,7 @@ it as latest.json, which every build of main asks for to show an update (src/cli
 """
 
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -33,6 +39,7 @@ WEEKS = 12  # the newest weeks of docs/WEEKLY_NEWS.md in a build
 NEWS = "docs/WEEKLY_NEWS.md"
 WEEK = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})\s*[–-]+\s*(\d{4}-\d{2}-\d{2})\s*$")
 WEEK_LANG = re.compile(r"^###\s+([a-z]{2})\s*$")
+CODE = ("src/shared", "src/server")  # the code a client and a server share (see code())
 PAGES = 10  # of 100 closed PRs at most, read until ENTRIES lines are found
 # «Что нового» is Russian, "What's new" is English, "What's new (xx)" is the language xx.
 LINE = re.compile(r"^\s*(?:\*\*)?(?:Что нового|What['’]s new(?:\s*\(([a-z]{2})\))?)\s*(?:\[([^\]]*)\])?\s*:(?:\*\*)?\s*(.+?)\s*$",
@@ -137,6 +144,14 @@ def merged_prs(repo: str, token: str) -> list:
 
 
 
+def code() -> str:
+    """The hash of the committed tree of CODE: its files' paths and git blob ids."""
+    tree = subprocess.run(["git", "ls-tree", "-r", "HEAD", "--", *CODE], capture_output=True, text=True)
+    if tree.returncode != 0 or not tree.stdout.strip():
+        return "dev"
+    return hashlib.sha256(tree.stdout.encode()).hexdigest()[:16]
+
+
 def write(info: dict, out: str) -> None:
     with open(out, "w", encoding="utf-8") as f:
         # One change a line: 500 of them stay small to download.
@@ -164,6 +179,7 @@ def main() -> None:
     info = {
         "version": stage() + ".dev",
         "commit": commit,
+        "code": code(),
         "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
         "merged": "",
         "weeks": weeks(),
