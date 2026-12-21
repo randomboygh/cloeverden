@@ -48,7 +48,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fiber tunic `tools:fiber_tunic` | Fiber tunic ×1 | Fiber ×10, Cord ×1 | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fish trap `tools:fish_trap` | Fish trap ×1 | Branch ×8, Cord ×2 | hands | — | 8 s | Fishing 2 | 2 | 1. Primitive tools | — |
 | Fishing rod `tools:fishing_rod` | Fishing rod ×1 | Branch ×2, Cord ×2, Flint ×1 | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
-| Bait `tools:bait` | Bait ×4 | Land ×1 | hands | — | 2 s | — | 1 | 0. Survival without tools | Bait from a mussel `animals:bait_from_mussel` |
+| Bait `tools:bait` | Bait ×4 | Land ×1 | hands | — | 2 s | — | 1 | 0. Survival without tools | Bait (from a mussel) `animals:bait_from_mussel` |
 | Ladder `tools:ladder` | Ladder ×2 | Branch ×4, Cord ×1 | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Sling `tools:cord_sling` | Sling ×1 | Cord ×2, Fiber ×2 | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Pebbles `tools:sling_stone` | Pebbles ×8 | Stone ×1 | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
@@ -279,7 +279,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Copper watering can `tools:copper_watering_can` | Copper watering can ×1 | Copper ingot ×2 | Workbench | — | 5 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Iron watering can `tools:iron_watering_can` | Iron watering can ×1 | Iron ingot ×2 | Anvil | — | 5 s | Smithing 7 | 14 | 5. Iron | — |
 | Waterskin `tools:waterskin` | Waterskin ×1 | Leather ×1, Cord ×1 | hands | bone needle (wear 1) | 6 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
-| Bait from a mussel `animals:bait_from_mussel` | Bait ×4; by-product: Pearl ×1 (4%) | Pearl mussel ×1 | hands | knife | 2 s | — | 3 | 1. Primitive tools | Bait `tools:bait` |
+| Bait (from a mussel) `animals:bait_from_mussel` | Bait ×4; by-product: Pearl ×1 (4%) | Pearl mussel ×1 | hands | knife | 2 s | — | 3 | 1. Primitive tools | Bait `tools:bait` |
 | Pearl necklace `animals:pearl_necklace` | Pearl necklace ×1 | Pearl ×6, Cord ×1 | hands | knife | 6 s | Craftsmanship 3 | 3 | 1. Primitive tools | — |
 | Pearl ring `animals:pearl_ring` | Pearl ring ×1 | Pearl ×1, Silver ingot ×1 | Anvil | — | 6 s | Smithing 8 | 14 | 5. Iron | — |
 | Log hive `plants:log_hive` | Log hive ×1 | Log ×1, Planks ×1, Cord ×1 | hands | axe (wear 2) | 14 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
@@ -402,10 +402,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Primrose tea `plants:primrose_tea` | Primrose tea ×1 | Evening primrose flowers ×4 | Campfire (or Fireplace) | clay pot | 3 s | Herbalism 2 | 8 | 3. Pottery and early metalworking | — |
 | Roasted seeds `plants:roasted_seeds` | Roasted seeds ×1 | Sunflower seeds ×8 | Campfire (or Fireplace) | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Waterskin with water (boil sea water) `tools:waterskin_full_from_waterskin_sea` | Waterskin with water ×1 | Waterskin with sea water ×1 | Campfire (or Fireplace) | — | 6 s | — | 6 | 2. Wood, bone and leather | Waterskin with water (boil sea water in a pot) `tools:waterskin_full_from_pot`, Waterskin with water (melt snow in a pot) `tools:waterskin_full_from_snow` |
-| Baked clams `animals:baked_clams_from_clam` | Baked shellfish ×1 | Clam ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked mussels `animals:baked_clams_from_mussel` |
-| Baked mussels `animals:baked_clams_from_mussel` | Baked shellfish ×1; by-product: Pearl ×1 (12%) | Pearl mussel ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked clams `animals:baked_clams_from_clam` |
-| Clam chowder `animals:clam_chowder_from_clam` | Clam chowder ×2; by-product: Waterskin ×1 | Clam ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Mussel chowder `animals:clam_chowder_from_mussel` |
-| Mussel chowder `animals:clam_chowder_from_mussel` | Clam chowder ×2; by-product: Waterskin ×1; by-product: Pearl ×1 (15%) | Pearl mussel ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Clam chowder `animals:clam_chowder_from_clam` |
+| Baked shellfish (clams) `animals:baked_clams_from_clam` | Baked shellfish ×1 | Clam ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (mussels) `animals:baked_clams_from_mussel` |
+| Baked shellfish (mussels) `animals:baked_clams_from_mussel` | Baked shellfish ×1; by-product: Pearl ×1 (12%) | Pearl mussel ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (clams) `animals:baked_clams_from_clam` |
+| Shellfish chowder (clams) `animals:clam_chowder_from_clam` | Shellfish chowder ×2; by-product: Waterskin ×1 | Clam ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Shellfish chowder (mussels) `animals:clam_chowder_from_mussel` |
+| Shellfish chowder (mussels) `animals:clam_chowder_from_mussel` | Shellfish chowder ×2; by-product: Waterskin ×1; by-product: Pearl ×1 (15%) | Pearl mussel ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Shellfish chowder (clams) `animals:clam_chowder_from_clam` |
 | Meat stew `animals:meat_stew` | Meat stew ×2; by-product: Waterskin ×1 | Raw meat ×2, Turnip ×1, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Meat stew `animals:meat_stew_from_onion` |
 | Meat stew `animals:meat_stew_from_onion` | Meat stew ×2; by-product: Waterskin ×1 | Raw meat ×2, Onion ×1, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Meat stew `animals:meat_stew` |
 | Fish soup `animals:fish_soup` | Fish soup ×2; by-product: Waterskin ×1 | Carrot ×1, Waterskin with water ×1, Fish (any) ×2 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
