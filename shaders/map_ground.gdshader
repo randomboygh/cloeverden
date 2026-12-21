@@ -16,6 +16,18 @@ uniform float radius = 0.0;
 uniform float turn = 0.0;
 uniform vec2 pivot = vec2(0.0);
 uniform bool plain = false;
+// Under the ground (CaveMap): the land's pixels (alpha Minimap.PALE and over) are drawn faint, the caves' pixels
+// (alpha CaveMap.code_of: 2 + 2 × level + rock, in 255ths) within WINDOW levels of `level`, the player's, and
+// dimmed out to FAR levels from it.
+uniform bool cave = false;
+uniform float level = 0.0;
+const float WINDOW = 4.0;
+const float FAR = 10.0;
+const float FAR_DIM = 0.45;
+// How much of the land's colour shows under the caves, and how much lighter a cave level over the player's is
+// (darker under it).
+const float LAND_UNDER = 0.22;
+const float LEVEL_SHADE = 0.07;
 // The season over the land (Sky): the grass's tint, and the snow lying, so the map is white in winter as the
 // world is (the user's pick 2026-12-05). The regions keep the summer colours of the tops.
 global uniform vec3 grass_tint;
@@ -103,6 +115,29 @@ vec4 ground(sampler2D tex, vec2 ps, vec2 uv) {
 	return c;
 }
 
+// A pixel `c` of the map under the ground (see `cave`) as it shows: alpha 0 where nothing does.
+vec4 underground(vec4 c) {
+	float code = floor(c.a * 255.0 + 0.5);
+	if (code >= 150.0) {
+		float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+		return vec4(mix(c.rgb, vec3(lum), 0.6) * LAND_UNDER, 1.0);
+	}
+	if (code < 2.0) {
+		return vec4(0.0);
+	}
+	float at = floor((code - 2.0) / 2.0);
+	float d = at - level;
+	if (abs(d) > FAR) {
+		return vec4(0.0);
+	}
+	vec3 rgb = c.rgb * clamp(1.0 + d * LEVEL_SHADE, 0.6, 1.3);
+	if (abs(d) > WINDOW) {
+		float lum = dot(rgb, vec3(0.3, 0.59, 0.11));
+		rgb = mix(rgb, vec3(lum), 0.5) * FAR_DIM;
+	}
+	return vec4(rgb, 1.0);
+}
+
 void fragment() {
 	vec2 upright = local;
 	if (turn != 0.0) {
@@ -114,7 +149,12 @@ void fragment() {
 	if (at.x < 0.0 || at.y < 0.0 || edge.x < 0.0 || edge.y < 0.0 || outside(edge, radius)) {
 		discard;
 	}
-	if (!plain) {
+	if (cave && !plain) {
+		COLOR = underground(texture(TEXTURE, (floor(UV / TEXTURE_PIXEL_SIZE) + 0.5) * TEXTURE_PIXEL_SIZE));
+		if (COLOR.a < 0.5) {
+			discard;
+		}
+	} else if (!plain) {
 		COLOR = ground(TEXTURE, TEXTURE_PIXEL_SIZE, UV);
 	}
 }

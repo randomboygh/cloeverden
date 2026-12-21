@@ -48,6 +48,18 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
   bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. Names and lines that would cover one already
   drawn are left out (`taken`).
+  Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/cave_map.gd`): while the first roof
+  over the player's head is natural ground (`CaveMap.in_cave`, asked by `Minimap.set_level` from `hud.gd` each state
+  update) the ground layer draws, over the land dimmed (`LAND_UNDER`), the passages seen at the player's level. Each
+  time the player moves `MOVE` cells or a level, `CaveMap.look` walks the open columns within `SIGHT` cells (a column
+  joins its neighbour where their open cells within `DOWN`/`UP` levels of the feet touch, so a passage behind a wall
+  stays unseen), a step of `Minimap.CAVE_BUDGET` µs a frame (`step`, from `Minimap.flush`), and paints a pixel a cell:
+  the floor's material (water by depth) and the rock beside (`WALL`). Levels are cut in bands of `BAND`, each with its
+  own regions of `REGION` chunks (keys `Vector3i(x, band, z)`), so caves one over another keep apart; a pixel's alpha
+  is its level (`code_of`, always under `Minimap.PALE`), and `map_ground.gdshader` (`cave`, `level`) shows those within
+  `WINDOW` levels of the player's (lower darker, higher lighter) and dims them out to `FAR`. Saved beside the map's
+  regions ([../saving.md](../saving.md)); not passed to teammates. Shots `cave-map-grotto*`, `cave-map-sinkhole`
+  (shot key `cave_seen`).
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
   `map_layers`, down the right) opens `src/client/ui/map_layers.gd`, a small window with a switch for each kind of
   `MapLayers.KINDS` (own things with the compass's edge dots, signs, sacks of the player and the team, rafts and boats,

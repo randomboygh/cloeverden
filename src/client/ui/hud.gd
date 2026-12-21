@@ -760,6 +760,7 @@ func update_state(all := false) -> void:
 		bag.refresh_state()
 	var cell := Vector2i(floori(game.player.position.x / game.CELL), floori(game.player.position.z / game.CELL))
 	minimap.set_player(cell)
+	minimap.set_level(game.world, cell, game.player.level())
 	if game.trail != null:
 		game.trail.walk(passed, cell)
 	_update_marks()

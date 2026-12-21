@@ -420,6 +420,32 @@ func read_maps() -> Dictionary:
 	return out
 
 
+## The regions of the map of the caves on disk (map/cave_<x>_<band>_<z>.bin, CaveMap): their pixels by key
+## Vector3i(x, band, z). read_maps skips them (their names have four parts).
+func read_caves() -> Dictionary:
+	var out := {}
+	if not DirAccess.dir_exists_absolute(dir + "/map"):
+		return out
+	for f in DirAccess.get_files_at(dir + "/map"):
+		var parts := f.get_basename().split("_")
+		if not f.ends_with(".bin") or parts.size() != 4 or parts[0] != "cave":
+			continue
+		if not parts[1].is_valid_int() or not parts[2].is_valid_int() or not parts[3].is_valid_int():
+			continue
+		var file := FileAccess.open_compressed(dir + "/map/" + f, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		if file == null:
+			continue
+		var data: Variant = file.get_var()
+		if data is PackedByteArray:
+			out[Vector3i(int(parts[1]), int(parts[2]), int(parts[3]))] = data
+	return out
+
+
+## The file of region `key` (x, band, z) of the map of the caves in folder `dir`.
+static func cave_path_at(dir: String, key: Vector3i) -> String:
+	return "%s/map/cave_%d_%d_%d.bin" % [dir, key.x, key.y, key.z]
+
+
 ## Writes region `key` of the explored map (its pixels, Minimap.save_region): write_map_at.
 func write_map(key: Vector2i, data: PackedByteArray) -> bool:
 	return write_map_at(map_path_at(dir, key), data)

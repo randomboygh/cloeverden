@@ -34,6 +34,7 @@ const Places := preload("res://src/shared/game/places.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
+const CaveMap := preload("res://src/client/ui/cave_map.gd")
 
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
 ## frame as wide and tall as one, two or three buttons of the HUD side by side. Then
@@ -97,6 +98,13 @@ const ROSE_MIN_SIDE := 40
 ## The explored map by region (Vector2i): {"image", "texture", "dirty"}. Region r holds
 ## the columns r * REGION * CHUNK on, each pixel two by two cells.
 var regions := {}
+## The map of the caves (CaveMap), drawn instead of the land while the player is in a cave (`underground`), and the
+## level the player stands on.
+var caves := CaveMap.new()
+## How long the look round a cave (CaveMap.step) may take a frame, µs: a look is ~1 ms on a PC.
+const CAVE_BUDGET := 700
+var underground := false
+var player_level := 0
 ## Regions painted since they were last saved (see save_region).
 var unsaved := {}
 ## How often each piece of the map (PIECE by PIECE chunks, MapShare) was painted: {piece: count}, none
@@ -240,6 +248,7 @@ static func round_rect(canvas: CanvasItem, rect: Rect2, color: Color, radius: in
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	caves.color_of = ground_color
 	# Asleep until a bell's waves run (call_at, _process).
 	set_process(false)
 	Keys.tip(self, "[map_key]", "map")
@@ -330,6 +339,8 @@ func setup(gen: WorldGen) -> void:
 	regions.clear()
 	unsaved.clear()
 	stamps.clear()
+	caves.clear()
+	underground = false
 	redraw()
 
 
@@ -456,7 +467,9 @@ func _color(w: WorldData, x: int, z: int) -> Color:
 
 ## Sends the changed regions to the renderer; true when it did.
 func flush() -> bool:
-	var changed := false
+	if caves.busy():
+		caves.step(CAVE_BUDGET)
+	var changed := caves.flush()
 	for r: Dictionary in regions.values():
 		if r.dirty:
 			r.dirty = false
@@ -851,6 +864,19 @@ func set_player(cell: Vector2i) -> void:
 		redraw()
 
 
+## The player stands on `level` at column `cell` of world `w`: in a cave the maps show the caves seen round
+## them (CaveMap.look), else the land.
+func set_level(w: WorldData, cell: Vector2i, level: int) -> void:
+	var now := CaveMap.in_cave(w, cell.x, level, cell.y)
+	if now:
+		caves.look(w, cell.x, level, cell.y)
+	if now != underground or (now and level != player_level):
+		underground = now
+		player_level = level
+		redraw()
+		painted.emit()
+
+
 ## Where column `cell` falls on a map drawn in `rect` (see draw_ground).
 static func to_screen(cell: Vector2, rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Vector2:
 	return (rect.get_center() + ((cell - centre) / STEP * zoom).rotated(turn)).floor()
@@ -865,6 +891,10 @@ static func to_cell(p: Vector2, rect: Rect2, centre: Vector2, zoom: float, turn 
 ## pixels), the column `centre` (in cells, may be fractional) in the middle, `zoom` UI
 ## pixels per map pixel.
 func draw_ground(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	var m := canvas.material as ShaderMaterial
+	if m != null:
+		m.set_shader_parameter("cave", underground)
+		m.set_shader_parameter("level", float(player_level))
 	var span := REGION * WorldData.CHUNK
 	var mid := rect.get_center()
 	# The regions the rectangle shows.
@@ -882,6 +912,8 @@ func draw_ground(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) 
 			if shown.size.x <= 0.0 or shown.size.y <= 0.0:
 				continue
 			canvas.draw_texture_rect_region(r.texture, shown, Rect2((shown.position - at) / zoom, shown.size / zoom))
+	if underground:
+		caves.draw(canvas, rect, centre, zoom, STEP, player_level)
 
 
 ## Draws the banners (banners) standing on land claimed over a map drawn as draw_ground does: a dark pole and a

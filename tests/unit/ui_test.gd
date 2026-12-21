@@ -22,6 +22,7 @@ const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
+const CaveMap := preload("res://src/client/ui/cave_map.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
@@ -52,6 +53,7 @@ const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 
 
 func run() -> void:
+	_test_cave_map()
 	_test_news_marks()
 	_test_two_tap()
 	_test_world_ago()
@@ -1419,6 +1421,54 @@ class _ShareReply:
 
 	func then(cb: Callable) -> void:
 		cb.call(value)
+
+
+## The map of the caves (backlog 2к item 9): in a tunnel under natural rock the player sees its floor and the rock
+## beside it, not a tunnel behind a wall, nor one a band lower; the alpha says the level; a house's roof is no cave;
+## the regions go through the save and back.
+func _test_cave_map() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for y in 14:
+		for z in 48:
+			for x in 48:
+				w.set_cell(x, y, z, Mat.STONE)
+				w.set_natural(x, y, z, true)
+	# A tunnel along x at z 20..21 (floor on level 4, standing on 5), another behind two cells of rock at z 24..25,
+	# and a hall far under the first at levels 0..1.
+	for x in range(8, 40):
+		for z in [20, 21, 24, 25]:
+			for y in [5, 6]:
+				w.set_cell(x, y, z, Mat.AIR)
+		w.set_cell(x, 1, 20, Mat.AIR)
+	var caves := CaveMap.new()
+	caves.color_of = func(_m: int) -> Color: return Color(0.5, 0.5, 0.5)
+	_check(CaveMap.in_cave(w, 20, 5, 20) and not CaveMap.in_cave(w, 20, 14, 20), "under natural rock is a cave, on top is not")
+	caves.look(w, 20, 5, 20)
+	_check(caves.busy() and caves.step(1 << 40) and not caves.busy(), "a look paints over frames")
+	caves.look(w, 21, 5, 20)
+	_check(not caves.busy(), "a step aside looks no more")
+	var pixel := func(x: int, z: int, band: int) -> Color:
+		var r: Dictionary = caves.regions.get(Vector3i(0, band, 0), {})
+		return Color(0, 0, 0, 0) if r.is_empty() else (r.image as Image).get_pixel(x, z)
+	_check(int(pixel.call(25, 20, 0).a8) == CaveMap.code_of(5, false) and int(pixel.call(20, 21, 0).a8) == CaveMap.code_of(5, false),
+		"the tunnel's floor is seen, standing on level 5")
+	_check(int(pixel.call(25, 22, 0).a8) == CaveMap.code_of(5, true), "the rock beside it too")
+	_check(pixel.call(25, 24, 0).a8 == 0 and pixel.call(25, 23, 0).a8 == 0, "the tunnel behind the wall is not")
+	_check(pixel.call(20 + CaveMap.SIGHT + 2, 20, 0).a8 == 0, "nor what is beyond sight")
+	_check(CaveMap.code_of(5, false) < Minimap.PALE, "a cave's alpha never reads as the land's")
+	w.set_natural(20, 7, 20, false)
+	_check(not CaveMap.in_cave(w, 20, 5, 20), "a roof built over the head is no cave")
+	var dir := "user://test_cave_map"
+	var writer := SaveWriter.new(WorldStore.new(dir))
+	for key: Vector3i in caves.unsaved.keys():
+		writer.cave(key, caves.save_region(key))
+	writer.run()
+	var back := CaveMap.new()
+	back.load_regions(WorldStore.new(dir).read_caves())
+	_check(caves.unsaved.is_empty() and back.regions.size() == caves.regions.size()
+		and (back.regions[Vector3i(0, 0, 0)].image as Image).get_pixel(25, 20) == pixel.call(25, 20, 0)
+		and WorldStore.new(dir).read_maps().is_empty(), "the caves are saved beside the map, which does not read them")
+	_remove(dir)
 
 
 ## The minimap opens the map like a kit button: on release over it, not on press, and a press

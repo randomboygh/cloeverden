@@ -27,6 +27,8 @@ var ok := true
 ## map is not the world: those go again with a later save, the rest of the save is not dropped).
 var chunks: Array[Vector2i] = []
 var maps_failed: Array[Vector2i] = []
+## The same for the regions of the map of the caves (CaveMap).
+var caves_failed: Array[Vector3i] = []
 ## Whether world.json is part of the save.
 var has_world := false
 ## world.json in place is one read whole or written by its store, then by this save (WorldStore.move_world_at).
@@ -63,6 +65,11 @@ func chunk(key: Vector2i, d: Dictionary) -> void:
 ## Region `key` of the explored map, its pixels (Minimap.save_region).
 func map(key: Vector2i, data: PackedByteArray) -> void:
 	_ops.append([MAP, WorldStore.map_path_at(dir, key), data, key])
+
+
+## Region `key` (x, band, z) of the map of the caves, its pixels (CaveMap.save_region).
+func cave(key: Vector3i, data: PackedByteArray) -> void:
+	_ops.append([MAP, WorldStore.cave_path_at(dir, key), data, key])
 
 
 ## The JSON file `name` (a player's record, the summary), as text now.
@@ -125,7 +132,10 @@ func step() -> bool:
 					_beside.append(op[1])
 		MAP:
 			if not WorldStore.write_map_at(op[1], op[2]):
-				maps_failed.append(op[3])
+				if op[3] is Vector3i:
+					caves_failed.append(op[3])
+				else:
+					maps_failed.append(op[3])
 		JOIN:
 			if ok:
 				_world_text = WorldText.joined(op[1])

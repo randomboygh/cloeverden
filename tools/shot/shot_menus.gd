@@ -177,6 +177,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	# The kinds the maps leave out (MapLayers.KINDS, backlog 2к item 6), on the minimap too.
 	if shot.has("map_hidden"):
 		main.hud.minimap.set_hidden(shot.map_hidden)
+	if shot.has("cave_seen"):
+		_cave_seen(shot)
 	if shot.get("map", false):
 		main.hud.map_view.open()
 		main.hud.map_view.zoom_index = shot.get("map_zoom", main.hud.map_view.FIRST_ZOOM)
@@ -287,3 +289,28 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		main.effects.nature.tumbleweeds.scatter(shot.tumbleweeds, main.sky.wind_now)
 		await process_frame
 		await process_frame
+
+
+## Shot key `cave_seen` (cells, the map of the caves, backlog 2к item 9): the caves round the player as if they had
+## walked them all: CaveMap.look from every place to stand in a cave on every `cave_every`th column within that many
+## cells, and the maps put in cave mode where the player stands.
+func _cave_seen(shot: Dictionary) -> void:
+	var w = main.world
+	var mm = main.hud.minimap
+	var p: Vector3 = main.player.position
+	var start := Vector3i(floori(p.x / 0.5), main.player.level(), floori(p.z / 0.5))
+	var most: int = shot.cave_seen
+	var every: int = shot.get("cave_every", 3)
+	for dz in range(-most, most + 1, every):
+		for dx in range(-most, most + 1, every):
+			var x := start.x + dx
+			var z := start.z + dz
+			for y in range(1, w.size_y - 2):
+				if w.get_cell(x, y, z) == 0 and w.get_cell(x, y + 1, z) == 0 and w.get_cell(x, y - 1, z) != 0 \
+						and mm.CaveMap.in_cave(w, x, y, z):
+					mm.caves._looked = Vector3i(0, -1000, 0)
+					mm.caves.look(w, x, y, z)
+					mm.caves.step(1 << 40)
+	mm.caves._looked = Vector3i(0, -1000, 0)
+	mm.set_level(w, Vector2i(start.x, start.z), start.y)
+	mm.flush()

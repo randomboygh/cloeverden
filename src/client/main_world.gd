@@ -115,6 +115,7 @@ func start_world() -> void:
 	hud.minimap.setup(gen)
 	if save.has_save:
 		hud.minimap.load_regions(save.store.read_maps())
+		hud.minimap.caves.load_regions(save.store.read_caves())
 	await _loading_stage("[player_and_belongings]" if save.has_save else "[player_and_sky]")
 	if not is_inside_tree():
 		return
