@@ -248,6 +248,9 @@ const FIRESIDE_GOLD := 1.0 / 6.0
 ## Game days a death's sack lies before it is gone with what it holds (plan/design/
 ## character.md «Смерть»: 5 days, about 3 h 20 min at the default 40-minute day; backlog 2р item 1).
 const SACK_DAYS := 5.0
+## Real seconds a death's sack is kept for its owner and their team alone (backlog 2р item 2):
+## then the land's rights say who else may take it (WorldActions.may_take_sack).
+const SACK_SAFE := 300.0
 const Dice := preload("res://src/shared/game/dice.gd")
 ## When each of `sacks` is gone, in game days (Clock.now), in the same order; INF for a
 ## sack of an old save (it stays).
