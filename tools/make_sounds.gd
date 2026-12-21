@@ -626,19 +626,20 @@ func _swish(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(w, 0.45)
 
 
-## One notch of a draw, as a kitchen timer's dial is turned: a light, short, high tick (the user's pick 2026-12-21;
-## the game plays it higher as the draw goes on, WeaponAim).
+## One notch of a draw, as a kitchen timer's dial is turned: a soft, light tick, rounded off (the user's picks
+## 2026-12-21; the game plays it higher as the draw goes on, WeaponAim).
 func _draw_tick(_v: int) -> PackedFloat32Array:
-	var click := Synth.env(Synth.bandpass(Synth.white(0.02, rng), 4200.0, 4.0), 0.0003, 0.003)
-	var tip := Synth.env(Synth.tone(0.03, 3100.0, [[1.0, 1.0, 0.006]]), 0.0005, 0.005)
-	return Synth.normalize(Synth.mix(Synth.normalize(click, 1.0), Synth.normalize(tip, 1.0), 0.3), 0.3)
+	var tip := Synth.env(Synth.tone(0.04, 1900.0, [[1.0, 1.0, 0.008], [2.0, 0.2, 0.004]]), 0.0015, 0.008)
+	var click := Synth.env(Synth.lowpass(Synth.bandpass(Synth.white(0.03, rng), 2200.0, 2.0), 3000.0), 0.001, 0.004)
+	return Synth.normalize(Synth.lowpass(Synth.mix(Synth.normalize(tip, 1.0), Synth.normalize(click, 1.0), 0.25), 3500.0), 0.25)
 
 
-## A bow let go: a dull, short thwack of the string, no ringing tone (the user's pick 2026-12-21).
+## A bow let go: a short thwack of the string with a crisp snap on top, a little brighter than a draw's tick, no
+## ringing tone (the user's picks 2026-12-21).
 func _bow_loose(_v: int) -> PackedFloat32Array:
-	var thwack := Synth.env(Synth.lowpass(Synth.white(0.08, rng), rng.randf_range(500.0, 700.0)), 0.001, 0.018)
-	var slap := Synth.env(Synth.bandpass(Synth.white(0.04, rng), 1500.0, 1.0), 0.0005, 0.006)
-	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(slap, 1.0), 0.4), 0.55)
+	var thwack := Synth.env(Synth.lowpass(Synth.white(0.08, rng), rng.randf_range(600.0, 800.0)), 0.001, 0.016)
+	var snap := Synth.env(Synth.bandpass(Synth.white(0.03, rng), rng.randf_range(3200.0, 3800.0), 2.5), 0.0003, 0.005)
+	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(snap, 1.0), 0.7), 0.55)
 
 
 ## A shot flying past: a short gust of wind, as the weather's wind and blizzard (_wind, _blizzard) in a breath: a
@@ -652,10 +653,10 @@ func _shot_fly(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(b, 0.35)
 
 
-## A shot striking home: a soft muffled crump, as a step in snow (the user's pick 2026-12-21), a little shorter.
+## A shot striking home: a dull, muffled crump, as a step in snow but duller and lower (the user's picks 2026-12-21).
 func _shot_hit(_v: int) -> PackedFloat32Array:
-	var b := _soft_step(0.22, 120.0, 250.0, rng.randf_range(1000.0, 1300.0), 0.6, 1100.0, 0.15)
-	return Synth.normalize(Synth.lowpass(b, 1400.0), 0.45)
+	var b := _soft_step(0.24, 95.0, 180.0, rng.randf_range(600.0, 750.0), 0.45, 700.0, 0.08)
+	return Synth.normalize(Synth.lowpass(Synth.lowpass(b, 800.0), 800.0), 0.5)
 
 
 func _mow(_v: int) -> PackedFloat32Array:
