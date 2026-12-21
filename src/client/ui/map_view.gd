@@ -120,6 +120,8 @@ var _sign: Array = []
 var _place: Array = []
 ## The grid of the markers' pictures (a place keeps its own).
 var _icon_grid: GridContainer
+## «Идти сюда»: the body walks to the spot of the window open (MarkerWalk).
+var _walk: Button
 ## The colour a new marker gets when its picture or name is chosen first: the last picked.
 var _last_color := 0
 var _touch := false
@@ -228,6 +230,10 @@ func _build_popup() -> void:
 	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker, BUTTON - 4)
 	row.add_child(_remove)
 	row.add_child(Kit.icon_button("check", "[close]", _hide_popup, BUTTON - 4))
+	# The body walks there by itself (MarkerWalk, backlog 2к item 8), the map closed.
+	_walk = Kit.button("[walk_here]", _walk_there)
+	_walk.icon = UiStyle.icon("walk_to")
+	box.add_child(_walk)
 
 
 ## A square of `color` outlined dark, for a colour's button.
@@ -676,6 +682,37 @@ func _place_popup(cell: Vector2i) -> void:
 	_top.queue_redraw()
 
 
+## The spot of the window open, what it is called and its pin, for «Идти сюда».
+func _spot() -> Array:
+	match editing:
+		-1:
+			return [_new_cell, "", Markers.pin_image("", Markers.COLORS[_last_color][1])]
+		-3:
+			return [_sign[0] as Vector2i, (Lang.written(_sign[1]) as String).get_slice("\n", 0).left(Markers.NAME_MOST), null]
+		-4:
+			return [Vector2i(_place[1], _place[2]), minimap.place_name(_place), null]
+	if editing >= 0 and editing < markers.list.size():
+		var m: Dictionary = markers.list[editing]
+		var color: Color = Markers.COLORS[m.color][1]
+		var name: String = m.name
+		if name == "":
+			for ic: Array in Markers.ICONS:
+				if ic[0] == m.icon:
+					name = ic[1]
+		return [m.cell as Vector2i, name, Markers.pin_image(m.icon, color)]
+	return []
+
+
+## «Идти сюда»: the map closes and the body walks to the spot (MarkerWalk.go_to).
+func _walk_there() -> void:
+	var spot := _spot()
+	if spot.is_empty() or game == null or game.get("controls") == null:
+		return
+	var walk = game.controls.tap_walk
+	if walk.go_to(spot[0], spot[1], spot[2]):
+		close()
+
+
 func _hide_popup() -> void:
 	if editing == -2:
 		return
@@ -800,6 +837,7 @@ func _draw_scale(at: Vector2) -> void:
 func _draw_top(l: Control) -> void:
 	var rect := Rect2(Vector2.ZERO, l.size)
 	minimap.draw_land(l, rect, centre, zoom())
+	minimap.draw_walk(l, rect, centre, zoom())
 	minimap.draw_marks(l, rect, centre, zoom(), true)
 	# The texts (the signs' lines, the markers' names) leave out those that would cover one drawn.
 	var taken := []

@@ -1690,6 +1690,103 @@ func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 	await _frames(2)
 
 
+## «Идти сюда» on the map (MarkerWalk, backlog 2к item 8): the body walks to a column more than a leg off (two legs),
+## the HUD's panel shown meanwhile; the stick stops it; deep water across the way stops it before the water.
+func _marker_walk(main: Node) -> void:
+	var c = main.controls
+	var walk = c.tap_walk
+	var feet: Vector3i = c.feet()
+	var facing: String = main.player.facing
+	var start: Vector3 = main.player.position
+	var far := 40
+	var saved := {}
+	for x in range(feet.x - 1, feet.x + far + 3):
+		for z in range(feet.z - 3, feet.z + 4):
+			for y in range(feet.y - 3, feet.y + 5):
+				saved[Vector3i(x, y, z)] = main.world.get_cell(x, y, z)
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	await _frames(3)
+	var goal := Vector2i(feet.x + far, feet.z)
+	_check(walk.go_to(goal, "Test"), "«Идти сюда» starts a walk")
+	_check(walk.walking_far() and main.hud.walk_panel.visible, "the walk to a marker shows its panel")
+	var until := Time.get_ticks_msec() + 25000
+	while walk.walking_far() and Time.get_ticks_msec() < until:
+		await process_frame
+	var at: Vector3i = c.feet()
+	_check(not walk.walking_far() and not main.hud.walk_panel.visible
+		and Vector2(at.x, at.z).distance_to(Vector2(goal)) <= walk.ARRIVE + 1.0,
+		"the body walked to the marker %d cells off (at %s, the marker %s)" % [far, at, goal])
+	# The stick stops it.
+	walk.go_to(Vector2i(feet.x + 20, feet.z), "")
+	await _frames(2)
+	var walked: bool = walk.walking_far()
+	c.bench_move = Vector2(0.0, 1.0)
+	c.read_move()
+	c.bench_move = Vector2.ZERO
+	_check(walked and not walk.walking_far(), "the stick stops a walk to a marker (walked %s)" % walked)
+	# Deep water across the way, wider than a leg's detour: the walk stops before it.
+	var pool := feet.x + 10
+	for x in range(pool, pool + 3):
+		for z in range(feet.z - 3, feet.z + 4):
+			for y in range(feet.y - 2, feet.y):
+				main.world.set_cell(x, y, z, Mat.WATER)
+	for x in range(pool, pool + 3):
+		for z in range(feet.z - walk.LEG_ROOM - 4, feet.z + walk.LEG_ROOM + 5):
+			if absi(z - feet.z) > 3:
+				for y in range(feet.y - 2, feet.y):
+					var k := Vector3i(x, y, z)
+					if not saved.has(k):
+						saved[k] = main.world.get_cell(x, y, z)
+					main.world.set_cell(x, y, z, Mat.WATER)
+				for y in range(feet.y, feet.y + 3):
+					var k := Vector3i(x, y, z)
+					if not saved.has(k):
+						saved[k] = main.world.get_cell(x, y, z)
+					main.world.set_cell(x, y, z, Mat.AIR)
+	await _frames(3)
+	walk.go_to(Vector2i(feet.x, feet.z), "")
+	until = Time.get_ticks_msec() + 15000
+	while walk.walking_far() and Time.get_ticks_msec() < until:
+		await process_frame
+	at = c.feet()
+	_check(not walk.walking_far() and at.x >= pool + 3,
+		"deep water across the way stops the walk before it (at %s, the water to x %d)" % [at, pool + 2])
+	walk.stop()
+	# Back to stand where the body stood, for the next parts.
+	for x in range(pool, pool + 3):
+		for z in range(feet.z - 3, feet.z + 4):
+			for y in range(feet.y - 3, feet.y):
+				main.world.set_cell(x, y, z, Mat.DIRT)
+	await _frames(2)
+	walk.go_to(Vector2i(feet.x, feet.z), "")
+	until = Time.get_ticks_msec() + 30000
+	while walk.walking_far() and Time.get_ticks_msec() < until:
+		await process_frame
+	# The last steps as the tap walk's (a far walk ends ARRIVE cells off), a few tries on a slow machine.
+	var back := start + Vector3(0.0, 0.5, 0.0)
+	for i in 3:
+		if _flat_to(main, start) < 0.25 * WorldData.CELL:
+			break
+		walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
+		until = Time.get_ticks_msec() + 8000
+		while walk.walking() and Time.get_ticks_msec() < until:
+			await process_frame
+		walk.stop()
+		await _frames(2)
+	main.player.facing = facing
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k])
+	await _frames(2)
+	_check(_flat_to(main, start) < 0.25 * WorldData.CELL,
+		"the walk to a marker's test walks back where the body stood (%s, %s)" % [main.player.position, start])
+
+
+## How far the player stands from `at` across the ground, world units.
+func _flat_to(main: Node, at: Vector3) -> float:
+	var p: Vector3 = main.player.position
+	return Vector2(p.x - at.x, p.z - at.z).length()
+
+
 ## What the parts of _run() share, set as they run.
 var main: Node
 var mm
@@ -2198,6 +2295,7 @@ func _run_clear_data() -> void:
 	await _pointer_hint(main)
 	await _auto_tool(main)
 	await _tap_walk(main)
+	await _marker_walk(main)
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)

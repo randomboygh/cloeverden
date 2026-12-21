@@ -3058,6 +3058,12 @@ const SHOTS := {
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-map-place-tap": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 5,
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_tap": [80, 100]},
+	# Walking to a marker (backlog 2к item 8): the window of «Дом» with «Идти сюда», then the walk under way (the panel
+	# under the state, the cells left).
+	"walk-popup": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "map": true, "map_zoom": 5,
+		"markers": MARKERS_NAMED, "map_tap": [30, -20]},
+	"walk-going": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "map": true, "map_zoom": 3,
+		"markers": MARKERS_NAMED, "map_tap": [140, 30], "map_walk": true, "walk_frames": 40},
 	# What the maps show (backlog 2к item 6): the window of the switches open over a map with everything, then with
 	# the markers, the signs, the sacks and the way walked switched off; the minimap with those off too.
 	"ui-map-layers": {"time": 0.45, "season": 1, "touch": true, "signs": "posts", "map": true, "map_zoom": 4,

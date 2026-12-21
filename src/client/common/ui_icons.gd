@@ -738,6 +738,17 @@ const ICONS := {
 		"wwww....",
 		"ww......",
 	],
+	# Walk there by itself (MarkerWalk, «Идти сюда» on the map): two footprints, one ahead.
+	"walk_to": [
+		".....ww.",
+		"....wwww",
+		"....wwww",
+		"ww...ww.",
+		"wwww....",
+		"wwww.ww.",
+		".ww.....",
+		".ww.....",
+	],
 	"halt": [
 		"www..www",
 		"www..www",

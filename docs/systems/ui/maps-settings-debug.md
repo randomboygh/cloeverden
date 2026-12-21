@@ -35,7 +35,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   and the team's calls «Сюда»: [teams-land.md](../territory/teams-land.md)): the map's window of a marker (`_show_popup`) sets
   them, a new marker is made at the first pick; on the full map a marker with a picture is a round pin of its colour
   (`Markers.pin_image`, a flag without one), its name under it from `NAME_ZOOM`; on the minimap the picture in its
-  colour (`dot_image`, a diamond without one). Signs written (`Placed.is_sign`) are collected by `set_marks` into
+  colour (`dot_image`, a diamond without one). Every window of the map (a marker, a place, a sign, a new spot) has
+  «Идти сюда»: the body walks there by itself (`MarkerWalk`, [build-mode.md](../interaction/build-mode.md)), a dotted
+  line to it on both maps (`Minimap.draw_walk`). Signs written (`Placed.is_sign`) are collected by `set_marks` into
   `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
   it. The special places the player discovered (`Knowledge.places`, noted by the server's `Places.look` once a
   second round each player: a grotto's mouth or a sinkhole within `Places.SEE` cells, the land of a biome with a

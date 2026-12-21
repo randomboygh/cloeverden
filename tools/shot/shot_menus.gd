@@ -184,6 +184,12 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		if shot.has("map_tap"):
 			var mv: Control = main.hud.map_view
 			mv.tap(mv.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(shot.map_tap[0], shot.map_tap[1]))))
+		if shot.get("map_walk", false):
+			# «Идти сюда» in the window open (MarkerWalk, backlog 2к item 8): the map closes, the body walks
+			# for `walk_frames` frames.
+			main.hud.map_view._walk_there()
+			for i in shot.get("walk_frames", 60):
+				await process_frame
 		if shot.get("map_layers", false):
 			# The window of what the maps show, open beside its button.
 			main.hud.map_view.toggle_layers()

@@ -117,6 +117,8 @@ func _build_left() -> void:
 	quick = QuickNeeds.new(game)
 	quick.host = self
 	state.add_child(quick)
+	walk_panel = WalkPanel.new(game)
+	_left.add_child(walk_panel)
 	pinned = PinnedRecipe.new(game)
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
@@ -292,6 +294,8 @@ func _build_map() -> void:
 	map_view.game = game
 	add_child(map_view)
 	minimap.open_map.connect(map_view.open)
+	if game.get("controls") != null:
+		walk_panel.watch(game.controls.tap_walk)
 	minimap.land = game.land
 	minimap.team = game.team
 	map_share = MapShare.new()

@@ -4646,3 +4646,18 @@
 "[too_far_apart_to_trade]": "The trade broke off: you walked too far apart"
 "[no_room_in_the_bag_to_trade]": "No trade: %s has no room in the bag"
 "[the_trade_is_done]": "The trade is done"
+
+# src/client/input/marker_walk.gd, src/client/ui/walk_panel.gd, map_view.gd (backlog 2к item 8)
+"[walk_here]": "Walk here"
+"[walking_to]": "To «%s»"
+"[walking_there]": "Walking there"
+"[s_km_left]": "%s km left"
+"[walk_stopped_night]": "Night is falling: stopped"
+"[stop_walking]": "Stop"
+"[walk_arrived]": "Arrived: %s"
+"[walk_arrived_here]": "You are there"
+"[walk_stopped_water]": "Water ahead: stopped"
+"[walk_stopped_cliff]": "A drop ahead: stopped"
+"[walk_stopped_beast]": "An animal near: stopped"
+"[walk_stopped_hurt]": "Hurt: stopped"
+"[cant_walk_there_now]": "Can't walk by yourself now"
