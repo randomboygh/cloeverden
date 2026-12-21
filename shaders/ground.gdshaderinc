@@ -54,6 +54,10 @@ vec3 biome_tint(int mat, vec2 xz) {
 // ground as it is), 2..5 a chip in one of CHIP_TONES; their g is the byte of
 // print_chip_now, a clock of the game's days (Tracks.CHIP_STEPS a day), and they darken
 // and fade out over CHIP_LIFE of its steps (two days).
+// A print on a house's floor (Tracks.SHORT, SHORT_LIFE) has b PRINT_SHORT and lives
+// PRINT_SHORT_LIFE seconds, whatever its kind.
+const float PRINT_SHORT = 112.0;
+const float PRINT_SHORT_LIFE = 2.5;
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
 global uniform float print_snow_now;
@@ -109,13 +113,14 @@ vec3 print_tint(vec4 v, vec4 at) {
 	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
 		return vec3(1.0);
 	}
-	float life = PRINT_LIFE[kind];
+	bool short_print = abs(v.b * 255.0 - PRINT_SHORT) < 1.0;
+	float life = short_print ? PRINT_SHORT_LIFE : PRINT_LIFE[kind];
 	float age = mod((kind <= 2 ? print_snow_now : print_now) - round(v.g * 255.0), 256.0);
 	float left = clamp((life - age) / (life * 0.4), 0.0, 1.0);
 	if (abs(at.z) > 0.6 || left <= 0.0 || bayer4(at.xy) > left) {
 		return vec3(1.0);
 	}
-	return v.b > 0.25 ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
+	return v.b > 0.25 && !short_print ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
 }
 
 // What a print at `p` on the ground multiplies the ground's colour by (print_tint).

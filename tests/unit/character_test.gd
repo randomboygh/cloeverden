@@ -30,6 +30,7 @@ func run() -> void:
 	_test_warmth()
 	_test_crown_rain()
 	_test_fireside()
+	_test_warm_room()
 	_test_thirst()
 	_test_good_food()
 	_test_sleep()
@@ -216,6 +217,32 @@ func _test_crown_rain() -> void:
 		wet[crown] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * Survivor.CROWN_RAIN),
 		"under a crown rain wets CROWN_RAIN as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## A warm room (Warmth.warm_room; no breath steams, no prints stay there): a roof over the
+## head that goes on round it and a burning fire under it near; not in the open, not by a
+## fire gone out or one far off, not under a roof one cell wide.
+func _test_warm_room() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	var camp := Placed.new()
+	camp.world = w
+	camp.read_footprints()
+	camp.put("core:campfire", Vector3i(5, 1, 5), {"lit": true})
+	var at := Vector3(8.5, 1.0, 8.5) * WorldData.CELL
+	_check(not Warmth.warm_room(w, camp, at), "no room under the open sky")
+	for x in range(1, 14):
+		for z in range(1, 14):
+			w.set_cell(x, 6, z, Mat.STONE)
+	_check(Warmth.warm_room(w, camp, at), "a room with a burning fire is warm")
+	_check(not Warmth.warm_room(w, camp, Vector3(8.5, 1.0, 26.5) * WorldData.CELL), "a fire far off warms no room")
+	camp.fires[0].lit = false
+	_check(not Warmth.warm_room(w, camp, at), "a fire gone out warms no room")
+	camp.fires[0].lit = true
+	for x in range(1, 14):
+		for z in range(1, 14):
+			if x != 8:
+				w.set_cell(x, 6, z, Mat.AIR)
+	_check(not Warmth.warm_room(w, camp, at), "a beam overhead is no room")
 
 
 ## Sitting by a burning fire (backlog 2н item 3, Vitals.fireside): warmth and drying go

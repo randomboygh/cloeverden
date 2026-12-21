@@ -547,9 +547,8 @@ func _screen_snow(delta: float, on: bool, clock, indoor: bool) -> void:
 		if active else Vector4.ZERO)
 
 
-## How much breath steams now, 0..1: by the air where the player is, more on a morning.
-func breath_strength(sky, clock) -> float:
-	var air := _air
+## How much breath steams now, 0..1, in air `air` (degrees), more on a morning.
+func breath_strength(clock, air: float) -> float:
 	var k := clampf((BREATH_MILD - air) / (BREATH_MILD - BREATH_COLD), 0.0, 1.0)
 	var since: float = fposmod(clock.time_of_day - clock.sunrise() / 24.0 + 0.04, 1.0)
 	if since < 0.04 + MORNING_SPAN:
@@ -567,7 +566,7 @@ func _breathe(delta: float, on: bool, sky, clock) -> void:
 	_look = BREATH_LOOK
 	_air = Warmth.air(game.world, clock, game.player.position)
 	_hot = hot_ground(game.world, game.player.position) if _air > HAZE_FROM else 0.0
-	_breath = breath_strength(sky, clock) if on else 0.0
+	_breath = breath_strength(clock, _air) if on else 0.0
 	if _breath <= 0.0:
 		_breaths.clear()
 		return
@@ -580,14 +579,33 @@ func _breathe(delta: float, on: bool, sky, clock) -> void:
 	var kept := {}
 	for one: Array in found.slice(0, BREATHERS):
 		var key = one[1]
+		var strength := _breath_at(one[5], clock)
+		if strength <= 0.0:
+			continue
 		var period: float = BREATH_RUN if one[4] else BREATH_REST
 		var was: float = _breaths.get(key, randf())
 		var now := was + step / period
 		kept[key] = fposmod(now, 1.0)
 		if (now >= 1.0 or _now) and one[2].is_finite():
-			_puff(one[2], one[3], light)
+			_puff(one[2], one[3], light, strength)
 	_breaths = kept
 	_now = false
+
+
+## How much the breath of one standing at `feet` steams, 0..1: none in a warm room
+## (Warmth.warm_room), else by the air where the player is, warmer under a roof
+## (Warmth.ROOF) and by a burning fire (Warmth.fire_heat) as the body feels them.
+func _breath_at(feet: Vector3, clock) -> float:
+	if not feet.is_finite():
+		return _breath
+	var placed = game.placed
+	if Warmth.warm_room(game.world, placed, feet):
+		return 0.0
+	var air := _air + Warmth.fire_heat(placed, feet)
+	var c := (feet / WorldData.CELL).floor()
+	if game.world != null and game.world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1:
+		air += Warmth.ROOF
+	return minf(_breath, breath_strength(clock, air))
 
 
 ## Everyone near breathes out at the next look (tools/shot.gd).
@@ -597,7 +615,7 @@ func breathe_now() -> void:
 
 
 ## The mouths of the player and the other players: [distance from the view, key, mouth
-## (world), way it faces (world xz), moving].
+## (world), way it faces (world xz), moving, feet (world)].
 func _figure_mouths(out: Array, view: Vector2) -> void:
 	var figures := [["me", game.player]]
 	if game.others != null:
@@ -614,7 +632,8 @@ func _figure_mouths(out: Array, view: Vector2) -> void:
 		var face := Vector2(-sin(turn), cos(turn))
 		var high := 0.25 if fig.anim == "sleep" else 0.74
 		var mouth: Vector3 = fig.position + Vector3(face.x * 0.2, high, face.y * 0.2)
-		out.append([d, f[0], mouth, face, fig.anim == "walk" or fig.anim == "swim" or fig.anim == "jump"])
+		out.append([d, f[0], mouth, face, fig.anim == "walk" or fig.anim == "swim" or fig.anim == "jump",
+			fig.position])
 
 
 ## The mouths of the beasts drawn (Creatures.muzzle), as _figure_mouths; not birds, fish
@@ -633,11 +652,11 @@ func _beast_mouths(out: Array, view: Vector2) -> void:
 		var m: Array = creatures.muzzle(a)
 		if m.is_empty():
 			continue
-		out.append([d, "a%d" % a.id, m[0], m[1], a.moving])
+		out.append([d, "a%d" % a.id, m[0], m[1], a.moving, a.pos])
 
 
 ## A puff of breath out of `mouth` (world) the way `face` (world xz), lit by `light`.
-func _puff(mouth: Vector3, face: Vector2, light: float) -> void:
+func _puff(mouth: Vector3, face: Vector2, light: float, strength: float) -> void:
 	if _puffs.size() < PUFFS:
 		var e: CPUParticles3D = fx._emitter(8, 1.6, Vector2(PX, PX), 1.0)
 		fx.remove_child(e)
@@ -659,7 +678,7 @@ func _puff(mouth: Vector3, face: Vector2, light: float) -> void:
 		_puffs.append(e)
 	var p := _puffs[_puff_next]
 	_puff_next = (_puff_next + 1) % PUFFS
-	var a := 0.75 * _breath
+	var a := 0.75 * strength
 	p.color_ramp = fx._ramp([Color(0.94, 0.96, 1.0, 0.0), Color(0.94, 0.96, 1.0, a), Color(0.92, 0.94, 0.98, a * 0.6),
 		Color(0.9, 0.92, 0.96, 0.0)])
 	(p.mesh as QuadMesh).material.set_shader_parameter("light", light)
