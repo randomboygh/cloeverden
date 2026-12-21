@@ -40,7 +40,7 @@ const COLUMNS := 10
 const COLUMNS_PORTRAIT := 6
 ## The panel's buttons, one button tall and at least as wide.
 const BUTTON := 30
-## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge.
+## The palette's coloured bottom edge (_draw_frame): as thick as the panel's dark edge.
 const EDGE_WIDTH := 2
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
@@ -403,12 +403,13 @@ func refresh() -> void:
 	_palette.queue_redraw()
 
 
-## The palette's edge (EDGE_WIDTH), solid, in the colour of the action button in this mode
+## The palette's bottom edge (EDGE_WIDTH), solid, in the colour of the action button in this mode
 ## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10; dotted with a thing chosen until the tabs
 ## took the setting «Blocks and things apart» over, 2026-12-20).
 func _draw_frame() -> void:
 	var colour: Color = UiStyle.ACTION_LOOKS[_look()][0]
-	_palette.draw_rect(Rect2(Vector2.ZERO, _palette.size).grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
+	# Only the bottom edge in the mode's colour, no frame round it (user's pick 2026-12-21).
+	_palette.draw_rect(Rect2(0.0, _palette.size.y - EDGE_WIDTH, _palette.size.x, EDGE_WIDTH), colour)
 
 
 ## The mode's index in UiStyle.ACTION_LOOKS: 1 the build mode, 2 the farming mode.
