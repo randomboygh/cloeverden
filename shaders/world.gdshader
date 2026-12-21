@@ -366,12 +366,13 @@ vec3 section_stone(vec2 st, float fade) {
 
 // The cracks of a decayed block's face (building decay; `t` its texel, 8 by 8): one
 // down from a texel of its top edge, a step aside now and then, 4 to 8 texels long, and
-// a shorter one in from its left edge; dark in the crack, a shade darker beside it. Each
+// a shorter one in from its left edge (`count` 2; 1 only the first, a laid pattern's crack
+// of wear, see wear_mark); dark in the crack, a shade darker beside it. Each
 // face of each cell its own (`pos` on the face, `n` its normal).
-float crack_mark(ivec2 t, vec3 pos, vec3 n) {
+float crack_mark(ivec2 t, vec3 pos, vec3 n, int count) {
 	float seed = hash13(floor(pos / CELL - n * 0.1) + n * 3.7);
 	float shade = 1.0;
-	for (int k = 0; k < 2; k++) {
+	for (int k = 0; k < count; k++) {
 		float s = hash12(vec2(seed * 131.0, float(k) * 17.0 + 3.0));
 		ivec2 p = k == 0 ? t : ivec2(t.y, t.x);
 		int x = 1 + int(s * 6.0);
@@ -395,12 +396,13 @@ float crack_mark(ivec2 t, vec3 pos, vec3 n) {
 // pattern's dark lines (a gap of boards, a joint of setts, a course of tiles), `below_joint`
 // the texel under such a line (an edge of a board, a tile, a stone). Every mark is in whole
 // texels: a texel here and there a shade off, broad patches dithered at their edges (stains,
-// faded or worn spots, lichen), thin cracks wandering across a block of texels, chips off an
-// element's edge, and by kind knots and grain in wood, moss in the joints of stone and tiles.
-vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint) {
+// faded or worn spots, lichen), chips off an element's edge, and by kind knots and grain in
+// wood, moss in the joints of stone and tiles; its cracks are building decay's (crack_mark,
+// one now and then). `age` 1 on a block cracked by building decay: far more of every mark.
+vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint, float age) {
 	vec3 k = vec3(1.0);
 	float s = hash12(f + salt * 13.0 + 3.0);
-	k *= s < 0.07 ? 0.9 : (s > 0.95 ? 1.07 : 1.0);
+	k *= s < 0.03 + 0.05 * age ? 0.93 : (s > 0.98 ? 1.05 : 1.0);
 	float dither = (bayer4(f) - 0.5) * 0.06;
 	vec2 at = f / (TEXELS * 4.0) + salt * 0.37;
 	float stain = texture(cloud_noise, at).r + dither;
@@ -408,49 +410,27 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool joint, bool below_joint) {
 	if (kind == WEAR_WOOD) {
 		// Dark wet or weathered patches, greyed sun-bleached ones; streaks of grain along the
 		// boards, now and then a knot.
-		k *= stain > 0.64 ? vec3(0.8, 0.76, 0.72) : vec3(1.0);
-		k *= worn > 0.68 ? vec3(1.08, 1.06, 1.1) : vec3(1.0);
+		k *= stain > 0.74 - 0.16 * age ? vec3(0.91, 0.89, 0.87) : vec3(1.0);
+		k *= worn > 0.76 - 0.12 * age ? vec3(1.05, 1.04, 1.06) : vec3(1.0);
 		if (!joint) {
-			k *= hash12(vec2(floor(f.x / 5.0), f.y) + salt) < 0.14 ? 0.92 : 1.0;
-			k *= s > 0.99 ? 0.62 : 1.0;
+			k *= hash12(vec2(floor(f.x / 5.0), f.y) + salt) < 0.05 ? 0.94 : 1.0;
+			k *= hash12(f + salt + 77.0) > 0.997 ? 0.7 : 1.0;
 		}
 	} else if (kind == WEAR_TILE) {
 		// Lichen in pale green-yellow patches, faded tiles, soot-dark ones.
-		k *= stain > 0.66 ? (joint ? vec3(0.8, 1.05, 0.6) : vec3(0.92, 1.02, 0.78)) : vec3(1.0);
-		k *= worn > 0.7 ? vec3(1.07, 1.05, 1.03) : (worn < 0.26 ? vec3(0.88) : vec3(1.0));
+		k *= stain > 0.76 - 0.16 * age ? (joint ? vec3(0.9, 1.04, 0.78) : vec3(0.97, 1.02, 0.88)) : vec3(1.0);
+		k *= worn > 0.77 - 0.12 * age ? vec3(1.05, 1.04, 1.02) : (worn < 0.2 ? vec3(0.93) : vec3(1.0));
 	} else {
 		// Damp dark patches, worn pale spots, moss in the joints.
-		k *= stain > 0.66 ? vec3(0.84, 0.85, 0.88) : vec3(1.0);
-		k *= worn > 0.7 ? vec3(1.07) : vec3(1.0);
-		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.58) {
-			k *= vec3(0.78, 1.0, 0.6);
+		k *= stain > 0.76 - 0.16 * age ? vec3(0.92, 0.93, 0.95) : vec3(1.0);
+		k *= worn > 0.77 - 0.12 * age ? vec3(1.05) : vec3(1.0);
+		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.7 - 0.12 * age) {
+			k *= vec3(0.86, 1.0, 0.72);
 		}
 	}
 	// Chips off an element's edge: a texel or two under a joint gone dark.
-	if (below_joint && hash12(floor(vec2(f.x / 2.0, f.y)) + salt + 41.0) < (kind == WEAR_TILE ? 0.1 : 0.14)) {
-		k *= 0.62;
-	}
-	// A crack in now and then a block of 8 by 8 texels: down from a texel of its top
-	// 3 to 6 texels, a step aside now and then; fewer in wood (a split along it instead).
-	vec2 b = floor(f / CELL_TEXELS);
-	float h = hash12(b + salt * 7.0 + 61.0);
-	if (!joint && h < (kind == WEAR_WOOD ? 0.06 : 0.12)) {
-		ivec2 t = ivec2(f - b * CELL_TEXELS);
-		if (kind == WEAR_WOOD) {
-			t = t.yx;
-		}
-		int x = 1 + int(hash12(b + salt + 5.0) * 6.0);
-		int len = 3 + int(hash12(b + salt + 9.0) * 4.0);
-		int y0 = int(hash12(b + salt + 15.0) * 3.0);
-		for (int y = 0; y < 8; y++) {
-			if (y > y0) {
-				float r = hash12(b * 3.1 + vec2(float(y), salt));
-				x = clamp(x + (r < 0.3 ? -1 : (r > 0.7 ? 1 : 0)), 0, 7);
-			}
-			if (y == t.y && y >= y0 && y < y0 + len && t.x == x) {
-				k *= 0.55;
-			}
-		}
+	if (below_joint && hash12(floor(vec2(f.x / 2.0, f.y)) + salt + 41.0) < (kind == WEAR_TILE ? 0.03 : 0.04) + 0.14 * age) {
+		k *= 0.7;
 	}
 	return k;
 }
@@ -581,6 +561,9 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 	return mix(c, c * SUN_SNOW_SPREAD + SUN_SNOW_WHITE, snow_sun);
 }
 
+// How dark a contact shadow makes the colour 0..3 texels out from its corner (then 0.88, 0.93, 0.97).
+const vec4 CONTACT_DARK = vec4(0.56, 0.65, 0.73, 0.81);
+
 // An edge's line (code 1 light rim, 2 dark outline, 3 contact shadow; d texels in from
 // it) taken into a colour's multiplier m and addend a, and into sm, sa for snow lying
 // on the face: snow keeps the edges of the face it covers all round, as the balls of snow
@@ -604,9 +587,15 @@ void edge_tone(int code, int d, bool top, inout vec3 m, inout vec3 a, inout vec3
 		a = a * vec3(1.16, 1.14, 1.06) + vec3(0.02);
 		sm *= SNOW_RIM;
 		sa = sa * SNOW_RIM + vec3(0.02);
-	} else if (code == 3 && d <= 4) {
-		// Contact shadow: five texels out from the corner, in steps (pixel art, no blur).
+	} else if (code == 3 && d <= 6) {
+		// Contact shadow: seven texels out from the corner, in steps (pixel art, no blur):
+		// less sky light there, and the colour itself darker, so the corner reads in full
+		// sun too (the user's pick 2026-12-22: much stronger than the sky light's alone).
 		ao = min(ao, d <= 0 ? 0.42 : (d == 1 ? 0.55 : (d == 2 ? 0.68 : (d == 3 ? 0.8 : 0.9))));
+		float k = d <= 0 ? CONTACT_DARK.x : (d == 1 ? CONTACT_DARK.y : (d == 2 ? CONTACT_DARK.z : (d == 3 ? CONTACT_DARK.w
+			: (d == 4 ? 0.88 : (d == 5 ? 0.93 : 0.97)))));
+		m *= k;
+		a *= k;
 	}
 }
 
@@ -933,7 +922,7 @@ void fragment() {
 		}
 		vec3 base_col = col;
 		col *= texel_col;
-		if (wear != 0 && !cap) {
+		if ((wear != 0 || cracked) && !cap) {
 			// The face's plane: its normal's axis and how far along it, so each face of a
 			// house has marks of its own and they run on across its cells.
 			vec3 an = abs(world_normal);
@@ -942,7 +931,13 @@ void fragment() {
 			float deep = max(relief_deep(pick / 3), 0.3);
 			bool joint = tex_lum < deep;
 			bool under = !joint && dot(tile_texel(pick, ivec2(tm.x, (tm.y + int(TEXELS) - 1) % int(TEXELS))), vec3(1.0 / 3.0)) < deep;
-			col *= wear_mark(wear, face, salt, joint, under);
+			col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, joint, under, cracked ? 1.0 : 0.0);
+			// Now and then a cell's face of a laid pattern has a crack of building decay's
+			// (fewer in wood); a cracked block has its own two (below).
+			float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
+			if (!cracked && split < (wear == WEAR_WOOD ? 0.03 : 0.06)) {
+				col *= mix(crack_mark(t, world_pos, world_normal, 1), 1.0, 0.3);
+			}
 		}
 		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
 		// the soil under it and keep their colour.
@@ -1048,7 +1043,7 @@ void fragment() {
 	// texels, along the tops beside that were not picked, so a picked patch is not cut
 	// out in squares.
 	if (cracked) {
-		col *= crack_mark(t, world_pos, world_normal);
+		col *= crack_mark(t, world_pos, world_normal, 2);
 	}
 	bool moss = COLOR.a > 0.97;
 	if (!moss && top && tile == 3 * 3) {
