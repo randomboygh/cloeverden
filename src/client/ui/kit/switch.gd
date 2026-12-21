@@ -96,6 +96,10 @@ func _draw() -> void:
 		fill = fill.lightened(0.15)
 	var knob := Rect2(Vector2(roundf(lerpf(r.position.x + KNOB_GAP, r.end.x - KNOB_GAP - side, _at)),
 		r.position.y + KNOB_GAP), Vector2(side, side))
+	if UiStyle.glass:
+		# The knob a round drop of milky glass over the track (its second glass, drawn after the track's).
+		_glass_track(false, true).draw_layer(get_canvas_item(), knob, Color.WHITE, 1)
+		return
 	_pill(knob, UiStyle.EDGE)
 	_pill(knob.grow(-KNOB_EDGE), fill)
 	_pill(Rect2(knob.position + Vector2(side * 0.5 - 4, KNOB_EDGE + 1), Vector2(8, 3)), fill.lightened(0.3))
@@ -105,16 +109,17 @@ func _draw() -> void:
 static var _tracks := []
 
 
-static func _glass_track(lit: bool) -> StyleBox:
+## The glass of the track, off or `lit`, or of the knob (`knob`), made once.
+static func _glass_track(lit: bool, knob := false) -> UiStyle.GlassBox:
 	if _tracks.is_empty():
-		for amber: bool in [false, true]:
+		for kind: int in [UiStyle.GlassBox.SUNK, UiStyle.GlassBox.AMBER, UiStyle.GlassBox.MILKY]:
 			var g := UiStyle.GlassBox.new()
-			g.kind = UiStyle.GlassBox.AMBER if amber else UiStyle.GlassBox.SUNK
-			g.tint = UiStyle.ACCENT_DARK
+			g.kind = kind
+			g.tint = UiStyle.ACCENT
 			g.radius = 99.0
 			g.inside = true
 			_tracks.append(g)
-	return _tracks[1 if lit else 0]
+	return _tracks[2 if knob else (1 if lit else 0)]
 
 
 ## The rows' insets of a pixel circle, by its diameter (see _round).

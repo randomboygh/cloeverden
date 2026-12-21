@@ -128,9 +128,8 @@ func _draw_button(n: Array, b: Button) -> void:
 	b.draw_texture_rect(tex, Rect2(Vector2(floorf((b.size.x - side.x) / 2.0), 5.0), side), false)
 	var v: float = _values.get(n[0], Vitals.MAX)
 	var r := Rect2(STRIP_PAD, b.size.y - STRIP_PAD - STRIP - 2, b.size.x - 2 * STRIP_PAD, STRIP)
-	b.draw_rect(r, UiStyle.WELL)
 	var color: Color = UiStyle.DANGER if VitalsPanel.urgent(n[0], v) else n[2]
-	b.draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * clampf(v / Vitals.MAX, 0.0, 1.0)), STRIP)), color)
+	UiStyle.draw_bar(b, r, v / Vitals.MAX, color)
 
 
 ## A press, a slide and a let go on button `b` of need `what`: touches from any finger

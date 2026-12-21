@@ -307,9 +307,58 @@ static func _fill_frames(t: Theme) -> void:
 		t.set_stylebox(state, "Button", button(state))
 	for state in ["normal", "focus", "read_only"]:
 		t.set_stylebox(state, "LineEdit", field(state == "focus"))
-	# The scroll bars' groove, once the theme has one.
+	# The scroll bars' groove and grip, once the theme has them: on glass the grip a pale pane.
 	if t.has_stylebox("scroll", "VScrollBar"):
 		(t.get_stylebox("scroll", "VScrollBar") as StyleBoxFlat).bg_color = well_ink()
+		(t.get_stylebox("grabber", "VScrollBar") as StyleBoxFlat).bg_color = Color(1, 1, 1, 0.5) if glass else MUTED
+	# A progress bar (the craft's job) on glass: a see-through groove, the fill amber with a lit top
+	# edge; wooden, the engine's own as before.
+	if glass:
+		var groove := StyleBoxFlat.new()
+		groove.bg_color = well_ink()
+		t.set_stylebox("background", "ProgressBar", groove)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = ACCENT
+		fill.border_width_top = 1
+		fill.border_color = ACCENT.lightened(0.45)
+		t.set_stylebox("fill", "ProgressBar", fill)
+	else:
+		t.clear_stylebox("background", "ProgressBar")
+		t.clear_stylebox("fill", "ProgressBar")
+
+
+## The glass of a strip as tall as a button (the loading's): a sunken capsule, or `lit` an amber one.
+static func glass_strip(lit: bool) -> GlassBox:
+	var key := "strip:%s" % lit
+	if not _tinted.has(key):
+		var g := GlassBox.new()
+		g.kind = GlassBox.AMBER if lit else GlassBox.SUNK
+		g.tint = ACCENT
+		g.radius = 99.0
+		g.inside = true
+		_tinted[key] = g
+	return _tinted[key]
+
+
+## A bar `r` filled `share` of `color` drawn by hand on `c` (a need's, the fire's fuel), from the left
+## or, `upright`, from the bottom: a dark well under it; in the «Стекло» style a see-through well
+## and a fill like a pane of coloured glass, its edge towards the light lit.
+static func draw_bar(c: CanvasItem, r: Rect2, share: float, color: Color, upright := false) -> void:
+	c.draw_rect(r, well_ink())
+	share = clampf(share, 0.0, 1.0)
+	var fill := Rect2(r.position, Vector2(roundf(r.size.x * share), r.size.y))
+	if upright:
+		var full := roundf(r.size.y * share)
+		fill = Rect2(r.position.x, r.end.y - full, r.size.x, full)
+	if fill.size.x <= 0.0 or fill.size.y <= 0.0:
+		return
+	c.draw_rect(fill, color)
+	if glass and fill.size.y >= 2.0 and fill.size.x >= 2.0:
+		var lit := Color(color.lightened(0.5), 0.85)
+		if upright:
+			c.draw_rect(Rect2(fill.position, Vector2(1, fill.size.y)), lit)
+		else:
+			c.draw_rect(Rect2(fill.position, Vector2(fill.size.x, 1)), lit)
 
 
 ## The fill of a sunken well drawn by hand (a skill's bar, the scroll bars' groove): the dark wood's,

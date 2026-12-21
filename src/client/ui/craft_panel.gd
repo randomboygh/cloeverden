@@ -1131,9 +1131,7 @@ func _draw_fuel() -> void:
 		return
 	var share := Placed.fuel_share(_station) if _station.lit else 0.0
 	var r := Rect2(5, _fuel_bar.size.y - 6, _fuel_bar.size.x - 10, 3)
-	_fuel_bar.draw_rect(r, UiStyle.well_ink())
-	var color := UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT
-	_fuel_bar.draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * share), r.size.y)), color)
+	UiStyle.draw_bar(_fuel_bar, r, share, UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT)
 
 
 ## A campfire burned down, was fed or went out: the one the tab is open at shows it.

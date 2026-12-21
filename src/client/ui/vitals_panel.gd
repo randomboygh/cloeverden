@@ -267,9 +267,7 @@ func _column(x: int, icon: String, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(x, 0))
 	var top := 10
 	var r := Rect2(x + 2, top, COLUMN_BAR, HEIGHT - top)
-	_canvas.draw_rect(r, UiStyle.WELL)
-	var full := roundf(r.size.y * clampf(share, 0.0, 1.0))
-	_canvas.draw_rect(Rect2(r.position.x, r.end.y - full, COLUMN_BAR, full), color)
+	UiStyle.draw_bar(_canvas, r, share, color, true)
 
 
 ## Health as cells left to right: full ones, the one being lost filled from the left
@@ -328,8 +326,7 @@ func _rounded(r: Rect2, w: float, color: Color) -> void:
 ## A lying bar `bar` with picture `icon` at height `y` left of it, filled `share`.
 func _row(y: int, icon: String, bar: Rect2, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(0, y))
-	_canvas.draw_rect(bar, UiStyle.WELL)
-	_canvas.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * clampf(share, 0.0, 1.0)), bar.size.y)), color)
+	UiStyle.draw_bar(_canvas, bar, share, color)
 
 
 ## The game left alone (HudFade): the frame and the fill shown `alpha` (the bars stay whole), and
