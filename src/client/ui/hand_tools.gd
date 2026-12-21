@@ -9,22 +9,17 @@ extends Node
 ## let go anywhere else, it closes. A tap on the cell while it is open closes it (Hud.tap_hand).
 ## The action button is left as it is. `game` is the Main node.
 
-const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 
-## The most rows of the list, a row's height and its picture's side (twice an item's
-## 12-pixel icon), in UI px.
+## The most rows of the list (its rows' look: HoldList).
 const LIST_ROWS := 8
-const ROW_HEIGHT := 28
-const ICON := 24
 ## How long a hand's cell is held to open the list, ms (user 2026-12-20: as the quick needs).
 const HOLD_MS := 350
-## The room before and after a row's picture, UI px.
-const PAD := 4
 ## The room between the list and the cell, UI px.
 const GAP := 4
 ## The classes of tools that work a cell faced, by what digs it (Mat.RECORDS[m].dig).
@@ -35,10 +30,9 @@ var game
 var host: Control
 ## Whose left edge the list stands on (the hotbar's panel); null, the cell's.
 var edge: Control
-## The list (null when closed), the hand it is of, its rows with the item of each.
-var list: PanelContainer
+## The list (null when closed, HoldList: its rows' values are the items) and the hand it is of.
+var list: HoldList
 var hand := -1
-var _rows: Array = []
 ## The hands' cells (HotbarSlot) by hand.
 var _slots := {}
 ## The finger that holds the cell open (its touch index, -2 the mouse, -1 none).
@@ -81,15 +75,15 @@ func _on_slot_input(event: InputEvent, slot: Control) -> void:
 			_let_go(slot, slot.get_global_transform() * event.position)
 	elif list != null and (event is InputEventScreenDrag and event.index == _finger \
 			or event is InputEventMouseMotion and _finger == -2 and event.device != InputEvent.DEVICE_ID_EMULATION):
-		_light(slot.get_global_transform() * event.position)
+		list.light(slot.get_global_transform() * event.position)
 
 
 func _let_go(slot: Control, at: Vector2) -> void:
 	if list == null:
 		return
-	var row := _row_at(at)
+	var row := list.row_at(at)
 	if row >= 0:
-		pick(_rows[row][1])
+		pick(list.rows[row][1])
 	elif not slot.get_global_rect().has_point(at):
 		close()
 
@@ -112,40 +106,13 @@ func open(h: int) -> void:
 	hand = h
 	var held: String = game.controls.hands[h]
 	var ids := choices(game.character.inventory, held, suited())
-	list = PanelContainer.new()
-	list.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(4, 4, 4, 4)))
-	list.mouse_filter = Control.MOUSE_FILTER_STOP
-	list.z_index = 2
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
-	list.add_child(column)
+	list = HoldList.new()
+	list.picked.connect(pick)
 	# The first choice lies nearest the finger: at the bottom, over the cell.
 	for k in range(ids.size() - 1, -1, -1):
 		var id: String = ids[k]
-		var row := Button.new()
-		row.focus_mode = Control.FOCUS_NONE
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.custom_minimum_size = Vector2(0, ROW_HEIGHT)
-		row.text = Lang.t(Items.title(id) if id != "" else "[hands]")
-		# The picture in a square of its own, so every name starts at one line.
-		var pic := TextureRect.new()
-		pic.texture = ItemIcons.of_item(id) if id != "" else ItemIcons.picture("hand_left" if h == 0 else "hand")
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.position = Vector2(PAD, (ROW_HEIGHT - ICON) / 2.0)
-		pic.size = Vector2(ICON, ICON)
-		row.add_child(pic)
-		var ink: Color = UiStyle.ACCENT if id == held else UiStyle.INK
-		row.add_theme_color_override("font_color", ink)
-		row.add_theme_color_override("font_hover_color", ink)
-		row.add_theme_color_override("font_pressed_color", ink)
-		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			row.add_theme_stylebox_override(state, _row_box(false))
-		row.pressed.connect(pick.bind(id))
-		column.add_child(row)
-		_rows.append([row, id])
+		var pic := ItemIcons.of_item(id) if id != "" else ItemIcons.picture("hand_left" if h == 0 else "hand")
+		list.add_row(pic, Lang.t(Items.title(id) if id != "" else "[hands]"), id, id == held)
 	(host if host != null else get_parent()).add_child(list)
 	list.reset_size()
 	var r: Rect2 = _slots[h].get_global_rect()
@@ -156,7 +123,6 @@ func open(h: int) -> void:
 	var left: float = edge.get_global_rect().position.x if edge != null and edge.is_visible_in_tree() else r.position.x
 	var x := clampf(left, 0.0, maxf(0.0, screen.x - w))
 	list.global_position = Vector2(x, maxf(0.0, r.position.y - list.size.y * scale.y - gap)).floor()
-	_light(Vector2(-1, -1))
 
 
 ## Puts item `id` ("" bare hands) into the list's hand and closes the list.
@@ -172,7 +138,6 @@ func close() -> void:
 		list.queue_free()
 	list = null
 	hand = -1
-	_rows = []
 
 
 func is_open() -> bool:
@@ -182,29 +147,6 @@ func is_open() -> bool:
 ## Whether a tap at `p` (canvas pixels) is on the list.
 func covers(p: Vector2, room: float) -> bool:
 	return list != null and list.get_global_rect().grow(room).has_point(p)
-
-
-## Lights the row under the finger.
-func _light(at: Vector2) -> void:
-	var lit := _row_at(at)
-	for k in _rows.size():
-		var row: Button = _rows[k][0]
-		row.add_theme_stylebox_override("normal", _row_box(k == lit))
-
-
-## A row's frame, `lit` under the finger; its text starts after the picture.
-func _row_box(lit: bool) -> StyleBox:
-	var box: StyleBox = UiStyle.slot(true) if lit else StyleBoxEmpty.new()
-	box.content_margin_left = PAD + ICON + PAD
-	box.content_margin_right = PAD * 2
-	return box
-
-
-func _row_at(at: Vector2) -> int:
-	for k in _rows.size():
-		if _rows[k][0].get_global_rect().has_point(at):
-			return k
-	return -1
 
 
 ## The classes of tools that work what the body faces now: a tree an axe, a cell by

@@ -18,6 +18,7 @@ const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
+const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
@@ -63,6 +64,7 @@ func run() -> void:
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
+	_test_hold_list()
 	_test_gallery()
 	_test_screen_effects()
 	_test_fading_list()
@@ -1019,6 +1021,30 @@ func _test_hand_tools() -> void:
 			"tools:wooden_shovel", "tools:kite", "tools:lantern"][i], 1)
 	ids = HandTools.choices(inv, "tools:stone_axe", [])
 	_check(ids.size() == HandTools.LIST_ROWS and ids.has("tools:stone_axe"), "at most LIST_ROWS, the held one kept: %s" % [ids])
+
+
+
+## The list a held button opens (HoldList): rows of one height, the row under the finger lit
+## and only it, a hover or a press lights a row too, a tap sends its value.
+func _test_hold_list() -> void:
+	var list := HoldList.new()
+	for v in ["a", "b", "c"]:
+		list.add_row(null, v, v, v == "b")
+	var rows := list.rows
+	_check(rows.size() == 3 and rows[0][0].custom_minimum_size.y == HoldList.ROW_HEIGHT, "three rows of one height")
+	_check(rows[1][0].get_theme_color("font_color") == UiStyle.ACCENT, "the current row's name is amber")
+	list.light_row(2)
+	_check(list.lit == 2 and rows[2][0].get_theme_stylebox("normal") is not StyleBoxEmpty
+		and rows[0][0].get_theme_stylebox("normal") is StyleBoxEmpty, "only the row under the finger has the lit frame")
+	list.light_row(-1)
+	_check(list.lit == -1 and rows[2][0].get_theme_stylebox("normal") is StyleBoxEmpty, "off the rows none is lit")
+	_check(rows[0][0].get_theme_stylebox("pressed") is not StyleBoxEmpty and rows[0][0].get_theme_stylebox("hover") is not StyleBoxEmpty,
+		"a pressed or hovered row is lit too")
+	var got := []
+	list.picked.connect(got.append)
+	rows[0][0].pressed.emit()
+	_check(got == ["a"], "a tap on a row sends its value")
+	list.free()
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.

@@ -1824,7 +1824,7 @@ const SHOTS := {
 		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}},
 	"quick-needs-list": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["plants:raspberry", 12], ["plants:apple", 3], ["animals:roasted_meat", 2], ["tools:waterskin_full", 1], ["plants:dried_berries", 4]],
-		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}, "quick_list": "satiety"},
+		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}, "quick_list": "satiety", "quick_list_lit": 1},
 	"quick-needs-one": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["plants:raspberry", 12], ["tools:waterskin_full", 1]], "effects": {"water": 25.0, "satiety": 5.0, "energy": 35.0}},
 	# The list of tools a held hand opens (HandTools, backlog 2м item 9): the finger over the

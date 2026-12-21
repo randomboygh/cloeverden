@@ -18,6 +18,7 @@ const Vitals := preload("res://src/shared/game/vitals.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
+const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 
 ## The needs in their order: what of the vitals, its picture, its strip's colour, its tip.
 const NEEDS := [
@@ -35,9 +36,8 @@ const STRIP_PAD := 6
 ## How long a press must last to open the list, ms; how far the finger may slip meanwhile.
 const HOLD_MS := 350
 const HOLD_SLIP := 10.0
-## The most rows of the list, and a row's height.
+## The most rows of the list (its rows' look: HoldList).
 const LIST_ROWS := 8
-const ROW_HEIGHT := 22
 ## Seconds between two bites or gulps the body takes by itself.
 const AUTO_PAUSE := 3.0
 
@@ -50,11 +50,10 @@ var pinned := false
 var shown: Array = []
 var _buttons := {}
 var _values := {}
-## The list opened by a hold: its panel (null when closed), what it is of, and its rows
-## with the bag's slot each.
-var list: PanelContainer
+## The list opened by a hold (HoldList, null when closed; its rows' values are the bag's
+## slots) and what it is of.
+var list: HoldList
 var _list_of := ""
-var _rows: Array = []
 ## The press on a button: its need ("" none), the touch's index (-2 the mouse), where it
 ## began, which press it is (a timer of an older one does nothing).
 var _down := ""
@@ -155,7 +154,8 @@ func _on_input(event: InputEvent, what: String, b: Button) -> void:
 		var at: Vector2 = b.get_global_transform() * event.position
 		if list == null and at.distance_to(_from) > HOLD_SLIP * get_global_transform().get_scale().x:
 			_turn += 1
-		_light(at)
+		if list != null:
+			list.light(at)
 
 
 func _press(what: String, finger: int, at: Vector2) -> void:
@@ -180,9 +180,9 @@ func _let_go(what: String, b: Button, at: Vector2) -> void:
 	_finger = -1
 	_turn += 1
 	if list != null:
-		var row := _row_at(at)
+		var row := list.row_at(at)
 		if row >= 0:
-			_have(_rows[row][1])
+			_have(list.rows[row][1])
 			close_list()
 		elif not b.get_global_rect().has_point(at):
 			close_list()
@@ -221,35 +221,16 @@ func open_list(what: String) -> void:
 			game.character.nag("quick_" + what, "[nothing_to_eat]" if what == "satiety" else "[nothing_to_drink]")
 		return
 	_list_of = what
-	list = PanelContainer.new()
-	list.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(4, 4, 4, 4)))
-	list.mouse_filter = Control.MOUSE_FILTER_STOP
-	list.z_index = 2
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
-	list.add_child(column)
+	list = HoldList.new()
+	list.picked.connect(_pick)
 	var inv = game.character.inventory
 	for i: int in slots.slice(0, LIST_ROWS):
 		var s: Array = inv.slots[i]
-		var row := Button.new()
-		row.focus_mode = Control.FOCUS_NONE
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.custom_minimum_size = Vector2(0, ROW_HEIGHT)
-		row.icon = ItemIcons.of_stack(s)
-		row.text = "%s%s" % [Lang.t(Items.title(s[0])), " ×%d" % int(s[1]) if int(s[1]) > 1 else ""]
-		row.add_theme_color_override("font_color", UiStyle.INK)
-		row.add_theme_color_override("font_hover_color", UiStyle.INK)
-		row.add_theme_constant_override("h_separation", 4)
-		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			row.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		row.pressed.connect(_pick.bind(i))
-		column.add_child(row)
-		_rows.append([row, i])
+		list.add_row(ItemIcons.of_stack(s), "%s%s" % [Lang.t(Items.title(s[0])), " ×%d" % int(s[1]) if int(s[1]) > 1 else ""], i)
 	(host if host != null else get_parent()).add_child(list)
 	var r: Rect2 = _buttons[what].get_global_rect()
 	list.reset_size()
 	list.global_position = Vector2(r.position.x, r.end.y + 2.0 * get_global_transform().get_scale().y)
-	_light(Vector2(-1, -1))
 
 
 func _pick(slot: int) -> void:
@@ -266,22 +247,6 @@ func close_list() -> void:
 		list.queue_free()
 	list = null
 	_list_of = ""
-	_rows = []
-
-
-## Lights the row under the finger.
-func _light(at: Vector2) -> void:
-	var lit := _row_at(at)
-	for k in _rows.size():
-		var row: Button = _rows[k][0]
-		row.add_theme_stylebox_override("normal", UiStyle.slot(true) if k == lit else StyleBoxEmpty.new())
-
-
-func _row_at(at: Vector2) -> int:
-	for k in _rows.size():
-		if _rows[k][0].get_global_rect().has_point(at):
-			return k
-	return -1
 
 
 ## Whether a tap at `p` (canvas pixels) is on the buttons or the list.

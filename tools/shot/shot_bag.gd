@@ -263,6 +263,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("quick_list"):
 			# The list a hold of a quick button opens (QuickNeeds.open_list): "satiety" or "water".
 			main.hud.quick.open_list(shot.quick_list)
+			# `quick_list_lit` lights its row so many from the top (the finger over it).
+			if shot.has("quick_list_lit") and main.hud.quick.list != null:
+				main.hud.quick.list.light_row(int(shot.quick_list_lit))
 			await process_frame
 			await process_frame
 		if shot.has("hand_tools"):
@@ -273,10 +276,10 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 			main.hud.hand_tools.open(int(shot.hand_tools))
 			await process_frame
-			var rows: Array = main.hud.hand_tools._rows
+			var rows: Array = main.hud.hand_tools.list.rows
 			var lit: int = rows.size() - 1 - int(shot.get("hand_tools_lit", -1))
 			if lit < rows.size():
-				main.hud.hand_tools._light(rows[lit][0].get_global_rect().get_center())
+				main.hud.hand_tools.list.light_row(lit)
 			await process_frame
 		if shot.has("person"):
 			# The tab «Персонаж», slot `person` of the figure tapped ("" for none).
