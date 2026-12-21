@@ -458,8 +458,8 @@ func _build_name_row(info: VBoxContainer) -> void:
 
 ## The line of buttons under the facts.
 func _build_actions(info: VBoxContainer) -> void:
-	# The buttons in one line: on the left «в сундук | всё в сундук» (with a chest shown),
-	# repair, «не подбирать», «выбросить | выбросить все» and the bin; on the right, the
+	# The buttons in one line: on the left the bin, «выбросить | выбросить все», «не подбирать»,
+	# repair and «в сундук | всё в сундук» (with a chest shown); on the right, the
 	# main one (Kit's rule, the owner's pick 2026-12-20), the wide amber one with the picture
 	# of what it does (take in hand, eat, set down, plant...), for a light «поставить | взять»
 	# joined.
@@ -550,7 +550,7 @@ func _build_use() -> void:
 	_use_side.add_child(_use)
 
 
-## On the left: to and from the chest, repair, throw away and the bin.
+## On the left, from the left: the bin, throw away, «don't pick up», repair, to and from the chest.
 func _build_others() -> void:
 	# The chosen stack into the chest (out of it when it lies there); all the bag into
 	# it, and all of it back when it holds something.
@@ -561,7 +561,6 @@ func _build_others() -> void:
 	])
 	_to_chest = _into.get_child(0)
 	_all_out = _into.get_child(2)
-	_others.add_child(_into)
 	_throw = TabRow.split([
 		[UiStyle.icon("drop_one"), "[drop_one]", func() -> void: game.net.request(Protocol.THROW, [_at, 1])],
 		[UiStyle.icon("drop_all"), "[drop_all]", func() -> void: game.net.request(Protocol.THROW, [_at, 1 << 20])],
@@ -570,17 +569,16 @@ func _build_others() -> void:
 	# throwing away.
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
 		game.net.request(Protocol.REPAIR, [_at]))
-	_others.add_child(_repair)
 	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
-	_others.add_child(_skip)
-	_others.add_child(_throw)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _confirming:
 			destroy_chosen()
 		else:
 			_confirming = true
 			refresh())
-	_others.add_child(_destroy)
+	# Mirrored order (the owner's ask, 2026-12-21): the bin leftmost, the chest buttons nearest the main one.
+	for b in [_destroy, _throw, _skip, _repair, _into]:
+		_others.add_child(b)
 	for b in _into.get_children() + _throw.get_children() + [_repair, _skip, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
 
