@@ -282,9 +282,9 @@ static func hangs_by_shape(form: int) -> bool:
 ## rise toward in bits 2..3 (0 north, 1 east, 2 south, 3 west). A shed rises across the
 ## rectangle toward that side, its high edge walled down to the level of `a`; a gable rises
 ## from both edges along that side's axis to a ridge across it (two ramps meeting, a row of
-## cubes where the width is odd); both have their gable ends walled in under the slopes. A
+## cubes flush with the ramps' tops where the width is odd); both have their gable ends walled in under the slopes. A
 ## hipped roof rises from all four edges, its corners hip corners (WorldData.FORM_HIP), its
-## ridge along the longer side cubes where it is flat. Empty where the rectangle is wider
+## ridge along the longer side cubes where it is flat, flush with the ramps' tops. Empty where the rectangle is wider
 ## than MAX_FLAT columns.
 static func roof(a: Vector3i, b: Vector3i, form: int) -> Dictionary:
 	var out := {}
@@ -299,6 +299,10 @@ static func roof(a: Vector3i, b: Vector3i, form: int) -> Dictionary:
 		kind = ROOF_SHED
 		side = 1 if hi.x - lo.x >= hi.y - lo.y else 0
 	var across_x := side % 2 == 1
+	# A hipped roof over an odd short side is flat on top: the cells as far in as its middle,
+	# the ends of the ridge too (no slope rises past the ridge's height).
+	var short := mini(hi.x - lo.x, hi.y - lo.y) + 1
+	var flat_top := short / 2 if short % 2 == 1 else -1
 	var ramp := WorldData.FORM_RAMP
 	for x in range(lo.x, hi.x + 1):
 		for z in range(lo.y, hi.y + 1):
@@ -331,7 +335,9 @@ static func roof(a: Vector3i, b: Vector3i, form: int) -> Dictionary:
 					level = mini(dx, dz)
 					var rx := dx == level and px != qx
 					var rz := dz == level and pz != qz
-					if rx and rz:
+					if level == flat_top:
+						pass
+					elif rx and rz:
 						# North-east 0, south-east 1, south-west 2, north-west 3: the corner it rises to.
 						var corner := (0 if sz == 0 else 1) if sx == 1 else (2 if sz == 2 else 3)
 						f = WorldData.FORM_HIP | corner << 2
@@ -339,6 +345,10 @@ static func roof(a: Vector3i, b: Vector3i, form: int) -> Dictionary:
 						f = ramp | sx << 2
 					elif rz:
 						f = ramp | sz << 2
+			if f == 0 and level > 0:
+				# A flat top (a hip's apex or ridge, an odd gable's ridge) lies flush with the tops
+				# of the ramps beside it, not a cube standing on them.
+				level -= 1
 			out[Vector3i(x, a.y + level, z)] = f
 			if walled:
 				for y in level:
