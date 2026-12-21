@@ -167,6 +167,7 @@ func _update_haze() -> void:
 
 func _apply_chunk(key: Vector2i, meshes: Array, plants: Dictionary) -> void:
 	_chunk_nodes(key)
+	_roof_of(key)
 	_apply_ground(key, meshes)
 	_apply_plants(key, plants)
 
@@ -314,6 +315,34 @@ func _check_drifts() -> void:
 		for key: Vector2i in _no_drifts:
 			_queue_paint(Vector3i(key.x, key.y, 4))
 	drifts_on = on
+
+
+## The player's chunk when the roof map was last checked (_check_roof).
+var _roof_home := Vector2i(1 << 30, 0)
+
+
+## Fills the roof map anew for the chunks shown whose slot holds another place's columns
+## (RoofMap.owns): a chunk kept while the player went SLOTS chunks away and back is
+## not made again, so it is not painted on its own. Once the player is in another chunk
+## (run_jobs), and when a chunk is shown (_apply_chunk); a paint a frame, nearest first.
+func _check_roof() -> void:
+	var roof = game.get("roof")
+	if roof == null or game.player == null:
+		return
+	var home := _player_chunk()
+	if home == _roof_home:
+		return
+	_roof_home = home
+	for key: Vector2i in chunk_nodes:
+		_roof_of(key)
+
+
+## Queues chunk `key` for the roof map when its slot holds another place's columns (a
+## chunk built again where it was kept, as after a respawn at the base far away).
+func _roof_of(key: Vector2i) -> void:
+	var roof = game.get("roof")
+	if roof != null and not roof.owns(key) and world.has_chunk(key):
+		_queue_paint(Vector3i(key.x, key.y, 0))
 
 
 ## Builds the next band of chunk `key`'s snowdrifts (Drifts.BANDS), queued again until

@@ -23,7 +23,10 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   wall's foot, on a wall's foot over level ground, on an inner vertical corner, on a wall's top under an overhang,
   and at the foot of straight diagonal walls; rounded diagonals (soil, sand) and the sides of curved slopes get
   none, nor does a top beside a curved slope rising (the user's pick 2026-12-18; shots in the library's `cloeverden-builds/light/ambient-occlusion/`).
-- The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`).
+- The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
+  `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
+  again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
+  when it shows it over another place's slot (`_check_roof`, `_roof_of`), and `touch`/`cover` skip such a chunk.
 - The colour of soil and water by biome (white sand, the turquoise water of the tropics, the yellow grass of a
   savanna) is `biome_tint(mat, xz)` in `ground.gdshaderinc`: the column's biome from `biome_map`, the
   multiplier from `biome_tints` (a texel material × biome, in linear colour, divided by 4); at a border of

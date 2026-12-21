@@ -16,6 +16,7 @@ func run() -> void:
 	_test_diagonal_ridge()
 	_test_diagonal_shore()
 	_test_deep_shore()
+	_test_roof_slots()
 	_test_underwater_bed()
 	_test_shapes()
 	_test_hot_ring()
@@ -791,6 +792,33 @@ func _ref_fill(w: WorldData, x: int, y: int, z: int, k: int) -> bool:
 			return true
 		y -= 1
 	return false
+
+
+## A chunk RoofMap.SLOTS chunks away takes the same texels of the roof map: the map knows
+## whose they are (owns), so the streamer fills a chunk kept in memory anew when it is shown
+## again, and an edit of a chunk whose texels show another place writes nothing (a base kept
+## the roofs of a place 512 cells off: no snow on it, leaves on a house's floor, 2026-12-22).
+func _test_roof_slots() -> void:
+	var w := WorldData.new(6, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			w.set_cell(x, 0, z, Mat.STONE)
+	w.set_cell(2, 3, 2, Mat.STONE)
+	var roof := RoofMap.new()
+	roof.prepare()
+	roof.fill_chunk(w, Vector2i(0, 0))
+	var r := func() -> int: return roundi(roof.image.get_pixel(2, 2).r * 255.0)
+	_check(roof.owns(Vector2i(0, 0)) and r.call() == 4, "the roof over (2, 2) is on the map (%d)" % r.call())
+	var far := Vector2i(RoofMap.SLOTS, 0)
+	_check(RoofMap.slot(far) == RoofMap.slot(Vector2i(0, 0)) and RoofMap.slot(Vector2i(-1, -RoofMap.SLOTS)) == Vector2i(RoofMap.SLOTS - 1, 0),
+		"chunks SLOTS apart share a slot, negative keys wrap")
+	roof.fill_chunk(w, far)
+	_check(not roof.owns(Vector2i(0, 0)) and roof.owns(far) and r.call() == 0, "the far place took the texels (%d)" % r.call())
+	w.set_cell(2, 4, 2, Mat.STONE)
+	roof.touch(w, Vector3i(2, 4, 2))
+	_check(r.call() == 0, "an edit of the chunk away writes nothing over the far place (%d)" % r.call())
+	roof.fill_chunk(w, Vector2i(0, 0))
+	_check(roof.owns(Vector2i(0, 0)) and r.call() == 5, "filled anew it shows its own roof again (%d)" % r.call())
 
 
 ## The snow melts round lava (RoofMap._fill_biomes, the biome map's b): full on and beside

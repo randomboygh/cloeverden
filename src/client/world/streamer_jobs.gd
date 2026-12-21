@@ -506,6 +506,7 @@ func run_jobs(spent := 0) -> void:
 	_unpark()
 	_keep_around()
 	_check_drifts()
+	_check_roof()
 	_track_motion()
 	_check_lag()
 	if lagging and job != null and not job.edit and _on_screen(job.key):
