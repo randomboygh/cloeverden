@@ -102,7 +102,8 @@ static func put_ins() -> Array:
 ## the item, it «makes» the item itself, laid at once into the store's slots as it was (its
 ## age, its quality: Workshop.put_in), with no skill to it, no points, no wear (`puts`). Named
 ## `<item's mod>:put_<item>` (`_in_<store>` after it for a second store of the same item); its
-## title the line «<thing> → <store>».
+## title and picture what the thing turns into in a store that brews (`shows`), else the line
+## «<thing> → <store>».
 static func _put_recipe(store: String, id: String) -> Dictionary:
 	var mod := id.get_slice(":", 0) if ":" in id else "core"
 	var name := id.get_slice(":", 1) if ":" in id else id
@@ -111,11 +112,21 @@ static func _put_recipe(store: String, id: String) -> Dictionary:
 		rid += "_in_" + (store.get_slice(":", 1) if ":" in store else store)
 	BY_PUT[rid] = store
 	var item := Items.get_item(id)
-	# Its title is a line «<thing> → <store>», put into words where it is shown (Lang.t).
-	return {"id": rid, "title": Lang.line("[put_s_into_s]", [Items.title(id), Items.title(store)]), "makes": id, "count": 1, "also": [], "needs": {id: 1},
+	# What it turns into in a store that brews is what it is called and shown as (the user's
+	# pick, 2026-12-21: «Сидр», not «Яблочный сок → Бочка»); else a line «<thing> → <store>»,
+	# put into words where it is shown (Lang.t).
+	var into: String = item.get("ferments_to", "") if Items.get_item(store).get("brews", false) else ""
+	return {"id": rid, "title": Items.title(into) if into != "" else Lang.line("[put_s_into_s]", [Items.title(id), Items.title(store)]),
+		"shows": into if into != "" else id, "makes": id, "count": 1, "also": [], "needs": {id: 1},
 		"any": {}, "boils_off": 0.0, "at": store, "tools": [], "wear": 0, "process": "craft", "seasons": [],
 		"time": 0.0, "quality_cap": 100, "skill": "", "level": 0, "was": [], "description": "", "tags": [],
 		"provisional": [], "puts": true, &"mod": item.get("mod", mod), &"bundle": item.get("bundle", "")}
+
+
+## The item recipe `r` is shown as in the craft tab: what it makes, or for one laying a thing
+## into a store that brews what the thing turns into there (_put_recipe).
+static func shows(r: Dictionary) -> String:
+	return r.get("shows", r.get("makes", ""))
 
 
 ## Whether recipe `r` lays its item into its store (put_ins) rather than making it.

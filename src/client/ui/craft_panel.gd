@@ -880,7 +880,7 @@ func _show_again() -> void:
 	_again.visible = not r.is_empty() and not _at_vat()
 	if not _again.visible:
 		return
-	_again_icon.texture = ItemIcons.of_item(r.makes)
+	_again_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_again.tooltip_text = Lang.f("[repeat_s]", [Lang.t(r.title)])
 	_again.disabled = not Crafting.can_make(r, game.workshop.stock(), game.workshop.stations(), game.workshop.season())
 
@@ -1176,7 +1176,7 @@ func _show_details(near: Dictionary) -> void:
 	if r.is_empty():
 		return
 	var inv = game.workshop.stock()
-	_icon.texture = ItemIcons.of_item(r.makes)
+	_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
 	_ask.visible = true
@@ -1212,9 +1212,10 @@ func _show_details(near: Dictionary) -> void:
 		var into := Items.ferments_to(r.makes) if Items.get_item(r.at).get("brews", false) else ""
 		time = [[UiStyle.icon("clock"), "0", false, tr("[laid_in_at_once]")]]
 		if into != "":
-			var days := Items.ferments(r.makes)
-			time.append([ItemIcons.of_item(into), Lang.f("[game_d]", [maxi(1, roundi(days))]), false,
-				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(into)), maxi(1, roundi(days))])])
+			# Called by what it turns into (Crafting.shows): the game days it takes in the barrel.
+			var days := maxi(1, roundi(Items.ferments(r.makes)))
+			time = [[UiStyle.icon("clock"), Lang.f("[game_d]", [days]), false,
+				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(r.makes)), days, Lang.t(Items.title(into))])]]
 	elif game.workshop.works_alone(r):
 		# Left at a station that works by itself: game hours, and the character is free meanwhile.
 		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.alone_days(r) * 24.0))]), false,
@@ -1225,7 +1226,7 @@ func _show_details(near: Dictionary) -> void:
 		also.append([ItemIcons.of_item(e.item), "+%d" % e.count if share >= 100 else "%d%%" % share, false,
 			Lang.f("[byproduct]", [Lang.t(Items.title(e.item)), e.count, "" if share >= 100 else Lang.f("[chance]", [share])])])
 	var made := []
-	for g: Array in FactChips.item_groups(r.makes, r.count):
+	for g: Array in FactChips.item_groups(Crafting.shows(r), r.count):
 		made.append_array(g[1])
 	_show_dyes(r)
 	if _dye != "" and _dye_row.visible:
@@ -1399,7 +1400,7 @@ func _fit_list() -> bool:
 ## The cell of recipe `r`, made and put at the end of the grid.
 func _make_cell(r: Dictionary) -> void:
 	var cell = HotbarSlot.new(slot)
-	cell.texture = ItemIcons.of_item(r.makes)
+	cell.texture = ItemIcons.of_item(Crafting.shows(r))
 	cell.number = "×%d" % r.count if r.count > 1 else ""
 	cell.tooltip_text = Lang.t(r.title)
 	# Picked as the finger lifts: a finger dragged over the cells scrolls them.
