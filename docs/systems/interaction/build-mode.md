@@ -40,9 +40,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
   nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. Columns with water deeper than `WADE` are not
   stood in; land not built ahead is waited for (`WAIT_MS`). It stops there («[walk_arrived]»), at water, a drop or a
-  wall it finds no way round (`_what_blocks`), when it is hurt, when a beast heavier than `BEAST_MASS` not near at the
+  wall it finds no way round (`_what_blocks`), when it is hurt, at nightfall on a walk begun by day (`DUSK`), when a beast heavier than `BEAST_MASS` not near at the
   start comes within `BEAST_NEAR`, and as TapWalk at the stick, the keys, a jump or a tap. The HUD's
-  `src/client/ui/walk_panel.gd` (under the state) shows where to and the cells left, its cross stops the walk, and
+  `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left in km (`km`), its cross stops the walk, and
   sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand

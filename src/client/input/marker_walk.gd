@@ -30,6 +30,9 @@ const WADE := 1
 const BEAST_NEAR := 8.0
 const BEAST_MASS := 4.0
 const LOOK_EVERY := 0.3
+## Night falling (the day's light dropping under DUSK) stops a walk begun by day (the user's pick 2026-12-21); one
+## begun at night goes on.
+const DUSK := 0.3
 ## The longest wait for the land ahead to be built, ms.
 const WAIT_MS := 15000
 
@@ -44,6 +47,11 @@ var _beasts := {}
 var _look_clock := 0.0
 var _health := 0.0
 var _waited_from := 0
+var _light := 1.0
+
+
+func _daylight() -> float:
+	return game.clock.daylight() if game.get("clock") != null else 1.0
 
 
 func _health_now() -> float:
@@ -80,6 +88,7 @@ func go_to(cell: Vector2i, name: String, pin: Texture2D = null) -> bool:
 	frame_goal = false
 	_health = _health_now()
 	_beasts = _beasts_near()
+	_light = _daylight()
 	_look_clock = 0.0
 	if far_left() <= ARRIVE:
 		_arrived()
@@ -117,6 +126,11 @@ func move(delta: float) -> Vector2:
 				_stop_saying("[walk_stopped_beast]")
 				return Vector2.ZERO
 		_beasts = near
+		var light := _daylight()
+		if light < DUSK and _light >= DUSK:
+			_stop_saying("[walk_stopped_night]")
+			return Vector2.ZERO
+		_light = light
 	if _waited_from > 0:
 		# The land ahead is being built: the body waits, then looks for the way again.
 		if Time.get_ticks_msec() - _waited_from > WAIT_MS:
