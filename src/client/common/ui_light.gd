@@ -46,7 +46,18 @@ static var _aimed := false
 static var spark_slow := 0.0
 
 
-## Whether the sparks are flaring now (the interface is drawn every frame meanwhile, Hud.catch_light).
+## Milliseconds a spark's look holds: the interface is drawn anew at most this often while they flare.
+const SPARK_TICK := SPARK_FLASH / 6
+
+
+## The step of the sparks' flaring now (SPARK_TICK): what is drawn changes only when it does.
+static func spark_tick() -> int:
+	if spark_slow > 0.0:
+		return int(Time.get_ticks_msec() / spark_slow / SPARK_TICK)
+	return int((Time.get_ticks_msec() - spark_ms) / SPARK_TICK)
+
+
+## Whether the sparks are flaring now (the interface is drawn anew at each SPARK_TICK meanwhile, Hud.catch_light).
 static func sparking() -> bool:
 	return spark_slow > 0.0 or Time.get_ticks_msec() - spark_ms < SPARK_SPREAD + SPARK_FLASH
 
@@ -93,7 +104,9 @@ static func aim(to_light: Vector3, elevation: float, light: float, moon: bool, l
 		new_kind = Kind.MOON if moon else (Kind.LOW if low else Kind.DAY)
 	if new_side == side and new_height == height and new_strength == strength and new_kind == kind:
 		return
-	if new_kind != kind and new_kind != Kind.NONE and _aimed:
+	# Only as the day turns by itself: the low sun comes or goes (sunrise, sunset, the moon after
+	# dusk). A jump of the clock (a setting, the benchmark's night) goes from day to night at once.
+	if new_kind != kind and new_kind != Kind.NONE and _aimed and (kind == Kind.LOW or new_kind == Kind.LOW):
 		spark_ms = Time.get_ticks_msec()
 	_aimed = true
 	side = new_side

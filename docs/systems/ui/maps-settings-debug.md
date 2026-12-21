@@ -194,7 +194,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   buttons side by side (a row by their global rects, `_streak_here`) only one gets the streaks, the one as far along
   the row as the light is across the screen (in a column the top one). When the time of day turns (the light's kind
   changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end, one after another from the light's side
-  (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn every frame meanwhile). Where the light is: `common/ui_light.gd`
+  (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each 75 ms step of theirs, `SPARK_TICK`, not every frame;
+  only as the day turns by itself, when the low sun comes or goes: a jump of the clock sparks nothing). Where the light is: `common/ui_light.gd`
   (`UiLight`, aimed by `Sky._aim_ui` from `sun_view`; it changes in whole steps and bumps `version`; shared with the
   glass HUD). `Hud.catch_light` redraws the shown parts of the game's layers when `version` changes (~50 controls,
   ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part is shown or hidden.
