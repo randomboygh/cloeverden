@@ -5,4 +5,4 @@
 "[tools.boiled_water.bundle]": "Abgekochtes Wasser"
 
 # content/tools/boiled_water/data/recipes.yaml
-"[tools.recipes.waterskin_full_from_pot]": "Meerwasser im Topf abkochen"
+"[tools.recipes.waterskin_full_from_pot]": "Wasserschlauch mit Wasser (Meerwasser im Topf abkochen)"

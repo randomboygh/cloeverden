@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "El diente de una gran bestia. Perforado y ensartado, hace un collar."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Despiezar una presa pequeña"
-"[animals.recipes.raw_meat_from_carcass]": "Despiezar una res"
+"[animals.recipes.raw_meat_from_small_carcass]": "Carne cruda (despiezar una presa pequeña)"
+"[animals.recipes.raw_meat_from_carcass]": "Carne cruda (despiezar una res)"
 "[animals.recipes.roasted_meat]": "Carne asada"
 "[animals.recipes.jerky]": "Cecina"

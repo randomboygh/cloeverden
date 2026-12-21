@@ -74,7 +74,7 @@ func look_at(inv, announce := true) -> void:
 ## is false): after a look at the bag, and when a skill rises a level.
 func learn(announce := true) -> void:
 	var ids: PackedStringArray = []
-	for r in Crafting.RECIPES:
+	for r in Crafting.ALL:
 		if not _known.has(r.id) and Crafting.is_known(r, seen, skills):
 			_known[r.id] = true
 			if announce:
@@ -88,9 +88,10 @@ func knows(r: Dictionary) -> bool:
 	return _known.has(r.id)
 
 
-## Recipes known, in the order of the data files.
+## Recipes known, in the order of the data files, those laying a thing into a store
+## (Crafting.PUTS) after them.
 func recipes() -> Array:
-	return Crafting.RECIPES.filter(knows)
+	return Crafting.ALL.filter(knows)
 
 
 ## The recipes one thing short of known, the knowledge book's «почти известные»
@@ -259,7 +260,7 @@ func from_dict(d: Dictionary) -> void:
 		for id: Variant in was:
 			if id is String and Crafting.BY_ID.has(Crafting.canon(id)):
 				_known[Crafting.canon(id)] = true
-	for r in Crafting.RECIPES:
+	for r in Crafting.ALL:
 		if Crafting.is_known(r, seen, skills if was is Array else null):
 			_known[r.id] = true
 	creatures = _facts_from(d.get("creatures"), CREATURE_FACTS, func(id: String) -> String:

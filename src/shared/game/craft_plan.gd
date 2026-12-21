@@ -27,7 +27,7 @@ const BUDGET := 300
 static func plan(r: Dictionary, times: int, from, known: Array, ok: Callable, room: int) -> Array:
 	var makers := {}
 	for k: Dictionary in known:
-		if k.id != r.id and k.makes != r.makes:
+		if k.id != r.id and k.makes != r.makes and not k.get("puts", false):
 			if not makers.has(k.makes):
 				makers[k.makes] = []
 			makers[k.makes].append(k)

@@ -128,7 +128,7 @@ func look() -> void:
 	if key == _seen:
 		return
 	_seen = key
-	_icon.texture = ItemIcons.of_item(r.makes)
+	_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	var all := true
 	while _lines.get_child_count() < rows.size():

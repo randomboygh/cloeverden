@@ -5,4 +5,4 @@
 "[tools.snow_water.bundle]": "Melted snow"
 
 # content/tools/snow_water/data/recipes.yaml
-"[tools.recipes.waterskin_full_from_snow]": "Melt snow in a pot"
+"[tools.recipes.waterskin_full_from_snow]": "Waterskin with water (melt snow in a pot)"

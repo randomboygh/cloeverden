@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Der Zahn eines großen Tieres. Durchbohrt und aufgefädelt ergibt er eine Halskette."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Kleinen Kadaver zerlegen"
-"[animals.recipes.raw_meat_from_carcass]": "Kadaver zerlegen"
+"[animals.recipes.raw_meat_from_small_carcass]": "Rohes Fleisch (kleinen Kadaver zerlegen)"
+"[animals.recipes.raw_meat_from_carcass]": "Rohes Fleisch (Kadaver zerlegen)"
 "[animals.recipes.roasted_meat]": "Gebratenes Fleisch"
 "[animals.recipes.jerky]": "Dörrfleisch"

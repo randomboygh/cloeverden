@@ -2636,6 +2636,11 @@ const SHOTS := {
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
+	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
+	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
+	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},
+	"craft-put-barrel-open": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true,
+		"put_in": [["plants:put_apple_juice", 3], ["plants:put_kvass_wort", 2]]},
 	"craft-dry": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather"},
 	# Stew (backlog 2b.2): the four bowls lying among what they are boiled of, a bowl in the
 	# hand; the bag with a bowl chosen (its card: food, water, warmth); the recipe of meat stew.

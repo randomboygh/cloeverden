@@ -205,7 +205,9 @@ func _in_open_door(placed: Placed, c: Vector3i) -> bool:
 func _stations_near(placed: Placed, p: Vector3, reach: float) -> Dictionary:
 	var out := {}
 	for e in placed.things:
-		if e.items == null and e.lit and Placed.center(e).distance_to(p) <= reach:
+		# A station that works by itself or a store a recipe lays things into (Crafting.put_store) stores, and is one.
+		if (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and e.lit \
+				and Placed.center(e).distance_to(p) <= reach:
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true

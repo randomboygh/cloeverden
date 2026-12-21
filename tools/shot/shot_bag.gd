@@ -505,7 +505,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		# The bag's slots pulled down: «Поиск» over them, with these words.
 		await _search(main.hud.bag._search, shot.bag_search)
 	if shot.get("craft", false):
-		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false))
+		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false), shot.get("barrel", false))
 		if shot.has("queue_more"):
 			# More queued after the axe: [[item given, how many], ...] then [[recipe, times], ...];
 			# past the cells the queue shows its rows «×N» (CraftQueue.groups).
@@ -544,6 +544,13 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				main.hud.bag.craft.refresh_now()
 				for i in 240:
 					await process_frame
+			if shot.get("barrel", false):
+				# Its tab at the barrel, now that its recipes are known (they were not when it was tapped).
+				for i in 20:
+					await process_frame
+				for e: Dictionary in main.placed.things:
+					if e.item == "plants:fermenting_barrel":
+						main.hud.bag.show_station(e)
 			main.hud.bag.craft.choose_recipe(shot.recipe)
 			if shot.get("parts_go", false) or shot.get("parts_only", false):
 				# The queue emptied (and paused for parts_go, so the parts are seen before the thing).
@@ -584,6 +591,20 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 					if k >= 0 and k < main.hud.bag.chest_grids.size():
 						main.hud.bag.scroll.scroll_vertical = int(main.hud.bag.chest_grids[k].line.position.y) - 4
 					for i in 6:
+						await process_frame
+		if shot.has("put_in"):
+			# Things laid into the store near by its recipes (Workshop.put_in: [[recipe, times], ...]),
+			# then its slots opened as a tap on it opens them, the list glided to its strip.
+			for q: Array in shot.put_in:
+				main.host.workshop.knowledge._known[q[0]] = true
+				main.host.workshop.start(Crafting.get_recipe(q[0]), q[1])
+			for i in 10:
+				await process_frame
+			for e: Dictionary in main.session.placed.things:
+				if e.items != null and Crafting.put_store(e.item):
+					main.hud.open_prop(e)
+					main.hud.bag.refresh_state()
+					for i in 40:
 						await process_frame
 		if shot.get("unknown", false) or shot.get("idle", false):
 			while not main.host.workshop.queue.jobs.is_empty():

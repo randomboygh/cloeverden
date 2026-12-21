@@ -40,6 +40,7 @@ const TeamPage := preload("res://src/client/ui/team_page.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
@@ -1798,6 +1799,12 @@ func _chest_line(e: Dictionary) -> Control:
 			tag.add_child(n)
 		line.add_child(tag)
 		line.move_child(tag, line.get_child_count() - 2)
+	# A station that works by itself or a store a recipe lays things into, set down: a button at
+	# the strip's end opens its recipes (what to leave or lay in it), as a tap on it empty does.
+	if e.has("cell") and not e.has("vessel") and (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)):
+		var go := Kit.icon_button("hammer", "[its_recipes]", show_station.bind(e), Kit.SECTION_H)
+		go.focus_mode = Control.FOCUS_NONE
+		line.add_child(go)
 	return line
 
 

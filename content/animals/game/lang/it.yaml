@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Il dente di una grande belva. Forato e infilato, diventa una collana."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Macellare una carcassa piccola"
-"[animals.recipes.raw_meat_from_carcass]": "Macellare una carcassa"
+"[animals.recipes.raw_meat_from_small_carcass]": "Carne cruda (macellare una carcassa piccola)"
+"[animals.recipes.raw_meat_from_carcass]": "Carne cruda (macellare una carcassa)"
 "[animals.recipes.roasted_meat]": "Carne arrosto"
 "[animals.recipes.jerky]": "Carne secca"
