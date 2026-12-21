@@ -259,6 +259,11 @@ const PLAN_REDO := "plan_redo"
 ## under it levelled as under a room; sunk: its lowest level in place of the top ground cell), Plans.read_copy
 ## then Plans.paste: how many cells and things it laid.
 const PLAN_COPY := "plan_copy"
+## Lays a ready blueprint (decision 231, Blueprints) into the blueprint as a ghost: [the cell its lowest corner goes
+## to, its id, quarter turns (0..3), mirrored, how many times its middle is laid (0..Blueprints.MOST_REPEATS),
+## swapped parts (part → block item), with its furniture, the ground levelled]; the server builds it from its own
+## record (Plans.lay_ready) and lays only one the player has opened: how many cells and things it laid.
+const PLAN_BLUEPRINT := "plan_blueprint"
 ## The build mode's action button: builds one ghost cell of the blueprint near the player,
 ## whatever the hand holds: [] (Plans.build).
 const BUILD := "build"

@@ -32,7 +32,7 @@ const VALUE_WIDTH := 120.0
 ## The colour of the line under a field's row: paler than UiStyle.MUTED, under the names.
 const ABOUT := Color("#9c8b6c")
 ## The types written as YAML on one line.
-const WRITTEN := ["list", "amounts", "shares", "entries", "vec3", "colors"]
+const WRITTEN := ["list", "amounts", "shares", "entries", "vec3", "colors", "map", "layers"]
 
 ## A field's value was changed.
 signal edited

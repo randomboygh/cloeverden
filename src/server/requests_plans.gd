@@ -69,6 +69,12 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 				var copy := Plans.read_copy(args[1], args[2], args[3])
 				if not copy.is_empty():
 					return session.plans.paste(actions, who, args[0], copy, args[4], args[5])
+		Protocol.PLAN_BLUEPRINT:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_DICTIONARY, TYPE_BOOL, TYPE_BOOL]) \
+					and args[2] >= 0 and args[2] < 4 and args[4] >= 0 and args[4] <= Plans.Blueprints.MOST_REPEATS \
+					and args[5].size() <= 8:
+				return session.plans.lay_ready(actions, who, args[0], args[1], args[2], args[3], args[4], args[5], args[6],
+					args[7])
 		Protocol.FARM:
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_BOOL, TYPE_BOOL]) and args[0] in Plans.WORKS:
 				return session.plans.mark(actions, who, args[0], args[1], args[2], args[3], args[4])

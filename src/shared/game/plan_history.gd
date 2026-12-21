@@ -88,7 +88,8 @@ func _on_thing(t: Dictionary, came: bool) -> void:
 
 
 static func _record(t: Dictionary) -> Dictionary:
-	return {"item": t.item, "cell": t.cell, "turn": t.turn, "cells": t.cells.duplicate(), "wall": t.wall.duplicate()}
+	return {"item": t.item, "cell": t.cell, "turn": t.turn, "cells": t.cells.duplicate(), "wall": t.wall.duplicate(),
+		"hang": int(t.get("hang", 0))}
 
 
 ## Undoes the last step of `who` (the world's rules `actions`, see Plans.draw). How many
@@ -140,7 +141,7 @@ func _apply(actions, who, from: Array, to: Array, forward: bool) -> int:
 				free = false
 				break
 		if free:
-			plans.add_thing(rec.item, rec.cell, rec.turn, rec.cells, rec.wall)
+			plans.add_thing(rec.item, rec.cell, rec.turn, rec.cells, rec.wall, int(rec.get("hang", 0)))
 			count += 1
 	return count
 

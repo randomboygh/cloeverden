@@ -113,6 +113,19 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   thing where its cells are clear (`_set_copied`: an opening takes ghost blocks into its wall); within `PLAN_REACH`,
   `MAX_CELLS`, `MAX_THINGS`; one step of undo (`Requests.RECORDED`). The client takes and keeps the copy; the server
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
+  The ready blueprints (decision 231; `plans_ready.gd`, the seventh part, between `plans_copy` and `plans`; records
+  `blueprints` read by `src/shared/content/blueprints.gd`, written by `tools/art/blueprints/make_blueprints.py`, the big
+  ones taken from the demo world by `demo_export.gd` beside it): `Blueprints.cells` turns a record's letter layers into
+  cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
+  on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
+  `ready_copy` makes it a copy (`capture`'s shape, its lamps and lanterns as ghost lights: a thing's 5th field `hang`,
+  `Placed.HANG_*`, turned and mirrored with it; a record's layer `ground` is the ground's top, so it sinks `ground + 1`) with its «down» blocks listed, which
+  `turned` / `mirrored` carry and `founded` runs down through air and water to the ground (`DOWN_MOST`) where it is laid.
+  `PLAN_BLUEPRINT` [cell, id, turns, mirrored, repeats, swaps, furniture, level] names only the record: `lay_ready`
+  builds it from the server's own content, refuses one not loaded (`Blueprints.possible`), a swap its list lacks or a
+  player whose building skill is under its `level` (`[this_blueprint_is_not_open_yet]`), mirrors then turns it as the
+  build mode shows it and lays it by `paste`, the ground levelled when asked or when it goes into the ground, never
+  over water (a bridge's river is not filled).
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough
@@ -141,6 +154,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   with a reason releases the button. The blueprint (`near`, `build`, `clear`, erasing by a box) does not
   touch the marking, and vice versa. Requests: `FARM` [work, from, to, square, erase], `FARM_WORK` (in
   `PACED`), `FARM_CLEAR`.
+- Ghost lights (2026-12-22): a light in a copy or a ready blueprint is a ghost thing with `hang` (0 standing, 1..4 on
+  the wall N/E/S/W, 5 under the ceiling); it fills only its own cell, is never moved by `move_thing`, and is built
+  (`_build_light`) only where `Placed.light_put_spot` puts it on that very cell with that hang, so a lantern waits for
+  the wall or post it hangs on. The light tab itself still sets lights at once, not as ghosts.
 - `src/client/game/bed_marks.gd` (`BedMarks`, owned by `Props`) — while the farm mode is on, a blue drop hangs
   over each crop near the player (`REACH` cells, at most `MOST`) that grows dry and a golden sparkle over each
   ripe one (a giant's once, on its root bed), so the garden shows where to water and where to reap (queue 2и

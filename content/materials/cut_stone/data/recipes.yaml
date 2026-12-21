@@ -22,3 +22,15 @@
   skill: build
   level: 2
   time: 3
+# Whitewashed stone (decision 231): cut stone washed white with a lump of chalk (the finds bundle) at a workbench,
+# building level 1.
+- id: whitewash
+  title: "[materials.recipes.whitewash]"
+  makes: whitewash
+  count: 4
+  needs: {cut_stone: 4, chalk: 1}
+  at: tools:workbench
+  process: refine
+  skill: build
+  level: 1
+  time: 4

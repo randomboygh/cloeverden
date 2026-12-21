@@ -93,8 +93,15 @@ func _house_things(h: Dictionary, out: Array) -> void:
 		var storey := int(f[4]) if f.size() > 4 else 0
 		if storey >= h.storeys:
 			continue
-		_put(out, id, Vector3i(cell.x, level + storey * hh + 1, cell.y), world_turn(h, int(f[3])),
-			f[5] if f.size() > 5 and f[5] is Dictionary else {})
+		var more: Dictionary = (f[5] as Dictionary).duplicate() if f.size() > 5 and f[5] is Dictionary else {}
+		var turn := world_turn(h, int(f[3]))
+		var y := level + storey * hh + 1
+		# A light hung (`hang`): on the wall behind it as it is turned (`wall`), a level up, or under
+		# the ceiling (the next storey's floor).
+		if more.get("hang") is String:
+			y += 1 if more.hang == "wall" else hh - 2
+			more.hang = turn + 1 if more.hang == "wall" else 5  # Placed.HANG_CEILING
+		_put(out, id, Vector3i(cell.x, y, cell.y), turn, more)
 
 
 ## The key of `lists` (the plan's `furnish`) building `h` takes: its use's list for one

@@ -480,13 +480,19 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 ## put_light); a thing hung on a wall (`wall`) is turned with its back to the wall.
 func put_plan(t: Array) -> void:
 	if is_light_item(t[0]):
-		put_light(t[0], t[1])
+		# `hang` in `more`: hung on a wall or under the ceiling (HANG_*) where the light hangs so.
+		var hang := int(t[4].get("hang", HANG_NONE)) if t.size() > 4 and t[4] is Dictionary else HANG_NONE
+		put_light(t[0], t[1], 0.0, int(t[2]) if t.size() > 2 else 0, hang if hangs_on(t[0], hang) else HANG_NONE)
 		return
 	var turn: int = t[2] if t.size() > 2 else 0
 	if Items.get_item(t[0]).get("wall", false):
 		turn = wall_turn(t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
-	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": str(more.get("text", "")),
+	# A canvas or a woven rug comes painted as the workbench makes it (Picture.made).
+	var text := str(more.get("text", ""))
+	if text == "" and Items.get_item(t[0]).get("canvas_picture", "") != "":
+		text = Picture.made(t[0])
+	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
 		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", []))})
 	if e.items != null:

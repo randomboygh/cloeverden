@@ -14,6 +14,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const Props := preload("res://src/client/game/props.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 
 const CELL := WorldData.CELL
 ## Ghost things are drawn denser and lit more than the ghost blocks (PlanBlocks.ALPHA, GLOW),
@@ -113,7 +114,7 @@ func _reset() -> void:
 func _add(t: Dictionary) -> void:
 	_drop(t.cell)
 	var look := _look(t.item)
-	var mesh: Mesh = game.props.model_mesh(t.item, t.turn)
+	var mesh: Mesh = game.props.ghost_mesh(t.item, t.turn, int(t.get("hang", 0)), t.cell)
 	if mesh == null or look == null:
 		return
 	var node := MeshInstance3D.new()
@@ -135,8 +136,11 @@ func _drop(cell: Vector3i) -> void:
 	_nodes.erase(cell)
 
 
-## Where ghost thing `t` is drawn: its north-west cell (in the wall it is to be cut into too).
+## Where ghost thing `t` is drawn: its north-west cell (in the wall it is to be cut into too); a ghost light in the
+## middle of its cell, as a light set down stands (Props._lamp_rest).
 func _rest(t: Dictionary) -> Vector3:
+	if Placed.is_light_item(t.item):
+		return (Vector3(t.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
 	return Vector3(t.cell) * CELL
 
 
@@ -177,7 +181,7 @@ func _fit(node: MeshInstance3D) -> void:
 
 
 func _turn(node: MeshInstance3D, t: Dictionary, turn: int) -> void:
-	if int(node.get_meta("turn", -1)) == turn:
+	if int(node.get_meta("turn", -1)) == turn or Placed.is_light_item(t.item):
 		return
 	var mesh: Mesh = game.props.model_mesh(t.item, turn)
 	if mesh != null:

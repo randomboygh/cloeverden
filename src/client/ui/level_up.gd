@@ -4,9 +4,10 @@ extends Node
 ## (BodyFeedback.glow), gold stars rise round the player (Effects.level_sparks), a short
 ## chime sounds, and a notice with the skill and its level comes into the list of notices
 ## in the corner (Hud.notice). It listens to the skills of the client's copy of the
-## character (SkillSet.leveled, told by the server). `game` is the Main node.
+## character (SkillSet.leveled, told by the server); a level of building names the ready blueprints it opens. `game` is the Main node.
 
 const Skills := preload("res://src/shared/content/skills.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 
@@ -41,6 +42,12 @@ func _on_leveled(id: String, level: int) -> void:
 	var carry: float = snappedf(s.get("carry", 0.0) * level / s.levels, 0.1)
 	if carry > 0.0:
 		line = Lang.line("[level_of_carries]", [level, s.levels, carry])
+	if s.role == "build":
+		# The ready blueprints this level opens (decision 231).
+		var names := Blueprints.opened_at(level).map(func(r: Dictionary) -> String: return Lang.t(r.title))
+		if not names.is_empty():
+			# Put into words here: a line (Lang.line) cannot be joined to another.
+			line = Lang.t(line) + "\n" + Lang.f("[blueprints_opened]", [", ".join(names)])
 	game.hud.notice(Lang.line("[a_new_level]", [s.title]), line)
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last < AGAIN:

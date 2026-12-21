@@ -29,6 +29,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The hotbar's cells, gaps and arrows (the kit's SlotStrip).
 const SLOT := SlotStrip.SLOT
@@ -49,6 +50,13 @@ const EMPTY_TAB_FADE := 0.4
 ## The palette tabs' names: the kinds' (Items.CATEGORIES), but the parts of a building
 ## short, «Стройка» (the user's name for the tab).
 const TAB_TITLES := {"building": "[building_tab]"}
+## The pictures of the copy tool's tabs (the user's pick, 2026-12-22: what each kind is for at a glance): a door,
+## a workbench, a boat, a gate, a lantern; the first blueprint's block when that thing is not loaded.
+const COPY_TAB_ICONS := {"home": "tools:door", "work": "tools:workbench", "water": "tools:boat", "guard": "tools:gate",
+	"yard": "tools:lantern"}
+## The copy tool's tabs' names: the ready blueprints' kinds (Blueprints.KINDS), then the copies kept ("").
+const COPY_TAB_TITLES := {"home": "[blueprints_homes]", "work": "[blueprints_work]", "water": "[blueprints_water]",
+	"guard": "[blueprints_guard]", "yard": "[blueprints_yard]", "": "[blueprints_copies]"}
 const SHAPES := {"line": ["build_line", "[line_wall]"], "plane": ["build_plane", "[plane_floor]"],
 	"square": ["build_square", "[square_walls_around]"], "cube": ["build_cube", "[cube_floor_walls_and_ceiling]"],
 	"roof": ["build_roof", "[roof_over_a_rectangle]"]}
@@ -84,6 +92,17 @@ var _copy_tools: HBoxContainer
 var _copy_turn: Button
 var _copy_mirror: Button
 var _copy_drop: Button
+## The copy tool's tabs (decision 231): the ready blueprints by kind (Blueprints.KINDS), then the copies kept; shown in
+## place of the palette's tabs while it is on. A ready blueprint chosen has its own group beside turn and mirror: how
+## many times its middle is laid (a bridge, a wall), a button a part it may swap showing the block, its furniture.
+var _copy_tabs: HBoxContainer
+var _copy_tab_buttons: Array[Button] = []
+var _ready_tools: HBoxContainer
+var _ready_repeat: Button
+var _ready_swaps: Array[Button] = []
+var _ready_furnish: Button
+## The block a ready blueprint's palette cell shows (the one it holds most of) and its size as drawn, by id.
+var _ready_icons := {}
 ## A light on the floor or under the ceiling (BuildMode.set_hang_up), shown only with a light in the hand
 ## that may hang from a ceiling (BuildMode.hangs_on).
 var _hangs: HBoxContainer
@@ -199,6 +218,16 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_copy_mirror = _copy_tools.get_child(1)
 	_copy_drop = _copy_tools.get_child(2)
 	panel.add_child(_copy_tools)
+	_ready_tools = TabRow.split([])
+	_ready_repeat = _cycle("build_thick", "[stretch_the_blueprint]", func() -> void: game.build.next_repeats())
+	_ready_tools.add_child(_ready_repeat)
+	for i in 2:
+		var swap := TabRow.icon_button(UiStyle.icon("all"), "[swap_the_blueprint_block]", func() -> void: _tap_swap(i))
+		_ready_swaps.append(swap)
+		_ready_tools.add_child(swap)
+	_ready_furnish = TabRow.icon_button(UiStyle.icon("all"), "[lay_the_furniture_too]", func() -> void: game.build.toggle_furnish())
+	_ready_tools.add_child(_ready_furnish)
+	panel.add_child(_ready_tools)
 	# Undo and redo of the blueprint, beside the eraser (the user's pick, 2026-11-26, 2А).
 	var history := TabRow.split([
 		[UiStyle.icon("undo"), "[undo_ctrl_z]", func() -> void: game.build.undo()],
@@ -225,7 +254,7 @@ func _make_panel(panel: HBoxContainer) -> void:
 	Keys.tip(leave, "[leave_build_mode_key]", "leave_mode")
 	panel.add_child(leave)
 	for b: Button in [_shape, _flatten, _form, _undo, _redo, _pick, _copy, _mode, _clear, leave, _copy_turn, _copy_mirror,
-			_copy_drop]:
+			_copy_drop, _ready_swaps[0], _ready_swaps[1], _ready_furnish]:
 		b.custom_minimum_size = Vector2(BUTTON, BUTTON)
 
 
@@ -248,6 +277,13 @@ func _make_tabs(column: VBoxContainer) -> void:
 	# The blocks' tab only as wide as it needs: the things' group takes the rest.
 	_tabs.get_child(0).size_flags_horizontal = Control.SIZE_FILL
 	column.add_child(_tabs)
+	var copy_parts := []
+	for k: String in Blueprints.KINDS + [""]:
+		copy_parts.append([UiStyle.icon("build_copy"), COPY_TAB_TITLES[k], func() -> void: game.build.set_copy_tab(k)])
+	_copy_tabs = TabRow.tabs(copy_parts, BUTTON)
+	for b: Button in _copy_tabs.get_children():
+		_copy_tab_buttons.append(b)
+	column.add_child(_copy_tabs)
 
 
 ## The name of palette tab `k`.
@@ -260,8 +296,12 @@ static func _tab_title(k: String) -> String:
 func _show_tabs() -> void:
 	if _tabs == null:
 		return
-	# The copy tool's palette is the copies kept: no tabs over it.
+	# The copy tool's palette has tabs of its own: the ready blueprints' kinds, the copies kept.
 	_tabs.visible = not game.build.copying()
+	_copy_tabs.visible = game.build.copying()
+	if game.build.copying():
+		_show_copy_tabs()
+		return
 	var keys: Array = mode.FILTERS
 	for i in keys.size():
 		var b: Button = _tab_buttons[i]
@@ -280,6 +320,54 @@ func _show_tabs() -> void:
 			TabRow.light(b, on)
 			b.set_meta("lit", on)
 		b.modulate.a = 1.0 if on or mode.tab_has(keys[i]) else EMPTY_TAB_FADE
+
+
+## Shows the copy tool's tabs anew: the chosen one lit with its name, each with its picture (COPY_TAB_ICONS; the
+## copies' tab its own).
+func _show_copy_tabs() -> void:
+	var keys: Array = Blueprints.KINDS + [""]
+	for i in keys.size():
+		var b: Button = _copy_tab_buttons[i]
+		if not b.get_meta("drawn", false) and keys[i] != "":
+			var list := Blueprints.of_kind(keys[i])
+			var own: String = COPY_TAB_ICONS.get(keys[i], "")
+			var pic: Texture2D = ItemIcons.of_item(own) if Items.has(own) else null
+			if pic == null and not list.is_empty():
+				pic = ItemIcons.of_item(_ready_icon(list[0]))
+			if pic != null:
+				b.icon = UiStyle.centred(pic)
+				b.set_meta("drawn", true)
+		var on: bool = keys[i] == game.build.copy_tab
+		b.text = COPY_TAB_TITLES[keys[i]] if on else ""
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size.x = BUTTON
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not b.has_meta("lit") or b.get_meta("lit") != on:
+			TabRow.light(b, on)
+			b.set_meta("lit", on)
+		b.modulate.a = 1.0 if on or keys[i] == "" or not Blueprints.of_kind(keys[i]).is_empty() else EMPTY_TAB_FADE
+
+
+## The block ready blueprint `r` holds most of (its palette cell's and its tab's picture).
+func _ready_icon(r: Dictionary) -> String:
+	if not _ready_icons.has(r.id):
+		var copy := Plans.ready_copy(r)
+		_ready_icons[r.id] = [_main_block(copy), copy.size]
+	return _ready_icons[r.id][0]
+
+
+## The swap button `i` of the ready blueprint chosen was tapped: its part laid of the next block it may be.
+func _tap_swap(i: int) -> void:
+	var parts := _swap_parts()
+	if i < parts.size():
+		game.build.next_swap(parts[i])
+
+
+## The parts the ready blueprint chosen may swap (at most two shown), in name order.
+func _swap_parts() -> Array:
+	var parts: Array = game.build.ready_record().get("swap", {}).keys()
+	parts.sort()
+	return parts.slice(0, _ready_swaps.size())
 
 
 ## The action button of the panel (`_go`) into row `panel`: shown on a PC only (`_show_go`).
@@ -463,6 +551,8 @@ func _show_panel() -> void:
 	_dim(_copy_turn, b.copied().is_empty())
 	_dim(_copy_mirror, b.copied().is_empty())
 	_dim(_copy_drop, b.copied().is_empty())
+	_copy_drop.visible = not b.ready_tab()
+	_show_ready_tools()
 	TabRow.light(_copy_mirror, b.copy_mirror)
 	_light_clear(_copy_drop, _asks.armed == _copy_drop)
 	var shape: Array = SHAPES.get(b.fence_kind() if fence else b.shape, SHAPES["line"])
@@ -510,6 +600,34 @@ func _show_panel() -> void:
 static func _dim(b: Button, off: bool) -> void:
 	b.disabled = off
 	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.35))
+
+
+## Shows the ready blueprint's group (_ready_tools): its stretch, the blocks of the parts it may swap, its furniture.
+func _show_ready_tools() -> void:
+	var b = game.build
+	var r: Dictionary = b.ready_record() if b.copying() else {}
+	_ready_tools.visible = not r.is_empty()
+	if r.is_empty():
+		return
+	_ready_repeat.visible = Blueprints.period(r) > 0
+	_number(_ready_repeat, b.ready_repeats, false)
+	var parts := _swap_parts()
+	for i in _ready_swaps.size():
+		var swap := _ready_swaps[i]
+		swap.visible = i < parts.size()
+		if swap.visible:
+			var item: String = b.ready_part(parts[i])
+			var pic: Texture2D = ItemIcons.of_item(item)
+			if pic != null:
+				swap.icon = UiStyle.centred(pic)
+			swap.tooltip_text = Lang.t("[swap_the_blueprint_block]") + "\n" + Lang.t(Items.title(item))
+	var extras: Array = r.get("extras", [])
+	_ready_furnish.visible = not extras.is_empty()
+	if not extras.is_empty():
+		var pic: Texture2D = ItemIcons.of_item(extras[0].item)
+		if pic != null:
+			_ready_furnish.icon = UiStyle.centred(pic)
+		TabRow.light(_ready_furnish, b.ready_furnish)
 
 
 ## Shows the palette anew: the mode's items, the chosen one marked.
@@ -565,6 +683,9 @@ func _show_palette() -> void:
 ## newest first, by the picture of its commonest block and its number; the one chosen marked.
 func _show_copies() -> void:
 	var b = game.build
+	if b.ready_tab():
+		_show_ready()
+		return
 	items = []
 	var shown := column_count
 	strip.set_counts(b.copies.size() + 1, shown)
@@ -600,6 +721,47 @@ func _show_copies() -> void:
 			s.tooltip_text = ""
 
 
+## The copy tool's palette under a ready blueprints' tab (decision 231): each blueprint of its kind by the picture
+## of its block, its level of the building skill top left; one not opened yet faded, the one chosen marked.
+func _show_ready() -> void:
+	var b = game.build
+	items = []
+	var list: Array = b.ready_list()
+	var shown := column_count
+	strip.set_counts(list.size(), shown)
+	while slots.size() < shown:
+		var s = HotbarSlot.new(SLOT)
+		s.on_release = true
+		var k := slots.size()
+		s.pressed.connect(func() -> void: _tap(k))
+		strip.cells.add_child(s)
+		slots.append(s)
+	for i in slots.size():
+		var s = slots[i]
+		s.visible = i < shown
+		var at: int = strip.first + i
+		s.number = ""
+		if at < list.size():
+			var r: Dictionary = list[at]
+			var open: bool = b.ready_open(r)
+			s.texture = ItemIcons.of_item(_ready_icon(r))
+			s.tag = str(r.level)
+			s.tag_color = UiStyle.INK
+			s.inactive = not open
+			s.selected = r.id == b.ready_id
+			var size: Vector3i = _ready_icons[r.id][1]
+			s.tooltip_text = Lang.t(r.title) + "\n" + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+				r.level])
+			if not open:
+				s.tooltip_text += "\n" + Lang.line("[opens_at_building_n]", [r.level])
+		else:
+			s.texture = null
+			s.tag = ""
+			s.inactive = false
+			s.selected = false
+			s.tooltip_text = ""
+
+
 ## The block copy `copy` holds most of (its picture on the palette), a thing's when it has no blocks.
 static func _main_block(copy: Dictionary) -> String:
 	var counts := {}
@@ -622,6 +784,19 @@ func _nothing() -> String:
 ## Slot `k` shown was tapped: its item into the hand.
 func _tap(k: int) -> void:
 	var at: int = strip.first + k
+	if mode == game.build and game.build.copying() and game.build.ready_tab():
+		# A ready blueprint chosen, when opened.
+		var list: Array = game.build.ready_list()
+		if at < list.size():
+			if game.build.ready_open(list[at]):
+				game.build.choose_ready(list[at].id)
+				# Its name and size said (a touch screen shows no tooltip).
+				var size: Vector3i = _ready_icons[list[at].id][1] if _ready_icons.has(list[at].id) else Vector3i.ONE
+				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+					list[at].level]))
+			else:
+				game.hud.toast(Lang.line("[opens_at_building_n]", [list[at].level]))
+		return
 	if mode == game.build and game.build.copying():
 		# The first cell takes a new copy, the others choose a copy kept.
 		if at <= game.build.copy_count():

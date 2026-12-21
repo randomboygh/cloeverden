@@ -2,6 +2,8 @@ extends "res://tools/shot/shot_touch.gd"
 ## The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
+
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
 
@@ -238,6 +240,12 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.has("mirror_room"):
 		# A room of mirrors (places.mirror_room): the player this many cells in front of the middle one.
 		main.player.position = places.mirror_room(main.world, main.player.position, float(shot.mirror_room))
+	if shot.has("blueprint"):
+		# A ready blueprint built at once (places.blueprint): `blueprint` its id (Blueprints), `blueprint_opts`
+		# {water, mound, stand, front}; the player `front` cells south of it.
+		var bp := Blueprints.get_record(shot.blueprint)
+		if not bp.is_empty():
+			main.player.position = places.blueprint(main.world, main.player.position, bp, shot.get("blueprint_opts", {}))
 	if shot.get("cabin", false) or shot.has("home"):
 		# `home` [w, h]: a log home of that size with nothing inside, the player in it (places.cabin);
 		# `cabin_front`: cells south of the door the player stands (negative inside, -3 the room's middle).

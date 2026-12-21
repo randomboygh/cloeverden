@@ -24,6 +24,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -1663,11 +1664,18 @@ static func skill_opens(sk: Dictionary, seen: Dictionary) -> String:
 				names.append(Lang.t(r.title))
 			else:
 				unseen += 1
-		if names.is_empty() and unseen == 0:
+		var ready: Array = Blueprints.opened_at(n).map(func(r: Dictionary) -> String: return Lang.t(r.title)) \
+			if sk.role == "build" else []
+		if names.is_empty() and unseen == 0 and ready.is_empty():
 			continue
-		var line := Lang.f("[book_skill_opens_at]", [n, ", ".join(names)]) if not names.is_empty() \
-			else Lang.f("[book_skill_opens_unseen]", [n, unseen])
-		if not names.is_empty() and unseen > 0:
-			line += Lang.f("[and_n_unseen]", [unseen])
+		var line := ""
+		if not names.is_empty() or unseen > 0:
+			line = Lang.f("[book_skill_opens_at]", [n, ", ".join(names)]) if not names.is_empty() \
+				else Lang.f("[book_skill_opens_unseen]", [n, unseen])
+			if not names.is_empty() and unseen > 0:
+				line += Lang.f("[and_n_unseen]", [unseen])
+		if not ready.is_empty():
+			# The ready blueprints of the building skill (decision 231).
+			line += ("\n" if line != "" else "") + Lang.f("[book_blueprints_at]", [n, ", ".join(ready)])
 		lines.append(line)
 	return "\n".join(lines)
