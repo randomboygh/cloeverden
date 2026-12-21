@@ -483,7 +483,6 @@ func _show_palette() -> void:
 	while slots.size() < shown:
 		var s = HotbarSlot.new(SLOT)
 		s.on_release = true
-		s.underline = true
 		var k := slots.size()
 		s.pressed.connect(func() -> void: _tap(k))
 		strip.cells.add_child(s)
