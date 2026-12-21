@@ -19,8 +19,11 @@ var _up: Button
 var _down: Button
 ## How many buttons show at once now.
 var shown := SHOWN
-## The height the column may take (see fit_height), 0 for no limit but SHOWN.
+## The height the column may take (see fit_height), 0 for no limit but `most`.
 var _room := 0.0
+## The most buttons shown at once when a height is given (SHOWN; a tall list's column, as
+## the knowledge book's kinds, shows as many as fit).
+var most := SHOWN
 ## The first button shown.
 var _first := 0
 ## The finger dragging the column (-1 for none) and where it was.
@@ -98,7 +101,7 @@ func _count() -> int:
 
 
 ## Shows as many buttons as fit `h` UI pixels of height (the arrows, when not all fit,
-## past it), SHOWN at the most.
+## past it), `most` at the most.
 func fit_height(h: float) -> void:
 	_room = h
 	_show()
@@ -110,7 +113,7 @@ func _show() -> void:
 		var side: float = custom_minimum_size.x
 		var fits := floori((_room + 2.0) / (side + 2.0))
 		# The arrows, when they show, stand a little past the height.
-		shown = clampi(fits, 1, SHOWN)
+		shown = clampi(fits, 1, most)
 	var paged := wanted.size() > shown
 	_first = clampi(_first, 0, maxi(0, wanted.size() - shown))
 	for c in box.get_children():

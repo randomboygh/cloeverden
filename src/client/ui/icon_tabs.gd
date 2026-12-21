@@ -31,9 +31,10 @@ func _init() -> void:
 	add_child(_column)
 
 
-## Shows as many tabs as fit `h` UI pixels of height beside the cells, the rest
-## scrolling (ScrollColumn.fit_height).
-func fit_height(h: float) -> void:
+## Shows as many tabs as fit `h` UI pixels of height beside the cells (`most` at the most),
+## the rest scrolling (ScrollColumn.fit_height).
+func fit_height(h: float, most := ScrollColumn.SHOWN) -> void:
+	_column.most = most
 	_column.fit_height(h)
 
 

@@ -10,7 +10,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## seen near, and what they give once gathered) and «Мир» (short articles on how the world
 ## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens). A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
-## search field inside its top, shown by pulling the list down (PullSearch); a tap on a row shows its card: a thing with its facts (FactChips),
+## search field inside its top, shown by pulling the list down (PullSearch); the «Вещи» list has a
+## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone); a tap on a row shows its card: a thing with its facts (FactChips),
 ## what its tool does, where it is found, how it is made (each recipe as the craft tab tells
 ## it: materials, station, tools, time), and the things made at it or of it, each a row that
 ## opens its own card; the card's head is its picture in a square of 2×2 bag slots. Upright,
@@ -42,6 +43,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 
 signal closed
 
@@ -121,6 +123,10 @@ var card: Array = []
 ## The card to open first (set before it is added): its tab shown, the list behind it.
 var start_card: Array = []
 var _tabs: HBoxContainer
+## The «Вещи» tab's column of kinds beside its list (IconTabs, as the bag's and the craft tab's):
+## «Все» first, then the kinds of things it has; the kind chosen ("" for all) leaves only its rows.
+var _kinds: IconTabs
+var shown_kind := ""
 var _body: BoxContainer
 var _list_side: VBoxContainer
 var _search: PullSearch
@@ -225,11 +231,18 @@ func _ready() -> void:
 	_list_side = Kit.column(6)
 	_list_side.custom_minimum_size.x = WIDTH
 	_body.add_child(_list_side)
+	var list_row := Kit.row(4)
+	list_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list_side.add_child(list_row)
+	_kinds = IconTabs.new()
+	_kinds.picked.connect(go_kind)
+	list_row.add_child(_kinds)
 	_holder = Kit.column(0)
 	_list = Kit.scroll(_holder, false)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search = PullSearch.new(DragScroll.of(_list))
 	_search.changed.connect(_on_search)
-	_list_side.add_child(_list)
+	list_row.add_child(_list)
 	_list.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 	_list.resized.connect(_show_rows)
 	_search.mount()
@@ -303,6 +316,8 @@ func layout(screen: Vector2) -> void:
 	_tall = maxf(120.0, screen.y - 3 * ROW_H - HEAD_H - 4 * 6 - 2 * 8 - 24)
 	_list.custom_minimum_size.y = _tall
 	_card_scroll.custom_minimum_size.y = _tall
+	# As many kinds as the list's height holds (every one upright on a phone).
+	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1)
 	_show_sides()
 
 
@@ -318,6 +333,7 @@ func back() -> void:
 		return
 	var was: Array = _history.pop_back()
 	tab = was[0]
+	shown_kind = was[4]
 	for i in TABS.size():
 		TabRow.light(_tabs.get_child(i), TABS[i] == tab)
 	_fill_list()
@@ -333,7 +349,7 @@ func back() -> void:
 
 ## Keeps the screen shown, for «Назад».
 func _remember() -> void:
-	var now := [tab, card.duplicate(), _list.scroll_vertical, _card_scroll.scroll_vertical]
+	var now := [tab, card.duplicate(), _list.scroll_vertical, _card_scroll.scroll_vertical, shown_kind]
 	if _history.is_empty() or _history[-1] != now:
 		_history.append(now)
 
@@ -345,6 +361,18 @@ func go_tab(k: String) -> void:
 		return
 	_remember()
 	show_tab(k)
+
+
+## A kind of things picked on the «Вещи» tab ("" for all): its rows from the top; wide, the first one's
+## card beside them.
+func go_kind(k: String) -> void:
+	if k == shown_kind:
+		return
+	shown_kind = k
+	_filter()
+	_list.scroll_vertical = 0
+	if not _portrait and not _laid_of[tab].is_empty():
+		open_card(CARD_OF[tab], _laid_of[tab][0][1])
 
 
 ## A row tapped (in the list or on a card): the screen before is remembered.
@@ -381,6 +409,7 @@ func reopen(start: Array) -> bool:
 	_words = ""
 	_search.put_away(true)
 	tab = "items"
+	shown_kind = ""
 	start_card = start
 	for k: String in TABS:
 		Kit.dot(_tabs.get_child(TABS.find(k)), marks.any_new(_keys_of(k)))
@@ -413,10 +442,10 @@ func show_tab(k: String) -> void:
 
 ## Wide: the first row's card beside the list, so the card is never empty.
 func _show_first() -> void:
-	var ids := ids_of(tab)
+	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
-	if not ids.is_empty():
-		open_card(CARD_OF[tab], ids[0])
+	if not laid.is_empty():
+		open_card(CARD_OF[tab], laid[0][1])
 
 
 # --- What the book holds -------------------------------------------------------
@@ -705,7 +734,23 @@ func _fill_list() -> void:
 		_columns[k].visible = k == tab
 	rows_box = _columns[tab]
 	row_of = _rows_of[tab]
+	_show_kinds()
 	_filter()
+
+
+## The column of kinds: on the «Вещи» tab only, «Все» and the kinds its list has.
+func _show_kinds() -> void:
+	_kinds.visible = tab == "items"
+	if tab != "items":
+		return
+	var have := {}
+	for strip: Array in _strips_of[tab]:
+		have[strip[2]] = true
+	var kinds := IconTabs.kinds(have)
+	if not kinds[0].has(shown_kind):
+		shown_kind = ""
+	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
+	_kinds.select(shown_kind)
 
 
 ## Builds the column of tab `k`: its strips and its «nothing here» note at once, its rows only
@@ -725,7 +770,7 @@ func _build_list(k: String) -> void:
 			var strip := _strip(k, g, id)
 			strip.visible = false
 			column.add_child(strip)
-			strips.append([strip, []])
+			strips.append([strip, [], g])
 		lower[id] = PullSearch.haystack(_title_of(k, id))
 		strips[-1][1].append(id)
 	var none := Kit.caption("[nothing_here_yet]")
@@ -776,8 +821,13 @@ func _filter() -> void:
 	var lower: Dictionary = _lower_of[tab]
 	var laid: Array = []
 	var y := 0.0
+	# The kind chosen on the «Вещи» tab; the search looks through every kind.
+	var only := shown_kind if tab == "items" and find == "" else ""
 	for strip: Array in _strips_of[tab]:
 		var on: Array = []
+		if only != "" and strip[2] != only:
+			strip[0].visible = false
+			continue
 		for id: String in strip[1]:
 			if find == "" or lower[id].contains(find):
 				on.append(id)
@@ -851,6 +901,10 @@ func _on_search() -> void:
 	if w == _words:
 		return
 	_words = w
+	if w != "" and shown_kind != "":
+		# Words searched for look through every kind: «Все» lit.
+		shown_kind = ""
+		_kinds.select("")
 	_filter()
 	_list.scroll_vertical = 0
 
