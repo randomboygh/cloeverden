@@ -11,6 +11,7 @@ extends "res://tests/unit/test_case.gd"
 ## chain too long for its era, two eras of one order.
 
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const Eras := preload("res://src/shared/content/eras.gd")
 
 ## The bundles of the test mod, each loaded with core alone: file -> records.
@@ -105,6 +106,7 @@ func run() -> void:
 	_test_links()
 	_test_full_set()
 	_test_dead_ends()
+	_test_ways()
 
 
 ## Every reference field is a link the graph knows how to follow (LINKS).
@@ -115,6 +117,23 @@ func _test_links() -> void:
 			if not ContentGraph.LINKS.has("%s.%s" % [kind, ref[0]]):
 				unknown.append("%s.%s" % [kind, ref[0]])
 	_check(unknown.is_empty(), "the graph knows every reference field: %s" % [unknown])
+
+
+## The ways the game asks (the knowledge book's «Где взять» and «Во что превращается», the craft search):
+## a way of an item field (juice ferments into cider), a field's `way` in the schema (amber washed up on the
+## beach's sand, an insect caught with a net), a pan's finds once each; the shared one is kept while the set is.
+func _test_ways() -> void:
+	var w: RefCounted = ContentWays.shared()
+	_check(is_same(w, ContentWays.shared()), "the shared ways are built once for the set")
+	var vias := func(id: String) -> Array: return w.to_item(id).map(func(x: Dictionary) -> String: return x.via)
+	_check(w.to_item("plants:cider").any(func(x: Dictionary) -> bool:
+		return x.via == "ferment" and x.from == "items/plants:apple_juice"), "cider ferments from apple juice")
+	_check("plants:cider" in w.from_item("plants:apple_juice"), "apple juice turns into cider")
+	_check(not "core:rot" in w.from_item("plants:apple"), "rotting is no way an item leads to")
+	_check("wash" in vias.call("materials:amber"), "amber is washed up by a storm (a field's way)")
+	_check("net" in vias.call("animals:ladybird"), "a ladybird is caught with a net, from nothing named")
+	_check(vias.call("tools:gold_grain").count("pan") == 1, "a pan's rare find is one way: %s" % [vias.call("tools:gold_grain")])
+	_check(not "recipe" in vias.call("plants:apple_juice"), "recipes are left to the book's recipes")
 
 
 ## The content as it is: everything can be had from the start, and what a tool gets is

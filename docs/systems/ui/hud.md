@@ -118,8 +118,8 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   recipes scroll the same way. A list pulled down past its top and let go (a short one too: `DragScroll.short_pull`;
   on a PC the wheel turned up at the top) brings «Search» out from behind its top edge, inside the list's frame (`kit/pull_search.gd`, `DragScroll.pulled`): on «Bag» the stacks of other names are dimmed as those of
   other kinds (nothing moves, so dragging and sorting work as before), on «Craft» only the recipes found stay, looked
-  for through every kind (the user's pick, 2026-12-03): by the recipe's name, the thing it makes or what that thing becomes
-  (cider finds the apple juice fermented in the barrel), else by a thing it takes (a berry, an ore); a word starting so
+  for through every kind (the user's pick, 2026-12-03): by the recipe's name, the thing it makes or what that thing turns into by a way of its own
+  (`ContentWays.from_item`: cider finds the apple juice fermented in the barrel), else by a thing it takes (a berry, an ore); a word starting so
   wins over the words inside a word (`CraftPanel.search_hits`); «Nothing found» in the cells' room (or that «Knowledge
   book» tells where a thing of that name comes from)
   otherwise; the words are matched in the game's language, in English and in the name's key. Left empty, the field
@@ -303,11 +303,13 @@ is open, the search only hides rows, `_build_list`/`_filter`; the recipes of eac
 the pictures in `UiAtlas`; UI-101); the «Things» list has a column of kinds at its left (`IconTabs`, as the bag's and
 the crafting tab's: «All», then the kinds it holds; a kind leaves only its strip and rows, `shown_kind`, kept by «Back»;
 words searched for look through every kind and light «All»), a tap opens the card (a thing with
-`FactChips.item_groups`, what its tool does, where it is found from the world's records — materials, trees,
-bushes, plants —, «How it is made»: each recipe as the crafting tab tells it, then the things they take, never
+`FactChips.item_groups`, what its tool does, «Where to get it»: every way to it but its recipes from the shared list of
+ways (`ContentWays.to_item`, `_ways_rows`; a thing of the bag it comes from is a row of its own, «Ferments in a barrel from:
+juice», up to `WAY_ROWS`; the world's records one line, «Dug from: peat, sand», up to `WAY_NAMES` names), «How it is made»: each recipe as the crafting tab tells it, then the things they take, never
 the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red with the line «Needs skill: …» while
 the level is short (`Knowledge.locked`, such recipes listed dark like those one thing short); a tool's card says
-which skill it trains; then the things made at it and of it, each a row to its own card; a recipe asked for, the
+which skill it trains; «What it turns into» (`ContentWays.item_leads`, `_lead_rows`: juice ferments into cider, a bottle filled; rotting
+left out); then the things made at it and of it, each a row to its own card; a recipe asked for, the
 craft tab's «?», opens its product's card; its head's picture stands in a slot's frame of 2×2 bag slots, `HEAD`,
 scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.png` of its bundle named by the
 record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the

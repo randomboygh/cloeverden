@@ -121,6 +121,12 @@ const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fe
 	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]"}
 ## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
 ## not in WAY_TEXTS), or the way names nothing (an insect swept out of the grass).
+## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
+## it becomes: a row of its own each.
+const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
+	"spoil": "[into_spoil_s]", "write": "[into_write_s]", "open": "[into_open_s]", "cast": "[into_cast_s]",
+	"treasure": "[into_treasure_s]", "melt": "[into_melt_s]", "burn": "[into_burn_s]", "eat": "[into_eat_s]",
+	"hive": "[into_hive_s]", "trap": "[into_trap_s]"}
 ## The most things a way shows as rows of their own, and the most names in its line (then «…»).
 const WAY_ROWS := 4
 const WAY_NAMES := 6
@@ -1397,6 +1403,7 @@ func _item_card(id: String) -> void:
 				if Items.in_group(g).has(_one(id)) and _almost.get(rid, "") != Crafting.GROUP + g:
 					uses.append(rid)
 					break
+	_lead_rows(id)
 	_product_rows("[made_here]", here)
 	_product_rows("[what_it_is_for]", uses)
 
@@ -1419,6 +1426,7 @@ func _ways_rows(id: String) -> void:
 	if order.is_empty():
 		return
 	card_box.add_child(Kit.section("take", "[where_to_get]", "[where_to_get]"))
+	var shown := []
 	for via: String in order:
 		if not WAY_TEXTS.has(via):
 			_note(Lang.t(WAY_ALONE[via]))
@@ -1430,8 +1438,11 @@ func _ways_rows(id: String) -> void:
 		for from: String in by[via]:
 			var thing := _thing_of(from)
 			if thing != "" and as_rows:
-				card_box.add_child(_row(thing, Lang.f(WAY_TEXTS[via], [Lang.t(Items.title(thing))]),
-					go_card.bind("item", thing), _dim(thing)))
+				# Two things of one name (two bottles with a note) are one row.
+				var text := Lang.f(WAY_TEXTS[via], [Lang.t(Items.title(thing))])
+				if not text in shown:
+					shown.append(text)
+					card_box.add_child(_row(thing, text, go_card.bind("item", thing), _dim(thing)))
 				rows += 1
 				continue
 			var title := Lang.t(Items.title(thing)) if thing != "" else Lang.t(str(ways.records.get(from, {}).get("title", "")))
@@ -1443,6 +1454,22 @@ func _ways_rows(id: String) -> void:
 			_note(Lang.f(WAY_TEXTS[via], [", ".join(names)]))
 		elif rows == 0 and WAY_ALONE.has(via):
 			_note(Lang.t(WAY_ALONE[via]))
+
+
+## The strip «Во что превращается» and a row for each thing item `id` turns into or gives by a way of its own
+## (ContentWays.item_leads: juice ferments into cider, a bottle is filled), a tap opens its card.
+func _lead_rows(id: String) -> void:
+	var rows := []
+	for w: Dictionary in ContentWays.shared().item_leads(id):
+		var thing := _thing_of(w.to)
+		if thing != "" and LEAD_TEXTS.has(w.via) and not [w.via, thing] in rows:
+			rows.append([w.via, thing])
+	if rows.is_empty():
+		return
+	card_box.add_child(Kit.section("go", "[what_it_becomes]", "[what_it_becomes]"))
+	for r: Array in rows:
+		card_box.add_child(_row(r[1], Lang.f(LEAD_TEXTS[r[0]], [Lang.t(Items.title(r[1]))]),
+			go_card.bind("item", r[1]), _dim(r[1])))
 
 
 ## The item a way's key `key` is a thing of the bag of ("items/…", a thing set down "placed/…"), "" for

@@ -108,15 +108,24 @@ func to_item(id: String) -> Array:
 		return not w.via in ["recipe", "craft", "is", "special", "start"])
 
 
-## The items item `id` turns into or gives by a way of its own (juice ferments into cider, a waterskin is
-## filled, a lamp burns empty, a bottle opened), rotting (`rots_to`), which every food does, left out.
-func from_item(id: String) -> Array:
+## The ways from item `id` to other items (juice ferments into cider, a waterskin is filled, a lamp burns
+## empty, a bottle opened), rotting (`rots_to`), which every food does, left out.
+func item_leads(id: String) -> Array:
 	var out := []
+	var rots_to := str(Items.get_item(id).get("rots_to", ""))
 	for w: Dictionary in leads.get("items/" + id, []):
 		var to: String = w.to
-		var rots: bool = w.via == "spoil" and str(Items.get_item(id).get("rots_to", "")) == to.substr(6)
-		if to.begins_with("items/") and not rots and not to.substr(6) in out:
-			out.append(to.substr(6))
+		if to.begins_with("items/") and not (w.via == "spoil" and to.substr(6) == rots_to):
+			out.append(w)
+	return out
+
+
+## The items of item_leads, each once.
+func from_item(id: String) -> Array:
+	var out := []
+	for w: Dictionary in item_leads(id):
+		if not str(w.to).substr(6) in out:
+			out.append(str(w.to).substr(6))
 	return out
 
 
