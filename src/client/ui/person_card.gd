@@ -3,7 +3,7 @@ extends PanelContainer
 ## player opens it by them with their name and what can be done (call them into the
 ## team, put them out of it when the player leads, or that they are in it already);
 ## an invitation that comes opens it at the top of the screen with «Принять» and
-## «Отказаться»; both say a little of what the other did in the world (TeamPage.stats_text). It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
+## «Отказаться», and so does an asking to trade (Trades: «Обменяться» on the card of another player); both say a little of what the other did in the world (TeamPage.stats_text). It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
 ## is the Main node (game.team asks the server); the HUD holds it.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -14,12 +14,16 @@ const TeamPage := preload("res://src/client/ui/team_page.gd")
 ## Seconds the card shows for a tap on a player, and for an invitation.
 const SHOW_TIME := 6.0
 const INVITE_TIME := 30.0
+## Seconds an asking to trade shows (Trades.ASK_TIME).
+const TRADE_TIME := 30.0
 
 var game
 var _box: VBoxContainer
 var _until := 0.0
 ## The invitations already shown, by who sent them.
 var _shown := {}
+## The askings to trade already shown, by who sent them.
+var _trades_shown := {}
 
 
 func _init(g) -> void:
@@ -34,6 +38,8 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", 3)
 	add_child(_box)
 	game.team.changed.connect(_on_team)
+	if game.trade != null:
+		game.trade.changed.connect(_on_trade)
 	set_process(false)
 
 
@@ -54,6 +60,10 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 		_button("[invite_to_the_team]", func() -> void:
 			team.invite(id)
 			game.hud.toast(Lang.line("[invitation_sent]", [name])))
+	if game.trade != null and not game.trade.trading():
+		_button("[offer_a_trade]", func() -> void:
+			game.trade.ask(id)
+			game.hud.toast(Lang.line("[trade_asked]", [name])))
 	_open(screen_pos, SHOW_TIME)
 
 
@@ -71,6 +81,22 @@ func show_invite(id: int, name: String) -> void:
 	var hud: Control = get_parent()
 	reset_size()
 	_open(Vector2.INF, INVITE_TIME)
+	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
+
+
+## An asking to trade from player `id` named `name` (Trades): the card at the top of the screen.
+func show_trade_ask(id: int, name: String) -> void:
+	_clear()
+	_box.add_child(UiStyle.label(Lang.f("[offers_you_a_trade]", [name])))
+	_stats(id)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	_box.add_child(row)
+	_button("[decline]", func() -> void: game.trade.answer(id, false), row)
+	_button("[accept]", func() -> void: game.trade.answer(id, true), row)
+	var hud: Control = get_parent()
+	reset_size()
+	_open(Vector2.INF, TRADE_TIME)
 	position = Vector2(floorf((hud.size.x - size.x) * 0.5), 34.0)
 
 
@@ -123,3 +149,15 @@ func _on_team() -> void:
 		if not _shown.has(e[0]):
 			show_invite(e[0], str(e[1]))
 	_shown = now
+
+
+## A new asking to trade opens the card; one gone is forgotten; a trade begun closes it.
+func _on_trade() -> void:
+	var now := {}
+	for e: Array in game.trade.asks:
+		now[e[0]] = true
+		if not _trades_shown.has(e[0]):
+			show_trade_ask(e[0], str(e[1]))
+	_trades_shown = now
+	if game.trade.trading() and visible:
+		close()

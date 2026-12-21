@@ -13,6 +13,7 @@ const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -42,6 +43,18 @@ var _shown_at := {}
 var _shown_count := 0
 ## The photo mode (PhotoMode), made at its first use beside the HUD; null before.
 var photo: Control = null
+
+
+## A trade started: its window opens (the bag closes); one ended: the window goes.
+func _on_trade() -> void:
+	if game.trade.trading() and trade_window == null:
+		if bag.visible:
+			toggle_bag()
+		trade_window = TradeWindow.new(game)
+		trade_window.closed.connect(func() -> void: trade_window = null)
+		add_child(trade_window)
+	elif not game.trade.trading() and trade_window != null:
+		trade_window.close()
 
 
 ## Opens the bag with the chest by the spawn beside it.

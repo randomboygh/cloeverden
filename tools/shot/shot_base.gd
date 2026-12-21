@@ -222,6 +222,11 @@ func _fake_team(main: Node, what: String) -> void:
 		for i in whys.size():
 			main.others.people[10 + i].figure.set_away(whys[i], Time.get_ticks_usec() / 1000000.0 - ago[i])
 		return
+	if what.begins_with("trade"):
+		# Things in the bag to offer from (_fake_trade picks them once the client's copy has them).
+		for st: Array in [["resources:log", 24], ["tools:stone_axe", 1], ["materials:planks", 6], ["plants:raspberry", 12],
+				["tools:copper_pickaxe", 1], ["resources:stone", 20], ["plants:apple", 5], ["tools:torch", 3]]:
+			main.host.player.inventory.add(st[0], st[1])
 	for p: Array in [[2, "Боря", Vector3(2.0, 0.0, 5.5), true], [3, "Вова", Vector3(-2.5, 0.0, 6.0), false]]:
 		# With torches they stand apart, each in a light of their own.
 		var pos: Vector3 = at + (p[2] * Vector3(2.5, 0.0, 0.4) if what == "torches" else p[2])
@@ -245,6 +250,31 @@ func _fake_team(main: Node, what: String) -> void:
 	if what == "chat":
 		main.others.speak(2, "Привет! Пойдём к реке рубить деревья?")
 		main.others.speak(1, "Пойдём!")
+
+
+## A trade with Боря for the shots of trading (TradeWindow): the player offers a stack of logs and two of
+## the next (picked) and the stone axe, Боря roast meat, an iron axe and red dye, and agrees ("trade_agree": the player agrees, Боря not yet),
+## `ask` instead only Боря's asking comes ("trade_ask"). The trade is the client's copy alone.
+func _fake_trade(main: Node, what: String) -> void:
+	if what == "trade_ask":
+		main.trade.take([[2, "Боря"]], [], 0)
+		return
+	var bag = main.character.inventory
+	var mine := []
+	var logs := 0
+	for i in bag.slots.size():
+		var s = bag.slots[i]
+		if s != null and s[0] == "resources:log" and logs < 2:
+			# One stack whole, two of the next: it is picked, the row of how many shows.
+			mine.append([i, int(s[1]) if logs == 0 else 2])
+			logs += 1
+		if s != null and s[0] == "tools:stone_axe":
+			mine.append([i, 1])
+	main.trade.take([], [2, "Боря", mine, [["animals:roasted_meat", 3], ["tools:iron_axe", 1, 40], ["plants:dye_red", 2]],
+		what == "trade_agree", what != "trade_agree"], 0)
+	if main.hud.trade_window != null and mine.size() > 1:
+		main.hud.trade_window._chosen = mine[1][0]
+		main.hud.trade_window.refresh()
 
 
 ## Land for the shots of territory: a boundary post set down south of the player and

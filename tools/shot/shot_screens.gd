@@ -497,6 +497,9 @@ func _open_screens(shot: Dictionary) -> void:
 		if shot.team == "person":
 			var screen: Vector2 = main.view.camera.unproject_position(main.others.people[3].figure.global_position)
 			main.hud.person.show_person(3, "Вова", screen * main.view.view_scale + main.view.container.global_position)
+		if shot.team.begins_with("trade"):
+			await _wait_ms(500)
+			_fake_trade(main, shot.team)
 		if shot.get("team_panel", false):
 			main.hud.open_team()
 		for i in 3:

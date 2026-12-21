@@ -111,6 +111,8 @@ var chat: ChatBox
 ## The window of a sign tapped (SignWindow), of a canvas (PaintWindow), of a bookcase (BookshelfWindow) or of
 ## a book (BookWindow), null while none is open.
 var sign_window: Control = null
+## The window of a trade with another player while one goes on (TradeWindow, Hud._on_trade).
+var trade_window: Control = null
 ## The music window of the instrument in the hand (MusicWindow), null while none is open,
 ## and that instrument's item.
 var music_window: Control = null

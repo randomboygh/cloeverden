@@ -85,6 +85,27 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   only there; the user's picks 2026-12-21) until their own chunk paints it opaque,
   kept in the save and passed on pale; once a teammate's pieces stop for 4 s, the toast «Карта дополнена: Боря» (`[map_added_by]`).
   Shots `team-map-before`, `team-map-shared` (shot key `mate_map`).
+- Trading between two players (queue 2ж item 7, protocol 11), any two, in a team or not. `src/shared/game/trades.gd`
+  (`Session.trades`, stepped in `Session.step_players`, `forget` on leaving): `trade_ask` [id] — the other alive within
+  `REACH` 12 units, neither trading, not turned down by them in the last `DECLINE_WAIT` 20 s (spared, `Requests.SPARING`);
+  the asking waits `ASK_TIME` 30 s; `trade_answer` [id, yes] starts the trade (both players' other askings go). An
+  offer names slots of the player's own bag, `trade_put` [slot, count] (count clamped to the stack, 0 takes it back,
+  at most `MOST` 8 stacks): nothing leaves a bag before the swap, so a broken trade loses nothing. Each entry keeps
+  the stack's key (`_key_of`: the thing, quality, words or dye, held things, a tool's wear; food going off changes
+  nothing); every step `_check` drops an entry whose slot no longer holds it and shrinks one whose stack shrank.
+  Any change of an offer takes both agreements back. `trade_ready` [on]: when both agree, `swap` checks the offers
+  again, tries the swap on copies of both bags (`_copy`: slots and busy slots) and only then on the bags; a bag
+  without room stops it with nothing moved (both told «no room», agreements taken back). `trade_cancel` [] ends the
+  trade or the player's asking; dying, leaving or parting past `SLACK` 16 units end it too. The event `trade`
+  [askings waiting [[id, name]…], the trade ([] none: [other's id, name, own offer [[slot, count]…], the other's
+  offer as stacks, own agreement, the other's]), whom the player asked] (`Trades.view`, `PlayerLink._on_trade`).
+  The client: `src/client/game/trade.gd` (`game.trade`); the person card's «Обменяться» and the asking's card at
+  the top with «Отказаться» / «Принять» (`PersonCard.show_trade_ask`); `src/client/ui/trade_window.gd` (opened and
+  closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
+  the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4
+  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). Tests:
+  `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`; shots `trade-window`, `trade-agree`,
+  `trade-ask`.
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,

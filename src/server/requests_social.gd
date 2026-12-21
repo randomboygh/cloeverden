@@ -26,6 +26,23 @@ func _rule_social(kind: String, args: Array) -> Variant:
 					who.nag("team", Lang.line("[turned_down_your_invitation_ask]", [other.player_name]))
 					return false
 				return session.teams.invite(who.id, who.player_name, other.id, _now())
+		Protocol.TRADE_ASK:
+			if _fit(args, [TYPE_INT]):
+				return session.trades.ask(who, _player(args[0]), _now())
+		Protocol.TRADE_ANSWER:
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				return session.trades.answer(who, _player(args[0]), args[0], args[1], _now())
+		Protocol.TRADE_PUT:
+			# A slot of the player's own bag only; the count is clamped to the stack.
+			if _fit(args, [TYPE_INT, TYPE_INT]) and args[0] >= 0 and args[0] < who.inventory.slots.size() \
+					and args[1] >= 0 and args[1] <= 1 << 20:
+				return session.trades.put(who, args[0], args[1])
+		Protocol.TRADE_READY:
+			if _fit(args, [TYPE_BOOL]):
+				return session.trades.ready(who, args[0], session.players)
+		Protocol.TRADE_CANCEL:
+			if _fit(args, []):
+				return session.trades.cancel(who, session.players)
 		Protocol.TEAM_ACCEPT:
 			if _fit(args, [TYPE_INT]):
 				return session.teams.accept(who.id, who.player_name, args[0], _now())

@@ -427,6 +427,7 @@ func _test_requests() -> void:
 	_test_requests_bell()
 	_test_requests_music()
 	_test_requests_crew()
+	_test_requests_trade()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -1017,6 +1018,24 @@ func _test_requests_crew() -> void:
 	out = {"crew": "chop", "swing": 0.9, "time": 0.9, "at": a.position, "felled": true}
 	req._crewed(out)
 	_check(not crews.works.has(a.id), "the tree down: the work is over")
+
+
+## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;
+## an offer outside the bag, of a count below none or a number that is no number is refused; the
+## asking asked over and over is spared; out of a trade nothing is put, agreed or cancelled.
+func _test_requests_trade() -> void:
+	_check(req._rule(Protocol.TRADE_ASK, [a.id]) == false and req._rule(Protocol.TRADE_ASK, [987654]) == false,
+		"nobody asks themself or nobody to trade")
+	_check(req._rule(Protocol.TRADE_ASK, ["1"]) == null and req._rule(Protocol.TRADE_ANSWER, [1]) == null,
+		"nor by a number that is no number, nor answers without a yes or no")
+	_check(req._rule(Protocol.TRADE_ANSWER, [987654, true]) == false, "an asking never made is not answered")
+	_check(req._rule(Protocol.TRADE_PUT, [-1, 1]) == null and req._rule(Protocol.TRADE_PUT, [a.inventory.slots.size(), 1]) == null
+		and req._rule(Protocol.TRADE_PUT, [0, -5]) == null and req._rule(Protocol.TRADE_PUT, [0, 1 << 40]) == null,
+		"an offer outside the bag or of a count out of bounds is refused")
+	_check(req._rule(Protocol.TRADE_PUT, [0, 1]) == false and req._rule(Protocol.TRADE_READY, [true]) == false
+		and req._rule(Protocol.TRADE_CANCEL, []) == false, "out of a trade nothing is offered, agreed to or cancelled")
+	_check(req.SPARING.has(Protocol.TRADE_ASK) and not req.WHILE_DEAD.has(Protocol.TRADE_ASK),
+		"asking asked over and over is spared, and the dead do not trade")
 
 
 ## A land colour, land rights, a team's name or a gesture asked over and over: at most
