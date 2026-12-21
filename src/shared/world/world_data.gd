@@ -365,7 +365,8 @@ func ground_height(x: float, z: float) -> float:
 ## Height above its level of the top of a built block of form `f` (see forms) under the
 ## part ax..bx, az..bz (0..1) of its cell, the highest point there: a ramp rises
 ## straight from its low side to the side it faces, stairs are two steps half a level
-## each, a cube and an upturned ramp are flat on top, a notch only over its half.
+## each, a cube and an upturned ramp are flat on top, a notch only over its half, a hip
+## corner the lower of its two slopes.
 static func form_top(f: int, ax: float, bx: float, az: float, bz: float) -> float:
 	var kind := form_kind(f)
 	if kind == FORM_CUBE or kind == FORM_UPPER:
@@ -383,9 +384,22 @@ static func form_top(f: int, ax: float, bx: float, az: float, bz: float) -> floa
 			_:
 				low = 1.0 - bx
 		return 1.0 if low < 0.5 else 0.0
+	var side := f >> 2 & 3
 	# How far toward the high side the part reaches, 0..1.
+	var t := _toward(side, ax, bx, az, bz)
+	if kind == FORM_HIP:
+		# Lower of the two slopes: toward its side and the next one clockwise.
+		return minf(t, _toward((side + 1) % 4, ax, bx, az, bz))
+	if kind == FORM_RAMP:
+		return t
+	return 1.0 if t > 0.5 else 0.5
+
+
+## How far toward side `side` (0 north, 1 east, 2 south, 3 west) the part ax..bx, az..bz of
+## a cell reaches, 0..1 (form_top).
+static func _toward(side: int, ax: float, bx: float, az: float, bz: float) -> float:
 	var t := 0.0
-	match f >> 2 & 3:
+	match side:
 		0:
 			t = 1.0 - az
 		1:
@@ -394,10 +408,7 @@ static func form_top(f: int, ax: float, bx: float, az: float, bz: float) -> floa
 			t = bz
 		_:
 			t = 1.0 - ax
-	t = clampf(t, 0.0, 1.0)
-	if kind == FORM_RAMP:
-		return t
-	return 1.0 if t > 0.5 else 0.5
+	return clampf(t, 0.0, 1.0)
 
 
 ## True when point (fx, fz) inside a cell lies in the triangle of one of the corners

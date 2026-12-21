@@ -21,14 +21,14 @@ const FILTERS := Plans.TABS
 ## (BuildMode._show_dim; the user's ask, 2026-12-10).
 const DIM := 0.65
 ## The shapes the shape button goes round (Plans.KINDS but flattening).
-const SHAPES := ["line", "plane", "square", "cube"]
+const SHAPES := ["line", "plane", "square", "cube", "roof"]
 ## The shapes a fence is drawn as (Plans.draw: one segment high, a line or around).
 const FENCE_SHAPES := ["line", "square"]
 ## How many levels high the eraser's box is under a things' tab (stroke_height): a plane
 ## on the floor reaching the things standing on it and the lights under a ceiling.
 const THINGS_ERASE_HEIGHT := 4
-## The heights the shapes begin with.
-const DEFAULT_HEIGHTS := {"line": 3, "plane": 1, "square": 3, "cube": 5}
+## The heights the shapes begin with (a roof's is its own: Plans.roof).
+const DEFAULT_HEIGHTS := {"line": 3, "plane": 1, "square": 3, "cube": 5, "roof": 1}
 ## How many forms the form button goes round (form_index).
 const FORM_COUNT := 7
 ## A second tap on the same thing within this many ms turns it (a double tap); a single
@@ -78,6 +78,9 @@ var heights := DEFAULT_HEIGHTS.duplicate()
 var form := 0
 var band := false
 var turns := 0
+## The roof drawn by the shape «roof» (Plans.ROOF_*: a shed, a gable, a hipped roof; backlog 2з
+## item 6), gone round by the form button while that shape is chosen. Kept with the player.
+var roof_kind := Plans.ROOF_GABLE
 ## The first tap on the ghost of a slope or stairs waiting for a second one: {"cell",
 ## "ms"}, {} for none (see GHOST_TAP_MS).
 var _ghost_wait := {}
@@ -116,7 +119,8 @@ var _need_of = null
 var _need_bag = null
 
 func to_dict() -> Dictionary:
-	return {"kind": kind, "heights": heights.duplicate(), "thick": thick, "filter": filter, "form": form, "band": band}
+	return {"kind": kind, "heights": heights.duplicate(), "thick": thick, "filter": filter, "form": form, "band": band,
+		"roof": roof_kind}
 
 func from_dict(d: Dictionary) -> void:
 	var k: Variant = d.get("kind")
@@ -135,6 +139,7 @@ func from_dict(d: Dictionary) -> void:
 	filter = f if f is String and f in FILTERS else FILTERS[0]
 	form = clampi(int(d.get("form", 0)), 0, 3)
 	band = form != 0 and bool(d.get("band", false))
+	roof_kind = clampi(int(d.get("roof", Plans.ROOF_GABLE)), Plans.ROOF_SHED, Plans.ROOF_HIP)
 
 ## Whether item `id` is built with in the build mode: a block (a road too, laid flat into
 ## the ground: Tools.lays), or a part of a house.
@@ -397,6 +402,11 @@ func road() -> bool:
 ## The form button: the next form round (a cube, a ramp, an upturned ramp, stairs, each
 ## of the three filled and then as a band).
 func next_form() -> void:
+	if kind == "roof":
+		# A shed, a gable, a hipped roof round.
+		roof_kind = roof_kind % Plans.ROOF_HIP + 1
+		changed.emit()
+		return
 	var i := (form_index() + 1) % FORM_COUNT
 	set_form(0 if i == 0 else (i - 1) % 3 + 1, i > 3)
 
@@ -426,6 +436,8 @@ func forms_drawn() -> bool:
 ## the side kept here is for a stroke of one column: away from the player, turned
 ## `turns` more.
 func form_of(first: Vector3i, last: Vector3i) -> int:
+	if kind == "roof" and not things_tab():
+		return roof_kind | ((roof_side(first, last) + turns) % 4) << 2
 	if form == 0 or not forms_drawn():
 		return 0
 	var p: Vector3 = game.player.position / Plans.CELL
@@ -434,6 +446,19 @@ func form_of(first: Vector3i, last: Vector3i) -> int:
 	# North (-z) 0, east 1, south 2, west 3.
 	var side := (1 if d.x > 0.0 else 3) if absf(d.x) > absf(d.y) else (2 if d.y > 0.0 else 0)
 	return form | ((side + turns) % 4) << 2 | (Plans.BAND if band else 0)
+
+## The side a roof over the rectangle `first`..`last` rises toward (Plans.roof): across its
+## shorter side (a gable's ridge along the longer one), away from the player, so a shed shows
+## its slope to the one who drew it; over a square the way from the player to its middle.
+func roof_side(first: Vector3i, last: Vector3i) -> int:
+	var p: Vector3 = game.player.position / Plans.CELL
+	var mid := (Vector2(first.x, first.z) + Vector2(last.x, last.z)) * 0.5 + Vector2(0.5, 0.5)
+	var d := mid - Vector2(p.x, p.z)
+	var w := absi(last.x - first.x)
+	var depth := absi(last.z - first.z)
+	var by_x := w < depth if w != depth else absf(d.x) > absf(d.y)
+	# North (-z) 0, east 1, south 2, west 3.
+	return (1 if d.x > 0.0 else 3) if by_x else (2 if d.y > 0.0 else 0)
 
 ## The shape one level higher, round from the highest to the lowest; kept for the shape.
 func next_height() -> void:

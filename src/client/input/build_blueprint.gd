@@ -220,6 +220,9 @@ func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
 	var block := Mat.index(Items.get_item(chosen()).get("place", ""))
 	var form := form_of(s.first, s.last)
 	var work := {}
+	if s.plan == "roof":
+		# A roof rests on the walls under it (Plans.draw): no earthwork, nothing hangs.
+		return game.plans.sort(game.actions, game.character, s.plan, s.first, cells, block, true).merged({"fill": []})
 	if levels() and block >= 0:
 		work = game.plans.earthwork(game.actions, game.character, s.plan, s.first, s.last, cells, form)
 	var out: Dictionary = game.plans.sort(game.actions, game.character, s.plan, s.first, cells, block,

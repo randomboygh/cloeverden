@@ -413,7 +413,7 @@ func _on_slope(p: Vector3) -> bool:
 		if not world.forms.is_empty():
 			var form: int = world.form_at(x, y, z)
 			if form != WorldData.FORM_CUBE:
-				if WorldData.form_kind(form) == WorldData.FORM_RAMP:
+				if WorldData.form_kind(form) in [WorldData.FORM_RAMP, WorldData.FORM_HIP]:
 					return true
 				continue
 		var m: int = world.get_cell(x, y, z)
@@ -465,7 +465,7 @@ func _cell_top(x: int, y: int, z: int, p: Vector3) -> float:
 	if not world.forms.is_empty():
 		var form: int = world.form_at(x, y, z)
 		if form != WorldData.FORM_CUBE:
-			if WorldData.form_kind(form) == WorldData.FORM_RAMP:
+			if WorldData.form_kind(form) in [WorldData.FORM_RAMP, WorldData.FORM_HIP]:
 				var r := _feet(x, z, p)
 				return WorldData.form_top(form, r.position.x, r.end.x, r.position.y, r.end.y) - _off_feet(x, z, p)
 			var g := _footprint(x, z, p)
