@@ -1,5 +1,6 @@
 # Brick as a cell: hard, broken with a pickaxe. Fields as for the core's materials.
 - id: brick
+  wear: stone
   # Its id in saves from before the mods were split (2026-10).
   was: [tools:brick]
   title: "[materials.materials.brick]"

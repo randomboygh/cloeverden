@@ -1,5 +1,6 @@
 # Wattle as a cell: taken apart by hand and returns itself. Fields as for the core's materials.
 - id: wattle
+  wear: wood
   title: "[materials.materials.wattle]"
   hotbar: 9
   item: wattle

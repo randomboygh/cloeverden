@@ -1,6 +1,7 @@
 # Roof tiles as cells: red clay tiles, grey slate, green glazed tiles. Laid as blocks, best as the build
 # mode's slopes (a roof of ramps); hard as brick, broken with a pickaxe. Fields as for the core's materials.
 - id: roof_tiles
+  wear: tile
   title: "[materials.materials.roof_tiles]"
   hotbar: 11
   item: roof_tiles
@@ -13,6 +14,7 @@
   # Under snow its courses show through (texels darker than this; the joints stay under it).
   snow_relief: 0.26
 - id: roof_slate
+  wear: tile
   title: "[materials.materials.roof_slate]"
   hotbar: 12
   item: roof_slate
@@ -24,6 +26,7 @@
   # Under snow its courses show through (texels darker than this; the joints stay under it).
   snow_relief: 0.26
 - id: roof_green
+  wear: tile
   title: "[materials.materials.roof_green]"
   hotbar: 13
   item: roof_green

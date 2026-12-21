@@ -1,5 +1,6 @@
 # Log wall as a cell: chopped with an axe and returns itself. Fields as for the core's materials.
 - id: log_wall
+  wear: wood
   title: "[materials.materials.log_wall]"
   hotbar: 8
   item: log_wall

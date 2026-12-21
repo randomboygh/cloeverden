@@ -56,6 +56,11 @@ const SCHEMAS := {
 		# Molten rock: its tops and sides are drawn flowing, plates of crust drifting on it,
 		# bright waves running over it and bubbles bursting (lava; world.gdshader MOLTEN).
 		"molten": {"type": "bool", "default": false},
+		# A laid pattern (boards, roof tiles, setts, bricks): its tiles are never mirrored, so the
+		# courses run on unbroken, and marks of wear lie over them instead, each kind its own
+		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
+		# chips, damp, moss in the joints; world.gdshader wear_mark); none for natural ground.
+		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone"], "default": "none"},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
