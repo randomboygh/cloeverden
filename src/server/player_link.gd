@@ -76,6 +76,7 @@ var _persons := {}
 var mates_every := 0.0
 var _mates_sent := -1.0
 var _mates: Variant = null
+var _sleepers: Array = []
 ## The list of every player last sent (ROSTER, checked with MATES), null to send it again.
 var _roster: Variant = null
 ## The teammates' markers shown to the team last sent (TEAM_MARKS, checked with MATES), null
@@ -327,6 +328,7 @@ func rejoin() -> void:
 	_persons.clear()
 	_mates_sent = -1.0
 	_mates = null
+	_sleepers = []
 	_roster = null
 	_team_marks = null
 	_sent.clear()
@@ -577,6 +579,10 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if marks != _team_marks:
 			_team_marks = marks
 			out.append(_event(Protocol.TEAM_MARKS, [marks]))
+	var sleepers: Array = session.sleepers() if who.vitals.asleep and not who.is_dead() else []
+	if sleepers != _sleepers:
+		_sleepers = sleepers
+		out.append(_event(Protocol.SLEEPERS, [sleepers]))
 	if requests.ai_debug and (_minds_sent < 0.0 or now - _minds_sent >= MINDS_EVERY):
 		_minds_sent = now
 		out.append(_event(Protocol.MINDS, session.wildlife.minds_near(who.position, MINDS_REACH)))

@@ -29,7 +29,7 @@ that the rules read as is.
   `docs/systems/wildlife.md`; then `Notice.step`, `notice.gd`: once a second what each player sees of the animals and
   plants near them and the special places they see (`Places.look`, `places.gd`: grottos, sinkholes, caves and lands with a
   biome `landmark`) go into their `Knowledge`, as do `WorldActions.met` and `Wildlife.bit`) → `step_storms` (the wind around the
-  players in turn); `sleep_speed()` — `SLEEP_SPEED` (12) while all live players sleep, otherwise 1: the
+  players in turn); `sleepers()` — [asleep, all, awake names] for the sleeper's screen (`Protocol.SLEEPERS`, «Asleep: 2 of 3»); `sleep_speed()` — `SLEEP_SPEED` (12) while all live players sleep, otherwise 1: the
   runner (`src/server/runner.gd`) multiplies the tick's `delta` by it, and the night passes quickly;
   `push_on(who)` — what the beasts pushed the player with, taken once (the link sends it as the event
   `push`). The world around the players: `zones()` — each player's chunk, the first respawn point of a

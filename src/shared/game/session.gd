@@ -387,6 +387,24 @@ func sleep_speed() -> float:
 	return SLEEP_SPEED if any else 1.0
 
 
+## Who sleeps among the living players: [asleep, all, [names of those awake]] (a player
+## without a name gives ""), for the sleeper's screen (Protocol.SLEEPERS).
+func sleepers() -> Array:
+	var asleep := 0
+	var all := 0
+	var awake := []
+	for who in players:
+		if who.is_dead():
+			continue
+		all += 1
+		if who.vitals.asleep:
+			asleep += 1
+		else:
+			var n: Variant = who.get("player_name")
+			awake.append(n if n is String else "")
+	return [asleep, all, awake]
+
+
 ## Lets the animals come into the world around the players (Wildlife.start); they step
 ## from then on.
 func start_wildlife(seed_value: int) -> void:

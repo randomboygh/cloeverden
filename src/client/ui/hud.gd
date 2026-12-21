@@ -64,6 +64,11 @@ func _ready() -> void:
 	_update_hands()
 
 
+## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
+func take_sleepers(list: Array) -> void:
+	sleep.take_sleepers(list)
+
+
 ## The column on the left: the clock with the wind, the state (VitalsPanel) with the quick
 ## «поесть, попить, поспать» beside it (QuickNeeds), the toasts and the server's notices; and the statistics panel.
 func _build_left() -> void:
