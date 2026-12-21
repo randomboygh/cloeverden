@@ -31,6 +31,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -507,6 +508,7 @@ func _fill() -> void:
 		if not reuse:
 			_add_rows(rows)
 			_pad_grids()
+	_paint_news(which)
 	visible = true
 	refresh()
 	choices.set_focus(0)
@@ -548,6 +550,23 @@ func _add_rows(rows: Array) -> void:
 				_actions[r.id] = b
 		else:
 			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
+
+
+## The novelty marks (NewsMarks) of page `which`: a dot on a tab with a marked row under it
+## (a frame on a marked tab of «Что нового»), the marked rows of the tab shown lit; then they are
+## seen, their light staying while the tab shows.
+func _paint_news(which: String) -> void:
+	if not (which in ["settings", "changes"]):
+		return
+	var shown := "%s/%s" % [which, sections.get(which, "")]
+	for k: String in tab_buttons:
+		var id := "%s/%s" % [which, k]
+		NewsMarks.paint(tab_buttons[k], id, "frame" if NewsMarks.marks.has(id) else "dot")
+	for r: Dictionary in choices.rows:
+		var row: Control = r.row
+		if row != null and row.has_meta("news_id"):
+			NewsMarks.paint(row, row.get_meta("news_id"), "fill")
+	NewsMarks.see(shown)
 
 
 ## A new kept section `key` of rows shaped `shape` (_kept): its column (hidden) and its rows become `list`,
@@ -1150,6 +1169,11 @@ func _interface_rows() -> Array:
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
 		func(i: int) -> void: s.set_value("fade_hud", i)])
+	# The lights of the new and changed parts of the interface (NewsMarks) and the red dots
+	# of something unread (Kit.dot): both, only the dots, none.
+	rows.append(["[news_marks]", ["[all_n2]", "[unread_only]", "[off]"],
+		func() -> int: return clampi(int(s.values.news_marks), 0, 2),
+		func(i: int) -> void: s.set_value("news_marks", i)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
@@ -2201,8 +2225,11 @@ func _paragraph(text: String, color: Color) -> Label:
 ## while `works` (if given) says false the row is faded and its arrows do nothing.
 ## A row of SCALES stops at its ends, the arrow towards the end it is at off.
 func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable()) -> void:
-	choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
+	var row := choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
 		"stop": name in SCALES})
+	if page == "settings":
+		# Its novelty mark's id (NewsMarks): "settings/<tab>/<name's key>".
+		row.set_meta("news_id", "settings/%s/%s" % [sections.get(page, ""), name.trim_prefix("[").trim_suffix("]")])
 
 
 ## A button as wide as a row that does `action` once (a way into the test world); with

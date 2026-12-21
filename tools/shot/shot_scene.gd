@@ -496,6 +496,11 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 ## The camera, the view, the walls and what the player faces.
 func _set_view(shot_name: String, shot: Dictionary) -> void:
 	main.controls.set_touch(shot.get("touch", false))
+	# `news_all`: every novelty mark shown whatever its date or being seen (NewsMarks).
+	# `news_table`: {id: [kind, date]} in place of its table (the kinds side by side).
+	var news = load("res://src/client/ui/news_marks.gd")
+	news.all_shown = shot.get("news_all", false)
+	news.marks = shot.get("news_table", news.MARKS)
 	main.settings.values.camera_turn = shot.get("turn", 0)
 	main.settings.values.camera_tilt = shot.get("tilt", 0)
 	main.view.look_at_player()

@@ -12,6 +12,7 @@ const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -687,6 +688,7 @@ func settings_menu() -> Control:
 	if settings_window == null:
 		settings_window = load(SETTINGS_MENU).new(game)
 		settings_window.closed.connect(func() -> void:
+			paint_news()
 			if get_tree().paused:
 				menu_panel.visible = true
 				_update_menu())
@@ -706,8 +708,18 @@ func _update_menu() -> void:
 	# A dot while the book holds something not seen there yet.
 	var book: Button = _menu_buttons["book"]
 	Kit.dot(book, BookMarks.new(game).any_new(load(KNOWLEDGE_BOOK).all_keys(game)))
+	paint_news()
 	menu_panel.reset_size()
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
+
+
+## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
+## pause's «Настройки».
+func paint_news() -> void:
+	if menu_button != null:
+		NewsMarks.paint(menu_button, "settings", "dot")
+	if _menu_buttons.has("settings"):
+		NewsMarks.paint(_menu_buttons["settings"], "settings", "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the

@@ -11,6 +11,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 ## A newer build: the dot on «Что нового» (_update_dot).
 const Updates := preload("res://src/client/net/updates.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 ## The menu's own screens are compiled when first opened, not at the game's start
 ## (StartTimes: compiling every script was most of the start).
 const WORLD_SETUP := "res://src/client/ui/world_setup.gd"
@@ -96,6 +97,7 @@ func fill_page(page: String) -> void:
 			if LastLog.crashed and game.settings.analytics:
 				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
 			_add_button(_box, "settings", "[settings]", open_settings)
+			_paint_news()
 			if OS.has_feature("web"):
 				_add_button(_box, "quit", "[quit]", Callable(), "[tab]")
 				buttons.quit.tooltip_text = "[in_a_browser_the_game]"
@@ -265,6 +267,14 @@ func _update_dot() -> void:
 	var b: Button = buttons.get("changes")
 	if b != null and Updates.newer():
 		Kit.dot(b, true)
+
+
+## The novelty marks' dots on «Что нового» and «Настройки» (NewsMarks).
+func _paint_news() -> void:
+	for k: String in ["changes", "settings"]:
+		var b: Button = buttons.get(k)
+		if b != null and is_instance_valid(b):
+			NewsMarks.paint(b, k, "dot")
 
 
 ## Shows the menu over the game and hides the game's interface.
@@ -512,6 +522,7 @@ func settings_menu() -> Control:
 		_settings = load(SETTINGS_MENU).new(game)
 		_settings.closed.connect(func() -> void:
 			_column.visible = not loading
+			_paint_news()
 			_fit())
 		_screen.add_child(_settings)
 	return _settings
