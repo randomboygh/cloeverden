@@ -4579,6 +4579,8 @@
 "[map_shows_places]": "Открытия"
 "[map_shows_trail]": "След"
 "[map_shows_treasure]": "Клад"
+"[map_shows_graves]": "Могилы"
+"[death_words]": "Кто здесь погиб"
 "[map_shows_mates]": "Соратники"
 "[map_shows_bells]": "Колокола"
 "[map_shows_land]": "Земля"

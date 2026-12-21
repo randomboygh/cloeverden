@@ -1477,7 +1477,8 @@ func _test_map_layers() -> void:
 		"a sign switched off is not tapped")
 	_check(Minimap.kind_of_mark([Vector2i.ZERO, Items.SACK, true]) == "sacks"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:raft", true]) == "boats"
-		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things", "each mark has its kind")
+		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
+		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
 	map.tap(map.well.position + Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")

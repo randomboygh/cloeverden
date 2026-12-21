@@ -2176,6 +2176,17 @@ const ICONS := {
 		".nn...nn.",
 		"nn.....nn",
 	],
+	# A cross on a mound: the maps' graves (MapLayers «Могилы», 2о item 6).
+	"map_grave": [
+		"...gg...",
+		"...gg...",
+		".gggggg.",
+		".gggggg.",
+		"...gg...",
+		"...gg...",
+		"..rrrr..",
+		".rrrrrr.",
+	],
 	"map_bell": [
 		"..yyy..",
 		".yaaay.",
