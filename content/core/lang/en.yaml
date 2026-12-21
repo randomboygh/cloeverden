@@ -1010,6 +1010,8 @@
 "[field.items.durability.about]": "Uses before it breaks; 0 never"
 "[field.items.range]": "Range"
 "[field.items.range.about]": "Cells a shot or throw flies"
+"[field.items.draw]": "Draw"
+"[field.items.draw.about]": "Seconds to draw it to full power"
 "[field.items.ammo]": "Ammo"
 "[field.items.ammo.about]": "What it shoots; none throws itself"
 "[field.items.lure]": "Lure"

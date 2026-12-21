@@ -37,3 +37,6 @@
 "[sounds.sounds.death_snow]": "Snow"
 "[sounds.sounds.death_stars]": "Stars coming out"
 "[sounds.sounds.death_fog]": "Fog"
+"[sounds.sounds.draw_tick]": "Drawing a bow"
+"[sounds.sounds.shot_fly]": "Arrow in flight"
+"[sounds.sounds.shot_hit]": "Arrow hits"

@@ -1010,6 +1010,8 @@
 "[field.items.durability.about]": "Использований до поломки; 0 — вечный"
 "[field.items.range]": "Дальность"
 "[field.items.range.about]": "На сколько клеток летит выстрел или бросок"
+"[field.items.draw]": "Натяжение"
+"[field.items.draw.about]": "За сколько секунд натягивается до полной силы"
 "[field.items.ammo]": "Снаряды"
 "[field.items.ammo.about]": "Чем стреляет; пусто — бросается сам"
 "[field.items.lure]": "Приманка"

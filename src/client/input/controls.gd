@@ -1399,7 +1399,9 @@ func _did(done: Variant, drawn := false) -> bool:
 		loosed = done.time * STRIKE
 	if done.has("shot"):
 		game.props.fly_shot(done.shot, loosed)
-		if done.get("hit", false) and done.shot.size() > 3:
+		if drawn and done.shot.size() > 3:
+			_shot_sounds(done)
+		elif done.get("hit", false) and done.shot.size() > 3:
 			Vibration.play(game, "shot", loosed + float(done.shot[3]))
 	# The animal struck flinches as the blow meets it, or as the shot reaches it (an arrow
 	# leaves the bow `loosed` later).
@@ -1413,7 +1415,8 @@ func _did(done: Variant, drawn := false) -> bool:
 			game.creatures.felled(int(done.animal), lands, game.player.position)
 	if done.has("work"):
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
-		game.sound.work(done, game.player.work_kind, STRIKE)
+		if not (drawn and done.has("shot")):
+			game.sound.work(done, game.player.work_kind, STRIKE)
 		if done.stuff >= 0 and done.at.is_finite():
 			game.effects.burst(done.at, done.stuff, done.time * STRIKE)
 			if not done.has("placed"):
@@ -1439,6 +1442,19 @@ func _did(done: Variant, drawn := false) -> bool:
 		if done.get("caught", false) or done.get("reaped", false):
 			Vibration.play(game, "catch", done.time * STRIKE)
 	return true
+
+
+## The sounds of a drawn weapon's shot (`done`, its reply), let go now: a bow's string (a sling, a spear: their swing),
+## the whistle of its flight midway, and as it strikes home its «тунн», felt as well (Vibration "shot").
+func _shot_sounds(done: Dictionary) -> void:
+	var from: Vector3 = done.shot[1]
+	var to: Vector3 = done.shot[2]
+	game.sound.play("bow_loose" if Tools.weapon(held()).get("tool", "") == "bow" else "swish", from)
+	game.sound.play("shot_fly", from.lerp(to, 0.5), 1.0, clampf(1.4 - float(done.shot[3]), 0.8, 1.3))
+	if done.get("hit", false):
+		var lands := _blow_lands(done)
+		game.sound.play_later(lands, "shot_hit", done.at if done.at.is_finite() else to)
+		Vibration.play(game, "shot", lands)
 
 
 ## A drawn weapon's shot came back (WeaponAim.release): played as any work, loosed at once.

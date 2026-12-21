@@ -10,6 +10,7 @@ extends RefCounted
 ## to them and the blows go their way while the button is held. Controls owns it and tells it the presses.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -30,6 +31,11 @@ const MELEE_LOCK := 2.5
 const WEDGE_FROM := 0.15
 ## How far past its reach (shot_reach, or MELEE_LOCK) a target locked on stays locked as it moves off.
 const LOCK_KEEP := 1.25
+## The notches of a draw, each a tick and a faint buzz as a kitchen timer's dial is turned (the user's ask
+## 2026-12-21), pitched up by NOTCH_PITCH a notch from NOTCH_LOW; the last, drawn to the full, buzzes harder.
+const NOTCHES := 8
+const NOTCH_LOW := 0.8
+const NOTCH_PITCH := 0.06
 
 var game
 ## Whether the weapon is drawn, since when (msec) and by what (ACTION, or the mouse button held).
@@ -45,6 +51,8 @@ var target := {}
 var _point := Vector3.INF
 ## Whether the aim follows the pointer (a press on the world held, not the action button).
 var _pointer := false
+## The notches of the draw ticked so far (NOTCHES).
+var _notch := 0
 ## A sword or a knife locked on someone while the action button is held (`melee`).
 var _melee := false
 ## The share of the draw held fixed and the press held on (tools/shot, tests), below 0 none.
@@ -79,6 +87,7 @@ func begin(source: int, point := Vector3.INF, animal = null) -> bool:
 	_item = item
 	_pointer = source != ACTION
 	_point = point
+	_notch = 0
 	target = {}
 	if animal != null:
 		target = {"animal": animal.id}
@@ -317,12 +326,23 @@ func _show() -> void:
 	way = way.normalized()
 	_turn_to(at)
 	var k := share()
+	_tick(k)
 	var half := ActionsFight.spread(game.character, k)
 	game.aim_marks.show_wedge(me + Vector3(way.x, 0.0, way.y) * WEDGE_FROM + Vector3(0.0, 0.02, 0.0), way,
 		ActionsFight.shot_reach(_item, k), half, 1.0 - half / ActionsFight.SPREAD_LOOSE)
 	game.aim_marks.outline(_target_sprite())
 	game.player.draw_pose = k
 	game.player.draw_at = at
+
+
+## Ticks the notches the draw passed since the last frame at share `k`: a click higher each, a faint buzz.
+func _tick(k: float) -> void:
+	var notch := floori(k * NOTCHES + 0.001)
+	if notch <= _notch:
+		return
+	_notch = notch
+	game.sound.play("draw_tick", game.player.position, 1.0, NOTCH_LOW + NOTCH_PITCH * notch)
+	Vibration.play(game, "drawn" if notch >= NOTCHES else "notch")
 
 
 func _hide() -> void:

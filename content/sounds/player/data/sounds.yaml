@@ -115,3 +115,16 @@
 - id: death_fog
   title: "[sounds.sounds.death_fog]"
   volume: 0.7
+# A weapon drawn and shot (WeaponAim): a notch of the draw (played higher as it goes on), a shot flying, a shot
+# striking home.
+- id: draw_tick
+  title: "[sounds.sounds.draw_tick]"
+  volume: 0.35
+- id: shot_fly
+  title: "[sounds.sounds.shot_fly]"
+  variants: 2
+  volume: 0.35
+- id: shot_hit
+  title: "[sounds.sounds.shot_hit]"
+  variants: 2
+  volume: 0.6
