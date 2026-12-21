@@ -94,6 +94,16 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   build and farm palettes; the owner puts cells in `cells` and says how many things and cells there are
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
   `scrolled`. `fitting` — how many cells fit.
+- `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
+  the hand's tools of the hotbar (`hand_tools.gd`) and the food and drinks of the quick buttons (`quick_needs.gd`).
+  A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon
+  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber. **The row
+  under the finger is lit** by a slot's amber frame: while the finger that opened the list, still down, slides over
+  it, under the mouse, and while a tap presses it. The list follows that finger itself (`follow`, in `_input`, before
+  the GUI: on the APK the rows were never lit while the slide went through the opening button's `gui_input`): let go
+  on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
+  button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
+  opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks

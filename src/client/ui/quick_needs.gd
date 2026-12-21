@@ -154,8 +154,6 @@ func _on_input(event: InputEvent, what: String, b: Button) -> void:
 		var at: Vector2 = b.get_global_transform() * event.position
 		if list == null and at.distance_to(_from) > HOLD_SLIP * get_global_transform().get_scale().x:
 			_turn += 1
-		if list != null:
-			list.light(at)
 
 
 func _press(what: String, finger: int, at: Vector2) -> void:
@@ -173,19 +171,16 @@ func _press(what: String, finger: int, at: Vector2) -> void:
 func _held(turn: int) -> void:
 	if turn == _turn and _down != "":
 		open_list(_down)
+		if list != null:
+			list.follow(HoldList.MOUSE if _finger == -2 else _finger, _buttons[_down])
 
 
 func _let_go(what: String, b: Button, at: Vector2) -> void:
 	_down = ""
 	_finger = -1
 	_turn += 1
+	# An open list follows the finger itself (HoldList): its row, off it, or the list stays.
 	if list != null:
-		var row := list.row_at(at)
-		if row >= 0:
-			_have(list.rows[row][1])
-			close_list()
-		elif not b.get_global_rect().has_point(at):
-			close_list()
 		return
 	if b.get_global_rect().has_point(at):
 		act(what)
@@ -223,6 +218,7 @@ func open_list(what: String) -> void:
 	_list_of = what
 	list = HoldList.new()
 	list.picked.connect(_pick)
+	list.left.connect(close_list)
 	var inv = game.character.inventory
 	for i: int in slots.slice(0, LIST_ROWS):
 		var s: Array = inv.slots[i]

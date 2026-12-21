@@ -4,7 +4,7 @@ extends Node
 ## take up over the cell (choices: the tools that work what is in front first, then bare
 ## hands, the best tool of each class in the bag, lights, instruments, kites), its left
 ## edge on the hotbar's (user 2026-12-20); the finger,
-## still down, slides to one and lets go to put it in that hand (Controls.put_in_hand: what
+## still down, slides to one (HoldList lights it) and lets go to put it in that hand (Controls.put_in_hand: what
 ## the hand held goes back as with any change). Let go on the cell, the list stays for a tap;
 ## let go anywhere else, it closes. A tap on the cell while it is open closes it (Hud.tap_hand).
 ## The action button is left as it is. `game` is the Main node.
@@ -35,7 +35,7 @@ var list: HoldList
 var hand := -1
 ## The hands' cells (HotbarSlot) by hand.
 var _slots := {}
-## The finger that holds the cell open (its touch index, -2 the mouse, -1 none).
+## The finger last pressed on a cell (its touch index, HoldList.MOUSE, -1 none).
 var _finger := -1
 
 
@@ -55,37 +55,17 @@ func attach(slot, h: int) -> void:
 
 func _held(h: int) -> void:
 	open(h)
+	if list != null:
+		list.follow(_finger, _slots[h])
 
 
-## The cell's own touches: a press notes its finger; once the list is open, a slide
-## lights the row under it and the let go picks it.
-func _on_slot_input(event: InputEvent, slot: Control) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed:
-			_finger = event.index
-		elif event.index == _finger:
-			_finger = -1
-			_let_go(slot, slot.get_global_transform() * event.position)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+## The cell's own presses note the finger that may hold it (the list follows it once open).
+func _on_slot_input(event: InputEvent, _slot: Control) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		_finger = event.index
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
 			and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if event.pressed:
-			_finger = -2
-		elif _finger == -2:
-			_finger = -1
-			_let_go(slot, slot.get_global_transform() * event.position)
-	elif list != null and (event is InputEventScreenDrag and event.index == _finger \
-			or event is InputEventMouseMotion and _finger == -2 and event.device != InputEvent.DEVICE_ID_EMULATION):
-		list.light(slot.get_global_transform() * event.position)
-
-
-func _let_go(slot: Control, at: Vector2) -> void:
-	if list == null:
-		return
-	var row := list.row_at(at)
-	if row >= 0:
-		pick(list.rows[row][1])
-	elif not slot.get_global_rect().has_point(at):
-		close()
+		_finger = HoldList.MOUSE
 
 
 ## A press elsewhere than the list and the cell closes the list.
@@ -108,6 +88,7 @@ func open(h: int) -> void:
 	var ids := choices(game.character.inventory, held, suited())
 	list = HoldList.new()
 	list.picked.connect(pick)
+	list.left.connect(close)
 	# The first choice lies nearest the finger: at the bottom, over the cell.
 	for k in range(ids.size() - 1, -1, -1):
 		var id: String = ids[k]
