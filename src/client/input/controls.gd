@@ -1445,7 +1445,7 @@ func _did(done: Variant, drawn := false) -> bool:
 
 
 ## The sounds of a drawn weapon's shot (`done`, its reply), let go now: a bow's string (a sling, a spear: their swing),
-## the whistle of its flight midway, and as it strikes home its «тунн», felt as well (Vibration "shot").
+## the breath of its flight midway, and as it strikes home its soft crump, felt as a «тунн» (Vibration "shot").
 func _shot_sounds(done: Dictionary) -> void:
 	var from: Vector3 = done.shot[1]
 	var to: Vector3 = done.shot[2]

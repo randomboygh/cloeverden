@@ -626,12 +626,12 @@ func _swish(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(w, 0.45)
 
 
-## One notch of a draw, as a kitchen timer's dial is turned: a short dry click with a wooden creak under it (the
-## game plays it higher as the draw goes on, WeaponAim).
+## One notch of a draw, as a kitchen timer's dial is turned: a light, short, high tick (the user's pick 2026-12-21;
+## the game plays it higher as the draw goes on, WeaponAim).
 func _draw_tick(_v: int) -> PackedFloat32Array:
-	var click := Synth.env(Synth.bandpass(Synth.white(0.03, rng), 2400.0, 3.0), 0.0005, 0.006)
-	var creak := Synth.env(Synth.tone(0.06, 520.0, [[1.0, 1.0, 0.02], [2.3, 0.5, 0.015]]), 0.002, 0.018)
-	return Synth.normalize(Synth.mix(Synth.normalize(click, 1.0), Synth.normalize(creak, 1.0), 0.35), 0.5)
+	var click := Synth.env(Synth.bandpass(Synth.white(0.02, rng), 4200.0, 4.0), 0.0003, 0.003)
+	var tip := Synth.env(Synth.tone(0.03, 3100.0, [[1.0, 1.0, 0.006]]), 0.0005, 0.005)
+	return Synth.normalize(Synth.mix(Synth.normalize(click, 1.0), Synth.normalize(tip, 1.0), 0.3), 0.3)
 
 
 ## A bow let go: the string's twang, a low tone sliding a little down, and the slap of the string.
@@ -645,23 +645,19 @@ func _bow_loose(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.mix(b, Synth.normalize(slap, 1.0), 0.5), 0.7)
 
 
-## A shot flying past: a thin whistle of air rising and falling.
+## A shot flying past: a light, short breath of air, high and soft.
 func _shot_fly(_v: int) -> PackedFloat32Array:
-	var length := 0.5
-	var hi := rng.randf_range(2600.0, 3400.0)
-	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 900.0 * t / length, 8.0)
-	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 1.5))
-	return Synth.normalize(w, 0.4)
+	var length := 0.3
+	var hi := rng.randf_range(4200.0, 5200.0)
+	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 1200.0 * t / length, 3.0)
+	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
+	return Synth.normalize(w, 0.25)
 
 
-## A shot striking home, «тунн»: a hard knock and a low ring that hums away, as an arrow into a trunk.
+## A shot striking home: a soft muffled crump, as a step in snow (the user's pick 2026-12-21), a little shorter.
 func _shot_hit(_v: int) -> PackedFloat32Array:
-	var hz := rng.randf_range(150.0, 180.0)
-	var ring := Synth.tone(0.7, hz, [[1.0, 1.0, 0.22], [2.4, 0.35, 0.1], [4.1, 0.15, 0.05]])
-	var knock := Synth.env(Synth.lowpass(Synth.white(0.08, rng), 900.0), 0.001, 0.02)
-	var click := Synth.env(Synth.bandpass(Synth.white(0.03, rng), 2800.0, 1.5), 0.0003, 0.004)
-	var b := Synth.mix(Synth.normalize(ring, 1.0), Synth.normalize(knock, 1.0), 0.8)
-	return Synth.normalize(Synth.mix(b, Synth.normalize(click, 1.0), 0.4), 0.8)
+	var b := _soft_step(0.22, 120.0, 250.0, rng.randf_range(1000.0, 1300.0), 0.6, 1100.0, 0.15)
+	return Synth.normalize(Synth.lowpass(b, 1400.0), 0.45)
 
 
 func _mow(_v: int) -> PackedFloat32Array:
