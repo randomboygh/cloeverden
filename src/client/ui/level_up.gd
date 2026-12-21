@@ -46,7 +46,8 @@ func _on_leveled(id: String, level: int) -> void:
 		# The ready blueprints this level opens (decision 231).
 		var names := Blueprints.opened_at(level).map(func(r: Dictionary) -> String: return Lang.t(r.title))
 		if not names.is_empty():
-			line += "\n" + Lang.line("[blueprints_opened]", [", ".join(names)])
+			# Put into words here: a line (Lang.line) cannot be joined to another.
+			line = Lang.t(line) + "\n" + Lang.f("[blueprints_opened]", [", ".join(names)])
 	game.hud.notice(Lang.line("[a_new_level]", [s.title]), line)
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last < AGAIN:
