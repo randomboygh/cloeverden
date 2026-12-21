@@ -545,7 +545,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:clam` | Clam | Food | A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
 | `animals:mussel` | Pearl mussel | Food | A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
 | `animals:baked_clams` | Baked shellfish | Food | Clams or mussels baked in their shells over the coals. | `animals/shellfish` | 0. Survival without tools | 1 / 2 | ok |
-| `animals:clam_chowder` | Clam chowder | Food | Shellfish boiled with a carrot into a thick soup. Fills you up, and a hot bowl warms you for a while. | `animals/shellfish` | 3. Pottery and early metalworking | 1 / 2 | ok |
+| `animals:clam_chowder` | Shellfish chowder | Food | Shellfish boiled with a carrot into a thick soup. Fills you up, and a hot bowl warms you for a while. | `animals/shellfish` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `animals:pearl` | Pearl | Materials | A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring. | `animals/shellfish` | 0. Survival without tools | 0 / 6 | ok |
 | `animals:pearl_necklace` | Pearl necklace | Clothes and bags | Six pearls on a cord. Worn for its looks. | `animals/shellfish` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:pearl_ring` | Pearl ring | Clothes and bags | A silver ring with a pearl. Worn for its looks. | `animals/shellfish` | 5. Iron | 0 / 1 | warnings: 1 |
@@ -980,11 +980,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:iron_watering_can` | Iron watering can | Materials |  | `tools/watering_can` | 5. Iron | 3 / 0 | ok |
 | `tools:waterskin` | Waterskin | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:waterskin_full_from_waterskin_sea` | Waterskin with water (boil sea water) | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `animals:baked_clams_from_clam` | Baked clams | Food |  | `animals/shellfish` | 0. Survival without tools | 4 / 0 | ok |
-| `animals:baked_clams_from_mussel` | Baked mussels | Food |  | `animals/shellfish` | 0. Survival without tools | 5 / 0 | ok |
-| `animals:clam_chowder_from_clam` | Clam chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `animals:clam_chowder_from_mussel` | Mussel chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 7 / 0 | ok |
-| `animals:bait_from_mussel` | Bait from a mussel | Materials |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
+| `animals:baked_clams_from_clam` | Baked shellfish (clams) | Food |  | `animals/shellfish` | 0. Survival without tools | 4 / 0 | ok |
+| `animals:baked_clams_from_mussel` | Baked shellfish (mussels) | Food |  | `animals/shellfish` | 0. Survival without tools | 5 / 0 | ok |
+| `animals:clam_chowder_from_clam` | Shellfish chowder (clams) | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 6 / 0 | ok |
+| `animals:clam_chowder_from_mussel` | Shellfish chowder (mussels) | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 7 / 0 | ok |
+| `animals:bait_from_mussel` | Bait (from a mussel) | Materials |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:pearl_necklace` | Pearl necklace | Clothes and bags |  | `animals/shellfish` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:pearl_ring` | Pearl ring | Clothes and bags |  | `animals/shellfish` | 5. Iron | 4 / 0 | ok |
 | `animals:meat_stew` | Meat stew | Food |  | `animals/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
