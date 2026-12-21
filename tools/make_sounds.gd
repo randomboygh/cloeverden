@@ -644,17 +644,21 @@ func _bow_loose(_v: int) -> PackedFloat32Array:
 
 ## A shot flying past: a barely heard thin whistle of air, rising and falling away (the user's picks 2026-12-21).
 func _shot_fly(_v: int) -> PackedFloat32Array:
-	var length := 0.35
-	var hi := rng.randf_range(2300.0, 2700.0)
-	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 500.0 * t / length, 22.0)
-	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
-	return Synth.normalize(w, 0.12)
+	var length := 0.25
+	var hi := rng.randf_range(2800.0, 3200.0)
+	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 400.0 * t / length, 26.0)
+	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.5))
+	return Synth.normalize(w, 0.06)
 
 
-## A shot striking home: a dull, muffled crump, as a step in snow but duller and lower (the user's picks 2026-12-21).
+## A shot striking home: a dull, muffled crump, as a step in snow but duller and lower, with a short firm knock at
+## its start so it is heard clearly (the user's picks 2026-12-21).
 func _shot_hit(_v: int) -> PackedFloat32Array:
-	var b := _soft_step(0.24, 95.0, 180.0, rng.randf_range(600.0, 750.0), 0.45, 700.0, 0.08)
-	return Synth.normalize(Synth.lowpass(Synth.lowpass(b, 800.0), 800.0), 0.5)
+	var crump := _soft_step(0.24, 95.0, 180.0, rng.randf_range(600.0, 750.0), 0.45, 700.0, 0.08)
+	crump = Synth.lowpass(Synth.lowpass(crump, 800.0), 800.0)
+	var knock := Synth.env(Synth.lowpass(Synth.white(0.06, rng), rng.randf_range(380.0, 460.0)), 0.0008, 0.022)
+	var b := Synth.mix(Synth.normalize(crump, 1.0), Synth.normalize(knock, 1.0), 0.9)
+	return Synth.normalize(b, 0.6)
 
 
 func _mow(_v: int) -> PackedFloat32Array:
