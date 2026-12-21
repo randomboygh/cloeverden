@@ -1224,9 +1224,8 @@ func _scrolled_down(list: ScrollContainer) -> int:
 	return list.scroll_vertical
 
 
-## A finger held on a thing in the bag opens its card in «Книга знаний» and chooses no
-## slot; a short tap chooses it as before (decision 200).
-func _book_by_hold(main: Node) -> void:
+## A thing's card in «Книга знаний» from the bag: a second tap on the stack the first one picked.
+func _book_by_double_tap(main: Node) -> void:
 	var hud = main.hud
 	main.host.player.inventory.add("resources:fiber", 1)
 	if not hud.bag.visible:
@@ -1234,24 +1233,23 @@ func _book_by_hold(main: Node) -> void:
 	hud.bag.show_tab("bag")
 	await _frames(3)
 	var i: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null)
-	var slot: Control = hud.bag.slots[i]
 	hud.bag.let_go()
-	# The touch handed to the slot itself (the GUI of a headless run routes no parsed touch).
-	var t := InputEventScreenTouch.new()
-	t.position = slot.size * 0.5
-	t.pressed = true
-	slot._gui_input(t)
-	await _wait_ms(800)
-	var books: Array = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card"))
-	_check(books.size() == 1 and books[0].card.size() == 2 and books[0].card[0] == "item",
-		"a finger held on a thing in the bag opens its card in the knowledge book")
-	t = t.duplicate()
-	t.pressed = false
-	slot._gui_input(t)
+	hud.bag.tap_slot(i)
+	hud.bag.tap_slot(i)
 	await _frames(2)
-	_check(hud.bag.taken_from == null, "the held finger chooses no slot")
+	var books: Array = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
+	_check(books.size() == 1 and books[0].card.size() == 2 and books[0].card[0] == "item",
+		"a double tap on a thing in the bag opens its card in the knowledge book")
+	_check(hud.bag.taken_from != null, "and it stays chosen")
 	for b: Node in books:
 		b.close()
+	hud.bag.let_go()
+	hud.bag.tap_slot(i)
+	await _wait_ms(hud.bag.DOUBLE_TAP_MS + 100)
+	hud.bag.tap_slot(i)
+	await _frames(2)
+	books = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
+	_check(books.is_empty() and hud.bag.taken_from == null, "two slow taps choose and let go, no card")
 	hud.toggle_bag()
 	await _frames(2)
 
@@ -2309,7 +2307,7 @@ func _run_clear_data() -> void:
 	_sack_label(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
-	await _book_by_hold(main)
+	await _book_by_double_tap(main)
 	await _tip_by_hold(main)
 	await _book_marks(main)
 	await _scroll_memory(main)

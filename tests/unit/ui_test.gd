@@ -34,6 +34,7 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const ScreenEffects := preload("res://src/client/ui/screen_effects.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
@@ -98,6 +99,7 @@ func run() -> void:
 	_test_last_log_errors()
 	_test_touch_guard()
 	_test_field_on_lift()
+	_test_slot_drag()
 	_test_keys()
 	_test_atlas_reload()
 	_test_bench_work_change()
@@ -2300,6 +2302,111 @@ func _test_field_on_lift() -> void:
 	_check(g.caret_column == 6, "a tap on it is the field's own")
 	list.free()
 
+
+## SlotDrag (sorting the bag by hand): a press that moves at once is the list's; one held
+## still for LIFT_MS on a full cell takes the stack up (the list lets go of the finger) and
+## drops it on the cell under it; held at the foot the list glides down, armed only once the
+## finger went toward it; a drop off the cells drops nothing.
+func _test_slot_drag() -> void:
+	_check(SlotDrag.edge_speed(60.0, 120.0, true, true) == 0.0, "no glide in the middle of the list")
+	_check(SlotDrag.edge_speed(0.0, 120.0, true, true) == -SlotDrag.EDGE_SPEED
+		and SlotDrag.edge_speed(130.0, 120.0, true, true) == SlotDrag.EDGE_SPEED, "the fastest at the edges and past them")
+	var mid := SlotDrag.edge_speed(120.0 - 15.0, 120.0, true, true)
+	_check(mid > 0.0 and mid < SlotDrag.EDGE_SPEED * 0.5, "slower nearer the middle (%.0f)" % mid)
+	_check(SlotDrag.edge_speed(0.0, 120.0, false, true) == 0.0, "never toward an edge not armed")
+	var list := ScrollContainer.new()
+	list.size = Vector2(200, 120)
+	var rows := Control.new()
+	rows.custom_minimum_size = Vector2(200, 400)
+	list.add_child(rows)
+	var cells := []
+	for k in 10:
+		var c = HotbarSlot.new(40)
+		c.position = Vector2(0, 40 * k)
+		c.size = Vector2(40, 40)
+		rows.add_child(c)
+		cells.append(c)
+	var bar := list.get_v_scroll_bar()
+	bar.max_value = 400
+	bar.page = 120
+	var scroll = DragScroll.new()
+	list.add_child(scroll)
+	scroll._ready()
+	var drag = SlotDrag.new()
+	drag.cells = func() -> Array: return cells
+	# Cells 0..4 hold something.
+	drag.can_lift = func(c: Control) -> bool: return cells.find(c) < 5
+	list.add_child(drag)
+	drag._ready()
+	var drops := []
+	drag.dropped.connect(func(a: Control, b: Control) -> void: drops.append([cells.find(a), cells.find(b)]))
+	var at := func(p: Vector2) -> Vector2: return list.get_global_transform() * p
+	var t := [1000]
+	var wait := func(ms: int) -> void:
+		t[0] += ms
+		drag.now_ms = t[0]
+		drag.step(ms / 1000.0)
+	drag.now_ms = t[0]
+	# Moved at once: the list's drag.
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 20)), false)
+	drag.move(-2, at.call(Vector2(20, 40)))
+	wait.call(SlotDrag.LIFT_MS + 10)
+	_check(not drag.carrying(), "a press that moves at once scrolls, it takes nothing up")
+	drag.release(-2, at.call(Vector2(20, 40)))
+	# Beside the cells, or on an empty one: nothing to take up.
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 220)), false)
+	wait.call(SlotDrag.LIFT_MS + 10)
+	_check(not drag.carrying(), "an empty cell takes nothing up")
+	drag.release(-2, at.call(Vector2(20, 220)))
+	# Held: taken up, carried down a cell and dropped.
+	scroll._finger = -2
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 20)), false)
+	wait.call(SlotDrag.LIFT_MS - 50)
+	_check(not drag.carrying(), "not before LIFT_MS")
+	wait.call(60)
+	_check(drag.carrying() and scroll._finger == -1 and scroll.dragged, "held still it takes the stack up, the list lets the finger go")
+	drag.move(-2, at.call(Vector2(20, 70)))
+	drag.release(-2, at.call(Vector2(20, 70)))
+	_check(drops == [[0, 1]], "dropped on the cell under it (%s)" % [drops])
+	# Taken up and let go where it was: nothing.
+	drops.clear()
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 20)), false)
+	wait.call(SlotDrag.LIFT_MS + 10)
+	drag.release(-2, at.call(Vector2(20, 20)))
+	_check(drops.is_empty() and not drag.carrying(), "let go on its own cell it goes nowhere")
+	# A touch carries the copy a little above the finger: the cell under the copy is the target.
+	scroll.dragged = false
+	drag.press(0, at.call(Vector2(20, 60)), true)
+	wait.call(SlotDrag.LIFT_MS + 10)
+	drag.move(0, at.call(Vector2(20, 100)))
+	drag.release(0, at.call(Vector2(20, 100)))
+	_check(drops.is_empty(), "a touch aims with the copy above the finger: 40 px lower it is still over its own cell (%s)" % [drops])
+	# Held at the foot after going toward it: the list glides down.
+	list.scroll_vertical = 0
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 60)), false)
+	wait.call(SlotDrag.LIFT_MS + 10)
+	drag.move(-2, at.call(Vector2(20, 118)))
+	for i in 30:
+		wait.call(16)
+	_check(list.scroll_vertical > 50, "held at the foot the list glides down (%d)" % list.scroll_vertical)
+	drag.move(-2, at.call(Vector2(150, 60)))
+	drag.release(-2, at.call(Vector2(150, 60)))
+	_check(drops.is_empty() and not drag.carrying(), "let go off the cells it drops nothing")
+	# Taken from the foot row: no glide until the finger went toward the foot.
+	list.scroll_vertical = 0
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 110)), false)
+	wait.call(SlotDrag.LIFT_MS + 10)
+	drag.move(-2, at.call(Vector2(24, 110)))
+	wait.call(500)
+	_check(drag.carrying() and list.scroll_vertical == 0, "a stack taken at the foot does not set the list gliding at once")
+	drag.cancel()
+	list.free()
 
 ## The key table (Keys): the defaults, a rebinding taking the key from its other action, an
 ## emptied place, the hotbar keys, the names in the help, and the bindings kept and read back.

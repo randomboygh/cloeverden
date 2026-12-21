@@ -194,6 +194,28 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			inv.changed.emit()
 			await process_frame
 			await process_frame
+		if shot.has("slot_drag"):
+			# Sorting by hand, a stack carried by a finger ([from, to] slots, SlotDrag): held a moment and
+			# caught on its way, held over `to`, the copy above the finger and `to` framed.
+			var bag = main.hud.bag
+			bag.manual = true
+			bag.refresh()
+			for i in 3:
+				await process_frame
+			var d = bag.slot_drag
+			var a: Control = bag.slots[shot.slot_drag[0]]
+			var b: Control = bag.slots[shot.slot_drag[1]]
+			var centre := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+			d.press(0, centre.call(a), true)
+			var lift := Vector2(0, b.size.y * d.LIFT) * b.get_global_transform_with_canvas().get_scale()
+			var since := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - since < d.LIFT_MS + 150:
+				await process_frame
+			d.move(0, centre.call(a) + Vector2(0, 20))
+			d.move(0, centre.call(b) + lift + Vector2(14, 10) * b.get_global_transform_with_canvas().get_scale())
+			for i in 3:
+				await process_frame
+			slot = -1
 		if slot >= 0:
 			main.hud.bag.tap_slot(slot)
 		if shot.get("sea_cast", false) and slot >= 0:

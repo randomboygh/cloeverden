@@ -212,6 +212,19 @@ func make_room(dy: float) -> void:
 		_go()
 
 
+## Lets go of the finger holding the list, as if it lifted with no flick (SlotDrag took
+## it to carry a stack): it scrolls the list no more, and its lift picks nothing.
+func drop_finger() -> void:
+	if _finger == -1:
+		return
+	_finger = -1
+	_caught = false
+	_track.clear()
+	dragged = true
+	if _over != 0.0:
+		_go()
+
+
 ## Whether the list is flying or springing back.
 func moving() -> bool:
 	return _moving
