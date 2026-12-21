@@ -182,6 +182,12 @@ func _glint(c: Vector2) -> void:
 	var flat := 2.0 * (r - k)
 	_rect(Rect2(c + Vector2(-r + k, -r), Vector2(flat, 2.0)), rim)
 	_rect(Rect2(c + Vector2(-r + k, r - 2.0), Vector2(flat, 2.0)), shade)
+	# The diagonals: a band two pixels in, lit at the top corners, in shade at the bottom.
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			_fan(PackedVector2Array([c + Vector2(sx * (r - k), sy * r), c + Vector2(sx * r, sy * (r - k)),
+				c + Vector2(sx * (r - 2.0), sy * (r - k)), c + Vector2(sx * (r - k), sy * (r - 2.0))]),
+				rim if sy < 0.0 else shade)
 	if absf(UiLight.side - 0.5) >= 0.2:
 		var right := UiLight.side >= 0.5
 		_rect(Rect2(c + Vector2(r - 2.0 if right else -r, -r + k), Vector2(2.0, flat)), rim)

@@ -128,6 +128,8 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var vy := maxf(inner, corner_cut)
 	_add(to_canvas_item, Rect2(left + hx, top + BAND_IN, w - 2.0 * hx, BAND), rid, white, rim)
 	_add(to_canvas_item, Rect2(left + hx, top + h - inner, w - 2.0 * hx, BAND), rid, white, shade)
+	if corner_cut > 0.0:
+		_draw_cut_corners(to_canvas_item, left, top, w, h, rid, white, rim, shade)
 	if far:
 		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, rim)
 		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, shade)
@@ -157,6 +159,22 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 		return
 	var drop := roundf((h - 2.0 * vy - tall) * 0.5 * (1.0 - UiLight.height))
 	_add(to_canvas_item, Rect2(lit_x, top + vy + drop, BAND, tall), rid, white, c)
+
+
+## The lighter band along the cut corners' diagonals (the octagon of UiStyle._pixel: the outline
+## where x + y < 9 from a corner, the band where it is 9 or 10): a step of two pixels a row, lit at
+## the top corners, in shade at the bottom ones.
+func _draw_cut_corners(to_canvas_item: RID, left: float, top: float, w: float, h: float, rid: RID, white: Rect2,
+		rim: Color, shade: Color) -> void:
+	var cut := int(corner_cut)
+	for y in range(int(BAND_IN), cut - 1):
+		var x := float(cut - y)
+		if x < BAND_IN:
+			continue
+		_add(to_canvas_item, Rect2(left + x, top + y, BAND, 1.0), rid, white, rim)
+		_add(to_canvas_item, Rect2(left + w - x - BAND, top + y, BAND, 1.0), rid, white, rim)
+		_add(to_canvas_item, Rect2(left + x, top + h - 1.0 - y, BAND, 1.0), rid, white, shade)
+		_add(to_canvas_item, Rect2(left + w - x - BAND, top + h - 1.0 - y, BAND, 1.0), rid, white, shade)
 
 
 ## How strongly the frame drawn now catches the light (user 2026-12-21): a window's or a panel's
