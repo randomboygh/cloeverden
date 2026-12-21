@@ -10,6 +10,16 @@
   hit: hit_stone
   # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
   decay: 0.5
+# Whitewashed stone (белёный камень, decision 231): cut stone washed with chalk lime, the white of a
+# lighthouse or a southern house. As hard as cut stone, returns itself.
+- id: whitewash
+  title: "[materials.materials.whitewash]"
+  item: whitewash
+  hardness: 2
+  toughness: 4
+  step: step_stone
+  hit: hit_stone
+  decay: 0.5
 # A paved road (мостовая, decision 210): setts of cut stone laid into the top of natural ground in
 # place of the grass or earth (`laid`), so it keeps the ground's slope; walked on quicker than a
 # trodden path (pace), never grows over and does not decay. Broken with a pickaxe it gives its setts

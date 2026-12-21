@@ -19,7 +19,7 @@ static func picture(name: String) -> Image:
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
 			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn",
-			"paving", "boardwalk", "reef"]:
+			"paving", "boardwalk", "reef", "whitewash"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -210,6 +210,8 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			return _wattle(kind, px, py, rng)
 		"cut_stone":
 			return _cut_stone(kind, px, py, rng)
+		"whitewash":
+			return _cut_stone(kind, px, py, rng, Color(0.9, 0.89, 0.85), Color(0.76, 0.75, 0.72))
 		"mycelium":
 			# Dark earth laced with white threads; on the sides the threads thin out.
 			var thread := (px * 3 + py) % 7 == 0 or (px + py * 5) % 11 == 0
@@ -490,9 +492,8 @@ static func _wattle(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> 
 
 ## Cut stone (тёсаный камень): ashlar blocks eight by four texels in running bond,
 ## a lit rim on top and left and a joint of pale mortar; the top is slabs of eight by eight.
-static func _cut_stone(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
-	var base := Color(0.6, 0.6, 0.58)
-	var mortar := Color(0.45, 0.44, 0.42)
+static func _cut_stone(kind: int, px: int, py: int, rng: RandomNumberGenerator, base := Color(0.6, 0.6, 0.58),
+		mortar := Color(0.45, 0.44, 0.42)) -> Color:
 	var lx: int
 	var ly: int
 	var h := 4 if kind == 1 else 8
