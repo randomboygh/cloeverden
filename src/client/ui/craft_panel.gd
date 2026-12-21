@@ -29,7 +29,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Content := preload("res://src/shared/content/content.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
@@ -638,28 +638,13 @@ static func wear_kinds(worn: Dictionary) -> Array:
 	return [keys, icons, names]
 
 
-## The fields of an item naming the thing it turns into, by itself or by a use (the schema's
-## `becomes` links: juice ferments into cider, a waterskin fills, a lamp burns empty), but
-## rotting: every food rots alike.
-static func _becomes_fields() -> Array:
-	var out := []
-	var fields: Dictionary = Content.schema("items")
-	for f: String in fields:
-		var spec = fields[f]
-		if spec is Dictionary and spec.get("rel", "") == "becomes" and spec.get("type", "") == "ref:items" \
-				and f != "rots_to":
-			out.append(f)
-	return out
-
-
 ## The names a search looks through for recipe `r`: its own, the thing it makes and what that
-## thing becomes (so «сидр» finds the apple juice set to ferment in the barrel).
+## thing turns into or gives by a way of its own (ContentWays.from_item: «сидр» finds the apple juice set to
+## ferment in the barrel).
 static func search_names(r: Dictionary) -> Array:
 	var out := [r.title, Items.title(r.makes)]
-	var item := Items.get_item(r.makes)
-	for f: String in _becomes_fields():
-		var to := str(item.get(f, ""))
-		if to != "" and Items.has(to):
+	for to: String in ContentWays.shared().from_item(r.makes):
+		if Items.has(to):
 			out.append(Items.title(to))
 	return out
 

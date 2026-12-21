@@ -22,6 +22,7 @@ const Biomes := preload("res://src/shared/content/biomes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
@@ -261,39 +262,6 @@ func _raw() -> Dictionary:
 		if p.kind == "crop":
 			for id in p.gives:
 				given[Items.get_item(id).get("id", id)] = "reaped on a garden bed"
-	for it: String in Items.IDS:
-		for id in Items.get_item(it).get("ashes", {}):
-			given[Items.get_item(id).get("id", id)] = "left by a burnt-down %s" % Items.title(it)
-	# Food left too long rots into it (`rots_to`, character_test plays it): given, unless the world
-	# gives it some other way too.
-	for it: String in Items.IDS:
-		var rots: String = Items.get_item(it).get("rots_to", "")
-		if rots != "":
-			given[Items.get_item(rots).get("id", rots)] = "what spoiled food turns into"
-	# What ferments in a fermenting barrel turns into it in game days (`ferments_to`, character_test
-	# plays it): given, unless the world gives it some other way too.
-	for it: String in Items.IDS:
-		var into := Items.ferments_to(it)
-		if into != "":
-			given[Items.get_item(into).get("id", into)] = "what %s ferments into" % Items.title(it)
-	# Bees settle in a beehive by themselves and fill it with combs in game days (`hive_bees`, `hive_comb`,
-	# hives_test plays it): given, unless the world gives it some other way too.
-	for it: String in Items.IDS:
-		for field in ["hive_bees", "hive_comb"]:
-			var got: String = Items.get_item(it).get(field, "")
-			if got != "":
-				given[Items.get_item(got).get("id", got)] = "what bees bring into a %s" % Items.title(it)
-	# Dug up from the wet sand at the water's edge where it breathes bubbles today (Shellfish,
-	# actions_test plays it): given, unless the world gives it some other way too.
-	for it: String in Items.IDS:
-		if float(Items.get_item(it).get("burrows", 0.0)) > 0.0:
-			given[it] = "dug up where the wet sand bubbles"
-	# The rare find of a river washed out with a pan (`pan_lode`, ActionsWater.pan_wash, actions_water_test
-	# plays it): given. A pan's other finds (flint, clay) the world gives anyway.
-	for pan: String in Items.IDS:
-		var lode: String = Items.get_item(pan).get("pan_lode", "")
-		if lode != "":
-			given[lode] = "washed out of a river with a pan"
 	# What only now and then comes out on the side of a recipe and is made by none (a pearl in a mussel,
 	# content_test checks the chance): given, as luck. Got by making the recipe over and over, six
 	# pearls took forty mussel chowders and the run timed out (CI 2026-12-17, #1398).
@@ -302,15 +270,6 @@ func _raw() -> Dictionary:
 			if float(a.chance) < 0.5 and not Crafting.RECIPES.any(func(o: Dictionary) -> bool: return o.makes == a.item):
 				given[a.item] = "now and then on the side of %s" % r.title
 				by_luck[a.item] = true
-	# A crayfish trap set in water fills by itself over the nights (`night_catch`, wildlife_test plays it):
-	# given, unless the world gives it some other way too.
-	for it: String in Items.IDS:
-		var caught: String = Items.get_item(it).get("night_catch", "")
-		if caught != "":
-			given[Items.get_item(caught).get("id", caught)] = "what crawls into a %s at night" % Items.title(it)
-	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
-	for id: String in Items.washed_up():
-		given[id] = "washed up by a storm"
 	# A fruit tree's fruit is ripe only late in summer (Trees.fruit_ripeness; actions_test picks it):
 	# given, unless the world gives it some other way too.
 	for s: Dictionary in Trees.SPECIES:
@@ -333,6 +292,23 @@ func _raw() -> Dictionary:
 			have[spec.wool] = true
 		if kind != AiRules.HUMAN and spec.get("trapped", "") != "" and Items.has(spec.trapped):
 			have[spec.trapped] = true
+	# Whatever else the world gives in a way of its own and no recipe makes (ContentWays: the ash a fire leaves,
+	# food rotted, juice fermented in a barrel, combs bees bring, what a storm washes up, a crayfish trap's catch,
+	# a pan's rare find; the unit tests play each), which this run does not play out: given, so a new way of
+	# the world needs no line here.
+	var made_by := {}
+	for r: Dictionary in Crafting.RECIPES:
+		made_by[r.makes] = true
+	var ways: RefCounted = ContentWays.shared()
+	for it: String in Items.IDS:
+		if have.has(it) or given.has(it) or lucky.has(it) or made_by.has(it):
+			continue
+		# What a recipe gives on the side and an empty vessel filled at water this run gets itself (_order).
+		var by: Array = ways.to_item(it).filter(func(w: Dictionary) -> bool: return not w.via in ["also", "fill"])
+		if not by.is_empty():
+			var w: Dictionary = by[0]
+			var from: String = str(ways.records.get(w.from, {}).get("title", w.from))
+			given[it] = ("%s %s" % [ContentWays.TOLD.get(w.via, w.via), from]).strip_edges()
 	for id: String in lucky.keys():
 		if have.has(id):
 			lucky.erase(id)

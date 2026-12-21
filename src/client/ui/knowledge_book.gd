@@ -25,6 +25,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Content := preload("res://src/shared/content/content.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -109,6 +110,21 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root"]}
+
+## How each way to an item (ContentWays, its `via`) is told on its card, with the names of where it comes
+## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
+const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
+	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]",
+	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
+	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
+	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
+	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]"}
+## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
+## not in WAY_TEXTS), or the way names nothing (an insect swept out of the grass).
+## The most things a way shows as rows of their own, and the most names in its line (then «…»).
+const WAY_ROWS := 4
+const WAY_NAMES := 6
+const WAY_ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": "[way_net]"}
 
 ## What a tool of a class the engine knows does in the world (Tools.WORLD_KINDS).
 const TOOL_DOES := {"axe": "[book_tool_axe]", "pickaxe": "[book_tool_pickaxe]", "shovel": "[book_tool_shovel]",
@@ -1350,18 +1366,11 @@ func _item_card(id: String) -> void:
 	var led := Skills.of_role(Tools.ROLE_OF.get(kind, ""))
 	if not led.is_empty():
 		_note(Lang.f("[book_tool_skill_s]", [Lang.t(led.title)]))
-	var found := sources(id)
-	if not found.is_empty():
-		var names := []
-		for t: String in found:
-			names.append(Lang.t(t))
-		_note(Lang.f("[found_in_s]", [", ".join(names)]))
+	_ways_rows(id)
 	var deep: int = Items.get_item(id).get("found_below", 0)
 	if deep > 0:
 		var metres := deep * WorldData.CELL
 		_note(Lang.f("[only_deep_underground_s_m]", [str(int(metres)) if is_equal_approx(metres, roundf(metres)) else str(metres)]))
-	if float(Items.get_item(id).get("washes_up", 0.0)) > 0.0:
-		_note(Lang.t("[washed_up_by_storms]"))
 	if float(Items.get_item(id).get("burrows", 0.0)) > 0.0:
 		_note(Lang.t("[dug_where_sand_bubbles]"))
 	# How it is made: each recipe whole (the known first), then what they take.
@@ -1392,15 +1401,57 @@ func _item_card(id: String) -> void:
 	_product_rows("[what_it_is_for]", uses)
 
 
-## The titles of the world's records that give item `id` (SOURCES), each once.
-static func sources(id: String) -> Array:
-	var out := []
-	for kind: String in SOURCES:
-		for rec: Dictionary in Content.records(kind):
-			for field: String in SOURCES[kind]:
-				if id in Content.named(rec, field) and not rec.title in out:
-					out.append(rec.title)
-	return out
+## The strip «Где взять» and every way to item `id` but its recipes (ContentWays.to_item), a line or a row
+## each, in the order the ways come: a thing it comes from is a row (its picture, «Бродит в бочке из: сок»,
+## a tap opens its card), the world's records that give it one line («Копают: песок, глина»).
+func _ways_rows(id: String) -> void:
+	var ways: RefCounted = ContentWays.shared()
+	var by := {}
+	var order := []
+	for w: Dictionary in ways.to_item(id):
+		if not WAY_TEXTS.has(w.via) and not WAY_ALONE.has(w.via):
+			continue
+		if not by.has(w.via):
+			by[w.via] = []
+			order.append(w.via)
+		if w.from != "" and not w.from in by[w.via]:
+			by[w.via].append(w.from)
+	if order.is_empty():
+		return
+	card_box.add_child(Kit.section("take", "[where_to_get]", "[where_to_get]"))
+	for via: String in order:
+		if not WAY_TEXTS.has(via):
+			_note(Lang.t(WAY_ALONE[via]))
+			continue
+		var names := []
+		var rows := 0
+		# Past WAY_ROWS things (every food rots into rot) they are named in a line, as the world's records are.
+		var as_rows: bool = by[via].filter(func(f: String) -> bool: return _thing_of(f) != "").size() <= WAY_ROWS
+		for from: String in by[via]:
+			var thing := _thing_of(from)
+			if thing != "" and as_rows:
+				card_box.add_child(_row(thing, Lang.f(WAY_TEXTS[via], [Lang.t(Items.title(thing))]),
+					go_card.bind("item", thing), _dim(thing)))
+				rows += 1
+				continue
+			var title := Lang.t(Items.title(thing)) if thing != "" else Lang.t(str(ways.records.get(from, {}).get("title", "")))
+			if title != "" and not title in names:
+				names.append(title)
+		if names.size() > WAY_NAMES:
+			names = names.slice(0, WAY_NAMES) + ["…"]
+		if not names.is_empty():
+			_note(Lang.f(WAY_TEXTS[via], [", ".join(names)]))
+		elif rows == 0 and WAY_ALONE.has(via):
+			_note(Lang.t(WAY_ALONE[via]))
+
+
+## The item a way's key `key` is a thing of the bag of ("items/…", a thing set down "placed/…"), "" for
+## another record (a cell, a plant, a beast, a recipe).
+static func _thing_of(key: String) -> String:
+	for head: String in ["items/", "placed/"]:
+		if key.begins_with(head) and Items.has(key.substr(head.length())):
+			return key.substr(head.length())
+	return ""
 
 
 ## The card of animal `id`: what each way it was met told (Knowledge.creature_facts).

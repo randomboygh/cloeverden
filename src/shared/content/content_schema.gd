@@ -15,6 +15,10 @@ extends RefCounted
 ## enum (one of `values`), list (of `of`, with `len` or at `least` so many items),
 ## ref:<kind> (an id of a record of that kind; an empty default means none; `soft` when
 ## the record lives without it; `rel` names the link and `via` the action, see RELATIONS),
+## (any field) `way` {via, from, tool, act}: set (not its default), the record comes about by `via` (an action, or
+## "wash", "net", "special"...) from what `from` names ("<kind>.<field>:<value>": every record of the kind with
+## that value; "<kind>.@<field>": the one the record's own field names), with a tool of class `tool` in the bag
+## (the content's ways, content_ways.gd),
 ## sound (the bare name of a sound, found at play time in
 ## the last loaded bundle that has one), amounts (a mapping of ids of `of` to how many,
 ## at least 1 each), shares (a mapping to shares 0..1: of the names in `keys`, or of ids of
@@ -356,7 +360,7 @@ const SCHEMAS := {
 		# `insect_tint` (-1 any); else `insect_in` where a sweep of the net may find it ("grass": tall grass or a
 		# flower in front, "flowers": a flower, "water": over water), in `insect_seasons` ([] all year), by
 		# `insect_time` ("day", "night", "any"), at each sweep with the chance `insect_chance`.
-		"insect": {"type": "bool", "default": false},
+		"insect": {"type": "bool", "default": false, "way": {"via": "net", "from": "creatures.@insect_of", "tool": "net"}},
 		"insect_of": {"type": "string", "default": ""},
 		"insect_tint": {"type": "int", "min": -1, "max": 15, "default": -1},
 		"insect_in": {"type": "enum", "values": ["none", "grass", "flowers", "water"], "default": "none"},
@@ -564,7 +568,7 @@ const SCHEMAS := {
 		# instead of nothing (ActionsGather._from_tree); fallen, its swarm is out `swarm_time` seconds, chasing
 		# the nearest one near the nest and stinging one it reaches once in `swarm_gap` seconds: `swarm_hurt`
 		# health and the illness `swarm_stung`.
-		"shaken_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"shaken_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0, "way": {"via": "gather", "from": "trees.leaves:broad", "act": "gather"}},
 		"swarm_time": {"type": "float", "min": 0.0, "default": 0.0},
 		"swarm_gap": {"type": "float", "min": 0.5, "default": 3.0},
 		"swarm_hurt": {"type": "float", "min": 0.0, "default": 2.0},
@@ -665,7 +669,7 @@ const SCHEMAS := {
 		# A thing a storm washes up on the sea's sandy shore (Storms.wash_up): the chance a shore
 		# column gets one in a day of full wind, lying there `washed_days` days before the sea
 		# takes it back; 0: never washed up.
-		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0, "way": {"via": "wash", "from": "materials.role:beach"}},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
 		# Lying on the ground it glints now and then while someone walks near (a little star
 		# twinkling on its glass, the client's DropGlints): at most this many pixels over the
@@ -674,7 +678,7 @@ const SCHEMAS := {
 		# A shellfish in the sand (Shellfish): the chance a cell of wet sand at the water's edge
 		# breathes bubbles with one of it on a given game day, dug up with the sand; it lives by
 		# the water `burrows_by`, the sea's or a lake's and a river's (fresh); 0: none.
-		"burrows": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
+		"burrows": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0, "way": {"via": "dig", "from": "materials.role:beach"}},
 		"burrows_by": {"type": "enum", "values": ["sea", "fresh"], "default": "sea"},
 		# How many of it such a cell gives when dug ([least, most]).
 		"burrows_count": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 10, "default": [1, 1]},
@@ -794,7 +798,7 @@ const SCHEMAS := {
 		"tab_icon": {"type": "bool", "default": false},
 		# `special`: had in ways the content graph does not see (a quest, a trade), so it is
 		# no item without a source.
-		"source": {"type": "enum", "values": ["", "special"], "default": ""},
+		"source": {"type": "enum", "values": ["", "special"], "default": "", "way": {"via": "special"}},
 		# The era of progress the item opens (a station, the first tool of a new material, a new
 		# material); the content graph derives the era of the rest and holds it to this one.
 		"era": {"type": "ref:eras", "soft": true, "default": "", "rel": "in_era"},
