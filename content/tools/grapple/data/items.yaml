@@ -7,7 +7,7 @@
 - id: grapple
   title: "[tools.items.grapple]"
   description: "[tools.items.grapple.about]"
-  era: core:copper
+  era: core:bronze
   weight: 2.0
   stack: 4
   icon: grapple
