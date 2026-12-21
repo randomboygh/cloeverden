@@ -24,7 +24,11 @@ global uniform float snow_amount;
 const vec3 MAP_SNOW = vec3(0.84, 0.88, 0.94);
 // Land a teammate passed that the player has not seen (alpha Minimap.PALE, under 1): washed this much towards a
 // light grey of its own brightness.
-const float PALE_WASH = 0.5;
+const float PALE_WASH = 0.65;
+// How many pixels round it the blur of that land reaches.
+const int BLUR = 2;
+// The blurred land is drawn in squares of this many map pixels, its neighbours taken this far apart.
+const float BLOCK = 2.0;
 
 varying vec2 local;
 
@@ -66,6 +70,23 @@ vec4 ground(sampler2D tex, vec2 ps, vec2 uv) {
 	if (c.a < 0.5) {
 		return vec4(0.0);
 	}
+	// A teammate's land not seen by the player (alpha under 1) is blurred in squares of BLOCK map pixels: an average
+	// over BLUR squares round it, weighted by nearness (a tent), of the neighbours that show land (only there).
+	if (c.a < 0.99) {
+		vec3 sum = vec3(0.0);
+		float weight = 0.0;
+		for (int j = -BLUR; j <= BLUR; j++) {
+			for (int i = -BLUR; i <= BLUR; i++) {
+				vec4 n = texture(tex, (floor(px / BLOCK) * BLOCK + vec2(float(i), float(j)) * BLOCK + 0.5) * ps);
+				float k = float((BLUR + 1 - abs(i)) * (BLUR + 1 - abs(j)));
+				if (n.a > 0.5) {
+					sum += n.rgb * k;
+					weight += k;
+				}
+			}
+		}
+		c = vec4(sum / weight, 0.75);
+	}
 	// Green land takes the season's tint; snow lies on all land, less under the crowns (darker), not on water
 	// (bluest) nor on sand and rock in the hot lands (no green and warm).
 	float green = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);
@@ -76,7 +97,7 @@ vec4 ground(sampler2D tex, vec2 ps, vec2 uv) {
 	float snow = water || warm ? 0.0 : clamp(snow_amount * 1.5, 0.0, 1.0) * mix(0.75, 1.0, smoothstep(0.15, 0.35, lum));
 	c.rgb = mix(c.rgb, MAP_SNOW * (0.72 + 0.5 * lum), snow);
 	if (c.a < 0.99) {
-		c.rgb = mix(c.rgb, vec3(0.35 + 0.6 * dot(c.rgb, vec3(0.3, 0.59, 0.11))), PALE_WASH);
+		c.rgb = mix(c.rgb, vec3(0.22 + 0.6 * dot(c.rgb, vec3(0.3, 0.59, 0.11))), PALE_WASH);
 	}
 	c.a = 1.0;
 	return c;
