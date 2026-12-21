@@ -17,9 +17,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 274 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 275 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 46 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
-| Smelting and firing (`smelt`) | 21 | Forge, Bloomery, Kiln |
+| Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 62 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
@@ -107,6 +107,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fireplace `tools:fireplace` | Fireplace ×1 | Brick ×8, Stone ×4, Clay ×2 | Workbench | — | 10 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
 | Floating lanterns `tools:floating_lantern` | Floating lantern ×2 | Cloth ×1, Branch ×2, Tallow candle ×1 | hands | — | 5 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Forge `tools:forge` | Forge ×1 | Brick ×12, Stone ×8, Clay ×4 | Workbench | — | 12 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
+| Bottle for a message `resources:post_bottle` | Bottle for a message ×1 | Glass bottle ×1, Branch ×1 | hands | — | 1 s | — | 1 | 0. Survival without tools | — |
 | Anvil `tools:anvil` | Anvil ×1 | Iron ingot ×5, Log ×1 | Workbench | — | 10 s | Smithing 7 | 13 | 5. Iron | — |
 | Gold block `materials:gold_block` | Gold block ×1 | Gold ingot ×3 | Anvil | — | 5 s | Smithing 8 | 14 | 5. Iron | — |
 | Platinum block `materials:platinum_block` | Platinum block ×1 | Platinum ingot ×3 | Anvil | — | 5 s | Smithing 10 | 14 | 5. Iron | — |
@@ -362,6 +363,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Iron ingot `materials:iron_bar` | Iron ingot ×2 | Bloom ×1, Charcoal ×1 | Forge | — | 6 s | Smithing 7 | 12 | 5. Iron | — |
 | Steel ingot `materials:steel_bar` | Steel ingot ×1 | Iron ingot ×1, Charcoal ×1 | Bloomery | crucible | 12 s | Smithing 9 | 13 | 5. Iron | — |
 | Tin ingot `materials:tin_bar` | Tin ingot ×1 | Tin ore ×2, Charcoal ×1 | Forge | — | 6 s | Smithing 1 | 8 | 3. Pottery and early metalworking | — |
+| Glass bottle `resources:glass_bottle` | Glass bottle ×1 | Glass ×2 | Forge | — | 6 s | Smithing 1 | 7 | 3. Pottery and early metalworking | — |
 | Gold ingot `materials:gold_bar` | Gold ingot ×1 | Gold ore ×2, Charcoal ×1 | Forge | — | 8 s | Smithing 2 | 11 | 4. Bronze | Gold bar from grains `tools:gold_bar_from_gold_grain` |
 | Platinum ingot `materials:platinum_bar` | Platinum ingot ×1 | Platinum ore ×3, Charcoal ×2 | Forge | — | 12 s | Smithing 4 | 11 | 4. Bronze | — |
 | Silver ingot `materials:silver_bar` | Silver ingot ×1 | Silver ore ×2, Charcoal ×1 | Forge | — | 7 s | Smithing 2 | 11 | 4. Bronze | — |
