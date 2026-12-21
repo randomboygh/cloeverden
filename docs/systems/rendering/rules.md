@@ -43,6 +43,12 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `rest_plane` in `common.gdshaderinc`), not the shown one: while the camera turns or tilts between steps, the tile, the
   patterns and the shadow at the foot of the levels hold on the slope and do not crawl over it (before, they
   crawled); in the middle between steps the pattern jumps once to the view of the next step.
+- A built bevel (a roof's pitch, a ramp or a hip of any built material) and an upright diagonal wall (built or a
+  cliff's cut corner) lay the tile in their own plane instead (`plane_texel` in `world.gdshader`): x along the
+  level line, y down the slope (down the height on a wall), so roof tiles, bricks and stone courses lie along the
+  slope and keep a wall's courses level with its top edge. The texels keep their size on screen (not stretched to
+  the slope's true length): a slope is unrolled cell by cell, a cell's run taking the whole number of texels
+  nearest to the rows it covers in the rest view, so the courses start at a cell's edge. Natural ground bevels keep the screen's texels. Shots: `build-roofs`, `build-roofs-turned`, `cliffs`.
 - Depth darkens from the sea's surface (the globals `sea_top` and `depth_steps.x`, «Darkening per level» on
   the page «Caves», 12 %): each level below the sea gets that much less of the sun's and sky's light, down to
   full black (`sea_bright` in `common.gdshaderinc`), in caves and in the sea's depth; the colour is dark, and
