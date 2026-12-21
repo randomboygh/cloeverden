@@ -22,6 +22,8 @@ extends Node
 ## it (after each of its sorts, `sort_children`), in whole pixels; the scroll itself stays
 ## within its bounds, so the bar and every caller see an ordinary list.
 
+const Covered := preload("res://src/client/common/covered.gd")
+
 ## How far a finger goes before the touch is a drag, in UI pixels.
 const DEADZONE := 6.0
 ## How fast a flick slows down: its speed falls e times in 1 / FRICTION s, so a flick of
@@ -140,7 +142,7 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	if press:
-		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos):
+		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos) and not Covered.at(list, pos):
 			_finger = index
 			touched += 1
 			_from = _y(list, pos)

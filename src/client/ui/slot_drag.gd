@@ -14,6 +14,7 @@ extends Node
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Covered := preload("res://src/client/common/covered.gd")
 
 ## How far a finger goes before the press carries the stack, in UI pixels (as DragScroll's).
 const DEADZONE := 6.0
@@ -299,7 +300,7 @@ func _end() -> void:
 func _lift_cell(pos: Vector2) -> Control:
 	if _list == null or not cells.is_valid() or not can_lift.is_valid():
 		return null
-	if not Rect2(Vector2.ZERO, _list.size).has_point(_local(pos)):
+	if not Rect2(Vector2.ZERO, _list.size).has_point(_local(pos)) or Covered.at(_list, pos):
 		return null
 	var cell := _cell_at(pos)
 	return cell if cell != null and can_lift.call(cell) else null

@@ -8,6 +8,7 @@ extends HBoxContainer
 ## nothing). `scrolled` tells the owner to show its cells anew.
 
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const Covered := preload("res://src/client/common/covered.gd")
 
 ## A cell's side, the gap between cells and the arrows' width, in UI pixels.
 const SLOT := 40
@@ -103,7 +104,7 @@ func _input(event: InputEvent) -> void:
 		_swipe = -1
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _swipe < 0 and _on_strip(event.position):
+		if event.pressed and _swipe < 0 and _on_strip(event.position) and not Covered.at(self, event.position):
 			_swipe = event.index
 			_swipe_x = _point(event.position).x
 			_swiped = false

@@ -7,6 +7,7 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const Covered := preload("res://src/client/common/covered.gd")
 
 ## How many buttons show at once, unless the owner gives a height (fit_height).
 const SHOWN := 6
@@ -131,7 +132,7 @@ func _input(event: InputEvent) -> void:
 		_swipe = -1
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _swipe < 0 and _on_box(event.position):
+		if event.pressed and _swipe < 0 and _on_box(event.position) and not Covered.at(self, event.position):
 			_swipe = event.index
 			_swipe_y = _box_y(event.position)
 			swiped = false

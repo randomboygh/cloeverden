@@ -27,6 +27,12 @@ colours by the clock — `MainMenu.SKIES`.
   on the world's canvas.
 - While a world is not chosen, `Main.world` is empty and `_process` only watches the screen's safe area: the
   interface modules must not wait for a world on the menu.
+- What watches every touch in `_input` and knows its own by the place alone (the lists scrolled by finger:
+  `DragScroll`, `ScrollRow`, `ScrollColumn`, `SlotStrip`; the bag's sorting by hand, `SlotDrag`) asks
+  `src/client/common/covered.gd` (`Covered.at`) at the press whether something drawn over it takes the touch, as
+  Godot's GUI would (a later visible control with a mouse filter, a canvas layer above): without it the bag
+  scrolled under the settings and the pause's shade (user 2026-12-21; save_test `_bag_under_windows`). A new
+  handler of that kind asks it too.
 - An input field on a phone in the browser opens the keyboard only with `html/experimental_virtual_keyboard=true`
   in `export_presets.cfg` (a hidden `<input>` over the canvas).
 - Every input field of the interface (the sign, chat, joining a server, the server and its commands, the

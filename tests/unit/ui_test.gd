@@ -35,6 +35,7 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const ScreenEffects := preload("res://src/client/ui/screen_effects.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Covered := preload("res://src/client/common/covered.gd")
 const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
@@ -105,6 +106,7 @@ func run() -> void:
 	_test_touch_guard()
 	_test_field_on_lift()
 	_test_slot_drag()
+	_test_covered_lists()
 	_test_keys()
 	_test_atlas_reload()
 	_test_bench_work_change()
@@ -2392,6 +2394,67 @@ func _test_field_on_lift() -> void:
 	_check(g.caret_column == 6, "a tap on it is the field's own")
 	list.free()
 
+
+## A window over a list that scrolls by finger keeps the touch (the user, 2026-12-21: the bag
+## scrolled under the settings): a later sibling that takes the mouse, a parent's later
+## sibling, a canvas layer above; one that ignores the mouse, or stands beside, does not.
+func _test_covered_lists() -> void:
+	var top := Node.new()
+	var layer := CanvasLayer.new()
+	top.add_child(layer)
+	var hud := Control.new()
+	hud.size = Vector2(400, 400)
+	layer.add_child(hud)
+	var bag := Control.new()
+	bag.size = Vector2(400, 400)
+	hud.add_child(bag)
+	var list := ScrollContainer.new()
+	list.size = Vector2(200, 200)
+	bag.add_child(list)
+	var at := Vector2(100, 100)
+	_check(not Covered.at(list, at), "a free list takes the finger")
+	var settings := PanelContainer.new()
+	settings.position = Vector2(50, 50)
+	settings.size = Vector2(300, 300)
+	hud.add_child(settings)
+	_check(Covered.at(list, at), "a window over it keeps the touch")
+	_check(not Covered.at(list, Vector2(20, 20)), "beside the window the list is free")
+	settings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_check(not Covered.at(list, at), "a window ignoring the mouse lets it through")
+	var button := Button.new()
+	button.position = Vector2(-10, -10)
+	button.size = Vector2(40, 40)
+	settings.add_child(button)
+	_check(Covered.at(list, Vector2(45, 45)) and not Covered.at(list, at), "its button takes the touch where it stands")
+	settings.clip_contents = true
+	_check(not Covered.at(list, Vector2(45, 45)), "but not where its clipped window hides it")
+	settings.free()
+	var shade := Control.new()
+	shade.size = Vector2(400, 400)
+	shade.visible = false
+	hud.add_child(shade)
+	_check(not Covered.at(list, at), "a hidden shade covers nothing")
+	shade.visible = true
+	_check(Covered.at(list, at), "the pause's shade over the bag keeps every touch")
+	shade.free()
+	var under := Control.new()
+	under.size = Vector2(400, 400)
+	hud.add_child(under)
+	hud.move_child(under, 0)
+	_check(not Covered.at(list, at), "a window under the bag covers nothing")
+	under.free()
+	var above := CanvasLayer.new()
+	above.layer = layer.layer + 1
+	top.add_child(above)
+	var death := Control.new()
+	death.size = Vector2(400, 400)
+	above.add_child(death)
+	_check(Covered.at(list, at), "a canvas layer above keeps it")
+	above.layer = layer.layer - 1
+	_check(not Covered.at(list, at), "one below does not")
+	above.layer = layer.layer
+	_check(Covered.at(list, at), "and one of the same layer added later does")
+	top.free()
 
 ## SlotDrag (sorting the bag by hand): a press that moves at once is the list's; one held
 ## still for LIFT_MS on a full cell takes the stack up (the list lets go of the finger) and
