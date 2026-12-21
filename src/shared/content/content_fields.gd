@@ -297,6 +297,39 @@ static func _convert(v: Variant, spec: Dictionary, mod: String, out: Array) -> S
 					return "`%s`: expected a colour like \"#5a8f3c\"" % k
 				colors[k] = Color.html(v[k])
 			out[0] = colors
+		"map":
+			# A mapping of words (or letters) to values of type `of` (with `item_of`: lists of that).
+			if not v is Dictionary:
+				return "expected a mapping, like {wall: materials:planks}"
+			var mapped := {}
+			var value_spec := spec.duplicate()
+			value_spec.type = spec.of
+			value_spec.erase("of")
+			if spec.has("item_of"):
+				value_spec.of = spec.item_of
+				value_spec.erase("item_of")
+			for k in v:
+				if not k is String or k == "":
+					return "expected words as keys"
+				var one := [null]
+				var what := _convert(v[k], value_spec, mod, one)
+				if what != "":
+					return "`%s`: %s" % [k, what]
+				mapped[k] = one[0]
+			out[0] = mapped
+		"layers":
+			# Layers of rows of letters (a ready blueprint's): a list of lists of strings, each row `width` long.
+			if not v is Array:
+				return "expected a list of layers, like [[\"AA\", \"AA\"]]"
+			var layers := []
+			for layer in v:
+				if not layer is Array:
+					return "expected each layer as a list of rows"
+				for row in layer:
+					if not row is String:
+						return "expected each row as a string of letters"
+				layers.append(layer.duplicate())
+			out[0] = layers
 		"entries":
 			if not v is Array:
 				return "expected a list of mappings, like [{%s}]" % ", ".join(spec.fields.keys().map(func(k: String) -> String: return k + ": …"))
@@ -365,9 +398,9 @@ static func _zero(spec: Dictionary) -> Variant:
 			return Color.MAGENTA
 		"vec3":
 			return Vector3.ZERO
-		"amounts", "shares", "colors":
+		"amounts", "shares", "colors", "map":
 			return {}
-		"entries":
+		"entries", "layers":
 			return []
 		"list":
 			var items := []

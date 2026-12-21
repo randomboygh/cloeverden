@@ -20,3 +20,4 @@
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Cut stone"
 "[materials.recipes.paving]": "Setts"
+"[materials.recipes.whitewash]": "Whitewashed stone"

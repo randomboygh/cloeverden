@@ -137,6 +137,8 @@ static func turned(copy: Dictionary, turns: int, placed) -> Dictionary:
 		if WorldData.form_kind(f) != WorldData.FORM_CUBE:
 			f = (f & ~12) | (((f >> 2 & 3) + turns) % 4) << 2
 		out.blocks.append([turn_offset(e[0], size, turns), e[1], f])
+	if copy.has("down"):
+		out.down = copy.down.map(func(o: Vector3i) -> Vector3i: return turn_offset(o, size, turns))
 	for t: Array in copy.things:
 		var offs: Array = []
 		var low := Vector3i(COPY_SIDE * 4, COPY_HIGH * 4, COPY_SIDE * 4)
@@ -167,6 +169,8 @@ static func mirrored(copy: Dictionary, placed) -> Dictionary:
 			f = (f & ~12) | side << 2
 		var o: Vector3i = e[0]
 		out.blocks.append([Vector3i(size.x - 1 - o.x, o.y, o.z), e[1], f])
+	if copy.has("down"):
+		out.down = copy.down.map(func(d: Vector3i) -> Vector3i: return Vector3i(size.x - 1 - d.x, d.y, d.z))
 	for t: Array in copy.things:
 		var offs: Array = []
 		var low := Vector3i(COPY_SIDE * 4, COPY_HIGH * 4, COPY_SIDE * 4)

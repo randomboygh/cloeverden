@@ -1,5 +1,6 @@
-# The ready blueprints (decision 231): layers bottom up, rows north to south, letters west to east.
-# ' ' leaves the cell as it is, '.' must be empty; a legend entry is "<part or id> [form face] [down]".
+# The ready blueprints (decision 231), written by tools/art/blueprints/make_blueprints.py: do not edit by hand.
+# Fields: content_schema.gd «blueprints». Layers bottom up, rows north to south, letters west to east; ' ' leaves
+# the cell as it is, '.' must be empty; a legend entry is "<part or id> [ramp|upper|stairs|hip|notch n|e|s|w] [down]".
 - id: hut
   title: "[core.blueprints.hut]"
   kind: home
@@ -16,13 +17,16 @@
     - [" BAC ", " B.C ", " B.C ", " B.C "]
     - ["  A  ", "  A  ", "  A  ", "  A  "]
   extras:
-    - [tools:grass_mat, 2, 1, 1, 1]
+    - {item: tools:grass_mat, at: [2, 1, 1], turn: 1}
 - id: cabin
   title: "[core.blueprints.cabin]"
   kind: home
   level: 2
   size: [7, 7, 7]
   parts: {wall: materials:log_wall, floor: materials:planks, roof: materials:roof_slate}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor down"
     B: "roof"
@@ -38,16 +42,19 @@
     - ["       ", "DDDDDDD", " E   E ", " E   E ", " E   E ", "CCCCCCC", "       "]
     - ["       ", "       ", "DDDDDDD", "BBBBBBB", "CCCCCCC", "       ", "       "]
   things:
-    - [tools:door, 3, 1, 5, 0]
+    - {item: tools:door, at: [3, 1, 5], turn: 0}
   extras:
-    - [tools:wooden_bed, 2, 1, 2, 0]
-    - [tools:chest, 4, 1, 2, 0]
+    - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
+    - {item: tools:chest, at: [4, 1, 2], turn: 0}
 - id: house
   title: "[core.blueprints.house]"
   kind: home
   level: 5
   size: [9, 10, 7]
   parts: {wall: materials:planks, base: materials:cut_stone, floor: materials:planks, roof: materials:roof_tiles, chimney: materials:brick}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "base"
     B: "base down"
@@ -69,19 +76,22 @@
     - ["         ", "      C  ", "         ", "         ", "         ", "         ", "         "]
     - ["         ", "      C  ", "         ", "         ", "         ", "         ", "         "]
   things:
-    - [tools:door, 2, 1, 5, 0]
-    - [tools:window_2x2, 4, 2, 5, 0]
-    - [tools:window_1x2, 7, 2, 3, 1]
-    - [tools:fireplace, 6, 1, 2, 2]
+    - {item: tools:door, at: [2, 1, 5], turn: 0}
+    - {item: tools:window_2x2, at: [4, 2, 5], turn: 0}
+    - {item: tools:window_1x2, at: [7, 2, 3], turn: 1}
+    - {item: tools:fireplace, at: [6, 1, 2], turn: 2}
   extras:
-    - [tools:wooden_bed, 2, 1, 2, 0]
-    - [tools:table, 4, 1, 3, 0]
+    - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
+    - {item: tools:table, at: [4, 1, 3], turn: 0}
 - id: terem
   title: "[core.blueprints.terem]"
   kind: home
   level: 8
   size: [9, 12, 9]
   parts: {wall: materials:brick, wall_up: materials:log_wall, floor: materials:planks, roof: materials:roof_green, post: resources:log}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor"
     B: "floor down"
@@ -110,23 +120,25 @@
     - ["         ", "         ", "  DJJJF  ", "  H   K  ", "  H   K  ", "  H   K  ", "  EIIIG  ", "         ", "         "]
     - ["         ", "         ", "         ", "   DJF   ", "   HCK   ", "   EIG   ", "         ", "         ", "         "]
   things:
-    - [tools:door, 4, 1, 7, 0]
-    - [tools:window_2x2, 1, 2, 3, 1]
-    - [tools:window_2x2, 7, 2, 3, 1]
-    - [tools:window_2x2, 2, 5, 7, 0]
-    - [tools:window_2x2, 5, 5, 7, 0]
-    - [tools:hatch, 2, 4, 2, 0]
-    - [tools:ladder, 2, 1, 2, 0]
-    - [tools:ladder, 2, 2, 2, 0]
-    - [tools:ladder, 2, 3, 2, 0]
+    - {item: tools:door, at: [4, 1, 7], turn: 0}
+    - {item: tools:window_2x2, at: [1, 2, 3], turn: 1}
+    - {item: tools:window_2x2, at: [7, 2, 3], turn: 1}
+    - {item: tools:window_2x2, at: [2, 5, 7], turn: 0}
+    - {item: tools:window_2x2, at: [5, 5, 7], turn: 0}
+    - {item: tools:hatch, at: [2, 4, 2], turn: 0}
+    - {item: tools:ladder, at: [2, 1, 2], turn: 0}
+    - {item: tools:ladder, at: [2, 2, 2], turn: 0}
+    - {item: tools:ladder, at: [2, 3, 2], turn: 0}
   extras:
-    - [tools:brick_stove, 5, 1, 2, 0]
+    - {item: tools:brick_stove, at: [5, 1, 2], turn: 0}
 - id: canopy
   title: "[core.blueprints.canopy]"
   kind: work
   level: 1
   size: [6, 8, 5]
   parts: {post: resources:log, roof: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "post"
     B: "roof ramp n"
@@ -140,7 +152,7 @@
     - ["      ", "BBBBBB", "      ", "      ", "      "]
     - ["BBBBBB", "      ", "      ", "      ", "      "]
   extras:
-    - [tools:workbench, 2, 1, 2, 0]
+    - {item: tools:workbench, at: [2, 1, 2], turn: 0}
 - id: cellar
   title: "[core.blueprints.cellar]"
   kind: work
@@ -148,6 +160,8 @@
   size: [5, 6, 5]
   ground: 3
   parts: {wall: materials:cut_stone, earth: resources:dirt}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "earth"
     B: "earth hip e"
@@ -167,19 +181,22 @@
     - ["JJJJJ", "JJJJJ", "JJJJJ", "JJJJJ", "JJ.JJ"]
     - ["BHHHD", "FAAAI", "FAAAI", "FAGAI", "CG.GE"]
   things:
-    - [tools:hatch, 2, 4, 4, 0]
-    - [tools:ladder, 2, 1, 3, 0]
-    - [tools:ladder, 2, 2, 3, 0]
-    - [tools:ladder, 2, 3, 3, 0]
+    - {item: tools:hatch, at: [2, 4, 4], turn: 0}
+    - {item: tools:ladder, at: [2, 1, 3], turn: 0}
+    - {item: tools:ladder, at: [2, 2, 3], turn: 0}
+    - {item: tools:ladder, at: [2, 3, 3], turn: 0}
   extras:
-    - [tools:cellar_bin, 1, 1, 1, 0]
-    - [tools:cellar_bin, 3, 1, 1, 0]
+    - {item: tools:cellar_bin, at: [1, 1, 1], turn: 0}
+    - {item: tools:cellar_bin, at: [3, 1, 1], turn: 0}
 - id: smithy
   title: "[core.blueprints.smithy]"
   kind: work
   level: 4
   size: [7, 9, 6]
   parts: {wall: materials:cut_stone, post: resources:log, floor: materials:cut_stone, roof: materials:roof_slate, chimney: materials:brick}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "chimney"
     B: "floor down"
@@ -198,8 +215,8 @@
     - ["       ", "    A  ", "       ", "       ", "       ", "       "]
     - ["       ", "    A  ", "       ", "       ", "       ", "       "]
   things:
-    - [tools:forge, 3, 1, 2, 0]
-    - [tools:anvil, 2, 1, 3, 0]
+    - {item: tools:forge, at: [3, 1, 2], turn: 0}
+    - {item: tools:anvil, at: [2, 1, 3], turn: 0}
 - id: glasshouse
   title: "[core.blueprints.glasshouse]"
   kind: work
@@ -212,18 +229,18 @@
     - ["         ", "         ", "         ", "         ", "AAAAAAAAA"]
     - ["         ", "         ", "         ", "         ", "         "]
   things:
-    - [tools:greenhouse, 0, 1, 0, 0]
-    - [tools:greenhouse, 5, 1, 0, 0]
+    - {item: tools:greenhouse, at: [0, 1, 0], turn: 0}
+    - {item: tools:greenhouse, at: [5, 1, 0], turn: 0}
   extras:
-    - [tools:rain_barrel, 4, 1, 1, 0]
-    - [plants:compost_bin, 4, 1, 3, 0]
+    - {item: tools:rain_barrel, at: [4, 1, 1], turn: 0}
+    - {item: plants:compost_bin, at: [4, 1, 3], turn: 0}
 - id: footbridge
   title: "[core.blueprints.footbridge]"
   kind: water
   level: 1
   size: [9, 2, 2]
   parts: {deck: materials:planks, pile: resources:log}
-  stretch: {axis: x, from: 1, to: 3}
+  stretch: [1, 3]
   legend:
     A: "deck"
     B: "deck ramp e"
@@ -238,7 +255,8 @@
   level: 3
   size: [3, 3, 9]
   parts: {deck: materials:planks, pile: resources:log}
-  stretch: {axis: z, from: 1, to: 3}
+  stretch: [1, 3]
+  stretch_axis: z
   legend:
     A: "deck"
     B: "deck ramp n"
@@ -249,14 +267,14 @@
     - ["AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "BBB"]
     - ["C C", "   ", "   ", "   ", "   ", "   ", "C  ", "   ", "   "]
   things:
-    - [tools:lantern, 2, 2, 0, 0]
+    - {item: tools:lantern, at: [2, 2, 0], turn: 0}
 - id: bridge
   title: "[core.blueprints.bridge]"
   kind: water
   level: 5
   size: [11, 3, 3]
   parts: {deck: materials:planks, pile: resources:log}
-  stretch: {axis: x, from: 1, to: 3}
+  stretch: [1, 3]
   legend:
     A: "deck"
     B: "deck ramp e"
@@ -267,31 +285,31 @@
     - ["BAAAAAAAAAC", "BAAAAAAAAAC", "BAAAAAAAAAC"]
     - ["           ", "           ", "           "]
   things:
-    - [tools:fence, 1, 2, 0, 0]
-    - [tools:fence, 1, 2, 2, 0]
-    - [tools:fence, 2, 2, 0, 0]
-    - [tools:fence, 2, 2, 2, 0]
-    - [tools:fence, 3, 2, 0, 0]
-    - [tools:fence, 3, 2, 2, 0]
-    - [tools:fence, 4, 2, 0, 0]
-    - [tools:fence, 4, 2, 2, 0]
-    - [tools:fence, 5, 2, 0, 0]
-    - [tools:fence, 5, 2, 2, 0]
-    - [tools:fence, 6, 2, 0, 0]
-    - [tools:fence, 6, 2, 2, 0]
-    - [tools:fence, 7, 2, 0, 0]
-    - [tools:fence, 7, 2, 2, 0]
-    - [tools:fence, 8, 2, 0, 0]
-    - [tools:fence, 8, 2, 2, 0]
-    - [tools:fence, 9, 2, 0, 0]
-    - [tools:fence, 9, 2, 2, 0]
+    - {item: tools:fence, at: [1, 2, 0], turn: 0}
+    - {item: tools:fence, at: [1, 2, 2], turn: 0}
+    - {item: tools:fence, at: [2, 2, 0], turn: 0}
+    - {item: tools:fence, at: [2, 2, 2], turn: 0}
+    - {item: tools:fence, at: [3, 2, 0], turn: 0}
+    - {item: tools:fence, at: [3, 2, 2], turn: 0}
+    - {item: tools:fence, at: [4, 2, 0], turn: 0}
+    - {item: tools:fence, at: [4, 2, 2], turn: 0}
+    - {item: tools:fence, at: [5, 2, 0], turn: 0}
+    - {item: tools:fence, at: [5, 2, 2], turn: 0}
+    - {item: tools:fence, at: [6, 2, 0], turn: 0}
+    - {item: tools:fence, at: [6, 2, 2], turn: 0}
+    - {item: tools:fence, at: [7, 2, 0], turn: 0}
+    - {item: tools:fence, at: [7, 2, 2], turn: 0}
+    - {item: tools:fence, at: [8, 2, 0], turn: 0}
+    - {item: tools:fence, at: [8, 2, 2], turn: 0}
+    - {item: tools:fence, at: [9, 2, 0], turn: 0}
+    - {item: tools:fence, at: [9, 2, 2], turn: 0}
 - id: stone_bridge
   title: "[core.blueprints.stone_bridge]"
   kind: water
   level: 7
   size: [19, 5, 3]
   parts: {stone: materials:cut_stone, deck: materials:paving}
-  stretch: {axis: x, from: 3, to: 8}
+  stretch: [3, 8]
   legend:
     A: "deck"
     B: "deck ramp e"
@@ -314,7 +332,9 @@
   level: 2
   size: [11, 6, 1]
   parts: {wall: materials:log_wall, post: resources:log}
-  stretch: {axis: x, from: 1, to: 2}
+  stretch: [1, 2]
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "post"
     B: "wall"
@@ -328,13 +348,15 @@
     - ["ADCDBBBDCDA"]
     - ["A         A"]
   things:
-    - [tools:door_3x3, 4, 1, 0, 0]
+    - {item: tools:door_3x3, at: [4, 1, 0], turn: 0}
 - id: watchtower
   title: "[core.blueprints.watchtower]"
   kind: guard
   level: 4
   size: [5, 10, 5]
   parts: {post: resources:log, floor: materials:planks, roof: materials:roof_slate}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor"
     B: "post"
@@ -360,21 +382,21 @@
     - ["EKKKG", "IBBBL", "IB BL", "IBBBL", "FJJJH"]
     - ["     ", " EKG ", " IDL ", " FJH ", "     "]
   things:
-    - [tools:fence, 1, 6, 2, 1]
-    - [tools:fence, 2, 6, 1, 0]
-    - [tools:fence, 3, 6, 2, 1]
-    - [tools:ladder, 2, 1, 4, 0]
-    - [tools:ladder, 2, 2, 4, 0]
-    - [tools:ladder, 2, 3, 4, 0]
-    - [tools:ladder, 2, 4, 4, 0]
-    - [tools:ladder, 2, 5, 4, 0]
+    - {item: tools:fence, at: [1, 6, 2], turn: 1}
+    - {item: tools:fence, at: [2, 6, 1], turn: 0}
+    - {item: tools:fence, at: [3, 6, 2], turn: 1}
+    - {item: tools:ladder, at: [2, 1, 4], turn: 0}
+    - {item: tools:ladder, at: [2, 2, 4], turn: 0}
+    - {item: tools:ladder, at: [2, 3, 4], turn: 0}
+    - {item: tools:ladder, at: [2, 4, 4], turn: 0}
+    - {item: tools:ladder, at: [2, 5, 4], turn: 0}
 - id: stone_wall
   title: "[core.blueprints.stone_wall]"
   kind: guard
   level: 6
   size: [13, 7, 3]
   parts: {stone: materials:cut_stone}
-  stretch: {axis: x, from: 3, to: 4}
+  stretch: [3, 4]
   legend:
     A: "stone"
     B: "stone down"
@@ -392,6 +414,8 @@
   level: 9
   size: [7, 16, 7]
   parts: {white: materials:whitewash, red: materials:brick, stone: materials:cut_stone, roof: materials:roof_tiles}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "red"
     B: "red hip e"
@@ -436,31 +460,31 @@
     - ["       ", "       ", "  Q Q  ", "       ", "  Q Q  ", "       ", "       "]
     - ["       ", "       ", "  GMI  ", "  KFN  ", "  HLJ  ", "       ", "       "]
   things:
-    - [tools:door, 3, 1, 6, 0]
-    - [tools:ladder, 3, 1, 4, 0]
-    - [tools:ladder, 3, 2, 4, 0]
-    - [tools:ladder, 3, 3, 4, 0]
-    - [tools:ladder, 3, 4, 4, 0]
-    - [tools:ladder, 3, 5, 4, 0]
-    - [tools:ladder, 3, 6, 4, 0]
-    - [tools:ladder, 3, 7, 4, 0]
-    - [tools:ladder, 3, 8, 4, 0]
-    - [tools:ladder, 3, 9, 4, 0]
-    - [tools:ladder, 3, 10, 4, 0]
-    - [tools:ladder, 3, 11, 4, 0]
-    - [tools:fence, 1, 13, 2, 1]
-    - [tools:fence, 1, 13, 3, 1]
-    - [tools:fence, 1, 13, 4, 1]
-    - [tools:fence, 2, 13, 1, 0]
-    - [tools:fence, 2, 13, 5, 0]
-    - [tools:fence, 3, 13, 1, 0]
-    - [tools:fence, 3, 13, 5, 0]
-    - [tools:fence, 4, 13, 1, 0]
-    - [tools:fence, 4, 13, 5, 0]
-    - [tools:fence, 5, 13, 2, 1]
-    - [tools:fence, 5, 13, 3, 1]
-    - [tools:fence, 5, 13, 4, 1]
-    - [tools:lantern, 3, 13, 3, 0]
+    - {item: tools:door, at: [3, 1, 6], turn: 0}
+    - {item: tools:ladder, at: [3, 1, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 2, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 3, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 4, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 5, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 6, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 7, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 8, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 9, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 10, 4], turn: 0}
+    - {item: tools:ladder, at: [3, 11, 4], turn: 0}
+    - {item: tools:fence, at: [1, 13, 2], turn: 1}
+    - {item: tools:fence, at: [1, 13, 3], turn: 1}
+    - {item: tools:fence, at: [1, 13, 4], turn: 1}
+    - {item: tools:fence, at: [2, 13, 1], turn: 0}
+    - {item: tools:fence, at: [2, 13, 5], turn: 0}
+    - {item: tools:fence, at: [3, 13, 1], turn: 0}
+    - {item: tools:fence, at: [3, 13, 5], turn: 0}
+    - {item: tools:fence, at: [4, 13, 1], turn: 0}
+    - {item: tools:fence, at: [4, 13, 5], turn: 0}
+    - {item: tools:fence, at: [5, 13, 2], turn: 1}
+    - {item: tools:fence, at: [5, 13, 3], turn: 1}
+    - {item: tools:fence, at: [5, 13, 4], turn: 1}
+    - {item: tools:lantern, at: [3, 13, 3], turn: 0}
 - id: garden
   title: "[core.blueprints.garden]"
   kind: yard
@@ -470,31 +494,33 @@
   legend: {}
   layers: []
   things:
-    - [tools:fence, 0, 1, 0, 0]
-    - [tools:fence, 0, 1, 1, 1]
-    - [tools:fence, 0, 1, 2, 1]
-    - [tools:fence, 0, 1, 3, 1]
-    - [tools:fence, 0, 1, 4, 0]
-    - [tools:fence, 1, 1, 0, 0]
-    - [tools:fence, 1, 1, 4, 0]
-    - [tools:fence, 2, 1, 0, 0]
-    - [tools:wicket, 2, 1, 4, 0]
-    - [tools:fence, 3, 1, 0, 0]
-    - [tools:fence, 3, 1, 4, 0]
-    - [tools:fence, 4, 1, 0, 0]
-    - [tools:fence, 4, 1, 4, 0]
-    - [tools:fence, 5, 1, 0, 0]
-    - [tools:fence, 5, 1, 1, 1]
-    - [tools:fence, 5, 1, 2, 1]
-    - [tools:fence, 5, 1, 3, 1]
-    - [tools:fence, 5, 1, 4, 0]
+    - {item: tools:fence, at: [0, 1, 0], turn: 0}
+    - {item: tools:fence, at: [0, 1, 1], turn: 1}
+    - {item: tools:fence, at: [0, 1, 2], turn: 1}
+    - {item: tools:fence, at: [0, 1, 3], turn: 1}
+    - {item: tools:fence, at: [0, 1, 4], turn: 0}
+    - {item: tools:fence, at: [1, 1, 0], turn: 0}
+    - {item: tools:fence, at: [1, 1, 4], turn: 0}
+    - {item: tools:fence, at: [2, 1, 0], turn: 0}
+    - {item: tools:wicket, at: [2, 1, 4], turn: 0}
+    - {item: tools:fence, at: [3, 1, 0], turn: 0}
+    - {item: tools:fence, at: [3, 1, 4], turn: 0}
+    - {item: tools:fence, at: [4, 1, 0], turn: 0}
+    - {item: tools:fence, at: [4, 1, 4], turn: 0}
+    - {item: tools:fence, at: [5, 1, 0], turn: 0}
+    - {item: tools:fence, at: [5, 1, 1], turn: 1}
+    - {item: tools:fence, at: [5, 1, 2], turn: 1}
+    - {item: tools:fence, at: [5, 1, 3], turn: 1}
+    - {item: tools:fence, at: [5, 1, 4], turn: 0}
 - id: stairs
   title: "[core.blueprints.stairs]"
   kind: yard
   level: 3
   size: [2, 6, 5]
   parts: {step: materials:cut_stone}
-  stretch: {axis: z, from: 1, to: 1, rise: 1}
+  stretch: [1, 1]
+  stretch_axis: z
+  rise: 1
   legend:
     A: "step"
     B: "step down"
@@ -512,6 +538,8 @@
   level: 5
   size: [6, 7, 6]
   parts: {post: resources:log, floor: materials:planks, roof: materials:roof_green}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor"
     B: "floor down"
@@ -533,8 +561,8 @@
     - ["      ", " DJJF ", " H  K ", " H  K ", " EIIG ", "      "]
     - ["      ", "      ", "  DF  ", "  EG  ", "      ", "      "]
   extras:
-    - [tools:wooden_bench, 2, 1, 1, 0]
-    - [tools:table, 2, 1, 3, 0]
+    - {item: tools:wooden_bench, at: [2, 1, 1], turn: 0}
+    - {item: tools:table, at: [2, 1, 3], turn: 0}
 - id: square
   title: "[core.blueprints.square]"
   kind: yard
@@ -542,6 +570,8 @@
   size: [7, 7, 7]
   ground: 2
   parts: {paving: materials:paving, stone: materials:cut_stone, post: resources:log, roof: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "paving"
     B: "post"
@@ -558,13 +588,13 @@
     - ["       ", "       ", "       ", "  B B  ", "       ", "       ", "       "]
     - ["       ", "       ", " EEEEE ", " CCCCC ", " DDDDD ", "       ", "       "]
   things:
-    - [tools:lantern, 0, 3, 0, 0]
-    - [tools:lantern, 6, 3, 0, 0]
-    - [tools:lantern, 0, 3, 6, 0]
-    - [tools:lantern, 6, 3, 6, 0]
+    - {item: tools:lantern, at: [0, 3, 0], turn: 0}
+    - {item: tools:lantern, at: [6, 3, 0], turn: 0}
+    - {item: tools:lantern, at: [0, 3, 6], turn: 0}
+    - {item: tools:lantern, at: [6, 3, 6], turn: 0}
   extras:
-    - [tools:wooden_bench, 1, 3, 0, 0]
-    - [tools:wooden_bench, 4, 3, 0, 0]
+    - {item: tools:wooden_bench, at: [1, 3, 0], turn: 0}
+    - {item: tools:wooden_bench, at: [4, 3, 0], turn: 0}
 - id: dugout
   title: "[core.blueprints.dugout]"
   # Землянка
@@ -573,6 +603,8 @@
   size: [7, 8, 9]
   ground: 2
   parts: {wall: materials:log_wall, floor: materials:planks, earth: resources:dirt}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "earth"
     B: "earth hip e"
@@ -596,10 +628,10 @@
     - ["       ", " BHHHD ", " F   I ", " F   I ", " F   I ", " F   I ", " CGGGE ", "       ", "       "]
     - ["       ", "       ", "  BHD  ", "  FAI  ", "  FAI  ", "  CGE  ", "       ", "       ", "       "]
   things:
-    - [tools:door, 3, 1, 6, 0]
+    - {item: tools:door, at: [3, 1, 6], turn: 0}
   extras:
-    - [tools:wooden_bed, 2, 1, 2, 0]
-    - [tools:chest, 4, 1, 3, 1]
+    - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
+    - {item: tools:chest, at: [4, 1, 3], turn: 1}
 - id: mud_hut
   title: "[core.blueprints.mud_hut]"
   # Мазанка
@@ -607,6 +639,11 @@
   level: 3
   size: [12, 10, 9]
   parts: {roof: materials:roof_tiles, frame: materials:log_wall, wall: materials:whitewash, floor: materials:planks, brick: materials:brick}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "floor down"
@@ -628,23 +665,23 @@
     - ["            ", "            ", "            ", "            ", " A          ", "            ", "            ", "            ", "            "]
     - ["            ", "            ", "            ", "            ", " A          ", "            ", "            ", "            ", "            "]
   things:
-    - [tools:window_2x2, 8, 2, 6, 2]
-    - [tools:window_2x2, 2, 2, 6, 2]
-    - [tools:window_2x2, 1, 2, 5, 3]
-    - [tools:window_2x2, 8, 2, 0, 2]
-    - [tools:door_2x3, 5, 1, 0, 2]
-    - [tools:window_2x2, 2, 2, 0, 2]
-    - [tools:window_2x2, 10, 2, 5, 3]
-    - [tools:fireplace, 2, 1, 4, 3]
+    - {item: tools:window_2x2, at: [8, 2, 6], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 6], turn: 2}
+    - {item: tools:window_2x2, at: [1, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [8, 2, 0], turn: 2}
+    - {item: tools:door_2x3, at: [5, 1, 0], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
+    - {item: tools:fireplace, at: [2, 1, 4], turn: 3}
   extras:
-    - [tools:wooden_bed, 8, 1, 5, 2]
-    - [tools:chest, 6, 1, 5, 2]
-    - [tools:table, 4, 1, 4, 2]
-    - [tools:stool, 6, 1, 4, 2]
-    - [tools:cupboard, 9, 1, 2, 0]
-    - [tools:barrel, 2, 1, 2, 2]
-    - [tools:rug, 7, 1, 3, 2]
-    - [tools:canvas_small, 4, 1, 5, 2]
+    - {item: tools:wooden_bed, at: [8, 1, 5], turn: 2}
+    - {item: tools:chest, at: [6, 1, 5], turn: 2}
+    - {item: tools:table, at: [4, 1, 4], turn: 2}
+    - {item: tools:stool, at: [6, 1, 4], turn: 2}
+    - {item: tools:cupboard, at: [9, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 2], turn: 2}
+    - {item: tools:rug, at: [7, 1, 3], turn: 2}
+    - {item: tools:canvas_small, at: [4, 1, 5], turn: 2}
 - id: timber_house
   title: "[core.blueprints.timber_house]"
   # Фахверковый дом
@@ -652,6 +689,10 @@
   level: 4
   size: [12, 14, 9]
   parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, brick: materials:brick, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "floor"
@@ -679,37 +720,37 @@
     - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
     - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
   things:
-    - [tools:window_2x2, 8, 2, 6, 2]
-    - [tools:door_2x3, 5, 1, 6, 2]
-    - [tools:window_2x2, 2, 2, 6, 2]
-    - [tools:window_2x2, 5, 6, 6, 2]
-    - [tools:window_2x2, 1, 2, 5, 3]
-    - [tools:window_2x2, 1, 6, 2, 3]
-    - [tools:window_2x2, 8, 2, 0, 2]
-    - [tools:window_2x2, 2, 2, 0, 2]
-    - [tools:window_2x2, 5, 6, 0, 2]
-    - [tools:window_2x2, 10, 2, 5, 3]
-    - [tools:window_2x2, 10, 6, 2, 3]
-    - [tools:stairs, 2, 1, 6, 0]
-    - [tools:stairs, 2, 2, 5, 0]
-    - [tools:stairs, 2, 3, 4, 0]
-    - [tools:stairs, 2, 4, 3, 0]
-    - [tools:fireplace, 8, 1, 4, 1]
+    - {item: tools:window_2x2, at: [8, 2, 6], turn: 2}
+    - {item: tools:door_2x3, at: [5, 1, 6], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 6], turn: 2}
+    - {item: tools:window_2x2, at: [5, 6, 6], turn: 2}
+    - {item: tools:window_2x2, at: [1, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 2], turn: 3}
+    - {item: tools:window_2x2, at: [8, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [5, 6, 0], turn: 2}
+    - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 2], turn: 3}
+    - {item: tools:stairs, at: [2, 1, 6], turn: 0}
+    - {item: tools:stairs, at: [2, 2, 5], turn: 0}
+    - {item: tools:stairs, at: [2, 3, 4], turn: 0}
+    - {item: tools:stairs, at: [2, 4, 3], turn: 0}
+    - {item: tools:fireplace, at: [8, 1, 4], turn: 1}
   extras:
-    - [tools:table, 4, 1, 3, 0]
-    - [tools:stool, 3, 1, 3, 0]
-    - [tools:stool, 6, 1, 4, 0]
-    - [tools:cupboard, 3, 1, 2, 0]
-    - [tools:brine_tub, 5, 1, 2, 0]
-    - [tools:barrel, 6, 1, 2, 0]
-    - [tools:barrel, 9, 1, 6, 0]
-    - [tools:wooden_bed, 4, 5, 2, 0]
-    - [tools:wooden_bed, 7, 5, 2, 0]
-    - [tools:cupboard, 6, 5, 2, 0]
-    - [tools:chest, 8, 5, 5, 2]
-    - [tools:rug, 5, 5, 4, 0]
-    - [tools:canvas_small, 2, 5, 4, 3]
-    - [tools:mirror_bronze, 8, 5, 3, 1]
+    - {item: tools:table, at: [4, 1, 3], turn: 0}
+    - {item: tools:stool, at: [3, 1, 3], turn: 0}
+    - {item: tools:stool, at: [6, 1, 4], turn: 0}
+    - {item: tools:cupboard, at: [3, 1, 2], turn: 0}
+    - {item: tools:brine_tub, at: [5, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [6, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [9, 1, 6], turn: 0}
+    - {item: tools:wooden_bed, at: [4, 5, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [7, 5, 2], turn: 0}
+    - {item: tools:cupboard, at: [6, 5, 2], turn: 0}
+    - {item: tools:chest, at: [8, 5, 5], turn: 2}
+    - {item: tools:rug, at: [5, 5, 4], turn: 0}
+    - {item: tools:canvas_small, at: [2, 5, 4], turn: 3}
+    - {item: tools:mirror_bronze, at: [8, 5, 3], turn: 1}
 - id: brick_house
   title: "[core.blueprints.brick_house]"
   # Кирпичный дом
@@ -717,6 +758,9 @@
   level: 6
   size: [12, 14, 9]
   parts: {roof: materials:roof_slate, stone: materials:cut_stone, brick: materials:brick, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "brick ramp w"
@@ -749,37 +793,37 @@
     - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
     - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
   things:
-    - [tools:window_2x2, 8, 2, 6, 2]
-    - [tools:door_2x3, 5, 1, 6, 2]
-    - [tools:window_2x2, 2, 2, 6, 2]
-    - [tools:window_2x2, 5, 6, 6, 2]
-    - [tools:window_2x2, 1, 2, 5, 3]
-    - [tools:window_2x2, 1, 6, 2, 3]
-    - [tools:window_2x2, 8, 2, 0, 2]
-    - [tools:window_2x2, 2, 2, 0, 2]
-    - [tools:window_2x2, 5, 6, 0, 2]
-    - [tools:window_2x2, 10, 2, 5, 3]
-    - [tools:window_2x2, 10, 6, 2, 3]
-    - [tools:stairs, 2, 1, 6, 0]
-    - [tools:stairs, 2, 2, 5, 0]
-    - [tools:stairs, 2, 3, 4, 0]
-    - [tools:stairs, 2, 4, 3, 0]
-    - [tools:fireplace, 8, 1, 4, 1]
+    - {item: tools:window_2x2, at: [8, 2, 6], turn: 2}
+    - {item: tools:door_2x3, at: [5, 1, 6], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 6], turn: 2}
+    - {item: tools:window_2x2, at: [5, 6, 6], turn: 2}
+    - {item: tools:window_2x2, at: [1, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 2], turn: 3}
+    - {item: tools:window_2x2, at: [8, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [5, 6, 0], turn: 2}
+    - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 2], turn: 3}
+    - {item: tools:stairs, at: [2, 1, 6], turn: 0}
+    - {item: tools:stairs, at: [2, 2, 5], turn: 0}
+    - {item: tools:stairs, at: [2, 3, 4], turn: 0}
+    - {item: tools:stairs, at: [2, 4, 3], turn: 0}
+    - {item: tools:fireplace, at: [8, 1, 4], turn: 1}
   extras:
-    - [tools:table, 4, 1, 3, 0]
-    - [tools:stool, 3, 1, 3, 0]
-    - [tools:stool, 6, 1, 4, 0]
-    - [tools:cupboard, 3, 1, 2, 0]
-    - [tools:brine_tub, 5, 1, 2, 0]
-    - [tools:barrel, 6, 1, 2, 0]
-    - [tools:barrel, 9, 1, 6, 0]
-    - [tools:wooden_bed, 4, 5, 2, 0]
-    - [tools:wooden_bed, 7, 5, 2, 0]
-    - [tools:cupboard, 6, 5, 2, 0]
-    - [tools:chest, 8, 5, 5, 2]
-    - [tools:rug, 5, 5, 4, 0]
-    - [tools:canvas_small, 2, 5, 4, 3]
-    - [tools:mirror_bronze, 8, 5, 3, 1]
+    - {item: tools:table, at: [4, 1, 3], turn: 0}
+    - {item: tools:stool, at: [3, 1, 3], turn: 0}
+    - {item: tools:stool, at: [6, 1, 4], turn: 0}
+    - {item: tools:cupboard, at: [3, 1, 2], turn: 0}
+    - {item: tools:brine_tub, at: [5, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [6, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [9, 1, 6], turn: 0}
+    - {item: tools:wooden_bed, at: [4, 5, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [7, 5, 2], turn: 0}
+    - {item: tools:cupboard, at: [6, 5, 2], turn: 0}
+    - {item: tools:chest, at: [8, 5, 5], turn: 2}
+    - {item: tools:rug, at: [5, 5, 4], turn: 0}
+    - {item: tools:canvas_small, at: [2, 5, 4], turn: 3}
+    - {item: tools:mirror_bronze, at: [8, 5, 3], turn: 1}
 - id: inn
   title: "[core.blueprints.inn]"
   # Трактир
@@ -787,6 +831,10 @@
   level: 7
   size: [15, 17, 15]
   parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, brick: materials:brick, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "brick ramp s"
@@ -824,85 +872,85 @@
     - ["               ", "       A       ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               "]
     - ["               ", "       A       ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               ", "               "]
   things:
-    - [tools:window_2x2, 12, 2, 2, 1]
-    - [tools:window_2x2, 12, 2, 5, 1]
-    - [tools:window_2x2, 12, 2, 8, 1]
-    - [tools:window_2x2, 12, 2, 11, 1]
-    - [tools:window_2x2, 12, 6, 2, 1]
-    - [tools:window_2x2, 12, 6, 5, 1]
-    - [tools:window_2x2, 12, 6, 8, 1]
-    - [tools:window_2x2, 12, 6, 11, 1]
-    - [tools:window_2x2, 11, 2, 12, 2]
-    - [tools:door_2x3, 8, 1, 12, 2]
-    - [tools:window_2x2, 5, 2, 12, 2]
-    - [tools:window_2x2, 2, 2, 12, 2]
-    - [tools:window_2x2, 11, 6, 12, 2]
-    - [tools:window_2x2, 8, 6, 12, 2]
-    - [tools:window_2x2, 5, 6, 12, 2]
-    - [tools:window_2x2, 2, 6, 12, 2]
-    - [tools:window_2x2, 0, 2, 2, 1]
-    - [tools:window_2x2, 0, 2, 5, 1]
-    - [tools:window_2x2, 0, 2, 8, 1]
-    - [tools:window_2x2, 0, 2, 11, 1]
-    - [tools:window_2x2, 0, 6, 2, 1]
-    - [tools:window_2x2, 0, 6, 5, 1]
-    - [tools:window_2x2, 0, 6, 8, 1]
-    - [tools:window_2x2, 0, 6, 11, 1]
-    - [tools:window_2x2, 11, 2, 0, 2]
-    - [tools:window_2x2, 8, 2, 0, 2]
-    - [tools:window_2x2, 5, 2, 0, 2]
-    - [tools:window_2x2, 2, 2, 0, 2]
-    - [tools:window_2x2, 11, 6, 0, 2]
-    - [tools:window_2x2, 8, 6, 0, 2]
-    - [tools:window_2x2, 5, 6, 0, 2]
-    - [tools:window_2x2, 2, 6, 0, 2]
-    - [tools:stairs, 2, 1, 12, 0]
-    - [tools:stairs, 2, 2, 11, 0]
-    - [tools:stairs, 2, 3, 10, 0]
-    - [tools:stairs, 2, 4, 9, 0]
-    - [tools:fireplace, 7, 1, 2, 0]
+    - {item: tools:window_2x2, at: [12, 2, 2], turn: 1}
+    - {item: tools:window_2x2, at: [12, 2, 5], turn: 1}
+    - {item: tools:window_2x2, at: [12, 2, 8], turn: 1}
+    - {item: tools:window_2x2, at: [12, 2, 11], turn: 1}
+    - {item: tools:window_2x2, at: [12, 6, 2], turn: 1}
+    - {item: tools:window_2x2, at: [12, 6, 5], turn: 1}
+    - {item: tools:window_2x2, at: [12, 6, 8], turn: 1}
+    - {item: tools:window_2x2, at: [12, 6, 11], turn: 1}
+    - {item: tools:window_2x2, at: [11, 2, 12], turn: 2}
+    - {item: tools:door_2x3, at: [8, 1, 12], turn: 2}
+    - {item: tools:window_2x2, at: [5, 2, 12], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 12], turn: 2}
+    - {item: tools:window_2x2, at: [11, 6, 12], turn: 2}
+    - {item: tools:window_2x2, at: [8, 6, 12], turn: 2}
+    - {item: tools:window_2x2, at: [5, 6, 12], turn: 2}
+    - {item: tools:window_2x2, at: [2, 6, 12], turn: 2}
+    - {item: tools:window_2x2, at: [0, 2, 2], turn: 1}
+    - {item: tools:window_2x2, at: [0, 2, 5], turn: 1}
+    - {item: tools:window_2x2, at: [0, 2, 8], turn: 1}
+    - {item: tools:window_2x2, at: [0, 2, 11], turn: 1}
+    - {item: tools:window_2x2, at: [0, 6, 2], turn: 1}
+    - {item: tools:window_2x2, at: [0, 6, 5], turn: 1}
+    - {item: tools:window_2x2, at: [0, 6, 8], turn: 1}
+    - {item: tools:window_2x2, at: [0, 6, 11], turn: 1}
+    - {item: tools:window_2x2, at: [11, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [8, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [5, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [11, 6, 0], turn: 2}
+    - {item: tools:window_2x2, at: [8, 6, 0], turn: 2}
+    - {item: tools:window_2x2, at: [5, 6, 0], turn: 2}
+    - {item: tools:window_2x2, at: [2, 6, 0], turn: 2}
+    - {item: tools:stairs, at: [2, 1, 12], turn: 0}
+    - {item: tools:stairs, at: [2, 2, 11], turn: 0}
+    - {item: tools:stairs, at: [2, 3, 10], turn: 0}
+    - {item: tools:stairs, at: [2, 4, 9], turn: 0}
+    - {item: tools:fireplace, at: [7, 1, 2], turn: 0}
   extras:
-    - [tools:table, 4, 1, 8, 0]
-    - [tools:stool, 3, 1, 9, 0]
-    - [tools:stool, 3, 1, 8, 0]
-    - [tools:stool, 6, 1, 9, 0]
-    - [tools:stool, 6, 1, 8, 0]
-    - [tools:table, 4, 1, 4, 0]
-    - [tools:stool, 3, 1, 5, 0]
-    - [tools:stool, 3, 1, 4, 0]
-    - [tools:stool, 6, 1, 5, 0]
-    - [tools:stool, 6, 1, 4, 0]
-    - [tools:table, 10, 1, 8, 0]
-    - [tools:stool, 12, 1, 9, 0]
-    - [tools:stool, 12, 1, 8, 0]
-    - [tools:stool, 10, 1, 7, 0]
-    - [tools:stool, 11, 1, 7, 0]
-    - [tools:table, 10, 1, 4, 0]
-    - [tools:stool, 12, 1, 5, 0]
-    - [tools:stool, 12, 1, 4, 0]
-    - [tools:wide_cupboard, 11, 1, 2, 0]
-    - [tools:barrel, 12, 1, 12, 0]
-    - [tools:barrel, 12, 1, 11, 0]
-    - [tools:barrel, 11, 1, 12, 0]
-    - [tools:barrel, 2, 1, 2, 0]
-    - [tools:barrel, 3, 1, 2, 0]
-    - [tools:barrel, 2, 1, 3, 0]
-    - [tools:hide_rug, 7, 1, 5, 0]
-    - [tools:wooden_bed, 2, 5, 5, 0]
-    - [tools:wooden_bed, 2, 5, 2, 0]
-    - [tools:wooden_bed, 5, 5, 2, 0]
-    - [tools:wooden_bed, 8, 5, 2, 0]
-    - [tools:wooden_bed, 11, 5, 2, 0]
-    - [tools:wooden_bed, 11, 5, 6, 0]
-    - [tools:wooden_bed, 11, 5, 10, 0]
-    - [tools:chest, 5, 5, 11, 2]
-    - [tools:chest, 8, 5, 11, 2]
-    - [tools:cupboard, 4, 5, 2, 0]
-    - [tools:cupboard, 7, 5, 2, 0]
-    - [tools:cupboard, 10, 5, 2, 0]
-    - [tools:hide_rug, 6, 5, 7, 0]
-    - [tools:gusli, 8, 1, 8, 0]
-    - [tools:notice_board, 5, 1, 14, 1]
+    - {item: tools:table, at: [4, 1, 8], turn: 0}
+    - {item: tools:stool, at: [3, 1, 9], turn: 0}
+    - {item: tools:stool, at: [3, 1, 8], turn: 0}
+    - {item: tools:stool, at: [6, 1, 9], turn: 0}
+    - {item: tools:stool, at: [6, 1, 8], turn: 0}
+    - {item: tools:table, at: [4, 1, 4], turn: 0}
+    - {item: tools:stool, at: [3, 1, 5], turn: 0}
+    - {item: tools:stool, at: [3, 1, 4], turn: 0}
+    - {item: tools:stool, at: [6, 1, 5], turn: 0}
+    - {item: tools:stool, at: [6, 1, 4], turn: 0}
+    - {item: tools:table, at: [10, 1, 8], turn: 0}
+    - {item: tools:stool, at: [12, 1, 9], turn: 0}
+    - {item: tools:stool, at: [12, 1, 8], turn: 0}
+    - {item: tools:stool, at: [10, 1, 7], turn: 0}
+    - {item: tools:stool, at: [11, 1, 7], turn: 0}
+    - {item: tools:table, at: [10, 1, 4], turn: 0}
+    - {item: tools:stool, at: [12, 1, 5], turn: 0}
+    - {item: tools:stool, at: [12, 1, 4], turn: 0}
+    - {item: tools:wide_cupboard, at: [11, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [12, 1, 12], turn: 0}
+    - {item: tools:barrel, at: [12, 1, 11], turn: 0}
+    - {item: tools:barrel, at: [11, 1, 12], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [3, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 3], turn: 0}
+    - {item: tools:hide_rug, at: [7, 1, 5], turn: 0}
+    - {item: tools:wooden_bed, at: [2, 5, 5], turn: 0}
+    - {item: tools:wooden_bed, at: [2, 5, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [5, 5, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [8, 5, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [11, 5, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [11, 5, 6], turn: 0}
+    - {item: tools:wooden_bed, at: [11, 5, 10], turn: 0}
+    - {item: tools:chest, at: [5, 5, 11], turn: 2}
+    - {item: tools:chest, at: [8, 5, 11], turn: 2}
+    - {item: tools:cupboard, at: [4, 5, 2], turn: 0}
+    - {item: tools:cupboard, at: [7, 5, 2], turn: 0}
+    - {item: tools:cupboard, at: [10, 5, 2], turn: 0}
+    - {item: tools:hide_rug, at: [6, 5, 7], turn: 0}
+    - {item: tools:gusli, at: [8, 1, 8], turn: 0}
+    - {item: tools:notice_board, at: [5, 1, 14], turn: 1}
 - id: keep
   title: "[core.blueprints.keep]"
   # Донжон
@@ -934,72 +982,72 @@
     - ["CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "CCCCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "C CCCCCCCCCCC", "CCCCCCCCCCCCC", "             "]
     - ["C C C C C C C", "             ", "C           C", "             ", "C           C", "             ", "C           C", "             ", "C           C", "             ", "C           C", "             ", "C C C C C C C", "             "]
   things:
-    - [tools:window_2x2, 0, 2, 10, 3]
-    - [tools:window_2x2, 0, 2, 4, 3]
-    - [tools:window_2x2, 0, 7, 7, 3]
-    - [tools:window_2x2, 0, 7, 1, 3]
-    - [tools:window_2x2, 0, 12, 10, 3]
-    - [tools:window_2x2, 0, 12, 4, 3]
-    - [tools:window_2x2, 1, 2, 0, 0]
-    - [tools:window_2x2, 7, 2, 0, 0]
-    - [tools:window_2x2, 4, 7, 0, 0]
-    - [tools:window_2x2, 10, 7, 0, 0]
-    - [tools:window_2x2, 1, 12, 0, 0]
-    - [tools:window_2x2, 7, 12, 0, 0]
-    - [tools:window_2x2, 12, 2, 10, 3]
-    - [tools:window_2x2, 12, 2, 4, 3]
-    - [tools:window_2x2, 12, 7, 7, 3]
-    - [tools:window_2x2, 12, 7, 1, 3]
-    - [tools:window_2x2, 12, 12, 10, 3]
-    - [tools:window_2x2, 12, 12, 4, 3]
-    - [tools:window_2x2, 1, 2, 12, 0]
-    - [tools:door_2x3, 4, 1, 12, 0]
-    - [tools:window_2x2, 7, 2, 12, 0]
-    - [tools:window_2x2, 4, 7, 12, 0]
-    - [tools:window_2x2, 10, 7, 12, 0]
-    - [tools:window_2x2, 1, 12, 12, 0]
-    - [tools:window_2x2, 7, 12, 12, 0]
-    - [tools:stairs, 1, 1, 11, 0]
-    - [tools:stairs, 1, 2, 10, 0]
-    - [tools:stairs, 1, 3, 9, 0]
-    - [tools:stairs, 1, 4, 8, 0]
-    - [tools:stairs, 1, 5, 7, 0]
-    - [tools:stairs, 2, 6, 6, 2]
-    - [tools:stairs, 2, 7, 7, 2]
-    - [tools:stairs, 2, 8, 8, 2]
-    - [tools:stairs, 2, 9, 9, 2]
-    - [tools:stairs, 2, 10, 10, 2]
-    - [tools:stairs, 1, 11, 11, 0]
-    - [tools:stairs, 1, 12, 10, 0]
-    - [tools:stairs, 1, 13, 9, 0]
-    - [tools:stairs, 1, 14, 8, 0]
-    - [tools:stairs, 1, 15, 7, 0]
+    - {item: tools:window_2x2, at: [0, 2, 10], turn: 3}
+    - {item: tools:window_2x2, at: [0, 2, 4], turn: 3}
+    - {item: tools:window_2x2, at: [0, 7, 7], turn: 3}
+    - {item: tools:window_2x2, at: [0, 7, 1], turn: 3}
+    - {item: tools:window_2x2, at: [0, 12, 10], turn: 3}
+    - {item: tools:window_2x2, at: [0, 12, 4], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 0], turn: 0}
+    - {item: tools:window_2x2, at: [7, 2, 0], turn: 0}
+    - {item: tools:window_2x2, at: [4, 7, 0], turn: 0}
+    - {item: tools:window_2x2, at: [10, 7, 0], turn: 0}
+    - {item: tools:window_2x2, at: [1, 12, 0], turn: 0}
+    - {item: tools:window_2x2, at: [7, 12, 0], turn: 0}
+    - {item: tools:window_2x2, at: [12, 2, 10], turn: 3}
+    - {item: tools:window_2x2, at: [12, 2, 4], turn: 3}
+    - {item: tools:window_2x2, at: [12, 7, 7], turn: 3}
+    - {item: tools:window_2x2, at: [12, 7, 1], turn: 3}
+    - {item: tools:window_2x2, at: [12, 12, 10], turn: 3}
+    - {item: tools:window_2x2, at: [12, 12, 4], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 12], turn: 0}
+    - {item: tools:door_2x3, at: [4, 1, 12], turn: 0}
+    - {item: tools:window_2x2, at: [7, 2, 12], turn: 0}
+    - {item: tools:window_2x2, at: [4, 7, 12], turn: 0}
+    - {item: tools:window_2x2, at: [10, 7, 12], turn: 0}
+    - {item: tools:window_2x2, at: [1, 12, 12], turn: 0}
+    - {item: tools:window_2x2, at: [7, 12, 12], turn: 0}
+    - {item: tools:stairs, at: [1, 1, 11], turn: 0}
+    - {item: tools:stairs, at: [1, 2, 10], turn: 0}
+    - {item: tools:stairs, at: [1, 3, 9], turn: 0}
+    - {item: tools:stairs, at: [1, 4, 8], turn: 0}
+    - {item: tools:stairs, at: [1, 5, 7], turn: 0}
+    - {item: tools:stairs, at: [2, 6, 6], turn: 2}
+    - {item: tools:stairs, at: [2, 7, 7], turn: 2}
+    - {item: tools:stairs, at: [2, 8, 8], turn: 2}
+    - {item: tools:stairs, at: [2, 9, 9], turn: 2}
+    - {item: tools:stairs, at: [2, 10, 10], turn: 2}
+    - {item: tools:stairs, at: [1, 11, 11], turn: 0}
+    - {item: tools:stairs, at: [1, 12, 10], turn: 0}
+    - {item: tools:stairs, at: [1, 13, 9], turn: 0}
+    - {item: tools:stairs, at: [1, 14, 8], turn: 0}
+    - {item: tools:stairs, at: [1, 15, 7], turn: 0}
   extras:
-    - [tools:table, 6, 1, 5, 0]
-    - [tools:stool, 5, 1, 6, 0]
-    - [tools:stool, 5, 1, 5, 0]
-    - [tools:stool, 8, 1, 6, 0]
-    - [tools:stool, 8, 1, 5, 0]
-    - [tools:wooden_bed, 1, 1, 1, 0]
-    - [tools:chest, 3, 1, 1, 0]
-    - [tools:big_chest, 10, 1, 1, 0]
-    - [tools:barrel, 11, 1, 11, 0]
-    - [tools:barrel, 11, 1, 10, 0]
-    - [tools:barrel, 10, 1, 11, 0]
-    - [tools:hide_rug, 6, 6, 6, 0]
-    - [tools:table, 6, 6, 3, 0]
-    - [tools:wooden_chair, 5, 6, 4, 3]
-    - [tools:wooden_chair, 8, 6, 3, 1]
-    - [tools:wide_bookcase, 10, 6, 1, 0]
-    - [tools:iron_safe, 3, 6, 1, 0]
-    - [tools:bookcase, 11, 6, 5, 1]
-    - [tools:iron_bed, 9, 11, 2, 0]
-    - [tools:wide_cupboard, 5, 11, 1, 0]
-    - [tools:rug, 6, 11, 5, 0]
-    - [tools:chest, 10, 11, 10, 2]
-    - [tools:canvas_large, 4, 6, 1, 0]
-    - [tools:mirror_silver, 1, 11, 7, 3]
-    - [tools:rug_large_hung, 8, 6, 6, 1]
+    - {item: tools:table, at: [6, 1, 5], turn: 0}
+    - {item: tools:stool, at: [5, 1, 6], turn: 0}
+    - {item: tools:stool, at: [5, 1, 5], turn: 0}
+    - {item: tools:stool, at: [8, 1, 6], turn: 0}
+    - {item: tools:stool, at: [8, 1, 5], turn: 0}
+    - {item: tools:wooden_bed, at: [1, 1, 1], turn: 0}
+    - {item: tools:chest, at: [3, 1, 1], turn: 0}
+    - {item: tools:big_chest, at: [10, 1, 1], turn: 0}
+    - {item: tools:barrel, at: [11, 1, 11], turn: 0}
+    - {item: tools:barrel, at: [11, 1, 10], turn: 0}
+    - {item: tools:barrel, at: [10, 1, 11], turn: 0}
+    - {item: tools:hide_rug, at: [6, 6, 6], turn: 0}
+    - {item: tools:table, at: [6, 6, 3], turn: 0}
+    - {item: tools:wooden_chair, at: [5, 6, 4], turn: 3}
+    - {item: tools:wooden_chair, at: [8, 6, 3], turn: 1}
+    - {item: tools:wide_bookcase, at: [10, 6, 1], turn: 0}
+    - {item: tools:iron_safe, at: [3, 6, 1], turn: 0}
+    - {item: tools:bookcase, at: [11, 6, 5], turn: 1}
+    - {item: tools:iron_bed, at: [9, 11, 2], turn: 0}
+    - {item: tools:wide_cupboard, at: [5, 11, 1], turn: 0}
+    - {item: tools:rug, at: [6, 11, 5], turn: 0}
+    - {item: tools:chest, at: [10, 11, 10], turn: 2}
+    - {item: tools:canvas_large, at: [4, 6, 1], turn: 0}
+    - {item: tools:mirror_silver, at: [1, 11, 7], turn: 3}
+    - {item: tools:rug_large_hung, at: [8, 6, 6], turn: 1}
 - id: woodshed
   title: "[core.blueprints.woodshed]"
   # Дровяник
@@ -1027,6 +1075,9 @@
   level: 2
   size: [7, 7, 6]
   parts: {wall: materials:planks, floor: materials:planks, post: resources:log, roof: materials:roof_slate}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor down"
     B: "post"
@@ -1042,10 +1093,10 @@
     - ["       ", "DDDDDDD", " E   E ", " E   E ", "CCCCCCC", "       "]
     - ["       ", "       ", "DDDDDDD", "CCCCCCC", "       ", "       "]
   things:
-    - [tools:door, 3, 1, 4, 0]
+    - {item: tools:door, at: [3, 1, 4], turn: 0}
   extras:
-    - [tools:chest, 2, 1, 2, 0]
-    - [tools:barrel, 4, 1, 2, 0]
+    - {item: tools:chest, at: [2, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [4, 1, 2], turn: 0}
 - id: bakery
   title: "[core.blueprints.bakery]"
   # Пекарня
@@ -1053,6 +1104,9 @@
   level: 5
   size: [15, 10, 9]
   parts: {roof: materials:roof_slate, stone: materials:cut_stone, brick: materials:brick, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "floor down"
@@ -1073,29 +1127,29 @@
     - ["               ", "               ", "               ", "               ", "             A ", "               ", "               ", "               ", "               "]
     - ["               ", "               ", "               ", "               ", "             A ", "               ", "               ", "               ", "               "]
   things:
-    - [tools:window_2x2, 11, 2, 6, 2]
-    - [tools:door_2x3, 8, 1, 6, 2]
-    - [tools:window_2x2, 5, 2, 6, 2]
-    - [tools:window_2x2, 2, 2, 6, 2]
-    - [tools:window_2x2, 1, 2, 5, 3]
-    - [tools:window_2x2, 1, 2, 2, 3]
-    - [tools:window_2x2, 11, 2, 0, 2]
-    - [tools:window_2x2, 8, 2, 0, 2]
-    - [tools:window_2x2, 5, 2, 0, 2]
-    - [tools:window_2x2, 2, 2, 0, 2]
-    - [tools:window_2x2, 13, 2, 5, 3]
-    - [tools:window_2x2, 13, 2, 2, 3]
-    - [tools:brick_stove, 11, 1, 4, 1]
+    - {item: tools:window_2x2, at: [11, 2, 6], turn: 2}
+    - {item: tools:door_2x3, at: [8, 1, 6], turn: 2}
+    - {item: tools:window_2x2, at: [5, 2, 6], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 6], turn: 2}
+    - {item: tools:window_2x2, at: [1, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 2], turn: 3}
+    - {item: tools:window_2x2, at: [11, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [8, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [5, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [2, 2, 0], turn: 2}
+    - {item: tools:window_2x2, at: [13, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [13, 2, 2], turn: 3}
+    - {item: tools:brick_stove, at: [11, 1, 4], turn: 1}
   extras:
-    - [tools:table, 9, 1, 2, 0]
-    - [tools:table, 4, 1, 2, 0]
-    - [tools:drying_rack, 6, 1, 2, 0]
-    - [tools:barrel, 2, 1, 6, 0]
-    - [tools:barrel, 2, 1, 5, 0]
-    - [tools:barrel, 3, 1, 6, 0]
-    - [tools:barrel, 2, 1, 4, 0]
-    - [tools:cupboard, 12, 1, 2, 0]
-    - [tools:cupboard, 11, 1, 2, 0]
+    - {item: tools:table, at: [9, 1, 2], turn: 0}
+    - {item: tools:table, at: [4, 1, 2], turn: 0}
+    - {item: tools:drying_rack, at: [6, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 6], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 5], turn: 0}
+    - {item: tools:barrel, at: [3, 1, 6], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 4], turn: 0}
+    - {item: tools:cupboard, at: [12, 1, 2], turn: 0}
+    - {item: tools:cupboard, at: [11, 1, 2], turn: 0}
 - id: barn
   title: "[core.blueprints.barn]"
   # Амбар
@@ -1103,6 +1157,9 @@
   level: 7
   size: [15, 11, 12]
   parts: {roof: materials:roof_slate, frame: materials:log_wall, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "floor down"
     B: "frame"
@@ -1123,25 +1180,25 @@
     - ["               ", "               ", "               ", "               ", "FFFFFFFFFFFFFFF", ".DDDDDDDDDDDDD.", ".DDDDDDDDDDDDD.", "EEEEEEEEEEEEEEE", "               ", "               ", "               ", "               "]
     - ["               ", "               ", "               ", "               ", "               ", "FFFFFFFFFFFFFFF", "EEEEEEEEEEEEEEE", "               ", "               ", "               ", "               ", "               "]
   things:
-    - [tools:window_2x1, 11, 2, 9, 2]
-    - [tools:door_3x3, 7, 1, 8, 2]
-    - [tools:window_2x1, 5, 2, 9, 2]
-    - [tools:window_2x1, 1, 2, 8, 3]
-    - [tools:window_2x1, 1, 2, 2, 3]
-    - [tools:window_2x1, 11, 2, 0, 2]
-    - [tools:window_2x1, 5, 2, 0, 2]
-    - [tools:window_2x1, 13, 2, 8, 3]
-    - [tools:window_2x1, 13, 2, 2, 3]
+    - {item: tools:window_2x1, at: [11, 2, 9], turn: 2}
+    - {item: tools:door_3x3, at: [7, 1, 8], turn: 2}
+    - {item: tools:window_2x1, at: [5, 2, 9], turn: 2}
+    - {item: tools:window_2x1, at: [1, 2, 8], turn: 3}
+    - {item: tools:window_2x1, at: [1, 2, 2], turn: 3}
+    - {item: tools:window_2x1, at: [11, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [5, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [13, 2, 8], turn: 3}
+    - {item: tools:window_2x1, at: [13, 2, 2], turn: 3}
   extras:
-    - [tools:drying_rack, 2, 1, 6, 1]
-    - [tools:drying_rack, 2, 1, 3, 1]
-    - [tools:loom, 5, 1, 2, 0]
-    - [tools:chest, 8, 1, 2, 0]
-    - [tools:big_chest, 11, 1, 2, 0]
-    - [tools:workbench, 11, 1, 5, 1]
-    - [tools:barrel, 12, 1, 9, 0]
-    - [tools:barrel, 12, 1, 8, 0]
-    - [tools:barrel, 11, 1, 9, 0]
+    - {item: tools:drying_rack, at: [2, 1, 6], turn: 1}
+    - {item: tools:drying_rack, at: [2, 1, 3], turn: 1}
+    - {item: tools:loom, at: [5, 1, 2], turn: 0}
+    - {item: tools:chest, at: [8, 1, 2], turn: 0}
+    - {item: tools:big_chest, at: [11, 1, 2], turn: 0}
+    - {item: tools:workbench, at: [11, 1, 5], turn: 1}
+    - {item: tools:barrel, at: [12, 1, 9], turn: 0}
+    - {item: tools:barrel, at: [12, 1, 8], turn: 0}
+    - {item: tools:barrel, at: [11, 1, 9], turn: 0}
 - id: pottery
   title: "[core.blueprints.pottery]"
   # Гончарня
@@ -1149,6 +1206,9 @@
   level: 8
   size: [9, 7, 7]
   parts: {wall: materials:brick, floor: materials:paving, post: materials:log_wall, roof: materials:roof_tiles}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor down"
     B: "post"
@@ -1165,11 +1225,11 @@
     - ["         ", "EEEEEEEEE", " F     F ", " F     F ", " F     F ", "DDDDDDDDD", "         "]
     - ["         ", "         ", "EEEEEEEEE", "CCCCCCCCC", "DDDDDDDDD", "         ", "         "]
   things:
-    - [tools:window_1x2, 1, 2, 3, 1]
-    - [tools:kiln, 2, 1, 3, 0]
+    - {item: tools:window_1x2, at: [1, 2, 3], turn: 1}
+    - {item: tools:kiln, at: [2, 1, 3], turn: 0}
   extras:
-    - [tools:potters_wheel, 5, 1, 3, 0]
-    - [tools:drying_rack, 5, 1, 2, 0]
+    - {item: tools:potters_wheel, at: [5, 1, 3], turn: 0}
+    - {item: tools:drying_rack, at: [5, 1, 2], turn: 0}
 - id: shop
   title: "[core.blueprints.shop]"
   # Лавка
@@ -1177,6 +1237,9 @@
   level: 9
   size: [15, 8, 9]
   parts: {roof: materials:roof_tiles, frame: materials:log_wall, stone: materials:cut_stone, wattle: materials:wattle, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "floor down"
     B: "frame"
@@ -1196,26 +1259,26 @@
     - ["               ", "               ", "               ", "     FFFFFFFFFF", "    DDDDDDDDDD.", ".DDDDDDDDDDDDD.", "EEEEEEEEEEEEEEE", "               ", "               "]
     - ["               ", "               ", "               ", "               ", "    FFFFFFFFFFF", "EEEEEEEEEEEEEEE", "               ", "               ", "               "]
   things:
-    - [tools:window_3x2, 10, 2, 5, 2]
-    - [tools:door_2x3, 8, 1, 6, 2]
-    - [tools:window_3x2, 4, 2, 5, 2]
-    - [tools:window_3x2, 1, 2, 5, 2]
-    - [tools:window_3x2, 1, 2, 4, 3]
-    - [tools:window_3x2, 10, 2, 0, 2]
-    - [tools:window_3x2, 7, 2, 0, 2]
-    - [tools:window_3x2, 4, 2, 0, 2]
-    - [tools:window_3x2, 1, 2, 0, 2]
+    - {item: tools:window_3x2, at: [10, 2, 5], turn: 2}
+    - {item: tools:door_2x3, at: [8, 1, 6], turn: 2}
+    - {item: tools:window_3x2, at: [4, 2, 5], turn: 2}
+    - {item: tools:window_3x2, at: [1, 2, 5], turn: 2}
+    - {item: tools:window_3x2, at: [1, 2, 4], turn: 3}
+    - {item: tools:window_3x2, at: [10, 2, 0], turn: 2}
+    - {item: tools:window_3x2, at: [7, 2, 0], turn: 2}
+    - {item: tools:window_3x2, at: [4, 2, 0], turn: 2}
+    - {item: tools:window_3x2, at: [1, 2, 0], turn: 2}
   extras:
-    - [tools:table, 3, 1, 3, 0]
-    - [tools:table, 5, 1, 3, 0]
-    - [tools:barrel, 2, 1, 6, 0]
-    - [tools:barrel, 2, 1, 5, 0]
-    - [tools:barrel, 3, 1, 6, 0]
-    - [tools:wide_cupboard, 11, 1, 3, 0]
-    - [tools:cupboard, 10, 1, 3, 0]
-    - [tools:chest, 11, 1, 5, 2]
-    - [tools:stool, 7, 1, 3, 0]
-    - [tools:figurine_shelf, 8, 1, 3, 0]
+    - {item: tools:table, at: [3, 1, 3], turn: 0}
+    - {item: tools:table, at: [5, 1, 3], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 6], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 5], turn: 0}
+    - {item: tools:barrel, at: [3, 1, 6], turn: 0}
+    - {item: tools:wide_cupboard, at: [11, 1, 3], turn: 0}
+    - {item: tools:cupboard, at: [10, 1, 3], turn: 0}
+    - {item: tools:chest, at: [11, 1, 5], turn: 2}
+    - {item: tools:stool, at: [7, 1, 3], turn: 0}
+    - {item: tools:figurine_shelf, at: [8, 1, 3], turn: 0}
 - id: ford
   title: "[core.blueprints.ford]"
   # Брод из камней
@@ -1223,7 +1286,8 @@
   level: 0
   size: [3, 1, 9]
   parts: {stone: resources:stone}
-  stretch: {axis: z, from: 1, to: 4}
+  stretch: [1, 4]
+  stretch_axis: z
   legend:
     A: "stone down"
   layers:
@@ -1235,6 +1299,8 @@
   level: 2
   size: [6, 7, 6]
   parts: {ring: materials:cut_stone, post: resources:log, roof: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "post"
     B: "ring"
@@ -1249,7 +1315,7 @@
     - ["      ", "DDDDDD", "      ", "      ", "CCCCCC", "      "]
     - ["      ", "      ", "DDDDDD", "CCCCCC", "      ", "      "]
   things:
-    - [tools:well, 2, 1, 2, 0]
+    - {item: tools:well, at: [2, 1, 2], turn: 0}
 - id: boathouse
   title: "[core.blueprints.boathouse]"
   # Лодочный сарай
@@ -1257,6 +1323,9 @@
   level: 4
   size: [7, 8, 10]
   parts: {deck: materials:planks, pile: resources:log, wall: materials:planks, roof: materials:roof_slate}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "deck"
     B: "pile down"
@@ -1274,9 +1343,9 @@
     - [" D   E ", " DFFFE ", " D   E ", " D   E ", " D   E ", " D   E ", " D   E ", " D   E ", " DFFFE ", " D   E "]
     - ["  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  "]
   things:
-    - [tools:door, 3, 2, 1, 0]
+    - {item: tools:door, at: [3, 2, 1], turn: 0}
   extras:
-    - [tools:lantern, 1, 2, 8, 0]
+    - {item: tools:lantern, at: [1, 2, 8], turn: 0}
 - id: fisher_hut
   title: "[core.blueprints.fisher_hut]"
   # Рыбацкая изба на сваях
@@ -1284,6 +1353,9 @@
   level: 6
   size: [9, 8, 9]
   parts: {wall: materials:log_wall, floor: materials:planks, pile: resources:log, roof: materials:roof_tiles}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor"
     B: "pile down"
@@ -1301,14 +1373,14 @@
     - ["         ", "EEEEEEEEE", " F     F ", " F     F ", " F     F ", "DDDDDDDDD", "         ", "         ", "         "]
     - ["         ", "         ", "EEEEEEEEE", "CCCCCCCCC", "DDDDDDDDD", "         ", "         ", "         ", "         "]
   things:
-    - [tools:door, 4, 2, 5, 0]
-    - [tools:window_1x2, 1, 2, 3, 1]
-    - [tools:window_1x2, 7, 2, 3, 1]
-    - [tools:fence, 1, 2, 7, 1]
-    - [tools:fence, 7, 2, 7, 1]
+    - {item: tools:door, at: [4, 2, 5], turn: 0}
+    - {item: tools:window_1x2, at: [1, 2, 3], turn: 1}
+    - {item: tools:window_1x2, at: [7, 2, 3], turn: 1}
+    - {item: tools:fence, at: [1, 2, 7], turn: 1}
+    - {item: tools:fence, at: [7, 2, 7], turn: 1}
   extras:
-    - [tools:fish_trap, 4, 2, 8, 0]
-    - [tools:wooden_bed, 2, 2, 2, 0]
+    - {item: tools:fish_trap, at: [4, 2, 8], turn: 0}
+    - {item: tools:wooden_bed, at: [2, 2, 2], turn: 0}
 - id: covered_bridge
   title: "[core.blueprints.covered_bridge]"
   # Крытый мост
@@ -1316,7 +1388,11 @@
   level: 8
   size: [7, 8, 13]
   parts: {deck: materials:planks, pile: resources:log, wall: materials:planks, post: materials:log_wall, roof: materials:roof_slate}
-  stretch: {axis: z, from: 3, to: 5}
+  stretch: [3, 5]
+  stretch_axis: z
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "deck"
     B: "deck ramp n"
@@ -1344,7 +1420,7 @@
   size: [10, 4, 4]
   ground: 2
   parts: {stone: materials:cut_stone, paving: materials:paving}
-  stretch: {axis: x, from: 1, to: 3}
+  stretch: [1, 3]
   legend:
     A: "paving"
     B: "stone down"
@@ -1355,16 +1431,16 @@
     - ["AAAAAAAAAA", "AAAAAAAAAA", "BBBBCCBBBB", "          "]
     - ["          ", "          ", "          ", "          "]
   things:
-    - [tools:fence, 0, 3, 2, 0]
-    - [tools:fence, 1, 3, 2, 0]
-    - [tools:fence, 2, 3, 2, 0]
-    - [tools:fence, 3, 3, 2, 0]
-    - [tools:fence, 6, 3, 2, 0]
-    - [tools:fence, 7, 3, 2, 0]
-    - [tools:fence, 8, 3, 2, 0]
-    - [tools:fence, 9, 3, 2, 0]
-    - [tools:lantern, 0, 3, 0, 0]
-    - [tools:lantern, 9, 3, 0, 0]
+    - {item: tools:fence, at: [0, 3, 2], turn: 0}
+    - {item: tools:fence, at: [1, 3, 2], turn: 0}
+    - {item: tools:fence, at: [2, 3, 2], turn: 0}
+    - {item: tools:fence, at: [3, 3, 2], turn: 0}
+    - {item: tools:fence, at: [6, 3, 2], turn: 0}
+    - {item: tools:fence, at: [7, 3, 2], turn: 0}
+    - {item: tools:fence, at: [8, 3, 2], turn: 0}
+    - {item: tools:fence, at: [9, 3, 2], turn: 0}
+    - {item: tools:lantern, at: [0, 3, 0], turn: 0}
+    - {item: tools:lantern, at: [9, 3, 0], turn: 0}
 - id: wattle_fence
   title: "[core.blueprints.wattle_fence]"
   # Плетень
@@ -1372,7 +1448,7 @@
   level: 0
   size: [10, 4, 1]
   parts: {wall: materials:wattle, post: resources:log}
-  stretch: {axis: x, from: 1, to: 3}
+  stretch: [1, 3]
   legend:
     A: "post"
     B: "wall"
@@ -1388,6 +1464,9 @@
   level: 3
   size: [9, 7, 3]
   parts: {wall: materials:log_wall, floor: materials:planks, roof: materials:roof_slate}
+  swap:
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor"
     B: "wall"
@@ -1401,19 +1480,19 @@
     - ["AAAAAAAAA", "A.AAAAA.A", "AAAAAAAAA"]
     - ["B BB BB B", "         ", "B BB BB B"]
   things:
-    - [tools:ladder, 1, 1, 1, 0]
-    - [tools:ladder, 1, 2, 1, 0]
-    - [tools:ladder, 1, 3, 1, 0]
-    - [tools:ladder, 1, 4, 1, 0]
-    - [tools:hatch, 1, 5, 1, 0]
-    - [tools:ladder, 7, 1, 1, 0]
-    - [tools:ladder, 7, 2, 1, 0]
-    - [tools:ladder, 7, 3, 1, 0]
-    - [tools:ladder, 7, 4, 1, 0]
-    - [tools:hatch, 7, 5, 1, 0]
-    - [tools:door, 1, 1, 2, 0]
-    - [tools:door, 7, 1, 2, 0]
-    - [tools:door_3x3, 3, 1, 1, 0]
+    - {item: tools:ladder, at: [1, 1, 1], turn: 0}
+    - {item: tools:ladder, at: [1, 2, 1], turn: 0}
+    - {item: tools:ladder, at: [1, 3, 1], turn: 0}
+    - {item: tools:ladder, at: [1, 4, 1], turn: 0}
+    - {item: tools:hatch, at: [1, 5, 1], turn: 0}
+    - {item: tools:ladder, at: [7, 1, 1], turn: 0}
+    - {item: tools:ladder, at: [7, 2, 1], turn: 0}
+    - {item: tools:ladder, at: [7, 3, 1], turn: 0}
+    - {item: tools:ladder, at: [7, 4, 1], turn: 0}
+    - {item: tools:hatch, at: [7, 5, 1], turn: 0}
+    - {item: tools:door, at: [1, 1, 2], turn: 0}
+    - {item: tools:door, at: [7, 1, 2], turn: 0}
+    - {item: tools:door_3x3, at: [3, 1, 1], turn: 0}
 - id: bell_tower
   title: "[core.blueprints.bell_tower]"
   # Колокольня
@@ -1421,6 +1500,9 @@
   level: 5
   size: [9, 20, 9]
   parts: {roof: materials:roof_slate, stone: materials:cut_stone, wall: materials:whitewash, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "floor"
     B: "floor down"
@@ -1458,20 +1540,20 @@
     - ["         ", "         ", "  DJJJF  ", "  HCCCK  ", "  HCCCK  ", "  HCCCK  ", "  EIIIG  ", "         ", "         "]
     - ["         ", "         ", "         ", "   DJF   ", "   HCK   ", "   EIG   ", "         ", "         ", "         "]
   things:
-    - [tools:door_2x3, 2, 1, 7, 0]
-    - [tools:stairs, 6, 1, 6, 0]
-    - [tools:stairs, 6, 2, 5, 0]
-    - [tools:stairs, 6, 3, 4, 0]
-    - [tools:stairs, 6, 4, 3, 0]
-    - [tools:stairs, 5, 5, 2, 2]
-    - [tools:stairs, 5, 6, 3, 2]
-    - [tools:stairs, 5, 7, 4, 2]
-    - [tools:stairs, 5, 8, 5, 2]
-    - [tools:stairs, 6, 9, 6, 0]
-    - [tools:stairs, 6, 10, 5, 0]
-    - [tools:stairs, 6, 11, 4, 0]
-    - [tools:stairs, 6, 12, 3, 0]
-    - [tools:bell, 3, 13, 3, 0]
+    - {item: tools:door_2x3, at: [2, 1, 7], turn: 0}
+    - {item: tools:stairs, at: [6, 1, 6], turn: 0}
+    - {item: tools:stairs, at: [6, 2, 5], turn: 0}
+    - {item: tools:stairs, at: [6, 3, 4], turn: 0}
+    - {item: tools:stairs, at: [6, 4, 3], turn: 0}
+    - {item: tools:stairs, at: [5, 5, 2], turn: 2}
+    - {item: tools:stairs, at: [5, 6, 3], turn: 2}
+    - {item: tools:stairs, at: [5, 7, 4], turn: 2}
+    - {item: tools:stairs, at: [5, 8, 5], turn: 2}
+    - {item: tools:stairs, at: [6, 9, 6], turn: 0}
+    - {item: tools:stairs, at: [6, 10, 5], turn: 0}
+    - {item: tools:stairs, at: [6, 11, 4], turn: 0}
+    - {item: tools:stairs, at: [6, 12, 3], turn: 0}
+    - {item: tools:bell, at: [3, 13, 3], turn: 0}
 - id: round_tower
   title: "[core.blueprints.round_tower]"
   # Круглая башня
@@ -1479,6 +1561,8 @@
   level: 7
   size: [7, 13, 7]
   parts: {stone: materials:cut_stone, floor: materials:planks, roof: materials:roof_slate}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "floor"
     B: "roof"
@@ -1507,15 +1591,15 @@
     - ["       ", "       ", "  GIJ  ", "  GBJ  ", "  GHJ  ", "       ", "       "]
     - ["       ", "       ", "       ", "   B   ", "       ", "       ", "       "]
   things:
-    - [tools:door, 3, 1, 6, 0]
-    - [tools:ladder, 3, 1, 1, 0]
-    - [tools:ladder, 3, 2, 1, 0]
-    - [tools:ladder, 3, 3, 1, 0]
-    - [tools:ladder, 3, 4, 1, 0]
-    - [tools:hatch, 3, 5, 1, 0]
-    - [tools:window_1x2, 0, 6, 3, 1]
-    - [tools:window_1x2, 6, 6, 3, 1]
-    - [tools:window_1x2, 3, 6, 0, 0]
+    - {item: tools:door, at: [3, 1, 6], turn: 0}
+    - {item: tools:ladder, at: [3, 1, 1], turn: 0}
+    - {item: tools:ladder, at: [3, 2, 1], turn: 0}
+    - {item: tools:ladder, at: [3, 3, 1], turn: 0}
+    - {item: tools:ladder, at: [3, 4, 1], turn: 0}
+    - {item: tools:hatch, at: [3, 5, 1], turn: 0}
+    - {item: tools:window_1x2, at: [0, 6, 3], turn: 1}
+    - {item: tools:window_1x2, at: [6, 6, 3], turn: 1}
+    - {item: tools:window_1x2, at: [3, 6, 0], turn: 0}
 - id: barracks
   title: "[core.blueprints.barracks]"
   # Казарма
@@ -1523,6 +1607,10 @@
   level: 8
   size: [21, 12, 12]
   parts: {roof: materials:roof_slate, frame: materials:log_wall, floor: materials:planks, brick: materials:brick, stone: materials:cut_stone}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "brick ramp n"
@@ -1548,42 +1636,42 @@
     - [".                    ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     ", "                   A ", "                     ", "                     ", "                     ", "                     "]
     - ["I                    ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     ", "                     "]
   things:
-    - [tools:window_2x1, 18, 2, 2, 1]
-    - [tools:window_2x1, 18, 2, 5, 1]
-    - [tools:window_2x1, 18, 2, 8, 1]
-    - [tools:window_2x1, 17, 2, 9, 2]
-    - [tools:window_2x1, 14, 2, 9, 2]
-    - [tools:door_2x3, 11, 1, 9, 2]
-    - [tools:window_2x1, 8, 2, 9, 2]
-    - [tools:window_2x1, 5, 2, 9, 2]
-    - [tools:window_2x1, 2, 2, 9, 2]
-    - [tools:window_2x1, 0, 2, 2, 1]
-    - [tools:window_2x1, 0, 2, 5, 1]
-    - [tools:window_2x1, 0, 2, 8, 1]
-    - [tools:window_2x1, 17, 2, 0, 2]
-    - [tools:window_2x1, 14, 2, 0, 2]
-    - [tools:window_2x1, 11, 2, 0, 2]
-    - [tools:window_2x1, 8, 2, 0, 2]
-    - [tools:window_2x1, 5, 2, 0, 2]
-    - [tools:window_2x1, 2, 2, 0, 2]
-    - [tools:fireplace, 17, 1, 6, 1]
+    - {item: tools:window_2x1, at: [18, 2, 2], turn: 1}
+    - {item: tools:window_2x1, at: [18, 2, 5], turn: 1}
+    - {item: tools:window_2x1, at: [18, 2, 8], turn: 1}
+    - {item: tools:window_2x1, at: [17, 2, 9], turn: 2}
+    - {item: tools:window_2x1, at: [14, 2, 9], turn: 2}
+    - {item: tools:door_2x3, at: [11, 1, 9], turn: 2}
+    - {item: tools:window_2x1, at: [8, 2, 9], turn: 2}
+    - {item: tools:window_2x1, at: [5, 2, 9], turn: 2}
+    - {item: tools:window_2x1, at: [2, 2, 9], turn: 2}
+    - {item: tools:window_2x1, at: [0, 2, 2], turn: 1}
+    - {item: tools:window_2x1, at: [0, 2, 5], turn: 1}
+    - {item: tools:window_2x1, at: [0, 2, 8], turn: 1}
+    - {item: tools:window_2x1, at: [17, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [14, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [11, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [8, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [5, 2, 0], turn: 2}
+    - {item: tools:window_2x1, at: [2, 2, 0], turn: 2}
+    - {item: tools:fireplace, at: [17, 1, 6], turn: 1}
   extras:
-    - [tools:wooden_bed, 2, 1, 2, 0]
-    - [tools:wooden_bed, 5, 1, 2, 0]
-    - [tools:wooden_bed, 8, 1, 2, 0]
-    - [tools:wooden_bed, 11, 1, 2, 0]
-    - [tools:wooden_bed, 14, 1, 2, 0]
-    - [tools:wooden_bed, 17, 1, 2, 0]
-    - [tools:chest, 2, 1, 5, 0]
-    - [tools:chest, 5, 1, 5, 0]
-    - [tools:table, 8, 1, 6, 0]
-    - [tools:stool, 7, 1, 7, 0]
-    - [tools:stool, 10, 1, 6, 0]
-    - [tools:big_chest, 14, 1, 6, 0]
-    - [tools:barrel, 2, 1, 9, 0]
-    - [tools:barrel, 3, 1, 9, 0]
-    - [tools:barrel, 8, 1, 11, 1]
-    - [tools:barrel, 7, 1, 11, 1]
+    - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [5, 1, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [8, 1, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [11, 1, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [14, 1, 2], turn: 0}
+    - {item: tools:wooden_bed, at: [17, 1, 2], turn: 0}
+    - {item: tools:chest, at: [2, 1, 5], turn: 0}
+    - {item: tools:chest, at: [5, 1, 5], turn: 0}
+    - {item: tools:table, at: [8, 1, 6], turn: 0}
+    - {item: tools:stool, at: [7, 1, 7], turn: 0}
+    - {item: tools:stool, at: [10, 1, 6], turn: 0}
+    - {item: tools:big_chest, at: [14, 1, 6], turn: 0}
+    - {item: tools:barrel, at: [2, 1, 9], turn: 0}
+    - {item: tools:barrel, at: [3, 1, 9], turn: 0}
+    - {item: tools:barrel, at: [8, 1, 11], turn: 1}
+    - {item: tools:barrel, at: [7, 1, 11], turn: 1}
 - id: town_gate
   title: "[core.blueprints.town_gate]"
   # Крепостные ворота
@@ -1591,6 +1679,8 @@
   level: 10
   size: [25, 16, 7]
   parts: {stone: materials:cut_stone, roof: materials:roof_slate}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
   legend:
     A: "roof"
     B: "roof ramp e"
@@ -1617,10 +1707,10 @@
     - ["                         ", "     D             D     ", "    BAE           BAE    ", "     C             C     ", "                         ", "                         ", "                         "]
     - ["                         ", "                         ", "     A             A     ", "                         ", "                         ", "                         ", "                         "]
   things:
-    - [tools:door_3x3, 11, 1, 1, 0]
+    - {item: tools:door_3x3, at: [11, 1, 1], turn: 0}
   extras:
-    - [tools:lantern, 8, 0, 5, 0]
-    - [tools:lantern, 16, 1, 5, 0]
+    - {item: tools:lantern, at: [8, 0, 5], turn: 0}
+    - {item: tools:lantern, at: [16, 1, 5], turn: 0}
 - id: path
   title: "[core.blueprints.path]"
   # Дорожка с бордюром
@@ -1628,7 +1718,8 @@
   level: 1
   size: [4, 1, 6]
   parts: {edge: resources:stone, sand: resources:sand}
-  stretch: {axis: z, from: 1, to: 1}
+  stretch: [1, 1]
+  stretch_axis: z
   legend:
     A: "edge"
     B: "sand"
@@ -1648,10 +1739,10 @@
     - ["       ", "       ", " BBBBB ", " BAAAB ", " BAAAB ", " BAAAB ", " BBBBB ", "       "]
     - ["       ", "       ", "       ", "       ", "       ", "       ", "       ", "       "]
   extras:
-    - [tools:wooden_bench, 2, 1, 0, 2]
-    - [tools:wooden_bench, 2, 1, 7, 0]
-    - [tools:lantern, 0, 1, 1, 0]
-    - [tools:lantern, 6, 1, 7, 0]
+    - {item: tools:wooden_bench, at: [2, 1, 0], turn: 2}
+    - {item: tools:wooden_bench, at: [2, 1, 7], turn: 0}
+    - {item: tools:lantern, at: [0, 1, 1], turn: 0}
+    - {item: tools:lantern, at: [6, 1, 7], turn: 0}
 - id: stall
   title: "[core.blueprints.stall]"
   # Торговый ряд
@@ -1659,6 +1750,9 @@
   level: 4
   size: [7, 7, 6]
   parts: {roof: materials:roof_tiles, frame: materials:log_wall}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    frame: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "frame"
     B: "roof"
@@ -1673,8 +1767,8 @@
     - ["       ", "DDDDDDD", ".BBBBB.", ".BBBBB.", "CCCCCCC", "       "]
     - ["       ", "       ", "DDDDDDD", "CCCCCCC", "       ", "       "]
   extras:
-    - [tools:table, 2, 1, 2, 0]
-    - [tools:barrel, 4, 1, 2, 0]
+    - {item: tools:table, at: [2, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [4, 1, 2], turn: 0}
 - id: street
   title: "[core.blueprints.street]"
   # Улица с фонарями
@@ -1682,7 +1776,8 @@
   level: 6
   size: [7, 2, 7]
   parts: {paving: materials:paving, kerb: materials:cut_stone}
-  stretch: {axis: z, from: 1, to: 6}
+  stretch: [1, 6]
+  stretch_axis: z
   legend:
     A: "kerb"
     B: "paving"
@@ -1690,10 +1785,10 @@
     - ["ABBBBBA", "ABBBBBA", "ABBBBBA", "ABBBBBA", "ABBBBBA", "ABBBBBA", "ABBBBBA"]
     - ["       ", "       ", "       ", "       ", "       ", "       ", "       "]
   things:
-    - [tools:lantern, 0, 1, 0, 0]
-    - [tools:lantern, 6, 1, 0, 0]
-    - [tools:lantern, 0, 1, 6, 0]
-    - [tools:lantern, 6, 1, 6, 0]
+    - {item: tools:lantern, at: [0, 1, 0], turn: 0}
+    - {item: tools:lantern, at: [6, 1, 0], turn: 0}
+    - {item: tools:lantern, at: [0, 1, 6], turn: 0}
+    - {item: tools:lantern, at: [6, 1, 6], turn: 0}
 - id: church
   title: "[core.blueprints.church]"
   # Церковь
@@ -1701,6 +1796,9 @@
   level: 8
   size: [12, 14, 24]
   parts: {roof: materials:roof_slate, stone: materials:cut_stone, wall: materials:whitewash, floor: materials:planks}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    wall: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "floor down"
     B: "roof"
@@ -1725,61 +1823,61 @@
     - ["    C..D    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    CBBD    ", "    C..D    "]
     - ["     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     ", "     CD     "]
   things:
-    - [tools:window_2x2, 1, 2, 20, 3]
-    - [tools:window_2x2, 1, 2, 17, 3]
-    - [tools:window_2x2, 1, 2, 14, 3]
-    - [tools:window_2x2, 1, 2, 11, 3]
-    - [tools:window_2x2, 1, 2, 8, 3]
-    - [tools:window_2x2, 1, 2, 5, 3]
-    - [tools:window_2x2, 1, 2, 2, 3]
-    - [tools:window_2x2, 1, 6, 20, 3]
-    - [tools:window_2x2, 1, 6, 17, 3]
-    - [tools:window_2x2, 1, 6, 14, 3]
-    - [tools:window_2x2, 1, 6, 11, 3]
-    - [tools:window_2x2, 1, 6, 8, 3]
-    - [tools:window_2x2, 1, 6, 5, 3]
-    - [tools:window_2x2, 1, 6, 2, 3]
-    - [tools:window_2x2, 2, 2, 1, 0]
-    - [tools:window_2x2, 5, 2, 1, 0]
-    - [tools:window_2x2, 8, 2, 1, 0]
-    - [tools:window_2x2, 2, 6, 1, 0]
-    - [tools:window_2x2, 5, 6, 1, 0]
-    - [tools:window_2x2, 8, 6, 1, 0]
-    - [tools:window_2x2, 10, 2, 20, 3]
-    - [tools:window_2x2, 10, 2, 17, 3]
-    - [tools:window_2x2, 10, 2, 14, 3]
-    - [tools:window_2x2, 10, 2, 11, 3]
-    - [tools:window_2x2, 10, 2, 8, 3]
-    - [tools:window_2x2, 10, 2, 5, 3]
-    - [tools:window_2x2, 10, 2, 2, 3]
-    - [tools:window_2x2, 10, 6, 20, 3]
-    - [tools:window_2x2, 10, 6, 17, 3]
-    - [tools:window_2x2, 10, 6, 14, 3]
-    - [tools:window_2x2, 10, 6, 11, 3]
-    - [tools:window_2x2, 10, 6, 8, 3]
-    - [tools:window_2x2, 10, 6, 5, 3]
-    - [tools:window_2x2, 10, 6, 2, 3]
-    - [tools:window_2x2, 2, 2, 22, 0]
-    - [tools:window_2x2, 8, 2, 22, 0]
-    - [tools:window_2x2, 2, 6, 22, 0]
-    - [tools:window_2x2, 5, 6, 22, 0]
-    - [tools:window_2x2, 8, 6, 22, 0]
+    - {item: tools:window_2x2, at: [1, 2, 20], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 17], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 14], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 11], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 8], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [1, 2, 2], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 20], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 17], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 14], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 11], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 8], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 5], turn: 3}
+    - {item: tools:window_2x2, at: [1, 6, 2], turn: 3}
+    - {item: tools:window_2x2, at: [2, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [5, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [8, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [2, 6, 1], turn: 0}
+    - {item: tools:window_2x2, at: [5, 6, 1], turn: 0}
+    - {item: tools:window_2x2, at: [8, 6, 1], turn: 0}
+    - {item: tools:window_2x2, at: [10, 2, 20], turn: 3}
+    - {item: tools:window_2x2, at: [10, 2, 17], turn: 3}
+    - {item: tools:window_2x2, at: [10, 2, 14], turn: 3}
+    - {item: tools:window_2x2, at: [10, 2, 11], turn: 3}
+    - {item: tools:window_2x2, at: [10, 2, 8], turn: 3}
+    - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
+    - {item: tools:window_2x2, at: [10, 2, 2], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 20], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 17], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 14], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 11], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 8], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 5], turn: 3}
+    - {item: tools:window_2x2, at: [10, 6, 2], turn: 3}
+    - {item: tools:window_2x2, at: [2, 2, 22], turn: 0}
+    - {item: tools:window_2x2, at: [8, 2, 22], turn: 0}
+    - {item: tools:window_2x2, at: [2, 6, 22], turn: 0}
+    - {item: tools:window_2x2, at: [5, 6, 22], turn: 0}
+    - {item: tools:window_2x2, at: [8, 6, 22], turn: 0}
   extras:
-    - [tools:wooden_bench, 2, 1, 16, 2]
-    - [tools:wooden_bench, 8, 1, 16, 2]
-    - [tools:wooden_bench, 2, 1, 13, 2]
-    - [tools:wooden_bench, 8, 1, 13, 2]
-    - [tools:wooden_bench, 2, 1, 10, 2]
-    - [tools:wooden_bench, 8, 1, 10, 2]
-    - [tools:wooden_bench, 2, 1, 7, 2]
-    - [tools:wooden_bench, 8, 1, 7, 2]
-    - [tools:hide_rug, 5, 1, 6, 0]
-    - [tools:stone_table, 5, 1, 3, 0]
-    - [tools:tallow_candle, 3, 1, 4, 0]
-    - [tools:tallow_candle, 8, 1, 4, 0]
-    - [tools:bookcase, 2, 1, 2, 0]
-    - [tools:bookcase, 9, 1, 2, 0]
-    - [tools:canvas_tall, 5, 1, 2, 0]
+    - {item: tools:wooden_bench, at: [2, 1, 16], turn: 2}
+    - {item: tools:wooden_bench, at: [8, 1, 16], turn: 2}
+    - {item: tools:wooden_bench, at: [2, 1, 13], turn: 2}
+    - {item: tools:wooden_bench, at: [8, 1, 13], turn: 2}
+    - {item: tools:wooden_bench, at: [2, 1, 10], turn: 2}
+    - {item: tools:wooden_bench, at: [8, 1, 10], turn: 2}
+    - {item: tools:wooden_bench, at: [2, 1, 7], turn: 2}
+    - {item: tools:wooden_bench, at: [8, 1, 7], turn: 2}
+    - {item: tools:hide_rug, at: [5, 1, 6], turn: 0}
+    - {item: tools:stone_table, at: [5, 1, 3], turn: 0}
+    - {item: tools:tallow_candle, at: [3, 1, 4], turn: 0}
+    - {item: tools:tallow_candle, at: [8, 1, 4], turn: 0}
+    - {item: tools:bookcase, at: [2, 1, 2], turn: 0}
+    - {item: tools:bookcase, at: [9, 1, 2], turn: 0}
+    - {item: tools:canvas_tall, at: [5, 1, 2], turn: 0}
 - id: hall
   title: "[core.blueprints.hall]"
   # Пиршественный зал
@@ -1787,6 +1885,9 @@
   level: 9
   size: [24, 13, 12]
   parts: {roof: materials:roof_tiles, stone: materials:cut_stone, brick: materials:brick, floor: materials:planks, roof2: materials:roof_slate}
+  swap:
+    roof: [materials:roof_slate, materials:roof_tiles, materials:roof_green, materials:planks]
+    brick: [materials:log_wall, materials:planks, materials:cut_stone, materials:brick, materials:whitewash]
   legend:
     A: "brick"
     B: "brick ramp n"
@@ -1812,49 +1913,49 @@
     - ["G                       ", "                        ", "                        ", "                        ", "                        ", "FFFFFFFFFFFFFFFFFFFFFFFF", "EEEEEEEEEEEEEEEEEEEEEEEE", "                      A ", "                        ", "                        ", "                        ", "                        "]
     - ["                        ", "                        ", "                        ", "                        ", "                        ", "                        ", "                        ", "                      A ", "                        ", "                        ", "                        ", "                        "]
   things:
-    - [tools:window_2x2, 2, 2, 1, 0]
-    - [tools:window_2x2, 5, 2, 1, 0]
-    - [tools:window_2x2, 8, 2, 1, 0]
-    - [tools:window_2x2, 11, 2, 1, 0]
-    - [tools:window_2x2, 14, 2, 1, 0]
-    - [tools:window_2x2, 17, 2, 1, 0]
-    - [tools:window_2x2, 20, 2, 1, 0]
-    - [tools:window_2x2, 21, 2, 2, 1]
-    - [tools:window_2x2, 21, 2, 5, 1]
-    - [tools:window_2x2, 21, 2, 8, 1]
-    - [tools:window_2x2, 2, 2, 10, 0]
-    - [tools:window_2x2, 5, 2, 10, 0]
-    - [tools:window_2x2, 8, 2, 10, 0]
-    - [tools:door_3x3, 11, 1, 10, 0]
-    - [tools:window_2x2, 14, 2, 10, 0]
-    - [tools:window_2x2, 17, 2, 10, 0]
-    - [tools:window_2x2, 20, 2, 10, 0]
-    - [tools:window_2x2, 0, 2, 2, 1]
-    - [tools:window_2x2, 0, 2, 5, 1]
-    - [tools:window_2x2, 0, 2, 8, 1]
-    - [tools:fireplace, 20, 1, 6, 1]
+    - {item: tools:window_2x2, at: [2, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [5, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [8, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [11, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [14, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [17, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [20, 2, 1], turn: 0}
+    - {item: tools:window_2x2, at: [21, 2, 2], turn: 1}
+    - {item: tools:window_2x2, at: [21, 2, 5], turn: 1}
+    - {item: tools:window_2x2, at: [21, 2, 8], turn: 1}
+    - {item: tools:window_2x2, at: [2, 2, 10], turn: 0}
+    - {item: tools:window_2x2, at: [5, 2, 10], turn: 0}
+    - {item: tools:window_2x2, at: [8, 2, 10], turn: 0}
+    - {item: tools:door_3x3, at: [11, 1, 10], turn: 0}
+    - {item: tools:window_2x2, at: [14, 2, 10], turn: 0}
+    - {item: tools:window_2x2, at: [17, 2, 10], turn: 0}
+    - {item: tools:window_2x2, at: [20, 2, 10], turn: 0}
+    - {item: tools:window_2x2, at: [0, 2, 2], turn: 1}
+    - {item: tools:window_2x2, at: [0, 2, 5], turn: 1}
+    - {item: tools:window_2x2, at: [0, 2, 8], turn: 1}
+    - {item: tools:fireplace, at: [20, 1, 6], turn: 1}
   extras:
-    - [tools:table, 6, 1, 4, 0]
-    - [tools:table, 8, 1, 4, 0]
-    - [tools:table, 10, 1, 4, 0]
-    - [tools:table, 12, 1, 4, 0]
-    - [tools:table, 14, 1, 4, 0]
-    - [tools:table, 16, 1, 4, 0]
-    - [tools:wooden_bench, 6, 1, 2, 0]
-    - [tools:wooden_bench, 8, 1, 2, 0]
-    - [tools:wooden_bench, 10, 1, 2, 0]
-    - [tools:wooden_bench, 12, 1, 2, 0]
-    - [tools:wooden_bench, 14, 1, 2, 0]
-    - [tools:wooden_bench, 16, 1, 2, 0]
-    - [tools:wooden_chair, 6, 1, 6, 2]
-    - [tools:wooden_chair, 8, 1, 6, 2]
-    - [tools:wooden_chair, 10, 1, 6, 2]
-    - [tools:wooden_chair, 14, 1, 6, 2]
-    - [tools:wooden_chair, 16, 1, 6, 2]
-    - [tools:hide_rug, 18, 1, 6, 0]
-    - [tools:wide_bookcase, 2, 1, 2, 0]
-    - [tools:big_chest, 2, 1, 8, 2]
-    - [tools:barrel, 21, 1, 2, 0]
-    - [tools:barrel, 21, 1, 3, 0]
-    - [tools:drum, 19, 1, 4, 0]
-    - [tools:canvas_small, 18, 1, 2, 0]
+    - {item: tools:table, at: [6, 1, 4], turn: 0}
+    - {item: tools:table, at: [8, 1, 4], turn: 0}
+    - {item: tools:table, at: [10, 1, 4], turn: 0}
+    - {item: tools:table, at: [12, 1, 4], turn: 0}
+    - {item: tools:table, at: [14, 1, 4], turn: 0}
+    - {item: tools:table, at: [16, 1, 4], turn: 0}
+    - {item: tools:wooden_bench, at: [6, 1, 2], turn: 0}
+    - {item: tools:wooden_bench, at: [8, 1, 2], turn: 0}
+    - {item: tools:wooden_bench, at: [10, 1, 2], turn: 0}
+    - {item: tools:wooden_bench, at: [12, 1, 2], turn: 0}
+    - {item: tools:wooden_bench, at: [14, 1, 2], turn: 0}
+    - {item: tools:wooden_bench, at: [16, 1, 2], turn: 0}
+    - {item: tools:wooden_chair, at: [6, 1, 6], turn: 2}
+    - {item: tools:wooden_chair, at: [8, 1, 6], turn: 2}
+    - {item: tools:wooden_chair, at: [10, 1, 6], turn: 2}
+    - {item: tools:wooden_chair, at: [14, 1, 6], turn: 2}
+    - {item: tools:wooden_chair, at: [16, 1, 6], turn: 2}
+    - {item: tools:hide_rug, at: [18, 1, 6], turn: 0}
+    - {item: tools:wide_bookcase, at: [2, 1, 2], turn: 0}
+    - {item: tools:big_chest, at: [2, 1, 8], turn: 2}
+    - {item: tools:barrel, at: [21, 1, 2], turn: 0}
+    - {item: tools:barrel, at: [21, 1, 3], turn: 0}
+    - {item: tools:drum, at: [19, 1, 4], turn: 0}
+    - {item: tools:canvas_small, at: [18, 1, 2], turn: 0}

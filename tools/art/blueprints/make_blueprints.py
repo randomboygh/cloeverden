@@ -1,4 +1,7 @@
-# Throwaway: writes the 20 ready blueprints as YAML letter layers.
+# The ready blueprints (decision 231) as letter layers: writes content/core/data/blueprints.yaml, the core's
+# `blueprints` records (src/shared/content/blueprints.gd). Run: python3 tools/art/blueprints/make_blueprints.py
+# [out.yaml]. The big ones are taken from the demo world as it is built (demo_buildings.json, written by
+# demo_export.gd beside this file).
 import sys
 F = {'n':0,'e':1,'s':2,'w':3}
 class BP:
@@ -129,7 +132,15 @@ class BP:
         out.append(f"  size: [{W}, {H}, {D}]")
         if s.ground - my: out.append(f"  ground: {s.ground - my}")
         out.append("  parts: {" + ", ".join(f"{k}: {v}" for k, v in s.parts.items()) + "}")
-        if s.stretch: out.append(f"  stretch: {s.stretch}")
+        if s.stretch:
+            st = dict(kv.split(': ') for kv in s.stretch.strip('{}').split(', '))
+            out.append(f"  stretch: [{st['from']}, {st['to']}]")
+            if st['axis'] != 'x': out.append(f"  stretch_axis: {st['axis']}")
+            if 'rise' in st: out.append(f"  rise: {st['rise']}")
+        swap = {k: SWAPS[g] for k, v in s.parts.items() for g in SWAP_OF.get(k, ()) if v in SWAPS[g]}
+        if swap:
+            out.append("  swap:")
+            for k, v in swap.items(): out.append(f"    {k}: [{', '.join(v)}]")
         out.append("  legend:" + ("" if leg else " {}"))
         for t, l in leg.items(): out.append(f'    {l}: "{t}"')
         out.append("  layers:" + ("" if s.c else " []"))
@@ -146,10 +157,15 @@ class BP:
         for key, lst in (('things', s.things), ('extras', s.extras)):
             if lst:
                 out.append(f"  {key}:")
-                for t in lst: out.append(f"    - [{t[0]}, {t[1]-mx}, {t[2]-my}, {t[3]-mz}, {t[4]}]")
+                for t in lst: out.append(f"    - {{item: {t[0]}, at: [{t[1]-mx}, {t[2]-my}, {t[3]-mz}], turn: {t[4]}}}")
         if s.title: out.insert(out.index(f'  title: "[core.blueprints.{s.id}]"') + 1, f"  # {s.title}")
 
 LET = ['n','e','s','w']
+# The blocks a part may be swapped for before the blueprint is laid (its `swap`): the walls' and the roofs', by the
+# part's name, when its own block is one of them.
+SWAPS = {'walls': ['materials:log_wall', 'materials:planks', 'materials:cut_stone', 'materials:brick', 'materials:whitewash'],
+         'roofs': ['materials:roof_slate', 'materials:roof_tiles', 'materials:roof_green', 'materials:planks']}
+SWAP_OF = {'wall': ('walls',), 'frame': ('walls',), 'brick': ('walls',), 'roof': ('roofs',)}
 def plans_roof(x0, x1, z0, z1, kind, side=0, eaves=False):
     """Port of Plans.roof (plans_shapes.gd): (x, dy, z) -> (form, face) with form None for a cube."""
     out = {}
@@ -711,8 +727,10 @@ b.stretch = '{axis: z, from: 1, to: 6}'
 B.append(from_demo('church', 'yard', 8, 'church', 3)); B[-1].title = 'Церковь'
 B.append(from_demo('hall', 'yard', 9, 'hall', 0)); B[-1].title = 'Пиршественный зал'
 
-out = ["# The ready blueprints (decision 231): layers bottom up, rows north to south, letters west to east.",
-       "# ' ' leaves the cell as it is, '.' must be empty; a legend entry is \"<part or id> [form face] [down]\"."]
+out = ["# The ready blueprints (decision 231), written by tools/art/blueprints/make_blueprints.py: do not edit by hand.",
+       "# Fields: content_schema.gd «blueprints». Layers bottom up, rows north to south, letters west to east; ' ' leaves",
+       "# the cell as it is, '.' must be empty; a legend entry is \"<part or id> [ramp|upper|stairs|hip|notch n|e|s|w] [down]\"."]
 for b in B: b.emit(out)
-open(sys.argv[1], 'w').write('\n'.join(out) + '\n')
+open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..',
+     'content', 'core', 'data', 'blueprints.yaml'), 'w').write('\n'.join(out) + '\n')
 print(len(B))

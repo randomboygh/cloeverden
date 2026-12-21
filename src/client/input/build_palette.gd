@@ -14,6 +14,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Props := preload("res://src/client/game/props.gd")
 const BuildCopies := preload("res://src/client/input/build_copies.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The palette's tabs (Plans.TABS, queue 2з item 2): blocks, then the things set down by their
 ## kind; the tab chosen also says what the hand works on (only, in_tab). See tab_of.
@@ -92,6 +93,17 @@ var copy_index := -1
 var copy_turns := 0
 var copy_mirror := false
 var _copies_read := false
+## The copy tool's palette tab (decision 231): a kind of the ready blueprints (Blueprints.KINDS) or "" for the copies
+## kept. A ready blueprint chosen (`ready_id`) is laid as a copy is, its middle `ready_repeats` times when it
+## stretches, its parts swapped by `ready_swaps` (part → block), its furniture with `ready_furnish`.
+var copy_tab: String = Blueprints.KINDS[0]
+var ready_id := ""
+var ready_repeats := 1
+var ready_swaps := {}
+var ready_furnish := false
+## The ready blueprint chosen as a copy (Plans.ready_copy), and what it was made of.
+var _ready_copy := {}
+var _ready_for := []
 ## The copy chosen turned and mirrored (copy_turned), and what it was made for.
 var _turned_copy := {}
 var _turned_for := []
@@ -464,9 +476,85 @@ func _read_copies() -> void:
 func copy_count() -> int:
 	return copies.size()
 
-## The copy chosen, as taken (Plans.capture), {} for none.
+## The copy chosen, as taken (Plans.capture; a ready blueprint's: Plans.ready_copy), {} for none.
 func copied() -> Dictionary:
+	if copy_tab != "":
+		return _ready_blueprint()
 	return copies[copy_index] if copy_index >= 0 and copy_index < copies.size() else {}
+
+## Whether the copy tool's tab shows ready blueprints (not the copies kept).
+func ready_tab() -> bool:
+	return copy_tab != ""
+
+## Shows tab `tab` of the copy tool's palette: a kind of the ready blueprints, "" for the copies kept.
+func set_copy_tab(tab: String) -> void:
+	copy_tab = tab if tab in Blueprints.KINDS else ""
+	copy_turns = 0
+	copy_mirror = false
+	var list := ready_list()
+	if ready_tab() and not list.any(func(r: Dictionary) -> bool: return r.id == ready_id):
+		ready_id = ""
+	changed.emit()
+
+## The ready blueprints of the tab shown, by level.
+func ready_list() -> Array:
+	return Blueprints.of_kind(copy_tab) if ready_tab() else []
+
+## The building skill's level of the player (what opens the ready blueprints).
+func building_level() -> int:
+	var skills = game.character.get("skills")
+	return skills.level_of("build") if skills != null else 0
+
+## Whether ready blueprint `r` is open to the player (the building skill at its level).
+func ready_open(r: Dictionary) -> bool:
+	return building_level() >= int(r.level)
+
+## The ready blueprint chosen, {} for none.
+func ready_record() -> Dictionary:
+	return Blueprints.get_record(ready_id) if ready_tab() and ready_id != "" else {}
+
+## Chooses ready blueprint `id` (one opened), as drawn: unturned, unstretched, its own parts, no furniture.
+func choose_ready(id: String) -> void:
+	ready_id = id
+	ready_repeats = 1
+	ready_swaps = {}
+	copy_turns = 0
+	copy_mirror = false
+	changed.emit()
+
+## Lays the stretched middle of the ready blueprint chosen once more, round from the most back to none.
+func next_repeats() -> void:
+	ready_repeats = (ready_repeats + 1) % (Blueprints.MOST_REPEATS + 1)
+	changed.emit()
+
+## The block part `part` of the ready blueprint chosen is laid of: its swap, else its own.
+func ready_part(part: String) -> String:
+	return ready_swaps.get(part, ready_record().get("parts", {}).get(part, ""))
+
+## Swaps part `part` of the ready blueprint chosen for the next block of its `swap` list.
+func next_swap(part: String) -> void:
+	var list: Array = ready_record().get("swap", {}).get(part, [])
+	if list.is_empty():
+		return
+	var next: String = list[(list.find(ready_part(part)) + 1) % list.size()]
+	if next == ready_record().parts.get(part, ""):
+		ready_swaps.erase(part)
+	else:
+		ready_swaps[part] = next
+	changed.emit()
+
+## Lays the furniture of the ready blueprints too, or not.
+func toggle_furnish() -> void:
+	ready_furnish = not ready_furnish
+	changed.emit()
+
+## The ready blueprint chosen as a copy (Plans.ready_copy), made anew when what it is made of changes.
+func _ready_blueprint() -> Dictionary:
+	var key := [ready_id, ready_repeats, ready_swaps.duplicate(), ready_furnish]
+	if key != _ready_for:
+		_ready_for = key
+		_ready_copy = Plans.ready_copy(ready_record(), ready_repeats, ready_swaps, ready_furnish, game.placed)
+	return _ready_copy
 
 ## Keeps copy `copy` first among the copies (the oldest past BuildCopies.MOST let go) and chooses it, unturned.
 func add_copy(copy: Dictionary) -> void:

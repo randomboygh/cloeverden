@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 const Plans := preload("res://src/shared/game/plans.gd")
 const PlanHistory := preload("res://src/shared/game/plan_history.gd")
 const PLANKS := "materials:planks"
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 
 ## One drawing and building with the things it sets down (Plans.put_thing: Placed.ghost_spot).
@@ -28,6 +29,7 @@ func run() -> void:
 	_test_undo()
 	_test_roofs()
 	_test_copy()
+	_test_ready_blueprints()
 
 
 func _test_shapes() -> void:
@@ -1246,3 +1248,65 @@ func _test_copy() -> void:
 	_check(plans.paste(actions, who, Vector3i(30, 2, 30), copy) == 0, "laid again on itself, nothing more goes")
 	who.position = Vector3(1.5, 2.0, 60.5) * WorldData.CELL
 	_check(plans.paste(actions, who, Vector3i(60, 2, 1), copy) == 0, "nor out of reach")
+
+
+## The ready blueprints (Blueprints, Plans.ready_copy, founded, lay_ready; decision 231): fifty, ten of each kind over
+## the levels of building, read whole; stretched, swapped, run down to the ground, laid only when opened.
+func _test_ready_blueprints() -> void:
+	_check(Blueprints.check().is_empty(), "the ready blueprints read whole: %s" % [Blueprints.check()])
+	_check(Blueprints.ALL.size() == 50, "fifty ready blueprints: %d" % Blueprints.ALL.size())
+	for kind: String in Blueprints.KINDS:
+		var list := Blueprints.of_kind(kind)
+		_check(list.size() == 10 and int(list[0].level) <= 1 and int(list[-1].level) >= 9,
+			"ten of kind %s from the first levels to the last: %s" % [kind, list.map(func(r: Dictionary) -> int: return r.level)])
+	var hut := Blueprints.get_record("core:hut")
+	var cabin := Blueprints.get_record("core:cabin")
+	_check(Blueprints.cells(hut).blocks.size() == 30, "the shelter's cells: %d" % Blueprints.cells(hut).blocks.size())
+	var foot := Blueprints.get_record("core:footbridge")
+	_check(Blueprints.cells(foot).size.x == 9 and Blueprints.cells(foot, 3).size.x == 15 and Blueprints.cells(foot, 0).size.x == 6,
+		"a footbridge stretched: its middle laid again or left out")
+	var steps := Blueprints.get_record("core:stairs")
+	_check(Blueprints.cells(steps, 3).size == Vector3i(2, 8, 7), "stairs stretched rise as they go: %s" % [Blueprints.cells(steps, 3).size])
+	var swapped := Blueprints.cells(cabin, 1, {"wall": "materials:brick"})
+	_check(swapped.blocks.any(func(e: Array) -> bool: return e[1] == "materials:brick")
+		and not swapped.blocks.any(func(e: Array) -> bool: return e[1] == "materials:log_wall"), "a part swapped")
+	_check(Blueprints.swaps_fit(cabin, {"roof": "materials:roof_tiles"}) and not Blueprints.swaps_fit(cabin, {"roof": "tools:chest"})
+		and not Blueprints.swaps_fit(cabin, {"floor": "materials:brick"}), "only to a block its list holds")
+	var pier := Plans.ready_copy(Blueprints.get_record("core:pier"))
+	_check(pier.things.is_empty(), "a light is left out (no ghost light)")
+	_check(Plans.ready_copy(cabin, 1, {}, true).things.size() == 3 and Plans.ready_copy(cabin).things.size() == 1,
+		"the furniture only when asked")
+	# Laid on a flat world: the floor's «down» blocks run down to the ground, the cabin opens at building 2.
+	var w := _flat(64)
+	var placed := _placed(w)
+	var plans := Plans.new()
+	placed.plans = plans
+	var copy := Plans.ready_copy(cabin, 1, {}, false, placed)
+	var raised := Plans.founded(w, copy, Vector3i(20, 3, 20))
+	_check(raised.blocks.size() == copy.blocks.size() + 2 * 25, "a floor two over the ground stands on a foundation: %d" % (raised.blocks.size() - copy.blocks.size()))
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Skilled.new()
+	who.placed = placed
+	who.position = Vector3(20.5, 1.0, 20.5) * WorldData.CELL
+	who.skills = Levels.new()
+	who.skills.at = 1
+	_check(plans.lay_ready(actions, who, Vector3i(22, 1, 22), "core:cabin", 0, false, 1, {}, false, false) == 0 and plans.cells.is_empty(),
+		"not laid before building 2")
+	who.skills.at = 2
+	var laid := plans.lay_ready(actions, who, Vector3i(22, 1, 22), "core:cabin", 1, true, 1, {"roof": "materials:roof_tiles"}, false, false)
+	_check(laid == copy.blocks.size() + 1 and plans.things.size() == 1 and plans.cells.values().has("materials:roof_tiles")
+		and not plans.cells.values().has("materials:roof_slate"), "laid at building 2, turned, mirrored, its roof swapped: %d" % laid)
+
+
+## The one acting with a Placed and skills of its own.
+class Skilled extends Builder:
+	var skills
+
+
+## Skills at one level for every role.
+class Levels:
+	var at := 0
+
+	func level_of(_role: String) -> int:
+		return at

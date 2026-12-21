@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/banner` Team banner, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/books` Books, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drip_barrel` Drip barrel, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/gold_pan` Gold panning, `tools/grapple` Rope with a grappling hook, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/mirrors` Mirrors, `tools/needle` Needle, `tools/notes` Notes, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snow_water` Melted snow, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench, `tools/woven_rugs` Woven rugs
 
-## Items (`items`, 627)
+## Items (`items`, 628)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -136,7 +136,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 5 | ok |
 | `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 3 | ok |
 | `materials:feather` | Feather | Materials | A bird's feather found in the grass. Tied to a cord, it is worn in the hair. | `materials/finds` | 0. Survival without tools | 0 / 2 | ok |
-| `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 2 | ok |
+| `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 3 | ok |
 | `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
 | `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 19 | ok |
@@ -199,7 +199,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:live_rabbit` | Caught hare | Materials | A live hare from a live trap. Take it in hand and press the action to release it: it's already tame and will follow you. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:weather_vane` | Weather vane | Stations | A pole with an arrow that turns to the wind. Touch it to learn where the wind comes from and whether a storm is coming: it warns about half a day ahead. | `tools/weather_vane` | 1. Primitive tools | 0 / 2 | warnings: 1 |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 146 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 147 | ok |
 | `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
 | `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 1 | ok |
@@ -224,8 +224,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:dragonfly` | Dragonfly | Materials | A quick blue flier over the water on summer days. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
 | `animals:insect_case` | Insect case | Decor | A case for a wall with six places. Tap it with an insect in hand to pin it; tap with anything else to take the last one back. | `animals/insects` | 1. Primitive tools | 1 / 1 | ok |
 | `animals:insect_frame` | Insect frame | Decor | A small frame for a wall with one place. Tap it with an insect in hand to pin it; tap again to take it back. | `animals/insects` | 1. Primitive tools | 1 / 1 | ok |
-| `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 8 | ok |
+| `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 9 | ok |
 | `materials:paving` | Setts | Blocks | Small blocks of cut stone. Laid into the ground they make a paved road: walking on it is a quarter faster, and it never grows over. | `materials/cut_stone` | 1. Primitive tools | 1 / 2 | ok |
+| `materials:whitewash` | Whitewashed stone | Blocks | Cut stone washed white with chalk: the walls of a lighthouse that is seen from afar. | `materials/cut_stone` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:banner_small` | Wall flag | Decor | A small cloth on a rod out of a wall. Tap it to paint your sign on it with dyes. It flies in the wind. | `tools/banner` | 2. Wood, bone and leather | 1 / 1 | warnings: 1 |
 | `tools:banner` | Team banner | Decor | A cloth on a tall pole. Set it down on your own land and tap it to paint your sign on it with dyes. It flies in the wind: the stronger the wind, the harder it flaps. Your land shows on the map in your team's colour. | `tools/banner` | 2. Wood, bone and leather | 1 / 1 | warnings: 1 |
 | `tools:banner_large` | Great banner | Decor | A large cloth on a very tall pole, seen from afar. Set it down on your own land and tap it to paint your sign on it with dyes. It flies in the wind. Your land shows on the map in your team's colour. | `tools/banner` | 2. Wood, bone and leather | 1 / 1 | warnings: 1 |
@@ -655,7 +656,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 412)
+## Recipes (`recipes`, 413)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -703,6 +704,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:insect_case` | Insect case | Decor |  | `animals/insects` | 1. Primitive tools | 4 / 0 | ok |
 | `materials:cut_stone` | Cut stone | Blocks |  | `materials/cut_stone` | 1. Primitive tools | 3 / 0 | ok |
 | `materials:paving` | Setts | Blocks |  | `materials/cut_stone` | 1. Primitive tools | 3 / 0 | ok |
+| `materials:whitewash` | Whitewashed stone | Blocks |  | `materials/cut_stone` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:banner_small` | Wall flag | Decor |  | `tools/banner` | 2. Wood, bone and leather | 5 / 0 | ok |
 | `tools:banner` | Team banner | Decor |  | `tools/banner` | 2. Wood, bone and leather | 5 / 0 | ok |
 | `tools:banner_large` | Great banner | Decor |  | `tools/banner` | 2. Wood, bone and leather | 5 / 0 | ok |
@@ -1072,7 +1074,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_large` | Large rug | Decor |  | `tools/woven_rugs` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:rug_runner` | Runner rug | Decor |  | `tools/woven_rugs` | 2. Wood, bone and leather | 3 / 0 | ok |
 
-## Cell materials (`materials`, 48)
+## Cell materials (`materials`, 49)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1112,6 +1114,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:log` | Log | trunk |  | `plants/wood` | 1 / 1 | ok |
 | `plants:leaves` | Leaves | crown |  | `plants/wood` | 0 / 0 | ok |
 | `materials:cut_stone` | Cut stone |  |  | `materials/cut_stone` | 1 / 1 | ok |
+| `materials:whitewash` | Whitewashed stone |  |  | `materials/cut_stone` | 1 / 1 | ok |
 | `materials:paving` | Paved road |  |  | `materials/cut_stone` | 1 / 1 | ok |
 | `materials:iron_ore` | Iron ore | ore |  | `materials/iron` | 1 / 1 | ok |
 | `materials:tin_ore` | Tin ore | ore |  | `materials/tin` | 1 / 1 | ok |
@@ -1605,6 +1608,61 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `core:cold` | Cold |  | From being long wet in the cold: you sneeze and feel the cold more for a while | `core` | 0 / 0 | ok |
 | `plants:wasp_stings` | Wasp stings |  | Swollen from the stings: work tires you more for a minute and a half. | `plants/wasp_nest` | 0 / 1 | ok |
 | `plants:bee_stings` | Bee stings |  | Swollen from the stings: work tires you more for a couple of minutes. | `plants/beekeeping` | 0 / 2 | ok |
+
+## blueprints (`blueprints`, 50)
+
+| Id | Title | Category | Description | Bundle | Links out / in | Check |
+|---|---|---|---|---|---|---|
+| `core:hut` | Wattle shelter |  |  | `core` | 0 / 0 | ok |
+| `core:cabin` | Log cabin |  |  | `core` | 0 / 0 | ok |
+| `core:house` | House with windows |  |  | `core` | 0 / 0 | ok |
+| `core:terem` | Two-storey terem |  |  | `core` | 0 / 0 | ok |
+| `core:canopy` | Canopy |  |  | `core` | 0 / 0 | ok |
+| `core:cellar` | Cellar |  |  | `core` | 0 / 0 | ok |
+| `core:smithy` | Smithy |  |  | `core` | 0 / 0 | ok |
+| `core:glasshouse` | Glasshouse |  |  | `core` | 0 / 0 | ok |
+| `core:footbridge` | Footbridge |  |  | `core` | 0 / 0 | ok |
+| `core:pier` | Pier |  |  | `core` | 0 / 0 | ok |
+| `core:bridge` | Railed bridge |  |  | `core` | 0 / 0 | ok |
+| `core:stone_bridge` | Stone arch bridge |  |  | `core` | 0 / 0 | ok |
+| `core:palisade` | Palisade |  |  | `core` | 0 / 0 | ok |
+| `core:watchtower` | Watchtower |  |  | `core` | 0 / 0 | ok |
+| `core:stone_wall` | Stone wall with towers |  |  | `core` | 0 / 0 | ok |
+| `core:lighthouse` | Lighthouse |  |  | `core` | 0 / 0 | ok |
+| `core:garden` | Fenced garden |  |  | `core` | 0 / 0 | ok |
+| `core:stairs` | Steps up a slope |  |  | `core` | 0 / 0 | ok |
+| `core:gazebo` | Gazebo |  |  | `core` | 0 / 0 | ok |
+| `core:square` | Square with a well |  |  | `core` | 0 / 0 | ok |
+| `core:dugout` | Dugout |  |  | `core` | 0 / 0 | ok |
+| `core:mud_hut` | Whitewashed hut |  |  | `core` | 0 / 0 | ok |
+| `core:timber_house` | Timber-framed house |  |  | `core` | 0 / 0 | ok |
+| `core:brick_house` | Brick house |  |  | `core` | 0 / 0 | ok |
+| `core:inn` | Inn |  |  | `core` | 0 / 0 | ok |
+| `core:keep` | Keep |  |  | `core` | 0 / 0 | ok |
+| `core:woodshed` | Woodshed |  |  | `core` | 0 / 0 | ok |
+| `core:shed` | Shed |  |  | `core` | 0 / 0 | ok |
+| `core:bakery` | Bakery |  |  | `core` | 0 / 0 | ok |
+| `core:barn` | Barn |  |  | `core` | 0 / 0 | ok |
+| `core:pottery` | Pottery |  |  | `core` | 0 / 0 | ok |
+| `core:shop` | Shop |  |  | `core` | 0 / 0 | ok |
+| `core:ford` | Stepping-stone ford |  |  | `core` | 0 / 0 | ok |
+| `core:well_roof` | Well with a roof |  |  | `core` | 0 / 0 | ok |
+| `core:boathouse` | Boathouse |  |  | `core` | 0 / 0 | ok |
+| `core:fisher_hut` | Fisher's hut on piles |  |  | `core` | 0 / 0 | ok |
+| `core:covered_bridge` | Covered bridge |  |  | `core` | 0 / 0 | ok |
+| `core:embankment` | Embankment |  |  | `core` | 0 / 0 | ok |
+| `core:wattle_fence` | Wattle fence |  |  | `core` | 0 / 0 | ok |
+| `core:log_gate` | Log gate |  |  | `core` | 0 / 0 | ok |
+| `core:bell_tower` | Bell tower |  |  | `core` | 0 / 0 | ok |
+| `core:round_tower` | Round tower |  |  | `core` | 0 / 0 | ok |
+| `core:barracks` | Barracks |  |  | `core` | 0 / 0 | ok |
+| `core:town_gate` | Town gate |  |  | `core` | 0 / 0 | ok |
+| `core:path` | Path with a kerb |  |  | `core` | 0 / 0 | ok |
+| `core:flower_bed` | Flower bed with benches |  |  | `core` | 0 / 0 | ok |
+| `core:stall` | Market stalls |  |  | `core` | 0 / 0 | ok |
+| `core:street` | Street with lanterns |  |  | `core` | 0 / 0 | ok |
+| `core:church` | Church |  |  | `core` | 0 / 0 | ok |
+| `core:hall` | Feasting hall |  |  | `core` | 0 / 0 | ok |
 
 ## terrain (`terrain`, 1)
 

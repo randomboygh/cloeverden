@@ -2839,7 +2839,7 @@ func rope_cliff(w, at: Vector3, stand: String, high := 4) -> Vector3:
 	return (Vector3(spot.x + 1, y, spot.z + 1) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
-## A ready blueprint (decision 231) built at once from its YAML record `bp` (layers bottom up, rows north to south,
+## A ready blueprint (decision 231) built at once from its record `bp` (Blueprints) (layers bottom up, rows north to south,
 ## letters west to east): its ground layer on the ground at `at`, north-west corner `size` / 2 off it, the trees, bushes
 ## and tall grass round it gone, natural ground over its ground layer inside its outline cut away, «down» blocks run down
 ## to solid ground. `water` [x0, z0, x1, z1, depth] off its corner: a pool dug there first (bridges, a pier). `mound`:
@@ -2950,12 +2950,12 @@ func blueprint(w, at: Vector3, bp: Dictionary, opts := {}) -> Vector3:
 					w.set_cell(x, y, corner.z + dz, Mat.GRASS if y == top + peak else Mat.DIRT)
 	var p = main.session.placed
 	for key in ["things", "extras"]:
-		for t: Array in bp.get(key, []):
-			var c := Vector3i(corner.x + int(t[1]), top + int(t[2]) - ground, corner.z + int(t[3]))
-			if p.is_light_item(String(t[0])):
-				p.put_light(String(t[0]), c)
+		for t: Dictionary in bp.get(key, []):
+			var c := Vector3i(corner.x + int(t.at[0]), top + int(t.at[1]) - ground, corner.z + int(t.at[2]))
+			if p.is_light_item(t.item):
+				p.put_light(t.item, c)
 			else:
-				p.put(String(t[0]), c, {"turn": int(t[4]), "text": load("res://src/shared/game/picture.gd").made(String(t[0]))})
+				p.put(t.item, c, {"turn": int(t.turn), "text": Picture.made(t.item)})
 	for dz in range(-16, int(size[2]) + 17, 8):
 		for dx in range(-16, int(size[0]) + 17, 8):
 			main.chunks.on_cell_changed(Vector3i(corner.x + dx, top, corner.z + dz))

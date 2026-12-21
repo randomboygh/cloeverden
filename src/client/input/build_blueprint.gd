@@ -242,7 +242,7 @@ func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
 ## columns drawn from the surface tapped; with one it lays it, its middle under the finger (paste_at).
 func _copy_stroke(button: int, pos: Vector2) -> Dictionary:
 	var hit: Dictionary = game.controls.pick(pos)
-	if hit.is_empty():
+	if hit.is_empty() or ready_tab() and copied().is_empty():
 		return {}
 	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "plan": "copy",
 		"first": hit.cell, "last": hit.cell, "normal": Vector3i.UP, "from": pos}
@@ -264,7 +264,7 @@ func paste_at(pos: Vector2) -> Variant:
 ## The copy laid at `at`: {"fit": the cells its blocks go on, "blocked": those they cannot, "things": its things' cells},
 ## as Plans.paste finds them (without the earthwork).
 func copy_cells(at: Vector3i) -> Dictionary:
-	var copy := copy_turned()
+	var copy := laid_at(at)
 	var out := {"fit": [], "blocked": [], "things": []}
 	var sunk: bool = int(copy.get("sunk", 0)) == 1
 	var p: Vector3 = game.player.position / Plans.CELL
@@ -283,6 +283,11 @@ func copy_cells(at: Vector3i) -> Dictionary:
 			out.things.append(c)
 	return out
 
+## The copy chosen turned (copy_turned) laid at `at`: a ready blueprint's «down» blocks run down to the ground
+## (Plans.founded), as the server lays it.
+func laid_at(at: Vector3i) -> Dictionary:
+	return Plans.founded(game.world, copy_turned(), at)
+
 ## Shows what stroke `s` of the shape «copy» does: the box taken, its ground lit; the copy laid, its cells light
 ## and those it cannot go on red.
 func _show_copy(s: Dictionary) -> void:
@@ -297,7 +302,7 @@ func _show_copy(s: Dictionary) -> void:
 			game.cursor.show_sheets([], [s.first, s.last])
 		return
 	var at: Variant = paste_at(s.pos)
-	game.plan_view.show_copy(copy_turned(), at)
+	game.plan_view.show_copy(laid_at(at) if at != null else copy_turned(), at)
 	if at == null:
 		game.cursor.show_boxes([], [])
 		return
@@ -327,6 +332,11 @@ func _end_copy(s: Dictionary) -> void:
 	var copy := copy_turned()
 	if not copy_cells(at).blocked.is_empty():
 		game.hud.toast("[part_of_the_copy_does_not_fit]")
+	if ready_tab():
+		# A ready blueprint: the server builds it from its own record (Plans.lay_ready).
+		game.net.request(Protocol.PLAN_BLUEPRINT, [at, ready_id, copy_turns, copy_mirror, ready_repeats, ready_swaps.duplicate(),
+			ready_furnish, levels()]).then(_laid)
+		return
 	var args: Array = [at]
 	args.append_array(Plans.pack(copy))
 	args.append_array([levels(), int(copy.sunk) == 1])

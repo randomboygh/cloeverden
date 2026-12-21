@@ -1,5 +1,7 @@
 extends SceneTree
-## Throwaway: dumps demo world buildings (blocks with forms, things) as JSON for the blueprints.
+## Dumps buildings of the demo world (blocks with forms, things) as JSON beside it (demo_buildings.json), which
+## make_blueprints.py takes the big ready blueprints from. Run: godot --headless --path . --script
+## res://tools/art/blueprints/demo_export.gd (after the demo world changes).
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 
@@ -63,7 +65,7 @@ func _init():
 				ts.append([t[0], c.x - b[0], c.y - base, c.z - b[1], t[2], t[4]])
 		out[name] = {"cells": cells, "things": ts, "base": base}
 		print(name, " cells ", cells.size(), " things ", ts.size(), " base ", base)
-	var f := FileAccess.open("/tmp/demo_export.json", FileAccess.WRITE)
+	var f := FileAccess.open(ProjectSettings.globalize_path("res://tools/art/blueprints/demo_buildings.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
 	f.close()
 	quit()

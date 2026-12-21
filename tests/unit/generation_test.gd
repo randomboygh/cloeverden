@@ -2097,7 +2097,7 @@ func _test_demo_world() -> void:
 		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or not Mat.is_solid(w.get_cell(c.x, c.y - 1, c.z)):
 			wrong.append("a %s not on the ground at %s" % [a.kind, c])
 	_check(things.size() > 1000 and animals.size() > 5 and wrong.is_empty(),
-		"the demo world's %d things and %d animals stand free on firm ground: %s" % [things.size(), animals.size(), wrong.slice(0, 80)])
+		"the demo world's %d things and %d animals stand free on firm ground: %s" % [things.size(), animals.size(), wrong.slice(0, 8)])
 	# The crowns and trunks of the trees keep off what the plan builds with.
 	var built := {}
 	for role: String in plan.blocks:

@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 276 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 48 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Refining (`refine`) | 49 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 66 | Campfire, Smokehouse, Kiln |
 
@@ -311,6 +311,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Log wall `materials:log_wall` | Log wall ×2 | Log ×1 | hands | axe | 3 s | Chopping 1 | 4 | 1. Primitive tools | — |
 | Cut stone `materials:cut_stone` | Cut stone ×1 | Stone ×2 | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
 | Setts `materials:paving` | Setts ×2 | Cut stone ×1 | Workbench | pickaxe | 3 s | Building 2 | 4 | 1. Primitive tools | — |
+| Whitewashed stone `materials:whitewash` | Whitewashed stone ×4 | Cut stone ×4, Chalk ×1 | Workbench | — | 4 s | Building 1 | 4 | 1. Primitive tools | — |
 | Jerky `animals:jerky` | Jerky ×1 | Raw meat ×1 | Drying rack | — | 10 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
 | Salted meat `animals:salted_meat` | Salted meat ×2 | Raw meat ×2, Salt ×1 | hands | — | 4 s | Cook 1 | 2 | 0. Survival without tools | Meat in vinegar `plants:salted_meat_from_raw_meat` |
 | Salted fish `animals:salted_fish` | Salted fish ×2 | Salt ×1, Fish (any) ×2 | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Fish in vinegar `plants:salted_fish_from_vinegar` |

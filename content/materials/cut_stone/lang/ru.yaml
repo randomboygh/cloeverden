@@ -20,3 +20,4 @@
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Тёсаный камень"
 "[materials.recipes.paving]": "Брусчатка"
+"[materials.recipes.whitewash]": "Белёный камень"

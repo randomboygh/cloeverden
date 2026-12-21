@@ -113,6 +113,18 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   thing where its cells are clear (`_set_copied`: an opening takes ghost blocks into its wall); within `PLAN_REACH`,
   `MAX_CELLS`, `MAX_THINGS`; one step of undo (`Requests.RECORDED`). The client takes and keeps the copy; the server
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
+  The ready blueprints (decision 231; `plans_ready.gd`, the seventh part, between `plans_copy` and `plans`; records
+  `blueprints` read by `src/shared/content/blueprints.gd`, written by `tools/art/blueprints/make_blueprints.py`, the big
+  ones taken from the demo world by `demo_export.gd` beside it): `Blueprints.cells` turns a record's letter layers into
+  cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
+  on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
+  `ready_copy` makes it a copy (`capture`'s shape, lights left out: no ghost light) with its «down» blocks listed, which
+  `turned` / `mirrored` carry and `founded` runs down through air and water to the ground (`DOWN_MOST`) where it is laid.
+  `PLAN_BLUEPRINT` [cell, id, turns, mirrored, repeats, swaps, furniture, level] names only the record: `lay_ready`
+  builds it from the server's own content, refuses one not loaded (`Blueprints.possible`), a swap its list lacks or a
+  player whose building skill is under its `level` (`[this_blueprint_is_not_open_yet]`), mirrors then turns it as the
+  build mode shows it and lays it by `paste`, the ground levelled when asked or when it goes into the ground, never
+  over water (a bridge's river is not filled).
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough
