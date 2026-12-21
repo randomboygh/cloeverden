@@ -36,6 +36,7 @@ const DeathFx := preload("res://src/client/view/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -94,6 +95,7 @@ func run() -> void:
 	_test_vibration()
 	_test_fling()
 	_test_pull_search()
+	_test_craft_search()
 	_test_updates()
 	_test_typed_coords()
 	_test_last_log_errors()
@@ -1984,6 +1986,52 @@ func _test_pull_search() -> void:
 		Lang._table = null
 		Lang.code = ""
 	parent.free()
+
+
+## The craft tab's search, over every recipe this world can make, in English and Russian: a
+## thing a recipe makes is found by its name (also when the recipe is named otherwise: «Стрелы»
+## for «стрела»), a thing one becomes finds that recipe (cider: the apple juice fermented in the
+## barrel), a thing no recipe makes finds the recipes that take it, and a thing neither makes
+## nor takes is told to be in «Книга знаний».
+func _test_craft_search() -> void:
+	var was := Lang.code
+	var recipes: Array = Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Crafting.possible(r))
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		var makes := {}
+		var takes := {}
+		for r: Dictionary in recipes:
+			makes[r.makes] = true
+			for key: String in r.needs:
+				if not key.begins_with(Crafting.GROUP):
+					takes[key] = true
+		var lost := []
+		for id: String in Items.IDS:
+			var words := Lang.t(Items.title(id)).to_lower()
+			var hits := CraftPanel.search_hits(recipes, words)
+			var ok := false
+			for r: Dictionary in recipes:
+				if not hits.has(r.id):
+					continue
+				if makes.has(id) and (r.makes == id or Lang.t(r.title).to_lower().contains(words)):
+					ok = true
+				elif not makes.has(id) and (r.needs.has(id) or CraftPanel.search_names(r).any(
+						func(t: String) -> bool: return Lang.t(t).to_lower().contains(words))):
+					ok = true
+			if not ok and (makes.has(id) or takes.has(id) or not CraftPanel.search_any_item(words)):
+				lost.append("%s «%s»" % [id, words])
+		_check(lost.is_empty(), "%s: every thing is found by its name in the craft tab: %s" % [code, ", ".join(lost.slice(0, 12))])
+	Lang.use("ru")
+	var cider := CraftPanel.search_hits(recipes, "сидр")
+	_check(recipes.any(func(r: Dictionary) -> bool: return cider.has(r.id) and r.makes == "plants:apple_juice"),
+		"«сидр» finds the apple juice that ferments into it: %s" % [cider.keys()])
+	_check(CraftPanel.search_hits(recipes, "cider").size() == cider.size(), "and «cider» the same")
+	if was != "":
+		Lang.use(was)
+	else:
+		TranslationServer.remove_translation(Lang._table)
+		Lang._table = null
+		Lang.code = ""
 
 
 ## A list flicked flies on and slows to a stop; pulled past an end it stretches less than

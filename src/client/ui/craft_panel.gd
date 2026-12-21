@@ -17,7 +17,8 @@ extends VBoxContainer
 ## can be dyed, and the panel under them dyes the one chosen anew («Перекрасить» with the
 ## dye picked in its «Краситель» row) or washes its dye out («Отмыть», with ash).
 ## The cells pulled down past their top show «Поиск» over them (PullSearch): words there
-## keep only the recipes whose names hold them, of every kind.
+## keep only the recipes of every kind whose name, thing made or what that thing becomes
+## holds them (search_names); when none does, the recipes that use such a thing (search_uses).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -28,6 +29,7 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Content := preload("res://src/shared/content/content.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
@@ -187,6 +189,15 @@ var _refreshed_at := -1
 ## a phone).
 var _known: Array = []
 var _growing := false
+## The recipes the words searched for find (search_hits), and what they were found of: the
+## words, the game's language and the recipes known.
+var _hits := {}
+var _hits_of := []
+## _haystacks of the recipes, by id, and the language and recipe list they were made of
+## (the mods read again make a new list).
+static var _hay := {}
+static var _hay_lang := ""
+static var _hay_of: Array = []
 
 
 ## The window's tab of this panel, whose dot says a recipe is new (set by the window).
@@ -580,7 +591,7 @@ func refresh_now() -> void:
 	var none := shown.is_empty() and search.words() != ""
 	_empty.custom_minimum_size.y = _scroll.custom_minimum_size.y if none else 0.0
 	if none:
-		_empty.text = "[nothing_found]"
+		_empty.text = "[nothing_found_see_book]" if search_any_item(search.words()) else "[nothing_found]"
 		_empty.visible = true
 		_scroll.visible = false
 	if not shown.has(_chosen):
@@ -622,6 +633,103 @@ static func wear_kinds(worn: Dictionary) -> Array:
 		icons[k] = ItemIcons.picture("slot_" + k)
 	# A thing that can be dyed and is worn nowhere has no tab of its own: «Все» shows it.
 	return [keys, icons, names]
+
+
+## The fields of an item naming the thing it turns into, by itself or by a use (the schema's
+## `becomes` links: juice ferments into cider, a waterskin fills, a lamp burns empty), but
+## rotting: every food rots alike.
+static func _becomes_fields() -> Array:
+	var out := []
+	var fields: Dictionary = Content.schema("items")
+	for f: String in fields:
+		var spec = fields[f]
+		if spec is Dictionary and spec.get("rel", "") == "becomes" and spec.get("type", "") == "ref:items" \
+				and f != "rots_to":
+			out.append(f)
+	return out
+
+
+## The names a search looks through for recipe `r`: its own, the thing it makes and what that
+## thing becomes (so «сидр» finds the apple juice set to ferment in the barrel).
+static func search_names(r: Dictionary) -> Array:
+	var out := [r.title, Items.title(r.makes)]
+	var item := Items.get_item(r.makes)
+	for f: String in _becomes_fields():
+		var to := str(item.get(f, ""))
+		if to != "" and Items.has(to):
+			out.append(Items.title(to))
+	return out
+
+
+## The names of what recipe `r` takes: a search that finds no recipe by name shows those
+## that use the thing (a berry, an ore, cider).
+static func search_uses(r: Dictionary) -> Array:
+	var out := []
+	for key: String in r.get("needs", {}):
+		out.append(Crafting.need_title(key))
+	return out
+
+
+## The ids of the recipes of `recipes` that `words` (lower case) find, of the first of these
+## that finds any: a name (search_names) with a word starting so, a thing taken (search_uses)
+## with a word starting so, then the same with the words anywhere in a word («ash» would find
+## the wind chime of seashells before the soap that takes ash).
+static func search_hits(recipes: Array, words: String) -> Dictionary:
+	for anywhere: bool in [false, true]:
+		for uses: bool in [false, true]:
+			var hits := {}
+			for r: Dictionary in recipes:
+				for hay: String in _haystacks(r)[1 if uses else 0]:
+					if hay.contains(words) if anywhere else at_word(hay, words):
+						hits[r.id] = true
+						break
+			if not hits.is_empty():
+				return hits
+	return {}
+
+
+## PullSearch.haystack of search_names and search_uses of recipe `r`, kept for the game's
+## language and recipes (a word typed looks through every recipe, on a phone too).
+static func _haystacks(r: Dictionary) -> Array:
+	if _hay_lang != Lang.code or not is_same(_hay_of, Crafting.RECIPES):
+		_hay = {}
+		_hay_lang = Lang.code
+		_hay_of = Crafting.RECIPES
+	var key := str(r.id)
+	if not _hay.has(key):
+		_hay[key] = [search_names(r).map(PullSearch.haystack), search_uses(r).map(PullSearch.haystack)]
+	return _hay[key]
+
+
+## Whether `text` holds `words` at the start of one of its words.
+static func at_word(text: String, words: String) -> bool:
+	var at := text.find(words)
+	while at >= 0:
+		if at == 0:
+			return true
+		var c := text[at - 1]
+		if c.to_upper() == c.to_lower() and not c.is_valid_int():
+			return true
+		at = text.find(words, at + 1)
+	return false
+
+
+## Whether some thing of the world is named by `words` (lower case): no recipe known finds it,
+## but «Книга знаний» tells where it comes from.
+static func search_any_item(words: String) -> bool:
+	for id: String in Items.IDS:
+		if PullSearch.haystack(Items.title(id)).contains(words):
+			return true
+	return false
+
+
+## search_hits of the recipes known for the words searched for, kept while they are the same.
+func _found() -> Dictionary:
+	var of := [search.words(), Lang.code, _known]
+	if _hits_of.size() != 3 or of[0] != _hits_of[0] or of[1] != _hits_of[1] or not is_same(of[2], _hits_of[2]):
+		_hits = search_hits(_known, of[0])
+		_hits_of = of
+	return _hits
 
 
 ## Recipes `known` by the kind of what they make, in the order of Items.CATEGORIES
@@ -1308,7 +1416,7 @@ func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary
 	if cell.get_index() != at:
 		_grid.move_child(cell, at)
 	# Words searched for look through every kind (the user's pick, 2026-12-03).
-	cell.visible = search.matches(r.title) if search.words() != "" \
+	cell.visible = _found().has(r.id) if search.words() != "" \
 		else _tabs.chosen == "" or (r.at == _tabs.chosen.substr(1) if _tabs.chosen.begins_with("@") \
 			else Items.category(r.makes) == _tabs.chosen)
 	cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
