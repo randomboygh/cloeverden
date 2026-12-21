@@ -110,6 +110,17 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   marked `POOL_SPOT`, and `_swamp_pools` (the first window pass, before `_entrances`) keeps it only where the eight
   columns round it are dry and lie at that level or a level over it, by the rows' layout alone (the same in every
   window), else turns it back into dry ground. Test `generation_test._test_swamps`.
+- With the setting `springs` 1 (new worlds, folder letter `f`; 0 — old ones; backlog 2н.7) each `SPRING_GRID` square
+  has one spot (`spring_spot`, a hash, kept `SPRING_CLEAR` / `SPRING_CLEAR_SOUTH` from the square's edges) where a
+  spring may rise with its biome's `spring_chance` (+`SPRING_WOODS` on a wooded mountainside, `WOODS`). `_springs`
+  (the window pass right after `_swamp_pools`) makes it a pool of `SPRING_SIZE` × `SPRING_SIZE` columns a level
+  deep, its water at its lowest column's level, floored with the biome's stone and stones here and there round it,
+  where the pool's columns are dry land away from water (`SPRING_AWAY`) off sheer tops, cuts and cave mouths and the
+  ring round it lies from `SPRING_DROP` under to `SPRING_RISE` over that level, judged by the rows alone (the same in
+  every window). No tree nor bush grows within `SPRING_CLEAR` of it, `SPRING_CLEAR_SOUTH` to its south where crowns
+  would hide it from the 3/4 camera (`spring_near` in `_tree_at` and `_bushes`; `spring_rises` remembers each spot
+  in the generator). `spring_at(x, z)` tells a pool's column: raw water drunk there never makes one ill
+  (`ActionsWater.spring_water`). Test `generation_test._test_springs`.
 - With the setting `drylands` 1 (new worlds; 0 — old ones) climate biomes are picked by their `dry_warmth` /
   `dry_moisture` windows where they have them (`Biomes.pick(t, m, true)`, the smaller dry window first): the zoned
   climate of `climate` 1 with `landscape` 1 is never warmer than ~0.9 nor drier than ~0.36, so the old windows of the

@@ -1,4 +1,4 @@
-# Sounds of nature and weather: wind, rain, hail, blizzard, water, fire, crickets (a far chorus loop and near ones chirp by chirp), thunder, owl. Files
+# Sounds of nature and weather: wind, rain, hail, blizzard, water, a spring's gurgle, fire, crickets (a far chorus loop and near ones chirp by chirp), thunder, owl. Files
 # sounds/<id>.wav, or <id>_1.wav ... - as many as variants; volume - loudness, loop - on
 # repeat. Built by tools/make_sounds.gd; the code asks for a sound by name (rain) - a recording with that
 # name from any loaded bundle will do, if there is none - silence.
@@ -18,6 +18,10 @@
   title: "[sounds.sounds.water]"
   loop: true
   volume: 0.8
+- id: spring
+  title: "[sounds.sounds.spring]"
+  loop: true
+  volume: 0.35
 - id: fire
   title: "[sounds.sounds.fire]"
   loop: true

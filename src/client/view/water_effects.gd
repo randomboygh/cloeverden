@@ -7,7 +7,8 @@ extends Node3D
 ## mirrored in it (sprite_mirror.gdshader), and on the beach in the sea's surf and the wet
 ## sand it leaves, and in the puddles after rain; and the way the wind's ripples and waves
 ## run (water.gdshader `waves`, wind_waves; how rough they are is the wind's own); and in
-## autumn the fallen leaves floating on it, carried by the rivers (WaterLeaves). Held
+## autumn the fallen leaves floating on it, carried by the rivers (WaterLeaves); and the bubbles,
+## glints and rings of a spring's pool (SpringEffects). Held
 ## by Effects (`water`), stepped by Sky.
 ## The setting «Вода» (Settings `water_fx`): 0 none, 1 all but the mirroring, 2 all; each
 ## can be hidden on its own in «Что рисуется» (parts). Cheap: rings and splashes come
@@ -25,6 +26,7 @@ const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
 const Grass := preload("res://src/shared/world/grass.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const WaterLeaves := preload("res://src/client/view/water_leaves.gd")
+const SpringEffects := preload("res://src/client/view/spring_effects.gd")
 
 const PX := 1.0 / 16.0
 const CELL := WorldData.CELL
@@ -127,6 +129,7 @@ const MIRRORS_PART := "effects: reflections in water"
 const WAVES_PART := "effects: waves on water"
 const BOAT_WAKES_PART := "effects: waves behind boats"
 const LEAVES_PART := "effects: leaves on water"
+const SPRINGS_PART := "effects: springs bubbling"
 var hidden := {}
 
 var game
@@ -156,6 +159,8 @@ var _ice_look := 0.0
 var steam_pin := -1.0
 ## The fallen leaves floating on the water in autumn (WaterLeaves).
 var leaves: MultiMeshInstance3D
+## The bubbles, glints and rings over the springs near the player (SpringEffects).
+var springs: Node3D
 var _steam_home := Vector2.INF
 ## Each figure mirrored: its sprite -> its mirror (MeshInstance3D).
 var _mirrors := {}
@@ -212,12 +217,14 @@ func _ready() -> void:
 	(wisps.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
 	leaves = WaterLeaves.new(game, self)
 	add_child(leaves)
+	springs = SpringEffects.new(game, self)
+	add_child(springs)
 
 
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
 func parts() -> Array:
 	var out := []
-	for name: String in [RINGS_PART, STEAM_PART, GLINTS_PART, MIRRORS_PART, WAVES_PART, BOAT_WAKES_PART, LEAVES_PART]:
+	for name: String in [RINGS_PART, STEAM_PART, GLINTS_PART, MIRRORS_PART, WAVES_PART, BOAT_WAKES_PART, LEAVES_PART, SPRINGS_PART]:
 		out.append([name, func(hide: bool) -> void:
 			if hide:
 				hidden[name] = true
@@ -248,6 +255,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_waves(delta, sky)
 	_mirror(delta, sky)
 	leaves.step(delta, _on(LEAVES_PART) and not indoor, clock, sky, _light())
+	springs.step(delta, _on(SPRINGS_PART) and not indoor)
 
 
 ## Which way the wind's waves run on the water (water.gdshader `waves`): the nearest of 8

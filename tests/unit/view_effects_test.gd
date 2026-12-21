@@ -1160,7 +1160,7 @@ func _test_small_effects() -> void:
 		_check(part.hidden.is_empty(), "%s: and shows again" % script.resource_path.get_file())
 		if part is Node:
 			part.free()
-	_check(names.size() == all.size() and all.size() == 19, "nineteen parts, each named once: %s" % [all])
+	_check(names.size() == all.size() and all.size() == 20, "twenty parts, each named once: %s" % [all])
 	_test_rainbow()
 	_test_aurora()
 	_test_wave_ways()

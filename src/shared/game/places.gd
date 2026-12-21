@@ -1,6 +1,6 @@
 extends RefCounted
 ## The special places a player discovers by seeing them (backlog 2к item 5): grottos and
-## sinkholes (the generator's own, FEATURES), the caves of a kind and the lands of a biome
+## sinkholes and springs (the generator's own, FEATURES), the caves of a kind and the lands of a biome
 ## whose record names a `landmark` picture (a far island, an oasis, the volcanic land, a
 ## glacier, a salt flat, red rocks, a crystal, lava, mushroom or flooded cave). Looked at by Notice once a second round each
 ## player (look): the biomes of a few columns round them, the cave kind of the hall they
@@ -24,7 +24,10 @@ const LAND_SAME := 256
 const FEATURES := {
 	"grotto": ["[place_grotto]", "grotto"],
 	"sinkhole": ["[place_sinkhole]", "sinkhole"],
+	"spring": ["[place_spring]", "spring"],
 }
+## A spring within this many cells of one known is the same (springs lie a SPRING_GRID square apart).
+const SPRING_SAME := 8
 ## How many grotto or sinkhole squares a look may work out that the generator has not
 ## (each lays out a few windows of land, see LandLayout._grotto): the rest wait a second.
 const SQUARES_A_LOOK := 1
@@ -32,6 +35,8 @@ const SQUARES_A_LOOK := 1
 
 ## How near a place of kind `kind` to one known is the same place, in cells.
 static func same(kind: String) -> int:
+	if kind == "spring":
+		return SPRING_SAME
 	return SAME if FEATURES.has(kind) else LAND_SAME
 
 
@@ -92,10 +97,11 @@ static func _biomes(cell: Vector2i, knows, world) -> void:
 		knows.find_place(Biomes.IDS[b], cell + (s[0] as Vector2i) / int(s[1]))
 
 
-## The grottos' mouths and the sinkholes' middles within SEE of `cell`.
+## The grottos' mouths, the sinkholes' and the springs' middles within SEE of `cell`.
 static func _features(cell: Vector2i, knows, gen) -> void:
 	var left := SQUARES_A_LOOK
-	for kind: String in FEATURES:
+	left = _springs(cell, knows, gen, left)
+	for kind: String in ["grotto", "sinkhole"]:
 		var grid: int = gen.GROTTO_GRID if kind == "grotto" else gen.SINKHOLE_GRID
 		var known: Dictionary = gen.grottos if kind == "grotto" else gen.sinkholes
 		for gz in range(floori((cell.y - SEE) / float(grid)), floori((cell.y + SEE) / float(grid)) + 1):
@@ -110,6 +116,27 @@ static func _features(cell: Vector2i, knows, gen) -> void:
 				var at := Vector2i(floori(g[0]), floori(g[1]))
 				if (at - cell).length_squared() <= SEE * SEE:
 					knows.find_place(kind, at)
+
+
+## The springs (LandLayout.spring_rises, the world setting springs 1) within SEE of `cell`, at
+## their pools' spots; `left` squares the generator has not judged yet may be judged now (each
+## lays out two small windows), the rest wait. What of `left` is left.
+static func _springs(cell: Vector2i, knows, gen, left: int) -> int:
+	if gen.settings.get("springs", 0) < 1:
+		return left
+	var grid: int = gen.SPRING_GRID
+	for gz in range(floori((cell.y - SEE) / float(grid)), floori((cell.y + SEE) / float(grid)) + 1):
+		for gx in range(floori((cell.x - SEE) / float(grid)), floori((cell.x + SEE) / float(grid)) + 1):
+			var at: Vector2i = gen.spring_spot(gx * grid, gz * grid)
+			if (at - cell).length_squared() > SEE * SEE:
+				continue
+			if not gen.spring_known(at):
+				if left <= 0:
+					continue
+				left -= 1
+			if gen.spring_rises(at):
+				knows.find_place("spring", at)
+	return left
 
 
 ## Whether the ground the generator left stands over `at` (the player's feet; not a roof, a

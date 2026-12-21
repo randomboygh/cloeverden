@@ -1373,7 +1373,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 87)
+## Sounds (`sounds`, 88)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1411,6 +1411,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:hail` | Hail |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:blizzard` | Blizzard |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:water` | Water |  |  | `sounds/nature` | 0 / 0 | ok |
+| `sounds:spring` | Spring |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:fire` | Campfire |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:crickets` | Crickets |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:cricket` | A cricket |  |  | `sounds/nature` | 0 / 0 | ok |
@@ -1477,12 +1478,12 @@ Eat berries, mushrooms, fish and meat: the card of a food shows how much it fill
 A varied table: three different dishes (cooked, dried, salted, a jam, a bread; the card of such food shows a steaming bowl) eaten within a game day make a hearty table while it holds: stamina comes back a quarter faster, and as it begins you get a cell of golden health. Eating the same every day is no harm. | `core` | 0 / 0 | ok |
 | `core:thirst` | Water |  | Water is the bar under the mug, 100 at most. It drops by 70 a game day, half as fast again while you are hot.
 Below 25 you are thirsty: stamina fills only to 60, comes back half as fast, and wounds do not heal. At zero you lose 120 health a game day, faster than from hunger.
-Drink at a river or a lake, or carry water in a waterskin or a bucket.
+Drink at a river or a lake, or carry water in a waterskin or a bucket. Now and then in the woods and on wooded hillsides a spring rises: a small pool among stones whose water is clean.
 In deep winter, when all the water is ice, drink at a hole cut in it, or melt snow (6) in a clay pot on a campfire into an empty waterskin. A handful of snow quenches a little but chills you. | `core` | 0 / 0 | ok |
 | `core:cold` | Warmth |  | Warmth is the bar under the thermometer: 50 is comfortable. It moves towards what the air feels like: from 12 to 26 °C is comfortable, night, winter and wet clothes make it colder.
 Below 30 you are cold: stamina fills only to 60 and wounds do not heal. Below 12 you freeze and lose 50 health a game day. Over 80 you are hot: stamina fills only to 75 and thirst comes half as fast again.
 Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. | `core` | 0 / 0 | ok |
-| `core:illness` | Illness |  | Food past half its freshness may upset your stomach, the staler the likelier; so may a gulp of raw water from a lake or a river, and more often from a swamp. A waterskin, a well, rain and boiled water are safe.
+| `core:illness` | Illness |  | Food past half its freshness may upset your stomach, the staler the likelier; so may a gulp of raw water from a lake or a river, and more often from a swamp. A waterskin, a well, a spring, rain and boiled water are safe.
 While ill, satiety goes half as fast again and work, jumps and swimming cost half as much stamina again. It never takes health and passes by itself in two game days.
 A cup of herbal tea takes half the time left off, more with herbalism; the herbal blend and the healing balm cure at once.
 A cold: stay long wet (half soaked or more) in air colder than 12° and you catch one. Half way there a drop with a snowflake shows by the bars. Drying off, warming up or a fire near takes the chill away, sitting by a fire stops it at once. With a cold you sneeze now and then and the air feels 5° colder for about ten minutes; it never takes health, may come on top of an upset stomach, and a herbal tea eases both. | `core` | 0 / 0 | ok |

@@ -1,7 +1,7 @@
 extends RefCounted
 ## The sounds of the world around the player, always there (decision 89): the wind by
 ## its strength, rain, hail and the blizzard's whistle, thunder after the lightning,
-## the water near (a river, a lake, the sea) from where it is, a burning campfire from
+## the water near (a river, a lake, the sea) from where it is, a spring gurgling from its pool, a burning campfire from
 ## where it is, birds in the trees by day and an owl at night, crickets on warm nights:
 ## a barely heard far chorus and now and then one or two near ones, each in its own spot in the grass with its own
 ## pitch, pace and loudness, singing a few seconds and resting long, hushed when the player comes up.
@@ -120,6 +120,10 @@ func update(delta: float) -> void:
 	if game.player.water_depth() > 0.0:
 		w = maxf(w, 0.6)
 	sound.spot("water", water_at, w)
+	# A spring near gurgles from its pool (SpringEffects.near: none frozen over).
+	var fx = game.get("effects")
+	var spring: Vector3 = fx.water.springs.near if fx != null and fx.water != null and fx.water.springs != null else Vector3.INF
+	sound.spot("spring", spring, 1.0 if spring.is_finite() else 0.0)
 	_fire(sound)
 	var daylight: float = clock.daylight()
 	# Spring and summer.

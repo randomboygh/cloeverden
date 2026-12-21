@@ -26,3 +26,4 @@
   bush_sparsity: 180
   tints: {grass: "#5e8a4c", water: "#56a6aa"}
   color: "#8fbf6a"
+  spring_chance: 0.1

@@ -45,6 +45,7 @@ func run() -> void:
 	_test_banks()
 	_test_swamps()
 	_test_drylands()
+	_test_springs()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1728,6 +1729,72 @@ func _test_swamps() -> void:
 	_check(walls == 0, "each pool's dry shore lies at its water's level or a level over it (%d not)" % walls)
 	_check(differ == 0, "a window aside holds the same pools (%d columns differ)" % differ)
 	_check(counts[0] == 0, "without the setting it holds none (%d columns)" % counts[0])
+
+
+## Springs (springs 1, backlog 2н.7): the woods of the default world hold some; each is a pool of
+## SPRING_SIZE × SPRING_SIZE columns at its ground's level whose dry ring lies from SPRING_DROP under
+## its water to SPRING_RISE over it; spring_at tells its columns; a window laid out aside holds the
+## same pool; no tree grows in its clearing; a world without the setting has none.
+func _test_springs() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1}
+	var found := []
+	for springs in [0, 1]:
+		opts.springs = springs
+		var gen := WorldGen.new(20261018, 48, opts, false)
+		var spots := []
+		for gz in range(-8, -4):
+			for gx in range(-6, 6):
+				var s: Vector2i = gen.spring_spot(gx * gen.SPRING_GRID, gz * gen.SPRING_GRID)
+				if gen.spring_rises(s):
+					spots.append(s)
+		found.append(spots.size())
+		if springs == 0 or spots.is_empty():
+			continue
+		var size: int = gen.SPRING_SIZE
+		var walls := 0
+		var differ := 0
+		var told := 0
+		var trees := 0
+		for s: Vector2i in spots:
+			# Windows with a margin round the pool and its ring, the second a little aside.
+			var n := size + 10
+			var lay := gen.lay_out(s.x - 5, s.y - 5, n, n)
+			var aside := gen.lay_out(s.x - 8, s.y - 6, n + 6, n + 4)
+			var wt: int = lay.water[5 * n + 5]
+			for lz in range(3, n - 3):
+				for lx in range(3, n - 3):
+					var j := lz * n + lx
+					var k := (lz + 1) * (n + 6) + lx + 3
+					if lay.water[j] != aside.water[k] or lay.heights[j] != aside.heights[k]:
+						differ += 1
+					var pool := lx >= 5 and lz >= 5 and lx < 5 + size and lz < 5 + size
+					if pool != gen.spring_at(s.x - 5 + lx, s.y - 5 + lz):
+						told += 1
+					if pool and lay.water[j] != wt:
+						walls += 1
+					elif not pool and lx >= 4 and lz >= 4 and lx <= size + 5 and lz <= size + 5 \
+							and (lay.water[j] >= 0 or lay.heights[j] > wt + gen.SPRING_RISE or lay.heights[j] < wt):
+						walls += 1
+		# The first spring's chunks grown: no trunk in its clearing.
+		var first: Vector2i = spots[0]
+		var key := WorldData.chunk_key(first.x, first.y)
+		gen.generate_area(key - Vector2i(1, 1), key + Vector2i(2, 2))
+		for dz in range(-gen.SPRING_CLEAR, gen.SPRING_CLEAR_SOUTH + 1):
+			for dx in range(-gen.SPRING_CLEAR, gen.SPRING_CLEAR + 1):
+				var c := first + Vector2i(dx, dz)
+				if gen.spring_near(c.x, c.y) and gen.world.trees.has(c):
+					trees += 1
+		var wet := false
+		for y in range(gen.world.sea_level, gen.size_y):
+			wet = wet or gen.world.get_cell(first.x, y, first.y) == Mat.WATER
+		_check(wet, "a grown spring holds water")
+		_check(walls == 0, "each spring is a level pool, its dry ring at its water's level up to SPRING_RISE over it (%d not)" % walls)
+		_check(differ == 0, "a window aside holds the same springs (%d columns differ)" % differ)
+		_check(told == 0, "spring_at tells exactly a spring's pool (%d columns wrong)" % told)
+		_check(trees == 0, "no tree stands in a spring's clearing (%d)" % trees)
+	_check(found[1] >= 3, "the woods of the default world hold springs with springs 1 (%d)" % found[1])
+	_check(found[0] == 0, "without the setting there are none (%d)" % found[0])
 
 
 ## Far islands (islands 1): some squares of the open sea hold one, far from the continents;
