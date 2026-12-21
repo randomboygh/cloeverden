@@ -297,7 +297,8 @@ const BAG_PUT := "bag_put"
 const BAG_MOVE := "bag_move"
 ## Moves every stack from a slot on into another bag or chest: [from, to, first] (Inventory.move_all).
 const BAG_ALL := "bag_all"
-## Sorts a bag or a chest from a slot on: [where, by, first] (Inventory.sort).
+## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
+## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"
 ## Destroys the stack in a slot of a bag or a chest, the bin: [where, i]
 ## (Inventory.take_slot); the stack taken.

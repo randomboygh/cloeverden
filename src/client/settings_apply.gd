@@ -291,6 +291,26 @@ func skip_list() -> Array:
 	return values.pickup_skip
 
 
+## Whether things of `id` are among the player's favourites («Избранное»).
+func favourite(id: String) -> bool:
+	return (values.favourites as Array).has(id)
+
+
+## The ids of the favourites, in the order they were marked.
+func favourite_list() -> Array:
+	return values.favourites
+
+
+## Marks things of `id` a favourite (`on`) or takes the mark off, and saves; the list stays within what a sort
+## takes (Inventory.FAVOURITES_MAX).
+func set_favourite(id: String, on: bool) -> void:
+	var ids: Array = (values.favourites as Array).duplicate()
+	ids.erase(id)
+	if on:
+		ids.append(id)
+	set_value("favourites", ids.slice(maxi(0, ids.size() - Inventory.FAVOURITES_MAX)))
+
+
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
 ## the server takes (WorldActions.PICKUP_SKIP_MAX).
 func set_skip(id: String, on: bool) -> void:

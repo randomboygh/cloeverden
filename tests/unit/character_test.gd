@@ -108,6 +108,9 @@ func _test_inventory() -> void:
 	mess.sort("weight")
 	_check(mess.slots[0] == ["resources:stone", 3] and mess.slots[1] == ["tools:stone_axe", 1, 5] and mess.count("resources:fiber") == 7,
 		"sorting by weight puts the heaviest stacks first")
+	mess.sort("weight", 0, ["plants:raspberry", "resources:fiber"])
+	_check([mess.slots[0][0], mess.slots[1][0]].has("plants:raspberry") and [mess.slots[0][0], mess.slots[1][0]].has("resources:fiber") and mess.slots[2][0] == "resources:stone",
+		"the favourites' stacks go first, sorted the same way among themselves")
 	var box := Inventory.new(2)
 	mess.slots = [["resources:fiber", 7], ["resources:stone", 3], null]
 	mess.put_into(0, mess, 2)

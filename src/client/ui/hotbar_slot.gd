@@ -108,6 +108,15 @@ var skipped := false:
 		if v != skipped:
 			skipped = v
 			queue_redraw()
+## A small heart in the well's top left corner (after a trophy's star and the cross): the player's favourite
+## («Избранное», Settings.favourite).
+var liked := false:
+	set(v):
+		if v != liked:
+			liked = v
+			queue_redraw()
+const HEART_PIXELS := [".#.#.", "#####", "#####", ".###.", "..#.."]
+const HEART_PINK := Color(1.0, 0.62, 0.84)
 const SKIP_PIXELS := ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
 const SKIP_RED := Color(1.0, 0.28, 0.22)
 ## The star's pixels (5×5, its top row first) and its colours.
@@ -347,8 +356,12 @@ func _draw() -> void:
 			(INACTIVE if inactive else Color.WHITE) * faded)
 	if star:
 		_draw_pixels(STAR_PIXELS, STAR_GOLD, Vector2(4.0, 4.0), faded)
+	var mark_x := 11.0 if star else 4.0
 	if skipped:
-		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(11.0 if star else 4.0, 4.0), faded)
+		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(mark_x, 4.0), faded)
+		mark_x += 7.0
+	if liked:
+		_draw_pixels(HEART_PIXELS, HEART_PINK, Vector2(mark_x, 4.0), faded)
 	var font := UiStyle.font()
 	var fs := UiStyle.FONT_SIZE
 	if fill >= 0.0:
@@ -374,7 +387,7 @@ func _draw() -> void:
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
 
 
-## A small mark (STAR_PIXELS, SKIP_PIXELS) in `color` with its top left at `at`, a dark pixel round it.
+## A small mark (STAR_PIXELS, SKIP_PIXELS, HEART_PIXELS) in `color` with its top left at `at`, a dark pixel round it.
 func _draw_pixels(pixels: Array, color: Color, at: Vector2, faded: Color) -> void:
 	var white := UiAtlas.white()
 	for pass_i in 2:

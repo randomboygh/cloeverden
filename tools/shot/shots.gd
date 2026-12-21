@@ -2796,6 +2796,13 @@ const SHOTS := {
 	"pickup-skip-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 0,
 		"pickup_skip": ["resources:dirt", "resources:stone"],
 		"fill": [["resources:dirt", 14], ["resources:stone", 9], ["resources:branch", 4], ["plants:apple", 3], ["tools:stone_axe", 1]]},
+	# «Избранное»: apples, the trophy pike and the axe marked (pink hearts at the cells' top left, after the trophy's
+	# star and the «Не подбирать» cross), the bag sorted by kind past the hotbar row: their stacks first.
+	"favourites-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 8, "bag_sort": "kind",
+		"pickup_skip": ["resources:dirt"], "favourites": ["plants:apple", "animals:pike", "resources:dirt"],
+		"fill": [["tools:fishing_rod", 1], ["resources:branch", 4], ["resources:stone", 9], ["animals:roach", 4], ["resources:fiber", 6],
+			["tools:stone_axe", 1], ["resources:clay", 5], ["animals:perch", 2], ["resources:dirt", 14], ["plants:raspberry", 6],
+			["animals:pike", 1, "9840|randomboy"], ["plants:apple", 3]]},
 	"pickup-skip-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "menu_scroll": 200,
 		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
