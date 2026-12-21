@@ -32,6 +32,36 @@ static var strength := 0.75
 static var kind := Kind.DAY
 ## Grows at each change of the above.
 static var version := 0
+## When the time of day last turned (the kind of light changed: sunrise, sunset, moonrise), in
+## msec: the sparks on the interface's glints flare one after another for SPARK_SPREAD + SPARK_FLASH.
+static var spark_ms := -1000000
+## Milliseconds from the first spark to the last (from the light's side of the screen across).
+const SPARK_SPREAD := 900
+## How long one spark lasts, and its arm's length in pixels through it (0 is a dot).
+const SPARK_FLASH := 450
+const SPARK_ARMS := [0, 1, 2, 2, 1, 0]
+## Whether a kind was aimed yet: the first light of a world sparks nothing.
+static var _aimed := false
+## Test-only (preview shots): a factor the sparks are slowed by, and they repeat (0: off).
+static var spark_slow := 0.0
+
+
+## Whether the sparks are flaring now (the interface is drawn every frame meanwhile, Hud.catch_light).
+static func sparking() -> bool:
+	return spark_slow > 0.0 or Time.get_ticks_msec() - spark_ms < SPARK_SPREAD + SPARK_FLASH
+
+
+## The arm of the spark `across` the screen (0 left .. 1 right) now, in pixels (0 a dot), or
+## -1 while it is not lit: they flare in turn from the light's side.
+static func spark_arm(across: float) -> int:
+	var t := float(Time.get_ticks_msec() - spark_ms)
+	if spark_slow > 0.0:
+		t = fmod(Time.get_ticks_msec() / spark_slow, SPARK_SPREAD + SPARK_FLASH + 300.0)
+	var turn := across if side < 0.5 else 1.0 - across
+	t -= turn * SPARK_SPREAD
+	if t < 0.0 or t >= SPARK_FLASH:
+		return -1
+	return SPARK_ARMS[mini(int(t / SPARK_FLASH * SPARK_ARMS.size()), SPARK_ARMS.size() - 1)]
 
 
 ## The light's colour with the glint's see-through for its strength.
@@ -63,6 +93,9 @@ static func aim(to_light: Vector3, elevation: float, light: float, moon: bool, l
 		new_kind = Kind.MOON if moon else (Kind.LOW if low else Kind.DAY)
 	if new_side == side and new_height == height and new_strength == strength and new_kind == kind:
 		return
+	if new_kind != kind and new_kind != Kind.NONE and _aimed:
+		spark_ms = Time.get_ticks_msec()
+	_aimed = true
 	side = new_side
 	height = new_height
 	strength = new_strength

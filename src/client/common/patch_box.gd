@@ -90,10 +90,12 @@ func draw_tinted(to_canvas_item: RID, rect: Rect2, tint: Color) -> void:
 ## The glint: the edges facing the light glow faintly (the top band, and the band on the
 ## light's side when it is well to one side), with a brighter streak, a gap and a short
 ## tail (`==== ==`) on the top band, slid along it towards the light's side of the screen,
+## a spark (a little star flaring up and out, UiLight.spark_arm) on the outline at its lit end when the time of
+## day turns, the sparks of the screen one after another,
 ## and a short upright streak on the lit side, lower as the light is lower. The edges away
 ## from the light (the bottom, and the far side) lie in a faint shade. Whole pixels of one
 ## colour each (the art's rule: no gradients), drawn from UiAtlas's white pixel: the same
-## page as the frame, so the same call. Eight rects at most a frame drawn anew.
+## page as the frame, so the same call. Ten rects at most a frame drawn anew.
 func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var w := floorf(rect.size.x)
 	var h := floorf(rect.size.y)
@@ -134,6 +136,8 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 		else:
 			_add(to_canvas_item, Rect2(at, y, streak, BAND), rid, white, c)
 			_add(to_canvas_item, Rect2(at + streak + 2.0, y, tail, BAND), rid, white, c)
+		if UiLight.sparking():
+			_draw_spark(to_canvas_item, at + run - 1.0 if right else at, top + 1.0, c, rid, white)
 	if not far:
 		return
 	var tall := clampf(roundf(h * 0.18), 3.0, 10.0)
@@ -141,6 +145,23 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 		return
 	var drop := roundf((h - 2.0 * inner - tall) * 0.5 * (1.0 - UiLight.height))
 	_add(to_canvas_item, Rect2(lit_x, top + inner + drop, BAND, tall), rid, white, c)
+
+
+## The spark at (`x`, `y`) of the frame drawn now: a dot, then a cross growing and shrinking
+## in whole pixels, at its turn by where it stands across the screen (UiLight.spark_arm).
+func _draw_spark(to_canvas_item: RID, x: float, y: float, c: Color, rid: RID, white: Rect2) -> void:
+	var item := get_current_item_drawn()
+	var across := 0.5
+	if item != null:
+		var at := item.get_global_transform() * Vector2(x, y)
+		across = clampf(at.x / maxf(1.0, item.get_viewport_rect().size.x), 0.0, 1.0)
+	var arm := UiLight.spark_arm(across)
+	if arm < 0:
+		return
+	var star := Color(c, minf(1.0, c.a / UiLight.MOST))
+	_add(to_canvas_item, Rect2(x - arm, y, 2.0 * arm + 1.0, 1.0), rid, white, star)
+	if arm > 0:
+		_add(to_canvas_item, Rect2(x, y - arm, 1.0, 2.0 * arm + 1.0), rid, white, star)
 
 
 ## Whether this frame gets the streaks: of buttons side by side (a row of tabs or of small

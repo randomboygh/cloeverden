@@ -669,6 +669,7 @@ var light_us := 0
 var _light_shown := 0
 var _light_wait := 0
 const LIGHT_SETTLE := 3
+var _sparked := false
 
 
 ## The interface's glint follows the sun and the moon (UiLight, PatchBox.glint): when the
@@ -689,6 +690,11 @@ func catch_light() -> void:
 		_light_wait -= 1
 		if _light_wait == 0:
 			_light_drawn = -1
+	# The sparks flare (UiLight.sparking): drawn every frame while they do, and once after.
+	var sparks := UiLight.sparking()
+	if sparks or _sparked:
+		_light_drawn = -1
+	_sparked = sparks
 	if UiLight.version == _light_drawn:
 		return
 	_light_drawn = UiLight.version
