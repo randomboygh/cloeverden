@@ -2,7 +2,8 @@
 
 Part of [Interface and settings](../ui.md). The maps, the settings, the performance panel and the shared drawing.
 
-- Maps: `minimap.gd` (the map is painted a chunk at a time into regions of 32 chunks, kept in the save: a chunk
+- Maps: `minimap.gd` (framed by the panels' and buttons' frame, `UiStyle.panel` with its glint, its whole
+  4-px band left clear: the map's sunken dark edge lies inside it, `FRAME` 5 = frame + edge; the map is painted a chunk at a time into regions of 32 chunks, kept in the save: a chunk
   with its trees once it is PLANTED, the crowns its neighbours plant later added, again once SHAPED; the queue
   nearest to the player first — `ChunkStreamer._on_generated`, `_next_paint`; marks
   of what was placed, of sacks and of rafts and boats on water, except the one one sits in — `set_marks`, from
