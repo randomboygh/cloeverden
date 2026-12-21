@@ -214,7 +214,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   tone of the tile's mean colour), `hotbar_slot.gd`, `icon_tabs.gd`, `tab_row.gd`, `fact_chips.gd`,
   `scroll_column.gd` (a column of buttons: more than six or than fit in height beside the cells, `fit_height` —
   arrows at the top and bottom and a finger drag, like the hotbar's; the tabs of kinds `icon_tabs.gd` are on
-  it), `drag_scroll.gd` (a drag over a ScrollContainer's list scrolls it, including one started on a button: as
+  it), `scroll_row.gd` (the same lying down: a row of small buttons that shows as many as fit the width it is
+  given, never wrapping or widening the window; the rest behind thin arrows left and right and a finger drag, a
+  button at a time; `reveal(i)` brings one into view; the crafting tab's «Dye» colours), `drag_scroll.gd` (a drag over a ScrollContainer's list scrolls it, including one started on a button: as
   soon as the finger moves, the press of the list's buttons is released, and the finger's release presses
   nothing; a touch of a slider, a bar or an input field stays theirs; like a phone's lists, a flick flies on
   and slows by itself (`FRICTION`; a touch stops it and picks nothing), a pull past the top or the end stretches
