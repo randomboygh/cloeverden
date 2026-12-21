@@ -745,6 +745,28 @@ func _select_slot(i: int) -> void:
 	game.controls.select_slot(i)
 
 
+## The hotbar's cells a stack carried in the bag may be let go on (SlotDrag.far): the
+## hands, then the bag's first row; only those shown.
+func drop_cells() -> Array:
+	var out := []
+	if hotbar == null or not hotbar.is_visible_in_tree():
+		return out
+	for c in [_hand_left, _hand_right] + hotbar_slots:
+		if c.is_visible_in_tree():
+			out.append(c)
+	return out
+
+
+## Which hand cell `cell` of the hotbar is: 0 the left, 1 the right, -1 neither.
+func hand_of(cell: Control) -> int:
+	return 0 if cell == _hand_left else (1 if cell == _hand_right else -1)
+
+
+## Which slot of the hotbar (of the bag's first row) cell `cell` is, -1 none.
+func slot_of(cell: Control) -> int:
+	return hotbar_slots.find(cell)
+
+
 ## The keys were bound anew («Клавиши», Keys): the help and the hotbar's keys follow.
 func keys_changed() -> void:
 	_place_keys()

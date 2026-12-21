@@ -2779,6 +2779,8 @@
 "[kg_n2]": "%s · %.1f kg"
 "[pick_a_slot_then_where]": "Pick a slot, then where to"
 "[drag_a_slot_or_pick]": "Hold an item and drag it where it goes, or pick a slot, then where to"
+"[pick_an_item_or_hold]": "Pick an item, or hold it and drag it to a slot, the hotbar or a hand"
+"[move_by_taps_pick_an]": "Move by taps: pick an item, then the slot it goes to"
 "[pick_a_slot]": "Pick a slot"
 "[empty_pick_up_branches_and]": "Empty: pick up branches and berries"
 "[with_things]": " · with things"
