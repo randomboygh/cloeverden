@@ -188,15 +188,28 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 ## The first cells of `order` the tool `t` of `who` can dig, as many as it takes in a
 ## swing (`n` when given).
 func dig_targets(who, order: Array[Vector3i], t: Dictionary, n := -1) -> Array[Vector3i]:
+	var limit: int = t.area if n < 0 else n
 	var out: Array[Vector3i] = []
+	# A cell holding a shellfish today (Shellfish) is dug before plain sand beside it.
+	var shelled: Array[Vector3i] = []
+	var by_day: bool = clock is ClockScript and Shellfish.burrowers().most > 0.0
 	for c in order:
-		if out.size() >= (t.area if n < 0 else n):
+		if out.size() >= limit and (not by_day or not shelled.is_empty()):
 			break
 		var m: int = world.get_cell(c.x, c.y, c.z)
 		if c.y > 0 and m != Mat.AIR and Tools.can_dig(t, m) and tree_of(c) == null and not too_far(who, c, t.reach) \
 				and not water_holds(c) \
 				and world.blocker_top(c.x, c.y + 1, c.z) <= 0.0 and world.blocker_top(c.x, c.y, c.z) <= 0.0:
-			out.append(c)
+			if by_day and not world.is_cracked(c.x, c.y, c.z) and Shellfish.at(world, c.x, c.y, c.z, clock.day) != "":
+				if not _built.has(c):
+					shelled.append(c)
+					continue
+			if out.size() < limit:
+				out.append(c)
+	if not shelled.is_empty():
+		shelled.append_array(out)
+		shelled.resize(mini(shelled.size(), limit))
+		return shelled
 	return out
 
 
