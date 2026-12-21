@@ -1112,7 +1112,7 @@ func _run_ui_size() -> void:
 		var side: float = (k + 1) * button + k * 6
 		var cross_box := Rect2(hud.camera_box.position, hud.camera_box.size)
 		corner.append(is_equal_approx(hud.minimap.size.x, side) and cross_box.end.x <= hud.size.x
-			and cross_box.position.y >= maxf(hud.minimap.position.y + hud.minimap.size.y, hud.level_box.position.y + hud.level_box.size.y if k == 0 else 0.0)
+			and cross_box.position.y >= maxf(hud.minimap.position.y + hud.minimap.size.y, hud.level_shown().get_rect().end.y if k == 0 else 0.0)
 			and (k == 0 or is_equal_approx(hud.level_box.size.y, side)))
 	main.settings.set_value("level_buttons", false)
 	main.settings.set_value("camera_buttons", false)
