@@ -21,6 +21,8 @@
   и сигнал `changed` перестраивает его меш (`remesh_chunk`). Ячейки `cells` ставит `Mirror` прямо в
   копию мира и даёт `actions.cell_changed` по разу на столбец, с нижней его клетки (как сервер у себя после рубки); `taken` → `actions.taken`; `drops` со списком → `world.drops`.
   Материалы сервера в другом порядке — `material_map` (`Mat.remap`), как у сохранения.
+- `src/client/net/server_time.gd` — часы сервера, как их читает клиент (`Protocol.TIME` с отметкой времени; смещение даёт самый быстрый из
+  последних 8 ответов); `Instruments.clock` запускает мелодии, слышные по ним ([audio.md](../audio_RU.md)).
 - `src/client/net/socket.gd` — сокет клиента к серверу по сети: `WebSocketPeer` как транспорт
   `Connection` (`net`; ответы приходят позже, через `Reply.then`), `open(ws://…)`, `hello(name, key,
   password)` — первый запрос (что послано до открытия, ждёт в очереди), `poll()` каждый кадр

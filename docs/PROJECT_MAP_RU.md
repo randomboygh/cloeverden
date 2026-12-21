@@ -19,7 +19,7 @@ src/shared/              мир и правила игры; их запусти�
   log/                   журнал игры: записи с уровнями и категориями, файл запуска, сообщения движка (journal.gd, journal_logger.gd); не грузит ничего
 src/server/              сторона сервера: узел с тиком и генерацией под корнем дерева (runner.gd), персонаж игрока (player.gd), его линк с событиями (player_link.gd), запросы к правилам (requests.gd, цепочка частей requests_base ← requests_hands ← requests_things ← requests_plans ← requests_bags ← requests_social ← requests), сервер по сети (server.gd, цепочка частей server_base ← server_access ← server_accounts ← server_mods ← server_commands ← server_handshake ← server: порт, вход, связи, команды; server_main.gd — корень сцены сервера, config.gd, console.gd, tunnel.gd — доступ из интернета через cloudflared, test_commands.gd — «/test»: боты и другой мир любого сервера; server_bot.gd — бот, которого играет сам сервер (на телефоне); playtest_host.gd — срок сервера для проверки; cheats.gd — читы; content_host.gd — файлы модов, которые сервер отдаёт; real_weather.gd — погода реального мира; test_mod.gd — тестовый мод сервера); грузит только src/shared/
 src/client/              картинка, ввод и звук этого устройства; main.gd, settings.gd (цепочка частей settings_base ← settings_store ← settings_apply ← settings_fullscreen ← settings_playtest ← settings), save_game.gd, away.gd, mod_reload.gd, mod_import.gd
-  common/                помощники, которые грузит каждая папка клиента, не грузя других папок клиента: стиль UI и рисунки значков (ui_style.gd ← ui_icons.gd), вибрация телефона (vibration.gd, thunder_shape.gd), буфер обмена (clipboard.gd), метки направлений звуков (sound_marks.gd); порядок папок — в ARCHITECTURE_RU.md
+  common/                помощники, которые грузит каждая папка клиента, не грузя других папок клиента: стиль UI и рисунки значков (ui_style.gd ← ui_icons.gd), вибрация телефона (vibration.gd, thunder_shape.gd), буфер обмена (clipboard.gd), «поделиться» телефона (share.gd), метки направлений звуков (sound_marks.gd); порядок папок — в ARCHITECTURE_RU.md
   world/                 чанки на экране: стример, меши (ячейки, склоны, вода, стволы), трава и кроны, сугробы, следы, карта крыши, дымка на краю (edge_haze.gd)
   view/                  проекция, камера, небо и свет, огни и тени, эффекты (цепочка частей effects_base ← effects_weather ← effects_fires ← effects_sparks ← effects), лучи, текстуры, воксельные модели, игрок и его лист, другие игроки, вид в пещере, чертёж, разметка земли, прогрев шейдеров
   input/                 клавиши, мышь, касания, рамка-курсор, джойстик и кнопки
@@ -30,9 +30,9 @@ src/client/              картинка, ввод и звук этого ус�
     kit/                 UI-кит: готовые части окон (окно, кнопки, поля, строки «‹ ›», два касания, лента ячеек)
 shaders/                 3D-шейдеры (общий common.gdshaderinc), цветокор, карта, интерфейс
 content/<мод>/           моды: mod.yaml, README, папки-бандлы с bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (переводы); common/ общие ассеты
-assets/                  шрифт, заставка, значки интерфейса (ui/), иконки web-страницы (web/, без импорта), значки приложений (app/: Android, Windows)
+assets/                  шрифт, заставка, значки интерфейса (ui/), иконки web-страницы (web/, без импорта), стартовые скрипты сервера, которые несёт релиз для ПК (pc/: `run-server.sh`, `run-server.bat`, без импорта), значки приложений (app/: Android, Windows)
 tests/                   headless-тесты (run_tests + unit/, save, progress, frame, server), проверка в браузере, run_all.sh (все проверки)
-tools/                   линт (lint.py), компиляция всех скриптов (parse_check.gd), хук pre-commit (hooks/), проверка библиотеки (library_check.py), валидатор, скриншоты (shot + shot/), презентация игры (promo/), карта, бенчмарки, профиль, генераторы картинок, звуков, иконки (hand_art: что они оставляют); art/, sound/
+tools/                   линт (lint.py), компиляция всех скриптов (parse_check.gd), хук pre-commit (hooks/), проверка библиотеки (library_check.py), валидатор, скриншоты (shot + shot/), презентация игры и еженедельное видео (promo/), карта, бенчмарки, профиль, генераторы картинок, звуков, иконки (hand_art: что они оставляют); art/, sound/
   art/<тема>/            рисунки как данные и генераторы, которые их читают (character/, animals/, trees/): источник таблиц рисунков и картинок деревьев
 .github/                 CI (workflows/build.yml), сервер для проверки (workflows/playtest.yml), установка Godot (actions/godot), шаблон PR
 docs/                    эта документация (audit/ — отчёты аудитов, reports/weekly-audits/ — еженедельные аудиты и открытые проблемы, planning/ — планы, balance/ — модель и таблицы баланса, testing/ — как проверять и CI,
@@ -88,12 +88,16 @@ docs/                    эта документация (audit/ — отчёт�
 - `.godot/`, `*.import`, `*.uid`, `build/`, `build_info.json`: кеши и сборка, не в git.
 - `content/**/sounds/*.wav`, `content/**/*.png`, `assets/`: бинарные ассеты; их делают `tools/make_*`, кроме тех, что названы в списке `hand`.
 - `tools/art/character/`, `tools/art/animals/`, `tools/art/trees/`: рисунки как данные и их генераторы (в их README сказано, что делает каждый).
+- `tools/make_sown_art.gd`: посевы из семян диких растений (`sown_<plant>`, четыре стадии по картинке дикого растения) и модели их семян.
+- `tools/art/icon_art.gd` с частями `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build): значки предметов, рисует `tools/make_icons.gd`.
+- `tools/art/voxel_insect_art.gd`: насекомые, пойманные сачком (сетки букв), сачок и пробковая задняя стенка ящика для них (бэклог 2г пункт 12).
+- `tools/art/painting_art.gd`: картины, с которыми приходят холсты, пишутся в их `canvas_picture` скриптом `tools/make_paintings.gd`.
 - `tools/art/*.gd`, `tools/make_plant_art.py`, `tools/make_creatures.py` (+ `creature_kit.py`), `tools/make_frog.py`, `tools/make_fish.py`, `tools/make_wolf.py`, `tools/make_cat.py`, `tools/make_hedgehog.py`: рисовалки ассетов, большие таблицы пикселей.
 - `src/shared/world/test_ground.gd`: площадки тестового мира, нужен только для них.
 - `src/shared/world/test_showcase.gd`: площадки тестового мира версии 0.3 и позже, его дорожки и таблички.
 - `src/shared/world/test_manor.gd`: усадьба тестового мира, большой обставленный дом с двором (последняя часть).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: места и таблица скриншотов.
 - `tools/shot/shot_*.gd`: части `tools/shot.gd` (цепочка, первым `shot_base`; см. `docs/systems/testing.md`).
-- `tools/promo/`: презентация игры (тизер, скриншоты, ключевой арт, GIF страницы GitHub), делается из скриншотов `promo-*` скриптом `make_promo.py` по `promo.json` (команды в его README).
+- `tools/promo/`: презентация игры (тизер, скриншоты, ключевой арт, GIF страницы GitHub), делается из скриншотов `promo-*` скриптом `make_promo.py` по `promo.json` (команды в его README); еженедельное видео 9:16 о новинках недели делает `make_weekly.py`, неделя — пара файлов в `tools/promo/weekly/` (`<дата>.json` сцены и подписи, `<дата>.gd` её кадры, `tools/shot.gd --shots`).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: шрифт и лицензия.
 - В библиотеке: `plan/history/` (история закрытых тем), `cloeverden-builds/` (картинки), `uploads/`.

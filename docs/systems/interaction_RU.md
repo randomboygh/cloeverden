@@ -13,7 +13,7 @@
 
 | Тема | Страница |
 |---|---|
-| Рубка, правила рук, плоты и лодки. | [interaction/hands_RU.md](interaction/hands_RU.md) |
+| Рубка, правила рук, плоты и лодки, работа в группе. | [interaction/hands_RU.md](interaction/hands_RU.md) |
 | Чертёж (планы) и что может инструмент. | [interaction/plans_RU.md](interaction/plans_RU.md) |
 | Управление, режим строительства, режим земледелия и их панели. | [interaction/build-mode_RU.md](interaction/build-mode_RU.md) |
 | Рамка курсора, призрак чертежа, сбор и вещи на земле. | [interaction/cursor-gathering_RU.md](interaction/cursor-gathering_RU.md) |
@@ -28,16 +28,21 @@
 **Данные.** Земледелие: материалы ролей `bed` / `bed_wet` (бандл `resources/soil`), предметы с `crop`
 (зерно), растения вида `crop` (`grows: field`, `grow_days`, `mown`, кадры стадий; пшеница — бандл
 `plants/ears`, репа, морковь, горох — `plants/turnip`, `plants/carrot`, `plants/peas`, посевной лён —
-`plants/flax`; их семена находят, срезая дикие растения: поле `finds`, `Plants.harvest`), ростки вида
-`sapling` (`tree` — порода, в которую вырастает; жёлудь и шишка — их `crop`): сажаются на открытую землю на
-решётке деревьев (нечётные x, z, `sapling_spot`, `can_root`: не ближе `SAPLING_GAP` к дереву или ростку, не под поставленной вещью; `_room` останавливается на нависающей над ним),
+`plants/flax`, тыква и подсолнух (шириной в две клетки, `across: 2`) — `plants/pumpkin`, `plants/sunflower`; их
+семена находят, срезая дикие растения: поле `finds`, `Plants.harvest`; семена тыквы и подсолнуха снимают с их
+диких родичей в степи), ростки вида
+`sapling` (`tree` — порода, в которую вырастает; жёлудь и шишка — их `crop`; семя любого другого дерева называет
+свою породу в `tree` предмета, `Items._tree_crops` даёт ему росток этой породы или с той же листвой, а `sow` хранит
+породу в четвёртом поле записи; съеденный время от времени плод оставляет своё семя, `pips` предмета,
+`CharacterNeeds._pips`): сажаются на открытую землю на
+решётке деревьев (нечётные x, z, `sapling_spot`, `can_root`: трава, земля, грядка, гарь и `roots_on` породы, песок или глина; не ближе `SAPLING_GAP` к дереву или ростку, не под поставленной вещью; `_room` останавливается на нависающей над ним),
 растут в тёплые сезоны без полива (лейка грядку с ростком не поливает: третье поле его записи — признак
 деревца, не сырость; `can_water`, `wet`): росток и побег (кадры шириной `across` карточек, `foliage._crop`
 ставит их на один корень со сдвигом в 4-м поле: `grass.gdshader`), с доли `young` срока — маленькое деревце
 (`grow_young`, `Growth.place_young`; ствол тонкий, `Growth.YOUNG_GIRTH`, по записи ростка под ним:
 `Growth.young_at`; срубленное даёт только ветки: `young_tree`, `Felling.fell(…, young)`), выросший становится
 деревом (`grow_tree`: деревце убирает `Felling.clear`, потом `Growth.place`), если над ним есть место; тяпка
-(`tools/hoe`, класс `hoe`), серп (`tools/sickle`, класс `sickle`), лейка (`tools/watering_can`, класс `can`);
+(`tools/hoe`, класс `hoe`), серп (`tools/sickle`, класс `sickle`), лейки из дерева, меди и железа (`tools/watering_can`, класс `can`);
 грядки — `WorldData.fields`. Предметы с `tool`, `power`, `area`, `reach`, `swing`, `mows`, `durability`,
 `repair`, `anim`, `hands`, `trail` (вид `items`); материалы с `dig`, `hardness`, `item`, `bonus`, `mow`,
 `mow_gives` (вид `materials`); деревья и кусты — что дают (`log`, `twig`, `seed`, `fruit`). Стройка берёт
