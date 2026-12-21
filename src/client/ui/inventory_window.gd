@@ -55,6 +55,7 @@ const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
@@ -209,6 +210,9 @@ var _icon: TextureRect
 var _into: HBoxContainer
 ## Dragging over the bag's slots scrolls them.
 var drag: DragScroll
+## With sorting by hand on, a finger (or the mouse) carries a stack to another cell of the
+## bag or a chest (see _build_bag).
+var slot_drag: SlotDrag
 ## «Поиск» over the bag's slots, shown by pulling them down (PullSearch): the stacks of
 ## other names are dimmed, as those of the other kinds.
 var _search: PullSearch
@@ -383,6 +387,20 @@ func _build_bag() -> void:
 	drag = DragScroll.new()
 	scroll.add_child(drag)
 	_search = PullSearch.new(drag)
+	# Sorting by hand: a stack pressed and dragged goes where the finger lets it go, the
+	# list gliding at its top and foot; the finger then scrolls it only over free cells.
+	slot_drag = SlotDrag.new()
+	slot_drag.cells = _all_cells
+	slot_drag.can_lift = func(cell: Control) -> bool:
+		if not manual:
+			return false
+		var at := _cell_place(cell)
+		return not at.is_empty() and at[0] != null and at[1] < at[0].slots.size() and at[0].slots[at[1]] != null
+	slot_drag.lifted.connect(_drag_lifted)
+	slot_drag.dropped.connect(_drag_dropped)
+	slot_drag.put_down.connect(refresh)
+	scroll.add_child(slot_drag)
+	drag.keeps = slot_drag.owns
 	_search.changed.connect(refresh)
 	column.add_child(scroll)
 	list = VBoxContainer.new()
@@ -444,7 +462,7 @@ func _build_name_row(info: VBoxContainer) -> void:
 		_lock = not _lock
 		refresh())
 	sorts.add_child(_lock_button)
-	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[sort_by_hand_a_tap]", func() -> void:
+	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[sort_by_hand_drag_or_tap]", func() -> void:
 		# The chosen slot stays chosen: the next tap may move it.
 		manual = not manual
 		_confirming = false
@@ -820,6 +838,7 @@ func close() -> void:
 	visible = false
 	_glide_chest = {}
 	let_go()
+	slot_drag.cancel()
 	# Sorting by hand is for one look into the bag.
 	manual = false
 	chest_entry = {}
@@ -1088,10 +1107,65 @@ func tap_slot(i: int, chest := -1) -> void:
 			taken_from = to
 			_at = i
 	else:
-		var r = game.net.request(Protocol.BAG_PUT, [_where(taken_from), _at, _where(to), i])
-		if r.done and not (r.value is bool and r.value):
-			game.character.nag("nest", "[a_chest_with_things_cant_n2]")
+		_put(taken_from, _at, to, i)
+		return
+	refresh()
+
+
+## Every cell of the list: the bag's, then each chest's.
+func _all_cells() -> Array:
+	var all := slots.duplicate()
+	for g: Dictionary in chest_grids:
+		all.append_array(g.cells)
+	return all
+
+
+## Where cell `cell` of the list is: [its bag or chest's items, the slot, the chest's place
+## in chests or -1 for the bag], empty for no cell of the list.
+func _cell_place(cell: Control) -> Array:
+	var i := slots.find(cell)
+	if i >= 0:
+		return [game.character.inventory, i, -1]
+	for k in chest_grids.size():
+		i = chest_grids[k].cells.find(cell)
+		if i >= 0 and k < chests.size():
+			return [chests[k].get("items"), i, k]
+	return []
+
+
+## A stack taken up by the finger (SlotDrag): it is the chosen one while carried.
+func _drag_lifted(cell: Control) -> void:
+	var at := _cell_place(cell)
+	if at.is_empty() or at[0] == null:
+		return
+	let_go()
+	taken_from = at[0]
+	_at = at[1]
+	if at[2] >= 0:
+		chest_entry = chests[at[2]]
+	refresh()
+
+
+## A carried stack let go on cell `to`: there it goes, as by the two taps of sorting by hand.
+func _drag_dropped(from: Control, to: Control) -> void:
+	var a := _cell_place(from)
+	var b := _cell_place(to)
+	if a.is_empty() or b.is_empty() or a[0] == null or b[0] == null:
 		let_go()
+		refresh()
+		return
+	if b[2] >= 0:
+		chest_entry = chests[b[2]]
+	_put(a[0], a[1], b[0], b[1])
+
+
+## The stack at slot `at` of `from` to slot `i` of `to` (moved, swapped or topped up), then
+## nothing chosen.
+func _put(from, at: int, to, i: int) -> void:
+	var r = game.net.request(Protocol.BAG_PUT, [_where(from), at, _where(to), i])
+	if r.done and not (r.value is bool and r.value):
+		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
+	let_go()
 	refresh()
 
 
@@ -1366,6 +1440,8 @@ func _show_slots(bag, cells: Array) -> void:
 			continue
 		var s = bag.slots[i]
 		var chosen: bool = bag == taken_from and i == _at
+		# Carried by the finger (SlotDrag): the cell shows it faint, taken out.
+		var out: bool = chosen and slot_drag.carrying()
 		var shown: bool = (_kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen) \
 			and (words == "" or s != null and _search.matches(Items.title(s[0])))
 		# A weapon with nothing in the player's bag to shoot shows inactive.
@@ -1373,7 +1449,7 @@ func _show_slots(bag, cells: Array) -> void:
 		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
 		var skipped: bool = s != null and game.settings.skips(s[0])
 		var liked: bool = s != null and game.settings.favourite(s[0])
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked]
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
@@ -1385,7 +1461,7 @@ func _show_slots(bag, cells: Array) -> void:
 		# Work not yet ready in a station that works by itself (Inventory.works) shows faint too.
 		cell.inactive = unarmed or bag.works.has(i)
 		cell.selected = chosen
-		cell.fade = 1.0 if shown else 0.3
+		cell.fade = 0.3 if out or not shown else 1.0
 		cell.star = Inventory.is_trophy(s)
 		cell.skipped = skipped
 		cell.liked = liked
@@ -1401,7 +1477,7 @@ func _show_info(inv) -> void:
 	var s = taken_from.slots[_at] if taken_from != null else null
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
-		_info.text = ("[pick_a_slot_then_where]" if manual else "[pick_a_slot]") \
+		_info.text = ("[drag_a_slot_or_pick]" if manual else "[pick_a_slot]") \
 			if not inv.is_empty() else "[empty_pick_up_branches_and]"
 		_facts.show_groups([])
 	else:

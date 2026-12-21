@@ -367,6 +367,12 @@ const SHOTS := {
 		"put": [["tools:lantern", [2, 1]], ["tools:lantern_empty", [-2, 1]]]},
 	"lantern-day": {"time": 0.45, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
 		"put": [["tools:lantern", [2, 1]], ["tools:lantern_empty", [-2, 1]]]},
+	# Sorting the bag by hand: a stack carried by the finger to another cell (SlotDrag).
+	"bag-drag": {"time": 0.45, "season": 1, "bag": true, "slot_drag": [10, 14],
+		"fill": [["tools:stone_axe", 1], ["tools:stone_pickaxe", 1], ["resources:log", 12], ["resources:stone", 24],
+			["plants:raspberry", 9], ["animals:roasted_meat", 3], ["resources:fiber", 18], ["tools:torch", 4],
+			["materials:planks", 8], ["resources:flint", 5], ["plants:apple", 6], ["tools:wooden_pickaxe", 1],
+			["animals:fat", 2], ["materials:tar", 3]]},
 	"lantern-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 1,
 		"fill": [["tools:lantern", 3], ["tools:lantern_empty", 2], ["materials:tar", 4], ["animals:fat", 2], ["tools:torch", 5]]},
 	# An oil lamp in the hand at night; set down beside an empty one, a candle and a lantern (night and day);

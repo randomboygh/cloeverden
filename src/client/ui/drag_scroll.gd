@@ -68,6 +68,9 @@ var dragged := false
 var touched := 0
 ## For tests: the time in ms instead of the clock's, while not negative.
 var now_ms := -1
+## When set, a press at a screen position it says true for is not the list's: it scrolls
+## nothing (a stack the finger carries to another cell, SlotDrag.owns).
+var keeps: Callable
 
 ## The finger (or -2 for the mouse) dragging, -1 for none; where it began, the scroll then
 ## (unclamped: a touch caught while stretched carries the stretch on).
@@ -140,7 +143,8 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	if press:
-		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos):
+		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos) \
+				and not (keeps.is_valid() and keeps.call(pos)):
 			_finger = index
 			touched += 1
 			_from = _y(list, pos)
