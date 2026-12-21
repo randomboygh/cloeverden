@@ -14,3 +14,10 @@
   stack: 40
   icon: paving
   place: paving
+# Whitewashed stone (decision 231): cut stone washed white with chalk. Placed as a block.
+- id: whitewash
+  title: "[materials.items.whitewash]"
+  description: "[materials.items.whitewash.about]"
+  weight: 2.0
+  stack: 20
+  place: whitewash

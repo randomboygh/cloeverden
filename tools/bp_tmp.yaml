@@ -1,0 +1,567 @@
+# The ready blueprints (decision 231): layers bottom up, rows north to south, letters west to east.
+# ' ' leaves the cell as it is, '.' must be empty; a legend entry is "<part or id> [form face] [down]".
+- id: hut
+  title: "[core.blueprints.hut]"
+  kind: home
+  level: 0
+  size: [5, 4, 4]
+  parts: {wall: materials:wattle}
+  legend:
+    A: "wall"
+    B: "wall ramp e"
+    C: "wall ramp w"
+  layers:
+    - ["     ", "     ", "     ", "     "]
+    - ["BAAAC", "BA.AC", "BA.AC", "BA.AC"]
+    - [" BAC ", " B.C ", " B.C ", " B.C "]
+    - ["  A  ", "  A  ", "  A  ", "  A  "]
+  extras:
+    - [tools:grass_mat, 2, 1, 1, 1]
+- id: cabin
+  title: "[core.blueprints.cabin]"
+  kind: home
+  level: 2
+  size: [7, 7, 7]
+  parts: {wall: materials:log_wall, floor: materials:planks, roof: materials:roof_slate}
+  legend:
+    A: "floor down"
+    B: "roof"
+    C: "roof ramp n"
+    D: "roof ramp s"
+    E: "wall"
+  layers:
+    - ["       ", " AAAAA ", " AAAAA ", " AAAAA ", " AAAAA ", " AAAAA ", "       "]
+    - ["       ", " EEEEE ", " E...E ", " E...E ", " E...E ", " EE.EE ", "       "]
+    - ["       ", " EEEEE ", " E...E ", " E...E ", " E...E ", " EE.EE ", "       "]
+    - ["       ", " EEEEE ", " E...E ", " E...E ", " E...E ", " EEEEE ", "       "]
+    - ["DDDDDDD", " EEEEE ", " E   E ", " E   E ", " E   E ", " EEEEE ", "CCCCCCC"]
+    - ["       ", "DDDDDDD", " E   E ", " E   E ", " E   E ", "CCCCCCC", "       "]
+    - ["       ", "       ", "DDDDDDD", "BBBBBBB", "CCCCCCC", "       ", "       "]
+  things:
+    - [tools:door, 3, 1, 5, 0]
+  extras:
+    - [tools:wooden_bed, 2, 1, 2, 0]
+    - [tools:chest, 4, 1, 2, 0]
+- id: house
+  title: "[core.blueprints.house]"
+  kind: home
+  level: 5
+  size: [9, 10, 7]
+  parts: {wall: materials:planks, base: materials:cut_stone, floor: materials:planks, roof: materials:roof_tiles, chimney: materials:brick}
+  legend:
+    A: "base"
+    B: "base down"
+    C: "chimney"
+    D: "floor down"
+    E: "roof"
+    F: "roof ramp n"
+    G: "roof ramp s"
+    H: "wall"
+  layers:
+    - ["         ", " BBBBBBB ", " BDDDDDB ", " BDDDDDB ", " BDDDDDB ", " BBBBBBB ", "         "]
+    - ["         ", " AAAAAAA ", " A.....A ", " A.....A ", " A.....A ", " A.AAAAA ", "         "]
+    - ["         ", " HHHHHHH ", " H.....H ", " H...... ", " H.....H ", " H.H..HH ", "         "]
+    - ["         ", " HHHHHHH ", " H.....H ", " H...... ", " H.....H ", " HHH..HH ", "         "]
+    - ["         ", " HHHHHHH ", " H.....H ", " H.....H ", " H.....H ", " HHHHHHH ", "         "]
+    - ["GGGGGGGGG", " HHHHHCH ", " H     H ", " H     H ", " H     H ", " HHHHHHH ", "FFFFFFFFF"]
+    - ["         ", "GGGGGGCGG", " H     H ", " H     H ", " H     H ", "FFFFFFFFF", "         "]
+    - ["         ", "      C  ", "GGGGGGGGG", "EEEEEEEEE", "FFFFFFFFF", "         ", "         "]
+    - ["         ", "      C  ", "         ", "         ", "         ", "         ", "         "]
+    - ["         ", "      C  ", "         ", "         ", "         ", "         ", "         "]
+  things:
+    - [tools:door, 2, 1, 5, 0]
+    - [tools:window_2x2, 4, 2, 5, 0]
+    - [tools:window_1x2, 7, 2, 3, 1]
+    - [tools:fireplace, 6, 1, 2, 2]
+  extras:
+    - [tools:wooden_bed, 2, 1, 2, 0]
+    - [tools:table, 4, 1, 3, 0]
+- id: terem
+  title: "[core.blueprints.terem]"
+  kind: home
+  level: 8
+  size: [9, 12, 9]
+  parts: {wall: materials:brick, wall_up: materials:log_wall, floor: materials:planks, roof: materials:roof_green, post: resources:log}
+  legend:
+    A: "floor"
+    B: "floor down"
+    C: "roof"
+    D: "roof hip e"
+    E: "roof hip n"
+    F: "roof hip s"
+    G: "roof hip w"
+    H: "roof ramp e"
+    I: "roof ramp n"
+    J: "roof ramp s"
+    K: "roof ramp w"
+    L: "wall"
+    M: "wall_up"
+  layers:
+    - ["         ", " BBBBBBB ", " BBBBBBB ", " BBBBBBB ", " BBBBBBB ", " BBBBBBB ", " BBBBBBB ", " BBBBBBB ", "         "]
+    - ["         ", " LLLLLLL ", " L.....L ", " L.....L ", " L.....L ", " L.....L ", " L.....L ", " LLL.LLL ", "         "]
+    - ["         ", " LLLLLLL ", " L.....L ", " ....... ", " ....... ", " L.....L ", " L.....L ", " LLL.LLL ", "         "]
+    - ["         ", " LLLLLLL ", " L.....L ", " ....... ", " ....... ", " L.....L ", " L.....L ", " LLLLLLL ", "         "]
+    - ["         ", " AAAAAAA ", " A.AAAAA ", " AAAAAAA ", " AAAAAAA ", " AAAAAAA ", " AAAAAAA ", " AAAAAAA ", "         "]
+    - ["         ", " MMMMMMM ", " M.....M ", " M.....M ", " M.....M ", " M.....M ", " M.....M ", " M..M..M ", "         "]
+    - ["         ", " MMMMMMM ", " M.....M ", " M.....M ", " M.....M ", " M.....M ", " M.....M ", " M..M..M ", "         "]
+    - ["         ", " MMMMMMM ", " M.....M ", " M.....M ", " M.....M ", " M.....M ", " M.....M ", " MMMMMMM ", "         "]
+    - ["DJJJJJJJF", "HMMMMMMMK", "HM     MK", "HM     MK", "HM     MK", "HM     MK", "HM     MK", "HMMMMMMMK", "EIIIIIIIG"]
+    - ["         ", " DJJJJJF ", " H     K ", " H     K ", " H     K ", " H     K ", " H     K ", " EIIIIIG ", "         "]
+    - ["         ", "         ", "  DJJJF  ", "  H   K  ", "  H   K  ", "  H   K  ", "  EIIIG  ", "         ", "         "]
+    - ["         ", "         ", "         ", "   DJF   ", "   HCK   ", "   EIG   ", "         ", "         ", "         "]
+  things:
+    - [tools:door, 4, 1, 7, 0]
+    - [tools:window_2x2, 1, 2, 3, 1]
+    - [tools:window_2x2, 7, 2, 3, 1]
+    - [tools:window_2x2, 2, 5, 7, 0]
+    - [tools:window_2x2, 5, 5, 7, 0]
+    - [tools:hatch, 2, 4, 2, 0]
+    - [tools:ladder, 2, 1, 2, 0]
+    - [tools:ladder, 2, 2, 2, 0]
+    - [tools:ladder, 2, 3, 2, 0]
+  extras:
+    - [tools:brick_stove, 5, 1, 2, 0]
+- id: canopy
+  title: "[core.blueprints.canopy]"
+  kind: work
+  level: 1
+  size: [6, 8, 5]
+  parts: {post: resources:log, roof: materials:planks}
+  legend:
+    A: "post"
+    B: "roof ramp n"
+  layers:
+    - ["      ", "      ", "      ", "      ", "      "]
+    - ["      ", " A  A ", "      ", " A  A ", "      "]
+    - ["      ", " A  A ", "      ", " A  A ", "      "]
+    - ["      ", " AAAA ", " A  A ", " AAAA ", "BBBBBB"]
+    - ["      ", " AAAA ", " A  A ", "BBBBBB", "      "]
+    - ["      ", " AAAA ", "BBBBBB", "      ", "      "]
+    - ["      ", "BBBBBB", "      ", "      ", "      "]
+    - ["BBBBBB", "      ", "      ", "      ", "      "]
+  extras:
+    - [tools:workbench, 2, 1, 2, 0]
+- id: cellar
+  title: "[core.blueprints.cellar]"
+  kind: work
+  level: 3
+  size: [5, 6, 5]
+  ground: 3
+  parts: {wall: materials:cut_stone, earth: resources:dirt}
+  legend:
+    A: "earth"
+    B: "earth hip e"
+    C: "earth hip n"
+    D: "earth hip s"
+    E: "earth hip w"
+    F: "earth ramp e"
+    G: "earth ramp n"
+    H: "earth ramp s"
+    I: "earth ramp w"
+    J: "wall"
+  layers:
+    - ["JJJJJ", "JJJJJ", "JJJJJ", "JJJJJ", "JJJJJ"]
+    - ["JJJJJ", "J...J", "J...J", "J...J", "JJJJJ"]
+    - ["JJJJJ", "J...J", "J...J", "J...J", "JJJJJ"]
+    - ["JJJJJ", "J...J", "J...J", "J...J", "JJJJJ"]
+    - ["JJJJJ", "JJJJJ", "JJJJJ", "JJJJJ", "JJ.JJ"]
+    - ["BHHHD", "FAAAI", "FAAAI", "FAGAI", "CG.GE"]
+  things:
+    - [tools:hatch, 2, 4, 4, 0]
+    - [tools:ladder, 2, 1, 3, 0]
+    - [tools:ladder, 2, 2, 3, 0]
+    - [tools:ladder, 2, 3, 3, 0]
+  extras:
+    - [tools:cellar_bin, 1, 1, 1, 0]
+    - [tools:cellar_bin, 3, 1, 1, 0]
+- id: smithy
+  title: "[core.blueprints.smithy]"
+  kind: work
+  level: 4
+  size: [7, 9, 6]
+  parts: {wall: materials:cut_stone, post: resources:log, floor: materials:cut_stone, roof: materials:roof_slate, chimney: materials:brick}
+  legend:
+    A: "chimney"
+    B: "floor down"
+    C: "post"
+    D: "roof ramp n"
+    E: "roof ramp s"
+    F: "wall"
+  layers:
+    - ["       ", " BBBBB ", " BBBBB ", " BBBBB ", " BBBBB ", "       "]
+    - ["       ", " FFFFF ", " F...F ", " F...F ", " C...C ", "       "]
+    - ["       ", " FFFFF ", " F...F ", " F...F ", " C...C ", "       "]
+    - ["       ", " FFFFF ", " F...F ", " F...F ", " C...C ", "       "]
+    - ["EEEEEEE", " FFFAF ", " F   F ", " F   F ", " FFFFF ", "DDDDDDD"]
+    - ["       ", "EEEEAEE", " F   F ", " F   F ", "DDDDDDD", "       "]
+    - ["       ", "    A  ", "EEEEEEE", "DDDDDDD", "       ", "       "]
+    - ["       ", "    A  ", "       ", "       ", "       ", "       "]
+    - ["       ", "    A  ", "       ", "       ", "       ", "       "]
+  things:
+    - [tools:forge, 3, 1, 2, 0]
+    - [tools:anvil, 2, 1, 3, 0]
+- id: glasshouse
+  title: "[core.blueprints.glasshouse]"
+  kind: work
+  level: 6
+  size: [9, 2, 5]
+  parts: {path: materials:boardwalk}
+  legend:
+    A: "path"
+  layers:
+    - ["         ", "         ", "         ", "         ", "AAAAAAAAA"]
+    - ["         ", "         ", "         ", "         ", "         "]
+  things:
+    - [tools:greenhouse, 0, 1, 0, 0]
+    - [tools:greenhouse, 5, 1, 0, 0]
+  extras:
+    - [tools:rain_barrel, 4, 1, 1, 0]
+    - [plants:compost_bin, 4, 1, 3, 0]
+- id: footbridge
+  title: "[core.blueprints.footbridge]"
+  kind: water
+  level: 1
+  size: [9, 2, 2]
+  parts: {deck: materials:planks, pile: resources:log}
+  stretch: {axis: x, from: 1, to: 3}
+  legend:
+    A: "deck"
+    B: "deck ramp e"
+    C: "deck ramp w"
+    D: "pile down"
+  layers:
+    - [" D  D  D ", " D  D  D "]
+    - ["BAAAAAAAC", "BAAAAAAAC"]
+- id: pier
+  title: "[core.blueprints.pier]"
+  kind: water
+  level: 3
+  size: [3, 3, 9]
+  parts: {deck: materials:planks, pile: resources:log}
+  stretch: {axis: z, from: 1, to: 3}
+  legend:
+    A: "deck"
+    B: "deck ramp n"
+    C: "pile"
+    D: "pile down"
+  layers:
+    - ["D D", "   ", "   ", "D D", "   ", "   ", "D D", "   ", "   "]
+    - ["AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "BBB"]
+    - ["C C", "   ", "   ", "   ", "   ", "   ", "C  ", "   ", "   "]
+  things:
+    - [tools:lantern, 2, 2, 0, 0]
+- id: bridge
+  title: "[core.blueprints.bridge]"
+  kind: water
+  level: 5
+  size: [11, 3, 3]
+  parts: {deck: materials:planks, pile: resources:log}
+  stretch: {axis: x, from: 1, to: 3}
+  legend:
+    A: "deck"
+    B: "deck ramp e"
+    C: "deck ramp w"
+    D: "pile down"
+  layers:
+    - [" D  D  D   ", "           ", " D  D  D   "]
+    - ["BAAAAAAAAAC", "BAAAAAAAAAC", "BAAAAAAAAAC"]
+    - ["           ", "           ", "           "]
+  things:
+    - [tools:fence, 1, 2, 0, 0]
+    - [tools:fence, 1, 2, 2, 0]
+    - [tools:fence, 2, 2, 0, 0]
+    - [tools:fence, 2, 2, 2, 0]
+    - [tools:fence, 3, 2, 0, 0]
+    - [tools:fence, 3, 2, 2, 0]
+    - [tools:fence, 4, 2, 0, 0]
+    - [tools:fence, 4, 2, 2, 0]
+    - [tools:fence, 5, 2, 0, 0]
+    - [tools:fence, 5, 2, 2, 0]
+    - [tools:fence, 6, 2, 0, 0]
+    - [tools:fence, 6, 2, 2, 0]
+    - [tools:fence, 7, 2, 0, 0]
+    - [tools:fence, 7, 2, 2, 0]
+    - [tools:fence, 8, 2, 0, 0]
+    - [tools:fence, 8, 2, 2, 0]
+    - [tools:fence, 9, 2, 0, 0]
+    - [tools:fence, 9, 2, 2, 0]
+- id: stone_bridge
+  title: "[core.blueprints.stone_bridge]"
+  kind: water
+  level: 7
+  size: [19, 5, 3]
+  parts: {stone: materials:cut_stone, deck: materials:paving}
+  stretch: {axis: x, from: 3, to: 8}
+  legend:
+    A: "deck"
+    B: "deck ramp e"
+    C: "deck ramp w"
+    D: "stone"
+    E: "stone down"
+    F: "stone ramp e"
+    G: "stone ramp w"
+    H: "stone upper e"
+    I: "stone upper w"
+  layers:
+    - ["   E     E     E   ", "   E     E     E   ", "   E     E     E   "]
+    - ["FDDDI   HDI   HDDDG", "FDDDI   HDI   HDDDG", "FDDDI   HDI   HDDDG"]
+    - [" FDDDI HDDDI HDDDG ", " FDDDI HDDDI HDDDG ", " FDDDI HDDDI HDDDG "]
+    - ["  BAAAAAAAAAAAAAC  ", "  BAAAAAAAAAAAAAC  ", "  BAAAAAAAAAAAAAC  "]
+    - ["   DDDDDDDDDDDDD   ", "                   ", "   DDDDDDDDDDDDD   "]
+- id: palisade
+  title: "[core.blueprints.palisade]"
+  kind: guard
+  level: 2
+  size: [11, 6, 1]
+  parts: {wall: materials:log_wall, post: resources:log}
+  stretch: {axis: x, from: 1, to: 2}
+  legend:
+    A: "post"
+    B: "wall"
+    C: "wall ramp e"
+    D: "wall ramp w"
+  layers:
+    - ["           "]
+    - ["ABBB...BBBA"]
+    - ["ABBB...BBBA"]
+    - ["ABBB...BBBA"]
+    - ["ADCDBBBDCDA"]
+    - ["A         A"]
+  things:
+    - [tools:door_3x3, 4, 1, 0, 0]
+- id: watchtower
+  title: "[core.blueprints.watchtower]"
+  kind: guard
+  level: 4
+  size: [5, 10, 5]
+  parts: {post: resources:log, floor: materials:planks, roof: materials:roof_slate}
+  legend:
+    A: "floor"
+    B: "post"
+    C: "post down"
+    D: "roof"
+    E: "roof hip e"
+    F: "roof hip n"
+    G: "roof hip s"
+    H: "roof hip w"
+    I: "roof ramp e"
+    J: "roof ramp n"
+    K: "roof ramp s"
+    L: "roof ramp w"
+  layers:
+    - ["     ", " C C ", "     ", " C C ", "     "]
+    - ["     ", " B B ", "     ", " B B ", "     "]
+    - ["     ", " B B ", "     ", " B B ", "     "]
+    - ["     ", " B B ", "     ", " B B ", "     "]
+    - ["     ", " B B ", "     ", " B B ", "     "]
+    - ["     ", " AAA ", " AAA ", " AAA ", "     "]
+    - ["     ", " B B ", "     ", " B B ", "     "]
+    - ["     ", " B B ", "     ", " B B ", "     "]
+    - ["EKKKG", "IBBBL", "IB BL", "IBBBL", "FJJJH"]
+    - ["     ", " EKG ", " IDL ", " FJH ", "     "]
+  things:
+    - [tools:fence, 1, 6, 2, 1]
+    - [tools:fence, 2, 6, 1, 0]
+    - [tools:fence, 3, 6, 2, 1]
+    - [tools:ladder, 2, 1, 4, 0]
+    - [tools:ladder, 2, 2, 4, 0]
+    - [tools:ladder, 2, 3, 4, 0]
+    - [tools:ladder, 2, 4, 4, 0]
+    - [tools:ladder, 2, 5, 4, 0]
+- id: stone_wall
+  title: "[core.blueprints.stone_wall]"
+  kind: guard
+  level: 6
+  size: [13, 7, 3]
+  parts: {stone: materials:cut_stone}
+  stretch: {axis: x, from: 3, to: 4}
+  legend:
+    A: "stone"
+    B: "stone down"
+  layers:
+    - ["BBB       BBB", "BBBBBBBBBBBBB", "BBBBBBBBBBBBB"]
+    - ["AAA       AAA", "AAAAAAAAAAAAA", "AAAAAAAAAAAAA"]
+    - ["AAA       AAA", "AAAAAAAAAAAAA", "AAAAAAAAAAAAA"]
+    - ["AAA       AAA", "AAAAAAAAAAAAA", "AAAAAAAAAAAAA"]
+    - ["AAA       AAA", "AAA       AAA", "AAAA A A AAAA"]
+    - ["AAA       AAA", "AAA       AAA", "AAA       AAA"]
+    - [" A         A ", "A A       A A", " A         A "]
+- id: lighthouse
+  title: "[core.blueprints.lighthouse]"
+  kind: guard
+  level: 9
+  size: [7, 16, 7]
+  parts: {white: materials:whitewash, red: materials:brick, stone: materials:cut_stone, roof: materials:roof_tiles}
+  legend:
+    A: "red"
+    B: "red hip e"
+    C: "red hip n"
+    D: "red hip s"
+    E: "red hip w"
+    F: "roof"
+    G: "roof hip e"
+    H: "roof hip n"
+    I: "roof hip s"
+    J: "roof hip w"
+    K: "roof ramp e"
+    L: "roof ramp n"
+    M: "roof ramp s"
+    N: "roof ramp w"
+    O: "stone"
+    P: "stone down"
+    Q: "white"
+    R: "white hip e"
+    S: "white hip n"
+    T: "white hip s"
+    U: "white hip w"
+    V: "white ramp e"
+    W: "white ramp n"
+    X: "white ramp s"
+    Y: "white ramp w"
+  layers:
+    - ["  PPP  ", " PPPPP ", "PPPPPPP", "PPPPPPP", "PPPPPPP", " PPPPP ", "  PPP  "]
+    - ["  QQQ  ", " QQQQQ ", "QQQQQQQ", "QQQQQQQ", "QQQ.QQQ", " QQ.QQ ", "  Q.Q  "]
+    - ["  QQQ  ", " QQQQQ ", "QQQQQQQ", "QQQQQQQ", "QQQ.QQQ", " QQ.QQ ", "  Q.Q  "]
+    - ["  QQQ  ", " QQQQQ ", "QQQQQQQ", "QQQQQQQ", "QQQ.QQQ", " QQQQQ ", "  QQQ  "]
+    - ["  XXX  ", " RAAAT ", "VAAAAAY", "VAAAAAY", "VAA.AAY", " SAAAU ", "  WWW  "]
+    - ["       ", "  AAA  ", " AAAAA ", " AAAAA ", " AA.AA ", "  AAA  ", "       "]
+    - ["       ", "  AAA  ", " AAAAA ", " AAAAA ", " AA.AA ", "  AAA  ", "       "]
+    - ["       ", "  BQD  ", " BQQQD ", " QQQQQ ", " CQ.QE ", "  CQE  ", "       "]
+    - ["       ", "   Q   ", "  QQQ  ", " QQQQQ ", "  Q.Q  ", "   Q   ", "       "]
+    - ["       ", "   Q   ", "  QQQ  ", " QQQQQ ", "  Q.Q  ", "   Q   ", "       "]
+    - ["       ", "   X   ", "  AAA  ", " VAAAY ", "  A.A  ", "   W   ", "       "]
+    - ["       ", "       ", "  AAA  ", "  AAA  ", "  A.A  ", "       ", "       "]
+    - ["       ", "  OOO  ", " OOOOO ", " OOOOO ", " OO.OO ", "  OOO  ", "       "]
+    - ["       ", "       ", "  Q Q  ", "       ", "  Q Q  ", "       ", "       "]
+    - ["       ", "       ", "  Q Q  ", "       ", "  Q Q  ", "       ", "       "]
+    - ["       ", "       ", "  GMI  ", "  KFN  ", "  HLJ  ", "       ", "       "]
+  things:
+    - [tools:door, 3, 1, 6, 0]
+    - [tools:ladder, 3, 1, 4, 0]
+    - [tools:ladder, 3, 2, 4, 0]
+    - [tools:ladder, 3, 3, 4, 0]
+    - [tools:ladder, 3, 4, 4, 0]
+    - [tools:ladder, 3, 5, 4, 0]
+    - [tools:ladder, 3, 6, 4, 0]
+    - [tools:ladder, 3, 7, 4, 0]
+    - [tools:ladder, 3, 8, 4, 0]
+    - [tools:ladder, 3, 9, 4, 0]
+    - [tools:ladder, 3, 10, 4, 0]
+    - [tools:ladder, 3, 11, 4, 0]
+    - [tools:fence, 1, 13, 2, 1]
+    - [tools:fence, 1, 13, 3, 1]
+    - [tools:fence, 1, 13, 4, 1]
+    - [tools:fence, 2, 13, 1, 0]
+    - [tools:fence, 2, 13, 5, 0]
+    - [tools:fence, 3, 13, 1, 0]
+    - [tools:fence, 3, 13, 5, 0]
+    - [tools:fence, 4, 13, 1, 0]
+    - [tools:fence, 4, 13, 5, 0]
+    - [tools:fence, 5, 13, 2, 1]
+    - [tools:fence, 5, 13, 3, 1]
+    - [tools:fence, 5, 13, 4, 1]
+    - [tools:lantern, 3, 13, 3, 0]
+- id: garden
+  title: "[core.blueprints.garden]"
+  kind: yard
+  level: 0
+  size: [6, 2, 5]
+  parts: {}
+  legend: {}
+  layers: []
+  things:
+    - [tools:fence, 0, 1, 0, 0]
+    - [tools:fence, 0, 1, 1, 1]
+    - [tools:fence, 0, 1, 2, 1]
+    - [tools:fence, 0, 1, 3, 1]
+    - [tools:fence, 0, 1, 4, 0]
+    - [tools:fence, 1, 1, 0, 0]
+    - [tools:fence, 1, 1, 4, 0]
+    - [tools:fence, 2, 1, 0, 0]
+    - [tools:wicket, 2, 1, 4, 0]
+    - [tools:fence, 3, 1, 0, 0]
+    - [tools:fence, 3, 1, 4, 0]
+    - [tools:fence, 4, 1, 0, 0]
+    - [tools:fence, 4, 1, 4, 0]
+    - [tools:fence, 5, 1, 0, 0]
+    - [tools:fence, 5, 1, 1, 1]
+    - [tools:fence, 5, 1, 2, 1]
+    - [tools:fence, 5, 1, 3, 1]
+    - [tools:fence, 5, 1, 4, 0]
+- id: stairs
+  title: "[core.blueprints.stairs]"
+  kind: yard
+  level: 3
+  size: [2, 6, 5]
+  parts: {step: materials:cut_stone}
+  stretch: {axis: z, from: 1, to: 1, rise: 1}
+  legend:
+    A: "step"
+    B: "step down"
+    C: "step stairs n"
+  layers:
+    - ["BB", "BB", "BB", "BB", "BB"]
+    - ["AA", "AA", "AA", "AA", "CC"]
+    - ["AA", "AA", "AA", "CC", "  "]
+    - ["AA", "AA", "CC", "  ", "  "]
+    - ["AA", "CC", "  ", "  ", "  "]
+    - ["CC", "  ", "  ", "  ", "  "]
+- id: gazebo
+  title: "[core.blueprints.gazebo]"
+  kind: yard
+  level: 5
+  size: [6, 7, 6]
+  parts: {post: resources:log, floor: materials:planks, roof: materials:roof_green}
+  legend:
+    A: "floor"
+    B: "floor down"
+    C: "post"
+    D: "roof hip e"
+    E: "roof hip n"
+    F: "roof hip s"
+    G: "roof hip w"
+    H: "roof ramp e"
+    I: "roof ramp n"
+    J: "roof ramp s"
+    K: "roof ramp w"
+  layers:
+    - ["      ", " BBBB ", " BBBB ", " BBBB ", " BBBB ", "      "]
+    - ["      ", " C  C ", "      ", "      ", " C  C ", "      "]
+    - ["      ", " C  C ", "      ", "      ", " C  C ", "      "]
+    - ["      ", " C  C ", "      ", "      ", " C  C ", "      "]
+    - ["DJJJJF", "HAAAAK", "HA  AK", "HA  AK", "HAAAAK", "EIIIIG"]
+    - ["      ", " DJJF ", " H  K ", " H  K ", " EIIG ", "      "]
+    - ["      ", "      ", "  DF  ", "  EG  ", "      ", "      "]
+  extras:
+    - [tools:wooden_bench, 2, 1, 1, 0]
+    - [tools:table, 2, 1, 3, 0]
+- id: square
+  title: "[core.blueprints.square]"
+  kind: yard
+  level: 10
+  size: [7, 7, 7]
+  ground: 2
+  parts: {paving: materials:paving, stone: materials:cut_stone, post: resources:log, roof: materials:planks}
+  legend:
+    A: "paving"
+    B: "post"
+    C: "roof"
+    D: "roof ramp n"
+    E: "roof ramp s"
+    F: "stone"
+  layers:
+    - ["       ", "       ", "       ", "   .   ", "       ", "       ", "       "]
+    - ["       ", "       ", "       ", "   .   ", "       ", "       ", "       "]
+    - ["AAAAAAA", "AAAAAAA", "AAAAAAA", "AAA.AAA", "AAAAAAA", "AAAAAAA", "AAAAAAA"]
+    - ["       ", "       ", "  FFF  ", "  F F  ", "  FFF  ", "       ", "       "]
+    - ["       ", "       ", "       ", "  B B  ", "       ", "       ", "       "]
+    - ["       ", "       ", "       ", "  B B  ", "       ", "       ", "       "]
+    - ["       ", "       ", " EEEEE ", " CCCCC ", " DDDDD ", "       ", "       "]
+  things:
+    - [tools:lantern, 0, 3, 0, 0]
+    - [tools:lantern, 6, 3, 0, 0]
+    - [tools:lantern, 0, 3, 6, 0]
+    - [tools:lantern, 6, 3, 6, 0]
+  extras:
+    - [tools:wooden_bench, 1, 3, 0, 0]
+    - [tools:wooden_bench, 4, 3, 0, 0]
