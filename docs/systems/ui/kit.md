@@ -94,6 +94,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   build and farm palettes; the owner puts cells in `cells` and says how many things and cells there are
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
   `scrolled`. `fitting` — how many cells fit.
+- `drag_row.gd` — `DragRow`, a row of small cells that scrolls sideways when they do not fit the width it is
+  given, rather than widening the window or wrapping: the crafting tab's «Dye» colours. The owner puts cells in
+  `cells`; a finger or the mouse dragged along it moves it (the press of a button under it is let go once it drags,
+  `dragged` tells), the wheel turns it; a thin bar `UiStyle.BAR_GAP` under the cells shows only while it scrolls
+  (`scrolls`); `show_cell(i)` brings a cell into sight (the dye picked, once per thing chosen).
 - `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
   the hand's tools of the hotbar (`hand_tools.gd`) and the food and drinks of the quick buttons (`quick_needs.gd`).
   A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon

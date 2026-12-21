@@ -227,6 +227,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/join_screen.gd`: «Присоединиться» (plan/architecture/server.md, «Меню и экраны»): a window of the UI kit made as «Создать сервер» is (docs/systems/ui/kit.md): its title, two tabs joined as one (TabRow.tabs) and under…
 - `src/client/ui/keys_page.gd`: «Клавиши» ("keys" page of settings_menu.gd, opened from «Интерфейс» on a computer): every action of the key table (Keys) under its group's strip, a row each: its name and its two keys as buttons.
 - `src/client/ui/kit/choice_rows.gd`: Rows «name ‹ value ›» of the UI kit (kit.gd): the settings, «Тестирование», «Новый мир» and its mods.
+- `src/client/ui/kit/drag_row.gd`: A row of the UI kit (kit.gd) that scrolls sideways when its cells do not fit the width it is given, rather than widening the window or wrapping onto more lines: the crafting tab's «Краситель» colours.
 - `src/client/ui/kit/fading_list.gd`: A list of short lines that come and go as the game's notifications do (UI kit): a line comes into its place out of nothing, rising a little while the list opens room for it; one sent away (drop)…
 - `src/client/ui/kit/hold_list.gd`: The list a held button opens (UI kit, the owner's ask 2026-12-21): the hand's tools of the hotbar (HandTools) and the food or drinks of the quick buttons (QuickNeeds) are this one list.
 - `src/client/ui/kit/kit.gd`: The UI kit (decision of 2026-11-11, option Б): the ready pieces every window of the game is built from, so a new window is put together, not drawn anew.

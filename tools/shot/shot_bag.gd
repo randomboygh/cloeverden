@@ -544,7 +544,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				main.hud.bag.craft.refresh_now()
 				for i in 240:
 					await process_frame
-			main.hud.bag.craft._choose(shot.recipe)
+			main.hud.bag.craft.choose_recipe(shot.recipe)
 			if shot.get("parts_go", false) or shot.get("parts_only", false):
 				# The queue emptied (and paused for parts_go, so the parts are seen before the thing).
 				main.host.workshop.cancel_all()

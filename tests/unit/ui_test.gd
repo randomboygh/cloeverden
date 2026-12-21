@@ -12,6 +12,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
+const DragRow := preload("res://src/client/ui/kit/drag_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
@@ -65,6 +66,7 @@ func run() -> void:
 	_test_window()
 	_test_scroll_keep()
 	_test_strip()
+	_test_drag_row()
 	_test_cell_strips()
 	_test_vitals()
 	_test_quick_choice()
@@ -960,6 +962,20 @@ func _test_strip() -> void:
 	_check(SlotStrip.fitting(8 * 44.0, 8, 8) == 8 and SlotStrip.fitting(200.0, 8, 4) == 3,
 		"as many cells as fit: all of them, or between the arrows")
 	strip.free()
+
+
+## A row that scrolls sideways (the craft tab's dyes): however many its cells, it asks no more
+## width than none, so the window keeps its width and the cells stay on one line.
+func _test_drag_row() -> void:
+	var row := DragRow.new(4)
+	for i in 20:
+		var cell := Control.new()
+		cell.custom_minimum_size = Vector2(20, 20)
+		row.cells.add_child(cell)
+	_check(row.get_combined_minimum_size().x == 0.0, "a sideways row asks no width for its cells")
+	_check(row.cells.get_combined_minimum_size().y == 20.0, "its cells stand on one line")
+	_check(not row.scrolls() and not row.dragged, "out of sight it neither scrolls nor was dragged")
+	row.free()
 
 
 ## The strip at a cell's foot: of what it shows (water, a used tool, how full a bag is, food),

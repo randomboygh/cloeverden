@@ -292,10 +292,18 @@ static func theme() -> Theme:
 	groove.content_margin_right = SCROLL_BAR - floorf(SCROLL_BAR / 2.0)
 	t.set_stylebox("scroll", "VScrollBar", groove)
 	t.set_stylebox("scroll_focus", "VScrollBar", groove)
+	# The same lying down, for a row that scrolls sideways (DragRow).
+	var lying := StyleBoxFlat.new()
+	lying.bg_color = WELL
+	lying.content_margin_top = floorf(SCROLL_BAR / 2.0)
+	lying.content_margin_bottom = SCROLL_BAR - floorf(SCROLL_BAR / 2.0)
+	t.set_stylebox("scroll", "HScrollBar", lying)
+	t.set_stylebox("scroll_focus", "HScrollBar", lying)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		var grip := StyleBoxFlat.new()
 		grip.bg_color = MUTED if state == "grabber" else ACCENT
 		t.set_stylebox(state, "VScrollBar", grip)
+		t.set_stylebox(state, "HScrollBar", grip)
 	return t
 
 
