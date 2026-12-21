@@ -1801,19 +1801,24 @@ func _add_changes(changes: Array) -> void:
 	_more_changes()
 
 
-## «Итоги недели»: one week of `weeks` (newest first, tools/build_info.py), the one `week_at` picks,
-## under a row of its days between arrows to the older (left) and the newer (right) one; its text
-## in the game's language (else English): the first line a headline, «@<icon> <title>» lines the
-## strips of its parts (docs/WEEKLY_NEWS.md), «- » lines points of a list, the rest paragraphs.
-## The newest week's days stand lit, an older one's dimmed.
+## «Итоги недели»: one week of `weeks` (newest first, tools/build_info.py) and of the newer build's
+## (week_groups), the one `week_at` picks, under a row of its days between arrows to the older
+## (left) and the newer (right) one. As in «Все изменения», a strip tells a week the update
+## brings, one with changes since the build run before and, once either is there, the earlier
+## ones, dimmed. Its text in the game's language (else English): the first line a headline,
+## «@<icon> <title>» lines the strips of its parts (docs/WEEKLY_NEWS.md), «- » lines points of a
+## list, the rest paragraphs.
 func _add_weeks(weeks: Array) -> void:
 	_changes_left = []
-	weeks = weeks.filter(func(w) -> bool: return w is Dictionary)
+	weeks = week_groups(weeks, Updates.latest.get("weeks", []), Updates.merged_of(build_info()), Updates.before)
 	if weeks.is_empty():
 		list.add_child(_paragraph("[the_week_in_brief_appears]", UiStyle.MUTED))
 		return
 	week_at = clampi(week_at, 0, weeks.size() - 1)
 	var w: Dictionary = weeks[week_at]
+	# The earlier weeks dimmed only when there is something to tell them from.
+	var strips := weeks.any(func(x: Dictionary) -> bool: return x.group != "old")
+	var dim: bool = strips and w.group == "old"
 	var bar := Kit.row(4)
 	bar.custom_minimum_size.x = content_width()
 	var older := Kit.icon_button("prev", "[older_week]", _turn_week.bind(1))
@@ -1821,7 +1826,7 @@ func _add_weeks(weeks: Array) -> void:
 	bar.add_child(older)
 	var days := Label.new()
 	days.text = week_days(str(w.get("from", "")), str(w.get("to", "")))
-	days.add_theme_color_override("font_color", UiStyle.ACCENT if week_at == 0 else UiStyle.MUTED)
+	days.add_theme_color_override("font_color", UiStyle.MUTED if dim or (not strips and week_at > 0) else UiStyle.ACCENT)
 	days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	days.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	days.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1830,6 +1835,9 @@ func _add_weeks(weeks: Array) -> void:
 	newer.disabled = week_at == 0
 	bar.add_child(newer)
 	list.add_child(bar)
+	if strips:
+		list.add_child(_group_strip(w.group))
+	var ink := UiStyle.MUTED if dim else UiStyle.INK
 	var first := true
 	for line: String in week_text(w).split("\n"):
 		line = line.strip_edges()
@@ -1841,10 +1849,30 @@ func _add_weeks(weeks: Array) -> void:
 			var title := line.substr(cut + 1).strip_edges() if cut > 0 else ""
 			list.add_child(Kit.section(icon if UiStyle.ICONS.has(icon) else "star", title, title))
 		elif first or not line.begins_with("- "):
-			list.add_child(_paragraph(line, UiStyle.INK))
+			list.add_child(_paragraph(line, ink))
 		else:
-			list.add_child(_point(line.substr(2), UiStyle.INK))
+			list.add_child(_point(line.substr(2), ink))
 		first = false
+
+
+## The weeks «Итоги недели» turns through, newest first, each with its "group" as a change's in
+## «Все изменения»: "coming", a week only the newer build has (`latest`, the newer build's
+## "weeks"); "new", a week of this build (`weeks`, merged `own`) ending after the build run before
+## was merged (`before`, Updates.before); "old", the rest.
+static func week_groups(weeks: Array, latest: Array, own: String, before: String) -> Array:
+	var out := []
+	var have := {}
+	for w: Variant in weeks:
+		if w is Dictionary:
+			have[str(w.get("from", ""))] = true
+	for w: Variant in latest:
+		if w is Dictionary and not have.has(str(w.get("from", ""))):
+			out.append(w.merged({"group": "coming"}))
+	for w: Variant in weeks:
+		if w is Dictionary:
+			var fresh := before != "" and own != "" and str(w.get("to", "")) + "T23:59:59Z" > before
+			out.append(w.merged({"group": "new" if fresh else "old"}))
+	return out
 
 
 ## The arrows of «Итоги недели»: `by` weeks older (1) or newer (-1).

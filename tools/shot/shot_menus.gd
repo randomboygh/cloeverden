@@ -67,6 +67,17 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		if shot.main_menu == "changes":
 			# The tab of «Что нового» (`changes_tab`): «Итоги недели» as it opens, or "all".
 			main.menu.settings_menu().sections["changes"] = shot.get("changes_tab", "week")
+			# `week_groups`: the newest week only in the newer build, the build merged on the Sunday
+			# before and run first after 5 December: a week coming, two new, the earlier ones.
+			if shot.get("week_groups", false):
+				var Protocol := load("res://src/shared/net/protocol.gd")
+				var Updates := load("res://src/client/net/updates.gd")
+				var weeks: Array = _news_weeks()
+				Protocol._build_info.weeks = weeks.slice(1)
+				Protocol._build_info.merged = "2026-12-13T21:00:00Z"
+				Updates.latest.weeks = weeks.slice(0, 1)
+				Updates.latest.merged = "2026-12-20T21:00:00Z"
+				Updates.before = "2026-12-05T12:00:00Z"
 			main.menu._open_changes()
 			# An older week of «Итоги недели» (`week_at`), as its left arrow turns to.
 			if shot.has("week_at"):
