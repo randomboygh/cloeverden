@@ -613,8 +613,12 @@ static func _paint(b: Button, kind: String) -> void:
 ## and a lip of `shade` along the bottom (none when pressed, `fill` darker then).
 static func octagon(fill: Color, shade: Color, pressed := false) -> PatchBox:
 	# Pressed, what is on it goes down by the lip.
-	return _nine_patch(24, 9, "octagon_down" if pressed else "octagon", fill, shade,
+	var box := _nine_patch(24, 9, "octagon_down" if pressed else "octagon", fill, shade,
 		Vector4(8, 11, 8, 7) if pressed else Vector4(8, 8, 8, 10))
+	# It catches the sun's light on its straight edges, unless pressed (PatchBox.glint).
+	box.glint = not pressed
+	box.corner_cut = 9.0
+	return box
 
 
 static func label(text := "", color := INK) -> Label:

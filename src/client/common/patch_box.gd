@@ -21,6 +21,9 @@ extends StyleBox
 ## Whether the frame catches the sun's or the moon's light (UiLight): its lighter band
 ## inside the outline glows where the light falls and lies in shade away from it (`_draw_glint`).
 @export var glint := false
+## Pixels cut off each corner of the frame's shape (the octagon of the touch buttons): the glint
+## keeps to the straight edges between.
+@export var corner_cut := 0.0
 
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -33,8 +36,8 @@ const RIM := 0.5
 const SHADE := Color(0.0, 0.0, 0.0, 0.35)
 ## Steps of a button's light by its height in its panel, the least of it at the bottom, and a button's share at the top.
 const NEAR_STEPS := 4.0
-const NEAR_LEAST := 0.15
-const BUTTON_LIGHT := 0.7
+const NEAR_LEAST := 0.5
+const BUTTON_LIGHT := 0.95
 ## UI pixels apart at most for buttons to count as side by side (_streak_here).
 const NEAR := 12.0
 
@@ -120,19 +123,23 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var dark_x := left + BAND_IN if right else left + w - BAND_IN - BAND
 	var rim := Color(c, minf(1.0, c.a * RIM))
 	var shade := Color(SHADE, SHADE.a * UiLight.strength * alpha)
-	_add(to_canvas_item, Rect2(left + BAND_IN, top + BAND_IN, w - 2.0 * BAND_IN, BAND), rid, white, rim)
-	_add(to_canvas_item, Rect2(left + BAND_IN, top + h - inner, w - 2.0 * BAND_IN, BAND), rid, white, shade)
+	# A frame with cut corners (corner_cut) lights only its straight edges.
+	var hx := maxf(BAND_IN, corner_cut)
+	var vy := maxf(inner, corner_cut)
+	_add(to_canvas_item, Rect2(left + hx, top + BAND_IN, w - 2.0 * hx, BAND), rid, white, rim)
+	_add(to_canvas_item, Rect2(left + hx, top + h - inner, w - 2.0 * hx, BAND), rid, white, shade)
 	if far:
-		_add(to_canvas_item, Rect2(lit_x, top + inner, BAND, h - 2.0 * inner), rid, white, rim)
-		_add(to_canvas_item, Rect2(dark_x, top + inner, BAND, h - 2.0 * inner), rid, white, shade)
+		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, rim)
+		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, shade)
 	if not _streak_here():
 		return
 	var streak := clampf(roundf(w * 0.16), 4.0, 14.0)
 	var tail := 2.0
 	var run := streak + 2.0 + tail
-	var room := w - 2.0 * inner - run
+	var sx := maxf(inner, corner_cut)
+	var room := w - 2.0 * sx - run
 	if room >= 0.0:
-		var at := left + inner + roundf(room * UiLight.side)
+		var at := left + sx + roundf(room * UiLight.side)
 		var y := top + BAND_IN
 		# Mirrored when the light is on the right: the tail points away from it.
 		if right:
@@ -146,10 +153,10 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	if not far:
 		return
 	var tall := clampf(roundf(h * 0.18), 3.0, 10.0)
-	if h - 2.0 * inner - tall < 0.0:
+	if h - 2.0 * vy - tall < 0.0:
 		return
-	var drop := roundf((h - 2.0 * inner - tall) * 0.5 * (1.0 - UiLight.height))
-	_add(to_canvas_item, Rect2(lit_x, top + inner + drop, BAND, tall), rid, white, c)
+	var drop := roundf((h - 2.0 * vy - tall) * 0.5 * (1.0 - UiLight.height))
+	_add(to_canvas_item, Rect2(lit_x, top + vy + drop, BAND, tall), rid, white, c)
 
 
 ## How strongly the frame drawn now catches the light (user 2026-12-21): a window's or a panel's
