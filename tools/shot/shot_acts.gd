@@ -484,7 +484,9 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		var aim = main.controls.aim
 		aim.pinned = float(shot.aim.get("share", 1.0))
 		if shot.aim.get("melee", false):
-			aim.melee()
+			# A blow held on (WeaponAim.begin_blow) when the shot lets it go (`aim_grow`), else the lock alone.
+			if aim.melee() and shot.has("aim_grow"):
+				aim.begin_blow()
 		else:
 			aim.begin(aim.ACTION)
 		for i in 6:

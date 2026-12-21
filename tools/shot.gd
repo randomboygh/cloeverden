@@ -309,7 +309,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				main.controls.aim.pinned = minf(1.0, float(i) / float(aim_g[0]))
 			elif i == int(aim_g[1]):
 				main.controls.aim.pinned = -1.0
-				main.controls.aim.release()
+				# A blow held on is struck by itself with the press gone (WeaponAim._charge_step).
+				if not main.controls.aim.charging:
+					main.controls.aim.release()
 		# `gusts`: [[frame, wind], ...], the wind (the weathers' scale) set at once from that frame on (the kite).
 		for g: Array in shot.get("gusts", []):
 			if int(g[0]) == i:

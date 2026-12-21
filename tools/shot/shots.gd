@@ -2595,6 +2595,9 @@ const SHOTS := {
 		"beasts": [["animals:deer", 7, -1, "eat"]], "skills": {"hunt": 10}, "aim": {"share": 1.0}, "settings": {"pixel_scale": 4}},
 	"aim-melee": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_sword", "facing": "s"},
 		"beasts": [["animals:boar", 2, 3, "warn"]], "aim": {"melee": true}, "settings": {"pixel_scale": 4}},
+	"aim-blow-gif": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:iron_sword", "facing": "s"},
+		"beasts": [["animals:boar", 1, 2, "warn"]], "aim": {"share": 0.0, "melee": true}, "aim_grow": [16, 22], "frames_every": 36, "frames_ms": 60,
+		"settings": {"pixel_scale": 4}},
 	"beasts": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:iron_spear", "facing": "e"},
 		"beasts": [["animals:boar", -3, 1, "warn"], ["animals:wolf", 2, 0, "bite"], ["animals:bear", 1, -3, "bite"]]},
 	# A pack of wolves at dawn running down a tired deer of a herd, the kill, and the wolves

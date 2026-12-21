@@ -7,7 +7,9 @@ extends RefCounted
 ## hunting skill) and the figure holds the drawn pose. A press locks the aim first on the beast or the other player
 ## the way the player looks (`lock_ahead`), or the one under the finger or pointer: the aim follows it and it is
 ## outlined. A sword or a knife held at a beast or a player near ahead locks them as well (`melee`): the body turns
-## to them and the blows go their way while the button is held. Controls owns it and tells it the presses.
+## to them and the button held on charges the blow (`begin_blow`), shown as an arc before the body that warms from
+## red to pale blue, struck as it is let go up to ActionsFight.STRONG_BLOW times as hard (the server times it, as
+## a draw). Controls owns it and tells it the presses.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -36,6 +38,9 @@ const LOCK_KEEP := 1.25
 const NOTCHES := 8
 const NOTCH_LOW := 0.8
 const NOTCH_PITCH := 0.06
+## How wide the arc of a blow held on shows (the half angle, radians) and how far, past the body.
+const BLOW_HALF := 0.9
+const BLOW_REACH := 1.4
 
 var game
 ## Whether the weapon is drawn, since when (msec) and by what (ACTION, or the mouse button held).
@@ -55,6 +60,8 @@ var _pointer := false
 var _notch := 0
 ## A sword or a knife locked on someone while the action button is held (`melee`).
 var _melee := false
+## A blow of a sword or a knife held on to strike harder (begin_blow), let go as the press lifts.
+var charging := false
 ## The share of the draw held fixed and the press held on (tools/shot, tests), below 0 none.
 var pinned := -1.0
 
@@ -102,7 +109,7 @@ func begin(source: int, point := Vector3.INF, animal = null) -> bool:
 
 ## The share of the whole draw done now (0..1), as the server counts it.
 func share() -> float:
-	if not drawing:
+	if not drawing and not charging:
 		return 0.0
 	if pinned >= 0.0:
 		return clampf(pinned, 0.0, 1.0)
@@ -126,6 +133,8 @@ func aim_point() -> Vector3:
 func update(act_down: bool) -> void:
 	if _melee:
 		_melee_step(act_down)
+	if charging:
+		_charge_step(act_down)
 	if not drawing:
 		return
 	if game.controls.held() != _item_id or game.player.dead or game.player.asleep:
@@ -201,6 +210,57 @@ func melee() -> bool:
 		_turn_to(_target_at())
 		game.aim_marks.outline(_target_sprite())
 	return _melee
+
+
+## Begins to hold a blow of the sword or the knife locked on someone (melee) to strike harder: the server times it
+## (Protocol.DRAW, ActionsFight.drawn_blow); it is struck as the button lifts (Controls.blow_now). False when no one
+## is locked.
+func begin_blow() -> bool:
+	if not _melee or charging:
+		return false
+	charging = true
+	_since = Time.get_ticks_msec()
+	_item_id = game.controls.held()
+	_item = Tools.weapon(_item_id)
+	_notch = 0
+	game.net.request(Protocol.DRAW, [true])
+	_show_blow()
+	return true
+
+
+func _charge_step(act_down: bool) -> void:
+	if game.controls.held() != _item_id or game.player.dead or game.player.asleep:
+		_end_blow()
+		game.net.request(Protocol.DRAW, [false])
+		return
+	if act_down or pinned >= 0.0:
+		_show_blow()
+		return
+	# Let go: struck now the way the body faces, at whom it was turned to.
+	_end_blow()
+	game.controls.blow_now()
+
+
+func _end_blow() -> void:
+	charging = false
+	game.aim_marks.hide_wedge()
+	game.player.draw_pose = -1.0
+
+
+## Shows the arc of a blow held on: as far as a blow reaches, from red to pale blue as it grows to the strongest.
+func _show_blow() -> void:
+	var at := _target_at()
+	var me: Vector3 = game.player.position
+	var way := Vector2(at.x - me.x, at.z - me.z) if at.is_finite() else Vector2(game.controls.step())
+	if way.length() < 0.05:
+		way = Vector2(game.controls.step())
+	way = way.normalized()
+	var k := share()
+	_tick(k)
+	game.aim_marks.show_wedge(me + Vector3(way.x, 0.0, way.y) * WEDGE_FROM + Vector3(0.0, 0.02, 0.0), way,
+		BLOW_REACH, BLOW_HALF, k)
+	game.player.draw_pose = k
+	game.player.draw_at = at if at.is_finite() else me + Vector3(way.x, 0.6, way.y)
 
 
 ## Whether the action button is locked on someone with a sword or a knife now (melee).

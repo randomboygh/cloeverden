@@ -46,7 +46,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 		if not who.act("swing"):
 			return {}
 		var tool: Dictionary = weapon if not weapon.is_empty() else who.tool()
-		var landed: bool = fights.strike(who, other, tool.power, at)
+		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at)
 		if tool.tool != "hand":
 			who.use_tool()
 		var blow := _work(tool.swing, "", other.position + Vector3(0.0, 0.6, 0.0))
@@ -67,7 +67,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	# weapon's alone: Fights.strike.
 	var sk = who.get("skills")
 	var lands: float = t.swing * (sk.pace("hunt") if sk != null else 1.0) * BLOW_AT
-	_wound(who, a, _blow(who, "hunt", t.power), lands)
+	_wound(who, a, drawn_blow(who, t, _blow(who, "hunt", t.power)), lands)
 	if t.tool != "hand":
 		who.use_tool()
 	var done := _work(skilled(who, "hunt", t.swing), "", where + Vector3(0.0, 0.3, 0.0))
@@ -235,7 +235,8 @@ func draw(who, on: bool) -> bool:
 	if not on:
 		who.draw_from = INF
 		return true
-	if not Tools.shoots(Tools.weapon(who.held())):
+	var arm := Tools.weapon(who.held())
+	if not Tools.shoots(arm) and not Tools.hunts(arm):
 		who.draw_from = INF
 		return false
 	who.draw_from = Time.get_ticks_msec() / 1000.0
@@ -251,6 +252,22 @@ static func draw_share(who, item: Dictionary) -> float:
 	if not is_finite(float(from)):
 		return 0.0 if float(from) > 0.0 else 1.0
 	return clampf((Time.get_ticks_msec() / 1000.0 - float(from)) / Tools.draw_time(item), 0.0, 1.0)
+
+
+## How much stronger the blow of a sword or a knife held drawn (draw) the whole of its `draw` is: up to this many
+## times its power (the user's pick 2026-12-21: a blow held on as a bow is drawn).
+const STRONG_BLOW := 1.5
+
+
+## The power `power` of a blow of `who`'s weapon record `item` grown by how long it was held drawn (STRONG_BLOW), and
+## the draw put down: a blow not drawn (a test's double, or the button pressed and let go at once) is as it was.
+static func drawn_blow(who, item: Dictionary, power: int) -> int:
+	var from: Variant = who.get("draw_from")
+	if from == null or not is_finite(float(from)):
+		return power
+	var k := clampf((Time.get_ticks_msec() / 1000.0 - float(from)) / Tools.draw_time(item), 0.0, 1.0)
+	who.draw_from = INF
+	return maxi(1, roundi(power * lerpf(1.0, STRONG_BLOW, k)))
 
 
 ## The half angle (radians) of the wedge a shot of `who` drawn `share` of the whole flies within (SPREAD_LOOSE ..

@@ -668,9 +668,12 @@ func update(delta: float) -> void:
 		# the button held on from what it did (the blow that killed it): a press made while
 		# it still falls waits for it (Creatures.falling).
 		if not _action_was and not aim.drawing:
-			# A fresh press with a sword or a knife locks on the beast or the player near ahead (WeaponAim.melee).
-			aim.melee()
-		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing
+			# A fresh press with a sword or a knife locks on the beast or the player near ahead (WeaponAim.melee), and
+			# held on charges the blow, struck as it is let go (WeaponAim.begin_blow, blow_now).
+			if aim.melee() and cooldown <= 0.0:
+				aim.begin_blow()
+		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing \
+			and not aim.charging
 		var body := front_body() if acted else ""
 		acted = acted and body != "falls" and not (held_on and body == "lies")
 		_action_was = true
@@ -1559,6 +1562,14 @@ func _wait_reply() -> void:
 
 func _can_place(cell: Vector3i) -> bool:
 	return game.actions.can_place(game.character, cell, game.chunks.top_level())
+
+
+## A blow of a sword or a knife held on (WeaponAim.begin_blow) let go: struck as a press of the action button.
+func blow_now() -> void:
+	if game.character == null or game.player == null:
+		return
+	held_on = true
+	act_in_front()
 
 
 ## The action button: works in front of the player with the hand in use (see

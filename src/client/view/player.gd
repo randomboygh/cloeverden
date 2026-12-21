@@ -264,7 +264,7 @@ const HEAD_DOWN := 1.0
 var line_at := Vector3.INF
 ## The weapon in the hand in use drawn (WeaponAim; another's by Protocol.DRAWING): the share of its draw (0..1;
 ## below 0 not drawn) and the point it is aimed at (INF: the way the body faces). The figure holds the pose of its
-## work (an arrow drawn to the cheek, a sling swung, a spear drawn back) while it stands.
+## work (an arrow drawn to the cheek, a sling swung, a spear drawn back, a blade raised) while it stands.
 var draw_pose := -1.0
 var draw_at := Vector3.INF
 var line_bite := false
@@ -567,7 +567,8 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 			if to.length() > 0.1 * CELL:
 				facing = SpriteSheet.direction_of(to)
 		var frames: int = sheet.animations[pose].frames.size()
-		var f := clampi(2 if draw_pose >= DRAWN_FROM else 1, 0, maxi(frames - 2, 0))
+		# A blade held on to strike harder (WeaponAim.begin_blow) stays raised: its next frame is the cut.
+		var f := clampi(2 if draw_pose >= DRAWN_FROM and pose != "slash" else 1, 0, maxi(frames - 2, 0))
 		anim = pose
 		anim_time = (f + 0.5) / sheet.animations[pose].fps
 		return
