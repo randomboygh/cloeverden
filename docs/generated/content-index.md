@@ -1373,7 +1373,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 88)
+## Sounds (`sounds`, 94)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1448,6 +1448,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:death_snow` | Snow |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:death_stars` | Stars coming out |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:death_fog` | Fog |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:draw_tick` | Drawing a bow |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:blow_charge` | A blow gathering strength |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:shot_fly` | Arrow in flight |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:shot_hit` | Arrow hits |  |  | `sounds/player` | 0 / 0 | ok |
+| `sounds:shot_land` | Arrow into the ground |  |  | `sounds/player` | 0 / 0 | ok |
 | `sounds:click` | Button |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:tab` | Tab |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:open` | Window opened |  |  | `sounds/ui` | 0 / 0 | ok |
@@ -1455,6 +1460,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:level_up` | New skill level |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:call_here` | Call «Here» |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:discovery` | A place discovered |  |  | `sounds/ui` | 0 / 0 | ok |
+| `tools:bow_loose` | Bowstring |  |  | `tools/bow` | 0 / 0 | ok |
 | `tools:pipe_note` | Pipe |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:gusli_note` | Gusli |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:drum_boom` | Drum: the middle |  |  | `tools/instruments` | 0 / 0 | ok |

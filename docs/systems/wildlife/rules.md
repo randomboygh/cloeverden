@@ -60,12 +60,17 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `pick_up_near`, leaves a body, `is_body`, which a kill in melee would else take at once: its carcass is a drop of its own where the beast stood, turned the way it went,
   naming the kind (`body`, and `tint`), which no heap joins, and the client draws it as the beast on its last frame of
   death (`Creatures.show_bodies`, below). `WorldActions.shoot` shoots a weapon with `range` (a spear, a sling, a bow): one
-  `ammo` from the bag at a time (a spear is thrown itself), where the player looks (by a tap on the ground —
-  where it was tapped; a tap on a beast drawn under the finger, `Controls.shot_at`, aims at its cell, since one up a
-  tree is drawn high over the ground the tap would find behind it), at the first beast on the way within `range`
-  cells and the angle `AIM_CONE` (`in_front` with `shot`: one up a tree or sitting in a crown too, not one in flight)
-  if a solid cell has not stood earlier (a crown's leaves and the hit beast's own column do not stop it); what was
-  shot lies at once on the ground where it fell (shot out of a tree, the arrow and the body fall beside the trunk
+  `ammo` from the bag at a time (a spear is thrown itself). It is drawn first (`Protocol.DRAW` as the press begins,
+  `SHOOT` with the point aimed at as it lifts; the server times the draw, `ActionsFight.draw_share` of the item's
+  `draw` seconds): a weapon barely drawn flies `LOOSE_RANGE` (half) as far and hits `LOOSE_POWER` (0.4) as hard
+  (`shot_reach`, `shot_power`), and the way it flies is turned by a random angle within the wedge `spread`
+  (triangular, wider barely drawn or tired, narrower with Hunting; see character/skills.md). It goes toward the
+  beast or the player the press locked on (`WeaponAim.lock_ahead`, the one under the finger, `Controls.animal_at`),
+  else the point pressed, else where the player looks; it hits the first beast whose body the line passes within
+  its radius + `SHOT_GRACE` (`Wildlife.on_line`; one up a tree or in a crown too, not one in flight) or the first
+  player (`Fights.on_line`), if a solid cell has not stood earlier (a crown's leaves and the hit beast's own column do not stop it); what was
+  shot lies at once on the ground where it fell (the client leaves it out of the drawing until its flight gets
+  there, `Props._flying_to`) (shot out of a tree, the arrow and the body fall beside the trunk
   toward the shooter, through the leaves: `fall_spot`, `fall_through`), and the client draws its
   flight from the answer (`shot`, `Props.fly_shot`; an arrow leaves as the bow is loosed, on the third frame of
   the shot, half the swing later). Other players see only the wounded beast and the fallen arrow. A blow or a

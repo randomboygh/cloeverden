@@ -80,6 +80,29 @@ func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_C
 	return best
 
 
+## The animal a shot from `at` along `dir` (over the ground) meets first within `reach` world units: the nearest
+## whose body (its radius and `grace` more) the line passes, one that can be hit, up a tree too (as `in_front` with
+## `shot`), not one in flight; null for none.
+func on_line(at: Vector3, dir: Vector2, reach: float, grace: float) -> Animal:
+	var best: Animal = null
+	var best_d := INF
+	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
+	if way == Vector2.ZERO:
+		return null
+	for a in animals:
+		if a.gone or a.health <= 0 or a.flying or absf(a.pos.y - at.y) > reach:
+			continue
+		var off := Vector2(a.pos.x - at.x, a.pos.z - at.z)
+		var along := off.dot(way)
+		if along < 0.0 or along - a.radius > reach or along >= best_d:
+			continue
+		if absf(off.cross(way)) > a.radius + grace:
+			continue
+		best = a
+		best_d = along
+	return best
+
+
 ## Animal `a` is hit with `power` from world point `from` (by `by`, one of the people,
 ## or null): it loses that much health and flees (its flock with it), or, when it fights
 ## back (see _fights_back), goes for `by`; at none it dies and is taken out of the world.

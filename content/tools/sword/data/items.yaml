@@ -1,6 +1,7 @@
 # Items of the "Sword" bundle of the "Tools and crafting" mod. Fields are as for the core items
 # (content/core/data/items.yaml): tool - the tool class (axe, pickaxe, shovel, sword, scythe
 # work in the world; a new word is a class for recipes, in the world it acts like hands), power, swing, reach,
+# draw - seconds the action button is held at a beast or a player for the strongest blow (STRONG_BLOW times the power),
 # durability, repair - what mends it ("Resources": flint, "Materials": rope, planks); sprite and anim -
 # the sheet in the hands (sprites/held/<sprite>.png) and the character's work; prop - the class of a thing placed on
 # 2x2 cells (workbench, kiln, chest), and its flags: storage, fire, repairs, serves, place_tool;
@@ -18,6 +19,7 @@
   mows: tall
   power: 1
   swing: 0.4
+  draw: 0.8
   reach: 8
   durability: 240
   repair: {resources:branch: 1}
@@ -34,6 +36,7 @@
   mows: tall
   power: 2
   swing: 0.4
+  draw: 0.8
   reach: 8
   durability: 360
   repair: {resources:flint: 1, materials:cord: 1}
@@ -50,6 +53,7 @@
   mows: tall
   power: 3
   swing: 0.33
+  draw: 0.8
   reach: 8
   durability: 900
   repair: {materials:copper_bar: 1}
@@ -66,6 +70,7 @@
   mows: tall
   power: 4
   swing: 0.3
+  draw: 0.8
   reach: 8
   durability: 1500
   repair: {materials:bronze_bar: 1}
@@ -82,6 +87,7 @@
   mows: tall
   power: 5
   swing: 0.28
+  draw: 0.8
   reach: 8
   durability: 2400
   repair: {materials:iron_bar: 1}
@@ -98,6 +104,7 @@
   mows: tall
   power: 6
   swing: 0.26
+  draw: 0.8
   reach: 8
   durability: 3600
   repair: {materials:steel_bar: 1}

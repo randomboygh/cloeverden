@@ -22,6 +22,7 @@ const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
+const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
@@ -425,6 +426,7 @@ func _test_requests() -> void:
 	_test_requests_presence()
 	_test_requests_kite()
 	_test_requests_rope()
+	_test_requests_draw()
 	_test_requests_bell()
 	_test_requests_music()
 	_test_requests_crew()
@@ -911,6 +913,36 @@ func _test_requests_rope() -> void:
 	a.inventory.remove("tools:grapple", 1)
 	for c: Vector3i in had:
 		w.set_cell(c.x, c.y, c.z, had[c])
+
+
+## A weapon drawn (Protocol.DRAW, SHOOT): the server times the draw itself, so a shot claims no strength; only a
+## weapon that shoots in the hand and the bag is drawn, a shot's aim must be a finite point.
+func _test_requests_draw() -> void:
+	a.hands = ["tools:wooden_bow", ""]
+	a.active = 0
+	req._sparing_times.clear()
+	_check(req._rule(Protocol.DRAW, [true]) == false and not is_finite(a.draw_from), "no bow drawn the bag has not")
+	a.inventory.add("tools:wooden_bow", 1)
+	_check(req._rule(Protocol.DRAW, [true]) == true and is_finite(a.draw_from) and req.SPARING.has(Protocol.DRAW),
+		"one in the bag is drawn, from the server's own clock; a draw is a sparing request")
+	_check(req._rule(Protocol.DRAW, ["1.0"]) == null and req._rule(Protocol.SHOOT, [Vector3.INF]) == null
+		and req._rule(Protocol.SHOOT, [1.0]) == null, "a draw is only on or off, a shot's aim only a finite point")
+	_check(req._rule(Protocol.DRAW, [false]) == true and not is_finite(a.draw_from), "put down unshot")
+	_check(ActionsFight.draw_share(a, Items.get_item("tools:wooden_bow")) == 0.0 and req.PACED.has(Protocol.SHOOT),
+		"a shot never drawn is as weak as a quick press, and paced as any swing")
+	a.inventory.remove("tools:wooden_bow", 1)
+	# A sword held on gathers its blow (ActionsFight.drawn_blow); a working tool does not.
+	req._sparing_times.clear()
+	a.hands = ["tools:iron_sword", ""]
+	a.inventory.add("tools:iron_sword", 1)
+	_check(req._rule(Protocol.DRAW, [true]) == true and is_finite(a.draw_from), "a sword is held on for a stronger blow")
+	a.inventory.remove("tools:iron_sword", 1)
+	a.hands = ["tools:stone_axe", ""]
+	a.inventory.add("tools:stone_axe", 1)
+	_check(req._rule(Protocol.DRAW, [true]) == false and not is_finite(a.draw_from), "an axe is not")
+	a.inventory.remove("tools:stone_axe", 1)
+	a.hands = ["", ""]
+	req._sparing_times.clear()
 
 
 ## A bell (Protocol.PROP_RING): only a cell, only one in reach, not again while it still sounds;

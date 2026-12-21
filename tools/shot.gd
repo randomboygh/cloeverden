@@ -301,6 +301,17 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
+		# `aim_grow` [frames, let go]: the weapon drawn (shot key `aim`) grows to the full over that many frames and
+		# is let go at that frame, the shot flying (WeaponAim.release).
+		if shot.has("aim_grow"):
+			var aim_g: Array = shot.aim_grow
+			if i < int(aim_g[1]):
+				main.controls.aim.pinned = minf(1.0, float(i) / float(aim_g[0]))
+			elif i == int(aim_g[1]):
+				main.controls.aim.pinned = -1.0
+				# A blow held on is struck by itself with the press gone (WeaponAim._charge_step).
+				if not main.controls.aim.charging:
+					main.controls.aim.release()
 		# `gusts`: [[frame, wind], ...], the wind (the weathers' scale) set at once from that frame on (the kite).
 		for g: Array in shot.get("gusts", []):
 			if int(g[0]) == i:

@@ -1,0 +1,5 @@
+# The bow let go (sounds/bow_loose_N.wav, tools/make_sounds.gd); WeaponAim asks for it by the name bow_loose.
+- id: bow_loose
+  title: "[tools.sounds.bow_loose]"
+  variants: 2
+  volume: 0.55

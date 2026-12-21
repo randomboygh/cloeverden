@@ -1128,12 +1128,12 @@ func _test_shot_up_tree() -> void:
 	life.animals.erase(sparrow)
 
 
-## Seeds the dice so the next roll is high: the shot that follows does not miss
-## (ActionsFight.miss_chance; the scatter itself is tested in skills_test).
+## Seeds the dice so the next two rolls send the shot down the middle of its wedge
+## (ActionsFight.shoot; the wedge itself is tested in skills_test).
 func _sure_shot() -> void:
 	for seed_i in 1000:
 		Dice.reseed(seed_i)
-		if Dice.unit() > 0.98:
+		if absf(Dice.unit() + Dice.unit() - 1.0) < 0.02:
 			Dice.reseed(seed_i)
 			return
 

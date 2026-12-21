@@ -37,7 +37,8 @@ to invite from however far; protocol version 7; with each one's days, skills and
 `team` and the teammates' sacks in `mates`: version 8; a call «Сюда» `call_here` → `called` and the markers
 shown to the team `marks_share` → `team_marks`: version 9; a piece of the explored map to a teammate near `map_piece`
 → the event `map_piece` to that teammate: version 10; trading `trade_ask`, `trade_answer`, `trade_put`,
-`trade_ready`, `trade_cancel` → `trade`: version 11, [territory/teams-land.md](../territory/teams-land.md)), a line to the team (`team_chat`) — to all its members in the
+`trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
+[point aimed at] (PACED), the time between them the draw the server counts: version 12, [territory/teams-land.md](../territory/teams-land.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
@@ -82,9 +83,10 @@ length up to `CHAT_MAX` 160.
   `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when
   that changed or they came into the zone, before their `people` [[number, place, gaze step, hands, the hand at work,
-  flags (`MOVING` 1, `SWIMMING` 2, `ON_GROUND` 4), work: kind, length, count, where to, the line's float, the raft or
+  flags (`MOVING` 1, `SWIMMING` 2, `ON_GROUND` 4, `DRAWING` 32 a weapon drawn or a blow held on, protocol version
+  12), work: kind, length, count, where to, the line's float, the raft or
   boat under them, the gesture]…] (protocol version 4, audit NET-12; `Mirror` puts the two together into the
-  24-field entry `Others.take_people` reads) —
+  26-field entry `Others.take_people` reads, the 26th whether it is drawn: the figure holds its work's pose) —
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
   `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).

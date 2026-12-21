@@ -16,6 +16,7 @@
   swing: 0.6
   reach: 4
   range: 20
+  draw: 0.8
   ammo: sling_stone
   durability: 450
   repair: {materials:cord: 1}

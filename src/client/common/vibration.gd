@@ -66,8 +66,11 @@ const PATTERNS := {
 	"fire": [[15, 70, 30], 0.4, USUAL],
 	# С: into the water.
 	"splash": [[40], 0.4, USUAL],
-	# Т: a shot hits what it was aimed at.
-	"shot": [[15], 0.5, USUAL],
+	# Т: a shot hits what it was aimed at, «тунн»: a knock humming away (the user's ask 2026-12-21).
+	"shot": [[40, 15, 30, 15, 22, 15, 14], [0.8, 0.55, 0.35, 0.2], USUAL],
+	# Т2: a notch of a weapon drawn, a kitchen timer's dial turned (WeaponAim), and the last, drawn to the full.
+	"notch": [[6], 0.15, ALL],
+	"drawn": [[14], 0.35, ALL],
 	# У: an invitation to a team, a line in the chat.
 	"call": [[20, 100, 20], 0.4, USUAL],
 	# Ф: woken from sleep.

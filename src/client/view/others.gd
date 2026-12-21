@@ -101,7 +101,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -421,6 +421,8 @@ func _process(delta: float) -> void:
 		f.kite_up = e.size() > 20 and e[20] is bool and e[20]
 		f.kite_dye = str(e[21]) if e.size() > 21 else ""
 		f.feel_wind(game.clock, game.world, game.sky.sky_light)
+		# Their weapon drawn (Protocol.DRAWING): the pose held, the way they face.
+		f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
 		# The vessel they sit in, afloat.
 		f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
 		f.rowing = f.riding != "" and game.boats.rower_at(at)
@@ -599,6 +601,15 @@ func name_of(id: int) -> String:
 ## The figure of player `id` (a Player), null when not here.
 func figure_of(id: int):
 	return people[id].figure if people.has(id) else null
+
+
+## Whether player `id` is on the player's own team, as last told (their entry's field 14).
+func teammate(id: int) -> bool:
+	var snaps: Array = people[id].snaps if people.has(id) else []
+	if snaps.is_empty():
+		return false
+	var e: Array = snaps[-1][1]
+	return e.size() > 14 and e[14] == true
 
 
 ## Where player `id`'s figure stands (world units), INF when they are not shown.

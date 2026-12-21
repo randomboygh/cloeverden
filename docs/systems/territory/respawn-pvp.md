@@ -26,8 +26,10 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
 - `src/shared/game/fights.gd` (`Session.fights`): a player hits a player. A blow — by the action button
   (`WorldActions.strike`): with a sword and a knife at `STRIKE_REACH` 1.4 units, with a fist — only one standing
   point-blank; a working tool (an axe, a pickaxe, a shovel, a scythe) does not hit players, so that work next
-  to them does not wound. A shot (`WorldActions.shoot`: a spear, a sling, a bow) hits the nearest on the line
-  — a player or a beast. The damage is `Rules.pvp_damage` (4; skills do not strengthen a blow at a player,
+  to them does not wound. A blow of a sword or a knife held on before it is let go
+  (`Protocol.DRAW`, `ActionsFight.drawn_blow`) is up to `STRONG_BLOW` (1.5) times as strong after the item's `draw`
+  seconds. A shot (`WorldActions.shoot`: a spear, a sling, a bow, drawn as long as the press is held) hits the
+  nearest on its scattered line — a player or a beast. The damage is `Rules.pvp_damage` (4; skills do not strengthen a blow at a player,
   `docs/balance/GAME_BALANCE_DESIGN.md`) per each unit of the weapon's strength (`Vitals.wound`, the cause
   `player:<name>` — on the death screen «You were killed · player «…»»), a blow knocks back (`Body.knock`), to
   the one hit — the line «… hit you».

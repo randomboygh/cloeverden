@@ -257,3 +257,22 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   pressed down while helping; a press, not a hold, `Controls`; the user's pick 2026-12-16, as music's «Вступить»). Tests:
   `session_test.gd` (`_test_crews`), `security_test.gd` (`_test_requests_crew`); the look: shots `crew`,
   `crew-helping` (`tools/shot/shot_hands.gd` `_crew`).
+- **Drawing a weapon and a blow held on** (the user's asks 2026-12-21): `src/client/input/weapon_aim.gd` (`WeaponAim`,
+  owned by `Controls`). A weapon that shoots (`Tools.shoots`: a bow, a sling, a spear) is drawn while the action
+  button, its key or the press on the world is held (`begin`, `Protocol.DRAW` true) and shoots as it lifts
+  (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
+  (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other
+  player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; the
+  one locked is outlined (`AimMarks.outline`, `sprite_outline.gdshader`: a twin of its sprite). While drawn the
+  wedge the shot flies within lies on the ground (`AimMarks.show_wedge`, `aim_wedge.gdshader`: as long as
+  `shot_reach`, as wide as `spread`, red → yellow → pale blue as it narrows, a wide shade outside its edges),
+  eight notches tick with a rising pitch and buzz (`draw_tick`, `Vibration` "notch", "drawn"), and the figure holds
+  its work's pose (`Player.draw_pose`, others by the `DRAWING` flag). A sword or a knife pressed at someone within
+  `MELEE_LOCK` locks on them (`melee`) and, held on, gathers the blow (`begin_blow`): an arc drawn over the beast
+  (`AimMarks.show_arc`, `aim_blow.gdshader`) filled across as a dial, a rising gust (`blow_charge`, stopped as it is
+  struck, `Sound.stop`), the blade raised; let go, it is struck (`Controls.blow_now`), up to `STRONG_BLOW` times as
+  hard (`ActionsFight.drawn_blow`). The shot's sounds: the loose (`bow_loose`, else `swish`), `shot_fly`, and
+  `shot_hit` with the "shot" buzz as it meets, else `shot_land` where it falls (`Controls._shot_sounds`). Tests:
+  `skills_test.gd` (`_test_aim`), `security_test.gd` (`_test_requests_draw`); the look: shots `aim-loose`,
+  `aim-half`, `aim-drawn`, `aim-skilled`, `aim-melee`, `aim-draw-gif`, `aim-near`, `aim-far`, `aim-range-*`,
+  `aim-blow-gif` (`aim`, `aim_grow`).

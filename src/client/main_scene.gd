@@ -228,6 +228,8 @@ func _build_scene() -> void:
 	cursor = CursorScript.new()
 	cursor.world = world
 	world_root.add_child(cursor)
+	aim_marks = AimMarks.new()
+	world_root.add_child(aim_marks)
 	world_root.add_child(LandView.new(self))
 	plan_view = PlanView.new(self)
 	world_root.add_child(plan_view)

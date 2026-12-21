@@ -74,8 +74,8 @@ the limit (`SkillSet.carry_bonus`): 40 kg at none, 100 kg at the last. `Characte
 so the limit needs no field of its own on the wire or in the save.
 Training things (backlog 2г item 13, the bundle `tools/training`): a blow of a weapon or the bare hand at a straw
 dummy (`ActionsFight._strike_dummy`, after no player or beast was in front; a tap on it, `WorldActions.dig_at`) and a
-shot that hits a straw target (`ActionsFight.shoot`: the first target on the shot's way, `Placed.training_at`, missed
-by `miss_chance` as a beast is) teach the skill of their item's `trains` (Hunting) `train_share` (0.5) of the
+shot that hits a straw target (`ActionsFight.shoot`: the first target on the shot's scattered way, `Placed.training_at`,
+missed as a beast is) teach the skill of their item's `trains` (Hunting) `train_share` (0.5) of the
 weapon's swing seconds, only while that skill is below level `train_until` (4) (`ActionsFight.train`). An arrow or a
 stone sticks in the target (`Placed.stick`, its `stuck`, up to its item's `target`, saved and sent with it; drawn by
 `src/client/game/target_look.gd`); a thrown spear, or a shot at a full target, falls at its foot. A touch with no
@@ -144,9 +144,10 @@ a pickaxe) now and then shows a star of the ore's own colour on the face of ston
 it at the last (`SkillSet.ore_sense`). Only the digger's client draws it, from its own copy of the cells: `Controls._did`
 → `Props.ore_struck` → `OreSense.struck` (`src/client/game/ore_sense.gd`, owned by Props; ore that shows never glints, faces the camera sees
 win; at most (2 × (reach + 1) + 1)³ cells a strike), nothing goes over the network. Fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
-the stamina swimming costs (`Vitals.swim_effort`), and a shot misses (`ActionsFight.miss_chance`: `MISS_FAR` at
-the weapon's whole range by the share of it, `MISS_TIRED` more with no stamina, × (1 − `aim` × the share) of
-hunting, 0.8), landing beside its target. Building has no «material saved» chance: a block placed for nothing
+the stamina swimming costs (`Vitals.swim_effort`), and a shot scatters within a wedge (`ActionsFight.spread`: half
+angle `SPREAD_LOOSE` 0.42 rad for a weapon barely drawn down to `SPREAD_DRAWN` 0.1 drawn to the full, `TIRED_SPREAD` wider
+with no stamina, × (1 − `aim` × the share) of hunting, 0.8); the client draws that wedge while the weapon is drawn
+(`WeaponAim`, `AimMarks`), narrower as the skill grows. Building has no «material saved» chance: a block placed for nothing
 and dug out again would make blocks out of nothing. The book's article «Skills» opens at the first level (event
 `skill`).
 

@@ -205,6 +205,9 @@ const SCHEMAS := {
 		# it out of the bag a shot; none: the weapon itself is thrown).
 		"range": {"type": "int", "min": 0, "default": 0},
 		"ammo": {"type": "ref:items", "default": "", "rel": "consumes"},
+		# Seconds the weapon that shoots takes to draw (a bow's string, a sling's swing, a spear drawn back) to its
+		# whole power, range and aim (ActionsFight.shoot: a shot let go sooner is weaker, shorter and wider).
+		"draw": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
 		# A rod: how many times likelier a fish comes to its float than to a plain rod's (a
 		# winter rod's, Fishing).
 		"lure": {"type": "float", "min": 0.0, "max": 10.0, "default": 1.0},

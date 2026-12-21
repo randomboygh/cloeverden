@@ -148,6 +148,9 @@ var _drops_shown := {}
 var _drop_spans := {}
 ## Things shaken off a tree falling onto their places, by chunk: [their record, their model] (_drop_from).
 var _dropping := {}
+## Shots still in the air: [kind, where it lands, until (msec)]; the thing the server already laid there is left out
+## of the drawing until it gets there (fly_shot, _flying_to).
+var _flying: Array = []
 ## The things that came lately, [when (msec), chunk, record], for a shake told after them (_on_shaken).
 var _fresh: Array = []
 const FRESH_MS := 600
@@ -1419,7 +1422,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		PackedVector2Array(), PackedColorArray()]
 	for d: Array in game.world.drops_at(key):
 		var arrays := _arrays_of(d[0])
-		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d):
+		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d) or _flying_to(d):
 			continue
 		var span := [d[0], parts[0].size(), (arrays[0] as PackedVector3Array).size(), null]
 		if not spans.has(d[1]):
@@ -1527,6 +1530,26 @@ func _dropped(key: Vector2i, one: Array) -> void:
 	wasps.stir(one[0])
 	if game.chunks.is_shown(key):
 		show_drops(key, true)
+
+
+## A shot (fly_shot) got where it lands: the thing lying there is drawn.
+func _landed(key: Vector2i, one: Array) -> void:
+	_flying.erase(one)
+	if game.chunks.is_shown(key):
+		show_drops(key, true)
+
+
+## Whether thing `d` lying on the ground is a shot still flying there (fly_shot): beside where it lands, up to the
+## time it gets there (a fallen arrow can lie a cell lower than the point it flew to).
+func _flying_to(d: Array) -> bool:
+	if _flying.is_empty() or not d[1] is Vector3:
+		return false
+	var now := Time.get_ticks_msec()
+	for one: Array in _flying:
+		var at: Vector3 = one[1]
+		if d[0] == one[0] and now < int(one[2]) and Vector2(d[1].x - at.x, d[1].z - at.z).length() < 0.5 * CELL:
+			return true
+	return false
 
 
 ## Whether thing `d` of chunk `key` is still falling off a tree (_drop_from).
@@ -1700,6 +1723,14 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	tween.tween_method(func(k: float) -> void:
 		node.position = from.lerp(to, k) + Vector3(0.0, sin(k * PI) * arc, 0.0), 0.0, 1.0, maxf(0.05, float(shot[3])))
 	tween.tween_callback(node.queue_free)
+	# The thing the server laid where it lands waits for it (_flying_to), drawn again as it gets there.
+	var key := Vector2i(floori(to.x / CELL) >> WorldData.SHIFT, floori(to.z / CELL) >> WorldData.SHIFT)
+	var one := [shot[0], to, Time.get_ticks_msec() + int((later + maxf(0.05, float(shot[3]))) * 1000.0)]
+	_flying = _flying.filter(func(f: Array) -> bool: return Time.get_ticks_msec() < int(f[2]))
+	_flying.append(one)
+	if game.chunks.is_shown(key):
+		show_drops(key, true)
+	tween.tween_callback(_landed.bind(key, one))
 	# Into the water: a splash and rings where it lands.
 	if game.effects != null and game.effects.water != null:
 		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))

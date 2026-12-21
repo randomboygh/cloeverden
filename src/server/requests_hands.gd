@@ -18,6 +18,13 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.FRONT:
 			if _fit(args, [TYPE_INT]):
 				return actions.act_in_front(who, args[0])
+		Protocol.DRAW:
+			if _fit(args, [TYPE_BOOL]):
+				return actions.draw(who, args[0])
+		Protocol.SHOOT:
+			# The aim only gives the way (and the height of a straw target's middle): the shot's reach is the weapon's.
+			if _fit(args, [TYPE_VECTOR3]) and args[0].is_finite():
+				return actions.shoot(who, args[0])
 		Protocol.GATHER:
 			if _fit(args, [TYPE_DICTIONARY]):
 				return actions.gather(who, args[0])
