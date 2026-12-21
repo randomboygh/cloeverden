@@ -21,7 +21,7 @@
   tree_chance: 0.1
   groves: 0.2
   pieces: [0.035, 0.035, 0.03]
-  bushes: {plants:rosehip: 0.4, plants:currant: 0.3, plants:shrub: 0.3}
+  bushes: {plants:rosehip: 0.35, plants:currant: 0.25, plants:shrub: 0.25, plants:viburnum: 0.15}
   bush_sparsity: 150
   color: "#8fb45a"
   tints: {grass: "#5e8640"}

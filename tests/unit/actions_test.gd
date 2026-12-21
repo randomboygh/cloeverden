@@ -7,11 +7,13 @@ const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
 
 
 func run() -> void:
 	_test_felling()
 	_test_tree_fruit()
+	_test_berries_after_frost()
 	_test_front_choice()
 	_test_tree_faced_first()
 	_test_bush_faced_first()
@@ -155,6 +157,69 @@ func _test_tree_fruit() -> void:
 	_check(fallen >= mini(ripe - shaken, Felling.FRUIT_FALLS.x) and fallen <= mini(ripe - shaken, Felling.FRUIT_FALLS.y),
 		"a felled fruit tree drops some of the fruit left on it (%d)" % fallen)
 	_check(not actions.useful(who, {"tree": col}), "and nothing is left to pick off its stump")
+
+
+## Berries after the frost (backlog 2д.4): rose hips, guelder rose and rowan keep their `winter_fruit` share through the
+## winter (Bushes.ripe_share), and picked once the mornings are frosty there (Warmth.frosty: winter, or late autumn,
+## with the dawn under FROST) they are their sweeter `frosted` item; where the winter stays warm they stay as they are.
+func _test_berries_after_frost() -> void:
+	var hip := -1
+	for i in Bushes.TYPES.size():
+		if str(Bushes.TYPES[i].id) == "plants:rosehip":
+			hip = i
+	_check(hip >= 0, "the rose hip bush is loaded")
+	if hip < 0:
+		return
+	var b: Dictionary = Bushes.TYPES[hip]
+	_check(is_equal_approx(Bushes.ripe_share(b, Clock.WINTER), float(b.winter_fruit)) and b.winter_fruit > 0.0
+		and Bushes.ripe_share(b, 1) == Bushes.BERRY_AMOUNT[1], "rose hips hang in winter, their share of summer's")
+	_check(Bushes.ripe_share({}, Clock.WINTER) == 0.0, "a bush without winter_fruit keeps none")
+	var frosted := str(Items.get_item(b.fruit).get("frosted", ""))
+	_check(frosted != "" and Items.has(frosted) and float(Items.get_item(frosted).food) > float(Items.get_item(b.fruit).food),
+		"the frosted hips are more filling")
+	var w := WorldData.new(40, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var clock := Clock.new()
+	clock.world = w
+	clock.season = Clock.WINTER
+	var p := Vector3(10.5, 2.0, 10.5) * WorldData.CELL
+	clock.air_pin = -5.0
+	_check(Warmth.frosty(w, clock, p), "a winter at -5 has frosty mornings")
+	clock.air_pin = Warmth.DAY_SWING + 4.0
+	_check(not Warmth.frosty(w, clock, p), "a winter whose dawn stays over 0 has none")
+	clock.air_pin = -5.0
+	clock.season = Clock.AUTUMN
+	clock.season_clock = 0.0
+	_check(not Warmth.frosty(w, clock, p), "early autumn has none yet")
+	clock.season_clock = clock.season_days * 0.9
+	_check(Warmth.frosty(w, clock, p), "late autumn in the cold has its first frosts")
+	clock.season = 1
+	_check(not Warmth.frosty(w, clock, p), "summer has none")
+	# Picked in winter: the frosted hips; in a warm winter the plain ones.
+	clock.season = Clock.WINTER
+	var cell := Vector3i(10, 2, 10)
+	w.add_bush(cell, hip)
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var who := Who.new()
+	who.position = Vector3(10.5, 2.0, 11.5) * WorldData.CELL
+	_check(actions.ripe(cell, b), "the bush has hips in winter")
+	_check(actions.gather(who, {"bush": cell}) and who.inventory.count(frosted) > 0 and who.inventory.count(b.fruit) == 0,
+		"picked after the frost they are the frosted ones")
+	_check(not actions.ripe(cell, b), "and none are left once picked")
+	var warm := Vector3i(13, 2, 10)
+	w.add_bush(warm, hip)
+	clock.air_pin = Warmth.DAY_SWING + 4.0
+	who.position = Vector3(13.5, 2.0, 11.5) * WorldData.CELL
+	_check(actions.gather(who, {"bush": warm}) and who.inventory.count(b.fruit) > 0, "in a warm winter they stay plain")
+	# A recipe that asks for hips takes the frosted ones too (`any` of their group).
+	var group := ""
+	for g: String in Items.get_item(b.fruit).groups:
+		if g != "berries":
+			group = g
+	_check(group != "" and frosted in Items.GROUPS.get(group, []), "the frosted hips are in the hips' own group")
 
 
 ## How many of `id` lie on the ground of world `w`.

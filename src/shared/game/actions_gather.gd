@@ -10,6 +10,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
 ## Things lying this close to the one taken (world units) come along with it.
 const PILE := 0.8
 ## Things lying this close to the feet (world units) are taken by themselves.
@@ -562,7 +563,8 @@ func _from_bush(who, cell: Vector3i) -> bool:
 	if ripe(cell, b):
 		if not who.act("gather", "gather"):
 			return false
-		if not _give_gathered(who, b.fruit, berry_count(cell, b) + (1 if _extra(who, "gather") else 0), _got(who, "gather")):
+		if not _give_gathered(who, frosted(b.fruit, cell), berry_count(cell, b) + (1 if _extra(who, "gather") else 0),
+				_got(who, "gather")):
 			return false
 		world.bush_picked[cell] = true
 		world.note_light(cell.x, cell.z)
@@ -603,7 +605,8 @@ func blow_berries(cell: Vector3i, by_wind := false) -> bool:
 	var b: Dictionary = Bushes.TYPES[world.bushes[cell]]
 	if not ripe(cell, b):
 		return false
-	_scatter(cell, b.fruit, berry_count(cell, b), Quality.NORMAL, lies_until(b.fruit) if by_wind else -1.0)
+	var id := frosted(b.fruit, cell)
+	_scatter(cell, id, berry_count(cell, b), Quality.NORMAL, lies_until(id) if by_wind else -1.0)
 	world.bush_picked[cell] = true
 	world.note_light(cell.x, cell.z)
 	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
@@ -677,7 +680,7 @@ func _from_tree(who, col: Vector2i) -> bool:
 		if left[k] <= 0:
 			break
 		left[k] -= 1
-		var id: String = [s.fruit, s.seed, s.twig][k]
+		var id: String = [frosted(s.fruit, _foot(col)), s.seed, s.twig][k]
 		var map: Dictionary = [world.tree_fruits, world.tree_seeds, world.tree_twigs][k]
 		map[col] = map.get(col, 0) + 1
 		var many := 1
@@ -781,8 +784,9 @@ func drop_fruit(col: Vector2i, at: Vector3, angle: float) -> bool:
 		return false
 	world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
 	world.note_light(col.x, col.y)
+	var id := frosted(s.fruit, _foot(col))
 	var many := 1 + pollen_more(1, pollen_at(col).y)
-	world.heap_drop(s.fruit, at, many, angle, Quality.NORMAL, lies_until(s.fruit))
+	world.heap_drop(id, at, many, angle, Quality.NORMAL, lies_until(id))
 	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return true
 
@@ -853,9 +857,10 @@ static func pollen_more(n: int, more: float) -> int:
 ## while it is ripe (the seasons of a bush's berries), its `fruits` a year less what was
 ## picked; 0 for a species without fruit.
 func tree_fruits_left(col: Vector2i, s: Dictionary) -> int:
-	if s.fruit == "" or Bushes.BERRY_AMOUNT[clock.season] <= 0.0:
+	var share := Bushes.ripe_share(s, clock.season)
+	if s.fruit == "" or share <= 0.0:
 		return 0
-	return maxi(0, roundi(s.fruits * Bushes.BERRY_AMOUNT[clock.season]) - world.tree_fruits.get(col, 0))
+	return maxi(0, roundi(s.fruits * share) - world.tree_fruits.get(col, 0))
 
 
 ## How many times as often `who` finds seeds (SkillSet.seed_luck: the herbalism skill); 1 for one with no skills.
@@ -873,13 +878,25 @@ func _tree_seeds_left(col: Vector2i, s: Dictionary) -> int:
 func berry_count(cell: Vector3i, b: Dictionary) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([cell, clock.day])
-	var share: float = Bushes.BERRY_AMOUNT[clock.season]
+	var share := Bushes.ripe_share(b, clock.season)
 	return maxi(1, roundi(rng.randi_range(b.fruit_count[0], b.fruit_count[1]) * share))
 
 
 ## Whether the bush in `cell` has ripe berries to pick.
 func ripe(cell: Vector3i, b: Dictionary) -> bool:
-	return b.fruit != "" and not world.bush_picked.has(cell) and Bushes.BERRY_AMOUNT[clock.season] > 0.0
+	return b.fruit != "" and not world.bush_picked.has(cell) and Bushes.ripe_share(b, clock.season) > 0.0
+
+
+## The item fruit `id` picked off its plant in `cell` is (backlog 2д.4): its `frosted` one once the mornings there are
+## frosty (Warmth.frosty: rowan, rose hip, guelder rose, cranberry sweeter after the frost), else itself.
+func frosted(id: String, cell: Vector3i) -> String:
+	var f: String = str(Items.get_item(id).get("frosted", "")) if id != "" else ""
+	return f if f != "" and clock is Object and Warmth.frosty(world, clock, Vector3(cell) * CELL) else id
+
+
+## The cell over the trunk's foot of the tree in column `col` (where its frost is asked).
+func _foot(col: Vector2i) -> Vector3i:
+	return Vector3i(col.x, world.surface_y(col.x, col.y), col.y)
 
 
 ## How many branches the bush in `cell` has left this year.

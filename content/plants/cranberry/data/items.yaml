@@ -1,7 +1,7 @@
 # The bundle's items: fields as for the core's items (content/core/data/items.yaml).
 - id: cranberry
   title: "[plants.items.cranberry]"
-  groups: [berries]
+  groups: [berries, cranberries]
   weight: 0.05
   stack: 50
   food: 2
@@ -9,6 +9,20 @@
   rots_to: core:rot
   model: cranberry
   icon: cranberry
+  anim: eat
+  frosted: cranberry_frosted
+# Cranberries picked from under the snow after the frost (backlog 2д.4): sweeter, more filling, they keep longer.
+- id: cranberry_frosted
+  title: "[plants.items.cranberry_frosted]"
+  description: "[plants.items.cranberry_frosted.about]"
+  groups: [berries, cranberries]
+  weight: 0.05
+  stack: 50
+  food: 4
+  spoils: 12
+  rots_to: core:rot
+  model: cranberry_frosted
+  icon: cranberry_frosted
   anim: eat
 - id: cranberry_seeds
   title: "[plants.items.cranberry_seeds]"

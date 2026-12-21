@@ -1,7 +1,7 @@
 """Step 5 of the pseudo-3D trees, the bushes (the library's plan/design/trees-requirements.md): the bushes of
 p3d_bush.py's approved mockup (the user's answer 2А, «ок» 2026-11-29) written as the data the game draws them from in
 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader), as export_p3d.py writes the trees':
-  leafy   raspberry, currant, rosehip, blueberry, shrub: the body's lumps (p3d_bush.sized), its clumps of leaves on it,
+  leafy   raspberry, currant, rosehip, blueberry, shrub, viburnum: the body's lumps (p3d_bush.sized), its clumps of leaves on it,
           each a card of one of the bush's own clump drawings (POOL of them cut from its leaf style's modules as
           p3d_bush.clumps_of cuts them, and the same again with berries), lit by its lump's normal map as a broadleaf
           tree's leaves (the maps in one frame for all the bush's lumps: map_heights holds one pair a species), the dark
@@ -31,7 +31,7 @@ import sys, os, math, random
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-LEAFY = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub')
+LEAFY = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'viburnum')
 VARIANTS = 2
 LEAF_BIT = 256              # a clump drawn from a row of drawings (tree_volume.gdshader's LEAF_BIT)
 BERRY_BIT = 128             # a clump with berries: its drawing POOL further on while they are ripe
@@ -47,7 +47,7 @@ BUSH_BALLS = dict(along=(0.45, 0.7, 0.95), r=(2.2, 3.2), gap=0.6, keep=0.8, high
 # The colour a leafy bush's leaves' middle step turns in autumn (its ramp's 13th texel: TreeVolumes.BUSH_AUTUMN_AT;
 # none: the season's shared tint)
 AUTUMN = {'raspberry': '#6e2a1c', 'currant': '#6e4a1c', 'rosehip': '#722418', 'blueberry': '#5e1c28',
-          'shrub': '#6a521e'}
+          'shrub': '#6a521e', 'viburnum': '#7a1c2c'}
 FROND_HATCH = 4             # the juniper's frond: the spruce's (p3d_sapling.FROND_SRC) with needle strokes this far apart
 FROND_DROOP = 0.3           # the frond's length laid in 3D as the mockup's (p3d_bush.juniper: Lc)
 TUFT_GROW = 4.0             # px round the fronds' rachises the spheroid holds (their half widths)
@@ -89,26 +89,27 @@ def cuts(key):
         out[r * S + Y[ok], k * S + X[ok]] = px[ok]
         if berried:
             bp = px.copy()
-            berry_codes(bp, X, Y, ok, spec.get('hips', False), rng)
+            berry_codes(bp, X, Y, ok, spec.get('hips', False), rng, spec.get('bunch', False))
             out[(rows + r) * S + Y[ok], k * S + X[ok]] = bp[ok]
     return out, [0, 0, S, C[0], C[1], (2 if berried else 1) * PB.POOL]
 
 
-def berry_codes(px, X, Y, ok, hips, rng):
+def berry_codes(px, X, Y, ok, hips, rng, bunch=False):
     """p3d_bush.berry_dots' berries on a drawing's leaves (its pixels X, Y), as codes: role 3 + 4 the shine, + 8 the
-    shade (16, a leaf, kept)."""
+    shade (16, a leaf, kept); a bush with `bunch` (the guelder rose) hangs them in bunches (p3d_bush.BUNCH)."""
     import p3d_bush as PB
     at = {(int(x), int(y)): i for i, (x, y, o) in enumerate(zip(X, Y, ok)) if o}
     x0, y0 = min(x for x, y in at), min(y for x, y in at)
     w, h = max(x for x, y in at) - x0 + 1, max(y for x, y in at) - y0 + 1
-    shape = [(0, 0, 4), (1, 0, 0), (0, 1, 0), (1, 1, 8)]
-    if hips: shape += [(0, 2, 8), (1, 2, 8)]
+    shape = [(dx, dy, {1.45: 4, 0.72: 8}.get(k, 0)) for dx, dy, k in PB.berry_shape(hips, bunch)]
+    sw, sh = max(dx for dx, dy, b in shape) + 1, max(dy for dx, dy, b in shape) + 1
+    gap = sw if bunch else 2
     placed = []
-    for _ in range(80):
-        if len(placed) >= PB.BERRIES_A_CLUMP: break
-        p = (x0 + rng.randint(0, max(0, w - 2)), y0 + int(round((h - 2) * math.sqrt(rng.random()))))
+    for _ in range(120 if bunch else 80):
+        if len(placed) >= (PB.BUNCHES_A_CLUMP if bunch else PB.BERRIES_A_CLUMP): break
+        p = (x0 + rng.randint(0, max(0, w - sw)), y0 + int(round((h - (sh if bunch else 2)) * math.sqrt(rng.random()))))
         if not all((p[0] + dx, p[1] + dy) in at for dx, dy, _ in shape): continue
-        if any(abs(q[0] - p[0]) <= 2 and abs(q[1] - p[1]) <= 2 for q in placed): continue
+        if any(abs(q[0] - p[0]) <= gap and abs(q[1] - p[1]) <= gap for q in placed): continue
         placed.append(p)
         for dx, dy, b in shape:
             i = at[(p[0] + dx, p[1] + dy)]

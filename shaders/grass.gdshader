@@ -295,10 +295,13 @@ void vertex() {
 		// Plants under a roof or an overhang see no snow and no rain.
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
 		snow_here = sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
-		// Tufts and herbs sink under the snow, reeds, ears and the crops on the beds (the third looks
-		// texel's blue) poke out of it.
-		bool crop = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).b > 0.5;
-		float sink = kind == REED || crop ? 0.3 : (kind == EAR ? 0.5 : 0.9);
+		// Tufts and herbs sink under the snow, reeds, ears and the crops on the beds (the third looks texel's
+		// blue 1) poke out of it; a plant whose berries show over the snow (blue 0.5, Plants `snow_berries`:
+		// cranberries) sinks less.
+		float snowy = kind == CUSTOM ? texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).b : 0.0;
+		bool crop = snowy > 0.75;
+		bool over_snow = snowy > 0.25 && !crop;
+		float sink = kind == REED || crop ? 0.3 : (kind == EAR || over_snow ? 0.5 : 0.9);
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - snow_here * sink);
 		life = 0.0;
 		if (kind == SPORE) {
@@ -444,8 +447,11 @@ void fragment() {
 		}
 		col = m.rgb * mix(vec3(1.0), grass_tint, 0.4) * custom.y;
 	} else if (kind == CUSTOM) {
-		// A crop (the third looks texel's blue) stays over the snow: a ripe one waits there for the harvest.
-		if (snow_here > 0.6 && texelFetch(plant_texture, ivec2(int(plant_column + 0.5) * 8 + 2, 24), 0).b < 0.5) {
+		// A crop (the third looks texel's blue 1) stays over the snow: a ripe one waits there for the harvest.
+		// Any other plant is gone under it, but for the berries of one that shows them (blue 0.5, Plants
+		// `snow_berries`: a cranberry's red pixels peep out of the snow, backlog 2д.4).
+		float snowy = texelFetch(plant_texture, ivec2(int(plant_column + 0.5) * 8 + 2, 24), 0).b;
+		if (snow_here > 0.6 && snowy < 0.75 && !(snowy > 0.25 && m.r > m.g * 1.6 && m.r > 0.4)) {
 			discard;
 		}
 		col = m.rgb * custom.y;

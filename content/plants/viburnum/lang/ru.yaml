@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/viburnum/bundle.yaml
+"[plants.viburnum.bundle]": "Калина"
+
+# content/plants/viburnum/data/bushes.yaml
+"[plants.bushes.viburnum]": "Калина"
+
+# content/plants/viburnum/data/items.yaml
+"[plants.items.viburnum]": "Калина"
+"[plants.items.viburnum_bush]": "Куст калины"
+"[plants.items.viburnum_frosted]": "Калина после мороза"
+"[plants.items.viburnum_frosted.about]": "Собрана после мороза: слаще и сытнее осенней и дольше не портится."
+
+# content/plants/viburnum/data/guide.yaml
+"[plants.guide.winter_berries]": "Ягоды после мороза"
+"[plants.guide.winter_berries.about]": "Рябина, калина и шиповник держат часть ягод на голых ветках всю зиму, а клюква ждёт под снегом у воды. Когда утра становятся морозными, ягоды слаще: собранные тогда, они сытнее, дольше не портятся и годятся везде, где осенние. Там, где зима тёплая, они так и не становятся слаще."

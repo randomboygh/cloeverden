@@ -6,6 +6,8 @@
 
 # content/plants/cranberry/data/items.yaml
 "[plants.items.cranberry]": "Cranberry"
+"[plants.items.cranberry_frosted]": "Frosted cranberries"
+"[plants.items.cranberry_frosted.about]": "Picked after the frost: sweeter and more filling than in autumn, and they keep longer."
 "[plants.items.cranberry_seeds]": "Cranberry seeds"
 "[plants.items.cranberry_seeds.about]": "Small seeds. Sow them on a bed or right on the grass in spring."
 

@@ -1,0 +1,33 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The berry is bitter until the
+# frost: picked after it (`frosted`) it is sweeter, more filling and keeps longer.
+- id: viburnum
+  title: "[plants.items.viburnum]"
+  groups: [berries, viburnum_berries]
+  weight: 0.05
+  stack: 50
+  food: 1
+  spoils: 6
+  rots_to: core:rot
+  model: viburnum
+  icon: viburnum
+  anim: eat
+  frosted: viburnum_frosted
+- id: viburnum_frosted
+  title: "[plants.items.viburnum_frosted]"
+  description: "[plants.items.viburnum_frosted.about]"
+  groups: [berries, viburnum_berries]
+  weight: 0.05
+  stack: 50
+  food: 4
+  spoils: 11
+  rots_to: core:rot
+  model: viburnum_frosted
+  icon: viburnum_frosted
+  anim: eat
+- id: viburnum_bush
+  title: "[plants.items.viburnum_bush]"
+  weight: 2.0
+  stack: 5
+  model: bush
+  icon: bush_viburnum
+  plant: viburnum

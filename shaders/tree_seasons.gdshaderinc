@@ -14,6 +14,9 @@ const int YEAR_BARE = 1;
 const int YEAR_DRY = 2;
 const int YEAR_DEAD = 3;
 const int YEAR_HOT = 4;
+// The berries a bare bush or tree keeps on its twigs in winter (TreeVolumes.YEAR_BERRIES: its winter_berries, backlog
+// 2д.4): a bush's clumps with berries drawn as their berries alone, a tree's fruit on its bare crown, none once picked.
+const int YEAR_BERRIES = 5;
 // Where a ramp row's dry leaves' 7 steps and its blossom's lie (TreeVolumes.DRY_AT, BLOSSOM_AT: alpha 0 for none).
 const int SEASON_DRY_AT = 12;
 const int SEASON_BLOSSOM_AT = 19;
@@ -24,7 +27,7 @@ const float SEASON_SNOW_FULL = 0.6;
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
 // A tree's fruit in summer (TreeVolumes._fruits): a card of its own on a clump of its crown (FRUIT_BIT), as much as
-// is ripe of them drawn (fruit_ripe.y, berry_amount), each in one of FRUIT_SHADES colours of its species
+// is ripe of them drawn (fruit_ripe.y, berry_amount; all of a winter's, YEAR_BERRIES), each in one of FRUIT_SHADES colours of its species
 // (TreeVolumes.FRUIT_AT, fruit_card).
 const int FRUIT_SHADES = 4;
 // How far a fruit's ripening runs ahead of its tree's or behind it (fruit_ripe.x).

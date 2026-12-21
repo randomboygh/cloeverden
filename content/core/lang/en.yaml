@@ -197,6 +197,10 @@
 
 # content/plants/blueberry/data/items.yaml
 "[group.berries]": "Berries (any)"
+"[group.cranberries]": "Cranberries (any)"
+"[group.rowan_berries]": "Rowan (any)"
+"[group.viburnum_berries]": "Guelder rose (any)"
+"[group.rosehips]": "Rose hips (any)"
 
 # content/plants/mushrooms/data/items.yaml
 "[group.mushrooms]": "Mushrooms (any)"
@@ -1145,6 +1149,8 @@
 "[field.items.grave.about]": "A cross where someone died"
 "[field.items.spoils]": "Spoils"
 "[field.items.spoils.about]": "Game days it keeps; 0 for ever"
+"[field.items.frosted]": "After the frost"
+"[field.items.frosted.about]": "What is picked instead on a frosty morning: sweeter, keeps longer"
 "[field.items.rots_to]": "Rots into"
 "[field.items.rots_to.about]": "What it becomes when spoiled"
 "[field.items.gnawed]": "Gnawed into"
@@ -1645,6 +1651,8 @@
 "[field.trees.roots_on.about]": "Grounds besides grass and earth its seed takes root on"
 "[field.trees.fruit]": "Fruit"
 "[field.trees.fruit.about]": "What is picked from the tree by hand while it is ripe (in summer and early autumn); some falls when it is felled"
+"[field.trees.winter_fruit]": "Fruit in winter"
+"[field.trees.winter_fruit.about]": "Share of the crop that hangs on in winter, 0 to 1"
 "[field.trees.fruits]": "Fruit a year"
 "[field.trees.fruits.about]": "How much fruit the tree gives in a year"
 "[field.trees.fruit_drop]": "Windfalls a day"
@@ -1677,6 +1685,8 @@
 "[field.bushes.fruit.about]": "What picking it gives"
 "[field.bushes.fruit_count]": "Fruit count"
 "[field.bushes.fruit_count.about]": "Fruit: least, most"
+"[field.bushes.winter_fruit]": "Fruit in winter"
+"[field.bushes.winter_fruit.about]": "Share of the crop that hangs on in winter, 0 to 1"
 "[field.bushes.twigs]": "Twigs"
 "[field.bushes.twigs.about]": "Twigs it gives"
 "[field.bushes.twig]": "Twig"
@@ -2125,6 +2135,8 @@
 "[field.plants.root.about]": "What digging the ground under it gives: item, how many"
 "[field.plants.winter]": "In winter"
 "[field.plants.winter.about]": "Stays in winter"
+"[field.plants.snow_berries]": "Berries under the snow"
+"[field.plants.snow_berries.about]": "Its berries show through the snow and are picked in winter"
 "[field.plants.nectar]": "Nectar"
 "[field.plants.nectar.about]": "How much the plant feeds the bees of a hive near it"
 "[field.plants.sprite]": "Sprite"

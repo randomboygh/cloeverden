@@ -1,0 +1,20 @@
+# The guelder rose (backlog 2д.4, decision 216): a tall bush of the woods' edges with lobed leaves and scarlet berries
+# in bunches, which hang on its bare twigs through the winter (`winter_fruit`) and grow sweeter after the frost (its
+# berry's `frosted`). Fields as for the raspberry (content/plants/raspberry/data/bushes.yaml); its 3D look by
+# tools/art/trees/src/export_bush.py. Where it grows is up to the biomes.
+- id: viburnum
+  title: "[plants.bushes.viburnum]"
+  book: bush/book.png
+  tint: "#3c6630"
+  berries: "#d42a26"
+  berry_cards: 0.6
+  cards: 10
+  rise: 0.46
+  spread: [0.32, 0.46, 0.24]
+  fruit: viburnum
+  fruit_count: [3, 5]
+  winter_fruit: 0.4
+  twigs: 3
+  twig: resources:branch
+  item: viburnum_bush
+  volume: bush/volume.yaml

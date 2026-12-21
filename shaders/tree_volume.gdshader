@@ -542,10 +542,11 @@ void vertex() {
 	// (A bush's: + 128 when picked, TreeVolumes.PICKED.)
 	int year = (gw >> 4) & 7;
 	// A bush's clump or juniper's frond with berries (BERRY_BIT) shows them while they are ripe (berry_amount: each by
-	// its own random, as leaves.gdshader's), none once the bush is picked; the fragment sees the bit only then.
+	// its own random, as leaves.gdshader's), none once the bush is picked; the fragment sees the bit only then. Those it
+	// keeps on its bare twigs in winter (YEAR_BERRIES: TreeVolumes._winter_clumps chose them) all show till picked.
 	bool berried = bush && (k == KIND_CLUMP || k == KIND_FROND) && mod(floor(bits / BERRY_BIT), 2.0) > 0.5;
-	bool berries = berried && (gw & 128) == 0
-		&& fract((k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 5.3 + VERTEX.y * 2.9)) * 3.7) < berry_amount;
+	bool berries = berried && (gw & 128) == 0 && (year == YEAR_BERRIES
+		|| fract((k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 5.3 + VERTEX.y * 2.9)) * 3.7) < berry_amount);
 	// A falling tree's own copy (TreeVolumes.falling_mesh: the word's top bit).
 	bool mine = word >= FALLING;
 	float turn = mod(word, 8.0) + 8.0 * floor(blue / TURN_HIGH);
@@ -862,7 +863,7 @@ void vertex() {
 		bool fpair = ((fw >> 10) & 1) != 0;
 		bool fripens = ((fw >> 11) & 1) != 0;
 		float fown = fract(float(fw >> 12) / 1024.0 + hash12(foot.xz * 1.37 + 3.0));
-		float hangs = fripens ? fruit_ripe.y : berry_amount;
+		float hangs = year == YEAR_BERRIES ? 1.0 : (fripens ? fruit_ripe.y : berry_amount);
 		fruit_gone = season_hash(vec2(fown * 97.0, 11.0)) >= hangs || (gw & 128) != 0 || mine || falling
 			|| dot(normalize(dir_n), toward) < FRUIT_HIDDEN;
 		vec3 c = p + toward * (LIFT * leaf_lift(CUSTOM1.w) / TEXELS);
@@ -1051,7 +1052,9 @@ void vertex() {
 	// Gone to the foot: the crown of a falling tree's chunk's copy (its own copy falls), a standing tree's cut (bit 1)
 	// but while it falls, and what the season leaves out (a card fallen, a ball of snow before the snow, the winter's
 	// wood in summer, a stump's cushion of snow out of its winter).
+	// A winter's clump of berries (YEAR_BERRIES) goes with its berries.
 	bool gone = season_gone || fruit_gone || (falling && !mine && k != KIND_TUBE && k != KIND_FACE)
+		|| (bush && year == YEAR_BERRIES && !berries)
 		|| (!falling && k == KIND_FACE && mod(bits, 2.0) > 0.5);
 #ifdef CASTER
 	// A felled tree's shadow goes as it fades out lying (halfway through its fade); a cushion of snow casts none (as
@@ -1867,8 +1870,12 @@ void fragment() {
 				float bs = round((lin(min(d, LIN_D.x) + jit) + jt + lit_data.y + side) * 4.0) / 4.0;
 				int role = a & 3;
 				bool body = role == 1;
-				// A bush's role 3 is a berry's pixel (it has no maple outline).
+				// A bush's role 3 is a berry's pixel (it has no maple outline); on its bare twigs in winter
+				// (YEAR_BERRIES) its clump shows the berries alone.
 				berry = row > 127.5 && role == 3;
+				if (year == YEAR_BERRIES && !berry) {
+					discard;
+				}
 				// The outline and the vein a step under the body, the maple's outline (role 3) half a step more.
 				float drop = body ? 0.0 : (role == 3 ? 1.0 + MAPLE_OUT : 1.0);
 				tone = b - drop;
