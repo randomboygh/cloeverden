@@ -11,6 +11,7 @@ extends ScrollContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Covered := preload("res://src/client/common/covered.gd")
 
 ## The width of an arrow, in UI pixels (as ScrollColumn's height).
 const ARROW := 12
@@ -151,7 +152,7 @@ func _input(event: InputEvent) -> void:
 		_swipe = -1
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _swipe < 0 and _on_box(event.position):
+		if event.pressed and _swipe < 0 and _on_box(event.position) and not Covered.at(self, event.position):
 			_swipe = event.index
 			_swipe_x = _box_x(event.position)
 			swiped = false

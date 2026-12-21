@@ -66,6 +66,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## src/client/common
 
 - `src/client/common/clipboard.gd`: Text put into the device's clipboard («Скопировать», «Скопировать всё», a server's address).
+- `src/client/common/covered.gd`: Whether a press at a screen position belongs to a control or to something drawn over it.
 - `src/client/common/glass_box.gd`: A frame of the HUD in the «Стекло» style (the setting `glass_hud`): a lens of pixel glass over the world, drawn by shaders/ui_glass.gdshader on a canvas item of its own behind what the control draws…
 - `src/client/common/load_trace.gd`: Where the loading of a world got to, kept where a page that hangs leaves it.
 - `src/client/common/patch_box.gd`: A frame drawn from a picture cut in nine (corners kept, sides and middle stretched), like StyleBoxTexture, but as nine plain rects of UiAtlas's page instead of one nine-patch: the renderer joins…

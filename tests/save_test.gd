@@ -664,6 +664,49 @@ static func book_species() -> Array:
 	return AiRules.SPECIES.keys().filter(func(id: String) -> bool: return id != AiRules.HUMAN)
 
 
+## The bag's list scrolls by finger (DragScroll watches every touch in `_input`): open alone it
+## takes a finger, under the pause and its settings it does not (the user, 2026-12-21: the bag
+## scrolled through the settings).
+func _bag_under_windows(main: Node) -> void:
+	var hud = main.hud
+	var was_size: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(3)
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	await _frames(3)
+	_check(hud.bag.visible and await _bag_grabs(hud), "bag: its list takes a finger when nothing is over it")
+	hud.toggle_menu()
+	await _frames(2)
+	_check(hud.pause_open() and not await _bag_grabs(hud), "bag: under the pause its list keeps still")
+	_check(await _tap(hud._menu_buttons["settings"]), "bag: the pause opens the settings")
+	await _frames(3)
+	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
+	_check(await _tap(_button_in(hud.settings_window, "[back]")), "bag: the settings' «Назад» takes a tap")
+	await _frames(3)
+	_check(await _tap(hud._menu_buttons["resume"]), "bag: «Продолжить» takes a tap")
+	await _frames(2)
+	_check(hud.bag.visible and await _bag_grabs(hud), "bag: its list takes a finger again once they close")
+	hud.toggle_bag()
+	root.size = was_size
+	await _frames(2)
+
+
+## Whether a finger pressed and lifted in the middle of the bag's list took hold of it.
+func _bag_grabs(hud: Node) -> bool:
+	var drag = hud.bag.drag
+	var at: Vector2 = hud.bag.scroll.get_global_transform_with_canvas() * (hud.bag.scroll.size * 0.5)
+	var before: int = drag.touched
+	for down: bool in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.index = 0
+		e.pressed = down
+		e.position = at
+		hud.get_viewport().push_input(e)
+		await process_frame
+	return drag.touched > before
+
+
 ## Every window the pause opens, by real taps (pressed and lifted at the button's middle, as a
 ## finger): from the pause down to the deepest window and back by each window's own «Назад»,
 ## «Закрыть» or cross, and after each way back the pause answers a tap again (user 2026-12-15:
@@ -2311,6 +2354,7 @@ func _run_clear_data() -> void:
 	await _auto_tool(main)
 	await _tap_walk(main)
 	await _marker_walk(main)
+	await _bag_under_windows(main)
 	await _walk_windows(main)
 	await _sign_window(main)
 	_nearest_label(main)
