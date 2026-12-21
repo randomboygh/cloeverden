@@ -117,8 +117,11 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   the cells are then chosen on release, `HotbarSlot.on_release`, and the drag chooses nothing; a touch that stops a flying or springing list, or goes sideways past the dead zone, presses no button either: `DragScroll._let_go` runs at once, since a touch's emulated mouse press and release reach the buttons before the touch itself); the crafting
   recipes scroll the same way. A list pulled down past its top and let go (a short one too: `DragScroll.short_pull`;
   on a PC the wheel turned up at the top) brings «Search» out from behind its top edge, inside the list's frame (`kit/pull_search.gd`, `DragScroll.pulled`): on «Bag» the stacks of other names are dimmed as those of
-  other kinds (nothing moves, so dragging and sorting work as before), on «Craft» only the recipes whose names hold
-  the words stay, looked for through every kind (the user's pick, 2026-12-03), «Nothing found» in the cells' room
+  other kinds (nothing moves, so dragging and sorting work as before), on «Craft» only the recipes found stay, looked
+  for through every kind (the user's pick, 2026-12-03): by the recipe's name, the thing it makes or what that thing becomes
+  (cider finds the apple juice fermented in the barrel), else by a thing it takes (a berry, an ore); a word starting so
+  wins over the words inside a word (`CraftPanel.search_hits`); «Nothing found» in the cells' room (or that «Knowledge
+  book» tells where a thing of that name comes from)
   otherwise; the words are matched in the game's language, in English and in the name's key. Left empty, the field
   scrolls away with the rows; with words it stays pinned at the list's top, a cross at its end empties it (the user
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
