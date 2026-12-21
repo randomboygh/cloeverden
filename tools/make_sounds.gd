@@ -626,12 +626,12 @@ func _swish(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(w, 0.45)
 
 
-## One notch of a draw, as a kitchen timer's dial is turned: a soft, light tick, rounded off (the user's picks
-## 2026-12-21; the game plays it higher as the draw goes on, WeaponAim).
+## One notch of a draw, as a kitchen timer's dial is turned: a very soft, rounded, light tick, more a tap than a
+## click (the user's picks 2026-12-21; the game plays it higher as the draw goes on, WeaponAim).
 func _draw_tick(_v: int) -> PackedFloat32Array:
-	var tip := Synth.env(Synth.tone(0.04, 1900.0, [[1.0, 1.0, 0.008], [2.0, 0.2, 0.004]]), 0.0015, 0.008)
-	var click := Synth.env(Synth.lowpass(Synth.bandpass(Synth.white(0.03, rng), 2200.0, 2.0), 3000.0), 0.001, 0.004)
-	return Synth.normalize(Synth.lowpass(Synth.mix(Synth.normalize(tip, 1.0), Synth.normalize(click, 1.0), 0.25), 3500.0), 0.25)
+	var tip := Synth.env(Synth.tone(0.05, 1300.0, [[1.0, 1.0, 0.01]]), 0.003, 0.01)
+	var tap := Synth.env(Synth.lowpass(Synth.white(0.04, rng), 1800.0), 0.002, 0.006)
+	return Synth.normalize(Synth.lowpass(Synth.mix(Synth.normalize(tip, 1.0), Synth.normalize(tap, 1.0), 0.2), 2200.0), 0.2)
 
 
 ## A bow let go: a short thwack of the string with a crisp snap on top, a little brighter than a draw's tick, no
@@ -642,15 +642,13 @@ func _bow_loose(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(snap, 1.0), 0.7), 0.55)
 
 
-## A shot flying past: a short gust of wind, as the weather's wind and blizzard (_wind, _blizzard) in a breath: a
-## low rushing swell with a faint whistle over it, rising and falling away.
+## A shot flying past: a barely heard thin whistle of air, rising and falling away (the user's picks 2026-12-21).
 func _shot_fly(_v: int) -> PackedFloat32Array:
-	var length := 0.4
-	var rush := Synth.bandpass(Synth.brown(length, rng), func(t: float) -> float: return 350.0 + 500.0 * sin(PI * t / length), 0.8)
-	var whistle := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 1100.0 + 400.0 * sin(PI * t / length), 16.0)
-	var b := Synth.mix(Synth.normalize(rush, 1.0), Synth.normalize(whistle, 1.0), 0.25)
-	b = Synth.shape(b, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 1.6))
-	return Synth.normalize(b, 0.35)
+	var length := 0.35
+	var hi := rng.randf_range(2300.0, 2700.0)
+	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 500.0 * t / length, 22.0)
+	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
+	return Synth.normalize(w, 0.12)
 
 
 ## A shot striking home: a dull, muffled crump, as a step in snow but duller and lower (the user's picks 2026-12-21).
