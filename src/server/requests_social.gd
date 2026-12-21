@@ -43,6 +43,15 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.TRADE_CANCEL:
 			if _fit(args, []):
 				return session.trades.cancel(who, session.players)
+		Protocol.DUEL_ASK:
+			if _fit(args, [TYPE_INT]):
+				return session.duels.ask(who, _player(args[0]), _now())
+		Protocol.DUEL_ANSWER:
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				return session.duels.answer(who, _player(args[0]), args[0], args[1], _now())
+		Protocol.DUEL_YIELD:
+			if _fit(args, []):
+				return session.duels.give_up(who, session.players)
 		Protocol.TEAM_ACCEPT:
 			if _fit(args, [TYPE_INT]):
 				return session.teams.accept(who.id, who.player_name, args[0], _now())

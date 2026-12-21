@@ -37,7 +37,8 @@ to invite from however far; protocol version 7; with each one's days, skills and
 `team` and the teammates' sacks in `mates`: version 8; a call «Сюда» `call_here` → `called` and the markers
 shown to the team `marks_share` → `team_marks`: version 9; a piece of the explored map to a teammate near `map_piece`
 → the event `map_piece` to that teammate: version 10; trading `trade_ask`, `trade_answer`, `trade_put`,
-`trade_ready`, `trade_cancel` → `trade`: version 11, [territory/teams-land.md](../territory/teams-land.md)), a line to the team (`team_chat`) — to all its members in the
+`trade_ready`, `trade_cancel` → `trade`: version 11, [territory/teams-land.md](../territory/teams-land.md); duels
+`duel_ask`, `duel_answer`, `duel_yield` → `duel`: version 12, [territory/respawn-pvp.md](../territory/respawn-pvp.md)), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with

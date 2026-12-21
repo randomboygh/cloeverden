@@ -145,6 +145,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				# The bottom of the tab.
 				await process_frame
 				main.menu.setup_screen._scroll.scroll_vertical = 100000
+			if shot.has("host_scroll"):
+				# A part further down the tab (HUD pixels).
+				await process_frame
+				main.menu.setup_screen._scroll.scroll_vertical = int(shot.host_scroll)
 			if shot.get("host_new_world", false):
 				# A world set up on «Новый мир…», back in the list, chosen.
 				main.settings.values.world_seed = 91234

@@ -252,6 +252,18 @@ func _fake_team(main: Node, what: String) -> void:
 		main.others.speak(1, "Пойдём!")
 
 
+## A duel with Боря for the shots of duels (Duels, DuelBar): his challenge comes ("duel_ask"), the duel
+## counts down to its first blow ("duel_count"), or goes on with Боря at a third of his health
+## ("duel_fight"). The duel is the client's copy alone.
+func _fake_duel(main: Node, what: String) -> void:
+	if what == "duel_ask":
+		main.duel.take([[2, "Боря"]], [], 0)
+	elif what == "duel_count":
+		main.duel.take([], [2, "Боря", 2.4, 180.0, 100], 0)
+	else:
+		main.duel.take([], [2, "Боря", 0.0, 161.0, 34], 0)
+
+
 ## A trade with Боря for the shots of trading (TradeWindow): the player offers a stack of logs and two of
 ## the next (picked) and the stone axe, Боря roast meat, an iron axe and red dye, and agrees ("trade_agree": the player agrees, Боря not yet),
 ## `ask` instead only Боря's asking comes ("trade_ask"). The trade is the client's copy alone.

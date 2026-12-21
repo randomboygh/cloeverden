@@ -45,6 +45,26 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   terminal, the row «PvP» in the «Create a server» window. The event `fight` [mode, minutes of protection,
   seconds of the tag] → `game.team` (`take_fight`); the «Team» tab writes the server's mode and protection.
 
+**How it is built (duels by consent, queue 2ж item 8, decision 218)**
+- `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player
+  (`PersonCard`, within `Duels.REACH` 12 units; shown while the server's `Rules.duels` is on) → `duel_ask`; the
+  other gets the card «Боря вызывает вас на дуэль» (30 s) → `duel_answer`; one turned down waits 20 s to challenge
+  again. After the yes `COUNTDOWN` 3 s, then the two may hit each other whatever PvP, teams or a newcomer's
+  protection say (`Fights.why_not` asks `fighting`; a blow during the countdown: «Дуэль ещё не началась»). A duel
+  blow tags nobody and takes no protection; the blow that would bring the other to `LEAST` (1) health or below
+  ends the duel instead (`Duels.blow`), the striker the winner. A third player hits a duellist only as PvP lets
+  them; beasts, falls and fire still kill (the duel then breaks off).
+- Other ends: «Сдаться» (`duel_yield`), one farther than `SLACK` 24 units from the duel's middle gives it up,
+  `LENGTH` 180 s a draw, death or leaving breaks it off. At the end both get back the health they had at its start
+  where they have less (golden health only while its time lasts). The line of the end goes to both (`say`) and, by
+  `Duels.ended`, to the other players within `HEARD` 30 units as a line of the server in the chat (`PlayerLink`).
+- The event `duel` [challenges, [other, name, seconds to the first blow, seconds left, the other's health],
+  challenged] on each change and every second of a duel → `game.duel` (`src/client/game/duel.gd`); `DuelBar`
+  (`src/client/ui/duel_bar.gd`) draws the strip at the top «Дуэль: Боря», his health bar and number, the time and
+  «Сдаться», and the big «3 2 1», «Бой!» in the middle. The switch «Дуэли» on «Fights» of the server window
+  (`Rules.duels`, `[rules] duels` in `server.cfg`, on by default). Shots `duel-ask`, `duel-count`, `duel-fight`,
+  `duel-host-settings`.
+
 **How it is built (Т6: abandoned land)**
 - `Territory.time` — the seconds the world has worked (the server's ticks: `Session.step_things` passes `step`
   and seconds), stored with the land. A claim has `seen` — when someone of the owner's team last stood on it

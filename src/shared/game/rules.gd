@@ -30,6 +30,9 @@ var pvp := "land"
 var pvp_damage := 4
 var newcomer_minutes := 120
 var fight_tag := 45.0
+## Players may challenge each other to a duel by consent (Duels, queue 2ж item 8): it works
+## whatever `pvp` says.
+var duels := true
 ## Abandoned land (plan/design/territory-pvp.md): hours of the world's running time with
 ## nobody of the owner's team in a claim before it starts to decay, hours for each stage
 ## more, and how it decays: "rights" (others may do more), "radius" (it shrinks) or "both".
@@ -62,6 +65,7 @@ func to_dict() -> Dictionary:
 		"territory_start": territory_start, "territory_per_level": territory_per_level,
 		"territory_radius": territory_radius, "territory_levels": territory_levels,
 		"pvp": pvp, "pvp_damage": pvp_damage, "newcomer_minutes": newcomer_minutes, "fight_tag": fight_tag,
+		"duels": duels,
 		"territory_abandon_hours": territory_abandon_hours, "territory_decay_hours": territory_decay_hours,
 		"territory_decay": territory_decay, "animal_attacks": animal_attacks,
 		"building_decay": building_decay, "building_decay_days": building_decay_days}
@@ -83,6 +87,7 @@ func from_dict(d: Dictionary) -> void:
 	pvp_damage = int(d.get("pvp_damage", pvp_damage))
 	newcomer_minutes = int(d.get("newcomer_minutes", newcomer_minutes))
 	fight_tag = float(d.get("fight_tag", fight_tag))
+	duels = bool(d.get("duels", duels))
 	territory_abandon_hours = float(d.get("territory_abandon_hours", territory_abandon_hours))
 	territory_decay_hours = float(d.get("territory_decay_hours", territory_decay_hours))
 	var how := str(d.get("territory_decay", territory_decay))
