@@ -4646,3 +4646,17 @@
 "[too_far_apart_to_trade]": "Обмен прерван: вы разошлись слишком далеко"
 "[no_room_in_the_bag_to_trade]": "Обмен не состоялся: у игрока %s нет места в сумке"
 "[the_trade_is_done]": "Обмен состоялся"
+
+# src/client/input/marker_walk.gd, src/client/ui/walk_panel.gd, map_view.gd (backlog 2к item 8)
+"[walk_here]": "Идти сюда"
+"[walking_to]": "К «%s»"
+"[walking_there]": "Иду туда"
+"[d_cells_left]": "Осталось %d кл."
+"[stop_walking]": "Стоп"
+"[walk_arrived]": "Пришли: %s"
+"[walk_arrived_here]": "Вы на месте"
+"[walk_stopped_water]": "Впереди вода: стоп"
+"[walk_stopped_cliff]": "Впереди обрыв: стоп"
+"[walk_stopped_beast]": "Рядом зверь: стоп"
+"[walk_stopped_hurt]": "Вас ранили: стоп"
+"[cant_walk_there_now]": "Сейчас самому не дойти"

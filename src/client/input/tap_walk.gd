@@ -59,6 +59,8 @@ var _since := 0.0
 var _tries := 0
 ## Whether a way not found ends the walk without a word (a finger followed, Controls.follow: it looks again soon).
 var _quiet := false
+## The cursor frames the goal's cell while walking.
+var frame_goal := true
 
 
 func _init(g) -> void:
@@ -120,10 +122,11 @@ func move(delta: float) -> Vector2:
 	var p: Vector3 = game.player.position
 	if _near(p):
 		var then := _then
-		stop()
+		_reached()
 		then.call()
 		return Vector2.ZERO
-	game.cursor.show_cells([_cell], true)
+	if frame_goal:
+		game.cursor.show_cells([_cell], true)
 	if not _search.is_empty():
 		_run_search()
 	if not _search.is_empty() or _way.is_empty():
@@ -161,6 +164,11 @@ func jump() -> bool:
 	return to.y - p.y > STEP_UP * CELL and _flat(to, p) < 1.2 * CELL
 
 
+## The goal is reached, before its deed is done: the walk ends.
+func _reached() -> void:
+	stop()
+
+
 func _near(p: Vector3) -> bool:
 	return (p + Vector3(0.0, 0.5, 0.0)).distance_to(goal) <= _reach
 
@@ -169,6 +177,12 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
+## How many cells round the straight line's box the way is looked for.
+func _room() -> int:
+	return ROOM
+
+
+## No way was found (the search's columns, `_search`, still there while it ends).
 func _fail() -> void:
 	stop()
 	if not _quiet:
@@ -183,10 +197,12 @@ func _find() -> void:
 	var p: Vector3 = game.player.position
 	var start := Vector3i(floori(p.x / CELL), floori(p.y / CELL + 0.001), floori(p.z / CELL))
 	var g := Vector2(goal.x / CELL, goal.z / CELL)
-	var lo := Vector2i(mini(start.x, floori(g.x)), mini(start.z, floori(g.y))) - Vector2i(ROOM, ROOM)
-	var hi := Vector2i(maxi(start.x, floori(g.x)), maxi(start.z, floori(g.y))) + Vector2i(ROOM, ROOM)
+	var room := _room()
+	var lo := Vector2i(mini(start.x, floori(g.x)), mini(start.z, floori(g.y))) - Vector2i(room, room)
+	var hi := Vector2i(maxi(start.x, floori(g.x)), maxi(start.z, floori(g.y))) + Vector2i(room, room)
 	_search = {"heap": [[0.0, start]], "cost": {start: 0.0}, "from": {}, "feet": {start: p.y}, "lo": lo, "hi": hi,
-		"nodes": 0, "start": start, "seen": {}, "line": _line(start, g), "on_line": 0, "line_feet": p.y}
+		"nodes": 0, "start": start, "seen": {}, "line": _line(start, g), "on_line": 0, "line_feet": p.y,
+		"nearest": start, "nearest_left": _flat(p, goal)}
 	_way.clear()
 	_next = 0
 	_best = INF
@@ -211,6 +227,10 @@ func _run_search() -> void:
 		if _near(here):
 			_found(c)
 			return
+		var left := _flat(here, goal)
+		if left < s.nearest_left:
+			s.nearest_left = left
+			s.nearest = c
 		s.nodes += 1
 		if s.nodes > MOST_NODES:
 			break

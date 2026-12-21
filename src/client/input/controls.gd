@@ -38,6 +38,7 @@ const Keys := preload("res://src/client/input/keys.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
+const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -70,8 +71,9 @@ var mouse_pos := Vector2(-1, -1)
 var action_hints := true
 ## The right tool from the bag into the hand by itself (AutoTool, the setting `auto_tool`).
 var auto_tool: AutoTool
-## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`), and its way this frame.
-var tap_walk: TapWalk
+## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`) and to a marker far off
+## («Идти сюда» on the map, MarkerWalk), and its way this frame.
+var tap_walk: MarkerWalk
 var _walk_dir := Vector2.ZERO
 ## A finger (or a button) held on after a tap on ground walked to (TapWalk): while it is held the body follows the
 ## ground under it (_follow), {"button", "pos", "cell", "clock"}; else {}.
@@ -144,7 +146,7 @@ func _init(g) -> void:
 	gestures = CameraGestures.new(g)
 	words = PointerWords.new(g)
 	auto_tool = AutoTool.new(g)
-	tap_walk = TapWalk.new(g)
+	tap_walk = MarkerWalk.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():

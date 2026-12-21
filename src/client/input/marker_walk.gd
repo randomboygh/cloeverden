@@ -1,0 +1,250 @@
+extends "res://src/client/input/tap_walk.gd"
+## Walking to a marker far off (backlog 2к item 8): «Идти сюда» in the window of a marker, a place
+## discovered or a sign on the map makes the body walk there by itself, a leg at a time: each leg
+## is a way found as TapWalk's to a point LEG cells on along the straight line (the way's columns are
+## looked for a few hundred a frame), and where none reaches it, the column found nearest it, when
+## that brings the body MIN_GAIN cells nearer. Not a jump (decision 95): the body walks every cell,
+## at the stick's full pace. It keeps out of water deeper than WADE cells and off drops deeper
+## than TapWalk.DROP, and stops by itself: there (a toast), at water, a cliff or a wall it finds no
+## way round (a toast of which), when a beast comes near (BEAST_NEAR), when it is hurt, and, as
+## TapWalk's walk, at any touch of the stick, a walking key, a jump or a tap. Land not built yet
+## ahead is waited for (WAIT_MS). Taps beyond the reach walk as TapWalk's (`far` is INF then).
+
+const Mat := preload("res://src/shared/content/materials.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+
+## The farthest point of one leg, in cells along the straight line to the goal.
+const LEG := 32
+## How near the goal the walk ends, in cells across the ground.
+const ARRIVE := 1.5
+## A leg that cannot reach its point walks to the column nearest it, if that is this many cells nearer.
+const MIN_GAIN := 4.0
+## Cells round the straight line's box a leg's way is looked for (round a pond, a house).
+const LEG_ROOM := 14
+## Water deeper than this many cells at the feet is not walked into.
+const WADE := 1
+## A beast on the ground heavier than BEAST_MASS kg coming within BEAST_NEAR cells stops the walk; the
+## beasts are looked at every LOOK_EVERY seconds. Those near when the walk began (one's own dog, a horse
+## led) do not.
+const BEAST_NEAR := 8.0
+const BEAST_MASS := 4.0
+const LOOK_EVERY := 0.3
+## The longest wait for the land ahead to be built, ms.
+const WAIT_MS := 15000
+
+## The goal of a far walk (world units, the column's middle; its height the ground's when known), INF
+## for none; what it is called and its pin (shown by the HUD's WalkPanel).
+var far := Vector3.INF
+var far_name := ""
+var far_pin: Texture2D = null
+## The walk to `far` began or stopped (WalkPanel shows itself).
+signal far_changed
+var _beasts := {}
+var _look_clock := 0.0
+var _health := 0.0
+var _waited_from := 0
+
+
+func walking_far() -> bool:
+	return far.is_finite()
+
+
+## Cells left to the far goal across the ground.
+func far_left() -> float:
+	if not walking_far():
+		return 0.0
+	return _flat(game.player.position, far) / CELL
+
+
+## Whether the body can walk by itself now (not in a vessel, on a horse, in the first-person view, dead).
+func can_walk() -> bool:
+	return game.world != null and not game.view.first_person and game.character.vessel == 0 \
+			and game.character.riding == "" and not game.character.is_dead()
+
+
+## Walks to column `cell` far off, called `name` (shown with `pin`). False when it cannot walk now.
+func go_to(cell: Vector2i, name: String, pin: Texture2D = null) -> bool:
+	if not can_walk():
+		game.hud.toast("[cant_walk_there_now]")
+		return false
+	stop()
+	far = Vector3((cell.x + 0.5) * CELL, game.player.position.y, (cell.y + 0.5) * CELL)
+	far_name = name
+	far_pin = pin
+	frame_goal = false
+	_health = game.character.vitals.health
+	_beasts = _beasts_near()
+	_look_clock = 0.0
+	if far_left() <= ARRIVE:
+		_arrived()
+		return true
+	far_changed.emit()
+	_leg()
+	return true
+
+
+func stop() -> void:
+	var was := walking_far()
+	far = Vector3.INF
+	frame_goal = true
+	super.stop()
+	if was:
+		far_changed.emit()
+
+
+func move(delta: float) -> Vector2:
+	if not walking_far():
+		return super.move(delta)
+	if not can_walk():
+		stop()
+		return Vector2.ZERO
+	if game.character.vitals.health < _health - 0.01:
+		_stop_saying("[walk_stopped_hurt]")
+		return Vector2.ZERO
+	_health = game.character.vitals.health
+	_look_clock -= delta
+	if _look_clock <= 0.0:
+		_look_clock = LOOK_EVERY
+		var near := _beasts_near()
+		for id in near:
+			if not _beasts.has(id):
+				_stop_saying("[walk_stopped_beast]")
+				return Vector2.ZERO
+		_beasts = near
+	if _waited_from > 0:
+		# The land ahead is being built: the body waits, then looks for the way again.
+		if Time.get_ticks_msec() - _waited_from > WAIT_MS:
+			_stop_saying("[cant_get_there]")
+		elif _built(goal):
+			_waited_from = 0
+			_find()
+		return Vector2.ZERO
+	return super.move(delta)
+
+
+## Starts the next leg: to the far goal when within a leg, else to the point LEG cells on toward it.
+func _leg() -> void:
+	var p: Vector3 = game.player.position
+	var ahead := Vector2(far.x - p.x, far.z - p.z)
+	var last := ahead.length() <= LEG * CELL
+	var to := far if last else p + Vector3(ahead.x, 0.0, ahead.y).normalized() * LEG * CELL
+	var h: float = game.world.ground_height(to.x / CELL, to.z / CELL)
+	to.y = h * CELL if h >= 0.0 else p.y
+	goal = to
+	_reach = (ARRIVE if last else 1.0) * CELL
+	_cell = Vector3i(floori(to.x / CELL), floori(to.y / CELL) - 1, floori(to.z / CELL))
+	_then = _arrived if last else _leg
+	_tries = 0
+	_waited_from = 0
+	if not _built(to):
+		_waited_from = Time.get_ticks_msec()
+		return
+	_find()
+
+
+## A leg's point reached: the walk goes on (the next leg or _arrived ends it).
+func _reached() -> void:
+	if walking_far():
+		super.stop()
+	else:
+		super._reached()
+
+
+func _arrived() -> void:
+	var name := far_name
+	stop()
+	game.hud.toast(Lang.f("[walk_arrived]", [name]) if name != "" else "[walk_arrived_here]")
+
+
+## A leg's point near across the ground, whatever its height (the ground's height there is a guess
+## while far).
+func _near(p: Vector3) -> bool:
+	if not walking_far():
+		return super._near(p)
+	return _flat(p, goal) <= _reach
+
+
+func _room() -> int:
+	return LEG_ROOM if walking_far() else ROOM
+
+
+## No way to the leg's point: to the column found nearest it, when that is MIN_GAIN cells nearer; else
+## the walk stops, saying what is in the way.
+func _fail() -> void:
+	if not walking_far():
+		super._fail()
+		return
+	var s := _search
+	if not s.is_empty() and s.has("nearest"):
+		var from := Vector3((s.start.x + 0.5) * CELL, 0.0, (s.start.z + 0.5) * CELL)
+		var c: Vector3i = s.nearest
+		var at := Vector3((c.x + 0.5) * CELL, s.feet[c], (c.z + 0.5) * CELL)
+		if _flat(from, goal) - _flat(at, goal) >= MIN_GAIN * CELL:
+			goal = at
+			_reach = PASS * CELL
+			_then = _leg
+			_found(c)
+			return
+	_stop_saying(_what_blocks())
+
+
+func _stop_saying(text: String) -> void:
+	stop()
+	game.hud.toast(text)
+
+
+## What stands in the way on the straight line to the leg's point, a toast's key: water, a drop, else a wall.
+func _what_blocks() -> String:
+	var p: Vector3 = game.player.position
+	var dir := Vector2(goal.x - p.x, goal.z - p.z).normalized()
+	var feet := p.y / CELL
+	for i in range(1, 8):
+		var x := floori(p.x / CELL + dir.x * i)
+		var z := floori(p.z / CELL + dir.y * i)
+		var h: float = game.world.ground_height(x + 0.5, z + 0.5)
+		if h < 0.0:
+			continue
+		if _water_at(x, floori(h + 0.001), z) > WADE:
+			return "[walk_stopped_water]"
+		if feet - h > DROP:
+			return "[walk_stopped_cliff]"
+	return "[cant_get_there]"
+
+
+## Deeper water than WADE is not a column to stand in on a far walk.
+func _stand_new(here: Vector3, x: int, z: int) -> float:
+	var top := super._stand_new(here, x, z)
+	if top == -INF or not walking_far():
+		return top
+	if _water_at(x, floori(top / CELL + 0.001), z) > WADE:
+		return -INF
+	return top
+
+
+## How many cells of water stand at and over level `y` of column (`x`, `z`), up to WADE + 1.
+func _water_at(x: int, y: int, z: int) -> int:
+	var n := 0
+	while n <= WADE and game.world.get_cell(x, y + n, z) == Mat.WATER:
+		n += 1
+	return n
+
+
+## Whether the land round point `at` (world units) is there to walk on.
+func _built(at: Vector3) -> bool:
+	return game.world.chunk_at(floori(at.x / CELL), floori(at.z / CELL)) != null
+
+
+## The ids of the beasts on the ground heavier than BEAST_MASS within BEAST_NEAR cells.
+func _beasts_near() -> Dictionary:
+	var out := {}
+	if game.wildlife == null:
+		return out
+	var p: Vector3 = game.player.position
+	for a in game.wildlife.animals:
+		if a.gone or a.aloft() or _flat(a.pos, p) > BEAST_NEAR * CELL:
+			continue
+		var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
+		if float(spec.get("mass", 0.0)) >= BEAST_MASS and not spec.get("dives", false):
+			out[a.id] = true
+	return out

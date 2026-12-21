@@ -1,0 +1,89 @@
+extends PanelContainer
+## The walk to a marker far off (MarkerWalk, «Идти сюда» on the map; backlog 2к item 8), in the top left
+## corner under the state while it goes on: the marker's pin (footprints for a place or a sign), where to
+## («К «Дом»»), how many cells are left, and a cross that stops it (as any touch of the stick does).
+
+const UiStyle := preload("res://src/client/common/ui_style.gd")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+
+## How often the cells left are written again, ms.
+const LOOK_EVERY := 250
+
+var game
+var _icon: TextureRect
+var _title: Label
+var _left: Label
+var _looked_at := 0
+
+
+func _init(g) -> void:
+	game = g
+	visible = false
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_theme_stylebox_override("panel", UiStyle.panel(Vector4(5, 4, 5, 4)))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(head)
+	_icon = TextureRect.new()
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_icon.custom_minimum_size = Vector2(16, 16)
+	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(_icon)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(words)
+	_title = UiStyle.label()
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	words.add_child(_title)
+	_left = UiStyle.label("", UiStyle.MUTED)
+	_left.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	words.add_child(_left)
+	var cross := TabRow.icon_button(UiStyle.icon("close"), "[stop_walking]", _stop)
+	cross.custom_minimum_size = Vector2(18, 16)
+	cross.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(cross)
+
+
+## Watches `walk` (MarkerWalk): shown while it walks far.
+func watch(walk) -> void:
+	walk.far_changed.connect(_on_changed.bind(walk))
+
+
+func _on_changed(walk) -> void:
+	visible = walk.walking_far()
+	if not visible:
+		return
+	_icon.texture = walk.far_pin if walk.far_pin != null else UiStyle.icon("walk_to")
+	_title.text = Lang.f("[walking_to]", [walk.far_name]) if walk.far_name != "" else Lang.t("[walking_there]")
+	_write_left()
+	reset_size()
+
+
+func _process(_delta: float) -> void:
+	if visible and Time.get_ticks_msec() - _looked_at >= LOOK_EVERY:
+		_write_left()
+
+
+func _write_left() -> void:
+	_looked_at = Time.get_ticks_msec()
+	var walk = _walk()
+	if walk != null:
+		_left.text = Lang.f("[d_cells_left]", [roundi(walk.far_left())])
+
+
+func _walk():
+	if game == null or game.get("controls") == null:
+		return null
+	return game.controls.tap_walk
+
+
+func _stop() -> void:
+	var walk = _walk()
+	if walk != null:
+		walk.stop()
