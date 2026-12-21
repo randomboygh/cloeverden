@@ -8,6 +8,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const GradeShader := preload("res://shaders/grade.gdshader")
 const Crt := preload("res://src/client/view/crt.gd")
+const Body := preload("res://src/shared/game/body.gd")
 
 const CELL := WorldData.CELL
 const CAMERA_HEIGHT := PixelView.CAMERA_HEIGHT
@@ -229,6 +230,11 @@ var _reel_body := 0.0
 ## The way the body last went along the ground (x, z), eased: the swing is across it.
 var _reel_way := Vector2.ZERO
 var _reel_at := Vector3.INF
+## A body of its own that asks how far aside the reeling figure has room (_reel_room): the walking body's own
+## finds of plant posts stay where it is.
+var _reel_probe = null
+## The steps _reel_room tries the way aside in, in cells: no wall or post is thinner.
+const REEL_ROOM_STEP := 0.25
 ## How strong the visions are now, 0..1 (see visions), and the value the shader has.
 var trip := 0.0
 var _trip_set := -1.0
@@ -742,8 +748,42 @@ func _reel(delta: float, player) -> Vector2:
 	var swing := sin(_reel_phase) * smoothstep(0.0, 1.0, reel) * _reel_wide
 	# On the screen the figure goes REEL_FIGURE one way and the land REEL_CAMERA the other (the owner's pick
 	# 2026-12-18): the camera follows the figure's side, so the figure goes both ways' worth on the ground.
-	player.reel = side * swing * _reel_body * (REEL_FIGURE + REEL_CAMERA) / PixelView.PIXELS_PER_UNIT
-	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * swing * REEL_CAMERA / PixelView.PIXELS_PER_UNIT
+	var aside := side * swing * _reel_body * (REEL_FIGURE + REEL_CAMERA) / PixelView.PIXELS_PER_UNIT
+	# A wall, a fence or a trunk beside the way holds the figure off it as it would the body (the user's
+	# report 2026-12-21: reeling, the figure went into the walls); the land then swings as much less with it.
+	var room := _reel_room(player, aside)
+	player.reel = aside * room
+	return (PixelView.screen_plane(side) - PixelView.screen_plane(Vector3.ZERO)) * swing * REEL_CAMERA * lerpf(1.0, room, _reel_body) / PixelView.PIXELS_PER_UNIT
+
+
+## How much of `aside` (world units, along the ground) the figure of `player` can be drawn moved by before
+## its body would be in something solid, 0..1: tried in steps of REEL_ROOM_STEP cells, the last one
+## halved down to where it stops. A body already in something (or walking through everything) is let be.
+func _reel_room(player, aside: Vector3) -> float:
+	var body = player.body
+	if aside == Vector3.ZERO or body == null or body.world == null or body.noclip:
+		return 1.0
+	if _reel_probe == null:
+		_reel_probe = Body.new()
+	_reel_probe.world = body.world
+	var at: Vector3 = player.position
+	if _reel_probe.blocked(at):
+		return 1.0
+	var steps := maxi(1, ceili(aside.length() / (REEL_ROOM_STEP * CELL)))
+	var free := 0.0
+	for i in range(1, steps + 1):
+		var t := float(i) / steps
+		if not _reel_probe.blocked(at + aside * t):
+			free = t
+			continue
+		for _j in 4:
+			var mid := (free + t) * 0.5
+			if _reel_probe.blocked(at + aside * mid):
+				t = mid
+			else:
+				free = mid
+		return free
+	return 1.0
 
 
 ## Starts or stops the drift of a view left alone: the culling boxes then hold the views

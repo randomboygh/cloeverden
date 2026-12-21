@@ -117,7 +117,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `DRUNK_MOST`, in the save), wearing off at `DRUNK_FADE` a second; past `DRUNK_SWAY` one reels for `sway`
   seconds: the client gets the whole seconds as the 14th field of `VITALS`, the figure is drawn aside across the
   way it goes, on the ground, and on the screen the land the other way in time with it (`CameraRig._reel` → `Player.reel`; the walk itself and the
-  facing stay straight); standing still only the camera swings, narrower; the picture blurs (`grade.gdshader` `drunk`), creeping up slower than the swing; the person tab shows the time (`BodyState`,
+  facing stay straight; a wall, fence or trunk beside the way holds the drawn figure off it as it would the body,
+  `CameraRig._reel_room` on a probe `Body`, and the land swings as much less); standing still only the camera swings, narrower; the picture blurs (`grade.gdshader` `drunk`), creeping up slower than the swing; the person tab shows the time (`BodyState`,
   `[fx_drunk]`). Calm (`calm` of an item, the
   primrose tea of `plants/evening_primrose`, drunk thirsty or not): `Vitals.calm_down` adds its seconds (up to
   `CALM_MAX`, in the save); asleep in it, sleep rests `CALM_SLEEP` times faster. The herbal teas of
