@@ -23,6 +23,8 @@ var next: Button
 var shown := 1
 ## The first button shown.
 var first := 0
+## A button asked into view by reveal, -1 none.
+var _want := -1
 ## The side of a button and the gap between them.
 var _side := 20
 var _gap := 4
@@ -41,12 +43,17 @@ func _init(side: int, gap := 4) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", gap)
+	# As wide as the row: the arrows stand at its ends, where the window's other rows end,
+	# the buttons in the middle between them (the room they leave split on both sides).
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(line)
 	prev = TabRow.icon_button(UiStyle.icon("prev"), "[previous]", func() -> void: scroll(-1))
 	prev.custom_minimum_size = Vector2(ARROW, side)
 	line.add_child(prev)
 	box = HBoxContainer.new()
 	box.add_theme_constant_override("separation", gap)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(box)
 	next = TabRow.icon_button(UiStyle.icon("next"), "[next]", func() -> void: scroll(1))
 	next.custom_minimum_size = Vector2(ARROW, side)
@@ -58,7 +65,9 @@ func _init(side: int, gap := 4) -> void:
 
 ## Moves the buttons shown `by` along; they stop at the ends.
 func scroll(by: int) -> void:
-	first = clampi(first + by, 0, maxi(0, _wanted().size() - shown))
+	if (by > 0 and next.disabled) or (by < 0 and prev.disabled):
+		return
+	first = maxi(0, first + by)
 	_show()
 
 
@@ -66,10 +75,9 @@ func scroll(by: int) -> void:
 func reveal(i: int) -> void:
 	if i < 0:
 		return
+	_want = i
 	if i < first:
 		first = i
-	elif i >= first + shown:
-		first = i - shown + 1
 	_show()
 
 
@@ -84,11 +92,23 @@ func scrolls() -> bool:
 	return prev.visible
 
 
-## How many buttons fit `width`: all `count` of them, or as many as fit between the arrows.
-func fitting(width: float, count: int) -> int:
-	if floori((width + _gap) / (_side + _gap)) >= count:
-		return count
-	return maxi(1, floori((width - 2.0 * (ARROW + _gap) + _gap) / (_side + _gap)))
+## How many buttons fit `width` from the `from`-th of `widths` (each button's width): all of
+## them, or as many as fit between the arrows (at least one).
+func fitting(width: float, widths: Array, from := 0) -> int:
+	var all := -float(_gap)
+	for w: float in widths:
+		all += w + _gap
+	if all <= width:
+		return widths.size()
+	# The arrows as wide as they draw (their frame and picture may ask more than ARROW).
+	var room := width - 2.0 * (maxf(ARROW, prev.get_combined_minimum_size().x) + _gap) + _gap
+	var n := 0
+	for k in range(from, widths.size()):
+		room -= widths[k] + _gap
+		if room < 0.0:
+			break
+		n += 1
+	return maxi(1, n)
 
 
 ## The buttons that would show without the paging (those not hidden by their owner).
@@ -98,10 +118,23 @@ func _wanted() -> Array:
 
 func _show() -> void:
 	var wanted := _wanted()
+	# Each button as wide as it asks (a ticked one may ask more than the side).
+	var widths := wanted.map(func(c: Control) -> float: return maxf(c.custom_minimum_size.x, c.get_combined_minimum_size().x))
+	first = clampi(first, 0, maxi(0, wanted.size() - 1))
 	# Before the owner has given a width, one: the row asks no width for its buttons.
-	shown = fitting(size.x, wanted.size())
+	shown = fitting(size.x, widths, first)
+	# A button asked into view (reveal) that is past the last shown moves the row on.
+	while _want >= first + shown and first < wanted.size() - 1:
+		first += 1
+		shown = fitting(size.x, widths, first)
+	_want = -1
+	# At the end, as many as fit before it (no room left empty).
+	while first > 0 and fitting(size.x, widths, first - 1) > wanted.size() - first:
+		first -= 1
+		shown = fitting(size.x, widths, first)
 	var paged := wanted.size() > shown
-	first = clampi(first, 0, maxi(0, wanted.size() - shown))
+	if not paged:
+		first = 0
 	for c in box.get_children():
 		var i := wanted.find(c)
 		c.visible = i >= 0 and (not paged or (i >= first and i < first + shown))

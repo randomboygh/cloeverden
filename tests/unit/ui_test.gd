@@ -989,6 +989,17 @@ func _test_scroll_row() -> void:
 	row.box.get_child(12).set_meta("hidden", true)
 	row.reveal(11)
 	_check(row.first == 5 and not row.box.get_child(12).visible, "a hidden one is out of the count")
+	# A button that asks more than the side (the dye ticked): the line still fits the row.
+	(row.box.get_child(8) as Control).custom_minimum_size.x = 26
+	var over := 0.0
+	for k in 13:
+		row.reveal(k)
+		var used := 2.0 * (row.prev.get_combined_minimum_size().x + 4.0) - 4.0 if row.scrolls() else -4.0
+		for c: Control in row.box.get_children():
+			if c.visible:
+				used += c.custom_minimum_size.x + 4.0
+		over = maxf(over, used - row.size.x)
+	_check(over <= 0.0, "with a wider button the buttons and arrows never pass the row's end (%.0f px over)" % over)
 	row.free()
 
 
