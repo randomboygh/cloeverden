@@ -19,7 +19,7 @@
 | Лист кадров игрока из слоёв PNG. | [character/figure.md](character/figure_RU.md) |
 | Вкладка «Персонаж», навыки, свет в руке. | [character/skills.md](character/skills_RU.md) |
 
-**Данные.** Предметы (`food`, `spoils`, `rots_to`, `drink`, `empties_to`, `fills_to`, `fills_salty_to`, `holds`, `bedding`, `warmth`, `snow_walk`, `rain_guard`, `worn_light`, `heal`,
+**Данные.** Предметы (`food`, `spoils`, `rots_to`, `ferments`, `ferments_to`, `brews`, `strong`, `drink`, `empties_to`, `fills_to`, `fills_salty_to`, `holds`, `bedding`, `warmth`, `snow_walk`, `rain_guard`, `sun_guard`, `worn_light`, `heal`,
 `heal_time`, `weight`, `stack`, `light`, `burns`, `sprite`, `anim`, `hands`, `trail`; у еды `heal` и `drink` — сверх
 сытости: жареное немного лечит и поит, `Character.eat`); существо `core:human`; одежда на фигуре —
 `Figure.dressed(gear)`: голые слои `player.yaml` `naked` (тело, набедренная повязка, волосы), между ними
@@ -43,7 +43,7 @@
 `wear_kinds`): `REDYE [slot, dye]` → `Workshop.redye` (рядом
 чан, краситель из сумки, отличный от красителя вещи, порция на вещь; краситель "" смывает его обратно до
 собственных цветов вещи с помощью `washes` чана, золы) → `Inventory.set_dye` (клетка сумки: надетое
-не в ней). На фигуре `make_sprites.gd` рисует ткань красимого `look` (его цвета в
+не в ней). Мебель и декор тоже красят (очередь 2г пункт 9, выбор пользователя 2026-12-17: тканевая и деревянная мебель, сундуки, бочка, настенная полка, подушка железного стула): предмет с `cloth` (цвета его значка) и `model_cloth` (цвета его модели, которые берут краситель, главный первым) хранит свой краситель как `text` поставленной вещи (`Placed.sign_text`; сохраняется, отправляется, возвращается в сумку при подъёме, сундук с вещами тоже); `VoxelModel.dyed` переводит эти воксели к средней тени красителя, светлее или темнее, как каждый относится к главному цвету, подмешивая `dye_strength` к собственным (дерево 0,3, ткань 0,75), а `ItemIcons.dyed` так же подмешивает значок. Вещь, поставленная в пределах `dye_reach` (6 клеток) от чана рядом с игроком, перечислена и во вкладке чана (её собственная вкладка «Рядом», `CraftPanel.NEAR_TAB`; `Workshop.placed_to_redye`) и красится там, где стоит: `REDYE_THING [cell, dye]` → `Workshop.redye_placed` (одна порция красителя или золы, право строить там) → `Placed.dye`. На фигуре `make_sprites.gd` рисует ткань красимого `look` (его цвета в
 `WORN` должны совпадать с его `cloth`) ключевыми цветами (`Figure.dye_key`: красный 254, синий 1, зелёный —
 номер слота в `Figure.DYE_SLOTS` × 3 + оттенок; `look` из трёх цветов отделки не имеет, поэтому краситель
 берёт всё), а шейдер показывает `dye_to` на этом номере (`Figure.dye_colours`: оттенки красителя, иначе
@@ -67,7 +67,7 @@ RefCounted не освободится — см. комментарий в `src/
 
 **Тесты.** `tests/unit/skills_test.gd` (уровни, опыт за работу, крафт, земля),
 `tests/unit/character_test.gd` (`inventory`, `wear`, `gear` (сумки за спиной), `torch`, `spoil`, `vitals`,
-`warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`),
+`warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`, `fermenting`),
 `actions_water_test.gd` (`drinking`), `tests/unit/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
 `ground`), `tests/save_test.gd`, `tools/sheet.gd` (лист кадров в PNG).
 

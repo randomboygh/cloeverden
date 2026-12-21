@@ -24,6 +24,7 @@
 | Сервер: персонаж, связь игрока, узел сервера, сохранение, настройки, туннель, консоль | [network/server_RU.md](network/server_RU.md) | `src/server/*` |
 | Клиентская сторона: соединение, копии мира, файлы модов, сервер внутри игры, связь | [network/client_RU.md](network/client_RU.md) | `src/client/net/*`, `src/client/game/character.gd` |
 | Кто зовёт протокол, что остаётся прямым, подводные камни | [network/pitfalls_RU.md](network/pitfalls_RU.md) | `Reply`, `WorldActions` |
+| Серверы, которые находятся сами в домашней сети (UDP рядом с WebSocket) | [network/lan.md](network/lan.md) | `src/shared/net/lan.gd`, `src/server/lan_beacon.gd`, `src/client/net/lan_finder.gd` |
 | Сервер для проверки на GitHub, тесты | [network/testing_RU.md](network/testing_RU.md) | `.github/workflows/playtest.yml`, `tests/server_test.gd` |
 
 Правила безопасности: [NETWORK_SECURITY](../security/NETWORK_SECURITY_RU.md), [ANTI_CHEAT](../security/ANTI_CHEAT_RU.md),

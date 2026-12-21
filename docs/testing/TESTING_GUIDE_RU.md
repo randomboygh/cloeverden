@@ -35,7 +35,7 @@ godot --headless --path . --import
 |---|---|---|
 | только интерфейс (`src/client/ui/`, HUD), набор интерфейса (`src/client/ui/kit/`) | 1, 2, `run_tests -- ui` | скриншоты (`tools/shot.gd`), `save_test` (открывает каждое окно и вкладку на трёх размерах экрана: ни одного ключа без текста, каждая панель на экране) |
 | тексты и языки (`lang/*.yaml`, `lang.gd`, новый ключ) | `python3 tools/lang_check.py --strict en,ru`, 1, `run_tests -- lang` | `save_test` (на экране нет сырых `[ключей]`), `tools/shot.gd -- <папка> --keys` после большой правки интерфейса |
-| таблички, жесты, чат (`placed.gd`, `gestures.gd`, `sign_window.gd`) | 1, 2, `run_tests -- signs net security view` | `server_test` |
+| таблички, картины, жесты, чат (`placed.gd`, `picture.gd`, `gestures.gd`, `sign_window.gd`, `paint_window.gd`) | 1, 2, `run_tests -- signs net security view` | `server_test` |
 | заборы, ворота, люки, лестницы | 1, 2, `run_tests -- fences actions plans` | `save_test` |
 | плоты и лодки (`actions_boat.gd`, `vessels.gd`, `boats.gd`) | 1, 2, `run_tests -- boat body` | `save_test` |
 | огород, природа, рост (`actions_farm.gd`, `actions_nature.gd`, `farm_mode.gd`) | 1, 2, `run_tests -- farming clock` | `progress_other` |
