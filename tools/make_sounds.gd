@@ -55,6 +55,7 @@ const SOUNDS := {
 	"swish": ["tools/sword", 3, false],
 	# A weapon drawn and shot (WeaponAim): the ticks of the draw, the bow let go, the shot's flight, its hit.
 	"draw_tick": ["sounds/player", 1, false],
+	"blow_charge": ["sounds/player", 1, false],
 	"bow_loose": ["tools/bow", 2, false],
 	"shot_fly": ["sounds/player", 2, false],
 	"shot_hit": ["sounds/player", 2, false],
@@ -633,6 +634,19 @@ func _draw_tick(_v: int) -> PackedFloat32Array:
 	var tip := Synth.env(Synth.tone(0.05, 1300.0, [[1.0, 1.0, 0.01]]), 0.003, 0.01)
 	var tap := Synth.env(Synth.lowpass(Synth.white(0.04, rng), 1800.0), 0.002, 0.006)
 	return Synth.normalize(Synth.lowpass(Synth.mix(Synth.normalize(tip, 1.0), Synth.normalize(tap, 1.0), 0.2), 2200.0), 0.2)
+
+
+## A blow of a sword or a knife held on (WeaponAim.begin_blow): a soft tone rising for as long as the strongest blow
+## takes to gather (0.8 s), held a moment at the top; stopped as the blow is struck (the user's ask 2026-12-21: a
+## rising tone, not ticks).
+func _blow_charge(_v: int) -> PackedFloat32Array:
+	var rise := 0.8
+	var hz := func(t: float) -> float: return 260.0 + 440.0 * pow(minf(t / rise, 1.0), 0.8)
+	var tone := Synth.tone(1.1, hz, [[1.0, 1.0, 0.0], [2.0, 0.25, 0.0], [3.0, 0.06, 0.0]])
+	tone = Synth.shape(tone, func(t: float, l: float) -> float: return smoothstep(0.0, 0.08, t) * smoothstep(l, rise + 0.1, t) * (0.6 + 0.4 * minf(t / rise, 1.0)))
+	var air := Synth.bandpass(Synth.white(1.1, rng), func(t: float) -> float: return hz.call(t) * 3.0, 6.0)
+	air = Synth.shape(air, func(t: float, l: float) -> float: return smoothstep(0.0, 0.1, t) * smoothstep(l, rise + 0.1, t))
+	return Synth.normalize(Synth.lowpass(Synth.mix(Synth.normalize(tone, 1.0), Synth.normalize(air, 1.0), 0.15), 2500.0), 0.3)
 
 
 ## A bow let go: a short thwack of the string with a crisp snap on top, a little brighter than a draw's tick, no

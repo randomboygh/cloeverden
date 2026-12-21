@@ -224,6 +224,8 @@ func begin_blow() -> bool:
 	_item = Tools.weapon(_item_id)
 	_notch = 0
 	game.net.request(Protocol.DRAW, [true])
+	# A rising tone as long as it gathers, not the bow's ticks (_tick buzzes alone for a blade).
+	game.sound.play("blow_charge", game.player.position, 1.0, 0.8 / Tools.draw_time(_item))
 	_show_blow()
 	return true
 
@@ -243,6 +245,7 @@ func _charge_step(act_down: bool) -> void:
 
 func _end_blow() -> void:
 	charging = false
+	game.sound.stop("blow_charge")
 	game.aim_marks.hide_wedge()
 	game.player.draw_pose = -1.0
 
@@ -401,7 +404,8 @@ func _tick(k: float) -> void:
 	if notch <= _notch:
 		return
 	_notch = notch
-	game.sound.play("draw_tick", game.player.position, 1.0, NOTCH_LOW + NOTCH_PITCH * notch)
+	if not charging:
+		game.sound.play("draw_tick", game.player.position, 1.0, NOTCH_LOW + NOTCH_PITCH * notch)
 	Vibration.play(game, "drawn" if notch >= NOTCHES else "notch")
 
 

@@ -375,6 +375,17 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	return {"variant": variant, "pitch": p_scale, "from": from}
 
 
+## Stops every voice of the world playing sound `id` now (a blow held on let go: its rising tone, WeaponAim).
+func stop(id: String) -> void:
+	id = resolve(id)
+	if id == "":
+		return
+	var list := streams(id)
+	for v: AudioStreamPlayer3D in _voices:
+		if v.playing and v.stream in list:
+			v.stop()
+
+
 ## Plays sound `id` from `pos` (world units) heard as far as `reach` units (a bell): within HEAR_RANGE
 ## as play does; farther, from FAR_SPOT units from the ear towards it (so its side is heard), as loud as at
 ## HEAR_RANGE fading to nothing at `reach`.
