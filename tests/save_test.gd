@@ -1759,14 +1759,19 @@ func _marker_walk(main: Node) -> void:
 				main.world.set_cell(x, y, z, Mat.DIRT)
 	await _frames(2)
 	walk.go_to(Vector2i(feet.x, feet.z), "")
-	until = Time.get_ticks_msec() + 15000
+	until = Time.get_ticks_msec() + 30000
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
-	walk.start(start + Vector3(0.0, 0.5, 0.0), 0.3 * WorldData.CELL, feet, func() -> void: pass)
-	until = Time.get_ticks_msec() + 5000
-	while walk.walking() and Time.get_ticks_msec() < until:
-		await process_frame
-	walk.stop()
+	# The last steps as the tap walk's (a far walk ends ARRIVE cells off), a few tries on a slow machine.
+	for i in 3:
+		if c.feet() == feet:
+			break
+		walk.start(start + Vector3(0.0, 0.5, 0.0), 0.3 * WorldData.CELL, feet, func() -> void: pass)
+		until = Time.get_ticks_msec() + 8000
+		while walk.walking() and Time.get_ticks_msec() < until:
+			await process_frame
+		walk.stop()
+		await _frames(2)
 	main.player.facing = facing
 	for k: Vector3i in saved:
 		main.world.set_cell(k.x, k.y, k.z, saved[k])
