@@ -154,6 +154,9 @@ def plans_roof(x0, x1, z0, z1, kind, side=0, eaves=False):
     """Port of Plans.roof (plans_shapes.gd): (x, dy, z) -> (form, face) with form None for a cube."""
     out = {}
     across_x = side % 2 == 1
+    # a hipped roof over an odd short side is flat on top, the ends of its ridge too (#1616)
+    short = min(x1 - x0, z1 - z0) + 1
+    flat_top = short // 2 if short % 2 == 1 else -1
     for x in range(x0, x1+1):
         for z in range(z0, z1+1):
             px, qx, pz, qz = x-x0, x1-x, z-z0, z1-z
@@ -173,7 +176,8 @@ def plans_roof(x0, x1, z0, z1, kind, side=0, eaves=False):
             else:
                 dx = min(px, qx); dz = min(pz, qz); level = min(dx, dz)
                 rx = dx == level and px != qx; rz = dz == level and pz != qz
-                if rx and rz:
+                if level == flat_top: pass
+                elif rx and rz:
                     corner = (0 if sz == 0 else 1) if sx == 1 else (2 if sz == 2 else 3)
                     f = ('hip', corner)
                 elif rx: f = ('ramp', sx)

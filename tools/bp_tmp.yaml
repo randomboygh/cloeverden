@@ -570,31 +570,31 @@
   # Землянка
   kind: home
   level: 1
-  size: [7, 9, 9]
+  size: [7, 8, 9]
   ground: 2
   parts: {wall: materials:log_wall, floor: materials:planks, earth: resources:dirt}
   legend:
-    A: "earth hip e"
-    B: "earth hip n"
-    C: "earth hip s"
-    D: "earth hip w"
-    E: "earth ramp e"
-    F: "earth ramp n"
-    G: "earth ramp s"
-    H: "earth ramp w"
-    I: "floor"
-    J: "wall"
-    K: "wall stairs s"
+    A: "earth"
+    B: "earth hip e"
+    C: "earth hip n"
+    D: "earth hip s"
+    E: "earth hip w"
+    F: "earth ramp e"
+    G: "earth ramp n"
+    H: "earth ramp s"
+    I: "earth ramp w"
+    J: "floor"
+    K: "wall"
+    L: "wall stairs s"
   layers:
-    - ["       ", " JJJJJ ", " JIIIJ ", " JIIIJ ", " JIIIJ ", " JIIIJ ", " JJJJJ ", "       ", "       "]
-    - ["       ", " JJJJJ ", " J...J ", " J...J ", " J...J ", " J...J ", " JJ.JJ ", "   K   ", "       "]
-    - ["       ", " JJJJJ ", " J...J ", " J...J ", " J...J ", " J...J ", " JJ.JJ ", "   .   ", "   K   "]
-    - ["       ", " JJJJJ ", " J...J ", " J...J ", " J...J ", " J...J ", " JJJJJ ", "       ", "   .   "]
-    - ["       ", " JJJJJ ", " JJJJJ ", " JJJJJ ", " JJJJJ ", " JJJJJ ", " JJJJJ ", "       ", "       "]
-    - ["AGGGGGC", "E     H", "E     H", "E     H", "E     H", "E     H", "E     H", "BFFFFFD", "       "]
-    - ["       ", " AGGGC ", " E   H ", " E   H ", " E   H ", " E   H ", " BFFFD ", "       ", "       "]
-    - ["       ", "       ", "  AGC  ", "  E H  ", "  E H  ", "  BFD  ", "       ", "       ", "       "]
-    - ["       ", "       ", "       ", "   G   ", "   F   ", "       ", "       ", "       ", "       "]
+    - ["       ", " KKKKK ", " KJJJK ", " KJJJK ", " KJJJK ", " KJJJK ", " KKKKK ", "       ", "       "]
+    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KK.KK ", "   L   ", "       "]
+    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KK.KK ", "   .   ", "   L   "]
+    - ["       ", " KKKKK ", " K...K ", " K...K ", " K...K ", " K...K ", " KKKKK ", "       ", "   .   "]
+    - ["       ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", " KKKKK ", "       ", "       "]
+    - ["BHHHHHD", "F     I", "F     I", "F     I", "F     I", "F     I", "F     I", "CGGGGGE", "       "]
+    - ["       ", " BHHHD ", " F   I ", " F   I ", " F   I ", " F   I ", " CGGGE ", "       ", "       "]
+    - ["       ", "       ", "  BHD  ", "  FAI  ", "  FAI  ", "  CGE  ", "       ", "       ", "       "]
   things:
     - [tools:door, 3, 1, 6, 0]
   extras:
@@ -744,9 +744,9 @@
     - ["............", ".NAAN..NAAN.", "............", "............", ".N........A.", ".A........A.", ".A........A.", ".NAAN..NAAN.", "............"]
     - ["FLLLLLLLLLLH", "JEEEEEEEEEEM", "JE........EM", "JE........EM", "JE........AM", "JE........EM", "JE........EM", "JEEEEEEEEEEM", "GKKKKKKKKKKI"]
     - ["            ", " FLLLLLLLLH ", " JEEEEEEEEM ", " JE......EM ", " JE......EB ", " JE......EM ", " JEEEEEEEEM ", " GKKKKKKKKI ", "            "]
-    - ["            ", "            ", "  FLLLLLLH  ", "  JEEEEEEM  ", "  JE.EE.EMA ", "  JEEEEEEM  ", "  GKKKKKKI  ", "            ", "            "]
+    - ["            ", "            ", "  FLLLLLLH  ", "  JEEEEEEM  ", "  JEEEEEEMA ", "  JEEEEEEM  ", "  GKKKKKKI  ", "            ", "            "]
     - ["            ", "            ", "            ", "   FLLLLH   ", "   JEEEEM A ", "   GKKKKI   ", "            ", "            ", "            "]
-    - ["            ", "            ", "            ", "            ", "    J  M  A ", "            ", "            ", "            ", "            "]
+    - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
     - ["            ", "            ", "            ", "            ", "          A ", "            ", "            ", "            ", "            "]
   things:
     - [tools:window_2x2, 8, 2, 6, 2]
