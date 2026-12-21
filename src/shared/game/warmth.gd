@@ -40,6 +40,15 @@ const FIRE_REACH := 3.5
 const FIRE_LOW := 0.4
 ## A roof overhead keeps rain, snow and wind off and holds this much warmth.
 const ROOF := 3.0
+## A warm room (warm_room): under a roof that goes on ROOM_RING cells round the body
+## (ROOM_ROOFED of the eight cells that far roofed too, as a room's are, not a porch's
+## eaves) with a burning fire under a roof within ROOM_REACH world units (a hearth, a
+## stove). The client's look of it: no breath steams, no prints stay on the floor.
+const ROOM_RING := 2
+const ROOM_ROOFED := 6
+const ROOM_REACH := 6.0
+const RING: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
+	Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
 ## Wet clothes and skin: this much colder at full wetness, and clothes keep only
 ## WET_CLOTHES of their warmth then.
 const WET_CHILL := 8.0
@@ -140,6 +149,36 @@ static func fire_heat(placed, p: Vector3) -> float:
 			var strength := lerpf(FIRE_LOW, 1.0, placed.fuel_share(e))
 			best = maxf(best, FIRE_HEAT * strength * (1.0 - d / FIRE_REACH))
 	return best
+
+
+## Whether world point `p` (a body's feet) is in a warm room (ROOM_REACH): under a roof
+## over the head that goes on round it, with a burning fire of `placed` under a roof near.
+static func warm_room(world, placed, p: Vector3) -> bool:
+	if world == null or placed == null:
+		return false
+	var x := floori(p.x / WorldData.CELL)
+	var y := floori(p.y / WorldData.CELL + 0.01)
+	var z := floori(p.z / WorldData.CELL)
+	if world.roof_level(x, z) <= y + 1:
+		return false
+	var n := 0
+	for i in RING.size():
+		var d: Vector2i = RING[i] * ROOM_RING
+		if world.roof_level(x + d.x, z + d.y) > y:
+			n += 1
+		elif i + 1 - n > RING.size() - ROOM_ROOFED:
+			return false
+	if n < ROOM_ROOFED:
+		return false
+	for e: Dictionary in placed.fires:
+		if not e.lit:
+			continue
+		var at: Vector3 = placed.center(e)
+		if at.distance_squared_to(p) > ROOM_REACH * ROOM_REACH:
+			continue
+		if world.roof_level(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL)) > floori(at.y / WorldData.CELL):
+			return true
+	return false
 
 
 ## The warmth of the clothes worn (Inventory.gear, each item's `warmth`), by their

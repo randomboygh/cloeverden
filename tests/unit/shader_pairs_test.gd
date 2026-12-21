@@ -24,6 +24,8 @@ func run() -> void:
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
 	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
+	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
+	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
 	var life := _list(ground, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
