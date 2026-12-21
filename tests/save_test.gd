@@ -1763,11 +1763,13 @@ func _marker_walk(main: Node) -> void:
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
 	# The last steps as the tap walk's (a far walk ends ARRIVE cells off), a few tries on a slow machine.
+	# The tap walk stops within reach × TapWalk.NEAR (0.85): a reach of 0.3 cell let it stop at
+	# 0.255 cell, past the 0.25 the check asks (CI: 0.2508), so the reach is 0.2 cell.
 	var back := start + Vector3(0.0, 0.5, 0.0)
 	for i in 3:
 		if _flat_to(main, start) < 0.25 * WorldData.CELL:
 			break
-		walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
+		walk.start(back, 0.2 * WorldData.CELL, feet, func() -> void: pass)
 		until = Time.get_ticks_msec() + 8000
 		while walk.walking() and Time.get_ticks_msec() < until:
 			await process_frame
