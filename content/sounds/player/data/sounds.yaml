@@ -128,3 +128,7 @@
   title: "[sounds.sounds.shot_hit]"
   variants: 2
   volume: 0.6
+- id: shot_land
+  title: "[sounds.sounds.shot_land]"
+  variants: 2
+  volume: 0.45

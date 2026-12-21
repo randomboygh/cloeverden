@@ -40,3 +40,4 @@
 "[sounds.sounds.draw_tick]": "Drawing a bow"
 "[sounds.sounds.shot_fly]": "Arrow in flight"
 "[sounds.sounds.shot_hit]": "Arrow hits"
+"[sounds.sounds.shot_land]": "Arrow into the ground"

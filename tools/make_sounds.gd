@@ -58,6 +58,7 @@ const SOUNDS := {
 	"bow_loose": ["tools/bow", 2, false],
 	"shot_fly": ["sounds/player", 2, false],
 	"shot_hit": ["sounds/player", 2, false],
+	"shot_land": ["sounds/player", 2, false],
 	"bell_ring": ["tools/bell", 1, false],
 	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
 	"wind_chime": ["tools/wind_chime", 4, false],
@@ -663,6 +664,15 @@ func _shot_hit(_v: int) -> PackedFloat32Array:
 	var b := Synth.mix(Synth.gain(wood, 0.35), Synth.gain(thump, 5.0))
 	b = Synth.mix(b, rustle, 0.04)
 	return Synth.normalize(Synth.lowpass(b, 600.0), 0.6)
+
+
+## A shot that missed going into the ground: a quiet, short dull tick, lighter than a hit (the user's pick 2026-12-21).
+func _shot_land(_v: int) -> PackedFloat32Array:
+	var length := 0.12
+	var tick := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), rng.randf_range(900.0, 1100.0)), 1000.0), 0.0005, 0.012)
+	var thud := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), 250.0), 250.0), 0.001, 0.02)
+	var b := Synth.mix(Synth.normalize(tick, 1.0), Synth.normalize(thud, 1.0), 0.6)
+	return Synth.normalize(Synth.lowpass(b, 1400.0), 0.35)
 
 
 func _mow(_v: int) -> PackedFloat32Array:

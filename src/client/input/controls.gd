@@ -1455,6 +1455,8 @@ func _shot_sounds(done: Dictionary) -> void:
 		var lands := _blow_lands(done)
 		game.sound.play_later(lands, "shot_hit", done.at if done.at.is_finite() else to)
 		Vibration.play(game, "shot", lands)
+	else:
+		game.sound.play_later(float(done.shot[3]), "shot_land", to)
 
 
 ## A drawn weapon's shot came back (WeaponAim.release): played as any work, loosed at once.
