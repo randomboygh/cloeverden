@@ -1044,7 +1044,7 @@ func _test_screen_effects() -> void:
 	_check(fake.death_fx.preview and fake.death_fx.force == "snow", "a death look is shown while alive")
 	w.close()
 	_check(fake.view.held.is_empty() and fake.sky.held.is_empty() and fake.effects.air.held.is_empty()
-		and fake.hud.feedback.held.is_empty() and not fake.death_fx.preview, "closing the effects window lets every effect go")
+		and fake.hud.feedback.held.is_empty() and fake.hud.fader.held.is_empty() and not fake.death_fx.preview, "closing the effects window lets every effect go")
 	host.free()
 
 
@@ -1056,6 +1056,7 @@ class FakeHeld:
 	var look := ""
 	var air: FakeHeld
 	var feedback: FakeHeld
+	var fader: FakeHeld
 
 	func stop() -> void:
 		look = ""
@@ -1071,6 +1072,7 @@ class FakeGame:
 	func _init() -> void:
 		effects.air = FakeHeld.new()
 		hud.feedback = FakeHeld.new()
+		hud.fader = FakeHeld.new()
 
 
 func _test_gallery() -> void:
@@ -2417,5 +2419,15 @@ func _test_hud_fade() -> void:
 	for i in 40:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and is_equal_approx(fade.shown, HudFade.FADED), "«fade only»: never the always-on screen")
+	fade.set_mode(0)
+	view.idle = 0.0
+	fade.held["aod"] = true
+	for i in 30:
+		fade._process(0.1)
+	_check(fade.dark == 1.0 and not fade.on_display(), "held from «Эффекты экрана»: the always-on screen, with the setting off")
+	fade.held.clear()
+	for i in 30:
+		fade._process(0.1)
+	_check(fade.dark == 0.0 and fade.shown == 1.0, "let go, it is gone")
 	RenderingServer.global_shader_parameter_set("aod_flat", 0.0)
 	hud.free()

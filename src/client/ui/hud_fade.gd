@@ -36,6 +36,9 @@ var shown := 1.0
 var dark := 0.0
 var screen: Control
 var _grass_hidden := false
+## Held on to be looked at, whatever the setting and the time («Эффекты экрана», ScreenEffects): "faded" the
+## faded interface, "aod" the always-on screen.
+var held := {}
 var _flat := 0.0
 
 
@@ -86,8 +89,8 @@ func wake() -> void:
 
 func _process(delta: float) -> void:
 	var t := idle()
-	var fade_to := FADED if t >= FADE_AFTER else 1.0
-	var dark_to := 1.0 if mode >= 2 and t >= AOD_AFTER else 0.0
+	var fade_to := FADED if t >= FADE_AFTER or not held.is_empty() else 1.0
+	var dark_to := 1.0 if (mode >= 2 and t >= AOD_AFTER) or held.has("aod") else 0.0
 	if shown == fade_to and dark == dark_to:
 		return
 	var back := AOD_OUT if dark > 0.0 else FADE_IN

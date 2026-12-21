@@ -4,7 +4,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## waiting for a storm. Opened from «Тестирование» → «Отладка» → «Инструменты» (SettingsMenu,
 ## developer mode only) with the game running: the window stands at the screen's bottom over
 ## no shade, the world above it seen as it plays. A switch holds an effect on until it is
-## turned off (the owners' `held`: CameraRig, AirEffects, Sky, BodyFeedback; DeathFx.preview),
+## turned off (the owners' `held`: CameraRig, AirEffects, Sky, BodyFeedback, HudFade; DeathFx.preview),
 ## a button plays one once (BodyFeedback.preview, Hud.glow, Sky.struck, CameraRig.shake).
 ## Nothing here changes the game; closing lets every held effect go.
 ## `game` is the Main node.
@@ -14,7 +14,7 @@ const DeathFx := preload("res://src/client/view/death_fx.gd")
 const LevelUp := preload("res://src/client/ui/level_up.gd")
 
 ## The groups: icon, name and their effects. An effect is [kind, name, what]:
-## "hold" a switch, `what` [owner, key, value] (owner "view", "air", "sky", "body");
+## "hold" a switch, `what` [owner, key, value] (owner "view", "air", "sky", "body", "fade": the HUD left alone);
 ## "once" a button, `what` the name of the method of this window that plays it;
 ## "death" the death's looks (DeathFx.LOOKS), a button each, lit while shown.
 const GROUPS := [
@@ -36,7 +36,8 @@ const GROUPS := [
 		["hold", "[sfx_visions]", ["view", "trip", 1.0]], ["hold", "[sfx_drunk]", ["view", "reel", 1.0]]]],
 	["menu", "[sfx_interface]", [
 		["once", "[sfx_level_up]", "_level_up"], ["once", "[sfx_shake]", "_shake"],
-		["hold", "[sfx_menu_blur]", ["view", "menu_blur", true]]]],
+		["hold", "[sfx_menu_blur]", ["view", "menu_blur", true]],
+		["hold", "[sfx_idle_faded]", ["fade", "faded", true]], ["hold", "[sfx_idle_clock]", ["fade", "aod", true]]]],
 ]
 ## The death's looks by name, in the order of DeathFx.LOOKS.
 const LOOK_NAMES := {
@@ -179,6 +180,8 @@ func _owner(key: String) -> Object:
 			return game.sky
 		"body":
 			return game.hud.feedback if game.hud != null else null
+		"fade":
+			return game.hud.fader if game.hud != null else null
 	return null
 
 
