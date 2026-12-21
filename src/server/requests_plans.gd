@@ -63,6 +63,12 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 		Protocol.PLAN_THING_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]):
 				return session.plans.erase_thing(actions, who, args[0])
+		Protocol.PLAN_COPY:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_PACKED_STRING_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_ARRAY, TYPE_BOOL,
+					TYPE_BOOL]):
+				var copy := Plans.read_copy(args[1], args[2], args[3])
+				if not copy.is_empty():
+					return session.plans.paste(actions, who, args[0], copy, args[4], args[5])
 		Protocol.FARM:
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_BOOL, TYPE_BOOL]) and args[0] in Plans.WORKS:
 				return session.plans.mark(actions, who, args[0], args[1], args[2], args[3], args[4])

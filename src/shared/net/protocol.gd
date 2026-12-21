@@ -249,6 +249,11 @@ const PLAN_THING_TAKE := "plan_thing_take"
 const PLAN_UNDO := "plan_undo"
 ## Does the last change undone again (↷, Ctrl+Y): [] (PlanHistory.redo).
 const PLAN_REDO := "plan_redo"
+## Lays a copy of a building into the blueprint (the build mode's shape «copy», backlog 2з item 7): [the cell
+## its lowest corner goes to, items, blocks, things, level, sunk] (Plans.pack after the cell; level: the ground
+## under it levelled as under a room; sunk: its lowest level in place of the top ground cell), Plans.read_copy
+## then Plans.paste: how many cells and things it laid.
+const PLAN_COPY := "plan_copy"
 ## The build mode's action button: builds one ghost cell of the blueprint near the player,
 ## whatever the hand holds: [] (Plans.build).
 const BUILD := "build"

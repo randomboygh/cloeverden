@@ -526,6 +526,16 @@ func _test_requests_blueprint() -> void:
 		and s.plans.cells.size() == 6, "an eraser keeping to the things leaves the ghost blocks")
 	_check(net.request(Protocol.BUILD, []).value is Dictionary, "the build mode's button builds through the server")
 	_check(net.request(Protocol.PLAN_CLEAR, []).value >= 2 and s.plans.cells.is_empty(), "and the ghost near is cleared")
+	# A copy laid (backlog 2з item 7): its ghost cells told with their forms, one step of undo.
+	events.clear()
+	var packed := Plans.pack({"blocks": [[Vector3i.ZERO, "materials:planks", 0], [Vector3i(0, 1, 0), "materials:planks",
+		ramp]], "things": []})
+	_check(net.request(Protocol.PLAN_COPY, [g0, packed[0], packed[1], packed[2], false, false]).value == 2
+		and s.plans.form_at(g0 + Vector3i.UP) == ramp, "a copy is laid through the server")
+	host.flush(net)
+	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][0].size() == 2),
+		"and its ghost is told to the client")
+	_check(net.request(Protocol.PLAN_UNDO, []).value == 2 and s.plans.cells.is_empty(), "and undone in one step")
 	# A thing set down by the blueprint (the user's picks, 2026-11-26): its ghost is told, turned, taken off.
 	a.inventory.add("tools:stool", 1)
 	events.clear()

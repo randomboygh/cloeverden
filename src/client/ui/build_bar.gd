@@ -77,6 +77,13 @@ var _mode: Button
 var _clear: Button
 ## The eyedropper (BuildMode.picking): the next tap on the world takes what is there.
 var _pick: Button
+## The copy tool (BuildMode.copying, backlog 2з item 7): its button beside the eyedropper, and while it is on its
+## own group in place of the shapes, forms and sizes: turn, mirror, let the copy chosen go (asks first).
+var _copy: Button
+var _copy_tools: HBoxContainer
+var _copy_turn: Button
+var _copy_mirror: Button
+var _copy_drop: Button
 ## A light on the floor or under the ceiling (BuildMode.set_hang_up), shown only with a light in the hand
 ## that may hang from a ceiling (BuildMode.hangs_on).
 var _hangs: HBoxContainer
@@ -183,6 +190,15 @@ func _make_panel(panel: HBoxContainer) -> void:
 	sizes.add_child(_thick)
 	_sizes = sizes
 	panel.add_child(sizes)
+	_copy_tools = TabRow.split([
+		[UiStyle.icon("copy_turn"), "[turn_the_copy_a_quarter]", func() -> void: game.build.turn_copy()],
+		[UiStyle.icon("copy_mirror"), "[mirror_the_copy]", func() -> void: game.build.mirror_copy()],
+		[UiStyle.icon("trash"), "[forget_this_copy_press_twice]", _tap_drop],
+	])
+	_copy_turn = _copy_tools.get_child(0)
+	_copy_mirror = _copy_tools.get_child(1)
+	_copy_drop = _copy_tools.get_child(2)
+	panel.add_child(_copy_tools)
 	# Undo and redo of the blueprint, beside the eraser (the user's pick, 2026-11-26, 2А).
 	var history := TabRow.split([
 		[UiStyle.icon("undo"), "[undo_ctrl_z]", func() -> void: game.build.undo()],
@@ -192,20 +208,24 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_redo = history.get_child(1)
 	panel.add_child(history)
 	# The eyedropper beside the eraser (the user's pick, 2026-11-26, 1А).
+	# The copy tool beside it (the user's pick, 2026-12-21: with the drawing tools).
 	var marks := TabRow.split([
 		[UiStyle.icon("build_pick"), "", func() -> void: game.build.set_picking(not game.build.picking)],
+		[UiStyle.icon("build_copy"), "[copy_a_building_draw_a_box]", func() -> void: game.build.set_copying(not game.build.copying())],
 		[UiStyle.icon("build_draw"), "", func() -> void: game.build.next_mode()],
 		[UiStyle.icon("trash"), "[remove_all_blueprints_nearby_press]", _tap_clear],
 	])
 	_pick = marks.get_child(0)
-	_mode = marks.get_child(1)
-	_clear = marks.get_child(2)
+	_copy = marks.get_child(1)
+	_mode = marks.get_child(2)
+	_clear = marks.get_child(3)
 	panel.add_child(marks)
 	_add_go(panel)
 	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_build_mode_key]", func() -> void: game.build.leave())
 	Keys.tip(leave, "[leave_build_mode_key]", "leave_mode")
 	panel.add_child(leave)
-	for b: Button in [_shape, _flatten, _form, _undo, _redo, _pick, _mode, _clear, leave]:
+	for b: Button in [_shape, _flatten, _form, _undo, _redo, _pick, _copy, _mode, _clear, leave, _copy_turn, _copy_mirror,
+			_copy_drop]:
 		b.custom_minimum_size = Vector2(BUTTON, BUTTON)
 
 
@@ -240,6 +260,8 @@ static func _tab_title(k: String) -> String:
 func _show_tabs() -> void:
 	if _tabs == null:
 		return
+	# The copy tool's palette is the copies kept: no tabs over it.
+	_tabs.visible = not game.build.copying()
 	var keys: Array = mode.FILTERS
 	for i in keys.size():
 		var b: Button = _tab_buttons[i]
@@ -338,6 +360,14 @@ func _tap_clear() -> void:
 	game.hud.toast(_clear_ask())
 
 
+## The copy tool's trash: the first tap lights it red, a second within CONFIRM_WAIT lets the copy chosen go.
+func _tap_drop() -> void:
+	if _asks.ask(_copy_drop):
+		game.build.drop_copy()
+		return
+	game.hud.toast("[press_again_to_forget_this_copy]")
+
+
 ## What the clear button asks on its first tap.
 func _clear_ask() -> String:
 	return "[press_again_to_remove_all]"
@@ -423,10 +453,18 @@ func _show_panel() -> void:
 	# Under a things' tab only what works on things (things_tab): a fence keeps its shapes.
 	var things: bool = b.things_tab()
 	var fence: bool = things and Plans.is_fence(b.chosen())
-	_shapes.visible = not things or fence
+	var copying: bool = b.copying()
+	_shapes.visible = (not things or fence) and not copying
 	_flatten.visible = not things
-	_forms.visible = not things
-	_sizes.visible = not things
+	_forms.visible = not things and not copying
+	_sizes.visible = not things and not copying
+	_copy_tools.visible = copying
+	TabRow.light(_copy, copying)
+	_dim(_copy_turn, b.copied().is_empty())
+	_dim(_copy_mirror, b.copied().is_empty())
+	_dim(_copy_drop, b.copied().is_empty())
+	TabRow.light(_copy_mirror, b.copy_mirror)
+	_light_clear(_copy_drop, _asks.armed == _copy_drop)
 	var shape: Array = SHAPES.get(b.fence_kind() if fence else b.shape, SHAPES["line"])
 	_shape.icon = UiStyle.centred(UiStyle.icon(shape[0]))
 	_shape.tooltip_text = Lang.f("[press_for_the_next_shape]", [shape[1]])
@@ -477,6 +515,9 @@ static func _dim(b: Button, off: bool) -> void:
 ## Shows the palette anew: the mode's items, the chosen one marked.
 func _show_palette() -> void:
 	var b = mode
+	if b == game.build and b.copying():
+		_show_copies()
+		return
 	items = b.palette()
 	# Every cell of the width, empty ones where the bag has less.
 	var shown := column_count
@@ -520,6 +561,59 @@ func _show_palette() -> void:
 		slots[0].tooltip_text = _nothing()
 
 
+## The copy tool's palette (BuildMode.copies): the first cell a frame, to take a new copy, then each copy kept, the
+## newest first, by the picture of its commonest block and its number; the one chosen marked.
+func _show_copies() -> void:
+	var b = game.build
+	items = []
+	var shown := column_count
+	strip.set_counts(b.copies.size() + 1, shown)
+	while slots.size() < shown:
+		var s = HotbarSlot.new(SLOT)
+		s.on_release = true
+		var k := slots.size()
+		s.pressed.connect(func() -> void: _tap(k))
+		strip.cells.add_child(s)
+		slots.append(s)
+	for i in slots.size():
+		var s = slots[i]
+		s.visible = i < shown
+		var at: int = strip.first + i
+		s.tag = ""
+		s.number = ""
+		s.inactive = false
+		if at == 0:
+			s.texture = UiStyle.icon("copy_select")
+			s.selected = b.copy_index < 0
+			s.tooltip_text = "[take_a_new_copy_draw_a_box]"
+		elif at <= b.copies.size():
+			var copy: Dictionary = b.copies[at - 1]
+			s.texture = ItemIcons.of_item(_main_block(copy))
+			s.tag = str(at)
+			s.tag_color = UiStyle.INK
+			s.number = "×%d" % copy.blocks.size()
+			s.selected = b.copy_index == at - 1
+			s.tooltip_text = Lang.line("[copy_n_blocks_things]", [at, copy.blocks.size(), copy.things.size()])
+		else:
+			s.texture = null
+			s.selected = false
+			s.tooltip_text = ""
+
+
+## The block copy `copy` holds most of (its picture on the palette), a thing's when it has no blocks.
+static func _main_block(copy: Dictionary) -> String:
+	var counts := {}
+	for e: Array in copy.blocks:
+		counts[e[1]] = counts.get(e[1], 0) + 1
+	var best := ""
+	for id: String in counts:
+		if best == "" or counts[id] > counts[best]:
+			best = id
+	if best == "" and not copy.things.is_empty():
+		best = copy.things[0][0]
+	return best
+
+
 ## The tip of the empty palette.
 func _nothing() -> String:
 	return "[nothing_to_build_no_blocks]" if mode.filter == "blocks" or mode != game.build else "[nothing_to_build_no_items]"
@@ -528,6 +622,11 @@ func _nothing() -> String:
 ## Slot `k` shown was tapped: its item into the hand.
 func _tap(k: int) -> void:
 	var at: int = strip.first + k
+	if mode == game.build and game.build.copying():
+		# The first cell takes a new copy, the others choose a copy kept.
+		if at <= game.build.copy_count():
+			game.build.choose_copy(at - 1)
+		return
 	if at < items.size():
 		mode.choose(items[at])
 

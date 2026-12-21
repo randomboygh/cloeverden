@@ -13,6 +13,7 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Props := preload("res://src/client/game/props.gd")
+const BuildCopies := preload("res://src/client/input/build_copies.gd")
 
 ## The palette's tabs (Plans.TABS, queue 2з item 2): blocks, then the things set down by their
 ## kind; the tab chosen also says what the hand works on (only, in_tab). See tab_of.
@@ -81,6 +82,19 @@ var turns := 0
 ## The roof drawn by the shape «roof» (Plans.ROOF_*: a shed, a gable, a hipped roof; backlog 2з
 ## item 6), gone round by the form button while that shape is chosen. Kept with the player.
 var roof_kind := Plans.ROOF_GABLE
+## The copy tool (the panel's button beside the eyedropper; backlog 2з item 7, the user's picks 2026-12-21): while
+## it is on a stroke takes a copy of the building in the box drawn (with none chosen, `copy_index` -1) or lays the
+## copy chosen, and the palette shows the copies kept (`copies`, BuildCopies: on the device, for every world). The
+## copy laid is turned `copy_turns` quarters clockwise, mirrored east for west first with `copy_mirror`.
+var copy_on := false
+var copies: Array = []
+var copy_index := -1
+var copy_turns := 0
+var copy_mirror := false
+var _copies_read := false
+## The copy chosen turned and mirrored (copy_turned), and what it was made for.
+var _turned_copy := {}
+var _turned_for := []
 ## The first tap on the ghost of a slope or stairs waiting for a second one: {"cell",
 ## "ms"}, {} for none (see GHOST_TAP_MS).
 var _ghost_wait := {}
@@ -305,6 +319,7 @@ func only() -> int:
 ## The panel's draw/erase/replace button: drawing → erasing → replacing → drawing; under a
 ## things' tab drawing ↔ erasing (replacing is of blocks).
 func next_mode() -> void:
+	copy_on = false
 	if replacing:
 		replacing = false
 	elif erasing:
@@ -321,6 +336,8 @@ func set_erasing(e: bool) -> void:
 ## Turns the eyedropper on or off (the panel's button).
 func set_picking(p: bool) -> void:
 	picking = p
+	if p:
+		copy_on = false
 	changed.emit()
 
 ## The eyedropper (the user's picks, 2026-11-26): what the world shows at screen point `pos`
@@ -420,6 +437,85 @@ func set_form(f: int, as_band := false) -> void:
 	form = clampi(f, 0, 3)
 	band = form != 0 and as_band
 	changed.emit()
+
+## Whether the copy tool is on (copy_on): strokes take or lay copies of buildings.
+func copying() -> bool:
+	return copy_on
+
+## Turns the copy tool on or off; on, the eyedropper, the eraser and the roller go off, and the newest copy kept is
+## chosen (none kept: the first stroke takes one).
+func set_copying(on: bool) -> void:
+	_read_copies()
+	copy_on = on
+	if on:
+		picking = false
+		erasing = false
+		replacing = false
+		if copy_index < 0 or copy_index >= copies.size():
+			copy_index = 0 if not copies.is_empty() else -1
+	changed.emit()
+
+func _read_copies() -> void:
+	if not _copies_read:
+		_copies_read = true
+		copies = BuildCopies.read()
+
+## How many copies are kept.
+func copy_count() -> int:
+	return copies.size()
+
+## The copy chosen, as taken (Plans.capture), {} for none.
+func copied() -> Dictionary:
+	return copies[copy_index] if copy_index >= 0 and copy_index < copies.size() else {}
+
+## Keeps copy `copy` first among the copies (the oldest past BuildCopies.MOST let go) and chooses it, unturned.
+func add_copy(copy: Dictionary) -> void:
+	_read_copies()
+	copies.push_front(copy)
+	copies = copies.slice(0, BuildCopies.MOST)
+	copy_index = 0
+	copy_turns = 0
+	copy_mirror = false
+	BuildCopies.write(copies)
+	changed.emit()
+
+## Chooses copy `i` of `copies` to lay (-1: the next stroke takes a new one), unturned.
+func choose_copy(i: int) -> void:
+	copy_index = i if i >= 0 and i < copies.size() else -1
+	copy_turns = 0
+	copy_mirror = false
+	changed.emit()
+
+## The next stroke takes a new copy (the palette's first cell).
+func select_again() -> void:
+	choose_copy(-1)
+
+## Lets the copy chosen go from those kept.
+func drop_copy() -> void:
+	if copy_index < 0 or copy_index >= copies.size():
+		return
+	copies.remove_at(copy_index)
+	BuildCopies.write(copies)
+	choose_copy(mini(copy_index, copies.size() - 1))
+
+## Turns the copy chosen a quarter clockwise.
+func turn_copy() -> void:
+	copy_turns = (copy_turns + 1) % 4
+	changed.emit()
+
+## Mirrors the copy chosen east for west (again: back as it was).
+func mirror_copy() -> void:
+	copy_mirror = not copy_mirror
+	changed.emit()
+
+## The copy chosen mirrored and turned as the buttons set it (Plans.mirrored, turned), {} for none.
+func copy_turned() -> Dictionary:
+	var copy := copied()
+	if _turned_for.size() != 3 or _turned_for[0] != copy_turns or _turned_for[1] != copy_mirror \
+			or not is_same(_turned_for[2], copy):
+		_turned_for = [copy_turns, copy_mirror, copy]
+		_turned_copy = Plans.turned(Plans.mirrored(copy, game.placed) if copy_mirror else copy, copy_turns, game.placed)
+	return _turned_copy
 
 ## Turns the slopes and stairs drawn a quarter more.
 func turn() -> void:

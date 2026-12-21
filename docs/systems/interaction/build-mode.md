@@ -59,6 +59,23 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the chest,
   and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27; `save_test`
   `_chest_by_touch`). A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.
+- The copy tool (backlog 2з item 7, decision 219; the user's picks of 2026-12-21: «1А» beside the drawing tools,
+  «3Б» with a mirror, «5В» copies kept as a list for every world): the panel's button between the eyedropper and
+  the pencil, `set_copying` / `copying` (`copy_on`; the eyedropper, the eraser and the roller turn it off and it turns
+  them off; off on leaving). While it is on the shapes, forms and sizes give way to its group: turn a quarter
+  clockwise (`turn_copy`, `copy_turns`), mirror east for west (`mirror_copy`, `copy_mirror`, `Plans.mirrored`), forget
+  the copy chosen (`drop_copy`, asking first); the palette's tabs go and its cells show the copies kept
+  (`BuildBar._show_copies`): the first a frame, «a new copy» (`select_again`, `copy_index` -1), then each copy, the
+  newest first, by its commonest block and its count (`choose_copy`). The copies are kept on the device, apart from
+  the worlds (`src/client/input/build_copies.gd`, user://building_copies.json, `BuildCopies.MOST` 20, as
+  `Plans.copy_to_plain`), read when the tool is first turned on. With «a new copy» a stroke (`_copy_stroke`) takes one
+  off the box of columns drawn from the surface tapped (`Plans.capture` on the client's copies of the world, the
+  things and the blueprint; its ground lit by `show_sheets`; a toast counts it; `add_copy` keeps and chooses it); with
+  a copy chosen, the copy mirrored and turned (`copy_turned`) follows the finger, its middle over the cell pressed
+  (`paste_at`; a level lower when it lay in the ground, `sunk`), its blocks drawn as their ghost will stand
+  (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`: meshed once a copy and turn, a few columns a frame, then
+  only moved), its things' cells and those it cannot go on as the cursor's boxes (`copy_cells`), and let go it is
+  sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
 - `src/client/input/work_mode.gd` — what the build and the farming modes share (both extend it): the hands remembered on entry and given back on `leave`, the palette of the bag under a filter, the eraser, `auto`; a mode adds its hooks (`_filters`, `_in_palette`, `_show`, `_left`).
 - The build mode is a chain of parts (each calls only itself and the parts before it; callers preload
   `build_mode.gd`): `build_palette.gd` (constants, the shared state, the palette and what is chosen, the

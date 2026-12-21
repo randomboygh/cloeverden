@@ -7,7 +7,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   static) ← `plans_cells.gd` (the ghost cells as kept, the farming mode's marks told apart, `is_mark`; ghost
   blocks put, set and taken off; `cell_of`, `take`) ← `plans_things.gd` (the ghost things) ← `plans_blueprint.gd`
   (`draw`, `replace`, `earthwork`, levelling, `sort`, `near`, `build`) ← `plans_farm.gd` (`mark`, `farm`) ←
-  `plans.gd` (the save: `to_list`, `from_list`, `take_all`). The text below names the blueprint as a whole.
+  `plans_copy.gd` (the copy of a building: `capture`, `turned`, `paste`) ← `plans.gd` (the save: `to_list`, `from_list`, `take_all`). The text below names the blueprint as a whole.
 - `src/shared/game/plans.gd` — the blueprint (decision 163, build mode 2026-11-06): ghost cells with a block
   or a fence link in each (`cells`; a fence is `is_fence`, drawn only by a line and a square of one link in
   height and thickness, `build` puts the link as a thing `Placed.put` facing the player, `_put_fence`; a road,
@@ -97,6 +97,22 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `MAX_FLAT` columns and `MAX_SHAPE` cells (`too_big` counts it made, with the form); `draw` lays it with no
   earthwork and nothing told hanging (it rests on the walls); a form 0 (the eraser's box) is the tallest, a shed
   along the longer side.
+  The copy of a building (backlog 2з item 7, decision 219; `plans_copy.gd`, the sixth part, between `plans_farm` and
+  `plans`): `capture` takes off a box of columns (from the level under the surface tapped up `COPY_UP`) the blocks
+  players built (not the generator's ground, water, a tree, a road in the ground, the soil of a filled dip) and over
+  them the ghost blocks, with their forms, the fences, and the things and ghost things whose cells all lie in it (not a
+  light, which is no ghost thing, a grave or a fire but a hearth), as plain data off its lowest corner (`size`; `sunk`
+  when its lowest level lay in the ground beside the generator's: laid a level lower, in place of the top ground
+  cell); at most `COPY_BLOCKS` blocks `COPY_SIDE` columns across, else `{"big"}`. `turned` turns it a quarter at a
+  time (offsets, a form's side, a hip's two, a thing's turn and its north-west cell by `Placed.cells_of`);
+  `copy_to_plain` / `copy_from_plain` keep it in the player's save. `PLAN_COPY` [cell, items, blocks as five numbers
+  each, things, level, sunk] (`pack`) is read by `read_copy` (every item a block the blueprint draws with, not a road,
+  or a thing set down, not a light; offsets within `COPY_SIDE` × `COPY_HIGH`, forms a world's, counts bounded), and
+  `paste` lays it with its lowest corner at the cell: each block where one could go (`fits`, its lowest level as a floor
+  when `sunk`), the ground under its rectangle levelled as under a room with `level` (`earthwork` «cube»), then each
+  thing where its cells are clear (`_set_copied`: an opening takes ghost blocks into its wall); within `PLAN_REACH`,
+  `MAX_CELLS`, `MAX_THINGS`; one step of undo (`Requests.RECORDED`). The client takes and keeps the copy; the server
+  trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough

@@ -27,6 +27,7 @@ func run() -> void:
 	_test_ghost_campfire()
 	_test_undo()
 	_test_roofs()
+	_test_copy()
 
 
 func _test_shapes() -> void:
@@ -1163,3 +1164,79 @@ func _test_roofs() -> void:
 		actions.act_in_front(who, 2)
 	_check(plans.cells.is_empty() and w.form_at(12, 5, 10) == ramp | 2 << 2 and w.form_at(12, 5, 12) == ramp
 		and w.get_cell(12, 6, 11) == Mat.index("materials:planks"), "and built so: %d ghost cells left" % plans.cells.size())
+
+
+## The copy of a building (Plans.capture, turned, pack, read_copy, paste; backlog 2з item 7): what players built in
+## a box and the ghost over it taken with their forms and the things in it, turned a quarter, sent as a request's
+## args and laid elsewhere as a ghost; the natural ground is not taken.
+func _test_copy() -> void:
+	var w := WorldData.new(40, Vector2i(64, 64))
+	for z in 64:
+		for x in 64:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_natural(x, 0, z, true)
+			w.set_natural(x, 1, z, true)
+	var planks := Mat.index("materials:planks")
+	# A hut 3 × 2 of planks two high, a ramp rising north on its north-west corner, a ghost block on top.
+	for x in range(10, 13):
+		for z in range(10, 12):
+			for y in range(2, 4):
+				w.set_cell(x, y, z, planks)
+	w.set_cell(10, 4, 10, planks)
+	w.set_form(10, 4, 10, WorldData.FORM_RAMP | 0 << 2)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var plans := Plans.new()
+	placed.plans = plans
+	plans.cells[Vector3i(12, 4, 11)] = "materials:brick"
+	placed.put("tools:chest", Vector3i(14, 2, 10), {"turn": 1})
+	var got := Plans.capture(w, placed, plans, Vector3i(9, 1, 9), Vector3i(15, 1, 12))
+	_check(got.get("blocks", []).size() == 14 and got.things.size() == 1 and got.size == Vector3i(6, 3, 2),
+		"the blocks built, the ghost and the chest are taken, not the ground: %s" % [got.get("size")])
+	_check(got.blocks.any(func(e: Array) -> bool: return e[0] == Vector3i(0, 2, 0) and e[2] == WorldData.FORM_RAMP)
+		and got.blocks.any(func(e: Array) -> bool: return e[0] == Vector3i(2, 2, 1) and e[1] == "materials:brick"),
+		"with the forms and the ghost blocks")
+	_check(Plans.capture(w, placed, plans, Vector3i(30, 1, 30), Vector3i(33, 1, 33)).is_empty(), "an empty box takes nothing")
+	_check(Plans.capture(w, placed, plans, Vector3i(0, 1, 0), Vector3i(60, 1, 2)).get("big", false), "too wide a box is too big")
+	# Turned a quarter clockwise: x across becomes z, a slope rising north rises east.
+	var turned := Plans.turned(got, 1, placed)
+	_check(turned.size == Vector3i(2, 3, 6) and turned.blocks.any(func(e: Array) -> bool:
+		return e[0] == Vector3i(1, 2, 0) and e[2] == WorldData.FORM_RAMP | 1 << 2), "turned, the slopes turn with it")
+	_check(Plans.turned(Plans.turned(turned, 3, placed), 0, placed).blocks.has([Vector3i(0, 2, 0), "materials:planks",
+		WorldData.FORM_RAMP]), "and four quarters bring it back")
+	# Mirrored east for west: the ramp in the west corner goes east, still rising north; twice, as it was.
+	var mirror := Plans.mirrored(got, placed)
+	_check(mirror.blocks.has([Vector3i(5, 2, 0), "materials:planks", WorldData.FORM_RAMP])
+		and Plans.mirrored(mirror, placed).blocks.has([Vector3i(0, 2, 0), "materials:planks", WorldData.FORM_RAMP])
+		and mirror.things[0][1] == Vector3i(0, 0, 0) and mirror.things[0][2] == 3, "mirrored, the slopes and things with it: %s" % [mirror.things])
+	var east := WorldData.FORM_RAMP | 1 << 2
+	var hip := WorldData.FORM_HIP | 1 << 2
+	var one := {"blocks": [[Vector3i.ZERO, PLANKS, east], [Vector3i(1, 0, 0), PLANKS, hip]], "things": [], "size": Vector3i(2, 1, 1)}
+	var m: Array = Plans.mirrored(one, placed).blocks
+	_check(m.has([Vector3i(1, 0, 0), PLANKS, WorldData.FORM_RAMP | 3 << 2]) and m.has([Vector3i.ZERO, PLANKS, WorldData.FORM_HIP | 2 << 2]),
+		"a slope rising east rises west, a hip rising east and south rises south and west: %s" % [m])
+	_check(Plans.copy_from_plain(JSON.parse_string(JSON.stringify(Plans.copy_to_plain(got)))).blocks == got.blocks,
+		"kept as plain data it reads back the same")
+	# Sent and laid elsewhere.
+	var packed := Plans.pack(got)
+	var copy := Plans.read_copy(packed[0], packed[1], packed[2])
+	_check(copy.blocks.size() == 14 and copy.things.size() == 1, "the request's args read back")
+	_check(Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 0, 0, 99]), []).is_empty()
+		and Plans.read_copy(PackedStringArray(["tools:chest"]), PackedInt32Array([0, 0, 0, 0, 0]), []).is_empty()
+		and Plans.read_copy(PackedStringArray(["materials:planks"]), PackedInt32Array([0, 0, 900, 0, 0]), []).is_empty()
+		and Plans.read_copy(PackedStringArray(), PackedInt32Array(), [["tools:torch", Vector3i.ZERO, 0]]).is_empty(),
+		"a form, an item, an offset or a thing that is no block or ghost thing is refused")
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Builder.new()
+	who.placed = placed
+	who.position = Vector3(25.5, 2.0, 25.5) * WorldData.CELL
+	var laid := plans.paste(actions, who, Vector3i(30, 2, 30), copy)
+	_check(laid == 15 and plans.cells.get(Vector3i(30, 4, 30)) == PLANKS and plans.form_at(Vector3i(30, 4, 30)) == WorldData.FORM_RAMP
+		and plans.cells.get(Vector3i(32, 4, 31)) == "materials:brick" and plans.things.size() == 1
+		and plans.things[0].cell == Vector3i(34, 2, 30) and plans.things[0].turn == 1, "laid as a ghost, forms and the chest: %d" % laid)
+	_check(plans.paste(actions, who, Vector3i(30, 2, 30), copy) == 0, "laid again on itself, nothing more goes")
+	who.position = Vector3(1.5, 2.0, 60.5) * WorldData.CELL
+	_check(plans.paste(actions, who, Vector3i(60, 2, 1), copy) == 0, "nor out of reach")
