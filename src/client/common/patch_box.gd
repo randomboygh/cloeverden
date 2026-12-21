@@ -18,6 +18,21 @@ extends StyleBox
 @export var draw_center := true
 ## The tint of the whole frame.
 @export var modulate_color := Color.WHITE
+## Whether the frame catches the sun's or the moon's light (UiLight): its lighter band
+## inside the outline glows where the light falls and lies in shade away from it (`_draw_glint`).
+@export var glint := false
+
+const UiLight := preload("res://src/client/common/ui_light.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+## The band the glint lies on: pixels in from the outline, and its width.
+const BAND_IN := 2.0
+const BAND := 2.0
+## How bright the lit edges glow, as a share of the streak's see-through.
+const RIM := 0.7
+## The shade on the edges away from the light, at the light's full strength.
+const SHADE := Color(0.0, 0.0, 0.0, 0.35)
+## UI pixels apart at most for buttons to count as side by side (_streak_here).
+const NEAR := 12.0
 
 
 func set_texture_margin_all(m: float) -> void:
@@ -68,3 +83,149 @@ func draw_tinted(to_canvas_item: RID, rect: Rect2, tint: Color) -> void:
 					s.position.y = s.end.y - d.size.y
 				s.size.y = d.size.y
 			RenderingServer.canvas_item_add_texture_rect_region(to_canvas_item, d, rid, s, color, false, true)
+	if glint and UiLight.lit() and draw_center:
+		_draw_glint(to_canvas_item, rect, tint.a * modulate_color.a)
+
+
+## The glint: the edges facing the light glow faintly (the top band, and the band on the
+## light's side when it is well to one side), with a brighter streak, a gap and a short
+## tail (`==== ==`) on the top band, slid along it towards the light's side of the screen,
+## a spark (a little star flaring up and out, UiLight.spark_arm) on the outline at its lit end when the time of
+## day turns, the sparks of the screen one after another,
+## and a short upright streak on the lit side, lower as the light is lower. The edges away
+## from the light (the bottom, and the far side) lie in a faint shade. Whole pixels of one
+## colour each (the art's rule: no gradients), drawn from UiAtlas's white pixel: the same
+## page as the frame, so the same call. Ten rects at most a frame drawn anew.
+func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
+	var w := floorf(rect.size.x)
+	var h := floorf(rect.size.y)
+	if w < 16.0 or h < 12.0:
+		return
+	var c := UiLight.color()
+	c.a *= alpha
+	var tex := UiAtlas.white()
+	var rid := tex.get_rid()
+	var white := (tex as AtlasTexture).region if tex is AtlasTexture else Rect2(Vector2.ONE, Vector2.ONE)
+	var left := floorf(rect.position.x)
+	var top := floorf(rect.position.y)
+	var inner := BAND_IN + BAND
+	var right := UiLight.side >= 0.5
+	var far := absf(UiLight.side - 0.5) >= 0.2
+	var lit_x := left + w - BAND_IN - BAND if right else left + BAND_IN
+	var dark_x := left + BAND_IN if right else left + w - BAND_IN - BAND
+	var rim := Color(c, minf(1.0, c.a * RIM))
+	var shade := Color(SHADE, SHADE.a * UiLight.strength * alpha)
+	_add(to_canvas_item, Rect2(left + BAND_IN, top + BAND_IN, w - 2.0 * BAND_IN, BAND), rid, white, rim)
+	_add(to_canvas_item, Rect2(left + BAND_IN, top + h - inner, w - 2.0 * BAND_IN, BAND), rid, white, shade)
+	if far:
+		_add(to_canvas_item, Rect2(lit_x, top + inner, BAND, h - 2.0 * inner), rid, white, rim)
+		_add(to_canvas_item, Rect2(dark_x, top + inner, BAND, h - 2.0 * inner), rid, white, shade)
+	if not _streak_here():
+		return
+	var streak := clampf(roundf(w * 0.16), 4.0, 14.0)
+	var tail := 2.0
+	var run := streak + 2.0 + tail
+	var room := w - 2.0 * inner - run
+	if room >= 0.0:
+		var at := left + inner + roundf(room * UiLight.side)
+		var y := top + BAND_IN
+		# Mirrored when the light is on the right: the tail points away from it.
+		if right:
+			_add(to_canvas_item, Rect2(at, y, tail, BAND), rid, white, c)
+			_add(to_canvas_item, Rect2(at + tail + 2.0, y, streak, BAND), rid, white, c)
+		else:
+			_add(to_canvas_item, Rect2(at, y, streak, BAND), rid, white, c)
+			_add(to_canvas_item, Rect2(at + streak + 2.0, y, tail, BAND), rid, white, c)
+		if UiLight.sparking():
+			_draw_spark(to_canvas_item, at + run - 1.0 if right else at, top + 1.0, c, rid, white)
+	if not far:
+		return
+	var tall := clampf(roundf(h * 0.18), 3.0, 10.0)
+	if h - 2.0 * inner - tall < 0.0:
+		return
+	var drop := roundf((h - 2.0 * inner - tall) * 0.5 * (1.0 - UiLight.height))
+	_add(to_canvas_item, Rect2(lit_x, top + inner + drop, BAND, tall), rid, white, c)
+
+
+## The spark at (`x`, `y`) of the frame drawn now: a dot, then a cross growing and shrinking
+## in whole pixels, at its turn by where it stands across the screen (UiLight.spark_arm).
+func _draw_spark(to_canvas_item: RID, x: float, y: float, c: Color, rid: RID, white: Rect2) -> void:
+	var item := get_current_item_drawn()
+	var across := 0.5
+	if item != null:
+		var at := item.get_global_transform() * Vector2(x, y)
+		across = clampf(at.x / maxf(1.0, item.get_viewport_rect().size.x), 0.0, 1.0)
+	var arm := UiLight.spark_arm(across)
+	if arm < 0:
+		return
+	var star := Color(c, minf(1.0, c.a / UiLight.MOST))
+	_add(to_canvas_item, Rect2(x - arm, y, 2.0 * arm + 1.0, 1.0), rid, white, star)
+	if arm > 0:
+		_add(to_canvas_item, Rect2(x, y - arm, 1.0, 2.0 * arm + 1.0), rid, white, star)
+
+
+## Whether this frame gets the streaks: of buttons side by side (a row of tabs or of small
+## buttons, a column of them; found by where they stand, since a window's corner buttons
+## have parents of their own) only one does (the user 2026-12-21): in a row the one as far
+## along it as the light is across the screen, so the streak moves along with the sun; in
+## a column the top one.
+func _streak_here() -> bool:
+	var item := get_current_item_drawn()
+	if not item is BaseButton:
+		return true
+	var me := (item as Control).get_global_rect()
+	var up := item.get_parent()
+	if up != null and up.get_parent() != null:
+		up = up.get_parent()
+	if up == null:
+		return true
+	var row: Array[Rect2] = [me]
+	var column: Array[Rect2] = [me]
+	_near(up, item, me, row, column, 2)
+	_chain(row, me, true)
+	_chain(column, me, false)
+	if row.size() > 1:
+		row.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position.x < q.position.x)
+		return row[roundi(UiLight.side * (row.size() - 1))] == me
+	for r in column:
+		if r.position.y < me.position.y:
+			return false
+	return true
+
+
+## Buttons under `n` (`depth` levels down) standing in a row or a column with `me`, beside
+## it, added to `row`, `column` (_chain keeps those joined to it).
+static func _near(n: Node, item: Node, me: Rect2, row: Array[Rect2], column: Array[Rect2], depth: int) -> void:
+	for c in n.get_children():
+		if not c is Control or not (c as Control).visible:
+			continue
+		if c is BaseButton and c != item:
+			var r := (c as Control).get_global_rect()
+			if absf(r.position.y - me.position.y) <= 1.0 and absf(r.size.y - me.size.y) <= 1.0:
+				row.append(r)
+			elif absf(r.position.x - me.position.x) <= 1.0 and absf(r.size.x - me.size.x) <= 1.0:
+				column.append(r)
+		elif depth > 1:
+			_near(c, item, me, row, column, depth - 1)
+
+
+## Keeps in `rects` only those joined to `me` by gaps of NEAR pixels at most.
+static func _chain(rects: Array[Rect2], me: Rect2, across: bool) -> void:
+	if rects.size() < 2:
+		return
+	var axis := 0 if across else 1
+	rects.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position[axis] < q.position[axis])
+	var at := rects.find(me)
+	var a := at
+	while a > 0 and rects[a].position[axis] - rects[a - 1].end[axis] <= NEAR:
+		a -= 1
+	var b := at
+	while b < rects.size() - 1 and rects[b + 1].position[axis] - rects[b].end[axis] <= NEAR:
+		b += 1
+	var kept := rects.slice(a, b + 1)
+	rects.clear()
+	rects.append_array(kept)
+
+
+static func _add(to_canvas_item: RID, d: Rect2, rid: RID, s: Rect2, c: Color) -> void:
+	RenderingServer.canvas_item_add_texture_rect_region(to_canvas_item, d, rid, s, c, false, true)

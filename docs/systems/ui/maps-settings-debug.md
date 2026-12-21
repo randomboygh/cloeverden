@@ -174,6 +174,18 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
   shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.
   A Sprite3D draws a whole texture: give it `UiStyle.icon_alone(name)`, not an atlas region.
+- The sun's glint (2026-12-21, user picks: lit edge + shade, one streak per row): panels and buttons (`PatchBox.glint`,
+  set by `UiStyle.panel/tinted_panel/stage` and a button's normal/hover states) glow faintly on the lighter band
+  facing the sun or the moon, with a short streak (`==== ==`) slid along the top towards the light's side of the
+  screen and an upright one on the lit side; the bottom and far side lie in a faint shade. Whole-pixel colours only:
+  warm white by day, orange at a low sun, pale blue by the moon; dimmer under clouds, none on a moonless night. Of
+  buttons side by side (a row by their global rects, `_streak_here`) only one gets the streaks, the one as far along
+  the row as the light is across the screen (in a column the top one). When the time of day turns (the light's kind
+  changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end, one after another from the light's side
+  (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn every frame meanwhile). Where the light is: `common/ui_light.gd`
+  (`UiLight`, aimed by `Sky._aim_ui` from `sun_view`; it changes in whole steps and bumps `version`; shared with the
+  glass HUD). `Hud.catch_light` redraws the shown parts of the game's layers when `version` changes (~50 controls,
+  ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part is shown or hidden.
 - Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and

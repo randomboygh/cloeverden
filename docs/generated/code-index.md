@@ -69,6 +69,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/common/thunder_shape.gd`: The shape of each thunder in time, shared by the tool that makes the sounds (tools/make_sounds.gd builds them from tools/sound/thunder_bands.gd) and the phone's vibration that follows the one heard…
 - `src/client/common/ui_atlas.gd`: One texture for the interface's small pictures: the frames of panels, buttons and slots (UiStyle's nine-patches) and the drawn icons.
 - `src/client/common/ui_icons.gd`: The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`).
+- `src/client/common/ui_light.gd`: Where the sun or the moon stands as the screen sees it, for whatever on the interface catches its light: the glint on the wooden panels and buttons (PatchBox) now, the glass HUD later.
 - `src/client/common/ui_style.gd`: Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a two-pixel outline, square corners, a pixel font and icons drawn from text.
 - `src/client/common/vibration.gd`: The phone's vibration, as the setting «Вибрация» allows: «выкл», «только важное» (IMPORTANT: a hurt, death, a bite on the line, a full bag, a tool broken), «обычно» (USUAL: what happens now and then…
 
