@@ -31,6 +31,11 @@ class _FakeGame:
 	var character := _FakeCharacter.new()
 
 
+class _FakeReeler:
+	var body := Body.new()
+	var position := Vector3.ZERO
+
+
 class _FakeFigure:
 	extends Node3D
 	var drawn := true
@@ -48,6 +53,7 @@ func run() -> void:
 	_test_first_person()
 	_test_camera_drift()
 	_test_eye_height()
+	_test_reel_walls()
 	# The view from above as the other files expect it (the runner would put it back too).
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
@@ -383,3 +389,32 @@ func _test_pixel_grid() -> void:
 	game.player.free()
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+
+
+## Reeling after strong drink, the figure drawn aside stops at a wall beside the way as the body would
+## (the user's report 2026-12-21: it went into the walls), and swings its whole width where there is room.
+func _test_reel_walls() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	var w := WorldData.new(8, Vector2i(8, 8))
+	for z in 8:
+		for x in 8:
+			w.set_cell(x, 0, z, Mat.STONE)
+	for y in range(1, 4):
+		for z in 8:
+			w.set_cell(5, y, z, Mat.STONE)
+	var who := _FakeReeler.new()
+	who.body.world = w
+	var cell := WorldData.CELL
+	# Standing in the middle of cell 3 (x 3.5): the wall's face is 1.5 cells east, the body 0.47 wide.
+	who.position = Vector3(3.5, 1.0, 4.5) * cell
+	var aside := Vector3(1.25, 0.0, 0.0) * cell
+	var room: float = rig._reel_room(who, aside)
+	var reach := 1.25 * room
+	_check(reach <= 1.5 - Body.HALF_WIDTH + 0.01 and reach >= 1.5 - Body.HALF_WIDTH - 0.05,
+		"swung towards a wall the figure stops at its face: %.3f cells" % reach)
+	_check(who.body.blocked(who.position + aside) and not who.body.blocked(who.position + aside * room),
+		"the full swing would be in the wall, the one held is not")
+	_check(rig._reel_room(who, -aside) == 1.0, "swung away from it the figure goes its whole way")
+	who.body.noclip = true
+	_check(rig._reel_room(who, aside) == 1.0, "walking through everything it is not held")
