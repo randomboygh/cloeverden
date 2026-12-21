@@ -3048,8 +3048,8 @@ const SHOTS := {
 	"ui-photo-hidden-opened": {"time": 0.45, "season": 1, "touch": true, "cross_open": true, "settings": {"photo_button": false}},
 	"ui-level-folded": {"time": 0.45, "season": 1, "touch": true, "settings": {"level_folded": true}},
 	"ui-level-folded-opened": {"time": 0.45, "season": 1, "touch": true, "level_open": true, "settings": {"level_folded": true}},
-	"ui-zoom-out": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_zoom": -1}},
-	"ui-zoom-in": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_zoom": 2}},
+	"ui-zoom-out": {"time": 0.45, "season": 1, "touch": true, "settings": {"pixel_scale": 1}},
+	"ui-zoom-in": {"time": 0.45, "season": 1, "touch": true, "settings": {"pixel_scale": 4}},
 	# The first screen (the world to make) and the whole map of what is explored.
 	"ui-setup-character": {"time": 0.45, "season": 1, "touch": true, "setup": "character"},
 	"ui-setup-looks": {"time": 0.45, "season": 1, "touch": true, "setup": "character",

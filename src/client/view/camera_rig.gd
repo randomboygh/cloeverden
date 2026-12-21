@@ -507,17 +507,17 @@ func twist_end() -> void:
 	_aim()
 
 
-## Zooms the view `steps` steps closer (negative: further), along Settings.ZOOM_SIZES from
-## the pixel the quality settings give (camera_zoom, kept with the settings); false at
-## either end.
+## Zooms the view `steps` steps closer (negative: further): steps the scale setting itself
+## (Settings `pixel_scale`, «Масштаб» in the graphics settings) along Settings.PIXEL_SIZES, a choice by
+## hand as there (`auto_quality` off), written a while after the last step; false at either end.
 func zoom_by(steps: int) -> bool:
 	var s = game.settings
-	var last: int = s.ZOOM_SIZES.size() - 1
-	var at := clampi(int(s.values.pixel_scale) + int(s.values.camera_zoom), 0, last)
-	var to := clampi(at + steps, 0, last)
+	var at := int(s.values.pixel_scale)
+	var to := clampi(at + steps, 0, s.PIXEL_SIZES.size() - 1)
 	if to == at:
 		return false
-	s.values.camera_zoom = to - int(s.values.pixel_scale)
+	s.values.pixel_scale = to
+	s.values.auto_quality = false
 	_set_zoom()
 	_save_at = Time.get_ticks_msec() + SAVE_DELAY_MS
 	return true
@@ -546,7 +546,7 @@ func tilt_by(steps: int) -> void:
 	_aim()
 
 
-## Back to the default view, turning the short way, at the zoom of the quality settings.
+## Back to the default view, turning the short way (the zoom, the scale setting, stays).
 func reset_turn() -> void:
 	if perspective:
 		look_by(Vector2(look_yaw, look_pitch - (-0.2 if first_person else ORBIT_PITCH)))
@@ -557,10 +557,6 @@ func reset_turn() -> void:
 	turn_steps = roundi(turn_steps / float(TURNS)) * TURNS
 	tilt_steps = 0
 	_aim()
-	var settings = game.settings
-	if int(settings.value("camera_zoom", 0)) != 0:
-		settings.values.camera_zoom = 0
-		_set_zoom()
 
 
 func is_default() -> bool:

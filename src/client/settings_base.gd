@@ -58,9 +58,6 @@ const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 ## image gets that much smaller (a smaller pixel shows more of the world, and costs more
 ## to draw).
 const PIXEL_SIZES := [0.75, 0.875, 1.0, 1.25, 1.5]
-## The pixel sizes the view zooms through, two fingers pinched (`camera_zoom` steps on from `pixel_scale`,
-## CameraRig.zoom_by): PIXEL_SIZES and one step closer.
-const ZOOM_SIZES := [0.75, 0.875, 1.0, 1.25, 1.5, 2.0]
 ## «Предел FPS» (`fps_limit` an index): none, «ровно» (STEADY_FPS: a divisor of the screen's rate the device keeps,
 ## FramePace), or a fixed rate; 20 and 40 are divisors of 60 and 120 Hz, 45 of 90 Hz (optimization row 23).
 const FPS_LIMITS := [0, STEADY_FPS, 20, 30, 40, 45, 60]
@@ -206,8 +203,9 @@ const DEFAULTS := {
 	"photo_button": true,
 	# The camera cross folded into one button that opens it for a while (Hud.CROSS_OPEN), or open (1).
 	"camera_cross": 0,
-	# The view zoomed by two fingers: steps of ZOOM_SIZES from the pixel of `pixel_scale` (see view_pixel).
-	"camera_zoom": 0,
+	# Two fingers on the world turn the camera and, pinched, step `pixel_scale` (CameraGestures);
+	# off by default (the user, 2026-12-21): a stray second finger turned the view.
+	"camera_gestures": false,
 	# The camera, in steps from the default view: turned left by CameraRig.TURN_STEP
 	# each (0..7), tilted steeper by CameraRig.TILT_STEP each (-LOWER..STEEPER).
 	# A cave (or a ravine, or a hill over the player) is shown in layers (see
@@ -589,9 +587,10 @@ func pixel_size() -> float:
 	return PIXEL_SIZES[values.pixel_scale]
 
 
-## The pixel the view is drawn with: the quality's (pixel_size) zoomed by two fingers (camera_zoom).
+## The pixel the view is drawn with: the scale setting's (pixel_size), which two fingers pinched step too
+## (CameraRig.zoom_by).
 func view_pixel() -> float:
-	return ZOOM_SIZES[clampi(int(values.pixel_scale) + int(values.camera_zoom), 0, ZOOM_SIZES.size() - 1)]
+	return pixel_size()
 
 
 ## The layers' steps in cells (see CaveLayers): front first, front stretch, above
