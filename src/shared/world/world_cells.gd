@@ -117,10 +117,14 @@ const FORM_STAIRS := 3
 ## The quarter under a step of a band of stairs (Plans.BAND): the upper half of the half
 ## of the cell away from the side it faces, so the band's underside steps as its top does.
 const FORM_NOTCH := 16
+## The outer corner of a hipped roof (Plans.roof, backlog 2з item 6): a ramp rising toward two
+## sides at once, the side it faces (bits 2..3) and the next one clockwise, so its top is
+## two slopes meeting on the diagonal up to that corner: the hip line.
+const FORM_HIP := FORM_NOTCH | FORM_RAMP
 
 
-## The kind of form `f` (see forms): FORM_CUBE, FORM_RAMP, FORM_UPPER, FORM_STAIRS or
-## FORM_NOTCH.
+## The kind of form `f` (see forms): FORM_CUBE, FORM_RAMP, FORM_UPPER, FORM_STAIRS,
+## FORM_NOTCH or FORM_HIP.
 static func form_kind(f: int) -> int:
 	return f & 3 | f & FORM_NOTCH
 

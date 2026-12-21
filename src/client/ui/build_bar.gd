@@ -50,7 +50,11 @@ const EMPTY_TAB_FADE := 0.4
 ## short, «Стройка» (the user's name for the tab).
 const TAB_TITLES := {"building": "[building_tab]"}
 const SHAPES := {"line": ["build_line", "[line_wall]"], "plane": ["build_plane", "[plane_floor]"],
-	"square": ["build_square", "[square_walls_around]"], "cube": ["build_cube", "[cube_floor_walls_and_ceiling]"]}
+	"square": ["build_square", "[square_walls_around]"], "cube": ["build_cube", "[cube_floor_walls_and_ceiling]"],
+	"roof": ["build_roof", "[roof_over_a_rectangle]"]}
+## The roofs round the form button while the shape «roof» is chosen (BuildMode.roof_kind,
+## Plans.ROOF_*: 1 a shed, 2 a gable, 3 a hipped roof).
+const ROOFS := [["roof_shed", "[roof_shed]"], ["roof_gable", "[roof_gable]"], ["roof_hip", "[roof_hip]"]]
 ## The forms round the form button (BuildMode.form_index): a block, the filled slopes and
 ## stairs, then the same as bands one block thick.
 const FORMS := [["form_cube", "[block_whole]"], ["form_ramp", "[slope_below]"], ["form_upper", "[slope_above]"],
@@ -429,14 +433,20 @@ func _show_panel() -> void:
 	TabRow.light(_flatten, b.kind == "flatten")
 	# A room is of cubes: no slopes or stairs for it.
 	var formed: bool = b.forms_drawn()
+	var roofed: bool = b.kind == "roof" and not things
 	_form.icon = UiStyle.centred(UiStyle.icon(FORMS[b.form_index() if formed else 0][0]))
 	_form.tooltip_text = Lang.f("[press_for_the_next_form]", [FORMS[b.form_index()][1]]) \
 		+ ("\n" + Lang.f("[double_tap_a_slopes_blueprint_to]", [Keys.names("build_turn")]) if b.form != 0 else "") if formed \
 		else "[slopes_and_stairs_are_drawn_by]"
-	_form.disabled = not formed
+	if roofed:
+		# The form button goes round the roofs; a roof rises as its width asks, of one thickness.
+		var roof: Array = ROOFS[clampi(b.roof_kind, 1, ROOFS.size()) - 1]
+		_form.icon = UiStyle.centred(UiStyle.icon(roof[0]))
+		_form.tooltip_text = Lang.f("[press_for_the_next_roof]", [roof[1], Keys.names("build_turn")])
+	_form.disabled = not formed and not roofed
 	# A plane is as many levels as its height and has no walls to thicken.
-	_number(_height, b.height, b.kind == "flatten" or b.road())
-	_number(_thick, b.thick, b.kind in ["plane", "flatten"])
+	_number(_height, b.height, b.kind in ["flatten", "roof"] or b.road())
+	_number(_thick, b.thick, b.kind in ["plane", "flatten", "roof"])
 	_height.tooltip_text = Lang.f("[height_floor_walls_cube_with]", [
 		b.heights.plane, b.heights.line, b.heights.cube])
 	# Drawing → erasing → replacing the material (the user's pick, 2026-11-26).

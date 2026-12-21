@@ -16,7 +16,7 @@ extends "res://src/shared/game/plans_things.gd"
 func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick := 1, erase_it := false,
 		form := 0, level := false, replace_it := false, only := ONLY_ALL, tab := "") -> int:
 	var item: String = who.held()
-	if too_big(kind, a, b, height, thick):
+	if too_big(kind, a, b, height, thick, form & 15):
 		who.nag("plan_big", "[the_blueprint_is_too_big]")
 		return 0
 	if not within_reach(who, a) or not within_reach(who, b):
@@ -47,6 +47,12 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 			who.nag("plan_road", "[a_road_is_drawn_as_a]")
 			return 0
 		return _add_drawn(who, item, road_cells(actions, who, kind, a, b, thick, Vector2(p.x, p.z)).fit, {}, {})
+	if kind == "roof":
+		# A roof (backlog 2з item 6) rests on the walls under it: no earthwork, nothing told hanging.
+		var tops := roof(a, b, form & 15)
+		var all_tops: Array[Vector3i] = []
+		all_tops.assign(tops.keys())
+		return _add_drawn(who, item, sort(actions, who, kind, a, all_tops, block, true).fit, {}, tops)
 	form &= 15 | BAND
 	if form & 3 == 0 or kind not in FLIGHTS:
 		form = 0

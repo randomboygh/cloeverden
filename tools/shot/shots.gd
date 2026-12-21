@@ -516,6 +516,26 @@ const SHOTS := {
 	# where it does not (its cells red).
 	# A room drawn north of the player with «Дверь в комнате» on (a ghost door in its south
 	# wall), off, and on with the player west of it (the door in its west wall); grass hidden.
+	# The shape «roof» (backlog 2з item 6): a shed, a gable and a hipped roof of tiles built over
+	# plank walls, seen from the south and turned; one roof drawn over walls as a blueprint, the panel showing it.
+	"build-roofs": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "hud": false, "xray": false,
+		"flights": [[0, "square", Vector3i(-13, 0, -6), Vector3i(-7, 0, -2), 3], [1, "roof", Vector3i(-13, 3, -6), Vector3i(-7, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3], [10, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(7, 0, -6), Vector3i(13, 0, -2), 3], [3, "roof", Vector3i(7, 3, -6), Vector3i(13, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roofs-turned": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "hud": false, "xray": false, "turn": 1,
+		"flights": [[0, "square", Vector3i(-13, 0, -6), Vector3i(-7, 0, -2), 3], [1, "roof", Vector3i(-13, 3, -6), Vector3i(-7, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3], [10, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(7, 0, -6), Vector3i(13, 0, -2), 3], [3, "roof", Vector3i(7, 3, -6), Vector3i(13, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roofs-turned-back": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "hud": false, "xray": false, "turn": 7,
+		"flights": [[0, "square", Vector3i(-13, 0, -6), Vector3i(-7, 0, -2), 3], [1, "roof", Vector3i(-13, 3, -6), Vector3i(-7, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3], [10, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"],
+			[0, "square", Vector3i(7, 0, -6), Vector3i(13, 0, -2), 3], [3, "roof", Vector3i(7, 3, -6), Vector3i(13, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roof-ghost-phone": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "touch": true, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "ghost": true,
+		"flights": [[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3, "materials:planks", false],
+			[3, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"]]},
+	"build-roof-ghost": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "ghost": true,
+		"flights": [[0, "square", Vector3i(-3, 0, -6), Vector3i(3, 0, -2), 3, "materials:planks", false],
+			[3, "roof", Vector3i(-3, 3, -6), Vector3i(3, 3, -2), 1, "materials:roof_tiles"]]},
 	"build-room-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
 		"stroke_at": [Vector3i(-3, 0, -9), Vector3i(3, 0, -4)], "room_door": true, "hide": ["chunks: grass"]},
 	"build-room-no-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,
@@ -2589,6 +2609,8 @@ const SHOTS := {
 	"death-bed": {"time": 0.42, "season": 1, "touch": true, "death": true, "fires": true, "own_bed": true},
 	# Back after that death beside the sack, glowing where the character fell.
 	"sack": {"time": 0.42, "season": 1, "death": true, "revive": true},
+	# A stranger's death's sack tells who died there and of what, as the cross will (2о item 6).
+	"sack-words": {"time": 0.42, "season": 1, "touch": true, "death_sack": [5.0, -2.0, "Тихон", "animal:wolf"]},
 	"sack-night": {"time": 0.95, "season": 1, "death": true, "revive": true},
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
@@ -2729,9 +2751,14 @@ const SHOTS := {
 		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
+	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
+	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
+		"lang": "ru", "menu_scroll": 225},
+	"ui-settings-auto-on": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
+		"lang": "ru", "menu_scroll": 225, "simple_mode": true},
 	"ui-settings-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings"},
 	# The graphics section of the settings: the quality preset over the settings by hand.
-	# «Настройки → Игра», scrolled to its end: «Стройка» with «Дверь в комнате».
+	# «Настройки → Игра», scrolled to its end: «Стройка».
 	"ui-settings-building": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
 		"menu_end": true},
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
@@ -2904,6 +2931,9 @@ const SHOTS := {
 	"ui-map-marks": {"time": 0.45, "season": 1, "touch": true, "craft": true, "closed": true, "map": true, "map_zoom": 8},
 	# The sacks of two deaths: one near, marked on the map and the minimap, and one far
 	# beyond the minimap's edge, kept at its edge.
+	# The crosses where players died on the map, as their own kind «Могилы» (2о item 6).
+	"ui-map-graves": {"time": 0.45, "season": 1, "touch": true, "signs": "grave", "map": true, "map_zoom": 8,
+		"put": [["core:grave_stone_cross", [-6.0, -8.0]], ["core:grave_headstone", [7.0, 4.0]]]},
 	"ui-map-sack": {"time": 0.45, "season": 1, "touch": true, "sacks": [[6.0, -3.0], [-120.0, 40.0]], "map": true, "map_zoom": 8},
 	# A compass in the bag (shot key `carry`): the player's own bed, campfire, chest, workbench and land far off
 	# kept at the minimap's edge, the north at its top; without it they are not shown.

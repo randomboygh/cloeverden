@@ -448,6 +448,8 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("no_leaves", false):
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
 			p.visible = true
+	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.
+	Lang.use(shot.get("lang", "en"))
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before

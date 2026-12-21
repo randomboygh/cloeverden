@@ -184,6 +184,9 @@ const DEFAULTS := {
 	"minimap_size": 1,
 	# The kinds the maps leave out (MapLayers.KINDS, the whole map's «Показывать на карте»), comma-separated.
 	"map_hidden": "",
+	# The crosses and the sacks of deaths tell who died there and of what (SignLabels.show_deaths,
+	# «Кто здесь погиб»; 2о item 6): on by default.
+	"death_words": true,
 	# The computer's window (see settings_fullscreen.gd): 0 a window with its frame, 1 a
 	# window without a frame over the whole screen, 2 full screen. Not used in a browser.
 	"window_mode": 0,

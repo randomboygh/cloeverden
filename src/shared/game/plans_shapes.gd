@@ -69,8 +69,14 @@ const ROW_SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vecto
 
 
 ## The kinds of shape (the build mode's panel): a wall along a line, a floor in a
-## plane, walls round a square, a box with walls, a floor and a ceiling.
-const KINDS := ["line", "plane", "square", "cube", "flatten"]
+## plane, walls round a square, a box with walls, a floor and a ceiling, levelling, a roof
+## over a rectangle (roof).
+const KINDS := ["line", "plane", "square", "cube", "flatten", "roof"]
+## The roofs (roof, backlog 2з item 6, decision 219), in bits 0..1 of a roof stroke's form:
+## one slope (shed), two meeting at a ridge (gable), four (hip).
+const ROOF_SHED := 1
+const ROOF_GABLE := 2
+const ROOF_HIP := 3
 ## The shapes drawn as a flight of slopes or stairs when a form is chosen (flight); the
 ## others are drawn of cubes whatever the form.
 const FLIGHTS := ["line", "plane", "square"]
@@ -141,7 +147,10 @@ static func shape(kind: String, a: Vector3i, b: Vector3i, height: int, near := V
 		form := 0) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	# Counted before it is made: corners far apart would make millions of cells.
-	if too_big(kind, a, b, height, thick):
+	if too_big(kind, a, b, height, thick, form):
+		return out
+	if kind == "roof":
+		out.assign(roof(a, b, form).keys())
 		return out
 	if form & 3 != 0 and kind in FLIGHTS:
 		out.assign(flight(kind, a, b, height, near, thick, form).keys())
@@ -267,6 +276,76 @@ static func hangs_by_shape(form: int) -> bool:
 	return form & 3 == WorldData.FORM_UPPER or form & BAND != 0
 
 
+## The cells of a roof over the rectangle from `a` to `b`, on the level of `a`, by cell → its
+## form (0 a cube): of ramps rising one level a cell (45°), the kind of roof in bits 0..1 of
+## `form` (ROOF_*; 0 the tallest any could be, a shed along the longer side: the box the eraser takes) and the side its slopes
+## rise toward in bits 2..3 (0 north, 1 east, 2 south, 3 west). A shed rises across the
+## rectangle toward that side, its high edge walled down to the level of `a`; a gable rises
+## from both edges along that side's axis to a ridge across it (two ramps meeting, a row of
+## cubes where the width is odd); both have their gable ends walled in under the slopes. A
+## hipped roof rises from all four edges, its corners hip corners (WorldData.FORM_HIP), its
+## ridge along the longer side cubes where it is flat. Empty where the rectangle is wider
+## than MAX_FLAT columns.
+static func roof(a: Vector3i, b: Vector3i, form: int) -> Dictionary:
+	var out := {}
+	var lo := Vector2i(mini(a.x, b.x), mini(a.z, b.z))
+	var hi := Vector2i(maxi(a.x, b.x), maxi(a.z, b.z))
+	if (hi.x - lo.x + 1) * (hi.y - lo.y + 1) > MAX_FLAT:
+		return out
+	var kind := form & 3
+	var side := form >> 2 & 3
+	if kind == 0:
+		# The box of any roof over the rectangle (an eraser's): a shed rising along its longer side.
+		kind = ROOF_SHED
+		side = 1 if hi.x - lo.x >= hi.y - lo.y else 0
+	var across_x := side % 2 == 1
+	var ramp := WorldData.FORM_RAMP
+	for x in range(lo.x, hi.x + 1):
+		for z in range(lo.y, hi.y + 1):
+			# How far from the low edges along x and z, and the side the slope rises toward.
+			var px := x - lo.x
+			var qx := hi.x - x
+			var pz := z - lo.y
+			var qz := hi.y - z
+			var sx := 1 if px < qx else 3
+			var sz := 2 if pz < qz else 0
+			var level := 0
+			var f := 0
+			# The cells walled in under the slope: a gable end, a shed's high edge.
+			var walled := false
+			match kind:
+				ROOF_SHED:
+					level = (px if side == 1 else qx) if across_x else (pz if side == 2 else qz)
+					f = ramp | side << 2
+					walled = (pz == 0 or qz == 0) if across_x else (px == 0 or qx == 0)
+					walled = walled or level == ((hi.x - lo.x) if across_x else (hi.y - lo.y))
+				ROOF_GABLE:
+					var p := px if across_x else pz
+					var q := qx if across_x else qz
+					level = mini(p, q)
+					f = 0 if p == q else ramp | (sx if across_x else sz) << 2
+					walled = (pz == 0 or qz == 0) if across_x else (px == 0 or qx == 0)
+				_:
+					var dx := mini(px, qx)
+					var dz := mini(pz, qz)
+					level = mini(dx, dz)
+					var rx := dx == level and px != qx
+					var rz := dz == level and pz != qz
+					if rx and rz:
+						# North-east 0, south-east 1, south-west 2, north-west 3: the corner it rises to.
+						var corner := (0 if sz == 0 else 1) if sx == 1 else (2 if sz == 2 else 3)
+						f = WorldData.FORM_HIP | corner << 2
+					elif rx:
+						f = ramp | sx << 2
+					elif rz:
+						f = ramp | sz << 2
+			out[Vector3i(x, a.y + level, z)] = f
+			if walled:
+				for y in level:
+					out[Vector3i(x, a.y + y, z)] = 0
+	return out
+
+
 ## How many levels high the column `t` steps along a flight `span` steps long is: one at
 ## the first, `height` at the last, evenly between.
 static func _rise(t: int, span: int, height: int) -> int:
@@ -308,9 +387,9 @@ static func erase_box(kind: String, a: Vector3i, b: Vector3i, height: int, near 
 
 
 ## Whether shape `kind` from `a` to `b`, `height` levels high and `thick` cells thick,
-## would have more than MAX_SHAPE cells (counted from its corners, not made), or is of
-## no known kind.
-static func too_big(kind: String, a: Vector3i, b: Vector3i, height: int, thick := 1) -> bool:
+## would have more than MAX_SHAPE cells (counted from its corners, not made; a roof of
+## `form`, at most MAX_FLAT columns, counted as made), or is of no known kind.
+static func too_big(kind: String, a: Vector3i, b: Vector3i, height: int, thick := 1, form := 0) -> bool:
 	var w := absi(b.x - a.x) + 1
 	var d := absi(b.z - a.z) + 1
 	if w > MAX_SHAPE or d > MAX_SHAPE:
@@ -329,6 +408,8 @@ static func too_big(kind: String, a: Vector3i, b: Vector3i, height: int, thick :
 			return ring * h > MAX_SHAPE
 		"cube":
 			return 2 * w * d + ring * (maxi(h, MIN_ROOM) - 2) > MAX_SHAPE
+		"roof":
+			return w * d > MAX_FLAT or roof(a, b, form).size() > MAX_SHAPE
 	return true
 
 

@@ -1278,6 +1278,17 @@ const ICONS := {
 		"w........w",
 		"wwwwwwwwww",
 	],
+	# A roof over a house (the shape «roof», backlog 2з item 6).
+	"build_roof": [
+		"....ww....",
+		"...wmmw...",
+		"..wmmmmw..",
+		".wmmmmmmw.",
+		"wwwwwwwwww",
+		".w......w.",
+		".w..ww..w.",
+		".wwwwwwww.",
+	],
 	"build_cube": [
 		"...wwwwwww",
 		"..wm....ww",
@@ -1415,6 +1426,38 @@ const ICONS := {
 	],
 	# The forms of the blocks (BuildBar): a whole block, a ramp, an upturned ramp,
 	# stairs, seen from the side, rising to the right.
+	# The roofs round the form button while the shape «roof» is chosen (BuildBar, backlog 2з item 6):
+	# a shed, a gable, a hipped roof.
+	"roof_shed": [
+		".........ww",
+		".......wwmw",
+		".....wwmmmw",
+		"...wwmmmmmw",
+		".wwmmmmmmmw",
+		"wwwwwwwwwww",
+		".w.......w.",
+		".w.......w.",
+	],
+	"roof_gable": [
+		".....w.....",
+		"....wmw....",
+		"...wmmmw...",
+		"..wmmmmmw..",
+		".wmmmmmmmw.",
+		"wwwwwwwwwww",
+		".w.......w.",
+		".w.......w.",
+	],
+	"roof_hip": [
+		"...wwwww...",
+		"..wmw.wmw..",
+		".wmmw.wmmw.",
+		"wmmmw.wmmmw",
+		"wwwwwwwwwww",
+		".w.......w.",
+		".w.......w.",
+		".w.......w.",
+	],
 	"form_cube": [
 		"wwwwwwww",
 		"wmmmmmmw",
@@ -2132,6 +2175,17 @@ const ICONS := {
 		"..nn.nn..",
 		".nn...nn.",
 		"nn.....nn",
+	],
+	# A cross on a mound: the maps' graves (MapLayers «Могилы», 2о item 6).
+	"map_grave": [
+		"...gg...",
+		"...gg...",
+		".gggggg.",
+		".gggggg.",
+		"...gg...",
+		"...gg...",
+		"..rrrr..",
+		".rrrrrr.",
 	],
 	"map_bell": [
 		"..yyy..",

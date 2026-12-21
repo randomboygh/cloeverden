@@ -88,6 +88,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   an older loader skips them), told to the copies by `GHOST_THING` / `GHOST_THING_GONE`. Requests
   `PLAN_THING` [item, aim, view turn, kept, face], `PLAN_THING_MOVE` [cell, to, turn, face], `PLAN_THING_TAKE`
   [cell].
+  A roof (backlog 2з item 6, decision 219): the shape «roof» (`KINDS`) over the rectangle drawn on the level of its
+  first cell (on the walls' top or a ceiling), `roof` → cell → form: of ramps rising a level a cell, the kind in
+  bits 0..1 of the stroke's form (`ROOF_SHED`, `ROOF_GABLE`, `ROOF_HIP`) and the side the slopes rise toward in bits
+  2..3. A shed rises across toward that side, its high edge walled down with cubes; a gable rises from both edges of
+  that axis to a ridge (two ramps meeting, cubes where the width is odd); both wall their gable ends in under the
+  slopes. A hipped roof rises from all four edges, its corners `WorldData.FORM_HIP`, its flat ridge cubes. At most
+  `MAX_FLAT` columns and `MAX_SHAPE` cells (`too_big` counts it made, with the form); `draw` lays it with no
+  earthwork and nothing told hanging (it rests on the walls); a form 0 (the eraser's box) is the tallest, a shed
+  along the longer side.
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough

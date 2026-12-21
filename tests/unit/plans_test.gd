@@ -26,6 +26,7 @@ func run() -> void:
 	_test_erase_apart()
 	_test_ghost_campfire()
 	_test_undo()
+	_test_roofs()
 
 
 func _test_shapes() -> void:
@@ -55,7 +56,7 @@ func _test_shapes() -> void:
 		"a cube is at least a floor, one level of walls and a ceiling")
 	_check(Plans.erase_box("line", Vector3i(0, 1, 0), Vector3i(3, 1, 0), 2, Vector2(1.0, 9.0) * WorldData.CELL, 2).size() == 16,
 		"the ghost is taken off the box round the shape")
-	_check(Plans.shape("roof", Vector3i.ZERO, Vector3i.ONE, 1).is_empty(), "a shape of no known kind has no cells")
+	_check(Plans.shape("dome", Vector3i.ZERO, Vector3i.ONE, 1).is_empty(), "a shape of no known kind has no cells")
 
 
 func _test_build() -> void:
@@ -1097,3 +1098,68 @@ class ChestsKept:
 
 	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
 		return claim.is_empty() or action != "chests"
+
+
+## A roof over a rectangle (Plans.roof, backlog 2з item 6): a shed, a gable, a hipped roof of
+## ramps rising a level a cell, its gable ends walled in; drawn on walls and built.
+func _test_roofs() -> void:
+	var ramp := WorldData.FORM_RAMP
+	var a := Vector3i(0, 5, 0)
+	# A gable over 5 × 3 rising along z (side south): two rows of ramps, a ridge of cubes.
+	var gable := Plans.roof(a, Vector3i(4, 5, 2), Plans.ROOF_GABLE | 2 << 2)
+	_check(gable.get(Vector3i(2, 5, 0)) == ramp | 2 << 2 and gable.get(Vector3i(2, 5, 2)) == ramp | 0 << 2
+		and gable.get(Vector3i(2, 6, 1)) == 0 and not gable.has(Vector3i(2, 5, 1)),
+		"a gable's slopes rise from both edges to a ridge: %s" % [gable])
+	_check(gable.get(Vector3i(0, 5, 1)) == 0 and gable.get(Vector3i(4, 5, 1)) == 0 and gable.size() == 17,
+		"and its gable ends are walled in under the ridge: %d cells" % gable.size())
+	# Even across: two ramps meet at the ridge.
+	var even := Plans.roof(a, Vector3i(3, 5, 3), Plans.ROOF_GABLE | 1 << 2)
+	_check(even.get(Vector3i(1, 6, 1)) == ramp | 1 << 2 and even.get(Vector3i(2, 6, 1)) == ramp | 3 << 2,
+		"over an even width two ramps meet at the ridge")
+	# A shed over 3 × 3 rising east: its high edge walled down to the level drawn on.
+	var shed := Plans.roof(a, Vector3i(2, 5, 2), Plans.ROOF_SHED | 1 << 2)
+	_check(shed.get(Vector3i(0, 5, 1)) == ramp | 1 << 2 and shed.get(Vector3i(2, 7, 1)) == ramp | 1 << 2
+		and shed.get(Vector3i(2, 5, 1)) == 0 and shed.get(Vector3i(2, 6, 1)) == 0,
+		"a shed rises across to its high edge, walled under it")
+	# A hipped roof over 5 × 5: hip corners on the diagonals, one cube on the top.
+	var hip := Plans.roof(a, Vector3i(4, 5, 4), Plans.ROOF_HIP)
+	_check(hip.get(Vector3i(0, 5, 0)) == WorldData.FORM_HIP | 1 << 2 and hip.get(Vector3i(4, 5, 0)) == WorldData.FORM_HIP | 2 << 2
+		and hip.get(Vector3i(4, 5, 4)) == WorldData.FORM_HIP | 3 << 2 and hip.get(Vector3i(0, 5, 4)) == WorldData.FORM_HIP | 0 << 2
+		and hip.get(Vector3i(2, 5, 0)) == ramp | 2 << 2 and hip.get(Vector3i(0, 5, 2)) == ramp | 1 << 2
+		and hip.get(Vector3i(2, 7, 2)) == 0 and hip.size() == 25,
+		"a hipped roof rises from all four edges, hip corners on its diagonals: %s" % [hip])
+	# A hip corner is the lower of its two slopes.
+	var corner := WorldData.FORM_HIP
+	_check(is_equal_approx(WorldData.form_top(corner, 0.9, 0.9, 0.1, 0.1), 0.9)
+		and is_equal_approx(WorldData.form_top(corner, 0.2, 0.2, 0.1, 0.1), 0.2)
+		and is_equal_approx(WorldData.form_top(corner, 0.9, 0.9, 0.7, 0.7), 0.3),
+		"a hip corner rises to its north-east corner")
+	_check(Plans.too_big("roof", a, Vector3i(30, 5, 30), 1, 1, Plans.ROOF_GABLE) and not Plans.too_big("roof", a,
+		Vector3i(9, 5, 7), 1, 1, Plans.ROOF_HIP), "a roof over too wide a rectangle is too big")
+	# Drawn on four walls and built.
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	for x in range(10, 15):
+		for z in range(10, 13):
+			if x == 10 or x == 14 or z == 10 or z == 12:
+				for y in range(2, 5):
+					w.set_cell(x, y, z, Mat.index("materials:planks"))
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	actions.plans = plans
+	var who := Who.new()
+	who.position = Vector3(12.5, 2.0, 15.5) * WorldData.CELL
+	who.item = PLANKS
+	who.inventory.add(PLANKS, 40)
+	var drawn := plans.draw(actions, who, "roof", Vector3i(10, 5, 10), Vector3i(14, 5, 12), 1, 1, false,
+		Plans.ROOF_GABLE | 2 << 2, true)
+	_check(drawn == 17 and plans.form_at(Vector3i(12, 5, 10)) == ramp | 2 << 2 and plans.cells.get(Vector3i(12, 6, 11)) == PLANKS,
+		"a roof is drawn on the walls whole, nothing levelled: %d" % drawn)
+	who.position = Vector3(12.5, 5.0, 14.5) * WorldData.CELL
+	for i in 40:
+		actions.act_in_front(who, 2)
+	_check(plans.cells.is_empty() and w.form_at(12, 5, 10) == ramp | 2 << 2 and w.form_at(12, 5, 12) == ramp
+		and w.get_cell(12, 6, 11) == Mat.index("materials:planks"), "and built so: %d ghost cells left" % plans.cells.size())
