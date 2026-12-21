@@ -82,6 +82,7 @@ func run() -> void:
 	_test_floating_stick()
 	_test_hud_fade()
 	_test_hud_glass()
+	_test_glass_windows()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -296,7 +297,7 @@ func _test_bench_kinds() -> void:
 	var world: Array = names.call(plan_of.call(["world"]))
 	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
 	_check(world == ["chunks being built", "forest, day", "far chunks built again", "far chunks built again, every plant and the zone as before"] + saves
-		+ ["windows opened", "windows opened, built whole as before", "world turned and the camera put back", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
+		+ ["windows opened", "windows opened, built whole as before", "windows opened, glass", "world turned and the camera put back", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)
@@ -2882,4 +2883,47 @@ func _test_hud_glass() -> void:
 	_check(panel.get_theme_stylebox("panel") == wood_panel and action.get_theme_stylebox("normal") == wood_action,
 		"the frames it had are put back")
 	_check(not plain.has_theme_constant_override("outline_size"), "and the letters' edge taken off")
+	hud.free()
+
+
+## The whole interface in the «Стекло» style: a window's frames turned to a glass sheet with glass on it,
+## the frames made while it is on glass, and all of it wooden again when it is turned off.
+func _test_glass_windows() -> void:
+	var hud := _FadeHud.new()
+	hud.top_row = HBoxContainer.new()
+	hud.add_child(hud.top_row)
+	var window := PanelContainer.new()
+	var wood_panel := UiStyle.panel()
+	window.add_theme_stylebox_override("panel", wood_panel)
+	hud.add_child(window)
+	var danger := Button.new()
+	var wood_danger := UiStyle.button("normal", false, true)
+	danger.add_theme_stylebox_override("normal", wood_danger)
+	window.add_child(danger)
+	var value := Label.new()
+	var wood_shade := ChoiceRows.value_shade()
+	value.add_theme_stylebox_override("normal", wood_shade)
+	window.add_child(value)
+	var fade := HudFade.new(hud)
+	hud.fader = fade
+	hud.add_child(fade)
+	var glass := HudGlass.new(hud)
+	hud.add_child(glass)
+	glass.set_on(true)
+	var sheet = window.get_theme_stylebox("panel")
+	_check(sheet is UiStyle.GlassBox and sheet.kind == UiStyle.GlassBox.WINDOW and not sheet.inside,
+		"glass: a window's panel is a sheet of glass over the world")
+	var red = danger.get_theme_stylebox("normal")
+	_check(red is UiStyle.GlassBox and red.inside and red.kind == UiStyle.GlassBox.AMBER
+		and red.tint.is_equal_approx(UiStyle.DANGER), "a red button on it is red glass on the window")
+	_check(value.get_theme_stylebox("normal") != wood_shade and value.get_theme_stylebox("normal").has_meta(&"wood_twin"),
+		"a row's value shade takes its glass twin")
+	var slot = UiStyle.slot()
+	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
+		"a slot made while it is on is sunken glass on a window")
+	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
+	glass.set_on(false)
+	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
+		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")
+	_check(not UiStyle.glass and not UiStyle.slot() is UiStyle.GlassBox, "and the frames made after are wooden")
 	hud.free()

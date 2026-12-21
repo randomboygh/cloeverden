@@ -14,6 +14,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Sound := preload("res://src/client/audio/sound.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
@@ -180,7 +181,7 @@ const DEFAULTS := {
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,
-	# The HUD's frames as pixel glass over the world (HudGlass; the user's liquid-glass pilot,
+	# The whole interface as pixel glass over the world (HudGlass, UiStyle.set_glass; the user's liquid-glass ask,
 	# 2026-12-21, off by default: the wooden style).
 	"glass_hud": false,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the

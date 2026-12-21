@@ -89,6 +89,7 @@ func cheats_of(fields := {}) -> Dictionary:
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
+	use_style()
 	# A world of this device: the game's settings of its server (the pace of its clock,
 	# the real time and weather), as a server's are of its Config.
 	if game.host != null:

@@ -94,7 +94,7 @@ const GREY_SHADER := "shader_type canvas_item;\nuniform float grey = 0.0;\nvoid 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_frame_box = UiStyle.panel(UiStyle.TIGHT)
+	_frame_box = UiStyle.wood_of(UiStyle.panel(UiStyle.TIGHT))
 	add_theme_stylebox_override("panel", _frame_box)
 	_canvas = Control.new()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,8 +225,9 @@ func _fit() -> void:
 ## The frame in the HUD's «Стекло» style (HudGlass) or the wooden one again; its fade kept.
 func set_glass(on: bool) -> void:
 	var alpha: float = _frame_box.get("modulate_color").a if _frame_box.get("modulate_color") is Color else 1.0
-	var wood := UiStyle.panel(UiStyle.TIGHT)
-	_frame_box = UiStyle.glass_of(wood) if on else wood
+	var wood := UiStyle.wood_of(UiStyle.panel(UiStyle.TIGHT))
+	# On glass a dark sheet (a window's look), so the bars read over any ground (user 2026-12-21).
+	_frame_box = UiStyle.glass_of(wood, true) if on else wood
 	_frame_box.modulate_color.a = alpha
 	add_theme_stylebox_override("panel", _frame_box)
 
@@ -267,9 +268,7 @@ func _column(x: int, icon: String, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(x, 0))
 	var top := 10
 	var r := Rect2(x + 2, top, COLUMN_BAR, HEIGHT - top)
-	_canvas.draw_rect(r, UiStyle.WELL)
-	var full := roundf(r.size.y * clampf(share, 0.0, 1.0))
-	_canvas.draw_rect(Rect2(r.position.x, r.end.y - full, COLUMN_BAR, full), color)
+	UiStyle.draw_bar(_canvas, r, share, color, true, true)
 
 
 ## Health as cells left to right: full ones, the one being lost filled from the left
@@ -328,8 +327,7 @@ func _rounded(r: Rect2, w: float, color: Color) -> void:
 ## A lying bar `bar` with picture `icon` at height `y` left of it, filled `share`.
 func _row(y: int, icon: String, bar: Rect2, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(0, y))
-	_canvas.draw_rect(bar, UiStyle.WELL)
-	_canvas.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * clampf(share, 0.0, 1.0)), bar.size.y)), color)
+	UiStyle.draw_bar(_canvas, bar, share, color, false, true)
 
 
 ## The game left alone (HudFade): the frame and the fill shown `alpha` (the bars stay whole), and

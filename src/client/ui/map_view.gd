@@ -91,7 +91,9 @@ var _moved := false
 var _hold_from := -1
 var _held_done := false
 var _new_cell := Vector2i.ZERO
-var _panel := UiStyle.panel()
+var _panel := UiStyle.wood_of(UiStyle.panel())
+## The panel in the «Стекло» style, made the first time it is drawn so.
+var _glass_panel: StyleBox
 var _buttons: VBoxContainer
 ## The zoom buttons, dimmed at the largest and the smallest zoom.
 var plus: Button
@@ -806,11 +808,18 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The game dimmed behind (the whole window, the camera cutout too), the panel, and the
 ## map's sunken rectangle with its outline; the scale bar under it.
 func _draw() -> void:
-	draw_rect(Shade.window_rect(self), SHADE)
-	# The panel's fill is see-through; the corner of the game would show through it.
 	var frame := Rect2(Vector2(MARGIN, MARGIN), size - 2 * Vector2(MARGIN, MARGIN))
-	draw_rect(frame.grow(-2), Color(UiStyle.PANEL, 1.0))
-	draw_style_box(_panel, frame)
+	if UiStyle.glass:
+		# In the «Стекло» style a sheet of glass over the world (drawn behind this control's own
+		# drawing, so no shade over it: the sheet darkens the world itself).
+		if not _glass_panel is UiStyle.GlassBox:
+			_glass_panel = UiStyle.panel()
+		draw_style_box(_glass_panel, frame)
+	else:
+		draw_rect(Shade.window_rect(self), SHADE)
+		# The panel's fill is see-through; the corner of the game would show through it.
+		draw_rect(frame.grow(-2), Color(UiStyle.PANEL, 1.0))
+		draw_style_box(_panel, frame)
 	Minimap.round_rect(self, well.grow(1), UiStyle.EDGE, CORNER + 1)
 	Minimap.round_rect(self, well, Minimap.UNSEEN, CORNER)
 	_draw_scale(_scale_at)
