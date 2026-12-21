@@ -130,9 +130,31 @@ func go_to_column(cell: Vector2i) -> void:
 
 ## The copy runs no rule (the server does); it only puts the player down where
 ## go_to_column took them.
-func update(_delta: float) -> void:
+func update(delta: float) -> void:
 	if arriving != null:
 		_arrive()
+	_sneeze_here(delta)
+
+
+## A cold's sneeze on the player's own figure: the server sneezes for the others to see
+## (Gestures.sneeze) and does not tell this client its own, so the figure keeps gaps of its own
+## of the same length (Illnesses.sneeze_gap), not breaking off another gesture.
+func _sneeze_here(delta: float) -> void:
+	var r := Illnesses.get_record(vitals.cold_illness) if vitals.cold_sick > 0.0 else {}
+	var gap := Illnesses.sneeze_gap(r, randf()) if not r.is_empty() else 0.0
+	if gap <= 0.0:
+		_sneeze_in = 0.0
+		return
+	if _sneeze_in <= 0.0:
+		_sneeze_in = gap
+		return
+	_sneeze_in -= delta
+	if _sneeze_in > 0.0:
+		return
+	_sneeze_in = gap
+	var p = game.player
+	if p != null and p.gesture == "" and not p.dead and not vitals.asleep and not body.swimming:
+		p.set_gesture(Gestures.SNEEZE.name)
 
 
 ## Holds the player over the column go_to_column took them to until its chunk is made,

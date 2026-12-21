@@ -10,6 +10,11 @@ extends "res://src/shared/game/character_hazards.gd"
 ## (sun_guard). Water with ice on it is icy (Warmth.ICE_WATER).
 ## Under a tree crown the rain wets this share of what it does under the open sky.
 const CROWN_RAIN := 0.4
+## A body taking a chill (Vitals.damp) that is no longer wet in the cold loses this many
+## seconds of it a second, DAMP_EASE_FIRE times as many with a fire near (backlog 2н item 6:
+## drying by the fire saves one from a cold).
+const DAMP_EASE := 1.0
+const DAMP_EASE_FIRE := 4.0
 
 
 func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
@@ -36,6 +41,8 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 		rain *= guard
 		snow *= guard
 	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
+	_chill_through(feel - (vitals.sick_chill if vitals.cold_sick > 0.0 else 0.0), fire, seconds)
+	_sneezes(seconds)
 	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
 		roofed, feel, body.swimming]
 	if vitals.asleep and fire > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
@@ -202,7 +209,7 @@ func eat(i: int) -> bool:
 		elif given > 0.0:
 			say(Lang.line("[health]", [roundi(heal)]))
 		if cured:
-			say("[the_illness_eases]" if vitals.sick > 0.0 else "[the_illness_is_gone]")
+			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		return true
 	if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 and Items.calm(s[0]) <= 0.0 and Items.fortify(s[0]) <= 0.0:
 		return _drink_vessel(i)
@@ -235,7 +242,7 @@ func eat(i: int) -> bool:
 		if strong:
 			say("[strength_comes_back]")
 		if cured:
-			say("[the_illness_eases]" if vitals.sick > 0.0 else "[the_illness_is_gone]")
+			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
 		_catch_from_food(i)
@@ -314,10 +321,46 @@ func _catch_from_food(i: int) -> void:
 		fall_ill(id)
 
 
+## Wet in the cold (Illnesses.chilling of the cold, air that feels `feel` degrees), not sat by
+## a fire and not ill with it already, the body takes a chill for `seconds` (Vitals.damp; the
+## herbalism skill's guard slows it): it catches the cold at its `damp_time` (the bars show the
+## chill from half on, VitalsPanel.chilled; no line is said, the user's pick). Otherwise the chill eases, faster with a fire near (`fire` degrees).
+func _chill_through(feel: float, fire: float, seconds: float) -> void:
+	var r := Illnesses.of_damp()
+	if r.is_empty() or not vitals.illnesses or not vitals.cold:
+		vitals.damp = 0.0
+		return
+	var need := float(r.damp_time)
+	if Illnesses.chilling(r, vitals.wet, feel) and not vitals.fireside and vitals.cold_sick <= 0.0:
+		vitals.damp += seconds * (1.0 - clampf(skills.guard(), 0.0, 0.9))
+		if vitals.damp >= need:
+			fall_ill(r.id)
+			vitals.damp = 0.0
+	else:
+		vitals.damp = maxf(0.0, vitals.damp - seconds * (DAMP_EASE_FIRE if fire > 0.0 else DAMP_EASE))
+
+
+## Ill with an illness that sneezes (its `sneeze`), the body sneezes once in a while
+## (Gestures.sneeze: those near see it); a sneeze that cannot be made now waits for the next.
+func _sneezes(seconds: float) -> void:
+	var r := Illnesses.get_record(vitals.cold_illness) if vitals.cold_sick > 0.0 else {}
+	var gap := Illnesses.sneeze_gap(r, Dice.unit()) if not r.is_empty() else 0.0
+	if gap <= 0.0:
+		_sneeze_in = 0.0
+		return
+	if _sneeze_in <= 0.0:
+		_sneeze_in = gap
+		return
+	_sneeze_in -= seconds
+	if _sneeze_in <= 0.0:
+		Gestures.sneeze(self, Time.get_ticks_msec() / 1000.0)
+		_sneeze_in = gap
+
+
 ## Falls ill with illness `id` (Illnesses, Vitals.fall_ill) and says so.
 func fall_ill(id: String) -> bool:
 	var r := Illnesses.get_record(id)
-	if r.is_empty() or not vitals.fall_ill(id, float(r.time), float(r.hunger), float(r.effort)):
+	if r.is_empty() or not vitals.fall_ill(id, float(r.time), float(r.hunger), float(r.effort), float(r.get("chill", 0.0))):
 		return false
 	say(Lang.line("[you_fell_ill_s]", [r.title]))
 	note("ill")
