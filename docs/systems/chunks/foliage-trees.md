@@ -338,7 +338,11 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   the ground's shaders read through `footprint()` before the light and the fog, so a fog hides a print as it hides
   the ground; prints on a floor under a built roof (not a cave's, `Tracks.CAVE_ROOF`) are dry and short, about two seconds whatever their kind (b `Tracks.SHORT`, `SHORT_LIFE`; `PRINT_SHORT` in ground.gdshaderinc); prints in snow and on ice age on a clock of their own (`snow_elapsed`, `print_snow_now`) that runs
   `1 + Tracks.FILL × Clock.snowing` times faster, so falling snow fills them in; a print in snow has a rim of
-  snow round it (`Tracks._rim`, b of its texels: a soft blue line, lit on its south side, `PRINT_RIM`); wood chips
+  snow round it (`Tracks._rim`, b of its texels: a soft blue line, lit on its south side, `PRINT_RIM`); a print in the
+  sand of a beach the surf runs up carries how far up from the waterline it lies (b `Tracks.WASH` + `WASH_STEP` a cell,
+  from the surf sheet's corners, `WaterMesher.swash_map` of its column, kept in `Tracks._beach`), and `print_washed`
+  in ground.gdshaderinc fades it by the waves of `surf_wave` that ran past it since it was made, each taking
+  `PRINT_WASH_BITE` of what was left as its front goes over (gone in two to four waves); wood chips
   lie in the same map (`Tracks.chips`: b 1..5 sixteenths, 1 a bare texel of their patch, 2..5 a chip's tone,
   `CHIP_TONES` in ground.gdshaderinc), stamped on a clock of the game's days (`print_chip_now`, `Tracks.CHIP_STEPS` a
   day): `ground_print` in world.gdshader draws them in the ground's place, darkening over `CHIP_DAYS` until they

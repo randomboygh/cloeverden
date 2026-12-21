@@ -148,6 +148,7 @@ func run() -> void:
 	_test_pixel_view()
 	_test_season_flowers()
 	_test_tracks()
+	_test_tracks_wash()
 	_test_chips()
 	_test_drifts()
 	_test_torn_ice()
@@ -382,6 +383,40 @@ func _test_chips() -> void:
 	t._expire()
 	_check(t._chips.is_empty() and not Tracks._is_chip(t.image.get_pixel(posmod(one.x, Tracks.MAP), posmod(one.y, Tracks.MAP))),
 		"chips are gone after their days")
+	t.free()
+
+
+## A print in the sand the surf runs up carries how far up from the waterline it lies (Tracks.WASH),
+## for the shader to wash it off with the waves that run over it; one farther up, or not at
+## the sea's level, carries none.
+func _test_tracks_wash() -> void:
+	var w := WorldData.new(8, Vector2i(48, 16))
+	w.sea_level = 2
+	for z in 16:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.STONE)
+			w.set_cell(x, 2, z, Mat.DIRT if x < 24 else Mat.WATER)
+			if x >= 24:
+				w.chunk_at(x, z).natural[(2 << 8) | ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] \
+					|= WorldData.SEA_WATER
+	var t := Tracks.new()
+	t.world = w
+	t._ready()
+	var b_at := func(cx: float) -> int:
+		var feet := Vector3(cx * WorldData.CELL, 3.0 * WorldData.CELL, 8.5 * WorldData.CELL)
+		return t._wash(feet, feet)
+	var near: int = b_at.call(21.5)
+	var nearer: int = b_at.call(23.25)
+	_check(near >= Tracks.WASH and absf((near - Tracks.WASH) / Tracks.WASH_STEP - 2.5) < 0.15,
+		"a print two and a half cells up the beach carries its distance from the waterline (%d)" % near)
+	_check(nearer >= Tracks.WASH and nearer < near, "nearer the water, a shorter distance (%d)" % nearer)
+	_check(b_at.call(8.5) == 0, "a print beyond the surf's reach carries none")
+	t.leave(Vector3(21.5 * WorldData.CELL, 3.0 * WorldData.CELL, 8.5 * WorldData.CELL), Vector2(0, 1), true, true, 1.0)
+	var texels: PackedInt32Array = t._living[-1][2] if not t._living.is_empty() else PackedInt32Array()
+	var b := roundi(t.image.get_pixel(texels[0] % Tracks.MAP, texels[0] / Tracks.MAP).b * 255.0) if not texels.is_empty() else 0
+	_check(b >= Tracks.WASH and not Tracks._is_chip(t.image.get_pixel(texels[0] % Tracks.MAP, texels[0] / Tracks.MAP)) if not texels.is_empty() else false,
+		"a print left in the surf's sand is marked to be washed (%d)" % b)
 	t.free()
 
 
