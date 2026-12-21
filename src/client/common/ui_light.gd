@@ -21,7 +21,7 @@ const COLORS := {
 	Kind.MOON: Color("#c9dcff"),
 }
 ## The glint's own see-through at full strength: it lies over the frame's lighter band.
-const MOST := 0.75
+const MOST := 0.55
 
 ## Where the light is across the screen: 0 far left, 1 far right (in STEPS steps).
 static var side := 0.3

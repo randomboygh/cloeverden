@@ -28,7 +28,7 @@ const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const BAND_IN := 2.0
 const BAND := 2.0
 ## How bright the lit edges glow, as a share of the streak's see-through.
-const RIM := 0.7
+const RIM := 0.5
 ## The shade on the edges away from the light, at the light's full strength.
 const SHADE := Color(0.0, 0.0, 0.0, 0.35)
 ## UI pixels apart at most for buttons to count as side by side (_streak_here).
@@ -173,6 +173,22 @@ func _streak_here() -> bool:
 	var item := get_current_item_drawn()
 	if not item is BaseButton:
 		return true
+	# In a box of buttons the order of its children says it, laid out or not (a menu's column
+	# draws before it is laid out, and nothing redraws it after).
+	var box := item.get_parent() as BoxContainer
+	if box != null:
+		# The shown children only: a hidden button between two (the pause menu's «Тестирование»
+		# out of developer mode) does not part them.
+		var kids := box.get_children().filter(func(n: Node) -> bool: return n is CanvasItem and (n as CanvasItem).visible)
+		var i := kids.find(item)
+		var a := i
+		while a > 0 and kids[a - 1] is BaseButton:
+			a -= 1
+		var b := i
+		while b < kids.size() - 1 and kids[b + 1] is BaseButton:
+			b += 1
+		if a < b:
+			return i == a if box.vertical else i == a + roundi(UiLight.side * (b - a))
 	var me := (item as Control).get_global_rect()
 	var up := item.get_parent()
 	if up != null and up.get_parent() != null:
