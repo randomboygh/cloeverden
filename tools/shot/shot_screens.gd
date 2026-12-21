@@ -74,7 +74,7 @@ func _open_screens(shot: Dictionary) -> void:
 		main.hud.toggle_menu()
 		# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
 		# `creatures`/`plants` the animals and plants met, `events` the events lived through,
-		# `tab` the tab shown, `card` [what, id] the card open, `search` words in its search field.
+		# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
 		if shot.has("book"):
 			var b: Dictionary = shot.book
 			# The server's knowledge too, so its next word does not bring the old back.
@@ -94,6 +94,10 @@ func _open_screens(shot: Dictionary) -> void:
 			var book: Control = main.hud.open_book()
 			await process_frame
 			book.show_tab(b.get("tab", "items"))
+			# `kind`: a kind of things chosen in the «Вещи» tab's column (Items.CATEGORIES).
+			if b.has("kind"):
+				book._kinds.select(b.kind)
+				book.go_kind(b.kind)
 			# `search`: its field shown as a pull of the list does, the words typed.
 			if b.has("search"):
 				book._search.reveal()
