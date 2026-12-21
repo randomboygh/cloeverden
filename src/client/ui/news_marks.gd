@@ -67,21 +67,21 @@ static func _load() -> void:
 		_seen[k] = true
 	_start = str(cfg.get_value("news", "start", ""))
 	if _start == "":
-		# First run of this feature: what came since the build run before is new; a fresh
-		# install (no build before) starts from today, nothing marked.
+		# First run of this feature: what came since the day of the build run before is new; a
+		# fresh install (no build before) starts from now, after every mark's date: none shown.
 		Updates.note_run()
-		_start = Updates.before.substr(0, 10) if Updates.before != "" else _today()
+		_start = Updates.before.substr(0, 10) if Updates.before != "" else _now()
 		cfg.set_value("news", "start", _start)
 		cfg.save(path)
 
 
 ## Forgets what was read (tests).
-static func reload() -> void:
+static func forget() -> void:
 	_loaded = false
 
 
-static func _today() -> String:
-	return Time.get_date_string_from_system(true)
+static func _now() -> String:
+	return Time.get_datetime_string_from_system(true) + "Z"
 
 
 ## The kind of mark `id` shows now (a key of KINDS), "" for none.

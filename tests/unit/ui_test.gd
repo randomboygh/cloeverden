@@ -33,6 +33,7 @@ const ScreenEffects := preload("res://src/client/ui/screen_effects.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
@@ -49,6 +50,7 @@ const HudFade := preload("res://src/client/ui/hud_fade.gd")
 
 
 func run() -> void:
+	_test_news_marks()
 	_test_two_tap()
 	_test_world_ago()
 	_test_week_groups()
@@ -687,6 +689,60 @@ func _test_week_groups() -> void:
 	got = SettingsMenu.week_groups(mine, [], "2026-12-13T21:00:00Z", "")
 	_check(got.size() == 3 and got.all(func(w: Dictionary) -> bool: return w.group == "old"),
 		"no build run before and no newer one: every week the same")
+
+
+## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
+## AGE_DAYS old; the way's dot takes the newest under its path; a light or a dot, never both;
+## «Новинки» off hides them, and «выкл» the red dots too.
+func _test_news_marks() -> void:
+	var today := Time.get_date_string_from_system(true)
+	var old := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - (NewsMarks.AGE_DAYS + 2) * 86400)
+	var before := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 3 * 86400)
+	NewsMarks.marks = {"a/b/new": ["new", today], "a/b/fix": ["fix", before], "a/c/old": ["better", old],
+		"z/top": ["changed", today]}
+	NewsMarks.path = "user://test_news.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	var cfg := ConfigFile.new()
+	cfg.set_value("news", "start", Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 5 * 86400))
+	cfg.save(NewsMarks.path)
+	NewsMarks.forget()
+	_check(NewsMarks.kind("a/b/new") == "new" and NewsMarks.kind("a/b/fix") == "fix", "marks since the build run before show")
+	_check(NewsMarks.kind("a/c/old") == "", "a mark older than AGE_DAYS does not")
+	_check(NewsMarks.kind("x") == "", "a part not in the table has none")
+	_check(NewsMarks.under("a") == "new" and NewsMarks.under("a/c") == "", "the way's dot takes the newest under it: %s" % NewsMarks.under("a"))
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	NewsMarks.watch(b, "a/b/new")
+	var n: Control = b.get_node_or_null("News")
+	_check(n != null and n.visible and b.get_meta("news")[1] == "frame", "a marked button is lit")
+	var row := HBoxContainer.new()
+	NewsMarks.paint(row, "a/b/fix", "fill")
+	_check(row.get_meta("news") == ["fix", "fill"] and row.get_child_count() == 0, "a row is lit behind its parts, nothing added to its layout")
+	b.pressed.emit()
+	NewsMarks.forget()
+	_check(NewsMarks.kind("a/b/new") == "" and NewsMarks.kind("a/b/fix") == "fix", "pressed is seen, kept in the file; the rest stays")
+	NewsMarks.see("a")
+	NewsMarks.forget()
+	_check(NewsMarks.under("a") == "" and NewsMarks.under("") == "changed", "a tab seen sees all under it")
+	NewsMarks.enabled = false
+	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("") == "", "«Новинки» not «все»: no marks")
+	NewsMarks.enabled = true
+	# A fresh install: no build before, nothing marked.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	NewsMarks.forget()
+	_check(NewsMarks.kind("z/top") == "", "a fresh install starts with nothing marked")
+	Kit.dots_on = false
+	var r := Button.new()
+	Kit.dot(r, true)
+	_check(r.get_node_or_null("Dot") == null, "«выкл» hides the red dots too")
+	Kit.dots_on = true
+	b.free()
+	row.free()
+	r.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	NewsMarks.path = NewsMarks.PATH
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.forget()
 
 
 func _test_two_tap() -> void:
