@@ -1131,8 +1131,8 @@ func _run_ui_size() -> void:
 	corner.append(hud.cross_shown() == hud.camera_box and not hud.photo_side.visible and hud.photo_cross.is_visible_in_tree())
 	# The photo mode's button hidden: the cross keeps its shape, the folded one stands on the map's edge.
 	main.settings.set_value("photo_button", false)
-	corner.append(not hud.photo_cross.visible and hud.photo_cross.get_parent().size.x > 0.0
-		and is_equal_approx(hud.camera_fold.position.x + hud.camera_fold.size.x, map_right))
+	corner.append(hud.photo_cross.modulate.a == 0.0 and hud.photo_cross.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and is_equal_approx(hud.camera_box.size.x, hud.minimap.size.x) and is_equal_approx(hud.camera_fold.position.x + hud.camera_fold.size.x, map_right))
 	main.settings.reset()
 	# The level column folded: one button left of the minimap, a tap opens the column.
 	main.settings.set_level_column(1)

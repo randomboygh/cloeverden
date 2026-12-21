@@ -213,15 +213,9 @@ func _build_camera() -> void:
 	pad.call()
 	var tilt_up := _icon_button(camera_box, "tilt_up", "[tilt_the_camera_steeper]", func() -> void: game.view.tilt_by(1))
 	# The corner over the right turn: the photo mode (PhotoMode; user 2026-12-19).
-	# In a holder, so the corner keeps its room while the button is hidden.
-	var corner := Control.new()
-	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	camera_box.add_child(corner)
-	photo_cross = _icon_button(corner, "photo", "[photo_mode]", open_photo)
+	# Hidden by the setting, it turns see-through and takes no tap, so the corner keeps its room.
+	photo_cross = _icon_button(camera_box, "photo", "[photo_mode]", open_photo)
 	photo_cross.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_SIDE)
-	photo_cross.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var least := photo_cross.get_combined_minimum_size()
-	corner.custom_minimum_size = Vector2(maxf(DPAD_SIDE, least.x), maxf(DPAD_SIDE, least.y))
 	# Held, a turn button turns the camera on smoothly (see CameraRig.hold_turn).
 	# Each shows the arrow of the other side: the way the camera goes round, the world
 	# turning under it the other way (2026-11-02).

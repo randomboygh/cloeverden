@@ -19,7 +19,7 @@ zoom back), the photo mode over the right turn. By default it is folded into one
 (`open_cross`, `_fold_cross`). «Interface → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
 `Hud.set_cross`, `Settings.set_camera_cross`). Folded, the photo mode's button (`photo_side`) stands right of the folded
 button, its right edge on the map's (left to right: camera, photo; user 2026-12-21), and alone there with the camera
-buttons off; open, it is in the cross's corner (`photo_cross`, in a holder that keeps the corner's room when hidden).
+buttons off; open, it is in the cross's corner (`photo_cross`, hidden it turns see-through and takes no tap, so the corner keeps its room).
 «Interface → Photo mode button»: hidden, shown (`photo_button`, `Hud.show_photo_button`). The level column beside the
 minimap folds the same way (user 2026-12-21): «Interface → Level and cut»: off, folded, open (`level_buttons`,
 `level_folded`, `Settings.set_level_column`, `Hud.set_level_fold`); folded, one button showing the level (`level_fold`)

@@ -207,7 +207,8 @@ func _show_cross() -> void:
 	var open := camera_buttons and (not cross_folds or _cross_left > 0.0)
 	camera_box.visible = open
 	camera_fold.visible = camera_buttons and not open
-	photo_cross.visible = photo_buttons
+	photo_cross.modulate.a = 1.0 if photo_buttons else 0.0
+	photo_cross.mouse_filter = Control.MOUSE_FILTER_STOP if photo_buttons else Control.MOUSE_FILTER_IGNORE
 	photo_side.visible = photo_buttons and not open
 
 
