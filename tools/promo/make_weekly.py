@@ -127,9 +127,14 @@ def lines(text: str, most: int) -> Image.Image:
 
 
 def caption(scene: dict) -> Image.Image:
-    """The scene's caption: its kind's badge over the text."""
+    """The scene's caption: its kind's badge over the text (none for an empty title: a scene that writes its own)."""
+    if scene["title"] == "":
+        return Image.new("RGBA", (1, 1), (0, 0, 0, 0))
     text = lines(scene["title"], 5)
     label, colour = KINDS[scene.get("kind", "new")]
+    if "badge" in scene:
+        # A badge of the scene's own (the distance walked in the world video) over the kind's.
+        label, colour = scene["badge"], (255, 226, 160)
     badge = promo.text_layer(label, 4, colour)
     out = Image.new("RGBA", (max(text.width, badge.width), text.height + badge.height + 8), (0, 0, 0, 0))
     out.alpha_composite(badge, ((out.width - badge.width) // 2, 0))
@@ -174,7 +179,7 @@ def frame_at(cfg: dict, scenes: list, layers: dict, f: int, cache: dict) -> Imag
         logo, sub, line = layers["end"]
         k = min(1.0, (t - t_end) / 0.8)
         img = Image.blend(img, Image.new("RGBA", (W, H), (12, 10, 18, 255)), 0.5 * k)
-        logo_y = H * 0.3
+        logo_y = H * cfg.get("end", {}).get("y", 0.3)
         promo.put(img, logo, W / 2, logo_y, k)
         sub_y = logo_y + logo.height * 0.6 + sub.height / 2 + 12
         promo.put(img, sub, W / 2, sub_y, min(1.0, max(0.0, (t - t_end - 0.5) / 0.6)))
