@@ -12,7 +12,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
-const DragRow := preload("res://src/client/ui/kit/drag_row.gd")
+const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
@@ -66,7 +66,7 @@ func run() -> void:
 	_test_window()
 	_test_scroll_keep()
 	_test_strip()
-	_test_drag_row()
+	_test_scroll_row()
 	_test_cell_strips()
 	_test_vitals()
 	_test_quick_choice()
@@ -964,17 +964,31 @@ func _test_strip() -> void:
 	strip.free()
 
 
-## A row that scrolls sideways (the craft tab's dyes): however many its cells, it asks no more
-## width than none, so the window keeps its width and the cells stay on one line.
-func _test_drag_row() -> void:
-	var row := DragRow.new(4)
-	for i in 20:
-		var cell := Control.new()
+## A row of small buttons (the craft tab's dyes): as many as fit the width it is given, never
+## more width than that; the rest paged by arrows a button at a time, stopping at the ends.
+func _test_scroll_row() -> void:
+	var row := ScrollRow.new(20, 4)
+	for i in 13:
+		var cell := Button.new()
 		cell.custom_minimum_size = Vector2(20, 20)
-		row.cells.add_child(cell)
-	_check(row.get_combined_minimum_size().x == 0.0, "a sideways row asks no width for its cells")
-	_check(row.cells.get_combined_minimum_size().y == 20.0, "its cells stand on one line")
-	_check(not row.scrolls() and not row.dragged, "out of sight it neither scrolls nor was dragged")
+		row.box.add_child(cell)
+	row.size = Vector2(13 * 24 - 4, 20)
+	row.refresh()
+	_check(row.shown == 13 and not row.scrolls(), "all fit: no arrows")
+	row.size = Vector2(200, 20)
+	row.refresh()
+	_check(row.scrolls() and row.shown == 7 and row.prev.disabled and not row.next.disabled,
+		"fewer fit: the arrows, as many between them as fit (%d), the first one off" % row.shown)
+	_check(row.get_combined_minimum_size().x <= 200.0, "the row asks no more width than it has")
+	for i in 20:
+		row.next.pressed.emit()
+	_check(row.first == 6 and row.next.disabled and row.box.get_child(12).visible and not row.box.get_child(5).visible,
+		"the arrows move a button at a time and stop at the end (first %d)" % row.first)
+	row.reveal(0)
+	_check(row.first == 0 and row.box.get_child(0).visible, "a button revealed comes into view")
+	row.box.get_child(12).set_meta("hidden", true)
+	row.reveal(11)
+	_check(row.first == 5 and not row.box.get_child(12).visible, "a hidden one is out of the count")
 	row.free()
 
 

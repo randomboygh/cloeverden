@@ -42,7 +42,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
-const DragRow := preload("res://src/client/ui/kit/drag_row.gd")
+const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 ## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
@@ -108,7 +108,7 @@ var _facts: FactChips
 ## «Краситель»: a thing that can be dyed is made in its own colours or a dye's of the bag
 ## (the picture of each shows it so); the dye picked, "" none.
 var _dye_row: VBoxContainer
-var _dye_strip: DragRow
+var _dye_strip: ScrollRow
 var _dye_cells: HBoxContainer
 ## The thing and the dye the row last brought into sight.
 var _dye_seen := ""
@@ -343,15 +343,15 @@ func _ready() -> void:
 	_facts = FactChips.new()
 	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_facts)
-	# The title over the colours (as the facts' groups), the colours on one line that
-	# scrolls sideways when they do not fit, rather than widening the window.
+	# The title over the colours (as the facts' groups), the colours on one line, never
+	# widening the window: those that do not fit are paged by arrows and a finger (ScrollRow).
 	_dye_row = VBoxContainer.new()
 	_dye_row.add_theme_constant_override("separation", 2)
 	box.add_child(_dye_row)
 	_dye_row.add_child(UiStyle.label("[dye]", UiStyle.MUTED))
-	_dye_strip = DragRow.new(4)
+	_dye_strip = ScrollRow.new(DYE_SIDE)
 	_dye_row.add_child(_dye_strip)
-	_dye_cells = _dye_strip.cells
+	_dye_cells = _dye_strip.box
 	# One line (Kit's rule, the owner's pick 2026-12-20: the main button on the right): the
 	# stations on the left (hands first, then those near, then the far ones dimmed);
 	# «сделать» (amber, as wide as the inventory's action button) on the right, joined after
@@ -950,9 +950,11 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 			cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cell.pressed.connect(_pick_dye.bind(cell))
 			_dye_cells.add_child(cell)
-		cell.visible = i < dyes.size()
-		if not cell.visible:
+		# Shown or hidden by the row (ScrollRow pages them).
+		if i >= dyes.size():
+			cell.set_meta("hidden", true)
 			continue
+		cell.remove_meta("hidden")
 		var dye: String = dyes[i]
 		var color: Color = Items.dye_shades(dye)[1] if dye != "" else Items.cloth(r.makes)[1]
 		cell.set_meta("dye", dye)
@@ -963,12 +965,13 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		var ink := UiStyle.DARK_INK if color.get_luminance() > 0.45 else Color.WHITE
 		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 			cell.add_theme_color_override(c, ink)
-	# A new thing (or a pick made for it): the one picked brought into sight once, after the
-	# row has laid its cells out; a refresh after the player scrolled leaves the row be.
+	_dye_strip.refresh()
+	# A new thing (or a pick made for it): the one picked brought into sight once; a refresh
+	# after the player moved the row leaves it be.
 	var seen := str(r.makes) + ":" + _dye
 	if seen != _dye_seen:
 		_dye_seen = seen
-		_dye_strip.show_cell.call_deferred(dyes.find(_dye))
+		_dye_strip.reveal(dyes.find(_dye))
 	if _dye != "":
 		_icon.texture = ItemIcons.dyed(r.makes, _dye)
 

@@ -2452,7 +2452,7 @@ const SHOTS := {
 		"plants:dye_pink", "plants:dye_violet", "plants:dye_brown", "plants:dye_ochre", "plants:dye_red",
 		"plants:dye_blue", "plants:dye_purple"], "dye": "plants:dye_blue", "room": 9},
 	# The same with the last dye picked (shot on a landscape screen, where the squares do not
-	# fit): the line scrolls sideways, its bar under it, the dye picked brought into sight.
+	# fit): arrows page the line, the dye picked brought into view.
 	"craft-dye-scroll": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic",
 		"dyes": ["plants:dye_white", "plants:dye_grey", "plants:dye_black", "plants:dye_yellow", "plants:dye_green",
 		"plants:dye_pink", "plants:dye_violet", "plants:dye_brown", "plants:dye_ochre", "plants:dye_red",
