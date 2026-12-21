@@ -22,6 +22,7 @@ const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
+const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
@@ -424,6 +425,7 @@ func _test_requests() -> void:
 	_test_requests_pickup_skip()
 	_test_requests_presence()
 	_test_requests_kite()
+	_test_requests_draw()
 	_test_requests_bell()
 	_test_requests_music()
 	_test_requests_crew()
@@ -857,6 +859,26 @@ func _test_requests_kite() -> void:
 	_check(not Kites.up(a), "and stays down taken back")
 	a.hands = ["", ""]
 	a.inventory.remove("tools:kite", 1)
+	req._sparing_times.clear()
+
+
+## A weapon drawn (Protocol.DRAW, SHOOT): the server times the draw itself, so a shot claims no strength; only a
+## weapon that shoots in the hand and the bag is drawn, a shot's aim must be a finite point.
+func _test_requests_draw() -> void:
+	a.hands = ["tools:wooden_bow", ""]
+	a.active = 0
+	req._sparing_times.clear()
+	_check(req._rule(Protocol.DRAW, [true]) == false and not is_finite(a.draw_from), "no bow drawn the bag has not")
+	a.inventory.add("tools:wooden_bow", 1)
+	_check(req._rule(Protocol.DRAW, [true]) == true and is_finite(a.draw_from) and req.SPARING.has(Protocol.DRAW),
+		"one in the bag is drawn, from the server's own clock; a draw is a sparing request")
+	_check(req._rule(Protocol.DRAW, ["1.0"]) == null and req._rule(Protocol.SHOOT, [Vector3.INF]) == null
+		and req._rule(Protocol.SHOOT, [1.0]) == null, "a draw is only on or off, a shot's aim only a finite point")
+	_check(req._rule(Protocol.DRAW, [false]) == true and not is_finite(a.draw_from), "put down unshot")
+	_check(ActionsFight.draw_share(a, Items.get_item("tools:wooden_bow")) == 0.0 and req.PACED.has(Protocol.SHOOT),
+		"a shot never drawn is as weak as a quick press, and paced as any swing")
+	a.hands = ["", ""]
+	a.inventory.remove("tools:wooden_bow", 1)
 	req._sparing_times.clear()
 
 

@@ -44,6 +44,7 @@ const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const HandsScript := preload("res://src/client/view/hands.gd")
 const CursorScript := preload("res://src/client/input/cursor.gd")
+const AimMarks := preload("res://src/client/view/aim_marks.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const AutoQuality := preload("res://src/client/view/auto_quality.gd")
 const ModReload := preload("res://src/client/mod_reload.gd")
@@ -217,6 +218,8 @@ var plan_view: PlanView
 var wildlife: RemoteWildlife
 var hands: HandsScript
 var cursor: CursorScript
+## The wedge of a drawn weapon's aim and the outline of the one aimed at (WeaponAim shows them).
+var aim_marks: AimMarks
 var settings: SettingsScript
 ## The graphics quality the game picks itself («Качество → Авто»).
 var auto_quality: AutoQuality

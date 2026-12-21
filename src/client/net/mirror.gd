@@ -136,7 +136,8 @@ func _entry(m: Array) -> Array:
 	var flags: int = m[5]
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
-		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0]
+		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
+		flags & Protocol.DRAWING != 0]
 
 
 ## Events that came before the world was made (over a socket the server speaks right

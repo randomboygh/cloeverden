@@ -2552,6 +2552,17 @@ const SHOTS := {
 			"animals:fat", "tools:flint_knife", "tools:bronze_knife", "tools:steel_knife"]},
 	# Beasts going for the player (Wildlife._fights): a boar growling a warning, a wolf and
 	# a bear at their bite (the last attack frame).
+	# A bow drawn at a deer ahead (WeaponAim, the user's ask 2026-12-21): the wedge of the shot on the ground and the
+	# deer outlined; let go at once (wide, short), drawn to the full (narrow, long), and by a skilled hunter; a sword
+	# locked on a boar near.
+	"aim-loose": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
+		"beasts": [["animals:deer", 7, -1, "eat"]], "aim": {"share": 0.05}, "settings": {"pixel_scale": 4}},
+	"aim-drawn": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
+		"beasts": [["animals:deer", 7, -1, "eat"]], "aim": {"share": 1.0}, "settings": {"pixel_scale": 4}},
+	"aim-skilled": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
+		"beasts": [["animals:deer", 7, -1, "eat"]], "skills": {"hunt": 10}, "aim": {"share": 1.0}, "settings": {"pixel_scale": 4}},
+	"aim-melee": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_sword", "facing": "s"},
+		"beasts": [["animals:boar", 2, 3, "warn"]], "aim": {"melee": true}, "settings": {"pixel_scale": 4}},
 	"beasts": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:iron_spear", "facing": "e"},
 		"beasts": [["animals:boar", -3, 1, "warn"], ["animals:wolf", 2, 0, "bite"], ["animals:bear", 1, -3, "bite"]]},
 	# A pack of wolves at dawn running down a tired deer of a herd, the kill, and the wolves

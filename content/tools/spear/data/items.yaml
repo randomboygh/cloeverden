@@ -16,6 +16,7 @@
   swing: 0.7
   reach: 4
   range: 14
+  draw: 0.7
   durability: 120
   repair: {resources:flint: 1}
 - id: bronze_spear
@@ -31,6 +32,7 @@
   swing: 0.7
   reach: 4
   range: 14
+  draw: 0.7
   durability: 360
   repair: {materials:bronze_bar: 1}
 - id: iron_spear
@@ -46,5 +48,6 @@
   swing: 0.7
   reach: 4
   range: 14
+  draw: 0.7
   durability: 750
   repair: {materials:iron_bar: 1}

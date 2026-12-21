@@ -1,0 +1,329 @@
+extends RefCounted
+## Aiming a weapon (the user's ask 2026-12-21; plan/design/character.md «Охота»). A weapon that shoots (a bow, a
+## sling, a spear) is drawn while the action button, its key or the press on the world is held, and shoots as it is
+## let go: the server times the draw (Protocol.DRAW, SHOOT; ActionsFight.draw_share), so a quick press shoots weakly
+## and a long one as strong, far and true as the weapon goes. While drawn the wedge the shot will fly within shows
+## on the ground (AimMarks: as long as ActionsFight.shot_reach, as wide as ActionsFight.spread, narrower with the
+## hunting skill) and the figure holds the drawn pose. A press locks the aim first on the beast or the other player
+## the way the player looks (`lock_ahead`), or the one under the finger or pointer: the aim follows it and it is
+## outlined. A sword or a knife held at a beast or a player near ahead locks them as well (`melee`): the body turns
+## to them and the blows go their way while the button is held. Controls owns it and tells it the presses.
+
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
+const Fights := preload("res://src/shared/game/fights.gd")
+const Wildlife := preload("res://src/shared/game/wildlife.gd")
+const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+
+const CELL := WorldData.CELL
+## The press of the action button or its key (the source of a draw that is no mouse button).
+const ACTION := -1
+## How wide round the way the player looks a press finds whom to lock on, as the cosine of the half angle.
+const LOCK_CONE := 0.7
+## How far a sword or a knife locks on, world units past the body (a few steps more than a blow reaches).
+const MELEE_LOCK := 2.5
+## How far the wedge starts before the feet, world units (the bow is held out).
+const WEDGE_FROM := 0.15
+## How far past its reach (shot_reach, or MELEE_LOCK) a target locked on stays locked as it moves off.
+const LOCK_KEEP := 1.25
+
+var game
+## Whether the weapon is drawn, since when (msec) and by what (ACTION, or the mouse button held).
+var drawing := false
+var _since := 0
+var _source := ACTION
+## The weapon drawn (its item id and record).
+var _item_id := ""
+var _item := {}
+## Whom the aim is locked on: {"animal": id} or {"person": id}; {} aims where the player looks or at `_point`.
+var target := {}
+## The point aimed at with no one locked (a press on the ground), INF for the way the player looks.
+var _point := Vector3.INF
+## Whether the aim follows the pointer (a press on the world held, not the action button).
+var _pointer := false
+## A sword or a knife locked on someone while the action button is held (`melee`).
+var _melee := false
+## The share of the draw held fixed and the press held on (tools/shot, tests), below 0 none.
+var pinned := -1.0
+
+
+func _init(g) -> void:
+	game = g
+
+
+## Whether the weapon in the hand in use shoots (a bow, a sling, a spear).
+func shoots() -> bool:
+	return Tools.shoots(Tools.weapon(game.controls.held()))
+
+
+## Begins to draw the weapon in hand, held by `source` (ACTION or a mouse button): locked on `animal` (an animal
+## of the client's Wildlife) when given, else on what is at `point` (a press on the world; INF none), else on the
+## one ahead (lock_ahead). False when there is nothing to draw (no such weapon, no ammo).
+func begin(source: int, point := Vector3.INF, animal = null) -> bool:
+	var id: String = game.controls.held()
+	var item := Tools.weapon(id)
+	if not Tools.shoots(item) or game.player == null:
+		return false
+	var ammo: String = item.ammo if item.ammo != "" else item.id
+	if game.character.count(ammo) == 0:
+		# The server says why (ActionsFight.shoot), as a press always did.
+		return false
+	drawing = true
+	_since = Time.get_ticks_msec()
+	_source = source
+	_item_id = id
+	_item = item
+	_pointer = source != ACTION
+	_point = point
+	target = {}
+	if animal != null:
+		target = {"animal": animal.id}
+	elif point.is_finite():
+		target = _near_point(point)
+	else:
+		target = lock_ahead(ActionsFight.shot_reach(item, 1.0))
+	game.net.request(Protocol.DRAW, [true])
+	_show()
+	return true
+
+
+## The share of the whole draw done now (0..1), as the server counts it.
+func share() -> float:
+	if not drawing:
+		return 0.0
+	if pinned >= 0.0:
+		return clampf(pinned, 0.0, 1.0)
+	return clampf((Time.get_ticks_msec() - _since) / 1000.0 / Tools.draw_time(_item), 0.0, 1.0)
+
+
+## The point the shot goes toward now: the target locked on, the point pressed, else ahead where the player looks.
+func aim_point() -> Vector3:
+	var at := _target_at()
+	if at.is_finite():
+		return at
+	if _point.is_finite():
+		return _point
+	var me: Vector3 = game.player.position
+	var s := Vector2(game.controls.step()).normalized()
+	return me + Vector3(s.x, 0.6, s.y)
+
+
+## Runs a frame: a draw follows its target (or the pointer), shows its wedge and turns the body; it is let go as
+## its press lifts (`act_down` the action button's), put down when the hand changes or the player cannot act.
+func update(act_down: bool) -> void:
+	if _melee:
+		_melee_step(act_down)
+	if not drawing:
+		return
+	if game.controls.held() != _item_id or game.player.dead or game.player.asleep:
+		cancel()
+		return
+	var held: bool = pinned >= 0.0 or (act_down if _source == ACTION else Input.is_mouse_button_pressed(_source))
+	if _pointer and held:
+		var at: Variant = _pointer_point()
+		if at != null:
+			_point = at
+	if not target.is_empty() and not _target_at().is_finite():
+		target = {}
+	if not held:
+		release()
+		return
+	_show()
+
+
+## Lets the drawn weapon go: the shot flies (Protocol.SHOOT), the wedge and the outline go.
+func release() -> void:
+	if not drawing:
+		return
+	var aim := aim_point()
+	drawing = false
+	_hide()
+	game.player.draw_pose = -1.0
+	game.net.request(Protocol.SHOOT, [aim]).then(game.controls.shot_done)
+
+
+## Puts the drawn weapon down unshot.
+func cancel() -> void:
+	if not drawing:
+		return
+	drawing = false
+	_hide()
+	game.player.draw_pose = -1.0
+	game.net.request(Protocol.DRAW, [false])
+
+
+## The beast or the other player nearest the way the player looks within `reach` world units (LOCK_CONE wide),
+## the nearer and the straighter ahead the likelier: {"animal": id}, {"person": id} or {}.
+func lock_ahead(reach: float) -> Dictionary:
+	var me: Vector3 = game.player.position
+	var way := Vector2(game.controls.step()).normalized()
+	var best := {}
+	var best_score := INF
+	for a in game.wildlife.animals:
+		if a.gone or a.flying or not _huntable(a.kind):
+			continue
+		var score := _score(me, way, a.pos, reach)
+		if score < best_score:
+			best_score = score
+			best = {"animal": a.id}
+	if game.others != null:
+		for id: int in game.others.people:
+			if _mate(id):
+				continue
+			var score := _score(me, way, game.others.position_of(id), reach)
+			if score < best_score:
+				best_score = score
+				best = {"person": id}
+	return best
+
+
+## A sword or a knife pressed at someone near ahead (lock_ahead within MELEE_LOCK): locked on and outlined while
+## the action button is held, the body turned to them. Whether someone was locked.
+func melee() -> bool:
+	if not Tools.hunts(Tools.weapon(game.controls.held())):
+		return false
+	target = lock_ahead(MELEE_LOCK)
+	_melee = not target.is_empty()
+	if _melee:
+		_turn_to(_target_at())
+		game.aim_marks.outline(_target_sprite())
+	return _melee
+
+
+## Whether the action button is locked on someone with a sword or a knife now (melee).
+func melee_locked() -> bool:
+	return _melee
+
+
+func _melee_step(act_down: bool) -> void:
+	var at := _target_at()
+	if not (act_down or pinned >= 0.0) or not at.is_finite() or not Tools.hunts(Tools.weapon(game.controls.held())) \
+			or Vector2(at.x - game.player.position.x, at.z - game.player.position.z).length() > MELEE_LOCK * LOCK_KEEP:
+		_melee = false
+		target = {}
+		game.aim_marks.outline(null)
+		return
+	_turn_to(at)
+
+
+## How good a lock on what stands at `at` is from `me` looking `way` within `reach` (lower is better, INF none).
+static func _score(me: Vector3, way: Vector2, at: Vector3, reach: float) -> float:
+	if not at.is_finite() or absf(at.y - me.y) > maxf(reach, 1.5):
+		return INF
+	var off := Vector2(at.x - me.x, at.z - me.z)
+	var d := off.length()
+	if d > reach or d < 0.05:
+		return INF if d > reach else 0.0
+	var cos_a := off.normalized().dot(way)
+	if cos_a < LOCK_CONE:
+		return INF
+	return d * (2.0 - cos_a)
+
+
+## The beast or player nearest world point `point` (within a cell and a half), {} for none.
+func _near_point(point: Vector3) -> Dictionary:
+	var best := {}
+	var best_d := 1.5 * CELL
+	for a in game.wildlife.animals:
+		if a.gone or a.flying or not _huntable(a.kind):
+			continue
+		var d := Vector2(a.pos.x - point.x, a.pos.z - point.z).length()
+		if d < best_d:
+			best_d = d
+			best = {"animal": a.id}
+	if game.others != null:
+		for id: int in game.others.people:
+			var p: Vector3 = game.others.position_of(id)
+			if not p.is_finite() or _mate(id):
+				continue
+			var d := Vector2(p.x - point.x, p.z - point.z).length()
+			if d < best_d:
+				best_d = d
+				best = {"person": id}
+	return best
+
+
+## Where the target locked on stands now (its body's middle), INF when it is gone or too far to keep.
+func _target_at() -> Vector3:
+	var at := Vector3.INF
+	if target.has("animal"):
+		var a = game.wildlife.by_id(int(target.animal))
+		if a != null and not a.gone:
+			at = a.pos + Vector3(0.0, a.lift + 0.3, 0.0)
+	elif target.has("person") and game.others != null:
+		var p: Vector3 = game.others.position_of(int(target.person))
+		if p.is_finite():
+			at = p + Vector3(0.0, 0.6, 0.0)
+	if at.is_finite() and drawing:
+		var me: Vector3 = game.player.position
+		if Vector2(at.x - me.x, at.z - me.z).length() > ActionsFight.shot_reach(_item, 1.0) * LOCK_KEEP:
+			return Vector3.INF
+	return at
+
+
+## The sprite of the target locked on, null for none.
+func _target_sprite() -> MeshInstance3D:
+	if target.has("animal") and game.creatures != null:
+		var a = game.wildlife.by_id(int(target.animal))
+		return game.creatures.sprite_of(a) if a != null else null
+	if target.has("person") and game.others != null:
+		var f = game.others.figure_of(int(target.person))
+		return f.sprite if f != null else null
+	return null
+
+
+## Whether animals of species `kind` can be hit (their `health`).
+static func _huntable(kind: String) -> bool:
+	return int(AiRules.SPECIES.get(kind, {}).get("health", 0)) > 0
+
+
+## Whether player `id` is on the player's own team (never locked on).
+func _mate(id: int) -> bool:
+	return game.others.teammate(id)
+
+
+## The point on the world under the pointer (the mouse, or the finger it follows), null for none.
+func _pointer_point() -> Variant:
+	var pos: Vector2 = game.get_viewport().get_mouse_position()
+	var hit: Dictionary = game.controls.pick(pos)
+	if hit.is_empty():
+		return null
+	var animal: Variant = game.controls.shot_at(pos)
+	if animal != null:
+		return (Vector3(animal) + Vector3(0.5, 0.6, 0.5)) * CELL
+	return (Vector3(hit.cell) + Vector3(0.5, 1.6, 0.5)) * CELL
+
+
+## Turns the body toward world point `at`.
+func _turn_to(at: Vector3) -> void:
+	if not at.is_finite():
+		return
+	var to := Vector2(at.x - game.player.position.x, at.z - game.player.position.z)
+	if to.length() > 0.1 * CELL:
+		game.player.facing = SpriteSheet.direction_of(to)
+
+
+## Shows the wedge, the outline and the drawn pose as the draw stands now.
+func _show() -> void:
+	var at := aim_point()
+	var me: Vector3 = game.player.position
+	var way := Vector2(at.x - me.x, at.z - me.z)
+	if way.length() < 0.05:
+		way = Vector2(game.controls.step())
+	way = way.normalized()
+	_turn_to(at)
+	var k := share()
+	game.aim_marks.show_wedge(me + Vector3(way.x, 0.0, way.y) * WEDGE_FROM + Vector3(0.0, 0.02, 0.0), way,
+		ActionsFight.shot_reach(_item, k), ActionsFight.spread(game.character, k))
+	game.aim_marks.outline(_target_sprite())
+	game.player.draw_pose = k
+	game.player.draw_at = at
+
+
+func _hide() -> void:
+	game.aim_marks.hide_wedge()
+	game.aim_marks.outline(null)

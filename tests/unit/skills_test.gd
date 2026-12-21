@@ -433,14 +433,24 @@ func _slot_of(who, id: String) -> int:
 
 func _test_aim() -> void:
 	var who := Survivor.new()
-	var near := ActionsFight.miss_chance(who, 0.2)
-	var far := ActionsFight.miss_chance(who, 1.0)
-	_check(near < far and is_equal_approx(far, ActionsFight.MISS_FAR), "far off misses more: %.2f %.2f" % [near, far])
+	var loose := ActionsFight.spread(who, 0.0)
+	var drawn := ActionsFight.spread(who, 1.0)
+	_check(drawn < loose and is_equal_approx(loose, ActionsFight.SPREAD_LOOSE) and is_equal_approx(drawn, ActionsFight.SPREAD_DRAWN),
+		"a drawn shot flies within a narrower wedge: %.2f %.2f" % [loose, drawn])
+	var bow := Items.get_item("tools:wooden_bow")
+	_check(ActionsFight.shot_reach(bow, 0.0) < ActionsFight.shot_reach(bow, 1.0) and ActionsFight.shot_power(bow, 0.0) < bow.power
+		and ActionsFight.shot_power(bow, 1.0) == bow.power, "and reaches farther and harder")
 	who.vitals.stamina = 0.0
-	_check(ActionsFight.miss_chance(who, 1.0) > far, "tired misses more")
+	_check(ActionsFight.spread(who, 1.0) > drawn, "tired, wider")
 	who.vitals.stamina = who.vitals.MAX
 	who.skills.gain("hunt", Skills.need(Skills.of_role("hunt"), 10))
-	_check(ActionsFight.miss_chance(who, 1.0) < far * 0.5, "a skilled hunter misses far less")
+	_check(ActionsFight.spread(who, 1.0) < drawn * 0.5, "a skilled hunter's wedge is far narrower")
+	_check(ActionsFight.draw_share(who, bow) == 0.0, "not drawn: a press shoots weakly")
+	who.draw_from = Time.get_ticks_msec() / 1000.0 - Tools.draw_time(bow) * 0.5
+	var half := ActionsFight.draw_share(who, bow)
+	_check(half > 0.4 and half < 0.7, "drawn half the time: about half the draw (%.2f)" % half)
+	who.draw_from = Time.get_ticks_msec() / 1000.0 - 60.0
+	_check(ActionsFight.draw_share(who, bow) == 1.0, "held long: drawn to the full")
 
 
 ## Training things (backlog 2g item 13): a blow at a straw dummy and a shot that hits a straw target teach Hunting
@@ -508,11 +518,12 @@ func _test_training() -> void:
 	_check(not placed.pluck(who, placed.at(Vector3i(10, 1, 3))), "with nothing in it a touch takes nothing")
 
 
-## Reseeds the dice so the next shot of `who` does not miss.
-func _steady_shot(_who) -> void:
+## Draws `who`'s weapon to the full and reseeds the dice so its next shot flies down the middle of its wedge.
+func _steady_shot(who) -> void:
+	who.draw_from = -INF
 	for seed_i in 1000:
 		Dice.reseed(seed_i)
-		if Dice.unit() > 0.98:
+		if absf(Dice.unit() + Dice.unit() - 1.0) < 0.02:
 			Dice.reseed(seed_i)
 			return
 

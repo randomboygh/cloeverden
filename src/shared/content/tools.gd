@@ -217,6 +217,11 @@ static func shoots(t: Dictionary) -> bool:
 	return t.get("range", 0) > 0
 
 
+## Seconds weapon record `t` takes to draw to its whole power (its `draw`).
+static func draw_time(t: Dictionary) -> float:
+	return maxf(0.1, float(t.get("draw", 1.0)))
+
+
 ## Whether tool `t` knocks the ripe berries off a bush onto the ground: a sword or a scythe.
 static func can_knock(t: Dictionary) -> bool:
 	return t.tool in ["sword", "scythe"]

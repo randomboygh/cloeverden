@@ -39,6 +39,7 @@ const PointerWords := preload("res://src/client/input/pointer_words.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
+const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -135,6 +136,8 @@ var _touch_tip_clock := 0.0
 var look: LookSwipe
 ## Two fingers on the world that turn and zoom the camera from above.
 var gestures: CameraGestures
+## A weapon drawn and aimed, the one aimed at locked on and outlined (WeaponAim).
+var aim: WeaponAim
 ## The interface gave a control the keys while it had the press being handled: set between
 ## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
 var _gui_took_keys := false
@@ -147,6 +150,7 @@ func _init(g) -> void:
 	words = PointerWords.new(g)
 	auto_tool = AutoTool.new(g)
 	tap_walk = MarkerWalk.new(g)
+	aim = WeaponAim.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -401,18 +405,26 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		game.land.toggle_painting(true)
 		return
 	var use := use_of()
-	if shot_at(pos) != null:
-		# A bow, a sling or a spear at an animal under the finger shoots it (up a tree too),
-		# before anything to take lying round it.
-		_start_stroke(button, pos, true)
+	var beast: Variant = animal_at(pos)
+	if beast != null:
+		# A bow, a sling or a spear at an animal under the finger is drawn at it, locked on, and shoots it as the
+		# finger lifts (WeaponAim; up a tree too), before anything to take lying round it.
+		if not aim.begin(button, Vector3.INF, beast):
+			_start_stroke(button, pos, true)
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
-	var aim: Variant = training_aim(target)
-	if aim != null:
-		# A bow, a sling or a spear at a straw target shoots at it; a weapon or the bare hand at a straw dummy strikes
-		# it (WorldActions.dig_at), held as long as the finger is.
-		_start_stroke(button, pos, true, aim)
+	var trains: Variant = training_aim(target)
+	if trains != null:
+		# A bow, a sling or a spear at a straw target is drawn at its middle; a weapon or the bare hand at a straw
+		# dummy strikes it (WorldActions.dig_at), held as long as the finger is.
+		if not aim.shoots() or not aim.begin(button, (Vector3(trains) + Vector3(0.5, 0.5, 0.5)) * CELL):
+			_start_stroke(button, pos, true, trains)
 		return
+	if target.is_empty() and aim.shoots():
+		# A bow, a sling or a spear pressed on the ground is drawn toward it, following the finger or the pointer.
+		var hit := pick(pos)
+		if not hit.is_empty() and aim.begin(button, (Vector3(hit.cell) + Vector3(0.5, 1.6, 0.5)) * CELL):
+			return
 	if target.is_empty() and _walk_to_far(hand, pos, use, button):
 		return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
@@ -615,6 +627,7 @@ func update(delta: float) -> void:
 	if not acts():
 		_hold_off = false
 	var act_down: bool = acts() and not _hold_off
+	aim.update(act_down and not covered)
 	if _thing_stroke(stroke):
 		# A thing of the build mode dragged or held up (BuildMode.drag), or let go.
 		# On a touch screen it is let go with the last finger too (a lift the mouse's
@@ -654,7 +667,10 @@ func update(delta: float) -> void:
 		# A beast's body before the feet is taken only once it lies, and by a press, not by
 		# the button held on from what it did (the blow that killed it): a press made while
 		# it still falls waits for it (Creatures.falling).
-		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record()))
+		if not _action_was and not aim.drawing:
+			# A fresh press with a sword or a knife locks on the beast or the player near ahead (WeaponAim.melee).
+			aim.melee()
+		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing
 		var body := front_body() if acted else ""
 		acted = acted and body != "falls" and not (held_on and body == "lies")
 		_action_was = true
@@ -1372,14 +1388,14 @@ func _hasted(seconds: float) -> float:
 const WASH_SPLASHES := [0.45, 0.65, 0.85]
 
 
-func _did(done: Variant) -> bool:
+func _did(done: Variant, drawn := false) -> bool:
 	if not done is Dictionary or done.is_empty():
 		return false
 	cooldown = done.swing
 	# An arrow leaves the bow as it is loosed, on the third frame of the shot (STRIKE); a
-	# thing thrown or a fish pulled out flies at once.
+	# thing thrown or a fish pulled out flies at once; a weapon drawn (WeaponAim, `drawn`) is loosed at once.
 	var loosed := 0.0
-	if done.has("work") and game.player.work_kind_for(done.work) == "aim":
+	if done.has("work") and game.player.work_kind_for(done.work) == "aim" and not drawn:
 		loosed = done.time * STRIKE
 	if done.has("shot"):
 		game.props.fly_shot(done.shot, loosed)
@@ -1396,7 +1412,7 @@ func _did(done: Variant) -> bool:
 			# Gone already: the blow killed it, and its body falls as the blow lands.
 			game.creatures.felled(int(done.animal), lands, game.player.position)
 	if done.has("work"):
-		game.player.work(done.work, done.time, done.at)
+		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
 		game.sound.work(done, game.player.work_kind, STRIKE)
 		if done.stuff >= 0 and done.at.is_finite():
 			game.effects.burst(done.at, done.stuff, done.time * STRIKE)
@@ -1425,6 +1441,12 @@ func _did(done: Variant) -> bool:
 	return true
 
 
+## A drawn weapon's shot came back (WeaponAim.release): played as any work, loosed at once.
+func shot_done(done: Variant) -> void:
+	if not _did(done, true):
+		cooldown = WorldActions.IDLE_SWING
+
+
 ## Seconds until blow `done` (a reply of WorldActions.strike or shoot) meets the animal:
 ## at STRIKE of the swing, or, for a shot, when it flies past it on its way to where it
 ## lands (Props.fly_shot).
@@ -1446,6 +1468,13 @@ const SHOT_POINTER := 9.0
 ## in hand, for a tap that shoots at it, or null: one up a tree is drawn high over its
 ## foot, and the cell the tap finds there is the ground behind it, the other way.
 func shot_at(pos: Vector2) -> Variant:
+	var a = animal_at(pos)
+	return Vector3i((a.pos / CELL).floor()) if a != null else null
+
+
+## The animal (of the client's Wildlife) drawn nearest screen point `pos` within the range of the weapon that
+## shoots in hand (see shot_at), null for none.
+func animal_at(pos: Vector2):
 	var arm := Tools.weapon(held())
 	if not Tools.shoots(arm) or game.wildlife == null or game.player == null:
 		return null
@@ -1461,7 +1490,7 @@ func shot_at(pos: Vector2) -> Variant:
 		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
 		if d < best_d:
 			best_d = d
-			best = Vector3i((a.pos / CELL).floor())
+			best = a
 	return best
 
 
@@ -1541,6 +1570,9 @@ func act_in_front() -> void:
 		"kite":
 			_fly_kite()
 			return
+	if aim.shoots() and front_body() != "lies" and aim.begin(WeaponAim.ACTION):
+		# A bow, a sling or a spear is drawn while the button is held and shoots as it is let go (WeaponAim).
+		return
 	auto_tool.for_front()
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING

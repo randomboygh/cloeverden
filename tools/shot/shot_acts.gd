@@ -478,6 +478,17 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.get("level_open", false):
 		main.hud.open_level()
 		main.hud._level_left = 1.0e9
+	# `aim` {"share", "melee"}: the weapon in hand drawn that share of the way (WeaponAim, pinned), locked on the
+	# beast or player ahead; with `melee` a sword or a knife locked on them instead.
+	if shot.has("aim"):
+		var aim = main.controls.aim
+		aim.pinned = float(shot.aim.get("share", 1.0))
+		if shot.aim.get("melee", false):
+			aim.melee()
+		else:
+			aim.begin(aim.ACTION)
+		for i in 6:
+			await process_frame
 	# `stick_touch` [x, y]: a finger held there (shares of the screen), for the floating stick.
 	if shot.has("stick_touch"):
 		main.hud.stick_zone.visible = true

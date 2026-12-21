@@ -160,6 +160,9 @@ var gesture_until := 0.0
 ## server's seconds); not kept in the save.
 var presence := ""
 var presence_at := 0.0
+## Since when (Time.get_ticks_msec seconds, on the server) the weapon that shoots is drawn (ActionsFight.draw):
+## INF when it is not; -INF drawn to the full (tests). Not kept in the save.
+var draw_from := INF
 ## Whether the kite in the hand in use is launched (Kites; reeled in once it leaves the hand).
 var kite_up := false
 ## The player's melodies (Music, up to Melody.MOST_MELODIES, Melody.clean each): kept in
