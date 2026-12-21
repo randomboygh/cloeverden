@@ -9,10 +9,13 @@
 "[materials.items.cut_stone.about]": "Even stone blocks for strong walls and floors."
 "[materials.items.paving]": "Setts"
 "[materials.items.paving.about]": "Small blocks of cut stone. Laid into the ground they make a paved road: walking on it is a quarter faster, and it never grows over."
+"[materials.items.whitewash]": "Whitewashed stone"
+"[materials.items.whitewash.about]": "Cut stone washed white with chalk: the walls of a lighthouse that is seen from afar."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Cut stone"
 "[materials.materials.paving]": "Paved road"
+"[materials.materials.whitewash]": "Whitewashed stone"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Cut stone"

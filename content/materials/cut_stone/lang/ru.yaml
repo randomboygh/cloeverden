@@ -9,10 +9,13 @@
 "[materials.items.cut_stone.about]": "Ровные каменные блоки для прочных стен и пола."
 "[materials.items.paving]": "Брусчатка"
 "[materials.items.paving.about]": "Небольшие бруски тёсаного камня. Уложенная в землю, она становится мостовой: по ней ходят на четверть быстрее, и она не зарастает."
+"[materials.items.whitewash]": "Белёный камень"
+"[materials.items.whitewash.about]": "Тёсаный камень, побелённый мелом: стены маяка, который видно издалека."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Тёсаный камень"
 "[materials.materials.paving]": "Мостовая"
+"[materials.materials.whitewash]": "Белёный камень"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Тёсаный камень"
