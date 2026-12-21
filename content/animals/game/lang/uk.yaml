@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Зуб великого звіра. Просвердлений і нанизаний, він стає намистом."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Розібрати тушку"
-"[animals.recipes.raw_meat_from_carcass]": "Розібрати тушу"
+"[animals.recipes.raw_meat_from_small_carcass]": "Сире м'ясо (розібрати тушку)"
+"[animals.recipes.raw_meat_from_carcass]": "Сире м'ясо (розібрати тушу)"
 "[animals.recipes.roasted_meat]": "Смажене м'ясо"
 "[animals.recipes.jerky]": "В'ялене м'ясо"

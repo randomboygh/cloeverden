@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Büyük bir hayvanın dişi. Delip ipe dizince kolye olur."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Küçük leşi parçala"
-"[animals.recipes.raw_meat_from_carcass]": "Leşi parçala"
+"[animals.recipes.raw_meat_from_small_carcass]": "Çiğ et (küçük leşi parçala)"
+"[animals.recipes.raw_meat_from_carcass]": "Çiğ et (leşi parçala)"
 "[animals.recipes.roasted_meat]": "Kızarmış et"
 "[animals.recipes.jerky]": "Kurutulmuş et"

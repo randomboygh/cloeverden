@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Dente de uma fera grande. Furado e enfiado num fio, vira um colar."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Desmanchar presa pequena"
-"[animals.recipes.raw_meat_from_carcass]": "Desmanchar carcaça"
+"[animals.recipes.raw_meat_from_small_carcass]": "Carne crua (desmanchar presa pequena)"
+"[animals.recipes.raw_meat_from_carcass]": "Carne crua (desmanchar carcaça)"
 "[animals.recipes.roasted_meat]": "Carne assada"
 "[animals.recipes.jerky]": "Charque"

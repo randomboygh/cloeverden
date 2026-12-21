@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Dent d'une grosse bête. Percée et enfilée, elle fait un collier."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Dépecer une petite carcasse"
-"[animals.recipes.raw_meat_from_carcass]": "Dépecer une carcasse"
+"[animals.recipes.raw_meat_from_small_carcass]": "Viande crue (dépecer une petite carcasse)"
+"[animals.recipes.raw_meat_from_carcass]": "Viande crue (dépecer une carcasse)"
 "[animals.recipes.roasted_meat]": "Viande grillée"
 "[animals.recipes.jerky]": "Viande séchée"

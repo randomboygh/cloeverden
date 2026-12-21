@@ -5,4 +5,4 @@
 "[tools.boiled_water.bundle]": "Água fervida"
 
 # content/tools/boiled_water/data/recipes.yaml
-"[tools.recipes.waterskin_full_from_pot]": "Ferver água do mar numa panela"
+"[tools.recipes.waterskin_full_from_pot]": "Odre com água (água do mar fervida na panela)"

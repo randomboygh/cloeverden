@@ -5,4 +5,4 @@
 "[tools.boiled_water.bundle]": "Kaynatılmış su"
 
 # content/tools/boiled_water/data/recipes.yaml
-"[tools.recipes.waterskin_full_from_pot]": "Deniz suyunu bir kapta kaynat"
+"[tools.recipes.waterskin_full_from_pot]": "Dolu su tulumu (kapta kaynatılmış deniz suyu)"

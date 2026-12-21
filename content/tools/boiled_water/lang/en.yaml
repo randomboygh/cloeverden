@@ -5,4 +5,4 @@
 "[tools.boiled_water.bundle]": "Boiled water"
 
 # content/tools/boiled_water/data/recipes.yaml
-"[tools.recipes.waterskin_full_from_pot]": "Boil sea water in a pot"
+"[tools.recipes.waterskin_full_from_pot]": "Waterskin with water (boil sea water in a pot)"

@@ -723,8 +723,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:door_2x3` | Door 2×3 | Construction |  | `tools/door` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:door_3x3` | Gate 3×3 | Construction |  | `tools/door` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:drying_rack` | Drying rack | Stations |  | `tools/drying_rack` | 1. Primitive tools | 4 / 0 | ok |
-| `animals:raw_meat_from_small_carcass` | Butcher a small carcass | Food |  | `animals/game` | 0. Survival without tools | 4 / 0 | ok |
-| `animals:raw_meat_from_carcass` | Butcher a carcass | Food |  | `animals/game` | 1. Primitive tools | 6 / 0 | ok |
+| `animals:raw_meat_from_small_carcass` | Raw meat (butcher a small carcass) | Food |  | `animals/game` | 0. Survival without tools | 4 / 0 | ok |
+| `animals:raw_meat_from_carcass` | Raw meat (butcher a carcass) | Food |  | `animals/game` | 1. Primitive tools | 6 / 0 | ok |
 | `animals:roasted_meat` | Roast meat | Food |  | `animals/game` | 0. Survival without tools | 4 / 0 | ok |
 | `animals:jerky` | Jerky | Food |  | `animals/game` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `animals:salted_meat` | Salted meat | Food |  | `animals/salting` | 0. Survival without tools | 3 / 0 | ok |
@@ -979,7 +979,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:copper_watering_can` | Copper watering can | Materials |  | `tools/watering_can` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:iron_watering_can` | Iron watering can | Materials |  | `tools/watering_can` | 5. Iron | 3 / 0 | ok |
 | `tools:waterskin` | Waterskin | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `tools:waterskin_full_from_waterskin_sea` | Boil sea water | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `tools:waterskin_full_from_waterskin_sea` | Waterskin with water (boil sea water) | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `animals:baked_clams_from_clam` | Baked clams | Food |  | `animals/shellfish` | 0. Survival without tools | 4 / 0 | ok |
 | `animals:baked_clams_from_mussel` | Baked mussels | Food |  | `animals/shellfish` | 0. Survival without tools | 5 / 0 | ok |
 | `animals:clam_chowder_from_clam` | Clam chowder | Food |  | `animals/shellfish` | 3. Pottery and early metalworking | 6 / 0 | ok |
@@ -1053,11 +1053,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:mushroom_stew` | Mushroom stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:shchi` | Shchi | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
 | `plants:borscht` | Borscht | Food |  | `plants/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
-| `tools:waterskin_full_from_pot` | Boil sea water in a pot | Materials |  | `tools/boiled_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:waterskin_full_from_pot` | Waterskin with water (boil sea water in a pot) | Materials |  | `tools/boiled_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:crayfish_trap` | Crayfish trap | Stations |  | `tools/crayfish_trap` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:boiled_crayfish` | Boiled crayfish | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:crayfish_soup` | Crayfish soup | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `tools:waterskin_full_from_snow` | Melt snow in a pot | Materials |  | `tools/snow_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:waterskin_full_from_snow` | Waterskin with water (melt snow in a pot) | Materials |  | `tools/snow_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:well` | Well | Stations |  | `tools/well` | 1. Primitive tools | 6 / 0 | ok |
 | `tools:bucket` | Bucket | Materials |  | `tools/well` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:wind_chime` | Wind chime | Decor |  | `tools/wind_chime` | 3. Pottery and early metalworking | 5 / 0 | ok |

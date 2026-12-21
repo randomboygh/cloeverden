@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "Duży ząb wielkiego zwierzęcia. Przewiercony i nawleczony, daje naszyjnik."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Oprawić małą tuszę"
-"[animals.recipes.raw_meat_from_carcass]": "Oprawić tuszę"
+"[animals.recipes.raw_meat_from_small_carcass]": "Surowe mięso (oprawić małą tuszę)"
+"[animals.recipes.raw_meat_from_carcass]": "Surowe mięso (oprawić tuszę)"
 "[animals.recipes.roasted_meat]": "Pieczone mięso"
 "[animals.recipes.jerky]": "Suszone mięso"

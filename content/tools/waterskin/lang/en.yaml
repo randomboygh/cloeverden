@@ -14,4 +14,4 @@
 
 # content/tools/waterskin/data/recipes.yaml
 "[tools.recipes.waterskin]": "Waterskin"
-"[tools.recipes.waterskin_full_from_waterskin_sea]": "Boil sea water"
+"[tools.recipes.waterskin_full_from_waterskin_sea]": "Waterskin with water (boil sea water)"

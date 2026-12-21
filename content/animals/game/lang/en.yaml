@@ -23,7 +23,7 @@
 "[animals.items.tooth.about]": "A big beast's tooth. Bored and strung, it makes a necklace."
 
 # content/animals/game/data/recipes.yaml
-"[animals.recipes.raw_meat_from_small_carcass]": "Butcher a small carcass"
-"[animals.recipes.raw_meat_from_carcass]": "Butcher a carcass"
+"[animals.recipes.raw_meat_from_small_carcass]": "Raw meat (butcher a small carcass)"
+"[animals.recipes.raw_meat_from_carcass]": "Raw meat (butcher a carcass)"
 "[animals.recipes.roasted_meat]": "Roast meat"
 "[animals.recipes.jerky]": "Jerky"
