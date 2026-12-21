@@ -421,7 +421,7 @@ const BALLOON_TAIL := 9
 
 ## Panel: two pixels of outline, two of highlight, then the fill; `pad` round what it holds.
 static func panel(pad := PAD) -> PatchBox:
-	return _nine_patch(12, 4, "panel", PANEL, EDGE, pad)
+	return _lit(_nine_patch(12, 4, "panel", PANEL, EDGE, pad))
 
 
 ## A panel (`panel`) whose fill leans towards colour `tint` (a book's window in its cover's colour, user
@@ -429,7 +429,7 @@ static func panel(pad := PAD) -> PatchBox:
 static func tinted_panel(tint: Color, pad := PAD) -> PatchBox:
 	var fill := Color.from_hsv(tint.h, tint.s * 0.6, minf(PANEL.v + 0.06, 0.3), PANEL.a) if tint.s > 0.08 \
 		else Color(PANEL.lerp(tint, 0.15), PANEL.a)
-	return _nine_patch(12, 4, "panel", fill, EDGE, pad)
+	return _lit(_nine_patch(12, 4, "panel", fill, EDGE, pad))
 
 
 ## A button's frame like a panel's, see-through inside, for helpers that should hide
@@ -481,7 +481,7 @@ static func slot_edged(edge: Color) -> PatchBox:
 ## the dark outline, the lighter band inside it, alike on every side), lighter inside so
 ## the figure's dark outline stands out; the figure and its arrows stay within the frame.
 static func stage() -> PatchBox:
-	return _nine_patch(12, 4, "panel", STAGE, EDGE, Vector4(4, 4, 4, 4))
+	return _lit(_nine_patch(12, 4, "panel", STAGE, EDGE, Vector4(4, 4, 4, 4)))
 
 
 ## The sunken well around a block of text (a slot's frame with WELL_PAD inside), made
@@ -522,6 +522,8 @@ static func button(state: String, accent := false, danger := false, good := fals
 		fill = BUTTON_SHADE
 		shade = BUTTON_SHADE
 	var box := _nine_patch(12, 4, "button", fill, shade, Vector4(10, 6, 10, 8))
+	# A pressed button is sunk and a dimmed one out of use: neither catches the light.
+	box.glint = state == "normal" or state == "hover"
 	if state == "focus":
 		box.draw_center = false
 		box.modulate_color = Color(0, 0, 0, 0)
@@ -671,6 +673,12 @@ static func glass_of(box: StyleBox) -> StyleBox:
 		_:
 			return box
 	return g
+
+
+## `box` catching the sun's or the moon's light (PatchBox.glint, UiLight).
+static func _lit(box: PatchBox) -> PatchBox:
+	box.glint = true
+	return box
 
 
 static func _nine_patch(n: int, margin: int, kind: String, fill: Color, edge: Color, content: Vector4) -> PatchBox:

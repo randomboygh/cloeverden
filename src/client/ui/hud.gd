@@ -15,6 +15,7 @@ extends "res://src/client/ui/hud_menus.gd"
 ## sized by the settings (set_corner).
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const UiLight := preload("res://src/client/common/ui_light.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
@@ -659,7 +660,42 @@ var swept_us := 0
 
 ## Shows the game's state on the HUD, every frame (Main); the slow part every
 ## STATE_EVERY, or now with `all`.
+## The UiLight step the interface was last drawn with.
+var _light_drawn := 0
+## How many controls the last redraw for the light reached, and its µs (the performance panel's notes).
+var light_redrawn := 0
+var light_us := 0
+
+
+## The interface's glint follows the sun and the moon (UiLight, PatchBox.glint): when the
+## light has moved by a step, every shown part of the game's layers is drawn anew (a few
+## times a game hour and at a turn of the camera; a hidden part draws itself when shown).
+func catch_light() -> void:
+	if UiLight.version == _light_drawn:
+		return
+	_light_drawn = UiLight.version
+	var t := Time.get_ticks_usec()
+	light_redrawn = 0
+	for layer in game.get_children():
+		if layer is CanvasLayer:
+			_redraw_shown(layer)
+	light_us = Time.get_ticks_usec() - t
+
+
+func _redraw_shown(n: Node) -> void:
+	for c in n.get_children():
+		if c is CanvasItem:
+			if not (c as CanvasItem).visible:
+				continue
+			(c as CanvasItem).queue_redraw()
+			light_redrawn += 1
+		elif c is Node3D:
+			continue
+		_redraw_shown(c)
+
+
 func update_state(all := false) -> void:
+	catch_light()
 	var winter: bool = game.clock.season == game.clock.WINTER
 	if Lang.watching and Time.get_ticks_msec() - _swept_at >= SWEEP_EVERY:
 		_swept_at = Time.get_ticks_msec()

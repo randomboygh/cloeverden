@@ -15,6 +15,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const UiLight := preload("res://src/client/common/ui_light.gd")
 
 const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
 const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
@@ -667,6 +668,12 @@ func _update_light(delta: float, slow := true) -> void:
 		sun.light_color = Color(0.6, 0.7, 1.0)
 		sun.light_energy = moon_energy(rise, moonlight)
 	_yield_moon(h, delta)
+	# The interface's glint (UiLight): as bright as the sun's or the moon's light, dimmed by clouds.
+	if h > 0.0:
+		_ui_glow = Vector3(sun.light_energy / 0.85 * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or red > 0.3 else 0.0)
+	else:
+		_ui_glow = Vector3(sun.light_energy / 0.35 * 0.75, 1.0, 0.0)
+	_aim_ui()
 	var casters := sun_casters(sun.light_energy)
 	if sun.shadow_caster_mask != casters:
 		sun.shadow_caster_mask = casters
@@ -874,6 +881,19 @@ func _sea_bright(y: float) -> float:
 func follow_view() -> void:
 	if _aimed.size() > 1:
 		_aim_sun(_aimed[0], _aimed[1])
+		_aim_ui()
+
+
+## The light's brightness for the interface's glint (x), whether it is the moon's (y) and
+## whether the sun is low and warm (z), from the last update.
+var _ui_glow := Vector3(0.75, 0.0, 0.0)
+## The direction to the light in the camera's frame (sun_view), from the last aim.
+var _light_view := Vector3(-0.4, 0.6, 0.7)
+
+
+## Tells the interface where the light is (UiLight; it changes only by whole steps).
+func _aim_ui() -> void:
+	UiLight.aim(_light_view, to_sun.y, _ui_glow.x, _ui_glow.y > 0.5, _ui_glow.z > 0.5)
 
 
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)
@@ -894,7 +914,8 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 	# where they fall in the default view, while faces are lit as in it (sun_view).
 	sun.global_transform.basis = Basis.looking_at(-PixelView.light_dir(to_sun), Vector3.UP)
 	var view := PixelView.camera_transform(Vector2.ZERO).basis
-	_global(&"sun_view", view.transposed() * to_sun)
+	_light_view = view.transposed() * to_sun
+	_global(&"sun_view", _light_view)
 	# Cloud shadows fall along the light (cloud_light in common.gdshaderinc): how far
 	# across the land a shadow moves for each unit of height, no more than CLOUD_SLANT,
 	# so a low sun does not smear them over a whole hillside.
