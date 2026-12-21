@@ -98,9 +98,10 @@ that screen with the address filled in.
 - **Only people you know:** set a password or turn on `whitelist on`.
 - **Real weather:** «Real weather outside» makes the world's weather the weather right now where the
   server's computer is.
-- **From a terminal:** `Cloeverden.console.exe --headless -- --server` (Linux:
-  `./Cloeverden.x86_64 --headless -- --server`); add `--tunnel` for the internet, `--real-weather` for the
-  weather.
+- **From a terminal:** `run-server.bat` on Windows, `./run-server.sh` on Linux (both come with the game):
+  the server starts again by itself if it crashes, and its log is kept in `logs/`. Add `--tunnel` for the
+  internet, `--real-weather` for the weather. By hand: `Cloeverden.console.exe --headless -- --server`
+  (Linux: `./Cloeverden.x86_64 --headless -- --server`).
 
 </details>
 

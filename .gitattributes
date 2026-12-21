@@ -1,2 +1,4 @@
 docs/generated/** linguist-generated=true -diff
 docs/balance/GAME_BALANCE_TABLES.md linguist-generated=true -diff
+*.bat text eol=crlf
+*.sh text eol=lf

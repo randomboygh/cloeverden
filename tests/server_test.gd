@@ -19,6 +19,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
+const RunMark := preload("res://src/server/run_mark.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const Config := preload("res://src/server/config.gd")
 const Server := preload("res://src/server/server.gd")
@@ -184,6 +185,8 @@ func _run_ready() -> void:
 		"the server opens a new world, makes the ground round the spawn and listens")
 	_check(server.session.players.is_empty() and server.session.wildlife.animals.is_empty(),
 		"nobody is in the world yet, and no animals: they come with the first player")
+	_check(FileAccess.file_exists(server.store.dir.path_join(RunMark.FILE)) and server.run_mark.found.is_empty(),
+		"the run is marked as going in the world's folder; a new world has no run before it cut short")
 
 
 func _run_missing_bundle() -> void:
@@ -576,6 +579,8 @@ func _run_goodbye() -> void:
 	server.command("stop")
 	_check(net.stopping and not net.listening, "stop closes the port")
 	_check(await _until(func() -> bool: return net.done()), "and the connections")
+	_check(await _until(func() -> bool: return not FileAccess.file_exists(dir.path_join(RunMark.FILE))),
+		"a stop takes the mark of the run away (backlog 2п item 2)")
 	var late := _bot("Поздний")
 	_check(await _until(func() -> bool: return late.socket.ended, 5.0) and not late.reply.done,
 		"nobody comes in after stop")
@@ -605,6 +610,10 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	cut.close()
 	WorldStore.write_json_beside(dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 99})
 	WorldStore.write_json_beside(dir + "/" + ServerStore.player_file(w.key), {"format": 1, "id": 7, "name": "ложь"})
+	# The run before crashed: its mark is still there.
+	var mark := FileAccess.open(dir.path_join(RunMark.FILE), FileAccess.WRITE)
+	mark.store_string(JSON.stringify({"started": "2026-12-21 10:00:00", "build": "0.6.1", "pid": 1.0}))
+	mark.close()
 	server = load("res://scenes/server.tscn").instantiate()
 	server.config.port = PORT
 	server.config.password = PASSWORD
@@ -617,6 +626,12 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	var net = server.server
 	_check(server.had_save and server.seed_value == 5 and not FileAccess.file_exists(dir + "/" + WorldStore.WORLD + ".tmp"),
 		"the server opens the world it saved, from world.json.bak when world.json is cut off; what a save cut off left is cleaned away")
+	_check(server.run_mark.found.get("started") == "2026-12-21 10:00:00"
+		and server.log_lines.any(func(l: String) -> bool: return l.contains("2026-12-21 10:00:00") and l.contains("without a stop"))
+		and server.log_lines.any(func(l: String) -> bool: return l.contains("as it was saved at")),
+		"a mark left by the run before says it was cut short, in the log and the window, and when the world was saved")
+	_check(FileAccess.get_file_as_string(dir.path_join(RunMark.FILE)).contains(str(OS.get_process_id())),
+		"and this run's mark takes its place")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
 	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(w.key)).get("position", [0, 0, 0])

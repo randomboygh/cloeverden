@@ -74,7 +74,7 @@ jobs:
           # (main runs everything and is never cancelled, so the first red run names the merge).
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
-          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
@@ -118,6 +118,8 @@ jobs:
         run: python3 tools/doc_index.py --check
       - name: English
         run: python3 tools/lang_check.py --strict en,ru
+      - name: The server's start script
+        run: sh tests/run_server_script_test.sh
 
   # A minute: every script compiles (tools/parse_check.gd), the mods' data with every
   # bundle by itself (tools/validate.gd), the content reports in docs/generated and the
@@ -354,6 +356,10 @@ jobs:
           for d in build/windows build/linux; do
             rsync -a --exclude='*.import' content/ "$d/content/"
           done
+          # The server's start scripts, which start it again after a crash and keep its log
+          # in logs/ (assets/pc/, backlog 2п item 2).
+          cp assets/pc/run-server.bat build/windows/
+          install -m 755 assets/pc/run-server.sh build/linux/
           ls -la build/windows build/linux
           (cd build/windows && zip -qr "../$file-windows.zip" .)
           tar czf "build/$file-linux.tar.gz" -C build/linux .
