@@ -783,6 +783,10 @@ func _tap(k: int) -> void:
 		if at < list.size():
 			if game.build.ready_open(list[at]):
 				game.build.choose_ready(list[at].id)
+				# Its name and size said (a touch screen shows no tooltip).
+				var size: Vector3i = _ready_icons[list[at].id][1] if _ready_icons.has(list[at].id) else Vector3i.ONE
+				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+					list[at].level]))
 			else:
 				game.hud.toast(Lang.line("[opens_at_building_n]", [list[at].level]))
 		return
