@@ -3,12 +3,17 @@ extends "res://tests/unit/test_case.gd"
 
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
 
 
 class _FakeSettings:
-	var values := {"camera_turn": 0, "camera_tilt": 0}
+	const PIXEL_SIZES := [0.75, 0.875, 1.0, 1.25, 1.5]
+	var values := {"camera_turn": 0, "camera_tilt": 0, "pixel_scale": 2, "auto_quality": true, "camera_gestures": false}
 	func save() -> void:
 		pass
+
+	func view_pixel() -> float:
+		return PIXEL_SIZES[values.pixel_scale]
 
 	func value(key: String, default: Variant = null) -> Variant:
 		return values.get(key, default)
@@ -31,6 +36,50 @@ class _FakeGame:
 	var character := _FakeCharacter.new()
 
 
+## A rig with no picture to lay out (zoom_by).
+class _ZoomRig:
+	extends "res://src/client/view/camera_rig.gd"
+	func on_screen_resized() -> void:
+		pass
+
+
+## What CameraGestures asks of the game: the settings, the view, the interface and the controls.
+class _GestureGame:
+	var settings := _FakeSettings.new()
+	var view := _GestureView.new()
+	var hud := _GestureHud.new()
+	var controls := _GestureControls.new()
+	var build = null
+
+
+class _GestureView:
+	var perspective := false
+	var zoomed := 0
+	func zoom_by(steps: int) -> bool:
+		zoomed += steps
+		return true
+	func twist_start() -> void:
+		pass
+	func twist_by(_by: float) -> void:
+		pass
+	func twist_end() -> void:
+		pass
+
+
+class _GestureHud:
+	func covers(_pos: Vector2) -> bool:
+		return false
+
+
+class _GestureControls:
+	var prop_press := {}
+	var cancelled := 0
+	func cancel_stroke() -> void:
+		cancelled += 1
+	func dragging() -> Dictionary:
+		return {}
+
+
 class _FakeReeler:
 	var body := Body.new()
 	var position := Vector3.ZERO
@@ -48,6 +97,8 @@ class _FakeFigure:
 func run() -> void:
 	_test_camera_spin()
 	_test_camera_twist()
+	_test_pinch_scale()
+	_test_gesture_wait()
 	_test_camera_taps()
 	_test_pixel_grid()
 	_test_first_person()
@@ -91,6 +142,61 @@ func _test_camera_twist() -> void:
 	game.player.free()
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+
+
+## Two fingers pinched step the scale setting itself (`pixel_scale`, «Масштаб»), a choice by hand,
+## within PIXEL_SIZES.
+func _test_pinch_scale() -> void:
+	var game := _FakeGame.new()
+	var rig = _ZoomRig.new(game)
+	var s: _FakeSettings = game.settings
+	_check(rig.zoom_by(1) and s.values.pixel_scale == 3 and not s.values.auto_quality,
+		"spread, the scale setting steps closer and «Авто» goes off")
+	_check(is_equal_approx(rig.target_height, PixelView.TARGET_HEIGHT / 1.25), "the picture follows the setting")
+	_check(rig.zoom_by(1) and not rig.zoom_by(1) and s.values.pixel_scale == 4, "it stops at the largest pixel")
+	rig.zoom_by(-10)
+	_check(s.values.pixel_scale == 0, "pinched, it steps back to the smallest: %d" % s.values.pixel_scale)
+	game.player.free()
+
+
+## The gestures are off by default; on, a finger's press waits WAIT_MS for a second finger, acts after it
+## (or as it lifts), and never once the second finger came.
+func _test_gesture_wait() -> void:
+	var game := _GestureGame.new()
+	var g := CameraGestures.new(game)
+	var first := InputEventScreenTouch.new()
+	first.index = 0
+	first.pressed = true
+	first.position = Vector2(100, 100)
+	var second := InputEventScreenTouch.new()
+	second.index = 1
+	second.pressed = true
+	second.position = Vector2(200, 100)
+	_check(not g.hold(first.position) and not g.press(first) and not g.press(second) and not g.active(),
+		"off by default: a press acts at once and two fingers move nothing")
+	game.settings.values.camera_gestures = true
+	_check(g.hold(first.position) and g.due() == null, "on, a press waits")
+	g.held_move(Vector2(110, 100))
+	g._held.at -= CameraGestures.WAIT_MS
+	_check(g.due() == Vector2(110, 100) and g.due() == null, "no second finger in time: it acts once, where the finger is")
+	g.hold(first.position)
+	_check(g.let_go() == first.position, "a quick tap acts as it lifts")
+	g.hold(first.position)
+	g.press(first)
+	_check(g.press(second) and g.active() and game.controls.cancelled == 1, "a second finger in time: the camera's own")
+	_check(g.due() == null and g.let_go() == null, "and the first press never acts")
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = Vector2(300, 100)
+	g.input(drag)
+	_check(game.view.zoomed == 1, "spread past PINCH_STEP, the view zooms a step: %d" % game.view.zoomed)
+	var up := InputEventScreenTouch.new()
+	up.index = 1
+	up.pressed = false
+	g.input(up)
+	_check(not g.active(), "a finger lifted ends the gesture")
+	game.settings.values.camera_gestures = false
+	game.view.perspective = false
 
 
 ## The first-person view: a perspective camera with no shear, turned by swipes (look_by)

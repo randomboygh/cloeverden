@@ -198,6 +198,12 @@ func input(event: InputEvent) -> void:
 	if (event is InputEventScreenTouch or event is InputEventScreenDrag) and game.build != null and game.build.on \
 			and _thing_stroke(stroke) and stroke.held:
 		game.build.second_finger(event, stroke)
+	# A finger's press waiting for a second finger (CameraGestures.hold) acts as it lifts, before the lift.
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and event.device == InputEvent.DEVICE_ID_EMULATION:
+		var held: Variant = gestures.let_go()
+		if held != null:
+			tap(active, held, MOUSE_BUTTON_LEFT)
 	# A stroke goes on wherever the button is let go, over the interface too.
 	if event is InputEventMouseButton and not event.pressed and not stroke.is_empty() \
 			and event.button_index == stroke.button:
@@ -299,6 +305,8 @@ func unhandled_input(event: InputEvent) -> void:
 			stroke.pos = event.position
 		if not follow.is_empty() and (fingers.is_empty() or event.device == InputEvent.DEVICE_ID_EMULATION):
 			follow.pos = event.position
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			gestures.held_move(event.position)
 	elif event is InputEventMouseButton and event.pressed:
 		# A press that gave a control the keys (a text field tapped) was the interface's. On the
 		# web the field's keyboard takes the page's focus from the canvas inside that press,
@@ -314,6 +322,11 @@ func unhandled_input(event: InputEvent) -> void:
 		# The wheel over a window or a panel (its list scrolled to the end, or none) is the
 		# window's: Godot passes a wheel on past controls that stop clicks.
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and game.hud.wheel_taken():
+			return
+		# A finger's press on the world waits a little for a second finger while two fingers move
+		# the camera (CameraGestures.hold): it acts in update (or as it lifts), unless they come.
+		if event.button_index == MOUSE_BUTTON_LEFT and event.device == InputEvent.DEVICE_ID_EMULATION \
+				and gestures.hold(event.position):
 			return
 		# With a mouse each button is a hand; a tap on a touch screen uses the hand in use.
 		match event.button_index:
@@ -598,6 +611,10 @@ func update(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
 	_cursor_clock = maxf(0.0, _cursor_clock - delta)
 	_check_hands()
+	# A finger's press that waited for a second finger in vain acts now (CameraGestures.due).
+	var held: Variant = gestures.due()
+	if held != null:
+		tap(active, held, MOUSE_BUTTON_LEFT)
 	if game.view.first_person:
 		look.update()
 	if tap_walk.walking() and (_own_jump() or mode().on):

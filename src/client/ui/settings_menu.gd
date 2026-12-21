@@ -1218,6 +1218,10 @@ func _interface_rows() -> Array:
 		rows.append(["[second_hand_upright]", ["[hidden]", "[shown]"],
 			func() -> int: return int(s.values.second_hand),
 			func(i: int) -> void: s.set_value("second_hand", i == 1)])
+		# Two fingers on the world turn the camera and, pinched, step «Масштаб» (CameraGestures; off by default).
+		rows.append(["[two_finger_camera]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.camera_gestures),
+			func(i: int) -> void: s.set_value("camera_gestures", i == 1)])
 	if not game.controls.touch:
 		rows.append_array([
 			_section("keyboard", "[keyboard]"),
