@@ -54,6 +54,7 @@ const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 
 func run() -> void:
 	_test_cave_map()
+	_test_cave_share()
 	_test_news_marks()
 	_test_two_tap()
 	_test_world_ago()
@@ -1390,6 +1391,37 @@ func _test_map_share() -> void:
 	game.team.mates = [[3, "Гена", Vector2i(400, 0)]]
 	share.step(106.5)
 	_check(not share.sent.has(2), "a teammate gone is passed it all again when back")
+	for o: Object in [a, b, share, into]:
+		o.free()
+
+
+## The map of the caves goes to a teammate near with the land's (backlog 2к item 9): a cave piece (Vector3i) is
+## passed, laid only where the teammate saw nothing of that band, and land's pixels in it are left.
+func _test_cave_share() -> void:
+	var a := Minimap.new()
+	var b := Minimap.new()
+	a.caves._put(5, 7, 12, Color.RED, false)
+	b.caves._put(6, 7, 12, Color.BLUE, false)
+	var game := _ShareGame.new()
+	game.team.mates = [[2, "Боря", Vector2i(3, 0)]]
+	var share := MapShare.new()
+	share.minimap = a
+	share.game = game
+	share.step(100.0)
+	var asked: Array = game.net.asked
+	_check(asked.size() == 1 and asked[0][1][1] == Vector3i(0, 1, 0), "the piece of the caves seen is passed: %s"
+		% [asked.map(func(e: Array) -> Variant: return e[1][1])])
+	var into := MapShare.new()
+	into.minimap = b
+	_check(into.take(1, asked[0][1][1], asked[0][1][2]), "and shows what the teammate did not see")
+	var img: Image = b.caves.regions[Vector3i(0, 1, 0)].image
+	_check(img.get_pixel(5, 7).to_rgba32() == a.caves.regions[Vector3i(0, 1, 0)].image.get_pixel(5, 7).to_rgba32()
+		and img.get_pixel(6, 7).b > 0.9 and b.caves.unsaved.has(Vector3i(0, 1, 0)), "their own stays, kept for the save")
+	_check(not into.take(1, asked[0][1][1], asked[0][1][2]), "the same piece again adds nothing")
+	var land := Image.create_empty(CaveMap.PIECE_PX, CaveMap.PIECE_PX, false, Image.FORMAT_RGBA8)
+	land.fill(Color(0, 1, 0, 1))
+	_check(not into.take(1, Vector3i(4, 1, 4), land.get_data().compress(FileAccess.COMPRESSION_ZSTD))
+		and not b.caves.regions.has(Vector3i(2, 1, 2)), "the land's pixels are no cave")
 	for o: Object in [a, b, share, into]:
 		o.free()
 

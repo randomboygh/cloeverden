@@ -18,6 +18,10 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const REGION := 8
 const REGION_SHIFT := 3
 const REGION_PX := REGION * WorldData.CHUNK
+## Cells along a side of a piece passed to a teammate (MapShare): its pixels are always under
+## Teams.MAP_PIECE_MOST, packed or not.
+const PIECE_PX := 64
+const PIECE_SHIFT := 6
 ## Levels in a band of regions.
 const BAND := 8
 const BAND_SHIFT := 3
@@ -42,6 +46,8 @@ const DEEP := Color(0.12, 0.24, 0.42)
 var regions := {}
 ## The keys of the regions painted since they were saved.
 var unsaved := {}
+## How often each piece (Vector3i(x, band, z), PIECE_PX cells) was painted, as Minimap.stamps.
+var stamps := {}
 ## The colours of the materials (Minimap.ground_color).
 var color_of: Callable
 ## Where `look` looked last (x, level, z), so standing still looks no more.
@@ -80,6 +86,7 @@ static func in_cave(w: WorldData, x: int, level: int, z: int) -> bool:
 func clear() -> void:
 	regions.clear()
 	unsaved.clear()
+	stamps.clear()
 	_looked = Vector3i(0, -1000, 0)
 	_queue.clear()
 	_head = 0
@@ -273,6 +280,65 @@ func _put(x: int, z: int, level: int, c: Color, rock: bool, only_empty := false)
 	img.set_pixel(px, pz, c)
 	r.dirty = true
 	unsaved[key] = true
+	var piece := Vector3i(x >> PIECE_SHIFT, key.y, z >> PIECE_SHIFT)
+	stamps[piece] = int(stamps.get(piece, 0)) + 1
+	return true
+
+
+## The pieces of the regions seen (keys as `stamps`).
+func pieces() -> Array[Vector3i]:
+	var per := REGION_PX / PIECE_PX
+	var out: Array[Vector3i] = []
+	for k: Vector3i in regions:
+		for z in per:
+			for x in per:
+				out.append(Vector3i(k.x * per + x, k.y, k.z * per + z))
+	return out
+
+
+## The region of piece `p` and where the piece starts in it.
+static func _piece_at(p: Vector3i) -> Array:
+	var per := REGION_PX / PIECE_PX
+	var key := Vector3i(floori(p.x / float(per)), p.y, floori(p.z / float(per)))
+	return [key, Vector2i((p.x - key.x * per) * PIECE_PX, (p.z - key.z * per) * PIECE_PX)]
+
+
+## The pixels of piece `p`, null where nothing of its region was seen.
+func piece_image(p: Vector3i) -> Image:
+	var at := _piece_at(p)
+	if not regions.has(at[0]):
+		return null
+	return (regions[at[0]].image as Image).get_region(Rect2i(at[1], Vector2i(PIECE_PX, PIECE_PX)))
+
+
+## Lays piece `p` of a teammate's map of the caves (`raw`, its pixels) under the player's own: only where they have
+## seen nothing of that band. True when it showed anything new.
+func take(p: Vector3i, raw: PackedByteArray) -> bool:
+	if raw.size() != PIECE_PX * PIECE_PX * 4:
+		return false
+	var at := _piece_at(p)
+	var had := regions.has(at[0])
+	var r := region(at[0])
+	var img: Image = r.image
+	var own := img.get_region(Rect2i(at[1], Vector2i(PIECE_PX, PIECE_PX))).get_data()
+	var changed := false
+	for i in range(3, raw.size(), 4):
+		# Only a cave's codes (CaveMap.code_of): never the land's.
+		if own[i] == 0 and raw[i] >= 2 and raw[i] < 150:
+			own[i - 3] = raw[i - 3]
+			own[i - 2] = raw[i - 2]
+			own[i - 1] = raw[i - 1]
+			own[i] = raw[i]
+			changed = true
+	if not changed:
+		if not had:
+			regions.erase(at[0])
+		return false
+	img.blit_rect(Image.create_from_data(PIECE_PX, PIECE_PX, false, Image.FORMAT_RGBA8, own),
+		Rect2i(0, 0, PIECE_PX, PIECE_PX), at[1])
+	r.dirty = true
+	unsaved[at[0]] = true
+	stamps[p] = int(stamps.get(p, 0)) + 1
 	return true
 
 

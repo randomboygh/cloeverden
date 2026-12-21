@@ -415,7 +415,7 @@ func _on_event(kind: String, args: Variant) -> void:
 					and args[3] is float and args[3] > 0.0 and args[3] <= 600.0:
 				game.team.take_call(args[0], args[1], args[2], args[3])
 		Protocol.MAP_PIECE:
-			if args is Array and args.size() == 3 and args[0] is int and args[1] is Vector2i \
+			if args is Array and args.size() == 3 and args[0] is int and (args[1] is Vector2i or args[1] is Vector3i) \
 					and args[2] is PackedByteArray and game.hud != null:
 				game.hud.map_piece(args[0], args[1], args[2])
 		Protocol.TEAM_MARKS:

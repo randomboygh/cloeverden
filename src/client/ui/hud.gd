@@ -284,7 +284,7 @@ func set_map_hidden(text: String) -> void:
 
 ## The big map, opened from the minimap, and what redraws them both.
 ## A piece of teammate `from`'s explored map came (Protocol.MAP_PIECE): laid under the player's (MapShare.take).
-func map_piece(from: int, piece: Vector2i, data: PackedByteArray) -> void:
+func map_piece(from: int, piece: Variant, data: PackedByteArray) -> void:
 	if map_share != null:
 		map_share.take(from, piece, data)
 

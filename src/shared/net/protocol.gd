@@ -355,7 +355,9 @@ const CALL_HERE := "call_here"
 ## picture id, name]…]], the whole list each time (Teams.share).
 const MARKS_SHARE := "marks_share"
 ## A piece of the player's explored map for a teammate standing near (backlog 2к item 7; MapShare):
-## [teammate's id, piece (Vector2i: chunks / MapShare.PIECE), bytes (the piece's pixels, zstd)]
+## [teammate's id, piece (Vector2i: chunks / MapShare.PIECE; or Vector3i: a piece of the map of the caves, cells /
+## CaveMap.PIECE_PX, its band, backlog 2к item 9 — an older game ignores those, an older server refuses them), bytes
+## (the piece's pixels, zstd)]
 ## (Teams.pass_map: in one team, within Teams.MAP_REACH, its budget). The teammate is told it as an
 ## event of the same kind: [passer's id, piece, bytes].
 const MAP_PIECE := "map_piece"

@@ -984,7 +984,12 @@ func _test_requests_music() -> void:
 	_check(req._rule(Protocol.MAP_PIECE, ["2", Vector2i.ZERO, PackedByteArray([1])]) == null
 		and req._rule(Protocol.MAP_PIECE, [2, Vector2i(1 << 21, 0), PackedByteArray([1])]) == null
 		and req._rule(Protocol.MAP_PIECE, [2, Vector2i.ZERO, [1]]) == null, "a piece of the map comes in the right shape only")
-	_check(req._rule(Protocol.MAP_PIECE, [987654, Vector2i.ZERO, PackedByteArray([1])]) == false, "and to a player there")
+	_check(req._rule(Protocol.MAP_PIECE, [2, Vector3i(0, 16, 0), PackedByteArray([1])]) == null
+		and req._rule(Protocol.MAP_PIECE, [2, Vector3i(0, -1, 0), PackedByteArray([1])]) == null
+		and req._rule(Protocol.MAP_PIECE, [2, Vector3i(0, 0, 1 << 21), PackedByteArray([1])]) == null,
+		"a piece of the caves' map (2к item 9) only of a band there and within bounds")
+	_check(req._rule(Protocol.MAP_PIECE, [987654, Vector2i.ZERO, PackedByteArray([1])]) == false
+		and req._rule(Protocol.MAP_PIECE, [987654, Vector3i(0, 2, 0), PackedByteArray([1])]) == false, "and to a player there")
 	_check(not req.WHILE_DEAD.has(Protocol.MAP_PIECE), "the dead pass no map")
 	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)

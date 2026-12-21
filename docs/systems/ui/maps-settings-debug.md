@@ -58,7 +58,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   own regions of `REGION` chunks (keys `Vector3i(x, band, z)`), so caves one over another keep apart; a pixel's alpha
   is its level (`code_of`, always under `Minimap.PALE`), and `map_ground.gdshader` (`cave`, `level`) shows those within
   `WINDOW` levels of the player's (lower darker, higher lighter) and dims them out to `FAR`. Saved beside the map's
-  regions ([../saving.md](../saving.md)); not passed to teammates. Shots `cave-map-grotto*`, `cave-map-sinkhole`
+  regions ([../saving.md](../saving.md)); passed to a teammate near with the land's map ([teams-land.md](../territory/teams-land.md)). Shots `cave-map-grotto*`, `cave-map-sinkhole`
   (shot key `cave_seen`).
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
   `map_layers`, down the right) opens `src/client/ui/map_layers.gd`, a small window with a switch for each kind of

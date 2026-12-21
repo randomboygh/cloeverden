@@ -84,7 +84,12 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   `shaders/map_ground.gdshader` (`PALE_WASH`; a tent blur of `BLUR` 2 over squares of `BLOCK` 2 map pixels, 25 reads
   only there; the user's picks 2026-12-21) until their own chunk paints it opaque,
   kept in the save and passed on pale; once a teammate's pieces stop for 4 s, the toast «Карта дополнена: Боря» (`[map_added_by]`).
-  Shots `team-map-before`, `team-map-shared` (shot key `mate_map`).
+  Shots `team-map-before`, `team-map-shared` (shot key `mate_map`). The map of the caves (`CaveMap`, backlog 2к
+  item 9) goes the same way, its pieces `Vector3i(x, band, z)` of `CaveMap.PIECE_PX` 64 cells (16 KB raw, always under
+  `MAP_PIECE_MOST`) among the land's by where they lie, stamped by `CaveMap.stamps`; the server takes a band 0..15
+  only; `CaveMap.take` lays a cave's pixels (alpha codes, never the land's) only where the player saw nothing of that
+  band, as they are (not pale). An older game ignores such a piece and an older server refuses it, so the protocol
+  stays 11.
 - Trading between two players (queue 2ж item 7, protocol 11), any two, in a team or not. `src/shared/game/trades.gd`
   (`Session.trades`, stepped in `Session.step_players`, `forget` on leaving): `trade_ask` [id] — the other alive within
   `REACH` 12 units, neither trading, not turned down by them in the last `DECLINE_WAIT` 20 s (spared, `Requests.SPARING`);
