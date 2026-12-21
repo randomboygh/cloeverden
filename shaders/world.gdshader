@@ -327,15 +327,21 @@ float section_fade(vec2 st, vec2 frag, vec2 size) {
 
 // The texel at `p` of a slanted face with normal `n` laid in its own plane: x along its
 // level line, to the right seen from outside; y down it (on an upright face, down the
-// height). A slope is unrolled cell by cell: a cell's run down it takes a whole number of
-// courses of 4 texels (12 for a slope of one cell over one), the nearest to its true length,
-// so the courses of a roof's tiles or a ramp's bricks start at its eaves whatever the cell.
+// height, as on a straight wall). Its texels keep their size on screen, as a flat top's
+// (one a pixel in the view the camera rests at, rest_ground), not stretched to the slope's
+// true length: a slope is unrolled cell by cell, a cell's run down it taking the whole
+// number of texels nearest to the rows it covers on screen, so the courses of a roof's
+// tiles or a ramp's bricks run along it and start at a cell's edge the same way in each.
 ivec2 plane_texel(vec3 p, vec3 n) {
-	vec2 hn = length(n.xz) > 0.001 ? normalize(n.xz) : vec2(0.0, 1.0);
+	float hl = length(n.xz);
+	vec2 hn = hl > 0.001 ? n.xz / hl : vec2(0.0, 1.0);
 	float u = dot(p.xz, vec2(hn.y, -hn.x)) * TEXELS;
 	float v = -p.y * TEXELS;
 	if (abs(n.y) >= 0.1) {
-		float course = max(4.0, round(CELL_TEXELS / abs(n.y) / 4.0) * 4.0);
+		// Down the slope, and what a unit of it covers on the ground of the rest view.
+		vec3 down = vec3(hn.x * abs(n.y), -hl, hn.y * abs(n.y));
+		float shown = length(down.xz + rest_view.xy * (rest_view.z * down.y));
+		float course = max(1.0, round(CELL_TEXELS / abs(n.y) * shown));
 		v = dot(p.xz, hn) / CELL * course;
 	}
 	return ivec2(mod(floor(vec2(u, v)), TEXELS));
