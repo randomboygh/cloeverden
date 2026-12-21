@@ -176,6 +176,7 @@ func _show(cell, inv, i: int, chosen: bool) -> void:
 	cell.selected = chosen
 	cell.fade = 1.0
 	cell.star = Inventory.is_trophy(s)
+	cell.liked = s != null and game.settings.favourite(s[0])
 
 
 ## A side's strip: its words, and «согласен» in green after them while that side agrees.

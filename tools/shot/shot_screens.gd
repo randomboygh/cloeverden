@@ -7,6 +7,8 @@ extends "res://tools/shot/shot_acts.gd"
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
 	main.settings.values.pickup_skip = shot.get("pickup_skip", [])
+	# `favourites`: the ids marked «Избранное» (Settings.favourites), not saved.
+	main.settings.values.favourites = shot.get("favourites", [])
 	if shot.has("music"):
 		# The window «Играть» (MusicWindow) of `instrument` on `tab`, folded into its strip
 		# of keys over the hotbar with `compact`.

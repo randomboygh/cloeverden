@@ -20,6 +20,7 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
@@ -243,6 +244,9 @@ const DEFAULTS := {
 	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked in the bag's item
 	# menu; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
 	"pickup_skip": [],
+	# The ids of the player's favourite things («Избранное», marked in the bag's item menu): a heart on their
+	# slots, their stacks first when the bag is sorted. One list for every world; never changed in place.
+	"favourites": [],
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,

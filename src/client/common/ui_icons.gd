@@ -643,6 +643,30 @@ const ICONS := {
 		"......aa....",
 		".wwwwwwwwww.",
 	],
+	# «Избранное»: a star (the bag's item menu).
+	"favourite": [
+		".....w.....",
+		".....w.....",
+		"....www....",
+		"wwwwwwwwwww",
+		".wwwwwwwww.",
+		"..wwwwwww..",
+		"..wwwwwww..",
+		".wwww.wwww.",
+		".ww.....ww.",
+	],
+	# The same lit (amber): the star dark.
+	"favourite_on": [
+		".....k.....",
+		".....k.....",
+		"....kkk....",
+		"kkkkkkkkkkk",
+		".kkkkkkkkk.",
+		"..kkkkkkk..",
+		"..kkkkkkk..",
+		".kkkk.kkkk.",
+		".kk.....kk.",
+	],
 	# «Не подбирать»: a hand that takes, struck through.
 	"no_pickup": [
 		"..........n",

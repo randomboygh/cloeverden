@@ -476,6 +476,7 @@ func refresh_counts() -> void:
 		hotbar_slots[i].strip_of(own, i)
 		hotbar_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
 		hotbar_slots[i].star = ItemIcons.Inventory.is_trophy(s)
+		hotbar_slots[i].liked = s != null and game.settings.favourite(s[0])
 		# A weapon with nothing in the bag to shoot shows inactive.
 		hotbar_slots[i].inactive = s != null and FactChips.unarmed(own, s[0])
 		hotbar_slots[i].key = Keys.names("slot_%d" % (i + 1))

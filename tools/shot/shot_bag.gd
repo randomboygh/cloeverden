@@ -115,6 +115,11 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			slot = shot.get("slot", 0)
 			await process_frame
 			await process_frame
+			if shot.has("bag_sort"):
+				# The bag sorted (past the hotbar row) as the window's button does, the favourites first.
+				main.hud.bag.sort(shot.bag_sort)
+				for i in 4:
+					await process_frame
 		if shot.has("give"):
 			main.host.player.give(shot.give, 1)
 			for i in main.host.player.inventory.slots.size():

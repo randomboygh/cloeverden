@@ -3,7 +3,10 @@
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The bag, health and the other vitals, warmth.
 
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
-  stacks, weight (40 kg with no slowing, more with strength), sorting, moving into a chest, wear (`wear_tool`, `mend`;
+  stacks, weight (40 kg with no slowing, more with strength), sorting (`sort(by, from, first)`: the stacks of the
+  ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
+  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu and drawn as a gold star on the cell,
+  `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
   `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
   that wears next, the hand's strip); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,

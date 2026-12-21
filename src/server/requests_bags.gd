@@ -78,10 +78,13 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					return from.move_all_to([to] + _chests_beyond(args[1], from), args[2],
 						args[1] if from == who.inventory and args[1] is int else -1)
 		Protocol.SORT:
-			if args.size() == 3 and args[1] is String and args[2] is int:
+			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
 				if where != null:
-					where.sort(args[1], args[2])
+					# The favourites: only ids, as many as a sort takes.
+					var first: Array = args[3].slice(0, Inventory.FAVOURITES_MAX).filter(func(id: Variant) -> bool:
+						return id is String) if args.size() == 4 else []
+					where.sort(args[1], args[2], first)
 					return true
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:

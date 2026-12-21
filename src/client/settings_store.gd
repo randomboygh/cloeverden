@@ -38,6 +38,8 @@ func load() -> void:
 	# Only ids, as many as the server takes (a file edited by hand).
 	var skip: Array = values.pickup_skip.filter(func(id: Variant) -> bool: return id is String)
 	values.pickup_skip = skip.slice(0, WorldActions.PICKUP_SKIP_MAX)
+	var liked: Array = values.favourites.filter(func(id: Variant) -> bool: return id is String)
+	values.favourites = liked.slice(0, Inventory.FAVOURITES_MAX)
 	# Before the kinds of pickup it was on or off.
 	if not cfg.has_section_key("game", "pickup") and cfg.get_value("game", "auto_pickup", true) == false:
 		values.pickup = 3

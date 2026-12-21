@@ -516,14 +516,17 @@ func move_all_to(bags: Array, from := 0, keep := -1) -> int:
 
 ## Ways to sort a bag (see sort), with their names for the window.
 const SORTS := {"kind": "[by_kind]", "weight": "[by_weight]"}
+## How many favourite ids a sort takes (the player's «Избранное», a list kept on their device).
+const FAVOURITES_MAX := 64
 
 
 ## Puts the stacks of slots `from` on in order `by` (a key of SORTS): by kind (see
 ## Items.category, then the order of the data files) or heaviest stack first; stacks
 ## of one item are topped up first (a slot that keeps more than a count, a worn tool,
 ## moves whole) and the empty slots go last. The slots before `from` (the
-## hotbar row) stay as they are.
-func sort(by: String, from := 0) -> void:
+## hotbar row) stay as they are. Stacks of the ids in `first` (the player's favourites) come before the rest,
+## sorted the same way among themselves.
+func sort(by: String, from := 0, first: Array = []) -> void:
 	# A slot counted from the end (a negative number) would be counted twice: never.
 	from = clampi(from, 0, slots.size())
 	var counts := {}
@@ -550,6 +553,9 @@ func sort(by: String, from := 0) -> void:
 			left -= size
 	var order := Items.CATEGORIES.keys()
 	stacks.sort_custom(func(a: Array, b: Array) -> bool:
+		var fa := first.has(a[0])
+		if fa != first.has(b[0]):
+			return fa
 		if by == "weight":
 			var wa := stack_weight(a)
 			var wb := stack_weight(b)

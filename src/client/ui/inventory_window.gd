@@ -194,6 +194,8 @@ var _warm_told := false
 var _repair: Button
 ## «Не подбирать»: the chosen stack's things left lying by the pickup (lit while marked; backlog 2л.2).
 var _skip: Button
+## «Избранное»: marks the chosen stack's things a favourite (a star on their slots, first in a sort).
+var _like: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
 ## The line of buttons for the chosen stack: what moves or destroys it on the left, the
@@ -555,7 +557,7 @@ func _build_use() -> void:
 	_use_side.add_child(_use)
 
 
-## On the left, from the left: the bin, throw away, «don't pick up», repair, to and from the chest.
+## On the left, from the left: the bin, throw away, «don't pick up», favourite, repair, to and from the chest.
 func _build_others() -> void:
 	# The chosen stack into the chest (out of it when it lies there); all the bag into
 	# it, and all of it back when it holds something.
@@ -574,6 +576,7 @@ func _build_others() -> void:
 	# throwing away.
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
 		game.net.request(Protocol.REPAIR, [_at]))
+	_like = TabRow.icon_button(UiStyle.icon("favourite"), "[add_to_favourites]", _toggle_like)
 	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _confirming:
@@ -582,9 +585,9 @@ func _build_others() -> void:
 			_confirming = true
 			refresh())
 	# Mirrored order (the owner's ask, 2026-12-21): the bin leftmost, the chest buttons nearest the main one.
-	for b in [_destroy, _throw, _skip, _repair, _into]:
+	for b in [_destroy, _throw, _skip, _like, _repair, _into]:
 		_others.add_child(b)
-	for b in _into.get_children() + _throw.get_children() + [_repair, _skip, _destroy]:
+	for b in _into.get_children() + _throw.get_children() + [_repair, _like, _skip, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
 
 
@@ -596,6 +599,18 @@ func _toggle_skip() -> void:
 	var on: bool = not game.settings.skips(s[0])
 	game.settings.set_skip(s[0], on)
 	game.hud.toast(Lang.line("[not_picked_up_now]" if on else "[picked_up_again]", [Items.title(s[0])]))
+	refresh()
+
+
+## Marks the chosen stack's things a favourite, or takes the mark off (Settings.set_favourite), and says so.
+func _toggle_like() -> void:
+	var s = taken_from.slots[_at] if taken_from != null and _at >= 0 and _at < taken_from.slots.size() else null
+	if s == null:
+		return
+	var on: bool = not game.settings.favourite(s[0])
+	game.settings.set_favourite(s[0], on)
+	game.hud.toast(Lang.line("[added_to_favourites]" if on else "[removed_from_favourites]", [Items.title(s[0])]))
+	game.hud.refresh_counts()
 	refresh()
 
 
@@ -1150,9 +1165,11 @@ func let_go() -> void:
 func sort(by: String) -> void:
 	let_go()
 	# The lock keeps the hotbar row as it is; off, it is sorted too.
-	game.net.request(Protocol.SORT, [null, by, Inventory.HOTBAR if _lock else 0])
+	# The favourites' stacks go first.
+	var first: Array = game.settings.favourite_list()
+	game.net.request(Protocol.SORT, [null, by, Inventory.HOTBAR if _lock else 0, first])
 	for e: Dictionary in chests:
-		game.net.request(Protocol.SORT, [e.cell, by, 0])
+		game.net.request(Protocol.SORT, [e.cell, by, 0, first])
 	refresh()
 
 
@@ -1355,7 +1372,8 @@ func _show_slots(bag, cells: Array) -> void:
 		var unarmed: bool = s != null and FactChips.unarmed(inv, s[0])
 		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
 		var skipped: bool = s != null and game.settings.skips(s[0])
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped]
+		var liked: bool = s != null and game.settings.favourite(s[0])
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
@@ -1370,6 +1388,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.fade = 1.0 if shown else 0.3
 		cell.star = Inventory.is_trophy(s)
 		cell.skipped = skipped
+		cell.liked = liked
 
 
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the
@@ -1455,6 +1474,11 @@ func _show_info(inv) -> void:
 		_check_launch()
 	elif s != null and SeaPost.casts(s[0]):
 		_use.disabled = true
+	_like.disabled = s == null
+	var liked: bool = s != null and game.settings.favourite(s[0])
+	TabRow.light(_like, liked)
+	_like.icon = UiStyle.centred(UiStyle.icon("favourite_on" if liked else "favourite"))
+	_like.tooltip_text = "[remove_from_favourites]" if liked else "[add_to_favourites]"
 	_skip.disabled = s == null
 	var skipped: bool = s != null and game.settings.skips(s[0])
 	TabRow.light(_skip, skipped)
@@ -1500,6 +1524,9 @@ func _show_worn(inv) -> void:
 	_use.disabled = id == ""
 	_throw.get_child(0).disabled = true
 	_throw.get_child(1).disabled = true
+	_like.disabled = true
+	TabRow.light(_like, false)
+	_like.icon = UiStyle.centred(UiStyle.icon("favourite"))
 	_skip.disabled = true
 	TabRow.light(_skip, false)
 	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup"))

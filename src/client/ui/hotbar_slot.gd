@@ -96,24 +96,32 @@ var grade := -1:
 		if v != grade:
 			grade = v
 			queue_redraw()
-## A small gold star in the well's top left corner: a trophy fish (Inventory.is_trophy, backlog 2г item 16).
+## A small gold cup in the well's top left corner: a trophy fish (Inventory.is_trophy, backlog 2г item 16).
 var star := false:
 	set(v):
 		if v != star:
 			star = v
 			queue_redraw()
-## A small red cross in the well's top left corner (beside a trophy's star): things the pickup leaves lying («Не подбирать», backlog 2л.2).
+## A small red cross in the well's top left corner (beside a trophy's cup): things the pickup leaves lying («Не подбирать», backlog 2л.2).
 var skipped := false:
 	set(v):
 		if v != skipped:
 			skipped = v
 			queue_redraw()
+## A small gold star in the well's top left corner (after a trophy's cup and the cross): the player's favourite
+## («Избранное», Settings.favourite).
+var liked := false:
+	set(v):
+		if v != liked:
+			liked = v
+			queue_redraw()
+const LIKED_PIXELS := ["..#..", ".###.", "#####", ".###.", ".#.#."]
 const SKIP_PIXELS := ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
 const SKIP_RED := Color(1.0, 0.28, 0.22)
-## The star's pixels (5×5, its top row first) and its colours.
-const STAR_PIXELS := ["..#..", ".###.", "#####", ".###.", ".#.#."]
-const STAR_GOLD := Color(1.0, 0.82, 0.3)
-const STAR_EDGE := Color(0.25, 0.15, 0.05)
+## The trophy cup's pixels (5×5, its top row first: bowl, stem, foot) and its colours.
+const CUP_PIXELS := ["#####", "#####", ".###.", "..#..", ".###."]
+const CUP_GOLD := Color(1.0, 0.82, 0.3)
+const MARK_EDGE := Color(0.25, 0.15, 0.05)
 ## Poor, plain, normal, good, excellent: a colour and how much of it lies at the well's
 ## edges (the better, the more the edges glow).
 const GRADE_TINTS := [[Color(0.85, 0.35, 0.25), 0.10], [Color(0.6, 0.6, 0.6), 0.06],
@@ -346,9 +354,13 @@ func _draw() -> void:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
 			(INACTIVE if inactive else Color.WHITE) * faded)
 	if star:
-		_draw_pixels(STAR_PIXELS, STAR_GOLD, Vector2(4.0, 4.0), faded)
+		_draw_pixels(CUP_PIXELS, CUP_GOLD, Vector2(4.0, 4.0), faded)
+	var mark_x := 11.0 if star else 4.0
 	if skipped:
-		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(11.0 if star else 4.0, 4.0), faded)
+		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(mark_x, 4.0), faded)
+		mark_x += 7.0
+	if liked:
+		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(mark_x, 4.0), faded)
 	var font := UiStyle.font()
 	var fs := UiStyle.FONT_SIZE
 	if fill >= 0.0:
@@ -374,7 +386,7 @@ func _draw() -> void:
 		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
 
 
-## A small mark (STAR_PIXELS, SKIP_PIXELS) in `color` with its top left at `at`, a dark pixel round it.
+## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.
 func _draw_pixels(pixels: Array, color: Color, at: Vector2, faded: Color) -> void:
 	var white := UiAtlas.white()
 	for pass_i in 2:
@@ -385,7 +397,7 @@ func _draw_pixels(pixels: Array, color: Color, at: Vector2, faded: Color) -> voi
 					continue
 				var r := Rect2(at + Vector2(x, y), Vector2.ONE)
 				if pass_i == 0:
-					draw_texture_rect(white, r.grow(1.0), false, STAR_EDGE * faded)
+					draw_texture_rect(white, r.grow(1.0), false, MARK_EDGE * faded)
 				else:
 					draw_texture_rect(white, r, false, color * faded)
 

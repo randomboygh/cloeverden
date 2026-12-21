@@ -460,6 +460,13 @@ func _test_requests_far_plan() -> void:
 	_check(r2[1] == 0, "a blueprint of corners far apart is refused at once, not made")
 	var r3: Array = req.handle(Protocol.request(Protocol.SORT, 101, [null, "kind", -16]))
 	_check(r3[1] == true, "a sort from a slot counted from the end is done as from the first")
+	var junk := []
+	for i in 10000:
+		junk.append(i if i % 2 == 0 else "x%d" % i)
+	_check(req.handle(Protocol.request(Protocol.SORT, 102, [null, "kind", 0, junk]))[1] == true,
+		"a sort's favourites are cut to a few ids, whatever else the list holds")
+	_check(req.handle(Protocol.request(Protocol.SORT, 103, [null, "kind", 0, "fish"]))[1] == null,
+		"a sort whose favourites are no list is refused")
 	var r4: Array = req.handle(Protocol.request(Protocol.PLAN, 104, ["plane", Vector3i(-1000000000, 2, -1000000000), Vector3i(1000000000, 2, 1000000000), 1, 1, true, 0]))
 	_check(r4[1] == 0, "and so is taking the ghost off such a box")
 	# A roof is counted from its corners before its cells are made (Plans.too_big, backlog 2з item 6).
