@@ -190,7 +190,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   set by `UiStyle.panel/tinted_panel/stage` and a button's normal/hover states) glow faintly on the lighter band
   facing the sun or the moon, with a short streak (`==== ==`) slid along the top towards the light's side of the
   screen and an upright one on the lit side; the bottom and far side lie in a faint shade. Whole-pixel colours only:
-  warm white by day, orange at a low sun, pale blue by the moon; dimmer under clouds, none on a moonless night. Of
+  warm white by day, orange at a low sun, pale blue by the moon; dimmer under clouds, none on a moonless night. Brighter
+  the nearer the top of the screen (towards the sun), hardly any at the bottom, a button at 0.7 of a window's frame
+  (`PatchBox._nearness`, in four steps). Of
   buttons side by side (in a BoxContainer by its shown children's order, else a row by their global rects,
   `_streak_here`) only one gets the streaks, the one as far along
   the row as the light is across the screen (in a column the top one). When the time of day turns (the light's kind

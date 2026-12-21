@@ -31,6 +31,10 @@ const BAND := 2.0
 const RIM := 0.5
 ## The shade on the edges away from the light, at the light's full strength.
 const SHADE := Color(0.0, 0.0, 0.0, 0.35)
+## Steps of the light by height on the screen, the least of it at the bottom, and a button's share.
+const NEAR_STEPS := 4.0
+const NEAR_LEAST := 0.15
+const BUTTON_LIGHT := 0.7
 ## UI pixels apart at most for buttons to count as side by side (_streak_here).
 const NEAR := 12.0
 
@@ -101,8 +105,9 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var h := floorf(rect.size.y)
 	if w < 16.0 or h < 12.0:
 		return
-	var c := UiLight.color()
-	c.a *= alpha
+	var full := UiLight.color()
+	full.a *= alpha
+	var c := Color(full, full.a * _nearness(rect))
 	var tex := UiAtlas.white()
 	var rid := tex.get_rid()
 	var white := (tex as AtlasTexture).region if tex is AtlasTexture else Rect2(Vector2.ONE, Vector2.ONE)
@@ -137,7 +142,7 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 			_add(to_canvas_item, Rect2(at, y, streak, BAND), rid, white, c)
 			_add(to_canvas_item, Rect2(at + streak + 2.0, y, tail, BAND), rid, white, c)
 		if UiLight.sparking():
-			_draw_spark(to_canvas_item, at + run - 1.0 if right else at, top + 1.0, c, rid, white)
+			_draw_spark(to_canvas_item, at + run - 1.0 if right else at, top + 1.0, full, rid, white)
 	if not far:
 		return
 	var tall := clampf(roundf(h * 0.18), 3.0, 10.0)
@@ -145,6 +150,18 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 		return
 	var drop := roundf((h - 2.0 * inner - tall) * 0.5 * (1.0 - UiLight.height))
 	_add(to_canvas_item, Rect2(lit_x, top + inner + drop, BAND, tall), rid, white, c)
+
+
+## How strongly the frame drawn now catches the light (user 2026-12-21): the nearer the top of
+## the screen, towards the sun, the more; a frame at the bottom hardly at all, and a button less
+## than a window's frame. In NEAR_STEPS whole steps, so frames side by side match.
+func _nearness(rect: Rect2) -> float:
+	var item := get_current_item_drawn()
+	if item == null:
+		return 1.0
+	var y := (item.get_global_transform() * rect.position).y / maxf(1.0, item.get_viewport_rect().size.y)
+	var near := clampf(roundf((1.0 - y) * NEAR_STEPS) / NEAR_STEPS, NEAR_LEAST, 1.0)
+	return near * (BUTTON_LIGHT if item is BaseButton else 1.0)
 
 
 ## The spark at (`x`, `y`) of the frame drawn now: a dot, then a cross growing and shrinking
