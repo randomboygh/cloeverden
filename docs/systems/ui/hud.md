@@ -137,9 +137,10 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
   which way the map's cross lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md)), for a light — a joined «place | take» (1/3 plain and 2/3 yellow), on
-  the left, if a chest is near, «into the chest» (for a thing in the chest — «take from the chest»; the choice
-  stays on the thing where it went), «all into the chest» and, if the chest holds something, «take all», a
-  wrench «Repair» for a worn tool (at a repair station, for materials), «drop | drop all» and a trash can. A
+  the left, from the left edge: a trash can, «drop | drop all», «don't pick up», a wrench «Repair» for a worn tool
+  (at a repair station, for materials) and, if a chest is near, «into the chest» (for a thing in the chest — «take
+  from the chest»; the choice stays on the thing where it went), «all into the chest» and, if the chest holds
+  something, «take all» (mirrored so the trash is leftmost, the owner's ask 2026-12-21). A
   weapon with nothing to shoot (`ammo` not in the bag, `FactChips.unarmed`) is pale in the cells of the bag,
   hotbar and hands (`HotbarSlot.inactive`), in the panel — in the group «Charges» a red «none». A cell of the bag,
   a chest or the hotbar has a thin strip at its foot (`HotbarSlot.strip_of`): the water in a vessel

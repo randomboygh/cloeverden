@@ -11,7 +11,8 @@ and a new shared part is added to the kit and to the «Interface gallery».
 for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
-«dye anew») stand on the right, the chest, repair, drop and bin buttons and the stations left of them. Shown in the
+«dye anew») stand on the right, the chest, repair, drop and bin buttons and the stations left of them (the bag's
+line mirrored, the owner's ask 2026-12-21: the bin leftmost, then drop, «don't pick up», repair, the chest). Shown in the
 gallery's «Buttons».
 
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
