@@ -623,7 +623,7 @@ func _sign_window(main: Node) -> void:
 func _sleep_under_buttons(main: Node) -> void:
 	var hud: Control = main.hud
 	var at: int = hud.sleep.get_index()
-	for name in ["top_row", "level_box", "minimap", "camera_box", "hotbar", "_bag_meter", "clock_panel", "quick",
+	for name in ["top_row", "level_box", "level_fold", "minimap", "camera_box", "camera_fold", "photo_side", "hotbar", "_bag_meter", "clock_panel", "quick",
 			"vitals", "stick", "action_button", "_jump", "map_view", "bag", "chat", "menu_panel"]:
 		var c = hud.get(name)
 		while c != null and c.get_parent() != hud:

@@ -23,7 +23,7 @@ buttons off; open, it is in the cross's corner (`photo_cross`, hidden it turns s
 «Interface → Photo mode button»: hidden, shown (`photo_button`, `Hud.show_photo_button`). The level column beside the
 minimap folds the same way (user 2026-12-21): «Interface → Level and cut»: off, folded, open (`level_buttons`,
 `level_folded`, `Settings.set_level_column`, `Hud.set_level_fold`); folded, one button showing the level (`level_fold`)
-opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`); open by default.
+opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`); folded by default (user 2026-12-21).
 
 The touch controls for the left hand (queue 2м item 3): «Interface → Controls for» left hand puts the stick in
 the bottom right corner and the action button in the bottom left with the jump beside it, the right-handed layout

@@ -1119,7 +1119,7 @@ func _run_ui_size() -> void:
 	corner.append(not hud.level_box.visible and hud.cross_shown() == null
 		and is_equal_approx(hud.toast_room, minf(hud.top_row.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
 	main.settings.reset()
-	corner.append(hud.level_box.visible and hud.cross_shown() == hud.camera_fold and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
+	corner.append(hud.level_shown() == hud.level_fold and hud.cross_shown() == hud.camera_fold and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
 	# Folded, the cross is one button under the minimap and the photo mode's right of it, its right edge
 	# on the map's (users 2026-12-19, 2026-12-21); a tap opens the cross, the photo mode in its corner.
 	var map_right: float = hud.minimap.position.x + hud.minimap.size.x
