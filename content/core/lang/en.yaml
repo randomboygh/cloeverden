@@ -4587,3 +4587,5 @@
 "[sleepers_count]": "Asleep: %d of %d"
 "[sleepers_awake]": "Awake: %s"
 "[sleepers_awake_more]": "Awake: %s and others"
+"[automatic_actions]": "Automatic actions"
+"[simple_mode]": "Simple mode"

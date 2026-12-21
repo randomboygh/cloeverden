@@ -215,7 +215,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the cell's number, `_have` (looked at each `CHECK_TIME`, since a chest changes without the bag), `short_of`, the
   auto build's `_has_blocks` and the tip; the cell stays dimmed while the bag has none (the hand holds only the bag's:
   a tap says the block is in a chest near, take some to draw).
-  Making what the blueprint lacks (backlog 2з item 5, setting «Создавать недостающие блоки» in «Игра → Стройка»,
+  Making what the blueprint lacks (backlog 2з item 5, setting «Создавать недостающие блоки» in «Игра → Автоматические действия»,
   `build_make_lacking`, off by default; the user's rework of 2026-12-21: no button on the panel): while the auto build
   runs (`auto`), what the blueprint near lacks (`lacking`: need less have less what the craft queue already makes,
   `Workshop.queued_count`) goes into the craft queue at once (`make_lacking`: `Workshop.lacking_jobs`, a request
