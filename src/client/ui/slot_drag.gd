@@ -9,7 +9,8 @@ extends Node
 ## the finger goes, so a stack reaches any row. A press held still stays the cell's own (its
 ## tap; a stack taken up and let go where it was goes nowhere, the cell's hold, its card,
 ## never comes: HotbarSlot). Add it as a child of the ScrollContainer, set `cells` (what the
-## drop may land on) and `can_lift`; InventoryWindow sorts the bag by hand with it.
+## drop may land on) and `can_lift`, and `far` for cells outside the list a stack may be
+## carried to too (the HUD's hotbar and hands); InventoryWindow moves the bag's stacks with it.
 
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -36,6 +37,9 @@ signal put_down
 
 ## Returns the cells a drop may land on (an Array of Controls in the list).
 var cells: Callable
+## Returns the cells outside the list a drop may land on too, anywhere on the screen (an
+## Array of Controls; unset for none). Over one the list does not glide.
+var far: Callable
 ## Whether the stack of a cell may be taken up: (cell) -> bool.
 var can_lift: Callable
 ## For tests: the time in ms instead of the clock's, while not negative.
@@ -169,7 +173,7 @@ func step(delta: float) -> void:
 		_take_up()
 		_follow()
 		return
-	var speed := edge_speed(_finger_at.y, _list.size.y, _arm_up, _arm_down)
+	var speed := 0.0 if _is_far(_target) else edge_speed(_finger_at.y, _list.size.y, _arm_up, _arm_down)
 	if speed == 0.0:
 		_rest = 0.0
 		# The window may have moved or refit under a still finger (the chosen stack's panel):
@@ -302,15 +306,35 @@ func _lift_cell(pos: Vector2) -> Control:
 		return null
 	if not Rect2(Vector2.ZERO, _list.size).has_point(_local(pos)) or Covered.at(_list, pos):
 		return null
-	var cell := _cell_at(pos)
+	var cell := _list_cell_at(pos)
 	return cell if cell != null and can_lift.call(cell) else null
 
 
-## The cell of `cells` shown under screen position `pos` inside the list, or null.
+## The cell under screen position `pos`: one of `far`, else one of `cells` inside the list;
+## null for none.
 func _cell_at(pos: Vector2) -> Control:
+	if far.is_valid():
+		var out := _under(pos, far.call())
+		if out != null:
+			return out
+	return _list_cell_at(pos)
+
+
+## Whether `cell` is one of the cells outside the list.
+func _is_far(cell: Control) -> bool:
+	return cell != null and far.is_valid() and far.call().has(cell)
+
+
+## The cell of `cells` shown under screen position `pos` inside the list, or null.
+func _list_cell_at(pos: Vector2) -> Control:
 	if not Rect2(Vector2.ZERO, _list.size).has_point(_local(pos)):
 		return null
-	for c in cells.call():
+	return _under(pos, cells.call())
+
+
+## The cell of `among` shown under screen position `pos`, or null.
+static func _under(pos: Vector2, among: Array) -> Control:
+	for c in among:
 		var cell := c as Control
 		if cell == null or not (cell.is_visible_in_tree() if cell.is_inside_tree() else cell.visible):
 			continue

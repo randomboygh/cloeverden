@@ -195,16 +195,18 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 			await process_frame
 		if shot.has("slot_drag"):
-			# Sorting by hand, a stack carried by a finger ([from, to] slots, SlotDrag): held a moment and
-			# caught on its way, held over `to`, the copy above the finger and `to` framed.
+			# A stack carried by a finger ([from, to] slots of the bag, or [from, "bar", n] the hotbar's
+			# slot n, [from, "hand", h] its hand h; SlotDrag): held a moment and caught on its way,
+			# held over the target, the copy above the finger and the target framed.
 			var bag = main.hud.bag
-			bag.manual = true
 			bag.refresh()
 			for i in 3:
 				await process_frame
 			var d = bag.slot_drag
 			var a: Control = bag.slots[shot.slot_drag[0]]
-			var b: Control = bag.slots[shot.slot_drag[1]]
+			var b: Control = bag.slots[shot.slot_drag[1]] if shot.slot_drag.size() == 2 else (
+				main.hud.hotbar_slots[shot.slot_drag[2]] if shot.slot_drag[1] == "bar"
+				else main.hud.get("_hand_left" if shot.slot_drag[2] == 0 else "_hand_right"))
 			var centre := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
 			d.press(0, centre.call(a), true)
 			var lift := Vector2(0, b.size.y * d.LIFT) * b.get_global_transform_with_canvas().get_scale()

@@ -2459,7 +2459,8 @@ func _test_covered_lists() -> void:
 ## SlotDrag (sorting the bag by hand): a press that moves at once is the list's; one held
 ## still for LIFT_MS on a full cell takes the stack up (the list lets go of the finger) and
 ## drops it on the cell under it; held at the foot the list glides down, armed only once the
-## finger went toward it; a drop off the cells drops nothing.
+## finger went toward it; a drop off the cells drops nothing; a cell outside the list (`far`)
+## takes a drop too.
 func _test_slot_drag() -> void:
 	_check(SlotDrag.edge_speed(60.0, 120.0, true, true) == 0.0, "no glide in the middle of the list")
 	_check(SlotDrag.edge_speed(0.0, 120.0, true, true) == -SlotDrag.EDGE_SPEED
@@ -2559,7 +2560,30 @@ func _test_slot_drag() -> void:
 	wait.call(500)
 	_check(drag.carrying() and list.scroll_vertical == 0, "a stack taken at the foot does not set the list gliding at once")
 	drag.cancel()
+	# A cell outside the list (the HUD's hotbar, `far`): a stack carried there drops on it,
+	# and the list does not glide while the finger is over it, past the list's foot.
+	var holder := Control.new()
+	var bar_cell = HotbarSlot.new(40)
+	bar_cell.position = Vector2(0, 200)
+	bar_cell.size = Vector2(40, 40)
+	holder.add_child(bar_cell)
+	drag.far = func() -> Array: return [bar_cell]
+	var far_drops := []
+	drag.dropped.connect(func(_a: Control, b: Control) -> void: far_drops.append(b))
+	list.scroll_vertical = 0
+	scroll.dragged = false
+	drag.press(-2, at.call(Vector2(20, 20)), false)
+	wait.call(SlotDrag.LIFT_MS + 10)
+	drag.move(-2, at.call(Vector2(20, 100)))
+	drag.move(-2, at.call(Vector2(20, 220)))
+	for i in 10:
+		wait.call(16)
+	_check(list.scroll_vertical == 0, "over a cell outside the list it does not glide (%d)" % list.scroll_vertical)
+	_check(not drag._lift_cell(at.call(Vector2(20, 220))), "nothing is taken up from a cell outside the list")
+	drag.release(-2, at.call(Vector2(20, 220)))
+	_check(far_drops == [bar_cell], "dropped on the cell outside the list (%s)" % [far_drops])
 	list.free()
+	holder.free()
 
 ## The key table (Keys): the defaults, a rebinding taking the key from its other action, an
 ## emptied place, the hotbar keys, the names in the help, and the bindings kept and read back.

@@ -395,13 +395,13 @@ func _build_bag() -> void:
 	drag = DragScroll.new()
 	scroll.add_child(drag)
 	_search = PullSearch.new(drag)
-	# Sorting by hand: a stack held a moment is taken up and goes where the finger lets it
-	# go, the list gliding at its top and foot; a finger that moves at once scrolls.
+	# Always (not only while sorting by hand): a stack held a moment is taken up and goes
+	# where the finger lets it go, another cell of the list or the hotbar's slots and hands
+	# under the window, the list gliding at its top and foot; a finger that moves at once scrolls.
 	slot_drag = SlotDrag.new()
 	slot_drag.cells = _all_cells
+	slot_drag.far = _bar_cells
 	slot_drag.can_lift = func(cell: Control) -> bool:
-		if not manual:
-			return false
 		var at := _cell_place(cell)
 		return not at.is_empty() and at[0] != null and at[1] < at[0].slots.size() and at[0].slots[at[1]] != null
 	slot_drag.lifted.connect(_drag_lifted)
@@ -469,7 +469,7 @@ func _build_name_row(info: VBoxContainer) -> void:
 		_lock = not _lock
 		refresh())
 	sorts.add_child(_lock_button)
-	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[sort_by_hand_drag_or_tap]", func() -> void:
+	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[move_by_taps_pick_an]", func() -> void:
 		# The chosen slot stays chosen: the next tap may move it.
 		manual = not manual
 		_confirming = false
@@ -1161,9 +1161,29 @@ func _drag_lifted(cell: Control) -> void:
 	refresh()
 
 
-## A carried stack let go on cell `to`: there it goes, as by the two taps of sorting by hand.
+## The hotbar's slots and hands a carried stack may be let go on: those shown and not
+## under the window (a window at the bottom over the hotbar hides it).
+func _bar_cells() -> Array:
+	var out := []
+	if game.hud == null or not game.hud.has_method("drop_cells"):
+		return out
+	var xf := get_global_transform_with_canvas()
+	var mine := Rect2(xf.origin, size * xf.get_scale())
+	for c: Control in game.hud.drop_cells():
+		var cxf := c.get_global_transform_with_canvas()
+		if not mine.intersects(Rect2(cxf.origin, c.size * cxf.get_scale())):
+			out.append(c)
+	return out
+
+
+## A carried stack let go on cell `to`: there it goes, as by the two taps of sorting by hand;
+## on a slot of the hotbar into that slot of the bag; on a hand into that hand (from a
+## chest moved into the bag first).
 func _drag_dropped(from: Control, to: Control) -> void:
 	var a := _cell_place(from)
+	if not a.is_empty() and a[0] != null and _bar_cells().has(to):
+		_drop_on_bar(a[0], a[1], to)
+		return
 	var b := _cell_place(to)
 	if a.is_empty() or b.is_empty() or a[0] == null or b[0] == null:
 		let_go()
@@ -1172,6 +1192,34 @@ func _drag_dropped(from: Control, to: Control) -> void:
 	if b[2] >= 0:
 		chest_entry = chests[b[2]]
 	_put(a[0], a[1], b[0], b[1])
+
+
+## The stack at slot `at` of `from` let go on cell `cell` of the hotbar: a hand takes it
+## (Controls.put_in_hand), a slot of the bag's first row gets it.
+func _drop_on_bar(from, at: int, cell: Control) -> void:
+	var inv = game.character.inventory
+	var hand: int = game.hud.hand_of(cell)
+	if hand < 0:
+		var i: int = game.hud.slot_of(cell)
+		if i >= 0:
+			_put(from, at, inv, i)
+		return
+	var s = from.slots[at] if at < from.slots.size() else null
+	let_go()
+	if s == null:
+		refresh()
+		return
+	var id: String = s[0]
+	if from == inv:
+		game.controls.put_in_hand(id, hand)
+		return
+	# From a chest: into the bag, then into the hand.
+	game.net.request(Protocol.BAG_MOVE, [_where(from), at, null]).then(func(v: Variant) -> void:
+		if v is int and v == 0:
+			game.character.nag("chest", "[no_room_in_the_bag]")
+		else:
+			game.controls.put_in_hand(id, hand)
+		refresh())
 
 
 ## The stack at slot `at` of `from` to slot `i` of `to` (moved, swapped or topped up), then
@@ -1492,7 +1540,7 @@ func _show_info(inv) -> void:
 	var s = taken_from.slots[_at] if taken_from != null else null
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
-		_info.text = ("[drag_a_slot_or_pick]" if manual else "[pick_a_slot]") \
+		_info.text = ("[drag_a_slot_or_pick]" if manual else "[pick_an_item_or_hold]") \
 			if not inv.is_empty() else "[empty_pick_up_branches_and]"
 		_facts.show_groups([])
 	else:
