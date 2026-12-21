@@ -349,6 +349,10 @@ func _begin(maps: bool, whole: bool) -> void:
 			var data: PackedByteArray = minimap.save_region(key)
 			if not data.is_empty():
 				w.map(key, data)
+		for key: Vector3i in minimap.caves.unsaved.keys():
+			var data: PackedByteArray = minimap.caves.save_region(key)
+			if not data.is_empty():
+				w.cave(key, data)
 	var now := _world_record()
 	meta = now.meta
 	player_record = now.player
@@ -372,6 +376,8 @@ func _land() -> void:
 	if minimap != null:
 		for key: Vector2i in w.maps_failed:
 			minimap.unsaved[key] = true
+		for key: Vector3i in w.caves_failed:
+			minimap.caves.unsaved[key] = true
 	if not w.ok:
 		for key: Vector2i in w.chunks:
 			game.world.unsaved[key] = true

@@ -178,7 +178,7 @@ numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by distri
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting`, `skills`, `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
-`map/<rx>_<rz>.bin`. `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played) is written
+`map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`. `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played) is written
 with `world.json` and moved after it, so the list of worlds does not parse every whole `world.json`; one older than
 its `world.json` is not believed (audit DATA-106). `world.json.bak` is the `world.json` before the last save, opened when `world.json`
 cannot be read. Conversions of old versions: [systems/saving.md](systems/saving.md).

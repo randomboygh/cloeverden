@@ -1235,7 +1235,7 @@ func _on_called(by: int, cell: Vector2i) -> void:
 
 
 ## Player `from` passed this player a piece of their explored map (Teams.pass_map): told as it came.
-func _on_map_passed(from: int, to: int, piece: Vector2i, data: PackedByteArray) -> void:
+func _on_map_passed(from: int, to: int, piece: Variant, data: PackedByteArray) -> void:
 	if to == who.id:
 		_push(Protocol.MAP_PIECE, [from, piece, data])
 

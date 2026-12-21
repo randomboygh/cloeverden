@@ -12,7 +12,7 @@ convert the saves of old versions.
   things, plots `territory`, blueprints `plans`, nature's light layer `nature` — what lies its time and what was
   gathered this spring on the chunks nobody changed, `WorldData.lights_to_list`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts), `chunks/<cx>_<cz>.bin` (a changed chunk:
-  `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `current.json` (which world
+  `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `map/cave_<rx>_<band>_<rz>.bin` (a region of the map of the caves, `CaveMap`, the same way; `WorldStore.read_caves`, `SaveWriter.cave`), `current.json` (which world
   to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved
   over: an interrupted write leaves the old one whole. A save of several files is written beside first
   (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,

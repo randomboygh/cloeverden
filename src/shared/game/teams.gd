@@ -49,7 +49,7 @@ signal near_changed(id: int)
 ## Player `id` called their team to column `cell` (call_here).
 signal called(id: int, cell: Vector2i)
 ## Player `from` passed player `to` piece `piece` of their explored map, its bytes `data` (pass_map).
-signal map_passed(from: int, to: int, piece: Vector2i, data: PackedByteArray)
+signal map_passed(from: int, to: int, piece: Variant, data: PackedByteArray)
 
 ## The teams by number: {"name", "lead": player, "members": [players, the first come
 ## first]}.
@@ -275,7 +275,7 @@ func call_here(id: int, cell: Vector2i, now: float) -> bool:
 ## to teammate `to` at `now` (seconds): only within a team, at most MAP_PIECE_MOST bytes and within
 ## the budget of MAP_RATE a second; true when passed (`map_passed`; the server tells `to`,
 ## PlayerLink._on_map_passed). How near the two stand the server checks (Requests, MAP_REACH).
-func pass_map(id: int, to: int, piece: Vector2i, data: PackedByteArray, now: float) -> bool:
+func pass_map(id: int, to: int, piece: Variant, data: PackedByteArray, now: float) -> bool:
 	if id == to or team_of(id) == 0 or not together(id, to) or data.is_empty() or data.size() > MAP_PIECE_MOST:
 		return false
 	var b: Array = _map_budget.get(id, [float(MAP_BURST), now])

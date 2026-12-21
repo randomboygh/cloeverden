@@ -1127,6 +1127,14 @@ const SHOTS := {
 	"sinkhole-in": {"time": 0.42, "season": 1, "at": [1077, -594], "xray": false, "hide": ["chunks: grass"]},
 	"sinkhole-vault": {"time": 0.42, "season": 1, "at": [1091, -594], "y": 13, "xray": false, "hide": ["chunks: grass"]},
 	"sinkhole-vault-turn": {"time": 0.42, "season": 1, "at": [1091, -594], "y": 13, "turn": 2, "xray": false, "hide": ["chunks: grass"]},
+	# The map of the caves (backlog 2к item 9): the grotto's hall and the sinkhole's vault walked round, the minimap and
+	# the whole map under the ground.
+	"cave-map-grotto": {"time": 0.42, "season": 1, "at": [746, -719], "y": 18, "turn": 6, "xray": false,
+		"hide": ["chunks: grass"], "touch": true, "cave_seen": 60},
+	"cave-map-grotto-map": {"time": 0.42, "season": 1, "at": [746, -719], "y": 18, "turn": 6, "xray": false,
+		"hide": ["chunks: grass"], "touch": true, "cave_seen": 60, "map": true, "map_zoom": 6},
+	"cave-map-sinkhole": {"time": 0.42, "season": 1, "at": [1091, -594], "y": 13, "xray": false,
+		"hide": ["chunks: grass"], "touch": true, "cave_seen": 60, "map": true, "map_zoom": 6},
 	"grotto-back": {"time": 0.42, "season": 1, "at": [746, -719], "y": 18, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
 	"mountain": {"time": 0.42, "season": 1, "place": "mountain"},
 	"mountain-winter": {"time": 0.45, "season": 3, "place": "mountain"},

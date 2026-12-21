@@ -8,7 +8,8 @@ extends Node
 ## own until they see it themselves (Minimap.PALE; user's pick 2026-12-21), kept in the save with it; once a teammate's pieces stop coming for QUIET seconds
 ## the player is told «Карта дополнена: …» when anything was added. What passed is not kept: a
 ## teammate who left the world and came back is passed the map again. `minimap` and `game` are set
-## by Hud.
+## by Hud. The map of the caves (CaveMap) goes the same way, its pieces (Vector3i) among the land's by where they lie,
+## laid only where the player saw nothing of that band (CaveMap.take).
 
 const Teams := preload("res://src/shared/game/teams.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -38,7 +39,7 @@ var game
 var sent := {}
 ## The pieces of the map nearest to the player first (made again every ORDER_TIME), and how far each
 ## teammate's walk along it got: {id: index}.
-var order: Array[Vector2i] = []
+var order: Array = []
 var _cursor := {}
 var _order_at := -1000.0
 ## The teammates a piece came from with something new: {id: [pieces added, when the last came
@@ -88,12 +89,21 @@ func _make_order() -> void:
 	var here := Vector2(floorf(minimap.player_cell.x / side), floorf(minimap.player_cell.y / side))
 	var per: int = minimap.REGION / minimap.PIECE
 	order.clear()
+	var far := {}
 	for rk: Vector2i in minimap.regions:
 		for z in per:
 			for x in per:
-				order.append(rk * per + Vector2i(x, z))
-	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		return here.distance_squared_to(Vector2(a)) < here.distance_squared_to(Vector2(b)))
+				var p := rk * per + Vector2i(x, z)
+				order.append(p)
+				far[p] = here.distance_squared_to(Vector2(p))
+	# The caves' pieces (CaveMap, Vector3i: x, band, z) among them by where they lie.
+	var cave_side: float = minimap.caves.PIECE_PX
+	var cave_here := Vector2(minimap.player_cell) / cave_side
+	var scale := side / cave_side
+	for p: Vector3i in minimap.caves.pieces():
+		order.append(p)
+		far[p] = cave_here.distance_squared_to(Vector2(p.x, p.z)) / (scale * scale)
+	order.sort_custom(func(a: Variant, b: Variant) -> bool: return far[a] < far[b])
 	_cursor.clear()
 
 
@@ -108,15 +118,15 @@ func _send_to(id: int, budget: int) -> int:
 	var looks := 0
 	var scanned := 0
 	while i < order.size() and looks < LOOKS and scanned < SCAN and spent < budget:
-		var p: Vector2i = order[i]
+		var p: Variant = order[i]
 		i += 1
 		scanned += 1
-		var stamp: int = minimap.stamps.get(p, 0)
+		var stamp: int = (minimap.caves.stamps if p is Vector3i else minimap.stamps).get(p, 0)
 		if int(had.get(p, -1)) == stamp:
 			continue
 		looks += 1
 		had[p] = stamp
-		var img: Image = piece_image(p)
+		var img: Image = minimap.caves.piece_image(p) if p is Vector3i else piece_image(p)
 		if img == null or img.is_invisible():
 			continue
 		var data := img.get_data().compress(FileAccess.COMPRESSION_ZSTD)
@@ -129,7 +139,7 @@ func _send_to(id: int, budget: int) -> int:
 
 
 ## A piece the server did not pass (too far, the budget) is passed again once the teammate is near.
-func _refused(passed: Variant, id: int, p: Vector2i, stamp: int) -> void:
+func _refused(passed: Variant, id: int, p: Variant, stamp: int) -> void:
 	if passed != true and sent.has(id) and int(sent[id].get(p, -1)) == stamp:
 		sent[id].erase(p)
 		_cursor[id] = 0
@@ -147,9 +157,17 @@ func piece_image(p: Vector2i) -> Image:
 
 
 ## Piece `p` of teammate `from`'s map came (`data`, its pixels packed): laid under the player's own
-## map; true when it showed anything new.
-func take(from: int, p: Vector2i, data: PackedByteArray) -> bool:
+## map (a Vector3i: of the caves, CaveMap.take); true when it showed anything new.
+func take(from: int, p: Variant, data: PackedByteArray) -> bool:
 	if minimap == null or data.is_empty() or data.size() > Teams.MAP_PIECE_MOST:
+		return false
+	if p is Vector3i:
+		var side: int = minimap.caves.PIECE_PX
+		if not minimap.caves.take(p, data.decompress(side * side * 4, FileAccess.COMPRESSION_ZSTD)):
+			return false
+		_got(from, p, minimap.caves.stamps.get(p, 1) - 1)
+		return true
+	if not p is Vector2i:
 		return false
 	var px: int = minimap.PIECE_PX
 	var raw := data.decompress(px * px * 4, FileAccess.COMPRESSION_ZSTD)
@@ -182,12 +200,17 @@ func take(from: int, p: Vector2i, data: PackedByteArray) -> bool:
 	minimap.unsaved[rk] = true
 	var stamp: int = minimap.stamps.get(p, 0)
 	minimap.bump(p)
-	# The teammate was passed this piece as it was: they have what it holds now too.
+	_got(from, p, stamp)
+	return true
+
+
+## A piece `p` (stamped `stamp` before) came from `from` with something new: the teammate was passed it as it was,
+## so they have what it holds now too; told once they are quiet.
+func _got(from: int, p: Variant, stamp: int) -> void:
 	if sent.has(from) and int(sent[from].get(p, -1)) == stamp:
 		sent[from][p] = stamp + 1
 	var g: Array = got.get(from, [0, 0.0])
 	got[from] = [int(g[0]) + 1, Time.get_ticks_msec() / 1000.0]
-	return true
 
 
 ## Tells the player of each teammate whose pieces stopped coming QUIET seconds ago.
