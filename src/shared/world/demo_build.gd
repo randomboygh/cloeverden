@@ -393,7 +393,11 @@ func _roof_rows(h: Dictionary, x: int, z: int, base: int, out: Array) -> void:
 		var sz := 2 if north < south else 0
 		var rx := dx == k and west != east
 		var rz := dz == k and north != south
-		if rx and rz:
+		# Over an odd short side flat on top, the ends of the ridge too (as Plans.roof).
+		var short := mini(r.size.x, r.size.y) + 2
+		if short % 2 == 1 and k == short / 2:
+			pass
+		elif rx and rz:
 			# North-east 0, south-east 1, south-west 2, north-west 3: the corner it rises to.
 			var corner := (0 if sz == 0 else 1) if sx == 1 else (2 if sz == 2 else 3)
 			form = WorldData.FORM_HIP | corner << 2
