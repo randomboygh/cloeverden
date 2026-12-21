@@ -31,7 +31,7 @@ const BAND := 2.0
 const RIM := 0.5
 ## The shade on the edges away from the light, at the light's full strength.
 const SHADE := Color(0.0, 0.0, 0.0, 0.35)
-## Steps of the light by height on the screen, the least of it at the bottom, and a button's share.
+## Steps of a button's light by its height in its panel, the least of it at the bottom, and a button's share at the top.
 const NEAR_STEPS := 4.0
 const NEAR_LEAST := 0.15
 const BUTTON_LIGHT := 0.7
@@ -152,16 +152,25 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	_add(to_canvas_item, Rect2(lit_x, top + inner + drop, BAND, tall), rid, white, c)
 
 
-## How strongly the frame drawn now catches the light (user 2026-12-21): the nearer the top of
-## the screen, towards the sun, the more; a frame at the bottom hardly at all, and a button less
-## than a window's frame. In NEAR_STEPS whole steps, so frames side by side match.
+## How strongly the frame drawn now catches the light (user 2026-12-21): a window's or a panel's
+## own frame fully; a button inside one the less the lower it stands in it, away from the light
+## (one at its top at BUTTON_LIGHT, one at its bottom hardly at all); a button in no panel at
+## BUTTON_LIGHT. In NEAR_STEPS whole steps, so buttons side by side match.
 func _nearness(rect: Rect2) -> float:
 	var item := get_current_item_drawn()
-	if item == null:
+	if not item is BaseButton:
 		return 1.0
-	var y := (item.get_global_transform() * rect.position).y / maxf(1.0, item.get_viewport_rect().size.y)
-	var near := clampf(roundf((1.0 - y) * NEAR_STEPS) / NEAR_STEPS, NEAR_LEAST, 1.0)
-	return near * (BUTTON_LIGHT if item is BaseButton else 1.0)
+	var frame := item.get_parent()
+	for k in 8:
+		if frame == null or frame is PanelContainer or frame is Panel:
+			break
+		frame = frame.get_parent()
+	if not (frame is PanelContainer or frame is Panel):
+		return BUTTON_LIGHT
+	var box := (frame as Control).get_global_rect()
+	var y := (item.get_global_transform() * (rect.position + rect.size * 0.5)).y
+	var down := clampf((y - box.position.y) / maxf(1.0, box.size.y), 0.0, 1.0)
+	return BUTTON_LIGHT * clampf(roundf((1.0 - down) * NEAR_STEPS) / NEAR_STEPS, NEAR_LEAST, 1.0)
 
 
 ## The spark at (`x`, `y`) of the frame drawn now: a dot, then a cross growing and shrinking
