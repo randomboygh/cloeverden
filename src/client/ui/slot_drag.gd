@@ -164,6 +164,9 @@ func step(delta: float) -> void:
 	var speed := edge_speed(_finger_at.y, _list.size.y, _arm_up, _arm_down)
 	if speed == 0.0:
 		_rest = 0.0
+		# The window may have moved or refit under a still finger (the chosen stack's panel):
+		# the copy and the frame follow its cells every frame.
+		_follow()
 		return
 	var bar := _list.get_v_scroll_bar()
 	var most := maxf(bar.max_value - bar.page, 0.0)
