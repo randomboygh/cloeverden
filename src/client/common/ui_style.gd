@@ -8,6 +8,7 @@ extends "res://src/client/common/ui_icons.gd"
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
+const GlassBox := preload("res://src/client/common/glass_box.gd")
 
 const FONT_PATH := "res://assets/fonts/PressStart2P.ttf"
 ## Press Start 2P is drawn on an 8x8 grid, so at 8 px one pixel of a letter is one UI
@@ -629,6 +630,49 @@ static var _patches := {}
 static var _theme: Theme = null
 
 
+## What each nine-patch's picture was drawn as: texture -> [kind, fill, edge] (glass_of).
+static var _looks := {}
+
+
+## The frame `box` of the wooden style in the «Стекло» style of the HUD (GlassBox, the setting
+## `glass_hud`): panels and buttons clear glass, slots sunken, the amber ones (the action button)
+## amber glass, the round touch buttons round; pressed looks pressed. A frame of another kind, or
+## one already glass, comes back as it is.
+static func glass_of(box: StyleBox) -> StyleBox:
+	if not box is PatchBox or box is GlassBox:
+		return box
+	var look: Array = _looks.get((box as PatchBox).texture, [])
+	if look.is_empty():
+		return box
+	var kind: String = look[0]
+	var fill: Color = look[1]
+	var edge: Color = look[2]
+	var g := GlassBox.new()
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		g.set_content_margin(side, box.get_content_margin(side))
+	g.modulate_color = (box as PatchBox).modulate_color
+	var amber := fill.is_equal_approx(ACCENT) or fill.is_equal_approx(ACCENT_DARK)
+	match kind:
+		"slot":
+			g.kind = GlassBox.SUNK_LIT if edge.is_equal_approx(ACCENT) else GlassBox.SUNK
+			g.radius = 4.0
+		"octagon", "octagon_down":
+			g.kind = GlassBox.AMBER if amber else GlassBox.CLEAR
+			g.pressed = kind == "octagon_down"
+			g.radius = 99.0
+		"button":
+			g.kind = GlassBox.AMBER if amber else GlassBox.CLEAR
+			g.pressed = fill.is_equal_approx(BUTTON_SHADE) or fill.is_equal_approx(ACCENT_DARK)
+			g.radius = 6.0
+		"panel":
+			# The see-through helper's frame (frame) pressed shades its inside more.
+			g.pressed = fill.a > 0.3 and fill.a < 0.5
+			g.radius = 7.0
+		_:
+			return box
+	return g
+
+
 static func _nine_patch(n: int, margin: int, kind: String, fill: Color, edge: Color, content: Vector4) -> PatchBox:
 	# The picture is drawn once per look and shared; the box is new each time, since
 	# callers change its margins, centre and tint.
@@ -641,6 +685,7 @@ static func _nine_patch(n: int, margin: int, kind: String, fill: Color, edge: Co
 				img.set_pixel(x, y, _pixel(kind, x, y, n, fill, edge))
 		tex = UiAtlas.add(img)
 		_patches[key] = tex
+		_looks[tex] = [kind, fill, edge]
 	var box := PatchBox.new()
 	box.texture = tex
 	box.texture_margin_left = margin

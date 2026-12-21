@@ -47,6 +47,7 @@ const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
+const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 
 
 func run() -> void:
@@ -73,6 +74,7 @@ func run() -> void:
 	_test_simple_mode()
 	_test_floating_stick()
 	_test_hud_fade()
+	_test_hud_glass()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -2503,6 +2505,7 @@ class _FadeHud extends Control:
 	var toasts
 	var _server_notes
 	var vitals
+	var fader
 	var bag_shown := false
 
 	func bag_open() -> bool:
@@ -2567,4 +2570,53 @@ func _test_hud_fade() -> void:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0, "let go, it is gone")
 	RenderingServer.global_shader_parameter_set("aod_flat", 0.0)
+	hud.free()
+
+
+## The HUD's «Стекло» style (HudGlass): on, a button's and a panel's frames on the screen become glass of the right
+## look (the amber one amber, the round touch button round) and their white letters get a dark edge; off, every
+## frame and letter is as it was.
+func _test_hud_glass() -> void:
+	var hud := _FadeHud.new()
+	hud.top_row = HBoxContainer.new()
+	hud.add_child(hud.top_row)
+	# The theme's frames as overrides: out of the tree a button does not reach its HUD's theme.
+	var plain := Button.new()
+	var wood := {}
+	for state: String in HudGlass.BUTTON_STATES:
+		wood[state] = UiStyle.button(state)
+		plain.add_theme_stylebox_override(state, wood[state])
+	plain.add_theme_color_override("font_color", UiStyle.INK)
+	hud.top_row.add_child(plain)
+	var panel := PanelContainer.new()
+	var wood_panel := UiStyle.panel()
+	panel.add_theme_stylebox_override("panel", wood_panel)
+	hud.top_row.add_child(panel)
+	var action := Button.new()
+	Kit.octagon_look(action, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+	var wood_action := action.get_theme_stylebox("normal")
+	hud.action_button = action
+	hud.add_child(action)
+	var fade := HudFade.new(hud)
+	hud.fader = fade
+	hud.add_child(fade)
+	var glass := HudGlass.new(hud)
+	hud.add_child(glass)
+	glass.set_on(true)
+	var box = plain.get_theme_stylebox("normal")
+	_check(box is UiStyle.GlassBox and box.kind == UiStyle.GlassBox.CLEAR, "on: a button's frame is clear glass")
+	_check(plain.get_theme_stylebox("focus") is StyleBoxEmpty, "its focus frame draws nothing over the glass")
+	_check(panel.get_theme_stylebox("panel") is UiStyle.GlassBox, "a panel's frame is glass")
+	var round = action.get_theme_stylebox("normal")
+	_check(round is UiStyle.GlassBox and round.kind == UiStyle.GlassBox.AMBER and round.radius > 40.0,
+		"the amber octagon is round amber glass")
+	_check(action.get_theme_stylebox("pressed").pressed, "pressed, it looks pressed")
+	_check(plain.get_theme_constant("outline_size") == HudGlass.OUTLINE, "white letters get a dark edge")
+	_check(not action.has_theme_constant_override("outline_size"), "dark letters do not")
+	glass.set_on(false)
+	_check(HudGlass.BUTTON_STATES.all(func(st: String) -> bool: return plain.get_theme_stylebox(st) == wood[st]),
+		"off: the button's frames again")
+	_check(panel.get_theme_stylebox("panel") == wood_panel and action.get_theme_stylebox("normal") == wood_action,
+		"the frames it had are put back")
+	_check(not plain.has_theme_constant_override("outline_size"), "and the letters' edge taken off")
 	hud.free()

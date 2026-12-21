@@ -36,6 +36,7 @@ const KINDS := {
 }
 ## The marked parts: id → [kind, date].
 const MARKS := {
+	"settings/interface/interface_style": ["new", "2026-12-21"],
 	"settings/interface/news_marks": ["new", "2026-12-21"],
 	"settings/interface/fade_when_idle": ["new", "2026-12-21"],
 	"settings/interface/walk_to_a_tap": ["new", "2026-12-21"],

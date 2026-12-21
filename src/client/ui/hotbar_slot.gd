@@ -328,6 +328,13 @@ func cancel_tap() -> void:
 	_hold_turn += 1
 
 
+## The cell's frames in the HUD's «Стекло» style (HudGlass) or the wooden ones again.
+func set_glass(on: bool) -> void:
+	_box = UiStyle.glass_of(_boxes[0]) if on else _boxes[0]
+	_box_selected = UiStyle.glass_of(_boxes[1]) if on else _boxes[1]
+	queue_redraw()
+
+
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var faded := Color(1, 1, 1, fade)

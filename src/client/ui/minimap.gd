@@ -1240,6 +1240,12 @@ func _gui_input(event: InputEvent) -> void:
 ## In the frame of the panels and buttons beside it: the map sunk into it like a slot
 ## with rounded corners (the ground over it, see _ground), shaded along the top and
 ## left.
+## The frame in the HUD's «Стекло» style (HudGlass) or the wooden one again.
+func set_glass(on: bool) -> void:
+	_frame = UiStyle.glass_of(UiStyle.panel()) if on else UiStyle.panel()
+	queue_redraw()
+
+
 func _draw() -> void:
 	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 	var inner := Rect2(FRAME, FRAME, side, side)

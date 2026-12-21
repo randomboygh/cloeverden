@@ -339,3 +339,23 @@ the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the hea
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time
 under it, paler. The first tap or key on the standing screen is taken and only wakes the game (all of it comes back
 over `AOD_OUT`); the next one acts. Both can be held on to be looked at from «Testing → Debug → Screen effects» («Interface faded», «Clock screen»: `HudFade.held`), whatever the setting. Shots: `hud-shown`, `hud-faded`, `hud-aod`, `hud-aod-forest`, `hud-aod-home`, `screen-fx-idle`.
+
+**The «Glass» style** (the user's liquid-glass pilot 2026-12-21, the setting «Interface → Style» `glass_hud`: «Wood» by
+default, «Glass»). `src/client/ui/hud_glass.gd` (`HudGlass`, the HUD's `glass`) turns the frames of what stands on the
+screen all the time (`HudFade.parts` and the health's `VitalsPanel`) into lenses of pixel glass; the windows stay wooden.
+It walks those parts: a control with `set_glass` restyles itself (`HotbarSlot`, `Minimap`, `VitalsPanel`, `TouchStick`:
+a round base and a milky knob), a button's or panel's frames are swapped for their twins (`UiStyle.glass_of`, the wooden
+ones kept in the control's meta and put back when it is off), white letters get a dark edge. `UiStyle.glass_of` maps a
+nine-patch by what it was drawn as (`_looks`): panels and buttons clear glass with corners of 6–7 UI px, slots sunken
+(the chosen one rimmed amber), the amber action button amber glass, the octagon touch buttons round. A frame is a
+`GlassBox` (`src/client/common/glass_box.gd`, a `PatchBox`): it draws one rect on a canvas item of its own behind the
+control's (`canvas_item_set_draw_behind_parent`), so the text and icon stay on top, with one shared `ShaderMaterial` per
+look; `shaders/ui_glass.gdshader` reads the world's small picture (`CameraRig.graded_vp`, nearest and linear: 2
+samplers, no copy of the screen) and works per UI pixel (the rect's size from the derivatives of UV): the rounded shape,
+the world bent outwards at the rim in whole UI pixels, the colours parting there, frost inside, a darker tint over a
+bright ground (snow) so the letters read, a faint line round the rim, a glint 1–2 px thick where it faces the light and
+a weaker one across, in the light's colour, and a shadow a pixel under it. Each frame `HudGlass` gives the materials
+where the picture stands (`container.position`, `view_scale`) and the light: the sky's `to_sun` (the moon by night)
+over the ground, turned with the camera, its colour and energy. Glass over glass (a slot in the bar) sees the world,
+not the glass under it. Shots: `glass-day`, `glass-night`, `glass-snow`, `glass-morning`, `glass-noon`, `glass-evening`,
+`glass-turned`; the benchmark's case «novelties, day: glass HUD».

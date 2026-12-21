@@ -1166,6 +1166,10 @@ func _interface_rows() -> Array:
 			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
 			func(i: int) -> void: s.set_value("low_windows", i)])
 	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
+	# The HUD's frames wooden or pixel glass over the world (HudGlass).
+	rows.append(["[interface_style]", ["[style_wood]", "[style_glass]"],
+		func() -> int: return int(s.values.glass_hud),
+		func(i: int) -> void: s.set_value("glass_hud", i == 1)])
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
 		func(i: int) -> void: s.set_value("fade_hud", i)])

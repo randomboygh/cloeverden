@@ -200,6 +200,7 @@ func apply() -> void:
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
 		hud.fader.set_mode(clampi(int(values.fade_hud), 0, 2))
+		hud.glass.set_on(bool(values.glass_hud))
 		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
 		hud.set_map_hidden(str(values.map_hidden))
 
