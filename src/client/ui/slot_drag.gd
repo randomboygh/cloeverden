@@ -1,18 +1,19 @@
 extends Node
 ## Lets a finger (or the mouse) carry a stack from one cell of a list that scrolls to
-## another, the way a phone's lists and games' bags do: a press on a cell it may lift
-## (`can_lift`) that moves on by DEADZONE takes the stack up; a copy of the cell follows
+## another, the way a phone's lists do: a press held still for LIFT_MS on a cell it may
+## lift (`can_lift`) takes the stack up (the list's DragScroll lets go of that finger,
+## `drop_finger`); one that moves first scrolls the list as before. A copy of the cell follows
 ## the finger (on a touch a little above it, so the thumb does not hide it), the cell under
 ## the copy is framed, and the lift drops it there (`dropped`). Held near the top or the
 ## foot of the list (EDGE of it, or past it), the list glides that way, faster the deeper
 ## the finger goes, so a stack reaches any row. A press held still stays the cell's own (its
-## tap, its hold: HotbarSlot); one that never moved is no drag. While a stack is carried
-## the list does not scroll by the finger: its DragScroll asks `owns` at a press (set its
-## `keeps` to it). Add it as a child of the ScrollContainer, set `cells` (what the drop may
-## land on) and `can_lift`; InventoryWindow sorts the bag by hand with it.
+## tap; a stack taken up and let go where it was goes nowhere, the cell's hold, its card,
+## never comes: HotbarSlot). Add it as a child of the ScrollContainer, set `cells` (what the
+## drop may land on) and `can_lift`; InventoryWindow sorts the bag by hand with it.
 
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
 ## How far a finger goes before the press carries the stack, in UI pixels (as DragScroll's).
 const DEADZONE := 6.0
@@ -22,8 +23,8 @@ const EDGE := 36.0
 const EDGE_SPEED := 720.0
 ## How far above a finger the copy of the cell rides, as a part of the cell's height.
 const LIFT := 0.6
-## How long a press may stay still and still become a drag (then it is the cell's hold).
-const STILL_MS := HotbarSlot.HOLD_MS
+## How long a press stays still on a cell before it takes the stack up (before the cell's hold).
+const LIFT_MS := 300
 
 ## A stack was carried from cell `from` and dropped on cell `to` (never the same).
 signal dropped(from: Control, to: Control)
@@ -70,12 +71,6 @@ func _ready() -> void:
 	_list = get_parent() as ScrollContainer
 
 
-## Whether a press at screen position `pos` would take a stack up (the list's DragScroll
-## then leaves it alone).
-func owns(pos: Vector2) -> bool:
-	return _lift_cell(pos) != null
-
-
 ## Whether a stack is carried now.
 func carrying() -> bool:
 	return _carrying
@@ -115,6 +110,7 @@ func press(index: int, pos: Vector2, touch: bool) -> void:
 	_at = _local(pos)
 	_finger_at = _at
 	_since = _now()
+	set_process(true)
 
 
 func move(index: int, pos: Vector2) -> void:
@@ -122,13 +118,10 @@ func move(index: int, pos: Vector2) -> void:
 		return
 	_finger_at = _local(pos)
 	if not _carrying:
-		if _now() - _since > STILL_MS or not is_instance_valid(_from):
-			# Held still: the cell's hold, not a drag.
-			_finger = -1
-			return
-		if _finger_at.distance_to(_at) <= DEADZONE:
-			return
-		_take_up()
+		if _finger_at.distance_to(_at) > DEADZONE or not is_instance_valid(_from):
+			# Moved before the lift: the list's drag, not the stack's.
+			_end()
+		return
 	_follow()
 
 
@@ -157,9 +150,23 @@ func _process(delta: float) -> void:
 	step(minf(delta, 0.1))
 
 
-## Glides the list by `delta` seconds of the finger held at an edge.
+## Takes the stack up once a press held still long enough, and glides the list by
+## `delta` seconds of the finger held at an edge.
 func step(delta: float) -> void:
-	if not _carrying or _list == null:
+	if _finger == -1 or _list == null:
+		return
+	if not _carrying:
+		if _now() - _since < LIFT_MS:
+			return
+		var scroll = DragScroll.of(_list)
+		if not is_instance_valid(_from) or scroll != null and scroll.dragged:
+			# The press stopped a flying list, or scrolled it: no lift.
+			_end()
+			return
+		if scroll != null:
+			scroll.drop_finger()
+		_take_up()
+		_follow()
 		return
 	var speed := edge_speed(_finger_at.y, _list.size.y, _arm_up, _arm_down)
 	if speed == 0.0:

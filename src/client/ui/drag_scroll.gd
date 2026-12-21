@@ -68,9 +68,6 @@ var dragged := false
 var touched := 0
 ## For tests: the time in ms instead of the clock's, while not negative.
 var now_ms := -1
-## When set, a press at a screen position it says true for is not the list's: it scrolls
-## nothing (a stack the finger carries to another cell, SlotDrag.owns).
-var keeps: Callable
 
 ## The finger (or -2 for the mouse) dragging, -1 for none; where it began, the scroll then
 ## (unclamped: a touch caught while stretched carries the stretch on).
@@ -143,8 +140,7 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	if press:
-		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos) \
-				and not (keeps.is_valid() and keeps.call(pos)):
+		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos):
 			_finger = index
 			touched += 1
 			_from = _y(list, pos)
@@ -213,6 +209,19 @@ func make_room(dy: float) -> void:
 	list.set_deferred("scroll_vertical", roundi(scroll))
 	_show_over()
 	if _over != 0.0 and _finger == -1:
+		_go()
+
+
+## Lets go of the finger holding the list, as if it lifted with no flick (SlotDrag took
+## it to carry a stack): it scrolls the list no more, and its lift picks nothing.
+func drop_finger() -> void:
+	if _finger == -1:
+		return
+	_finger = -1
+	_caught = false
+	_track.clear()
+	dragged = true
+	if _over != 0.0:
 		_go()
 
 

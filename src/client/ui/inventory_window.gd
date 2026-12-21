@@ -56,6 +56,11 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
+## The buzz of a stack taken up by the finger, ms.
+const LIFT_BUZZ_MS := 14
+## How soon a second tap on the stack just picked opens its card, ms.
+const DOUBLE_TAP_MS := 400
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
@@ -213,6 +218,8 @@ var drag: DragScroll
 ## With sorting by hand on, a finger (or the mouse) carries a stack to another cell of the
 ## bag or a chest (see _build_bag).
 var slot_drag: SlotDrag
+## When a tap last picked a stack (Time.get_ticks_msec): a second one soon after opens its card.
+var _picked_ms := -100000
 ## «Поиск» over the bag's slots, shown by pulling them down (PullSearch): the stacks of
 ## other names are dimmed, as those of the other kinds.
 var _search: PullSearch
@@ -387,8 +394,8 @@ func _build_bag() -> void:
 	drag = DragScroll.new()
 	scroll.add_child(drag)
 	_search = PullSearch.new(drag)
-	# Sorting by hand: a stack pressed and dragged goes where the finger lets it go, the
-	# list gliding at its top and foot; the finger then scrolls it only over free cells.
+	# Sorting by hand: a stack held a moment is taken up and goes where the finger lets it
+	# go, the list gliding at its top and foot; a finger that moves at once scrolls.
 	slot_drag = SlotDrag.new()
 	slot_drag.cells = _all_cells
 	slot_drag.can_lift = func(cell: Control) -> bool:
@@ -400,7 +407,6 @@ func _build_bag() -> void:
 	slot_drag.dropped.connect(_drag_dropped)
 	slot_drag.put_down.connect(refresh)
 	scroll.add_child(slot_drag)
-	drag.keeps = slot_drag.owns
 	_search.changed.connect(refresh)
 	column.add_child(scroll)
 	list = VBoxContainer.new()
@@ -674,9 +680,8 @@ func _grow_grid(grid: GridContainer, n: int, cells: Array, tap: Callable) -> voi
 		# Picked as the finger lifts: a finger dragged over the bag scrolls it instead.
 		s.on_release = true
 		s.pressed.connect(func() -> void: tap.call(i))
-		# Held: the thing's card in «Книга знаний» (decision 200).
-		s.holds = true
-		s.held.connect(_hold.bind(i, int(tap.get_bound_arguments()[0])))
+		# Tapped twice: the thing's card in «Книга знаний» (decision 200; see tap_slot). Not held:
+		# a finger held takes the stack up while sorting by hand (SlotDrag).
 		grid.add_child(s)
 		cells.append(s)
 
@@ -1076,10 +1081,11 @@ func _place() -> void:
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it,
 ## lets the chosen one go, or (sorting by hand) moves the chosen stack there and lets it
-## go. A chest tapped is the one the chest buttons work on.
-## A finger held on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
+## go. A chest tapped is the one the chest buttons work on. A second tap within DOUBLE_TAP_MS
+## on the stack the first one picked opens its card in «Книга знаний» (and it stays picked).
+## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
 ## there in «Книга знаний».
-func _hold(i: int, chest: int) -> void:
+func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
 		return
 	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
@@ -1099,6 +1105,11 @@ func tap_slot(i: int, chest := -1) -> void:
 	if to == null:
 		return
 	_confirming = false
+	var now := Time.get_ticks_msec()
+	if taken_from == to and _at == i and now - _picked_ms <= DOUBLE_TAP_MS:
+		_picked_ms = -100000
+		_book(i, chest)
+		return
 	if taken_from == to and _at == i:
 		let_go()
 	elif taken_from == null or not manual:
@@ -1106,6 +1117,7 @@ func tap_slot(i: int, chest := -1) -> void:
 		if to.slots[i] != null:
 			taken_from = to
 			_at = i
+			_picked_ms = now
 	else:
 		_put(taken_from, _at, to, i)
 		return
@@ -1143,6 +1155,8 @@ func _drag_lifted(cell: Control) -> void:
 	_at = at[1]
 	if at[2] >= 0:
 		chest_entry = chests[at[2]]
+	# A short buzz: the stack is in the finger now.
+	Vibration.buzz(game, LIFT_BUZZ_MS)
 	refresh()
 
 
