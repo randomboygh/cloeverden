@@ -22,8 +22,13 @@ uniform vec3 light_color : source_color = vec3(1.0);
 // The shape: its corners' radius in UI pixels (a half of the shorter side makes a capsule).
 uniform float radius = 6.0;
 // GlassBox.KINDS: 0 clear, 1 amber (the action), 2 sunken (a slot), 3 sunken and lit (the chosen slot),
-// 4 milky (the stick's knob).
+// 4 milky (the stick's knob), 5 a window's sheet (denser: frosted wide and darkened, so long text reads).
 uniform int kind = 0;
+// Drawn inside a window: what it sees is the window's sheet over the world (window_sheet), not the
+// world itself, so a row or a slot on a window lies on that window's glass.
+uniform bool inside = false;
+// The amber look's colour (the action button; a red or green button's own colour).
+uniform vec3 tint_color : source_color = vec3(0.91, 0.62, 0.2);
 // Pressed: darker, and the lens a pixel flatter.
 uniform bool pressed = false;
 
@@ -69,6 +74,29 @@ vec3 frosted(vec2 ui_at) {
 	return c * 0.25;
 }
 
+// The world frosted wide (a window's sheet): nine filtered samples WIDE picture pixels apart.
+const float WIDE = 3.0;
+vec3 frosted_wide(vec2 ui_at) {
+	vec2 size = vec2(textureSize(world_soft, 0));
+	vec2 px = (origin + ui_at * ui_px - shift) / view_scale;
+	vec3 c = vec3(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			c += texture(world_soft, (px + vec2(float(x), float(y)) * WIDE) / size).rgb;
+		}
+	}
+	return c / 9.0;
+}
+
+// A window's sheet at `ui_at`: the world frosted wide, darkened towards a warm dark tint, more over a
+// bright ground, so the window's light letters read whatever lies under it.
+const vec3 SHEET_TINT = vec3(0.07, 0.055, 0.045);
+vec3 window_sheet(vec2 ui_at) {
+	vec3 c = frosted_wide(ui_at);
+	float bright = dot(c, vec3(0.3, 0.55, 0.15));
+	return mix(c, SHEET_TINT, 0.5 + 0.3 * smoothstep(0.25, 0.85, bright));
+}
+
 void fragment() {
 	// The drawn rect in UI pixels, from how UV and the position change across a screen pixel.
 	vec2 full = vec2(dFdx(local.x) / dFdx(UV.x), dFdy(local.y) / dFdy(UV.y));
@@ -91,30 +119,44 @@ void fragment() {
 			rounded(p + vec2(0.0, e), half_size, r) - rounded(p - vec2(0.0, e), half_size, r));
 		n = n / max(length(n), 0.0001);
 		bool sunk = kind == 2 || kind == 3;
-		float band = sunk ? 3.0 : clamp(BAND_SHARE * min(half_size.x, half_size.y), 3.0, BAND_MOST);
+		bool sheet = kind == 5;
+		float band = sunk ? 3.0 : clamp(BAND_SHARE * min(half_size.x, half_size.y), 3.0, sheet ? 8.0 : BAND_MOST);
 		float t = clamp(1.0 + d / band, 0.0, 1.0);
 		float lens = (sunk ? 2.0 : band * LENS_SHARE) - (pressed ? 1.0 : 0.0);
 		// Whole UI pixels: the world inside moves in steps of the interface's pixels.
 		float bend = floor(lens * t * t + 0.5);
 		vec2 at = start + cell;
 		vec3 c;
-		// The colours part by at least a pixel on the rim's outer pixels.
-		float spread = max(floor(bend * SPREAD + 0.5), t > 0.75 ? 1.0 : 0.0);
-		c.r = seen(at + n * (bend + spread)).r;
-		c.g = seen(at + n * bend).g;
-		c.b = seen(at + n * max(bend - spread, 0.0)).b;
-		float frost = sunk ? 0.4 : 0.55;
-		vec3 soft = frosted(at + n * bend);
-		c = mix(c, soft, frost * (1.0 - t));
-		// Over a bright ground the glass darkens a little, so the white letters on it read (the
-		// style's own adaptive tint); over a dark one it stays clear.
-		float bright = dot(soft, vec3(0.3, 0.55, 0.15));
-		c *= 1.0 - smoothstep(0.35, 0.9, bright) * (kind == 1 ? 0.3 : 0.5);
+		vec3 soft;
+		if (inside) {
+			// On a window: the window's sheet seen through it, already frosted and darkened.
+			c = window_sheet(at + n * bend);
+			soft = c;
+		} else {
+			// The colours part by at least a pixel on the rim's outer pixels.
+			float spread = max(floor(bend * SPREAD + 0.5), t > 0.75 ? 1.0 : 0.0);
+			c.r = seen(at + n * (bend + spread)).r;
+			c.g = seen(at + n * bend).g;
+			c.b = seen(at + n * max(bend - spread, 0.0)).b;
+			if (sheet) {
+				// A window: dense in the middle, the bent world clearer only at its rim.
+				soft = window_sheet(at + n * bend);
+				c = mix(soft, c * 0.85, 0.6 * t * t);
+			} else {
+				float frost = sunk ? 0.4 : 0.55;
+				soft = frosted(at + n * bend);
+				c = mix(c, soft, frost * (1.0 - t));
+				// Over a bright ground the glass darkens a little, so the white letters on it read (the
+				// style's own adaptive tint); over a dark one it stays clear.
+				float bright = dot(soft, vec3(0.3, 0.55, 0.15));
+				c *= 1.0 - smoothstep(0.35, 0.9, bright) * (kind == 1 ? 0.3 : 0.5);
+			}
+		}
 		vec3 tint = vec3(1.0);
 		float tint_mix = 0.1;
 		float lift = 0.035;
 		if (kind == 1) {
-			tint = vec3(0.91, 0.62, 0.2);
+			tint = tint_color;
 			tint_mix = 0.62;
 			lift = 0.0;
 		} else if (kind == 4) {
@@ -123,8 +165,15 @@ void fragment() {
 			lift = 0.06;
 		} else if (sunk) {
 			tint = vec3(0.0);
-			tint_mix = 0.22;
+			tint_mix = inside ? 0.35 : 0.22;
 			lift = 0.0;
+		} else if (sheet) {
+			tint_mix = 0.0;
+			lift = 0.0;
+		} else if (inside) {
+			// A clear pane on a window: lighter than the sheet under it.
+			tint_mix = 0.14;
+			lift = 0.05;
 		}
 		if (pressed) {
 			tint_mix += 0.12;
@@ -147,6 +196,8 @@ void fragment() {
 			if (sunk) {
 				// A sunken slot is lit on the far side: its near rim is in shade.
 				a = 0.1 + 0.5 * away * light_power;
+			} else if (sheet) {
+				a = 0.12 + (0.6 * toward + 0.3 * away) * light_power;
 			}
 		} else if (d > -2.0) {
 			// The glint two pixels thick where it is brightest.

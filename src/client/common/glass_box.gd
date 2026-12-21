@@ -8,7 +8,7 @@ extends "res://src/client/common/patch_box.gd"
 const GlassShader := preload("res://shaders/ui_glass.gdshader")
 
 ## The looks (the shader's `kind`).
-enum { CLEAR, AMBER, SUNK, SUNK_LIT, MILKY }
+enum { CLEAR, AMBER, SUNK, SUNK_LIT, MILKY, WINDOW }
 
 ## Corners' radius, UI pixels (the shader takes at most half the shorter side: a capsule).
 @export var radius := 6.0
@@ -16,6 +16,12 @@ enum { CLEAR, AMBER, SUNK, SUNK_LIT, MILKY }
 @export var kind := CLEAR
 ## Drawn pressed: darker, the lens flatter.
 @export var pressed := false
+## The colour of the AMBER look (the action button's amber; a red or green button's own).
+@export var tint := Color(0.91, 0.62, 0.2)
+## The wooden frame it was made from (UiStyle.glass_of), put back when the style is turned off.
+var wood: StyleBox
+## Drawn on a window: it sees that window's sheet (the WINDOW look) rather than the world.
+@export var inside := false
 
 ## The materials by look: "kind:radius:pressed" -> ShaderMaterial.
 static var _materials := {}
@@ -63,7 +69,7 @@ const GROW := 2.0
 
 ## The material of this look, made on first use.
 func material() -> ShaderMaterial:
-	var key := "%d:%d:%d" % [kind, int(radius), int(pressed)]
+	var key := "%d:%d:%d:%d:%s" % [kind, int(radius), int(pressed), int(inside), tint.to_html(false) if kind == AMBER else ""]
 	var m: ShaderMaterial = _materials.get(key)
 	if m == null:
 		m = ShaderMaterial.new()
@@ -71,6 +77,8 @@ func material() -> ShaderMaterial:
 		m.set_shader_parameter("radius", radius)
 		m.set_shader_parameter("kind", kind)
 		m.set_shader_parameter("pressed", pressed)
+		m.set_shader_parameter("inside", inside)
+		m.set_shader_parameter("tint_color", tint)
 		_set_world(m)
 		_materials[key] = m
 	return m

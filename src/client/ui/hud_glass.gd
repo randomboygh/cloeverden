@@ -2,8 +2,10 @@ extends Node
 ## The HUD's «Стекло» style (the setting `glass_hud`; the user's pilot of a liquid-glass look,
 ## 2026-12-21): the frames of what stands on the screen all the time (HudFade.parts: the hotbar, the
 ## corner's buttons, the minimap, the clock, the touch controls) become lenses of pixel glass over
-## the world (GlassBox, shaders/ui_glass.gdshader); the windows keep the wooden style. Every frame it
-## gives the glass where the world's picture stands and where the sun or the moon is.
+## the world (GlassBox, shaders/ui_glass.gdshader); the windows and everything else of the interface
+## become sheets of denser glass with their rows, buttons and slots on them (UiStyle.set_glass: the
+## frames made while it is on are glass; the ones already made are turned here). Every frame it gives
+## the glass where the world's picture stands and where the sun or the moon is.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const GlassBox := preload("res://src/client/common/glass_box.gd")
@@ -37,6 +39,11 @@ func set_on(v: bool) -> void:
 		parts.append(hud.vitals)
 	for part: Node in parts:
 		_restyle(part)
+	UiStyle.set_glass(on)
+	# The rest of the interface (the windows, the messages): its own frames, the theme's follow it.
+	for c in hud.get_children():
+		if not parts.has(c):
+			_restyle_rest(c, parts)
 	if not on:
 		GlassBox.clear_all()
 	set_process(on)
@@ -59,6 +66,41 @@ func _restyle(n: Node) -> void:
 		(n as Control).queue_redraw()
 	for c in n.get_children():
 		_restyle(c)
+
+
+## Turns the frames control `n` and those under it were given (not the theme's, which follow
+## UiStyle.set_glass) into glass on a window, or back into the wooden ones they were made from;
+## the HUD's own parts (`parts`) are left to _restyle.
+func _restyle_rest(n: Node, parts: Array) -> void:
+	if parts.has(n):
+		return
+	if n.has_method("set_glass_inside"):
+		n.set_glass_inside(on)
+	if n is Control:
+		var c := n as Control
+		for state: String in _frame_names(c):
+			if not c.has_theme_stylebox_override(state):
+				continue
+			var box := c.get_theme_stylebox(state)
+			if on and not box is GlassBox:
+				var g: StyleBox = UiStyle.glass_of(box, true)
+				if g != box:
+					c.add_theme_stylebox_override(state, g)
+			elif not on and box is GlassBox and (box as GlassBox).wood != null:
+				c.add_theme_stylebox_override(state, (box as GlassBox).wood)
+		c.queue_redraw()
+	for k in n.get_children():
+		_restyle_rest(k, parts)
+
+
+static func _frame_names(c: Control) -> Array:
+	if c is Button:
+		return BUTTON_STATES
+	if c is LineEdit:
+		return ["normal", "focus", "read_only"]
+	if c is PanelContainer or c is Panel:
+		return ["panel"]
+	return []
 
 
 ## Puts the glass twin of control `c`'s frame `state` over it, remembering the frame it had; off,
