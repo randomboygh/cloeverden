@@ -170,7 +170,11 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
   `playing`), listens. In the frame: the server node did the tick → the console's lines → `server.poll()` →
   `server.flush()`; after `stop` it waits for the links to close up to `STOP_WAIT` 1 s and exits
-  (`quit_on_stop = false` in a test). `Engine.max_fps` `FPS` 60; `run/flush_stdout_on_print` in
+  (`quit_on_stop = false` in a test); a server that could not start exits with `START_FAILED` 2, a stop with 0.
+  Opening a saved world it marks the run as going (`RunMark`, below) and, finding the mark of a run before,
+  says in its log (and so in the window of a server made in the game) that the last run was cut short and
+  when the world was last saved; the mark goes on a stop and when the game closes (`_exit_tree`), and with the
+  old world on `renew`. `Engine.max_fps` `FPS` 60; `run/flush_stdout_on_print` in
   `project.godot`, so that the log through a pipe goes at once. Saving — `ServerStore` (unless `--no-save`): at
   start it removes what an interrupted save left unwritten, in the frame `saves.update`. With `config.tunnel`
   after `listen` — `open_tunnel()` (`Tunnel`), in the frame `tunnel.poll()`: the address and link into the log
@@ -218,6 +222,17 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.
+- `src/server/run_mark.gd` — the mark «a run is going» (backlog 2п item 2): `running.json` in the world's save
+  folder (`started`, `build`, `pid`), written by `begin(build)`, which gives the mark of the run before in
+  `found` (empty when that run stopped as it should), removed by `end()` (a mark of another process stays). A
+  left mark means a crash, a killed process or a phone app closed by the system. Whether the marked process
+  still runs is not asked (on Linux the engine can ask only of its children; process numbers repeat).
+- The release's start scripts `assets/pc/run-server.sh` (Linux) and `run-server.bat` (Windows), put beside the
+  game by the `pc` job: they run `--headless --log-file logs/server.log -- --server <options>`, keep the
+  `KEEP_LOGS` 5 runs before as `logs/server.N.log`, note each start and crash in `logs/restarts.log` and start
+  a crashed server again after `RESTART_WAIT` 5 s; exit 0 (a stop) and 2 (`START_FAILED`) end them, and so do
+  `QUICK_TRIES` 5 crashes in a row each within `QUICK_SECONDS` 60 s of the start. Tested without Godot by
+  `tests/run_server_script_test.sh` (the `lint` job).
 - `src/server/tunnel.gd` — access from the internet (С7, decision 153 6Б): `start(port, path)` runs
   `cloudflared tunnel --no-autoupdate --url http://localhost:<port>` (`OS.execute_with_pipe`, not blocking;
   `find`: the given path, beside the executable, then `which`/`where`), `poll()` reads its output (it writes

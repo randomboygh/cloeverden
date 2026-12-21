@@ -28,6 +28,7 @@ const Server := preload("res://src/server/server.gd")
 const Runner := preload("res://src/server/runner.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
+const RunMark := preload("res://src/server/run_mark.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
@@ -64,6 +65,10 @@ const SPAWN_REACH := 2
 const STOP_WAIT := 1.0
 ## Lines of the log kept for the window.
 const LOG_LINES := 60
+## The process's exit code when the server could not start (the world not opened, the
+## port taken): the start scripts (assets/pc/) do not start it again, as they do after a
+## crash; a stop is 0.
+const START_FAILED := 2
 
 ## The server has stopped (the connections closed, the world saved).
 signal stopped
@@ -79,6 +84,9 @@ var console: Console
 var store: WorldStore
 ## The save, null with `--no-save`.
 var saves: ServerStore
+## The mark «a run is going» in the save's folder (RunMark), null with `--no-save`; its
+## `found` is not empty when the run before ended without a stop (a crash).
+var run_mark: RunMark
 ## The world's seed and WorldGen settings, and where the players start, in world units.
 var seed_value := 0
 var settings := {}
@@ -128,7 +136,7 @@ func _ready() -> void:
 	if hosted:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 	if not _started and not start():
-		get_tree().quit(1)
+		get_tree().quit(START_FAILED)
 
 
 ## Opens the world and listens; false (and `failed` says why) when it cannot.
@@ -234,12 +242,33 @@ func _open_saves() -> void:
 		return
 	saves = ServerStore.new(store, session, {"seed": seed_value, "settings": settings, "mods": mods}, _meta)
 	saves.every = config.autosave
+	_mark_run()
 	var left := saves.clean()
 	if left > 0:
 		say("a save was cut short: %d unfinished files removed, the world is as of the save before" % left)
 	server.store = saves
 	server.load_access()
 	server.next_id = saves.next_player()
+
+
+## Marks the world's run as going (RunMark) and says when the run before was cut short
+## (a crash: the start scripts start the server again).
+func _mark_run() -> void:
+	run_mark = RunMark.new(store.dir)
+	var last := run_mark.begin(Protocol.build_version())
+	if last.is_empty():
+		return
+	say(Lang.t(Lang.line("[last_run_cut_short]", [last.started])))
+	var saved := str(_meta.get("saved", "")).replace("T", " ")
+	if had_save and saved != "":
+		say(Lang.t(Lang.line("[world_as_of_save]", [saved])))
+
+
+## The run ended as it should: its mark goes.
+func _unmark_run() -> void:
+	if run_mark != null:
+		run_mark.end()
+		run_mark = null
 
 
 func _make_server() -> void:
@@ -286,6 +315,7 @@ func _swap_world() -> void:
 	_renew_seed = null
 	_renew_folder = ""
 	_stop_at = -1.0
+	_unmark_run()
 	remove_child(runner)
 	runner.queue_free()
 	session.close()
@@ -476,6 +506,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	_unmark_run()
 	close_tunnel()
 	close_beacon()
 	if session != null:
@@ -487,6 +518,7 @@ func _quit() -> void:
 		console.stop()
 	close_tunnel()
 	close_beacon()
+	_unmark_run()
 	say("server stopped")
 	set_process(false)
 	stopped.emit()
