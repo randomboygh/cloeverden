@@ -91,6 +91,9 @@ func stroke_cells(s: Dictionary) -> Array[Vector3i]:
 ## Shows what stroke `s` would do: the cells the ghost goes on light, those it cannot and
 ## those over a dip red; the ghost to be taken off red.
 func show_stroke(s: Dictionary) -> void:
+	if s.plan == "copy":
+		_show_copy(s)
+		return
 	if _ghost_tap(s):
 		# Pressed on the ghost of a slope or stairs: a tap there draws nothing.
 		game.cursor.show_boxes([], [])
@@ -162,6 +165,9 @@ func show_stroke(s: Dictionary) -> void:
 ## The stroke ended: the server draws its ghost or takes it off; uneven ground is told.
 func end_stroke(s: Dictionary) -> void:
 	game.cursor.show_cells([], true)
+	if s.plan == "copy":
+		_end_copy(s)
+		return
 	if _ghost_tap(s):
 		# A tap on the ghost of a slope or stairs: nothing drawn; a second tap soon turns it.
 		game.cursor.show_boxes([], [])
@@ -229,3 +235,99 @@ func _sorted(s: Dictionary, cells: Array[Vector3i]) -> Dictionary:
 		Plans.hangs_by_shape(form), work)
 	out.fill = work.get("fill", [])
 	return out
+
+# --- The copy of a building (the shape «copy», backlog 2з item 7) ----------------------------
+
+## A stroke of the copy tool pressed at `pos` (start_stroke): with no copy taken it takes one off the box of
+## columns drawn from the surface tapped; with one it lays it, its middle under the finger (paste_at).
+func _copy_stroke(button: int, pos: Vector2) -> Dictionary:
+	var hit: Dictionary = game.controls.pick(pos)
+	if hit.is_empty():
+		return {}
+	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "plan": "copy",
+		"first": hit.cell, "last": hit.cell, "normal": Vector3i.UP, "from": pos}
+	if not copied().is_empty():
+		s.paste = true
+	return s
+
+## The cell the lowest corner of the copy goes to laid at screen point `pos`: its middle over the cell the finger
+## is on (on the surface; its lowest level in place of the top ground cell when it lay so, `sunk`); null for none.
+func paste_at(pos: Vector2) -> Variant:
+	var copy := copy_turned()
+	var hit: Dictionary = game.controls.pick(pos)
+	if hit.is_empty() or not copy.has("size"):
+		return null
+	var size: Vector3i = copy.size
+	var c: Vector3i = hit.cell + (hit.normal if hit.normal != Vector3i.ZERO else Vector3i.UP)
+	return c - Vector3i(size.x / 2, int(copy.sunk), size.z / 2)
+
+## The copy laid at `at`: {"fit": the cells its blocks go on, "blocked": those they cannot, "things": its things' cells},
+## as Plans.paste finds them (without the earthwork).
+func copy_cells(at: Vector3i) -> Dictionary:
+	var copy := copy_turned()
+	var out := {"fit": [], "blocked": [], "things": []}
+	var sunk: bool = int(copy.get("sunk", 0)) == 1
+	var p: Vector3 = game.player.position / Plans.CELL
+	for e: Array in copy.get("blocks", []):
+		var c: Vector3i = at + e[0]
+		var block := Mat.index(Items.get_item(e[1]).get("place", ""))
+		var ok: bool = game.plans.fits(game.actions, c, block, sunk and c.y == at.y) \
+			and game.actions.territory_allows(game.character, c, "build") \
+			and Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() <= Plans.PLAN_REACH
+		if ok or game.world.get_cell(c.x, c.y, c.z) == block:
+			out.fit.append(c)
+		else:
+			out.blocked.append(c)
+	for t: Array in copy.get("things", []):
+		for c: Vector3i in game.placed.volume_of(t[0], at + t[1], t[2]):
+			out.things.append(c)
+	return out
+
+## Shows what stroke `s` of the shape «copy» does: the box taken, its ground lit; the copy laid, its cells light
+## and those it cannot go on red.
+func _show_copy(s: Dictionary) -> void:
+	if not s.has("paste"):
+		var cols: Array[Vector3i] = []
+		if absi(s.last.x - s.first.x) < Plans.COPY_SIDE and absi(s.last.z - s.first.z) < Plans.COPY_SIDE:
+			for x in range(mini(s.first.x, s.last.x), maxi(s.first.x, s.last.x) + 1):
+				for z in range(mini(s.first.z, s.last.z), maxi(s.first.z, s.last.z) + 1):
+					cols.append(Vector3i(x, s.first.y, z))
+			game.cursor.show_sheets(cols, [])
+		else:
+			game.cursor.show_sheets([], [s.first, s.last])
+		return
+	var at: Variant = paste_at(s.pos)
+	game.plan_view.show_copy(copy_turned(), at)
+	if at == null:
+		game.cursor.show_boxes([], [])
+		return
+	# The blocks drawn as their ghost (CopyGhost); the things and the cells it cannot go on as boxes.
+	var cells := copy_cells(at)
+	game.cursor.show_boxes(cells.things, cells.blocked)
+
+## Stroke `s` of the shape «copy» ended: the copy taken (said by a toast), or the copy laid into the blueprint.
+func _end_copy(s: Dictionary) -> void:
+	game.cursor.show_boxes([], [])
+	game.plan_view.show_copy({}, null)
+	if not s.has("paste"):
+		var got: Dictionary = Plans.capture(game.world, game.placed, game.plans, s.first, s.last)
+		if got.get("big", false):
+			game.character.nag("plan_big", "[the_copy_is_too_big]")
+			return
+		if got.is_empty():
+			game.hud.toast("[nothing_built_here_to_copy]")
+			return
+		add_copy(got)
+		game.hud.toast(Lang.line("[copied_blocks_and_things]", [got.blocks.size(), got.things.size()]))
+		Vibration.play(game, "lay")
+		return
+	var at: Variant = paste_at(s.pos)
+	if at == null:
+		return
+	var copy := copy_turned()
+	if not copy_cells(at).blocked.is_empty():
+		game.hud.toast("[part_of_the_copy_does_not_fit]")
+	var args: Array = [at]
+	args.append_array(Plans.pack(copy))
+	args.append_array([levels(), int(copy.sunk) == 1])
+	game.net.request(Protocol.PLAN_COPY, args).then(_laid)

@@ -1,4 +1,4 @@
-extends "res://src/shared/game/plans_farm.gd"
+extends "res://src/shared/game/plans_copy.gd"
 ## The blueprint (decision 163, build mode): cells marked to be built, each with the
 ## block (an item that places a material) that goes there. In the build mode a player
 ## draws a shape (KINDS: «линия» a wall, «плоскость» a floor in place of the top ground
@@ -14,7 +14,7 @@ extends "res://src/shared/game/plans_farm.gd"
 ## too, told apart by their values (is_mark: a mark begins with `~`, a mark to sow is
 ## SOW and the seed), and done by its action button (farm).
 ##
-## A chain of parts (plans_shapes ← plans_cells ← plans_things ← plans_blueprint ← plans_farm ←
+## A chain of parts (plans_shapes ← plans_cells ← plans_things ← plans_blueprint ← plans_farm ← plans_copy ←
 ## plans): this last one holds the save (to_list, from_list) and the client's copy on joining.
 
 

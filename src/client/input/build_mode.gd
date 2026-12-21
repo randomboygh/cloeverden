@@ -49,6 +49,8 @@ func _show_dim() -> void:
 ## A thing dragged is set down, one new from the bag held up goes.
 func _left() -> void:
 	picking = false
+	copy_on = false
+	game.plan_view.show_copy({}, null)
 	replacing = false
 	_take_waiting()
 	_ghost_wait = {}
@@ -60,6 +62,9 @@ func _left() -> void:
 ## Runs the auto build for a frame; called while playing.
 func update(delta: float) -> void:
 	_show_dim()
+	if game.plan_view.copy_shown() and not game.controls.dragging().has("paste"):
+		# The copy held goes with the finger that held it.
+		game.plan_view.show_copy({}, null)
 	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
 		_take_waiting()
 	for id: String in kept_turns.keys():
@@ -114,6 +119,9 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		return {}
 	if replacing:
 		return _replace_stroke(button, pos)
+	if copying() and not erasing:
+		# The shape «copy»: a box taken, or the copy laid (build_blueprint).
+		return _copy_stroke(button, pos)
 	# The tab chosen (only, in_tab): under «blocks» the things set down and the ghost things
 	# are left alone, under a things' tab the blocks (a cracked one is not mended) and the
 	# things of the other tabs.

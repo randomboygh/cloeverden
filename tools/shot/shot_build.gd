@@ -2,6 +2,8 @@ extends "res://tools/shot/shot_bag.gd"
 ## The build and farming modes, gestures and the death screen in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+const PlansCopy := preload("res://src/shared/game/plans.gd")
+
 
 ## The build mode, the saplings and the farming mode.
 ## A map to show on a book's page (24 × 24 points): meadow, a river from the north, a road, a pine wood and a red
@@ -125,6 +127,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.build.set_height(shot.flights[-1][4])
 			for i in 30:
 				await process_frame
+		if shot.has("building_copy"):
+			await _building_copy(shot.building_copy, feet)
 		for i in 3:
 			await process_frame
 		if shot.has("build_floor"):
@@ -965,3 +969,55 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			main.death_screen.revive(main.host.player.home)
 			for i in 30:
 				await process_frame
+
+
+## The copy of a building (the shape «copy», backlog 2з item 7) in a shot: {"box": [first, last] from the feet (the
+## surface cells of its corners), "door": a cell from the feet whose wall is cut for a door, "at": the cell from the
+## feet the finger is on, "turns", "mirror", "kept" (more copies on the palette), "show": "select" (the box held), "paste" (the copy held there), "laid" (laid by
+## the server as a ghost)}.
+func _building_copy(bc: Dictionary, feet: Vector3i) -> void:
+	var hp = main.host.player
+	# Openings set into the walls as a player sets them: [item, the wall's cell from the feet].
+	for o: Array in bc.get("openings", []):
+		hp.inventory.add(o[0], 1)
+		print("opening ", o[0], ": ", main.session.placed.put_at(hp, o[0], feet + o[1], main.session.world.size_y))
+	for i in 30:
+		await process_frame
+	main.build.set_filter("blocks")
+	# The copies kept start empty in a shot (`kept` more copies of the same box shown on the palette after it).
+	main.build._copies_read = true
+	main.build.copies = []
+	main.build.set_copying(true)
+	var first: Vector3i = feet + bc.box[0]
+	var last: Vector3i = feet + bc.box[1]
+	if bc.show == "select":
+		main.build.select_again()
+		main.build.show_stroke({"plan": "copy", "first": first, "last": last, "pos": Vector2.ZERO})
+		main.controls._cursor_clock = 1e9
+		return
+	var got: Dictionary = PlansCopy.capture(main.world, main.placed, main.plans, first, last)
+	for i in int(bc.get("kept", 0)):
+		main.build.copies.append(got)
+	main.build.add_copy(got)
+	main.build.copy_turns = int(bc.get("turns", 0))
+	main.build.copy_mirror = bc.get("mirror", false)
+	main.build.changed.emit()
+	print("copy: ", got.get("blocks", []).size(), " blocks, ", got.get("things", []).size(), " things")
+	var target: Vector3i = feet + bc.at
+	var pos: Vector2 = main.view.screen_of((Vector3(target) + Vector3(0.5, 1.0, 0.5)) * CELL)
+	if bc.show == "laid":
+		var copy: Dictionary = main.build.copy_turned()
+		var packed := PlansCopy.pack(copy)
+		var at: Variant = main.build.paste_at(pos)
+		print("laid: ", main.session.plans.paste(main.session.actions, hp, at, PlansCopy.read_copy(packed[0], packed[1], packed[2]),
+			true, int(copy.sunk) == 1))
+		for i in 30:
+			await process_frame
+		return
+	var s := {"plan": "copy", "paste": true, "first": target, "last": target, "pos": pos, "button": MOUSE_BUTTON_LEFT,
+		"dig": false, "held": true, "pending": false, "normal": Vector3i.UP, "from": pos}
+	main.controls.stroke = s
+	main.build.show_stroke(s)
+	main.plan_view.finish_copy()
+	main.build.show_stroke(s)
+	main.controls._cursor_clock = 1e9

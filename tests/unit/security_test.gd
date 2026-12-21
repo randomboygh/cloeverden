@@ -477,6 +477,24 @@ func _test_requests_far_plan() -> void:
 		"a blueprint whose «erase» is no bool is refused")
 	_check(req.handle(Protocol.request(Protocol.PLAN, 106, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, false, 99]))[1] == null,
 		"and one of a form out of bounds")
+	# A copy laid (Protocol.PLAN_COPY, backlog 2з item 7): every part checked before anything is laid.
+	var items := PackedStringArray(["materials:planks"])
+	var one := PackedInt32Array([0, 0, 0, 0, 0])
+	_check(req._rule(Protocol.PLAN_COPY, [Vector3i(-1000000000, 2, -1000000000), items, one, [],
+		false, false]) == 0, "a copy laid far away lays nothing")
+	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, [0, 0, 0, 0, 0], [], false,
+		false]) == null, "a copy whose blocks are no packed numbers is refused")
+	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, PackedInt32Array([0, 0, 0, 5, 0]),
+		[], false, false]) == null, "and one naming an item it does not list")
+	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, PackedStringArray(["no:such"]), one, [],
+		false, false]) == null, "and one of an unknown item")
+	var many := PackedInt32Array()
+	for i in Plans.COPY_BLOCKS + 1:
+		many.append_array([i % Plans.COPY_SIDE, 0, i / Plans.COPY_SIDE, 0, 0])
+	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, many, [], false, false]) == null,
+		"and one of more blocks than a copy holds")
+	_check(req._rule(Protocol.PLAN_COPY, [Vector3i.ZERO, items, one,
+		[["tools:chest", Vector3i(0, 0, 0), 7]], false, false]) == null, "and one with a thing turned out of bounds")
 
 
 func _test_requests_free_items() -> void:

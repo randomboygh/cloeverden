@@ -18,6 +18,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const PlanThings := preload("res://src/client/view/plan_things.gd")
+const CopyGhost := preload("res://src/client/view/copy_ghost.gd")
 const GhostShader := preload("res://shaders/plan_ghost.gdshader")
 const CutShader := preload("res://shaders/plan_through.gdshader")
 const CutMulShader := preload("res://shaders/plan_cut_mul.gdshader")
@@ -53,6 +54,8 @@ var _dug := ShaderMaterial.new()
 var _blocks: Node3D
 ## The blueprint's ghost things (PlanThings): doors, windows, furniture to be set down.
 var things: Node3D
+## The copy of a building held in the build mode (CopyGhost: the shape «copy»; show_copy).
+var _copy: MeshInstance3D
 var _dirty := true
 var _built_at := Vector3i(1 << 30, 0, 0)
 ## Which of the two modes were on when it was built (bit 0 building, bit 1 farming).
@@ -87,6 +90,8 @@ func _init(g) -> void:
 	things = PlanThings.new(g)
 	things.visible = false
 	add_child(things)
+	_copy = CopyGhost.new(g)
+	add_child(_copy)
 
 
 func _ready() -> void:
@@ -132,6 +137,21 @@ func _build(at: Vector3i) -> void:
 	_blocks.visible = building
 	things.visible = building
 	visible = started or building
+
+
+## Shows the copy of a building `copy` held with its lowest corner at cell `at` (CopyGhost), hides it for null.
+func show_copy(copy: Dictionary, at: Variant) -> void:
+	_copy.show_copy(copy, at)
+
+
+## Whether the copy of a building held shows.
+func copy_shown() -> bool:
+	return _copy.visible
+
+
+## The copy of a building held meshed now (tools/shot.gd).
+func finish_copy() -> void:
+	_copy.finish()
 
 
 ## The blueprint's blocks round the player all meshed now (tools/shot.gd).

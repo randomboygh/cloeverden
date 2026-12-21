@@ -60,7 +60,7 @@ const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
 const RECORDED := [Protocol.PLAN, Protocol.PLAN_TURN, Protocol.PLAN_CLEAR, Protocol.PLAN_THING,
-	Protocol.PLAN_THING_MOVE, Protocol.PLAN_THING_TAKE]
+	Protocol.PLAN_THING_MOVE, Protocol.PLAN_THING_TAKE, Protocol.PLAN_COPY]
 ## The requests a dead player may make (2026-12-03 audit GAME-101): coming back, the
 ## fight's end, talk, teams, land and the switches; anything else (digging, picking up
 ## their own sack, striking) is refused while `who.is_dead()`.
