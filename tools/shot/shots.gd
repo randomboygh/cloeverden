@@ -2796,7 +2796,7 @@ const SHOTS := {
 	"pickup-skip-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 0,
 		"pickup_skip": ["resources:dirt", "resources:stone"],
 		"fill": [["resources:dirt", 14], ["resources:stone", 9], ["resources:branch", 4], ["plants:apple", 3], ["tools:stone_axe", 1]]},
-	# «Избранное»: apples, the trophy pike and earth marked (pink stars at the cells' top left, after the trophy's cup
+	# «Избранное»: apples, the trophy pike and earth marked (gold stars at the cells' top left, after the trophy's cup
 	# cup and the «Не подбирать» cross), the bag sorted by kind past the hotbar row: their stacks first.
 	"favourites-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 8, "bag_sort": "kind",
 		"pickup_skip": ["resources:dirt"], "favourites": ["plants:apple", "animals:pike", "resources:dirt"],

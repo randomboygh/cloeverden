@@ -108,7 +108,7 @@ var skipped := false:
 		if v != skipped:
 			skipped = v
 			queue_redraw()
-## A small pink star in the well's top left corner (after a trophy's cup and the cross): the player's favourite
+## A small gold star in the well's top left corner (after a trophy's cup and the cross): the player's favourite
 ## («Избранное», Settings.favourite).
 var liked := false:
 	set(v):
@@ -116,7 +116,6 @@ var liked := false:
 			liked = v
 			queue_redraw()
 const LIKED_PIXELS := ["..#..", ".###.", "#####", ".###.", ".#.#."]
-const LIKED_PINK := Color(1.0, 0.62, 0.84)
 const SKIP_PIXELS := ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
 const SKIP_RED := Color(1.0, 0.28, 0.22)
 ## The trophy cup's pixels (5×5, its top row first: bowl, stem, foot) and its colours.
@@ -361,7 +360,7 @@ func _draw() -> void:
 		_draw_pixels(SKIP_PIXELS, SKIP_RED, Vector2(mark_x, 4.0), faded)
 		mark_x += 7.0
 	if liked:
-		_draw_pixels(LIKED_PIXELS, LIKED_PINK, Vector2(mark_x, 4.0), faded)
+		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(mark_x, 4.0), faded)
 	var font := UiStyle.font()
 	var fs := UiStyle.FONT_SIZE
 	if fill >= 0.0:
