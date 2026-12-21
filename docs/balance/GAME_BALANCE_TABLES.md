@@ -347,7 +347,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Meat stew | 42 | 6 | 10 | 0.50 | 2.0 | 1.4 | 84 |
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
 | Smoked meat | 26 | 4 | 0 | 0.15 | never | 2.3 | 173 |
-| Clam chowder | 26 | 4 | 10 | 0.40 | 2.0 | 2.3 | 65 |
+| Shellfish chowder | 26 | 4 | 10 | 0.40 | 2.0 | 2.3 | 65 |
 | Flatbread | 25 | 3 | 2 | 0.20 | never | 2.4 | 125 |
 | Fish soup | 24 | 3 | 10 | 0.40 | 2.0 | 2.5 | 60 |
 | Crayfish soup | 22 | 3 | 10 | 0.40 | 2.0 | 2.7 | 55 |
