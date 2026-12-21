@@ -179,6 +179,9 @@ const DEFAULTS := {
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,
+	# The HUD's frames as pixel glass over the world (HudGlass; the user's liquid-glass pilot,
+	# 2026-12-21, off by default: the wooden style).
+	"glass_hud": false,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,

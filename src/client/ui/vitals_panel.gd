@@ -222,6 +222,15 @@ func _fit() -> void:
 	reset_size()
 
 
+## The frame in the HUD's «Стекло» style (HudGlass) or the wooden one again; its fade kept.
+func set_glass(on: bool) -> void:
+	var alpha: float = _frame_box.get("modulate_color").a if _frame_box.get("modulate_color") is Color else 1.0
+	var wood := UiStyle.panel(UiStyle.TIGHT)
+	_frame_box = UiStyle.glass_of(wood) if on else wood
+	_frame_box.modulate_color.a = alpha
+	add_theme_stylebox_override("panel", _frame_box)
+
+
 func _draw_state() -> void:
 	var heart := ItemIcons.picture("heart_big")
 	if outlined and UiStyle.rim_of(heart) != null:

@@ -30,6 +30,7 @@ const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
+const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
 const DPAD_SIDE := 22
@@ -39,6 +40,8 @@ const DPAD_MIDDLE := Vector2(38, 30)
 var here_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
+## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
+var glass: HudGlass
 
 
 func _ready() -> void:
@@ -67,6 +70,8 @@ func _ready() -> void:
 	_update_hands()
 	fader = HudFade.new(self)
 	add_child(fader)
+	glass = HudGlass.new(self)
+	add_child(glass)
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
