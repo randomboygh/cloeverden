@@ -2446,11 +2446,17 @@ const SHOTS := {
 		"dyes": ["plants:dye_black", "plants:dye_yellow", "plants:dye_pink", "plants:dye_violet", "plants:dye_brown"], "dye": "plants:dye_pink"},
 	# The same with no dye in the bag: no «Краситель» row (only its own colours to pick).
 	"craft-dye-none": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic"},
-	# All twelve dyes in the bag: the «Краситель» squares wrap onto a second line.
+	# All twelve dyes in the bag: the «Краситель» squares on one line.
 	"craft-dye-all": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic",
 		"dyes": ["plants:dye_white", "plants:dye_grey", "plants:dye_black", "plants:dye_yellow", "plants:dye_green",
 		"plants:dye_pink", "plants:dye_violet", "plants:dye_brown", "plants:dye_ochre", "plants:dye_red",
 		"plants:dye_blue", "plants:dye_purple"], "dye": "plants:dye_blue", "room": 9},
+	# The same with the last dye picked (shot on a landscape screen, where the squares do not
+	# fit): arrows page the line, the dye picked brought into view.
+	"craft-dye-scroll": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic",
+		"dyes": ["plants:dye_white", "plants:dye_grey", "plants:dye_black", "plants:dye_yellow", "plants:dye_green",
+		"plants:dye_pink", "plants:dye_violet", "plants:dye_brown", "plants:dye_ochre", "plants:dye_red",
+		"plants:dye_blue", "plants:dye_purple"], "dye": "plants:dye_purple", "room": 14},
 	# A dye vat opened with things to dye anew, dyes and ash in the bag (the tunic dyed pink).
 	"vat": {"time": 0.42, "season": 1, "touch": true, "vat": true},
 	# The vat's tabs of where the things are worn (2026-11-30): all of them, and the legs alone.
