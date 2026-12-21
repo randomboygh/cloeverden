@@ -37,8 +37,10 @@ func drink(who, water: Vector3) -> Dictionary:
 		who.nag("not_thirsty", "[not_thirsty]")
 		return {"swing": IDLE_SWING}
 	who.note("drunk")
-	# Raw water may make one ill (Illnesses), a swamp's more often.
-	if who.has_method("fall_ill"):
+	# Raw water may make one ill (Illnesses), a swamp's more often; a spring's never.
+	if spring_water(water):
+		who.nag("spring", "[clean_spring_water]")
+	elif who.has_method("fall_ill"):
 		var ill := Illnesses.from_water(marsh_water(water), randf, who.skills.guard())
 		if ill != "":
 			who.fall_ill(ill)
@@ -78,7 +80,7 @@ func _made_fresh(cell: Vector3i) -> bool:
 
 
 ## Whether the water at world point `water` is fresh: a lake, a river, the pools of a
-## swamp; not the sea. Fresh without a layout of the land (tests).
+## swamp, a spring; not the sea. Fresh without a layout of the land (tests).
 func fresh_water(water: Vector3) -> bool:
 	var cell := Vector3i(floori(water.x / CELL), floori(water.y / CELL) - 1, floori(water.z / CELL))
 	if _made(cell):
@@ -87,7 +89,18 @@ func fresh_water(water: Vector3) -> bool:
 		return true
 	var gen = wildlife.gen
 	var w: Dictionary = gen.lay_out(floori(water.x / CELL), floori(water.z / CELL), 1, 1)
-	return w.feature[0] == gen.LAKE or w.feature[0] == gen.RIVER or w.flags[0] & (gen.MARSH | gen.MIRE) != 0
+	return w.feature[0] == gen.LAKE or w.feature[0] == gen.RIVER or w.flags[0] & (gen.MARSH | gen.MIRE) != 0 \
+		or spring_water(water)
+
+
+## Whether the water at world point `water` is a spring's (LandLayout.spring_at, the world
+## setting springs 1): clean, raw water from it never makes one ill.
+func spring_water(water: Vector3) -> bool:
+	if wildlife == null or wildlife.gen == null:
+		return false
+	var x := floori(water.x / CELL)
+	var z := floori(water.z / CELL)
+	return world.get_cell(x, floori(water.y / CELL) - 1, z) == Mat.WATER and wildlife.gen.spring_at(x, z)
 
 
 ## Whether the fresh water at world point `water` is a swamp's pools (not a lake or a

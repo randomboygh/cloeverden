@@ -741,6 +741,7 @@ func _terrain_step(job: Job, row: int) -> void:
 			0:
 				_drop_laid(job.key)
 				_swamp_pools(job.lay)
+				_springs(job.lay)
 				_entrances(job.lay)
 			1:
 				_fill_pits(job.lay)
@@ -1452,7 +1453,7 @@ func _tree_at(lay: Dictionary, lx: int, lz: int) -> int:
 	var flags: PackedByteArray = lay.flags
 	var b: int = lay.biome[j]
 	if (tops[j] != Mat.GRASS and not tops[j] in Biomes.tree_grounds(b, grounds)) or water[j] >= 0 or flags[j] & (SHEER_TOP | ENTRANCE) or lay.heights[j] >= size_y - 8 \
-			or lay.descent[j] > 0 or _open_grotto(lay, j):
+			or lay.descent[j] > 0 or _open_grotto(lay, j) or spring_near(x, z):
 		return -1
 	var chance := Biomes.tree_chance(b)
 	var grids: Array = lay.grids
@@ -1566,7 +1567,7 @@ func _bushes(_key: Vector2i, lay: Dictionary) -> void:
 				continue
 			var x := x0 + lx
 			var z := z0 + lz
-			if _hash(x, z, 4) % sparsity != 0:
+			if _hash(x, z, 4) % sparsity != 0 or spring_near(x, z):
 				continue
 			var y: int = world.surface_y(x, z)
 			if not Growth.bush_fits(world, x, y, z) or not Growth.bush_level(world, x, y, z):

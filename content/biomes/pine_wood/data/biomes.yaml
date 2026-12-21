@@ -24,5 +24,6 @@
   bush_sparsity: 140
   tints: {grass: "#4c7042", water: "#58968c"}
   color: "#4f7a46"
+  spring_chance: 0.3
   moss: plants:moss_ground
   moss_above: 0.43

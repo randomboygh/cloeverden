@@ -1109,6 +1109,9 @@ const SCHEMAS := {
 		"crater_share": {"type": "float", "min": 0.0, "max": 0.6, "default": 0.22},
 		"crater": {"type": "ref:materials", "soft": true, "default": "", "rel": "spawns"},
 		"springs_below": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
+		# With the setting springs 1: the chance a spring of clean water rises in a square of
+		# LandLayout.SPRING_GRID cells of the biome (at the square's one spot, see _springs).
+		"spring_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 	},
 	# What a recipe makes and its by-products (`also`, each with its chance, decided by the
 	# job: Crafting.outputs), what it uses up (`needs`), its station (`at`, or one that serves

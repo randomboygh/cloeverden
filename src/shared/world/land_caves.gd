@@ -174,6 +174,120 @@ func _swamp_pools(lay: Dictionary) -> void:
 				flags[j] &= ~(POOL_SPOT | MARSH | MIRE)
 
 
+## Springs 1 (backlog 2н.7): each SPRING_GRID square of the land has one spot (spring_spot)
+## where a spring may rise, with the chance its biome's `spring_chance` gives (SPRING_WOODS more
+## on the wooded side of a mountain).
+const SPRING_GRID := 64
+const SPRING_WOODS := 0.25
+## How far a spring keeps from a lake, a river or the coast (cells, as the rows measure them).
+const SPRING_AWAY := 6.0
+## The highest a spring's dry neighbour may lie over its ground (a hillside rises behind it),
+## and the lowest under it (raised to the water's level).
+const SPRING_RISE := 2
+const SPRING_DROP := 1
+## No tree nor bush grows this near a spring's pool (cells), farther to its south (SPRING_CLEAR_SOUTH),
+## where crowns stand between it and the camera; the spot keeps that far from its square's edges,
+## so its clearing lies in its square.
+const SPRING_CLEAR := 6
+const SPRING_CLEAR_SOUTH := 13
+## A spring's pool is this many columns each way from its spot.
+const SPRING_SIZE := 2
+
+
+## The column where the spring of the SPRING_GRID square holding column (x, z) would rise.
+func spring_spot(x: int, z: int) -> Vector2i:
+	var gx := floori(float(x) / SPRING_GRID)
+	var gz := floori(float(z) / SPRING_GRID)
+	return Vector2i(gx * SPRING_GRID + SPRING_CLEAR + _hash(gx, gz, 81) % (SPRING_GRID - 2 * SPRING_CLEAR - SPRING_SIZE),
+		gz * SPRING_GRID + SPRING_CLEAR + _hash(gx, gz, 82) % (SPRING_GRID - SPRING_CLEAR - SPRING_CLEAR_SOUTH - SPRING_SIZE))
+
+
+## Springs 1: a spring at the spot of each SPRING_GRID square in the window (spring_spot) where the
+## rows laid out dry land of a biome with a `spring_chance` (more on a wooded mountainside), off
+## sheer tops, cuts and cave mouths, away from other water. It is a pool of SPRING_SIZE × SPRING_SIZE
+## columns from the spot, a level deep, its water at the level of its lowest column (like a swamp's
+## pool), floored with stone; the ring of columns round it dry and lying from SPRING_DROP under that
+## level to SPRING_RISE over it (on a hillside or level ground; a lower one is raised to that level),
+## stones here and there on it. Each
+## spot is judged by the rows' layout alone (a spot whose ring leaves the window is left dry: that
+## is the margin), so the chunk's columns hold the same springs in every window. It runs right
+## after _swamp_pools, before the passes that raise banks round water.
+func _springs(lay: Dictionary) -> void:
+	if settings.get("springs", 0) < 1:
+		return
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var flags: PackedByteArray = lay.flags
+	var tops: PackedByteArray = lay.tops
+	var w: int = lay.w
+	var h: int = lay.h
+	var x0: int = lay.x0
+	var z0: int = lay.z0
+	for gz in range(floori(float(z0) / SPRING_GRID), floori(float(z0 + h - 1) / SPRING_GRID) + 1):
+		for gx in range(floori(float(x0) / SPRING_GRID), floori(float(x0 + w - 1) / SPRING_GRID) + 1):
+			var spot := spring_spot(gx * SPRING_GRID, gz * SPRING_GRID)
+			var lx := spot.x - x0
+			var lz := spot.y - z0
+			if lx < 1 or lz < 1 or lx + SPRING_SIZE >= w or lz + SPRING_SIZE >= h:
+				continue
+			var level := _spring_level(lay, lx, lz, gx, gz)
+			if level < 0:
+				continue
+			var j := lz * w + lx
+			var stone := Biomes.stone_as(lay.biome[j])
+			for dz in range(-1, SPRING_SIZE + 1):
+				for dx in range(-1, SPRING_SIZE + 1):
+					var a := j + dz * w + dx
+					if dx >= 0 and dz >= 0 and dx < SPRING_SIZE and dz < SPRING_SIZE:
+						water[a] = level
+						heights[a] = level - 1
+						tops[a] = stone
+						lay.feature[a] = LAKE
+						flags[a] &= ~WOODS
+					else:
+						# The ring at the water's level at least (no water over lower ground),
+						# stones on it here and there.
+						heights[a] = maxi(heights[a], level)
+						if _hash(spot.x + dx, spot.y + dz, 84) % 3 != 0:
+							tops[a] = stone
+
+
+## The level of the water of a spring whose pool starts at column lx, lz of window `lay` (the
+## spot of square gx, gz), as the rows laid it out; -1 where no spring rises (see _springs).
+func _spring_level(lay: Dictionary, lx: int, lz: int, gx: int, gz: int) -> int:
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var flags: PackedByteArray = lay.flags
+	var cuts: PackedByteArray = lay.cut
+	var w: int = lay.w
+	var j := lz * w + lx
+	var b: int = lay.biome[j]
+	if b >= Biomes.RECORDS.size():
+		return -1
+	var chance: float = Biomes.RECORDS[b].get("spring_chance", 0.0)
+	if flags[j] & WOODS:
+		chance += SPRING_WOODS
+	if chance <= 0.0 or _chance(gx, gz, 83) >= chance:
+		return -1
+	var level := 1 << 20
+	for dz in SPRING_SIZE:
+		for dx in SPRING_SIZE:
+			var a := j + dz * w + dx
+			if water[a] >= 0 or cuts[a] != 0 or flags[a] & (SHEER_TOP | ENTRANCE | POOL_SPOT | GALLERY) != 0 \
+					or minf(lay.coast[a], minf(-lay.lake[a], lay.river[a])) < SPRING_AWAY:
+				return -1
+			level = mini(level, heights[a])
+	if level <= sea + 2:
+		return -1
+	for dz in range(-1, SPRING_SIZE + 1):
+		for dx in range(-1, SPRING_SIZE + 1):
+			var a := j + dz * w + dx
+			var up: int = heights[a] - level
+			if water[a] >= 0 or flags[a] & (SHEER_TOP | POOL_SPOT) != 0 or up > SPRING_RISE or up < -SPRING_DROP:
+				return -1
+	return level
+
+
 ## Water above the sea must not stand beside open air: the ground beside water rises
 ## to its level, and the ground beyond falls from it a level a column, up to
 ## BANK_SLOPE columns out, so a bank raised over its land (where a river above a rapid

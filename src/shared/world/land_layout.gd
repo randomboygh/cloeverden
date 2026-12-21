@@ -476,6 +476,7 @@ func lay_out(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		_layout_row(lay, lz)
 	if step == 1 and w > 2 and h > 2:
 		_swamp_pools(lay)
+		_springs(lay)
 		_entrances(lay)
 		_fill_pits(lay)
 		_banks(lay)
@@ -487,6 +488,43 @@ func lay_out(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		if settings.cave_shape >= 1:
 			_cut_descents(lay)
 	return lay
+
+
+## Whether column (x, z) is in a spring's pool (springs 1): its square's spot is a spring
+## (spring_rises) and the column within SPRING_SIZE of it. Drinking from it never makes one
+## ill (ActionsWater.drink).
+func spring_at(x: int, z: int) -> bool:
+	if settings.get("springs", 0) < 1:
+		return false
+	var s := spring_spot(x, z)
+	return x >= s.x and z >= s.y and x < s.x + SPRING_SIZE and z < s.y + SPRING_SIZE and spring_rises(s)
+
+
+## Whether a spring rises at spot `s` (spring_spot): the window laid out round its pool holds
+## its water. Remembered in this generator (a twin keeps its own).
+func spring_rises(s: Vector2i) -> bool:
+	if not _springs_seen.has(s):
+		if _springs_seen.size() > 4096:
+			_springs_seen.clear()
+		var lay := lay_out(s.x - 1, s.y - 1, SPRING_SIZE + 2, SPRING_SIZE + 2)
+		_springs_seen[s] = lay.water[SPRING_SIZE + 3] >= 0 and lay_out(s.x, s.y, 1, 1).water[0] < 0
+	return _springs_seen[s]
+
+
+## Whether column (x, z) lies within SPRING_CLEAR of a spring's pool, SPRING_CLEAR_SOUTH to its
+## south (no tree nor bush grows there). What
+## spring_at found for each spot is remembered in this generator (a twin keeps its own).
+func spring_near(x: int, z: int) -> bool:
+	if settings.get("springs", 0) < 1:
+		return false
+	var s := spring_spot(x, z)
+	var dx := (x - s.x - (SPRING_SIZE - 1) * 0.5) / SPRING_CLEAR
+	var dz := (z - s.y - (SPRING_SIZE - 1) * 0.5) / (SPRING_CLEAR_SOUTH if z > s.y else SPRING_CLEAR)
+	return dx * dx + dz * dz <= 1.0 and spring_rises(s)
+
+
+## spring_rises' memory: spot -> whether a spring rises there.
+var _springs_seen := {}
 
 
 ## Columns `step` cells apart (a multiple of LATTICE), `w` by `h` of them from column x0,
