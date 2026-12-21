@@ -21,10 +21,10 @@ const float LIFT = 0.35;
 // The shade outside each edge (the user's pick 2026-12-21: a wide gradient): it reaches SHADE_BAND steps of the
 // fan's across past the edge, each of radians as many as the half angle's SHADE_SHARE, at least SHADE_LEAST.
 const float SHADE_BAND = 3.0;
-const float SHADE_LEAST = 0.22;
-const float SHADE_SHARE = 0.9;
+const float SHADE_LEAST = 0.33;
+const float SHADE_SHARE = 1.35;
 // How dark the shade is next to an edge, and the steps the see-through goes in (fine: it reads as a gradient).
-const float SHADE = 0.45;
+const float SHADE = 0.22;
 const float STEPS = 20.0;
 
 varying vec3 world_pos;
