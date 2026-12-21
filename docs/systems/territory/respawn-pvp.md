@@ -84,7 +84,7 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   `Mirror` takes them and draws the chunk again (a chunk sent anew starts whole). `ChunkMesher` gives a cracked
   cell's faces the vertex colour `CRACKED` (green at half) and never merges them into plain rows or rounded edges;
   `world.gdshader` (`crack_mark`) keeps the tile's colours and draws on each face a crack down from its top edge,
-  4–8 texels, and a shorter one from its left, by a hash of the cell and face. A cracked cell breaks in
+  4–8 texels, and a shorter one from its left, by a hash of the cell and face. Its marks of wear grow too: stains, worn spots and chips far more often than on a sound block (`wear_mark`, `age` 1; docs/systems/rendering/camera-effects.md). A cracked cell breaks in
   `CRACKED_SWING` (half) the time (`WorldActions.cell_swing`: digging, the blueprint's removal). Shot `decay-cracks`
   (`places.crack_near`: every other built cell near the walls of every material).
 - Ruins (PR 3, decision 5А): a cracked cell owed a stage more falls (to air, its material lost; `actions.cell_changed`

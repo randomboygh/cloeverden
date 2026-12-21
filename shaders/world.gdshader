@@ -561,8 +561,8 @@ vec3 snow_color(vec2 xz, vec2 wt) {
 	return mix(c, c * SUN_SNOW_SPREAD + SUN_SNOW_WHITE, snow_sun);
 }
 
-// How dark a contact shadow makes the colour 0..3 texels out from its corner (then 0.88, 0.93, 0.97).
-const vec4 CONTACT_DARK = vec4(0.56, 0.65, 0.73, 0.81);
+// How dark a contact shadow makes the colour 0..3 texels out from its corner (then 0.92, 0.95, 0.98).
+const vec4 CONTACT_DARK = vec4(0.71, 0.77, 0.82, 0.87);
 
 // An edge's line (code 1 light rim, 2 dark outline, 3 contact shadow; d texels in from
 // it) taken into a colour's multiplier m and addend a, and into sm, sa for snow lying
@@ -590,10 +590,11 @@ void edge_tone(int code, int d, bool top, inout vec3 m, inout vec3 a, inout vec3
 	} else if (code == 3 && d <= 6) {
 		// Contact shadow: seven texels out from the corner, in steps (pixel art, no blur):
 		// less sky light there, and the colour itself darker, so the corner reads in full
-		// sun too (the user's pick 2026-12-22: much stronger than the sky light's alone).
+		// sun too (the user's picks 2026-12-22: much stronger than the sky light's alone, then 1.5 times
+		// lighter than the first try).
 		ao = min(ao, d <= 0 ? 0.42 : (d == 1 ? 0.55 : (d == 2 ? 0.68 : (d == 3 ? 0.8 : 0.9))));
 		float k = d <= 0 ? CONTACT_DARK.x : (d == 1 ? CONTACT_DARK.y : (d == 2 ? CONTACT_DARK.z : (d == 3 ? CONTACT_DARK.w
-			: (d == 4 ? 0.88 : (d == 5 ? 0.93 : 0.97)))));
+			: (d == 4 ? 0.92 : (d == 5 ? 0.95 : 0.98)))));
 		m *= k;
 		a *= k;
 	}
