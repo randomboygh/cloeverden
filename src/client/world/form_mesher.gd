@@ -116,7 +116,7 @@ static func form_faces(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArra
 		var uv_face := d
 		if n == Vector3.ZERO:
 			# The slope: its normal from its corners, its tile the top's (or the
-			# underside's), textured in screen texels so it is not stretched.
+			# underside's), textured in its own plane (world.gdshader plane_texel).
 			var a: Vector3 = pts[0]
 			n = (pts[1] - a).cross(pts[2] - a).normalized()
 			if n.y < 0.0:

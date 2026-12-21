@@ -325,6 +325,22 @@ float section_fade(vec2 st, vec2 frag, vec2 size) {
 	return (floor(v) + (bayer4(st) < fract(v) ? 1.0 : 0.0)) / SECTION_STEPS;
 }
 
+// The texel at `p` of a slanted face with normal `n` laid in its own plane: x along its
+// level line, to the right seen from outside; y down it (on an upright face, down the
+// height). A slope is unrolled cell by cell: a cell's run down it takes a whole number of
+// courses of 4 texels (12 for a slope of one cell over one), the nearest to its true length,
+// so the courses of a roof's tiles or a ramp's bricks start at its eaves whatever the cell.
+ivec2 plane_texel(vec3 p, vec3 n) {
+	vec2 hn = length(n.xz) > 0.001 ? normalize(n.xz) : vec2(0.0, 1.0);
+	float u = dot(p.xz, vec2(hn.y, -hn.x)) * TEXELS;
+	float v = -p.y * TEXELS;
+	if (abs(n.y) >= 0.1) {
+		float course = max(4.0, round(CELL_TEXELS / abs(n.y) / 4.0) * 4.0);
+		v = dot(p.xz, hn) / CELL * course;
+	}
+	return ivec2(mod(floor(vec2(u, v)), TEXELS));
+}
+
 // The rock's section at texel `st`: stone in blocks of tones, a texel here and there a
 // tone off, darkened by `fade` (section_fade).
 vec3 section_stone(vec2 st, float fade) {
@@ -813,6 +829,13 @@ void fragment() {
 			// world's sides (rest_ground), so a turned camera sees the planks of a slope
 			// run as those of the tops beside it.
 			tm = ivec2(mod(floor(rest_ground(world_pos) * TEXELS), TEXELS));
+			// A built slope (a roof's pitch, a ramp of bricks or stone) and an upright
+			// slanted wall are drawn in their own plane instead: their courses run along
+			// the slope, as a roof's tiles lie on it (plane_texel).
+			vec3 sn = normalize(world_normal);
+			if (built || abs(sn.y) < 0.1) {
+				tm = plane_texel(world_pos + vec3(1.0 / (32.0 * TEXELS)), sn);
+			}
 		}
 		// A cap of the cut shows the inside of the cells it cuts: soil, not turf.
 		if (top && pick == GRASS * 3 && (cap || bare_ground(gp.xz) > 0.5)) {
