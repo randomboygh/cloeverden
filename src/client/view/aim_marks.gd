@@ -11,8 +11,8 @@ const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 ## The fan's rings along and its slices across (the mesh is made once; the shader lays it out), and how far across
 ## it goes: ±1 the wedge, past it the shade outside its edges.
 const RINGS := 10
-const SLICES := 32
-const ACROSS := 2.0
+const SLICES := 64
+const ACROSS := 4.0
 ## The wedge's colour by how true the aim is (show_wedge's `true_share`): a wide scatter (red), a middling (yellow) and a true one (pale blue, which reads over grass).
 const WIDE := Color(0.95, 0.32, 0.22)
 const MIDDLING := Color(1.0, 0.82, 0.3)

@@ -18,15 +18,18 @@ uniform float half_angle = 0.2;
 
 // How far toward the camera the wedge is drawn (world units, see vertex()).
 const float LIFT = 0.35;
-// The band of shade outside each edge: radians past the edge, the least and its share of the half angle.
-const float SHADE_LEAST = 0.08;
-const float SHADE_SHARE = 0.35;
-// How dark the shade is next to an edge, and the steps the see-through goes in (the picture's pixel look).
-const float SHADE = 0.4;
-const float STEPS = 6.0;
+// The shade outside each edge (the user's pick 2026-12-21: a wide gradient): it reaches SHADE_BAND steps of the
+// fan's across past the edge, each of radians as many as the half angle's SHADE_SHARE, at least SHADE_LEAST.
+const float SHADE_BAND = 3.0;
+const float SHADE_LEAST = 0.22;
+const float SHADE_SHARE = 0.9;
+// How dark the shade is next to an edge, and the steps the see-through goes in (fine: it reads as a gradient).
+const float SHADE = 0.45;
+const float STEPS = 20.0;
 
 varying vec3 world_pos;
-// How far along (0 at the feet, 1 at the end) and across (-1..1 inside the wedge, up to ±2 at the shade's rim).
+// How far along (0 at the feet, 1 at the end) and across (-1..1 inside the wedge, up to ±(1 + SHADE_BAND) at the
+// shade's rim).
 varying vec2 at;
 
 void vertex() {
@@ -57,8 +60,8 @@ void fragment() {
 		ALBEDO = color.rgb;
 	} else {
 		// Outside: shade next to the edge, clearing away from it.
-		float off = side - 1.0;
-		a = SHADE * (1.0 - off) * (1.0 - off) * far;
+		float off = 1.0 - clamp((side - 1.0) / SHADE_BAND, 0.0, 1.0);
+		a = SHADE * off * off * far;
 		ALBEDO = vec3(0.0);
 	}
 	a = floor(a * STEPS + 0.5) / STEPS;
