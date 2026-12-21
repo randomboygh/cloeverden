@@ -1106,12 +1106,12 @@ class ChestsKept:
 func _test_roofs() -> void:
 	var ramp := WorldData.FORM_RAMP
 	var a := Vector3i(0, 5, 0)
-	# A gable over 5 × 3 rising along z (side south): two rows of ramps, a ridge of cubes.
+	# A gable over 5 × 3 rising along z (side south): two rows of ramps, a ridge of cubes flush with their tops.
 	var gable := Plans.roof(a, Vector3i(4, 5, 2), Plans.ROOF_GABLE | 2 << 2)
 	_check(gable.get(Vector3i(2, 5, 0)) == ramp | 2 << 2 and gable.get(Vector3i(2, 5, 2)) == ramp | 0 << 2
-		and gable.get(Vector3i(2, 6, 1)) == 0 and not gable.has(Vector3i(2, 5, 1)),
+		and gable.get(Vector3i(2, 5, 1)) == 0 and not gable.has(Vector3i(2, 6, 1)),
 		"a gable's slopes rise from both edges to a ridge: %s" % [gable])
-	_check(gable.get(Vector3i(0, 5, 1)) == 0 and gable.get(Vector3i(4, 5, 1)) == 0 and gable.size() == 17,
+	_check(gable.get(Vector3i(0, 5, 1)) == 0 and gable.get(Vector3i(4, 5, 1)) == 0 and gable.size() == 15,
 		"and its gable ends are walled in under the ridge: %d cells" % gable.size())
 	# Even across: two ramps meet at the ridge.
 	var even := Plans.roof(a, Vector3i(3, 5, 3), Plans.ROOF_GABLE | 1 << 2)
@@ -1122,13 +1122,19 @@ func _test_roofs() -> void:
 	_check(shed.get(Vector3i(0, 5, 1)) == ramp | 1 << 2 and shed.get(Vector3i(2, 7, 1)) == ramp | 1 << 2
 		and shed.get(Vector3i(2, 5, 1)) == 0 and shed.get(Vector3i(2, 6, 1)) == 0,
 		"a shed rises across to its high edge, walled under it")
-	# A hipped roof over 5 × 5: hip corners on the diagonals, one cube on the top.
+	# A hipped roof over 5 × 5: hip corners on the diagonals, its top a cube flush with the ramps.
 	var hip := Plans.roof(a, Vector3i(4, 5, 4), Plans.ROOF_HIP)
 	_check(hip.get(Vector3i(0, 5, 0)) == WorldData.FORM_HIP | 1 << 2 and hip.get(Vector3i(4, 5, 0)) == WorldData.FORM_HIP | 2 << 2
 		and hip.get(Vector3i(4, 5, 4)) == WorldData.FORM_HIP | 3 << 2 and hip.get(Vector3i(0, 5, 4)) == WorldData.FORM_HIP | 0 << 2
 		and hip.get(Vector3i(2, 5, 0)) == ramp | 2 << 2 and hip.get(Vector3i(0, 5, 2)) == ramp | 1 << 2
-		and hip.get(Vector3i(2, 7, 2)) == 0 and hip.size() == 25,
+		and hip.get(Vector3i(2, 6, 2)) == 0 and not hip.has(Vector3i(2, 7, 2)) and hip.size() == 25,
 		"a hipped roof rises from all four edges, hip corners on its diagonals: %s" % [hip])
+	# Over 7 × 5 its ridge is flat to its ends, flush with the slopes, none rising past it.
+	var long_hip := Plans.roof(a, Vector3i(6, 5, 4), Plans.ROOF_HIP)
+	_check(long_hip.get(Vector3i(2, 6, 2)) == 0 and long_hip.get(Vector3i(3, 6, 2)) == 0 and long_hip.get(Vector3i(4, 6, 2)) == 0
+		and long_hip.get(Vector3i(1, 6, 2)) == ramp | 1 << 2 and long_hip.get(Vector3i(5, 6, 2)) == ramp | 3 << 2
+		and long_hip.keys().all(func(c: Vector3i) -> bool: return c.y <= 6),
+		"a long hipped roof's ridge is flat and flush: %s" % [long_hip])
 	# A hip corner is the lower of its two slopes.
 	var corner := WorldData.FORM_HIP
 	_check(is_equal_approx(WorldData.form_top(corner, 0.9, 0.9, 0.1, 0.1), 0.9)
@@ -1157,13 +1163,13 @@ func _test_roofs() -> void:
 	who.inventory.add(PLANKS, 40)
 	var drawn := plans.draw(actions, who, "roof", Vector3i(10, 5, 10), Vector3i(14, 5, 12), 1, 1, false,
 		Plans.ROOF_GABLE | 2 << 2, true)
-	_check(drawn == 17 and plans.form_at(Vector3i(12, 5, 10)) == ramp | 2 << 2 and plans.cells.get(Vector3i(12, 6, 11)) == PLANKS,
+	_check(drawn == 15 and plans.form_at(Vector3i(12, 5, 10)) == ramp | 2 << 2 and plans.cells.get(Vector3i(12, 5, 11)) == PLANKS,
 		"a roof is drawn on the walls whole, nothing levelled: %d" % drawn)
 	who.position = Vector3(12.5, 5.0, 14.5) * WorldData.CELL
 	for i in 40:
 		actions.act_in_front(who, 2)
 	_check(plans.cells.is_empty() and w.form_at(12, 5, 10) == ramp | 2 << 2 and w.form_at(12, 5, 12) == ramp
-		and w.get_cell(12, 6, 11) == Mat.index("materials:planks"), "and built so: %d ghost cells left" % plans.cells.size())
+		and w.get_cell(12, 5, 11) == Mat.index("materials:planks"), "and built so: %d ghost cells left" % plans.cells.size())
 
 
 ## The copy of a building (Plans.capture, turned, pack, read_copy, paste; backlog 2з item 7): what players built in
