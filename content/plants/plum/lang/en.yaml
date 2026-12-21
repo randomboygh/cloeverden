@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/plum/bundle.yaml
+"[plants.plum.bundle]": "Plum tree"
+
+# content/plants/plum/data/items.yaml
+"[plants.items.plum]": "Plums"
+"[plants.items.plum_pit]": "Plum pit"
+"[plants.items.prunes]": "Prunes"
+"[plants.items.prunes.about]": "Plums dried on a rack until black and wrinkled. They never spoil and are good for the stomach."
+
+# content/plants/plum/data/recipes.yaml
+"[plants.recipes.prunes]": "Prunes"
+
+# content/plants/plum/data/trees.yaml
+"[plants.trees.plum]": "Plum tree"

@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/pear/bundle.yaml
+"[plants.pear.bundle]": "Груша"
+
+# content/plants/pear/data/items.yaml
+"[plants.items.pear]": "Груша"
+"[plants.items.pear_seeds]": "Семена груши"
+"[plants.items.dried_pears]": "Сушёные груши"
+"[plants.items.dried_pears.about]": "Половинки груш, высушенные на сушилке, сладкие и тягучие. Не портятся."
+
+# content/plants/pear/data/recipes.yaml
+"[plants.recipes.dried_pears]": "Сушёные груши"
+
+# content/plants/pear/data/trees.yaml
+"[plants.trees.pear]": "Груша"

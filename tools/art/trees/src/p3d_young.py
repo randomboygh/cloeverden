@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from multiprocessing import Pool
 
 BROADLEAF = ('linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry', 'bird_cherry', 'rowan', 'acacia',
-             'ceiba', 'mangrove')
+             'ceiba', 'mangrove', 'pear', 'plum')
 CONES = ('spruce', 'fir', 'larch')
 KEYS = ('oak',) + BROADLEAF + CONES + ('pine',)
 THIN = 0.42

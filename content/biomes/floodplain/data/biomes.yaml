@@ -18,7 +18,7 @@
   warmth: [0.36, 0.64]
   moisture: [0.78, 1.0]
   clay_above: 0.35
-  trees: {plants:willow: 0.5, plants:poplar: 0.3, plants:bird_cherry: 0.12, plants:oak: 0.08}
+  trees: {plants:willow: 0.45, plants:poplar: 0.3, plants:bird_cherry: 0.12, plants:plum: 0.05, plants:oak: 0.08}
   tree_chance: 0.06
   groves: 0.18
   pieces: [0.02, 0.015, 0.015]

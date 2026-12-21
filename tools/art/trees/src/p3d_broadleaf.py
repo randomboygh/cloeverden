@@ -50,8 +50,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from multiprocessing import Pool
 
 KEYS = ('linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry', 'bird_cherry', 'rowan', 'acacia', 'ceiba',
-        'mangrove', 'deadwood')
-OAKLIKE = ('red_maple', 'bird_cherry', 'rowan')        # the oak's crown now ('lobed'): the oak's approved body
+        'mangrove', 'deadwood', 'pear', 'plum')
+OAKLIKE = ('red_maple', 'bird_cherry', 'rowan', 'plum')        # the oak's crown now ('lobed'): the oak's approved body
 
 
 def lumps_of(key, form=None):
@@ -66,6 +66,8 @@ def lumps_of(key, form=None):
         return one(27.0, 0.6, 0.6)                       # p3d_ball HON: R0 27, kh 0.6
     if key == 'linden':                                  # 'egg': ellipsoid(17, 42), rx 36
         return one(36.0, 42.0 / 36.0, 17.0 / 36.0)
+    if key == 'pear':                                    # an upright egg, narrower and taller than the linden's
+        return one(30.0, 46.0 / 30.0, 16.0 / 30.0)
     if key == 'birch':                                   # 'ellipsoid': ellipsoid(42), rx 27
         return one(27.0, 42.0 / 27.0, 42.0 / 27.0)
     if key == 'poplar':                                  # 'column': r 22, 88 high, rounded top, the foot r 0.6
@@ -88,6 +90,7 @@ def lumps_of(key, form=None):
 # the relief: the oak's bumps (p3d_ball HON: amp 1.10, kb 9, 7 lobes 55 degrees apart, 14 small ones); the crowns whose
 # look now is smooth (an egg, a column, a dome) milder, the caps apart a little relief each
 AMP = {'linden': 0.60, 'birch': 0.60, 'poplar': 0.45, 'apple': 0.75, 'cherry': 0.75, 'mangrove': 0.75, 'acacia': 1.10,
+       'pear': 0.60,
        'maple': 0.45, 'ceiba': 0.45}
 LOBES = {'maple': 4, 'ceiba': 4}
 SMALL = {'maple': 8, 'ceiba': 8}
@@ -104,6 +107,7 @@ SIZE = {
     'red_maple': dict(width=99, seen=16, cy0=31.0), 'apple': dict(width=93, seen=15, cy0=38.0),
     'cherry': dict(width=86, seen=20, cy0=41.0), 'bird_cherry': dict(width=86, seen=16, cy0=32.0),
     'rowan': dict(width=68, seen=21, cy0=33.0), 'acacia': dict(width=105, seen=32, cy0=69.0),
+    'pear': dict(width=72, seen=24, cy0=40.0), 'plum': dict(width=74, seen=18, cy0=32.0),
     'ceiba': dict(width=120, seen=53, cy0=66.0), 'mangrove': dict(width=82, seen=19, cy0=42.0),
 }
 

@@ -243,7 +243,7 @@ static func drop(model: String) -> VoxelModel:
 			return _cone()
 		"pine_cone", "larch_cone", "fir_cone", "birch_catkin", "willow_catkin", "acacia_pod", "mangrove_propagule", \
 				"maple_samara", "red_samara", "poplar_fluff", "ceiba_pod", "linden_nut", "fan_palm_fruit", "bird_cherry", \
-				"apple_seeds", "cherry_pit", "rowan_seeds", "sprouted_coconut":
+				"apple_seeds", "cherry_pit", "rowan_seeds", "sprouted_coconut", "pear_seeds", "plum_pit":
 			return _tree_seed(model)
 		"axe":
 			return _tool(Color(0.42, 0.44, 0.46), [Vector3i(3, 0, -2), Vector3i(3, 0, -1), Vector3i(4, 0, -2), Vector3i(4, 0, -1), Vector3i(3, 0, 1), Vector3i(4, 0, 1), Vector3i(5, 0, -1), Vector3i(3, 1, -1), Vector3i(4, 1, -1)])
@@ -342,7 +342,8 @@ static func drop(model: String) -> VoxelModel:
 			return _wax_cake()
 		"smoker":
 			return _smoker()
-		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam":
+		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam", \
+				"pear_jam", "plum_jam":
 			return _jam(JAMS[model])
 		"mead_wort":
 			return _jug(Color(0.9, 0.68, 0.28))
@@ -386,6 +387,10 @@ static func drop(model: String) -> VoxelModel:
 			return _heap(Color(0.42, 0.14, 0.2))
 		"dried_mushrooms":
 			return _heap(Color(0.5, 0.34, 0.2))
+		"prunes":
+			return _heap(Color(0.2, 0.11, 0.2))
+		"dried_pears":
+			return _heap(Color(0.66, 0.48, 0.22))
 		"pastila":
 			return _pastila()
 		"moss":
@@ -2297,7 +2302,8 @@ static func _tree_seed(model: String) -> VoxelModel:
 			var c: Color = {"linden_nut": Color(0.6, 0.44, 0.26), "fan_palm_fruit": Color(0.86, 0.5, 0.25),
 				"bird_cherry": Color(0.24, 0.16, 0.3),
 				"apple_seeds": Color(0.42, 0.26, 0.14), "cherry_pit": Color(0.86, 0.78, 0.62),
-				"rowan_seeds": Color(0.72, 0.42, 0.22)}.get(model, Color(0.5, 0.4, 0.3))
+				"rowan_seeds": Color(0.72, 0.42, 0.22), "pear_seeds": Color(0.3, 0.18, 0.1),
+				"plum_pit": Color(0.62, 0.44, 0.3)}.get(model, Color(0.5, 0.4, 0.3))
 			for p: Vector3i in [Vector3i(0, 0, 0), Vector3i(-1, 0, 1), Vector3i(1, 0, 1), Vector3i(0, 0, -1)]:
 				m.set_voxel(p, c * (0.85 if p.z != 0 else 1.0))
 	return m
@@ -3637,7 +3643,8 @@ static func _lantern(empty := false) -> VoxelModel:
 ## The jams of the "Beekeeping" bundle: the colour of each, as its berry's.
 const JAMS := {"blueberry_jam": Color(0.24, 0.26, 0.5), "raspberry_jam": Color(0.72, 0.18, 0.3),
 	"currant_jam": Color(0.22, 0.12, 0.24), "cranberry_jam": Color(0.7, 0.16, 0.16), "rosehip_jam": Color(0.76, 0.3, 0.16),
-	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3)}
+	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3),
+	"pear_jam": Color(0.78, 0.52, 0.2), "plum_jam": Color(0.36, 0.14, 0.34)}
 
 
 ## A swarm of bees, a clump hanging together: dark bodies with yellow bands.

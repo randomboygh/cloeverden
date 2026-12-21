@@ -167,9 +167,9 @@ PINE_JOB = {'raise': 31.0, 'len': 1.25, 'nk': 1.5, 'umb_gap': 3.5, 'roll': 20.0,
 BARK_ROWS = 128             # rows of the bark map (p3d_tubes.bark_wrap: 1 a px along a tube, W_TEX columns round it)
 BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19, 'linden': 23, 'birch': 29, 'poplar': 31,
              'maple': 37, 'red_maple': 41, 'apple': 43, 'cherry': 47, 'bird_cherry': 53, 'rowan': 59, 'acacia': 61,
-             'ceiba': 67, 'mangrove': 71, 'deadwood': 73, 'willow': 79}
+             'ceiba': 67, 'mangrove': 71, 'deadwood': 73, 'willow': 79, 'pear': 83, 'plum': 89}
 KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine', 'linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry',
-        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood', 'willow', 'palm', 'fan_palm')
+        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood', 'willow', 'palm', 'fan_palm', 'pear', 'plum')
 BALL_VIEWS = 48             # the camera turns an umbrella's ellipse is measured at (ball())
 SHADE_SUN = 0.40            # the pine's wood's crown shade: the sun this high (export_pr2.sun_at, the mockup's GIF_SUN:
 SHADE_AZ = 16               # 47 degrees) at this many azimuths round the tree (crown_shades)
@@ -788,7 +788,7 @@ def pine_look(s, v, frond):
 
 # ------------------------------------------------------------------ the broadleaf species and the dead tree (step 4)
 BROADLEAF = ('linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry', 'bird_cherry', 'rowan', 'acacia',
-             'ceiba', 'mangrove')
+             'ceiba', 'mangrove', 'pear', 'plum')
 BARE = ('deadwood',)
 EVERGREEN = ('acacia', 'ceiba', 'mangrove')   # look.yaml's evergreen (the hot zones'): no winter look
 TWIG_MIN_R = 0.35           # the dead tree keeps its twigs down to this radius (px): they are all it has to show

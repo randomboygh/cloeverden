@@ -1,0 +1,32 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml). The pear (2и.8): a tall fruit
+# tree of the temperate meadows and forest edges; its fruit feeds more than an apple and spoils sooner, and dries on
+# the drying rack ("Tools") into dried pears that never spoil (recipes.yaml).
+- id: pear
+  title: "[plants.items.pear]"
+  weight: 0.18
+  stack: 30
+  food: 7
+  spoils: 6
+  rots_to: core:rot
+  model: pear
+  icon: pear
+  anim: eat
+  pips: {pear_seeds: 0.25}
+# The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
+- id: pear_seeds
+  title: "[plants.items.pear_seeds]"
+  weight: 0.02
+  stack: 50
+  model: pear_seeds
+  icon: pear_seeds
+  tree: pear
+- id: dried_pears
+  title: "[plants.items.dried_pears]"
+  description: "[plants.items.dried_pears.about]"
+  weight: 0.04
+  stack: 30
+  food: 8
+  dish: true
+  model: dried_pears
+  icon: dried_pears
+  anim: eat

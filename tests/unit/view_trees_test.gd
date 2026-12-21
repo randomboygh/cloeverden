@@ -557,6 +557,7 @@ func _test_broadleaf_volumes() -> void:
 	TreeVolumes.use_materials([mat, wood])
 	var styles := {"plants:linden": "dots", "plants:birch": "dots", "plants:acacia": "dots", "plants:mangrove": "dots",
 		"plants:poplar": "round", "plants:apple": "round", "plants:cherry": "round", "plants:ceiba": "round",
+		"plants:pear": "round", "plants:plum": "round",
 		"plants:bird_cherry": "blades", "plants:rowan": "blades", "plants:maple": "maple", "plants:red_maple": "maple"}
 	var sets := {}
 	var oak: int = ids.get("plants:oak", -1)
@@ -895,7 +896,7 @@ func _test_fruit_cards() -> void:
 	_check(TreeVolumes.takes(apple), "the apple tree is drawn in 3D")
 	if not TreeVolumes.takes(apple):
 		return
-	for id: String in ["plants:apple", "plants:cherry"]:
+	for id: String in ["plants:apple", "plants:cherry", "plants:pear", "plants:plum"]:
 		var sp: int = by_id.get(id, -1)
 		if not TreeVolumes.takes(sp):
 			continue

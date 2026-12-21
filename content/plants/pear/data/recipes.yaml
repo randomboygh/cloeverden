@@ -1,0 +1,12 @@
+# Recipes of the "Pear tree" bundle: three pears dry on the drying rack ("Tools") into two handfuls of dried pears
+# that never spoil. Food, so cooking opens it at level 1, as the dried berries (decision 202).
+- id: dried_pears
+  title: "[plants.recipes.dried_pears]"
+  makes: dried_pears
+  level: 1
+  skill: cook
+  count: 2
+  needs: {pear: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 8
