@@ -3,12 +3,12 @@ extends "res://src/shared/game/plans_farm.gd"
 ## mode's shape «copy» takes what stands in a box (capture: the blocks players built and the ghost blocks, with
 ## their forms, the fences, the things set down and the ghost things) as plain data off its lowest corner; the
 ## copy turns a quarter at a time (turned) and is laid into the blueprint as a ghost elsewhere (paste,
-## Protocol.PLAN_COPY), built as any ghost is. A light is no ghost thing, so it is not taken (nor a grave or a
-## fire but a hearth). The client takes and keeps the copy (its world's copy has what the server's has); the
+## Protocol.PLAN_COPY), built as any ghost is. A light is taken as a ghost light (how it hangs fifth in its entry);
+## a grave or a fire but a hearth is not. The client takes and keeps the copy (its world's copy has what the server's has); the
 ## server trusts nothing of it but what read_copy lets through.
 ##
 ## A copy: {"blocks": [[offset, item, form], …], "things": [[item, offset of the north-west cell, turn,
-## [offsets of its cells]], …], "size": Vector3i (columns across x, levels, columns across z), "sunk": 1 when
+## [offsets of its cells], (a light's hang, Placed.HANG_*)], …], "size": Vector3i (columns across x, levels, columns across z), "sunk": 1 when
 ## its lowest level lay in the ground (a floor in place of the top ground cell), else 0}.
 
 ## Most blocks a copy holds (a house of two storeys 10×10 with a roof is some 600), most columns across it and
@@ -72,11 +72,16 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 			if inside.call(mine) and not cells_of.has(e.cell):
 				cells_of[e.cell] = true
 				things.append([e.item, e.cell, int(e.get("turn", 0)), mine])
+		# The lights, as ghost lights hung as they hang.
+		for e: Dictionary in placed.lights:
+			if inside.call([e.cell]) and not Placed.is_fire(e) and not cells_of.has(e.cell):
+				cells_of[e.cell] = true
+				things.append([e.item, e.cell, int(e.get("turn", 0)), [e.cell], Placed.hang_of(e)])
 	if ghosts != null:
 		for t: Dictionary in ghosts.things:
 			if inside.call(t.cells) and not cells_of.has(t.cell):
 				cells_of[t.cell] = true
-				things.append([t.item, t.cell, int(t.turn), t.cells])
+				things.append([t.item, t.cell, int(t.turn), t.cells, int(t.get("hang", 0))])
 	if blocks.size() > COPY_BLOCKS or things.size() > MAX_THINGS:
 		return {"big": true}
 	if blocks.is_empty() and things.is_empty():
@@ -100,7 +105,7 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		var offs: Array = []
 		for c: Vector3i in t[3]:
 			offs.append(c - low)
-		out.things.append([t[0], t[1] - low, t[2], offs])
+		out.things.append([t[0], t[1] - low, t[2], offs] + ([t[4]] if t.size() > 4 else []))
 	out.sunk = 1 if _sunk(world, blocks, low.y) else 0
 	return out
 
@@ -147,8 +152,12 @@ static func turned(copy: Dictionary, turns: int, placed) -> Dictionary:
 			offs.append(n)
 			low = low.min(n)
 		var turn := (int(t[2]) + turns) % 4
-		# The north-west cell is where the thing's own cells turned so begin (its offsets off it).
-		out.things.append([t[0], low - _probe_low(placed, t[0], turn), turn, offs])
+		# The north-west cell is where the thing's own cells turned so begin (its offsets off it); a light hung on a
+		# wall hangs on the wall turned.
+		var hang: int = t[4] if t.size() > 4 else 0
+		if hang >= 1 and hang <= 4:
+			hang = (hang - 1 + turns) % 4 + 1
+		out.things.append([t[0], low - _probe_low(placed, t[0], turn), turn, offs, hang])
 	return out
 
 
@@ -179,13 +188,18 @@ static func mirrored(copy: Dictionary, placed) -> Dictionary:
 			offs.append(n)
 			low = low.min(n)
 		var turn: int = MIRROR_SIDE[int(t[2]) % 4]
-		out.things.append([t[0], low - _probe_low(placed, t[0], turn), turn, offs])
+		var hang: int = t[4] if t.size() > 4 else 0
+		if hang >= 1 and hang <= 4:
+			hang = MIRROR_SIDE[hang - 1] + 1
+		out.things.append([t[0], low - _probe_low(placed, t[0], turn), turn, offs, hang])
 	return out
 
 
 ## The lowest corner of the cells of thing `item` turned `turn` set at the origin (Placed.cells_of a probe): its
 ## north-west cell is that much under the lowest corner of its cells.
 static func _probe_low(placed, item: String, turn: int) -> Vector3i:
+	if Placed.is_light_item(item):
+		return Vector3i.ZERO
 	var probe: Array = placed.cells_of({"item": item, "cell": Vector3i.ZERO, "turn": turn}) if placed != null else []
 	if probe.is_empty():
 		return Vector3i.ZERO
@@ -213,7 +227,7 @@ static func turn_offset(o: Vector3i, size: Vector3i, turns: int) -> Vector3i:
 
 
 ## Copy `copy` as plain data (the player's save, JSON): {"blocks": [[x, y, z, item, form], …], "things": [[item,
-## x, y, z, turn, [x, y, z, …]], …], "size": [x, y, z], "sunk"}; {} for none.
+## x, y, z, turn, [x, y, z, …], (a light's hang)], …], "size": [x, y, z], "sunk"}; {} for none.
 static func copy_to_plain(copy: Dictionary) -> Dictionary:
 	if not copy.has("blocks"):
 		return {}
@@ -225,7 +239,7 @@ static func copy_to_plain(copy: Dictionary) -> Dictionary:
 		var offs: Array = []
 		for o: Vector3i in t[3]:
 			offs.append_array([o.x, o.y, o.z])
-		things.append([t[0], t[1].x, t[1].y, t[1].z, t[2], offs])
+		things.append([t[0], t[1].x, t[1].y, t[1].z, t[2], offs] + ([t[4]] if t.size() > 4 and int(t[4]) != 0 else []))
 	var size: Vector3i = copy.size
 	return {"blocks": blocks, "things": things, "size": [size.x, size.y, size.z], "sunk": int(copy.sunk)}
 
@@ -241,12 +255,12 @@ static func copy_from_plain(d: Variant) -> Dictionary:
 		if e is Array and e.size() == 5 and e[3] is String and Items.has(e[3]):
 			out.blocks.append([Vector3i(int(e[0]), int(e[1]), int(e[2])), e[3], int(e[4])])
 	for t in d.things:
-		if not t is Array or t.size() != 6 or not t[0] is String or not Items.has(t[0]) or not t[5] is Array:
+		if not t is Array or t.size() < 6 or t.size() > 7 or not t[0] is String or not Items.has(t[0]) or not t[5] is Array:
 			continue
 		var offs: Array = []
 		for k in t[5].size() / 3:
 			offs.append(Vector3i(int(t[5][3 * k]), int(t[5][3 * k + 1]), int(t[5][3 * k + 2])))
-		out.things.append([t[0], Vector3i(int(t[1]), int(t[2]), int(t[3])), int(t[4]), offs])
+		out.things.append([t[0], Vector3i(int(t[1]), int(t[2]), int(t[3])), int(t[4]), offs, int(t[6]) if t.size() > 6 else 0])
 	if out.blocks.is_empty() and out.things.is_empty():
 		return {}
 	return out
@@ -254,7 +268,7 @@ static func copy_from_plain(d: Variant) -> Dictionary:
 
 ## Copy `copy` as the args of Protocol.PLAN_COPY after the cell it goes to: [items (PackedStringArray), the blocks
 ## as five numbers each (offset x, y, z, the item's index, form; PackedInt32Array), the things as
-## [item, offset of the north-west cell, turn] each].
+## [item, offset of the north-west cell, turn, hang (a light's, else 0)] each].
 static func pack(copy: Dictionary) -> Array:
 	var items := PackedStringArray()
 	var nums := PackedInt32Array()
@@ -267,13 +281,13 @@ static func pack(copy: Dictionary) -> Array:
 		nums.append_array([o.x, o.y, o.z, i, e[2]])
 	var things: Array = []
 	for t: Array in copy.things:
-		things.append([t[0], t[1], t[2]])
+		things.append([t[0], t[1], t[2], int(t[4]) if t.size() > 4 else 0])
 	return [items, nums, things]
 
 
 ## The copy in args `items`, `nums`, `things` of Protocol.PLAN_COPY (pack) as {"blocks": offset → [item, form],
-## "things": [[item, offset, turn]]}, every item one the blueprint takes (drawn_with, not a road; a thing set
-## down), offsets within COPY_SIDE × COPY_HIGH, forms a world's (WorldData.forms), at most COPY_BLOCKS blocks and
+## "things": [[item, offset, turn, hang]]}, every item one the blueprint takes (drawn_with, not a road; a thing set
+## down or a light hung as it may hang), offsets within COPY_SIDE × COPY_HIGH, forms a world's (WorldData.forms), at most COPY_BLOCKS blocks and
 ## MAX_THINGS things; {} when anything does not fit.
 static func read_copy(items: PackedStringArray, nums: PackedInt32Array, things: Array) -> Dictionary:
 	if items.size() > COPY_BLOCKS or nums.size() % 5 != 0 or nums.size() / 5 > COPY_BLOCKS \
@@ -292,12 +306,16 @@ static func read_copy(items: PackedStringArray, nums: PackedInt32Array, things: 
 			return {}
 		out.blocks[o] = [items[i], f]
 	for t in things:
-		if not t is Array or t.size() != 3 or not t[0] is String or not t[1] is Vector3i or not t[2] is int:
+		if not t is Array or t.size() < 3 or t.size() > 4 or not t[0] is String or not t[1] is Vector3i or not t[2] is int \
+				or t.size() == 4 and not t[3] is int:
 			return {}
-		if not Items.has(t[0]) or Items.get_item(t[0]).get("prop", "none") == "none" or is_fence(t[0]) \
-				or Placed.is_light_item(t[0]) or not _offset_fits(t[1]) or t[2] < 0 or t[2] > 3:
+		var hang: int = t[3] if t.size() == 4 else 0
+		var light := Items.has(t[0]) and Placed.is_light_item(t[0])
+		if not Items.has(t[0]) or Items.get_item(t[0]).get("prop", "none") == "none" and not light or is_fence(t[0]) \
+				or not _offset_fits(t[1]) or t[2] < 0 or t[2] > 3 or hang < 0 or hang > Placed.HANG_CEILING \
+				or hang != 0 and (not light or not Placed.hangs_on(t[0], hang)):
 			return {}
-		out.things.append([t[0], t[1], t[2]])
+		out.things.append([t[0], t[1], t[2], hang])
 	return out
 
 
@@ -383,7 +401,7 @@ func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk :=
 			if things.size() >= MAX_THINGS:
 				who.nag("plan_full", "[too_many_blueprints]")
 				break
-			if not _set_copied(actions, who, placed, t[0], at + t[1], t[2]).is_empty():
+			if not _set_copied(actions, who, placed, t[0], at + t[1], t[2], int(t[3]) if t.size() > 3 else 0).is_empty():
 				count += 1
 			else:
 				blocked += 1
@@ -395,13 +413,14 @@ func paste(actions, who, at: Vector3i, copy: Dictionary, level := false, sunk :=
 ## Sets ghost thing `item` copied at north-west cell `spot` turned `turn` where its cells are clear: open in
 ## the world (air, water), no thing or light set down there, no other ghost thing, no ghost block but where an
 ## opening goes (it takes them into its wall). The thing, {} when it was not set.
-func _set_copied(actions, who, placed, item: String, spot: Vector3i, turn: int) -> Dictionary:
+func _set_copied(actions, who, placed, item: String, spot: Vector3i, turn: int, hang := 0) -> Dictionary:
 	var opening := Placed.is_opening(item)
-	for c: Vector3i in placed.volume_of(item, spot, turn):
+	var light := Placed.is_light_item(item)
+	for c: Vector3i in ([spot] if light else placed.volume_of(item, spot, turn)):
 		if _thing_cells.has(c) or block_at(c) and not opening or cells.has(c) and not block_at(c):
 			return {}
 		if actions != null:
 			var m: int = actions.world.get_cell(c.x, c.y, c.z)
 			if m != Mat.AIR and m != Mat.WATER or not placed.at(c).is_empty() or not placed.light_at(c).is_empty():
 				return {}
-	return _set_thing(actions, who, placed, item, spot, turn)
+	return _set_thing(actions, who, placed, item, spot, turn, hang)

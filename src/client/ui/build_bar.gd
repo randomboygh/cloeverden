@@ -50,6 +50,10 @@ const EMPTY_TAB_FADE := 0.4
 ## The palette tabs' names: the kinds' (Items.CATEGORIES), but the parts of a building
 ## short, «Стройка» (the user's name for the tab).
 const TAB_TITLES := {"building": "[building_tab]"}
+## The pictures of the copy tool's tabs (the user's pick, 2026-12-22: what each kind is for at a glance): a door,
+## a workbench, a boat, a gate, a lantern; the first blueprint's block when that thing is not loaded.
+const COPY_TAB_ICONS := {"home": "tools:door", "work": "tools:workbench", "water": "tools:boat", "guard": "tools:gate",
+	"yard": "tools:lantern"}
 ## The copy tool's tabs' names: the ready blueprints' kinds (Blueprints.KINDS), then the copies kept ("").
 const COPY_TAB_TITLES := {"home": "[blueprints_homes]", "work": "[blueprints_work]", "water": "[blueprints_water]",
 	"guard": "[blueprints_guard]", "yard": "[blueprints_yard]", "": "[blueprints_copies]"}
@@ -318,15 +322,18 @@ func _show_tabs() -> void:
 		b.modulate.a = 1.0 if on or mode.tab_has(keys[i]) else EMPTY_TAB_FADE
 
 
-## Shows the copy tool's tabs anew: the chosen one lit with its name, each with the picture of its first blueprint's
-## block (the copies' tab its own picture).
+## Shows the copy tool's tabs anew: the chosen one lit with its name, each with its picture (COPY_TAB_ICONS; the
+## copies' tab its own).
 func _show_copy_tabs() -> void:
 	var keys: Array = Blueprints.KINDS + [""]
 	for i in keys.size():
 		var b: Button = _copy_tab_buttons[i]
 		if not b.get_meta("drawn", false) and keys[i] != "":
 			var list := Blueprints.of_kind(keys[i])
-			var pic: Texture2D = ItemIcons.of_item(_ready_icon(list[0])) if not list.is_empty() else null
+			var own: String = COPY_TAB_ICONS.get(keys[i], "")
+			var pic: Texture2D = ItemIcons.of_item(own) if Items.has(own) else null
+			if pic == null and not list.is_empty():
+				pic = ItemIcons.of_item(_ready_icon(list[0]))
 			if pic != null:
 				b.icon = UiStyle.centred(pic)
 				b.set_meta("drawn", true)

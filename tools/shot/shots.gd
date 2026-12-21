@@ -578,6 +578,8 @@ const SHOTS := {
 		"building_copy": {"ready": "core:house", "at": Vector3i(4, -1, -4), "show": "paste"}},
 	"build-blueprint-phone": {"skills": {"build": 5}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "touch": true,
 		"building_copy": {"ready": "core:cabin", "swaps": {"roof": "materials:roof_tiles"}, "furnish": true, "at": Vector3i(2, -1, -3), "show": "paste"}},
+	"build-blueprint-street": {"skills": {"build": 6}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "settings": {"pixel_scale": 3},
+		"building_copy": {"ready": "core:street", "at": Vector3i(4, -1, -4), "show": "laid"}},
 	"build-blueprint-bridge": {"skills": {"build": 6}, "time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "build_mode": "draw", "hide": ["chunks: grass"], "clear_trees": [-22, -18, 22, 22], "settings": {"pixel_scale": 3},
 		"building_copy": {"ready": "core:stone_wall", "repeats": 3, "at": Vector3i(2, -1, -4), "show": "paste"}},
 	"build-room-door": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "settings": {"pixel_scale": 3}, "build_mode": "draw", "kind": "cube", "height": 5, "stroke": false,

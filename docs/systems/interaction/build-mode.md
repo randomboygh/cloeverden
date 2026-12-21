@@ -78,7 +78,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
   The copy tool's palette has tabs (decision 231, `BuildBar._show_copy_tabs`, `copy_tab`): the ready blueprints by
   kind (`Blueprints.KINDS`: «Жильё», «Хозяйство», «Мосты и вода», «Защита», «Двор»), then «Мои копии» (the copies kept
-  as above). Under a kind's tab the cells are its blueprints by level (`_show_ready`: the picture of the block it holds
+  as above); each tab shows a thing's icon (`COPY_TAB_ICONS`: door, workbench, boat, gate, lantern). Under a kind's tab the cells are its blueprints by level (`_show_ready`: the picture of the block it holds
   most of, its level of building top left, faded with a toast «Откроется на уровне стройки N» until opened,
   `ready_open`); one chosen (`choose_ready`, `ready_id`) is a copy (`copied` → `Plans.ready_copy`) laid as a copy is,
   with its «down» blocks run to the ground in the ghost (`laid_at`, `Plans.founded`), and sent as `PLAN_BLUEPRINT` by

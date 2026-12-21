@@ -1023,6 +1023,13 @@ func _show_copy_held(bc: Dictionary, feet: Vector3i) -> void:
 	var hp = main.host.player
 	var target: Vector3i = feet + bc.at
 	var pos: Vector2 = main.view.screen_of((Vector3(target) + Vector3(0.5, 1.0, 0.5)) * CELL)
+	if bc.show == "laid" and bc.has("ready"):
+		var b = main.build
+		print("laid: ", main.session.plans.lay_ready(main.session.actions, hp, b.paste_at(pos), b.ready_id, b.copy_turns,
+			b.copy_mirror, b.ready_repeats, b.ready_swaps, b.ready_furnish, true))
+		for i in 30:
+			await process_frame
+		return
 	if bc.show == "laid":
 		var copy: Dictionary = main.build.laid_at(main.build.paste_at(pos))
 		var packed := PlansCopy.pack(copy)

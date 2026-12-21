@@ -279,7 +279,7 @@ func copy_cells(at: Vector3i) -> Dictionary:
 		else:
 			out.blocked.append(c)
 	for t: Array in copy.get("things", []):
-		for c: Vector3i in game.placed.volume_of(t[0], at + t[1], t[2]):
+		for c: Vector3i in ([at + t[1]] if Placed.is_light_item(t[0]) else game.placed.volume_of(t[0], at + t[1], t[2])):
 			out.things.append(c)
 	return out
 

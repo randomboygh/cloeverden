@@ -13,8 +13,8 @@ const DOWN_MOST := 8
 
 
 ## Ready blueprint `r` (Blueprints) as a copy (capture's shape) with its «down» blocks' offsets in "down": its
-## middle laid `repeats` times, `swaps` (part → block) taken, its furniture with `furnish`; a light is left out (no
-## ghost light), each thing's cells found in `placed` (Placed.cells_of a probe).
+## middle laid `repeats` times, `swaps` (part → block) taken, its furniture with `furnish`; a light as a ghost light
+## hung as its `hang` says, each thing's cells found in `placed` (Placed.cells_of a probe).
 static func ready_copy(r: Dictionary, repeats := 1, swaps := {}, furnish := false, placed = null) -> Dictionary:
 	if r.is_empty():
 		return {}
@@ -25,10 +25,9 @@ static func ready_copy(r: Dictionary, repeats := 1, swaps := {}, furnish := fals
 		if e[3]:
 			out.down.append(e[0])
 	for t: Array in got.things:
-		if Placed.is_light_item(t[0]):
-			continue
-		var cs: Array = placed.cells_of({"item": t[0], "cell": t[1], "turn": t[2]}) if placed != null else [t[1]]
-		out.things.append([t[0], t[1], t[2], cs])
+		var light := Placed.is_light_item(t[0])
+		var cs: Array = placed.cells_of({"item": t[0], "cell": t[1], "turn": t[2]}) if placed != null and not light else [t[1]]
+		out.things.append([t[0], t[1], t[2], cs, t[3] if light and Placed.hangs_on(t[0], t[3]) else 0])
 	return out
 
 
@@ -60,21 +59,21 @@ static func founded(world, copy: Dictionary, at: Vector3i) -> Dictionary:
 
 
 ## Copy `copy` (capture's shape) as paste takes it (read_copy's shape): {"blocks": offset → [item, form], "things":
-## [[item, offset, turn]]}.
+## [[item, offset, turn, hang]]}.
 static func laid_copy(copy: Dictionary) -> Dictionary:
 	var out := {"blocks": {}, "things": []}
 	for e: Array in copy.blocks:
 		out.blocks[e[0]] = [e[1], e[2]]
 	for t: Array in copy.things:
-		out.things.append([t[0], t[1], t[2]])
+		out.things.append([t[0], t[1], t[2], int(t[4]) if t.size() > 4 else 0])
 	return out
 
 
 ## Lays ready blueprint `id` for `who` with its lowest corner at `at` (Protocol.PLAN_BLUEPRINT): its middle laid
 ## `repeats` times, `swaps` taken, mirrored east for west with `mirror` and then turned `turns` quarters (as the
 ## build mode shows it), its furniture with `furnish`, run down to the ground (founded) and laid as a copy (paste);
-## the ground under it levelled with `level` (always when it goes into the ground, never over water: a bridge's river
-## is not filled). Only one `who` has opened (the building skill at its level) and whose items are all loaded.
+## the ground under it levelled with `level` (always when it goes deeper into the ground than its floor, never over
+## water: a bridge's river is not filled). Only one `who` has opened (the building skill at its level) and whose items are all loaded.
 ## How many cells and things it laid.
 func lay_ready(actions, who, at: Vector3i, id: String, turns: int, mirror: bool, repeats: int, swaps: Dictionary,
 		furnish: bool, level: bool) -> int:
@@ -91,5 +90,6 @@ func lay_ready(actions, who, at: Vector3i, id: String, turns: int, mirror: bool,
 		copy = mirrored(copy, placed)
 	copy = turned(copy, turns, placed)
 	copy = founded(actions.world if actions != null else null, copy, at)
-	var sunk := int(copy.sunk) > 0
-	return paste(actions, who, at, laid_copy(copy), (level and r.kind != "water") or sunk, sunk)
+	# A floor in place of the top ground cell goes in as a figure's does (sunk); deeper, the pit is dug (levelled).
+	var sunk := int(copy.sunk)
+	return paste(actions, who, at, laid_copy(copy), (level or sunk > 1) and r.kind != "water", sunk > 0)

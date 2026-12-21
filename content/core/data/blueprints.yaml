@@ -43,6 +43,7 @@
     - ["       ", "       ", "DDDDDDD", "BBBBBBB", "CCCCCCC", "       ", "       "]
   things:
     - {item: tools:door, at: [3, 1, 5], turn: 0}
+    - {item: tools:oil_lamp, at: [2, 2, 3], turn: 0, hang: 4}
   extras:
     - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
     - {item: tools:chest, at: [4, 1, 2], turn: 0}
@@ -80,6 +81,7 @@
     - {item: tools:window_2x2, at: [4, 2, 5], turn: 0}
     - {item: tools:window_1x2, at: [7, 2, 3], turn: 1}
     - {item: tools:fireplace, at: [6, 1, 2], turn: 2}
+    - {item: tools:oil_lamp, at: [2, 3, 3], turn: 0, hang: 4}
   extras:
     - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
     - {item: tools:table, at: [4, 1, 3], turn: 0}
@@ -129,6 +131,8 @@
     - {item: tools:ladder, at: [2, 1, 2], turn: 0}
     - {item: tools:ladder, at: [2, 2, 2], turn: 0}
     - {item: tools:ladder, at: [2, 3, 2], turn: 0}
+    - {item: tools:lantern, at: [4, 3, 4], turn: 0, hang: 5}
+    - {item: tools:oil_lamp, at: [4, 6, 2], turn: 0, hang: 1}
   extras:
     - {item: tools:brick_stove, at: [5, 1, 2], turn: 0}
 - id: canopy
@@ -185,6 +189,7 @@
     - {item: tools:ladder, at: [2, 1, 3], turn: 0}
     - {item: tools:ladder, at: [2, 2, 3], turn: 0}
     - {item: tools:ladder, at: [2, 3, 3], turn: 0}
+    - {item: tools:oil_lamp, at: [2, 3, 1], turn: 0, hang: 1}
   extras:
     - {item: tools:cellar_bin, at: [1, 1, 1], turn: 0}
     - {item: tools:cellar_bin, at: [3, 1, 1], turn: 0}
@@ -217,6 +222,7 @@
   things:
     - {item: tools:forge, at: [3, 1, 2], turn: 0}
     - {item: tools:anvil, at: [2, 1, 3], turn: 0}
+    - {item: tools:oil_lamp, at: [2, 3, 2], turn: 0, hang: 1}
 - id: glasshouse
   title: "[core.blueprints.glasshouse]"
   kind: work
@@ -253,7 +259,7 @@
   title: "[core.blueprints.pier]"
   kind: water
   level: 3
-  size: [3, 3, 9]
+  size: [3, 4, 9]
   parts: {deck: materials:planks, pile: resources:log}
   stretch: [1, 3]
   stretch_axis: z
@@ -266,8 +272,9 @@
     - ["D D", "   ", "   ", "D D", "   ", "   ", "D D", "   ", "   "]
     - ["AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "AAA", "BBB"]
     - ["C C", "   ", "   ", "   ", "   ", "   ", "C  ", "   ", "   "]
+    - ["   ", "   ", "   ", "   ", "   ", "   ", "   ", "   ", "   "]
   things:
-    - {item: tools:lantern, at: [2, 2, 0], turn: 0}
+    - {item: tools:lantern, at: [2, 3, 0], turn: 0}
 - id: bridge
   title: "[core.blueprints.bridge]"
   kind: water
@@ -673,6 +680,7 @@
     - {item: tools:window_2x2, at: [2, 2, 0], turn: 2}
     - {item: tools:window_2x2, at: [10, 2, 5], turn: 3}
     - {item: tools:fireplace, at: [2, 1, 4], turn: 3}
+    - {item: tools:oil_lamp, at: [2, 2, 4], turn: 2, hang: 4}
   extras:
     - {item: tools:wooden_bed, at: [8, 1, 5], turn: 2}
     - {item: tools:chest, at: [6, 1, 5], turn: 2}
@@ -736,6 +744,8 @@
     - {item: tools:stairs, at: [2, 3, 4], turn: 0}
     - {item: tools:stairs, at: [2, 4, 3], turn: 0}
     - {item: tools:fireplace, at: [8, 1, 4], turn: 1}
+    - {item: tools:lantern, at: [4, 3, 5], turn: 2, hang: 5}
+    - {item: tools:oil_lamp, at: [2, 6, 4], turn: 2, hang: 4}
   extras:
     - {item: tools:table, at: [4, 1, 3], turn: 0}
     - {item: tools:stool, at: [3, 1, 3], turn: 0}
@@ -809,6 +819,8 @@
     - {item: tools:stairs, at: [2, 3, 4], turn: 0}
     - {item: tools:stairs, at: [2, 4, 3], turn: 0}
     - {item: tools:fireplace, at: [8, 1, 4], turn: 1}
+    - {item: tools:lantern, at: [4, 3, 5], turn: 2, hang: 5}
+    - {item: tools:oil_lamp, at: [2, 6, 4], turn: 2, hang: 4}
   extras:
     - {item: tools:table, at: [4, 1, 3], turn: 0}
     - {item: tools:stool, at: [3, 1, 3], turn: 0}
@@ -909,6 +921,7 @@
     - {item: tools:stairs, at: [2, 3, 10], turn: 0}
     - {item: tools:stairs, at: [2, 4, 9], turn: 0}
     - {item: tools:fireplace, at: [7, 1, 2], turn: 0}
+    - {item: tools:oil_lamp, at: [2, 2, 7], turn: 1, hang: 4}
   extras:
     - {item: tools:table, at: [4, 1, 8], turn: 0}
     - {item: tools:stool, at: [3, 1, 9], turn: 0}
@@ -1022,6 +1035,7 @@
     - {item: tools:stairs, at: [1, 13, 9], turn: 0}
     - {item: tools:stairs, at: [1, 14, 8], turn: 0}
     - {item: tools:stairs, at: [1, 15, 7], turn: 0}
+    - {item: tools:lantern, at: [6, 4, 8], turn: 3, hang: 5}
   extras:
     - {item: tools:table, at: [6, 1, 5], turn: 0}
     - {item: tools:stool, at: [5, 1, 6], turn: 0}
@@ -1344,8 +1358,7 @@
     - ["  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  ", "  DCE  "]
   things:
     - {item: tools:door, at: [3, 2, 1], turn: 0}
-  extras:
-    - {item: tools:lantern, at: [1, 2, 8], turn: 0}
+    - {item: tools:oil_lamp, at: [2, 3, 8], turn: 0, hang: 4}
 - id: fisher_hut
   title: "[core.blueprints.fisher_hut]"
   # Рыбацкая изба на сваях
@@ -1655,6 +1668,7 @@
     - {item: tools:window_2x1, at: [5, 2, 0], turn: 2}
     - {item: tools:window_2x1, at: [2, 2, 0], turn: 2}
     - {item: tools:fireplace, at: [17, 1, 6], turn: 1}
+    - {item: tools:oil_lamp, at: [10, 2, 2], turn: 1, hang: 1}
   extras:
     - {item: tools:wooden_bed, at: [2, 1, 2], turn: 0}
     - {item: tools:wooden_bed, at: [5, 1, 2], turn: 0}
@@ -1708,8 +1722,7 @@
     - ["                         ", "                         ", "     A             A     ", "                         ", "                         ", "                         ", "                         "]
   things:
     - {item: tools:door_3x3, at: [11, 1, 1], turn: 0}
-  extras:
-    - {item: tools:lantern, at: [8, 0, 5], turn: 0}
+    - {item: tools:lantern, at: [8, 1, 5], turn: 0}
     - {item: tools:lantern, at: [16, 1, 5], turn: 0}
 - id: path
   title: "[core.blueprints.path]"
@@ -1738,11 +1751,12 @@
   layers:
     - ["       ", "       ", " BBBBB ", " BAAAB ", " BAAAB ", " BAAAB ", " BBBBB ", "       "]
     - ["       ", "       ", "       ", "       ", "       ", "       ", "       ", "       "]
+  things:
+    - {item: tools:lantern, at: [0, 1, 1], turn: 0}
+    - {item: tools:lantern, at: [6, 1, 7], turn: 0}
   extras:
     - {item: tools:wooden_bench, at: [2, 1, 0], turn: 2}
     - {item: tools:wooden_bench, at: [2, 1, 7], turn: 0}
-    - {item: tools:lantern, at: [0, 1, 1], turn: 0}
-    - {item: tools:lantern, at: [6, 1, 7], turn: 0}
 - id: stall
   title: "[core.blueprints.stall]"
   # Торговый ряд
@@ -1862,6 +1876,12 @@
     - {item: tools:window_2x2, at: [2, 6, 22], turn: 0}
     - {item: tools:window_2x2, at: [5, 6, 22], turn: 0}
     - {item: tools:window_2x2, at: [8, 6, 22], turn: 0}
+    - {item: tools:tallow_candle, at: [3, 1, 4], turn: 3}
+    - {item: tools:tallow_candle, at: [8, 1, 4], turn: 3}
+    - {item: tools:oil_lamp, at: [2, 2, 16], turn: 3, hang: 4}
+    - {item: tools:oil_lamp, at: [9, 2, 16], turn: 3, hang: 2}
+    - {item: tools:oil_lamp, at: [2, 2, 10], turn: 3, hang: 4}
+    - {item: tools:oil_lamp, at: [9, 2, 10], turn: 3, hang: 2}
   extras:
     - {item: tools:wooden_bench, at: [2, 1, 16], turn: 2}
     - {item: tools:wooden_bench, at: [8, 1, 16], turn: 2}
@@ -1873,8 +1893,6 @@
     - {item: tools:wooden_bench, at: [8, 1, 7], turn: 2}
     - {item: tools:hide_rug, at: [5, 1, 6], turn: 0}
     - {item: tools:stone_table, at: [5, 1, 3], turn: 0}
-    - {item: tools:tallow_candle, at: [3, 1, 4], turn: 0}
-    - {item: tools:tallow_candle, at: [8, 1, 4], turn: 0}
     - {item: tools:bookcase, at: [2, 1, 2], turn: 0}
     - {item: tools:bookcase, at: [9, 1, 2], turn: 0}
     - {item: tools:canvas_tall, at: [5, 1, 2], turn: 0}
@@ -1934,6 +1952,8 @@
     - {item: tools:window_2x2, at: [0, 2, 5], turn: 1}
     - {item: tools:window_2x2, at: [0, 2, 8], turn: 1}
     - {item: tools:fireplace, at: [20, 1, 6], turn: 1}
+    - {item: tools:oil_lamp, at: [7, 2, 2], turn: 0, hang: 1}
+    - {item: tools:oil_lamp, at: [13, 2, 2], turn: 0, hang: 1}
   extras:
     - {item: tools:table, at: [6, 1, 4], turn: 0}
     - {item: tools:table, at: [8, 1, 4], turn: 0}

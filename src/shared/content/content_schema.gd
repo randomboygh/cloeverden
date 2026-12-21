@@ -1240,8 +1240,9 @@ const SCHEMAS := {
 	# letter is a `legend` entry "<part or item> [ramp|upper|stairs|hip|notch n|e|s|w] [down]" (a part names
 	# a block of `parts`; «down»: the block runs down to the ground under it as a foundation), ' ' leaves a cell
 	# as it is, '.' keeps it empty. `ground`: its lowest so many layers go into the ground (a cellar).
-	# `things` are built with it (doors, windows, ladders, a hearth; a light is left out), `extras` are its
-	# furniture, laid only when asked; each at [x, y, z] of its north-west cell, turned `turn` quarters. A
+	# `things` are built with it (doors, windows, ladders, a hearth, lights: a light `hang`s 0 standing, 1..4 on its
+	# wall north, east, south, west, 5 from the ceiling), `extras` are its furniture, laid only when asked; each at
+	# [x, y, z] of its north-west cell, turned `turn` quarters. A
 	# stretched one (a bridge, a wall, a street) repeats its layers' columns `stretch` [from, to] along
 	# `stretch_axis`, each repeat `rise` levels higher on the near side (stairs). `swap`: the blocks a part may
 	# be swapped for before it is laid. The title is a translation key. Items are named in full (`tools:door`) as
@@ -1258,6 +1259,7 @@ const SCHEMAS := {
 			"item": {"type": "string"},
 			"at": {"type": "list", "of": "int", "len": 3, "min": -48, "max": 48},
 			"turn": {"type": "int", "min": 0, "max": 3, "default": 0},
+			"hang": {"type": "int", "min": 0, "max": 5, "default": 0},
 		}},
 		"extras": {"type": "entries", "default": [], "fields": {
 			"item": {"type": "string"},

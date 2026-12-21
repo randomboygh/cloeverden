@@ -101,8 +101,9 @@ static func period(r: Dictionary) -> int:
 
 ## Blueprint `r` as plain cells off its lowest corner, its stretched middle laid `repeats` times (1: as drawn), its
 ## parts swapped by `swaps` (part → block item; swaps_fit), its furniture with `furnish`: {"blocks": [[offset,
-## item, form, down]], "things": [[item, offset of its north-west cell, turn]], "size": Vector3i, "sunk": how many
-## of its lowest levels go into the ground}.
+## item, form, down]], "things": [[item, offset of its north-west cell, turn, hang]], "size": Vector3i, "sunk": how many
+## of its lowest levels go into the ground: its layer `ground` is the ground's top level (a floor in place of the top
+## ground cell), the layers under it dug in}.
 static func cells(r: Dictionary, repeats := 1, swaps := {}, furnish := false) -> Dictionary:
 	var parts: Dictionary = r.get("parts", {}).duplicate()
 	parts.merge(swaps, true)
@@ -152,7 +153,7 @@ static func cells(r: Dictionary, repeats := 1, swaps := {}, furnish := false) ->
 	for key in (["things", "extras"] if furnish else ["things"]):
 		for t: Dictionary in r.get(key, []):
 			for c: Vector3i in spots.call(Vector3i(t.at[0], t.at[1], t.at[2])):
-				things.append([t.item, c, int(t.turn)])
+				things.append([t.item, c, int(t.turn), int(t.get("hang", 0))])
 	var low := Vector3i(1 << 20, 1 << 20, 1 << 20)
 	var top := -low
 	for c: Vector3i in blocks:
@@ -163,13 +164,13 @@ static func cells(r: Dictionary, repeats := 1, swaps := {}, furnish := false) ->
 		top = top.max(t[1])
 	if blocks.is_empty() and things.is_empty():
 		return {"blocks": [], "things": [], "size": Vector3i.ONE, "sunk": 0}
-	var out := {"blocks": [], "things": [], "size": top - low + Vector3i.ONE, "sunk": maxi(0, int(r.get("ground", 0)) - low.y)}
+	var out := {"blocks": [], "things": [], "size": top - low + Vector3i.ONE, "sunk": maxi(0, int(r.get("ground", 0)) + 1 - low.y)}
 	var keys := blocks.keys()
 	keys.sort()
 	for c: Vector3i in keys:
 		out.blocks.append([c - low, blocks[c][0], blocks[c][1], blocks[c][2]])
 	for t: Array in things:
-		out.things.append([t[0], t[1] - low, t[2]])
+		out.things.append([t[0], t[1] - low, t[2], t[3]])
 	return out
 
 

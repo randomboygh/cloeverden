@@ -1,6 +1,8 @@
 extends "res://src/shared/game/plans_cells.gd"
 ## The blueprint, part 3 (see plans.gd): the ghost things (doors, windows, furniture set down in
-## the blueprint), set down, moved, taken off, built after the blocks and saved.
+## the blueprint), set down, moved, taken off, built after the blocks and saved. A ghost light (a lantern of a
+## ready blueprint or a copy) is a ghost thing of one cell with how it hangs (`hang`, Placed.HANG_*), set down
+## as a light when built (_build_light).
 
 
 ## The ghost thing filling cell `c`, {} for none.
@@ -16,9 +18,11 @@ func block_at(c: Vector3i) -> bool:
 
 
 ## Adds ghost thing `item` at north-west cell `cell` turned `turn`, filling cells `filled`,
-## in the place of ghost blocks `wall` (an opening's, see things), and tells of it.
-func add_thing(item: String, cell: Vector3i, turn: int, filled: Array, wall := {}) -> Dictionary:
+## in the place of ghost blocks `wall` (an opening's, see things), a light hung as `hang` says, and tells of it.
+func add_thing(item: String, cell: Vector3i, turn: int, filled: Array, wall := {}, hang := 0) -> Dictionary:
 	var t := {"item": item, "cell": cell, "turn": posmod(turn, 4), "cells": filled.duplicate(), "wall": wall.duplicate()}
+	if hang != 0:
+		t.hang = hang
 	things.append(t)
 	for c: Vector3i in t.cells:
 		_thing_cells[c] = t
@@ -89,8 +93,8 @@ func put_thing(actions, who, item: String, aim: Vector3i, view := -1, kept := fa
 ## Sets ghost thing `item` at north-west cell `spot` turned `turn` where `who` may build all
 ## its cells: a door or a window takes the ghost blocks of its cells off into its `wall`.
 ## The thing, {} when it was not set.
-func _set_thing(actions, who, placed, item: String, spot: Vector3i, turn: int) -> Dictionary:
-	var filled: Array = placed.volume_of(item, spot, turn)
+func _set_thing(actions, who, placed, item: String, spot: Vector3i, turn: int, hang := 0) -> Dictionary:
+	var filled: Array = [spot] if Placed.is_light_item(item) else placed.volume_of(item, spot, turn)
 	for c: Vector3i in filled:
 		if actions != null and not actions.territory_allows(who, c, "build"):
 			return {}
@@ -102,7 +106,7 @@ func _set_thing(actions, who, placed, item: String, spot: Vector3i, turn: int) -
 				wall[c - spot] = cells[c]
 				gone.append(c)
 	_drop(gone)
-	return add_thing(item, spot, turn, filled, wall)
+	return add_thing(item, spot, turn, filled, wall, hang)
 
 
 ## Moves the ghost thing filling cell `c` (Protocol.PLAN_THING_MOVE) as a thing set down is
@@ -115,7 +119,8 @@ func _set_thing(actions, who, placed, item: String, spot: Vector3i, turn: int) -
 func move_thing(actions, who, c: Vector3i, aim: Vector3i, turn: int, face := -1) -> bool:
 	var t := thing_at(c)
 	var placed = who.get("placed")
-	if t.is_empty() or placed == null or not within_reach(who, t.cell) or not within_reach(who, aim):
+	if t.is_empty() or placed == null or not within_reach(who, t.cell) or not within_reach(who, aim) \
+			or Placed.is_light_item(t.item):
 		return false
 	if actions != null and not actions.territory_allows(who, t.cell, "build"):
 		return false
@@ -172,7 +177,7 @@ func _build_thing(actions, who, t: Dictionary) -> Dictionary:
 	var placed = who.get("placed")
 	if placed == null or not actions.territory_allows(who, t.cell, "build"):
 		return {}
-	var got: int = placed.put_ghost(who, t)
+	var got: int = _build_light(who, placed, t) if Placed.is_light_item(t.item) else placed.put_ghost(who, t)
 	if got < 0:
 		return {"swing": actions.IDLE_SWING}
 	if got == 0:
@@ -184,6 +189,17 @@ func _build_thing(actions, who, t: Dictionary) -> Dictionary:
 	return done
 
 
+## Ghost light `t` set down from the bag of `who` where it hangs (Placed.light_put_spot: on its wall or under its
+## ceiling once they are built, else standing where it was drawn): 1 set down, 0 not yet (nothing to hang on, a
+## thing there), -1 when the hands are tired.
+func _build_light(who, placed, t: Dictionary) -> int:
+	var hang := int(t.get("hang", Placed.HANG_NONE))
+	var spot: Variant = placed.light_put_spot(who, t.item, t.cell, placed.world.size_y, hang)
+	if spot == null or spot != t.cell:
+		return 0
+	return 1 if placed._light_down(who, t.item, spot, int(t.turn), hang) else -1
+
+
 ## Ghost thing `t` as plain data, for the save and the clients' copies (to_list,
 ## Protocol.GHOST_THING): {"thing": item, "cell", "turn", "cells", "wall": [[offset, block
 ## item], …]}.
@@ -191,7 +207,10 @@ static func thing_record(t: Dictionary) -> Dictionary:
 	var wall: Array = []
 	for o: Vector3i in t.wall:
 		wall.append([o, t.wall[o]])
-	return {"thing": t.item, "cell": t.cell, "turn": t.turn, "cells": t.cells.duplicate(), "wall": wall}
+	var out := {"thing": t.item, "cell": t.cell, "turn": t.turn, "cells": t.cells.duplicate(), "wall": wall}
+	if int(t.get("hang", 0)) != 0:
+		out.hang = int(t.hang)
+	return out
 
 
 ## Adds the ghost thing of record `d` (thing_record: a save's, the server's) when it is a thing
@@ -203,8 +222,13 @@ func _read_thing(d: Dictionary) -> Dictionary:
 		return {}
 	var item: String = Items.get_item(Items.canon(id)).id
 	var cell: Variant = cell_of(d.get("cell"))
-	if Items.get_item(item).get("prop", "none") == "none" or not cell is Vector3i:
+	var light := Placed.is_light_item(item)
+	if Items.get_item(item).get("prop", "none") == "none" and not light or not cell is Vector3i:
 		return {}
+	var hv: Variant = d.get("hang", 0)
+	var hang: int = int(hv) if light and (hv is int or hv is float and is_finite(hv)) else 0
+	if hang < 0 or hang > Placed.HANG_CEILING or not Placed.hangs_on(item, hang):
+		hang = 0
 	var tv: Variant = d.get("turn", 0)
 	var turn: int = int(tv) if tv is int or tv is float and is_finite(tv) and absf(tv) < 1e9 else 0
 	var filled: Array = []
@@ -229,7 +253,9 @@ func _read_thing(d: Dictionary) -> Dictionary:
 			var block := Items.canon(w[1])
 			if o is Vector3i and _near_cell(o) and Mat.index(Items.get_item(block).get("place", "")) >= 0:
 				wall[o] = Items.get_item(block).id
-	return add_thing(item, cell, turn, filled, wall)
+	if light:
+		filled = [cell]
+	return add_thing(item, cell, turn, filled, wall, hang)
 
 
 ## Whether offset `o` lies within THING_REACH of a ghost thing's north-west cell.
