@@ -317,8 +317,9 @@ func _show() -> void:
 	way = way.normalized()
 	_turn_to(at)
 	var k := share()
+	var half := ActionsFight.spread(game.character, k)
 	game.aim_marks.show_wedge(me + Vector3(way.x, 0.0, way.y) * WEDGE_FROM + Vector3(0.0, 0.02, 0.0), way,
-		ActionsFight.shot_reach(_item, k), ActionsFight.spread(game.character, k))
+		ActionsFight.shot_reach(_item, k), half, 1.0 - half / ActionsFight.SPREAD_LOOSE)
 	game.aim_marks.outline(_target_sprite())
 	game.player.draw_pose = k
 	game.player.draw_at = at

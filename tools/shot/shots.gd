@@ -2557,6 +2557,8 @@ const SHOTS := {
 	# locked on a boar near.
 	"aim-loose": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
 		"beasts": [["animals:deer", 7, -1, "eat"]], "aim": {"share": 0.05}, "settings": {"pixel_scale": 4}},
+	"aim-half": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
+		"beasts": [["animals:deer", 7, -1, "eat"]], "aim": {"share": 0.5}, "settings": {"pixel_scale": 4}},
 	"aim-drawn": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},
 		"beasts": [["animals:deer", 7, -1, "eat"]], "aim": {"share": 1.0}, "settings": {"pixel_scale": 4}},
 	"aim-skilled": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:wooden_bow", "other": "tools:arrow", "facing": "e"},

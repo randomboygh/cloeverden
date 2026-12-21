@@ -8,9 +8,15 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WedgeShader := preload("res://shaders/aim_wedge.gdshader")
 const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 
-## The fan's rings along and its slices across (the mesh is made once; the shader lays it out).
+## The fan's rings along and its slices across (the mesh is made once; the shader lays it out), and how far across
+## it goes: ±1 the wedge, past it the shade outside its edges.
 const RINGS := 10
-const SLICES := 16
+const SLICES := 32
+const ACROSS := 2.0
+## The wedge's colour by how true the aim is (show_wedge's `true_share`): a wide scatter (red), a middling (yellow) and a true one (pale blue, which reads over grass).
+const WIDE := Color(0.95, 0.32, 0.22)
+const MIDDLING := Color(1.0, 0.82, 0.3)
+const TRUE := Color(0.55, 0.95, 1.0)
 
 var _wedge := MeshInstance3D.new()
 var _wedge_material := ShaderMaterial.new()
@@ -42,7 +48,7 @@ func _init() -> void:
 	add_child(_outline)
 
 
-## A unit fan: UV.x along (0 the apex .. 1 the far rim), UV.y across (-1 .. 1), RINGS × SLICES quads.
+## A unit fan: UV.x along (0 the apex .. 1 the far rim), UV.y across (-ACROSS .. ACROSS), RINGS × SLICES quads.
 static func fan() -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -50,7 +56,7 @@ static func fan() -> ArrayMesh:
 	for r in RINGS + 1:
 		for s in SLICES + 1:
 			verts.append(Vector3.ZERO)
-			uvs.append(Vector2(float(r) / RINGS, float(s) / SLICES * 2.0 - 1.0))
+			uvs.append(Vector2(float(r) / RINGS, (float(s) / SLICES * 2.0 - 1.0) * ACROSS))
 	for r in RINGS:
 		for s in SLICES:
 			var a := r * (SLICES + 1) + s
@@ -67,8 +73,11 @@ static func fan() -> ArrayMesh:
 
 
 ## Shows the wedge from `apex` (world units) along `way` (over the ground) `reach` far and `half` radians to each
-## side.
-func show_wedge(apex: Vector3, way: Vector2, reach: float, half: float) -> void:
+## side, coloured by how true the aim is (`true_share`, 0 the widest scatter .. 1 the truest: WIDE, MIDDLING, TRUE).
+func show_wedge(apex: Vector3, way: Vector2, reach: float, half: float, true_share: float) -> void:
+	var k := clampf(true_share, 0.0, 1.0)
+	var c := WIDE.lerp(MIDDLING, k * 2.0) if k < 0.5 else MIDDLING.lerp(TRUE, k * 2.0 - 1.0)
+	PixelView.give(_wedge_material, &"color", Color(c, 0.7))
 	PixelView.give(_wedge_material, &"apex", apex)
 	PixelView.give(_wedge_material, &"way", way.normalized())
 	PixelView.give(_wedge_material, &"reach", reach)
