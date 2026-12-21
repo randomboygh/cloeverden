@@ -29,8 +29,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   as do a jump, a mode and another tap), `jump` jumps onto a higher column; near (`NEAR` of the reach) it calls the
   deed: `_tap_again` taps the thing where it is on the screen now, `_work_again` strokes the cell once. Stuck for
   `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the body
-  (`reach` 3, counted to the trunk wherever the crown was tapped: `ActionsDig.dig_at`). Test: `save_test.gd`
-  (`_tap_walk`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
+  (`reach` 3, counted to the trunk wherever the crown was tapped: `ActionsDig.dig_at`). A finger (or button) held on
+  after a tap on ground is followed (`Controls.follow`, `_follow`): every `FOLLOW_EVERY` the column under it is the
+  goal anew (`start(..., quiet)`: no «[cant_get_there]»); let go, the walk ends where it was going; a second finger,
+  the stick, a jump or a mode ends the following. Test: `save_test.gd` (`_tap_walk`, `_tap_walk_follow`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.
