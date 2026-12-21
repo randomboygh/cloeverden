@@ -38,9 +38,7 @@ func drink(who, water: Vector3) -> Dictionary:
 		return {"swing": IDLE_SWING}
 	who.note("drunk")
 	# Raw water may make one ill (Illnesses), a swamp's more often; a spring's never.
-	if spring_water(water):
-		who.nag("spring", "[clean_spring_water]")
-	elif who.has_method("fall_ill"):
+	if who.has_method("fall_ill") and not spring_water(water):
 		var ill := Illnesses.from_water(marsh_water(water), randf, who.skills.guard())
 		if ill != "":
 			who.fall_ill(ill)

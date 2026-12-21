@@ -500,6 +500,11 @@ func spring_at(x: int, z: int) -> bool:
 	return x >= s.x and z >= s.y and x < s.x + SPRING_SIZE and z < s.y + SPRING_SIZE and spring_rises(s)
 
 
+## Whether spring_rises has judged spot `s` already (a cheap answer now).
+func spring_known(s: Vector2i) -> bool:
+	return _springs_seen.has(s)
+
+
 ## Whether a spring rises at spot `s` (spring_spot): the window laid out round its pool holds
 ## its water. Remembered in this generator (a twin keeps its own).
 func spring_rises(s: Vector2i) -> bool:

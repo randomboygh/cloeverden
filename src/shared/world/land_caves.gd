@@ -178,7 +178,7 @@ func _swamp_pools(lay: Dictionary) -> void:
 ## where a spring may rise, with the chance its biome's `spring_chance` gives (SPRING_WOODS more
 ## on the wooded side of a mountain).
 const SPRING_GRID := 64
-const SPRING_WOODS := 0.25
+const SPRING_WOODS := 0.12
 ## How far a spring keeps from a lake, a river or the coast (cells, as the rows measure them).
 const SPRING_AWAY := 6.0
 ## The highest a spring's dry neighbour may lie over its ground (a hillside rises behind it),

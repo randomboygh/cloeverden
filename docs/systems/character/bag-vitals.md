@@ -93,7 +93,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   take more off (`SkillSet.mend_boost`, `cure_bonus`, `skills.md`). Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
   past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
   hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a
-  well, a spring (`spring_water`, `LandLayout.spring_at`; says «clean spring water»), rain and boiled water are safe) may make one ill, less with herbalism (`SkillSet.guard`; `Character.fall_ill` → `Vitals.fall_ill`: `illness`,
+  well, a spring (`spring_water`, `LandLayout.spring_at`), rain and boiled water are safe) may make one ill, less with herbalism (`SkillSet.guard`; `Character.fall_ill` → `Vitals.fall_ill`: `illness`,
   `sick` seconds, `sick_hunger`, `sick_effort`, in the save). Ill, satiety goes `sick_hunger` times faster and
   work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; it passes by itself,
   ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on)

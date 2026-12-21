@@ -24,7 +24,7 @@
   bushes: {plants:rosehip: 0.35, plants:currant: 0.25, plants:shrub: 0.25, plants:viburnum: 0.15}
   bush_sparsity: 150
   color: "#8fb45a"
-  spring_chance: 0.3
+  spring_chance: 0.15
   tints: {grass: "#5e8640"}
   moss: plants:moss_ground
   moss_above: 0.68

@@ -19,4 +19,4 @@
   bush_sparsity: 160
   spawn: true
   color: "#6b9947"
-  spring_chance: 0.1
+  spring_chance: 0.05

@@ -24,6 +24,7 @@ const SOUNDS := {
 	"hail": ["sounds/nature", 1, true],
 	"blizzard": ["sounds/nature", 1, true],
 	"water": ["sounds/nature", 1, true],
+	"spring": ["sounds/nature", 1, true],
 	"fire": ["sounds/nature", 1, true],
 	"crickets": ["sounds/nature", 1, true],
 	# Nature: one-off.
@@ -212,6 +213,22 @@ func _water(_v: int) -> PackedFloat32Array:
 		bub = Synth.shape(bub, func(t: float, _l: float) -> float: return minf(t / 0.012, 1.0) * exp(-t / d))
 		b = _add(b, bub, rng.randf_range(0.04, 0.12), rng.randf() * (span - d * 3.0))
 	return Synth.normalize(Synth.lowpass(Synth.lowpass(b, 2400.0), 2400.0), 0.6)
+
+
+## A spring welling up into its pool: a thin trickle and many small bright gurgles, light and
+## quiet, nothing like a river's roar.
+func _spring(_v: int) -> PackedFloat32Array:
+	var span := LOOP + OVERLAP
+	var trickle := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 1500.0 + 400.0 * _wave(t, 6) + 200.0 * _wave(t, 13, 1.1), 2.5)
+	trickle = Synth.shape(Synth.normalize(trickle, 1.0), func(t: float, _l: float) -> float: return 0.5 + 0.5 * _wave(t, 5, 0.4))
+	var b := Synth.normalize(trickle, 0.12)
+	for i in int(span * 9.0):
+		var f := rng.randf_range(520.0, 1350.0)
+		var d := rng.randf_range(0.025, 0.06)
+		var bub := Synth.tone(d * 3.0, func(t: float) -> float: return f * (1.0 + t / d * 0.35))
+		bub = Synth.shape(bub, func(t: float, _l: float) -> float: return minf(t / 0.006, 1.0) * exp(-t / d))
+		b = _add(b, bub, rng.randf_range(0.05, 0.16) * (0.6 + 0.4 * _wave(rng.randf() * span, 3)), rng.randf() * (span - d * 3.0))
+	return Synth.normalize(Synth.lowpass(b, 3600.0), 0.55)
 
 
 func _fire(_v: int) -> PackedFloat32Array:

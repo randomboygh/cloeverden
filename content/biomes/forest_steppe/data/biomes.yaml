@@ -25,4 +25,4 @@
   bushes: {plants:rosehip: 0.6, plants:shrub: 0.4}
   bush_sparsity: 220
   color: "#a3ae5a"
-  spring_chance: 0.15
+  spring_chance: 0.08
