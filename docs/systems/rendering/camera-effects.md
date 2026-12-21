@@ -127,8 +127,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   Two more settings beside them, off by default and not in the presets: «Chromatic aberration» (key `chroma`,
   `Crt.set_chroma`): red and blue apart over the whole picture, `CHROMA.x` (0.5) of its pixels sideways and
   `CHROMA.y` (2.5) more outwards in a corner, growing with the cube of the distance from the middle (`chroma` in
-  `grade.gdshader`, read from the filtered `crt_view` so half a pixel blends); «Soft glow» (key `soft_glow`,
-  `Crt.set_glow`, `SOFT_GLOW`): the strong drink's blur, faint, softer from the middle to the edges, and the bright
+  `grade.gdshader`, read from the filtered `crt_view` so half a pixel blends); «Soft glow» (key `soft_glow`: off, weak,
+  strong; `Crt.set_glow`, `SOFT_GLOWS` 0.3 and 0.6): the strong drink's blur, faint, evenly more from the middle out
+  to every edge of the screen (the distance by each axis, so a phone's sides as its top; one reach of the taps, so
+  a regular pattern does not ripple), and the bright
   parts glowing a little (8 taps of `crt_view`). Both work on the small picture as on the screen, with or without the
   tube.
 - `src/client/view/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for

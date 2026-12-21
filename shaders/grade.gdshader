@@ -849,19 +849,21 @@ void fragment() {
 		c += (blur / 8.0 - src) * exposure * min(1.0, 0.35 * drunk + soft * 1.6);
 	}
 	if (soft_glow > 0.0) {
-		vec2 shape = vec2(TEXTURE_PIXEL_SIZE.y / TEXTURE_PIXEL_SIZE.x, 1.0);
-		float d = length((UV - 0.5) * shape) / length(shape * 0.5);
-		float soft = soft_glow * smoothstep(0.1, 1.0, d);
+		// Soft everywhere, evenly more from the middle out to every edge of the screen (the user's asks 2026-12-22):
+		// 0 in the middle, 1 at each edge whatever the screen's shape, the corners as the edges. The taps keep one
+		// reach, so a regular pattern (roof tiles) blurs alike everywhere and only the amount changes.
+		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
+		float soft = soft_glow * mix(0.45, 1.0, r);
 		vec3 glow = vec3(0.0);
 		vec3 blur = vec3(0.0);
 		for (int i = 0; i < 8; i++) {
 			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
-			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 2.5 : 1.25) * (1.0 + soft)).rgb;
+			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5)).rgb;
 			blur += s;
 			glow += s * smoothstep(0.55, 1.0, max(s.r, max(s.g, s.b)));
 		}
-		c += (blur / 8.0 - src) * exposure * min(1.0, 0.15 * soft_glow + soft * 0.7);
-		c += glow / 8.0 * exposure * tint * 0.3 * soft_glow * (0.6 + 0.4 * d);
+		c += (blur / 8.0 - src) * exposure * min(1.0, soft * 0.85);
+		c += glow / 8.0 * exposure * tint * 0.3 * soft_glow * (0.6 + 0.4 * r);
 	}
 	if (death_look > 0) {
 		c = death_grade(c, px, dither);

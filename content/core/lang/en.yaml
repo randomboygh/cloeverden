@@ -3415,6 +3415,8 @@
 "[retro_pixel]": "Pixel size"
 "[chromatic_aberration]": "Chromatic aberration"
 "[soft_glow]": "Soft glow"
+"[glow_weak]": "weak"
+"[glow_strong]": "strong"
 "[retro_screen]": "Retro screen"
 "[light_and_shadows]": "Light and shadows"
 "[sun_rays]": "Sun rays"

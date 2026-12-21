@@ -3415,6 +3415,8 @@
 "[retro_pixel]": "Размер пикселя"
 "[chromatic_aberration]": "Хроматические аберрации"
 "[soft_glow]": "Мягкое свечение"
+"[glow_weak]": "слабое"
+"[glow_strong]": "сильное"
 "[retro_screen]": "Ретро-экран"
 "[light_and_shadows]": "Свет и тени"
 "[sun_rays]": "Солнечные лучи"
