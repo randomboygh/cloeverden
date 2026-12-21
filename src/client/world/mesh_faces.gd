@@ -69,7 +69,7 @@ const EDGE_S := 2
 const EDGE_W := 4
 const EDGE_E := 6
 ## Face flags (see world.gdshader): a season-tinted voxel, a wall with open sky above,
-## a face textured in screen texels (slopes and diagonal walls), a diagonal edge across
+## a slanted face (slopes: screen texels, built ones and diagonal walls in their own plane), a diagonal edge across
 ## corner k (flag bits 16..32) on the corner's side of it or away from it, with an edge
 ## code (bits 128..256).
 const FOLIAGE_VOXEL := 1
