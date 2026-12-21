@@ -1,10 +1,10 @@
 extends RefCounted
-## The interface's novelty marks: a part of the interface new, improved or changed in a recent
-## build carries a dot of its kind's colour and a light of the same colour (a frame round a
-## button, a tab or a cell; a shade behind a row of a list), until the player has seen it. The
-## way to a hidden one carries the dot too (the menu button, «Настройки», the tab).
-## Another thing than the red dot of Kit.dot («something unread»: the book's entries, new
-## recipes, a newer build), which stays as it is.
+## The interface's novelty marks: a part of the interface new, improved, changed, fixed or made
+## faster in a recent build is lit in its kind's colour (a frame round a button, a tab or a
+## cell; a shade and a line under a row of a list), until the player has seen it. The way to a
+## hidden one (the menu button, «Настройки», the tab) carries a dot of that colour instead: a
+## light or a dot, never both (user 2026-12-21). Another thing than the red dot of Kit.dot
+## («something unread»: the book's entries, new recipes, a newer build).
 ##
 ## MARKS is the one table: a change of the interface adds a line `id: [kind, date]`, the date
 ## the PR was made (UTC, "2026-12-21"). An id is a path, its parts the ways to it:
@@ -14,8 +14,8 @@ extends RefCounted
 ## A mark shows while it is not seen, at most AGE_DAYS after its date, and only to a device
 ## that ran a build older than it (Updates.before): a fresh install starts with nothing marked.
 ## Seen: a button when pressed, a row when its tab was shown (its light stays while the tab
-## stays open). Kept on this device in user://news.cfg. The setting «Отмечать новинки»
-## (`news_marks`, on by default) turns them all off.
+## stays open). Kept on this device in user://news.cfg. The setting «Новинки» (`news_marks`):
+## «все» (by default), «непрочитанное» (only Kit.dot's red dots), «выкл» (no dots at all).
 
 const Updates := preload("res://src/client/net/updates.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -23,11 +23,16 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const PATH := "user://news.cfg"
 ## How long a mark shows after its date, seen or not.
 const AGE_DAYS := 14
-## The kinds and their colours: [dot, its dark rim].
+## How far a row's light reaches past its ends, UI pixels (within the list's inset, UiStyle.BAR_GAP).
+const ROW_OUT := 4
+## The kinds and their colours, those of «Что нового» (its icons change_<kind>, tools/build_info.py
+## KINDS) and "changed" (moved, works otherwise) of its own.
 const KINDS := {
-	"new": Color("#8fcf6a"),
-	"improved": Color("#6fb4d8"),
-	"changed": Color("#f6d27a"),
+	"new": UiStyle.GOOD,
+	"better": Color("#9fd2f7"),
+	"changed": Color("#b79be3"),
+	"fix": Color("#a9b0b4"),
+	"fast": Color("#f6d27a"),
 }
 ## The marked parts: id → [kind, date].
 const MARKS := {
@@ -38,7 +43,7 @@ const MARKS := {
 	"changes/week": ["new", "2026-12-21"],
 }
 
-## The setting «Отмечать новинки» (SettingsApply).
+## The setting «Новинки» is «все» (SettingsApply).
 static var enabled := true
 ## Every mark shown whatever its date or being seen (the screenshot tool, tests).
 static var all_shown := false
@@ -79,7 +84,7 @@ static func _today() -> String:
 	return Time.get_date_string_from_system(true)
 
 
-## The kind of mark `id` shows now ("new", "improved", "changed"), "" for none.
+## The kind of mark `id` shows now (a key of KINDS), "" for none.
 static func kind(id: String) -> String:
 	if not enabled or not marks.has(id):
 		return ""
@@ -126,8 +131,9 @@ static func see(id: String) -> void:
 
 
 ## Lights `c` as mark `id` asks: `style` "frame" (a button, a tab, a cell), "fill" (a row:
-## its box, a container, drawn behind its parts) or "dot" (the way to marks under it: the dot
-## alone, `id` taken as a path). Call again to renew (after `see`, or the setting changed).
+## its box, a container, drawn behind its parts) or "dot" (the way to marks under it, `id`
+## taken as a path: the dot alone, where a light would say the part itself is new). Call again
+## to renew (after `see`, or the setting changed).
 static func paint(c: Control, id: String, style := "frame") -> void:
 	var k := under(id) if style == "dot" else kind(id)
 	c.set_meta("news", [k, style])
@@ -156,16 +162,18 @@ static func watch(b: BaseButton, id: String, style := "frame") -> void:
 		b.pressed.connect(see.bind(id))
 
 
-## Over a button: the frame inside its own (style "frame") and the dot in its top right corner,
-## left of Kit.dot's red one when that shows.
+## Over a button: the frame inside its own (style "frame"), or the dot in its top right corner
+## (style "dot"), left of Kit.dot's red one when that shows.
 static func _draw_over(n: Control, c: Control) -> void:
 	var m: Array = c.get_meta("news", ["", ""])
 	if m[0] == "":
 		return
 	var col: Color = KINDS[m[0]]
 	if m[1] == "frame":
+		# A light or a dot, never both (the user's pick 2026-12-21).
 		var r := Rect2(Vector2(2, 2), n.size - Vector2(4, 4)).abs()
 		n.draw_rect(r, col, false, 1.0)
+		return
 	# In the very corner, off a tab's name, which reaches near its ends.
 	var x := n.size.x - 2 - 8
 	var red: Control = c.get_node_or_null("Dot")
@@ -174,16 +182,19 @@ static func _draw_over(n: Control, c: Control) -> void:
 	dot(n, Vector2(x, 2), col)
 
 
-## Behind a row: a shade of the kind's colour, a bar on its left and the dot at the end of its
-## name (its first child).
+## Behind a row: a shade of the kind's colour and a line along its bottom, ROW_OUT past its
+## ends (off its name's first letter, past a switch's track); a box of style "dot" gets the dot at
+## the end of its first child.
 static func _draw_box(c: Control) -> void:
 	var m: Array = c.get_meta("news", ["", ""])
 	if m[0] == "":
 		return
 	var col: Color = KINDS[m[0]]
 	if m[1] == "fill":
-		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(col, 0.14))
-		c.draw_rect(Rect2(0, 0, 2, c.size.y), col)
+		var r := Rect2(-ROW_OUT, -1, c.size.x + 2 * ROW_OUT, c.size.y + 2)
+		c.draw_rect(r, Color(col, 0.16))
+		c.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), col)
+		return
 	var x := c.size.x - 8
 	if c.get_child_count() > 0 and c.get_child(0) is Control:
 		var first: Control = c.get_child(0)

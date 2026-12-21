@@ -225,11 +225,16 @@ static func _section_bar() -> ColorRect:
 	return bar
 
 
+## The red dots are shown (the setting «Новинки» not «выкл», SettingsApply).
+static var dots_on := true
+
+
 ## A small round dot in the top right corner of `c` (a button, a tab, a row): there is
 ## something new behind it (a newer build behind «Что нового», a fresh entry of the
 ## knowledge book). A round of pixels, DANGER in an EDGE rim; `c` keeps it as its child
 ## "Dot", shown or hidden by `on`.
 static func dot(c: Control, on: bool) -> void:
+	on = on and dots_on
 	var d: Control = c.get_node_or_null("Dot")
 	if d == null and on:
 		d = Control.new()

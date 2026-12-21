@@ -155,8 +155,9 @@ const DEFAULTS := {
 	# The statistics button in the top row (Hud.show_stats_button); hidden by default
 	# (decision 186). F3 opens the panel on a computer either way.
 	"stats_button": false,
-	# The novelty marks on new, improved and changed parts of the interface (NewsMarks).
-	"news_marks": true,
+	# The novelty marks (NewsMarks) and the red dots of something unread (Kit.dot): 0 both,
+	# 1 only the red dots, 2 none.
+	"news_marks": 0,
 	# The right hand's slot on the hotbar of a phone held upright (Hud.show_second_hand);
 	# hidden by default, its room goes to one more slot of the bag.
 	"second_hand": false,

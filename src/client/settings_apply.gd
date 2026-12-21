@@ -3,6 +3,7 @@ extends "res://src/client/settings_store.gd"
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 
@@ -182,7 +183,8 @@ func apply() -> void:
 		view.target_height = PixelView.TARGET_HEIGHT / view_pixel()
 		view.on_screen_resized()
 	var hud = game.hud
-	NewsMarks.enabled = bool(values.news_marks)
+	NewsMarks.enabled = int(values.news_marks) == 0
+	Kit.dots_on = int(values.news_marks) < 2
 	if hud != null:
 		hud.paint_news()
 		if size_hud(hud, values) and view != null:

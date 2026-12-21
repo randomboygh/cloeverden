@@ -1169,10 +1169,11 @@ func _interface_rows() -> Array:
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
 		func(i: int) -> void: s.set_value("fade_hud", i)])
-	# A dot and a light on the new, improved and changed parts of the interface (NewsMarks).
-	rows.append(["[news_marks]", ["[off]", "[on]"],
-		func() -> int: return int(s.values.news_marks),
-		func(i: int) -> void: s.set_value("news_marks", i == 1)])
+	# The lights of the new and changed parts of the interface (NewsMarks) and the red dots
+	# of something unread (Kit.dot): both, only the dots, none.
+	rows.append(["[news_marks]", ["[all_n2]", "[unread_only]", "[off]"],
+		func() -> int: return clampi(int(s.values.news_marks), 0, 2),
+		func(i: int) -> void: s.set_value("news_marks", i)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,
