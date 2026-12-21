@@ -643,31 +643,29 @@ const ICONS := {
 		"......aa....",
 		".wwwwwwwwww.",
 	],
-	# «Избранное»: a heart (the bag's item menu).
-	"heart": [
-		".www...www.",
-		"wwwww.wwwww",
-		"wwwwwwwwwww",
-		"wwwwwwwwwww",
+	# «Избранное»: a star (the bag's item menu).
+	"favourite": [
+		".....w.....",
+		".....w.....",
+		"....www....",
 		"wwwwwwwwwww",
 		".wwwwwwwww.",
 		"..wwwwwww..",
-		"...wwwww...",
-		"....www....",
-		".....w.....",
+		"..wwwwwww..",
+		".wwww.wwww.",
+		".ww.....ww.",
 	],
-	# The same lit (amber): the heart dark.
-	"heart_on": [
-		".kkk...kkk.",
-		"kkkkk.kkkkk",
-		"kkkkkkkkkkk",
-		"kkkkkkkkkkk",
+	# The same lit (amber): the star dark.
+	"favourite_on": [
+		".....k.....",
+		".....k.....",
+		"....kkk....",
 		"kkkkkkkkkkk",
 		".kkkkkkkkk.",
 		"..kkkkkkk..",
-		"...kkkkk...",
-		"....kkk....",
-		".....k.....",
+		"..kkkkkkk..",
+		".kkkk.kkkk.",
+		".kk.....kk.",
 	],
 	# «Не подбирать»: a hand that takes, struck through.
 	"no_pickup": [

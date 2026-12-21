@@ -194,7 +194,7 @@ var _warm_told := false
 var _repair: Button
 ## «Не подбирать»: the chosen stack's things left lying by the pickup (lit while marked; backlog 2л.2).
 var _skip: Button
-## «Избранное»: marks the chosen stack's things a favourite (a heart on their slots, first in a sort).
+## «Избранное»: marks the chosen stack's things a favourite (a star on their slots, first in a sort).
 var _like: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
@@ -576,7 +576,7 @@ func _build_others() -> void:
 	# throwing away.
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
 		game.net.request(Protocol.REPAIR, [_at]))
-	_like = TabRow.icon_button(UiStyle.icon("heart"), "[add_to_favourites]", _toggle_like)
+	_like = TabRow.icon_button(UiStyle.icon("favourite"), "[add_to_favourites]", _toggle_like)
 	_skip = TabRow.icon_button(UiStyle.icon("no_pickup"), "[dont_pick_up]", _toggle_skip)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _confirming:
@@ -1477,7 +1477,7 @@ func _show_info(inv) -> void:
 	_like.disabled = s == null
 	var liked: bool = s != null and game.settings.favourite(s[0])
 	TabRow.light(_like, liked)
-	_like.icon = UiStyle.centred(UiStyle.icon("heart_on" if liked else "heart"))
+	_like.icon = UiStyle.centred(UiStyle.icon("favourite_on" if liked else "favourite"))
 	_like.tooltip_text = "[remove_from_favourites]" if liked else "[add_to_favourites]"
 	_skip.disabled = s == null
 	var skipped: bool = s != null and game.settings.skips(s[0])
@@ -1526,7 +1526,7 @@ func _show_worn(inv) -> void:
 	_throw.get_child(1).disabled = true
 	_like.disabled = true
 	TabRow.light(_like, false)
-	_like.icon = UiStyle.centred(UiStyle.icon("heart"))
+	_like.icon = UiStyle.centred(UiStyle.icon("favourite"))
 	_skip.disabled = true
 	TabRow.light(_skip, false)
 	_skip.icon = UiStyle.centred(UiStyle.icon("no_pickup"))
