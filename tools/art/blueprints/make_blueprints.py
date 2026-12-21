@@ -4,7 +4,8 @@ F = {'n':0,'e':1,'s':2,'w':3}
 class BP:
     def __init__(s, id, kind, level, parts, ground=0):
         s.id, s.kind, s.level, s.parts, s.ground = id, kind, level, parts, ground
-        s.c = {}; s.things = []; s.extras = []; s.stretch = None
+        s.c = {}; s.things = []; s.extras = []; s.stretch = None; s.title = ''
+        s.opts = None
     def set(s, x, y, z, tok): s.c[(x, y, z)] = tok
     def box(s, x0, x1, y0, y1, z0, z1, tok):
         for x in range(x0, x1+1):
@@ -74,6 +75,22 @@ class BP:
         s.things = [[i,z,y,x,1-t if t in (0,1) else t] for i,x,y,z,t in s.things]
         s.extras = [[i,z,y,x,1-t if t in (0,1) else t] for i,x,y,z,t in s.extras]
         if s.stretch: s.stretch = s.stretch.replace('axis: z','axis: x')
+    def rotate(s, sizes=None):
+        """A quarter turn clockwise seen from above (north to east), about the cells' box."""
+        sizes = sizes or {}
+        xs = [k[0] for k in s.c] + [t[1] for t in s.things + s.extras]
+        zs = [k[2] for k in s.c] + [t[3] for t in s.things + s.extras]
+        z0, z1, x0 = min(zs), max(zs), min(xs)
+        nx = {'n':'e','e':'s','s':'w','w':'n'}
+        c = {}
+        for (x,y,z),t in s.c.items():
+            c[(z1 - (z - z0), y, x - x0)] = ' '.join(nx.get(k,k) for k in t.split(' '))
+        s.c = c
+        def turn(t):
+            n = sizes.get(t[0], 1)
+            return [t[0], z1 - (t[3] - z0) - (n - 1), t[2], t[1] - x0, (t[4] + 1) % 4] + t[5:]
+        s.things = [turn(t) for t in s.things]
+        s.extras = [turn(t) for t in s.extras]
     def roof(s, x0, x1, z0, z1, base, kind, side, part, gable_part=None, ring=None, open_ends=False):
         r = plans_roof(x0, x1, z0, z1, kind, side, eaves=ring is not None)
         for (x, dy, z), f in r.items():
@@ -130,6 +147,7 @@ class BP:
             if lst:
                 out.append(f"  {key}:")
                 for t in lst: out.append(f"    - [{t[0]}, {t[1]-mx}, {t[2]-my}, {t[3]-mz}, {t[4]}]")
+        if s.title: out.insert(out.index(f'  title: "[core.blueprints.{s.id}]"') + 1, f"  # {s.title}")
 
 LET = ['n','e','s','w']
 def plans_roof(x0, x1, z0, z1, kind, side=0, eaves=False):
@@ -425,6 +443,270 @@ b.roof(1,5,2,4,4,'gable',0,'roof','roof',open_ends=True)
 for x in range(1,6): b.set(x,4,3,'roof')
 for (x,z) in ((0,0),(6,0),(0,6),(6,6)): b.thing('tools:lantern',x,1,z,0)
 b.thing('tools:wooden_bench',1,1,0,0,True); b.thing('tools:wooden_bench',4,1,0,0,True)
+# ---- The thirty more (user 2026-12-21: ten of each kind; the big ones taken from the demo world as it is built,
+# tools/art/blueprints/demo_buildings.json written by tools/art/blueprints/demo_export.gd).
+import json, os
+DEMO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'demo_buildings.json')))
+SIZES = {'tools:table': 2, 'tools:wooden_bed': 2, 'tools:wide_cupboard': 2, 'tools:rug': 2, 'tools:wooden_bench': 2,
+         'tools:stone_bench': 2, 'tools:stone_table': 2, 'tools:iron_bed': 2, 'tools:iron_safe': 2, 'tools:hide_rug': 2,
+         'tools:wide_bookcase': 2, 'tools:well': 2, 'tools:anvil': 2, 'tools:forge': 2, 'tools:bloomery': 2, 'tools:loom': 2,
+         'tools:workbench': 2, 'tools:chest': 2, 'tools:big_chest': 2, 'tools:drying_rack': 2, 'tools:fireplace': 2,
+         'tools:gate': 2, 'tools:door_2x3': 2, 'tools:door_3x3': 3, 'tools:window_2x2': 2, 'tools:window_2x1': 2,
+         'tools:window_3x2': 3, 'tools:canvas_small': 2, 'tools:canvas_tall': 2, 'tools:canvas_wide': 4,
+         'tools:canvas_large': 4, 'tools:mirror_bronze': 2, 'tools:mirror_silver': 2, 'tools:rug_large_hung': 4,
+         'tools:rug_wide_hung': 3, 'tools:drum': 2, 'tools:gusli': 2, 'tools:bell': 2, 'tools:kiln': 2,
+         'tools:potters_wheel': 2, 'tools:greenhouse': 4, 'tools:brick_stove': 2, 'tools:door': 1, 'tools:wicket': 1}
+PART_OF = {'materials:cut_stone': 'stone', 'materials:wattle': 'wattle', 'materials:log_wall': 'frame',
+           'materials:roof_tiles': 'roof', 'materials:roof_slate': 'roof', 'materials:roof_green': 'roof',
+           'materials:planks': 'floor', 'materials:brick': 'brick', 'materials:whitewash': 'wall'}
+FORM_OF = {1: 'ramp', 2: 'upper', 3: 'stairs', 16: 'notch', 17: 'hip'}
+# What a blueprint builds with its walls (doors, windows, stairs, the hearth); the rest is furniture (extras).
+BUILT_IN = ('tools:door', 'tools:window', 'tools:stairs', 'tools:fireplace', 'tools:brick_stove', 'tools:forge',
+            'tools:hatch', 'tools:ladder', 'tools:bell', 'tools:gate')
+def from_demo(id, kind, level, name, turns, keep=None, things_keep=None, z_from=None, drop=None):
+    """Blueprint `id` from demo building `name`: its blocks with their forms (a part per material), the cells inside
+    it under its top marked empty, its doors and windows, its furniture; turned `turns` quarters so its door faces south."""
+    d = DEMO[name]
+    cells = [c for c in d['cells'] if (keep is None or c[3] in keep) and (z_from is None or c[2] >= z_from)
+             and (drop is None or not drop(c[0], c[2]))]
+    parts = {}
+    for c in cells:
+        parts.setdefault(PART_OF[c[3]], c[3])
+    # two materials of one part (two roofs): the second its own part
+    names = {}
+    for c in cells:
+        p = PART_OF[c[3]]
+        if parts[p] != c[3]:
+            p = p + '2'; parts[p] = c[3]
+        names[c[3]] = p
+    b = BP(id, kind, level, parts)
+    tops = {}
+    for x, y, z, m, f in cells:
+        tok = names[m]
+        k = f & 3 | f & 16
+        if k in FORM_OF:
+            tok += ' %s %s' % (FORM_OF[k], LET[(f >> 2) & 3])
+        if y == 0: tok += ' down'
+        b.set(x, y, z, tok)
+        tops[(x, z)] = max(tops.get((x, z), 0), y)
+    for (x, z), top in tops.items():
+        for y in range(1, top):
+            if (x, y, z) not in b.c: b.set(x, y, z, '.')
+    for t in d['things']:
+        item = t[0]
+        if things_keep is not None and item not in things_keep: continue
+        if z_from is not None and t[3] < z_from: continue
+        more = t[5] if len(t) > 5 and isinstance(t[5], dict) else {}
+        if 'hang' in more: continue
+        b.thing(item, t[1], t[2], t[3], t[4], extra=not item.startswith(BUILT_IN))
+    for _ in range(turns): b.rotate(SIZES)
+    return b
+
+# Homes
+b = BP('dugout', 'home', 1, {'wall': 'materials:log_wall', 'floor': 'materials:planks', 'earth': 'resources:dirt'}, ground=2); B.append(b)
+b.title = 'Землянка'
+b.box(0,4,0,0,0,5,'wall'); b.box(1,3,0,0,1,4,'floor')
+b.ring(0,4,1,3,0,5,'wall','.')
+b.box(0,4,4,4,0,5,'wall')
+b.roof(-1,5,-1,6,5,'hip',0,'earth')
+for y in (1,2): b.set(2,y,5,'.')
+b.set(2,1,6,'wall stairs s'); b.set(2,2,6,'.'); b.set(2,2,7,'wall stairs s'); b.set(2,3,7,'.')
+b.thing('tools:door',2,1,5,0)
+b.thing('tools:wooden_bed',1,1,1,0,True); b.thing('tools:chest',3,1,2,1,True)
+B.append(from_demo('mud_hut', 'home', 3, 'white', 2)); B[-1].title = 'Мазанка'
+B.append(from_demo('timber_house', 'home', 4, 'timber', 2)); B[-1].title = 'Фахверковый дом'
+B.append(from_demo('brick_house', 'home', 6, 'brick_hip', 2)); B[-1].title = 'Кирпичный дом'
+B.append(from_demo('inn', 'home', 7, 'inn', 1, things_keep=None)); B[-1].title = 'Трактир'
+B.append(from_demo('keep', 'home', 10, 'keep', 3)); B[-1].title = 'Донжон'
+
+# Work
+b = BP('woodshed', 'work', 0, {'post': 'resources:log', 'wall': 'materials:wattle'}); B.append(b)
+b.title = 'Дровяник'
+for x in range(0,5):
+    for y in (1,2): b.set(x,y,0,'wall')
+for x in (0,4):
+    for y in (1,2): b.set(x,y,2,'post')
+b.roof(-1,5,-1,3,3,'shed',0,'wall','wall',ring=(0,4,0,2),open_ends=True)
+b = BP('shed', 'work', 2, {'wall': 'materials:planks', 'floor': 'materials:planks', 'post': 'resources:log', 'roof': 'materials:roof_slate'}); B.append(b)
+b.title = 'Сарай'
+b.box(0,4,0,0,0,3,'floor down'); b.ring(0,4,1,3,0,3,'wall','.')
+for (x,z) in ((0,0),(4,0),(0,3),(4,3)): b.box(x,x,1,3,z,z,'post')
+for y in (1,2): b.set(2,y,3,'.')
+b.roof(-1,5,-1,4,4,'gable',0,'roof','wall',ring=(0,4,0,3))
+b.thing('tools:door',2,1,3,0)
+b.thing('tools:chest',1,1,1,0,True); b.thing('tools:barrel',3,1,1,0,True)
+B.append(from_demo('bakery', 'work', 5, 'bakery', 2)); B[-1].title = 'Пекарня'
+B.append(from_demo('barn', 'work', 7, 'barn', 2)); B[-1].title = 'Амбар'
+b = BP('pottery', 'work', 8, {'wall': 'materials:brick', 'floor': 'materials:paving', 'post': 'materials:log_wall', 'roof': 'materials:roof_tiles'}); B.append(b)
+b.title = 'Гончарня'
+b.box(0,6,0,0,0,4,'floor down')
+for y in range(1,4):
+    for x in range(0,7): b.set(x,y,0,'wall')
+    for z in range(1,4): b.set(0,y,z,'wall'); b.set(6,y,z,'wall')
+    for x in range(1,6):
+        for z in range(1,5): b.set(x,y,z,'.')
+    for x in (0,3,6): b.set(x,y,4,'post')
+for y in (2,3): b.set(0,y,2,'.')
+b.roof(-1,7,-1,5,4,'gable',0,'roof','wall',ring=(0,6,0,4))
+b.thing('tools:window_1x2',0,2,2,1)
+b.thing('tools:kiln',1,1,2,0); b.thing('tools:potters_wheel',4,1,2,0,True); b.thing('tools:drying_rack',4,1,1,0,True)
+# the town gate's west tower reaches into the shop's box
+B.append(from_demo('shop', 'work', 9, 'shop', 2, drop=lambda x, z: math.hypot(x - 13, z - 9) <= 5.5)); B[-1].title = 'Лавка'
+
+# Water
+b = BP('ford', 'water', 0, {'stone': 'resources:stone'}); B.append(b)
+b.title = 'Брод из камней'
+for z in range(9):
+    for x in ((0,1) if (z // 2) % 2 == 0 else (1,2)): b.set(x,0,z,'stone down')
+b.stretch = '{axis: z, from: 1, to: 4}'
+b = BP('well_roof', 'water', 2, {'ring': 'materials:cut_stone', 'post': 'resources:log', 'roof': 'materials:planks'}); B.append(b)
+b.title = 'Колодец с навесом'
+for x in range(4):
+    for z in range(4):
+        if x in (0,3) or z in (0,3): b.set(x,0,z,'ring')
+for z in (0,3): b.box(0,0,1,3,z,z,'post'); b.box(3,3,1,3,z,z,'post')
+b.roof(-1,4,-1,4,4,'gable',0,'roof','roof',open_ends=True)
+b.thing('tools:well',1,1,1,0)
+b = BP('boathouse', 'water', 4, {'deck': 'materials:planks', 'pile': 'resources:log', 'wall': 'materials:planks', 'roof': 'materials:roof_slate'}); B.append(b)
+b.title = 'Лодочный сарай'
+for z in range(8):
+    for x in range(5):
+        if z == 0 or x in (0,4): b.set(x,1,z,'deck')
+    if z % 3 == 1 or z == 7:
+        for x in (0,4): b.set(x,0,z,'pile down')
+for y in range(2,5):
+    for x in range(5): b.set(x,y,0,'wall')
+    for z in range(1,8): b.set(0,y,z,'wall'); b.set(4,y,z,'wall')
+for y in (2,3): b.set(2,y,0,'.')
+for x in range(1,4):
+    for z in range(1,8):
+        for y in range(2,5): b.set(x,y,z,'.')
+b.roof(-1,5,-1,8,5,'gable',1,'roof','wall',ring=(0,4,0,7))
+b.thing('tools:door',2,2,0,0); b.thing('tools:lantern',0,2,7,0,True)
+b.opts = {'water': [-1, 1, 5, 9, 2], 'stand': [7, -2]}
+b = BP('fisher_hut', 'water', 6, {'wall': 'materials:log_wall', 'floor': 'materials:planks', 'pile': 'resources:log', 'roof': 'materials:roof_tiles'}); B.append(b)
+b.title = 'Рыбацкая изба на сваях'
+for x in range(7):
+    for z in range(8):
+        b.set(x,1,z,'floor')
+for (x,z) in ((0,0),(6,0),(0,4),(6,4),(0,7),(6,7),(3,7)): b.set(x,0,z,'pile down')
+b.ring(0,6,2,4,0,4,'wall','.')
+for y in (2,3): b.set(3,y,4,'.')
+for y in (2,3): b.set(0,y,2,'.'); b.set(6,y,2,'.')
+b.roof(-1,7,-1,5,5,'gable',0,'roof','wall',ring=(0,6,0,4))
+b.thing('tools:door',3,2,4,0); b.thing('tools:window_1x2',0,2,2,1); b.thing('tools:window_1x2',6,2,2,1)
+for x in (0,6): b.thing('tools:fence',x,2,6,1)
+b.thing('tools:fish_trap',3,2,7,0,True); b.thing('tools:wooden_bed',1,2,1,0,True)
+b.opts = {'water': [-2, 2, 8, 10, 2], 'stand': [3, -3]}
+b = BP('covered_bridge', 'water', 8, {'deck': 'materials:planks', 'pile': 'resources:log', 'wall': 'materials:planks', 'post': 'materials:log_wall', 'roof': 'materials:roof_slate'}); B.append(b)
+b.title = 'Крытый мост'
+for z in range(13):
+    for x in range(5):
+        if z == 0: b.set(x,1,z,'deck ramp s')
+        elif z == 12: b.set(x,1,z,'deck ramp n')
+        else: b.set(x,1,z,'deck')
+    if 0 < z < 12:
+        if z % 3 == 0:
+            for x in (0,4): b.set(x,0,z,'pile down')
+        for x in (0,4):
+            post = z % 3 == 0 or z in (1,11)
+            b.set(x,2,z,'post' if post else 'wall'); b.set(x,3,z,'post' if post else '.'); b.set(x,4,z,'post')
+        for x in range(1,4):
+            for y in (2,3,4): b.set(x,y,z,'.')
+b.roof(-1,5,1,11,5,'gable',1,'roof','post',open_ends=True)
+b.stretch = '{axis: z, from: 3, to: 5}'
+b.opts = {'water': [-1, 2, 5, 10, 2], 'stand': [2, 14]}
+b = BP('embankment', 'water', 10, {'stone': 'materials:cut_stone', 'paving': 'materials:paving'}); B.append(b)
+b.title = 'Набережная'
+for x in range(10):
+    for z in range(2): b.set(x,0,z,'paving')
+    if x not in (4,5):
+        b.set(x,0,2,'stone down'); b.thing('tools:fence',x,1,2,0)
+    else:
+        b.set(x,0,2,'stone stairs n'); b.set(x,-1,3,'stone stairs n'); b.set(x,-2,3,'stone down')
+for x in (0,9): b.thing('tools:lantern',x,1,0,0)
+b.stretch = '{axis: x, from: 1, to: 3}'
+b.opts = {'water': [-1, 3, 10, 6, 2], 'stand': [4, -3]}
+
+# Guard
+b = BP('wattle_fence', 'guard', 0, {'wall': 'materials:wattle', 'post': 'resources:log'}); B.append(b)
+b.title = 'Плетень'
+for x in range(10):
+    if x % 3 == 0: b.box(x,x,1,3,0,0,'post')
+    else: b.box(x,x,1,2,0,0,'wall')
+b.stretch = '{axis: x, from: 1, to: 3}'
+b = BP('log_gate', 'guard', 3, {'wall': 'materials:log_wall', 'floor': 'materials:planks', 'roof': 'materials:roof_slate'}); B.append(b)
+b.title = 'Бревенчатые ворота'
+for x0 in (0,6):
+    b.box(x0,x0+2,0,0,0,2,'wall down'); b.ring(x0,x0+2,1,4,0,2,'wall','.')
+    b.box(x0,x0+2,5,5,0,2,'floor')
+    for x in range(x0, x0+3):
+        for z in range(3):
+            if (x in (x0, x0+2) or z in (0,2)) and (x + z) % 2 == 0: b.set(x,6,z,'wall')
+    for y in range(1,5): b.thing('tools:ladder',x0+1,y,1,0)
+    b.set(x0+1,5,1,'.')
+    b.thing('tools:hatch',x0+1,5,1,0)
+for x in range(3,6):
+    b.set(x,4,1,'wall'); b.set(x,5,0,'floor'); b.set(x,5,1,'floor'); b.set(x,5,2,'floor')
+    for y in (1,2,3): b.set(x,y,1,'.')
+for z in (0,2):
+    for x in (3,5): b.set(x,6,z,'wall')
+b.set(1,1,2,'.'); b.set(1,2,2,'.'); b.set(7,1,2,'.'); b.set(7,2,2,'.')
+b.thing('tools:door',1,1,2,0); b.thing('tools:door',7,1,2,0)
+b.thing('tools:door_3x3',3,1,1,0)
+B.append(from_demo('bell_tower', 'guard', 5, 'bell_tower', 0)); B[-1].title = 'Колокольня'
+b = BP('round_tower', 'guard', 7, {'stone': 'materials:cut_stone', 'floor': 'materials:planks', 'roof': 'materials:roof_slate'}); B.append(b)
+b.title = 'Круглая башня'
+for x in range(7):
+    for z in range(7):
+        if inside(x, z, 3.2):
+            b.set(x,0,z,'stone down')
+            edge = not inside(x, z, 2.2)
+            for y in range(1,9): b.set(x,y,z,'stone' if edge else '.')
+            if not edge: b.set(x,5,z,'floor')
+            if edge and (x + z) % 2 == 0: b.set(x,9,z,'stone')
+for y in (1,2): b.set(3,y,6,'.')
+b.thing('tools:door',3,1,6,0)
+for y in (1,2,3,4): b.thing('tools:ladder',3,y,1,0)
+b.set(3,5,1,'.'); b.thing('tools:hatch',3,5,1,0)
+for y in (6,7): b.set(0,y,3,'.'); b.set(6,y,3,'.'); b.set(3,y,0,'.')
+b.thing('tools:window_1x2',0,6,3,1); b.thing('tools:window_1x2',6,6,3,1); b.thing('tools:window_1x2',3,6,0,0)
+prev = 3.2
+for y, r in ((9, 2.6), (10, 1.6), (11, 0.8)):
+    for x in range(7):
+        for z in range(7):
+            if inside(x, z, prev) and not inside(x, z, r) and not (y == 9 and (x, 9, z) in b.c and b.c[(x,9,z)] == 'stone'):
+                b.set(x, y, z, 'roof ' + inward(x, z))
+            elif inside(x, z, r): b.set(x, y, z, 'roof')
+    prev = r
+b.set(3,12,3,'roof')
+B.append(from_demo('barracks', 'guard', 8, 'barracks', 1)); B[-1].title = 'Казарма'
+B.append(from_demo('town_gate', 'guard', 10, 'gate', 0, keep=('materials:cut_stone', 'materials:roof_slate'),
+    things_keep=('tools:door_3x3', 'tools:lantern'), z_from=3)); B[-1].title = 'Крепостные ворота'
+
+# Yard
+b = BP('path', 'yard', 1, {'edge': 'resources:stone', 'sand': 'resources:sand'}); B.append(b)
+b.title = 'Дорожка с бордюром'
+for z in range(6):
+    b.set(0,0,z,'edge'); b.set(3,0,z,'edge'); b.set(1,0,z,'sand'); b.set(2,0,z,'sand')
+b.stretch = '{axis: z, from: 1, to: 1}'
+b = BP('flower_bed', 'yard', 2, {'edge': 'resources:stone', 'earth': 'resources:dirt'}); B.append(b)
+b.title = 'Клумба с лавками'
+for x in range(5):
+    for z in range(5):
+        b.set(x,0,z,'edge' if x in (0,4) or z in (0,4) else 'earth')
+b.thing('tools:wooden_bench',1,1,-2,2,True); b.thing('tools:wooden_bench',1,1,5,0,True)
+b.thing('tools:lantern',-1,1,-1,0,True); b.thing('tools:lantern',5,1,5,0,True)
+B.append(from_demo('stall', 'yard', 4, 'stall', 0)); B[-1].title = 'Торговый ряд'
+b = BP('street', 'yard', 6, {'paving': 'materials:paving', 'kerb': 'materials:cut_stone'}); B.append(b)
+b.title = 'Улица с фонарями'
+for z in range(7):
+    for x in range(7): b.set(x,0,z,'kerb' if x in (0,6) else 'paving')
+for z in (0,6): b.thing('tools:lantern',0,1,z,0); b.thing('tools:lantern',6,1,z,0)
+b.stretch = '{axis: z, from: 1, to: 6}'
+B.append(from_demo('church', 'yard', 8, 'church', 3)); B[-1].title = 'Церковь'
+B.append(from_demo('hall', 'yard', 9, 'hall', 0)); B[-1].title = 'Пиршественный зал'
+
 out = ["# The ready blueprints (decision 231): layers bottom up, rows north to south, letters west to east.",
        "# ' ' leaves the cell as it is, '.' must be empty; a legend entry is \"<part or id> [form face] [down]\"."]
 for b in B: b.emit(out)
