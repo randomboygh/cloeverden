@@ -9,7 +9,8 @@ extends Node3D
 ## soil, but falling snow fills them in; a print in snow has a rim of snow pushed up
 ## round it, as a foot leaves in deep snow (b of its texels in the map, RIM_LIT and RIM_SHADE); they age on a clock of their own that runs
 ## faster the harder it snows (FILL); stone takes them only under a cave's roof, in the dust of its floor; planks,
-## stone in the open, open water and any floor under a built roof (a house's) take none.
+## stone in the open and open water take none; on a floor under a built roof (a house's) they are dry and
+## short (SHORT_LIFE).
 ##
 ## Wood chips lie in the same map (`chips`): a few round a trunk at each blow of the axe on
 ## it, a patch round the stump when it falls, the grass gone under them (grass.gdshader
@@ -71,8 +72,13 @@ const CHIP_TONES := 4
 const CHIP_STEPS := 96.0
 const CHIP_DAYS := 2.0
 ## Cells of the ground the generator left over the head that make a cave's roof
-## (Places.ROOF): under fewer, a roof is built, a house's, and its floor takes no prints.
+## (Places.ROOF): under fewer, a roof is built, a house's, and prints on its floor are
+## dry (_dried) and short: b of their texels SHORT (PRINT_SHORT in ground.gdshaderinc,
+## not a rim's nor a chip's), gone in SHORT_LIFE seconds whatever their kind (PRINT_SHORT_LIFE;
+## the clock's byte counts whole seconds, so about two seconds seen).
 const CAVE_ROOF := 2
+const SHORT := 112
+const SHORT_LIFE := 2.5
 ## Patches of chips kept at most; the oldest goes first.
 const CHIPS_MOST := 48
 
@@ -218,6 +224,9 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	var kind := _kind(feet)
 	if kind == NONE:
 		return
+	var indoors := _indoors(feet)
+	if indoors:
+		kind = _dried(kind)
 	if heading.length_squared() < 0.0001:
 		heading = Vector2(0.0, 1.0)
 	# Eight headings, so the print's texels stay on the pixel grid.
@@ -227,9 +236,10 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	var p := PixelView.snap(feet + Vector3(side.x, 0.0, side.y))
 	var snowy := kind == SNOW or kind == ICE
 	var clock := snow_elapsed if snowy else elapsed
+	var life: float = SHORT_LIFE if indoors else LIFE[kind]
 	var stamp := int(fmod(clock, WRAP))
 	var level := posmod(roundi(feet.y / CELL), 32)
-	var mark := Color8(kind << 5 | level, stamp, 0)
+	var mark := Color8(kind << 5 | level, stamp, SHORT if indoors else 0)
 	var texels := PackedInt32Array()
 	var size := QUAD * scale
 	var reach := ceili(size * TEXELS * 0.75)
@@ -260,7 +270,7 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 		return
 	if kind == SNOW:
 		_rim(texels, kind << 5 | level, stamp)
-	(_living_snow if snowy else _living).append([clock + LIFE[kind], stamp, texels])
+	(_living_snow if snowy else _living).append([clock + life, stamp, texels])
 	_dirty = true
 	_fresh = true
 
@@ -430,6 +440,24 @@ static func _on(x: int, y: int, boot: bool, left: bool) -> bool:
 	return y >= 1 and y <= 2
 
 
+## Whether `feet` stand on a floor under a roof built over it, not the ground the
+## generator left (a cave's, CAVE_ROOF): a house's floor, where prints are short and dry.
+func _indoors(feet: Vector3) -> bool:
+	var x := floori(feet.x / CELL)
+	var y := floori(feet.y / CELL + 0.01)
+	var z := floori(feet.z / CELL)
+	return world.roof_level(x, z) > y + 1 and world.earth_above(x, z, y, CAVE_ROOF) < CAVE_ROOF
+
+
+## The dry print of the same ground as `kind`: indoors nothing is wet.
+static func _dried(kind: int) -> int:
+	if kind == GRASS_WET:
+		return GRASS_DRY
+	if kind == SOIL_WET:
+		return SOIL_DRY
+	return kind
+
+
 ## The kind of print the ground under `feet` takes, NONE where it takes none.
 func _kind(feet: Vector3) -> int:
 	var cell := Vector3i(floori(feet.x / CELL), floori(feet.y / CELL + 0.01) - 1, floori(feet.z / CELL))
@@ -445,10 +473,6 @@ func _kind(feet: Vector3) -> int:
 			cell.y = under
 			ground = world.get_cell(cell.x, cell.y, cell.z)
 	var roof: int = world.roof_level(cell.x, cell.z)
-	# A floor under a roof built over it (not the ground the generator left, a cave's) is
-	# swept clean: a house keeps no prints, whatever it stands on.
-	if roof > cell.y + 2 and world.earth_above(cell.x, cell.z, cell.y + 1, CAVE_ROOF) < CAVE_ROOF:
-		return NONE
 	if maxf(snow, world.peak_snow(cell.y + 1, cell.x, cell.z)) > 0.6 and ground != Mat.WATER and roof == cell.y:
 		return SNOW
 	if ground == Mat.WATER and world.frozen_at(cell.x, cell.z):

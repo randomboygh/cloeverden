@@ -336,7 +336,7 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   each tree's trunk on level open ground, drawn out to its lee (`_trunks`); `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that
   the ground's shaders read through `footprint()` before the light and the fog, so a fog hides a print as it hides
-  the ground; a floor under a built roof (not a cave's, `Tracks.CAVE_ROOF`) takes no prints; prints in snow and on ice age on a clock of their own (`snow_elapsed`, `print_snow_now`) that runs
+  the ground; prints on a floor under a built roof (not a cave's, `Tracks.CAVE_ROOF`) are dry and short, about two seconds whatever their kind (b `Tracks.SHORT`, `SHORT_LIFE`; `PRINT_SHORT` in ground.gdshaderinc); prints in snow and on ice age on a clock of their own (`snow_elapsed`, `print_snow_now`) that runs
   `1 + Tracks.FILL × Clock.snowing` times faster, so falling snow fills them in; a print in snow has a rim of
   snow round it (`Tracks._rim`, b of its texels: a soft blue line, lit on its south side, `PRINT_RIM`); wood chips
   lie in the same map (`Tracks.chips`: b 1..5 sixteenths, 1 a bare texel of their patch, 2..5 a chip's tone,
