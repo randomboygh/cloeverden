@@ -51,6 +51,10 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+aod_flat={
+"type": "float",
+"value": 0.0
+}
 cut_height={
 "type": "float",
 "value": 1000.0

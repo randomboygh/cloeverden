@@ -80,12 +80,20 @@ var gold_cells := 0
 var _most := Vitals.MAX
 var _extra := 0.0
 var _canvas: Control
+## The panel's frame and fill, see-through while the game is left alone (set_frame).
+var _frame_box: StyleBox
+## The heart and the cells of health as white rims, clear inside (the always-on screen, set_frame).
+var outlined := false
+## Grey for the always-on screen (set_frame): the bars' colours turned to their brightness.
+const GREY_SHADER := "shader_type canvas_item;\nuniform float grey = 0.0;\nvoid fragment() {\n" \
+	+ "\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tCOLOR = vec4(mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), grey), c.a);\n}\n"
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
+	_frame_box = UiStyle.panel(UiStyle.TIGHT)
+	add_theme_stylebox_override("panel", _frame_box)
 	_canvas = Control.new()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_state)
@@ -194,7 +202,10 @@ func _fit() -> void:
 
 
 func _draw_state() -> void:
-	_canvas.draw_texture(ItemIcons.picture("heart_big"), Vector2(0, HEALTH_Y))
+	var heart := ItemIcons.picture("heart_big")
+	if outlined and UiStyle.rim_of(heart) != null:
+		heart = UiStyle.rim_of(heart)
+	_canvas.draw_texture(heart, Vector2(0, HEALTH_Y))
 	_cells(_values.get("health", Vitals.MAX))
 	var stamina: float = _values.get("stamina", Vitals.MAX)
 	_row(STAMINA_Y, "bolt", STAMINA, stamina / Vitals.MAX, UiStyle.DANGER if stamina < Vitals.TIRED else UiStyle.GOOD)
@@ -245,6 +256,9 @@ func _cells(health: float) -> void:
 ## Cell `i` of the row, filled `share` from the left in `color`, with a lit top line.
 func _cell(i: int, share: float, color: Color) -> void:
 	var r := Rect2(HEALTH.position.x + i * (CELL + GAP), HEALTH.position.y, CELL, HEALTH.size.y)
+	if outlined:
+		_cell_rim(r, Color.WHITE if share > 0.0 else UiStyle.MUTED.darkened(0.4))
+		return
 	_rounded(r, CELL, UiStyle.WELL)
 	var w := roundf(CELL * share)
 	if w <= 0.0:
@@ -252,6 +266,14 @@ func _cell(i: int, share: float, color: Color) -> void:
 	_rounded(r, w, color)
 	if w > 1.0:
 		_canvas.draw_rect(Rect2(r.position.x + 1, r.position.y, minf(w, CELL - 1) - 1, 1), color.lightened(0.3))
+
+
+## The rim of cell `r` a pixel wide, its corner pixels left out as the filled cell's are (the always-on screen).
+func _cell_rim(r: Rect2, color: Color) -> void:
+	_canvas.draw_rect(Rect2(r.position.x + 1, r.position.y, r.size.x - 2, 1), color)
+	_canvas.draw_rect(Rect2(r.position.x + 1, r.end.y - 1, r.size.x - 2, 1), color)
+	_canvas.draw_rect(Rect2(r.position.x, r.position.y + 1, 1, r.size.y - 2), color)
+	_canvas.draw_rect(Rect2(r.end.x - 1, r.position.y + 1, 1, r.size.y - 2), color)
 
 
 ## How wide the row of health is, golden cells too.
@@ -278,3 +300,21 @@ func _row(y: int, icon: String, bar: Rect2, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(0, y))
 	_canvas.draw_rect(bar, UiStyle.WELL)
 	_canvas.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * clampf(share, 0.0, 1.0)), bar.size.y)), color)
+
+
+## The game left alone (HudFade): the frame and the fill shown `alpha` (the bars stay whole), and
+## the bars' colours `grey` of the way to grey (the always-on screen).
+func set_frame(alpha: float, grey: float) -> void:
+	if _frame_box.get("modulate_color") is Color and _frame_box.modulate_color.a != alpha:
+		_frame_box.modulate_color.a = alpha
+		queue_redraw()
+	if grey > 0.0 and _canvas.material == null:
+		var sh := Shader.new()
+		sh.code = GREY_SHADER
+		_canvas.material = ShaderMaterial.new()
+		_canvas.material.shader = sh
+	if _canvas.material != null:
+		_canvas.material.set_shader_parameter("grey", grey)
+	if outlined != (grey > 0.0):
+		outlined = grey > 0.0
+		_canvas.queue_redraw()

@@ -29,6 +29,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const HudFade := preload("res://src/client/ui/hud_fade.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
 const DPAD_SIDE := 22
@@ -36,6 +37,8 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
+## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
+var fader: HudFade
 
 
 func _ready() -> void:
@@ -62,6 +65,8 @@ func _ready() -> void:
 	_build_windows()
 	_build_menu()
 	_update_hands()
+	fader = HudFade.new(self)
+	add_child(fader)
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.

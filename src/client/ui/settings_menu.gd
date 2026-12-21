@@ -1128,6 +1128,10 @@ func _interface_rows() -> Array:
 	rows.append(["[walk_to_a_tap]", ["[off]", "[on]"],
 		func() -> int: return int(s.values.tap_walk),
 		func(i: int) -> void: s.set_value("tap_walk", i == 1)])
+	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
+	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
+		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
+		func(i: int) -> void: s.set_value("fade_hud", i)])
 	rows.append_array([
 		["[minimap]", MAP_SIZES,
 			func() -> int: return s.values.minimap_size,

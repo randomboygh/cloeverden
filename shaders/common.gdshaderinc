@@ -307,6 +307,20 @@ float hash13(vec3 p3) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+// The «always on display» screen (HudFade): 1 while the world is drawn in flat colours, one per thing and way of a
+// face, unlit and without texture, so that grade.gdshader finds the things' outlines between them (aod_line) and not
+// the patterns of their textures. A shader under it ends with aod_flat_look's colour in EMISSION and no ALBEDO.
+global uniform float aod_flat;
+
+// The flat colour of thing `id` (any number that parts it from what is round it: a material, a tree's foot) on a face
+// turned `n` (world): red and green from the id, in steps of a sixteenth so that two neighbours part clearly; blue by
+// the way the face looks (up, down, the four sides), so a block's edges show where its faces meet.
+vec3 aod_flat_look(float id, vec3 n) {
+	vec3 a = abs(n);
+	float way = a.y >= a.x && a.y >= a.z ? (n.y > 0.0 ? 0.0 : 1.0) : (a.x >= a.z ? (n.x > 0.0 ? 2.0 : 3.0) : (n.z > 0.0 ? 4.0 : 5.0));
+	return vec3(floor(hash12(vec2(id, 1.7)) * 16.0) / 15.0, floor(hash12(vec2(id, 5.3)) * 16.0) / 15.0, way / 5.0);
+}
+
 // Share of its leaves a tree still has, by what it does over the year (the alpha of
 // its leaf cards' colour, see Foliage): a bare one (0.8) drops them all once winter
 // comes, one that keeps them (1) holds most of its dry leaves, evergreens (0.6) keep
@@ -590,6 +604,10 @@ const float LOW_FRONT = 0.25;
 // way, keep the window open together; and graded both ways, so a step of the player
 // takes or gives back single texels, not whole clumps at once, which flickered.
 float see_through(vec2 texel, vec3 p) {
+	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
+	if (aod_flat > 0.0) {
+		return 0.0;
+	}
 	vec2 frag = (texel + 0.5) / TEXELS;
 	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
 	float near = length(frag - body);
@@ -614,6 +632,10 @@ float trunk_through(vec2 texel, vec3 p) {
 // their figure and just in front of them, so it clears there alone (a bush a few
 // cells in front, low under the player's feet on the screen, stays whole).
 float low_through(vec2 texel, vec3 p) {
+	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
+	if (aod_flat > 0.0) {
+		return 0.0;
+	}
 	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
 	float near = length((texel + 0.5) / TEXELS - body);
 	float toward = view_slope / view_squash;

@@ -2231,6 +2231,13 @@ void fragment() {
 #ifdef OUTLINE
 	ALPHA = 1.0;
 #endif
+	// The always-on screen: a tree's wood in one flat colour and its leaves in another, both its own (by its foot).
+	if (aod_flat > 0.0) {
+		bool wood = k == KIND_TUBE || k == KIND_FACE || k == KIND_CORE || k == KIND_FLAT_CORE;
+		ALBEDO = vec3(0.0);
+		EMISSION = aod_flat_look(hash13(floor(foot_pos * 2.0)) * 977.0 + (wood ? 300.0 : 400.0), vec3(0.0, 1.0, 0.0));
+		shaded = vec3(-1.0);
+	}
 	COMPAT_COLORS
 #endif
 }

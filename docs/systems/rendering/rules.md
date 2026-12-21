@@ -10,6 +10,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `COMPAT_COLORS` if it sets EMISSION, `COMPAT_MUL` if it is `blend_mul`: Mobile halves what a shader gives, so a
   multiply would darken by half more): on Android the Mobile renderer (Vulkan) draws, which takes colours as linear,
   and these make it see them as Compatibility does ([android.md](../android.md)).
+- A 3D shader that draws a thing of the world also draws it for the always-on screen: under the global `aod_flat`
+  its fragment() ends with `ALBEDO = 0` and `EMISSION = aod_flat_look(id, normal)`, one flat colour per thing, so
+  the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»).
 - With a turn and a tilt the shear goes up the picture (the globals `view_up`, `view_slope`, `view_squash`);
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);

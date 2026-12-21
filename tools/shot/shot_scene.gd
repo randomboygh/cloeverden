@@ -246,6 +246,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			# A stump `stump` cells (x east, z south) off the player, where a tree was felled.
 			places.stump(main.world, Vector2i((main.player.position / CELL).floor().x + shot.stump[0],
 				(main.player.position / CELL).floor().z + shot.stump[1]))
+		if shot.has("house_beds"):
+			# `house_beds` [dx, dz]: a kitchen garden that many cells off the player (places.garden).
+			places.garden(main.world, Vector3i((main.player.position / CELL).floor()) + Vector3i(shot.house_beds[0], 0, shot.house_beds[1]))
 		main.roof.build(main.world)
 		main.chunks.build_around()
 	if shot.has("patch"):

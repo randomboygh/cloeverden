@@ -103,6 +103,13 @@ static func white() -> Texture2D:
 static var _white: Texture2D
 
 
+## The pixels of `t`, a picture of the page, from the page's own copy (no read off the GPU); null for one not on it.
+static func image_of(t: Texture2D) -> Image:
+	if not holds(t):
+		return null
+	return _image.get_region(Rect2i((t as AtlasTexture).region))
+
+
 ## Whether `t` is drawn from the page (an AtlasTexture of it).
 static func holds(t: Texture2D) -> bool:
 	return t is AtlasTexture and _texture != null and (t as AtlasTexture).atlas == _texture

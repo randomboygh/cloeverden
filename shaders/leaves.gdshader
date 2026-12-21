@@ -317,6 +317,11 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(center);
+	// The always-on screen: leaves in one flat colour, all of a bush's cards together.
+	if (aod_flat > 0.0) {
+		ALBEDO = vec3(0.0);
+		EMISSION = aod_flat_look(400.0, vec3(0.0, 1.0, 0.0));
+	}
 	COMPAT_COLORS
 }
 

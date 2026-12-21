@@ -315,3 +315,21 @@ by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested i
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) is edged in the same colour, solid (dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
+
+**Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
+`fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)
+counts the time with no key, tap or stick (`CameraRig.idle`; 0 while the bag, the pause or a system window is open).
+After `FADE_AFTER` (30 s) the buttons, the hotbar, the minimap, the stick and the clock fade to `FADED` (30 %); the
+state's bars stay bright, its frame and background fade with the buttons (`VitalsPanel.set_frame`); a faded button
+takes a tap as it is. After `AOD_AFTER` (60 s), with «Fade, then clock», the always-on screen comes over `AOD_IN`: the
+grade's `aod` first turns the picture black, then from half way (`AOD_FLAT`) the global `aod_flat` has the 3D shaders
+draw every thing in one flat colour (`aod_flat_look` in `common.gdshaderinc`: a built block by its material, a thing of
+voxels by its voxel's lightness, a tree's wood and leaves by its foot, a picture by its place, water whole; natural
+ground all one, so its levels and soil patches draw nothing; the crowns' see-through window is off), and `aod_line`
+in `grade.gdshader` draws a grey line a world pixel wide where two flat colours meet (dimmer where only the face's
+way differs). Grass is hidden meanwhile (`RenderToggles`). Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
+draws the player as a white outline two pixels wide (the frame's pixels near its edge; the figure itself is hidden),
+the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the health as white rims with empty middles,
+no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time
+under it, paler. The first tap or key on the standing screen is taken and only wakes the game (all of it comes back
+over `AOD_OUT`); the next one acts. Shots: `hud-shown`, `hud-faded`, `hud-aod`, `hud-aod-forest`, `hud-aod-home`.
