@@ -30,13 +30,6 @@ static var height := 0.5
 ## How strong the glint is, 0..1 (in LEVELS steps); 0 draws none.
 static var strength := 0.75
 static var kind := Kind.DAY
-## The glint's look (variants for the user's pick): 0 soft, 1 bright, 2 star, 3 lit edge.
-static var look := 0
-
-static func _static_init() -> void:
-	if OS.get_environment("GLINT_LOOK") != "":
-		look = int(OS.get_environment("GLINT_LOOK"))
-
 ## Grows at each change of the above.
 static var version := 0
 

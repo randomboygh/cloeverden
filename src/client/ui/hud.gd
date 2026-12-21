@@ -665,12 +665,30 @@ var _light_drawn := 0
 ## How many controls the last redraw for the light reached, and its µs (the performance panel's notes).
 var light_redrawn := 0
 var light_us := 0
+## How many of the HUD's parts were shown, and the frames left before drawing anew after that changed.
+var _light_shown := 0
+var _light_wait := 0
+const LIGHT_SETTLE := 3
 
 
 ## The interface's glint follows the sun and the moon (UiLight, PatchBox.glint): when the
 ## light has moved by a step, every shown part of the game's layers is drawn anew (a few
 ## times a game hour and at a turn of the camera; a hidden part draws itself when shown).
+## Also a few frames after a window opens or closes: which button of a row gets the streak
+## goes by where the buttons stand (PatchBox._streak_here), and a window's buttons drew
+## themselves before they were laid out.
 func catch_light() -> void:
+	var shown := 0
+	for c in get_children():
+		if c is CanvasItem and (c as CanvasItem).visible:
+			shown += 1
+	if shown != _light_shown:
+		_light_shown = shown
+		_light_wait = LIGHT_SETTLE
+	if _light_wait > 0:
+		_light_wait -= 1
+		if _light_wait == 0:
+			_light_drawn = -1
 	if UiLight.version == _light_drawn:
 		return
 	_light_drawn = UiLight.version
