@@ -58,6 +58,15 @@ vec3 biome_tint(int mat, vec2 xz) {
 // PRINT_SHORT_LIFE seconds, whatever its kind.
 const float PRINT_SHORT = 112.0;
 const float PRINT_SHORT_LIFE = 2.5;
+// A print in the sand of a beach the surf runs over (Tracks.WASH): its b is PRINT_WASH and
+// PRINT_WASH_STEP more for each cell it lies up the sand from the waterline (the surf's
+// `far`, WaterMesher.swash). Each wave that runs up over it after it was made washes
+// PRINT_WASH_BITE of what is left of it away, over PRINT_WASH_TIME of a wave's time from
+// when its front passed the print (print_washed), so a print fades a wave at a time.
+const float PRINT_WASH = 160.0;
+const float PRINT_WASH_STEP = 10.0;
+const float PRINT_WASH_BITE = 0.6;
+const float PRINT_WASH_TIME = 0.3;
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
 global uniform float print_snow_now;
@@ -100,6 +109,36 @@ bool chipped(vec3 p) {
 	return at.w > 0.0 && abs(at.z) <= 0.6 && chip_of(v, at.xy, age) > 0;
 }
 
+// How much of a print in the surf's sand (PRINT_WASH) at world texel `t`, `age` seconds old
+// (on print_now), the waves have left, 1 all .. 0 none: the waves of surf_wave that came
+// since it was made and ran up past it (surf_peak), each taking PRINT_WASH_BITE of what was
+// left as its front goes over it, the way water.gdshader draws them.
+float print_washed(float b, vec2 t, float age) {
+	float far = (b * 255.0 - PRINT_WASH) / PRINT_WASH_STEP;
+	vec2 xz = t / TEXELS;
+	float now = surf_sea.x + surf_offset(xz);
+	float made = now - age / surf_period();
+	float base = surf_base(xz, game_time);
+	float keep = 1.0;
+	// A print lives at most 60 s, ten waves of the calm sea's: none older is looked at.
+	for (int k = 0; k < 14; k++) {
+		float w = floor(now) - float(k);
+		if (w + 1.0 <= made || keep < 0.04) {
+			break;
+		}
+		float peak = surf_peak(t, w, base, game_time);
+		if (far < peak) {
+			// When the front got here: its run up (surf_wave's `run`) reached `far`.
+			float r = clamp((far - base) / max(peak - base, 0.01), 0.0, 1.0);
+			float at = w + 0.25 * (1.0 - sqrt(1.0 - r));
+			if (at >= made) {
+				keep *= 1.0 - PRINT_WASH_BITE * clamp((now - at) / PRINT_WASH_TIME, 0.0, 1.0);
+			}
+		}
+	}
+	return keep;
+}
+
 // What the print of texel `v` (print_texel's `at`) multiplies the ground's colour by (1 where
 // there is none): fading out by a dither over the last 40% of its life. Chips are not prints.
 vec3 print_tint(vec4 v, vec4 at) {
@@ -114,13 +153,17 @@ vec3 print_tint(vec4 v, vec4 at) {
 		return vec3(1.0);
 	}
 	bool short_print = abs(v.b * 255.0 - PRINT_SHORT) < 1.0;
+	bool washed = kind >= 5 && kind <= 6 && v.b * 255.0 > PRINT_WASH - 0.5;
 	float life = short_print ? PRINT_SHORT_LIFE : PRINT_LIFE[kind];
 	float age = mod((kind <= 2 ? print_snow_now : print_now) - round(v.g * 255.0), 256.0);
 	float left = clamp((life - age) / (life * 0.4), 0.0, 1.0);
+	if (washed && left > 0.0) {
+		left *= print_washed(v.b, at.xy, age);
+	}
 	if (abs(at.z) > 0.6 || left <= 0.0 || bayer4(at.xy) > left) {
 		return vec3(1.0);
 	}
-	return v.b > 0.25 && !short_print ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
+	return v.b > 0.25 && !short_print && !washed ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
 }
 
 // What a print at `p` on the ground multiplies the ground's colour by (print_tint).

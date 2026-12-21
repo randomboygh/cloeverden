@@ -1079,7 +1079,7 @@ static func swash_fills(buf: MeshBuffers, base: Vector3, fills: int, foam: int, 
 static func swash_cuts(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, c: PackedByteArray, i: int, dy: int, dz: int,
 		gx: int, gz: int, base: Vector3, cuts: int, shapes: int) -> void:
 	var g := gz * sw_w + gx
-	var corners := _swash_corners(sw, sw_w, g)
+	var corners := swash_corners(sw, sw_w, g)
 	for k in 4:
 		if cuts & (1 << k) == 0:
 			continue
@@ -1098,7 +1098,7 @@ static func swash_cuts(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, c: P
 
 ## The corners of column `g` of the map `sw` (swash_map, `sw_w` a row): the mean of the
 ## columns that meet there, NW, NE, SE, SW.
-static func _swash_corners(sw: PackedFloat32Array, sw_w: int, g: int) -> PackedFloat32Array:
+static func swash_corners(sw: PackedFloat32Array, sw_w: int, g: int) -> PackedFloat32Array:
 	var corners := PackedFloat32Array()
 	for k in 4:
 		var o: Vector2i = CORNER_DIRS[k]
@@ -1117,7 +1117,7 @@ static func _swash_corners(sw: PackedFloat32Array, sw_w: int, g: int) -> PackedF
 ## as the water there), the surf beyond it, the waterline running through the cell, so
 ## along a diagonal shore it is straight, not stepping round the cells.
 static func _swash_under(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, g: int, base: Vector3) -> void:
-	var corners := _swash_corners(sw, sw_w, g)
+	var corners := swash_corners(sw, sw_w, g)
 	var start: int = buf.verts.size()
 	for k in 4:
 		var x := 1.0 if k == 1 or k == 2 else 0.0
@@ -1142,7 +1142,7 @@ static func surf_corners(sw: PackedFloat32Array, sw_w: int, gx: int, gz: int) ->
 	var g := gz * sw_w + gx
 	if not sw[g] < 0.0:
 		return PackedFloat32Array()
-	var corners := _swash_corners(sw, sw_w, g)
+	var corners := swash_corners(sw, sw_w, g)
 	for k in 4:
 		corners[k] = clampf(-corners[k] / SURF_OUT, 0.0, 1.0)
 	return corners
@@ -1185,7 +1185,7 @@ static func swash(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, c: Packed
 	if sw[g] == SWASH_UNDER:
 		_swash_under(buf, sw, sw_w, g, base)
 		return
-	var corners := _swash_corners(sw, sw_w, g)
+	var corners := swash_corners(sw, sw_w, g)
 	# Never behind the waterline: where the sea's water meets the land at a corner
 	# (a diagonal shore), the corner lies on it, and the land's whole top is covered.
 	for k in 4:

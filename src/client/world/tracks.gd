@@ -10,7 +10,8 @@ extends Node3D
 ## round it, as a foot leaves in deep snow (b of its texels in the map, RIM_LIT and RIM_SHADE); they age on a clock of their own that runs
 ## faster the harder it snows (FILL); stone takes them only under a cave's roof, in the dust of its floor; planks,
 ## stone in the open and open water take none; on a floor under a built roof (a house's) they are dry and
-## short (SHORT_LIFE).
+## short (SHORT_LIFE). In the sand of a beach the surf runs up (WaterMesher.swash) each wave that runs
+## over a print washes some of it away, until it is gone (WASH; print_washed in ground.gdshaderinc).
 ##
 ## Wood chips lie in the same map (`chips`): a few round a trunk at each blow of the axe on
 ## it, a patch round the stump when it falls, the grass gone under them (grass.gdshader
@@ -27,6 +28,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trample := preload("res://src/client/world/trample.gd")
+const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 
 ## Someone strode at the world point `feet` toward `heading` (x east, y south), `scale`
 ## times a person's size, within REACH of the player: what stands in the way may answer
@@ -81,6 +83,14 @@ const SHORT := 112
 const SHORT_LIFE := 2.5
 ## Patches of chips kept at most; the oldest goes first.
 const CHIPS_MOST := 48
+## A print in sand the surf runs up: b of its texels WASH and WASH_STEP more for each cell
+## it lies up from the waterline (PRINT_WASH, PRINT_WASH_STEP in ground.gdshaderinc), so the
+## shader can tell which waves ran over it; at most WASH_MOST (not a rim's: those are snow's).
+const WASH := 160
+const WASH_STEP := 10.0
+const WASH_MOST := 254
+## Columns of the beach whose surf's corners are kept (_beach) at most: the lot is dropped then.
+const BEACH_MOST := 256
 
 var world
 ## Where the player is, kept up to date by the game.
@@ -117,6 +127,10 @@ var days := 0.0
 ## clock), their level byte (r), their texels (Vector3i: world texel x, z and b), the
 ## world texels' rectangle, whether they are in the map now].
 var _chips: Array = []
+## The columns at the sea's level that prints were left on: Vector2i -> how far up from the
+## waterline the surf's sheet has its corners NW, NE, SE, SW (WaterMesher.swash), in cells;
+## empty where the surf does not run.
+var _beach := {}
 
 
 func _ready() -> void:
@@ -239,7 +253,8 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	var life: float = SHORT_LIFE if indoors else LIFE[kind]
 	var stamp := int(fmod(clock, WRAP))
 	var level := posmod(roundi(feet.y / CELL), 32)
-	var mark := Color8(kind << 5 | level, stamp, SHORT if indoors else 0)
+	var wash := _wash(feet, p) if kind == SOIL_DRY or kind == SOIL_WET else 0
+	var mark := Color8(kind << 5 | level, stamp, SHORT if indoors else wash)
 	var texels := PackedInt32Array()
 	var size := QUAD * scale
 	var reach := ceili(size * TEXELS * 0.75)
@@ -427,6 +442,39 @@ func _clear_chips(patch: Array) -> void:
 		if roundi(was.g * 255.0) == patch[1] and _is_chip(was):
 			image.set_pixelv(at, Color(0, 0, 0))
 	_dirty = true
+
+
+## b of the texels of a print at `p` in soft ground under `feet`: how far up the sand from the
+## waterline it lies (WASH), where the surf runs up over it; 0 elsewhere.
+func _wash(feet: Vector3, p: Vector3) -> int:
+	var cell := Vector3i(floori(feet.x / CELL), floori(feet.y / CELL + 0.01) - 1, floori(feet.z / CELL))
+	if cell.y != world.sea_level:
+		return 0
+	var key := Vector2i(cell.x, cell.z)
+	if not _beach.has(key):
+		if _beach.size() >= BEACH_MOST:
+			_beach.clear()
+		_beach[key] = _surf_corners(world, key.x, key.y)
+	var corners: PackedFloat32Array = _beach[key]
+	if corners.is_empty():
+		return 0
+	# Where in its cell the print lies, as the sheet's corners are laid out (WaterMesher.swash).
+	var fx := clampf(p.x / CELL - key.x, 0.0, 1.0)
+	var fz := clampf(p.z / CELL - key.y, 0.0, 1.0)
+	var far := lerpf(lerpf(corners[0], corners[1], fx), lerpf(corners[3], corners[2], fx), fz)
+	return clampi(WASH + roundi(far * WASH_STEP), WASH, WASH_MOST)
+
+
+## How far up from the waterline the surf's sheet over column `x`, `z` of world `w` has its
+## corners (WaterMesher.swash), in cells; empty where the surf does not run up it.
+static func _surf_corners(w, x: int, z: int) -> PackedFloat32Array:
+	var sw := WaterMesher.swash_map(w, x, z, x + 1, z + 1)
+	if sw.is_empty() or sw[4] > WaterMesher.SWASH_REACH or sw[4] < 0.0:
+		return PackedFloat32Array()
+	var corners := WaterMesher.swash_corners(sw, 3, 4)
+	for k in 4:
+		corners[k] = maxf(corners[k], 0.0)
+	return corners
 
 
 ## Whether texel `x`, `y` of a print's four by four square is part of the print: the
