@@ -12,7 +12,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/shared/game/character.gd` — the character's rules (`in_hands`, `act`, `give`, `eat`, `wear`,
   `take_off`, `throw_away`, `die`, `revive`, `respawn_points` (with `find_respawns`: the last own bed —
   respawning lying in it, `Placed.lying_spot`, — then own and the team's campfires, `docs/systems/territory.md`),
-  `to_dict` / `from_dict`); the signal `state_changed`. The death sack lies `SACK_DAYS` (2) game days: the
+  `to_dict` / `from_dict`); the signal `state_changed`. The death sack lies `SACK_DAYS` (5) game days: the
   fifth field of its record in `WorldData.drops` is the day (`Clock.now`) when it will vanish;
   `WorldActions.expire_sacks` (the session's step once per `Session.SACK_CHECK` s) removes it with its things
   from the loaded chunks (in a forgotten chunk — when it loads), and the character's `sack_ends` (beside
