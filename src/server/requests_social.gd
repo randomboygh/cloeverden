@@ -42,6 +42,15 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.MARKS_SHARE:
 			if _fit(args, [TYPE_ARRAY]) and (args[0] as Array).size() <= session.teams.SHARED_MAX:
 				return session.teams.share(who.id, args[0])
+		Protocol.MAP_PIECE:
+			# The teammate alive and standing near; the bytes are only passed on, the teammate's game
+			# reads them as it reads anything a socket sends (MapShare.take).
+			if _fit(args, [TYPE_INT, TYPE_VECTOR2I, TYPE_PACKED_BYTE_ARRAY]) and absi(args[1].x) <= 1 << 20 \
+					and absi(args[1].y) <= 1 << 20:
+				var mate = _player(args[0])
+				if mate == null or mate.position.distance_to(who.position) > session.teams.MAP_REACH:
+					return false
+				return session.teams.pass_map(who.id, mate.id, args[1], args[2], _now())
 		Protocol.TEAM_LEAVE:
 			return session.teams.leave(who.id)
 		Protocol.TEAM_KICK:

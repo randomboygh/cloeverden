@@ -70,6 +70,21 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (`Teams.shared_for`, checked as often as `mates`) → `Team.marks`, drawn by `Minimap.draw_team_markers` as the
   owner's pin with a square of the team's colour on its corner and «name · owner» under it (own shared markers get
   the corner too).
+- The explored map shared with a teammate near (backlog 2к item 7, protocol 10): while a teammate stands within
+  `Teams.MAP_REACH` (6 world units, 12 cells; the client checks `Team.mates` a cell inside it), the client's
+  `src/client/ui/map_share.gd` (`MapShare`, made by `Hud`) passes them its map a piece at a time (`Minimap.PIECE` 8×8
+  chunks, 64×64 pixels, zstd): `map_piece` [teammate, piece, bytes] → `Teams.pass_map` (one team, `MAP_PIECE_MOST`
+  20 KB, a budget of `MAP_RATE` 48 KB/s up to `MAP_BURST`; the server checks the distance) → `map_passed` →
+  `PlayerLink._on_map_passed` → the event `map_piece` [passer, piece, bytes] to that teammate only; the server only
+  passes the bytes on. The pieces nearest to the player go first (`MapShare.order`, made again every 5 s), at most
+  `SEND_BYTES` a step of 0.25 s; a piece goes to the same teammate again only once painted since
+  (`Minimap.stamps`, `bump`); a refused one is passed again; a teammate who left the world is passed it all again.
+  A piece that comes (`MapShare.take`, sizes checked, the decompressed size fixed) is laid under the player's own
+  map: only what they had not seen shows, marked with alpha `Minimap.PALE` and drawn paler, darker and blurred by
+  `shaders/map_ground.gdshader` (`PALE_WASH`; a tent blur of `BLUR` 2 over squares of `BLOCK` 2 map pixels, 25 reads
+  only there; the user's picks 2026-12-21) until their own chunk paints it opaque,
+  kept in the save and passed on pale; once a teammate's pieces stop for 4 s, the toast «Карта дополнена: Боря» (`[map_added_by]`).
+  Shots `team-map-before`, `team-map-shared` (shot key `mate_map`).
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,

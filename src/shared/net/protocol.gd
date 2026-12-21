@@ -24,7 +24,8 @@ extends RefCounted
 ## the sacks of the teammates' deaths (MATES).
 ## 9: a call «Сюда» to the team (CALL_HERE, CALLED) and the markers shown to it (MARKS_SHARE,
 ## TEAM_MARKS).
-const VERSION := 9
+## 10: the explored map passed to a teammate near (MAP_PIECE both ways).
+const VERSION := 10
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -337,6 +338,11 @@ const CALL_HERE := "call_here"
 ## The markers the player shows their team (the map's «Видна команде»): [[[x, z, colour,
 ## picture id, name]…]], the whole list each time (Teams.share).
 const MARKS_SHARE := "marks_share"
+## A piece of the player's explored map for a teammate standing near (backlog 2к item 7; MapShare):
+## [teammate's id, piece (Vector2i: chunks / MapShare.PIECE), bytes (the piece's pixels, zstd)]
+## (Teams.pass_map: in one team, within Teams.MAP_REACH, its budget). The teammate is told it as an
+## event of the same kind: [passer's id, piece, bytes].
+const MAP_PIECE := "map_piece"
 ## Territory (Territory, decision 15): paints a square of land for a claim of the
 ## player's or their team's [square (Vector2i), on] or clears it (on false); true when done.
 const LAND_PAINT := "land_paint"

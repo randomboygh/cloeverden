@@ -17,7 +17,8 @@ extends Control
 ## item's `compass`) the nearest of the player's own beds, fires, chests and stations and
 ## their own land are kept at the edge too, and a wind rose shows the north (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
 ## the explored land and of the frame are rounded. The regions are kept in the save
-## (see save_region, load_regions), so the explored map comes back with the world.
+## (see save_region, load_regions), so the explored map comes back with the world. A teammate standing near is
+## passed it a piece at a time and lays theirs under it (MapShare, `stamps`).
 
 const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -53,6 +54,14 @@ const REGION := 32
 const REGION_SHIFT := 5
 const REGION_PX := REGION * WorldData.CHUNK / STEP
 const CHUNK_PX := WorldData.CHUNK / STEP
+## A piece of the map as a teammate near is passed it (MapShare): its chunks along a side (a
+## sixteenth of a region), the shift that takes a chunk to its piece, and its pixels along a side.
+const PIECE := 8
+const PIECE_SHIFT := 3
+const PIECE_PX := PIECE * CHUNK_PX
+## The alpha of a pixel a teammate passed and the player has not seen themselves (MapShare.take): drawn paler
+## (shaders/map_ground.gdshader, alpha under 1), opaque again once the player's own chunk paints it.
+const PALE := 191
 ## The way the camera looks, up on the screen (see set_view_up).
 var view_up := Vector2(0.0, -1.0)
 ## Colours of the ground by its top, shaded by height: the colour of each material's
@@ -90,6 +99,9 @@ const ROSE_MIN_SIDE := 40
 var regions := {}
 ## Regions painted since they were last saved (see save_region).
 var unsaved := {}
+## How often each piece of the map (PIECE by PIECE chunks, MapShare) was painted: {piece: count}, none
+## for 0 (as it came from the save). A teammate near is passed a piece again once this grows.
+var stamps := {}
 ## The player's markers (set by Hud), or null.
 var markers: Markers
 ## What the player knows (Knowledge, set by Hud), or null: the places discovered are drawn
@@ -312,6 +324,7 @@ func setup(gen: WorldGen) -> void:
 	top = gen.world.size_y
 	regions.clear()
 	unsaved.clear()
+	stamps.clear()
 	redraw()
 
 
@@ -377,6 +390,7 @@ func paint_chunk(w: WorldData, key: Vector2i, leaves_only := false) -> void:
 			Rect2i(0, 0, CHUNK_PX, CHUNK_PX), Vector2i(px0, pz0))
 	r.dirty = true
 	unsaved[rk] = true
+	bump(Vector2i(key.x >> PIECE_SHIFT, key.y >> PIECE_SHIFT))
 
 
 ## Whether chunk `key` has been painted (see paint_chunk): its first pixel is opaque.
@@ -402,6 +416,12 @@ func touch(w: WorldData, cell: Vector3i) -> void:
 	img.set_pixel((x & (span - 1)) / STEP, (z & (span - 1)) / STEP, _color(w, x, z))
 	r.dirty = true
 	unsaved[rk] = true
+	bump(Vector2i(key.x >> PIECE_SHIFT, key.y >> PIECE_SHIFT))
+
+
+## Piece `piece` of the map was painted (stamps).
+func bump(piece: Vector2i) -> void:
+	stamps[piece] = int(stamps.get(piece, 0)) + 1
 
 
 ## Colour of a column from above: water by depth, else the top shaded by its height,

@@ -977,6 +977,13 @@ func _test_requests_music() -> void:
 		many.append([i, i, 0, "", ""])
 	_check(req._rule(Protocol.MARKS_SHARE, [many]) == null and req._rule(Protocol.MARKS_SHARE, ["x"]) == null,
 		"shown markers come as a list of 64 at most")
+	# The explored map passed to a teammate near (backlog 2к item 7): of the right shape only, not by the dead; the
+	# bytes are only passed on (the rest in territory_test).
+	_check(req._rule(Protocol.MAP_PIECE, ["2", Vector2i.ZERO, PackedByteArray([1])]) == null
+		and req._rule(Protocol.MAP_PIECE, [2, Vector2i(1 << 21, 0), PackedByteArray([1])]) == null
+		and req._rule(Protocol.MAP_PIECE, [2, Vector2i.ZERO, [1]]) == null, "a piece of the map comes in the right shape only")
+	_check(req._rule(Protocol.MAP_PIECE, [987654, Vector2i.ZERO, PackedByteArray([1])]) == false, "and to a player there")
+	_check(not req.WHILE_DEAD.has(Protocol.MAP_PIECE), "the dead pass no map")
 	for k in [Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP]:
 		_check(req.SPARING.has(k), "%s asked over and over is spared" % k)
 	var told: Variant = req._rule(Protocol.TIME, [])

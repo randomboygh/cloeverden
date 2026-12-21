@@ -15,6 +15,7 @@ const ActionTip := preload("res://src/client/ui/action_tip.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
+const MapShare := preload("res://src/client/ui/map_share.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
@@ -131,6 +132,8 @@ var menu_button: Button
 var level_box: BoxContainer
 var minimap: Minimap
 var map_view: MapView
+## The explored map shared with a teammate standing near (backlog 2к item 7).
+var map_share: MapShare
 var _level_label: Button
 ## The arrows beside it, dimmed past the levels that may be looked at (see
 ## ChunkStreamer.view_range).

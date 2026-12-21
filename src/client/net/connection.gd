@@ -14,8 +14,8 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const OWN_WORDS := [Protocol.CHAT, Protocol.SIGN_WRITE, Protocol.BOOK_WRITE]
 ## The requests the journal never tells: the pickup's, asked by itself every half second
 ## and always answered true (what it took shows as the messages «+1 …»); it filled half of
-## a copied journal (2026-12-11); the clock's (ServerTime), every few seconds.
-const UNTOLD := [Protocol.PICKUP, Protocol.TIME]
+## a copied journal (2026-12-11); the clock's (ServerTime), every few seconds; the map's pieces passed to a teammate (MapShare), several a second.
+const UNTOLD := [Protocol.PICKUP, Protocol.TIME, Protocol.MAP_PIECE]
 ## Milliseconds in which the same request again is only counted (request).
 const REPEAT_MS := 5000
 

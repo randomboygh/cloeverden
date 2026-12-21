@@ -21,6 +21,7 @@ const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
+const MapShare := preload("res://src/client/ui/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -78,6 +79,7 @@ func run() -> void:
 	_test_minimap_release()
 	_test_compass_homes()
 	_test_trail()
+	_test_map_share()
 	_test_bell_calls()
 	_test_vibration()
 	_test_fling()
@@ -1256,6 +1258,83 @@ func _test_kept_test_switches() -> void:
 	Settings.testing_unlocked = unlocked
 	DirAccess.remove_absolute(Settings.path)
 	Settings.path = was
+
+
+## The explored map shared with a teammate near (backlog 2к item 7): the pieces seen are passed to a teammate within
+## reach, nearest first, once each until painted again; a piece that comes shows only where nothing was seen, kept
+## for the save; what is not a piece is left.
+func _test_map_share() -> void:
+	var a := Minimap.new()
+	var b := Minimap.new()
+	var px: int = Minimap.PIECE_PX
+	# Аня saw the west half of piece (0, 0) red, Боря its north half blue.
+	a.region(Vector2i.ZERO).image.fill_rect(Rect2i(0, 0, px / 2, px), Color.RED)
+	b.region(Vector2i.ZERO).image.fill_rect(Rect2i(0, 0, px, px / 2), Color.BLUE)
+	a.bump(Vector2i.ZERO)
+	var game := _ShareGame.new()
+	game.team.mates = [[2, "Боря", Vector2i(3, 0)], [3, "Гена", Vector2i(400, 0)]]
+	var share := MapShare.new()
+	share.minimap = a
+	share.game = game
+	share.step(100.0)
+	var asked: Array = game.net.asked
+	_check(asked.size() == 1 and asked[0][1][0] == 2 and asked[0][1][1] == Vector2i.ZERO,
+		"the piece seen goes to the teammate near, not to one far, nor the empty ones: %s" % [asked.map(func(e: Array) -> Array: return [e[1][0], e[1][1]])])
+	share.step(100.5)
+	_check(game.net.asked.size() == 1, "and once")
+	var into := MapShare.new()
+	into.minimap = b
+	_check(into.take(1, Vector2i.ZERO, asked[0][1][2]), "a piece that comes shows what was not seen")
+	var img: Image = b.regions[Vector2i.ZERO].image
+	_check(img.get_pixel(1, 1) == Color.BLUE and img.get_pixel(px - 1, 1) == Color.BLUE, "the player's own map stays")
+	_check(img.get_pixel(1, px - 1) == Color(1, 0, 0, Minimap.PALE / 255.0) and img.get_pixel(px - 1, px - 1).a == 0.0,
+		"the teammate's shows only where nothing was seen, marked pale: %s" % img.get_pixel(1, px - 1))
+	_check(b.unsaved.has(Vector2i.ZERO) and b.stamps.get(Vector2i.ZERO, 0) == 1 and into.got.has(1),
+		"it is kept for the save and passed on as painted")
+	_check(not into.take(1, Vector2i.ZERO, asked[0][1][2]), "the same piece again adds nothing")
+	_check(not into.take(1, Vector2i(9, 9), PackedByteArray([1, 2, 3])) and not b.regions.has(Vector2i(2, 2)),
+		"bytes that are no piece are left")
+	a.bump(Vector2i.ZERO)
+	share.step(105.5)
+	_check(game.net.asked.size() == 2, "a piece painted again goes again")
+	game.net.answer = false
+	a.bump(Vector2i.ZERO)
+	share.step(106.0)
+	_check(not share.sent[2].has(Vector2i.ZERO), "one the server did not pass is to go again")
+	game.team.mates = [[3, "Гена", Vector2i(400, 0)]]
+	share.step(106.5)
+	_check(not share.sent.has(2), "a teammate gone is passed it all again when back")
+	for o: Object in [a, b, share, into]:
+		o.free()
+
+
+class _ShareGame:
+	var team := _ShareTeam.new()
+	var net := _ShareNet.new()
+	var hud = null
+
+
+class _ShareTeam:
+	var mates: Array = []
+
+
+class _ShareNet:
+	var asked: Array = []
+	var answer: Variant = true
+
+	func request(kind: String, args: Array) -> _ShareReply:
+		asked.append([kind, args])
+		return _ShareReply.new(answer)
+
+
+class _ShareReply:
+	var value: Variant
+
+	func _init(v: Variant) -> void:
+		value = v
+
+	func then(cb: Callable) -> void:
+		cb.call(value)
 
 
 ## The minimap opens the map like a kit button: on release over it, not on press, and a press
