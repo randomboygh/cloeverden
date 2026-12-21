@@ -519,10 +519,10 @@ const SHOTS := {
 	"decay-ruins": {"time": 0.4, "season": 1, "walls": true, "ruins": 2.5},
 	# Wear growing with a block's age and the crack steps of building decay (places.aging):
 	# built 0, 15, 30, 45, 60 days ago, of no known day, cracked at steps 1, 2, 3.
-	"aging-brick": {"time": 0.4, "season": 1, "aging": "materials:brick", "hide": ["chunks: grass"]},
-	"aging-planks": {"time": 0.4, "season": 1, "aging": "materials:planks", "hide": ["chunks: grass"]},
-	"aging-stone": {"time": 0.4, "season": 1, "aging": "materials:cut_stone", "hide": ["chunks: grass"]},
-	"aging-roof": {"time": 0.4, "season": 1, "aging": "materials:roof_tiles", "hide": ["chunks: grass"]},
+	"aging-brick": {"time": 0.4, "season": 1, "aging": "materials:brick", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
+	"aging-planks": {"time": 0.4, "season": 1, "aging": "materials:planks", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
+	"aging-stone": {"time": 0.4, "season": 1, "aging": "materials:cut_stone", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
+	"aging-roof": {"time": 0.4, "season": 1, "aging": "materials:roof_tiles", "clear_trees": [-30, -24, 30, 24], "clear_leaves": true, "hide": ["chunks: grass"]},
 	# A cliff of turf, soil, stone with ore veins, sand, clay and a block of brick
 	# (Places.strata): how materials meet on the sides of cells.
 	"strata": {"time": 0.42, "season": 1, "strata": true},
