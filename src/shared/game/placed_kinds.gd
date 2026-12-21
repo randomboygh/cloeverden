@@ -136,7 +136,21 @@ static func is_fence(e: Dictionary) -> bool:
 
 ## True for a ladder (an item with `ladder`): not solid, climbed (WorldData.ladders).
 static func is_ladder(e: Dictionary) -> bool:
-	return not is_light(e) and Items.get_item(e.item).get("ladder", false)
+	return not is_light(e) and (Items.get_item(e.item).get("ladder", false) or e.has("rope"))
+
+
+## True for a rope with a grappling hook left hanging (Ropes): an item with `rope`, its record's `rope` the
+## cells it hangs, from its hook down to its own cell (the lowest); those cells are climbed as a ladder's.
+static func is_rope(e: Dictionary) -> bool:
+	return not is_light(e) and e.has("rope")
+
+
+## The cells rope `e` hangs in, from its own (the lowest) up; a ladder's its own one.
+static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for y in maxi(1, int(e.get("rope", 1))):
+		out.append(e.cell + Vector3i(0, y, 0))
+	return out
 
 
 ## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER).
@@ -400,7 +414,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
-const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01}
+const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0}
 
 
 ## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
@@ -495,6 +509,9 @@ static func cut_from_list(list: Array) -> Dictionary:
 static func center(e: Dictionary) -> Vector3:
 	if is_light(e):
 		return (Vector3(e.cell) + Vector3(0.5, 0.5, 0.5)) * CELL
+	if is_rope(e):
+		# The middle of the rope's hang, by the face it hangs on.
+		return (Vector3(e.cell) + Vector3(0.5, int(e.rope) * 0.5, 0.5)) * CELL
 	var kind: String = Items.get_item(e.item).get("prop", "none")
 	var mid: Vector2 = Vector2.ONE * size_of(e.item) * 0.5
 	if middles.has(kind):

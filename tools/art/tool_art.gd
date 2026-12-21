@@ -482,6 +482,32 @@ const SHAPES := {
 		"scythe": true,
 	},
 	# Carried upright, the flame on top; its brightest pixel is where the game lights it.
+	# A rope with a grappling hook (tools/grapple): the cord coiled in the hand, the copper hook's three claws on top.
+	"grapple_coil": {
+		"up": [
+			"o.n.o",
+			".nNn.",
+			"..n..",
+			".rRr.",
+			"r...R",
+			"R...r",
+			".rgR.",
+		],
+		"diagonal": [
+			"...o.o",
+			"....nN",
+			"..rRn.",
+			".r..R.",
+			".R..r.",
+			"g.rR..",
+		],
+		"toward": [
+			".rRr.",
+			"r.g.R",
+			".RrR.",
+		],
+		"carry": {"front": 7, "side": 0, "back": 1},
+	},
 	# The reel of a kite's cord (tools/kite): a short stick with the cord wound round its middle; the kite
 	# itself flies on the cord from it (KiteView).
 	"kite_reel": {

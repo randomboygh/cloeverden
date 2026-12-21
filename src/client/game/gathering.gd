@@ -169,6 +169,8 @@ func act_of(target: Dictionary) -> Array:
 		# A thing made by hand names its maker (Marks).
 		if e.get("mark", "") != "":
 			title = Lang.f("[thing_by_s]", [title, e.mark])
+		if Placed.is_rope(e):
+			return [title, "[take_n2]", true]
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":
 			return [title, "[refuel_n2]", true]
 		if Placed.is_light(e):
@@ -275,6 +277,10 @@ func act_of(target: Dictionary) -> Array:
 ## opens (a door swings, a bell rings: Protocol.PROP_RING, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
 ## (over the loop the reply is in at once; over a socket it is false until then).
 func gather(target: Dictionary) -> bool:
+	if target.has("prop") and Placed.is_rope(target.prop):
+		# A rope left hanging goes back into the bag (Ropes, Placed.take_up).
+		var taken = game.net.request(Protocol.PROP_TAKE, [target.prop.cell])
+		return taken.done and taken.value is bool and taken.value
 	if target.has("prop") and Placed.is_door(target.prop):
 		var swung = game.net.request(Protocol.PROP_OPEN, [target.prop.cell])
 		return swung.done and swung.value is bool and swung.value

@@ -37,6 +37,7 @@ const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
+const RopeModel := preload("res://src/client/view/rope_model.gd")
 
 const CELL := WorldData.CELL
 ## The key of a fertilised bed's crumbs among the drops' arrays (_fed_arrays).
@@ -388,6 +389,9 @@ func _on_added(e: Dictionary, still := false) -> void:
 	if Items.get_item(e.item).get("picture", "") != "":
 		_add_sprite(e, still)
 		return
+	if Placed.is_rope(e):
+		_add_rope(e, still)
+		return
 	var node := MeshInstance3D.new()
 	var kind: String = Items.get_item(e.item).prop
 	var model = _model_of(e, e.get("turn", 0))
@@ -419,6 +423,25 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
+
+
+## Rope `e` left hanging (Ropes) drawn down its cliff's face from the hook (RopeModel); thrown while playing, its
+## hook clanks onto the edge. A cord a voxel thin casts no sun shadow, as a post.
+func _add_rope(e: Dictionary, still: bool) -> void:
+	var node := MeshInstance3D.new()
+	var model = _model_of(e, int(e.get("turn", 0)))
+	node.material_override = game.world_mat
+	node.set_meta("casts", false)
+	node.scale = Vector3.ONE / 16.0
+	node.position = Vector3(e.cell) * CELL
+	node.layers = PixelView.LAYER_THINGS
+	_dress(node, model)
+	fit(node)
+	game.world_root.add_child(node)
+	_nodes[e.cell] = node
+	_cut_model(node, e, model)
+	if not still and game.ready_to_play:
+		game.sound.play("hit_stone", (Vector3(e.cell) + Vector3(0.5, int(e.rope), 0.5)) * CELL)
 
 
 ## The material item `id`'s model is drawn with: the world's, so the player's silhouette
@@ -552,6 +575,8 @@ func _recut(cut: int) -> void:
 
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
+	if Placed.is_rope(e):
+		return RopeModel.model(int(e.rope), turn)
 	if Placed.is_sundial(e):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0

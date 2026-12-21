@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/grapple/bundle.yaml
+"[tools.grapple.bundle]": "Верёвка с крюком"
+
+# content/tools/grapple/data/items.yaml
+"[tools.items.grapple]": "Верёвка с крюком"
+"[tools.items.grapple.about]": "Медный крюк на длинной верёвке. Возьмите в руку и коснитесь обрыва высотой до 4 клеток: крюк зацепится за край, и по верёвке можно лезть, как по лестнице. Сверху коснитесь края, чтобы спуститься. Верёвка висит, пока её не снимут касанием."
+
+# content/tools/grapple/data/recipes.yaml
+"[tools.recipes.grapple]": "Верёвка с крюком"
+
+# content/tools/grapple/data/guide.yaml
+"[tools.guide.climbing]": "Лазание"
+"[tools.guide.climbing.about]": "Лестницу ставят к стене или обрыву, звено над звеном. Верёвку с крюком забрасывают: возьмите её в руку и коснитесь обрыва до 4 клеток выше ног, а сверху — его края или земли внизу. Верёвка повиснет с края; к стене — лезть вверх, от стены — вниз, вбок или прыжок — отпустить. Она висит для всех, пока вы не снимете её касанием; если край под крюком раскопать, она упадёт."

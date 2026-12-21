@@ -207,6 +207,8 @@ const TIME := "time"
 const CREW_JOIN := "crew_join"
 ## Launches the kite in the hand in use, or reels it in: [] (Kites.toggle).
 const KITE := "kite"
+## Throws the rope with a grappling hook in the hand in use at a cliff: [the cell tapped] (Ropes.throw).
+const ROPE_THROW := "rope_throw"
 ## Makes a gesture: [name] (Gestures.LIST; "" stops the one going, Gestures.make).
 const GESTURE := "gesture"
 ## Why the player does not look at the game now, when that changed: [why, ago] (Presence:

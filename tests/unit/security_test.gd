@@ -424,6 +424,7 @@ func _test_requests() -> void:
 	_test_requests_pickup_skip()
 	_test_requests_presence()
 	_test_requests_kite()
+	_test_requests_rope()
 	_test_requests_bell()
 	_test_requests_music()
 	_test_requests_crew()
@@ -858,6 +859,40 @@ func _test_requests_kite() -> void:
 	a.hands = ["", ""]
 	a.inventory.remove("tools:kite", 1)
 	req._sparing_times.clear()
+
+
+## A rope with a grappling hook (Protocol.ROPE_THROW, Ropes): only a cell, only from the hand in use holding one the
+## bag has, only onto an edge within its length and reach; it takes the hands' time.
+func _test_requests_rope() -> void:
+	var w = p[0].world
+	var had := {}
+	for x in range(6, 11):
+		for y in range(2, 6):
+			had[Vector3i(x, y, 5)] = w.get_cell(x, y, 5)
+			w.set_cell(x, y, 5, Mat.STONE)
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var things: int = p[0].placed.things.size()
+	a.hands = ["", ""]
+	a.active = 0
+	_check(req._rule(Protocol.ROPE_THROW, [Vector3i(8, 3, 5)]) == false, "no rope is thrown from an empty hand")
+	a.hands = ["tools:grapple", ""]
+	_check(req._rule(Protocol.ROPE_THROW, [Vector3i(8, 3, 5)]) == false, "nor from a hand claiming one the bag has not")
+	a.inventory.add("tools:grapple", 1)
+	_check(req._rule(Protocol.ROPE_THROW, [[8, 3, 5]]) == null and req._rule(Protocol.ROPE_THROW, []) == null
+		and req._rule(Protocol.ROPE_THROW, [Vector3i(8, 3, 5), 1]) == null, "a cell that is no cell is no request")
+	_check(req._rule(Protocol.ROPE_THROW, [Vector3i(1000000000, 3, 5)]) == false
+		and req._rule(Protocol.ROPE_THROW, [Vector3i(8, -1000000000, 5)]) == false and p[0].placed.things.size() == things,
+		"a cell far off is refused, nothing hung")
+	_check(req._rule(Protocol.ROPE_THROW, [Vector3i(8, 3, 5)]) == true and p[0].placed.things.size() == things + 1
+		and a.inventory.count("tools:grapple") == 0 and w.ladders.has(Vector3i(8, 2, 6)) and w.ladders.has(Vector3i(8, 5, 6))
+		and req.PACED.has(Protocol.ROPE_THROW), "up a cliff four high it hangs from the edge, its cells climbed; it takes the hands' time")
+	var e: Dictionary = p[0].placed.things[-1]
+	_check(req._rule(Protocol.PROP_TAKE, [e.cell]) == true and a.inventory.count("tools:grapple") == 1 and not w.ladders.has(Vector3i(8, 2, 6)),
+		"a tap takes it back into the bag")
+	a.hands = ["", ""]
+	a.inventory.remove("tools:grapple", 1)
+	for c: Vector3i in had:
+		w.set_cell(c.x, c.y, c.z, had[c])
 
 
 ## A bell (Protocol.PROP_RING): only a cell, only one in reach, not again while it still sounds;

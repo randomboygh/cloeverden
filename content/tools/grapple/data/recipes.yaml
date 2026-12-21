@@ -1,0 +1,9 @@
+# Recipe of the "Rope with a grappling hook" bundle: a copper hook ("Materials" bar) on a long cord, at the
+# workbench; Crafting level 3.
+- id: grapple
+  title: "[tools.recipes.grapple]"
+  makes: grapple
+  level: 3
+  needs: {materials:copper_bar: 1, materials:cord: 6}
+  at: workbench
+  time: 8

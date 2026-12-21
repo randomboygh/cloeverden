@@ -504,6 +504,14 @@ const SHOTS := {
 	# A cliff of turf, soil, stone with ore veins, sand, clay and a block of brick
 	# (Places.strata): how materials meet on the sides of cells.
 	"strata": {"time": 0.42, "season": 1, "strata": true},
+	# A rope with a grappling hook (backlog 2к item 10, Places.rope_cliff): thrown up a cliff four high from its
+	# foot and down it from the top; the player at the foot with one in hand, half way up, on top by the hook.
+	"rope-below": {"time": 0.42, "season": 1, "rope_cliff": "below", "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"rope-foot": {"time": 0.42, "season": 1, "rope_cliff": "foot", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"hands": {"tool": "tools:grapple", "stay": true, "facing": "n"}},
+	"rope-climb": {"time": 0.42, "season": 1, "rope_cliff": "climb", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"rope-top": {"time": 0.42, "season": 1, "rope_cliff": "top", "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"rope-side": {"time": 0.42, "season": 1, "rope_cliff": "below", "turn": 2, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"strata-turn": {"time": 0.42, "season": 1, "strata": true, "turn": 1},
 	# The blueprint: a room of planks half built (its lowest level up, the rest a ghost)
 	# with a floor's ghost inside, and a wall's ghost of brick beside it.

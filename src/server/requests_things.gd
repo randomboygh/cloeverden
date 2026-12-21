@@ -36,6 +36,9 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4 \
 					and args[4] >= Placed.HANG_NONE and args[4] <= Placed.HANG_CEILING:
 				return placed.put_light_at(who, args[0], args[1], args[2], args[3], args[4])
+		Protocol.ROPE_THROW:
+			if _fit(args, [TYPE_VECTOR3I]):
+				return Ropes.throw(placed, who, args[0])
 		Protocol.PROP_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

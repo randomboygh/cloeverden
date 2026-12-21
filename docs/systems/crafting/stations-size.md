@@ -76,7 +76,17 @@ a floor; it is placed into a floor or a ceiling of built blocks (a tap on a bloc
 above it. **A leaning ladder** (`tools/ladder`) is an item with `ladder`: a link per cell at the back side of
 its cell, not solid — its cell is in `WorldData.ladders` (cell → turn); it is placed on the ground or on the
 link under it (`ON_LADDER`), a tap on a ladder with a ladder in build mode extends it from above with the same
-turn; climbing — `Body._climb` ([character.md](../character.md)). A thing higher than a cell (a door) is placed
+turn; climbing — `Body._climb` ([character.md](../character.md)). **A rope with a grappling hook**
+(`tools/grapple`, backlog 2к item 10, decision 86) is an item with `rope` (the most cells it hangs) and
+`rope_reach`: in the hand in use a tap on a cliff throws it (`Tools.use_of` "rope", `Controls._throw_rope`, the
+request `ROPE_THROW` [cell], paced, `src/shared/game/ropes.gd`: `Ropes.spot` finds the edge — up onto the top of the
+column tapped when it is over the feet, at most `rope` cells, down from the edge tapped at the feet's level or the
+edge beside the low ground tapped — and `Ropes.throw` hangs it where the thrower may build). Hung, it is a placed
+thing with `rope` in its record (the cells it hangs, saved), its own cell the lowest, turned with its back to the
+face: `Placed.is_rope`, its cells (`ladder_cells`) are `WorldData.ladders`, so it is climbed as a ladder; the
+copper hook lies on the top behind the edge (`Ropes.hook_of`), drawn by `src/client/view/rope_model.gd`. A tap
+takes it back (`PROP_TAKE`; its thrower, `by`, or one who may build there); its edge dug away, it falls as a
+thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). A thing higher than a cell (a door) is placed
 only if there is air above it. A thing that occupies only a row of its square (a door or a window wider than
 a cell, a fireplace) is placed into the cells right before the player (`_spot_in_front` aims at the middle of
 its cells), and is tapped there too: `Placed.center` — the middle of the occupied cells (`Placed.middles` by
