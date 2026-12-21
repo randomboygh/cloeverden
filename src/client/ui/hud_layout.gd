@@ -103,7 +103,7 @@ func set_corner(map_size: int, level: bool, camera: bool) -> void:
 	# Up, the level and down are as tall as the minimap, or as tall as they can be
 	# beside a small one.
 	_level_label.custom_minimum_size.y = maxf(LEVEL_MIDDLE, minimap.size.y - 2 * LEVEL_ARROW - 4)
-	level_box.visible = level
+	_show_level()
 	_show_cross()
 	if size != Vector2.ZERO:
 		_place()
@@ -121,6 +121,55 @@ func set_cross(folds: bool) -> void:
 		_place()
 
 
+## Shows the photo mode's button (`on`) or hides it, as the interface settings say.
+func show_photo_button(on: bool) -> void:
+	if on == photo_buttons:
+		return
+	photo_buttons = on
+	_show_cross()
+	if size != Vector2.ZERO:
+		_place()
+
+
+## Folds the level column into one button (`folds`) or keeps it open, as the interface
+## settings say.
+func set_level_fold(folds: bool) -> void:
+	if folds == level_folds:
+		return
+	level_folds = folds
+	_level_left = 0.0
+	_show_level()
+	if size != Vector2.ZERO:
+		_place()
+
+
+## The folded level column opened for CROSS_OPEN seconds (its button tapped), or kept open that
+## long from now (a press on one of its buttons).
+func open_level() -> void:
+	if not level_folds:
+		return
+	var was := _level_left > 0.0
+	_level_left = CROSS_OPEN
+	if not was:
+		_show_level()
+		if size != Vector2.ZERO:
+			_place()
+
+
+## Shows the level column or its folded button, or neither («Level and cut» off).
+func _show_level() -> void:
+	var open := level_buttons and (not level_folds or _level_left > 0.0)
+	level_box.visible = open
+	level_fold.visible = level_buttons and not open
+
+
+## The level column or its folded button, whichever shows (null: neither).
+func level_shown() -> Control:
+	if level_box.visible:
+		return level_box
+	return level_fold if level_fold.visible else null
+
+
 ## The folded cross opened for CROSS_OPEN seconds (its button tapped), or kept open that long
 ## from now (a press on one of its buttons).
 func open_cross() -> void:
@@ -132,9 +181,16 @@ func open_cross() -> void:
 		_show_cross()
 
 
-## Counts the open folded cross down (every frame, update_state); it stays open while a
-## turn button is held.
+## Counts the open folded cross and level column down (every frame, update_state); the
+## cross stays open while a turn button is held.
 func _fold_cross(delta: float) -> void:
+	if _level_left > 0.0:
+		_level_left -= delta
+		if _level_left <= 0.0:
+			_level_left = 0.0
+			_show_level()
+			if size != Vector2.ZERO:
+				_place()
 	if _cross_left <= 0.0:
 		return
 	if game.view.is_spinning():
@@ -151,6 +207,8 @@ func _show_cross() -> void:
 	var open := camera_buttons and (not cross_folds or _cross_left > 0.0)
 	camera_box.visible = open
 	camera_fold.visible = camera_buttons and not open
+	photo_cross.visible = photo_buttons
+	photo_side.visible = photo_buttons and not open
 
 
 ## The cross or its folded button, whichever shows (null: neither).
@@ -451,11 +509,12 @@ func _fit_bag_meter() -> void:
 ## The left edge of the column of the minimap, its level buttons and the camera cross.
 func _right_column() -> float:
 	var x: float = minimap.position.x
-	if level_box.visible:
-		x = minf(x, level_box.position.x)
-	var cross := cross_shown()
-	if cross != null:
-		x = minf(x, cross.position.x)
+	var lv := level_shown()
+	if lv != null:
+		x = minf(x, lv.position.x)
+	for c: Control in [cross_shown(), photo_side]:
+		if c != null and c.visible:
+			x = minf(x, c.position.x)
 	return x
 
 
@@ -464,7 +523,9 @@ func _place_top() -> void:
 	top_row.reset_size()
 	var column := top_row.size.x
 	level_box.reset_size()
-	var level := level_box.size.x + 6 if level_box.visible else 0.0
+	level_fold.reset_size()
+	var lv := level_shown()
+	var level := lv.size.x + 6 if lv != null else 0.0
 	column = maxf(column, minimap.size.x + level)
 	var top := MARGIN
 	var left := MARGIN
@@ -479,17 +540,22 @@ func _place_top() -> void:
 	_left.position = Vector2(MARGIN, left)
 	top_row.position = Vector2(w - MARGIN - top_row.size.x, top)
 	minimap.position = Vector2(w - MARGIN - minimap.size.x, top_row.position.y + top_row.size.y + 6)
-	level_box.position = Vector2(minimap.position.x - 6 - level_box.size.x, minimap.position.y)
+	for c: Control in [level_box, level_fold]:
+		c.position = Vector2(minimap.position.x - 6 - c.size.x, minimap.position.y)
 	# The cross and its folded button under the minimap, their right edges on the map's (user
-	# 2026-12-19); under the level buttons too where wider.
+	# 2026-12-19); under the level buttons too where wider. Folded, the photo mode's button
+	# stands right of it, the right edges its (left to right: camera, photo; user 2026-12-21).
 	var right := minimap.position.x + minimap.size.x
+	photo_side.reset_size()
+	var photo := photo_side.size.x + 2 if photo_buttons and camera_buttons else 0.0
 	for c: Control in [camera_box, camera_fold]:
 		c.reset_size()
-		var cx := right - c.size.x
+		var cx := right - c.size.x - (photo if c == camera_fold else 0.0)
 		var below := minimap.position.y + minimap.size.y
-		if level_box.visible and cx < level_box.position.x + level_box.size.x:
-			below = maxf(below, level_box.position.y + level_box.size.y)
+		if lv != null and cx < lv.position.x + lv.size.x:
+			below = maxf(below, lv.position.y + lv.size.y)
 		c.position = Vector2(cx, below + 6)
+	photo_side.position = Vector2(right - photo_side.size.x, camera_fold.position.y)
 	var room := minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
 	if room != toast_room:
 		toast_room = room

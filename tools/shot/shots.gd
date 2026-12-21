@@ -2934,6 +2934,7 @@ const SHOTS := {
 	# The interface section of the settings, and the corner of the HUD by its settings:
 	# the minimap small or large, the level and camera buttons hidden.
 	"ui-settings-interface": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "interface"},
+	"ui-settings-interface-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "interface", "menu_end": true},
 	"ui-settings-interface-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface"},
 	"ui-minimap-small": {"time": 0.45, "season": 1, "touch": true, "settings": {"minimap_size": 0}},
 	"ui-minimap-large": {"time": 0.45, "season": 1, "touch": true, "settings": {"minimap_size": 2}},
@@ -2942,6 +2943,13 @@ const SHOTS := {
 	# tap, and the view zoomed by two fingers a step out and two in.
 	"ui-cross-folded": {"time": 0.45, "season": 1, "touch": true},
 	"ui-cross-opened": {"time": 0.45, "season": 1, "touch": true, "cross_open": true},
+	# The photo mode's button right of the folded cross, alone with the camera buttons hidden, or
+	# hidden; the level column folded into one button and opened by a tap.
+	"ui-photo-alone": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_buttons": false}},
+	"ui-photo-hidden": {"time": 0.45, "season": 1, "touch": true, "settings": {"photo_button": false}},
+	"ui-photo-hidden-opened": {"time": 0.45, "season": 1, "touch": true, "cross_open": true, "settings": {"photo_button": false}},
+	"ui-level-folded": {"time": 0.45, "season": 1, "touch": true, "settings": {"level_folded": true}},
+	"ui-level-folded-opened": {"time": 0.45, "season": 1, "touch": true, "level_open": true, "settings": {"level_folded": true}},
 	"ui-zoom-out": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_zoom": -1}},
 	"ui-zoom-in": {"time": 0.45, "season": 1, "touch": true, "settings": {"camera_zoom": 2}},
 	# The first screen (the world to make) and the whole map of what is explored.

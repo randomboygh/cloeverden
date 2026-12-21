@@ -1120,11 +1120,26 @@ func _run_ui_size() -> void:
 		and is_equal_approx(hud.toast_room, minf(hud.top_row.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
 	main.settings.reset()
 	corner.append(hud.level_box.visible and hud.cross_shown() == hud.camera_fold and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
-	# Folded, the cross is one button under the minimap, their right edges together (user 2026-12-19); a tap opens it.
-	corner.append(is_equal_approx(hud.camera_fold.position.x + hud.camera_fold.size.x, hud.minimap.position.x + hud.minimap.size.x)
+	# Folded, the cross is one button under the minimap and the photo mode's right of it, its right edge
+	# on the map's (users 2026-12-19, 2026-12-21); a tap opens the cross, the photo mode in its corner.
+	var map_right: float = hud.minimap.position.x + hud.minimap.size.x
+	corner.append(hud.photo_side.visible and is_equal_approx(hud.photo_side.position.x + hud.photo_side.size.x, map_right)
+		and is_equal_approx(hud.camera_fold.position.x + hud.camera_fold.size.x + 2, hud.photo_side.position.x)
+		and is_equal_approx(hud.camera_fold.position.y, hud.photo_side.position.y)
 		and hud.camera_fold.position.y >= hud.minimap.position.y + hud.minimap.size.y)
 	hud.open_cross()
-	corner.append(hud.cross_shown() == hud.camera_box)
+	corner.append(hud.cross_shown() == hud.camera_box and not hud.photo_side.visible and hud.photo_cross.is_visible_in_tree())
+	# The photo mode's button hidden: the cross keeps its shape, the folded one stands on the map's edge.
+	main.settings.set_value("photo_button", false)
+	corner.append(not hud.photo_cross.visible and hud.photo_cross.get_parent().size.x > 0.0
+		and is_equal_approx(hud.camera_fold.position.x + hud.camera_fold.size.x, map_right))
+	main.settings.reset()
+	# The level column folded: one button left of the minimap, a tap opens the column.
+	main.settings.set_level_column(1)
+	corner.append(hud.level_shown() == hud.level_fold and is_equal_approx(hud.level_fold.position.x + hud.level_fold.size.x + 6, hud.minimap.position.x))
+	hud.open_level()
+	corner.append(hud.level_shown() == hud.level_box)
+	main.settings.reset()
 	_check(not false in corner, "minimap sizes and hidden level and camera buttons: %s" % [corner])
 	# The camera's middle keeps its size whatever its text; a tap just off a button is
 	# not one on the world, one further off is.

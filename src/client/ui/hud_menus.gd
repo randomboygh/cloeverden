@@ -425,7 +425,7 @@ func toggle_menu() -> void:
 	_update_menu()
 
 
-## Into the photo mode (from the pause menu, or its key): the pause and the windows close and
+## Into the photo mode (from its button by the camera cross, or its key): the pause and the windows close and
 ## the HUD hides behind it (PhotoMode). Not over the death screen or asleep.
 func open_photo() -> void:
 	var death = game.get("death_screen")
@@ -626,7 +626,6 @@ func _build_menu() -> void:
 	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
 	_menu_buttons["editor"] = _add_menu_button(box, "[editor]", open_editor)
 	_menu_buttons["book"] = _add_menu_button(box, "[knowledge_book]", open_book)
-	_menu_buttons["photo"] = _add_menu_button(box, "[photo_mode]", open_photo)
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
@@ -743,7 +742,7 @@ func covers(screen_pos: Vector2) -> bool:
 	if sign_window != null:
 		return true
 	var room := SAFE_ZONE * scale.x
-	for c: Control in [top_row, level_box, minimap, camera_box, camera_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
+	for c: Control in [top_row, level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
 	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)

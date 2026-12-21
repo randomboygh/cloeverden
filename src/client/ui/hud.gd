@@ -182,11 +182,24 @@ func _build_level() -> void:
 	_level_down = down
 	for b: Button in [up, _level_label, down]:
 		_see_through(b)
+		# A press keeps the folded column open a while longer.
+		b.button_down.connect(open_level)
+	# Folded («Interface → Level and cut»), one button showing the level opens the column.
+	level_fold = Button.new()
+	level_fold.focus_mode = Control.FOCUS_NONE
+	level_fold.custom_minimum_size = Vector2(LEVEL_WIDTH, LEVEL_MIDDLE)
+	level_fold.tooltip_text = "[level_and_cut]"
+	level_fold.pressed.connect(open_level)
+	add_child(level_fold)
+	_level_fold_text = _fixed_label(level_fold)
+	_see_through(level_fold)
+	_show_level()
 
 
 ## The camera buttons as a cross under the minimap: turn at the sides, tilt above and
 ## below, the view in the middle (a tap puts it back), the photo mode over the right turn;
-## folded (set_cross), one button showing the view opens it.
+## folded (set_cross), one button showing the view opens it, the photo mode's button right of it
+## (or alone with the cross hidden; «Photo mode button», show_photo_button).
 func _build_camera() -> void:
 	camera_box = GridContainer.new()
 	camera_box.columns = 3
@@ -200,8 +213,15 @@ func _build_camera() -> void:
 	pad.call()
 	var tilt_up := _icon_button(camera_box, "tilt_up", "[tilt_the_camera_steeper]", func() -> void: game.view.tilt_by(1))
 	# The corner over the right turn: the photo mode (PhotoMode; user 2026-12-19).
-	var photo_button := _icon_button(camera_box, "photo", "[photo_mode]", open_photo)
-	photo_button.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_SIDE)
+	# In a holder, so the corner keeps its room while the button is hidden.
+	var corner := Control.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camera_box.add_child(corner)
+	photo_cross = _icon_button(corner, "photo", "[photo_mode]", open_photo)
+	photo_cross.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_SIDE)
+	photo_cross.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var least := photo_cross.get_combined_minimum_size()
+	corner.custom_minimum_size = Vector2(maxf(DPAD_SIDE, least.x), maxf(DPAD_SIDE, least.y))
 	# Held, a turn button turns the camera on smoothly (see CameraRig.hold_turn).
 	# Each shows the arrow of the other side: the way the camera goes round, the world
 	# turning under it the other way (2026-11-02).
@@ -231,7 +251,7 @@ func _build_camera() -> void:
 		b.custom_minimum_size = Vector2(DPAD_MIDDLE.x, DPAD_SIDE)
 	for b: Button in [turn_left, turn_right]:
 		b.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_MIDDLE.y)
-	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, camera_reset, photo_button]:
+	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, camera_reset, photo_cross]:
 		_see_through(b)
 		# A press keeps the folded cross open a while longer.
 		b.button_down.connect(open_cross)
@@ -244,6 +264,10 @@ func _build_camera() -> void:
 	_fold_label = _fixed_label(camera_fold)
 	_fold_label.add_theme_font_override("font", tight)
 	_see_through(camera_fold)
+	# The photo mode beside the folded cross, as tall as it (user 2026-12-21).
+	photo_side = _icon_button(self, "photo", "[photo_mode]", open_photo)
+	photo_side.custom_minimum_size = Vector2(DPAD_MIDDLE.y, DPAD_MIDDLE.y)
+	_see_through(photo_side)
 	_show_cross()
 
 
@@ -710,9 +734,11 @@ func update_state(all := false) -> void:
 		_level_text.text = Lang.f("[cut]", [game.chunks.cut_level]) if cut else Lang.f("[lv]", [game.player.level()])
 	var ink := UiStyle.ACCENT if cut else UiStyle.INK
 	# A colour set anew tells the label its theme changed, which lays it out again.
+	_level_fold_text.text = _level_text.text
 	if _level_ink != ink:
 		_level_ink = ink
 		_level_text.add_theme_color_override("font_color", ink)
+		_level_fold_text.add_theme_color_override("font_color", ink)
 
 
 # --- What the other modules ask of the HUD's parts (UI-4: one step, not the parts) ---------

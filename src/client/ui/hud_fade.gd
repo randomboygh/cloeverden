@@ -101,7 +101,8 @@ func _process(delta: float) -> void:
 
 ## The parts that fade: what stands on the screen all the time, not the state or the messages.
 func parts() -> Array:
-	var list := [hud.top_row, hud.level_box, hud.minimap, hud.camera_box, hud.camera_fold, hud.hotbar,
+	var list := [hud.top_row, hud.level_box, hud.minimap, hud.camera_box, hud.camera_fold, hud.photo_side,
+		hud.level_fold, hud.hotbar,
 		hud._bag_meter, hud.stick, hud.action_button, hud._jump, hud.clock_panel, hud.quick, hud.pinned, hud.build_bar,
 		hud.farm_bar, hud._keys]
 	return list.filter(func(c) -> bool: return c != null)
