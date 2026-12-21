@@ -191,6 +191,8 @@ func apply() -> void:
 			view.layout_ui(view.safe_rect)
 		hud.set_corner(values.minimap_size, values.level_buttons, values.camera_buttons)
 		hud.set_cross(values.camera_cross == 0)
+		hud.set_level_fold(values.level_folded)
+		hud.show_photo_button(values.photo_button)
 		hud.show_keys(values.show_help)
 		hud.show_social(values.solo_social)
 		hud.show_stats_button(values.stats_button)
@@ -302,6 +304,12 @@ func set_skip(id: String, on: bool) -> void:
 func set_camera_cross(i: int) -> void:
 	values.camera_cross = maxi(0, i - 1)
 	set_value("camera_buttons", i > 0)
+
+
+## «Уровень и срез»: 0 hidden, 1 the column folded into one button, 2 open (Hud.set_level_fold).
+func set_level_column(i: int) -> void:
+	values.level_folded = i == 1
+	set_value("level_buttons", i > 0)
 
 
 ## Key «Тени» (G): the shadows off, or back on at the step of «Качество теней» they were at.

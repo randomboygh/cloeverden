@@ -194,7 +194,11 @@ const DEFAULTS := {
 	# window without a frame over the whole screen, 2 full screen. Not used in a browser.
 	"window_mode": 0,
 	"level_buttons": true,
+	# The level column folded into one button that opens it for a while (Hud.CROSS_OPEN), or open.
+	"level_folded": true,
 	"camera_buttons": true,
+	# The photo mode's button: in the camera cross's corner, right of the folded cross, or alone.
+	"photo_button": true,
 	# The camera cross folded into one button that opens it for a while (Hud.CROSS_OPEN), or open (1).
 	"camera_cross": 0,
 	# The view zoomed by two fingers: steps of ZOOM_SIZES from the pixel of `pixel_scale` (see view_pixel).

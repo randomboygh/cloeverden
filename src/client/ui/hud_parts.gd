@@ -71,6 +71,8 @@ var control_size := 2
 var minimap_size := 1
 var level_buttons := true
 var camera_buttons := true
+## Whether the photo mode's button is shown (Settings `photo_button`, show_photo_button).
+var photo_buttons := true
 ## The scale picked from the screen before the interface size setting (see fit).
 var _screen_scale := 1.0
 
@@ -163,6 +165,17 @@ var _fold_label: Label
 var cross_folds := true
 ## Seconds the folded cross stays open.
 var _cross_left := 0.0
+## The photo mode's button in the cross's corner over the right turn, and the one right of the
+## folded cross (alone under the minimap with the cross hidden).
+var photo_cross: Button
+var photo_side: Button
+## The level column folded (Settings `level_folded`, «Interface → Level and cut»): this one
+## button left of the minimap, the level on it, opens the column like the folded cross.
+var level_fold: Button
+var _level_fold_text: Label
+var level_folds := false
+## Seconds the folded level column stays open.
+var _level_left := 0.0
 ## The colour last given to the level label's text (none yet: transparent).
 var _level_ink := Color(0, 0, 0, 0)
 var hotbar: PanelContainer

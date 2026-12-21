@@ -17,7 +17,13 @@ tilt above and below, turn at the sides (held, a smooth turn), the view in the m
 zoom back), the photo mode over the right turn. By default it is folded into one button showing the turn
 (`camera_fold`); a tap opens the cross for `CROSS_OPEN` 4 s, each press inside or a held turn keeps it open
 (`open_cross`, `_fold_cross`). «Interface → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
-`Hud.set_cross`, `Settings.set_camera_cross`).
+`Hud.set_cross`, `Settings.set_camera_cross`). Folded, the photo mode's button (`photo_side`) stands right of the folded
+button, its right edge on the map's (left to right: camera, photo; user 2026-12-21), and alone there with the camera
+buttons off; open, it is in the cross's corner (`photo_cross`, hidden it turns see-through and takes no tap, so the corner keeps its room).
+«Interface → Photo mode button»: hidden, shown (`photo_button`, `Hud.show_photo_button`). The level column beside the
+minimap folds the same way (user 2026-12-21): «Interface → Level and cut»: off, folded, open (`level_buttons`,
+`level_folded`, `Settings.set_level_column`, `Hud.set_level_fold`); folded, one button showing the level (`level_fold`)
+opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`); folded by default (user 2026-12-21).
 
 The touch controls for the left hand (queue 2м item 3): «Interface → Controls for» left hand puts the stick in
 the bottom right corner and the action button in the bottom left with the jump beside it, the right-handed layout
@@ -221,8 +227,8 @@ down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps
   and out over `DREAM_OUT`; «Go to sleep» is the quick button of `quick_needs.gd`), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the top edge of the hotbar and of the weight panel, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
 
 **Photo mode** (backlog 2г item 28, the user's picks 2026-12-17): `photo_mode.gd` (`PhotoMode`, made at its first
-use by `Hud.open_photo` in the HUD's layer beside it), opened by «Photo mode» in the pause menu after «Knowledge book»,
-the camera button in the camera cross's corner over the right turn (`hud.gd` `_build_camera`) or the key `photo`
+use by `Hud.open_photo` in the HUD's layer beside it), opened by the camera button in the camera cross's corner over the right turn
+or right of the folded cross (`hud.gd` `_build_camera`; no longer in the pause menu, user 2026-12-21) or the key `photo`
 (P, `keys.gd`); not over the death screen, asleep or behind the main menu. The HUD hides (`hud.visible`), the cursor
 frame too; the player stands still (`Main`: `playing` is false while `Hud.photo_on`). The world goes on; alone in one's
 own world (`alone`, as `DeathFx`) «Freeze» stops it (`Engine.time_scale` 0; the camera glides by the real time between
