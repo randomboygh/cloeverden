@@ -13,6 +13,18 @@
   at: core:campfire
   process: cook
   time: 6
+# The same stew with an onion in place of the turnip (backlog 2и item 9, user pick 2026-12-21 «3В»).
+- id: meat_stew_from_onion
+  title: "[animals.recipes.meat_stew]"
+  makes: meat_stew
+  level: 2
+  count: 2
+  needs: {raw_meat: 2, plants:onion: 1, plants:carrot: 1, tools:waterskin_full: 1}
+  tools: [pot]
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6
 - id: fish_soup
   title: "[animals.recipes.fish_soup]"
   makes: fish_soup

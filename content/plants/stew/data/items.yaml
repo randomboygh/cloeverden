@@ -34,3 +34,37 @@
   model: mushroom_stew
   icon: mushroom_stew
   anim: eat
+# Cabbage soup (shchi) and beet soup (borscht) of the vegetables of backlog 2и item 9: boiled like the stews, they
+# feed a little more and keep as long.
+- id: shchi
+  title: "[plants.items.shchi]"
+  description: "[plants.items.shchi.about]"
+  weight: 0.4
+  stack: 5
+  food: 17
+  dish: true
+  heal: 2
+  drink: 10
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: shchi
+  icon: shchi
+  anim: eat
+- id: borscht
+  title: "[plants.items.borscht]"
+  description: "[plants.items.borscht.about]"
+  weight: 0.4
+  stack: 5
+  food: 20
+  dish: true
+  heal: 3
+  drink: 8
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: borscht
+  icon: borscht
+  anim: eat

@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/cabbage/bundle.yaml
+"[plants.cabbage.bundle]": "Капуста"
+
+# content/plants/cabbage/data/items.yaml
+"[plants.items.cabbage_seeds]": "Семена капусты"
+"[plants.items.cabbage_seeds.about]": "Мелкие круглые бурые семена. Посейте их на грядку весной."
+"[plants.items.cabbage]": "Капуста"
+"[plants.items.cabbage.about]": "Тугой кочан бледных листьев. Тяжёлый, но лежит хорошо."
+
+# content/plants/cabbage/data/plants.yaml
+"[plants.plants.cabbage]": "Капуста"
+"[plants.plants.giant_cabbage]": "Капуста-великан"
+"[plants.plants.wild_cabbage]": "Дикая капуста"

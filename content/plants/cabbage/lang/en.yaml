@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/cabbage/bundle.yaml
+"[plants.cabbage.bundle]": "Cabbage"
+
+# content/plants/cabbage/data/items.yaml
+"[plants.items.cabbage_seeds]": "Cabbage seeds"
+"[plants.items.cabbage_seeds.about]": "Small round brown seeds. Sow them on a bed in spring."
+"[plants.items.cabbage]": "Cabbage"
+"[plants.items.cabbage.about]": "A tight head of pale leaves. Heavy, but keeps well."
+
+# content/plants/cabbage/data/plants.yaml
+"[plants.plants.cabbage]": "Cabbage"
+"[plants.plants.giant_cabbage]": "Giant cabbage"
+"[plants.plants.wild_cabbage]": "Wild cabbage"

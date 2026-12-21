@@ -1,0 +1,22 @@
+# Items of the "Cabbage" bundle (backlog 2и item 9): seeds (sometimes found when cutting tall grass; crop — the sowing)
+# and the cabbage itself. Fields as for the core's items (content/core/data/items.yaml).
+- id: cabbage_seeds
+  title: "[plants.items.cabbage_seeds]"
+  description: "[plants.items.cabbage_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: cabbage_seeds
+  icon: cabbage_seeds
+  crop: cabbage
+- id: cabbage
+  title: "[plants.items.cabbage]"
+  description: "[plants.items.cabbage.about]"
+  weight: 0.8
+  stack: 10
+  food: 12
+  drink: 2
+  spoils: 30
+  rots_to: core:rot
+  model: cabbage
+  icon: cabbage
+  anim: eat

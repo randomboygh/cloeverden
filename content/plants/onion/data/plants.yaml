@@ -1,0 +1,41 @@
+# Onion — a crop (kind crop, grows field, like the turnip): grows on a wet bed in spring, summer and autumn
+# grow_days days, one frame per stage (sprites/plants/onion.png, tools/art/plants/vegetables.py: a sprout, hollow young leaves, tall leaves, ripe with the tops dried to straw and a golden bulb);
+# it is picked by hand or with a sickle. The first onion seeds come from herbs cut now and then (the `finds` patch).
+- id: onion
+  kind: crop
+  title: "[plants.plants.onion]"
+  sprite: onion
+  mirror: false
+  frames: 4
+  grows: field
+  grow_days: 4
+  gives: {onion: 3, onion_seeds: 2}
+  giant: giant_onion
+  giant_chance: 0.01
+- id: herbs
+  patch: true
+  finds+: {onion_seeds: 0.03}
+# Giant onion (kind giant, as the giant turnip): four ripe onion beds side by side grown together.
+- id: giant_onion
+  kind: giant
+  title: "[plants.plants.giant_onion]"
+  sprite: giant_onion
+  mirror: false
+  across: 2
+  sway: 0.1
+  gives: {onion: 14, onion_seeds: 6}
+# Wild onion (ramsons): broad leaves and white umbels in the leafy woods and floodplains (kind custom, two looks, as the wild pumpkin;
+# user pick 2026-12-21): picked by hand for its seeds, the first ones beside those found when cutting grass.
+- id: wild_onion
+  kind: custom
+  title: "[plants.plants.wild_onion]"
+  sprite: wild_onion
+  frames: 2
+  sway: 0.4
+  grows: meadow
+  cover: 0.03
+  clumps: 0.4
+  pick: true
+  gives: {onion_seeds: 3}
+  winter: false
+  biomes: [biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:floodplain]

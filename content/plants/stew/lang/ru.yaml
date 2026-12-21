@@ -13,3 +13,9 @@
 # content/plants/stew/data/recipes.yaml
 "[plants.recipes.vegetable_stew]": "Овощная похлёбка"
 "[plants.recipes.mushroom_stew]": "Грибная похлёбка"
+"[plants.items.shchi]": "Щи"
+"[plants.items.shchi.about]": "Капустный суп с картошкой и луком. Сытный и горячий: на время согревает."
+"[plants.items.borscht]": "Борщ"
+"[plants.items.borscht.about]": "Красный суп из свёклы, капусты, картошки и лука. Самый сытный из супов; на время согревает."
+"[plants.recipes.shchi]": "Щи"
+"[plants.recipes.borscht]": "Борщ"

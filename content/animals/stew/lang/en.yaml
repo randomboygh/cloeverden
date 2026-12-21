@@ -6,7 +6,7 @@
 
 # content/animals/stew/data/items.yaml
 "[animals.items.meat_stew]": "Meat stew"
-"[animals.items.meat_stew.about]": "Meat boiled with a turnip and a carrot. Fills more than roast meat, heals a little and warms you for a long while."
+"[animals.items.meat_stew.about]": "Meat boiled with a turnip or an onion and a carrot. Fills more than roast meat, heals a little and warms you for a long while."
 "[animals.items.fish_soup]": "Fish soup"
 "[animals.items.fish_soup.about]": "Fish boiled with a carrot. Fills more than roast fish, and a hot bowl warms you for a while."
 

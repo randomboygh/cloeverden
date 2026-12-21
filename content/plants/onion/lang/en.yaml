@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/onion/bundle.yaml
+"[plants.onion.bundle]": "Onion"
+
+# content/plants/onion/data/items.yaml
+"[plants.items.onion_seeds]": "Onion seeds"
+"[plants.items.onion_seeds.about]": "Tiny black seeds. Sow them on a bed in spring."
+"[plants.items.onion]": "Onion"
+"[plants.items.onion.about]": "A sharp golden bulb. Keeps for months and adds taste to a stew."
+
+# content/plants/onion/data/plants.yaml
+"[plants.plants.onion]": "Onion"
+"[plants.plants.giant_onion]": "Giant onion"
+"[plants.plants.wild_onion]": "Wild onion"

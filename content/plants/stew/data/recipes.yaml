@@ -25,3 +25,27 @@
   process: cook
   time: 5
   was: [mushroom_stew_from_porcini, mushroom_stew_from_honey_fungus, mushroom_stew_from_chanterelle]
+# Shchi (cabbage, potatoes and an onion) at cooking level 2 and borscht (a beet, cabbage, a potato and an onion) at
+# level 3, boiled the same way (backlog 2и item 9).
+- id: shchi
+  title: "[plants.recipes.shchi]"
+  makes: shchi
+  level: 2
+  count: 2
+  needs: {cabbage: 1, potato: 2, onion: 1, tools:waterskin_full: 1}
+  tools: [pot]
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: borscht
+  title: "[plants.recipes.borscht]"
+  makes: borscht
+  level: 3
+  count: 2
+  needs: {beet: 1, cabbage: 1, potato: 1, onion: 1, tools:waterskin_full: 1}
+  tools: [pot]
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6

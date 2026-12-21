@@ -1,0 +1,26 @@
+# Potato — a crop (kind crop, grows field, like the turnip): grows on a wet bed in spring, summer and autumn
+# grow_days days, one frame per stage (sprites/plants/potato.png, tools/art/plants/vegetables.py: a sprout, a young bush, a flowering bush with pale lilac flowers, ripe with yellowing tops and tubers dug up at its foot);
+# it is picked by hand or with a sickle. The first seed potato come from herbs cut now and then (the `finds` patch).
+- id: potato
+  kind: crop
+  title: "[plants.plants.potato]"
+  sprite: potato
+  mirror: false
+  frames: 4
+  grows: field
+  grow_days: 6
+  gives: {potato: 4, seed_potato: 2}
+  giant: giant_potato
+  giant_chance: 0.01
+- id: herbs
+  patch: true
+  finds+: {seed_potato: 0.03}
+# Giant potato (kind giant, as the giant turnip): four ripe potato beds side by side grown together.
+- id: giant_potato
+  kind: giant
+  title: "[plants.plants.giant_potato]"
+  sprite: giant_potato
+  mirror: false
+  across: 2
+  sway: 0.1
+  gives: {potato: 20, seed_potato: 8}

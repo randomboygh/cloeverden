@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/potato/bundle.yaml
+"[plants.potato.bundle]": "Potato"
+
+# content/plants/potato/data/items.yaml
+"[plants.items.seed_potato]": "Seed potato"
+"[plants.items.seed_potato.about]": "A small potato kept for planting. Set it in a bed in spring."
+"[plants.items.potato]": "Potato"
+"[plants.items.potato.about]": "A starchy tuber. Raw it fills little: bake it on a fire."
+
+# content/plants/potato/data/plants.yaml
+"[plants.plants.potato]": "Potato"
+"[plants.plants.giant_potato]": "Giant potato"
+"[plants.items.baked_potato]": "Baked potato"
+"[plants.items.baked_potato.about]": "Baked in the embers until the skin cracks. Fills you and warms a little."
+
+# content/plants/potato/data/recipes.yaml
+"[plants.recipes.baked_potato]": "Baked potato"

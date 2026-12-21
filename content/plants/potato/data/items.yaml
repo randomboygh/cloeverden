@@ -1,0 +1,36 @@
+# Items of the "Potato" bundle (backlog 2и item 9): the seed potato (kept from the harvest; crop — the sowing)
+# and the potato itself. Fields as for the core's items (content/core/data/items.yaml).
+- id: seed_potato
+  title: "[plants.items.seed_potato]"
+  description: "[plants.items.seed_potato.about]"
+  weight: 0.05
+  stack: 30
+  model: seed_potato
+  icon: seed_potato
+  crop: potato
+- id: potato
+  title: "[plants.items.potato]"
+  description: "[plants.items.potato.about]"
+  weight: 0.15
+  stack: 30
+  food: 4
+  spoils: 60
+  rots_to: core:rot
+  model: potato
+  icon: potato
+  anim: eat
+# A potato baked in the embers of a campfire (recipes.yaml): fills far more than a raw one and warms a little.
+- id: baked_potato
+  title: "[plants.items.baked_potato]"
+  description: "[plants.items.baked_potato.about]"
+  weight: 0.15
+  stack: 20
+  food: 10
+  dish: true
+  warms: 3
+  warms_time: 300
+  spoils: 3
+  rots_to: core:rot
+  model: baked_potato
+  icon: baked_potato
+  anim: eat

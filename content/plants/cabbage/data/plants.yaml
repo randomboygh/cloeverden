@@ -1,0 +1,43 @@
+# Cabbage — a crop (kind crop, grows field, like the turnip): grows on a wet bed in spring, summer and autumn
+# grow_days days, one frame per stage (sprites/plants/cabbage.png, tools/art/plants/vegetables.py: two seed leaves, an open rosette, a rosette with a small head, ripe with a big pale head);
+# it is picked by hand or with a sickle. The first cabbage seeds come from tall grass cut now and then (the `finds` patch).
+- id: cabbage
+  kind: crop
+  title: "[plants.plants.cabbage]"
+  sprite: cabbage
+  mirror: false
+  frames: 4
+  grows: field
+  grow_days: 6
+  gives: {cabbage: 1, cabbage_seeds: 2}
+  giant: giant_cabbage
+  giant_chance: 0.01
+- id: tall_grass
+  patch: true
+  finds+: {cabbage_seeds: 0.02}
+# Giant cabbage (kind giant, as the giant turnip): four ripe cabbage beds side by side grown together.
+- id: giant_cabbage
+  kind: giant
+  title: "[plants.plants.giant_cabbage]"
+  sprite: giant_cabbage
+  mirror: false
+  across: 2
+  sway: 0.1
+  gives: {cabbage: 6, cabbage_seeds: 6}
+# Wild cabbage: a loose blue-green rosette with yellow flowers on a stalk, by the water: on sea beaches and river banks (kind custom, two looks, as the wild pumpkin;
+# user pick 2026-12-21): picked by hand for its seeds, the first ones beside those found when cutting grass.
+- id: wild_cabbage
+  kind: custom
+  title: "[plants.plants.wild_cabbage]"
+  sprite: wild_cabbage
+  frames: 2
+  sway: 0.4
+  grows: meadow
+  cover: 0.002
+  near_water: 5
+  water_cover: 0.12
+  clumps: 0.4
+  pick: true
+  gives: {cabbage_seeds: 3}
+  winter: false
+  biomes: [biomes:beach, biomes:meadow, biomes:floodplain, biomes:steppe, biomes:forest_steppe]

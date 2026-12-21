@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/beet/bundle.yaml
+"[plants.beet.bundle]": "Свёкла"
+
+# content/plants/beet/data/items.yaml
+"[plants.items.beet_seeds]": "Семена свёклы"
+"[plants.items.beet_seeds.about]": "Бугристые бурые клубочки семян. Посейте их на грядку весной."
+"[plants.items.beet]": "Свёкла"
+"[plants.items.beet.about]": "Тёмно-красный сладкий корнеплод. Пачкает руки."
+
+# content/plants/beet/data/plants.yaml
+"[plants.plants.beet]": "Свёкла"
+"[plants.plants.giant_beet]": "Свёкла-великан"
+"[plants.plants.wild_beet]": "Дикая свёкла"

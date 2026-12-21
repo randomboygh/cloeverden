@@ -39,6 +39,24 @@
   needs: {carrot: 3, resources:salt: 1}
   process: refine
   time: 3
+- id: brined_cabbage
+  title: "[plants.recipes.brined_cabbage]"
+  makes: brined_cabbage
+  count: 3
+  skill: cook
+  level: 1
+  needs: {cabbage: 1, resources:salt: 1}
+  process: refine
+  time: 3
+- id: brined_beet
+  title: "[plants.recipes.brined_beet]"
+  makes: brined_beet
+  count: 3
+  skill: cook
+  level: 1
+  needs: {beet: 3, resources:salt: 1}
+  process: refine
+  time: 3
 - id: apple_juice
   title: "[plants.recipes.apple_juice]"
   makes: apple_juice

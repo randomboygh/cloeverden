@@ -1,0 +1,22 @@
+# Items of the "Onion" bundle (backlog 2и item 9): seeds (sometimes found when cutting herbs; crop — the sowing)
+# and the onion itself. Fields as for the core's items (content/core/data/items.yaml).
+- id: onion_seeds
+  title: "[plants.items.onion_seeds]"
+  description: "[plants.items.onion_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: onion_seeds
+  icon: onion_seeds
+  crop: onion
+- id: onion
+  title: "[plants.items.onion]"
+  description: "[plants.items.onion.about]"
+  weight: 0.1
+  stack: 30
+  food: 3
+  drink: 1
+  spoils: 60
+  rots_to: core:rot
+  model: onion
+  icon: onion
+  anim: eat

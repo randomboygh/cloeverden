@@ -1,0 +1,22 @@
+# Items of the "Beet" bundle (backlog 2и item 9): seeds (sometimes found when cutting tall grass; crop — the sowing)
+# and the beet itself. Fields as for the core's items (content/core/data/items.yaml).
+- id: beet_seeds
+  title: "[plants.items.beet_seeds]"
+  description: "[plants.items.beet_seeds.about]"
+  weight: 0.01
+  stack: 50
+  model: beet_seeds
+  icon: beet_seeds
+  crop: beet
+- id: beet
+  title: "[plants.items.beet]"
+  description: "[plants.items.beet.about]"
+  weight: 0.2
+  stack: 20
+  food: 8
+  drink: 1
+  spoils: 40
+  rots_to: core:rot
+  model: beet
+  icon: beet
+  anim: eat
