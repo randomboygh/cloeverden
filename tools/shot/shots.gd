@@ -423,6 +423,9 @@ const SHOTS := {
 	"fog-dense-forest": {"time": 0.33, "season": 2, "weather": "dense_fog", "forest": true},
 	"fog-dense-river": {"time": 0.33, "season": 2, "weather": "dense_fog", "place": "river"},
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
+	# Thick fog closing in round the player (Sky.fog_ring) at night, and the chromatic aberration setting.
+	"fog-dense-night": {"time": 0.9, "season": 2, "weather": "dense_fog", "forest": true, "moon": 0.5},
+	"fx-chroma": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true}},
 	# A rainbow after rain, away from the sun: morning (the sun in the east, the bow in
 	# the west), noon (low and faint) and evening.
 	# The northern lights over a polar land on a winter night (AirEffects._aurora).

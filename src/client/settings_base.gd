@@ -137,6 +137,9 @@ const DEFAULTS := {
 	# old, tape). Not part of
 	# the quality presets.
 	"crt": 0,
+	# Red and blue drifting apart towards the screen's edges (grade.gdshader `chroma`, Crt.CHROMA). Not part of the
+	# quality presets.
+	"chroma": false,
 	"pixel_scale": 2,
 	"fps_limit": 0,
 	"vsync": 0,

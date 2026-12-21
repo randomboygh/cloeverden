@@ -124,8 +124,17 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   pattern; CGA — black, cyan, magenta, white, the two nearest colours mixed by the dither in the same five steps.
   For 1 bit and CGA the night's darks are lifted by a gamma (`retro_lift`, set by `Sky._update_grade` from
   `sky_light`), else the world is all black outside a fire's light.
+  A fourth setting beside them, «Chromatic aberration» (key `chroma`, off by default, not in the presets): red and
+  blue read `CHROMA` (2) of the picture's pixels apart in a corner, outwards and inwards, growing with the cube of the
+  distance from the middle, none there (`chroma` in `grade.gdshader`); it works on the small picture as on the
+  screen, with or without the tube.
 - `src/client/view/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for
-  `game.clock`; `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
+  `game.clock`; `fog_ring` — thick fog closes in round the player: from `FOG_RING_FROM` (0.5) of the fog's
+  thickness to `FOG_RING_FULL` (0.95), outdoors, whatever the «Fog» setting (the weather's, the morning's, a swamp's
+  mist), eased by `FOG_RING_EASE` a second; the grade fades the picture from its edges into the fog's colour (as dark
+  as `sky_light`), the clear ring round the player smaller and the edge more opaque the thicker it is (`fog_ring`,
+  `fog_ring_color` in `grade.gdshader`; `CameraRig._place_fog_ring` centres it on the player, the eyes in the
+  first-person view); `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
   crust of ice grows over the puddles from their shallow rims in `PUDDLE_ICE_DAYS` and melts back above
   `PUDDLE_THAW` (by about noon after a clear spring night): `puddles.z`, drawn by `world.gdshader` as pale milky ice
   with white rime and cracks up to `PUDDLE_ICE_REACH` into the puddle; no splash (`puddle_at`) and no mirror on it;

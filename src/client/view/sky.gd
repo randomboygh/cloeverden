@@ -235,6 +235,12 @@ var rays_on := true
 var fog_on := true
 ## How thick the fog on the ground is now (the shaders' `fog`, 0 none; see _update_fog).
 var ground_fog := 0.0
+## How far thick fog closes in round the player (grade.gdshader `fog_ring`, 0 none, 1 the thickest): from
+## FOG_RING_FROM thick on, outdoors, whatever the «Туман» setting; eased by FOG_RING_EASE a second.
+var fog_ring := 0.0
+const FOG_RING_FROM := 0.5
+const FOG_RING_FULL := 0.95
+const FOG_RING_EASE := 0.4
 ## How far the fog's banks have drifted with the wind.
 var fog_drift := Vector2.ZERO
 ## How far the haze's banks over the picture have drifted (grade.gdshader haze_offset):
@@ -995,14 +1001,25 @@ func _update_fog(golden: float, delta: float) -> void:
 	var marsh := mist * lerpf(0.45, 1.0, low_sun) * calm * clampf(1.0 - clock.storm_wind * 1.2, 0.0, 1.0)
 	if marsh > f.x:
 		f = Vector2(marsh, lerpf(0.7, 1.4, low_sun))
-	if not fog_on or game.chunks.indoor or game.player == null:
+	var out: bool = not game.chunks.indoor and game.player != null
+	var ring_target := smoothstep(FOG_RING_FROM, FOG_RING_FULL, f.x) if out else 0.0
+	var ring := move_toward(fog_ring, ring_target, delta * FOG_RING_EASE)
+	var col := Color(0.9, 0.92, 0.96).lerp(Color(1.0, 0.9, 0.8), golden * 0.6)
+	if ring != fog_ring or ring > 0.0:
+		fog_ring = ring
+		var grade_mat: ShaderMaterial = game.view.grade_mat
+		grade_mat.set_shader_parameter("fog_ring", ring)
+		# The fog's own colour, as dark as the sky's light (by night the edges go dark grey, not glow).
+		var dim := lerpf(0.12, 0.95, sky_light)
+		grade_mat.set_shader_parameter("fog_ring_color", Color(col.r * dim, col.g * dim, col.b * dim))
+	col = col * lerpf(0.6, 1.1, sky_light)
+	if not fog_on or not out:
 		f.x = 0.0
 	_global(&"fog", f.x)
 	ground_fog = f.x
 	if f.x <= 0.0:
 		return
-	var col := Color(0.9, 0.92, 0.96).lerp(Color(1.0, 0.9, 0.8), golden * 0.6)
-	col = (col * lerpf(0.6, 1.1, sky_light)).srgb_to_linear()
+	col = col.srgb_to_linear()
 	_global(&"fog_color", Vector3(col.r, col.g, col.b))
 	_global(&"fog_depth", f.y)
 	_global(&"fog_sea", (game.gen.sea + 1) * WorldData.CELL if game.gen != null else 0.0)

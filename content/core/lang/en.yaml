@@ -3413,6 +3413,7 @@
 "[fx_1bit]": "1 bit"
 "[fx_cga]": "CGA"
 "[retro_pixel]": "Pixel size"
+"[chromatic_aberration]": "Chromatic aberration"
 "[retro_screen]": "Retro screen"
 "[light_and_shadows]": "Light and shadows"
 "[sun_rays]": "Sun rays"

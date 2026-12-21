@@ -25,6 +25,9 @@ const LOOKS := [
 		"curve": 0.02, "vignette": 0.3, "flicker": 0.01, "mask": 0.0, "jitter": 0.0012, "bleed": 0.004,
 		"band": 1.0, "noise": 0.03},
 ]
+## Chromatic aberration (setting «Хроматические аберрации», grade.gdshader `chroma`): how many of the picture's
+## pixels red and blue stand apart in a corner; none in the middle. Works with or without a look.
+const CHROMA := 2.0
 ## The palettes, by the setting's index (`retro` in grade.gdshader, 0 none): the NES's
 ## (55 colours, looked up in NES_LUT), black and white with the greys dithered, CGA
 ## (black, cyan, magenta, white).
@@ -57,6 +60,11 @@ static func apply(mat: ShaderMaterial, i: int, palette: int, pixel: int, tex: Te
 		return
 	for k in PARAMS:
 		mat.set_shader_parameter("crt_" + k, look.get(k, 0.0))
+
+
+## Turns the chromatic aberration (CHROMA) on or off on the grade material `mat`.
+static func set_chroma(mat: ShaderMaterial, on: bool) -> void:
+	mat.set_shader_parameter("chroma", CHROMA if on else 0.0)
 
 
 ## Where the picture lies on the screen this frame, for the curve: the screen's size,

@@ -17,6 +17,15 @@ uniform vec3 haze_color : source_color = vec3(0.6);
 uniform float haze_amount = 0.0;
 uniform float haze_patchy = 0.7;
 uniform vec2 haze_offset = vec2(0.0);
+// Thick fog closes in round the player (Sky._update_grade, CameraRig._place_fog_ring): the picture fades into the
+// fog's colour from the edges, the clear ring smaller the thicker the fog. fog_ring: how thick (0 none, 1 the
+// thickest); fog_ring_at: the player's place on the picture (0..1).
+uniform float fog_ring = 0.0;
+uniform vec2 fog_ring_at = vec2(0.5);
+uniform vec3 fog_ring_color : source_color = vec3(0.6);
+// Chromatic aberration (the setting «Хроматические аберрации», Crt.apply): red and blue drift apart towards the
+// edges as in a cheap lens, by up to this many of the picture's pixels in a corner.
+uniform float chroma = 0.0;
 // The world pixel at the top left of the image, so the banks stay on the ground as
 // the view moves.
 uniform vec2 view_origin = vec2(0.0);
@@ -711,6 +720,12 @@ void fragment() {
 			src = texture(TEXTURE, uv).rgb;
 		}
 	}
+	if (chroma > 0.0) {
+		// Red outwards, blue inwards, nothing in the middle and the most in the corners.
+		vec2 q = (UV - 0.5) / TEXTURE_PIXEL_SIZE / length(0.5 / TEXTURE_PIXEL_SIZE);
+		vec2 off = q * dot(q, q) * chroma * TEXTURE_PIXEL_SIZE;
+		src = vec3(texture(TEXTURE, uv + off).r, src.g, texture(TEXTURE, uv - off).b);
+	}
 	if (sway > 0.0) {
 		// The second image, a few pixels off and wandering, comes and goes.
 		vec2 off = vec2(sin(TIME * 0.7), cos(TIME * 0.53)) * (1.5 + 2.5 * sway) * TEXTURE_PIXEL_SIZE;
@@ -763,6 +778,14 @@ void fragment() {
 		float bank = clamp((n - 0.35) * 3.0 + dither * 0.25, 0.0, 1.0);
 		float k = haze_amount * mix(1.0, floor(bank * 4.0 + 0.5) / 4.0, haze_patchy);
 		c = mix(c, haze_color, k);
+	}
+	if (fog_ring > 0.0) {
+		// The fog's colour from the edges in, by the picture's shape round the player; dithered so it has no bands.
+		vec2 shape = vec2(TEXTURE_PIXEL_SIZE.y / TEXTURE_PIXEL_SIZE.x, 1.0);
+		float d = length((UV - fog_ring_at) * shape) / length(shape * 0.5);
+		float inner = mix(0.75, 0.12, fog_ring);
+		float k = smoothstep(inner, inner + mix(0.6, 0.45, fog_ring), d + dither * 0.04);
+		c = mix(c, fog_ring_color, k * mix(0.6, 0.95, fog_ring));
 	}
 	if (sway > 0.0) {
 		// The eyelids: the edges darken and lift again, slowly, more the more tired.
