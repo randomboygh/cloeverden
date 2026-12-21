@@ -1,0 +1,8 @@
+# The knowledge book's article on climbing, ladders and the rope with a hook: it opens the first time the character
+# climbs a ladder or a rope (Notice, the event `climb`; fields as for the core's guide.yaml).
+- id: climbing
+  title: "[tools.guide.climbing]"
+  description: "[tools.guide.climbing.about]"
+  order: 53
+  opens: climb
+  item: grapple

@@ -902,6 +902,21 @@ const ART := {
 		"........aaa.",
 		"............",
 	]],
+	# A rope with a grappling hook (tools/grapple): a coil of cord, the copper hook on its end, three claws up.
+	"grapple": [["cord", "copper"], [
+		"......h.h.h.",
+		"......g.g.g.",
+		"......EgggE.",
+		"........f...",
+		"...AAAA.f...",
+		"..AbccbAf...",
+		".AbA..AbA...",
+		".Ab....AcA..",
+		".AbA..AcA...",
+		"..AbbcbA....",
+		"...AAAA.....",
+		"............",
+	]],
 	# A kite (tools/kite): red and yellow cloth on a cross of sticks, its tail of bows trailing down and right.
 	"kite": [["kitecloth", "yellow", "wood", "cord"], [
 		".....j......",

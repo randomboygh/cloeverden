@@ -80,6 +80,8 @@ func _go_to_place(shot: Dictionary) -> void:
 		places.age_near(float(shot.ruins))
 	if shot.get("strata", false):
 		main.player.position = places.strata(main.world, main.player.position)
+	if shot.has("rope_cliff"):
+		main.player.position = places.rope_cliff(main.world, main.player.position, shot.rope_cliff, int(shot.get("cliff_high", 4)))
 	if shot.has("openings"):
 		main.player.position = places.openings(main.world, main.player.position, shot.openings == "storage")
 	if shot.has("cellar"):

@@ -40,7 +40,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `on_trunk`), a plant that is `solid` (a cactus: a post `SOLID_HALF` cells
   round its root where Foliage draws it and `SOLID_HIGH` levels high, not jumped over; `Grass.solid_plant` finds
   it; `_find_posts` gathers those within `POST_REACH` columns once the body has gone a cell or `POSTS_FRESH`
-  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder (`_climb`: the body in the cell of a link of `WorldData.ladders`, or above the top
+  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`Ropes`, its cells are ladders too) (`_climb`: the body in the cell of a link of `WorldData.ladders`, or above the top
   link by less than `CLIMB_OVER`, does not fall; the joystick towards the ladder — up, away from it — down at
   the speed `CLIMB_SPEED`, sideways — along, above the top link towards the ladder — to step off at the edge;
   below on the ground «away from it» leads away by a step, a jump lets go at `LET_GO`; the server sets

@@ -1,0 +1,17 @@
+# Item of the "Rope with a grappling hook" bundle of the "Tools and crafting" mod (backlog 2к item 10, decision 86):
+# in the hand in use, a tap on a cliff throws the hook onto its edge (Ropes.throw): up to a cliff whose top is
+# `rope` cells over the feet at most, or down from the edge one stands on. The rope hangs from the hook down the
+# face, climbed like a ladder (its cells are WorldData.ladders); it stays hanging until a tap takes it back into
+# the bag. `rope_reach`: how far (cells, across) from the thrower the rope may hang. Fields are as for the core
+# items (content/core/data/items.yaml).
+- id: grapple
+  title: "[tools.items.grapple]"
+  description: "[tools.items.grapple.about]"
+  era: core:bronze
+  weight: 2.0
+  stack: 4
+  icon: grapple
+  sprite: grapple_coil
+  anim: reach
+  rope: 4
+  rope_reach: 3.0

@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 275 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 276 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 46 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 62 | Campfire, Smokehouse, Kiln |
@@ -118,6 +118,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Gold pan `tools:gold_pan` | Gold pan ×1 | Log ×1 | hands | knife | 8 s | Craftsmanship 1 | 4 | 1. Primitive tools | Gold pan of planks `tools:gold_pan_from_planks` |
 | Gold pan of planks `tools:gold_pan_from_planks` | Gold pan ×1 | Planks ×2 | Workbench | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | Gold pan `tools:gold_pan` |
 | Copper gold pan `tools:copper_gold_pan` | Copper gold pan ×1 | Copper ingot ×2 | Anvil | — | 8 s | Smithing 2 | 14 | 5. Iron | — |
+| Rope with a grappling hook `tools:grapple` | Rope with a grappling hook ×1 | Copper ingot ×1, Cord ×6 | Workbench | — | 8 s | Craftsmanship 3 | 7 | 3. Pottery and early metalworking | — |
 | Greenhouse `tools:greenhouse` | Greenhouse ×1 | Glass ×12, Planks ×8, Cord ×4 | Workbench | — | 20 s | Farm 4 | 7 | 3. Pottery and early metalworking | — |
 | Hatch `tools:hatch` | Hatch ×1 | Planks ×3 | Workbench | — | 4 s | — | 5 | 1. Primitive tools | — |
 | Hatch 2×2 `tools:hatch_2x2` | Hatch 2×2 ×1 | Planks ×10 | Workbench | — | 8 s | Building 1 | 5 | 1. Primitive tools | — |

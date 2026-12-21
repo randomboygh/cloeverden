@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/grapple/bundle.yaml
+"[tools.grapple.bundle]": "Rope with a grappling hook"
+
+# content/tools/grapple/data/items.yaml
+"[tools.items.grapple]": "Rope with a grappling hook"
+"[tools.items.grapple.about]": "A copper hook on a long cord. Take it in hand and tap a cliff up to 4 cells high: the hook catches on the edge and you climb the rope like a ladder. From the top, tap the edge to climb down. The rope stays hanging until you tap it to take it back."
+
+# content/tools/grapple/data/recipes.yaml
+"[tools.recipes.grapple]": "Rope with a grappling hook"
+
+# content/tools/grapple/data/guide.yaml
+"[tools.guide.climbing]": "Climbing"
+"[tools.guide.climbing.about]": "A ladder stands against a wall or a cliff, link over link. A rope with a grappling hook is thrown instead: take it in hand and tap a cliff up to 4 cells over your feet, or from the top tap its edge or the ground below. The rope hangs from the edge; push toward the wall to climb up, away from it to climb down, sideways or jump to let go. It stays hanging for anyone until you tap it to take it back; if the edge under the hook is dug away, it falls."

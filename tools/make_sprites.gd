@@ -135,6 +135,7 @@ const HELD := {
 	"composite_bow": "aim",
 	"torch": "reach",
 	"kite_reel": "reach",
+	"grapple_coil": "reach",
 }
 const LUMP := [
 	".aaa.",

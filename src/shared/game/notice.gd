@@ -76,6 +76,9 @@ func step(seconds: float, session) -> void:
 			knows.note("events", "crew", "seen")
 		if not knows.events.has("afloat") and who.get("vessel") is int and who.vessel != 0:
 			knows.note("events", "afloat", "seen")
+		var body = who.get("body")
+		if not knows.events.has("climb") and body != null and body.climbing:
+			knows.note("events", "climb", "seen")
 
 
 ## Whether a forest fire (Wildfire) burns within FIRE_NEAR cells of `who`.

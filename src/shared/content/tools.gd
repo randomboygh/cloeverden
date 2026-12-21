@@ -118,6 +118,8 @@ static func use_of(id: String) -> String:
 		return "play"
 	if item.get("kite_line", 0.0) > 0.0:
 		return "kite"
+	if int(item.get("rope", 0)) > 0:
+		return "rope"
 	if item.tool != "none":
 		return "tool"
 	if item.place != "":

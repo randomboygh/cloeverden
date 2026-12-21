@@ -447,6 +447,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_play()
 		"kite":
 			_fly_kite()
+		"rope":
+			_throw_rope(pos)
 		_:
 			_start_stroke(button, pos, true)
 
@@ -811,6 +813,21 @@ func _play() -> void:
 
 
 ## A kite in the hand (Kites): launches it, or reels it in when it is up.
+## The rope with a hook in the hand thrown at the cliff under `pos` (Ropes.throw): the server finds its edge and
+## where it hangs, or says why not.
+func _throw_rope(pos: Vector2) -> void:
+	if cooldown > 0.0:
+		return
+	var hit := pick(pos)
+	if hit.is_empty():
+		return
+	cooldown = 0.5
+	var cell: Vector3i = hit.cell
+	if game.player != null:
+		game.player.face_point((Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL)
+	game.net.request(Protocol.ROPE_THROW, [cell])
+
+
 func _fly_kite() -> void:
 	if cooldown > 0.0:
 		return

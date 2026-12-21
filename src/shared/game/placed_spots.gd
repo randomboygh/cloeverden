@@ -601,7 +601,7 @@ func _rests(c: Vector3i, rest: int) -> bool:
 				return true
 			# On a ghost ladder, while a ghost one's place is looked for.
 			var under: Dictionary = _ghosts.thing_at(c + Vector3i.DOWN) if _ghosts != null else {}
-			return not under.is_empty() and is_ladder(under)
+			return not under.is_empty() and is_ladder(under) and not is_rope(under)
 		IN_WATER:
 			return _solid(c + Vector3i.DOWN)
 		IN_FLOOR, ON_WALL:

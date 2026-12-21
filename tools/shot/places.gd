@@ -2788,3 +2788,51 @@ func water_trench(w, actions, feet: Vector3i, spec: Dictionary) -> Vector3:
 	if cols.has(stand) or w.water_col(stand.x, stand.y) != 0:
 		stand += Vector2i(3, 0)
 	return Vector3(stand.x + 0.5, w.surface_y(stand.x, stand.y), stand.y + 0.5) * CELL
+
+
+## A cliff of stone under turf north of the player on flat ground near `at` (backlog 2к item 10), `high` cells
+## high and thirteen wide, its face to the camera, with a rope with a grappling hook thrown up it from its foot
+## (Ropes.spot, as a tap there throws it) and a second one hanging down it two cells east, thrown from the top.
+## Returns where the player stands: "foot" before the rope, "climb" on it half way up, "top" on the cliff by
+## the hook, "below" a few cells back looking at both.
+func rope_cliff(w, at: Vector3, stand: String, high := 4) -> Vector3:
+	var Ropes = load("res://src/shared/game/ropes.gd")
+	var p = main.session.placed
+	# The ropes of an earlier shot of the run would hang in the air.
+	for e: Dictionary in p.ropes.duplicate():
+		p.take_away(e)
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var y := spot.y
+	for x in range(spot.x - 8, spot.x + 9):
+		for z in range(spot.z - 12, spot.z + 5):
+			for dy in range(0, high + 6):
+				var c := Vector3i(x, y + dy, z)
+				var m := Mat.AIR
+				if z <= spot.z - 4 and dy < high:
+					m = Mat.GRASS if dy == high - 1 else Mat.STONE
+				if w.get_cell(c.x, c.y, c.z) != m:
+					w.set_cell(c.x, c.y, c.z, m)
+			if w.get_cell(x, y - 1, z) == Mat.AIR:
+				w.set_cell(x, y - 1, z, Mat.DIRT)
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= spot.x - 9 and c.x <= spot.x + 9 and c.z >= spot.z - 13 and c.z <= spot.z + 5:
+			w.remove_bush(c)
+	var foot := (Vector3(spot.x, y, spot.z - 2) + Vector3(0.5, 0.0, 0.5)) * CELL
+	var up: Dictionary = Ropes.spot(w, foot, Vector3i(spot.x, y + 1, spot.z - 4), "tools:grapple")
+	if up.has("cell"):
+		p.put("tools:grapple", up.cell, {"turn": up.turn, "rope": up.rope})
+	var top := (Vector3(spot.x + 2, y + high, spot.z - 5) + Vector3(0.5, 0.0, 0.5)) * CELL
+	var down: Dictionary = Ropes.spot(w, top, Vector3i(spot.x + 2, y - 1, spot.z - 3), "tools:grapple")
+	if down.has("cell"):
+		p.put("tools:grapple", down.cell, {"turn": down.turn, "rope": down.rope})
+	for dx in range(-16, 17, 8):
+		for dz in [-8, 0]:
+			main.chunks.on_cell_changed(Vector3i(spot.x + dx, y, spot.z + dz))
+	match stand:
+		"foot":
+			return foot
+		"climb":
+			return (Vector3(spot.x, y + high / 2, spot.z - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
+		"top":
+			return (Vector3(spot.x - 1, y + high, spot.z - 5) + Vector3(0.5, 0.0, 0.5)) * CELL
+	return (Vector3(spot.x + 1, y, spot.z + 1) + Vector3(0.5, 0.0, 0.5)) * CELL

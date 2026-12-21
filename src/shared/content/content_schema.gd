@@ -764,6 +764,11 @@ const SCHEMAS := {
 		# over the ground, steeper with the wind up to `kite_high` at `kite_full`; in still air or under a roof it
 		# falls (KiteView). Two of its panels are of its `cloth` (dyed as a cloth thing is), two of `kite_trim`.
 		"kite_line": {"type": "float", "min": 0.0, "default": 0.0},
+		# A rope with a grappling hook held in the hand in use (backlog 2к item 10): a tap on a cliff throws its hook
+		# onto the edge and the rope hangs down the face at most this many cells (0: not a rope), climbed like a
+		# ladder (Ropes); it hangs at most `rope_reach` cells across from the thrower.
+		"rope": {"type": "int", "min": 0, "max": 16, "default": 0},
+		"rope_reach": {"type": "float", "min": 0.0, "default": 3.0},
 		"kite_lift": {"type": "float", "min": 0.0, "default": 0.25},
 		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
@@ -1381,7 +1386,7 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

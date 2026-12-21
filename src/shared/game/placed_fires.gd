@@ -6,6 +6,7 @@ extends "res://src/shared/game/placed_build.gd"
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
+const Ropes := preload("res://src/shared/game/ropes.gd")
 ## How close (in cells) a body pushing into a burning campfire, or over it, comes to be
 ## burnt.
 const SINGE := 0.02
@@ -221,6 +222,8 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 		var chunk = world.chunk_at(c.x, c.z)
 		if chunk != null and chunk.final and not stands_light(c, floats_light(e), hang_of(e)):
 			_fall_light(e)
+	if not ropes.is_empty():
+		Ropes.fall_loose(self)
 
 
 ## Light `e` that lost what it stood on or hung by (its ground, wall or ceiling dug or taken)

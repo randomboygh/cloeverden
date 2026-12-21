@@ -266,6 +266,8 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 func take_up(who, e: Dictionary) -> bool:
 	# A note hung up is taken down by whoever may build there and by its writer (backlog 2о item 4, user's pick).
 	var writer := is_note(e) and Notes.is_writer(who, e.get("text", ""))
+	# A rope left hanging is taken back by its thrower too (Ropes).
+	writer = writer or is_rope(e) and who.get("id") is int and int(e.get("by", 0)) == who.id and who.id != 0
 	if territory != null and not writer and not territory.may(who, e.cell, "build"):
 		return false
 	if is_light(e):

@@ -92,6 +92,8 @@ var traps: Array = []
 var hives: Array = []
 ## The tables that bear things (an item's `tabletop`), which Placed.wilt goes over.
 var tables: Array = []
+## The ropes left hanging (Ropes), whose hooks may lose their edge.
+var ropes: Array = []
 ## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
@@ -289,7 +291,8 @@ func boxes_of(e: Dictionary) -> Array:
 ## are climbed instead (WorldData.ladders: its turn by cell), a fence's join those beside.
 func _block(e: Dictionary) -> void:
 	if is_ladder(e):
-		world.ladders[e.cell] = e.get("turn", 0)
+		for c: Vector3i in ladder_cells(e):
+			world.ladders[c] = e.get("turn", 0)
 		return
 	if is_fence(e):
 		e.join = joins(e)
@@ -303,7 +306,8 @@ func _block(e: Dictionary) -> void:
 ## Lets go of the cells thing `e` fills.
 func _unblock(e: Dictionary) -> void:
 	if is_ladder(e):
-		world.ladders.erase(e.cell)
+		for c: Vector3i in ladder_cells(e):
+			world.ladders.erase(c)
 		return
 	for c: Vector3i in cells_of(e):
 		world.blockers.erase(c)
@@ -311,6 +315,8 @@ func _unblock(e: Dictionary) -> void:
 
 ## The cells thing `e` fills (its boxes there), from its north-west cell.
 func cells_of(e: Dictionary) -> Array[Vector3i]:
+	if is_rope(e):
+		return ladder_cells(e)
 	var n := size_of(e.item)
 	var boxes := boxes_of(e)
 	var out: Array[Vector3i] = []
@@ -383,6 +389,9 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
 		e.bloom = clampf(float(more.get("bloom", 0.0)), 0.0, 1.0)
+	if rec.get("rope", 0) > 0:
+		# A rope left hanging (Ropes): the cells it hangs, as many as its item's `rope` at most.
+		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope))
 	if rec.get("melts", 0.0) > 0.0:
 		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
 	if rec.fire:
@@ -947,6 +956,8 @@ func _index(e: Dictionary) -> void:
 		tables.append(e)
 	if e.has("melt"):
 		snows.append(e)
+	if e.has("rope"):
+		ropes.append(e)
 
 
 ## Takes thing or light `e` out of the index.
@@ -957,7 +968,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, tables]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, tables, ropes]:
 		_drop(list, e)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
@@ -979,6 +990,7 @@ func _reindex() -> void:
 	traps = []
 	hives = []
 	tables = []
+	ropes = []
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
