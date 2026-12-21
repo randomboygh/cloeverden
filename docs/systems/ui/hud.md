@@ -347,8 +347,9 @@ over `AOD_OUT`); the next one acts. Both can be held on to be looked at from «T
 
 **The «Glass» style** (the user's liquid-glass pilot 2026-12-21, the setting «Interface → Style» `glass_hud`: «Wood» by
 default, «Glass»). `src/client/ui/hud_glass.gd` (`HudGlass`, the HUD's `glass`) turns the frames of what stands on the
-screen all the time (`HudFade.parts` and the health's `VitalsPanel`) into lenses of pixel glass; the windows stay wooden.
-It walks those parts: a control with `set_glass` restyles itself (`HotbarSlot`, `Minimap`, `VitalsPanel`, `TouchStick`:
+screen all the time (`HudFade.parts` and the health's `VitalsPanel`) into lenses of pixel glass, and the rest of the
+interface (every window, the messages, the main menu, the death screen) into sheets of denser glass with their rows on
+them (the user's ask 2026-12-21, picks 1Б 2А 3А: one switch for all). It walks those parts: a control with `set_glass` restyles itself (`HotbarSlot`, `Minimap`, `VitalsPanel`, `TouchStick`:
 a round base and a milky knob), a button's or panel's frames are swapped for their twins (`UiStyle.glass_of`, the wooden
 ones kept in the control's meta and put back when it is off), white letters get a dark edge. `UiStyle.glass_of` maps a
 nine-patch by what it was drawn as (`_looks`): panels and buttons clear glass with corners of 6–7 UI px, slots sunken
@@ -364,3 +365,21 @@ where the picture stands (`container.position`, `view_scale`) and the light: the
 over the ground, turned with the camera, its colour and energy. Glass over glass (a slot in the bar) sees the world,
 not the glass under it. Shots: `glass-day`, `glass-night`, `glass-snow`, `glass-morning`, `glass-noon`, `glass-evening`,
 `glass-turned`; the benchmark's case «novelties, day: glass HUD».
+
+The windows in glass: `UiStyle.set_glass(on)` (from `Settings.use_style`, before the main menu is built, and from every
+`apply`) makes the frames built from then on glass (`panel`, `field`, `slot`, `stage`, `button`, `button_in`, the theme's
+frames refilled in place, `TabRow`'s cache keyed by the style), and `HudGlass._restyle_rest` turns the ones already made
+(the HUD's children that are not its parts, the menu, the death screen), back to the wood each `GlassBox.wood` keeps when
+it is off. A window's panel is the `WINDOW` look: the world frosted wide (nine filtered samples), darkened towards a warm
+dark tint, more over a bright ground, the bent world clear only at its rim. What lies on it is drawn `inside`: it sees
+that sheet (`window_sheet`, worked out again in its shader) instead of the world, so glass on glass costs no copy of the
+screen; a clear pane is lighter than the sheet, a slot darker, a red or green button glass of its colour (`tint`).
+Hand-drawn wells take `UiStyle.well_ink`/`edge_ink` (a skill's bar, the fire's fuel, the scroll groove); a flat frame
+with a glass twin (`UiStyle.twins`: a row's value shade) is swapped by its meta; the switch draws its track as a glass
+capsule. Where no world is drawn (the main menu's painted landscape, its loading page) the materials take
+`shaders/ui_glass_screen.gdshader`, the same body (`ui_glass.gdshaderinc`) over `hint_screen_texture`: `GlassBox` picks
+it while it has no world's picture (`forget_world`, also while the menu's landscape covers the world). Shots
+`glass-bag`, `glass-bag-person`, `glass-bag-night`, `glass-bag-snow`, `glass-settings`, `glass-menu`, `glass-book`,
+`glass-craft`, `glass-death`, `glass-written`, `glass-main-menu`, `glass-main-menu-night`, `glass-loading`,
+`glass-news` (one Godot run each: a window stays open into the next shot of a run); the benchmark's case «windows
+opened, glass».

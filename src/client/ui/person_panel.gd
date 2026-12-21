@@ -197,9 +197,13 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	var level: int = skills.level(sk.id)
 	var segments: int = sk.levels
 	var r := Rect2(Vector2.ZERO, bar.size)
-	bar.draw_rect(r, UiStyle.EDGE)
 	var inner := r.grow(-1)
-	bar.draw_rect(inner, UiStyle.WELL)
+	if UiStyle.glass:
+		# On glass the well and its edge are see-through shades: the edge a line round it, not under it.
+		bar.draw_rect(r.grow(-0.5), UiStyle.edge_ink(), false, 1.0)
+	else:
+		bar.draw_rect(r, UiStyle.EDGE)
+	bar.draw_rect(inner, UiStyle.well_ink())
 	var step := inner.size.x / segments
 	for i in mini(level, segments):
 		# Each division apart by a pixel of the well.

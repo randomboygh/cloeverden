@@ -6,6 +6,8 @@ extends "res://src/client/common/patch_box.gd"
 ## where the world's picture stands every frame.
 
 const GlassShader := preload("res://shaders/ui_glass.gdshader")
+## The same glass over the screen itself, while no world's picture is given (the main menu).
+const ScreenShader := preload("res://shaders/ui_glass_screen.gdshader")
 
 ## The looks (the shader's `kind`).
 enum { CLEAR, AMBER, SUNK, SUNK_LIT, MILKY, WINDOW }
@@ -73,7 +75,7 @@ func material() -> ShaderMaterial:
 	var m: ShaderMaterial = _materials.get(key)
 	if m == null:
 		m = ShaderMaterial.new()
-		m.shader = GlassShader
+		m.shader = GlassShader if _world != null else ScreenShader
 		m.set_shader_parameter("radius", radius)
 		m.set_shader_parameter("kind", kind)
 		m.set_shader_parameter("pressed", pressed)
@@ -93,6 +95,10 @@ static func follow(world: Texture2D, shift: Vector2, scale: float, light: Vector
 			and is_equal_approx(power, _power) and color.is_equal_approx(_color):
 		return
 	_color = color
+	if (world == null) != (_world == null):
+		# The world came or went (the game started, or the menu's landscape again): the other shader.
+		for m: ShaderMaterial in _materials.values():
+			m.shader = GlassShader if world != null else ScreenShader
 	_world = world
 	_shift = shift
 	_scale = scale
@@ -103,13 +109,19 @@ static func follow(world: Texture2D, shift: Vector2, scale: float, light: Vector
 
 
 static func _set_world(m: ShaderMaterial) -> void:
-	m.set_shader_parameter("world", _world)
-	m.set_shader_parameter("world_soft", _world)
+	if _world != null:
+		m.set_shader_parameter("world", _world)
+		m.set_shader_parameter("world_soft", _world)
 	m.set_shader_parameter("shift", _shift)
 	m.set_shader_parameter("view_scale", _scale)
 	m.set_shader_parameter("light_dir", _light)
 	m.set_shader_parameter("light_power", _power)
 	m.set_shader_parameter("light_color", _color)
+
+
+## Forgets the world's picture (its game is gone): the glass sees the screen again, as on the menu.
+static func forget_world() -> void:
+	follow(null, Vector2.ZERO, 1.0, Vector2(-0.6, -0.8), 1.0)
 
 
 ## Takes the glass away from every control (the wooden style back): the items behind are freed;

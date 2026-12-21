@@ -44,6 +44,13 @@ func set_on(v: bool) -> void:
 	for c in hud.get_children():
 		if not parts.has(c):
 			_restyle_rest(c, parts)
+	# The main menu and the death screen stand beside the HUD.
+	var game = hud.game
+	if game != null:
+		for key: String in ["menu", "death_screen"]:
+			var screen = game.get(key)
+			if screen is Node:
+				_restyle_rest(screen, parts)
 	if not on:
 		GlassBox.clear_all()
 	set_process(on)
@@ -82,7 +89,11 @@ func _restyle_rest(n: Node, parts: Array) -> void:
 			if not c.has_theme_stylebox_override(state):
 				continue
 			var box := c.get_theme_stylebox(state)
-			if on and not box is GlassBox:
+			var twin: StringName = &"glass_twin" if on else &"wood_twin"
+			if box.has_meta(twin):
+				# A flat frame with a twin for the other style (UiStyle.twins).
+				c.add_theme_stylebox_override(state, box.get_meta(twin))
+			elif on and not box is GlassBox:
 				var g: StyleBox = UiStyle.glass_of(box, true)
 				if g != box:
 					c.add_theme_stylebox_override(state, g)
@@ -100,6 +111,8 @@ static func _frame_names(c: Control) -> Array:
 		return ["normal", "focus", "read_only"]
 	if c is PanelContainer or c is Panel:
 		return ["panel"]
+	if c is Label:
+		return ["normal"]
 	return []
 
 
@@ -125,7 +138,8 @@ func _swap(c: Control, state: String) -> void:
 		var had: Variant = c.get_meta(key)
 		c.remove_meta(key)
 		if had is StyleBox:
-			c.add_theme_stylebox_override(state, had)
+			# A frame made while the style was on is glass itself: its wood.
+			c.add_theme_stylebox_override(state, UiStyle.wood_of(had))
 		else:
 			c.remove_theme_stylebox_override(state)
 
@@ -148,12 +162,22 @@ func _outline(c: Control) -> void:
 		c.remove_theme_color_override("font_outline_color")
 
 
+func _exit_tree() -> void:
+	# The game is gone (back to the menu, another world): its picture with it.
+	GlassBox.forget_world()
+
+
 func _process(_delta: float) -> void:
 	var game = hud.game
 	if game == null or game.view == null:
 		return
 	var view = game.view
 	if view.get("graded_vp") == null:
+		return
+	var menu = game.get("menu")
+	if menu != null and menu.is_open and menu.hides_world():
+		# The menu's painted landscape covers the world: the glass sees the screen.
+		GlassBox.forget_world()
 		return
 	var sun: DirectionalLight3D = game.sky.sun if game.sky != null else null
 	var color := sun.light_color if sun != null else Color.WHITE

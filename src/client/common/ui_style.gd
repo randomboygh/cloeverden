@@ -287,7 +287,7 @@ static func theme() -> Theme:
 	t.set_color("selection_color", "LineEdit", HIGHLIGHT)
 	# A thin bar in a sunken groove for the lists that scroll.
 	var groove := StyleBoxFlat.new()
-	groove.bg_color = WELL
+	groove.bg_color = well_ink()
 	groove.content_margin_left = floorf(SCROLL_BAR / 2.0)
 	groove.content_margin_right = SCROLL_BAR - floorf(SCROLL_BAR / 2.0)
 	t.set_stylebox("scroll", "VScrollBar", groove)
@@ -307,6 +307,28 @@ static func _fill_frames(t: Theme) -> void:
 		t.set_stylebox(state, "Button", button(state))
 	for state in ["normal", "focus", "read_only"]:
 		t.set_stylebox(state, "LineEdit", field(state == "focus"))
+	# The scroll bars' groove, once the theme has one.
+	if t.has_stylebox("scroll", "VScrollBar"):
+		(t.get_stylebox("scroll", "VScrollBar") as StyleBoxFlat).bg_color = well_ink()
+
+
+## The fill of a sunken well drawn by hand (a skill's bar, the scroll bars' groove): the dark wood's,
+## or in the «Стекло» style a see-through shade that darkens the glass under it.
+static func well_ink() -> Color:
+	return Color(0, 0, 0, 0.32) if glass else WELL
+
+
+## The dark edge drawn by hand round such a well: in the «Стекло» style a see-through one.
+static func edge_ink() -> Color:
+	return Color(0, 0, 0, 0.5) if glass else EDGE
+
+
+## A flat frame `wood` (a row's value shade) with its glass twin `twin`: frames made of either carry
+## the other (meta), so HudGlass swaps them when the style changes; comes back as the one for the style now.
+static func twins(wood: StyleBox, twin: StyleBox) -> StyleBox:
+	wood.set_meta(&"glass_twin", twin)
+	twin.set_meta(&"wood_twin", wood)
+	return twin if glass else wood
 
 
 ## The weight of the limit, `weight` of `limit` kg with the weight's picture, in `r`

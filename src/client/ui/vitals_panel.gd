@@ -94,7 +94,7 @@ const GREY_SHADER := "shader_type canvas_item;\nuniform float grey = 0.0;\nvoid 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_frame_box = UiStyle.panel(UiStyle.TIGHT)
+	_frame_box = UiStyle.wood_of(UiStyle.panel(UiStyle.TIGHT))
 	add_theme_stylebox_override("panel", _frame_box)
 	_canvas = Control.new()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,7 +225,7 @@ func _fit() -> void:
 ## The frame in the HUD's «Стекло» style (HudGlass) or the wooden one again; its fade kept.
 func set_glass(on: bool) -> void:
 	var alpha: float = _frame_box.get("modulate_color").a if _frame_box.get("modulate_color") is Color else 1.0
-	var wood := UiStyle.panel(UiStyle.TIGHT)
+	var wood := UiStyle.wood_of(UiStyle.panel(UiStyle.TIGHT))
 	_frame_box = UiStyle.glass_of(wood) if on else wood
 	_frame_box.modulate_color.a = alpha
 	add_theme_stylebox_override("panel", _frame_box)

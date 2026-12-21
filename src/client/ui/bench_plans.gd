@@ -269,6 +269,8 @@ func _all() -> Array:
 	# built whole each time, as before optimization row 18 (UIAUDIO-3A, 4A, 5A).
 	out.append(_case("world", "windows", "windows opened", here, {"windows": true}))
 	out.append(_case("world", "windows", "windows opened, built whole as before", here, {"windows": true, "whole": true}))
+	# The same windows in the «Стекло» style: each a sheet of glass over the world, read every frame (HudGlass).
+	out.append(_case("world", "windows", "windows opened, glass", here, {"windows": true, "values": {"glass_hud": true}}))
 	# The world turned by the turn buttons and the camera put back, as tapped (a phone's browser stood 50-90 ms after
 	# each turn button let go, 2026-12-15).
 	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true}))
