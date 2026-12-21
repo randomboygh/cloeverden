@@ -7,8 +7,8 @@ extends RefCounted
 ## hunting skill) and the figure holds the drawn pose. A press locks the aim first on the beast or the other player
 ## the way the player looks (`lock_ahead`), or the one under the finger or pointer: the aim follows it and it is
 ## outlined. A sword or a knife held at a beast or a player near ahead locks them as well (`melee`): the body turns
-## to them and the button held on charges the blow (`begin_blow`), shown as an arc before the body that warms from
-## red to pale blue, struck as it is let go up to ActionsFight.STRONG_BLOW times as hard (the server times it, as
+## to them and the button held on charges the blow (`begin_blow`), shown as an arc before the body, over the beast,
+## that fills across as a dial and warms from red to pale blue, struck as it is let go up to ActionsFight.STRONG_BLOW times as hard (the server times it, as
 ## a draw). Controls owns it and tells it the presses.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -260,7 +260,7 @@ func _show_blow() -> void:
 	way = way.normalized()
 	var k := share()
 	_tick(k)
-	game.aim_marks.show_wedge(me + Vector3(way.x, 0.0, way.y) * WEDGE_FROM + Vector3(0.0, 0.02, 0.0), way,
+	game.aim_marks.show_arc(me + Vector3(way.x, 0.0, way.y) * WEDGE_FROM + Vector3(0.0, 0.02, 0.0), way,
 		BLOW_REACH, BLOW_HALF, k)
 	game.player.draw_pose = k
 	game.player.draw_at = at if at.is_finite() else me + Vector3(way.x, 0.6, way.y)

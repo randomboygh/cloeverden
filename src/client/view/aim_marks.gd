@@ -2,11 +2,13 @@ extends Node3D
 ## What shows a weapon's aim (the user's ask 2026-12-21; WeaponAim decides it): the wedge a drawn shot flies within,
 ## on the ground from the shooter's feet (aim_wedge.gdshader: as long as the shot reaches now, as wide as its
 ## scatter), and the outline of the beast or the player aimed at (sprite_outline.gdshader: a twin of its sprite,
-## kept on it each frame by `follow`). main_scene makes it beside the cursor.
+## kept on it each frame by `follow`), and the arc of a sword's or a knife's blow held on (aim_blow.gdshader, filled
+## as it gathers, drawn over the beast). main_scene makes it beside the cursor.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WedgeShader := preload("res://shaders/aim_wedge.gdshader")
 const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
+const BlowShader := preload("res://shaders/aim_blow.gdshader")
 
 ## The fan's rings along and its slices across (the mesh is made once; the shader lays it out), and how far across
 ## it goes: ±1 the wedge, past it the shade outside its edges.
@@ -20,6 +22,9 @@ const TRUE := Color(0.55, 0.95, 1.0)
 
 var _wedge := MeshInstance3D.new()
 var _wedge_material := ShaderMaterial.new()
+## The arc of a blow held on (show_arc, aim_blow.gdshader).
+var _arc := MeshInstance3D.new()
+var _arc_material := ShaderMaterial.new()
 var _outline := MeshInstance3D.new()
 var _outline_material := ShaderMaterial.new()
 ## The sprite outlined (its twin follows it), null for none.
@@ -37,6 +42,15 @@ func _init() -> void:
 	_wedge.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))
 	_wedge.visible = false
 	add_child(_wedge)
+	_arc.mesh = _wedge.mesh
+	_arc_material.shader = BlowShader
+	# Over the figures and their outline.
+	_arc_material.render_priority = 3
+	_arc.material_override = _arc_material
+	_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arc.custom_aabb = _wedge.custom_aabb
+	_arc.visible = false
+	add_child(_arc)
 	_outline_material.shader = OutlineShader
 	_outline_material.render_priority = 2
 	_outline.material_override = _outline_material
@@ -87,6 +101,21 @@ func show_wedge(apex: Vector3, way: Vector2, reach: float, half: float, true_sha
 
 func hide_wedge() -> void:
 	_wedge.visible = false
+	_arc.visible = false
+
+
+## Shows the arc of a blow held on from `apex` along `way`, `reach` far and `half` radians to each side, filled
+## across as far as `fill` (0..1, how strong the blow has grown), coloured from red to pale blue by it.
+func show_arc(apex: Vector3, way: Vector2, reach: float, half: float, fill: float) -> void:
+	var k := clampf(fill, 0.0, 1.0)
+	var c := WIDE.lerp(MIDDLING, k * 2.0) if k < 0.5 else MIDDLING.lerp(TRUE, k * 2.0 - 1.0)
+	PixelView.give(_arc_material, &"color", Color(c, 0.5))
+	PixelView.give(_arc_material, &"apex", apex)
+	PixelView.give(_arc_material, &"way", way.normalized())
+	PixelView.give(_arc_material, &"reach", reach)
+	PixelView.give(_arc_material, &"half_angle", half)
+	PixelView.give(_arc_material, &"fill", k)
+	_arc.visible = true
 
 
 ## Whether the wedge shows (a test, a shot).
