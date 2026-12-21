@@ -55,6 +55,8 @@ const STRIKE := 0.5
 const TREE_DOWN := 0.35
 ## How near the middle of a cell of ground tapped far off the body walks, world units (onto it, TapWalk).
 const STAND_ON := 0.75
+## How often the ground under a finger held after such a tap is looked at again, seconds (follow).
+const FOLLOW_EVERY := 0.2
 
 var game
 var touch := false
@@ -71,6 +73,9 @@ var auto_tool: AutoTool
 ## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`), and its way this frame.
 var tap_walk: TapWalk
 var _walk_dir := Vector2.ZERO
+## A finger (or a button) held on after a tap on ground walked to (TapWalk): while it is held the body follows the
+## ground under it (_follow), {"button", "pos", "cell", "clock"}; else {}.
+var follow := {}
 var words
 const WORDS_WAIT_MS := 1000
 var _words_key := []
@@ -290,6 +295,8 @@ func unhandled_input(event: InputEvent) -> void:
 		# mouse motion of its own for a touch (a long press), not always where the finger is.
 		if not stroke.is_empty() and (fingers.is_empty() or event.device == InputEvent.DEVICE_ID_EMULATION):
 			stroke.pos = event.position
+		if not follow.is_empty() and (fingers.is_empty() or event.device == InputEvent.DEVICE_ID_EMULATION):
+			follow.pos = event.position
 	elif event is InputEventMouseButton and event.pressed:
 		# A press that gave a control the keys (a text field tapped) was the interface's. On the
 		# web the field's keyboard takes the page's focus from the canvas inside that press,
@@ -359,6 +366,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		set_active(hand)
 	# A tap stops a walk to the last one (TapWalk).
 	tap_walk.stop()
+	follow = {}
 	if touch and game.settings.debug_tips:
 		game.hud.show_tip(pos, _tip_text(pos), true)
 		_touch_tip_clock = TOUCH_TIP_TIME
@@ -403,7 +411,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		# it (WorldActions.dig_at), held as long as the finger is.
 		_start_stroke(button, pos, true, aim)
 		return
-	if target.is_empty() and _walk_to_far(hand, pos, use):
+	if target.is_empty() and _walk_to_far(hand, pos, use, button):
 		return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
 		# Hands and a sword at a bush work as at any cell, as the action button does: what is
@@ -443,8 +451,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 
 ## A tap at `pos` with hand `hand` beyond the reach, on what a tap there would gather or open, or on a cell the
 ## hand would work (`use` what its item is for): the body walks there (TapWalk) and taps it again once near. True
-## when it walks.
-func _walk_to_far(hand: int, pos: Vector2, use: String) -> bool:
+## when it walks. Ground held on after the tap (`button` still down) is followed while it is (follow).
+func _walk_to_far(hand: int, pos: Vector2, use: String, button := MOUSE_BUTTON_LEFT) -> bool:
 	if not tap_walk.on():
 		return false
 	var t := tool_record()
@@ -482,8 +490,40 @@ func _walk_to_far(hand: int, pos: Vector2, use: String) -> bool:
 	var top := (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL
 	if game.world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR or not tap_walk.worth(top, STAND_ON):
 		return false
-	tap_walk.start(top, STAND_ON, cell, func() -> void: pass)
+	tap_walk.start(top, STAND_ON, cell, _stood)
+	if Input.is_mouse_button_pressed(button):
+		follow = {"button": button, "pos": pos, "cell": cell, "clock": FOLLOW_EVERY}
 	return true
+
+
+static func _stood() -> void:
+	pass
+
+
+## The finger held on after a tap on ground walked to (follow, the user's ask 2026-12-21): every FOLLOW_EVERY the
+## ground under it is the walk's goal anew, a column one can stand on; under the feet the body stops. Let go (the
+## walk goes on to where it was last), a second finger, the stick, a jump or a mode ends it.
+func _follow(delta: float) -> void:
+	if not Input.is_mouse_button_pressed(follow.button) or (touch and fingers.is_empty()) or fingers.size() > 1 \
+			or mode().on or _own_jump() or not tap_walk.on():
+		follow = {}
+		return
+	follow.clock -= delta
+	if follow.clock > 0.0:
+		return
+	follow.clock = FOLLOW_EVERY
+	var hit := pick(follow.pos)
+	if hit.is_empty() or hit.cell == follow.cell:
+		return
+	var cell: Vector3i = hit.cell
+	if game.world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR:
+		return
+	follow.cell = cell
+	var top := (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL
+	if tap_walk.worth(top, STAND_ON):
+		tap_walk.start(top, STAND_ON, cell, _stood, true)
+	else:
+		tap_walk.stop()
 
 
 ## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
@@ -558,6 +598,8 @@ func update(delta: float) -> void:
 		look.update()
 	if tap_walk.walking() and (_own_jump() or mode().on):
 		tap_walk.stop()
+	if not follow.is_empty():
+		_follow(delta)
 	_walk_dir = tap_walk.move(delta)
 	game.build.update(delta)
 	game.farm.update(delta)
@@ -980,6 +1022,7 @@ func read_move() -> Vector2:
 	v += bench_move
 	# The keys and the stick stop a walk to a tap (TapWalk); without them it walks.
 	if v != Vector2.ZERO:
+		follow = {}
 		if tap_walk.walking():
 			tap_walk.stop()
 			_walk_dir = Vector2.ZERO

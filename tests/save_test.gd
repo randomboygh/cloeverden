@@ -1640,10 +1640,53 @@ func _tap_walk(main: Node) -> void:
 	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
 		await process_frame
 	_check(c.feet() == feet, "the walk back ends where the body stood (%s, %s)" % [c.feet(), feet])
+	await _tap_walk_follow(main, feet)
+	c.tap_walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
+	until = Time.get_ticks_msec() + 8000
+	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
+		await process_frame
 	c.tap_walk.stop()
 	main.player.facing = facing
 	for k: Vector3i in saved:
 		main.world.set_cell(k.x, k.y, k.z, saved[k])
+	await _frames(2)
+
+
+## A press on far ground held on (Controls.follow): the body follows the ground under the pointer as it moves, until
+## the press is let go. The mouse's press, as a finger's would be (a touch needs a finger on the screen).
+func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
+	var c = main.controls
+	c.set_touch(false)
+	var a := (Vector3(feet) + Vector3(10.5, 0.0, 0.5)) * WorldData.CELL
+	var pos: Vector2 = main.view.screen_of(a)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = pos
+	press.global_position = pos
+	Input.parse_input_event(press)
+	await _frames(3)
+	_check(c.tap_walk.walking() and not c.follow.is_empty(), "a press held on far ground walks and follows (%s)" % c.follow)
+	await _wait_ms(400)
+	var b := (Vector3(feet) + Vector3(5.5, 0.0, 8.5)) * WorldData.CELL
+	var move := InputEventMouseMotion.new()
+	move.position = main.view.screen_of(b)
+	move.global_position = move.position
+	Input.parse_input_event(move)
+	var until := Time.get_ticks_msec() + 2000
+	while Time.get_ticks_msec() < until and (c.follow.is_empty() or c.follow.cell.z < feet.z + 5):
+		await process_frame
+	_check(not c.follow.is_empty() and c.follow.cell.z >= feet.z + 5 and c.tap_walk.walking(),
+		"the walk turns after the pointer moved (%s)" % c.follow)
+	var lift := press.duplicate()
+	lift.pressed = false
+	lift.position = move.position
+	lift.global_position = move.position
+	Input.parse_input_event(lift)
+	await _frames(3)
+	_check(c.follow.is_empty(), "the press let go ends the following")
+	c.tap_walk.stop()
+	c.set_touch(true)
 	await _frames(2)
 
 

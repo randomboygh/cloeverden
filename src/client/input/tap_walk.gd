@@ -57,6 +57,8 @@ var _probe = null
 var _best := INF
 var _since := 0.0
 var _tries := 0
+## Whether a way not found ends the walk without a word (a finger followed, Controls.follow: it looks again soon).
+var _quiet := false
 
 
 func _init(g) -> void:
@@ -84,9 +86,11 @@ func worth(at: Vector3, reach: float) -> bool:
 	return d > reach and d <= MOST * CELL
 
 
-## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then`.
-func start(at: Vector3, reach: float, cell: Vector3i, then: Callable) -> void:
+## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then`; `quiet`,
+## a way not found says nothing.
+func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := false) -> void:
 	stop()
+	_quiet = quiet
 	goal = at
 	_reach = reach * NEAR
 	_cell = cell
@@ -167,7 +171,8 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 
 func _fail() -> void:
 	stop()
-	game.hud.toast("[cant_get_there]")
+	if not _quiet:
+		game.hud.toast("[cant_get_there]")
 
 
 ## Starts looking for the way from the player's feet to a column within reach of the goal.
