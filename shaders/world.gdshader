@@ -988,6 +988,17 @@ void fragment() {
 		}
 		edge_tone(code, dist[e], top, em, ea, sm, sa, ao);
 	}
+	if (top && tile != NONE && (flag & 12) == 0 && (flag & 432) != 0) {
+		// A cell rising at a corner of this top, open on both sides of it (the outer corner of
+		// a wall, ChunkMesher._top_corners: bits 16 NW, 32 NE, 128 SW, 256 SE): the contact
+		// shadow round that corner, by the texel distance from it.
+		for (int k = 0; k < 4; k++) {
+			if ((flag & (k < 2 ? 16 << k : 128 << (k - 2))) != 0) {
+				vec2 off = vec2(float((k & 1) != 0 ? last - t.x : t.x), float((k & 2) != 0 ? last - t.y : t.y));
+				edge_tone(3, int(floor(length(off + 0.5))), true, em, ea, sm, sa, ao);
+			}
+		}
+	}
 	if ((flag & 8) != 0) {
 		// Texel distance to the diagonal across corner k (see MeshFaces.corner_curve),
 		// counted on the face, positive away from the corner.
