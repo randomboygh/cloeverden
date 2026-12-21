@@ -642,23 +642,27 @@ func _bow_loose(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(snap, 1.0), 0.7), 0.55)
 
 
-## A shot flying past: a barely heard thin whistle of air, rising and falling away (the user's picks 2026-12-21).
+## A shot flying past: a barely heard whistle with some air in it, falling as it passes (the user's picks 2026-12-21).
 func _shot_fly(_v: int) -> PackedFloat32Array:
-	var length := 0.25
-	var hi := rng.randf_range(2800.0, 3200.0)
-	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 400.0 * t / length, 26.0)
-	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.5))
+	var length := 0.3
+	var hi := rng.randf_range(2300.0, 2500.0)
+	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 800.0 * t / length, 4.5)
+	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
 	return Synth.normalize(w, 0.06)
 
 
-## A shot striking home: a dull, muffled crump, as a step in snow but duller and lower, with a short firm knock at
-## its start so it is heard clearly (the user's picks 2026-12-21).
+## A shot striking home: a soft, low thump with a hint of wood and a light rustle (the user's picks 2026-12-21,
+## between a wooden thock and a dull thump).
 func _shot_hit(_v: int) -> PackedFloat32Array:
-	var crump := _soft_step(0.24, 95.0, 180.0, rng.randf_range(600.0, 750.0), 0.45, 700.0, 0.08)
-	crump = Synth.lowpass(Synth.lowpass(crump, 800.0), 800.0)
-	var knock := Synth.env(Synth.lowpass(Synth.white(0.06, rng), rng.randf_range(380.0, 460.0)), 0.0008, 0.022)
-	var b := Synth.mix(Synth.normalize(crump, 1.0), Synth.normalize(knock, 1.0), 0.9)
-	return Synth.normalize(b, 0.6)
+	var length := 0.25
+	var hz := rng.randf_range(100.0, 110.0)
+	var wood := Synth.tone(length, func(t: float) -> float: return hz * (1.0 + 0.3 * exp(-t / 0.01)), [[1.0, 1.0, 0.05]])
+	wood = Synth.env(wood, 0.001, 1000.0)
+	var thump := Synth.env(Synth.lowpass(Synth.lowpass(Synth.white(length, rng), 280.0), 280.0), 0.0015, 0.03)
+	var rustle := Synth.env(Synth.lowpass(Synth.white(length, rng), 2500.0), 0.002, 0.03)
+	var b := Synth.mix(Synth.gain(wood, 0.35), Synth.gain(thump, 5.0))
+	b = Synth.mix(b, rustle, 0.04)
+	return Synth.normalize(Synth.lowpass(b, 600.0), 0.6)
 
 
 func _mow(_v: int) -> PackedFloat32Array:
