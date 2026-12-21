@@ -2486,6 +2486,8 @@ class _FadeHud extends Control:
 	var level_box
 	var camera_box
 	var camera_fold
+	var photo_side
+	var level_fold
 	var _bag_meter
 	var stick
 	var action_button
