@@ -484,6 +484,10 @@
 # src/client/net/server_link.gd
 "[invalid_server_address]": "Invalid server address"
 "[different_game_version_reload_the]": "Different game version — reload the page"
+"[the_server_s_game_is_older]": "The server runs an older game: ask its host to update it"
+"[the_server_s_game_is_older_s]": "The server runs an older game (%s, yours is %s): ask its host to update it"
+"[your_game_is_older_s_s]": "Your game is older (%s, the server runs %s): update it, or reload the page in a browser"
+"[another_game_version_s_s]": "Another game version (yours is %s, the server runs %s)"
 "[the_server_host_has_banned]": "The server host has banned you"
 "[this_server_lets_in_only]": "This server lets in only its own players: ask the host to add your name"
 "[this_name_is_already_taken]": "This name is already taken — choose another"

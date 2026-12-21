@@ -28,7 +28,7 @@ by address are shared for them, so a player with a key does not suffer from anot
 
 ## The greeting (`Server._refusal`)
 
-- The versions of the protocol and the build match (`WHY_VERSION`), the key is a string of no more than 64
+- The versions of the protocol and the shared code (`Protocol.code_version`) match (`WHY_VERSION`), the key is a string of no more than 64
   characters and not a key of the server's own bots (`BOT_KEY`: those are made of the bot's number).
 - The name is cleaned by `Protocol.clean_text` (control characters, line breaks, direction marks and
   invisible characters), not empty (`WHY_NAME`), not from `RESERVED_NAMES`, not a phrase key (`[bag_is_full]`,

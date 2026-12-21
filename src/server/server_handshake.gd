@@ -59,7 +59,11 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 			_note(0, "[not_let_in_s_s]", [who_said, WHY_NOTES.get(why, "[the_server_did_not_let]")])
 		if why in [Protocol.WHY_PASSWORD, Protocol.WHY_WAIT, Protocol.WHY_BANNED, Protocol.WHY_LIST]:
 			flag(null, "login", "%s: refused (%s) from %s" % [who_said, why, peer.address], 1)
-		peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, {"ok": false, "why": why})))
+		var refusal := {"ok": false, "why": why}
+		if why == Protocol.WHY_VERSION:
+			# Which of the two is older, for the player to know who updates (decision 227).
+			refusal.merge({"build": Protocol.build_version(), "merged": Protocol.build_merged(), "protocol": Protocol.VERSION})
+		peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, refusal)))
 		peer.close_after(CLOSE_REFUSED, why)
 		return
 	content.ready()
@@ -172,7 +176,7 @@ func _refusal(args: Array, address := "") -> String:
 			or not args[3] is String or not args[4] is String or args[3].length() > 64 or not args[5] is String \
 			or args.size() == 7 and not args[6] is Dictionary:
 		return Protocol.WHY_VERSION
-	if args[0] != Protocol.VERSION or args[1] != Protocol.build_version():
+	if args[0] != Protocol.VERSION or args[1] != Protocol.code_version():
 		return Protocol.WHY_VERSION
 	# A bot's key is no one's (BOT_KEY): one who came with it would play the bot, its moves
 	# unchecked, and go by a key the server knows past the limits below.

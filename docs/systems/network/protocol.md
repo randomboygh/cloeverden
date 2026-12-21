@@ -55,14 +55,16 @@ length up to `CHAT_MAX` 160.
   the action in front, gather, pick up, plant, eat, drop, place/take/put out/destroy a thing, crafting and its
   queue, repair, dyeing anew at a vat (`REDYE`; a thing set down near it, `REDYE_THING`), move/pour/sort/destroy in the bag and chests, revive), `request`, `reply`, `encode`, `decode`.
   Loads only `content/`. Through a socket each message is one binary frame; the first request on it is
-  `hello` ([protocol version, the build's version `build_version()` — from `build_info.json`, «dev» without
-  it; a name, the key from last time or "", a password, the hash of the mods' files the game plays with —
+  `hello` ([protocol version, the version of the shared code `code_version()` — the hash of `src/shared/` and
+  `src/server/` that `tools/build_info.py` writes into `build_info.json`, «dev» without it, so builds that differ
+  only in the client play together (decision 227); a name, the key from last time or "", a password, the hash of the mods' files the game plays with —
   `Content.playing()`, the looks a new character takes — `Looks`, may be left out; a character the world
   knows keeps its own]), the reply is a welcome `{"ok": true, "id", "key",
   "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
   password | full | name | banned | list | taken | wait}` (`taken` — the name is taken by another in the world
   or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
-  closes the link; the refusal `mods` (decision 189: the game's mod files are not the server's) also carries
+  closes the link (the refusal `version` also carries the server's `build`, `merged` and `protocol`, by which the
+  game says who is to update, `ServerLink.version_note`); the refusal `mods` (decision 189: the game's mod files are not the server's) also carries
   `mods` (the server's bundles), `content` (the hash of its files) and `size`, and does not close the link: the
   game takes the files it lacks and says `hello` again (the events `mod_list` [] → [size, bytes], `mod_files`
   [[hash…]] → `mod_data` [[hash, offset, the file's size, the piece's size before packing, the piece]…]; `mods`

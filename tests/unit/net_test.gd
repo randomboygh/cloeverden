@@ -38,6 +38,29 @@ func run() -> void:
 	_test_people_split()
 	_test_far_things()
 	_test_lan()
+	_test_versions()
+
+
+## Builds play together by the code they share, not by their numbers (decision 227): a
+## build_info.json with the hash plays with any build of the same hash, one of before it
+## keeps its build's version; a refusal tells who of the two is to update.
+func _test_versions() -> void:
+	var kept: Variant = Protocol._build_info
+	Protocol._build_info = {"version": "0.6.1600", "code": "abc", "merged": "2026-12-21T10:00:00Z"}
+	_check(Protocol.code_version() == "abc" and Protocol.build_version() == "0.6.1600", "the shared code's hash is the version to match")
+	var older := ServerLink.version_note({"why": Protocol.WHY_VERSION, "build": "0.6.1500", "merged": "2026-12-20T10:00:00Z", "protocol": Protocol.VERSION})
+	_check(older == Lang.line("[the_server_s_game_is_older_s]", ["0.6.1500", "0.6.1600"]), "a server merged before is the older: %s" % older)
+	var newer := ServerLink.version_note({"why": Protocol.WHY_VERSION, "build": "0.6.1700", "merged": "2026-12-22T10:00:00Z", "protocol": Protocol.VERSION})
+	_check(newer == Lang.line("[your_game_is_older_s_s]", ["0.6.1600", "0.6.1700"]), "a server merged after: this game updates: %s" % newer)
+	var by_protocol := ServerLink.version_note({"why": Protocol.WHY_VERSION, "build": "dev", "merged": "", "protocol": Protocol.VERSION + 1})
+	_check(by_protocol == Lang.line("[your_game_is_older_s_s]", ["0.6.1600", "dev"]), "without a merge time the protocols tell: %s" % by_protocol)
+	_check(ServerLink.version_note({"why": Protocol.WHY_VERSION}) == "[the_server_s_game_is_older]",
+		"a server that tells no version is one of before")
+	_check(ServerLink.version_note({"why": Protocol.WHY_VERSION, "build": "x", "merged": 5, "protocol": "y"})
+		== Lang.line("[another_game_version_s_s]", ["0.6.1600", "x"]), "a refusal of odd fields still says the versions")
+	Protocol._build_info = {"version": "0.6.1400"}
+	_check(Protocol.code_version() == "build:0.6.1400", "a build_info.json of before the hash plays only with its own build")
+	Protocol._build_info = kept
 
 
 ## Servers of the home network found by themselves (queue 2ж item 6): a game's question
