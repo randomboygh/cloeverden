@@ -39,15 +39,16 @@ const CaveMap := preload("res://src/client/ui/cave_map.gd")
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
 ## frame as wide and tall as one, two or three buttons of the HUD side by side. Then
 ## the cells per pixel.
-const SIDES := [32, 78, 124]
+const SIDES := [30, 76, 122]
 const STEP := 2
 ## The kinds of the player's own things a compass keeps at the edge, the nearest of each
 ## (see home_kind).
 const HOME_KINDS := ["bed", "fire", "chest", "station"]
 ## Every kind a compass may keep (an item's `compass_keeps`): HOME_KINDS and the player's own land.
 const COMPASS_KINDS := ["bed", "fire", "chest", "station", "land"]
-## The panel's frame round the map: its outline and highlight, then a sunken edge.
-const FRAME := 4
+## The panel's frame round the map: its outline and highlight (UiStyle.panel, 4 px, its glint on
+## them), then a sunken edge of one pixel.
+const FRAME := 5
 ## The radius of the map's rounded corners, in UI pixels.
 const CORNER := 4
 ## Chunks along a side of a region, and its pixels.
