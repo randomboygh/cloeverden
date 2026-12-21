@@ -22,7 +22,7 @@ only the page the change reaches.
 **Tests**: `tests/unit/decay_test.gd` (the paces of the materials, the ground and the generator's cells
 untouched, a player near and a claim tend, cracks stay when one comes back and go when the cell changes,
 saving through JSON, both switches, the session's step, `CRACKS` over a socket and the loop, the faster swing,
-the mesher's mark; `_test_ruins`: a wall row by row to its cracked lowest row, a roof, a long neglect at once, a
+the mesher's mark; `_test_steps`: a crack's three steps before the fall, kept by the save and a client; `_test_wear`: build days kept, worn in 60 days, saved, sent, the mesher's alpha; `_test_ruins`: a wall row by row to its cracked lowest row, a roof, a long neglect at once, a
 fence falls apart and a chest stays, what fell is told, rubble gives about half); `tests/unit/security_test.gd` `_test_mend` (the mend's checks and pace); `tests/unit/territory_test.gd` (`_test_decay` — decay by steps, the client's copy, saving, the
 team's return, the modes `rights` and `radius`; the teams' rules, saving through JSON, the requests of two
 players on one server; plots, the budget, connectivity, the post through `put_from_bag` and `land_paint`; the

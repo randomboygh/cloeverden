@@ -5,7 +5,8 @@ extends "res://tests/unit/test_case.gd"
 ## cell changes; the save keeps it all; switched off, nothing decays; the session runs it;
 ## the clients are told the cracks of their chunks; a cracked cell breaks in half the time
 ## and is drawn with the crack mark, never merged; a boardwalk laid into the ground rots
-## into earth, a paved road never.
+## into earth, a paved road never; a crack grows in three steps before the cell falls; a built
+## cell keeps the day it was set and is drawn worn by its age.
 
 const Decay := preload("res://src/shared/game/decay.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -21,6 +22,8 @@ func run() -> void:
 	_test_sent_and_dug()
 	_test_ruins()
 	_test_roads()
+	_test_steps()
+	_test_wear()
 
 
 ## A world of 4 by 4 chunks with a stone floor and walls of each material far from the
@@ -135,7 +138,7 @@ func _test_session() -> void:
 		s.decay.step(0.001, s.players, Decay.LOOK_EVERY + 0.01)
 	_check(s.decay.is_cracked(Vector3i(40, 1, 40)), "the session's decay cracks a wall nobody tends")
 	var flat := w.cracks_of(Vector2i(2, 2))
-	_check(flat == PackedInt32Array([40, 1, 40]), "the world lists a chunk's cracks")
+	_check(flat == PackedInt32Array([40, 1, 40, 3]), "the world lists a chunk's cracks with their steps (long left: three)")
 	var copy := _world()
 	copy.take_cracks(Vector2i(2, 2), flat)
 	_check(copy.is_cracked(40, 1, 40) and not copy.is_cracked(41, 1, 40), "a client's copy takes them")
@@ -165,7 +168,8 @@ func _test_sent_and_dug() -> void:
 	var one: Array[Vector3i] = [cell]
 	s.decay.cracks_changed.emit(one, true)
 	host.flush(net)
-	_check(got == [[Vector2i(2, 2), PackedInt32Array([40, 1, 40])]], "over a socket the chunk's cracks are sent")
+	_check(got == [[Vector2i(2, 2), PackedInt32Array([40, 1, 40, 1]), PackedInt32Array()]],
+		"over a socket the chunk's cracks are sent (and its build days, none known here)")
 	got.clear()
 	host.link.send_world = false
 	s.decay.cracks_changed.emit(one, true)
@@ -178,7 +182,7 @@ func _test_sent_and_dug() -> void:
 	var cols: PackedColorArray = (meshes[0] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var marked := 0
 	for c in cols:
-		if c.r > 0.9 and absf(c.g - ChunkMesher.CRACKED.g) < 0.01:
+		if c.r > 0.9 and absf(c.g - ChunkMesher.CRACKED_GREEN[0]) < 0.01:
 			marked += 1
 	_check(marked == 5 * 4, "the cracked cell's five open faces are drawn marked, the other block's not")
 
@@ -284,3 +288,83 @@ func _test_roads() -> void:
 	_check(w.get_cell(board.x, board.y, board.z) == Mat.DIRT and w.is_natural(board.x, board.y, board.z)
 		and not d.is_cracked(board), "and rots into earth, natural ground again")
 	_check(w.get_cell(sett.x, sett.y, sett.z) == paving and not d.is_cracked(sett), "a paved road never decays")
+
+
+## A crack takes a step each third of a stage after the first whole stage (one, two, three
+## cracks); the next whole stage the cell falls, as long after as before; the save and a
+## client's copy keep the steps.
+func _test_steps() -> void:
+	var w := _world()
+	var planks := Mat.index("materials:planks")
+	var top := Vector3i(40, 2, 40)
+	var low := Vector3i(40, 1, 40)
+	w.set_cell(low.x, low.y, low.z, planks)
+	w.set_cell(top.x, top.y, top.z, planks)
+	var d := Decay.new()
+	d.world = w
+	d.rules = Rules.of({"building_decay_days": 3.0})
+	var a := _Who.new(1)
+	a.position = Vector3(4.5, 1.0, 4.5) * WorldData.CELL
+	_run(d, [a], 2.9)
+	_check(not d.is_cracked(top) and not d.is_cracked(low), "whole for the first stage")
+	_run(d, [a], 0.2)
+	_check(w.crack_step(top) == 1 and w.crack_step(low) == 1, "then one crack")
+	_run(d, [a], 1.0)
+	_check(w.crack_step(top) == 2, "a third of a stage on, two")
+	_run(d, [a], 1.0)
+	_check(w.crack_step(top) == 3 and w.get_cell(top.x, top.y, top.z) == planks, "then three, still standing")
+	_run(d, [a], 1.0)
+	_check(w.get_cell(top.x, top.y, top.z) == Mat.AIR and w.crack_step(low) == 3,
+		"at the next whole stage the top falls, the lowest row stays with three cracks")
+	var back := Decay.new()
+	back.world = _world()
+	back.rules = d.rules
+	back.from_dict(JSON.parse_string(JSON.stringify(d.to_dict())))
+	_check(back.world.crack_step(low) == 3, "the save keeps a crack's step")
+	back.from_dict({"cracked": [low.x, low.y, low.z]})
+	_check(back.world.crack_step(low) == 1, "a crack of a save before the steps has one")
+	var copy := _world()
+	copy.take_cracks(Vector2i(2, 2), w.cracks_of(Vector2i(2, 2)))
+	_check(copy.crack_step(low) == 3 and copy.crack_material(low) == -1, "a client's copy takes the steps")
+
+
+## A built cell of a material that decays or wears keeps the game day it was set (none while
+## the day is not known, nor for the ground), its wear step grows to full in WEAR_DAYS, one of
+## no known day is slightly worn; the save and a client's copy keep the days; the mesher puts
+## the step into the alpha of the built faces.
+func _test_wear() -> void:
+	var w := _world()
+	var planks := Mat.index("materials:planks")
+	var cell := Vector3i(40, 1, 40)
+	var key := WorldData.chunk_key(cell.x, cell.z)
+	w.set_cell(cell.x, cell.y, cell.z, planks)
+	_check(w.built.is_empty() and w.wear_step(cell) == WorldData.OLD_WEAR, "no day known: slightly worn")
+	w.build_day = 10
+	w.set_cell(cell.x, cell.y, cell.z, planks)
+	w.set_cell(43, 1, 40, Mat.DIRT)
+	_check(w.built.get(key, {}).get(cell, -1) == 10 and not w.built[key].has(Vector3i(43, 1, 40)),
+		"a block built keeps its day, the ground none")
+	_check(w.wear_step(cell) == 0, "new, unworn")
+	w.build_day = 10 + int(WorldData.WEAR_DAYS / 2.0)
+	_check(w.wear_step(cell) == WorldData.WEAR_STEPS / 2, "half worn in half the days")
+	w.build_day = 10 + int(WorldData.WEAR_DAYS) + 40
+	_check(w.wear_step(cell) == WorldData.WEAR_STEPS, "fully worn, and no more")
+	var copy := _world()
+	copy.take_built(key, w.built_of(key))
+	_check(copy.built == w.built, "a client's copy takes the days")
+	var d := Decay.new()
+	d.world = w
+	d.rules = Rules.of({})
+	var back := Decay.new()
+	back.world = _world()
+	back.from_dict(JSON.parse_string(JSON.stringify(d.to_dict())))
+	_check(back.world.built == w.built, "the save keeps the days")
+	var cols: PackedColorArray = (ChunkMesher.build_chunk(w, 32, 32, 16)[0] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var worn := 0
+	for c in cols:
+		# (Colours are kept in 8 bits.)
+		if c.b < 0.05 and absf(c.a - ChunkMesher.wear_alpha(WorldData.WEAR_STEPS)) < 0.01:
+			worn += 1
+	_check(worn == 5 * 4, "its five open faces carry its wear step")
+	w.set_cell(cell.x, cell.y, cell.z, Mat.AIR)
+	_check(not w.built.has(key), "a cell dug out forgets its day")

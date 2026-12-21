@@ -27,7 +27,8 @@ extends RefCounted
 ## 10: the explored map passed to a teammate near (MAP_PIECE both ways).
 ## 11: trading between two players (TRADE_ASK, TRADE_ANSWER, TRADE_PUT, TRADE_READY, TRADE_CANCEL, TRADE).
 ## 12: a weapon drawn before the shot (DRAW, SHOOT; flag DRAWING in PEOPLE).
-const VERSION := 12
+## 13: a crack's step and the build days of a chunk's cells in CRACKS.
+const VERSION := 13
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -459,9 +460,11 @@ const DROPS := "drops"
 ## The holes in the ice (Ice), on joining and when they change: [] over the loop (the world
 ## is one object), [[[x, z, open], …]] over a socket (Ice.to_list).
 const ICE_HOLES := "ice_holes"
-## The cracked cells of a chunk (building decay, WorldData.cracks), when they changed and
-## after the chunk: [key] over the loop (the world is one object, the chunk is drawn
-## again), [key, PackedInt32Array x, y, z, …] over a socket (WorldData.cracks_of).
+## The cracked cells of a chunk (building decay, WorldData.cracks) and the days its built cells
+## were set (WorldData.built), when the cracks changed and after the chunk: [key] over the loop
+## (the world is one object, the chunk is drawn again), [key, PackedInt32Array x, y, z, step, …
+## (WorldData.cracks_of), PackedInt32Array of the days (WorldData.built_of)] over a socket. A
+## cell set later takes its day on the client itself (the clock's day is the server's).
 const CRACKS := "cracks"
 ## Mend a cracked built cell (building decay, decision 6A: free, a swing of the hand's
 ## tool in build mode): [cell]; the swing (WorldActions._work) or {} back.

@@ -76,6 +76,8 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.player.position = places.hut(main.world, main.player.position)
 	if shot.get("walls", false):
 		main.player.position = places.walls(main.world, main.player.position)
+	if shot.has("aging"):
+		main.player.position = places.aging(main.world, main.player.position, shot.aging)
 	if shot.get("cracks", false):
 		places.crack_near(main.world, main.player.position)
 	if shot.has("ruins"):

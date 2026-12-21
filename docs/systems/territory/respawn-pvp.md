@@ -73,18 +73,35 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   alone a built cell (not WILD: placed by a player) of a material with `decay` (its YAML field: wattle 2, planks
   and log wall 1, cut stone and brick 0.5; 0 — the ground, trees, ores — never) goes a stage further each
   `Rules.building_decay_days` (10) / `decay` game days: first it cracks (`WorldData.cracks`: chunk → {cell →
-  material}; the signal `cracks_changed`), then it falls to a ruin (a later step). A road laid into the natural ground with `decay` (a boardwalk, 0.5; decision 210) cracks the same way and then rots into earth in its slope (`_rot_road`, the top natural cell of each column); paving never decays. A player coming back stops the
+  material | crack step << 16}; the signal `cracks_changed`), the crack taking a step more each third of a stage
+  (`thirds`, `_crack_further`: one hairline crack, two, three; `WorldData.CRACK_STEPS`, decision 3А of
+  2026-12-22), then at the next whole stage it falls to a ruin, as long after as before the steps. A road laid into the natural ground with `decay` (a boardwalk, 0.5; decision 210) cracks the same way and then rots into earth in its slope (`_rot_road`, the top natural cell of each column); paving never decays. A player coming back stops the
   clock (`passed` = 0), the cracks stay. A cell set anew (`WorldData.set_cell`) loses its crack. Every
   `LOOK_EVERY` (2 s) it looks at `CHUNKS_PER_LOOK` (32) edited chunks for one due, and works it through
   `SCAN_COLUMNS` (32) columns a step (the built cells of a column by the masks `air`, `water`, `wild`); a chunk
   with nothing that decays is `bare` until a player is near again. Edited chunks stay in memory however far,
   so far buildings decay too; a stopped server decays nothing.
-- The cracks shown (PR 2): `PlayerLink` sends `Protocol.CRACKS` — over a socket [chunk, flat x, y, z…]
-  (`WorldData.cracks_of`, `take_cracks`) after the chunk itself and when they change, over the loop only [chunk];
-  `Mirror` takes them and draws the chunk again (a chunk sent anew starts whole). `ChunkMesher` gives a cracked
-  cell's faces the vertex colour `CRACKED` (green at half) and never merges them into plain rows or rounded edges;
-  `world.gdshader` (`crack_mark`) keeps the tile's colours and draws on each face a crack down from its top edge,
-  4–8 texels, and a shorter one from its left, by a hash of the cell and face. Its marks of wear grow too: stains, worn spots and chips far more often than on a sound block (`wear_mark`, `age` 1; docs/systems/rendering/camera-effects.md). A cracked cell breaks in
+- The cracks shown (PR 2): `PlayerLink` sends `Protocol.CRACKS` — over a socket [chunk, flat x, y, z, step…
+  (`WorldData.cracks_of`, `take_cracks`), the build days (`built_of`, below)] after the chunk itself and when the
+  cracks change, over the loop only [chunk]; `Mirror` takes them and draws the chunk again (a chunk sent anew
+  starts whole). `ChunkMesher` gives a cracked cell's faces the vertex colour `cracked_color` (red 1, green
+  `CRACKED_GREEN` 0.35 / 0.5 / 0.65 by the step) and never merges them into plain rows or rounded edges;
+  `world.gdshader` (`crack_mark`, `count` the step) keeps the tile's colours and draws on each face a crack down
+  from its top edge, 4–8 texels, then a shorter one from its left, then one up from its bottom, by a hash of the
+  cell and face. Its marks of wear grow too, more with each step (`wear_mark`, `age` 0.7 / 0.85 / 1).
+- Wear with age (decisions 1А, 2В, 4А of 2026-12-22): `WorldData.set_cell` keeps the game day (`build_day`: the
+  session's `Clock.day`, set in `Session.step_clock`; a client's copy over a socket its own, `ChunkStreamer.age_built`)
+  for a built cell of a material that decays or wears (`Mat.ages`) in `WorldData.built` (chunk → {cell → day}); a
+  cell changed to anything else loses it. Saved in `decay.built` ([day, x, y, z, …] per day), sent in `CRACKS`
+  (`built_of`: one int a cell, day from bit 15). `WorldData.wear_step` = the days since / `WEAR_DAYS` (60) in
+  `WEAR_STEPS` (8) steps; a cell of no known day (an old save, the generator's) is `OLD_WEAR` (2: slightly worn).
+  The mesher puts the step into the alpha of the built faces (`ChunkMesher.wear_alpha`: 1 − step / 16; a plain built
+  top's key carries it from bit `PLAIN_WEAR_SHIFT`, so only tops of one step merge); the shader takes `worn` 0..1 and
+  draws `wear_mark` at `age` = worn × 1.5 − 0.5 (new: hardly a mark; marks grow more and deeper past 0) plus a
+  greyer, darker weathering, and the hairline cracks of wear more often (roads, not built: age 0 as before). The
+  client looks once a game day for chunks with a cell gone a step further (`age_built`, `WEAR_LOOKS` cells a frame)
+  and draws them again. Shots `aging-brick`, `-planks`, `-stone`, `-roof` (`places.aging`: 0, 15, 30, 45, 60 days,
+  no day, crack steps 1–3). A cracked cell breaks in
   `CRACKED_SWING` (half) the time (`WorldActions.cell_swing`: digging, the blueprint's removal). Shot `decay-cracks`
   (`places.crack_near`: every other built cell near the walls of every material).
 - Ruins (PR 3, decision 5А): a cracked cell owed a stage more falls (to air, its material lost; `actions.cell_changed`
@@ -104,7 +121,7 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   false → `Protocol.CRACKS`). A fallen block is built again by the blueprint at its full price.
 - Switches: `Rules.building_decay` (the server: `[rules]` of `server.cfg`) and the world's own `Decay.on`,
   set by the row «Building decay» of «New world» (`Settings` `world_decay`, `WorldSetup`), kept in
-  `world.json` as `decay` (`to_dict` / `from_dict`: `on`, `time`, `tended`, `cracked`); a world saved before it
+  `world.json` as `decay` (`to_dict` / `from_dict`: `on`, `time`, `tended`, `cracked`, `crack_steps` (none: step 1), `worn`, `built`); a world saved before it
   decays, its clock starting at the first load. The demo world never does (`DemoLand.decays`: a new one starts
   with `Decay.on` off, `Session.from_saved`).
 - Settings: the server window's tab «Settings» (`HostScreen`, section «Land») has the switch «Building decay»

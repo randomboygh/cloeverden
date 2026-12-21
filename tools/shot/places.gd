@@ -1177,6 +1177,42 @@ func walls(w, at: Vector3) -> Vector3:
 	return (Vector3(spot) + Vector3(-6.5, 0.0, 2.5)) * CELL
 
 
+## Blocks of material `id` by their age on flat ground near `at` (wear growing with the days,
+## WorldData.built; building decay's crack steps, WorldData.cracks): from the west, pieces two
+## cells wide and deep, three high, built 0, 15, 30, 45 and 60 game days ago, one of no known
+## day (an old save's), then cracked at steps 1, 2 and 3. The day of now is 300. Returns where
+## the player stands: south of the middle.
+func aging(w, at: Vector3, id: String) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var m: int = maxi(Mat.index(id), Mat.STONE)
+	var today := 300
+	for c in [main.session.clock, main.clock]:
+		if c != null:
+			c.day = today
+	w.build_day = today
+	var ages := [0, 15, 30, 45, 60, -1, 60, 60, 60]
+	for i in ages.size():
+		var x0 := spot.x - 13 + i * 3
+		for dx in 2:
+			for dz in range(-5, -3):
+				for dy in 3:
+					var c := Vector3i(x0 + dx, spot.y + dy, spot.z + dz)
+					w.set_cell(c.x, c.y, c.z, m)
+					var key := WorldData.chunk_key(c.x, c.z)
+					if ages[i] < 0:
+						w.built.get(key, {}).erase(c)
+					else:
+						w.built[key][c] = today - int(ages[i])
+					if i >= 6:
+						w.crack(c, m, i - 5)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - spot.x) <= 20 and c.z >= spot.z - 7 and c.z <= spot.z + 2:
+			w.remove_bush(c)
+	for dx in range(-16, 17, 8):
+		main.chunks.on_cell_changed(spot + Vector3i(dx, 0, -4))
+	return (Vector3(spot) + Vector3(0.5, 0.0, 1.5)) * CELL
+
+
 ## A cellar dug `depth` cells into flat ground (backlog 2g item 8): a room six cells by five
 ## under a ceiling of planks at the ground's level, a chest and a cellar bin at its north
 ## wall (or, `open`, the two on the open ground beside the spot, nothing dug). Returns where

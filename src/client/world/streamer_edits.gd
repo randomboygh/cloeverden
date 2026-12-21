@@ -4,6 +4,13 @@ extends "res://src/client/world/streamer_jobs.gd"
 
 ## Where the earth that hides the player was last worked out: Vector3i(x, level, z).
 var hidden_at := Vector3i(0, -1000, 0)
+## The game day the wear of the built cells was last drawn for (age_built), -1 not yet.
+var _wear_day := -1
+## The look for chunks with a built cell gone a wear step further between two days:
+## {from, to, keys (left to look at), days (of the chunk looked at), at}; empty for none.
+var _wear_look := {}
+## The days of built cells looked at in a frame for a wear step gone by.
+const WEAR_LOOKS := 512
 
 
 ## Queues the chunks a changed cell touches for a rebuild, the chunk of the cell
@@ -139,3 +146,46 @@ func remesh_chunk(key: Vector2i) -> void:
 	dirty_chunks[key] = true
 	dirty_rects[key] = Rect2i(key * CHUNK, Vector2i(CHUNK, CHUNK))
 	wet_rects.erase(key)
+
+
+## The game day is `day`: the client's copy of the world over a socket keeps it for the cells
+## set from now on (WorldData.build_day; over the loop the session sets it), and once a day the
+## chunks a built cell of which went a wear step further (WorldData.wear_step) are drawn again,
+## WEAR_LOOKS cells a frame.
+func age_built(day: int) -> void:
+	if world == null:
+		return
+	if game.host == null:
+		world.build_day = day
+	if _wear_day < 0:
+		_wear_day = day
+		return
+	if _wear_look.is_empty():
+		if day == _wear_day:
+			return
+		var keys: Array[Vector2i] = []
+		for key: Vector2i in world.built:
+			if chunk_nodes.has(key):
+				keys.append(key)
+		_wear_look = {"from": _wear_day, "to": day, "keys": keys, "days": PackedInt32Array(), "at": 0, "key": Vector2i.ZERO}
+		_wear_day = day
+	var look := _wear_look
+	var left := WEAR_LOOKS
+	while left > 0:
+		var days: PackedInt32Array = look.days
+		if look.at >= days.size():
+			if look.keys.is_empty():
+				_wear_look = {}
+				return
+			look.key = look.keys.pop_back()
+			look.days = PackedInt32Array(world.built.get(look.key, {}).values())
+			look.at = 0
+			continue
+		var stop := mini(look.at + left, days.size())
+		left -= stop - look.at
+		for i in range(look.at, stop):
+			if WorldData.wear_step_of(days[i], look.from) != WorldData.wear_step_of(days[i], look.to):
+				remesh_chunk(look.key)
+				stop = days.size()
+				break
+		look.at = stop

@@ -7,8 +7,9 @@ extends RefCounted
 ## the player set, not the generator's: not WILD) of a material with `decay` (its YAML
 ## field: wattle faster, wood as is, stone and brick at half the pace; the ground, trees
 ## and ores never) goes a stage further for every Rules.building_decay_days / decay game
-## days of neglect: first it cracks (WorldData.cracks), then it falls to a ruin (`crumble`, a
-## later step of the work). A player coming back stops the clock but leaves the cracks:
+## days of neglect: first it cracks (WorldData.cracks), its crack growing in thirds of a stage
+## (CRACK_STEPS: one hairline crack, two, three, decision 3А of 2026-12-22), then at the next
+## whole stage it falls to a ruin. A player coming back stops the clock but leaves the cracks:
 ## those are mended by hand. A road laid into the natural ground that decays (a boardwalk,
 ## decision 210) cracks the same way and then rots into earth (_rot_road). The cells are worked through a chunk at a time, a few
 ## columns a step (SCAN_COLUMNS), only the edited chunks (WorldData's `edited`, kept in
@@ -164,13 +165,45 @@ func _look() -> void:
 			return
 
 
-## Whether a material of any pace goes a stage further between neglect `prev` and `age`.
+## Whether a material of any pace goes a third of a stage further (a crack's step) between
+## neglect `prev` and `age`.
 func _due(age: float, prev: float) -> bool:
-	var each: float = rules.building_decay_days
 	for pace in _paces:
-		if floori(age * pace / each) > floori(prev * pace / each):
+		if thirds(pace, age) > thirds(pace, prev):
 			return true
 	return false
+
+
+## The thirds of a stage of a cell of `pace` in neglect `age`: a crack's steps go by them.
+func thirds(pace: float, age: float) -> int:
+	return floori(age * pace * 3.0 / rules.building_decay_days) if pace > 0.0 else 0
+
+
+## Built cell `cell` of material `m` and `pace` (in chunk `key`) goes from neglect `prev` to
+## `age`: an intact one cracks at its first whole stage (into `cracks`), its crack takes a step
+## more each third of a stage after (into `cracks` too, CRACK_STEPS at most). Returns the whole
+## stages left for falling (or rotting), past the one that cracked it.
+func _crack_further(cell: Vector3i, m: int, pace: float, age: float, prev: float, cracks: Array[Vector3i]) -> int:
+	var n := stages(pace, age, prev)
+	var was: int = world.crack_material(cell)
+	var step: int = world.crack_step(cell)
+	var before := thirds(pace, prev)
+	var more := thirds(pace, age) - before
+	# A whole cell's thirds of neglect so far, a cracked one's: the step it is at past the
+	# first whole stage (2 + step); a crack shows from the third third on.
+	var at: int = mini(before, 2) if was == -2 else 2 + step
+	var now := mini(at + more, 2 + WorldData.CRACK_STEPS)
+	if was == -2:
+		if now >= 3 or n > 0:
+			world.crack(cell, m, maxi(now - 2, 1))
+			cracks.append(cell)
+			n -= 1
+	elif now - 2 != step:
+		world.crack(cell, m, now - 2)
+		cracks.append(cell)
+	elif was == -1:
+		world.crack(cell, m, step)
+	return n
 
 
 ## Stages a cell of `pace` goes further between neglect `prev` and `age`.
@@ -223,16 +256,10 @@ func _scan() -> void:
 			var m: int = c.cells[(y << WorldData.LAYER_SHIFT) | col]
 			if m < Mat.decays.size() and Mat.decays[m] > 0.0:
 				_job.some = true
-				var n := stages(Mat.decays[m], age, prev)
+				var pace: float = Mat.decays[m]
 				var cell := Vector3i(key.x * CHUNK + (col & (CHUNK - 1)), y, key.y * CHUNK + (col >> WorldData.SHIFT))
-				if n > 0 and (territory == null or territory.claim_at(cell).is_empty()):
-					var was: int = world.cracks.get(key, {}).get(cell, -2)
-					if was != m and was != -1:
-						world.crack(cell, m)
-						cracks.append(cell)
-						n -= 1
-					elif was == -1:
-						world.crack(cell, m)
+				if thirds(pace, age) > thirds(pace, prev) and (territory == null or territory.claim_at(cell).is_empty()):
+					var n := _crack_further(cell, m, pace, age, prev, cracks)
 					var open_above: bool = (above_fell and j + 1 < levels.size() and levels[j + 1] == y + 1) \
 						or not (y + 1 < world.size_y and _decaying(c, col, y + 1))
 					if not open_above:
@@ -286,15 +313,11 @@ func _rot_road(c, key: Vector2i, col: int, all_levels: int, age: float, prev: fl
 	if not Mat.is_laid(m) or m >= Mat.decays.size() or Mat.decays[m] <= 0.0:
 		return
 	_job.some = true
-	var n := stages(Mat.decays[m], age, prev)
+	var pace: float = Mat.decays[m]
 	var cell := Vector3i(key.x * CHUNK + (col & (CHUNK - 1)), y, key.y * CHUNK + (col >> WorldData.SHIFT))
-	if n <= 0 or territory != null and not territory.claim_at(cell).is_empty():
+	if thirds(pace, age) <= thirds(pace, prev) or territory != null and not territory.claim_at(cell).is_empty():
 		return
-	if world.cracks.get(key, {}).get(cell, -2) != m:
-		world.crack(cell, m)
-		cracks.append(cell)
-		n -= 1
-	if n > 0:
+	if _crack_further(cell, m, pace, age, prev, cracks) > 0:
 		rotted.append(cell)
 
 
@@ -398,18 +421,33 @@ func is_cracked(cell: Vector3i) -> bool:
 	return world != null and world.is_cracked(cell.x, cell.y, cell.z)
 
 
-## What the save keeps (world.json "decay").
+## What the save keeps (world.json "decay"): the cracked cells as x, y, z each ("cracked") and
+## their crack's steps in the same order ("crack_steps", none in a save before them: step 1),
+## the built cells' days ("built": [day, x, y, z, x, y, z, …] for each day).
 func to_dict() -> Dictionary:
 	var t: Array = []
 	for key: Vector2i in tended:
 		t.append([key.x, key.y, snappedf(float(tended[key]), 0.001), snappedf(float(passed.get(key, 0.0)), 0.001)])
 	var cells: Array = []
+	var steps: Array = []
 	for key: Vector2i in world.cracks:
-		cells.append_array(Array(world.cracks_of(key)))
+		var in_chunk: Dictionary = world.cracks[key]
+		for cell: Vector3i in in_chunk:
+			cells.append_array([cell.x, cell.y, cell.z])
+			steps.append(WorldData.crack_step_of(in_chunk[cell]))
 	var w: Array = []
 	for cell: Vector3i in worn:
 		w.append_array([cell.x, cell.y, cell.z, worn[cell]])
-	return {"on": on, "time": snappedf(time, 0.001), "tended": t, "cracked": cells, "worn": w}
+	var days := {}
+	for key: Vector2i in world.built:
+		var in_chunk: Dictionary = world.built[key]
+		for cell: Vector3i in in_chunk:
+			var day: int = in_chunk[cell]
+			if not days.has(day):
+				days[day] = [day]
+			days[day].append_array([cell.x, cell.y, cell.z])
+	return {"on": on, "time": snappedf(time, 0.001), "tended": t, "cracked": cells, "crack_steps": steps, "worn": w,
+		"built": days.values()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -434,7 +472,25 @@ func from_dict(d: Dictionary) -> void:
 		for i in range(0, w.size() - 3, 4):
 			worn[Vector3i(int(w[i]), int(w[i + 1]), int(w[i + 2]))] = int(w[i + 3])
 	var cells: Variant = d.get("cracked")
+	var steps: Variant = d.get("crack_steps")
+	if not steps is Array:
+		steps = []
 	if cells is Array and world != null:
 		world.cracks.clear()
 		for i in range(0, cells.size() - 2, 3):
-			world.crack(Vector3i(int(cells[i]), int(cells[i + 1]), int(cells[i + 2])), -1)
+			var k := i / 3
+			var step: int = int(steps[k]) if k < steps.size() and (steps[k] is int or steps[k] is float) else 1
+			world.crack(Vector3i(int(cells[i]), int(cells[i + 1]), int(cells[i + 2])), -1, step)
+	var days: Variant = d.get("built")
+	if days is Array and world != null:
+		world.built.clear()
+		for e: Variant in days:
+			if not e is Array or e.is_empty():
+				continue
+			var day := int(e[0])
+			for i in range(1, e.size() - 2, 3):
+				var cell := Vector3i(int(e[i]), int(e[i + 1]), int(e[i + 2]))
+				var key := WorldData.chunk_key(cell.x, cell.z)
+				if not world.built.has(key):
+					world.built[key] = {}
+				world.built[key][cell] = day

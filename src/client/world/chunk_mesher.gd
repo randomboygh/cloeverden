@@ -11,8 +11,10 @@ extends "res://src/client/world/mesh_faces.gd"
 ## and scaled to world units.
 
 ## The vertex colour of the faces of a cracked built cell (building decay, WorldData.cracks):
-## green at half marks it, world.gdshader draws the cracks and keeps the tile's colours.
+## green between CRACKED_GREEN's marks it, a step of the crack each (cracked_color),
+## world.gdshader draws the cracks and keeps the tile's colours.
 const CRACKED := Color(1, 0.5, 1)
+const CRACKED_GREEN := [0.35, 0.5, 0.65]
 const Slopes := preload("res://src/client/world/slope_mesher.gd")
 const Water := preload("res://src/client/world/water_mesher.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -94,6 +96,8 @@ class Job extends RefCounted:
 	var grids := {}
 	var picked := {}
 	var cracked := {}
+	## The days the built cells of `looked` were set (WorldData.built).
+	var built := {}
 	## The cells drawn as air (`holes`) as the job began: a worker thread reads these.
 	var holes := {}
 	## The materials drawn as voxel models (MeshFaces.model_cells) as the job began.
@@ -316,8 +320,11 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		job.looked = here
 		job.picked = w.turf.get(here, {})
 		job.cracked = w.cracks.get(here, {}) if not w.cracks.is_empty() else {}
+		job.built = w.built.get(here, {}) if not w.built.is_empty() else {}
 	var picked := job.picked
 	var cracked_here := job.cracked
+	var built_here := job.built
+	var today := w.build_day
 	var j := (z - z0) * (x1 - x0) + (x - x0)
 	var cand := cands[j]
 	var column := (z - z0 + PAD) * dz + PAD + x - x0
@@ -327,11 +334,12 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var home: WorldData.Chunk = w.chunk_at(x, z)
 	var natural: PackedByteArray = home.natural if home != null else PackedByteArray()
 	var col := WorldData.col_of(x, z)
-	# The first vertex of the built cell drawn last, -1 for none.
+	# The first vertex of the built cell drawn last, -1 for none, and its wear step.
 	var built_from := -1
+	var wear := 0
 	while cand != 0:
 		if built_from >= 0:
-			mark_built(solid, built_from)
+			mark_built(solid, built_from, wear)
 			built_from = -1
 		if left == 0:
 			cands[j] = cand
@@ -346,6 +354,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				and natural[(y << WorldData.LAYER_SHIFT) | col] & WorldData.WILD == 0
 		if built:
 			built_from = solid.colors.size()
+			wear = WorldData.wear_step_of(built_here.get(Vector3i(x, y, z), -1), today)
 		if m == AIR or m == LEAVES:
 			if sh[i] >= 16:
 				_fill_faces(solid, c, sh, cov, i, dy, dz, Vector3(x, y, z))
@@ -480,6 +489,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			var bare: bool = m == Mat.STONE and not picked.is_empty() and picked.get(Vector3i(x, y, z), null) == ""
 			# Its faces drawn one by one with the crack mark (CRACKED), never merged.
 			var cracked: bool = not cracked_here.is_empty() and cracked_here.has(Vector3i(x, y, z))
+			# Built tops merge only with tops of the same wear (bits 25..28 of the key).
+			var plain_built := (PLAIN_BUILT | wear << PLAIN_WEAR_SHIFT) if built else 0
 			# Most tops lie under open sky amid the same flat ground: no sides, no
 			# edges, no transitions.
 			if cuts == 0 and not bare and not cracked and not by_form and not cov[nb[2]] and cov[nb[3]] and nb[0] == m and nb[1] == m and nb[4] == m \
@@ -488,7 +499,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					and cov[c[i + dx + dz]] and cov[c[i + dx - dz]] and cov[c[i - dx + dz]] and cov[c[i - dx - dz]] \
 					and not cov[c[i + dy + dx]] and not cov[c[i + dy - dx]] and not cov[c[i + dy + dz]] \
 					and not cov[c[i + dy - dz]]:
-				plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | (PLAIN_BUILT if built else 0))
+				plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 				continue
 			for d in 6:
 				var n := nb[d]
@@ -504,7 +515,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var edges := 0
 				var flag := 0
 				var around := no_tiles
-				var color := CRACKED if cracked else white
+				var color := cracked_color(cracked_here[Vector3i(x, y, z)]) if cracked else white
 				if d == FACE_TOP:
 					edges = _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
 					var halves := _covered_halves(c, sh, cov, i, dy, dz, edges)
@@ -513,7 +524,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes)
 						continue
 					if edges == 0 and not bare and not cracked and _plain_around(a, m):
-						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | (PLAIN_BUILT if built else 0))
+						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 						continue
 					around = float(a)
 					if bare:
@@ -569,7 +580,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				_exposed_tops(solid, c, cov, i, dz, base, m, exposed, edges,
 					_covered_halves(c, sh, cov, i, dy, dz, edges), sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed, rounded)
 	if built_from >= 0:
-		mark_built(solid, built_from)
+		mark_built(solid, built_from, wear)
 	return true
 
 
@@ -775,6 +786,7 @@ static func keep(job: Job) -> void:
 	job.grids = {}
 	job.picked = {}
 	job.cracked = {}
+	job.built = {}
 
 
 ## The meshes once every column is built: [solid, water], null where empty.
@@ -885,14 +897,28 @@ static func _plain_around(a: int, m: int) -> bool:
 const BUILT_BLUE := 0.0
 const BUILT_WHITE := Color(1, 1, BUILT_BLUE)
 ## A plain top's key (see _plain_rows) of a built cell: built and natural tops are never
-## merged into one quad. Levels are the bits under it.
+## merged into one quad. Its wear step (WorldData.wear_step) is in the 4 bits under it from
+## PLAIN_WEAR_SHIFT, the levels under those.
 const PLAIN_BUILT := 1 << 29
-const PLAIN_LEVELS := (1 << 11) - 1
+const PLAIN_WEAR_SHIFT := 25
+const PLAIN_LEVELS := (1 << 7) - 1
 
 
-## Marks the colours of `buf` from vertex `from` on as a built cell's (BUILT_BLUE).
-static func mark_built(buf: MeshBuffers, from: int) -> void:
-	buf.set_blue(from, BUILT_BLUE)
+## Marks the colours of `buf` from vertex `from` on as a built cell's (BUILT_BLUE), its
+## alpha its wear step `wear` (wear_alpha).
+static func mark_built(buf: MeshBuffers, from: int, wear := 0) -> void:
+	buf.set_blue(from, BUILT_BLUE, wear_alpha(wear))
+
+
+## The vertex alpha of a built cell's faces at wear step `wear` (WorldData.wear_step):
+## 1 new, down in 16ths to 0.5 fully worn (world.gdshader reads it on built faces only).
+static func wear_alpha(wear: int) -> float:
+	return 1.0 - wear / 16.0
+
+
+## The vertex colour of a cracked built cell's faces, `v` its crack (a value of WorldData.cracks).
+static func cracked_color(v: int) -> Color:
+	return Color(1, CRACKED_GREEN[WorldData.crack_step_of(v) - 1], 1)
 
 
 ## Draws the plain tops (sorted keys from build_chunk: level, top material or water depth, z
@@ -928,8 +954,9 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 		for v: Vector3 in corners:
 			pts.append(base + Vector3(v.x * length, v.y * height, v.z))
 			uvs.append(Vector2(v.x * length, v.z))
+		var built := Color(BUILT_WHITE, wear_alpha(first >> PLAIN_WEAR_SHIFT & 15)) if first & PLAIN_BUILT else white
 		buf.quad(pts, Vector3.UP, uvs, Water.water_color(tile - 1.0 + height, 1.0, 0.0, sea) if water
-			else (BUILT_WHITE if first & PLAIN_BUILT else white),
+			else built,
 			Vector2(0.0, tile) if water else Vector2(pack(tile * 3, 0, 0), no_tiles))
 		j = end
 	return j

@@ -116,12 +116,13 @@ func append(base: Vector3, more) -> void:
 		indices[at + k] = add[k] + start
 
 
-## Sets the blue of the colours from vertex `from` on to `blue` (the faces of a built cell,
+## Sets the blue of the colours from vertex `from` on to `blue` and their alpha to `alpha` (the faces of a built cell,
 ## ChunkMesher.mark_built).
-func set_blue(from: int, blue: float) -> void:
+func set_blue(from: int, blue: float, alpha := 1.0) -> void:
 	for k in range(from, colors.size()):
 		var c := colors[k]
 		c.b = blue
+		c.a = alpha
 		colors[k] = c
 
 
