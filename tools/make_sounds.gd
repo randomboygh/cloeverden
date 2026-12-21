@@ -634,24 +634,22 @@ func _draw_tick(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.mix(Synth.normalize(click, 1.0), Synth.normalize(tip, 1.0), 0.3), 0.3)
 
 
-## A bow let go: the string's twang, a low tone sliding a little down, and the slap of the string.
+## A bow let go: a dull, short thwack of the string, no ringing tone (the user's pick 2026-12-21).
 func _bow_loose(_v: int) -> PackedFloat32Array:
-	var hz := rng.randf_range(105.0, 125.0)
-	var twang := Synth.tone(0.45, func(t: float) -> float: return hz * (1.0 + 0.25 * exp(-t * 40.0)),
-		[[1.0, 1.0, 0.12], [2.0, 0.5, 0.08], [3.0, 0.3, 0.05], [5.0, 0.15, 0.03]])
-	var string := Synth.pluck(hz * 2.0, 0.45, 0.35, rng)
-	var slap := Synth.env(Synth.bandpass(Synth.white(0.05, rng), 1800.0, 1.2), 0.0005, 0.012)
-	var b := Synth.mix(Synth.normalize(twang, 1.0), Synth.normalize(string, 1.0), 0.6)
-	return Synth.normalize(Synth.mix(b, Synth.normalize(slap, 1.0), 0.5), 0.7)
+	var thwack := Synth.env(Synth.lowpass(Synth.white(0.08, rng), rng.randf_range(500.0, 700.0)), 0.001, 0.018)
+	var slap := Synth.env(Synth.bandpass(Synth.white(0.04, rng), 1500.0, 1.0), 0.0005, 0.006)
+	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(slap, 1.0), 0.4), 0.55)
 
 
-## A shot flying past: a light, short breath of air, high and soft.
+## A shot flying past: a short gust of wind, as the weather's wind and blizzard (_wind, _blizzard) in a breath: a
+## low rushing swell with a faint whistle over it, rising and falling away.
 func _shot_fly(_v: int) -> PackedFloat32Array:
-	var length := 0.3
-	var hi := rng.randf_range(4200.0, 5200.0)
-	var w := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return hi - 1200.0 * t / length, 3.0)
-	w = Synth.shape(w, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0))
-	return Synth.normalize(w, 0.25)
+	var length := 0.4
+	var rush := Synth.bandpass(Synth.brown(length, rng), func(t: float) -> float: return 350.0 + 500.0 * sin(PI * t / length), 0.8)
+	var whistle := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 1100.0 + 400.0 * sin(PI * t / length), 16.0)
+	var b := Synth.mix(Synth.normalize(rush, 1.0), Synth.normalize(whistle, 1.0), 0.25)
+	b = Synth.shape(b, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 1.6))
+	return Synth.normalize(b, 0.35)
 
 
 ## A shot striking home: a soft muffled crump, as a step in snow (the user's pick 2026-12-21), a little shorter.
