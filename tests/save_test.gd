@@ -999,6 +999,16 @@ func _every_window(main: Node) -> void:
 			"«Назад» in the knowledge book goes back to the tab and card before (%s %s)" % [book.tab, book.card])
 		book.back()
 		_check(book.card == ["item", str(items[0])], "and again to the card before that (%s)" % [book.card])
+	# A kind picked in the «Вещи» column leaves only its rows; words searched for look through every kind.
+	book.show_tab("items")
+	var kind: String = book.group_of("items", str(items[-1])) if not items.is_empty() else ""
+	if kind != "":
+		book.go_kind(kind)
+		var laid: Array = book._laid_of["items"]
+		_check(not laid.is_empty() and laid.all(func(r: Array) -> bool: return book.group_of("items", r[1]) == kind),
+			"a kind picked in the knowledge book leaves only its things (%s)" % kind)
+		book.go_kind("")
+		_check(book._laid_of["items"].size() == items.size(), "«Все» shows every thing again")
 	book.back()
 	book.close()
 	await _frames(2)
