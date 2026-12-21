@@ -38,6 +38,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 
 ## The parts of world.json only a server writes and reads (ServerStore): the teams and the
 ## fights. Single player leaves them in the file as a server saved them (WA-020).
@@ -137,6 +138,8 @@ var _wild := false
 ## Seconds until the animals on the players' screens are looked for again (step_wildlife).
 const LOOK_EVERY := 0.1
 var _look_wait := 0.0
+## Seconds until the sea looks for a bottle to wash up again (SeaPost.step).
+var _sea_post_wait := 0.0
 ## The generator job going on (WorldGen.Job), kept across calls of make_chunks.
 var _gen_job: WorldGen.Job
 ## The terrain job the generator's worker thread is at (WorldGen.start with `away`), or one
@@ -284,6 +287,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"vessels": actions.vessels.to_list(),
 		"ice_holes": ice.to_saved(),
 		"buried": Treasure.to_saved(world),
+		"sea_post": SeaPost.to_saved(world),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 	}
@@ -329,6 +333,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 	if meta.get("ice_holes") is Array:
 		ice.from_saved(meta.ice_holes)
 	Treasure.from_saved(world, meta.get("buried"))
+	SeaPost.from_saved(world, meta.get("sea_post"))
 	world.lights_from_list(meta.get("nature"))
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)
@@ -535,12 +540,17 @@ func step_wildlife(delta: float) -> void:
 		notice.step(delta, self)
 
 
-## The wind around the players, one of them a tick (Storms.step_around).
+## The wind around the players, one of them a tick (Storms.step_around), and the bottles players sent by sea
+## washed up in a storm now and then (SeaPost.step).
 func step_storms(delta: float) -> void:
 	var around: Array = []
 	for who in players:
 		around.append(who.position)
 	storms.step_around(delta, around)
+	_sea_post_wait -= delta
+	if _sea_post_wait <= 0.0:
+		_sea_post_wait = SeaPost.LOOK_EVERY
+		SeaPost.step(world, clock, players, actions)
 
 
 ## Lightning and the forest fires round the players (Wildfire.step_around).

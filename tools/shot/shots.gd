@@ -1245,6 +1245,13 @@ const SHOTS := {
 	"notes-hung": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю на три дня. Сундук у костра открыт."]]],
 		"note_window": {"mode": "hung"}},
+	# A bottle of one's own sent by sea (backlog 2о item 7): chosen in the bag by the sea with a note and a pearl in it,
+	# «Бросить в море» lit; thrown, it flies to the water and splashes in; grass hidden.
+	"seapost-bag": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
+		"bag": true, "sea_bottle": "Кто найдёт эту бутылку, напиши на табличке у маяка. Жемчуг тебе!"},
+	"seapost-throw": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
+		"bag": true, "sea_bottle": "Привет с дальнего берега!", "sea_cast": true, "settings": {"pixel_scale": 4},
+		"slow": 0.6, "frames_every": 50, "frames_ms": 0},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
@@ -1515,7 +1522,7 @@ const SHOTS := {
 	# Paddling the raft east with its one oar, a stroke on each side by turns (frames 125 ms apart).
 	"raft-paddle": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_D], "key_frames": 40, "frames_every": 16, "frames_ms": 125, "hide": ["chunks: grass"]},
 	# Paddled out south, the jump button leaps off the raft into the water, the game at a quarter of its pace.
-	"raft-jump": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_S], "key_frames": 90, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 14, "frames_ms": 120, "hide": ["chunks: grass"]},
+	"raft-jump": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_S], "key_frames": 90, "press": [KEY_SPACE], "slow": 0.6, "frames_every": 50, "frames_ms": 120, "hide": ["chunks: grass"]},
 	# Rowing the boat south, then west: the waves spreading in a wedge behind it, the oars' rings and drops.
 	"boat-wake": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_S], "key_frames": 60, "frames_every": 16, "frames_ms": 150, "hide": ["chunks: grass"]},
 	# A jump in a puddle after rain: drops thrown out low to the sides, the game at half its pace.

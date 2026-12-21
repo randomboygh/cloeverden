@@ -7,6 +7,8 @@ const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 
 
@@ -32,6 +34,7 @@ func run() -> void:
 	_test_dye_sources()
 	_test_shellfish()
 	_test_message_bottle()
+	_test_sea_post()
 
 
 func _test_felling() -> void:
@@ -1134,3 +1137,94 @@ func _test_message_bottle() -> void:
 	_check(sheet >= 0 and reader.inventory.count("resources:traveller_note") == 0 and reader.inventory.count("resources:treasure_map") == 1
 		and Inventory.text_of(reader.inventory.slots[sheet]).is_valid_int() and Treasure.tune_of(reader.inventory.slots[sheet]) is Dictionary,
 		"a sheet of notes with its number comes instead of the note, the map still in the bottle")
+
+class Sailor extends Who:
+	var id := 0
+	var player_name := ""
+
+
+## A bottle of one's own sent by sea (SeaPost, backlog 2о item 7): it goes only with one written note and at most one
+## small thing, only by the sea; it sails its `sails_days` and washes up only in a storm, on the sand near another
+## player, never near the one who threw it until its `sails_home_days` are past; opened it gives the note, the thing
+## and the empty bottle; unpicked, the sea takes it back and it sails again; the bottles at sea are kept in the save.
+func _test_sea_post() -> void:
+	var w := WorldData.new(8, Vector2i(96, 32))
+	w.sea_level = 2
+	for z in 32:
+		for x in 96:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.STONE)
+			w.set_cell(x, 2, z, Mat.BEACH if x < 64 else Mat.WATER)
+			if x >= 64:
+				w.chunk_at(x, z).natural[(2 << WorldData.LAYER_SHIFT) | ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] \
+					|= WorldData.SEA_WATER
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	var clock := Clock.new()
+	clock.world = w
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var a := Sailor.new()
+	a.id = 1
+	a.player_name = "Anna"
+	var b := Sailor.new()
+	b.id = 2
+	a.position = Vector3(30.5, 3.0, 16.5) * WorldData.CELL
+	b.position = Vector3(50.5, 3.0, 16.5) * WorldData.CELL
+	a.inventory.add("resources:post_bottle", 1)
+	var bottle := 0
+	var bag = a.inventory.open(bottle)
+	a.inventory.add("tools:blank_note", 1)
+	_check(Notes.write(a, 1, "Hello from the far shore"), "a note is written")
+	a.inventory.add("animals:pearl", 1)
+	_check(not SeaPost.cast(a, bottle, w, clock), "an empty bottle is not thrown")
+	bag.slots[0] = a.inventory.slots[1]
+	bag.slots[1] = Inventory.stack("resources:stone", 3)
+	a.inventory.close(bottle, bag)
+	_check(not SeaPost.cast(a, bottle, w, clock), "three stones do not go into a bottle")
+	bag.slots[1] = a.inventory.slots[2]
+	a.inventory.close(bottle, bag)
+	_check(SeaPost.why_not(a.inventory.slots[bottle], a.inventory.contents(bottle)) == "", "a note and a pearl may go")
+	_check(not SeaPost.cast(a, bottle, w, clock) and w.sea_post.is_empty(), "away from the sea it is not thrown")
+	a.position = Vector3(62.5, 3.0, 16.5) * WorldData.CELL
+	_check(SeaPost.cast(a, bottle, w, clock) and w.sea_post.size() == 1 and a.inventory.count("resources:post_bottle") == 0,
+		"by the sea the bottle goes and sails")
+	a.position = Vector3(30.5, 3.0, 16.5) * WorldData.CELL
+	var saved := SeaPost.to_saved(w)
+	w.sea_post.clear()
+	SeaPost.from_saved(w, JSON.parse_string(JSON.stringify(saved)))
+	_check(w.sea_post.size() == 1, "the bottles at sea are kept in the save")
+	var lying := func() -> Array:
+		var out := []
+		for key: Vector2i in w.drops:
+			for d: Array in w.drops[key]:
+				if d[0] == "resources:sealed_bottle":
+					out.append(d)
+		return out
+	clock.storm_wind = Storms.FULL
+	_check(not SeaPost.step(w, clock, [a, b], actions), "it does not wash up before its days at sea")
+	clock.day += 4
+	clock.storm_wind = 0.0
+	_check(not SeaPost.step(w, clock, [a, b], actions), "nor in a calm")
+	clock.storm_wind = Storms.FULL
+	_check(not SeaPost.step(w, clock, [a], actions), "nor near the one who threw it before its days to come back")
+	_check(SeaPost.step(w, clock, [a, b], actions) and w.sea_post.is_empty(), "in a storm it washes up near another player")
+	var found: Array = lying.call()
+	_check(found.size() == 1 and Storms.shore(w, floori(found[0][1].x / WorldData.CELL), floori(found[0][1].z / WorldData.CELL))
+		and found[0][1].distance_to(b.position) <= (SeaPost.FAR + 2) * WorldData.CELL, "on the sand by the sea near them")
+	# Unpicked, the sea takes it back and it sails again.
+	actions.expire_sacks(clock.now() + 30.0, [])
+	_check(lying.call().is_empty() and w.sea_post.size() == 1 and int(w.sea_post[0].by) == 1, "unpicked, the sea takes it back to sail on")
+	clock.day += 40
+	a.position = b.position
+	_check(SeaPost.step(w, clock, [a], actions), "alone in the world, its thrower gets it back after its days")
+	found = lying.call()
+	b.inventory.add(found[0][0], 1, 0, null, Inventory.NORMAL, str(found[0][3].text))
+	_check(Treasure.open(b, 0, w, null, null), "a sealed bottle opens")
+	var note := -1
+	for i in b.inventory.slots.size():
+		if b.inventory.slots[i] != null and Notes.is_note(b.inventory.slots[i][0]):
+			note = i
+	_check(note >= 0 and Notes.body_of(b.inventory.slots[note]) == "Hello from the far shore"
+		and Notes.read(Inventory.text_of(b.inventory.slots[note])).author == "Anna" and b.inventory.count("animals:pearl") == 1
+		and b.inventory.count("resources:glass_bottle") == 1 and b.inventory.count("resources:sealed_bottle") == 0,
+		"opened, it gives the note signed by its writer, the pearl and the empty bottle: %s" % [b.inventory.slots])

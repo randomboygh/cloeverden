@@ -40,10 +40,12 @@ const TeamPage := preload("res://src/client/ui/team_page.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
@@ -106,6 +108,7 @@ const USES := {
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
+	"cast": ["act_cast", "[throw_into_the_sea]"],
 }
 
 var game
@@ -520,6 +523,8 @@ func _build_use() -> void:
 			game.net.request(Protocol.EAT, [_at])
 		elif Items.refills_to(id) != "":
 			game.net.request(Protocol.REFUEL, [_at])
+		elif SeaPost.casts(id):
+			_cast(_at)
 		elif Treasure.opens(id):
 			game.net.request(Protocol.OPEN, [_at])
 		elif Treasure.reads(id):
@@ -1433,6 +1438,9 @@ func _show_info(inv) -> void:
 	elif refuel:
 		_show_use("refuel")
 		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
+	elif s != null and SeaPost.casts(s[0]):
+		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
+		_show_use("cast")
 	elif s != null and (Treasure.opens(s[0]) or Treasure.reads(s[0])):
 		# A bottle is opened, a note or a piece of a map read (Treasure).
 		_show_use("open" if Treasure.opens(s[0]) else "read")
@@ -1442,9 +1450,11 @@ func _show_info(inv) -> void:
 		_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
 			and game.controls.held() == s[0]
 	_launch_look = -1
-	if vessel and mine:
+	if (vessel or s != null and SeaPost.casts(s[0])) and mine:
 		_launch_item = s[0]
 		_check_launch()
+	elif s != null and SeaPost.casts(s[0]):
+		_use.disabled = true
 	_skip.disabled = s == null
 	var skipped: bool = s != null and game.settings.skips(s[0])
 	TabRow.light(_skip, skipped)
@@ -1513,8 +1523,39 @@ func _fit_name() -> void:
 ## A raft or a boat goes on the water near, and only where there is some: the button
 ## «launch» is lit or not by that now.
 func _check_launch() -> void:
-	_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character, _launch_item).is_empty()
+	if SeaPost.casts(_launch_item):
+		var at: Vector3 = game.character.position
+		_use.disabled = not SeaPost.by_sea(game.world, floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
+	else:
+		_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character, _launch_item).is_empty()
 	_launch_look = Time.get_ticks_msec()
+
+
+## A bottle thrown into the sea lands this many cells past the water nearest, after this many seconds, leaving the
+## hand this many cells over the feet and flying at most this many cells over the straight way (_cast).
+const CAST_PAST := 5.0
+const CAST_TIME := 0.9
+const CAST_HAND := 1.2
+const CAST_ARC := 2.5
+
+
+## Throws the bottle in slot `i` into the sea (SeaPost.cast): the server says why it may not go; when it may, it is
+## seen flying from the hand to the water near and splashing in (Props.fly_shot).
+func _cast(i: int) -> void:
+	var inv = game.character.inventory
+	# Looked at before asking: the bag may change at once (a local game).
+	var goes: bool = SeaPost.why_not(inv.slots[i], inv.contents(i)) == ""
+	var sealed: String = Items.get_item(inv.slots[i][0]).casts_to if inv.slots[i] != null else ""
+	game.net.request(Protocol.SEA_CAST, [i])
+	var from: Vector3 = game.character.position
+	var water = SeaPost.water_near(game.world, floori(from.x / WorldData.CELL), floori(from.z / WorldData.CELL))
+	if not goes or water == null:
+		return
+	var to := Vector3(water.x + 0.5, game.world.sea_level + 1.1, water.y + 0.5) * WorldData.CELL
+	# Past the nearest water, out where it floats off, high over it.
+	var away := Vector3(to.x - from.x, 0.0, to.z - from.z).normalized() * CAST_PAST * WorldData.CELL
+	game.props.fly_shot([sealed, from + Vector3(0.0, CAST_HAND * WorldData.CELL, 0.0), to + away, CAST_TIME, CAST_ARC * WorldData.CELL])
+	close()
 
 
 ## What changes while the window is open: the chests within reach (walking up to one

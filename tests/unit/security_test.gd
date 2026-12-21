@@ -433,6 +433,7 @@ func _test_requests() -> void:
 	_test_requests_refuel()
 	_test_requests_light_at()
 	_test_requests_open()
+	_test_requests_sea_cast()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	host = null
 	a = null
@@ -2055,6 +2056,23 @@ func _test_requests_open() -> void:
 		"a bottle in the bag opens into its note (or a sheet of notes) and map")
 	for id: String in ["resources:treasure_map", "resources:traveller_note", "resources:sea_tune", "resources:glass_bottle"]:
 		a.inventory.remove(id, a.inventory.count(id))
+
+
+## A bottle is thrown into the sea only from the bag's own slots, only a bottle to send, only with a written note in
+## it, only by the sea (SeaPost.cast): an empty bottle away from the water stays in the bag.
+func _test_requests_sea_cast() -> void:
+	req._sparing_times.clear()
+	_check(req._rule(Protocol.SEA_CAST, [999]) == null and req._rule(Protocol.SEA_CAST, ["0"]) == null
+		and req._rule(Protocol.SEA_CAST, [-1]) == null, "no throwing of a slot out of the bag, or of no slot")
+	a.give("materials:tar", 1)
+	var tar: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "materials:tar")[0])
+	_check(req._rule(Protocol.SEA_CAST, [tar]) == false and a.inventory.count("materials:tar") == 1, "tar is no bottle to throw")
+	a.inventory.remove("materials:tar", 1)
+	a.give("resources:post_bottle", 1)
+	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "resources:post_bottle")[0])
+	_check(req._rule(Protocol.SEA_CAST, [i]) == false and a.inventory.count("resources:post_bottle") == 1
+		and req.session.world.sea_post.is_empty(), "an empty bottle is not thrown")
+	a.inventory.remove("resources:post_bottle", 1)
 
 
 ## Water poured into what is dug (ActionsDig.flood_cells, decision 214) is bounded: a dig

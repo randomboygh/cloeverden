@@ -244,6 +244,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
+	if cast_slot >= 0:
+		# A bottle thrown into the sea from the bag as the frames begin, at `slow` of the game's pace (SeaPost).
+		Engine.time_scale = float(shot.get("slow", 1.0))
+		main.hud.bag._cast(cast_slot)
+		cast_slot = -1
 	if shot.has("release"):
 		# Fireflies let go out of a jar in the hand as the frames begin (Effects.release_fireflies).
 		main.effects.release_fireflies(main.player.position + Vector3(0.0, 0.8 * CELL, 0.0))

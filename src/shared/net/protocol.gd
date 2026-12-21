@@ -113,6 +113,9 @@ const EAT := "eat"
 const REFUEL := "refuel"
 ## Opens the thing in a slot of the bag (a message bottle): [slot] (Treasure.open).
 const OPEN := "open"
+## Throws the bottle in a slot of the bag into the sea near, with the note and the thing put in it: [slot]
+## (SeaPost.cast).
+const SEA_CAST := "sea_cast"
 ## Throws out of a slot of the bag: [slot, n] (Character.throw_away).
 const THROW := "throw"
 ## Sets a thing down from the bag in front, below the cut: [id, slot, top, (the camera's

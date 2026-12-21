@@ -68,3 +68,34 @@
   storage: 4
   loot_count: [3, 5]
   loot: {animals:pearl: 0.15, materials:amber: 0.15, materials:gold_bar: 0.05, materials:silver_bar: 0.1, tools:gold_ring: 0.05, tools:silver_ring: 0.1, tools:amber_pendant: 0.05, tools:crystal_pendant: 0.05, tools:gold_goblet: 0.05, tools:silver_goblet: 0.05, tools:compass: 0.05, resources:crystal: 0.1}
+# A bottle of one's own to send by sea (backlog 2о item 7, SeaPost): made by hand of an empty bottle and a branch
+# for a cork, it holds (`storage`) a written note and at most one small thing (`cast_weight`), put in by dragging as
+# into a little chest. Its button in the bag throws it into the sea while the player stands by it; it sails as
+# `casts_to`, and in the first storm `sails_days` after it washes up on the sand near another player (near the one
+# who threw it once `sails_home_days` have gone by with nobody else to find it). Lying there unpicked, the sea takes it
+# back and brings it to someone else.
+- id: post_bottle
+  title: "[resources.items.post_bottle]"
+  description: "[resources.items.post_bottle.about]"
+  weight: 0.5
+  stack: 1
+  icon: post_bottle
+  storage: 2
+  casts_to: sealed_bottle
+  cast_weight: 0.5
+  sails_days: 3
+  sails_home_days: 20
+# A bottle a player sent by sea, washed up: outside like the traveller's bottle (the user's pick: whose it is shows
+# only opened). Its slot's text keeps the note and the thing in it (SeaPost); opened in the bag it gives them and the
+# empty bottle.
+- id: sealed_bottle
+  title: "[resources.items.message_bottle]"
+  description: "[resources.items.message_bottle.about]"
+  weight: 0.5
+  stack: 1
+  model: message_bottle
+  icon: message_bottle
+  washed_days: 6
+  glint: 3
+  opens_to: {glass_bottle: 1}
+  sea_post: true
