@@ -82,7 +82,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   on such a cell cancels the whole row (request `craft_cancel` [i, true], `Workshop.cancel_row`). «MAX» asks for
   `MAX_RUNS`. A plan's chain is ordered by depth (`CraftPlan.grouped`): all the parts, then what uses them.
 - `Workshop.queued_count(id)` — how many of an item the queue makes; `Workshop.lacking_jobs(short)` — for the build
-  mode's «Сделать недостающее» (backlog 2з item 5): for each item short, the first recipe known that makes it and
+  mode's auto build with «Создавать недостающие блоки» on (backlog 2з item 5): for each item short, the first recipe known that makes it and
   can start now, by itself or with its parts, [recipe id, times] each, the most short first.
 - `src/shared/game/craft_plan.gd` — making a thing together with its parts (decision 217, the player's switch
   «Делать вместе с заготовками» in «Настройки → Игра → Изготовление», `craft_parts`, off by default): `plan(r,

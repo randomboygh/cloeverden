@@ -215,15 +215,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 			main.settings.set_value("build_room_door", shot.room_door)
 			main.build.end_stroke(s)
 			await _wait_ms(1500)
-			if shot.get("lacking", {}).get("press", false):
-				# Until the build mode counted the room (BuildMode.need), then the button.
+			if shot.get("lacking", {}).get("auto", false):
+				# Until the build mode counted the room (BuildMode.need), then the auto build on
+				# with «Создавать недостающие блоки»: it builds, queues the planks it lacks, waits.
 				await _wait_ms(1500)
-				var pr := Crafting.get_recipe("tools:planks")
-				print("lacking: logs %d axe %d known %s stations %s why '%s' short %s" % [main.workshop.who.inventory.count("resources:log"),
-					main.workshop.who.inventory.count("tools:stone_axe"), main.workshop.recipes().has(pr), main.workshop.stations().keys(),
-					main.workshop.why_not(pr), main.build.lacking()])
-				main.build.make_lacking()
-				await _wait_ms(1500)
+				main.build.toggle_auto()
+				await _wait_ms(int(shot.lacking.get("wait_ms", 6000)))
+				print("lacking: auto %s blocks %d" % [main.build.auto, main.workshop.who.inventory.count("materials:planks")])
 				print("lacking: queue %s" % [main.workshop.queue.jobs.map(func(j: Dictionary) -> String: return j.recipe)])
 		if shot.has("tap_thing"):
 			await _tap_thing(shot.tap_thing, feet)
