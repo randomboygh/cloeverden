@@ -8,8 +8,8 @@ extends Node3D
 ## shaders fade a print out with age. Prints stay longer in snow and on ice than on
 ## soil, but falling snow fills them in; a print in snow has a rim of snow pushed up
 ## round it, as a foot leaves in deep snow (b of its texels in the map, RIM_LIT and RIM_SHADE); they age on a clock of their own that runs
-## faster the harder it snows (FILL); stone takes them only under a roof, in the dust of a cave floor; planks, stone
-## in the open and open water take none.
+## faster the harder it snows (FILL); stone takes them only under a cave's roof, in the dust of its floor; planks,
+## stone in the open, open water and any floor under a built roof (a house's) take none.
 ##
 ## Wood chips lie in the same map (`chips`): a few round a trunk at each blow of the axe on
 ## it, a patch round the stump when it falls, the grass gone under them (grass.gdshader
@@ -70,6 +70,9 @@ const CHIP_BARE := 16
 const CHIP_TONES := 4
 const CHIP_STEPS := 96.0
 const CHIP_DAYS := 2.0
+## Cells of the ground the generator left over the head that make a cave's roof
+## (Places.ROOF): under fewer, a roof is built, a house's, and its floor takes no prints.
+const CAVE_ROOF := 2
 ## Patches of chips kept at most; the oldest goes first.
 const CHIPS_MOST := 48
 
@@ -441,7 +444,12 @@ func _kind(feet: Vector3) -> int:
 		if under >= 0 and under < cell.y and cell.y - under <= 2:
 			cell.y = under
 			ground = world.get_cell(cell.x, cell.y, cell.z)
-	if maxf(snow, world.peak_snow(cell.y + 1, cell.x, cell.z)) > 0.6 and ground != Mat.WATER and world.roof_level(cell.x, cell.z) == cell.y:
+	var roof: int = world.roof_level(cell.x, cell.z)
+	# A floor under a roof built over it (not the ground the generator left, a cave's) is
+	# swept clean: a house keeps no prints, whatever it stands on.
+	if roof > cell.y + 2 and world.earth_above(cell.x, cell.z, cell.y + 1, CAVE_ROOF) < CAVE_ROOF:
+		return NONE
+	if maxf(snow, world.peak_snow(cell.y + 1, cell.x, cell.z)) > 0.6 and ground != Mat.WATER and roof == cell.y:
 		return SNOW
 	if ground == Mat.WATER and world.frozen_at(cell.x, cell.z):
 		return ICE
@@ -450,7 +458,7 @@ func _kind(feet: Vector3) -> int:
 	if Mat.RECORDS[ground].dig == "shovel":
 		# Soft ground: dirt, clay, sand, scree.
 		return SOIL_DRY if wet < 0.5 else SOIL_WET
-	if Mat.RECORDS[ground].dig == "pickaxe" and world.roof_level(cell.x, cell.z) > cell.y:
+	if Mat.RECORDS[ground].dig == "pickaxe" and roof > cell.y:
 		# Dust on the floor of a cave.
 		return DUST
 	return NONE
