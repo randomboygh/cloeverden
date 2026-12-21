@@ -226,7 +226,8 @@ func _fit() -> void:
 func set_glass(on: bool) -> void:
 	var alpha: float = _frame_box.get("modulate_color").a if _frame_box.get("modulate_color") is Color else 1.0
 	var wood := UiStyle.wood_of(UiStyle.panel(UiStyle.TIGHT))
-	_frame_box = UiStyle.glass_of(wood) if on else wood
+	# On glass a dark sheet (a window's look), so the bars read over any ground (user 2026-12-21).
+	_frame_box = UiStyle.glass_of(wood, true) if on else wood
 	_frame_box.modulate_color.a = alpha
 	add_theme_stylebox_override("panel", _frame_box)
 
@@ -267,7 +268,7 @@ func _column(x: int, icon: String, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(x, 0))
 	var top := 10
 	var r := Rect2(x + 2, top, COLUMN_BAR, HEIGHT - top)
-	UiStyle.draw_bar(_canvas, r, share, color, true)
+	UiStyle.draw_bar(_canvas, r, share, color, true, true)
 
 
 ## Health as cells left to right: full ones, the one being lost filled from the left
@@ -326,7 +327,7 @@ func _rounded(r: Rect2, w: float, color: Color) -> void:
 ## A lying bar `bar` with picture `icon` at height `y` left of it, filled `share`.
 func _row(y: int, icon: String, bar: Rect2, share: float, color: Color) -> void:
 	_canvas.draw_texture(ItemIcons.picture(icon), Vector2(0, y))
-	UiStyle.draw_bar(_canvas, bar, share, color)
+	UiStyle.draw_bar(_canvas, bar, share, color, false, true)
 
 
 ## The game left alone (HudFade): the frame and the fill shown `alpha` (the bars stay whole), and

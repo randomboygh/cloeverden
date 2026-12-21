@@ -342,9 +342,10 @@ static func glass_strip(lit: bool) -> GlassBox:
 
 ## A bar `r` filled `share` of `color` drawn by hand on `c` (a need's, the fire's fuel), from the left
 ## or, `upright`, from the bottom: a dark well under it; in the «Стекло» style a see-through well
-## and a fill like a pane of coloured glass, its edge towards the light lit.
-static func draw_bar(c: CanvasItem, r: Rect2, share: float, color: Color, upright := false) -> void:
-	c.draw_rect(r, well_ink())
+## (`dark`: the dark one still, as the health panel's, user 2026-12-21) and a fill like a pane of
+## coloured glass, its edge towards the light lit.
+static func draw_bar(c: CanvasItem, r: Rect2, share: float, color: Color, upright := false, dark := false) -> void:
+	c.draw_rect(r, WELL if dark else well_ink())
 	share = clampf(share, 0.0, 1.0)
 	var fill := Rect2(r.position, Vector2(roundf(r.size.x * share), r.size.y))
 	if upright:
