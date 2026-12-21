@@ -2766,6 +2766,19 @@ const SHOTS := {
 	"pickup-skip-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "menu_scroll": 200,
 		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
+	# The novelty marks (NewsMarks): the pause's way dots, the interface tab's marked rows, «Что нового».
+	"ui-news-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "news_all": true},
+	"ui-news-interface": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
+		"section": "interface", "news_all": true},
+	"ui-news-kinds": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
+		"section": "interface", "news_all": true, "news_table": {
+			"settings/interface/windows": ["new", "2026-12-21"],
+			"settings/interface/walk_to_a_tap": ["improved", "2026-12-21"],
+			"settings/interface/fade_when_idle": ["changed", "2026-12-21"],
+			"settings/graphics/quality": ["improved", "2026-12-21"],
+			"settings/other/language": ["changed", "2026-12-20"]}},
+	"ui-news-changes": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "changes_tab": "all",
+		"news_all": true},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
 	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
