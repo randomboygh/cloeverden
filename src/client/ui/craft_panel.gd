@@ -557,7 +557,8 @@ func refresh_now() -> void:
 	# Tabs of the kinds of things the recipes known make.
 	var have := {}
 	for r: Dictionary in known:
-		have[Items.category(r.makes)] = true
+		if not Crafting.puts(r):
+			have[Items.category(r.makes)] = true
 	var kinds := IconTabs.kinds(have)
 	var at := station_tab(known)
 	if at != "":
@@ -679,10 +680,10 @@ static func search_hits(recipes: Array, words: String) -> Dictionary:
 ## PullSearch.haystack of search_names and search_uses of recipe `r`, kept for the game's
 ## language and recipes (a word typed looks through every recipe, on a phone too).
 static func _haystacks(r: Dictionary) -> Array:
-	if _hay_lang != Lang.code or not is_same(_hay_of, Crafting.RECIPES):
+	if _hay_lang != Lang.code or not is_same(_hay_of, Crafting.ALL):
 		_hay = {}
 		_hay_lang = Lang.code
-		_hay_of = Crafting.RECIPES
+		_hay_of = Crafting.ALL
 	var key := str(r.id)
 	if not _hay.has(key):
 		_hay[key] = [search_names(r).map(PullSearch.haystack), search_uses(r).map(PullSearch.haystack)]
@@ -767,7 +768,7 @@ func _free() -> bool:
 
 ## Every recipe this world can make (Crafting.possible), known or not.
 static func _all_recipes() -> Array:
-	return Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Crafting.possible(r))
+	return Crafting.ALL.filter(func(r: Dictionary) -> bool: return Crafting.possible(r))
 
 
 ## «Получить»: the server gives what the recipe chosen makes; the button lights green
@@ -1206,7 +1207,15 @@ func _show_details(near: Dictionary) -> void:
 	var secs: float = game.workshop.time_of(r)
 	var time := [[UiStyle.icon("clock"), Lang.f("[s]", [roundi(secs)]), false, tr("[crafting_time]") +
 		(Lang.f("[without_the_skill_s]", [roundi(r.time)]) if roundi(secs) < roundi(r.time) else "")]]
-	if game.workshop.works_alone(r):
+	if Crafting.puts(r):
+		# Laid into a store at once (Workshop.put_in); what ferments there says what it turns into and when.
+		var into := Items.ferments_to(r.makes) if Items.get_item(r.at).get("brews", false) else ""
+		time = [[UiStyle.icon("clock"), "0", false, tr("[laid_in_at_once]")]]
+		if into != "":
+			var days := Items.ferments(r.makes)
+			time.append([ItemIcons.of_item(into), Lang.f("[game_d]", [maxi(1, roundi(days))]), false,
+				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(into)), maxi(1, roundi(days))])])
+	elif game.workshop.works_alone(r):
 		# Left at a station that works by itself: game hours, and the character is free meanwhile.
 		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.alone_days(r) * 24.0))]), false,
 			tr("[makes_itself_hint]")]]
@@ -1411,9 +1420,11 @@ func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary
 	if cell.get_index() != at:
 		_grid.move_child(cell, at)
 	# Words searched for look through every kind (the user's pick, 2026-12-03).
+	# A recipe laying a thing into a store (Crafting.puts) shows on «all» and its store's tab, not
+	# on the tab of its thing's kind.
 	cell.visible = _found().has(r.id) if search.words() != "" \
 		else _tabs.chosen == "" or (r.at == _tabs.chosen.substr(1) if _tabs.chosen.begins_with("@") \
-			else Items.category(r.makes) == _tabs.chosen)
+			else not Crafting.puts(r) and Items.category(r.makes) == _tabs.chosen)
 	cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
 	return cell.visible
 

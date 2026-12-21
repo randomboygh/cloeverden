@@ -8,7 +8,7 @@ extends "res://tools/shot/shot_draw.gd"
 var shake_at := Vector3i.ZERO
 
 
-func _craft(forge := false, weave := false, smith := false, dry := false) -> void:
+func _craft(forge := false, weave := false, smith := false, dry := false, barrel := false) -> void:
 	var inv = main.host.player.inventory
 	for st in [["resources:fiber", 14], ["resources:branch", 16], ["resources:flint", 3], ["resources:log", 2], ["resources:clay", 6],
 			["tools:workbench", 1], ["tools:kiln", 1], ["tools:chest", 1]]:
@@ -37,6 +37,13 @@ func _craft(forge := false, weave := false, smith := false, dry := false) -> voi
 			inv.add(st[0], st[1])
 		main.player.facing = "n"
 		main.props.put_from_bag("tools:drying_rack")
+	if barrel:
+		# A fermenting barrel to the north and what is laid into it to ferment in the bag (Crafting.put_ins).
+		for st in [["plants:fermenting_barrel", 1], ["plants:apple_juice", 4], ["plants:kvass_wort", 3], ["plants:beer_wort", 2],
+				["plants:brined_cabbage", 3], ["plants:cider", 1]]:
+			inv.add(st[0], st[1])
+		main.player.facing = "n"
+		main.props.put_from_bag("plants:fermenting_barrel")
 	var station := "tools:workbench"
 	var recipe := "materials:cord"
 	if forge:
@@ -55,9 +62,13 @@ func _craft(forge := false, weave := false, smith := false, dry := false) -> voi
 	if dry:
 		station = "tools:drying_rack"
 		recipe = "materials:leather"
+	if barrel:
+		station = "plants:fermenting_barrel"
+		recipe = ""
 	main.player.facing = "s"
 	var shop = main.host.workshop
-	shop.start(Crafting.get_recipe(recipe), 2)
+	if recipe != "":
+		shop.start(Crafting.get_recipe(recipe), 2)
 	# Nothing queued when the skill or the things are lacking: the window opens all the same.
 	if not shop.queue.jobs.is_empty():
 		shop.queue.jobs[0].left = 0.5

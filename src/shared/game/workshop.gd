@@ -190,7 +190,8 @@ func _why_not(r: Dictionary, from) -> String:
 	var why := Crafting.why_not(r, from, stations(), season())
 	if why == "" and works_alone(r):
 		var e := alone_station(r)
-		if e.is_empty() or Inventory.slots_for(Crafting.outputs(r, queue.serial)) > e.items.slots.count(null):
+		if e.is_empty() or (e.items.room_for(r.makes) < 1 if Crafting.puts(r) \
+				else Inventory.slots_for(Crafting.outputs(r, queue.serial)) > e.items.slots.count(null)):
 			return Lang.line("[station_full]", [Items.title(r.at)])
 	return why
 
@@ -233,9 +234,10 @@ func start(r: Dictionary, times := 1, dye := "", parts := PARTS_NONE) -> int:
 
 
 ## Whether recipe `r` is made at a station that works by itself (Items.alone: a drying rack,
-## a smokehouse, a compost bin): its work is left there (leave), not queued.
+## a smokehouse, a compost bin), or lays its thing into a store (Crafting.puts: juice into the
+## fermenting barrel, bait into a trap): its work is left there (leave), not queued.
 static func works_alone(r: Dictionary) -> bool:
-	return r.get("at", "") != "" and Items.alone(r.at) > 0.0
+	return r.get("at", "") != "" and (Items.alone(r.at) > 0.0 or Crafting.puts(r))
 
 
 ## The station that works by itself near the character that recipe `r` is left at: of its
@@ -248,7 +250,7 @@ func alone_station(r: Dictionary) -> Dictionary:
 ## `time` (at the skill of its work) `alone` times over, in game time; none when crafting
 ## is instant.
 func alone_days(r: Dictionary) -> float:
-	if rules != null and rules.instant_craft:
+	if rules != null and rules.instant_craft or Crafting.puts(r):
 		return 0.0
 	var sk = who.get("skills")
 	var pace: float = 1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))
@@ -263,6 +265,8 @@ func alone_days(r: Dictionary) -> float:
 ## the quality is the materials' at its hand (as update). Returns how many times.
 func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	from = from if from != null else stock()
+	if Crafting.puts(r):
+		return put_in(r, times, from)
 	var e := alone_station(r)
 	var got_all := {}
 	var q_of := {}
@@ -302,6 +306,37 @@ func leave(r: Dictionary, times := 1, dye := "", from = null) -> int:
 	for id: String in got_all:
 		e.items.add_work(id, got_all[id], days, q_of[id], Marks.join(id, dye if id == r.makes else "", Marks.name_of(who)))
 	who.say(Lang.line("[left_to_work]", [r.title, maxi(1, ceili(days * 24.0))]))
+	made.emit(r)
+	return n
+
+
+## Lays the thing of recipe `r` (Crafting.puts: juice, a bait) `times` times, as many as `from`
+## holds and the store near (alone_station) has room for, into that store at once, each as it
+## was taken (its age, its quality: a juice half spoilt is half fermented, as dragged in), for
+## the store to work on by its own rule (what ferments ferments, a bait lures); no skill
+## points, no wear (decision 230, backlog 2с item 2). Returns how many times.
+func put_in(r: Dictionary, times := 1, from = null) -> int:
+	from = from if from != null else stock()
+	var e := alone_station(r)
+	# Not out of the store it goes into.
+	if from is Stock and not e.is_empty():
+		from = Stock.new(from.bag, from.chests.filter(func(c) -> bool: return c != e.items))
+	var n := 0
+	while n < times and not e.is_empty() and _why_not(r, from) == "":
+		var took := []
+		if not Crafting.take(r, from, took):
+			break
+		for t: Array in took:
+			var q := Inventory.took_quality(t)
+			var k: int = e.items.add(t[0], t[1], t[2], null, q)
+			if k < t[1]:
+				Inventory.give_or_lay(who, t[0], t[1] - k, t[2], q)
+		n += 1
+	if n == 0:
+		var why := _why_not(r, from)
+		who.nag("craft", why if why != "" else Lang.line("[station_full]", [Items.title(r.at)]))
+		return 0
+	who.say(Lang.line("[put_into_s]", [Items.title(r.makes), n, Items.title(r.at)]))
 	made.emit(r)
 	return n
 

@@ -24,9 +24,19 @@ const Skills := preload("res://src/shared/content/skills.gd")
 ## "group/fish".
 const GROUP := "group/"
 
-## Records in the order of the data files, and by id.
+## Records in the order of the data files, and by id (with PUTS).
 static var RECIPES: Array = []
 static var BY_ID := {}
+## The recipes that lay a thing into a store (put_ins), made from the data, not of any file:
+## they make nothing new, so the content graph, the reports, the book and the tests of what
+## can be had (RECIPES) leave them out; a character knows and makes them as any (ALL).
+static var PUTS: Array = []
+## RECIPES and PUTS: what a character may know and make (Knowledge, the craft tab).
+static var ALL: Array = []
+## The stores a recipe lays things into (put_ins): store item id -> true.
+static var PUT_STORES := {}
+## Each recipe made by put_ins: its id -> its store.
+static var BY_PUT := {}
 
 
 static func _static_init() -> void:
@@ -38,6 +48,85 @@ static func refresh() -> void:
 	BY_ID = {}
 	for r in RECIPES:
 		BY_ID[r.id] = r
+	PUTS = []
+	PUT_STORES = {}
+	BY_PUT = {}
+	for pair: Array in put_ins():
+		var r := _put_recipe(pair[0], pair[1])
+		if not BY_ID.has(r.id):
+			PUTS.append(r)
+			BY_ID[r.id] = r
+			PUT_STORES[pair[0]] = true
+	ALL = RECIPES + PUTS
+
+
+## What is laid into a store set down for the store to work on by itself (decision 230, backlog
+## 2с item 2: «положить в станок»), [store item, item] pairs in the order loaded: what
+## ferments (`ferments_to`) into a store that brews (a fermenting barrel); the bait of a fish
+## trap (`fish_bait`) and of a crayfish trap (`night_bait`); a hive's colony (`hive_bees`, a
+## colony carried to another hive); the bait of the animals a trap catches (`trap`: their
+## `trap_bait`, else their `tame_food`; a snare, `trap_picky`, only those whose `trap_in`
+## names it, any other trap those with a `trapped` item whose `trap_in` names it or none, as
+## ActionsTame.trap_takes). Each pair gets a recipe of its own (_put_recipe).
+static func put_ins() -> Array:
+	var out := []
+	var fermenting: Array = Items.IDS.duplicate()
+	fermenting = fermenting.filter(func(id: String) -> bool:
+		return Items.get_item(id).get("ferments_to", "") != "" and float(Items.get_item(id).get("ferments", 0.0)) > 0.0)
+	for store: String in Items.IDS:
+		var s := Items.get_item(store)
+		if int(s.get("storage", 0)) <= 0 or s.get("prop", "none") == "none":
+			continue
+		var takes: Array = []
+		if s.get("brews", false):
+			takes.append_array(fermenting)
+		takes.append(s.get("fish_bait", ""))
+		takes.append_array(s.get("night_bait", []))
+		takes.append(s.get("hive_bees", ""))
+		if float(s.get("trap", 0.0)) > 0.0:
+			for c: Dictionary in Content.records("creatures"):
+				var named: String = c.get("trap_in", "")
+				var caught: String = c.get("trapped", "")
+				if named == store if s.get("trap_picky", false) else caught != "" and Items.has(caught) and named in ["", store]:
+					var bait: Array = c.get("trap_bait", [])
+					takes.append_array(bait if not bait.is_empty() else c.get("tame_food", []))
+		var seen := {}
+		for id: String in takes:
+			if id != "" and Items.has(id) and not seen.has(id):
+				seen[id] = true
+				out.append([store, id])
+	return out
+
+
+## The recipe that lays one of item `id` into store `store` (put_ins): at the store, using up
+## the item, it «makes» the item itself, laid at once into the store's slots as it was (its
+## age, its quality: Workshop.put_in), with no skill to it, no points, no wear (`puts`). Named
+## `<item's mod>:put_<item>` (`_in_<store>` after it for a second store of the same item); its
+## title the line «<thing> → <store>».
+static func _put_recipe(store: String, id: String) -> Dictionary:
+	var mod := id.get_slice(":", 0) if ":" in id else "core"
+	var name := id.get_slice(":", 1) if ":" in id else id
+	var rid := "%s:put_%s" % [mod, name]
+	if BY_PUT.has(rid) and BY_PUT[rid] != store:
+		rid += "_in_" + (store.get_slice(":", 1) if ":" in store else store)
+	BY_PUT[rid] = store
+	var item := Items.get_item(id)
+	# Its title is a line «<thing> → <store>», put into words where it is shown (Lang.t).
+	return {"id": rid, "title": Lang.line("[put_s_into_s]", [Items.title(id), Items.title(store)]), "makes": id, "count": 1, "also": [], "needs": {id: 1},
+		"any": {}, "boils_off": 0.0, "at": store, "tools": [], "wear": 0, "process": "craft", "seasons": [],
+		"time": 0.0, "quality_cap": 100, "skill": "", "level": 0, "was": [], "description": "", "tags": [],
+		"provisional": [], "puts": true, &"mod": item.get("mod", mod), &"bundle": item.get("bundle", "")}
+
+
+## Whether recipe `r` lays its item into its store (put_ins) rather than making it.
+static func puts(r: Dictionary) -> bool:
+	return r.get("puts", false)
+
+
+## Whether store `id` is one a recipe lays things into (put_ins): a station near as well as a
+## store (Placed.stations_near).
+static func put_store(id: String) -> bool:
+	return PUT_STORES.has(id)
 
 
 static func get_recipe(id: String) -> Dictionary:

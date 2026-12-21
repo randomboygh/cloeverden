@@ -43,6 +43,7 @@ func run() -> void:
 	_test_cellar()
 	_test_craft_from_chests()
 	_test_alone_station()
+	_test_put_in()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -1096,3 +1097,60 @@ func _test_alone_station() -> void:
 	smoke.lit = true
 	placed.spoil(0.2, false)
 	_check(smoke.items.works.is_empty() and smoke.items.count("animals:smoked_meat") == 2, "lit, it smokes")
+
+
+## Recipes that lay a thing into a store (Crafting.put_ins, Workshop.put_in; decision 230,
+## backlog 2с item 2): one for each thing that ferments at a fermenting barrel and for each
+## trap's bait, made from the data; the thing goes into the store at once as it was (its age,
+## its quality), ferments there by its own rule, and the recipe makes nothing new.
+func _test_put_in() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Who.new()
+	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
+	var juice := Crafting.get_recipe("plants:put_apple_juice")
+	_check(Crafting.puts(juice) and juice.at == "plants:fermenting_barrel" and juice.needs == {"plants:apple_juice": 1}
+		and juice.makes == "plants:apple_juice" and Crafting.put_store("plants:fermenting_barrel")
+		and not Crafting.put_store("tools:chest"), "a recipe lays apple juice into the fermenting barrel: %s" % juice)
+	var all_ferment := true
+	for id: String in Items.IDS:
+		if Items.ferments_to(id) != "" and Items.ferments(id) > 0.0:
+			var r := Crafting.get_recipe(id.get_slice(":", 0) + ":put_" + id.get_slice(":", 1))
+			all_ferment = all_ferment and Crafting.puts(r) and r.at == "plants:fermenting_barrel"
+	_check(all_ferment, "every thing that ferments has its recipe at the barrel")
+	_check(Crafting.get_recipe("tools:put_bait").get("at", "") == "tools:fish_trap"
+		and Crafting.puts(Crafting.get_recipe("tools:put_bait_in_crayfish_trap"))
+		and Crafting.get_recipe("plants:put_carrot").get("at", "") == "tools:trap"
+		and Crafting.get_recipe("plants:put_cranberry").get("at", "") == "tools:snare",
+		"bait has its recipes at the fish trap, the crayfish trap, the live trap and the snare")
+	_check(Crafting.check().is_empty(), "the recipes are sound: %s" % Crafting.check())
+	var shop := Workshop.new(who, placed, Rules.new())
+	who.inventory.add("plants:apple_juice", 4, 300, null, 80)
+	_check(shop.why_not(juice) != "", "no barrel near, nothing to lay it into")
+	var barrel := placed.put("plants:fermenting_barrel", Vector3i(19, 2, 21))
+	_check(shop.stations().has("plants:fermenting_barrel") and shop.why_not(juice) == "",
+		"a barrel near is the recipe's station: %s" % Lang.t(shop.why_not(juice)))
+	_check(shop.start(juice, 3) == 3 and shop.queue.jobs.is_empty() and who.inventory.count("plants:apple_juice") == 1,
+		"three juices go into the barrel at once, nothing queued")
+	var at: int = barrel.items.slots.find_custom(func(st) -> bool: return st != null)
+	_check(at >= 0 and barrel.items.count("plants:apple_juice") == 3 and barrel.items.works.is_empty()
+		and Inventory.quality(barrel.items.slots[at]) == 80 and int(barrel.items.slots[at][2]) == 300,
+		"they lie in it as they were, its quality and its age kept: %s" % [barrel.items.slots[at]])
+	_check(shop.start(juice, 3) == 1 and who.inventory.count("plants:apple_juice") == 0
+		and barrel.items.count("plants:apple_juice") == 4, "never more than there is, and not taken back out of the barrel")
+	placed.spoil(Items.ferments("plants:apple_juice") * 1.05, false)
+	_check(barrel.items.count("plants:cider") == 4 and barrel.items.count("plants:apple_juice") == 0,
+		"in the barrel they ferment into cider by their own rule")
+	# A full barrel takes nothing more.
+	who.inventory.add("plants:kvass_wort", 1)
+	for i in barrel.items.slots.size():
+		if barrel.items.slots[i] == null:
+			barrel.items.slots[i] = Inventory.stack("resources:stone", 1)
+	var wort := Crafting.get_recipe("plants:put_kvass_wort")
+	_check(shop.why_not(wort) != "" and shop.start(wort) == 0 and who.inventory.count("plants:kvass_wort") == 1,
+		"a full barrel takes no more: %s" % Lang.t(shop.why_not(wort)))

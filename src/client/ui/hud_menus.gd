@@ -12,6 +12,7 @@ const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
@@ -72,9 +73,10 @@ func open_prop(e: Dictionary) -> void:
 		return
 	if not bag.visible:
 		toggle_bag()
-	# A station that works by itself (Items.alone) opens its slots while anything is in them
-	# (what is being made and what is ready), else its recipes.
-	if e.items != null and (Items.alone(e.item) <= 0.0 or not e.items.is_empty()):
+	# A station that works by itself (Items.alone), or a store a recipe lays things into
+	# (Crafting.put_store: a fermenting barrel, a trap), opens its slots while anything is in
+	# them (what is being made and what is ready), else its recipes.
+	if e.items != null and (Items.alone(e.item) <= 0.0 and not Crafting.put_store(e.item) or not e.items.is_empty()):
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)

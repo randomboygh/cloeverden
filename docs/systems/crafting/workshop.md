@@ -27,6 +27,22 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   with nobody near, a fire only while it burns. `why_not` says «Нет места» when the station has no slots for what it
   makes; the craft tab shows the game hours. A tap on such a station opens its slots while anything is in them,
   else its recipes (`HudMenus.open_prop`). Jobs of these recipes queued in an older save still finish in the queue.
+- Recipes that lay a thing into a store (decision 230, backlog 2с item 2, «положить в станок»): made from the data
+  by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments_to`) at a store that
+  `brews` (the fermenting barrel), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
+  `hive_bees` and the bait of the animals a trap catches (their `trap_bait`, else `tame_food`, as
+  `ActionsTame.trap_takes` picks them), named `<mod>:put_<item>` (`_in_<store>` for a second store), titled
+  «<thing> → <store>» (`[put_s_into_s]`), with `puts` true. They live in `Crafting.PUTS` and `BY_ID`, not in
+  `RECIPES`: they make nothing new, so the content graph, the reports, the knowledge book and progress_test leave
+  them out; `Crafting.ALL` (RECIPES + PUTS) is what `Knowledge` learns and the craft tab lists (on «Все» and the
+  store's own tab, not on the kind of the thing; `CraftPlan` never uses one as a part). Such a store is a station
+  near (`Crafting.put_store`, `Placed.stations_near`, `alone_station`); `works_alone` is true for these recipes,
+  and `Workshop.leave` calls `put_in`: the thing goes from the bag and the chests near (not that store) into the
+  store at once as it was taken (its age, its quality), with no skill points or wear; there it goes on by the
+  store's own rule (what ferments ferments, `Inventory.ferment`; a bait lures). The craft tab shows «0» and, at a
+  store that brews, what it turns into and in how many game days. A tap on such a store opens its slots while
+  anything is in them, else its recipes; the strip of a station that works by itself or such a store in the bag
+  has a hammer button at its end that opens its recipes (`InventoryWindow._chest_line`).
 - `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`) and builds the blueprint's blocks
   from (`Plans.stock_of`): the bag and the chests near it
   may open (`Placed.chests_near`: within `Stock.REACH` = `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only

@@ -7,6 +7,7 @@ extends "res://src/shared/game/placed_kinds.gd"
 const Content := preload("res://src/shared/content/content.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
 ## spot is taken, and how many levels above or below the spawn it may stand (see camp_spot).
 const CAMP_REACH := 12
@@ -620,7 +621,8 @@ func at(cell: Vector3i) -> Dictionary:
 	return light_at(cell)
 
 
-## The stations (things that store nothing; a fire while it burns) within `reach` world
+## The stations (things that store nothing but a station that works by itself, Items.alone, or
+## a store a recipe lays things into, Crafting.put_store; a fire while it burns) within `reach` world
 ## units of world point `p`, and those they serve: item id -> true. With `who`, only
 ## those it may use: a station in a claim serves those with the right to its chests
 ## (Territory "chests"; the owner's pick, 2026-12-03 audit GAME-114).
@@ -634,7 +636,7 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var land = get("territory") if who != null else null
 	var id: Variant = who.get("id") if who != null else 0
 	for e: Dictionary in near(lo, hi):
-		if (e.items == null or Items.alone(e.item) > 0.0) and e.lit and center(e).distance_to(p) <= reach \
+		if (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and e.lit and center(e).distance_to(p) <= reach \
 				and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
@@ -642,9 +644,10 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	return out
 
 
-## The station that works by itself (Items.alone) within `reach` world units of world point
-## `p` that `who` may use, making what station `id` makes (`id` or one serving it), with the
-## most free slots, nearest first among those; {} for none.
+## The station that works by itself (Items.alone), or the store a recipe lays things into
+## (Crafting.put_store), within `reach` world units of world point `p` that `who` may use,
+## working what station `id` works (`id` or one serving it), with the most free slots,
+## nearest first among those; {} for none.
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
 	var c := p / CELL
 	var r := reach / CELL
@@ -654,7 +657,7 @@ func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictiona
 	var best_free := -1
 	var best_d := INF
 	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items == null or Items.alone(e.item) <= 0.0 or not e.lit \
+		if e.items == null or Items.alone(e.item) <= 0.0 and not Crafting.put_store(e.item) or not e.lit \
 				or not (e.item == id or id in Items.get_item(e.item).serves):
 			continue
 		var d := center(e).distance_to(p)
