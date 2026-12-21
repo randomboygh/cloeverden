@@ -243,8 +243,8 @@ const FIRE_SLEEP_TIME := 300.0
 ## (Character._warm, backlog 2н item 3).
 const FIRESIDE_GOLD := 1.0 / 6.0
 ## Game days a death's sack lies before it is gone with what it holds (plan/design/
-## character.md «Смерть»: 2 days, about 80 minutes).
-const SACK_DAYS := 2.0
+## character.md «Смерть»: 5 days, about 3 h 20 min at the default 40-minute day; backlog 2р item 1).
+const SACK_DAYS := 5.0
 const Dice := preload("res://src/shared/game/dice.gd")
 ## When each of `sacks` is gone, in game days (Clock.now), in the same order; INF for a
 ## sack of an old save (it stays).
