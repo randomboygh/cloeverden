@@ -215,23 +215,13 @@ func _water(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.lowpass(Synth.lowpass(b, 2400.0), 2400.0), 0.6)
 
 
-## A spring welling up into its pool: a thin trickle and many small soft gurgles under it,
-## low and muffled (the user, 2026-12-21: bright drops rang too much), nothing like a river's roar.
+## A spring welling up into its pool: only a thin trickle that swells and ebbs slowly (the user,
+## 2026-12-21: no drops, the hiss alone, slower), nothing like a river's roar.
 func _spring(_v: int) -> PackedFloat32Array:
 	var span := LOOP + OVERLAP
-	var trickle := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 1500.0 + 400.0 * _wave(t, 6) + 200.0 * _wave(t, 13, 1.1), 2.5)
-	trickle = Synth.shape(Synth.normalize(trickle, 1.0), func(t: float, _l: float) -> float: return 0.5 + 0.5 * _wave(t, 5, 0.4))
-	var drops := PackedFloat32Array()
-	drops.resize(trickle.size())
-	for i in int(span * 7.0):
-		var f := rng.randf_range(240.0, 560.0)
-		var d := rng.randf_range(0.03, 0.07)
-		var bub := Synth.tone(d * 3.0, func(t: float) -> float: return f * (1.0 + t / d * 0.2))
-		bub = Synth.shape(bub, func(t: float, _l: float) -> float: return minf(t / 0.02, 1.0) * exp(-t / d))
-		drops = _add(drops, bub, rng.randf_range(0.04, 0.1), rng.randf() * (span - d * 3.0))
-	drops = Synth.lowpass(Synth.lowpass(drops, 1200.0), 1200.0)
-	var b := Synth.mix(Synth.normalize(trickle, 0.5), Synth.normalize(drops, 0.35))
-	return Synth.normalize(Synth.lowpass(b, 3600.0), 0.55)
+	var trickle := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 1500.0 + 300.0 * _wave(t, 2) + 150.0 * _wave(t, 5, 1.1), 2.5)
+	trickle = Synth.shape(Synth.normalize(trickle, 1.0), func(t: float, _l: float) -> float: return 0.55 + 0.45 * _wave(t, 2, 0.4))
+	return Synth.normalize(Synth.lowpass(trickle, 3600.0), 0.55)
 
 
 func _fire(_v: int) -> PackedFloat32Array:
