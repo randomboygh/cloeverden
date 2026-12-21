@@ -46,6 +46,10 @@ const WAVY := 1 << 18
 const SNOW_RELIEF_SHIFT := 19
 ## The material is molten rock, drawn flowing (`molten`: lava).
 const MOLTEN := 1 << 22
+## The kind of marks of wear drawn over a laid pattern (`wear`, WEARS), bits 23..24; its tops
+## are never mirrored.
+const WEAR_SHIFT := 23
+const WEARS := ["none", "wood", "tile", "stone"]
 ## The bit main.gd adds for the log and the barks: they clear round the player.
 const TRUNK := 128
 const GROUNDS := ["none", "soil", "sand", "rock"]
@@ -165,7 +169,7 @@ static func refresh() -> void:
 		flags.append((SOLID if r.solid else 0) | (ROOF if r.roof else 0) | (SLOPE if r.slope else 0))
 		corner_shape.append(["sharp", "soft", "round"].find(r.corners))
 		layers.append(r.layers)
-		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
+		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | (WEARS.find(r.wear) << WEAR_SHIFT) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
 		burns.append(r.burns)
 		decays.append(r.decay)
 		lights.append(r.light)
