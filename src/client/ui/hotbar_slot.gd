@@ -125,6 +125,9 @@ const GLOW_SIDE := 48
 static var _tints := []
 ## The well's frame, which the tint stays inside.
 const TINT_INSET := 3.0
+## The chosen cell is marked by a line along its bottom edge instead of a frame (the build
+## and farming bars).
+var underline := false
 var selected := false:
 	set(v):
 		if v != selected:
@@ -331,7 +334,9 @@ func cancel_tap() -> void:
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var faded := Color(1, 1, 1, fade)
-	(_box_selected if selected else _box).draw_tinted(ci, Rect2(Vector2.ZERO, size), faded)
+	(_box_selected if selected and not underline else _box).draw_tinted(ci, Rect2(Vector2.ZERO, size), faded)
+	if selected and underline:
+		draw_rect(Rect2(2.0, size.y - 3.0, size.x - 4.0, 2.0), UiStyle.ACCENT * faded)
 	if grade >= 0 and texture != null:
 		draw_texture_rect(_tint(clampi(grade, 0, GRADE_TINTS.size() - 1)),
 			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false, faded)
