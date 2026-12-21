@@ -93,7 +93,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   bits 0..1 of the stroke's form (`ROOF_SHED`, `ROOF_GABLE`, `ROOF_HIP`) and the side the slopes rise toward in bits
   2..3. A shed rises across toward that side, its high edge walled down with cubes; a gable rises from both edges of
   that axis to a ridge (two ramps meeting, cubes where the width is odd); both wall their gable ends in under the
-  slopes. A hipped roof rises from all four edges, its corners `WorldData.FORM_HIP`, its flat ridge cubes. At most
+  slopes. A hipped roof rises from all four edges, its corners `WorldData.FORM_HIP`, its flat ridge cubes flush with the tops of the ramps beside them. At most
   `MAX_FLAT` columns and `MAX_SHAPE` cells (`too_big` counts it made, with the form); `draw` lays it with no
   earthwork and nothing told hanging (it rests on the walls); a form 0 (the eraser's box) is the tallest, a shed
   along the longer side.
