@@ -1018,6 +1018,13 @@ func _test_shellfish() -> void:
 			for d: Array in w.drops[key]:
 				n += WorldActions.count(d) if d[0] == "animals:mussel" else 0
 		return n
+	# The action button's one cell: the shellfish's cell before plain sand ahead of it in the order.
+	var plain := Vector3i(spot.x, 1, spot.z + 1 if spot.z < 40 else spot.z - 1)
+	while Shellfish.at(w, plain.x, plain.y, plain.z, clock.day) != "":
+		plain.z -= 1
+	var near: Array[Vector3i] = [plain, spot]
+	var chosen := actions.dig_targets(who, near, who.tool(), 1)
+	_check(chosen.size() == 1 and chosen[0] == spot, "the button digs the shellfish's cell before plain sand: %s" % [chosen])
 	actions.dig(who, [spot] as Array[Vector3i], 1.0)
 	var first: int = mussels.call()
 	w.set_cell(spot.x, spot.y, spot.z, sand)
