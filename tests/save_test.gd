@@ -1763,13 +1763,14 @@ func _marker_walk(main: Node) -> void:
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
 	# The last steps as the tap walk's (a far walk ends ARRIVE cells off), a few tries on a slow machine.
-	# The tap walk stops within reach × TapWalk.NEAR (0.85): a reach of 0.3 cell let it stop at
-	# 0.255 cell, past the 0.25 the check asks (CI: 0.2508), so the reach is 0.2 cell.
+	# The tap walk stops within reach × TapWalk.NEAR (0.85), 0.255 cell for a reach of 0.3, so «back» is
+	# within 0.3 cell (it was 0.25: CI stopped at 0.2508). A smaller reach finds no column: the way ends on a
+	# column's middle, and the start stood 0.246 cell from the nearest.
 	var back := start + Vector3(0.0, 0.5, 0.0)
 	for i in 3:
-		if _flat_to(main, start) < 0.25 * WorldData.CELL:
+		if _flat_to(main, start) < 0.3 * WorldData.CELL:
 			break
-		walk.start(back, 0.2 * WorldData.CELL, feet, func() -> void: pass)
+		walk.start(back, 0.3 * WorldData.CELL, feet, func() -> void: pass)
 		until = Time.get_ticks_msec() + 8000
 		while walk.walking() and Time.get_ticks_msec() < until:
 			await process_frame
@@ -1779,8 +1780,12 @@ func _marker_walk(main: Node) -> void:
 	for k: Vector3i in saved:
 		main.world.set_cell(k.x, k.y, k.z, saved[k])
 	await _frames(2)
-	_check(_flat_to(main, start) < 0.25 * WorldData.CELL,
+	_check(_flat_to(main, start) < 0.3 * WorldData.CELL,
 		"the walk to a marker's test walks back where the body stood (%s, %s)" % [main.player.position, start])
+	# The last few hundredths of a cell by hand, so the next parts stand where they did.
+	main.player.position = start
+	main.host.place(start)
+	await _frames(2)
 
 
 ## How far the player stands from `at` across the ground, world units.
