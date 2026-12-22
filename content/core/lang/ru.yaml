@@ -3439,6 +3439,7 @@
 "[moon]": "Луна"
 "[by_phase]": "по фазе"
 "[phenomenon]": "Редкое явление"
+"[by_calendar]": "по календарю"
 "[weather]": "Погода"
 "[temperature]": "Температура"
 "[wind_strength]": "Сила ветра"
@@ -3948,6 +3949,9 @@
 
 # src/server/playtest_host.gd
 "[the_test_server_stops_in]": "Тестовый сервер остановится через %d мин"
+
+# src/server/requests_plans.gd
+"[come_closer_for_strangers_things]": "Подойдите ближе: издалека ластик не берёт чужие вещи"
 
 # src/server/requests_social.gd
 "[is_already_in_a_team]": "%s уже в команде"

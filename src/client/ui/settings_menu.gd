@@ -756,7 +756,7 @@ func _world_rows() -> Array:
 						return i + 1
 				return 0,
 			func(i: int) -> void: s.set_moon(-1.0 if i == 0 else MOONS[i - 1][1]), "", _may],
-		["[phenomenon]", ["[by_itself]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
+		["[phenomenon]", ["[by_calendar]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
 			func() -> int: return _phenomenon_held(clock.calendar),
 			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may],
 		_section("rain", "[weather]"),
