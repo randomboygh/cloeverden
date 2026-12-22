@@ -640,8 +640,8 @@ func _test_cave_kinds() -> void:
 				tried += 1
 				found += _cells_of(gen, WorldData.chunk_key(p.x, p.y), m)
 		_check(found > 0, "the halls of a %s have %s (%d cells)" % [pair[0], pair[1], found])
-	_check(Mat.shader_bits[Mat.index("resources:lava")] >> Mat.GLOW_SHIFT > 0, "lava shines by itself")
-	_check(Mat.shader_bits[Mat.STONE] >> Mat.GLOW_SHIFT == 0, "stone does not")
+	_check(Mat.shader_bits[Mat.index("resources:lava")] >> Mat.GLOW_SHIFT & 15 > 0, "lava shines by itself")
+	_check(Mat.shader_bits[Mat.STONE] >> Mat.GLOW_SHIFT & 15 == 0, "stone does not")
 
 
 ## The places discovered (backlog 2к item 5, Places.look): a player near a grotto's mouth or
