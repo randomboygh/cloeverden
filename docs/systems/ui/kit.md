@@ -4,7 +4,7 @@ Part of [Interface and settings](../ui.md). The parts windows are assembled from
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
 not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`); those that still draw their own
-are the map, the death screen and the photo mode (UI-12, moved one by one). A new
+are the death screen and the photo mode (UI-12, moved one by one). A new
 window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
@@ -79,7 +79,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
   asks, the person's card, the messages, the clock, a mode's bar, the death's panels and the main
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
-  that stands in no container can be drawn so. The phone's keyboard makes no window smaller.
+  that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
+  opened on the map). The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
   that room. The content editor and its voxel editor are so (user 2026-12-05), and the knowledge book (user
@@ -96,6 +97,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
   containers are laid out at once and it is measured again (`_sort_now`).
+  A window that `fills` (set before `build`) is as large as the screen but the margins, upright too: the whole map, whose
+  frame is `UiStyle.solid_panel`, as the whole interface is under it.
   A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`).
   `fit` covers the screen, sizes the panel (`shape`: `layout`, and how large it is drawn, `drawn`), puts it in its place
   (`stand`) and brings the window over the others; a part that asks for other room fits it where it is, under a window

@@ -30,9 +30,11 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   the minimap turns with the camera, the way it looks always up (`turn`): the ground and the land are drawn as
   wide as the map's diagonal on layers turned round the middle, which the ground shader clips to the upright
   map (`place_turning`, uniforms `turn`, `pivot`, `plain`), the marks over them placed by `to_screen(..., turn)`;
-  `shaders/map_ground.gdshader`, which tints the green land by the season's `grass_tint` and whitens the land but water and hot sand by `snow_amount`), `map_view.gd` (full screen; a pinch moves the map after the middle of the
+  `shaders/map_ground.gdshader`, which tints the green land by the season's `grass_tint` and whitens the land but water and hot sand by `snow_amount`), `map_view.gd` (a window of the kit as large as the screen, `KitWindow.fills`; the ground, the trail and the marks are
+  layers in its sunken `well`, which takes the presses; a pinch moves the map after the middle of the
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is
-  forgotten too — `_input`), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
+  forgotten too — `_input`; the windows opened on it, of a marker and of the layers, stand over it all in the well's
+  pixels, whole on the screen at any size of the interface — `_kept` — and stay open as a phone's keyboard comes up), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
   page). A marker has a colour, a picture of `Markers.ICONS` or none, and a name of up to `NAME_MOST` letters (saved as
   `[x, z, colour, picture, name, shown to the team]`, older saves have the first three or five; «Видна команде»
   and the team's calls «Сюда»: [teams-land.md](../territory/teams-land.md)): the map's window of a marker (`_show_popup`) sets
@@ -66,8 +68,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   regions ([../saving.md](../saving.md)); passed to a teammate near with the land's map ([teams-land.md](../territory/teams-land.md)). Shots `cave-map-grotto*`, `cave-map-sinkhole`
   (shot key `cave_seen`).
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
-  `map_layers`, down the right) opens `src/client/ui/map_layers.gd`, a small window with a switch for each kind of
-  `MapLayers.KINDS` (own things with the compass's edge dots, signs, sacks of the player and the team, rafts and boats,
+  `map_layers`, down the right) opens `src/client/ui/map_layers.gd`, a small window with a switch for each kind (in two columns
+  where the screen is too low for one, `fit_in`) of `MapLayers.KINDS` (own things with the compass's edge dots, signs, sacks of the player and the team, rafts and boats,
   markers with the team's, places discovered, the trail, treasure crosses, graves — the crosses where players died, `map_grave` (2о item 6), teammates with their calls «Сюда», bells,
   land claimed with its banners). A kind switched off is drawn on neither map and its pins are not tapped
   (`Minimap.shows`, `hidden_kinds`, `set_hidden`, `kind_of_mark`); the player and the north always show. Kept in the

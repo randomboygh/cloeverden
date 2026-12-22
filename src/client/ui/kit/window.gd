@@ -28,6 +28,8 @@ var backdrop := BACKDROP
 ## its parts share that room (`full_size`). Every window of the content editor is
 ## so, its voxel editor too (user 2026-12-05).
 var full := false
+## A window as large as the screen but its margins, upright too (set before `build`): the whole map.
+var fills := false
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
@@ -169,8 +171,10 @@ static func _sort_now(c: Control) -> void:
 ## Lays the window out for a screen `at` large, no taller than the windows' common height
 ## (Kit.window_tall).
 func _lay_out(at: Vector2) -> void:
-	var room := Kit.window_screen(at, MARGIN)
-	if full:
+	var room := at if fills else Kit.window_screen(at, MARGIN)
+	if fills:
+		panel.custom_minimum_size = room - 2 * Vector2(MARGIN, MARGIN)
+	elif full:
 		panel.custom_minimum_size = full_size(room)
 	layout(room)
 	panel.reset_size()

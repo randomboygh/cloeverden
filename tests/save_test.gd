@@ -1812,22 +1812,73 @@ func _mode_bar(main: Node) -> void:
 	await _frames(3)
 
 
-## The map's title and the place beside it after the language changed with the map shut: a label not drawn since keeps the room of
-## its old word, and the longer title lay over the place (2026-12-22).
-func _map_head(main: Node) -> void:
-	var map = main.hud.map_view
-	var was: String = Lang.code
-	for code: String in ["en", "ru"]:
-		Lang.use(code)
-		await _frames(2)
-		map.open()
-		await _frames(2)
-		var ends: float = map._title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG)
-		_check(map._where.position.x >= ends + 8.0 or map._where.position.y >= map._title.position.y + UiStyle.FONT_SIZE_BIG,
-			"the map's title is clear of the place in %s: it ends at %s, the place is at %s" % [code, ends, map._where.position])
-		map.close()
-	Lang.use(was)
-	await _frames(2)
+## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
+## on a computer: its title stands clear of the place beside it, also after the language changed with the map shut (a label
+## not drawn since keeps the room of its old word, 2026-12-22), nothing runs under its buttons, the hint stands under the map.
+## The windows opened on it, of the layers and of a marker, are whole on the screen, and a marker being named keeps its
+## window as the phone's keyboard comes up.
+func _whole_map(main: Node) -> void:
+	var hud = main.hud
+	var map = hud.map_view
+	var language: String = Lang.code
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		main.controls.set_touch(px.x != 1920)
+		for size: int in [2, 4]:
+			main.settings.set_value("ui_size", size)
+			var at := "%d on %s" % [size, px]
+			for code: String in ["en", "ru"]:
+				Lang.use(code)
+				await _frames(2)
+				map.open()
+				await _frames(2)
+				var title := _on_screen(map._title)
+				var ends: float = title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG) * _on_screen(map.panel).size.x / map.panel.size.x
+				var where := _on_screen(map._where)
+				_check(where.position.x >= ends + 8.0 or where.position.y >= title.position.y + UiStyle.FONT_SIZE_BIG,
+					"the map's title is clear of the place in %s, %s: it ends at %s, the place is at %s" % [code, at, ends, where.position])
+				var buttons := _on_screen(map._buttons)
+				_check(where.end.x <= buttons.position.x and _on_screen(map._clock).end.x <= buttons.position.x,
+					"the place and the clock are clear of the map's buttons in %s, %s" % [code, at])
+				var well := _on_screen(map.well)
+				var hint := _on_screen(map._hint)
+				var inside := _on_screen(map.panel)
+				_check(hint.position.y > well.end.y and inside.encloses(hint) and inside.encloses(buttons)
+					and Rect2(Vector2.ZERO, px).encloses(inside), "the hint is under the map, inside its window in %s, %s" % [code, at])
+				if code == "en":
+					map.close()
+			map.toggle_layers()
+			await _frames(2)
+			_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
+				"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
+			map.toggle_layers()
+			map.tap(map.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(6, 6))))
+			await _frames(2)
+			_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
+				"a marker's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+			if main.controls.touch:
+				# The keyboard takes the screen's lower part.
+				hud.fit(Rect2(Vector2.ZERO, Vector2(px.x, px.y * 0.55)), true, Vector2(px))
+				await _frames(2)
+				var name_at := _on_screen(map._name)
+				_check(map._popup.visible and name_at.position.y >= 0.0 and name_at.end.y <= px.y * 0.55,
+					"it stays as the keyboard comes up, its name in sight, %s: %s" % [at, name_at])
+			map.close()
+	Lang.use(language)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Where control `c` stands on the screen, in its pixels.
+func _on_screen(c: Control) -> Rect2:
+	return c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
 
 
 ## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
@@ -5324,7 +5375,7 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _mode_bar(main)
-	await _map_head(main)
+	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
 	await _works_in_the_world(main)

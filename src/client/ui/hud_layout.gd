@@ -324,7 +324,8 @@ func _place() -> void:
 	bag.bar_top = _bag_meter.position.y if _bag_meter.visible else size.y - InventoryWindow.HOTBAR
 	bag.bar_low = low
 	bag.fit()
-	map_view.fit(size, touch)
+	map_view.touch = touch
+	map_view.fit()
 	place_asks()
 	refresh_counts()
 
