@@ -21,6 +21,8 @@ static var BY_ID := {}
 static var GROUPS: Array = []
 ## The biomes some phenomenon comes to: index -> true (Places: the lands a character remembers having been in).
 static var LANDS := {}
+## The creatures some phenomenon brings up the rivers (its `runs`): kind -> the phenomenon's id.
+static var RUNS := {}
 
 
 static func _static_init() -> void:
@@ -34,10 +36,13 @@ static func refresh() -> void:
 	BY_ID = {}
 	GROUPS = []
 	LANDS = {}
+	RUNS = {}
 	var groups := {}
 	for r: Dictionary in ALL:
 		BY_ID[r.id] = r
 		LANDS.merge(lands_of(r))
+		for kind: String in r.get("runs", []):
+			RUNS[kind] = r.id
 		var name: String = r.get("group", "")
 		if name == "":
 			GROUPS.append([r])
@@ -115,8 +120,14 @@ static func lands_of(r: Dictionary) -> Dictionary:
 	return out
 
 
+## Whether creature `kind` is up the rivers now on a run: a phenomenon that brings it (RUNS) runs by `clock`'s calendar.
+static func on_run(kind: String, clock) -> bool:
+	return RUNS.has(kind) and clock != null and "calendar" in clock and clock.calendar != null \
+			and clock.calendar.running.any(func(p: Array) -> bool: return p[0] == RUNS[kind])
+
+
 ## What is wrong with the loaded phenomena for the engine: a time that does not fit its season, a plant that is not one
-## of a phenomenon's (it would grow all year too).
+## of a phenomenon's (it would grow all year too), a run of what does not swim or that brings nothing to one of its lands.
 static func check() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for r: Dictionary in ALL:
@@ -131,4 +142,16 @@ static func check() -> PackedStringArray:
 				var p: Dictionary = Plants.BY_ID.get(id, {})
 				if not p.is_empty() and not (p.kind == Plants.KINDS.CUSTOM and p.get("phenomenon", false)):
 					out.append("phenomena: `%s` brings plant `%s`, which is not a custom one with `phenomenon`" % [r.id, id])
+		for kind: String in r.get("runs", []):
+			var spec: Dictionary = Content.find("creatures", kind)
+			if not spec.is_empty() and not spec.get("swims", false):
+				out.append("phenomena: `%s` brings `%s` up the rivers, which does not swim" % [r.id, kind])
+		for land: String in r.get("biomes", []) if not r.get("runs", []).is_empty() else []:
+			if not r.runs.any(func(kind: String) -> bool:
+					var own: Array = Content.find("creatures", kind).get("biomes", [])
+					return own.is_empty() or land in own):
+				out.append("phenomena: `%s` brings no kind of its `runs` up the rivers of `%s`" % [r.id, land])
+		var shoal: Array = r.get("shoal", [5, 8])
+		if shoal[0] > shoal[1]:
+			out.append("phenomena: `%s` has a shoal of %d to %d" % [r.id, shoal[0], shoal[1]])
 	return out

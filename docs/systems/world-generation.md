@@ -24,6 +24,10 @@ same.
   `LOOK` cells up and down the river falls). The way is kept by squares of `BLOCK` cells along the line, and a
   trace that comes to a kept square takes its way, so a river never turns back. The search runs `BUDGET_US`
   a frame, one river at a time; till it ends the river stands still (`budget_us` — more in tests and tools).
+  Where the river's noise is nearly flat (`delta_slope`: wide bends, where rivers meet) `side` is not told, so no current is and the
+  water stands; the middle line there is still told by `middle` (from the noise's own value and slope,
+  `LandLayout.river_slope`) and the way up by `rises` (from where the sea is nearer), for the fish that go up a river
+  ([wildlife/rules.md](wildlife/rules.md) «Runs up a river»).
 - `src/shared/world/land_layout.gd` — a chain of parts (each calls only itself and the parts before it;
   callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
   constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges

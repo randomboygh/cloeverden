@@ -65,7 +65,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   where the hand holds the thing in front of the body, behind them (only where the frame is still empty)
   where the thing is behind it, as from behind; without it the tan wooden blade is lost over the skin. The slash strikes on its third frame as every
   work does (half the swing, `Controls`); a rod out fishing is held as in the last frame
-  (`Player.ROD_OUT`). A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
+  (`Player.ROD_OUT`). A leister thrust, the work `thrust`, borrows its bodies, the slash's held back and raised, then the
+  aim's with both hands out, and has ways of its own for the thing (`ToolArt.THRUST`): over the shoulder, down into the
+  water the way faced, about as far out as the rule reaches (two cells, 16 pixels from the body's middle), and lifted out.
+  A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
   `Props.cast`), is swung by the slash's four frames (the work names the same columns), in the hand in use in place of
   what that hand holds, which is put away meanwhile: a sheet of just those columns (`Figure.first`, `only`) is built in
   some five frames, the body standing turned to the throw (the whole sheet takes 72 steps), and shown while the work

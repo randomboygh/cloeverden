@@ -145,9 +145,11 @@ const RISE := 0.6
 const LINGER := Vector2(1.5, 5.0)
 ## The share of its sight within which a person startles one that fears people, and the
 ## share of that for a person stepping quietly (Character.quiet: stalking, the user's pick
-## 2026-12-02; see Wildlife.notice).
+## 2026-12-02; see Wildlife.notice); a fish's, to which one standing in the water is a post:
+## nearer than a leister reaches, else none but the run's could be struck.
 const WARY := 0.6
 const QUIET_NOTICE := 0.5
+const FISH_NOTICE := 0.2
 ## A swimmer that comes ashore keeps within this many world units of the water it was
 ## last in, and wanders this far at a time.
 const SHORE := 4.0
@@ -345,6 +347,29 @@ class Animal:
 	var meal := []
 	## The ripe bed a bird that pecks (its species' `pecks`) comes down on or pecks (a cell), null for none.
 	var bed: Variant = null
+	## On a run (WildlifeRun): the phenomenon that brought it ("" for one that lives here), its way over the ground, the
+	## share of its speed it goes at, whether it waits under a step of the water, whether it stays where the river begins,
+	## whether it goes down the river again, and by which bank it keeps (1 or -1, 0 by none).
+	var run := ""
+	var course := Vector2.ZERO
+	var pace := 1.0
+	var under := false
+	var at_top := false
+	var down := false
+	var bank := 0
+	## A leap out of the water (`hop` is how far into it it is): from where, the way, how far along it, how much higher the
+	## water is there, how high over the line between the two it goes, its seconds, and whether it falls back; the seconds
+	## before it may leap again, or before it goes down from where the river begins.
+	var leap_from := Vector3.ZERO
+	var leap_way := Vector3.ZERO
+	var leap_far := 0.0
+	var leap_rise := 0.0
+	var leap_high := 0.0
+	var leap_time := 0.0
+	var leap_back := false
+	var leap_rest := 0.0
+	## Where it last looked at the water ahead of it.
+	var ahead_from := Vector3.INF
 
 	## Off the ground, out of reach of those that walk.
 	func aloft() -> bool:

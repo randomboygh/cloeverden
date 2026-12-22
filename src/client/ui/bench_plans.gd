@@ -413,6 +413,9 @@ func _novelty_cases() -> Array:
 	# without it 2.1) held at its height, against the steppe's own day.
 	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "steppe, day: in bloom", "steppe", {"phenomenon": "biomes:feather_bloom"}))
+	# The salmon run (Phenomena, 2х.6) held at its height, its fish come up the rapids, against the river's own day.
+	out.append(_case("new", "places", "river, day", "river", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "river, day: salmon run", "river", {"phenomenon": "animals:salmon_run", "comes": 20}))
 	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
 	for id: String in ids:
 		if float(Items.get_item(id).get("light", 0.0)) > 0.0:
