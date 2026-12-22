@@ -47,8 +47,7 @@ extends RefCounted
 ## 24: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
 ## 25: the album of collectible cards (ALBUM, ALBUM_MAKE, ALBUM_WILD, ALBUM_TAKE, ALBUM_PUT, ALBUM_KIT).
 ## 26: the peaceful circle: the welcome's `start`, the protection after a death in FIGHT, flag SAFE in PEOPLE.
-## 27: what is laid into a station lies in its slot till it is done (Inventory.works in PROP), and another thing made of
-## it (WORK_TURN).
+## 27: what is laid into a station lies raw in its slot till it is done (Inventory.works in PROP), and WORK_TURN.
 const VERSION := 27
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
@@ -360,8 +359,7 @@ const REDYE_THING := "redye_thing"
 ## the player's bag a bag or chest with things lies in (Inventory.open), or (a String: the
 ## id's digits) the cargo of a raft or boat (ActionsBoat.cargo); so for the requests below.
 const BAG_PUT := "bag_put"
-## Into a station that works by itself (StationLoads.takes) this and the two below lay in what it makes something of, and
-## out of one they take back what is not ready.
+## Into a station that works by itself (StationLoads) this and the two below lay in, out of one they take back.
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
 const BAG_MOVE := "bag_move"
 ## Moves every stack from a slot on into another bag or chest: [from, to, first, favourites?] (Inventory.move_all_to;
@@ -375,8 +373,7 @@ const BAG_SPREAD := "bag_spread"
 ## Sorts a bag or a chest from a slot on: [where, by, first, favourites?] (Inventory.sort; favourites: the item
 ## ids whose stacks go first, at most Inventory.FAVOURITES_MAX taken).
 const SORT := "sort"
-## Makes another thing of what lies in slot i of the station at a cell and is not ready: [cell, i, recipe id]
-## (StationLoads.turn).
+## Makes another thing of what lies unfinished in a station's slot: [cell, i, recipe id] (StationLoads.turn).
 const WORK_TURN := "work_turn"
 ## Destroys the stack in a slot of a bag or a chest, the bin: [where, i]
 ## (Inventory.take_slot); the stack taken.
