@@ -632,15 +632,12 @@ func _toggle_skip() -> void:
 	refresh()
 
 
-## Marks the chosen stack's things a favourite, or takes the mark off (Settings.set_favourite), and says so.
+## Marks the chosen stack's things a favourite, or takes the mark off (Hud.toggle_favourite).
 func _toggle_like() -> void:
 	var s = taken_from.slots[_at] if taken_from != null and _at >= 0 and _at < taken_from.slots.size() else null
 	if s == null:
 		return
-	var on: bool = not game.settings.favourite(s[0])
-	game.settings.set_favourite(s[0], on)
-	game.hud.toast(Lang.line("[added_to_favourites]" if on else "[removed_from_favourites]", [Items.title(s[0])]))
-	game.hud.refresh_counts()
+	game.hud.toggle_favourite(s[0])
 	refresh()
 
 

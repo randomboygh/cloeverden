@@ -44,7 +44,7 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				var c := Vector3i(x, y, z)
 				var v: String = ghosts.cells.get(c, "") if ghosts != null else ""
 				if v != "" and v != CUT and not is_mark(v) and not is_earth(v) and drawn_with(v) and not is_road(v):
-					blocks[c] = [v, int(ghosts.forms.get(c, 0))]
+					blocks[c] = [v, ghosts.form_at(c)]
 					continue
 				var m: int = world.get_cell(x, y, z)
 				if m <= Mat.AIR or m == Mat.WATER or m == soil or Mat.is_laid(m) or world.is_natural(x, y, z) \

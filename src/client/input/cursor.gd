@@ -141,15 +141,21 @@ static func _side() -> Vector2i:
 
 ## Shows whole cells as see-through bodies over everything, each group merged (no faces
 ## between its cells, a light rim along its edges): `good` white, `bad` red, the box `box`
-## faint red (what a stroke takes the ghost off). The build mode's strokes (user
+## faint red (what a stroke takes the ghost off), `cut` the ground a figure cuts away. The build mode's strokes (user
 ## 2026-11-23, until then frames), whole over the level cut and the build cut (user 2026-12-07).
-func show_boxes(good: Array, bad: Array, box: Array = []) -> void:
-	var key := [good, bad, box]
+func show_boxes(good: Array, bad: Array, box: Array = [], cut: Array = []) -> void:
+	var key := [good, bad, box, cut]
 	if _boxes_shown == key:
 		return
 	_boxes_shown = key
-	_bodies.mesh = PlanGhost.bodies([[box, BOX_TINT], [bad, PlanGhost.BAD], [good, PlanGhost.FIT]], PlanGhost.stroke_material())
+	_bodies.mesh = PlanGhost.bodies([[box, BOX_TINT], [cut, PlanGhost.CUT], [bad, PlanGhost.BAD], [good, PlanGhost.FIT]],
+		PlanGhost.stroke_material())
 	_bodies.visible = _bodies.mesh != null
+
+
+## Whether a stroke's bodies show now (show_boxes, show_sheets).
+func shows_boxes() -> bool:
+	return _bodies.visible
 
 
 ## Shows ground cells as flat sheets on their tops over everything, as show_boxes does

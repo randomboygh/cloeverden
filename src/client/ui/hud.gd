@@ -481,6 +481,8 @@ func _build_windows() -> void:
 	_tip.visible = false
 	action_tip = ActionTip.new()
 	add_child(action_tip)
+	stroke_size = StrokeSize.new(game)
+	add_child(stroke_size)
 
 	_loading = _panel(self)
 	_loading_label = UiStyle.label()
