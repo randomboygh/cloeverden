@@ -213,6 +213,11 @@ const SCHEMAS := {
 		# Seconds the weapon that shoots takes to draw (a bow's string, a sling's swing, a spear drawn back) to its
 		# whole power, range and aim (ActionsFight.shoot: a shot let go sooner is weaker, shorter and wider).
 		"draw": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
+		# A blade's blow held on (draw) at no one, struck at least ActionsFight.STRONG_FROM of the whole: it cuts the tall
+		# grass of an arc `strong_area` cells wide before the body (knocking the berries off the bushes in it), and a tree
+		# before it takes `strong_chop` of the blow (as an axe of that power would; 0 none). WorldActions.strong_blow.
+		"strong_area": {"type": "int", "min": 0, "max": 9, "default": 0},
+		"strong_chop": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# A rod: how many times likelier a fish comes to its float than to a plain rod's (a
 		# winter rod's, Fishing).
 		"lure": {"type": "float", "min": 0.0, "max": 10.0, "default": 1.0},

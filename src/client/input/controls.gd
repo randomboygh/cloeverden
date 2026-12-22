@@ -688,8 +688,9 @@ func update(delta: float) -> void:
 		# it still falls waits for it (Creatures.falling).
 		if not _action_was and not aim.drawing:
 			# A fresh press with a sword or a knife locks on the beast or the player near ahead (WeaponAim.melee), and
-			# held on charges the blow, struck as it is let go (WeaponAim.begin_blow, blow_now).
-			if aim.melee() and cooldown <= 0.0:
+			# held on charges the blow, struck as it is let go (WeaponAim.begin_blow, blow_now); a sword charges so at
+			# no one too, for a strong blow at what is before it (WeaponAim.strong).
+			if (aim.melee() or aim.strong()) and cooldown <= 0.0:
 				aim.begin_blow()
 		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing \
 			and not aim.charging
@@ -1636,7 +1637,10 @@ func act_in_front() -> void:
 	if aim.shoots() and front_body() != "lies" and aim.begin(WeaponAim.ACTION):
 		# A bow, a sling or a spear is drawn while the button is held and shoots as it is let go (WeaponAim).
 		return
-	auto_tool.for_front()
+	# A sword's strong blow is the sword's (WorldActions.strong_blow): no axe taken for the tree before it.
+	if not (aim.strong() and aim.last_share >= WorldActions.STRONG_FROM):
+		auto_tool.for_front()
+	aim.last_share = 0.0
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)

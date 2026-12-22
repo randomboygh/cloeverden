@@ -222,6 +222,9 @@ const SHOT_SPEED := 14.0
 const SPREAD_LOOSE := 0.42
 const SPREAD_DRAWN := 0.1
 const TIRED_SPREAD := 0.5
+## Walking widens it (the user's ask 2026-12-22): by this many radians at the whole walking pace (Character.pace, the share the stick asks),
+## as much less as the walk is slower.
+const WALK_SPREAD := 0.2
 ## What a shot let go at once keeps of the weapon's power and range (drawn to the full: all of them).
 const LOOSE_POWER := 0.4
 const LOOSE_RANGE := 0.5
@@ -257,23 +260,35 @@ static func draw_share(who, item: Dictionary) -> float:
 ## How much stronger the blow of a sword or a knife held drawn (draw) the whole of its `draw` is: up to this many
 ## times its power (the user's pick 2026-12-21: a blow held on as a bow is drawn).
 const STRONG_BLOW := 1.5
+## How much of its whole `draw` a sword's blow at no one is held on to be strong (WorldActions.strong_blow: an arc of
+## grass, a tree chopped; the user's ask 2026-12-22); held on less it works as a press does.
+const STRONG_FROM := 0.5
 
 
 ## The power `power` of a blow of `who`'s weapon record `item` grown by how long it was held drawn (STRONG_BLOW), and
 ## the draw put down: a blow not drawn (a test's double, or the button pressed and let go at once) is as it was.
 static func drawn_blow(who, item: Dictionary, power: int) -> int:
+	var k := blow_share(who, item)
+	return power if k <= 0.0 else maxi(1, roundi(power * lerpf(1.0, STRONG_BLOW, k)))
+
+
+## The share (0..1) of the whole `draw` of weapon record `item` that `who`'s blow was held on (draw), and the draw put
+## down: 0 for a blow not drawn (a test's double, or the button pressed and let go at once).
+static func blow_share(who, item: Dictionary) -> float:
 	var from: Variant = who.get("draw_from")
 	if from == null or not is_finite(float(from)):
-		return power
-	var k := clampf((Time.get_ticks_msec() / 1000.0 - float(from)) / Tools.draw_time(item), 0.0, 1.0)
+		return 0.0
 	who.draw_from = INF
-	return maxi(1, roundi(power * lerpf(1.0, STRONG_BLOW, k)))
+	return clampf((Time.get_ticks_msec() / 1000.0 - float(from)) / Tools.draw_time(item), 0.0, 1.0)
 
 
 ## The half angle (radians) of the wedge a shot of `who` drawn `share` of the whole flies within (SPREAD_LOOSE ..
-## SPREAD_DRAWN), wider when tired, narrower with the hunting skill. The client draws it (AimWedge).
+## SPREAD_DRAWN), wider walking (WALK_SPREAD) and tired, narrower with the hunting skill. The client draws it (AimWedge).
 static func spread(who, share: float) -> float:
 	var half := lerpf(SPREAD_LOOSE, SPREAD_DRAWN, clampf(share, 0.0, 1.0))
+	var pace: Variant = who.get("pace")
+	if pace != null and who.moving():
+		half += WALK_SPREAD * clampf(float(pace), 0.0, 1.0)
 	var v = who.get("vitals")
 	if v != null:
 		half *= 1.0 + TIRED_SPREAD * (1.0 - clampf(v.stamina / v.MAX, 0.0, 1.0))

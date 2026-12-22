@@ -440,6 +440,12 @@ func _test_aim() -> void:
 	var bow := Items.get_item("tools:wooden_bow")
 	_check(ActionsFight.shot_reach(bow, 0.0) < ActionsFight.shot_reach(bow, 1.0) and ActionsFight.shot_power(bow, 0.0) < bow.power
 		and ActionsFight.shot_power(bow, 1.0) == bow.power, "and reaches farther and harder")
+	var walker := Walker.new()
+	walker.pace = 1.0
+	_check(is_equal_approx(ActionsFight.spread(walker, 1.0), drawn + ActionsFight.WALK_SPREAD), "walking, wider")
+	walker.pace = 0.5
+	_check(is_equal_approx(ActionsFight.spread(walker, 1.0), drawn + ActionsFight.WALK_SPREAD * 0.5),
+		"as much less wider as the walk is slower")
 	who.vitals.stamina = 0.0
 	_check(ActionsFight.spread(who, 1.0) > drawn, "tired, wider")
 	who.vitals.stamina = who.vitals.MAX
@@ -578,3 +584,9 @@ func _test_ore_sense() -> void:
 	w.cells[Vector3i(0, 5, -2)] = Mat.AIR
 	w.cells[Vector3i(0, 5, -3)] = Mat.AIR
 	_check(OreSense.glint_for(w, struck, 3).is_empty(), "ore that shows does not glint")
+
+
+## A survivor walking (ActionsFight.spread).
+class Walker extends Survivor:
+	func moving() -> bool:
+		return true
