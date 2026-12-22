@@ -537,6 +537,12 @@ func _test_earthwork() -> void:
 		Plans.shape("line", Vector3i(30, 2, 30), Vector3i(34, 2, 30), 3, Vector2.INF, 1, ramp), ramp)
 	_check(fw.cut.is_empty() and fw.dig.is_empty() and fw.legs == [Vector3i(33, 1, 30)],
 		"a flight stands on legs over a dip, the ground over it not cut: %s" % [fw])
+	# What hangs by its shape stays open underneath: over flat ground nothing is under a band or an upturned flight.
+	for form: int in [ramp | Plans.BAND, WorldData.FORM_STAIRS | Plans.BAND, WorldData.FORM_UPPER, WorldData.FORM_UPPER | Plans.BAND]:
+		for of: int in [Mat.index(PLANKS), Mat.DIRT]:
+			var open := plans.earthwork(actions, who, "line", Vector3i(20, 2, 34), Vector3i(26, 2, 34),
+				Plans.shape("line", Vector3i(20, 2, 34), Vector3i(26, 2, 34), 5, Vector2.INF, 1, form), form, of)
+			_check(open.legs.is_empty() and open.fill.is_empty(), "nothing goes under a flight of form %d over flat ground: %s" % [form, open])
 	# A ceiling over walls (built or ghost) has nothing under it; a floor on a paved path
 	# (natural ground right under the path) still has its legs.
 	for x in range(36, 41):

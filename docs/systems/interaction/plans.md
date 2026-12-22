@@ -184,8 +184,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
     built), `form_kept` keeps it in a save and at the clients; the eraser and a replacing stroke take the legs with the
     lowest level of their figure (`legs_under`, `with_legs`).
   - A figure of loose ground (`Mat.can_slope`: earth, sand) lies on a heap of soil instead, at most `FLAT_DOWN` levels
-    high, as a copy does (`_level_copy`); a flight of slopes or stairs has only its legs, the hill it goes up stays; a
-    fence takes the ground as it lies.
+    high, as a copy does (`_level_copy`); a flight of slopes or stairs has only its legs, under the columns that reach
+    down to its level (a band's underside and an upturned slope stay open), and the hill it goes up stays; a fence takes
+    the ground as it lies.
   - `sort` takes the earthwork: the cells in the ground fit, those over legs or soil do not hang, and no leg stands under
     a cell that does not go on.
 - Ghost lights (2026-12-22): a light in a copy or a ready blueprint is a ghost thing with `hang` (0 standing, 1..4 on

@@ -325,8 +325,9 @@ static func is_earth(v: String) -> bool:
 ## only its own cells. Out from a slope the figure stands on legs of its own block (LEG) down to the ground, through
 ## water too, at most DOWN_MOST levels (a deeper drop is left and the figure hangs there): solid under walls, posts
 ## under the edges of a floor (_footing). A figure of loose ground (earth, sand) stands on a heap of soil instead,
-## FLAT_DOWN levels high at the most. A flight of slopes or stairs has only its legs: a flight up a hill stays on the
-## hill. A figure laid on a structure (_on_structure: a ceiling over walls) has none, the room under it stays. Trees,
+## FLAT_DOWN levels high at the most. A flight of slopes or stairs has only its legs, under the columns that reach down
+## to the figure's level (what hangs by its shape, a band's underside or an upturned slope, stays open): a flight up a
+## hill stays on the hill. A figure laid on a structure (_on_structure: a ceiling over walls) has none, the room under it stays. Trees,
 ## what players built and ghost cells stay; only where `who` may build. {"cut": cells to dig out (not the figure's),
 ## "dig": the figure's cells in natural ground → true (its blocks go there once it is dug), "legs": cells of the legs,
 ## "fill": cells of soil, "under": the cells right under the figure that hold it so → true}; {} with no world, or a
@@ -345,6 +346,10 @@ func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[
 		top = maxi(top, c.y)
 		var col := Vector2i(c.x, c.z)
 		cols[col] = mini(cols.get(col, c.y), c.y)
+	if flight_of:
+		for col: Vector2i in cols.keys():
+			if cols[col] > a.y:
+				cols.erase(col)
 	var legs := {} if block >= 0 and Mat.can_slope(block) else _footing(kind, a, b, cols, flight_of)
 	if not flight_of and kind in ["plane", "square", "cube"]:
 		for x in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
