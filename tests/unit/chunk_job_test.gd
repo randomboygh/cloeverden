@@ -177,6 +177,7 @@ func run() -> void:
 	_test_stream_slack()
 	_test_plants_parked()
 	_test_phone()
+	_test_phone_turned()
 	_test_threads()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
@@ -292,6 +293,47 @@ func _test_phone() -> void:
 		"a phone builds a reach of %d, as before %d (%d, %d)" % [ChunkStreamer.PHONE_REACH, ChunkStreamer.LOAD_RANGE, phone_reach, before_reach])
 	# The stand-in's screen is 6 units square: with SEEN_MARGIN the 3 × 3 round the player.
 	_check(phone_near == 9, "before play a phone builds only the chunks on its screen (%d)" % phone_near)
+
+
+## A phone held the other way (or its view turned) while its world loads: play waits for the chunks on the screen as it
+## is then, no matter what it showed as the loading began or as each chunk was built (a count of those never ended).
+func _test_phone_turned() -> void:
+	var s = ChunkStreamer.new(game)
+	s.threads = false
+	s.phone = true
+	s.load_steps = true
+	game.ready_to_play = false
+	# Two units west of the chunk's middle: the wide screen reaches the chunks east of it, the narrow one does not.
+	game.player.position.x -= 2.0
+	s.prepare(gen)
+	var wide: Vector2 = game.view.image_size
+	var build := func(left: int) -> int:
+		for i in CHUNK_STEPS * 12:
+			if s.near_left() <= left:
+				break
+			s.run_jobs(ONE_STEP)
+		return s.near_left()
+	var some: int = build.call(5)
+	game.view.image_size = Vector2(0.1, 1.0)
+	var shown := made.filter(func(k: Vector2i) -> bool: return s._is_near(k, home))
+	var none: int = build.call(0)
+	_check(s.near_total == 9 and some == 5 and shown.size() == 6 and none == 0 and shown.all(_stands.bind(s)),
+		"a phone turned while its world loads waits for the %d chunks it shows now (%d of %d were left, %d are)" % [
+			shown.size(), some, s.near_total, none])
+	game.view.image_size = wide
+	var more: int = s.near_left()
+	none = build.call(0)
+	_check(more > 0 and none == 0 and made.all(_stands.bind(s)), "and turned back for the rest (%d, %d left)" % [more, none])
+	game.player.position.x += 2.0
+	game.ready_to_play = true
+	gen.made.disconnect(s._on_generated)
+	for key: Vector2i in s.chunk_nodes.keys():
+		s.unload_chunk(key)
+
+
+## Whether `s` built chunk `key` whole, its plants with it.
+func _stands(key: Vector2i, s) -> bool:
+	return s.chunk_nodes.has(key) and not s.bare.has(key)
 
 
 ## The chunk on the screen comes first, its ground shown before its plants are built;

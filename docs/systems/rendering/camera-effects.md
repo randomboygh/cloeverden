@@ -22,7 +22,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `let_go` from `Controls`; a quick tap acts as it lifts): a second finger in that time makes it a gesture and the press
   never acts, nor does the finger left down after it. Left alone for `IDLE_TIME` (a minute: no key, tap or mouse, the player standing;
   `wake` from `main.gd`'s `_input`) the view itself slowly circles round the player (`drift_rate`, up to
-  `DRIFT_RATE`, a turn in 1.5 minutes); any input brings it to the nearest step, and the next minute alone starts it again. Only a real move
+  `DRIFT_RATE`, a turn in 1.5 minutes); any input brings it to the nearest step, and the next minute alone starts it again; the minute counts from the start of play, not behind the loading screen. Only a real move
   counts: a key or the stick held, the feet `IDLE_SLACK` along the ground from where they stood (not afloat or
   in a vessel), a mouse move of `IDLE_MOUSE` px or more; a body bobbing a hair at a time or a stray mouse event
   used to reset the minute for good. Without sleep
