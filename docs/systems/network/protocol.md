@@ -60,16 +60,18 @@ length up to `CHAT_MAX` 160.
   Loads only `content/`. Through a socket each message is one binary frame; the first request on it is
   `hello` ([protocol version, the version of the shared code `code_version()` — the hash of `src/shared/` and
   `src/server/` that `tools/build_info.py` writes into `build_info.json`, «dev» without it, so builds that differ
-  only in the client play together (decision 227); a name, the key from last time or "", a password, the hash of the mods' files the game plays with —
-  `Content.playing()`, the looks a new character takes — `Looks`, may be left out; a character the world
-  knows keeps its own]), the reply is a welcome `{"ok": true, "id", "key",
-  "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
+  only in the client play together (decision 227); a name, the public half of the device's key, random bytes]), the
+  reply `{"ok": true, "secret"}` or the refusal `version`. From it on every message, both ways, ends with a tag
+  (`Seal`, protocol version 16, [identity.md](identity.md)); the first sealed one is `enter` ([the password's proof, the
+  hash of the mods' files the game plays with — `Content.playing()`, the looks a new character takes — `Looks`; a
+  character the world knows keeps its own, the keys servers gave before protocol 16, hidden — `OldKeys`]), the reply is
+  a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at"}` or a refusal `{"ok": false, "why": version |
   password | full | name | banned | list | taken | wait}` (`taken` — the name is taken by another in the world
-  or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
+  or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the device's key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
   closes the link (the refusal `version` also carries the server's `build`, `merged` and `protocol`, by which the
   game says who is to update, `ServerLink.version_note`); the refusal `mods` (decision 189: the game's mod files are not the server's) also carries
   `mods` (the server's bundles), `content` (the hash of its files) and `size`, and does not close the link: the
-  game takes the files it lacks and says `hello` again (the events `mod_list` [] → [size, bytes], `mod_files`
+  game takes the files it lacks and says `enter` again (the events `mod_list` [] → [size, bytes], `mod_files`
   [[hash…]] → `mod_data` [[hash, offset, the file's size, the piece's size before packing, the piece]…]; `mods`
   [hash, size, bundles] — the server's files changed, to a game in the world; `rules` [Rules.to_dict] — the
   rules of play the server runs, after the welcome and whenever they change: a game joined over a socket shows
@@ -78,9 +80,11 @@ length up to `CHAT_MAX` 160.
   the request `time` [] — the server's clock in seconds, answered at once (protocol version 5: the client times
   melodies by it, `ServerTime`, [audio.md](../audio.md)),
   `kick` [why] — the server put it out. Close codes the game joins again after: `CLOSE_SILENT` 4004 (nothing heard
-  for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_RENEW` 4010. Builds of different versions do not play together
+  for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_SEAL` 4006 (a message without the right tag), `CLOSE_RENEW` 4010. Builds of different versions do not play together
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
-  `var_to_bytes` and zstd (the same as in the save), `forget` [key], `cells` [[cell, material]…], `drops`
+  `var_to_bytes` and zstd (the same as in the save), `forget` [key], since protocol version 17 with each chunk what is
+  in it and was not told before (the things in full, lights, blueprint, cargo, fires, holes in the ice,
+  [server.md](server.md) «The far land»), `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
   `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes, why they do not look at
   the game and since when on the server's clock (`Presence`, protocol version 6)]…] — who they are, when

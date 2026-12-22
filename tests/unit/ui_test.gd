@@ -724,7 +724,8 @@ func _test_week_groups() -> void:
 
 
 ## The tips: the loading screen shows those the book keeps in «Советы», by topics open from the start; each is told
-## once, has a picture that shows (an unknown name leaves an empty square) and is short enough for the loading card.
+## once, has a picture that shows (an unknown name leaves an empty square) and is short enough for the loading card, as
+## the lines are that stand there while the shaders are built anew.
 func _test_tips() -> void:
 	var topics := Content.records("guide").filter(func(r: Dictionary) -> bool: return r.section == "tips")
 	_check(topics.size() > 5 and topics.all(func(r: Dictionary) -> bool: return r.opens == "start" and not r.tips.is_empty()),
@@ -745,7 +746,7 @@ func _test_tips() -> void:
 	var long := []
 	for l: Array in Lang.LANGS:
 		var words := Lang.phrases(l[0])
-		for t: String in tips:
+		for t: String in tips + [MenuLoading.ANEW_FIRST, MenuLoading.ANEW_UPDATED]:
 			var lines := UiStyle.text_lines(str(words.get(t, "")), MenuLoading.WIDTH - 2 * UiStyle.WELL_PAD)
 			if lines > MenuLoading.TIP_LINES:
 				long.append("%s %s %d" % [l[0], t, lines])

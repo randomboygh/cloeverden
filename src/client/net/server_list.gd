@@ -1,11 +1,12 @@
 extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
-## экраны»), in `user://servers.cfg`: the key each server gave the player (by address,
-## sent back in HELLO so the server knows them again), the servers joined lately with
-## their names (the «Присоединиться» screen lists them) and the name the player goes by.
+## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
+## «Присоединиться» screen lists them), the name the player goes by and the keys servers gave
+## the player, by address, before a player was known by their device's key (PlayerKey, OldKeys).
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const OldKeys := preload("res://src/shared/net/old_keys.gd")
 
 ## The file; a test points it elsewhere.
 static var path := "user://servers.cfg"
@@ -21,16 +22,29 @@ static func _read() -> ConfigFile:
 	return cfg
 
 
-## The key `url` gave the player before, "" the first time.
-static func key(url: String) -> String:
-	return str(_read().get_value("keys", url, ""))
-
-
-## The server of `url` let the player in: its key, and the server goes first in the
-## recent ones under its name `title`.
-static func remember(url: String, given_key: String, title: String) -> void:
+## The keys servers gave the player before protocol 16 (none is added any more): the one of `url`
+## first, then the others, the last given first; OldKeys.MOST at most.
+static func old_keys(url: String) -> Array[String]:
 	var cfg := _read()
-	cfg.set_value("keys", url, given_key)
+	var out: Array[String] = []
+	if not cfg.has_section("keys"):
+		return out
+	var urls := Array(cfg.get_section_keys("keys"))
+	urls.reverse()
+	if url in urls:
+		urls.erase(url)
+		urls.push_front(url)
+	for u: String in urls:
+		var key := str(cfg.get_value("keys", u))
+		if OldKeys.is_key(key) and not key in out:
+			out.append(key)
+	return out.slice(0, OldKeys.MOST)
+
+
+## The server of `url` let the player in: it goes first in the recent ones under its name
+## `title`.
+static func remember(url: String, title: String) -> void:
+	var cfg := _read()
 	cfg.set_value("recent", url, [title, int(Time.get_unix_time_from_system())])
 	var all := recent_of(cfg)
 	for r: Dictionary in all.slice(RECENT):
@@ -55,7 +69,7 @@ static func recent_of(cfg: ConfigFile) -> Array[Dictionary]:
 	return out
 
 
-## Takes `url` out of the recent ones (its key stays, so the player comes back as the same).
+## Takes `url` out of the recent ones (an old key of it stays: old_keys).
 static func forget(url: String) -> void:
 	var cfg := _read()
 	if cfg.has_section_key("recent", url):

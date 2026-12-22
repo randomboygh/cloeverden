@@ -2,7 +2,7 @@ extends RefCounted
 ## What a server gives of its mods' files (decision 189): the list of the files its world
 ## plays with (ModFiles.of_set: every YAML, the pictures and sounds of the world's
 ## bundles), the hash that names them (`digest`, said in the refusal WHY_MODS and compared
-## with a game's at HELLO), and the files themselves, cut in pieces and sent to each
+## with a game's at ENTER), and the files themselves, cut in pieces and sent to each
 ## connection no faster than RATE (a Feed per connection: what it asked for and how far
 ## the sending went). A game whose files are the same asks for nothing; one that lacks
 ## some asks for those by hash. The list is read from disk at the first need and again by

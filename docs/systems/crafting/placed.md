@@ -64,7 +64,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `_open_above`, so no crown hides it; none in the benchmark's world, `BenchLand.starts_camp`).
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
-  `cell_changed`. Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
+  `cell_changed`; on a client's copy also `renewed` (a thing known from afar told in full, or found to be of the player's
+  team). `record` is all of a thing (the save, a client that holds its chunk), `far_record` what the map shows of it (a
+  client that does not, [client.md](../network/client.md)); `in_chunk` the things and lights of a chunk (`_chunks`,
+  `_light_chunks`). Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
   cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
   `light_put` [id, cell, top, turn]: that cell or a level off, `light_put_spot`; both through `_light_down`;

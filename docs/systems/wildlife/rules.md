@@ -188,8 +188,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   (`Fishing._holds`) see water. In a frozen world a rod is cast into the open hole nearest the tap or the body within
   `HOLE_REACH` cells (`_fish_hole`), the float in the middle of the hole. A hole skins over `SKIN_DAYS` after it
   was cut, one blow breaks the crust; the water thawed, the holes are gone; at most `MOST`, the oldest crusts go
-  first. The server sends them by the event `ICE_HOLES` (`Ice.to_list`/`take_list`, checked; nothing over the
-  loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
+  first. The server sends them by the event `ICE_HOLES` (`Ice.to_list`/`take_list`, checked, those in the client's chunks;
+  nothing over the loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
   nearest burning fires to `water.gdshader` and the fish (`shaders/ice.gdshaderinc`): the ice is drawn with clear
   patches a little darker than the rest (`ice_clear`, a fifth or so), clear round a fire (`THAW_REACH`), an open hole as water with a rim
   of broken ice, a crust grey; a hole with another beside it (`IceView._beside`: thin ice given way, `Ice.break_at`)

@@ -10,7 +10,9 @@ extends RefCounted
 ## player's own, the things placed, the clock, the animals). The bytes
 ## are var_to_bytes of the Array: Vector3i, Dictionary and String go through as they are.
 ## Over a socket (С3) each message is one binary WebSocket frame; the first request on
-## it is HELLO, and nothing else is read until the server has welcomed the player.
+## it is HELLO, said in plain; from the server's answer on every message is sealed (Seal: a tag
+## at its end), the first of them ENTER, and nothing else is read until the server has
+## welcomed the player.
 
 ## The protocol's version: a client and a server of different versions do not play.
 ## 3: the client says PING when it has said nothing for a while (2026-11-27 audit NET-14).
@@ -30,8 +32,12 @@ extends RefCounted
 ## 13: a crack's step and the build days of a chunk's cells in CRACKS.
 ## 14: duels by consent (DUEL_ASK, DUEL_ANSWER, DUEL_YIELD, DUEL, DUEL_OVER).
 ## 15: whether the player may cheat on the server (CHEATS_MAY), and CHEATS with only what changed.
-## 16: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
-const VERSION := 16
+## 16: a player is known by the key pair of their device (HELLO, ENTER, Seal), not by a key the server gave.
+## 17: the far world is not told: things out of the chunks a client holds come as Placed.far_record (PROPS, PROP), and
+## in full, with the lights, the cargo, the blueprint, the fires and the ice's holes there, with their chunk; animals
+## once near.
+## 18: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
+const VERSION := 18
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -46,6 +52,9 @@ const CLOSE_RENEW := 4010
 ## game joins again by itself, as after a connection lost.
 const CLOSE_SILENT := 4004
 const CLOSE_SLOW := 4005
+## The close code of a connection a message came over without the seal's right tag (Seal):
+## changed or added on the way, or its sender has not the key they named. The game joins again.
+const CLOSE_SEAL := 4006
 ## Seconds of silence after which either side takes a connection for dead (a phone gone
 ## off the network, a page hidden), and seconds a client says nothing before it says
 ## PING: the server sends its clock four times a second, so it is never this quiet.
@@ -54,19 +63,23 @@ const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
 
-## The first request over a socket: [VERSION, the version of the code a client and a
-## server share (code_version), the
-## player's name, the key the server gave the player before ("" the first time), the
-## server's password ("" when it asks none), the hash that names the mods' files the game
-## plays with (Content.playing), the looks a new character takes (Looks; one the server
-## knows keeps its own; may be left out)]. The reply is the welcome: {"ok": true,
-## "id", "key" (keep it for this server), "name" (as the server took it), "title" (the
-## server's name), "seed",
+## The first request over a socket, said in plain: [VERSION, the version of the code a client
+## and a server share (code_version), the player's name, the public half of their device's key
+## (Seal.PUBLIC bytes: who they are), Seal.SALT random bytes]. The first two keep their places from
+## version to version, so a game and a server of different ones tell each other so. The reply is
+## {"ok": true, "secret": the connection's secret hidden in that public half}, and from it on both
+## seal every message; or the refusal WHY_VERSION (below), after which the server closes.
+const HELLO := "hello"
+## The first request sealed, right after: [what shows that the player knows the server's password
+## (Seal.proof), the hash that names the mods' files the game plays with (Content.playing), the
+## looks a new character takes (Looks; one the server knows keeps its own), the keys servers gave
+## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
+## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
 ## order the cells are numbered), "spawn", "at" (where the character is)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
-const HELLO := "hello"
-## Why a server refuses a player (HELLO): the protocol or the shared code is another (the
+const ENTER := "enter"
+## Why a server refuses a player (HELLO, ENTER): the protocol or the shared code is another (the
 ## refusal also has the server's "build" (build_version), "merged" (build_merged) and
 ## "protocol" (VERSION), so the game tells who of the two is to update), the
 ## password is wrong, the server is full, the name is empty.
@@ -84,7 +97,7 @@ const WHY_WAIT := "wait"
 ## The game plays with other mods' files than the server (decision 189): the refusal also
 ## has "mods" (the server's bundles, in order), "content" (the hash that names its files,
 ## ModFiles.digest) and "size" (their bytes), and the server does not close: the game asks
-## for the files it lacks (MOD_LIST, MOD_FILES) and says hello again with them.
+## for the files it lacks (MOD_LIST, MOD_FILES) and asks to be let in again with them.
 const WHY_MODS := "mods"
 
 ## The requests, each with its args. The rules they reach are in src/shared/game/; what
@@ -473,7 +486,7 @@ const MADE := "made"
 ## object), [key, list] over a socket (the things as WorldData.drops keeps them).
 const DROPS := "drops"
 ## The holes in the ice (Ice), on joining and when they change: [] over the loop (the world
-## is one object), [[[x, z, open], …]] over a socket (Ice.to_list).
+## is one object), [[[x, z, open], …]] over a socket (Ice.to_list), those in the chunks the client holds.
 const ICE_HOLES := "ice_holes"
 ## The cracked cells of a chunk (building decay, WorldData.cracks) and the days its built cells
 ## were set (WorldData.built), when the cracks changed and after the chunk: [key] over the loop
@@ -504,9 +517,12 @@ const KNOCK := "knock"
 const PUSH := "push"
 ## The things placed on cells, on joining: [list, first] (each as Placed.record gives
 ## it), nearest the body first, in pieces over a few flushes (PlayerLink.PROPS_PIECE,
-## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held.
+## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held. Over a
+## socket they are told from afar (Placed.far_record), and with each chunk sent what stands in
+## it, the lights too, in full (`first` false).
 const PROPS := "props"
-## A thing was placed: [thing] (as Placed.to_list gives it).
+## A thing was placed: [thing] (as Placed.to_list gives it; Placed.far_record out of the chunks the
+## client holds, a light not at all).
 const PROP := "prop"
 ## A thing placed was taken out of the world: [cell].
 const PROP_GONE := "prop_gone"
@@ -521,7 +537,8 @@ const PROP_WATER := "prop_water"
 ## How far a thing of snow has melted: [cell, melt 0..1], at each new stage (Placed.melt_changed).
 const PROP_MELT := "prop_melt"
 ## Every ghost cell of the blueprint, on joining: [list] (as Plans.to_list gives it, its
-## ghost things too).
+## ghost things too). Over a socket the list is empty: what lies in a chunk comes with the chunk
+## (PLAN_CELLS, GHOST_THING) and goes with it (FORGET).
 const PLANS := "plans"
 ## Ghost cells of the blueprint came with a block, or went: [cells, item ("" gone), the
 ## forms of the cells that came (Plans.forms_of)].
@@ -544,9 +561,10 @@ const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
 ## What a raft or boat carries: [id, Inventory.to_dict()], on joining for each laden one and
-## then at each change (Vessels.loaded).
+## then at each change (Vessels.loaded); over a socket once it is in a chunk the client holds.
 const VESSEL_CARGO := "vessel_cargo"
-## An animal came into the world: [id, kind, tint, position].
+## An animal came into the world: [id, kind, tint, position]; over a socket, came near the player,
+## and ANIMAL_GONE also tells of one gone far off (PlayerLink._snap).
 const ANIMAL := "animal"
 ## An animal left the world: [id].
 const ANIMAL_GONE := "animal_gone"
@@ -645,7 +663,8 @@ const FIGHT := "fight"
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length
 ## before); sent again when what the chunk shows changed (a bush picked, grass mown).
 const CHUNK := "chunk"
-## The client may drop a chunk far from its body: [key].
+## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
+## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"
 ## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
 ## form of a built slope or stairs, WorldData.forms).
@@ -655,7 +674,8 @@ const GRASS := "grass"
 ## A puffball breathed out its spores (ActionsGather.spores): [at].
 const SPORES := "spores"
 ## The forest fire's columns changed (Wildfire, ActionsNature.fire_changed): [[col, [kind,
-## level, struck] or [] when it went out], …]; all of them burning on joining.
+## level, struck] or [] when it went out], …], those in the chunks the client holds; those burning in
+## a chunk after it is sent.
 const FIRES := "fires"
 ## Lightning struck within the screen's reach (Wildfire, ActionsNature.struck): [at].
 const STRIKE := "strike"
@@ -780,7 +800,7 @@ static func build_version() -> String:
 ## The version of the code a client and a server must share to play together: the hash of
 ## src/shared/ and src/server/ CI writes (tools/build_info.py "code"; decision 227), so
 ## builds that differ only in the client (interface, drawing, sound) play together; the
-## mods are matched apart (HELLO's hash, WHY_MODS). "dev" from the editor or a test; a
+## mods are matched apart (ENTER's hash, WHY_MODS). "dev" from the editor or a test; a
 ## build_info.json of before the hash gives its build's version, as then.
 static func code_version() -> String:
 	var data := build_info()
