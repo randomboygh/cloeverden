@@ -38,6 +38,7 @@ A record's `title` and `description` are keys too, named after the record:
 |---|---|
 | a record's title | `[<mod>.<kind>.<id>]` — `[tools.items.stone_axe]`, `[animals.creatures.wolf]` |
 | a record's description | the same with `.about` — `[tools.items.stone_axe.about]` |
+| an article's words on the screen as it is needed (`guide`: `hint`, `advice`) | the same with `.hint`, `.advice` — `[core.guide.hunger.advice]` |
 | a mod's title (`mod.yaml`) | `[<mod>.mod]`, its description `[<mod>.mod.about]` |
 | a bundle's title (`bundle.yaml`) | `[<mod>.<bundle>.bundle]`, its description `….about` |
 

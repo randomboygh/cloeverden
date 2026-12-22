@@ -454,10 +454,12 @@ func _on_card_part(id: String, n: int) -> void:
 		game.sound.play("discovery", Vector3.INF, 0.5, 1.2, "UI")
 
 
-## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more.
+## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more. The line
+## over the hotbar tells of the article needed at one (BookHint), which is new in the book again.
 func _on_lived() -> void:
 	var knows = game.workshop.knowledge
-	if knows.events.size() != _book_events:
+	var needed: bool = game.workshop.get("knowledge_in") and book_hint.lived(knows.events)
+	if needed or knows.events.size() != _book_events:
 		mark_book()
 
 
@@ -1028,6 +1030,8 @@ func covers(screen_pos: Vector2) -> bool:
 	for c: Control in top_row.get_children() + [level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
+	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):
+		return true
 	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)
 
 

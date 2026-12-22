@@ -303,17 +303,10 @@ func _place() -> void:
 	_bag_meter.position = Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
 	_bag_meter.visible = mode_bar == null
 
+	_place_book_hint()
 	_place_stick_zone(y)
 	_place_keys()
-	# The chat in the bottom left corner: over the stick (the buttons «для левши»), over
-	# the hotbar where they share the left of the screen.
-	var chat_bottom := bottom
-	if touch:
-		chat_bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
-	if x < MARGIN + ChatBox.WIDTH + 8:
-		chat_bottom = minf(chat_bottom, _bag_meter.position.y - 4)
-	# Open, it stays under the state in the top corner.
-	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
+	_place_chat()
 	_loading.reset_size()
 	_loading.position = ((size - _loading.size) * 0.5).floor()
 	if menu_panel.visible:
@@ -330,10 +323,43 @@ func _place() -> void:
 	refresh_counts()
 
 
-## The top of the controls at the bottom of the screen (the hotbar and its tab, and on a touch screen
+## The line of the article needed now (BookHint) on the hotbar's top edge from its left end, overlapping its outline as
+## the weight's tab does at the right end; over that tab where the two do not go side by side.
+func _place_book_hint() -> void:
+	var bar := _shown_bar()
+	var wide := bar.size.x * bar.scale.x
+	book_hint.fit(wide)
+	var top := bar.position.y
+	if _bag_meter.visible and book_hint.size.x > wide - _bag_meter.size.x - 4.0:
+		top = _bag_meter.position.y
+	book_hint.position = Vector2(bar.position.x, top + 2.0 - book_hint.size.y)
+
+
+## The line comes or goes: only it and the chat, which stands over it, are laid out, not the whole HUD.
+func _on_book_hint() -> void:
+	_place_book_hint()
+	_place_chat()
+
+
+## The chat in the bottom left corner: over the stick (the buttons «для левши»), over the hotbar with its tab and the
+## line on it where they share the left of the screen. Open, it stays under the state in the top corner.
+func _place_chat() -> void:
+	var bottom := size.y - MARGIN
+	if touch:
+		bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
+	if _shown_bar().position.x < MARGIN + ChatBox.WIDTH + 8:
+		bottom = minf(bottom, _bag_meter.position.y - 4)
+		if book_hint.visible:
+			bottom = minf(bottom, book_hint.position.y - 4)
+	chat.place(Vector2(MARGIN, bottom), size.x - 2 * MARGIN, _left.position.y + vitals.size.y + 4)
+
+
+## The top of the controls at the bottom of the screen (the hotbar with its tab and the line on it, and on a touch screen
 ## the stick and the buttons), in the HUD's pixels: a card (PersonCard) stays over it.
 func asks_bottom() -> float:
 	var y: float = _bag_meter.position.y if _bag_meter.visible else _shown_bar().position.y
+	if book_hint.visible:
+		y = minf(y, book_hint.position.y)
 	if touch:
 		y = minf(y, minf(action_button.position.y, _jump.position.y))
 		y = minf(y, stick_home.y)

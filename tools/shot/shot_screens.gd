@@ -32,6 +32,21 @@ func _first_day(d: Dictionary) -> void:
 		line._hold_until = Time.get_ticks_msec() + 3600000
 
 
+## `book_hint`: the line of the article needed now (BookHint) over the game, that of event `event` ("hungry"), staying as
+## it is, with its dot on the book's button. (`effects` puts the trouble itself into the state.)
+func _book_hint(event: String) -> void:
+	var line: Control = main.hud.book_hint
+	var article: String = line.article_at(event)
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.events[event] = true
+	load("res://src/client/ui/book_marks.gd").new(main).renew("g:" + article)
+	main.hud.mark_book()
+	line.tell(load("res://src/shared/content/content.gd").find("guide", article))
+	line._set_in(1.0)
+	line.set_process(false)
+
+
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
@@ -101,6 +116,9 @@ func _open_screens(shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("first_day"):
 		await _first_day(shot.first_day)
+	main.hud.book_hint._gone()
+	if shot.has("book_hint"):
+		_book_hint(shot.book_hint)
 	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
 	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.

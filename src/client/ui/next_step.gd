@@ -275,7 +275,10 @@ func _count_day() -> void:
 		_left = float(cfg.get_value(section, "left", -1.0))
 	if _left < 0.0:
 		var c = game.character
-		_left = clampf(1.0 - (clock - c.born), 0.0, 1.0) if c.deaths == 0 and c.born >= 0.0 else 0.0
+		if c.deaths == 0 and c.born < 0.0:
+			# Not told yet when their life began: the world is still being made for them.
+			return
+		_left = clampf(1.0 - (clock - c.born), 0.0, 1.0) if c.deaths == 0 else 0.0
 		_keep()
 	if _left > 0.0 and clock > _clock_at:
 		var before := _left

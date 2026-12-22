@@ -2644,6 +2644,12 @@ const SHOTS := {
 	"first-day-done": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "done": "[core.first_day.campfire]"}},
 	"first-day-night": {"time": 0.745, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "bag": {"resources:branch": 6}}},
 	"first-day-over": {"time": 0.42, "season": 0, "touch": true, "first_day": {"over": true}},
+	# The line of the article needed now (decision 242): the first hunger, the longest advice, the first night, the first
+	# clothes wet through.
+	"book-hint": {"time": 0.42, "season": 0, "touch": true, "effects": {"satiety": 22.0}, "book_hint": "hungry"},
+	"book-hint-thirst": {"time": 0.42, "season": 0, "touch": true, "effects": {"water": 22.0}, "book_hint": "thirsty"},
+	"book-hint-night": {"time": 0.8, "season": 0, "touch": true, "book_hint": "night"},
+	"book-hint-wet": {"time": 0.42, "season": 0, "touch": true, "weather": "downpour", "effects": {"wet": 0.9}, "book_hint": "wet"},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
 	# The spawn campfire at night full of fuel, and nearly burned down: its flames and light
 	# follow what it has left.
