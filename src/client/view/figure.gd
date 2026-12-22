@@ -17,8 +17,9 @@ extends RefCounted
 ## "left" or "right"}, a thing being {} for an empty hand, {"sprite": the path of its
 ## sheet, "anim": the work it is used with} or {"icon": the name it is kept by,
 ## "picture": its Image (null: a lump), "anim"}, `"trail": true` for one that leaves
-## a trail as its work swings it (an item's `trail`) and `"light": true` for one that
-## gives light (its flame burns at its brightest pixel, SpriteSheet.spots).
+## a trail as its work swings it (an item's `trail`), `"light": true` for one that
+## gives light (its flame burns at its brightest pixel, SpriteSheet.spots) and `"until": n`
+## for one thrown: from frame n of its work on the hand is empty (Player.throw).
 
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
@@ -60,10 +61,11 @@ var shows := true
 ## Whether the columns of the deaths are made (player.yaml `falls`): only the player's own
 ## figure lies dead (others' are gone at death).
 var falls := true
-## How many of the sheet's first columns are made, 0 for all: a picture that shows the standing
-## frames alone (FigurePreview, `idle`'s columns) asks for those, a sheet as narrow and a small
-## part of the work (no sleeper, no falls: their columns lie past them). Set before the first step.
+## How many of the sheet's columns are made, from column `first` on, 0 for all: a picture that shows the standing
+## frames alone (FigurePreview, `idle`'s columns) asks for those, a throw (Player.throw) for those of its work, a
+## sheet as narrow and a small part of the work (no sleeper, no falls). Set before the first step.
 var only := 0
+var first := 0
 var image: Image
 ## The body's form the look is drawn in (form_of).
 var _form: String
@@ -470,14 +472,25 @@ static func _turned(img: Image, a: int) -> Image:
 	return out
 
 
-## The work playing in column `col` of the sheet and its frame there, or ["", 0].
-static func work_at(col: int) -> Array:
-	var works: Dictionary = data().works
-	for kind in works:
-		var c: Array = works[kind].columns
-		if c.has(col):
-			return [kind, c.find(col)]
-	return ["", 0]
+## The frame of work `kind` (player.yaml `works`) drawn in column `col` of the sheet, -1 for none. Two works may
+## share their columns (`slash` and `throw`).
+static func work_frame(kind: String, col: int) -> int:
+	var work: Dictionary = data().works.get(kind, {})
+	return -1 if work.is_empty() else (work.columns as Array).find(col)
+
+
+## Where the hand in use is in frame `i` of work `kind` of a figure in look `worn` holding `hands`, facing
+## `dir`: its pixel in the frame, the frame's middle where none is marked. With the left hand in use it is the
+## opposite direction's mirrored, as the frame is (_put_row).
+static func hand_in(worn: Array, hands: Dictionary, dir: String, kind: String, i: int) -> Vector2i:
+	var d := data()
+	var size := Vector2i(d.frame[0], d.frame[1])
+	var left: bool = hands.get("active", "right") == "left"
+	var row := maxi(0, d.directions.find(opposite(dir) if left else dir))
+	var mark: Dictionary = anchors(form_of(worn))[row][int(d.works[kind].columns[i])].right
+	if mark.is_empty():
+		return size / 2
+	return Vector2i(size.x - 1 - mark.at.x, mark.at.y) if left else mark.at
 
 
 ## The direction mirrored east to west.
@@ -506,13 +519,14 @@ func step() -> bool:
 				_turns[hand] = icon_turns(thing.icon, thing.get("picture"))
 		if only > 0 and only < target.columns:
 			target.columns = only
+			target.first = first
 		_img = Image.create_empty(target.image_size().x, target.image_size().y, false, Image.FORMAT_RGBA8)
 		_part = 0
 		return false
 	var parts := ceili(target.columns / float(PART))
-	var c0 := (_part % parts) * PART
+	var c0 := target.first + (_part % parts) * PART
 	if _part < parts * target.directions.size():
-		_put_row(_part / parts, c0, mini(c0 + PART, target.columns))
+		_put_row(_part / parts, c0, mini(c0 + PART, target.first + target.columns))
 		_part += 1
 		if _part < parts * target.directions.size():
 			return false
@@ -551,7 +565,7 @@ func _lay_down() -> void:
 		return
 	var size := target.frame_size
 	var col: int = d.animations.sleep.frames[0]
-	if col >= target.columns:
+	if only > 0 or col >= target.columns:
 		return
 	var standing := _compose(maxi(0, target.directions.find("s")), col, col + 1)
 	if held.get("active", "right") == "left":
@@ -788,7 +802,7 @@ func _put_row(row: int, c0: int, c1: int) -> void:
 	for col: int in _row_tips:
 		var tip: Vector2i = _row_tips[col]
 		target.tips[Vector2i(col, row)] = Vector2i(size.x - 1 - tip.x, tip.y) if swap else tip
-	_img.blit_rect(strip, whole, Vector2i(c0 * size.x, row * size.y))
+	_img.blit_rect(strip, whole, Vector2i((c0 - target.first) * size.x, row * size.y))
 
 
 ## The trail of what the hand in use swings, in its work's frames of columns c0..c1 (not
@@ -804,8 +818,7 @@ func _put_trail(strip: Image, src: int, c0: int, c1: int) -> void:
 	var size := target.frame_size
 	var marks: Array = anchors(_form)[src]
 	for col in range(c0, c1):
-		var work := work_at(col)
-		if work[0] == "" or work[0] != thing.get("anim", ""):
+		if work_frame(thing.get("anim", ""), col) < 0:
 			continue
 		var from := Rect2i(Vector2i(col, src) * size, size)
 		if not Rect2i(Vector2i.ZERO, pic.get_size()).encloses(from):
@@ -866,8 +879,11 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 			if thing.is_empty() or a.is_empty() or a.front != front:
 				continue
 			var right: bool = hand == "right"
-			var work := work_at(col)
-			var working: bool = right and work[0] != "" and work[0] == thing.get("anim", "")
+			var work := work_frame(thing.get("anim", ""), col) if right else -1
+			var working := work >= 0
+			if working and work >= int(thing.get("until", work + 1)):
+				# Thrown: it has left the hand.
+				continue
 			var pic: Image
 			var hold: Vector2i
 			var turn := 0
@@ -882,7 +898,7 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 					pic.flip_x()
 			else:
 				var sheet_img: Image = _sheets[hand]
-				var tcol: int = 1 + work[1] if working else 0
+				var tcol: int = 1 + work
 				if (tcol + 1) * cell.x > sheet_img.get_width():
 					tcol = 0
 				var trow: int = src if right else target.directions.find(opposite(dir))

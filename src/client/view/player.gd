@@ -87,20 +87,38 @@ var _dyes := {}
 var held := {"left": {}, "right": {}, "active": "right"}
 ## The work playing (one of player.yaml `works`, "" none), how long it lasts and
 ## how far it has got, in seconds.
-var work_kind := ""
+var work_kind := "":
+	set(kind):
+		if work_kind == THROW and kind != THROW:
+			_end_throw()
+		work_kind = kind
 var work_length := 0.0
 ## How many works were started, and where the last was turned to (INF for none): the
 ## server tells the other players of them (Protocol.INPUT, PEOPLE).
 var work_n := 0
 var work_at := Vector3.INF
 var _work_time := 0.0
+## A thing thrown out of the bag (throw) is swung by the work THROW and leaves the hand as its frame LOOSE, the
+## strike, shows. The few frames of the figure with that thing in its hand (Figure.first) are built first, THROW_STEPS a
+## frame (_throw_build, the body standing turned to the throw meanwhile), then shown while the work plays
+## (_throw_sheet); `_loosed` is called as the thing leaves the hand, with where the hand is.
+const THROW := "throw"
+const LOOSE := 2
+const THROW_STEPS := 2
+const LOOSE_AHEAD := 12.0
+const LOOSE_ASIDE := 9.0
+var _throw_build = null
+var _throw_sheet: SpriteSheet = null
+var _loosed := Callable()
 ## The sheet being built for a new look (see _redraw) and the sheets built, by look.
 var _build = null
 var _build_key := ""
 var _sheets := {}
 ## The frame build_step last ran in: place_sprite steps the sheet only where nothing did.
 var _built_frame := -1
+## The sheet shown, and that of the look and of what the hands hold: the same one but while a throw's few frames play.
 var sheet: SpriteSheet
+var whole: SpriteSheet
 var sprite: MeshInstance3D
 ## The same sprite drawn as a silhouette where walls or crowns hide the player.
 var xray: MeshInstance3D
@@ -325,6 +343,7 @@ func set_drawn(on: bool) -> void:
 func _ready() -> void:
 	Figure.prepare(look)
 	sheet = Figure.sheet(look, held)
+	whole = sheet
 	_sheets[str(look) + str(held)] = sheet
 	var tex := sheet.texture
 	var mesh := PixelView.sprite_mesh(sheet.frame_size.x, sheet.frame_size.y)
@@ -448,6 +467,13 @@ func _falls_wanted() -> bool:
 
 
 func _use(s: SpriteSheet) -> void:
+	var thrown := sheet != whole
+	whole = s
+	if not thrown:
+		_show_sheet(s)
+
+
+func _show_sheet(s: SpriteSheet) -> void:
 	sheet = s
 	for layer in [sprite, xray, underwater]:
 		layer.material_override.set_shader_parameter("sprite_texture", sheet.texture)
@@ -476,14 +502,66 @@ func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void
 
 
 ## The work `kind` plays (see work): itself, or for "" the one of the tool in the hand in
-## use, "reach" when it has none.
+## use; "reach" when it has none or the figure knows no such work (another player's newer game).
 func work_kind_for(kind: String) -> String:
 	if kind == "":
 		var thing: Dictionary = held.get(held.active, {})
 		kind = thing.get("anim", "")
-		if not Figure.data().works.has(kind):
-			kind = "reach"
-	return kind
+	return kind if Figure.data().works.has(kind) else "reach"
+
+
+## Throws `thing` (the look of a thing out of the bag, Hands.look) to world point `at` with the hand in use, over
+## `seconds`, whatever that hand holds put away meanwhile: the body turns there and swings the arm (THROW), and
+## `loosed` is called with the hand's place as the thing leaves it. False, and nothing is thrown, while the last
+## throw is still in the hand.
+func throw(thing: Dictionary, seconds: float, at: Vector3, loosed: Callable) -> bool:
+	if work_kind == THROW and not _loosed.is_null():
+		return false
+	# Whatever else the hands were at gives way.
+	work_kind = ""
+	work(THROW, seconds, at)
+	if work_kind != THROW:
+		loosed.call(position + Vector3(0.0, HEIGHT * CELL, 0.0))
+		return true
+	_loosed = loosed
+	var hands := held.duplicate()
+	hands[held.active] = thing.merged({"anim": THROW, "until": LOOSE}, true)
+	var columns: Array = Figure.data().works[THROW].columns
+	_throw_build = Figure.new(look, hands)
+	_throw_build.first = columns.min()
+	_throw_build.only = columns.max() - columns.min() + 1
+	return true
+
+
+## The thrown thing leaves the hand as high as it was seen in it last, in the frame before the strike, and beside the
+## body, so that it never flies across the face: on the side it is thrown to, LOOSE_AHEAD px off the body's middle (half
+## the way there at most), or LOOSE_ASIDE px on the hand's own side when thrown straight up or down the screen.
+func _loose() -> void:
+	if _loosed.is_null():
+		return
+	var cb := _loosed
+	_loosed = Callable()
+	var size := sheet.frame_size
+	var px := 1.0 / PixelView.PIXELS_PER_UNIT
+	var dir := drawn_facing()
+	var hand := Figure.hand_in(look, held, dir, THROW, LOOSE - 1)
+	var across: float = LOOSE_ASIDE * px * (1.0 if hand.x >= size.x / 2 else -1.0)
+	if dir.contains("e") or dir.contains("w"):
+		var way := Vector2(work_at.x - position.x, work_at.z - position.z).dot(PixelView.right)
+		across = clampf(way * 0.5, -LOOSE_AHEAD * px, LOOSE_AHEAD * px)
+	var up: float = (size.y - hand.y - 0.5) * px / PixelView.slope
+	if cb.is_valid():
+		cb.call(sprite.global_position + Vector3(PixelView.right.x * across, up, PixelView.right.y * across))
+
+
+## The throw is over, or cut short by another work, sleep or death: a thing still in the hand leaves it now, and the
+## sheet of what the hands hold shows again.
+func _end_throw() -> void:
+	_loose()
+	_throw_build = null
+	_throw_sheet = null
+	if sheet != whole:
+		_show_sheet(whole)
 
 
 ## Picks the direction and animation for this step: the body turns the way it is
@@ -534,13 +612,18 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		facing = SpriteSheet.direction_of(body.glide)
 	elif dir.length() > 0.1:
 		facing = SpriteSheet.direction_of(dir)
-	if work_kind != "":
+	if work_kind != "" and _throw_build == null:
 		# A work plays once over its length, then the body walks or stands again.
 		_work_time += delta
-		if _work_time < work_length:
+		# A throw's last frame stays while the figure stands and what is left in its hands is being drawn: the thing
+		# thrown may have been in them.
+		var stays: bool = work_kind == THROW and _build != null and dir.length() <= 0.1
+		if _work_time < work_length or stays:
 			var frames: Array = sheet.animations[work_kind].frames
 			anim = work_kind
 			anim_time = minf(_work_time / work_length, 0.999) * frames.size() / sheet.animations[work_kind].fps
+			if work_kind == THROW and _work_time >= work_length * LOOSE / frames.size():
+				_loose()
 			return
 		work_kind = ""
 	if gesture != "":
@@ -708,6 +791,14 @@ func _fit_cull(y: float) -> void:
 ## and not the camera's; place_sprite does it where nothing has this frame (the others' figures, tools).
 func build_step() -> void:
 	_built_frame = Engine.get_process_frames()
+	if _throw_build != null:
+		# The throw's few frames first: the swing waits for them.
+		for i in THROW_STEPS:
+			if _throw_build.step():
+				_throw_sheet = _throw_build.target
+				_throw_build = null
+				break
+		return
 	if _build != null and _build.step():
 		if perf != null:
 			perf.mark("figure")
@@ -726,6 +817,9 @@ func dressing() -> bool:
 func place_sprite() -> void:
 	if _built_frame != Engine.get_process_frames():
 		build_step()
+	var shown: SpriteSheet = _throw_sheet if _throw_sheet != null and anim == THROW else whole
+	if shown != sheet:
+		_show_sheet(shown)
 	var drawn_at := position
 	if anim == "sleep":
 		var way := drawn_facing()

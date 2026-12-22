@@ -1324,7 +1324,11 @@ const SHOTS := {
 		"bag": true, "sea_bottle": "Кто найдёт эту бутылку, напиши на табличке у маяка. Жемчуг тебе!"},
 	"seapost-throw": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
 		"bag": true, "sea_bottle": "Привет с дальнего берега!", "sea_cast": true, "settings": {"pixel_scale": 4},
-		"slow": 0.6, "frames_every": 50, "frames_ms": 0},
+		"slow": 0.6, "frames_every": 90, "frames_ms": 0},
+	# Another player beside throws theirs (`cast_by`): turned to the sea, the bottle in the hand in place of the axe.
+	"seapost-other": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
+		"cast_by": {"at": [4, 1], "hands": ["", "tools:stone_axe"], "active": 1}, "settings": {"pixel_scale": 4},
+		"slow": 0.6, "frames_every": 90, "frames_ms": 0},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
