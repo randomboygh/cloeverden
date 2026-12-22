@@ -23,10 +23,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `put`), so the index needs no other hook; `tests/unit/placed_index_test.gd` compares it with a look over all.
 - `src/shared/game/placed.gd` — things on cells by the item's class `prop` and its flags (below):
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
-  stations whose claim gives it «chests»), `chests_near` (what the chests within a reach hold, nearest first, with
-  `who` only those it may open: crafting takes from them, `Workshop.stock`), `burns`; a campfire burns
+  stations whose claim gives it «chests»), `stores_near` (the things that store within a reach, nearest first, with
+  `who` only those it may open, with `plain` only the ordinary chests: `Items.is_chest`, a chest, a cupboard, a barrel, a
+  safe, but no rack, compost bin, fermenting barrel, hive, trap or box for travellers, whose item has a field of
+  `Items.MORE_THAN_CHEST`; a new field that makes a store more than a chest goes into that list) and `chests_near` (what
+  they hold, all of them): crafting, building and fires take from everything that stores (`Stock.of`), but where the
+  player did not name the store things go only into an ordinary chest (`Requests._chests_beyond`, `Workshop._receive`;
+  decision 236); `burns`; a campfire burns
   on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
-  placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag (`fuel_for`: the
+  placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag, or when it has none from
+  the chests near (`_take_fuel`, `Stock.of`, decision 236; `fuel_for`: the
   shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the
   bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot); a light set down burns
   `burnt` up to its `burns` and is gone, a lantern or an oil lamp (`burns_to`) stands empty in its place and `refuel_light` fills it
@@ -45,7 +51,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   root of the share: one just lit is already lively) — a full one burns wide, high and very bright, with
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve
-  below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag, in
+  below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag or the chests near, in
   the hint — how much longer to burn). The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
   (`stations_near` asks `lit`); its flames and light are at its item's `flame` (voxels of its model, turned with it;

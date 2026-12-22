@@ -7,6 +7,7 @@ const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Ropes := preload("res://src/shared/game/ropes.gd")
+const Stock := preload("res://src/shared/game/stock.gd")
 ## How close (in cells) a body pushing into a burning campfire, or over it, comes to be
 ## burnt.
 const SINGE := 0.02
@@ -100,13 +101,13 @@ func put_out(e: Dictionary) -> void:
 	world.note_edit(e.cell.x, e.cell.z)
 
 
-## `who` lights campfire `e` again for one piece of fuel from the bag (an item with
+## `who` lights campfire `e` again for one piece of fuel (_take_fuel: an item with
 ## `fuel`, a branch), which it then burns on, with what it had left; true if it burns.
 func light(who, e: Dictionary) -> bool:
 	if not is_fire(e) or e.lit:
 		return e.lit
-	var fuel := fuel_for(who.inventory, e.item)
-	if fuel == "" or who.inventory.remove(fuel, 1) < 1:
+	var fuel := _take_fuel(who, e.item)
+	if fuel == "":
 		who.nag("light", "[to_light_it_you_need_coal]" if _hot(e) else "[to_light_it_you_need]")
 		return false
 	_add_fuel(e, fuel)
@@ -117,9 +118,9 @@ func light(who, e: Dictionary) -> bool:
 	return true
 
 
-## `who` puts one piece of fuel from the bag on campfire `e` that burns (see fuel_for):
-## it burns that much longer, up to its `fuel_max`; true if it was fed. One put out is
-## lit (see light).
+## `who` puts one piece of fuel on campfire `e` that burns (see _take_fuel): it burns
+## that much longer, up to its `fuel_max`; true if it was fed. One put out is lit (see
+## light).
 func feed(who, e: Dictionary) -> bool:
 	if not is_fire(e):
 		return false
@@ -131,13 +132,24 @@ func feed(who, e: Dictionary) -> bool:
 	if most - e.fuel < FUEL_ROOM:
 		who.nag("fuel", "[the_campfire_is_already_burning]")
 		return false
-	var fuel := fuel_for(who.inventory, e.item)
-	if fuel == "" or who.inventory.remove(fuel, 1) < 1:
+	var fuel := _take_fuel(who, e.item)
+	if fuel == "":
 		who.nag("fuel", "[nothing_to_add_needs_coal]" if _hot(e) else "[nothing_to_add_needs_a]")
 		return false
 	_add_fuel(e, fuel)
 	world.note_edit(e.cell.x, e.cell.z)
 	return true
+
+
+## Takes one piece of fuel that fire `fire` (an item id) burns from the bag of `who`, or when
+## there is none from the chests near they may open, as crafting does (Stock, decision 236): the
+## shortest burning there (fuel_for). Its item id, "" for none.
+func _take_fuel(who, fire: String) -> String:
+	var from = Stock.of(who, self)
+	var fuel := fuel_for(who.inventory, fire)
+	if fuel == "":
+		fuel = fuel_for(from, fire)
+	return fuel if fuel != "" and from.remove(fuel, 1) > 0 else ""
 
 
 ## `who` refills empty light `e` set down (Items.refills_to: an empty lantern) where it

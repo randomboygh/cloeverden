@@ -33,7 +33,7 @@ const Music := preload("res://src/shared/game/music.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
-const SECTIONS := ["inventory", "vitals", "character", "knowledge", "crafting", "skills"]
+const SECTIONS := ["inventory", "vitals", "character", "knowledge", "crafting", "skills", "finds"]
 
 var store: WorldStore
 var session
@@ -251,7 +251,7 @@ static func record_of(a) -> Dictionary:
 	return {"format": WorldStore.FORMAT, "id": a.id, "name": a.name, "position": [p.x, p.y, p.z],
 		"inventory": who.inventory.to_dict(), "vitals": who.vitals.to_dict(), "character": who.to_dict(),
 		"knowledge": a.link.workshop.knowledge.to_dict(), "crafting": a.link.workshop.queue.to_dict(),
-		"skills": who.skills.to_dict(), "melodies": Music.mine(who).duplicate(true),
+		"skills": who.skills.to_dict(), "finds": who.finds.to_dict(), "melodies": Music.mine(who).duplicate(true),
 		"saved": Time.get_datetime_string_from_system()}
 
 
@@ -260,7 +260,8 @@ static func record_of(a) -> Dictionary:
 static func restore(link, record: Dictionary) -> void:
 	var who = link.who
 	var parts := {"inventory": who.inventory, "vitals": who.vitals, "character": who,
-		"knowledge": link.workshop.knowledge, "crafting": link.workshop.queue, "skills": who.skills}
+		"knowledge": link.workshop.knowledge, "crafting": link.workshop.queue, "skills": who.skills,
+		"finds": who.finds}
 	for name: String in SECTIONS:
 		if record.get(name) is Dictionary:
 			parts[name].from_dict(record[name])

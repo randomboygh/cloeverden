@@ -121,7 +121,7 @@ static func canon_count(id: String, n: int) -> int:
 	return n * int(get_item(now).get("was_count", 1))
 
 
-## The id of the first item in bag `inv` that lights fire `fire` (an item id; "" any fire)
+## The id of the first item in bag `inv` (or a Stock) that lights fire `fire` (an item id; "" any fire)
 ## (see feeds), "" when it has none.
 static func fuel_in(inv, fire := "") -> String:
 	for id in IDS:
@@ -234,6 +234,22 @@ static func is_station(id: String) -> bool:
 ## that works only while the one making stands by it.
 static func alone(id: String) -> float:
 	return float(get_item(id).get("alone", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0
+
+
+## The fields of an item that make a thing that stores more than a chest: a station that works by itself
+## (`alone`), a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box anyone opens.
+const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all"]
+
+
+## Whether item `id` is an ordinary chest: set down in the world, it stores things and does nothing
+## else (a chest, a cupboard, a barrel, a safe, a cellar bin; none of MORE_THAN_CHEST). Only into
+## such ones things go without the player naming the store (Placed.stores_near, decision 236).
+static func is_chest(id: String) -> bool:
+	var item := get_item(id)
+	for field: String in MORE_THAN_CHEST:
+		if item.get(field):
+			return false
+	return item.get("prop", "none") != "none" and int(item.get("storage", 0)) > 0
 
 
 ## Whether item `id` is set down in the build mode (the palette's «Интерьер», decision of

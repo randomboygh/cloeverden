@@ -574,7 +574,7 @@
 "[add_fuel_burns_for_more]": "Yakıt ekle (%d:%02d daha yanar)"
 "[the_fire_is_out]": "Ateş sönük"
 "[full]": ": dolu"
-"[no_fuel_in_the_bag]": ": çantada yakıt yok"
+"[no_fuel_in_the_bag]": ": çantada ve yakındaki sandıklarda yakıt yok"
 "[put_out_the_fire]": "Ateşi söndür"
 "[light_it_charcoal]": "Yak (odun kömürü)"
 "[light_it_a_branch_or]": "Yak (bir dal ya da başka yakıt)"

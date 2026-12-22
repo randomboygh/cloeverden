@@ -129,7 +129,9 @@ the spruce wreath (winter), 2 the spruce garland (winter).
 Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the vase with a bouquet, 2 the grass cape and
 bast shoes, 3 the vase and flower frame.
 Chopping: 1 the log wall and raft, 3 charcoal and tar. Digging: 1 cut stone and slate, 2 the well, 3 stone furniture, 4 the sundial.
-Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse. The character tab's hint names
+Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse.
+What these levels add to the road to each metal and to a house is counted in `docs/balance/GAME_BALANCE_TABLES.md`
+(«The price of a step»): look there before a recipe gets a level or a skill other points. The character tab's hint names
 what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
 and how many more): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a

@@ -23,6 +23,7 @@ func run() -> void:
 	_test_colors()
 	_test_pvp()
 	_test_respawn()
+	_test_sack_kept()
 	_test_decay()
 	_test_client_land()
 
@@ -532,6 +533,21 @@ func _test_pvp() -> void:
 	_check(s.fights.protection_left(2) > 0.0, "a newcomer is protected at first")
 	var blow: Dictionary = s.actions.strike(a.who)
 	_check(not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "a newcomer under protection is not hurt")
+	# A boundary post of one's own does not end the protection (decision 243), also out of one's land; time does.
+	b.who.teleport(Vector3(36.5, 2.0, 36.5) * WorldData.CELL)
+	b.who.feet_cell = Territory._cell(b.who.position)
+	var post := Items.with_prop("post")
+	b.who.inventory.add(post, 1)
+	_check(s.placed.put_from_bag(b.who, post, -1, 40) and s.territory.used(2) == 1, "a newcomer sets down a boundary post")
+	face.call()
+	blow = s.actions.strike(a.who)
+	_check(s.fights.protection_left(2) > 0.0 and s.territory.claim_at(Territory._cell(b.who.position)).is_empty()
+		and not blow.get("hit", false) and b.who.vitals.health == b.who.vitals.MAX, "and is still protected, out of their land too")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0 - 30.0
+	_check(s.fights.view(2)[1] == 1, "the last minute of the protection is told")
+	s.fights.played[2] = rules.newcomer_minutes * 60.0
+	_check(s.fights.protection_left(2) == 0.0, "it ends by the time played")
+	s.fights.played[2] = 0.0
 	rules.newcomer_minutes = 0
 	face.call()
 	blow = s.actions.strike(a.who)
@@ -650,6 +666,86 @@ func _test_respawn() -> void:
 	c.who.teleport(Vector3(30.5, 1.0, 10.5) * WorldData.CELL)
 	_check(s.territory.at_home(a.who) and s.territory.at_home(b.who) and not s.territory.at_home(c.who),
 		"the owner and the team stand at home in the land, another out of it does not")
+	for link: PlayerLink in links:
+		link.leave()
+
+
+## A death's sack (backlog 2р item 2): its owner and their team take it at once; the others
+## not in its first minutes, then not in the owner's land, in another's by its «chests» right,
+## anywhere out of every claim; the cross after it keeps no word of whose it was.
+func _test_sack_kept() -> void:
+	var w := WorldData.new(8, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var links: Array = []
+	for i in 3:
+		var link := PlayerLink.new(s)
+		link.who.id = i + 1
+		link.who.player_name = ["Аня", "Боря", "Вера"][i]
+		s.teams.seen(i + 1, link.who.player_name)
+		link.who.teleport(Vector3(30.5, 1.0, 30.5) * WorldData.CELL)
+		links.append(link)
+	var a: PlayerLink = links[0]
+	var b: PlayerLink = links[1]
+	var c: PlayerLink = links[2]
+	s.teams.invite(1, "Аня", 2, 0.0)
+	s.teams.accept(2, "Боря", 1, 0.0)
+	var thing := Placed.CAMPFIRE
+	# Whole days past a sack's time kept, at the clock's speed.
+	var later := ceili(s.clock.days(CharacterScript.SACK_SAFE)) + 1
+	# Dies at `cell` with a thing in the bag: the sack's drop [chunk, index], [] for none.
+	var die_at := func(cell: Vector2i) -> Array:
+		var to := Vector3(cell.x + 0.5, 1.0, cell.y + 0.5) * WorldData.CELL
+		if a.who.is_dead():
+			a.who.revive(to)
+		a.who.teleport(to)
+		a.who.inventory.add(thing, 1)
+		a.who.die()
+		var key := WorldData.chunk_key(cell.x, cell.y)
+		var list: Array = w.drops.get(key, [])
+		for i in range(list.size() - 1, -1, -1):
+			if list[i][0] == Items.SACK:
+				return [key, i]
+		return []
+	# Whether `link`'s player, at the sack, takes it by the feet.
+	var takes := func(link: PlayerLink, d: Array) -> bool:
+		var at: Vector3 = w.drops[d[0]][d[1]][1]
+		link.who.teleport(at)
+		s.actions.pick_up_near(link.who, s.actions.PICKUP_ALL)
+		return link.who.inventory.count(thing) > 0
+	var d: Array = die_at.call(Vector2i(30, 30))
+	_check(d.size() == 2 and w.drops[d[0]][d[1]][5].get("by") == 1, "the sack knows whose it is: %s" % [d])
+	_check(not takes.call(c, d), "another does not take it in its first minutes")
+	_check(not s.actions.pick_up(c.who, d[0], d[1]) and w.drops[d[0]].size() == 1, "nor by a tap")
+	_check(takes.call(b, d) and w.drops.get(d[0], []).is_empty(), "a teammate takes it at once")
+	b.who.inventory.take_all()
+	d = die_at.call(Vector2i(30, 30))
+	s.clock.day += later
+	_check(takes.call(c, d), "after them another takes it out of every claim")
+	c.who.inventory.take_all()
+	var id := s.territory.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	s.territory._assign([Vector2i(5, 5), Vector2i(6, 5)], id)
+	d = die_at.call(Vector2i(11, 10))
+	s.clock.day += later
+	s.territory.set_rights(1, Territory.TEAM_DEFAULT, Territory.TEAM_DEFAULT)
+	_check(not takes.call(c, d), "never in the land of its owner, whatever it lets others do")
+	a.who.revive(a.who.position)
+	_check(takes.call(a, d), "its owner takes it there")
+	a.who.inventory.take_all()
+	var far := s.territory.add_claim(4, {"cell": Vector3i(20, 1, 20)}, "Гена")
+	s.territory._assign([Vector2i(10, 10), Vector2i(11, 10)], far)
+	d = die_at.call(Vector2i(21, 20))
+	s.clock.day += later
+	_check(not takes.call(c, d), "in another's land not without its right to take from chests")
+	s.territory.set_rights(4, Territory.TEAM_DEFAULT, 1 | 1 << Territory.ACTIONS.find("chests"))
+	_check(takes.call(c, d), "with it, taken")
+	d = die_at.call(Vector2i(40, 40))
+	s.clock.day += CharacterScript.SACK_DAYS + 1.0
+	var gone: Array = s.actions.expire_sacks(s.clock.now(), [a.who])
+	_check(gone.size() == 1 and not gone[0][1].has("by") and not gone[0][1].has("safe") and gone[0][1].get("name") == "Аня",
+		"the cross tells who died, not whose the sack was: %s" % [gone])
 	for link: PlayerLink in links:
 		link.leave()
 
