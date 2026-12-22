@@ -9,6 +9,7 @@ extends Node
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const SaveChoice := preload("res://src/client/save_choice.gd")
@@ -186,6 +187,11 @@ func _leave_for(scene: String) -> void:
 func _fit() -> void:
 	_rect = UiFit.safe_rect(get_viewport())
 	hud.fit(_rect, _turning, get_viewport().get_visible_rect().size)
+
+
+## As in Main: the engine crashes at its end on a translation still held.
+func _exit_tree() -> void:
+	Lang.drop()
 
 
 func _process(delta: float) -> void:
