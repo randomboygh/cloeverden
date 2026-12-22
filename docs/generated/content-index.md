@@ -199,7 +199,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:live_rabbit` | Caught hare | Materials | A live hare from a live trap. Take it in hand and press the action to release it: it's already tame and will follow you. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:weather_vane` | Weather vane | Stations | A pole with an arrow that turns to the wind. Touch it to learn where the wind comes from and whether a storm is coming: it warns about half a day ahead. | `tools/weather_vane` | 1. Primitive tools | 0 / 2 | warnings: 1 |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 147 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 148 | ok |
 | `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
 | `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 1 | ok |
@@ -331,7 +331,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:treasure_box` | Traveller's chest | Furniture | A little old chest a traveller buried long ago. Set it down to keep things in it. | `resources/bottle` | 0. Survival without tools | 12 / 1 | ok |
 | `resources:post_bottle` | Bottle for a message | Materials | An empty bottle with a cork. Drag a written note into it, and one small thing if you like, then throw it into the sea from the bag. Some day a storm will bring it to the shore of someone you may never meet. | `resources/bottle` | 0. Survival without tools | 1 / 1 | warnings: 1 |
 | `resources:sealed_bottle` | Bottle with a message | Materials | A corked bottle the sea brought ashore, a rolled note inside. Open it in the bag. | `resources/bottle` | 0. Survival without tools | 1 / 1 | warnings: 1 |
-| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 37 | ok |
+| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 36 | ok |
 | `materials:gold_ore` | Gold ore | Materials | Quartz with yellow veins of gold. A bronze pickaxe mines it. | `materials/gold` | 4. Bronze | 0 / 2 | ok |
 | `materials:gold_bar` | Gold ingot | Materials | A heavy, soft yellow metal. Ingots are put together into gold blocks. | `materials/gold` | 3. Pottery and early metalworking | 0 / 7 | ok |
 | `materials:gold_block` | Gold block | Blocks | A shiny yellow block for buildings. | `materials/gold` | 5. Iron | 1 / 2 | ok |
@@ -795,7 +795,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:glow_lamp` | Mushroom lamp | Light |  | `tools/glow_lamp` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:gold_pan` | Gold pan | Tools |  | `tools/gold_pan` | 1. Primitive tools | 2 / 0 | ok |
 | `tools:gold_pan_from_planks` | Gold pan of planks | Tools |  | `tools/gold_pan` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:copper_gold_pan` | Copper gold pan | Tools |  | `tools/gold_pan` | 5. Iron | 3 / 0 | ok |
+| `tools:copper_gold_pan` | Copper gold pan | Tools |  | `tools/gold_pan` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:gold_bar_from_gold_grain` | Gold bar from grains | Materials |  | `tools/gold_pan` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:grapple` | Rope with a grappling hook | Materials |  | `tools/grapple` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:greenhouse` | Greenhouse | Stations |  | `tools/greenhouse` | 3. Pottery and early metalworking | 5 / 0 | ok |
@@ -1682,10 +1682,10 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. Levels open woven things: the wicker bag, bracelet and door wreath at 1, the grass cape and bast shoes at 2, the vase and flower frame at 3. | `core` | 1 / 0 | ok |
 | `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. Levels open the log wall and raft at 1, charcoal and tar at 3. | `core` | 1 / 0 | ok |
 | `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore; from level 3 ore hidden behind the stone you strike now and then glints through it, deeper with each level. Digging up what you placed yourself gives no experience. Levels open cut stone and slate at 1, the well at 2, stone furniture at 3. | `core` | 1 / 0 | ok |
-| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes up to the tenth: leather and cloth at 1, pottery and the forge at 2, dyes and bone glue at 3, lamps at 4, then the boat, the composite bow, the brick stove and the bell. | `core` | 1 / 0 | ok |
-| `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil, and metal tools. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: the copper bar at once, copper tools at 3, bronze at 5, iron at 7, steel at 9, the finest work at 10. | `core` | 1 / 0 | ok |
+| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, loom and kiln. Crafts faster; tools and clothes come out sturdier. Levels open new recipes up to the tenth: leather and cloth at 1, pottery and the forge at 2, dyes at 3, lamps at 4, then the boat, the composite bow and its glue, the brick stove and the bell. | `core` | 1 / 0 | ok |
+| `core:smithing` | Smithing |  | Metal at the forge, the bloomery and the anvil, and metal tools. Smelts and forges faster; what is forged comes out sturdier. Levels open new recipes: the copper bar at once, copper tools at 3, bronze at 5, the bloomery at 6, iron at 7, steel at 9, the finest work at 10. | `core` | 1 / 0 | ok |
 | `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens big doors and the boardwalk, paving and roof tiles, then windows. | `core` | 1 / 0 | ok |
-| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and drying at 1, stews and pastila at 2, smoking at 3, bread and drinks at 4. Teas are herbalism. | `core` | 1 / 0 | ok |
+| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and dried berries at 1, stews, pastila and bread at 2, the smokehouse at 3, drinks at 4. Teas are herbalism. | `core` | 1 / 0 | ok |
 | `core:herbalism` | Herbalism |  | Bandages, poultices, herbal teas and medicines. Makes them faster; medicines heal more, teas drive an illness out sooner, stale food or raw water makes you ill less often, and seeds of plants and trees are found more often. Levels open new recipes: the bandage at once, the poultice and dried herbs at 1, teas at 2, rosehip tea at 3, puffball powder at 4, nettle salve at 6, the herbal blend at 8, the healing balm at 10. | `core` | 1 / 0 | ok |
 | `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the snare. | `core` | 1 / 0 | ok |
 | `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the fish trap, the winter rod and the ice auger. | `core` | 1 / 0 | ok |

@@ -1,10 +1,11 @@
 # Recipe of the "Bone glue" bundle: bones ("Animals", the "Game animals" bundle) with a twig for firewood are boiled on the core's
-# campfire in a clay pot of the potter's wheel (the pot stays in the bag).
+# campfire in a clay pot of the potter's wheel (the pot stays in the bag). It opens with the composite bow ("Tools"),
+# the one thing it is for (decision 247).
 - id: bone_glue
   title: "[materials.recipes.bone_glue]"
   makes: bone_glue
   skill: craft
-  level: 3
+  level: 8
   needs: {animals:bone: 3, resources:branch: 1}
   tools: [pot]
   at: core:campfire

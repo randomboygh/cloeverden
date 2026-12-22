@@ -102,8 +102,9 @@ pictures, sounds, models, textures, the atlas, eras, and the content graph of th
 reachable from the start, there are no blocking cycles, no item without a source, no recipe that cannot be
 made, no era earlier than its path. Each bundle is loaded separately with what it cannot do without. A
 message names the kind, the record's id and the field: `recipes: tools:axe.at: \`tools:rock\` is no station`.
-Warnings (dead ends, twins, stations of one recipe, long chains, profitable circles) are printed and do not
-fail. What was found, with an explanation and how to fix it — `docs/generated/content-checks.md`.
+Warnings (dead ends, twins, stations of one recipe, a station and its recipes whose skill levels do not meet, long
+chains, profitable circles) are printed and do not fail; `graph_test` fails if the game's own content has one about
+the levels. What was found, with an explanation and how to fix it — `docs/generated/content-checks.md`.
 
 ## Diagnostics
 
