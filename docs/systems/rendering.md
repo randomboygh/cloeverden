@@ -21,7 +21,7 @@ voxel models of things.
 
 **Tests.** `tests/unit/view_test.gd` (`pixel_view`, `tracks`, `hidden`, `auto_quality`, `frame_pace`), `view_sprites_test.gd`
 (`sprite_sheet`), `view_camera_test.gd` (`camera_spin`), `view_effects_test.gd`, `view_trees_test.gd`, `view_creatures_test.gd`,
-`voxel_contour_test.gd`, `thing_age_test.gd`, `shader_pairs_test.gd`,
+`voxel_contour_test.gd`, `decay_test.gd` (things grow old), `shader_pairs_test.gd`,
 the screenshots `tools/shot.gd` (the table `tools/shot/shots.gd`, the places `tools/shot/places.gd`),
 `tools/profile.gd` (draw calls under xvfb), `tests/browser_smoke.mjs`.
 

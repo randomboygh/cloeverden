@@ -362,6 +362,14 @@ SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `
   trees and `near_food` plants with food within 128 cells (all fields of the start's record, `content/core/data/starts.yaml`;
   the usual start is not judged by them). No such place: `start_missed`, the usual start. The setting changes no land. The
   body then stands on natural ground of the biome (`find_spawn(world, around, true)`), not only on grass.
+- «Start» of «New world» offers those the player has been in, and the usual start always. `src/client/game/known_biomes.gd`
+  (`KnownBiomes`) keeps them on the device in `user://biomes.json`, apart from the worlds, so that deleting a world closes
+  nothing: the HUD tells it the biome the player stands in (`visit`: on the surface, on a server too, not in the test
+  worlds); seen from afar is not enough. The worlds saved before it was kept (`old` in the file) say nothing of the kind, so
+  `src/client/ui/map_biomes.gd` (`MapBiomes`) looks through their maps, once, `BUDGET_US` a frame while «New world» is
+  open: the biome in the middle of every chunk the player saw themselves, as that world's generator and bundles lay it.
+  `KnownBiomes.start(settings)` is the start chosen, 0 while its biome is not known or its mod is off. The host's
+  `server.cfg` is not asked for any of this.
 - `start_look.gd` (`StartLook`, `look_round` → `start_look`) reads from the layout alone what lies near a start: the ways on foot
   to fresh water, clay, woods and food, the trees and the plants with food. The finder judges by it, «New world» shows it
   under its map, and `tools/start_check.gd` measures by it the starts of many seeds, kinds of world and biomes (a table;
