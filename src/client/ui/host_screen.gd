@@ -40,6 +40,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
@@ -390,8 +391,9 @@ func _build_cheats(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_strip("star", "[cheats]"))
 	var words: Dictionary = game.link.CHEATS
 	var whom: Array = words.keys()
-	rows.add(page, "[cheats_allow]", whom.map(func(k: String) -> String: return words[k][0]),
+	var row := rows.add(page, "[cheats_allow]", whom.map(func(k: String) -> String: return words[k][0]),
 		func() -> int: return whom.find(_cheats_now()), func(i: int) -> void: _set_cheats(whom[i]), {"stop": true})
+	row.set_meta("news_id", "host/settings/cheats_allow")
 	_cheats_about = Kit.note("")
 	page.add_child(_cheats_about)
 	_cheaters = Kit.column(4)
@@ -554,7 +556,20 @@ func show_tab(i: int) -> void:
 	_choices = _rows[i]
 	_choices.scroll = _scroll
 	_scroll.scroll_vertical = 0
+	_paint_news()
 	fit.call_deferred()
+
+
+## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit; once it is
+## shown they are seen, their light staying while it shows.
+func _paint_news() -> void:
+	var at := 1 if running() else SETUP_SETTINGS
+	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
+	for r: Dictionary in _rows[at].rows:
+		if r.row != null and r.row.has_meta("news_id"):
+			NewsMarks.paint(r.row, r.row.get_meta("news_id"), "fill")
+	if _tab == at:
+		NewsMarks.see("host/settings")
 
 
 static func _count(n: Variant) -> String:

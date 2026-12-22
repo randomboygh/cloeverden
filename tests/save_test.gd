@@ -25,6 +25,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -1297,9 +1298,15 @@ func _every_window(main: Node) -> void:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
+	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
+	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
+	NewsMarks.all_shown = true
 	for page: String in ["top", "single", "multi"]:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
+		if page != "single":
+			_check(mm.buttons["multi" if page == "top" else "host"].get_meta("news", []) == ["new", "dot"],
+				"a dot on the way to the novelty of the server's window, on the page " + page)
 	mm.open_host()
 	await _frames(2)
 	for i in mm.setup_screen._pages.size():
@@ -1307,6 +1314,11 @@ func _every_window(main: Node) -> void:
 		await _sweep("the server's tab %d" % i)
 	# «Новый мир…» over the server's window, then back with the world set up there first.
 	var host = mm.setup_screen
+	var lit: Array = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.row.get_meta("news", ["", ""])[0] != "")
+	_check(lit.size() == 1 and lit[0].name.text == "[cheats_allow]" and host._tabs.get_child(host.SETUP_SETTINGS).get_meta("news") == ["new", "dot"],
+		"the novelty is lit in the server's window, a dot on its tab: %s" % [lit.map(func(r: Dictionary) -> String: return r.name.text)])
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.all_shown = false
 	# «Читы»: for nobody as it comes; what is picked goes to the server's settings.
 	_check(host.settings().cheats == "off", "a new server lets nobody cheat")
 	for whom: String in main.link.CHEATS:
