@@ -96,8 +96,9 @@ class WindSky:
 class IcyLake:
 	var ice_holes := {}
 
+	# As WorldCells.frozen_at: a hole crusted over (-1) is ice again.
 	func frozen_at(x: int, z: int) -> bool:
-		return x < 10 and not ice_holes.has(Vector2i(x, z))
+		return x < 10 and ice_holes.get(Vector2i(x, z), -1.0) < 0.0
 
 	func water_col(x: int, _z: int) -> int:
 		return 0b1111 if x < 20 else 0
@@ -245,6 +246,7 @@ func run() -> void:
 	_test_shadow_lights()
 	_test_shadow_refresh()
 	_test_light_ranges()
+	_test_flames_indoors()
 	_test_moving_layer()
 	_test_near_lamps()
 	_test_sheltered()
@@ -465,6 +467,24 @@ func _test_light_ranges() -> void:
 	_check(carries.call(light, 4.0 * PixelView.reach_of(1.5)) and carries.call(twin, 4.0 * PixelView.reach_of(1.5)),
 		"with the camera lower the range is longer, and so is what the specular carries")
 	PixelView.set_view(0.0, 0.0)
+	e.free()
+
+
+## A fire burns under a roof as in the open: the flames and sparks of a hearth and of a campfire, and a torch's flame, are
+## not the weather's (particle.gdshader `sky_only`, an emitter's default), and the cut takes a flame by its foot. The
+## smoke stays out of a room.
+func _test_flames_indoors() -> void:
+	var e = Effects.new()
+	var param := func(p: CPUParticles3D, name: String) -> float:
+		return ((p.mesh as QuadMesh).material as ShaderMaterial).get_shader_parameter(name)
+	var campfire: Dictionary = e.add_campfire(Vector3.ZERO, null)
+	var hearth: Dictionary = e.add_campfire(Vector3.ZERO, null, Vector3(0.5, 0.15, 0.5))
+	var hidden := []
+	for p: CPUParticles3D in [campfire.flames, campfire.sparks, hearth.flames, hearth.sparks, e.torch_flame()]:
+		if param.call(p, "sky_only") > 0.5 or param.call(p, "foot_cut") < 0.5:
+			hidden.append(p)
+	_check(hidden.is_empty(), "flames and sparks burn under a roof too (%d hidden)" % hidden.size())
+	_check(param.call(campfire.smoke, "sky_only") > 0.5, "a campfire's smoke shows under the open sky only")
 	e.free()
 
 
