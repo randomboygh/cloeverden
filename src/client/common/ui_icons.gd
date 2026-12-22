@@ -2108,20 +2108,6 @@ const ICONS := {
 		"www.......",
 		"ww........",
 	],
-	# Sharpen with a whetstone: a knife over a slab of stone.
-	"act_sharpen": [
-		"........rr",
-		".....w.rr.",
-		"....wwwr..",
-		"...wwww...",
-		"..wwww....",
-		".wwww.....",
-		".www......",
-		"..........",
-		"gggggggggg",
-		"gggggggggg",
-		"dddddddddd",
-	],
 	# Bandage: a cross.
 	"act_heal": [
 		"...www...",
