@@ -19,6 +19,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 const CELL := WorldData.CELL
 
@@ -35,6 +36,8 @@ const HURT := 0.7
 const STORM := 1.5
 ## A forest fire this near (cells) is seen.
 const FIRE_NEAR := 24
+## How far a rare phenomenon must have come (Calendar.wave) for one in its land to have met it.
+const COME := 0.4
 ## How near a tree or a bush is seen, and a herb by the feet, in cells.
 const TREES_NEAR := 6
 const HERBS_NEAR := 2
@@ -65,6 +68,7 @@ func step(seconds: float, session) -> void:
 		_plants(who, knows, session.world)
 		_events(who, knows, session.clock)
 		Places.look(who, knows, session.world, session.gen)
+		_phenomena(who, knows, session.world, session.clock)
 		if not knows.events.has("thin_ice") and session.ice.on_thin(who):
 			knows.note("events", "thin_ice", "seen")
 		if not knows.events.has("path") and _on_path(who, session.world):
@@ -79,6 +83,21 @@ func step(seconds: float, session) -> void:
 		var body = who.get("body")
 		if not knows.events.has("climb") and body != null and body.climbing:
 			knows.note("events", "climb", "seen")
+
+
+## The rare phenomena that run (Calendar) and have come far enough are met by `who` in their biomes (anywhere for one
+## that names none), under the open sky: noted once each by their id, which opens the article that names them.
+static func _phenomena(who, knows, world, clock) -> void:
+	if clock == null or clock.calendar.running.is_empty():
+		return
+	var p: Vector3 = who.position / CELL
+	var at := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+	for r: Array in clock.calendar.running:
+		if knows.events.has(r[0]) or clock.calendar.wave(r[0], clock) < COME:
+			continue
+		var lands := Phenomena.lands_of(Phenomena.get_record(r[0]))
+		if (lands.is_empty() or lands.has(world.biome_at(at.x, at.z))) and not Places.roofed(world, at):
+			knows.note("events", r[0], "seen")
 
 
 ## Whether a forest fire (Wildfire) burns within FIRE_NEAR cells of `who`.
@@ -209,7 +228,8 @@ func _plants(who, knows, world) -> void:
 			for dy in [-1, -2]:
 				var on: Array = Grass.plants_on(world, foot.x + dx, foot.y + dy, foot.z + dz)
 				for id: String in on:
-					if id != Plants.TUFT and Plants.BY_ID.has(id):
+					# A deposit (obsidian on basalt) is no plant of the book's.
+					if id != Plants.TUFT and Plants.BY_ID.has(id) and Plants.BY_ID[id].breaks_to.is_empty():
 						knows.note("plants", id, "seen")
 				if not on.is_empty():
 					break

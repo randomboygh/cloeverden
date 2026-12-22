@@ -1772,7 +1772,7 @@ func _show_info(inv) -> void:
 		_use.disabled = not mine
 	elif refuel:
 		_show_use("refuel")
-		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
+		_use.disabled = not mine or Items.lamp_oil_in(inv, s[0]) == ""
 	elif s != null and SeaPost.casts(s[0]):
 		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
 		_show_use("cast")
@@ -2016,9 +2016,9 @@ func _chest_line(e: Dictionary) -> Dictionary:
 			tag.add_child(n)
 		line.add_tag(tag)
 	var g := {"line": line, "lift": null}
-	# A station that works by itself or a store a recipe lays things into, set down: a button
+	# A station that works by itself or takes a batch, or a store a recipe lays things into, set down: a button
 	# opens its recipes (what to leave or lay in it), as a tap on it empty does.
-	if e.has("cell") and not e.has("vessel") and (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)):
+	if e.has("cell") and not e.has("vessel") and (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
 	g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
 	g.put = line.add_button("to_chest", "", put_in.bind(e))

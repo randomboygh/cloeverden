@@ -36,8 +36,14 @@ extends RefCounted
 ## 17: the far world is not told: things out of the chunks a client holds come as Placed.far_record (PROPS, PROP), and
 ## in full, with the lights, the cargo, the blueprint, the fires and the ice's holes there, with their chunk; animals
 ## once near.
-## 18: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
-const VERSION := 18
+## 18: the rare phenomena that run (PHENOMENA).
+## 19: the things, the boats and the land of strangers come only with their chunk; the item in PROP_GONE, whose a vessel is
+## in VESSEL.
+## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
+## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
+## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
+## 22: the bag spread over the chests near (BAG_SPREAD), and the ids BAG_ALL leaves in the bag.
+const VERSION := 22
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -76,7 +82,8 @@ const HELLO := "hello"
 ## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
 ## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
-## order the cells are numbered), "spawn", "at" (where the character is)}; or the
+## order the cells are numbered), "spawn", "at" (where the character is), "map" (WorldStore.map_name: what
+## the player's game keeps its map of this world under, on their device)}; or the
 ## refusal {"ok": false, "why": one of the reasons below}, after which the server closes.
 const ENTER := "enter"
 ## Why a server refuses a player (HELLO, ENTER): the protocol or the shared code is another (the
@@ -298,7 +305,8 @@ const PROP_DESTROY := "prop_destroy"
 ## Starts a recipe some times at the workshop: [recipe id, n] or [recipe id, n, dye id]
 ## for what it makes dyed, or [recipe id, n, dye id or "", parts] to make the parts it
 ## lacks first (Workshop.PARTS_WITH: the player's switch «Делать вместе с заготовками») or
-## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start).
+## only them (PARTS_ONLY: the craft tab's «>|»; Workshop.start), or to leave it at its station
+## as a batch that goes on by itself (AS_BATCH: a kiln, a forge, a bloomery).
 const CRAFT := "craft"
 ## Gives what a recipe makes for nothing, while the rules allow it (playtest
 ## «Бесплатные предметы»): [recipe id] (Workshop.give_free).
@@ -518,13 +526,14 @@ const PUSH := "push"
 ## The things placed on cells, on joining: [list, first] (each as Placed.record gives
 ## it), nearest the body first, in pieces over a few flushes (PlayerLink.PROPS_PIECE,
 ## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held. Over a
-## socket they are told from afar (Placed.far_record), and with each chunk sent what stands in
-## it, the lights too, in full (`first` false).
+## socket the player's own, their team's and the camp of the start are told so, from afar (Placed.far_record),
+## and with each chunk sent what stands in it, others' things and the lights too, in full (`first` false).
 const PROPS := "props"
 ## A thing was placed: [thing] (as Placed.to_list gives it; Placed.far_record out of the chunks the
-## client holds, a light not at all).
+## client holds, a light or a stranger's thing not at all).
 const PROP := "prop"
-## A thing placed was taken out of the world: [cell].
+## A thing placed was taken out of the world: [cell, item]; a stranger's out of the chunks the client holds
+## once its chunk comes again.
 const PROP_GONE := "prop_gone"
 ## A campfire was put out or lit: [cell, lit].
 const PROP_LIT := "prop_lit"
@@ -555,8 +564,13 @@ const CHEST := "chest"
 ## The time, the season and the weather: [Clock.snapshot()], on joining and then a few
 ## times a second (the client's copy runs the time of day between them).
 const CLOCK := "clock"
-## All the rafts and boats on the water, on joining: [[[id, item, position, turn]…]]
-## (Vessels.record); one launched or moved: [id, item, position, turn]; one taken up: [id].
+## The rare phenomena that run now (Calendar.running), on joining and when one began or ended: [[[id, the share of
+## its season it began at, below 0 for one held at its height], …]]; the client counts how far each has come by its clock.
+const PHENOMENA := "phenomena"
+## The rafts and boats on the water, on joining: [[[id, item, position, turn, whose]…]]
+## (Vessels.record); one launched, moved or rowed by another: [id, item, position, turn, whose]; one taken up: [id].
+## Over a socket the player's own and their team's wherever they are, a stranger's (Vessels.ANOTHER, not whose) in the
+## chunks the client holds: VESSEL_GONE also tells of one that sailed out of them.
 const VESSELS := "vessels"
 const VESSEL := "vessel"
 const VESSEL_GONE := "vessel_gone"
@@ -576,11 +590,13 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
-## Who the other players in the zone are, when that changed or they came into it (before
+## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn
 ## (Inventory.gear_dye: {slot: dye id}), why they do not look at the game ("" they do,
-## Presence.STATES), since when (the server's seconds, TIME)], …].
+## Presence.STATES), since when (the server's seconds, TIME), the number they were told under till now (0: this one)], …].
+## One who is only a shape in the dark has no name ("") and, never known by it since they came into sight, a number made
+## up for this player (PlayerLink._number) in place of their id, here and wherever else they are named.
 const PERSON := "person"
 ## How the other players in the zone move, those that changed since last told (С3.3; 20 a
 ## second over a socket): [[id, position, facing step, hands, active hand, flags (MOVING,
@@ -597,7 +613,7 @@ const ON_GROUND := 4
 const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
-## Another player went out of the zone or the world: [id].
+## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
 ## [[asleep, all living players, [names of those awake]]] (Session.sleepers).
@@ -666,6 +682,9 @@ const CHUNK := "chunk"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"
+## All that stands, floats and is claimed in these chunks is told by now: [key…], over a socket, once
+## for each chunk that came. What the player's map remembered there of earlier visits gives way (Seen).
+const SEEN := "seen"
 ## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
 ## form of a built slope or stairs, WorldData.forms).
 const CELLS := "cells"
@@ -690,10 +709,12 @@ const MELODIES := "melodies"
 ## seconds since it started, whose melody they play along with (0 their own), the server's
 ## second it started at (Music `since`, on the clock of TIME)]; it stopped: [id] (MUSIC_STOP); a live key held or let go:
 ## [id, item, semitone, on]
-## (MUSIC_NOTE). The player's own too, so their window shows what plays.
+## (MUSIC_NOTE). The player's own too, so their window shows what plays. One heard but not seen in the dark (no PERSON of
+## them) plays about where MUSIC_AT says: [id, at].
 const MUSIC := "music"
 const MUSIC_STOP := "music_stop"
 const MUSIC_NOTE := "music_note"
+const MUSIC_AT := "music_at"
 ## Work in a group (Crews): what the player may join and does, when it changed: [the works
 ## near they may join, [[lead id, kind, at], …] nearest first (Crews.joinable), whom they
 ## help (0 nobody), how many times faster the job at their station goes (Crews.pace_of), how

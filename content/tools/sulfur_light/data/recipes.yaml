@@ -1,0 +1,15 @@
+# Recipes of the "Sulphur lights" bundle: a volcano's sulphur ("Resources") in place of tar, the torch by hand from a
+# branch and cloth, the lantern from glass and a copper ingot ("Materials") at the workbench.
+- id: sulfur_torch
+  title: "[tools.recipes.sulfur_torch]"
+  makes: sulfur_torch
+  level: 2
+  needs: {resources:branch: 1, materials:cloth: 1, resources:sulfur: 1}
+  time: 3
+- id: sulfur_lantern
+  title: "[tools.recipes.sulfur_lantern]"
+  makes: sulfur_lantern
+  level: 4
+  needs: {materials:glass: 2, materials:copper_bar: 1, resources:sulfur: 1}
+  at: workbench
+  time: 8

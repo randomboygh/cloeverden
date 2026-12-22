@@ -8,3 +8,23 @@
 "[resources.materials.basalt]": "Basalt"
 "[resources.materials.black_sand]": "Black sand"
 "[resources.materials.ash]": "Ash"
+"[resources.materials.cut_basalt]": "Cut basalt"
+
+# content/resources/volcanic/data/items.yaml
+"[resources.items.obsidian]": "Obsidian"
+"[resources.items.obsidian.about]": "Volcanic glass, its edge keener than any metal. Lies on the slopes of a volcano and in the walls of a lava cave; only a steel pickaxe breaks it off."
+"[resources.items.basalt]": "Basalt"
+"[resources.items.basalt.about]": "The dark stone of cooled lava. Only an iron pickaxe or a better one takes it."
+"[resources.items.cut_basalt]": "Cut basalt"
+"[resources.items.cut_basalt.about]": "A dark even block, six-sided on top."
+"[resources.items.volcanic_ash]": "Volcanic ash"
+"[resources.items.volcanic_ash.about]": "Put on a bed it makes the crop grow half as fast again and lasts three harvests. Dug by a crater with an iron shovel or a better one."
+"[resources.items.sulfur]": "Sulphur"
+"[resources.items.sulfur.about]": "Yellow crystals that burn with a blue flame. They grow round the hot springs of a volcano; an iron pickaxe or a better one breaks them off."
+"[resources.items.pumice]": "Pumice"
+"[resources.items.pumice.about]": "A light stone full of holes that soaks up water. In a bed it makes it dry half as fast. Lies in the ash by a crater; dug out with an iron shovel or a better one."
+
+# content/resources/volcanic/data/plants.yaml
+"[resources.plants.obsidian_shards]": "Obsidian shards"
+"[resources.plants.sulfur_crust]": "Sulphur crust"
+"[resources.plants.pumice_lumps]": "Pumice lumps"

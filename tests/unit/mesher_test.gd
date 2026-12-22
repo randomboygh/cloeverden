@@ -6,6 +6,7 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 
 func run() -> void:
@@ -18,6 +19,7 @@ func run() -> void:
 	_test_slope_by_trunk()
 	_test_diagonal_step()
 	_test_patch()
+	_test_patch_lying()
 	_test_patch_water()
 	_test_way_order()
 	_test_surf_out()
@@ -411,6 +413,8 @@ func _patch_place(place: String) -> void:
 	var all_same := true
 	for trunk in trunks:
 		var logs := w.log_col(trunk.x, trunk.y)
+		# A log or a fallen trunk shades more ground than round its cell (the streamer asks its chunk's kept job).
+		var lay := WoodShade.lying_rect(w, trunk)
 		var gone: Array[Vector3i] = Felling.fell(w, Vector3i(trunk.x, WorldData.level_of(logs & -logs), trunk.y), Vector2(1, 0))
 		# The client hears of each column once, at its lowest cell (WorldActions.fell).
 		var lowest := {}
@@ -419,7 +423,7 @@ func _patch_place(place: String) -> void:
 				lowest[Vector2i(c.x, c.z)] = c
 		var cells: Array[Vector3i] = []
 		cells.assign(lowest.values())
-		var patched := _patch_matches(w, key, built, cells)
+		var patched := _patch_matches(w, key, built, cells, lay)
 		if patched.is_empty():
 			continue
 		all_same = all_same and patched[2] == ""
@@ -438,6 +442,43 @@ func _patch_place(place: String) -> void:
 		w.set_cell(dug.x, dug.y, dug.z, Mat.AIR)
 		var patched := _patch_matches(w, key, built, [dug] as Array[Vector3i])
 		_check(not patched.is_empty() and patched[2] == "", "%s: a dug top patched into the chunk: %s" % [place, patched[2] if not patched.is_empty() else "nothing to patch"])
+
+
+## A fallen trunk lying over the border of two chunks: laid by a storm, then chopped up, each time what is built again of
+## both (ChunkMesher.around, told of it by the job kept of its own chunk) is what building them whole makes.
+func _test_patch_lying() -> void:
+	var w := WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.GRASS)
+			w.set_natural(x, 0, z, true)
+	var kind := Trees.index("plants:oak")
+	var here := Vector2i(1, 1)
+	var beside := Vector2i(2, 1)
+	# A column by the border whose trunk lies out east over it.
+	var col := Vector2i.ZERO
+	for i in 32:
+		var at := Vector2i(28 + i % 4, 20 + i / 4)
+		if col == Vector2i.ZERO and Growth.piece_dir(at).x > 0.8:
+			col = at
+	_check(col != Vector2i.ZERO, "a trunk lies east over the border")
+	var built := {here: _built(w, here, Rect2i()), beside: _built(w, beside, Rect2i())}
+	for laid in 2:
+		var cell := Vector3i(col.x, 1, col.y)
+		if laid == 0:
+			Growth.place_piece(w, cell.x, cell.y, cell.z, kind, Growth.PIECE_FALLEN)
+		else:
+			Felling.fell(w, cell, Vector2(1, 0))
+		var around := ChunkMesher.around(w, cell, built[here][0])
+		var what := "chopped up" if laid == 1 else "laid there"
+		_check(around.encloses(Rect2i(26, col.y, 12, 1)), "%s, the ground along it is drawn again (%s)" % [what, around])
+		for key: Vector2i in built:
+			var rect := around.intersection(Rect2i(key * 16, Vector2i(16, 16)))
+			var patched := _rect_matches(w, key, built[key], rect, false)
+			_check(patched[2] == "", "a fallen trunk %s, chunk %s patched is what building it whole makes: %s" % [what, key, patched[2]])
+			built[key] = patched
+		_check(built[here][0].lying.has(col) == (laid == 0) and built[beside][0].lying.is_empty(),
+			"the job of its chunk alone keeps where it lies")
 
 
 ## The ground cell under the top of the first column of the chunk at x0, z0 (two cells in
@@ -574,15 +615,14 @@ func _built(w: WorldData, key: Vector2i, rect: Rect2i, wet := false) -> Array:
 	return [jm, jp]
 
 
-## Patches `built` for `cells` changed and compares it with the chunk built whole again:
+## Patches `built` for `cells` changed (and columns `more`) and compares it with the chunk built whole again:
 ## [mesh job, plant job, "" or what differs], [] if no cell is near the chunk.
-func _patch_matches(w: WorldData, key: Vector2i, built: Array, cells: Array[Vector3i]) -> Array:
+func _patch_matches(w: WorldData, key: Vector2i, built: Array, cells: Array[Vector3i], more := Rect2i()) -> Array:
 	var whole := Rect2i(key * 16, Vector2i(16, 16))
-	var rect := Rect2i()
+	var rect := more.intersection(whole)
 	var wet := false
 	for c in cells:
-		var reach := ChunkMesher.reach(w, c)
-		var r := Rect2i(c.x - reach, c.z - reach, 2 * reach + 1, 2 * reach + 1).intersection(whole)
+		var r := ChunkMesher.around(w, c).intersection(whole)
 		if r.has_area():
 			rect = r if not rect.has_area() else rect.merge(r)
 			# A block where water may have been (ChunkStreamer._remesh_around).

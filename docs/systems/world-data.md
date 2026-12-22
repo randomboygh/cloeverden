@@ -11,7 +11,9 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   cells: trees, shrubs, `blockers` (the solid parts of things), `drops` (what lies), `grows` (what grows), the
   beds `fields` (chunk → the bed's cell → [the crop, days of growth, wet until] and for a wild sprout a fourth
   — the kind of tree; then the quality, a fertiliser's pace, a giant's part, the share the birds pecked off
-  (`ActionsFarm.pecked_of`, the scarecrow), then the days its weeds have grown (`ActionsFarm.weeds_of`, 0 none); `field_at` / `set_field`; `set_cell` removes the entry, they are saved in `pack_chunk`
+  (`ActionsFarm.pecked_of`, the scarecrow), then the days its weeds have grown (`ActionsFarm.weeds_of`, 0 none), the harvests a lasting fertiliser has left
+  (`lasts_of`) and how many times longer it stays wet (`keeps_of`: pumice in it), the fields at its end left out while
+  they say nothing (`ActionsFarm._put`); `field_at` / `set_field`; `set_cell` removes the entry, they are saved in `pack_chunk`
   «fields»), trails, the steps on the ground `wear` (chunk → column → [steps, last walked, the material a path was; "" before it is one], `wear_at` / `set_wear`, a light mark, saved in `pack_chunk` «wear»; the trodden paths, `ActionsDig.wear`), the ground a forest fire scorched `scorch` (chunk → column → [when it burnt (`Clock.now`), the material it was], `scorch_at` / `set_scorch`, saved in `pack_chunk` «scorch»; it grows back by `ActionsNature.overgrow`); `track_edits` / `note_edit` (the players' change: the chunk is kept and saved) and
   `note_light` (a light mark — a thing lying its time, `lies_light`, what was gathered from a tree or bush: a
   chunk nobody changed is not kept for it, its marks wait in the light layer `nature`, `keep_light` / `put_light`,

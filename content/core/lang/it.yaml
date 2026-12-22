@@ -960,7 +960,6 @@
 "[nothing_allowed]": "niente è consentito"
 "[territory_abandoned]": "Territorio «%s» abbandonato: %s"
 "[territory]": "Territorio «%s»: %s"
-"[editor]": "Editor"
 "[season]": "Stagione"
 
 # src/client/ui/hud_parts.gd

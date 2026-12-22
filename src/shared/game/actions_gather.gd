@@ -12,6 +12,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 ## Things lying this close to the one taken (world units) come along with it.
 const PILE := 0.8
 ## Things lying this close to the feet (world units) are taken by themselves.
@@ -38,12 +39,13 @@ const SHAKEN_WAIT_MS := 1500
 var _settling := {}
 ## The beehives, whose bees pollinate the beds and fruit trees round them (Hives.pollen_at); null for none.
 var hives
-## What is taken by themselves (the setting «Автоподбор»): everything, only things the
-## bag already has, only food, nothing. The sack of a death is taken in all but the last.
-enum { PICKUP_ALL, PICKUP_KNOWN, PICKUP_FOOD, PICKUP_NONE }
-## At most so many ids a player marks «Не подбирать», each at most PICKUP_SKIP_ID long (what a request may carry).
-const PICKUP_SKIP_MAX := 64
-const PICKUP_SKIP_ID := 96
+## What is taken by themselves and how many ids are marked «Не подбирать» (Choices).
+const PICKUP_ALL := Choices.PICKUP_ALL
+const PICKUP_KNOWN := Choices.PICKUP_KNOWN
+const PICKUP_FOOD := Choices.PICKUP_FOOD
+const PICKUP_NONE := Choices.PICKUP_NONE
+const PICKUP_SKIP_MAX := Choices.PICKUP_SKIP_MAX
+const PICKUP_SKIP_ID := Choices.PICKUP_SKIP_ID
 ## Berries and branches knocked off a bush land this far from it at most (world units).
 const SCATTER := 0.45
 ## What the action button gathers first (see front_choice): food, then seeds, then the
@@ -411,8 +413,8 @@ static func _grave(d: Array) -> Dictionary:
 ## The sacks of deaths whose day (the fifth of a drop, Character.SACK_DAYS) is past by
 ## `now` (Clock.now) are gone from the ground with what they hold, in the chunks the
 ## world holds (one forgotten keeps its sack until it is made again); the maps of
-## `players` no longer mark them. Returns where each lay and who died there, [[position
-## (world units), Character.grave_of or {}]…]: a cross stands there (Session, Placed.put_grave).
+## `players` no longer mark them. Returns where each lay, who died there and whose it was, [[position
+## (world units), Character.grave_of or {}, the player's number or 0]…]: a cross stands there (Session, Placed.put_grave).
 ## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too,
 ## and the sea takes back what a storm washed up (wash_up). The sacks still lying are put into `lying`,
 ## [where, its day] each (Sacks.look_round).
@@ -434,11 +436,12 @@ func expire_sacks(now: float, players: Array, lying := []) -> Array:
 				world.take_drop(key, i)
 				for who in players:
 					_forget_sack(who, d[1])
-				# Whose the sack was and its time kept are not the cross's (Character.die).
+				# Whose the sack was and its time kept are not in what the cross says (Character.die).
 				var grave := _grave(d).duplicate()
+				var by := int(grave.get("by", 0))
 				grave.erase("by")
 				grave.erase("safe")
-				out.append([d[1], grave])
+				out.append([d[1], grave, by])
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				# A hunter's kill rotted away (Wildlife.ROT_DAYS), or the sea took back what a

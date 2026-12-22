@@ -9,6 +9,7 @@ func run() -> void:
 	_test_wall_rules()
 	_test_openings()
 	_test_best_turn()
+	_test_hung_in_corners()
 	_test_move_openings()
 	_test_door_in_room()
 	_test_doors_only_in_walls()
@@ -213,6 +214,37 @@ func _test_best_turn() -> void:
 	who.inventory.add("tools:window", 1)
 	_check(not placed.put_at(who, "tools:door", Vector3i(40, 1, 40), 40) and not placed.put_at(who, "tools:window", Vector3i(40, 2, 40), 40),
 		"a door or a window in the open is not set")
+
+
+## A thing hung on a wall of a room keeps to the wall it is put to, up to its corners: one two cells wide on the east
+## or the south wall fills the far side of its square, so in a corner it is the next wall that is behind its own `cell`.
+func _test_hung_in_corners() -> void:
+	var w := WorldData.new(20, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			w.set_cell(x, 0, z, Mat.STONE)
+	for y in range(1, 5):
+		for i in range(8, 16):
+			for c: Vector2i in [Vector2i(i, 8), Vector2i(15, i), Vector2i(i, 15), Vector2i(8, i)]:
+				w.set_cell(c.x, y, c.y, Mat.STONE)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(12.0, 1.0, 12.0) * WorldData.CELL
+	var wrong := []
+	for id: String in ["tools:canvas_small", "tools:mirror_bronze"]:
+		for side in 4:
+			for i in range(9, 15):
+				var aim: Vector3i = [Vector3i(i, 1, 9), Vector3i(14, 1, i), Vector3i(i, 1, 14), Vector3i(9, 1, i)][side]
+				var shown: Array = placed.put_spot(who, id, aim, 20, side, true)
+				who.inventory.add(id, 1)
+				if not placed.put_at(who, id, aim, 20, side, true):
+					wrong.append("%s not hung on wall %d at %s" % [id, side, aim])
+					continue
+				var e: Dictionary = placed.things[-1]
+				if e.turn != side or shown[0] != e.cell or shown[1] != side:
+					wrong.append("%s on wall %d at %s: shown %s, hung at %s turned %d" % [id, side, aim, shown, e.cell, e.turn])
+				placed.fall_apart(e)
+	_check(wrong.is_empty(), "a painting and a mirror hang on the wall they are put to, in the corners too: %s" % [wrong])
 
 
 ## The build mode moves a door or a window along its wall (the user's picks, 2026-11-26,

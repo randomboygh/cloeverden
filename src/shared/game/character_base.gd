@@ -170,7 +170,7 @@ var draw_from := INF
 ## Whether the kite in the hand in use is launched (Kites; reeled in once it leaves the hand).
 var kite_up := false
 ## The player's melodies (Music, up to Melody.MOST_MELODIES, Melody.clean each): kept in
-## the account's record (ServerStore.record_of, apart from the state told the client), the
+## the player's record (Music.to_saved, apart from the state told the client), the
 ## bundles' presets (Music.presets) for a new character; `melodies_given` once it had them
 ## (a player who deleted them all keeps none).
 var melodies: Array = []

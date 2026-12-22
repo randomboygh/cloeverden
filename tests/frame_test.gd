@@ -67,10 +67,13 @@ const LANDING := "landing in a cave"
 const BACK := "back to the surface"
 const MOWING := "mowing"
 const DIGGING := "digging with tools"
-## A swing of the scythe and what it takes up cost 0.6 to 0.8 of a chunk in one frame by themselves (13-20 ms of 21-27 in
-## 31 runs of CI, 2026-12-22), so a machine's stall of some 10 ms in that one frame failed the check twice. A chunk's
-## work slipping into it still passes this many chunks; a cheaper swing would let it go.
-const MOWING_ROOM := 1.5
+const ACTION := "action button"
+## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
+## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
+## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
+## up with the action button 0.4 to 0.55 (14 runs of the same day). A chunk's work slipping into such a frame still
+## passes this many chunks; cheaper swings, digs and pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -85,8 +88,9 @@ var moved := 0.0
 ## The longest frame of building while the game is paused, microseconds.
 var paused_worst := 0
 var flips := 0
-## Things taken up from the ground while a scenario counts them (_on_taken).
+## Things taken up from the ground, and the frames in which it was dug, while a scenario counts them (_on_taken, _on_dug).
 var taken := 0
+var dug := {}
 var clock := 0.0
 ## Each scenario's name, frame times and the budgeted part of each, judged once the
 ## idle frame of the finished map is known; which frames came just after a jump while
@@ -603,7 +607,19 @@ func _run_mowing() -> void:
 	c.put_in_hand("tools:wooden_shovel", 0)
 	_check(c.active == 0 and c.held() == "tools:wooden_shovel" and c.hands[1] == "tools:stone_scythe", "each hand holds its own tool")
 	c.action_held = true
-	await _scenario("action button", 100000, func(_i: int) -> bool: return clock >= 2.0)
+	# Each dig and each thing taken up is one frame's one-off work, as in the mowing and the digging above (a dig 4-10 ms
+	# past the budgets, a pickup 7-9 on CI). By the frames alone a slow runner allowed too few of them: it plays the two
+	# seconds in 400 frames, not in 1000-1900 (three over 13.5 ms failed main on 2026-12-22, a chunk 39 ms). Events, under
+	# a chunk (see the verdict).
+	taken = 0
+	dug.clear()
+	main.actions.taken.connect(_on_taken)
+	main.actions.cell_changed.connect(_on_dug)
+	await _scenario(ACTION, 100000, func(_i: int) -> bool: return clock >= 2.0)
+	main.actions.taken.disconnect(_on_taken)
+	main.actions.cell_changed.disconnect(_on_dug)
+	runs[-1][3] = taken + dug.size()
+	print("action button: %d digs, %d things taken up" % [dug.size(), taken])
 	c.action_held = false
 	_check(inv.count("resources:stone") + inv.count("resources:dirt") > dug_before, "the action button digs in front of the player")
 	var hands_saved: Dictionary = c.to_dict()
@@ -1349,9 +1365,9 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] == LANDING or r[0] == BACK or r[0] == MOWING or r[0] == DIGGING:
+		if r[0] in [LANDING, BACK, MOWING, DIGGING, ACTION]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
-			var most: float = chunk_ms * (MOWING_ROOM if r[0] == MOWING else 1.0)
+			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
 				r[0], worst_free, most])
 	_check(Lang.missed.is_empty(), "every text shown has its Russian: %s" % [Lang.missed])
@@ -1408,6 +1424,10 @@ func _jump_budget() -> bool:
 
 func _on_taken(_id: String, _from: Vector3, _by: Object = null) -> void:
 	taken += 1
+
+
+func _on_dug(_cell: Vector3i) -> void:
+	dug[Engine.get_process_frames()] = true
 
 
 ## A few frames let pass unjudged after _chunk_cost: it holds the game for half a second

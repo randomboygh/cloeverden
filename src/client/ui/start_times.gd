@@ -20,9 +20,13 @@ const KEEP := 6
 ## loading was kept.
 const PARTS_FILE := "user://load_parts.cfg"
 const SHADERS := "res://shaders"
-## Scripts compiled slower than this on a computer's browser: its code runs uncompiled.
-const SLOW_SCRIPTS_MS := 10000.0
-const DEFAULT_SHARES := {"setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
+## Scripts compiled slower than this on a computer's browser: its code runs uncompiled, some 20 times slower (slow_code).
+## All of the game's take 3 to 7 s there, those of the menu's own scene a seventh of that.
+const SLOW_SCRIPTS_MS := 40000.0
+const SLOW_MENU_MS := 6000.0
+## `rest` is the share of the rest of the game's scripts, loaded behind the menu's own scene (Rest), where it is part of
+## the loading.
+const DEFAULT_SHARES := {"rest": 0.3, "setup": 0.08, "build": 0.6, "warm": 0.12, "settle": 0.2}
 const ANEW_SHARES := {"setup": 0.04, "build": 0.22, "warm": 0.7, "settle": 0.04}
 
 ## The steps of this scene's start: name → Time.get_ticks_msec when it ended.
@@ -30,6 +34,14 @@ static var marks := {}
 ## When main.gd was compiled with every script it loads (msec): set by main.gd's own
 ## static var, which the engine fills right after compiling it.
 static var compiled_ms := -1
+## How long the rest of the game's scripts took, asked for in the menu's own scene (start.gd), 0 where all came at once;
+## `rest_apart` when a window of the menu asked for them: the time of the world, asked for later, holds none of it.
+static var rest_ms := 0
+static var rest_apart := false
+## The menu's own scene hands over to Main: the start goes on, its steps are kept (begin).
+static var goes_on := false
+## The start began in the menu's own scene: `compiled_ms` holds that one's scripts alone.
+static var menu_first := false
 ## The scene was started again (another world, a server): the page's part is not new.
 static var again := false
 ## The page's timings, read once (page): {} off the web.
@@ -40,14 +52,22 @@ static var spawn_ms := 0
 ## The world's chunks near the player: generated and meshed (msec).
 static var chunks_ms := 0
 static var mesh_ms := 0
-## The line of this start was kept in FILE.
-static var _kept := false
+## What the line of this start kept in FILE holds already (keep, add_to_kept): "start", then what was added.
+static var _kept := {}
 ## Whether this start builds the shaders anew (shaders_anew), not asked yet at first.
 static var _anew: Variant = null
 
 
-## A new scene starts: its steps are marked anew.
-static func begin() -> void:
+## A new scene starts, its script compiled at `compiled` (msec): its steps are marked anew; Main after the menu's own scene
+## (`its_menu`) goes on with that one's (goes_on).
+static func begin(compiled: int, its_menu := false) -> void:
+	if goes_on:
+		goes_on = false
+		return
+	compiled_ms = compiled
+	menu_first = its_menu
+	rest_ms = 0
+	rest_apart = false
 	again = marks.has("scene")
 	marks = {"scene": Time.get_ticks_msec()}
 	spawn_ms = 0
@@ -121,9 +141,8 @@ static func _nav(p: Dictionary) -> String:
 	return " (%s)" % ", ".join(out)
 
 
-## How long the game's scripts took to compile (msec), past the graphics and the mods'
-## data; -1 when not measured (a scene started again). Normally 1–3 s on a computer: much
-## more there means the browser runs the code without compiling it (slow_code).
+## How long the scripts compiled before the first scene took (msec: the menu's own, `menu_first`, or all of the game's),
+## past the graphics and the mods' data; -1 when not measured (a scene started again).
 static func scripts_ms() -> float:
 	if compiled_ms < 0 or again:
 		return -1.0
@@ -138,7 +157,7 @@ static func scripts_ms() -> float:
 static func slow_code() -> bool:
 	if not OS.has_feature("web") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
 		return false
-	return scripts_ms() > SLOW_SCRIPTS_MS
+	return scripts_ms() > (SLOW_MENU_MS if menu_first else SLOW_SCRIPTS_MS)
 
 
 ## The engine's steps one after another: each with how long it took, from the engine's
@@ -189,10 +208,14 @@ static func line() -> String:
 	elif again:
 		parts.append("scene again")
 	parts.append_array(_steps())
+	var rest := "rest of the scripts %s" % _s(rest_ms) if rest_ms > 0 else ""
+	if rest != "" and rest_apart:
+		parts.append(rest)
 	if marks.has("world"):
 		# From the moment the world was asked for (the menu's choice), not the scene's start.
 		var from: float = marks.get("load", marks.get("modules", marks.scene))
-		var w := Lang.f("world %s (spawn %s, chunks %s, meshes %s", [_s(marks.world - from), _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
+		var w := Lang.f("world %s (%sspawn %s, chunks %s, meshes %s", [_s(marks.world - from),
+			rest + ", " if rest != "" and not rest_apart else "", _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
 		if marks.has("ready"):
 			# The shaders built ahead and the first frames, until the world showed.
 			w += Lang.f(", first frames %s", [_s(maxf(0.0, marks.ready - marks.world))])
@@ -209,39 +232,50 @@ static func _on_page(ms: float) -> float:
 	return ms + (float(p.engine) if p.has("engine") and not again else 0.0)
 
 
-## The world is built: this start is kept as a short line in FILE, the newest first.
+## The main menu shows: this start is kept as a short line in FILE, the newest first. Its world may come only in a scene
+## started again (another world, the benchmark begun from the menu), or never: what comes later is added to the line.
 static func keep() -> void:
-	if _kept or again or not marks.has("world"):
+	if again or _kept.has("start"):
 		return
-	_kept = true
-	var short := Lang.f("%s: to menu %s s (%s), world %s s", [Time.get_datetime_string_from_system().replace("T", " ").left(16),
-		_s(_on_page(marks.get("menu", marks.world))), ", ".join(_steps(false)),
-		_s(marks.world - marks.get("load", marks.get("modules", marks.scene)))])
+	_kept.start = true
+	var short := Lang.f("%s: to menu %s s (%s)", [Time.get_datetime_string_from_system().replace("T", " ").left(16),
+		_s(_on_page(marks.get("menu", marks.get("world", marks.get("scene", 0))))), ", ".join(_steps(false))])
 	var lines := past()
 	lines.push_front(short)
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
-	if f != null:
-		f.store_string("\n".join(lines.slice(0, KEEP)))
+	_write(lines)
 
 
-## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, if it was kept.
-static func add_to_kept(more: String) -> void:
-	if not _kept:
+## A world is built, `what` it is ("world", the benchmark's told apart): the first one's time goes to this start's line.
+static func keep_world(what := "world") -> void:
+	# Straight into a world (a server's link), no menu before it.
+	keep()
+	add_to_kept(what, ", %s %s s" % [what,
+		_s(marks.world - marks.get("load", marks.get("modules", marks.scene)))])
+
+
+## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, once for each `what`.
+static func add_to_kept(what: String, more: String) -> void:
+	if not _kept.has("start") or _kept.has(what):
 		return
 	var lines := past()
 	if lines.is_empty():
 		return
+	_kept[what] = true
 	lines[0] = str(lines[0]) + more
+	_write(lines)
+
+
+static func _write(lines: Array) -> void:
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	if f != null:
 		f.store_string("\n".join(lines.slice(0, KEEP)))
 
 
-## The starts kept before this one, the newest first (past without this one's line, which
-## «Система» tells already as the loading's).
+## The starts kept before this one, the newest first: without this one's line while «System» tells it as the loading's;
+## in a scene started again (the benchmark's report) that tells the scene alone, so the line stays.
 static func before() -> Array:
 	var all := past()
-	return all.slice(1) if _kept else all
+	return all.slice(1) if _kept.has("start") and not again else all
 
 
 ## The starts kept before, the newest first (this one too once kept).
@@ -262,15 +296,29 @@ static func shaders_anew() -> bool:
 	return _anew
 
 
-## The shaders are built and kept on the device (the warm-up is over).
-static func keep_shaders() -> void:
+## The shaders are built and kept on the device (the warm-up is over). Whether they are others than an earlier start
+## kept: not at the very first start, nor at the one after forget_shaders.
+static func keep_shaders() -> bool:
 	if OS.has_feature("web"):
-		return
+		return false
 	_anew = false
+	var key := _shaders_key()
+	return not _keep_key(key) in ["", key]
+
+
+## What was kept of them is gone (Leftovers): the next start builds them anew.
+static func forget_shaders() -> void:
+	_keep_key("")
+
+
+## The key kept before.
+static func _keep_key(key: String) -> String:
 	var cfg := ConfigFile.new()
 	cfg.load(PARTS_FILE)
-	cfg.set_value("shaders", "key", _shaders_key())
+	var was := str(cfg.get_value("shaders", "key", ""))
+	cfg.set_value("shaders", "key", key)
 	cfg.save(PARTS_FILE)
+	return was
 
 
 ## What the shaders kept built are built from: their code (the engine's own names for it where the build has them), the
@@ -293,16 +341,23 @@ static func part_shares(parts: Array, anew := false) -> Dictionary:
 	var section := "ms_anew" if anew else "ms"
 	var usual := ANEW_SHARES if anew else DEFAULT_SHARES
 	var cfg := ConfigFile.new()
+	var kept := cfg.load(PARTS_FILE) == OK
 	var ms := {}
 	var total := 0.0
-	if cfg.load(PARTS_FILE) == OK:
-		for p: String in parts:
-			ms[p] = maxf(float(cfg.get_value(section, p, 0.0)), 0.0)
-			total += ms[p]
+	# A part with no time kept (the first loading; one that loads what others did not) takes its usual share.
+	var usually := 0.0
+	for p: String in parts:
+		ms[p] = maxf(float(cfg.get_value(section, p, 0.0)), 0.0) if kept else 0.0
+		total += ms[p]
+		if ms[p] == 0.0:
+			usually += float(usual.get(p, 0.1))
 	var shares := {}
 	var sum := 0.0
 	for p: String in parts:
-		shares[p] = maxf(ms[p] / total if total > 0.0 else float(usual.get(p, 0.1)), 0.03)
+		var share := float(usual.get(p, 0.1))
+		if ms[p] > 0.0:
+			share = ms[p] / total * maxf(1.0 - usually, 0.1)
+		shares[p] = maxf(share, 0.03)
 		sum += shares[p]
 	for p: String in parts:
 		shares[p] /= sum
@@ -324,8 +379,10 @@ static func keep_parts(times: Dictionary, anew := false) -> void:
 	var section := "ms_anew" if anew else "ms"
 	var cfg := ConfigFile.new()
 	cfg.load(PARTS_FILE)
+	# The rest of the scripts loads once a start: a world loaded later keeps its time.
+	var rest: Variant = cfg.get_value(section, "rest", 0)
 	if cfg.has_section(section):
 		cfg.erase_section(section)
-	for p: String in times:
-		cfg.set_value(section, p, int(times[p]))
+	for p: String in {"rest": rest}.merged(times, true):
+		cfg.set_value(section, p, int(times.get(p, rest)))
 	cfg.save(PARTS_FILE)

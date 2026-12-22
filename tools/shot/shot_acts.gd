@@ -459,7 +459,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "chroma", "soft_glow", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "glass_hud", "pixel_scale",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "chroma", "soft_glow", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "glass_hud", "camera_gestures", "pixel_scale",
 			"camera_cross", "level_folded", "photo_button"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	# The switch «Делать вместе с заготовками» (craft-parts shots).
@@ -537,7 +537,17 @@ func _show_overlays(shot: Dictionary) -> void:
 	for pl: Array in shot.get("found_places", []):
 		main.host.workshop.knowledge.find_place(pl[2], Vector2i((main.player.position / CELL).floor().x,
 			(main.player.position / CELL).floor().z) + Vector2i(pl[0], pl[1]))
-	if shot.has("found_places"):
+	# Lands come to that a rare phenomenon comes to as well (Knowledge.lands): [dx, dz, biome id] each.
+	for l: Array in shot.get("found_lands", []):
+		main.host.workshop.knowledge.find_land(l[2], Vector2i((main.player.position / CELL).floor().x,
+			(main.player.position / CELL).floor().z) + Vector2i(l[0], l[1]))
+	if shot.has("found_places") or shot.has("found_lands"):
+		for i in 20:
+			await process_frame
+	# `news`: the news of the rare phenomenon held told again now, as on its first day (they are told once).
+	if shot.get("news", false):
+		main.hud._phenomena_told.clear()
+		main.hud._on_phenomena()
 		for i in 20:
 			await process_frame
 	# A name and a colour the player gave a place: [dx, dz, kind, name, colour].
@@ -672,6 +682,21 @@ func _hold_tip(shot: Dictionary) -> void:
 	b.get_viewport().push_input(m)
 	b.get_viewport().push_input(t)
 	await create_timer(0.8).timeout
+
+
+## `controls_card` true: the controls card (ControlsCard) open over the game and come in whole; last too, for the screen as
+## it stands.
+func _controls_card(shot: Dictionary) -> void:
+	if not shot.get("controls_card", false):
+		return
+	# Before: it opens as to a newcomer in the game, with no toast about it later.
+	main.settings.values.controls_due = false
+	main.hud.open_controls()
+	for i in 600:
+		await process_frame
+		if main.hud.cards.card != null and main.hud.cards.card.modulate.a >= 1.0:
+			return
+	printerr("the controls card did not open: something stands over the game")
 
 
 ## The shot key `mate_map` (see _act): Боря's map round chunk [dx, dz] of the player's, `r` chunks wide, laid under the

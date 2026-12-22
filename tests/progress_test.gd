@@ -25,6 +25,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -233,11 +234,18 @@ func _raw() -> Dictionary:
 	for b: Dictionary in Biomes.RECORDS:
 		if str(b.get("crystals", "")) != "":
 			cave_grown[Mat.index(b.crystals)] = str(b.id)
+	# Volcanic land lies thousands of cells from the start, past the trips of this run: what its grounds give (basalt) is
+	# given too, unless the world gives it some other way (tests/unit/volcanic_test.gd digs them with the tools they take).
+	var volcanic := {}
+	for b: Dictionary in Biomes.RECORDS:
+		if str(b.where) == "volcanic":
+			for field in ["ground", "ground_below", "ground_above"]:
+				volcanic[Mat.index(str(b.get(field, "")))] = true
 	for i in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[i]
-		if cave_grown.has(i):
+		if cave_grown.has(i) or volcanic.has(i):
 			if rec.item != "":
-				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i]
+				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i] if cave_grown.has(i) else "dug in volcanic land"
 			continue
 		for id in [rec.item, rec.bonus] + rec.mow_gives.keys():
 			if id != "":
@@ -1415,8 +1423,17 @@ func _tree_biomes(seed: String) -> Array:
 
 
 ## Cuts grass by hand where it gives `id`: on grass with plant `plant` on it when given. One that comes up only in
-## autumn's wave (Plants `autumn`: honey fungus, porcini) is looked for in the middle of autumn, the season put back after.
+## autumn's wave (Plants `autumn`: honey fungus, porcini) is looked for in the middle of autumn, the season put back after;
+## one a rare phenomenon brings (`phenomenon`: feather grass of the steppe in bloom) with that one held at its height from
+## then on (Calendar.pin).
 func _mow(id: String, plant: String) -> bool:
+	if Plants.BY_ID.get(plant, {}).get("phenomenon", false):
+		var calendar = main.session.clock.calendar
+		for r: Dictionary in Phenomena.ALL:
+			if r.drifts.any(func(d: Dictionary) -> bool: return plant in [d.plant, d.mixed]):
+				calendar.pin = r.id
+		main.session.clock.look_at_calendar()
+		return await _mow_now(id, plant)
 	if not Plants.BY_ID.get(plant, {}).get("autumn", false):
 		return await _mow_now(id, plant)
 	var clock = main.session.clock

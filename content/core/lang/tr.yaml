@@ -960,7 +960,6 @@
 "[nothing_allowed]": "hiçbir şeye izin yok"
 "[territory_abandoned]": "Bölge “%s” terk edilmiş: %s"
 "[territory]": "Bölge “%s”: %s"
-"[editor]": "Düzenleyici"
 "[season]": "Mevsim"
 
 # src/client/ui/hud_parts.gd

@@ -1,11 +1,11 @@
-extends RefCounted
-## Saving the game on this device (see WorldStore for the files). Picks the world the
-## game starts with: the one played last, else the one the settings ask for; when it
+extends "res://src/client/save_choice.gd"
+## Saving the game on this device (see WorldStore for the files). The world the
+## game starts with is picked by its first part (save_choice.gd); when it
 ## was saved, the chunks the player changed come back from the save as the generator
 ## reaches them, and the player, the clock and the props are put back. Once the
 ## player has entered the world, the changed chunks and the player are saved every
 ## INTERVAL seconds, and all at once when the menu opens, the game loses focus or quits;
-## so are the regions of the map the player explored (Minimap), with every MAP_EVERY-th
+## so is the player's map (MapKeeper), its regions with every MAP_EVERY-th
 ## save. The frame takes the save (the chunks packed, the records); a worker thread writes
 ## its files and moves them in on a PC and in the Android app (SaveWriter, optimization row
 ## 17), the browser a step a frame (a chunk, a region, world.json, the moves: row 9). world.json is written as the server writes it
@@ -16,15 +16,12 @@ extends RefCounted
 ## (Numbering.of_world, Mods.of_world), the same way for the server. Off for tests
 ## and tools (`enabled`). `game` is the Main node.
 
-const Journal := preload("res://src/shared/log/journal.gd")
-const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Mods := preload("res://src/shared/content/mods.gd")
 const Session := preload("res://src/shared/game/session.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
-const PLAYER := "players/local.json"
 ## Seconds between saves while playing.
 const INTERVAL := 30.0
 ## The regions of the map (Minimap) go with one save of this many while playing (every 2 minutes) and with every save
@@ -60,25 +57,6 @@ const PAGE := """
 ## Writes the files to the browser's store now (tools/web_patch.py adds the function).
 const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync(); }"
 
-var game
-var enabled := true
-## The next world chosen is the benchmark's (Benchmark.start): made anew and never saved,
-## the world to start next time (current.json) left as it was; once.
-static var bench_next := false
-var store: WorldStore
-## The world has a save (read at the start or written since): its world.json and
-## the player's record.
-var has_save := false
-var meta := {}
-## The mods and bundles the save was made with that are not here (Mods.missing): the
-## world is not opened (main.begin_world, the menu says why) and nothing is written to
-## its save.
-var missing: Array = []
-## Why the save of the world cannot be opened (neither world.json nor world.json.bak can
-## be read, WorldStore.read_world), "" when it can: it is not opened and nothing is
-## written into its folder, the same as missing bundles (audit DATA-4).
-var broken := ""
-var player_record := {}
 ## No camp of the start in a new world: a move to another world brings the player's own (Moving).
 var no_camp := false
 ## The player was put back where the save had them (else they start at the spawn).
@@ -90,8 +68,6 @@ var active := false:
 		if not value:
 			settle()
 		active = value
-## Seconds played in this world, over all runs.
-var played := 0.0
 ## Objects that keep a part of the player (to_dict, from_dict), by section name.
 var sections := {}
 ## The save under way (SaveWriter): its files written by a worker thread on a PC and in the Android app, else a
@@ -113,8 +89,9 @@ var no_thread := false
 ## when not timed.
 var _bench = null
 var _clock := 0.0
-## world.json's parts as text, kept from save to save.
+## The parts of world.json and of the player's record as text, kept from save to save.
 var _text := WorldText.new()
+var _player_text := WorldText.new()
 
 
 ## The page's call when it is hidden (PAGE), kept while this save is.
@@ -122,72 +99,19 @@ var _on_hidden = null
 
 
 func _init(g) -> void:
-	game = g
+	super(g)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(PAGE, true)
 		_on_hidden = JavaScriptBridge.create_callback(_page_hidden)
 		JavaScriptBridge.get_interface("cloeverden_save").hidden = _on_hidden
 
 
-## The page was hidden or left: everything is saved and written to the browser's store at
-## once, not in the next frame, which a hidden page does not draw (WA-057).
+## The page was hidden or left: everything is saved (on a server the player's map, MapKeeper) and written to the
+## browser's store at once, not in the next frame, which a hidden page does not draw (WA-057).
 func _page_hidden(_args: Array) -> void:
-	if not active:
-		return
 	flush()
-	JavaScriptBridge.eval(STORE_NOW, true)
-
-
-## Sets the seed, settings and bundles of the world to start (game.world_seed,
-## world_options, world_mods) and reads its save if it has one. A saved world keeps the
-## bundles it was made with, and those new to it that only add things to make join it;
-## a new one takes the set chosen on «Новый мир». A save whose bundles are not all here
-## is not opened (`missing`).
-func choose_world() -> void:
-	if bench_next:
-		bench_next = false
-		enabled = false
-		# Every bundle here, whatever «Новый мир» switched off: the same land on every device.
-		game.world_mods = Mods.resolve(Mods.all()).order
-		game.world_seed = WorldStore.BENCH_SEED
-		game.world_options = {}
-		return
-	var current := WorldStore.read_current() if enabled else {}
-	game.world_mods = game.settings.world_mods()
-	if current.is_empty():
-		game.world_seed = game.settings.value("world_seed")
-		game.world_options = game.settings.world_options()
-	else:
-		game.world_seed = int(current.seed)
-		game.world_options = WorldStore.settings_of(current)
-	if not enabled:
-		return
-	store = WorldStore.new(WorldStore.world_dir(game.world_seed, game.world_options))
-	if not store.exists():
-		return
-	var opened := store.open_world()
-	if opened.error != "":
-		broken = opened.error
-		Journal.error("save", "cannot read the save %s; it is not opened and its folder is left as it is" % broken, true)
-		return
-	meta = opened.meta
-	if opened.backup:
-		Journal.warn("save", "world.json of %s cannot be read: opened world.json.bak, the save before" % store.dir, true)
-	missing = Mods.missing(meta)
-	if not missing.is_empty():
-		push_warning("save %s needs bundles that are not here: %s; it is not opened" % [store.dir, ", ".join(missing)])
-		meta = {}
-		return
-	has_save = true
-	# What a save cut off left beside its files is not the save.
-	WorldStore.remove_beside(store.dir)
-	# The bundles it was saved with, the mods split out of the base game since and the
-	# bundles new to it that only add things to make (Mods.of_world); its items and cells
-	# are renamed as they load (Items.canon, Mat.remap: the records' `was`).
-	game.world_mods = Mods.of_world(meta)
-	player_record = store.read_player(PLAYER)
-	played = meta.get("played", 0.0)
-	Journal.info("save", "save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played], true)
+	if game.map_keeper.flush() or active:
+		JavaScriptBridge.eval(STORE_NOW, true)
 
 
 ## Makes `seed_value` and `options` the world to start next time; the world being
@@ -264,12 +188,6 @@ func track(name: String, obj) -> void:
 		obj.from_dict(player_record[name])
 
 
-## Whether the world chosen cannot be opened: bundles missing or its save unreadable
-## (the menu says why, main.begin_world does not start it).
-func refused() -> bool:
-	return not missing.is_empty() or broken != ""
-
-
 ## The player has entered the world: saving starts.
 func begin() -> void:
 	active = enabled and not refused()
@@ -334,8 +252,8 @@ func settle() -> void:
 
 
 ## Takes a save (SaveWriter, not started): the chunks changed (packed now), the player's record, world.json when it is
-## due (WorldText.due) or `whole` (the menu, the game hidden or left) and, with `maps`, the regions of the map painted
-## since they were written.
+## due (WorldText.due) or `whole` (the menu, the game hidden or left) and the map (MapKeeper.put), with `maps` its regions
+## painted since they were written.
 func _begin(maps: bool, whole: bool) -> void:
 	var world: WorldData = game.world
 	var w := SaveWriter.new(store)
@@ -343,22 +261,13 @@ func _begin(maps: bool, whole: bool) -> void:
 		if world.has_chunk(key):
 			w.chunk(key, game.gen.pack(key))
 	world.unsaved.clear()
-	var minimap = game.hud.minimap if game.hud != null else null
-	if maps and minimap != null:
-		for key: Vector2i in minimap.unsaved.keys():
-			var data: PackedByteArray = minimap.save_region(key)
-			if not data.is_empty():
-				w.map(key, data)
-		for key: Vector3i in minimap.caves.unsaved.keys():
-			var data: PackedByteArray = minimap.caves.save_region(key)
-			if not data.is_empty():
-				w.cave(key, data)
+	game.map_keeper.put(w, maps)
 	var now := _world_record()
 	meta = now.meta
 	player_record = now.player
 	_world_parts = now.parts
 	_with_world = whole or not has_save or _text.due(_world_parts)
-	w.json(PLAYER, player_record, true)
+	w.text(PLAYER, WorldText.joined(_player_text.parts_of(player_record)))
 	if _with_world:
 		w.world(_world_parts, meta)
 	_writer = w
@@ -372,12 +281,7 @@ func _land() -> void:
 	_writer = null
 	w.finish()
 	store.landed(w)
-	var minimap = game.hud.minimap if game.hud != null else null
-	if minimap != null:
-		for key: Vector2i in w.maps_failed:
-			minimap.unsaved[key] = true
-		for key: Vector3i in w.caves_failed:
-			minimap.caves.unsaved[key] = true
+	game.map_keeper.landed(w)
 	if not w.ok:
 		for key: Vector2i in w.chunks:
 			game.world.unsaved[key] = true
@@ -407,13 +311,16 @@ func _world_record() -> Dictionary:
 	# The things placed come from the session (WorldText), not as they were read.
 	m.erase("placed")
 	m.merge(own, true)
+	# A world saved before there were numbers gets its own with this save.
+	m[WorldStore.ID] = WorldStore.id_of(meta)
 	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": player_parts()}
 
 
-## The player's record as it is now: the place and every part kept (track).
+## The player's record as it is now: the place, every part kept (track) and the melodies, a list, not a
+## dictionary, as a server keeps them (ServerStore.record_of).
 func player_parts() -> Dictionary:
 	var p: Vector3 = game.player.position
-	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
+	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z], "melodies": Music.to_saved(game.host.player)}
 	for name: String in sections:
 		record[name] = sections[name].to_dict()
 	return record
@@ -482,17 +389,7 @@ func _bench_frame(from: int) -> void:
 
 # --- What the other modules ask of the save (UI-4) -----------------------------------------
 
-## The folder of the world saved, "" with none.
-func world_dir() -> String:
-	return store.dir if store != null else ""
-
-
 ## Erases the world saved (its folder).
 func erase_world() -> void:
 	if store != null:
 		store.erase()
-
-
-## What the world's save said of `key` (its meta: "sky", ...), null for nothing.
-func meta_of(key: String) -> Variant:
-	return meta.get(key)

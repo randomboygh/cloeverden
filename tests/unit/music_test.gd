@@ -74,6 +74,7 @@ func run() -> void:
 	_test_play_and_join()
 	_test_server_time()
 	_test_heard_in_time()
+	_test_no_place()
 	_test_fire_rest()
 	_test_saved()
 	_test_sea_tune()
@@ -187,6 +188,27 @@ func _test_heard_in_time() -> void:
 	parent.free()
 
 
+## The voices of the main menu's music editor (MusicDesk): no world, no player and no ear, each track of a melody on
+## its own instrument, from the step asked.
+func _test_no_place() -> void:
+	var parent := Node.new()
+	var ins := Instruments.new(Game.new(), parent, true)
+	_check(parent.get_children().all(func(c: Node) -> bool: return c is AudioStreamPlayer) and parent.get_child_count() == Instruments.VOICES,
+		"with no world the voices sound from no place")
+	var m: Dictionary = Music.presets()[0]
+	_check(ins.listen_band(m, 6) and ins.band_playing(), "a melody is heard")
+	var items := {}
+	for id: int in ins.shows:
+		items[ins.shows[id].part] = ins.shows[id].item
+	_check(items == {"main": "tools:pipe", "gusli": "tools:gusli", "drum": "tools:drum"} and items.drum == Instruments.item_of("drum"),
+		"each of its tracks on its own instrument: %s" % [items])
+	_check(ins.step_of(Instruments.LISTEN) == 6, "from the step asked: %d" % ins.step_of(Instruments.LISTEN))
+	ins.update(0.1)
+	ins.stop_band()
+	_check(not ins.band_playing() and ins.shows.is_empty(), "and stopped whole")
+	parent.free()
+
+
 func _test_fire_rest() -> void:
 	var music := Music.new()
 	var fires := Fires.new()
@@ -226,6 +248,7 @@ func _test_saved() -> void:
 	_check(music.delete(p, 0) and p.melodies.size() == 1 and not music.delete(p, 1), "one is deleted, none past the last")
 	_check(music.play(p, 0, 5.0, 4) and is_equal_approx(float(music.playing[1].since), 5.0 - 4 * 0.3),
 		"a paused melody goes on from its step")
+	_test_record(music, p)
 	var told := []
 	music.noted.connect(func(id: int, item: String, semi: int, on: bool) -> void: told.append([id, item, semi, on]))
 	_check(music.note(p, 13, true, 6.0) and not music.note(p, 13, true, 6.05), "a black key is held, once")
@@ -234,6 +257,22 @@ func _test_saved() -> void:
 	p.hand = ""
 	music.step([p], 6.4, null)
 	_check(told[-1] == [1, "", 2, false], "the instrument put away lets its keys go: %s" % [told])
+
+
+## The melodies in the record of a player (Music.to_saved, from_saved: a server's and single player's), `p` having one.
+func _test_record(music: Music, p: Musician) -> void:
+	var record := Music.to_saved(p)
+	var was: Dictionary = p.melodies[0]
+	var again := Musician.new(2, Vector3.ZERO, "")
+	Music.from_saved(again, JSON.parse_string(JSON.stringify(record)))
+	_check(Music.mine(again) == [was], "the record gives back their melodies alone, not the presets deleted")
+	_check(music.save(p, 0, Melody.blank()) and music.save(p, 1, was) and record == [was],
+		"a record taken keeps what they were, whatever the player writes since")
+	Music.from_saved(again, [])
+	_check(Music.mine(again).is_empty(), "one who deleted every melody finds none after a save either")
+	Music.from_saved(again, null)
+	_check(Music.mine(again).size() == 10, "a record from before the melodies were kept there: the presets")
+	_check(music.delete(p, 0) and p.melodies == [was], "back to the one")
 
 
 ## A sheet of notes out of a bottle (SeaTune, Treasure.tune_of): the same number gives the

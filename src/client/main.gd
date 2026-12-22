@@ -74,8 +74,7 @@ func _begin_logs() -> void:
 	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
 	if not get_tree().node_added.is_connected(PixelView.unlit):
 		get_tree().node_added.connect(PixelView.unlit)
-	StartTimes.begin()
-	StartTimes.compiled_ms = _compiled_ms
+	StartTimes.begin(_compiled_ms)
 	LastLog.begin()
 	LoadTrace.read_previous()
 	var info := Protocol.build_info()
@@ -127,6 +126,7 @@ func _open_world_or_server() -> void:
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":
 		WorldStore.root = save_root
+		MapKeeper.root = save_root + "_maps"
 	moving = Moving.new(self)
 	if link.join_url == "":
 		save.choose_world()
@@ -176,18 +176,21 @@ func _make_game_modules() -> void:
 	save.track("build", build)
 	save.track("farm", farm)
 	markers = Markers.new()
-	save.track("markers", markers)
 	markers.changed.connect(team.markers_changed)
 	trail = Trail.new()
-	save.track("trail", trail)
+	seen = Seen.new(self)
+	map_keeper = MapKeeper.new(self)
+	map_keeper.enabled = (not skip_setup or save_root != "") and bot == null
 	view.build(self)
 	world_root = view.world_root
 	death_fx = DeathFx.new(self)
 	add_child(death_fx)
 
 
-## The server's loop is stopped with the scene.
+## The server's loop is stopped with the scene; the map of a server's world is written.
 func _exit_tree() -> void:
+	if map_keeper != null:
+		map_keeper.close()
 	Lang.drop()
 	# The things' meshes are held by a cycle (Props <-> main) that outlives the scene: freed by hand,
 	# else the renderer reports them leaked at exit.
@@ -236,8 +239,8 @@ func _process(delta: float) -> void:
 			perf.reset()
 			perf.chunks = chunks.near_total
 			if not save.player_placed:
-				# The ground is known now: the exact spawn, on level grass.
-				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()))
+				# The ground is known now: the exact spawn, on level grass (on any ground in a chosen biome).
+				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()), gen.settings.start != 0)
 				player.position = (Vector3(spawn) + Vector3(0.5, 0.0, 0.5)) * CELL
 			view.look_at_player()
 			if session != null:
@@ -267,7 +270,7 @@ func _process(delta: float) -> void:
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
 			StartTimes.mesh_ms = chunks.mesh_us / 1000
 			StartTimes.mark("world")
-			StartTimes.keep()
+			StartTimes.keep_world("benchmark's world" if world_seed == WorldStore.BENCH_SEED else "world")
 			Journal.info("start", StartTimes.line())
 			Journal.info("start", "near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
 			Journal.info("start", "world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
@@ -345,6 +348,7 @@ func _process(delta: float) -> void:
 		_leave_footprints()
 		t = perf.note("wind and tracks", t)
 		save.update(delta)
+		map_keeper.update(delta)
 		t = perf.note("save", t)
 		# Apart from the saves: on a PC most of what was «save» (the optimization audit, CPU-1).
 		mod_reload.update()
@@ -390,8 +394,8 @@ func _process(delta: float) -> void:
 		if warmup.step():
 			warmup = null
 			perf.warmed_up()
-			StartTimes.add_to_kept(ShaderWarmup.short)
-			StartTimes.keep_shaders()
+			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
+			Leftovers.clear(StartTimes.keep_shaders())
 			hud.set_loading("")
 		elif menu == null:
 			# Only without a menu (tests, tools): the loading screen says it itself.
@@ -414,7 +418,7 @@ func _process(delta: float) -> void:
 	perf.note("hud", t)
 
 
-## The game is saved when the window closes or loses focus (a phone app sent to the
+## The game (on a server the player's map) is saved when the window closes or loses focus (a phone app sent to the
 ## background, a hidden browser tab); sent to the background it is muted and paused (Away). Android's back button is the Escape key: it closes
 ## what is open or, given twice, opens the menu (Hud; application/config/quit_on_go_back
 ## is off, so it never quits the game by itself).
@@ -424,6 +428,8 @@ func _notification(what: int) -> void:
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,
 			NOTIFICATION_APPLICATION_PAUSED]:
 		save.flush()
+		if map_keeper != null:
+			map_keeper.flush()
 	# Only coming back: the frames right after it carry the time away. Leaving is no gap (a PC
 	# window left for another goes on drawing), and the frame a freeze ended in, during which
 	# the player left the window (Windows: «not responding»), is still counted (29 s, 2026-12-11).
@@ -440,16 +446,8 @@ func _notification(what: int) -> void:
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		LastLog.running(true)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		# Marked: in the world with nothing open the menu waits for a second back (Hud),
-		# an edge swipe of a thumb on the stick is no ask for it (2026-11-20).
 		Journal.info("input", "back: the system's back gesture or button")
-		for down in [true, false]:
-			var key := InputEventKey.new()
-			key.keycode = KEY_ESCAPE
-			key.physical_keycode = KEY_ESCAPE
-			key.pressed = down
-			key.set_meta("back", true)
-			Input.parse_input_event(key)
+		Keys.press_back()
 
 
 func _input(event: InputEvent) -> void:

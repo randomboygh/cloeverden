@@ -30,11 +30,13 @@ that the rules read as is.
   without a screen, every `LOOK_EVERY` 0.1 s; they walk every step, the others once per 0.1 s or 0.4 s, see
   `docs/systems/wildlife.md`; then `Notice.step`, `notice.gd`: once a second what each player sees of the animals and
   plants near them and the special places they see (`Places.look`, `places.gd`: grottos, sinkholes, springs, caves and lands with a
-  biome `landmark`) go into their `Knowledge`, as do `WorldActions.met` and `Wildlife.bit`) → `step_storms` (the wind around the
+  biome `landmark`) go into their `Knowledge`, as do `WorldActions.met` and `Wildlife.bit`, the lands a rare phenomenon comes to and
+  one met there, `Notice._phenomena`) → `step_storms` (the wind around the
   players in turn); `sleepers()` — [asleep, all, awake names] for the sleeper's screen (`Protocol.SLEEPERS`, «Asleep: 2 of 3»); `sleep_speed()` — `SLEEP_SPEED` (12) while all live players sleep, otherwise 1: the
   runner (`src/server/runner.gd`) multiplies the tick's `delta` by it, and the night passes quickly;
   `push_on(who)` — what the beasts pushed the player with, taken once (the link sends it as the event
-  `push`). The world around the players: `zones()` — each player's chunk, the first respawn point of a
+  `push`); `sight` — what another player is to one's eye in the dark (`sight.gd`: hidden, a shape, known by name), which the
+  link asks before it tells of anybody ([network/server.md](network/server.md) «Strangers in the dark»). The world around the players: `zones()` — each player's chunk, the first respawn point of a
   dead one and where a player is about to go (`Character.going`, request `prepare`, for `GOING_MS`;
   `going_of(who)`); while a client's screen waits (`wanted_only`) its chunks' needs take `near_us` however far; `make_chunks(near_us, far_us, reach)` — generates the chunks within `reach` (`reach()`: `ZONE` 5
   or more for the widest screen of the players, `reach_for(view_half)` — half the screen's diagonal in

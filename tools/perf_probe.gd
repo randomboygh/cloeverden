@@ -6,6 +6,8 @@ extends SceneTree
 ## - content: the mods' data read and loaded (Content, Mods.rescan), ms;
 ## - gen terrain / gen planted / gen shaped: a chunk made, stage by stage, round the forest and the novelties, ms a chunk;
 ## - mesh / plants: a chunk's meshes (ChunkMesher) and plants (Foliage) built there, ms a chunk;
+## - scripts: every script of the game compiled, with the engine's own start and the probe's preloads (which of the
+##   game's scripts those bring is chance, so they are counted too), ms;
 ## - start: the game from its scene made to the world ready to play (the world made and built round the player), ms;
 ## - novelties day / night: a frame of the game standing among the novelties (BenchLand `novelties`, the run
 ##   «Новинки»: what the latest things cost every frame), the middle frame and the 95th percentile, ms, the world
@@ -41,9 +43,12 @@ const WALK_FRAMES := 1200
 const WALK_FPS := 60
 
 var main
+## The engine started and the probe compiled with what it preloads, msec of the engine's clock.
+var _began := 0.0
 
 
 func _initialize() -> void:
+	_began = Time.get_ticks_usec() / 1000.0
 	OS.low_processor_usage_mode_sleep_usec = 0
 	SettingsFile.path = "user://perf_settings.cfg"
 	DirAccess.remove_absolute(SettingsFile.path)
@@ -116,7 +121,10 @@ func _chunks() -> void:
 func _game() -> void:
 	SaveGame.bench_next = true
 	var t := Time.get_ticks_usec()
-	main = load("res://scenes/main.tscn").instantiate()
+	var scene: PackedScene = load("res://scenes/main.tscn")
+	_out("scripts", _began + (Time.get_ticks_usec() - t) / 1000.0)
+	t = Time.get_ticks_usec()
+	main = scene.instantiate()
 	main.skip_setup = true
 	root.add_child(main)
 	while not main.ready_to_play:

@@ -13,6 +13,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 
 ## Slots of a bag without a backpack, and the weight carried at full pace (kg) with no
 ## strength (Character sets weight_limit from SkillSet.carry_bonus).
@@ -607,10 +608,8 @@ func spread_to(bags: Array, from := 0, stay := [], tools := false) -> Array:
 
 
 ## Ways to sort a bag (see sort), with their names for the window, in the order its switch goes round.
-const SORTS := {"kind": "[sort_by_kind]", "weight": "[sort_by_weight]", "quality": "[sort_by_quality]", "count": "[sort_by_count]",
-	"life": "[sort_by_life]"}
-## How many favourite ids a sort takes (the player's «Избранное», a list kept on their device).
-const FAVOURITES_MAX := 64
+const SORTS := Choices.SORTS
+const FAVOURITES_MAX := Choices.FAVOURITES_MAX
 
 
 ## Puts the stacks of slots `from` on in order `by` (a key of SORTS, _rank): by kind (see
@@ -1012,6 +1011,11 @@ func brewing(i: int) -> float:
 	if s == null or Items.ferments(s[0]) <= 0.0:
 		return -1.0
 	return clampf(float(_worn(s)) / ROTTEN, 0.0, 1.0)
+
+
+## The game days the work left in slot `i` still takes (works); 0 for a slot with none.
+func work_left(i: int) -> float:
+	return float(works[i]) * (1.0 - brewing(i)) if works.has(i) and slots[i] != null else 0.0
 
 
 ## Leaves the work of making `n` of item `id` of quality `q` (dyed with `dye`, "" none) in

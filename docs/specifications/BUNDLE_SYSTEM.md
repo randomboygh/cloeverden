@@ -100,7 +100,7 @@ The spec's examples in our ids: `resource.fiber.plant` — `resources:fiber`; `r
 
 | The spec's category | The record kind | Exists now (2026-11-05) | Not yet |
 |---|---|---|---|
-| A. World and environment | `materials` (cells), `trees`, `bushes`, `plants`, `biomes` | 30 cells: soils, stone, scree, peat, salt, snow, ice, the ores of six metals, walls; 20 species, 6 bushes, 14 plants, 28 biomes | — (the atlas holds 63 materials, 38 used) |
+| A. World and environment | `materials` (cells), `trees`, `bushes`, `plants`, `biomes`, `phenomena` (rare phenomena, 2026-12-22) | 30 cells: soils, stone, scree, peat, salt, snow, ice, the ores of six metals, walls; 20 species, 6 bushes, 14 plants, 28 biomes | — (the atlas holds 63 materials, 38 used) |
 | B. Gathered resources | the `items` of the mod «Resources», the fruits and seeds of «Plants», the take from animals | twig, log, stone, flint, earth, sand, clay, fibre, peat, salt, snow, ice, ores; carcass, hide, bone | — |
 | C. Processed materials | the `items` of the mod «Materials» | planks, rope, brick, charcoal, ingots of copper, tin, bronze, iron, steel, silver, gold, platinum, cloth, leather, resin, glass, bone glue | — |
 | D. Tools | `items` with `tool` | axe, pickaxe, shovel, sword, scythe, knife, needle, rod, spear, sling, bow (wooden, stone, copper, bronze, iron, steel — by class) | — |
@@ -229,6 +229,7 @@ not by names:
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
 | `alone: 6` (with `storage`) | a station that works by itself: a recipe started at it is left in its slots and goes on in game time, `alone` times its `time`, with nobody by it (a fire only while it burns); what is made waits there to be taken (`Workshop.leave`, `Inventory.add_work`; decision of 2026-12-19) | a drying rack, a smokehouse, a compost bin |
+| `batch: 6` (with `storage`, instead of `alone`) | a station worked at standing by it, as any, that a batch may be left at too: its slots take it, and it goes on as at `alone`, `batch` times the recipe's `time`, faster with bellows (`Workshop.takes_batch`, `AS_BATCH`; decision 237) | a kiln, a forge, a bloomery |
 | `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
@@ -368,7 +369,7 @@ the field's `way` in the schema (`{via, from, tool, act}`: `washes_up` — washe
 `burrows` — dug there, `insect` — caught with a net off the creature its `insect_of` names, `shaken_off` — shaken off
 every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or `"<kind>.@<field>"`) — is one list,
 `ways`, with `sources` (key → the ways to it) and `leads` (key → the ways from it). The game asks it alone, never the
-graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build), `to_item(id)` — the ways to
+graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build, a part at a time by `begun().step()`), `to_item(id)` — the ways to
 an item but its recipes (the knowledge book's «Where to get it»), `item_leads`/`from_item` — what an item turns into
 («What it turns into», the craft window's search), `takes`/`can_do`/`by_hand` — what a way takes and which tool does its
 action, for the book's nearest steps (`NearestSteps`). `progress_test` gives what such a way alone brings and its run
@@ -389,6 +390,10 @@ Errors (they fail CI):
    what it is planted with cannot be got); an animal has nothing growing that it eats (`likes`).
 6. The written era is lower than the derived one (stage 6).
 7. A silent repeat of an id (stage 2). The schema and broken references — as now.
+8. A ready blueprint offered in the set asks for what no one can make or find: a block, a block one of its parts may
+   be swapped for, a thing built with it or its furniture (`Blueprints.asked`, check `unbuildable`): its ghost would
+   stay a ghost. What a special source alone gives does not count as had here: no builder can go and get it (the old
+   stairs in five blueprints, 2026-12-22).
 
 Warnings (into the report, they do not fail CI): a dead-end thing (no recipe spends it, and it is needed for
 nothing: now these are an acorn and a cone), a station with one recipe, two things with the same properties and
@@ -446,7 +451,8 @@ checks that they are fresh, like `code-index.md`:
 
 ## 14. Old worlds and supplementing bundles (stage 7а, decision 4А, done)
 
-A supplementing bundle is one that has only items, recipes, eras, the start and sounds (no cells, trees,
+A supplementing bundle is one that has only items, recipes, eras, the start and sounds, music, skills, articles,
+melodies, illnesses, blueprints and rare phenomena (`Mods.ADDITIVE`; no cells, trees,
 bushes, plants, biomes, animals; `Mods.additive`, by its records and by its patches). It enters an old world by
 itself, where its mod is on, if the world has not seen it yet and the world has everything it needs:
 `world.json` remembers (`known`) which bundles existed when it was saved, so a bundle switched off by the
@@ -472,6 +478,7 @@ that one, down to the switched-off one).
 | a recipe, an alternative recipe | a `recipes` record | no |
 | a plant, bush, tree, animal with ready roles | a bundle with data and pictures | no |
 | an era | an `eras` record, `era` on the things that open it | no |
+| a rare phenomenon (a land in bloom) | a `phenomena` record beside what it concerns, `phenomenon` on the plants it brings ([systems/phenomena.md](../systems/phenomena.md)) | no; one that brings something other than plants (fish, beasts, a stone from the sky) — a rule that asks the calendar |
 | the start and the hands' abilities | a patch of the record `core:default`: `bag+`, `camp+`, `hand_*` | no |
 | a new action in the world (butchering, ploughing, shooting, putting on) | a rule + a schema field | yes, with the mechanics |
 | a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 38 used) |

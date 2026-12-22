@@ -20,6 +20,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
@@ -375,6 +376,8 @@ func _system() -> Array:
 	out.append(StartTimes.line())
 	if ShaderWarmup.summary != "":
 		out.append(ShaderWarmup.summary)
+	if Leftovers.line != "":
+		out.append(Leftovers.line)
 	var past := StartTimes.before()
 	out.append("Earlier starts:" + (" none" if past.is_empty() else ""))
 	out.append_array(past.slice(0, 3))

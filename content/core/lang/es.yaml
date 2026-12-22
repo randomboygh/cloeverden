@@ -542,7 +542,7 @@
 "[add_fuel]": "Echar combustible"
 "[destroy]": "Destruir"
 "[no_recipes_yet_gather_fiber]": "Aún no hay recetas. Recoge fibra (cava hierba), ramas y sílex (cava tierra)."
-"[knowledge_book]": "Libro de conocimiento"
+"[knowledge_book]": "Libro del saber"
 "[get_for_free]": "Obtener gratis"
 "[dye]": "Tinte"
 "[make_one]": "Hacer uno"
@@ -960,7 +960,6 @@
 "[nothing_allowed]": "nada permitido"
 "[territory_abandoned]": "Territorio «%s» abandonado: %s"
 "[territory]": "Territorio «%s»: %s"
-"[editor]": "Editor"
 "[season]": "Estación"
 
 # src/client/ui/hud_parts.gd
