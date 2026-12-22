@@ -562,6 +562,7 @@ func refresh_now() -> void:
 	if vat:
 		for id in _cells:
 			_cells[id].visible = false
+		_work_panel.visible = false
 		_show_vat()
 		_show_queue()
 		_cap = list_height
@@ -1173,10 +1174,12 @@ func _draw_fuel() -> void:
 	UiStyle.draw_bar(_fuel_bar, r, share, UiStyle.DANGER if share < 0.2 else UiStyle.ACCENT)
 
 
-## A campfire burned down, was fed or went out: the one the tab is open at shows it.
+## A campfire burned down, was fed or went out: the one the tab is open at shows it, and the line
+## of a furnace the hours it burns on.
 func _on_fire(e: Dictionary) -> void:
 	if is_same(e, _station):
 		_show_head()
+	_work.renew(e)
 
 
 ## Hands first (what is made anywhere), then the stations of the recipes known: lit
@@ -1216,6 +1219,7 @@ func _show_details(near: Dictionary) -> void:
 	var r := Crafting.get_recipe(_chosen)
 	_details.visible = not r.is_empty()
 	if r.is_empty():
+		_work_panel.visible = false
 		return
 	var inv = game.workshop.stock()
 	_icon.texture = ItemIcons.of_item(Crafting.shows(r))
@@ -1548,13 +1552,15 @@ func refresh_progress() -> void:
 			_show_queue()
 
 
-## What the chests near hold (Workshop.stock), as a key: the grid is made again when they
-## change or others come near (the bag tells by its own signal).
+## What the chests near hold (Workshop.stock) and which of it is still being made there
+## (Inventory.works), as a key: the grid is made again when they change or others come near
+## (the bag tells by its own signal).
 static func _stock_key(stock) -> int:
 	var key := []
 	for c in stock.chests:
 		key.append(c.get_instance_id())
 		key.append(c.slots.hash())
+		key.append(c.works.hash())
 	return key.hash()
 
 

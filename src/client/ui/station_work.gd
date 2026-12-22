@@ -25,6 +25,8 @@ signal opened(e: Dictionary)
 var game
 ## A line each: its station's record `e`, its row and what is in it.
 var _lines: Array[Dictionary] = []
+## The days the recipe chosen takes (show_stations).
+var _days := 0.0
 
 
 func _init(g) -> void:
@@ -35,12 +37,22 @@ func _init(g) -> void:
 ## Shows stations `near` (records of Placed, with slots), a line each; the recipe chosen takes `days`
 ## of game time left at one with no bellows (Workshop.alone_days).
 func show_stations(near: Array, days: float) -> void:
+	_days = days
 	while _lines.size() < near.size():
 		_lines.append(_line())
 	for i in _lines.size():
 		_lines[i].row.visible = i < near.size()
 		if i < near.size():
 			_fill(_lines[i], near[i], days)
+
+
+## Station `e` shown anew when a line shows it: its fire was fed, lit or burned down some.
+func renew(e: Dictionary) -> void:
+	if not is_visible_in_tree():
+		return
+	for line in _lines:
+		if line.row.visible and is_same(line.e, e):
+			_fill(line, e, _days)
 
 
 ## A new line, empty.
