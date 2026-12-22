@@ -208,15 +208,14 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   frame catches it fully; a button inside a panel the less the lower it stands in it, hardly at all at its bottom
   (`PatchBox._nearness`, 0.95 at the top to 0.5 at the bottom, in four steps). The octagonal touch buttons catch it on
   their straight edges (`PatchBox.corner_cut`), the stick on its ring's (`TouchStick._glint`).
-  The streaks (`======== ==`) lie one to a line of frames ([kit.md](kit.md) «One streak to a line»): `common/glint_lines.gd`
-  (`GlintLines`). A frame tells of itself as it is drawn (`meet`) and draws the pieces of the streaks that fall on it
-  (`Frame.lit`). The lines are laid (`_lay`) when something shown has moved, come or gone (looked for every `LOOK_EVERY`
-  frames): the frames in one window (`Place.ground`, the outermost lit frame that holds them), those of the game's screen
-  (`set_screen`, told by the Hud) along its top and along its bottom, the cards of a list together, windows lying over one
-  another apart (`_layers`). Tops up to `LEVEL` 12 px apart are one row, sides up to `PLUMB` 32 px one column. The messages
-  and the chat have lit edges only, or each would move the streaks, and so have strips lower than `THIN` 20 px
-  (the bag's meter, the clock). Then only the pieces move, a pixel at a time, and only the frames they left or came to are
-  drawn anew: ~0.3 ms to lay a window of 16 frames, ~0.05 ms to move its pieces (a cloud machine).
+  The streaks (`======== ==`) lie one to a line of lit edges ([kit.md](kit.md) «One streak to a line»):
+  `common/glint_lines.gd` (`GlintLines`). A frame tells of itself as it is drawn (`meet`) and draws the pieces of the streaks
+  that fall on it (`Frame.lit`). The lines are laid (`_lay`) when something shown has moved, come or gone (looked for every
+  `LOOK_EVERY` frames): upper edges, and lit sides, up to `SAME` 3 px apart are one line. The frames in a window
+  (`Place.ground`, the outermost lit frame that holds them) are taken together with those of the windows beside it, a window
+  lying over others apart (`_layers`); the game's screen and what comes and goes over it, the messages and the chat, have
+  lines of their own (`set_screen`, told by the Hud), or each message would move the streaks. Then only the pieces move, a
+  pixel at a time, and only the frames they left or came to are drawn anew: ~0.35 ms to lay a window of 16 frames, ~0.02 ms to move its pieces (a cloud machine).
   When the time of day turns (the light's kind changes: sunrise, sunset, moonrise) a spark flares at each streak's lit end
   (`Frame.tip`), one after another from the light's side (`UiLight.spark_arm`, ~1.3 s; the interface is redrawn at each
   75 ms step of theirs, `SPARK_TICK`, not every frame; only as the day turns by itself, when the low sun comes or goes: a

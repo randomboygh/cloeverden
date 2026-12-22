@@ -3,7 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## on the ground without one, and none hungry; a week with nothing to eat kills it, while someone of its owner's team is
 ## in the world; a feather now and then; a young one grows up; a clutch left in
 ## the nest with a mate in the yard is brooded in spring or by a fire, and young of their parents' breeds hatch; at
-## dusk they sleep in a coop with room or under a roof, else lay half as much; a beast comes by night for one asleep in
+## dusk they sleep in a coop with room or under a roof, else lay half as much; their droppings are left once a night in a
+## heap by the coop; a beast comes by night for one asleep in
 ## the open, once a night, while a player near is awake, and may be frightened off; a save keeps all that.
 ## The kinds and the things are the test's own, so the numbers of the game's hens may change.
 
@@ -17,6 +18,7 @@ const CHICK := "test:chick"
 const FOX := "animals:fox"
 const EGG := "resources:stone"
 const FEATHER := "materials:feather"
+const DUNG := "animals:manure"
 const FOOD := "plants:carrot"
 const NEST := "tools:chest"
 const COOP := "tools:big_chest"
@@ -65,6 +67,9 @@ func run() -> void:
 	_test_breeds()
 	_test_coop()
 	_test_roof()
+	_test_dung()
+	_test_dung_in_the_open()
+	_test_dung_far_off()
 	_test_beast()
 	_test_frightened()
 	_test_saved()
@@ -655,6 +660,127 @@ func _test_frightened() -> void:
 	_check(not hen.gone and fox.prey == null, "by day a hungry fox lets a kept hen be")
 
 
+## The heaps of item `id` lying: [where, how many] each.
+func _heaps(id: String) -> Array:
+	var out := []
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			if d[0] == id:
+				out.append([d[1], int(d[3])])
+	return out
+
+
+## Hens in a yard whose species leaves a piece of droppings in `days` well kept days.
+func _dunging(days: float) -> void:
+	for kind: String in [HEN, ROOSTER]:
+		AiRules.SPECIES[kind] = AiRules.SPECIES[kind].merged({"dung": DUNG, "dung_days": days}, true)
+
+
+## Once a night, after midnight, those of a coop leave the droppings of their days in one heap beside it: on the ground,
+## on its level, never among the eggs, on another side where one is taken; a heap holds DUNG_HEAP of them at most.
+func _test_dung() -> void:
+	_yard()
+	_dunging(0.5)
+	var coop: Dictionary = placed.put(COOP, Vector3i(52, 2, 48))
+	var hens := [_bird(HEN), _bird(ROOSTER, 47.5)]
+	yard.step(Yard.EVERY)
+	_go(0.45)
+	_check(_lying(DUNG) == 0 and hens.all(func(a: Wildlife.Animal) -> bool: return a.dung > 0.8), "by day they leave no droppings (%.2f grown)" % hens[0].dung)
+	_go(0.1)
+	var heaps := _heaps(DUNG)
+	_check(heaps.size() == 1 and heaps[0][1] == 2, "after midnight both leave one in one heap: %s" % [heaps])
+	var c := Placed.center(coop)
+	var off := Vector2(heaps[0][0].x - c.x, heaps[0][0].z - c.z)
+	var half := Placed.size_of(COOP) * 0.5 * CELL
+	_check(maxf(absf(off.x), absf(off.y)) > half + 0.1 and off.length() < half * 1.5 + 1.0 and is_equal_approx(heaps[0][0].y, 2.0 * CELL),
+		"beside the coop, on the ground: %s off its middle" % off)
+	_check(hens[0].dung < 0.2 and hens[0].fouled and coop.items.count(DUNG) == 0, "none of it in the coop")
+	_go(1.0)
+	heaps = _heaps(DUNG)
+	_check(heaps.size() == 1 and heaps[0][1] == 6, "the next night the same heap grows: %s" % [heaps])
+	var at: Vector3 = heaps[0][0]
+	w.drops.clear()
+	w.heap_drop(DUNG, at, Yard.DUNG_HEAP - 1)
+	_go(1.0)
+	_check(_lying(DUNG) == Yard.DUNG_HEAP and hens[0].dung < 0.5, "a heap holds so many and no more (%d)" % _lying(DUNG))
+	w.drops.clear()
+	_check(not placed.put("tools:chest", Vector3i(floori(at.x / CELL), 2, floori(at.z / CELL))).is_empty(), "with a thing set down there")
+	_go(1.0)
+	heaps = _heaps(DUNG)
+	_check(heaps.size() == 1 and heaps[0][0].distance_to(at) > 0.5, "the heap lies on another side of the coop")
+	hens[0].food = 0.0
+	feeder.items.remove(FOOD, 60)
+	var had: float = hens[0].dung
+	_go(0.4)
+	_check(is_equal_approx(hens[0].dung, had), "a hungry one leaves nothing")
+	_dunging(0.5)
+	AiRules.SPECIES[HEN].dung = ""
+	AiRules.SPECIES[ROOSTER].dung = "test:no_such_thing"
+	w.drops.clear()
+	_go(1.0)
+	_check(_lying(DUNG) == 0 and _lying("test:no_such_thing") == 0, "nor does a species that has none, or whose bundle is off")
+	AiRules.SPECIES[HEN].dung = ""
+	AiRules.SPECIES[ROOSTER].dung = ""
+
+
+## With no coop they lie where each one sleeps; one on its eggs in a nest keeps hers till she is up.
+func _test_dung_in_the_open() -> void:
+	_yard(Clock.SPRING)
+	_dunging(0.5)
+	var hen := _bird(HEN)
+	var other := _bird(ROOSTER, 54.5)
+	yard.step(Yard.EVERY)
+	_go(0.55)
+	var heaps := _heaps(DUNG)
+	_check(heaps.size() == 2 and heaps.all(func(h: Array) -> bool: return h[0].distance_to(hen.pos) < 0.1 or h[0].distance_to(other.pos) < 0.1),
+		"with no coop each leaves them where it lies: %s" % [heaps])
+	w.drops.clear()
+	var nest: Dictionary = placed.put(NEST, Vector3i(52, 2, 48))
+	nest.items.add(EGG, 3)
+	hen.brood = nest.cell
+	hen.dung = 2.5
+	_go(1.0)
+	_check(hen.brood != null and _heaps(DUNG).size() == 1 and hen.dung == 2.5, "one on her eggs leaves none on them")
+	yard.get_up(hen)
+	hen.pos = Vector3(46.5, 2.0, 46.5) * CELL
+	nest.items.remove(EGG, 3)
+	yard.step(Yard.EVERY)
+	_check(is_equal_approx(hen.dung, 0.5), "but once she is up")
+	AiRules.SPECIES[HEN].dung = ""
+	AiRules.SPECIES[ROOSTER].dung = ""
+
+
+## Far from everyone they wait, no more of them than would lie yet (the item's `lies_days`), and lie by the coop at the first
+## look once someone keeps the land, by day too; a save keeps them.
+func _test_dung_far_off() -> void:
+	_yard()
+	_dunging(2.0)
+	placed.put(COOP, Vector3i(52, 2, 48))
+	var hen := _bird(HEN)
+	yard.step(Yard.EVERY)
+	var land: Dictionary = w.chunks.duplicate()
+	w.chunks.clear()
+	_go(30.0, 0.25)
+	var most := int(Items.get_item(DUNG).lies_days / 2.0)
+	_check(_lying(DUNG) == 0 and int(hen.dung) == most, "on land no one keeps they wait, no more than would lie yet (%.2f)" % hen.dung)
+	var saved: Variant = JSON.parse_string(JSON.stringify(life.tamed_list()))
+	_check(is_equal_approx(saved[0].dung, hen.dung), "a save keeps how many")
+	w.chunks = land
+	# The world keeps the last chunk asked for (chunk_at): another one, so it is looked up anew.
+	w.chunk_at(0, 0)
+	yard.step(Yard.EVERY)
+	_check(_heaps(DUNG).size() == 1 and _lying(DUNG) == most and hen.dung < 1.0, "and lie by the coop once someone is near (%d)" % _lying(DUNG))
+	var again := Wildlife.new()
+	again.world = w
+	again.clock = clock
+	again.start(1)
+	saved[0].dung = -3
+	again.add_tamed(saved)
+	_check((again.animals + again.housed)[0].dung == 0.0, "a spoilt number of a save is none")
+	AiRules.SPECIES[HEN].dung = ""
+	AiRules.SPECIES[ROOSTER].dung = ""
+
+
 func _test_saved() -> void:
 	_yard(Clock.SPRING)
 	var coop: Dictionary = placed.put(COOP, Vector3i(52, 2, 48))
@@ -666,6 +792,7 @@ func _test_saved() -> void:
 	sitting.due = true
 	sitting.good = 7.5
 	sitting.hungry = 2.5
+	sitting.dung = 1.5
 	var asleep := _bird(HEN, 48.5, 48.5, 4)
 	life.house(asleep, coop.cell)
 	var saved: Variant = JSON.parse_string(JSON.stringify(life.tamed_list()))
@@ -677,7 +804,8 @@ func _test_saved() -> void:
 	again.add_tamed(saved)
 	var tame := again.animals.filter(func(a: Wildlife.Animal) -> bool: return a.owner >= 0)
 	_check(tame.size() == 1 and tame[0].brood == nest.cell and is_equal_approx(tame[0].brooded, 1.25) and tame[0].rough and tame[0].due
-		and is_equal_approx(tame[0].good, 7.5) and is_equal_approx(tame[0].hungry, 2.5) and tame[0].tint == 1, "one on its eggs sits on them still, as far as it was")
+		and is_equal_approx(tame[0].good, 7.5) and is_equal_approx(tame[0].hungry, 2.5) and is_equal_approx(tame[0].dung, 1.5) and tame[0].tint == 1,
+		"one on its eggs sits on them still, as far as it was")
 	_check(again.housed.size() == 1 and again.housed[0].coop == coop.cell and again.housed[0].gone and again.housed[0].tint == 4 and again.housed[0].owner == OWNER,
 		"one in the coop is in it")
 	yard.wildlife = again

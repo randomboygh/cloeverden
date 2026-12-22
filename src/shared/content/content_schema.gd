@@ -321,6 +321,9 @@ const SCHEMAS := {
 		# How many more models a nest has set down, for the eggs seen in it: `models/<model>_1.png` with one, `_2`
 		# with two, …, the last for more. What lies in a feeder needs none (Props._with_feed).
 		"fill_models": {"type": "int", "min": 0, "max": 8, "default": 0},
+		# A heap that is seen growing where many of it lie on the ground (manure): from each of these numbers of
+		# pieces on it is drawn as the next model, `models/<model>_2.png`, `_3`, … (Props.heap_look).
+		"heap_models": {"type": "list", "of": "int", "min": 2, "default": []},
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
@@ -973,6 +976,9 @@ const SCHEMAS := {
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
+		# How far off (cells) a tame one hears its owner whistle and comes (the gesture «Whistle»,
+		# ActionsTame.whistle); 0: it does not come to it.
+		"whistle_reach": {"type": "int", "min": 0, "default": 40},
 		"wool": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shear"},
 		"wool_days": {"type": "float", "min": 0.1, "default": 2.0},
 		"breed_days": {"type": "float", "min": 0.0, "default": 4.0},
@@ -995,6 +1001,10 @@ const SCHEMAS := {
 		"lays_days": {"type": "float", "min": 0.25, "default": 1.0},
 		"sheds": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},
 		"sheds_days": {"type": "float", "min": 0.25, "default": 4.0},
+		# Its droppings (`dung`, a fertiliser), one in `dung_days` of them: left once a night in a heap by the coop it
+		# sleeps in, else where it lies (Yard).
+		"dung": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "leave"},
+		"dung_days": {"type": "float", "min": 0.1, "default": 2.0},
 		# Its young out of its eggs (0 `clutch`: by pairs, `breed_days`): with a `clutch` of them left in a nest
 		# and its `mate` in the yard, in spring or by a burning fire, it sits on them `broods_days` days and as
 		# many `young` hatch (its own kind when none is named), of its breed or its mate's.
@@ -1901,7 +1911,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "hatch", "grow"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

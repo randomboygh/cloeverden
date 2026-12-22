@@ -10,7 +10,6 @@ const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
 ## The interface size setting, «очень мелкий» to «крупный»: on a phone the share of the
 ## scale picked from the screen, on a computer steps along UiFit.PC_SCALES around the one
 ## picked. Only whole numbers, so every UI pixel takes as many screen pixels
@@ -562,7 +561,7 @@ func refresh_counts() -> void:
 		hotbar_slots[i].texture = ItemIcons.of_stack(s)
 		hotbar_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		hotbar_slots[i].strip_of(own, i)
-		hotbar_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
+		hotbar_slots[i].grade = ItemIcons.glow_of(s)
 		hotbar_slots[i].star = ItemIcons.Inventory.is_trophy(s)
 		hotbar_slots[i].liked = s != null and game.settings.favourite(s[0])
 		# A weapon with nothing in the bag to shoot shows inactive.
@@ -606,7 +605,7 @@ func _show_duel_things() -> void:
 			cell.strip_of(own, at)
 		else:
 			cell.fill = -1.0
-		cell.grade = Quality.grade(own.quality_at(at)) if at >= 0 else -1
+		cell.grade = ItemIcons.glow_of(slots[at]) if at >= 0 else -1
 		cell.star = false
 		cell.liked = id != "" and game.settings.favourite(id)
 		cell.inactive = id != "" and FactChips.unarmed(own, id)
@@ -1046,20 +1045,34 @@ func social(solo: bool) -> bool:
 	return game.link.join_url != "" or solo
 
 
-## Shows or hides the chat and gesture buttons as the setting `solo` asks; hidden, an
-## open chat or wheel closes.
+## Shows or hides the chat and gesture buttons as the setting `solo` asks, the gestures also where there
+## is an animal to whistle to (watch); hidden, an open chat or wheel closes.
 func show_social(solo: bool) -> void:
 	var on := social(solo)
-	if _chat_button.visible == on:
+	var hands := on or _own_animal
+	if _chat_button.visible == on and _gesture_button.visible == hands:
 		return
 	_chat_button.visible = on
-	_gesture_button.visible = on
-	if not on:
-		if chat != null:
-			chat.close()
-		if gesture_wheel != null:
-			gesture_wheel.close()
+	_gesture_button.visible = hands
+	if not on and chat != null:
+		chat.close()
+	if not hands and gesture_wheel != null:
+		gesture_wheel.close()
 	_place()
+
+
+## The animals of `wildlife` (RemoteWildlife) are watched: once one of them is the player's own, the gestures show
+## in single player too, for the whistle that calls it.
+func watch(wildlife) -> void:
+	for a in wildlife.animals:
+		_on_animal_tended(a)
+	wildlife.tended.connect(_on_animal_tended)
+
+
+func _on_animal_tended(a) -> void:
+	if not _own_animal and a.owner >= 0 and a.owner == game.land.me():
+		_own_animal = true
+		show_social(game.settings.value("solo_social"))
 
 
 ## Shows or hides the statistics button of the top row («Интерфейс» → «Кнопка

@@ -532,6 +532,8 @@
       item: plants:carrot
     - description: "[core.tips.hens]"
       item: animals:egg
+    - description: "[core.tips.whistle]"
+      icon: g_whistle
     - description: "[core.tips.target]"
       item: tools:straw_target
     - description: "[core.tips.insects]"
