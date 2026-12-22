@@ -1414,6 +1414,34 @@ func _large_interface(main: Node) -> void:
 	await _frames(3)
 
 
+## A window whose wrapped texts no container has laid out yet is not taken for too large for the screen
+## (KitWindow.fit): the music window opened whole stands at its full scale on every tab. Its line about the live
+## keys, measured a letter a line, had it drawn at a fifth of its size on a phone on its side and on a PC.
+func _whole_music(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	for px: Vector2i in [Vector2i(2608, 1200), Vector2i(1200, 2608), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		await _frames(3)
+		for item: String in ["tools:pipe", "tools:drum"]:
+			hud.open_music(item)
+			hud.music_window.set_compact(false)
+			for tab in 3:
+				hud.music_window.show_tab(tab)
+				await _frames(2)
+				var at := "%s, tab %d at %s" % [item, tab, px]
+				# (Upright the editor's English rows are a little wider than the screen: 0.98.)
+				_check(hud.music_window.drawn > 0.95, "the music window stands at its full scale, %s: %s" % [at, hud.music_window.drawn])
+				_inside("the music window, %s" % at, [hud.music_window.panel])
+			hud.music_window.back()
+			await _frames(2)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
 ## Controls `parts` shown now stand whole on the screen.
 func _inside(what: String, parts: Array) -> void:
 	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
@@ -2949,6 +2977,7 @@ func _run_clear_data() -> void:
 		root.size = size
 		await _every_window(main)
 	await _large_interface(main)
+	await _whole_music(main)
 	await _photo_mode(main)
 	await _held_props(main)
 	await _held_blueprint(main)
