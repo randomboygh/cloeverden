@@ -7,6 +7,8 @@ const Album := preload("res://src/shared/game/album.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
+const CardFace := preload("res://src/client/ui/card_face.gd")
+const CardStage := preload("res://src/client/ui/card_stage.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 
@@ -22,6 +24,8 @@ func run() -> void:
 	_test_together()
 	_test_ready_blueprint()
 	_test_thing()
+	_test_whole()
+	_test_flip()
 
 
 ## Every shelf has its cards, every card a way somebody can go.
@@ -233,3 +237,34 @@ class AlbumPlayer extends Who:
 
 	func say(_text: String) -> void:
 		pass
+
+
+## Nothing of a frame touches the edge of its canvas, where it would be cut off (the gem's crystals were).
+func _test_whole() -> void:
+	for g in Cards.GRADES.size():
+		var img: Image = (load(CardFace.FRAME % (g + 1)) as Texture2D).get_image()
+		var wide := int(CardFace.CANVAS.x)
+		_check(img.get_width() == wide * 4, "card: the frame %d has four pictures of the canvas's width" % (g + 1))
+		var cut := 0
+		for y in int(CardFace.CANVAS.y):
+			cut += int(img.get_pixel(wide * 2, y).g > 0.0) + int(img.get_pixel(wide * 3 - 1, y).g > 0.0)
+		for x in wide:
+			cut += int(img.get_pixel(wide * 2 + x, 0).g > 0.0) + int(img.get_pixel(wide * 2 + x, int(CardFace.CANVAS.y) - 1).g > 0.0)
+		_check(cut == 0, "card: the frame %d is whole, %d of its points are on the canvas's edge" % [g + 1, cut])
+
+
+## A card asked for while another turns over is the one that is shown in the end, whenever it is asked for.
+func _test_flip() -> void:
+	var bear := Cards.get_record(BEAR)
+	for steps in [1, 4, 8, 10, 14]:
+		var stage := CardStage.new()
+		stage.size = CardFace.BODY
+		stage.show_card(bear, 1)
+		stage.show_card(bear, 2, 4, true)
+		for i in steps:
+			stage._process(0.05)
+		stage.show_card(bear, 4, 4, true)
+		for i in 40:
+			stage._process(0.05)
+		_check(stage.face.grade == 4, "card: asked for %.2f s into a flip it is shown after it" % (steps * 0.05))
+		stage.free()

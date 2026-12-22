@@ -97,13 +97,10 @@ const LIFT := 0.3
 const THUD_NEAR := 5.5
 
 var game
-## Meshes of the things on the ground by model, their vertices one triangle after
-## another ([verts, normals, uvs, uv2s, colours]) by model, and the nodes of the chunks
-## shown (their things in one mesh, and a death sack's glow) by chunk.
-var drop_meshes := {}
-var _drop_arrays := {}
-## Their UV2s for a thing lying turned, by "kind/eighths of a turn" (_turned_uv2s).
-var _drop_turned := {}
+## The models of the things on the ground by their look (heap_look, _drop_model), the faces of the crumbs on the beds by
+## theirs (_fed_arrays), and the nodes of the chunks shown (their things in one mesh, and a death sack's glow) by chunk.
+var _drop_models := {}
+var _crumbs := {}
 var drop_nodes := {}
 ## The heaps of fertiliser on the fertilised beds by chunk (show_fed), one mesh a chunk.
 var _fed_nodes := {}
@@ -112,8 +109,10 @@ var _fed_nodes := {}
 var _models := {}
 ## The meshes of the models, one of each per model (PropMeshes).
 var meshes = PropMeshes.new()
-## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame.
+## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame; and the chunks whose
+## things lying are.
 var _redress_queue: Array[Dictionary] = []
+var _redress_drops: Array = []
 ## The things come with their land while playing (RemotePlaced.still) or told in full since they were known from afar
 ## (RemotePlaced.renewed), to be drawn as they are: in the order they came, the nearest chunks first (_follow_renewed).
 ## Of them those not drawn at all yet: [cell, item] -> true.
@@ -307,9 +306,8 @@ func remodel() -> void:
 	meshes.clear()
 	game.effects.forget_window_models()
 	_standing = {}
-	drop_meshes = {}
-	_drop_arrays = {}
-	_drop_turned = {}
+	_drop_models = {}
+	_crumbs = {}
 	for list: Array in [game.placed.things, game.placed.lights]:
 		for e: Dictionary in list:
 			_on_removed(e)
@@ -324,9 +322,6 @@ func remodel() -> void:
 func recontour() -> void:
 	meshes.recontour()
 	_standing = {}
-	drop_meshes = {}
-	_drop_arrays = {}
-	_drop_turned = {}
 	var things: Array = [] + game.placed.things
 	var here: Vector3 = game.player.position / CELL
 	things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -604,7 +599,7 @@ func _dress(node: MeshInstance3D, model) -> void:
 
 
 ## The heat over sand and the sea came or went (AirEffects.haze): every thing of a model is
-## drawn anew with the mesh for it (PropMeshes.hot), a few a frame (REDRESS_US).
+## drawn anew with the mesh for it (PropMeshes.hot), a few a frame (REDRESS_US), what lies on the ground a chunk at a time.
 func _follow_heat() -> void:
 	var hot: bool = unmerged or game.effects.heat_haze() > 0.0
 	if hot != meshes.hot:
@@ -612,7 +607,12 @@ func _follow_heat() -> void:
 		_redress_queue.clear()
 		for e: Dictionary in game.placed.things:
 			_redress_queue.append(e)
+		_redress_drops = drop_nodes.keys()
 	var t0 := Time.get_ticks_usec()
+	while not _redress_drops.is_empty() and Time.get_ticks_usec() - t0 < REDRESS_US:
+		var key: Vector2i = _redress_drops.pop_back()
+		if drop_nodes.has(key):
+			show_drops(key, true)
 	while not _redress_queue.is_empty() and Time.get_ticks_usec() - t0 < REDRESS_US:
 		var e: Dictionary = _redress_queue.pop_back()
 		var node: Node = _nodes.get(e.cell)
@@ -688,7 +688,7 @@ static func _has_model(e: Dictionary) -> bool:
 
 ## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
 func redressing() -> bool:
-	return not _redress_queue.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
+	return not _redress_queue.is_empty() or not _redress_drops.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
 
 
 ## Thing model `node` drawn whole again as it was before _cut_model cut it.
@@ -1744,34 +1744,27 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 	var parts := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(),
 		PackedVector2Array(), PackedColorArray()]
 	for d: Array in game.world.drops_at(key):
-		var look := heap_look(d)
-		var arrays := _arrays_of(look)
-		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d) or _flying_to(d):
+		if Creatures.is_body(d) or _hidden(d) or _dropping_now(key, d) or _flying_to(d):
 			continue
-		var span := [look, parts[0].size(), (arrays[0] as PackedVector3Array).size(), null]
+		var look := heap_look(d)
+		var model = _drop_model(look)
+		var faces: Array = meshes.lying(model)
+		var span := [look, parts[0].size(), (faces[0] as PackedVector3Array).size(), null]
 		if not spans.has(d[1]):
 			spans[d[1]] = []
 		spans[d[1]].append(span)
 		# Turned in steps of 45 degrees, which keep the pixels tidy.
 		var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
-		parts[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), d[1]) * (arrays[0] as PackedVector3Array))
-		parts[1].append_array(Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array))
-		parts[2].append_array(arrays[2])
-		parts[3].append_array(_turned_uv2s(look, posmod(roundi(d[2] / (PI / 4.0)), 8)))
-		parts[4].append_array(arrays[4])
+		parts[0].append_array(Transform3D(turn.scaled(Vector3.ONE / 16.0), d[1]) * (faces[0] as PackedVector3Array))
+		parts[1].append_array(Transform3D(turn, Vector3.ZERO) * (faces[1] as PackedVector3Array))
+		parts[2].append_array(faces[2])
+		parts[3].append_array(meshes.lying_turned(model, posmod(roundi(d[2] / (PI / 4.0)), 8)))
+		parts[4].append_array(faces[4])
 		if d[0] == Items.SACK:
 			span[3] = game.effects.sack_glow(d[1])
 			nodes.append(span[3])
 	if not parts[0].is_empty():
-		var surface := []
-		surface.resize(Mesh.ARRAY_MAX)
-		surface[Mesh.ARRAY_VERTEX] = parts[0]
-		surface[Mesh.ARRAY_NORMAL] = parts[1]
-		surface[Mesh.ARRAY_TEX_UV] = parts[2]
-		surface[Mesh.ARRAY_TEX_UV2] = parts[3]
-		surface[Mesh.ARRAY_COLOR] = parts[4]
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+		var mesh: ArrayMesh = meshes.mesh_of(parts)
 		game.perf.mark("props")
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
@@ -1786,23 +1779,17 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 
 ## Thing `d` lying in chunk `key` falls onto its place from `height` world units over it, `delay` seconds
 ## from now: a model of its own until it lands, when the chunk's things are drawn again with it
-## (show_drops leaves it out meanwhile, _dropping_now). False when it has no model to drop.
+## (show_drops leaves it out meanwhile, _dropping_now). False when it has nowhere to drop from.
 func _drop_from(key: Vector2i, d: Array, height: float, delay: float) -> bool:
-	var arrays := _arrays_of(d[0])
-	if arrays.is_empty() or height <= 0.0:
+	if height <= 0.0:
 		return false
+	var model = _drop_model(heap_look(d))
+	var faces: Array = meshes.lying(model)
 	var turn := Basis(Vector3.UP, -snappedf(d[2], PI / 4.0))
-	var surface := []
-	surface.resize(Mesh.ARRAY_MAX)
-	surface[Mesh.ARRAY_VERTEX] = Transform3D(turn.scaled(Vector3.ONE / 16.0), Vector3.ZERO) * (arrays[0] as PackedVector3Array)
-	surface[Mesh.ARRAY_NORMAL] = Transform3D(turn, Vector3.ZERO) * (arrays[1] as PackedVector3Array)
-	surface[Mesh.ARRAY_TEX_UV] = arrays[2]
-	surface[Mesh.ARRAY_TEX_UV2] = arrays[3]
-	surface[Mesh.ARRAY_COLOR] = arrays[4]
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = meshes.mesh_of([Transform3D(turn.scaled(Vector3.ONE / 16.0), Vector3.ZERO) * (faces[0] as PackedVector3Array),
+		Transform3D(turn, Vector3.ZERO) * (faces[1] as PackedVector3Array), faces[2],
+		meshes.lying_turned(model, posmod(roundi(d[2] / (PI / 4.0)), 8)), faces[4]])
 	node.material_override = game.world_mat
 	node.layers = PixelView.LAYER_THINGS
 	node.extra_cull_margin = CULL_MARGIN
@@ -1909,17 +1896,8 @@ func show_fed(key: Vector2i) -> void:
 				arrays[i].append_array(one[i])
 	if arrays.is_empty():
 		return
-	var surface := []
-	surface.resize(Mesh.ARRAY_MAX)
-	surface[Mesh.ARRAY_VERTEX] = arrays[0]
-	surface[Mesh.ARRAY_NORMAL] = arrays[1]
-	surface[Mesh.ARRAY_TEX_UV] = arrays[2]
-	surface[Mesh.ARRAY_TEX_UV2] = arrays[3]
-	surface[Mesh.ARRAY_COLOR] = arrays[4]
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = meshes.mesh_of(arrays)
 	node.material_override = game.world_mat
 	node.layers = PixelView.LAYER_THINGS
 	fit(node)
@@ -1970,12 +1948,12 @@ static func fed_item(kind: String, times: float) -> Dictionary:
 	return best
 
 
-## The crumbs of kind `kind` (FED and on) of the item that does `times` (fed_item) as arrays of a mesh (see _arrays_of):
-## its model `<model>_bed`, else its own model; [] for none.
+## The faces of the crumbs of kind `kind` (FED and on) of the item that does `times` (fed_item), as PropMeshes.lying
+## gives them: its model `<model>_bed`, else its own model; [] for none.
 func _fed_arrays(kind: String, times: float) -> Array:
 	var key := "%s|%.2f" % [kind, times]
-	if _drop_arrays.has(key):
-		return _drop_arrays[key]
+	if _crumbs.has(key):
+		return _crumbs[key]
 	var arrays := []
 	var item := fed_item(kind, times)
 	if not item.is_empty():
@@ -1983,16 +1961,8 @@ func _fed_arrays(kind: String, times: float) -> Array:
 		if model == null:
 			model = VoxelProps.drop(item)
 		if model != null:
-			var a: Array = (model.build_mesh(null, VoxelContour.NONE) as ArrayMesh).surface_get_arrays(0)
-			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
-				var from = a[k]
-				var to = from.duplicate()
-				to.resize(index.size())
-				for i in index.size():
-					to[i] = from[index[i]]
-				arrays.append(to)
-	_drop_arrays[key] = arrays
+			arrays = PropMeshes.parts_of(model.whole_faces(null, VoxelContour.NONE))
+	_crumbs[key] = arrays
 	return arrays
 
 
@@ -2008,9 +1978,9 @@ func _fold_taken(key: Vector2i) -> bool:
 	for at: Vector3 in spans:
 		left[at] = (spans[at] as Array).duplicate()
 	for d: Array in game.world.drops_at(key):
-		var look := heap_look(d)
-		if _arrays_of(look).is_empty() or Creatures.is_body(d) or _hidden(d):
+		if Creatures.is_body(d) or _hidden(d):
 			continue
+		var look := heap_look(d)
 		var here: Array = left.get(d[1], [])
 		var found := -1
 		for i in here.size():
@@ -2049,7 +2019,7 @@ func ore_struck(cell: Vector3i, delay: float) -> void:
 ## drop); it leaves `later` seconds from now.
 func fly_shot(shot: Array, later := 0.0) -> void:
 	var node := MeshInstance3D.new()
-	node.mesh = _drop_mesh(shot[0])
+	node.mesh = meshes.of(_drop_model(shot[0]))
 	node.material_override = game.world_mat
 	var from: Vector3 = shot[1]
 	var to: Vector3 = shot[2]
@@ -2167,35 +2137,6 @@ static func heap_look(d: Array) -> String:
 	return d[0] if form == 1 else "%s#%d" % [d[0], form]
 
 
-## The vertices of the model of a thing of `kind` (or of a heap of it, heap_look) on the ground, one triangle after
-## another, or none for a thing with no model.
-func _arrays_of(kind: String) -> Array:
-	if _drop_arrays.has(kind):
-		return _drop_arrays[kind]
-	var arrays := []
-	var mesh := _drop_mesh(kind)
-	if mesh != null:
-		var a := mesh.surface_get_arrays(0)
-		var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
-			var from = a[k]
-			var to = from.duplicate()
-			to.resize(index.size())
-			for i in index.size():
-				to[i] = from[index[i]]
-			arrays.append(to)
-	_drop_arrays[kind] = arrays
-	return arrays
-
-
-## The UV2s of `_arrays_of(kind)` for a thing lying turned `eighths` of a turn (VoxelContour.turned).
-func _turned_uv2s(kind: String, eighths: int) -> PackedVector2Array:
-	var key := "%s/%d" % [kind, eighths]
-	if not _drop_turned.has(key):
-		_drop_turned[key] = VoxelContour.turned(_arrays_of(kind)[3], eighths)
-	return _drop_turned[key]
-
-
 ## Culls `node` (a model of the things placed or lying) by the box of what it draws in
 ## the views the camera shows or turns to (PixelView.sheared_box).
 func fit(node: MeshInstance3D) -> void:
@@ -2222,29 +2163,17 @@ func refit_boxes() -> void:
 				fit(node)
 
 
-## The mesh of a thing of `kind` lying on the ground (see WorldData.drops): its item's
-## model, a clod of the block's colour for a block, else a bundle.
-func _drop_mesh(kind: String) -> Mesh:
-	var heap := kind.get_slice("#", 1) if kind.contains("#") else ""
-	kind = kind.get_slice("#", 0)
-	var item := Items.get_item(kind)
-	var name: String = "sack" if kind == Items.SACK else item.get("model", "")
-	if heap != "":
-		name += "_" + heap
-	var m := Mat.index(item.get("place", "")) if name == "" else -1
-	if m >= 0:
-		name = "block:%d" % m
-	elif name == "":
-		name = "bundle"
-	elif kind != Items.SACK:
-		name = VoxelProps.model_path(item, name)
-	if not drop_meshes.has(name):
-		var model = VoxelProps.block(_tile_colour(m)) if m >= 0 else (VoxelProps.sack() if name == "sack" else (VoxelProps.bundle() if name == "bundle" \
-				else VoxelProps.of_item(item, true, "_" + heap if heap != "" else "")))
-		if model == null:
-			model = VoxelProps.bundle()
-		drop_meshes[name] = model.build_mesh()
-	return drop_meshes[name]
+## The model a thing lying on the ground is drawn with as `look` (heap_look): its item's own, or that of a heap of it, a
+## clod of the block's colour for a block, else a bundle, one for all.
+func _drop_model(look: String):
+	if not _drop_models.has(look):
+		var kind := look.get_slice("#", 0)
+		var heap := "_" + look.get_slice("#", 1) if look.contains("#") else ""
+		var item := Items.get_item(kind)
+		var m := Mat.index(item.get("place", "")) if item.get("model", "") == "" and kind != Items.SACK else -1
+		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(_tile_colour(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
+		_drop_models[look] = model if model != null else _drop_models.get_or_add("", VoxelProps.bundle())
+	return _drop_models[look]
 
 
 ## The average colour of material `m`'s tile in the terrain atlas.
@@ -2267,11 +2196,8 @@ func _tile_colour(m: int) -> Color:
 
 ## A thing taken from the ground at `from` flies to the player and is gone.
 func fly(kind: String, from: Vector3, _by: Object = null) -> void:
-	var mesh := _drop_mesh(kind)
-	if mesh == null:
-		return
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = meshes.of(_drop_model(kind))
 	node.material_override = game.world_mat
 	node.scale = Vector3.ONE / 16.0
 	node.position = from
