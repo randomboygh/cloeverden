@@ -109,6 +109,13 @@ func _set_thing(actions, who, placed, item: String, spot: Vector3i, turn: int, h
 	return add_thing(item, spot, turn, filled, wall, hang)
 
 
+## Whether the land lets `who` move or take off ghost thing `t`: asked where it stands (Territory.cell_of), as of a
+## thing set down (Placed.lets), not at its north-west corner, which may lie outside the claim its cells are in.
+static func lets_thing(actions, who, t: Dictionary) -> bool:
+	return actions == null or actions.territory == null \
+		or actions.territory_allows(who, actions.territory.cell_of(t.cells + [t.cell]), "build")
+
+
 ## Moves the ghost thing filling cell `c` (Protocol.PLAN_THING_MOVE) as a thing set down is
 ## moved (Placed.move): to north-west cell `aim` turned `turn` (the same cell and a quarter
 ## more: turned where it stands); a door, a window or a hatch along its wall by the wall's
@@ -122,7 +129,7 @@ func move_thing(actions, who, c: Vector3i, aim: Vector3i, turn: int, face := -1)
 	if t.is_empty() or placed == null or not within_reach(who, t.cell) or not within_reach(who, aim) \
 			or Placed.is_light_item(t.item):
 		return false
-	if actions != null and not actions.territory_allows(who, t.cell, "build"):
+	if not lets_thing(actions, who, t):
 		return false
 	turn = posmod(turn, 4)
 	var found: Array
@@ -147,7 +154,7 @@ func move_thing(actions, who, c: Vector3i, aim: Vector3i, turn: int, face := -1)
 ## may build. True if it was taken off.
 func erase_thing(actions, who, c: Vector3i) -> bool:
 	var t := thing_at(c)
-	if t.is_empty() or not within_reach(who, t.cell) or actions != null and not actions.territory_allows(who, t.cell, "build"):
+	if t.is_empty() or not within_reach(who, t.cell) or not lets_thing(actions, who, t):
 		return false
 	drop_thing(t, true)
 	return true

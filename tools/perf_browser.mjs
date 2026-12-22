@@ -11,8 +11,9 @@
 // - a frame is the game's code in it (the time inside the browser's animation frame), not the frames a second; standing,
 //   the middle one, what runs every frame (a few frames that finish a far chunk moved the average by a fifth), walking,
 //   the average, with the land made and built on the way;
-// - CI's machine slowed down so is slower than any phone the game is played on (2026-12-22: the menu after 57 s, the
-//   world 125 s later, where the owner's Xiaomi takes 10 and 14): the numbers are for setting two builds side by side.
+// - CI's machines slowed down so are slower than the phones the game is played on (2026-12-22: the menu after 34 or 57 s,
+//   by the kind of machine, the world 66 or 125 s later; the owner's Xiaomi takes 10 and 14): the numbers are for setting
+//   two builds side by side on one machine.
 // Run from the repo root, with playwright-core in node_modules (CHROME_PATH: a Chrome that is not the system's):
 //     node tools/perf_browser.mjs <folder of the web build> [seconds of walking]
 import { chromium } from 'playwright-core';

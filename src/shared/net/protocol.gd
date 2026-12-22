@@ -798,9 +798,14 @@ static var _build_info: Variant = null
 
 
 ## Whether message `bytes` is an INPUT event (Server counts them apart), told by its
-## first bytes without decoding it: an array of two whose first is the word INPUT.
+## first bytes without decoding it: an array of two whose first is the word INPUT; one of
+## more than INPUT_BYTES is none (reading it would be work nobody counts).
 static func is_input(bytes: PackedByteArray) -> bool:
-	return bytes.size() > _INPUT_HEAD.size() and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+	return bytes.size() > _INPUT_HEAD.size() and bytes.size() <= INPUT_BYTES and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+
+
+## Bytes an INPUT has at most (about 400 with the ids of two things in the hands).
+const INPUT_BYTES := 1024
 
 
 ## The first bytes of every INPUT event (see is_input).

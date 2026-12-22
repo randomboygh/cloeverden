@@ -53,8 +53,8 @@ const MAX_TRIPS := 16
 ## none and the spiral of _trip missed the water (CI of #1416 twice); 8 rounds go on to
 ## places farther out (the last ring starting ~2900 cells away).
 const PLACE_ROUNDS := 8
-## Trips out for the whole way: the "other" part took 94 of 96 before the dried fruit (#1336) and ran out
-## looking for clay after it, so the whole way has room for a few more recipes that send it out.
+## Trips out for the whole way, with room for more recipes that send it out: the "other" part took 88 to 94
+## while it dug on along the spiral each time, and takes 4 since it goes back to where it dug (see _back_to).
 const ALL_TRIPS := 128
 ## Slots of the bag here (see _run).
 const BAG := 24
@@ -67,7 +67,7 @@ var main: Node
 var swings := 0
 var trips := 0
 ## Where each kind of thing sought by hand (grass for an item, branches, a tree) was last
-## found, a world point: gone back to before a trip further out (see _back_to).
+## found, a world point: the next search starts there (see _back_to).
 var _found := {}
 ## The bushes and trees bare hands took no branch from though `useful` said they would (see _branch):
 ## passed over after that.
@@ -108,6 +108,8 @@ var by_luck := {}
 var vessels := {}
 ## The part of the recipes made, "" for all (see _part).
 var part := ""
+## The offsets of _round, by its reach.
+var _rounds := {}
 
 
 func _initialize() -> void:
@@ -1072,14 +1074,9 @@ func _fish(id: String) -> bool:
 		tried += 1
 		if tried > 4:
 			break
-		# Carried there, the chunks made, then a dry cell with water ahead in reach.
-		await _go(Vector3((land.x + 0.5) * CELL, main.world.size_y - 2, (land.y + 0.5) * CELL))
-		var frames := 0
-		while frames < 4000:
-			await process_frame
-			frames += 1
-			if frames > 5 and main.gen.stages.get(WorldData.chunk_key(land.x, land.y), 0) >= WorldGen.SHAPED and main.chunks.map_done:
-				break
+		# Carried there, the land round made, then a dry cell with water ahead in reach.
+		await _carry_to(land)
+		_make_land(SEARCH)
 		var spot := _shore_near(land, spec if s[3] else {})
 		if spot.is_empty():
 			print("no shore near %s for %s" % [land, Items.title(id)])
@@ -1180,20 +1177,25 @@ func _branch() -> bool:
 	main.controls.put_in_hand("", -1, false)
 	var who = main.character
 	var w = main.world
+	await _back_to("branch")
 	for attempt in MAX_TRIPS:
 		var best := {}
-		var best_d := INF
 		var feet: Vector3i = main.controls.feet()
-		for cell: Vector3i in w.bushes:
-			var d := Vector2(cell.x - feet.x, cell.z - feet.z).length()
-			if d < best_d and d < SEARCH and not _no_branch.has(cell) and main.actions.useful(who, {"bush": cell}):
-				best = {"bush": cell}
-				best_d = d
-		for col: Vector2i in w.trees:
-			var d := Vector2(col.x - feet.x, col.y - feet.z).length()
-			if d < best_d and d < SEARCH and not _no_branch.has(col) and w.log_col(col.x, col.y) != 0 and main.actions.useful(who, {"tree": col}):
-				best = {"tree": col}
-				best_d = d
+		for reach: int in _steps(SEARCH):
+			_make_land(reach)
+			var best_d := float(reach)
+			for cell: Vector3i in w.bushes:
+				var d := Vector2(cell.x - feet.x, cell.z - feet.z).length()
+				if d < best_d and not _no_branch.has(cell) and main.actions.useful(who, {"bush": cell}):
+					best = {"bush": cell}
+					best_d = d
+			for col: Vector2i in w.trees:
+				var d := Vector2(col.x - feet.x, col.y - feet.z).length()
+				if d < best_d and not _no_branch.has(col) and w.log_col(col.x, col.y) != 0 and main.actions.useful(who, {"tree": col}):
+					best = {"tree": col}
+					best_d = d
+			if not best.is_empty():
+				break
 		if not best.is_empty():
 			var at: Vector3i = best.bush if best.has("bush") else _foot(best.tree)
 			await _stand_by(at)
@@ -1214,8 +1216,6 @@ func _branch() -> bool:
 			await process_frame
 			_found["branch"] = (Vector3(at) + Vector3(0.5, 1.0, 0.5)) * CELL
 			return true
-		if await _back_to("branch"):
-			continue
 		if not await _trip():
 			break
 	return _fail("no bush or tree with branches found")
@@ -1239,15 +1239,20 @@ func _berries(id: String) -> bool:
 	var biomes: Array = shares.keys()
 	biomes.sort_custom(func(a: String, b: String) -> bool: return shares[a] > shares[b])
 	var inv = main.host.player.inventory
+	await _back_to("bush " + id)
 	for attempt in MAX_TRIPS:
 		var best := Vector3i.MAX
-		var best_d := INF
 		var feet: Vector3i = main.controls.feet()
-		for cell: Vector3i in w.bushes:
-			var d := Vector2(cell.x - feet.x, cell.z - feet.z).length()
-			if d < best_d and d < SEARCH * 3 and int(w.bushes[cell]) in kinds and main.actions.ripe(cell, Bushes.TYPES[w.bushes[cell]]):
-				best = cell
-				best_d = d
+		for reach: int in _steps(SEARCH * 3):
+			_make_land(reach)
+			var best_d := float(reach)
+			for cell: Vector3i in w.bushes:
+				var d := Vector2(cell.x - feet.x, cell.z - feet.z).length()
+				if d < best_d and int(w.bushes[cell]) in kinds and main.actions.ripe(cell, Bushes.TYPES[w.bushes[cell]]):
+					best = cell
+					best_d = d
+			if best != Vector3i.MAX:
+				break
 		if best != Vector3i.MAX:
 			var before: int = inv.count(id)
 			await _stand_by(best)
@@ -1261,8 +1266,6 @@ func _berries(id: String) -> bool:
 			_found["bush " + id] = (Vector3(best) + Vector3(0.5, 1.0, 0.5)) * CELL
 			if inv.count(id) > before:
 				return true
-			continue
-		if await _back_to("bush " + id):
 			continue
 		if await _to_next_place(id, biomes, SEARCH * 3):
 			continue
@@ -1283,6 +1286,7 @@ func _tree_seed(id: String) -> bool:
 		var best := Vector2i.MAX
 		var best_d := INF
 		var feet: Vector3i = main.controls.feet()
+		_make_land(SEARCH)
 		for col: Vector2i in w.trees:
 			if Trees.SPECIES[w.trees[col]].seed != id:
 				continue
@@ -1326,18 +1330,23 @@ func _fell(seed := "") -> bool:
 	# (3x the reach) and with twice the trips, a felled one that left nothing (by the water)
 	# spending one (main eecb5e4, 2026-12-16: 16 trips ran out, no other apple within SEARCH).
 	var reach := SEARCH * (3 if seed != "" else 1)
+	await _back_to("tree " + seed)
 	for attempt in MAX_TRIPS * (2 if seed != "" else 1):
 		var feet: Vector3i = main.controls.feet()
 		var best := Vector2i.MAX
-		var best_d := INF
-		for col: Vector2i in w.trees:
-			if seed != "" and Trees.SPECIES[w.trees[col]].seed != seed:
-				continue
-			var d := Vector2(col.x - feet.x, col.y - feet.z).length()
-			if d < best_d and d < reach and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
-					Vector2(camp.x, camp.z) / CELL) > 6:
-				best = col
-				best_d = d
+		for r: int in _steps(reach):
+			_make_land(r)
+			var best_d := float(r)
+			for col: Vector2i in w.trees:
+				if seed != "" and Trees.SPECIES[w.trees[col]].seed != seed:
+					continue
+				var d := Vector2(col.x - feet.x, col.y - feet.z).length()
+				if d < best_d and w.log_col(col.x, col.y) != 0 and Vector2(col.x, col.y).distance_to(
+						Vector2(camp.x, camp.z) / CELL) > 6:
+					best = col
+					best_d = d
+			if best != Vector2i.MAX:
+				break
 		if best != Vector2i.MAX:
 			await _stand_by(_foot(best))
 			var missed := 0
@@ -1383,8 +1392,6 @@ func _fell(seed := "") -> bool:
 				continue
 			_found["tree " + seed] = Vector3(best.x + 0.5, feet.y, best.y + 0.5) * CELL
 			return true
-		if await _back_to("tree " + seed):
-			continue
 		# A tree of one species (an apple for its apples) is looked for in a biome it grows in,
 		# farther out each time, before the spiral of trips: an apple, only in meadows, by the
 		# water at the camp dropped its apples into it and the spiral missed every meadow
@@ -1430,26 +1437,30 @@ func _mow_now(id: String, plant: String) -> bool:
 		main.session.clock.shrooms = 1.0
 		main.session.clock.soak = main.session.clock.SOAK_DAYS
 	var hand := Tools.HAND
+	await _back_to("grass " + id)
 	for attempt in MAX_TRIPS:
 		var feet: Vector3i = main.controls.feet()
 		var best := Vector3i.MAX
-		var best_d := INF
 		# A plant of some biomes only (a sundew in clumps by the bog pools) or of the banks
 		# (cranberries in clumps by the water) is looked for farther, in the chunks held.
 		var rec: Dictionary = Plants.BY_ID.get(plant, {})
 		var far: bool = not rec.get("biomes", []).is_empty() or rec.get("grows", "") == "bank"
 		var reach := SEARCH * (3 if far else 1)
-		for dz in range(-reach, reach + 1):
-			for dx in range(-reach, reach + 1):
-				var d := Vector2(dx, dz).length()
-				if d >= best_d:
-					continue
-				var x := feet.x + dx
-				var z := feet.z + dz
+		var biomes: Array = rec.get("biomes", []).map(func(b: String) -> int: return Biomes.IDS.find(b))
+		var from := 0
+		for r: int in _steps(reach):
+			_make_land(r)
+			var cols := _round(r)
+			for i in range(from, cols.size()):
+				var x := feet.x + cols[i].x
+				var z := feet.z + cols[i].y
 				if w.chunk_at(x, z) == null:
 					continue
 				var y: int = w.surface_y(x, z) - 1
 				if y < 1 or _near_camp(x, z):
+					continue
+				# What grows in some biomes only is looked for in them (on water by the shore's, Grass.shore_biome).
+				if far and not biomes.is_empty() and w.get_cell(x, y, z) != Mat.WATER and not w.biome_at(x, z) in biomes:
 					continue
 				var cell := Vector3i(x, y, z)
 				if _uncut.get(cell, 0) >= UNCUT_TRIES or not main.actions.can_mow(cell, hand):
@@ -1457,7 +1468,10 @@ func _mow_now(id: String, plant: String) -> bool:
 				if plant != "" and not main.actions.in_season(Grass.plants_on(w, x, y, z), cell).has(plant):
 					continue
 				best = cell
-				best_d = d
+				break
+			if best != Vector3i.MAX:
+				break
+			from = cols.size()
 		if best != Vector3i.MAX:
 			await _stand_by(best)
 			_rest()
@@ -1470,8 +1484,6 @@ func _mow_now(id: String, plant: String) -> bool:
 			await _pick_up((Vector3(best) + Vector3(0.5, 1.0, 0.5)) * CELL, 3)
 			_found["grass " + id] = (Vector3(best) + Vector3(0.5, 1.0, 0.5)) * CELL
 			return true
-		if await _back_to("grass " + id):
-			continue
 		if plant != "":
 			# A plant of the banks is looked for by a lake or a river too, after its biomes
 			# (cranberries grow on any bank: the spiral of _trip, far out late in the run,
@@ -1488,15 +1500,15 @@ func _mow_now(id: String, plant: String) -> bool:
 
 
 ## A trip to the next of `places` (biomes or LandLayout places, see _trip_to_place) for
-## `key`, the search round the spot having reached `reach` cells; when every place was gone
+## `key`, the search round the spot having reached `searched` cells; when every place was gone
 ## to, round again from the first, twice as far out each round, PLACE_ROUNDS rounds: a need
 ## that comes again late in the run (cranberries for the dyes after the jam, apples after
 ## an apple tree's fruit fell into water) found every place of its first round used up and
 ## was left to the spiral of _trip, which missed them (#1373, #1377). False when none is left.
-func _to_next_place(key: String, places: Array, reach: int) -> bool:
+func _to_next_place(key: String, places: Array, searched: int) -> bool:
 	var at: Array = _place_trips.get(key, [0, 0])
 	while at[1] < PLACE_ROUNDS:
-		var next: int = await _trip_to_place(places, at[0], reach * (1 + 2 * at[1]))
+		var next: int = await _trip_to_place(places, at[0], searched * (1 + 2 * at[1]))
 		if next >= 0:
 			_place_trips[key] = [next, at[1]]
 			return true
@@ -1527,41 +1539,56 @@ func _trip_to_place(biomes: Array, k: int, searched: int) -> int:
 		k += 1
 	if best == Vector2i.MAX:
 		return -1
-	await _go(Vector3(best.x + 0.5, main.world.size_y - 2, best.y + 0.5) * CELL)
-	var frames := 0
-	while frames < 4000:
-		await process_frame
-		frames += 1
-		if frames > 5 and main.gen.stages.get(WorldData.chunk_key(best.x, best.y), 0) >= WorldGen.SHAPED and main.chunks.map_done:
-			break
-	await _go(Vector3(best.x + 0.5, maxi(main.world.surface_y(best.x, best.y), 1), best.y + 0.5) * CELL)
+	await _carry_to(best)
 	print("trip to %s at %s" % [biomes[k - 1], best])
 	return k
+
+
+## The columns within `reach` cells of one, as offsets, the nearest first, so a search takes the first that
+## suits; those of a shorter reach come first in the same number (a search going on past it starts there).
+func _round(reach: int) -> Array[Vector2i]:
+	if not _rounds.has(reach):
+		var out: Array[Vector2i] = []
+		for dz in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				if dx * dx + dz * dz <= reach * reach:
+					out.append(Vector2i(dx, dz))
+		out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.length_squared() < b.length_squared())
+		_rounds[reach] = out
+	return _rounds[reach]
 
 
 ## Digs for `id` in the cells of materials `mats` (their item or their bonus), with the
 ## tool in the bag that digs them, a few cells down if need be.
 func _dig_for(id: String, mats: Array[int]) -> bool:
 	var w = main.world
+	await _back_to("dig " + id)
 	for attempt in MAX_TRIPS:
 		var feet: Vector3i = main.controls.feet()
 		var best := Vector3i.MAX
 		var best_cost := INF
-		for dz in range(-SEARCH, SEARCH + 1):
-			for dx in range(-SEARCH, SEARCH + 1):
-				var dist := Vector2(dx, dz).length()
+		# What digs each material met (_digger looks through the whole bag).
+		var diggers := {}
+		var from := 0
+		for r: int in _steps(SEARCH):
+			_make_land(r)
+			var cols := _round(r)
+			for i in range(from, cols.size()):
+				var dist := cols[i].length()
 				if dist >= best_cost:
-					continue
-				var x := feet.x + dx
-				var z := feet.z + dz
+					break
+				var x := feet.x + cols[i].x
+				var z := feet.z + cols[i].y
 				var top: int = w.surface_y(x, z) - 1
 				if top < 1 or _near_camp(x, z) or w.trees.has(Vector2i(x, z)):
 					continue
 				for depth in DEPTH:
 					var y := top - depth
 					var m: int = w.get_cell(x, y, z)
+					if not diggers.has(m):
+						diggers[m] = _digger(m)
 					# Water holds the ground under it and along its shore (WorldActions.water_holds).
-					if y < 1 or m == Mat.WATER or m == Mat.AIR or _digger(m) == "-" \
+					if y < 1 or m == Mat.WATER or m == Mat.AIR or diggers[m] == "-" \
 							or main.session.actions.water_holds(Vector3i(x, y, z)):
 						break
 					if mats.has(m):
@@ -1570,10 +1597,14 @@ func _dig_for(id: String, mats: Array[int]) -> bool:
 							best = Vector3i(x, top, z)
 							best_cost = cost
 						break
+			if best_cost <= r:
+				break
+			from = cols.size()
 		if best == Vector3i.MAX:
-			# Nothing the tools in the bag dig: make one that digs these materials.
+			# Nothing the tools in the bag dig: make one that digs these materials, unless one does
+			# already (a stone pickaxe was made 21 times beside the copper one, #1645's metal part).
 			var tool := _tool_recipe_for(mats)
-			if tool != "" and main.host.player.inventory.count(tool) == 0:
+			if tool != "" and mats.all(func(m: int) -> bool: return _digger(m) in ["-", ""]):
 				if not await _obtain(tool, 1):
 					return false
 				continue
@@ -1600,6 +1631,7 @@ func _dig_for(id: String, mats: Array[int]) -> bool:
 			await process_frame
 			await _pick_up((Vector3(best.x, y, best.z) + Vector3(0.5, 0.0, 0.5)) * CELL, 3)
 			if mats.has(m):
+				_found["dig " + id] = (Vector3(best) + Vector3(0.5, 1.0, 0.5)) * CELL
 				return true
 			if swings > MAX_SWINGS:
 				return false
@@ -1718,21 +1750,51 @@ func _stand_y(x: int, z: int, near: int) -> int:
 	return 0
 
 
-## Goes back to where `key` (what was sought, see _found) was last found, when that lies
-## past the search around the player (the camp, where things are made, is mown and
-## felled bare first): true when it went, so the search is made there before a trip
-## further out. A place is gone back to once, till something is found there again.
-func _back_to(key: String) -> bool:
+## Goes to where `key` (what is sought, see _found) was last found, when that is farther off than the search
+## round the player: each search starts there rather than at the camp, where things are made and which is soon
+## mown, felled and dug bare. With nothing left there a trip further out follows. (Digging went on along the
+## spiral from the camp each time: the sand of the glass took 46 of the "other" part's 88 trips, 2026-12-22.)
+func _back_to(key: String) -> void:
 	var at: Vector3 = _found.get(key, Vector3.INF)
 	_found.erase(key)
-	if at == Vector3.INF or Vector2(at.x - main.player.position.x, at.z - main.player.position.z).length() < SEARCH * CELL * 0.5:
-		return false
-	await _go(at)
-	return true
+	if at != Vector3.INF and Vector2(at.x - main.player.position.x, at.z - main.player.position.z).length() >= SEARCH * CELL * 0.5:
+		await _carry_to(Vector2i(floori(at.x / CELL), floori(at.z / CELL)))
 
 
-## Goes further out from the camp, along a spiral of chunks, and waits for the world
-## there to be made.
+## Carries the player to column `col`, its chunk made first, and sets them down on its ground.
+func _carry_to(col: Vector2i) -> void:
+	_make_chunk(WorldData.chunk_key(col.x, col.y))
+	await _go(Vector3(col.x + 0.5, maxi(main.world.surface_y(col.x, col.y), 1), col.y + 0.5) * CELL)
+
+
+## Makes the land within `reach` cells of the player, of the chunks the session makes round one. The rest of
+## the zone and the client's meshes come a step a frame meanwhile, as in the game, and are not waited for: a
+## trip used to wait for all 121 chunks of them, most of the test's time, and a search looks at 9 to 25.
+func _make_land(reach: int) -> void:
+	var at := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var home := WorldData.chunk_key(at.x, at.y)
+	var zone: Vector2i = Vector2i.ONE * int(main.session.reach())
+	var from := WorldData.chunk_key(at.x - reach, at.y - reach).max(home - zone)
+	var to := WorldData.chunk_key(at.x + reach, at.y + reach).min(home + zone)
+	for z in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			_make_chunk(Vector2i(x, z))
+
+
+## Makes chunk `key` at once if it is not made yet: its cells, trees and bushes (WorldGen.SHAPED), all that a
+## search looks at.
+func _make_chunk(key: Vector2i) -> void:
+	if main.gen.stages.get(key, 0) < WorldGen.SHAPED:
+		main.session.make_chunk(key)
+
+
+## How far round the player a search looks, step by step up to `reach` cells: what is near is found without
+## waiting for the far land to be made (see _make_land).
+func _steps(reach: int) -> Array:
+	return [CHUNK, SEARCH, reach] if reach > SEARCH else [CHUNK, SEARCH]
+
+
+## Goes further out from the camp, along a spiral of chunks.
 func _trip() -> bool:
 	trips += 1
 	if trips > ALL_TRIPS:
@@ -1740,16 +1802,7 @@ func _trip() -> bool:
 	var turn := trips * 2.4
 	var r := (2.0 + trips * 1.5) * CHUNK
 	var col := Vector2i((Vector2(camp.x, camp.z) / CELL + Vector2(cos(turn), sin(turn)) * r).round())
-	await _go(Vector3(col.x + 0.5, main.world.size_y - 2, col.y + 0.5) * CELL)
-	var frames := 0
-	while frames < 4000:
-		await process_frame
-		frames += 1
-		var key := WorldData.chunk_key(col.x, col.y)
-		if frames > 5 and main.gen.stages.get(key, 0) >= WorldGen.SHAPED and main.chunks.map_done:
-			break
-	var y: int = main.world.surface_y(col.x, col.y)
-	await _go(Vector3(col.x + 0.5, maxi(y, 1), col.y + 0.5) * CELL)
+	await _carry_to(col)
 	print("trip %d to %s" % [trips, col])
 	return true
 

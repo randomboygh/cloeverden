@@ -30,10 +30,10 @@ publishing, which waits for everything). The fast ones fail first.
 | `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index) `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) and `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs); without Godot | ~10 s | yes |
 | `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`) | ~1 min | yes |
 | `tests` | `run_tests` (unit tests) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); `run_tests` is killed at 600 s (4–6 min on the slower runner) | ~4–7 min | yes |
-| `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~4.5, ~8, ~12.5 min | yes |
+| `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
 | `frames` | `frame_test` alone on a machine (it measures frames), then once more without worker threads (`frame_browser`: `-- --no-threads`, `TableLock.threads`), as in the browser, whose build has none: the land, the meshes, the saves and the log are then all made in the frames | ~3 min | yes |
 | `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, the start to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (the middle one, 95th percentile), a frame of a walk through new land without worker threads (the average, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~7 min | no |
-| `phone` | only on a PR, after `export`: the PR's web build and main's newest one (the artifact of the commit the PR is set on, else the newest) side by side in headless Chrome as a weak phone: its processor slowed down fourfold, a phone's window, an Android browser's name (`tools/perf_browser.mjs`, `tools/perf_compare.py --browser`). Told against main's: the seconds to the menu and to the world, the programs of the warm-up and their time in WebGL calls, the game's code a frame standing (the middle one) and over two minutes of walking (the average), the draw calls and vertices asked for. Nothing is drawn (Chrome there draws on the processor), so no frames a second: what the GPU takes, only a phone tells. Over 10 % more is a warning, over 25 % (and over a floor) fails it. One build against itself on a quiet machine: within 8 % on every number. Not a required check, as `perf` (the user's pick 2026-12-22, decision 241) | ~6 min | no |
+| `phone` | only on a PR, after `export`: the PR's web build and main's newest one (the artifact of the commit the PR is set on, else the newest) side by side in headless Chrome as a weak phone: its processor slowed down fourfold, a phone's window, an Android browser's name (`tools/perf_browser.mjs`, `tools/perf_compare.py --browser`). Told against main's: the seconds to the menu and to the world, the programs of the warm-up and their time in WebGL calls, the game's code a frame standing (the middle one) and over two minutes of walking (the average), the draw calls and vertices asked for. Nothing is drawn (Chrome there draws on the processor), so no frames a second: what the GPU takes, only a phone tells. Over 10 % more is a warning, over 25 % (and over a floor) fails it. One build against itself in CI: within 6 % on every number it is judged by. Not a required check, as `perf` (the user's pick 2026-12-22, decision 241) | 4.5–6 min | no |
 | `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web` | ~1 min | yes (for the deploy) |
 | `pc` | the Windows and Linux export; the artifacts `cloeverden-windows`, `cloeverden-linux` | ~1 min | yes (for publishing) |
 | `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
@@ -150,6 +150,24 @@ by side on 4 cores) and on #954's PR run, each on a machine of its own:
 A part ends by naming its slowest recipes (`slowest: …`): when one passes ~1100 s (3/4 of the limit), split
 it by them again. Moving a station that only one part's recipes use into that part (the bloomery into `metal`)
 saved nothing: the first brick station a part makes pays for the clay and stone trips, whichever it is.
+
+The trips made few (2026-12-22). `other` had grown to 288 recipes and 88 trips out, and its job took 742–1370 s on
+main's last 14 runs, by the machine. Some 60 % of it was the trips. Digging never went back to where it had dug:
+each time it went on from the camp along the spiral of trips (46 of them for the sand of the glass), and at each
+place it waited until the client had built the meshes of all 121 chunks round it, though a search looks at 9 to 25.
+Now a search starts where its thing was found last (`_back_to`), makes only the land it looks at (`_make_land`), the
+nearest first (`_steps`), and a tool is made for digging only when none in the bag digs (a stone pickaxe was made 21
+times beside the copper one in `metal`). The rest of the zone and its meshes still come in the frames meanwhile, as in
+the game. The same recipes are made, the same things set down and the same few things given, by the same calls:
+
+| part | recipes | trips | the test locally | the test on CI | CI job before (14 main runs) | CI job now (#1652) |
+|---|---|---|---|---|---|---|
+| `hunting` | 54 | 14 → 3 | 109 s | 95 s | 193–365 s | 151 s |
+| `metal` | 71 | 57 → 7 | 98 s | 64 s | 462–760 s | 116 s |
+| `other` | 288 | 88 → 4 | 297 s | 185 s | 742–1370 s | 238 s |
+
+A recipe that needs something new from far off adds about a trip; what is needed again costs no new one. If a part
+nears its limit again, look first at «N trips out» in its log and at what each trip was for (`trip …` lines).
 
 ## What to do when CI is red
 
