@@ -46,6 +46,8 @@ const MARKS := {
 	"book/tips": ["new", "2026-12-22"],
 	"book/items/steps": ["new", "2026-12-22"],
 	"craft/batch": ["new", "2026-12-22"],
+	"editors": ["new", "2026-12-22"],
+	"works": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
@@ -186,11 +188,12 @@ static func light_row(c: Control, k: String) -> void:
 	c.queue_redraw()
 
 
-## Lights button `b` and notes it seen when pressed (the light stays until painted again).
-static func watch(b: BaseButton, id: String, style := "frame") -> void:
+## Lights button `b` and notes it seen when pressed (the light stays until painted again); `b` itself.
+static func watch(b: BaseButton, id: String, style := "frame") -> BaseButton:
 	paint(b, id, style)
 	if not b.pressed.is_connected(see.bind(id)):
 		b.pressed.connect(see.bind(id))
+	return b
 
 
 ## Behind a row: a shade of the kind's colour and a line along its bottom, ROW_OUT past its

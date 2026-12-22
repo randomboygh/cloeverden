@@ -2732,6 +2732,34 @@
 "[voxel_levels_most]": "Не больше %d уровней"
 "[voxel_empty]": "В модели пока нет вокселей"
 
+# src/client/ui/editor/works_window.gd, paint_desk.gd, book_desk.gd, looks_window.gd
+"[works_pictures]": "Рисунки"
+"[works_paintings]": "Картины"
+"[works_rugs]": "Ковры"
+"[works_banners]": "Флаги"
+"[works_new_painting]": "Новая картина"
+"[works_new_rug]": "Новый ковёр"
+"[works_new_banner]": "Новый флаг"
+"[works_new_book]": "Новая"
+"[works_mine]": "Мои работы"
+"[works_none]": "Пока ничего нет"
+"[works_none_world]": "Подходящих работ пока нет. Их делают в главном меню: «Редакторы»"
+"[works_untitled]": "Без названия"
+"[works_open]": "Открыть"
+"[works_take]": "Взять"
+"[works_keep]": "Сохранить сюда"
+"[works_kept]": "Сохранено на устройстве"
+"[works_nothing]": "Пока нечего сохранять"
+"[works_delete]": "Удалить работу"
+"[works_double]": "Сделать копию"
+"[works_device]": "Мои работы на устройстве"
+"[works_full]": "Места больше нет: не больше %d работ"
+"[works_no_room]": "Не сохранено: для работ больше нет места"
+"[paint_missing]": "Нет в сумке: %s"
+"[paint_free]": "Краски здесь бесплатны"
+"[paint_free_costs]": "Краски здесь бесплатны. В мире уйдёт по порции, разных красок: %d"
+"[looks_for_new]": "С этим именем и обликом начинают новые персонажи"
+
 # src/client/ui/fact_chips.gd
 "[weight]": "Вес"
 "[kg]": "%.1f кг"
@@ -2950,7 +2978,6 @@
 "[territory_abandoned]": "Территория «%s» заброшена: %s"
 "[territory]": "Территория «%s»: %s"
 "[knowledge_book]": "Книга знаний"
-"[editor]": "Редактор"
 "[season]": "Сезон"
 
 # src/client/ui/hud_parts.gd
@@ -3279,6 +3306,11 @@
 "[the_world_is_ready]": "Мир готов"
 
 # src/client/ui/menu_pages.gd
+"[editors]": "Редакторы"
+"[editors_game]": "Игра и моды"
+"[editors_models]": "Модели вещей"
+"[editors_pictures]": "Картины, ковры, флаги"
+"[editors_books]": "Книги"
 "[single_player]": "Одиночная игра"
 "[server]": "сервер"
 "[multiplayer]": "Мультиплеер"

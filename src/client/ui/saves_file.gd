@@ -30,18 +30,21 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
 
 ## The folder of the worlds under user:// (WorldStore.root's name) and of the maps of the servers' worlds
 ## (MapKeeper.root's), a folder a world in each; and the file of a map that says when it was saved (MapKeeper.MARKS).
 const WORLDS := "saves"
 const MAPS := "maps"
 const MAP_SAVED := "map/marks.json"
-## The file of the device's key pair (PlayerKey.path's name).
+## The file of the device's key pair (PlayerKey.path's name) and that of the editors' works (Works.PATH's).
 const KEY := "player.key"
+const WORKS := "works.json"
 ## What of user:// the zip holds: the worlds, the maps and the settings' files (Settings, ServerList,
-## the player's key, the server's config, BookMarks, Updates, NewsMarks). A file the game keeps for the
+## the player's key, the server's config, BookMarks, Updates, NewsMarks) and the works of the editors (Works; taken in
+## beside those made here, none of which goes). A file the game keeps for the
 ## player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg"]
+const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"
@@ -305,7 +308,10 @@ func step(budget_ms: int) -> bool:
 			else:
 				out.files += 1
 		elif _reader != null:
-			if _write(f[1], _reader.read_file(f[0])):
+			var bytes := _reader.read_file(f[0])
+			if f[0] == "user/" + WORKS:
+				bytes = Works.joined(f[1], bytes)
+			if _write(f[1], bytes):
 				out.files += 1
 				if f[0].begins_with("content/"):
 					out.mods += 1
