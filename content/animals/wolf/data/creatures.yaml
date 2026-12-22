@@ -25,5 +25,6 @@
   alarm: wolf_growl
   health: 22
   coat: fur
+  track: paw
   carcass: carcass
   bite: 7

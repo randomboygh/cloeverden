@@ -37,6 +37,7 @@
   alarm: rabbit
   health: 4
   coat: fur
+  track: hare
   carcass: small_carcass
   tame_food: [plants:carrot, plants:turnip]
   tame_feeds: 3

@@ -14,6 +14,7 @@ const Fishing := preload("res://src/shared/game/fishing.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
+const BeastWay := preload("res://src/shared/game/beast_way.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 
@@ -36,6 +37,7 @@ func run() -> void:
 	_test_aim()
 	_test_training()
 	_test_ore_sense()
+	_test_trail_reach()
 
 
 ## Strength adds an even share of its `carry` to the carrying limit at each level, and a
@@ -691,6 +693,26 @@ func _test_ore_sense() -> void:
 	w.cells[Vector3i(0, 5, -2)] = Mat.AIR
 	w.cells[Vector3i(0, 5, -3)] = Mat.AIR
 	_check(OreSense.glint_for(w, struck, 3).is_empty(), "ore that shows does not glint")
+
+
+## Reading trails (SkillSet.trail_reach): none below the hunting skill's `trail_from`, `trail_first` cells of a beast's
+## way at it, more at each level up to `trail_reach` at the last one, and no more than a way keeps (BeastWay.MOST).
+func _test_trail_reach() -> void:
+	var hunt := Skills.of_role("hunt")
+	_check(hunt.trail_from > 0 and hunt.trail_reach > hunt.trail_first, "hunting reads trails, the farther the higher it is")
+	var s := SkillSet.new()
+	var last := 0.0
+	var grows := true
+	for n in hunt.levels + 1:
+		s.gain("hunt", maxf(Skills.need(hunt, n) - s.points_of(hunt.id), 0.0))
+		var reach := s.trail_reach()
+		grows = grows and s.level(hunt.id) == n and (reach == 0.0 if n < hunt.trail_from else reach > last)
+		if n == hunt.trail_from:
+			_check(reach == hunt.trail_first, "at its level a trail shows as far back as told: %s" % reach)
+		last = reach
+	_check(grows, "nothing before it, more at each level after")
+	_check(last == hunt.trail_reach and last * WorldData.CELL <= BeastWay.MOST * BeastWay.STRIDE,
+		"the whole of it at the last level (%s cells)" % last)
 
 
 ## A survivor walking (ActionsFight.spread).

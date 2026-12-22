@@ -38,6 +38,8 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const KnownLand := preload("res://src/server/known_land.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
+const BeastWay := preload("res://src/shared/game/beast_way.gd")
+const BeastWays := preload("res://src/shared/game/beast_ways.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
 
 ## Chunks sent in one flush at most (each a few KB zstd).
@@ -267,6 +269,13 @@ var _tames_sent := -1.0
 ## Over a socket: the animals the client knows of (ANIMAL), by id, and the chunk the body was in at the last snapshot.
 var _beasts := {}
 var _snap_home := Vector2i.ZERO
+## The trails the player reads (_trail_events): how many points of a beast's way (BeastWay) their skill shows, and the
+## beasts whose way is to be told, by id: [the beast, the number of the first point another than they were told]; told
+## once within the player's zone, looked at every TRAILS_EVERY seconds.
+const TRAILS_EVERY := 0.25
+var _trail_points := 0
+var _trails := {}
+var _trails_sent := -1.0
 ## The bytes the world's stream may still take in this flush (flush's `room`, -1 no limit).
 var _room := -1
 
@@ -318,6 +327,7 @@ func _init(s) -> void:
 	wild.born.connect(_on_born)
 	wild.gone.connect(_on_gone)
 	wild.stepped.connect(_on_stepped)
+	session.ways.changed.connect(_mark_trail)
 	session.yard.changed.connect(_on_tame)
 	var actions = session.actions
 	actions.cell_changed.connect(_on_cell)
@@ -407,6 +417,7 @@ func leave() -> void:
 	wild.born.disconnect(_on_born)
 	wild.gone.disconnect(_on_gone)
 	wild.stepped.disconnect(_on_stepped)
+	session.ways.changed.disconnect(_mark_trail)
 	session.yard.changed.disconnect(_on_tame)
 
 
@@ -683,6 +694,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 					_tames[a.id] = a
 		_snapped.clear()
 		_snap_all = true
+		_trail_points = 0
 	_props_events(out)
 	if send_world:
 		_world_events(out)
@@ -721,6 +733,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if not _tames.is_empty() and (_tames_sent < 0.0 or now - _tames_sent >= TAMES_EVERY):
 		_tames_sent = now
 		_tame_events(out)
+	if room != 0 and (_trails_sent < 0.0 or now - _trails_sent >= TRAILS_EVERY):
+		_trails_sent = now
+		_trail_events(out)
 	if room != 0 and (people_every <= 0.0 or _people_sent < 0.0 or now - _people_sent >= people_every):
 		_people_sent = now
 		_people_events(out)
@@ -1437,9 +1452,10 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 		if send_world and not _beasts.has(a.id):
 			_beasts[a.id] = a
 			out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
-			# The client forgot whose it is with ANIMAL_GONE.
+			# The client forgot whose it is and the way it came by with ANIMAL_GONE.
 			if Yard.tended(a):
 				_tames[a.id] = a
+			_mark_trail(a, 0)
 		var old: Variant = _snapped.get(a.id)
 		if old != null and (a.away != 0.0 or _same_snap(old, a)):
 			continue
@@ -1458,6 +1474,38 @@ func _with_unknown(a) -> bool:
 		return false
 	var p = _player_of(a.owner)
 	return p != null and not p.is_dead() and p.position.distance_to(a.pos) < BESIDE * WorldData.CELL
+
+
+## The way of beast `a` is another from its point numbered `from` on than the player was told (BeastWays.changed).
+func _mark_trail(a, from: int) -> void:
+	if _trail_points > 0 and BeastWays.leaves(a):
+		_trails[a.id] = [a, mini(from, _trails[a.id][1] if _trails.has(a.id) else from)]
+
+
+## Tells the ways the wild beasts in the player's zone came by, as far back as their skill shows a trail
+## (SkillSet.trail_reach; Protocol.TRAIL): nothing to one who reads none, all of them anew once the skill shows more.
+func _trail_events(out: Array[PackedByteArray]) -> void:
+	var points := floori(who.skills.trail_reach() * WorldData.CELL / BeastWay.STRIDE)
+	if points != _trail_points:
+		_trail_points = points
+		_trails.clear()
+		for a in (_beasts.values() if send_world else session.wildlife.animals):
+			_mark_trail(a, 0)
+	if _trails.is_empty():
+		return
+	var home := WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
+	var reach := Session.reach_for(who.view_half) + 1
+	for due: Array in _trails.values():
+		var a = due[0]
+		if not BeastWays.leaves(a) or send_world and not _beasts.has(a.id):
+			_trails.erase(a.id)
+			continue
+		var way: BeastWay = null if _far(a, home, reach) else session.ways.of(a)
+		if way == null:
+			continue
+		_trails.erase(a.id)
+		var from := maxi(maxi(due[1], way.first), way.end() - points)
+		out.append(_event(Protocol.TRAIL, [a.id, from, way.points.slice(from - way.first)]))
 
 
 ## Tells how the tame animals that changed since they were last told of are kept (Protocol.TAME): those within the
@@ -1979,6 +2027,7 @@ func _on_born(a) -> void:
 	# with the first player): not twice. Over a socket each is named once near (_snap).
 	if not _all and not send_world:
 		_push(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos])
+		_mark_trail(a, 0)
 
 
 ## Tame animal `a` is another's, stays or follows, or is kept otherwise (Yard.changed).
