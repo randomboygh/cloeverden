@@ -73,7 +73,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   pause menu over it (`Hud.toggle_menu`, `Away` sent to the background); alone in one's own world the game
   stands while the character is dead (`holds`: `Runner.held` stops the server's steps as the pause does, the
   world still made; Main's clock stands), a server's world goes on. The main menu opened from it shows alone
-  and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`).
+  and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`), `death-nothing`, `death-all` (`death_loss`).
 - `src/client/game/trip.gd` — going far (user's pick 2026-11-16): `go(at, then)` asks the server to make the
   place ready (`prepare`), Main builds the chunks round it (`ChunkStreamer.set_focus`) and `then` runs once
   the chunks on its screen are built (`focus_built`) or after `MOST_MS` (20 s). The death screen's respawn
