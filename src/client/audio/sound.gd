@@ -464,6 +464,13 @@ func duck(depth: float, seconds: float) -> void:
 	_duck_until = maxf(_duck_until, _time + seconds)
 
 
+## The game's own piece playing lets go (Music.let_go): the player listens to a melody of the main menu's editor
+## over a running world (MusicDesk). Nothing when none plays or no world is loaded.
+func still_music() -> void:
+	if music != null:
+		music.let_go()
+
+
 ## Asks loop `id` to sound from world point `pos` at `level` (see loop); the place may
 ## move each time it is asked.
 func spot(id: String, pos: Vector3, level: float, bus := "Nature") -> void:

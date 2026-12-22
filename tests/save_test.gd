@@ -1553,6 +1553,10 @@ func _editors_page(main: Node) -> void:
 	await _frames(1)
 	_check(Works.list(Works.MELODIES).size() == had + 1 and Works.list(Works.MELODIES)[had].tracks.main == [[0, 4, 1]] and not music.changed(),
 		"a melody written there is kept on the device")
+	main.sound.music.start(main.sound.music.themes().keys()[0])
+	music.play.emit(had, 0)
+	await _frames(2)
+	_check(music._ins.playing() and main.sound.music._notes.is_empty(), "the game's own music gives way to a melody heard over a running world")
 	music.back()
 	await _frames(2)
 	# The models: only what has one, each into the voxel editor and back.

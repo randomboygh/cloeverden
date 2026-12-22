@@ -40,25 +40,21 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_ins.update(delta)
+	# Over a running world the game's own piece gives way, one begun meanwhile too.
+	if _ins.playing():
+		game.sound.still_music()
 	super._process(delta)
 
 
 func _hear(m: Dictionary, from: int, kind: int) -> void:
 	_sounds = kind
-	_quiet()
 	_ins.listen_band(m, from)
 
 
 ## A note of the grid under the finger.
 func _try(semi: int) -> void:
-	_quiet()
+	game.sound.still_music()
 	_ins.hold(_ins.LISTEN, _ins.item_of(_grid.track), semi)
-
-
-## The game's own piece lets go (the menu's, over a running world): the player listens to theirs.
-func _quiet() -> void:
-	if game.sound.music != null:
-		game.sound.music.let_go()
 
 
 func _hush() -> void:
