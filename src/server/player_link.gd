@@ -1431,7 +1431,7 @@ func _with_unknown(a) -> bool:
 	return p != null and not p.is_dead() and p.position.distance_to(a.pos) < BESIDE * WorldData.CELL
 
 
-## Tells how the tame animals changed since they were last told are (Protocol.TAME): those within the
+## Tells how the tame animals that changed since they were last told of are kept (Protocol.TAME): those within the
 ## player's zone, the others once they come there. Over a socket only of those the client knows (_beasts): _snap
 ## notes one as it comes near.
 func _tame_events(out: Array[PackedByteArray]) -> void:
