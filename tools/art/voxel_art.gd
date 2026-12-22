@@ -67,6 +67,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
 	match kind:
+		"obsidian":
+			return _obsidian()
 		"bed", "bedroll":
 			return bed(model)
 		"wooden_bed":
@@ -222,6 +224,8 @@ static func drop(model: String) -> VoxelModel:
 			return FurnitureArt.compost_heap()
 		"compost_bed":
 			return FurnitureArt.compost_crumbs()
+		"volcanic_ash_bed":
+			return FurnitureArt.ash_crumbs()
 		"table_jug", "table_cups", "table_bread", "table_vase", "wilted_vase", "table_candle", "table_coral", "gold_goblet", "silver_goblet":
 			return FurnitureArt.table_thing(model)
 		"wild_flowers":
@@ -261,6 +265,8 @@ static func drop(model: String) -> VoxelModel:
 			return _torch()
 		"tar_torch":
 			return _torch(Color(0.12, 0.1, 0.08))
+		"sulfur_torch":
+			return _torch(Color(0.82, 0.68, 0.2))
 		"copper_bar":
 			return _bar()
 		"bronze_bar":
@@ -281,6 +287,10 @@ static func drop(model: String) -> VoxelModel:
 			return _bloom()
 		"flint_knife", "copper_knife", "bronze_knife", "iron_knife", "steel_knife":
 			return _knife(Color(0.3, 0.31, 0.34) if model == "flint_knife" else _head(model))
+		"obsidian_knife":
+			return _knife(OBSIDIAN)
+		"obsidian_sword":
+			return _obsidian_sword()
 		"flint_spear", "bronze_spear", "iron_spear":
 			return _spear(Color(0.3, 0.31, 0.34) if model == "flint_spear" else _head(model))
 		"cord_sling":
@@ -375,6 +385,14 @@ static func drop(model: String) -> VoxelModel:
 			return _fiber()
 		"flint":
 			return _flint()
+		"obsidian":
+			return _obsidian()
+		"volcanic_ash":
+			return _heap(Color(0.56, 0.54, 0.52))
+		"sulfur":
+			return _heap(Color(0.88, 0.76, 0.2))
+		"pumice":
+			return _heap(Color(0.8, 0.77, 0.73))
 		"cord":
 			return _cord()
 		"mushroom":
@@ -2334,6 +2352,49 @@ static func _head(model: String) -> Color:
 	if model.begins_with("steel_"):
 		return STEEL
 	return COPPER if model.begins_with("copper_") else Color(0.42, 0.44, 0.46)
+
+
+## Black glass out of a volcano, and its edges in the light.
+const OBSIDIAN := Color(0.13, 0.12, 0.19)
+const OBSIDIAN_EDGE := Color(0.42, 0.4, 0.6)
+
+
+## A lump of obsidian standing on its broken side: three smooth faces going to a slanting ridge, its edges lit.
+static func _obsidian() -> VoxelModel:
+	var m := VoxelModel.new()
+	# How high it stands by column (z down, x across).
+	var rows := ["01210", "13431", "24542", "13321", "01110"]
+	for z in rows.size():
+		for x in rows[z].length():
+			var high := int(rows[z][x])
+			for y in high:
+				var top := y == high - 1
+				var c := OBSIDIAN
+				if top and (x + z * 2) % 5 == 2:
+					c = OBSIDIAN_EDGE
+				elif top and x < 3:
+					c = OBSIDIAN.lerp(OBSIDIAN_EDGE, 0.45)
+				elif (x + y) % 3 == 0:
+					c = OBSIDIAN * 1.35
+				m.set_voxel(Vector3i(x - 2, y, z - 2), c)
+	return m
+
+
+## A wooden sword edged with obsidian lying flat: a broad flat club of wood along x, flakes of black glass set along
+## both its edges with a gap between them, a grip wound with cord.
+static func _obsidian_sword() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.52, 0.36, 0.22)
+	for x in range(-3, 9):
+		for z in 2:
+			m.set_voxel(Vector3i(x, 0, z), wood * (1.1 if (x + z) % 3 == 0 else 1.0))
+		if posmod(x, 4) != 0:
+			m.set_voxel(Vector3i(x, 0, -1), OBSIDIAN_EDGE if posmod(x, 4) == 2 else OBSIDIAN)
+			m.set_voxel(Vector3i(x, 0, 2), OBSIDIAN)
+	for x in range(-7, -3):
+		m.set_voxel(Vector3i(x, 0, 0), Color(0.72, 0.6, 0.4) if x % 2 == 0 else Color(0.42, 0.3, 0.18))
+		m.set_voxel(Vector3i(x, 0, 1), Color(0.62, 0.5, 0.32) if x % 2 == 0 else Color(0.36, 0.25, 0.15))
+	return m
 
 
 ## A knife lying flat: a short blade of `blade` along x, a dark wooden grip.

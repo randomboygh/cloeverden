@@ -1,0 +1,65 @@
+# Things of obsidian (the "Obsidian" bundle of the "Tools and crafting" mod), a volcano's black glass: a blade of it is
+# keener than steel and breaks soon. Fields are as for the knives (content/tools/knife/data/items.yaml), the swords
+# and the mirrors (content/tools/mirrors/data/items.yaml).
+- id: obsidian_knife
+  title: "[tools.items.obsidian_knife]"
+  description: "[tools.items.obsidian_knife.about]"
+  weight: 0.3
+  stack: 1
+  model: obsidian_knife
+  icon: obsidian_knife
+  tool: knife
+  sprite: obsidian_knife
+  anim: slash
+  trail: true
+  power: 7
+  swing: 0.3
+  draw: 0.8
+  reach: 4
+  durability: 240
+  repair: {resources:obsidian: 1}
+- id: obsidian_sword
+  title: "[tools.items.obsidian_sword]"
+  description: "[tools.items.obsidian_sword.about]"
+  weight: 1.4
+  stack: 1
+  model: obsidian_sword
+  icon: obsidian_sword
+  tool: sword
+  sprite: obsidian_sword
+  anim: slash
+  trail: true
+  power: 8
+  swing: 0.26
+  draw: 0.8
+  strong_area: 3
+  strong_chop: 0.4
+  reach: 8
+  durability: 240
+  repair: {resources:obsidian: 2}
+- id: mirror_obsidian
+  title: "[tools.items.mirror_obsidian]"
+  description: "[tools.items.mirror_obsidian.about]"
+  weight: 1.5
+  stack: 5
+  icon: mirror_obsidian
+  model: mirror_obsidian
+  prop: mirror_obsidian
+  furniture: true
+  wall: true
+  category: decor
+  mirror: [2, 5, 12, 12]
+  mirror_round: true
+  mirror_tint: "#8d89ac"
+- id: sulfur_torch
+  title: "[tools.items.sulfur_torch]"
+  description: "[tools.items.sulfur_torch.about]"
+  weight: 0.4
+  stack: 5
+  light_hangs: wall
+  model: sulfur_torch
+  icon: sulfur_torch
+  sprite: sulfur_torch
+  light: 6.0
+  cold_light: "#7db0ff"
+  burns: 720

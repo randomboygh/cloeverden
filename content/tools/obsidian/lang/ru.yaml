@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/obsidian/bundle.yaml
+"[tools.obsidian.bundle]": "Вещи из обсидиана"
+
+# content/tools/obsidian/data/items.yaml
+"[tools.items.obsidian_knife]": "Обсидиановый нож"
+"[tools.items.obsidian_knife.about]": "Острее стального, но быстро крошится."
+"[tools.items.obsidian_sword]": "Обсидиановый меч"
+"[tools.items.obsidian_sword.about]": "Деревянный меч с лезвиями из обсидиана. Острее стального, но быстро крошится."
+"[tools.items.mirror_obsidian]": "Обсидиановое зеркало"
+"[tools.items.mirror_obsidian.about]": "Круг полированного чёрного стекла. Повесь на стену: в нём ты тёмный, как в сумерках. Нажми, чтобы сменить причёску и лицо."
+"[tools.items.sulfur_torch]": "Серный факел"
+"[tools.items.sulfur_torch.about]": "Горит синим огнём."

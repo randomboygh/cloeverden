@@ -725,6 +725,13 @@ static func floor_ground(m: int) -> bool:
 	return _floor_plants and m >= 0 and m < _floor_grounds.size() and _floor_grounds[m] != 0
 
 
+## Whether some plant grows on rock `m` (Foliage looks at the tops of such rock beside the ground's).
+static func rock_ground(m: int) -> bool:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	return m >= 0 and m < _rock_grounds.size() and _rock_grounds[m] != 0
+
+
 ## How far out from a water column shore_biome looks for land, in cells.
 const SHORE_REACH := 24
 const SHORE_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -786,6 +793,9 @@ static var _water_plants := false
 ## (a byte per material, 1 where one does): Foliage looks at a floor under the sea only where it is of these.
 static var _floor_plants := false
 static var _floor_grounds := PackedByteArray()
+## The rock (ground that keeps no slope) some plant grows on by its `on` (a byte per material, 1 where one does):
+## shards of obsidian on basalt. Foliage and plants_on look at a top of rock only where it is of these.
+static var _rock_grounds := PackedByteArray()
 ## The farthest `near_water` of the mods' plants (see Around).
 static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
@@ -801,6 +811,8 @@ static func _compile_custom() -> void:
 	_floor_plants = false
 	_floor_grounds = PackedByteArray()
 	_floor_grounds.resize(Mat.RECORDS.size())
+	_rock_grounds = PackedByteArray()
+	_rock_grounds.resize(Mat.RECORDS.size())
 	_most_reach = 0
 	_ore_rules = []
 	for t: Array in Plants.OVER_ORE:
@@ -822,6 +834,11 @@ static func _compile_custom() -> void:
 			var on := _ground_of(c)
 			for m in on.size():
 				_floor_grounds[m] = _floor_grounds[m] | on[m]
+		elif c.grows != "water":
+			var on := _ground_of(c)
+			for m in on.size():
+				if on[m] != 0 and not Mat.can_slope(m):
+					_rock_grounds[m] = 1
 		var in_biomes := PackedByteArray()
 		if not c.biomes.is_empty():
 			in_biomes.resize(Biomes.IDS.size())
@@ -1197,7 +1214,7 @@ static func plants_on(w, x: int, y: int, z: int) -> Array:
 		return [] if Plants.MOSS == "" else [Plants.MOSS]
 	if m == Mat.WATER and m >= 0:
 		return floating(w, x, y, z)
-	if not Mat.can_slope(m) or w.get_cell(x, y + 1, z) != Mat.AIR:
+	if not Mat.can_slope(m) and not (rock_ground(m) and w.is_natural(x, y, z)) or w.get_cell(x, y + 1, z) != Mat.AIR:
 		return []
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	var shape: int = ch.shapes[y * WorldData.LAYER + WorldData.col_of(x, z)]

@@ -1,0 +1,37 @@
+# What lies open on volcanic land, taken by hand (kind: custom, `on` its grounds; content/plants/fern/data/plants.yaml
+# explains the fields); drawn by tools/art/plants/volcanic.py.
+- id: obsidian_shards
+  kind: custom
+  title: "[resources.plants.obsidian_shards]"
+  sprite: obsidian_shards
+  frames: 3
+  sway: 0.0
+  grows: bare
+  cover: 0.1
+  clumps: 0.0
+  clump_size: 7.0
+  on: [basalt]
+  gives: {obsidian: 1}
+- id: sulfur_crust
+  kind: custom
+  title: "[resources.plants.sulfur_crust]"
+  sprite: sulfur_crust
+  frames: 3
+  sway: 0.0
+  grows: bare
+  cover: 0.7
+  clumps: 0.0
+  near_water: 3
+  on: [basalt, black_sand, ash]
+  gives: {sulfur: 1}
+- id: pumice_lumps
+  kind: custom
+  title: "[resources.plants.pumice_lumps]"
+  sprite: pumice_lumps
+  frames: 3
+  sway: 0.0
+  grows: bare
+  cover: 0.12
+  clumps: 0.0
+  on: [ash]
+  gives: {pumice: 1}

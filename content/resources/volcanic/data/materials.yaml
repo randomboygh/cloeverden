@@ -42,3 +42,13 @@
   dig: shovel
   step: step_sand
   hit: dig
+# Hewn basalt: a block dressed at a workbench, its top six-sided as the columns lava cools into. Hard as cut stone,
+# returns itself.
+- id: cut_basalt
+  title: "[resources.materials.cut_basalt]"
+  item: cut_basalt
+  hardness: 2
+  toughness: 4
+  step: step_stone
+  hit: hit_stone
+  decay: 0.5

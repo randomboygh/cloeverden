@@ -41,7 +41,7 @@ static func prop(model: String):
 			return brick_stove()
 		"wall_hide":
 			return wall_hide()
-		"mirror_bronze", "mirror_silver", "mirror_glass":
+		"mirror_bronze", "mirror_silver", "mirror_glass", "mirror_obsidian":
 			return mirror(model)
 		"flower_frame":
 			return flower_frame()
@@ -317,6 +317,20 @@ static func compost_crumbs() -> VoxelModel:
 	m.set_voxel(Vector3i(0, 1, 0), dark)
 	m.set_voxel(Vector3i(2, 0, 3), green)
 	m.set_voxel(Vector3i(-3, 0, -3), green)
+	return m
+
+
+## Volcanic ash strewn on a bed (Props.show_fed), as compost_crumbs: a pale grey dust between the crop's two rows, so a
+## bed fed with ash reads light where one with compost reads dark.
+static func ash_crumbs() -> VoxelModel:
+	var m := VoxelModel.new()
+	var pale := Color(0.72, 0.7, 0.67)
+	var grey := Color(0.55, 0.53, 0.51)
+	for p: Vector3i in [Vector3i(-4, 0, -4), Vector3i(-3, 0, -4), Vector3i(-1, 0, -4), Vector3i(0, 0, -4), Vector3i(1, 0, -3), Vector3i(3, 0, -4),
+			Vector3i(-4, 0, 0), Vector3i(-3, 0, -1), Vector3i(-1, 0, -1), Vector3i(0, 0, -1), Vector3i(-1, 0, 0), Vector3i(0, 0, 0),
+			Vector3i(1, 0, 0), Vector3i(-1, 0, 1), Vector3i(3, 0, 0), Vector3i(3, 0, 1), Vector3i(-4, 0, 3), Vector3i(-3, 0, 3), Vector3i(-1, 0, 3),
+			Vector3i(0, 0, 3), Vector3i(1, 0, 3), Vector3i(3, 0, 3), Vector3i(-2, 0, 0), Vector3i(1, 0, -1)]:
+		m.set_voxel(p, pale if (p.x * 3 + p.z) % 4 != 0 else grey)
 	return m
 
 
@@ -867,6 +881,20 @@ static func mirror(model: String) -> VoxelModel:
 			for x in range(7, 9):
 				m.set_voxel(Vector3i(x, 22, 0), rim * 0.8)
 				m.set_voxel(Vector3i(x, 22, 1), rim_light)
+		"mirror_obsidian":
+			# A round of polished black glass in a rim of dark wood, hung by a loop of cord.
+			var glass := Rect2i(2, 5, 12, 12)
+			_mirror_glass(m, glass, true, Color(0.13, 0.12, 0.2), Color(0.36, 0.35, 0.5))
+			for y in range(3, 19):
+				for x in range(0, 16):
+					if _in_oval(glass, x, y) or not _in_oval(Rect2i(0, 3, 16, 16), x, y):
+						continue
+					var c := WOOD * (0.95 if x + (21 - y) < 15 else 0.7)
+					m.set_voxel(Vector3i(x, y, 0), WOOD_DARK * 0.8)
+					m.set_voxel(Vector3i(x, y, 1), c)
+					m.set_voxel(Vector3i(x, y, 2), c * (1.1 if (x + y) % 4 == 0 else 1.0))
+			for p: Vector2i in [Vector2i(6, 19), Vector2i(9, 19), Vector2i(7, 20), Vector2i(8, 20)]:
+				m.set_voxel(Vector3i(p.x, p.y, 1), Color(0.72, 0.6, 0.4))
 		"mirror_silver":
 			_mirror_glass(m, Rect2i(3, 3, 10, 18), false, Color(0.7, 0.75, 0.8), Color(0.93, 0.95, 0.98))
 			var frame := Color(0.74, 0.76, 0.8)

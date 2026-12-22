@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/obsidian/bundle.yaml
+"[tools.obsidian.bundle]": "Things of obsidian"
+
+# content/tools/obsidian/data/items.yaml
+"[tools.items.obsidian_knife]": "Obsidian knife"
+"[tools.items.obsidian_knife.about]": "Keener than steel, but it chips away soon."
+"[tools.items.obsidian_sword]": "Obsidian sword"
+"[tools.items.obsidian_sword.about]": "A wooden sword edged with obsidian. Keener than steel, but it chips away soon."
+"[tools.items.mirror_obsidian]": "Obsidian mirror"
+"[tools.items.mirror_obsidian.about]": "A round of polished black glass. Hang it on a wall: in it you are dark, as at dusk. Tap to change your hair and face."
+"[tools.items.sulfur_torch]": "Sulphur torch"
+"[tools.items.sulfur_torch.about]": "Burns with a blue flame."

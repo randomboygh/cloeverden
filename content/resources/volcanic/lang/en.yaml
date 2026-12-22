@@ -8,3 +8,23 @@
 "[resources.materials.basalt]": "Basalt"
 "[resources.materials.black_sand]": "Black sand"
 "[resources.materials.ash]": "Ash"
+"[resources.materials.cut_basalt]": "Cut basalt"
+
+# content/resources/volcanic/data/items.yaml
+"[resources.items.obsidian]": "Obsidian"
+"[resources.items.obsidian.about]": "Volcanic glass. A flake of it is keener than any metal."
+"[resources.items.basalt]": "Basalt"
+"[resources.items.basalt.about]": "The dark stone of cooled lava."
+"[resources.items.cut_basalt]": "Cut basalt"
+"[resources.items.cut_basalt.about]": "A dark even block, six-sided on top."
+"[resources.items.volcanic_ash]": "Volcanic ash"
+"[resources.items.volcanic_ash.about]": "Feeds a bed for several harvests."
+"[resources.items.sulfur]": "Sulphur"
+"[resources.items.sulfur.about]": "Yellow crystals. Burns with a blue flame."
+"[resources.items.pumice]": "Pumice"
+"[resources.items.pumice.about]": "A light stone full of holes."
+
+# content/resources/volcanic/data/plants.yaml
+"[resources.plants.obsidian_shards]": "Obsidian shards"
+"[resources.plants.sulfur_crust]": "Sulphur crust"
+"[resources.plants.pumice_lumps]": "Pumice lumps"
