@@ -604,9 +604,7 @@ static func stage() -> PatchBox:
 ## once and shared: no caller changes it.
 static func well() -> StyleBox:
 	if _well_box == null:
-		_well_box = slot()
-		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			_well_box.set_content_margin(side, WELL_PAD)
+		_well_box = notched_well(Vector2.ZERO)
 	return _well_box
 
 

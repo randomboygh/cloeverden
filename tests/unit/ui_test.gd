@@ -3821,6 +3821,8 @@ func _test_glass_windows() -> void:
 	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
 		"a slot made while it is on is sunken glass on a window")
 	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
+	_check(UiStyle.well() is UiStyle.GlassBox and UiStyle.wood_of(UiStyle.well()).content_margin_left == UiStyle.WELL_PAD,
+		"a well made while it is on keeps its pads in wood too, for when it is turned off")
 	glass.set_on(false)
 	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
 		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")
