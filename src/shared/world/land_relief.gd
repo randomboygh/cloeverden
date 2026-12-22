@@ -480,7 +480,7 @@ func _mesa_tier_at(hx: int, hz: int, from: float) -> int:
 	var got: int = mesa_tiers.get(key, -3)
 	if got != -3:
 		return got
-	if mesa_tiers.size() > 200000:
+	if mesa_tiers.size() >= MESA_TIERS_KEPT:
 		mesa_tiers.clear()
 	var x := hx * 2
 	var z := hz * 2
