@@ -722,6 +722,11 @@ func dragging() -> Dictionary:
 	return stroke if _thing_stroke(stroke) else {}
 
 
+## Whether the stroke now holds the copy of a building or a ready blueprint (BuildMode._copy_stroke).
+func holding_copy() -> bool:
+	return stroke.has("paste")
+
+
 ## Whether stroke `s` is the build mode's on a thing (see dragging).
 static func _thing_stroke(s: Dictionary) -> bool:
 	return s.has("prop") or s.has("put") or s.has("ghost_thing")
@@ -1128,10 +1133,10 @@ func _ray(screen_pos: Vector2) -> Array:
 	return [ray[0] / CELL, ray[1]]
 
 
-## The cell under a screen point, as VoxelRaycast.cast returns it (empty if none). With `past_leaves` the cells of the
-## crowns are passed through: they hang lower than the leaves are drawn (WorldData.blocks_body), before the trunk seen
-## under them.
-func pick(screen_pos: Vector2, past_leaves := false) -> Dictionary:
+## The cell under a screen point, as VoxelRaycast.cast returns it (empty if none); the bed under water, or the water's
+## own surface with `water`. With `past_leaves` the cells of the crowns are passed through: they hang lower than the
+## leaves are drawn (WorldData.blocks_body), before the trunk seen under them.
+func pick(screen_pos: Vector2, past_leaves := false, water := false) -> Dictionary:
 	if not game.ready_to_play:
 		return {}
 	var ray := _ray(screen_pos)
@@ -1141,7 +1146,7 @@ func pick(screen_pos: Vector2, past_leaves := false) -> Dictionary:
 	var w = game.world
 	var skip := seen if not past_leaves else func(c: Vector3i) -> bool:
 		return w.get_cell(c.x, c.y, c.z) == Mat.LEAVES or seen.is_valid() and seen.call(c)
-	return VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip)
+	return VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip, water)
 
 
 ## The cell under a screen point in the layer of cells across `normal` that holds

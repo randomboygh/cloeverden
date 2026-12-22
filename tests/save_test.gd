@@ -25,6 +25,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
@@ -184,6 +185,103 @@ func _held_props(main: Node) -> void:
 	_cut_cells(main)
 	main.build.leave()
 	await _frames(2)
+
+
+## A ready blueprint held in the build mode shows as its ghost (CopyGhost) from the press to the release, under a real
+## finger and under the mouse's button, also while it is taken from cell to cell (2026-12-22: one on a foundation did
+## not show under a finger at all, 35 of 50 did not, and with a mouse any copy showed one frame in seven).
+func _held_blueprint(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_copying(true)
+	main.build.set_copy_tab("home")
+	main.build.choose_ready("core:house")
+	_check(not main.build.copy_turned().get("down", []).is_empty(), "the house has a foundation")
+	for touch in [true, false]:
+		main.controls.set_touch(touch)
+		var how := "under a finger" if touch else "with the mouse"
+		var pos := Vector2(500, 250)
+		var press := _touch if touch else _mouse
+		press.call(pos, true)
+		# A finger waits a moment for a second one (CameraGestures), then the ghost is meshed.
+		var until := Time.get_ticks_msec() + 10000
+		while not main.plan_view.copy_shown() and Time.get_ticks_msec() < until:
+			await process_frame
+		_check(main.plan_view.copy_shown(), "a blueprint held %s shows" % how)
+		var shown := 0
+		var over := {}
+		for i in 90:
+			pos += Vector2(2.0, 0.8)
+			if touch:
+				var drag := InputEventScreenDrag.new()
+				drag.position = pos
+				drag.relative = Vector2(2.0, 0.8)
+				Input.parse_input_event(drag)
+			else:
+				_mouse_to(pos)
+			await process_frame
+			shown += int(main.plan_view.copy_shown() and main.plan_view.is_visible_in_tree())
+			over[main.build.paste_at(pos)] = true
+		_check(shown == 90 and over.size() > 3, "and on every frame while it goes over %d cells: %d of 90" % [over.size(), shown])
+		main.controls.cancel_stroke()
+		press.call(pos, false)
+		await _frames(3)
+		_check(not main.plan_view.copy_held(), "let go %s, it is gone" % how)
+	_check(main.plans.cells.is_empty(), "a stroke called off lays nothing")
+	# Over a pond two deep it lies on the water, its foundation going down through it, one with none on the bed: a bridge
+	# held over the middle of its river went to the bottom, most of it red (2026-12-22).
+	var me := Vector3i((main.player.position / WorldData.CELL).floor())
+	var pond := Vector3i.MAX
+	var over := Vector2.ZERO
+	for i in 17 * 13:
+		# The first ground seen from here with nothing before it: no crown, no wall.
+		var c := me + Vector3i(i % 17 - 8, 0, i / 17 - 14)
+		c.y = main.world.surface_y(c.x, c.z) - 1
+		over = main.view.screen_of((Vector3(c) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL)
+		if main.controls.pick(over).get("cell") == c:
+			pond = c
+			break
+	_check(pond != Vector3i.MAX, "some ground is seen from here")
+	var was := {}
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			for y in range(-2, 4):
+				var c := pond + Vector3i(x, y, z)
+				was[c] = main.world.get_cell(c.x, c.y, c.z)
+				main.world.set_cell(c.x, c.y, c.z, Mat.STONE if y == -2 else Mat.WATER if y < 1 else Mat.AIR)
+	var levels := []
+	for id: String in ["core:house", "core:street"]:
+		main.build.set_copy_tab(Blueprints.get_record(id).kind)
+		main.build.choose_ready(id)
+		levels.append((main.build.paste_at(over) as Vector3i).y + int(main.build.copy_turned().sunk) - 1)
+	_check(levels == [pond.y, pond.y - 2], "over water a house stands on its surface, a street goes to the bed: %s, the water %d" % [levels, pond.y])
+	for c: Vector3i in was:
+		main.world.set_cell(c.x, c.y, c.z, was[c])
+	main.build.set_copying(false)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
+func _mouse(pos: Vector2, down: bool) -> void:
+	_mouse_to(pos)
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.position = pos
+	b.global_position = pos
+	b.pressed = down
+	Input.parse_input_event(b)
+
+
+func _mouse_to(pos: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = pos
+	m.global_position = pos
+	Input.parse_input_event(m)
 
 
 ## A note hung on the trunk of a thick oak is drawn out of its bark (BarkHang) and found by a tap there, not in its cell;
@@ -2644,6 +2742,7 @@ func _run_clear_data() -> void:
 	await _large_interface(main)
 	await _photo_mode(main)
 	await _held_props(main)
+	await _held_blueprint(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
 	await _press_on_field(main)

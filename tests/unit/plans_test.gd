@@ -6,6 +6,8 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const PlanHistory := preload("res://src/shared/game/plan_history.gd")
 const PLANKS := "materials:planks"
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Territory := preload("res://src/shared/game/territory.gd")
+const Teams := preload("res://src/shared/game/teams.gd")
 
 
 ## One drawing and building with the things it sets down (Plans.put_thing: Placed.ghost_spot).
@@ -33,6 +35,7 @@ func run() -> void:
 	_test_copy()
 	_test_copy_openings()
 	_test_copy_reads_back()
+	_test_held_copy()
 	_test_copy_ground()
 	_test_ready_built()
 	_test_ready_blueprints()
@@ -1458,6 +1461,100 @@ func _test_copy_reads_back() -> void:
 	tower.set_cell(5, 1 + Plans.COPY_HIGH, 5, Mat.AIR)
 	_check(Plans.capture(tower, null, null, Vector3i(4, 1, 4), Vector3i(6, 12, 6)).get("size") == Vector3i(1, Plans.COPY_HIGH, 1),
 		"one as high as a copy holds is taken")
+
+
+## What a copy held finds at a cell (BuildMode._found_at), as the server lays it: the piles its «down» blocks stand on
+## (Plans.piles, founded), and the cells it cannot go on (Plans.unfit). A ready blueprint standing on the ground is the
+## very copy it was: a new one at each asking kept its ghost from ever being meshed under the finger (2026-12-22).
+func _test_held_copy() -> void:
+	# Soil up to level 4, a trench with water at its bottom across it, a bank two levels higher beside.
+	var w := _flat(64)
+	for z in 64:
+		for x in 64:
+			var trench := x >= 26 and x < 30
+			for y in range(1, 2 if trench else 7 if x >= 36 else 5):
+				w.set_cell(x, y, z, Mat.DIRT)
+			if trench:
+				w.set_cell(x, 2, z, Mat.WATER)
+	var placed := _placed(w)
+	var house := Plans.ready_copy(Blueprints.get_record("core:house"), 1, {}, false, placed)
+	var on_ground := Vector3i(8, 5 - int(house.sunk), 8)
+	_check(is_same(Plans.founded(w, house, on_ground), house), "a blueprint standing on the ground is the same copy, not a new one")
+	var wrong: Array = []
+	for r: Dictionary in Blueprints.ALL:
+		for turn in [0, 1]:
+			var copy := Plans.turned(Plans.ready_copy(r, 1, {}, false, placed), turn, placed)
+			if turn == 1:
+				copy = Plans.mirrored(copy, placed)
+			var at := Vector3i(22, 5 - int(copy.sunk), 8)
+			var laid := Plans.founded(w, copy, at)
+			var item_at := {}
+			for e: Array in copy.blocks:
+				item_at[e[0]] = e[1]
+			var piles: Array = laid.blocks.slice(copy.blocks.size())
+			for e: Array in piles:
+				# Each pile goes on down the block over it, through air and water, never into the copy's own blocks.
+				var m := w.get_cell(at.x + e[0].x, at.y + e[0].y, at.z + e[0].z)
+				if item_at.has(e[0]) or item_at.get(e[0] + Vector3i.UP) != e[1] or m != Mat.AIR and m != Mat.WATER:
+					wrong.append([r.id, turn, e])
+				item_at[e[0]] = e[1]
+			for e: Array in copy.down:
+				var under: Vector3i = e[0]
+				while item_at.has(under - Vector3i(0, 1, 0)):
+					under.y -= 1
+				if w.get_cell(at.x + under.x, at.y + under.y - 1, at.z + under.z) in [Mat.AIR, Mat.WATER] and e[0].y - under.y < Plans.DOWN_MOST:
+					wrong.append([r.id, turn, "hangs", e])
+			if r.id == "core:house" and piles.is_empty():
+				wrong.append([r.id, turn, "no piles over the trench"])
+	_check(wrong.is_empty(), "the piles go from the «down» blocks to the ground, turned and mirrored too: %s" % [wrong.slice(0, 5)])
+	# Red are just the cells the server leaves out: in the bank, by a chest set down or in the blueprint, on another's land.
+	placed.put("tools:chest", Vector3i(20, 5, 11))
+	w.ladders[Vector3i(21, 6, 12)] = 0
+	var land := Territory.new()
+	land.rules = Rules.new()
+	land.teams = Teams.new()
+	land.add_claim(7, {"cell": Vector3i(24, 5, 14)}, "Anya")
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Builder.new()
+	who.placed = placed
+	who.position = Vector3(22.5, 5.0, 20.5) * WorldData.CELL
+	var red_ever := 0
+	for id: String in ["core:house", "core:bridge", "core:inn", "core:cellar"]:
+		for turn in 2:
+			var copy := Plans.turned(Plans.ready_copy(Blueprints.get_record(id), 1, {}, false, placed), turn, placed)
+			for at: Vector3i in [Vector3i(17, 5 - int(copy.sunk), 8), Vector3i(29, 5 - int(copy.sunk), 9), Vector3i(40, 3, 9)]:
+				for claimed in [false, true]:
+					actions.territory = land if claimed else null
+					var plans := Plans.new()
+					actions.plans = plans
+					plans.add_thing("tools:chest", Vector3i(23, 6, 12), 0, [Vector3i(23, 6, 12)])
+					var laid := Plans.founded(w, copy, at)
+					var red := plans.unfit(actions, who, at, laid)
+					plans.paste(actions, who, at, Plans.laid_copy(laid), false, int(copy.sunk))
+					var left: Array[Vector3i] = []
+					for e: Array in laid.blocks:
+						var c: Vector3i = at + e[0]
+						if not plans.cells.has(c) and w.get_cell(c.x, c.y, c.z) != Mat.index(Items.get_item(e[1]).get("place", "")):
+							left.append(c)
+					red.sort()
+					left.sort()
+					red_ever += red.size()
+					if red != left:
+						wrong.append([id, turn, at, claimed, red.size(), left.size()])
+	_check(wrong.is_empty() and red_ever > 0, "the red cells of a copy held are those not laid: %s" % [wrong.slice(0, 5)])
+	# Built, it is no bar to itself; past the reach the far cells are red.
+	actions.territory = null
+	var bare := Plans.new()
+	for e: Array in house.blocks:
+		var c: Vector3i = on_ground + e[0]
+		w.set_cell(c.x, c.y, c.z, Mat.index(Items.get_item(e[1]).get("place", "")))
+		w.set_form(c.x, c.y, c.z, e[2])
+	_check(bare.unfit(actions, who, on_ground, house).is_empty(), "a copy held over the same building has no red cell")
+	who.position = Vector3(8.0 + Plans.PLAN_REACH + 2.0, 5.0, 10.0) * WorldData.CELL
+	var far := {}
+	for c: Vector3i in bare.unfit(actions, who, on_ground + Vector3i(0, 20, 0), house):
+		far[c.x] = true
+	_check(far.has(8) and far.has(9) and not far.has(12), "the cells past the reach are red, those within are not: %s" % [far.keys()])
 
 
 ## The ground under a copy laid with it levelled (Plans.paste, `level`): the copy goes into it only under its own cells,

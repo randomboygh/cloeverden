@@ -63,9 +63,10 @@ var keys_only := false
 var magenta := false
 ## The spots and scenes of the shots (see tools/shot/places.gd).
 var places := Places.new()
-## A finger a shot holds down on the screen (`press`), and where.
+## A finger a shot holds down on the screen (`press`), and where; or the mouse's left button.
 var _finger_down := false
 var _finger_at := Vector2.ZERO
+var _finger_mouse := false
 ## Campfires a shot set down, taken away after it.
 var added_fires := []
 ## The world setup screen a shot opens (`setup`), and the bundles switched off before it.
