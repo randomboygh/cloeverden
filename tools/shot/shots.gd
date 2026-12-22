@@ -3347,6 +3347,8 @@ const SHOTS := {
 	"ui-main-menu-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 12.0},
 	"ui-main-menu-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5},
 	"ui-main-menu-loading-pc": {"time": 0.42, "season": 1, "main_menu": "loading"},
+	"ui-main-menu-loading-anew": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "anew": true},
+	"ui-main-menu-loading-anew-pc": {"time": 0.42, "season": 1, "main_menu": "loading", "anew": true},
 	# Joining a server with other mods' files: the loading screen says how much of them came
 	# (decision 189); and where they are cleared, the settings' «Другое» tab.
 	"ui-mods-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "progress": 0.08,
