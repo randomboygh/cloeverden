@@ -2732,6 +2732,34 @@
 "[voxel_levels_most]": "At most %d levels"
 "[voxel_empty]": "The model has no voxels yet"
 
+# src/client/ui/editor/works_window.gd, paint_desk.gd, book_desk.gd, looks_window.gd
+"[works_pictures]": "Pictures"
+"[works_paintings]": "Paintings"
+"[works_rugs]": "Rugs"
+"[works_banners]": "Banners"
+"[works_new_painting]": "New painting"
+"[works_new_rug]": "New rug"
+"[works_new_banner]": "New banner"
+"[works_new_book]": "New"
+"[works_mine]": "My works"
+"[works_none]": "Nothing here yet"
+"[works_none_world]": "Nothing fits here yet. Works are made in the main menu, under “Editors”"
+"[works_untitled]": "Untitled"
+"[works_open]": "Open"
+"[works_take]": "Take"
+"[works_keep]": "Keep mine here"
+"[works_kept]": "Kept on this device"
+"[works_nothing]": "Nothing to keep yet"
+"[works_delete]": "Delete the work"
+"[works_double]": "Make another like it"
+"[works_device]": "My works on this device"
+"[works_full]": "No more room: %d works at most"
+"[works_no_room]": "Not kept: no more room for works"
+"[paint_missing]": "Not in your bag: %s"
+"[paint_free]": "Dyes cost nothing here"
+"[paint_free_costs]": "Dyes cost nothing here. In a world it takes a portion each, different dyes: %d"
+"[looks_for_new]": "New characters start with this name and look"
+
 # src/client/ui/fact_chips.gd
 "[weight]": "Weight"
 "[kg]": "%.1f kg"
@@ -2950,7 +2978,6 @@
 "[territory_abandoned]": "Territory “%s” abandoned: %s"
 "[territory]": "Territory “%s”: %s"
 "[knowledge_book]": "Knowledge book"
-"[editor]": "Editor"
 "[season]": "Season"
 
 # src/client/ui/hud_parts.gd
@@ -3279,6 +3306,11 @@
 "[the_world_is_ready]": "The world is ready"
 
 # src/client/ui/menu_pages.gd
+"[editors]": "Editors"
+"[editors_game]": "Game and mods"
+"[editors_models]": "Models"
+"[editors_pictures]": "Paintings, rugs, banners"
+"[editors_books]": "Books"
 "[single_player]": "Single player"
 "[server]": "server"
 "[multiplayer]": "Multiplayer"

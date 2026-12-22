@@ -4,12 +4,12 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 
 The pause stands over every window of the game: while it is open, its shade (taking every tap outside the menu)
 and the shown system windows (`Hud.SYSTEM_MENU`: the pause menu and what it opens — settings, «Testing», the
-editor, the book, the gallery) are the HUD's last children, put back on top whenever another window lifts itself
+book, the gallery) are the HUD's last children, put back on top whenever another window lifts itself
 (`move_to_front` on opening or a refit: the bag, the music window, the map; `Hud.keep_system_on_top`, on the HUD's
 `child_order_changed`); among the system windows the one opened last stands on top (`raise_system`: the pause, the
 settings; one only shown again, like the settings after the gallery, keeps its place), so a window opened before the
 pause and refitting after it (back from the background) stays under it. A system window shown again in place (the pause back from
-«Settings», the book, the editor) is lifted too (`visibility_changed`): it stood under the shade and took no tap
+«Settings» or the book) is lifted too (`visibility_changed`): it stood under the shade and took no tap
 (save_test `_walk_windows` taps every window the pause opens, down to the gallery's samples, and back). Under it the keys of the gestures and the chat open nothing (the statistics' F3 still works), and Esc closes the pause first, not the bag under it.
 
 The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, its right edge on the map's (`Hud._place_top`):
@@ -325,14 +325,16 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 `photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
-opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
+opened by «Knowledge book» in the pause menu (`Hud.open_book`), by «?» in the head of
 the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
 while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
-of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Six joined tabs,
+of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
+and card, that of the settings, its lists taking the room its head, tabs and «Back» leave (the user, 2026-12-22;
+`save_test.gd` `_book_one_size`). Six joined tabs,
 pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
