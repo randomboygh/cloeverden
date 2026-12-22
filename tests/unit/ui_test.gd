@@ -3304,6 +3304,7 @@ func _test_keys() -> void:
 	Keys.reset()
 	_check(Keys.action_of(KEY_W) == "walk_up" and Keys.action_of(KEY_UP) == "walk_up", "W and Up walk up")
 	_check(Keys.action_of(KEY_ESCAPE) == "", "Esc is in no action")
+	_check(Keys.action_of(KEY_K) == "book", "K opens the knowledge book")
 	var seen := {}
 	var twice := []
 	for a: Array in Keys.ACTIONS:
@@ -3336,6 +3337,7 @@ func _test_keys() -> void:
 	Keys.load_from(cfg)
 	_check(Keys.keys_of("jump") == [KEY_F] and Keys.keys_of("act").is_empty() and Keys.action_of(KEY_K) == "slot_1",
 			"the bindings are read back")
+	_check(Keys.keys_of("book").is_empty(), "a key bound by the player is not taken back by the knowledge book, K by default")
 	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
 	Keys.reset()
 

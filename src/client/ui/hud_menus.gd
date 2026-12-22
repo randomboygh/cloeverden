@@ -11,7 +11,6 @@ const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
-const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -31,17 +30,16 @@ var _menu_seen := false
 var draw_behind_menu := false
 ## «Книга знаний», kept hidden once closed (_show_book); null before it was first opened.
 var book_window: Control = null
-## Whether the book shown was opened from the pause menu (it comes back when the book closes).
-var _book_from_menu := false
 ## The benchmark's: false makes the book anew at every open, as before optimization row 18.
 var keep_book := true
-## The book's script, compiled ahead while the pause menu is open (_ahead).
-var _book_script: GDScript = null
-## What else the book opens on, made ahead a frame each (_ahead): the ways things come about, then what counts its
-## nearest steps over them (~50 and ~30 ms on a PC).
-var _book_tables: Array[Callable] = [ContentWays.shared, NearestSteps.prepare]
+## The game stands still for the book (_show_book) till it closes.
+var _book_holds := false
+## What the book's nearest steps are counted over (NearestSteps.prepare_part) is still to be made ahead (_process).
+var _book_waits := true
 ## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
 var _ahead_done := false
+## How many events the character had lived through when the dot on the book's button was last counted (mark_book).
+var _book_events := -1
 ## keep_system_on_top is already asked for this frame.
 var _on_top_asked := false
 ## When each shown system window was first seen shown (keep_system_on_top), by instance id: the
@@ -327,6 +325,23 @@ func _on_bag_shown() -> void:
 	_place_keys()
 
 
+## The red dot on the button of «Книга знаний»: an article of the book is open and not read yet
+## (BookMarks.new_articles). What else is new in the book, a thing, a recipe or an animal met, has its dots in the
+## book itself: here they would be lit nearly always. Counted as the knowledge comes, as an event is lived through
+## (_on_lived), and as the book closes.
+func mark_book() -> void:
+	var knows = game.workshop.knowledge
+	_book_events = knows.events.size()
+	Kit.dot(book_button, not BookMarks.new(game).new_articles(knows).is_empty())
+
+
+## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more.
+func _on_lived() -> void:
+	var knows = game.workshop.knowledge
+	if knows.events.size() != _book_events:
+		mark_book()
+
+
 func toggle_stats() -> void:
 	perf.visible = not perf.visible
 	stats_button.modulate = UiStyle.ACCENT if perf.visible else Color.WHITE
@@ -370,6 +385,10 @@ func _process(delta: float) -> void:
 	var view = game.get("view") if game != null else null
 	if view == null:
 		return
+	# A part a frame as the game begins, the first of them still behind the loading screen: made whole at the book's
+	# first opening, they stopped a phone's browser for a second or two.
+	if _book_waits and game.ready_to_play:
+		_book_waits = NearestSteps.prepare_part()
 	# The pause stops Main's frame, which follows the visible part of the screen (a phone's
 	# keyboard coming up or going, browser toolbars): a window opened over the pause follows
 	# it from here.
@@ -392,21 +411,15 @@ func _process(delta: float) -> void:
 
 
 ## While the pause menu stands alone over a covered world (its blur whole, the world not drawn: world_covered), what
-## its buttons open is made ahead, a step a frame: the settings' window (its script compiled: ~100 ms on a PC), the
-## sections of «Настройки» (SettingsMenu.build_ahead), the book's script and tables; a first tap then builds nothing
-## (optimization row 18, UIAUDIO-4B). Once a session.
+## its buttons open is made ahead, a step a frame: the settings' window (its script compiled: ~100 ms on a PC), then the
+## sections of «Настройки» (SettingsMenu.build_ahead); a first tap then builds nothing (optimization row 18,
+## UIAUDIO-4B). Once a session.
 func _ahead() -> void:
 	if _ahead_done or not menu_panel.visible or not world_covered():
 		return
 	if settings_window == null:
 		settings_menu()
-	elif not settings_window.visible and settings_window.build_ahead():
-		pass
-	elif _book_script == null:
-		_book_script = load(KNOWLEDGE_BOOK)
-	elif not _book_tables.is_empty():
-		_book_tables.pop_front().call()
-	else:
+	elif not settings_window.build_ahead():
 		_ahead_done = true
 
 
@@ -415,11 +428,12 @@ func pause_open() -> bool:
 	return menu_panel.visible
 
 
-## Whether any window stands over the world: the game's own (the bag, the map, a sign, the music, a trade, the wheel of
-## gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they open).
-func window_open() -> bool:
+## Whether any window but `but` stands over the world: the game's own (the bag, the map, a sign, the music, a trade, the
+## wheel of gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they
+## open, the knowledge book).
+func window_open(but: Control = null) -> bool:
 	for c: Control in [bag, map_view, sign_window, music_window, trade_window, gesture_wheel, person]:
-		if c != null and is_instance_valid(c) and c.visible:
+		if c != null and is_instance_valid(c) and c != but and c.visible:
 			return true
 	return pause_open() or settings_open() or system_menu_open() or chat != null and chat.typing
 
@@ -545,7 +559,7 @@ func open_team() -> void:
 
 
 ## Opens the settings or the playtest page in place of the pause menu.
-## Closes every window over the game: the bag, the pause menu, the settings and the main
+## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
 ## menu, the sign, the wheel of gestures, the chat and the person's card.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
@@ -554,6 +568,8 @@ func close_windows() -> void:
 	_shade.visible = false
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
+	if book_open():
+		book_window.close()
 	if bag.visible:
 		bag.toggle()
 	if sign_window != null:
@@ -579,42 +595,81 @@ func open_settings(page: String) -> void:
 	settings_window.fit(size)
 
 
-## Opens «Книга знаний» in place of the pause menu; the menu comes back when it closes.
-func open_book() -> Control:
-	menu_panel.visible = false
-	_book_from_menu = true
-	return _show_book([])
+## Whether «Книга знаний» is shown now.
+func book_open() -> bool:
+	return book_window != null and is_instance_valid(book_window) and book_window.visible
 
 
 ## Opens «Книга знаний» over the bag on the card of `what` ("recipe" or "item") `id`
 ## (the craft tab's «?», a finger held on a thing in the bag).
 func open_book_at(what: String, id: String) -> Control:
-	_book_from_menu = false
 	return _show_book([what, id])
+
+
+## Opens «Книга знаний» over the running game, and over the bag, which is there again once it closes: the button by the
+## bag's and the key. On the article that came last when one is not read yet (the button's dot, mark_book), else on its
+## first tab.
+func open_book() -> Control:
+	NewsMarks.see("hud/book")
+	var fresh := BookMarks.new(game).new_articles(game.workshop.knowledge)
+	return _show_book(["guide", fresh[0]] if not fresh.is_empty() else [])
+
+
+## The book's key: opens it (open_book) and closes it when shown. Over the bag alone: not over another window of the
+## game or the system's (the pause), the main menu, the death screen or the photo mode.
+func toggle_book() -> void:
+	if book_open():
+		book_window.close()
+		return
+	var death = game.get("death_screen")
+	if window_open(bag) or photo_on() or (death != null and death.visible) or game.character.is_dead() \
+			or not game.ready_to_play:
+		return
+	open_book()
+
+
+## The bag's key over «Книга знаний» puts the bag in its place, open under it or not.
+func _bag_for_book() -> void:
+	book_window.close()
+	if not bag.visible and not game.character.is_dead():
+		toggle_bag()
 
 
 ## The book shown on the card of `start` ([] for none): the one kept from before (KnowledgeBook.reopen) while what
 ## it was built of holds, else a new one, kept hidden when it closes (optimization row 18, UIAUDIO-5A).
 func _show_book(start: Array) -> Control:
-	if book_window != null and is_instance_valid(book_window):
-		if keep_book and book_window.reopen(start):
-			return book_window
-		book_window.queue_free()
-	book_window = (_book_script if _book_script != null else load(KNOWLEDGE_BOOK)).new(game)
-	book_window.kept = true
-	book_window.start_card = start
-	book_window.add_to_group(SYSTEM_MENU)
-	book_window.closed.connect(_book_closed)
-	add_child(book_window)
+	# A world of this device alone stands still meanwhile, as under the pause menu: nobody starves or is bitten over a
+	# page, and a weak phone does not draw the world under the lists (Main._still_behind_menu). A server's goes on.
+	if game.link.alone() and not get_tree().paused:
+		_book_holds = true
+		get_tree().paused = true
+	# The bag is not drawn under it, the book's panels being see-through; it stays open and is there again after
+	# (_book_closed). The book covers the screen, so nothing under it takes a tap.
+	bag.modulate.a = 0.0
+	book_button.modulate = UiStyle.ACCENT
+	var made := book_window != null and is_instance_valid(book_window)
+	if not (made and keep_book and book_window.reopen(start)):
+		if made:
+			book_window.queue_free()
+		book_window = load(KNOWLEDGE_BOOK).new(game)
+		book_window.kept = true
+		book_window.start_card = start
+		book_window.add_to_group(SYSTEM_MENU)
+		book_window.closed.connect(_book_closed)
+		add_child(book_window)
+	Dot.opened(book_button, true)
 	return book_window
 
 
-## The book closed: the pause menu comes back when it was opened from it.
 func _book_closed() -> void:
+	if _book_holds:
+		_book_holds = false
+		get_tree().paused = false
+	bag.modulate.a = 1.0
+	book_button.modulate = Color.WHITE
+	Dot.opened(book_button, false)
 	paint_news()
-	if _book_from_menu and get_tree().paused:
-		menu_panel.visible = true
-		_update_menu()
+	mark_book()
 
 
 ## The «Тестирование» buttons come out or go: the easter egg of the main menu found them, or the
@@ -672,7 +727,6 @@ func _build_menu() -> void:
 	_menu_buttons["resume"] = _add_menu_button(box, "[continue]", toggle_menu)
 	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
 	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
-	_menu_buttons["book"] = _add_menu_button(box, "[knowledge_book]", open_book)
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
@@ -694,8 +748,8 @@ func _ask_system_on_top() -> void:
 	keep_system_on_top.call_deferred()
 
 
-## Puts the pause's tap-stopping shade, then the shown system windows (the pause menu and the
-## windows it opens: settings, book, gallery) over every other window of the HUD
+## Puts the pause's tap-stopping shade, then the shown system windows (the pause menu, the
+## windows it opens: settings, gallery; the knowledge book) over every other window of the HUD
 ## (the bag, the music window, the map, the gestures, a sign): while the pause stands, nothing
 ## of the game is drawn over it or takes a tap.
 func keep_system_on_top() -> void:
@@ -708,7 +762,7 @@ func keep_system_on_top() -> void:
 	for c: Node in get_children():
 		if c is Control and c.is_in_group(SYSTEM_MENU):
 			here[c.get_instance_id()] = true
-			# One shown again in place (the pause back from «Настройки» or the book)
+			# One shown again in place (the pause back from «Настройки»)
 			# moved nothing, and stood under the shade lifted while it was hidden: it took no tap.
 			if not c.visibility_changed.is_connected(_ask_system_on_top):
 				c.visibility_changed.connect(_ask_system_on_top)
@@ -765,20 +819,20 @@ func _update_menu() -> void:
 	_menu_buttons["test"].visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
 	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
-	# A dot while the book holds something not seen there yet.
-	var book: Button = _menu_buttons["book"]
-	Kit.dot(book, BookMarks.new(game).any_new(load(KNOWLEDGE_BOOK).row_keys(game)))
 	paint_news()
 	menu_panel.reset_size()
 	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
 
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
-## pause's «Настройки», «Книга знаний» and «Сервер» (the window of the server made here).
+## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
+## new itself.
 func paint_news() -> void:
 	if menu_button != null:
-		NewsMarks.paint(menu_button, "settings|book" + ("|host" if game.link.hosted != null else ""), "dot")
-	var ways := {"settings": "settings", "book": "book", "server": "host"}
+		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
+		NewsMarks.paint(book_button, "hud/book")
+		NewsMarks.paint(book_button, "book", "dot")
+	var ways := {"settings": "settings", "server": "host"}
 	for k: String in ways:
 		if _menu_buttons.has(k):
 			NewsMarks.paint(_menu_buttons[k], ways[k], "dot")

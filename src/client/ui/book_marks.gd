@@ -8,6 +8,8 @@ extends RefCounted
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row.
 
+const Content := preload("res://src/shared/content/content.gd")
+
 ## Where the marks are kept; the scene tests keep theirs apart (scene_case.gd).
 static var path := "user://book.cfg"
 ## The marks' version: a section kept by an older one is started anew (BookMarks.start), as
@@ -21,6 +23,10 @@ static var _kept := {}
 var _section := ""
 ## The marks of this world and character (_kept): `read` the keys seen, `opened` whether it was marked before.
 var _data: Dictionary
+## The book was opened in this world before, or its marks started (`start`): only then is anything new.
+var opened: bool:
+	get:
+		return _data.opened
 
 
 func _init(game) -> void:
@@ -60,7 +66,7 @@ static func section_of(game) -> String:
 
 
 func is_new(key: String) -> bool:
-	return _data.opened and not _data.read.has(key)
+	return opened and not _data.read.has(key)
 
 
 func any_new(keys: PackedStringArray) -> bool:
@@ -68,6 +74,19 @@ func any_new(keys: PackedStringArray) -> bool:
 		if is_new(k):
 			return true
 	return false
+
+
+## The articles (`guide` records, the tips' topics too) open to knowledge `knows` and not seen yet, ids: the one of
+## the event lived through last first. What the dot on the book's button tells of, and what that button opens
+## (Hud.open_book): an article comes a few times a day, the rest of the book is new at every find.
+func new_articles(knows) -> Array:
+	var lived: Array = knows.events.keys()
+	var out := Content.records("guide").filter(func(r: Dictionary) -> bool: return is_new("g:" + r.id) and knows.reads(r))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var at := lived.find(a.opens)
+		var bt := lived.find(b.opens)
+		return at > bt if at != bt else a.order < b.order)
+	return out.map(func(r: Dictionary) -> String: return r.id)
 
 
 ## Marks every one of `keys` seen and keeps them, with what another game of this device marked
@@ -97,5 +116,5 @@ func read(key: String) -> void:
 ## once the world's knowledge has come (RemoteWorkshop.knowledge_in): started before, every
 ## recipe of the world would be new.
 func start(keys: PackedStringArray) -> void:
-	if not _data.opened:
+	if not opened:
 		read_all(keys)

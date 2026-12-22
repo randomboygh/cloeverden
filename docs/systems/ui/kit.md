@@ -184,8 +184,9 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
    seen, and its dot goes out as the list is left (another tab, kind or words, the window closed), never under the
    player's eyes; one whose card was opened is seen at once. What was not scrolled to keeps its dot, and the way to it
    keeps its own.
-6. **The game's screen stays quiet.** Its buttons light a dot only for what is rare: an ask missed, a novelty of the
-   interface. New things and recipes, which come all the time, light theirs inside the windows.
+6. **The game's screen stays quiet.** Its buttons light a dot only for what is rare: an ask missed, a new article of the
+   knowledge book, a novelty of the interface. New things and recipes, which come all the time, light theirs inside the
+   windows.
 7. **Nothing is new to begin with:** a fresh install, a new world and a character of an old save start without a dot.
 8. **One setting for all,** «Interface» → «What's new marks» (`news_marks`): «all» (default), «unread» (the red dots
    alone), «off» (no dot at all).
@@ -213,17 +214,18 @@ How it is made; nothing else draws a dot:
   lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac): a button, a tab or a cell
   gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row of a list a shade and a line
   along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by the row's box behind its
-  parts). The way to a hidden one (the menu button, the pause's «Settings» and «Knowledge book», the tab) carries a dot
-  in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
+  parts). The way to a hidden one (the menu button, the pause's «Settings», the knowledge book's button, the tab) carries
+  a dot in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
 - `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
   «What's new», `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`), `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
-  `craft/<what>` for a part of the craft tab (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and
-  `book/<tab>/<what>` for a part of its list (`KnowledgeBook._paint_news`). A way to several parts names their paths
-  with `|` between (the menu button: `settings|book`, and `host` while a server made here runs). A part met only at
+  `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
+  (`CraftPanel`), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
+  (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
+  `settings`, and `host` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world (the settings' «Controls card») has the third
   word `WORLD`, and no dot leads to it from the main menu. A mark shows while it is not seen, at most `AGE_DAYS` (14) after

@@ -4,12 +4,12 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 
 The pause stands over every window of the game: while it is open, its shade (taking every tap outside the menu)
 and the shown system windows (`Hud.SYSTEM_MENU`: the pause menu and what it opens — settings, «Testing», the
-book, the gallery) are the HUD's last children, put back on top whenever another window lifts itself
+gallery — and the knowledge book) are the HUD's last children, put back on top whenever another window lifts itself
 (`move_to_front` on opening or a refit: the bag, the music window, the map; `Hud.keep_system_on_top`, on the HUD's
 `child_order_changed`); among the system windows the one opened last stands on top (`raise_system`: the pause, the
 settings; one only shown again, like the settings after the gallery, keeps its place), so a window opened before the
 pause and refitting after it (back from the background) stays under it. A system window shown again in place (the pause back from
-«Settings» or the book) is lifted too (`visibility_changed`): it stood under the shade and took no tap
+«Settings») is lifted too (`visibility_changed`): it stood under the shade and took no tap
 (save_test `_walk_windows` taps every window the pause opens, down to the gallery's samples, and back). Under it the keys of the gestures and the chat open nothing (the statistics' F3 still works), and Esc closes the pause first, not the bag under it.
 
 The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, its right edge on the map's (`Hud._place_top`):
@@ -39,8 +39,8 @@ the stick (`TouchStick.take`), which takes none of its own while floating.
 
 The controls card (queue 2ш item 5, the owner's picks 2026-12-22): the words at the buttons themselves (`ControlsCard`,
 `src/client/ui/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
-action, the jump, the bag, the level, the camera, a balloon over the character in a light («Tap a tree, a bush, the
-ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
+action, the jump, the knowledge book and the bag (one tag for the two while they stand side by side), the level, the camera, a
+balloon over the character in a light («Tap a tree, a bush, the ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
 button of the mouse, the jump and the action before the character, the parts of the screen with their keys, all as bound
 now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
 the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who
@@ -70,7 +70,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   there in one part or in two (`InventoryWindow.fit_scale`, `ONE_TALL`, `TWO_TALL`; a computer's low window too);
   `fit` and `_place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
-  the bag and the menu in the first, a server's chat and gestures under them;
+  the bag and the menu in the first, the book, a server's chat and gestures under them;
 - the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
   fit beside it (`Hud._fit_state`);
 - the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle;
@@ -81,7 +81,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   screen, the item panel, hands ← `hud_menus.gd` — the bag, statistics, the pause menu, land and team,
   settings ← `hud.gd` — assembly, frame, input; the interface's scale, `Hud.fit`: on a phone or a tablet a fraction of the screen's shorter side / 400 times «Interface size», on a computer a whole step of `Hud.PC_SCALES` (×1, ×2, ×3, ×4…) nearest to the shorter side / 1080, moved by the size and never under ×1: a 1080 px screen gets ×1 at «Normal», ×2 and ×3 above it, the two smaller sizes are ×1 there too and get smaller only on larger screens; the world's «Scale» in «Graphics» moves its whole scale by whole steps too, `PixelView.pc_step`, ×1 to ×5 on 1080 px), `button_tips.gd` (hints of buttons with a mouse: the
   `tooltip_text` of the control under the cursor after 0.45 s beside the cursor, in the same panel and scale as
-  the hint over the ground, above all windows and the main menu; Godot's own hints are switched off by
+  the hint over the ground, above all windows and the main menu; a click, or the key the hint names, hides it till the
+  cursor goes to another control, `_its_key`: what the key opened may stand over the button; Godot's own hints are switched off by
   `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
   screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
   (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
@@ -325,7 +326,7 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 `photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
-opened by «Knowledge book» in the pause menu (`Hud.open_book`), by «?» in the head of
+opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by «?» in the head of
 the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up while
 sorting by hand; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
@@ -376,16 +377,14 @@ record's `book` (shot in the game at its own camera by `tools/art/trees/book_pic
 game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
 «Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
 `go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet red dot
-(the kit's rule, [kit.md](kit.md) «Dots») on the pause's button, a tab, a kind and a row marks what was not seen (an animal or a
-plant: each fact known of it); a card opened reads it, a row that was on the screen is read as the list is left
+(the kit's rule, [kit.md](kit.md) «Dots») on a tab, a kind and a row marks what was not seen (an animal or a
+plant: each fact known of it), an article's on the book's button too (below); a card opened reads it, a row that was on the screen is read as the list is left
 (`_saw_rows`): `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character, one copy for all
 its windows; a world the book was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a
 new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen or its cell was on the screen and the kind or
 the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
-world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.row_keys`
-holds just the keys its rows give (`keys_of`), the recipes a skill's level short too: one more would keep the pause's dot lit for
-good, one less would keep a row's dot without a way to it; `all_keys` has also the recipes the craft tab alone lists
-(`Crafting.puts`). A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
+world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
+holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
 (`_every_window`, `_book_by_double_tap`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
@@ -402,6 +401,26 @@ beside the list as the book opens (`_show_first`). Only with every kind shown an
 to tell the block is not there. Nothing is marked, counted or given for a step, and nothing shows outside the book
 (decision 92: the game sets no goals). Tested in `steps_test.gd` and `save_test.gd` (`_book_steps`); review shots
 `ui-book-steps`, `ui-book-steps-first`, `ui-book-steps-pc`.
+
+**The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
+button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:
+nothing over another window, the map, a sign's, a trade's or a system one, on the pause menu, in the photo mode, on the
+death screen). The pause menu has no such button. A world of this device alone (`ServerLink.alone`) stands still while the
+book is open, as under the pause menu (`_show_book`, `_book_holds`), and is not drawn once the blur is whole
+(`Main._still_behind_menu`); on a server the game goes on. A bag open under it stays open but is not drawn (`_show_book` turns its
+`modulate.a` to 0: the book's panels are see-through), and is there again once the book closes (`_book_closed`); the bag's
+key over the book puts the bag in its place (`Hud._bag_for_book`: the HUD hears it, `Controls` gets no keys while the game
+stands), the map's, the gestures' and the chat's do nothing.
+The button's red dot (`Hud.mark_book`) tells of an article of «World» open and not read yet (`BookMarks.new_articles`; two
+dozen events in a character's life open one), and of nothing else: a thing, a recipe or an animal new in the book comes at
+nearly every step and has its dots in the book itself. It is counted as the knowledge comes, when one more event was lived
+through (`_on_lived`), and as the book closes, never each frame. While it is lit, the button and the key open that
+article (of the event lived through last, then in the book's order), else the first tab. Tested in
+`save_test.gd` (`_book_beside_bag`).
+
+What the nearest steps are counted over (`NearestSteps.prepare_part`: the ways of `ContentWays`, then their tables; ~100 ms on
+a PC, a second or two in a phone's browser) is made ahead a part a frame once the game begins (`HudMenus._process`,
+`_book_waits`), so the book's first opening costs what every later one that builds it does.
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 

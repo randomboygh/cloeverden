@@ -2461,6 +2461,19 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
+	# «Книга знаний» itself (its button at the top of the screen): an open book, its pages written over, in an amber cover.
+	"book": [
+		".wwwww..wwwww.",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw..wwmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aaawwwmmwwwaaa",
+		"..aaaaaaaaaa..",
+	],
 	# The tabs of the knowledge book: «Звери» a paw's print (on a biome of «Старт» too, where beasts hunt
 	# people), «Советы» a bulb lit, its cap under it.
 	"paw": [

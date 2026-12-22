@@ -1,7 +1,7 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character
-## knows, opened from the pause menu. Tabs joined as one: «Вещи» (the things that have been
-## in the bag, those a known recipe makes, and those one thing short of a recipe,
+## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character knows, opened by its
+## button at the top of the screen and its key (HudMenus.open_book). Tabs joined as one: «Вещи» (the things that
+## have been in the bag, those a known recipe makes, and those one thing short of a recipe,
 ## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
 ## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
@@ -462,19 +462,20 @@ func go_card(what: String, id: String) -> void:
 	open_card(what, id)
 
 
+## What it held is read from now on, not what came while it was open: that one was not shown.
 func close() -> void:
 	_saw_rows()
-	closed.emit()
 	if kept:
 		visible = false
 	else:
 		queue_free()
+	closed.emit()
 
 
 ## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the
 ## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
-	return [row_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
+	return [all_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
 		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
 
 
@@ -811,49 +812,37 @@ static func facts_keys(prefix: String, id: String, facts: Dictionary) -> PackedS
 	return out
 
 
-## Every mark the book holds now, for the dot on its menu button: just those keys_of gives its rows (one without a row
-## would keep that dot lit for good).
-static func row_keys(g) -> PackedStringArray:
+## Every mark the book holds now, for a world to start with (BookMarks.start) and to tell whether the lists still hold
+## (_built_of): every key keys_of gives a row (one missing here would keep its row new from the start).
+static func all_keys(g) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var knowledge = g.workshop.knowledge
-	# The things had, and the stations named by a recipe shown (known, one thing or a skill's level short): the
-	# «Станки» tab lists those too (_station_ids).
-	var named := {}
-	for id: String in knowledge.seen:
-		if Items.has(id):
-			named[_one(id)] = id
-	var shown: Array = knowledge.almost().keys() + knowledge.locked().keys()
-	for id: String in shown:
-		out.append("a:" + id)
 	for r: Dictionary in knowledge.recipes():
-		if not Crafting.puts(r):
-			out.append("r:" + r.id)
-			shown.append(r.id)
-	for id: String in shown:
-		var at: String = Crafting.get_recipe(id).at
-		if at != "" and Items.has(at) and not named.has(_one(at)):
-			named[_one(at)] = at
-	for id: String in named.values():
+		out.append("r:" + r.id)
+	for id: String in knowledge.almost():
+		out.append("a:" + id)
+	for id: String in knowledge.seen:
 		out.append("i:" + id)
-	# None of a mod not loaded now (_living_ids).
+	# The stations named by a recipe shown, never had (the «Станки» tab lists them).
+	for r: Dictionary in knowledge.recipes():
+		if r.at != "":
+			out.append("i:" + r.at)
+	for id: String in knowledge.almost():
+		var at: String = Crafting.get_recipe(id).at
+		if at != "":
+			out.append("i:" + at)
+	# The recipes a skill's level short are shown too, under their things (keys_of: "a:").
+	for id: String in knowledge.locked():
+		out.append("a:" + id)
+		var at: String = Crafting.get_recipe(id).at
+		if at != "":
+			out.append("i:" + at)
 	for id: String in knowledge.creature_ids():
-		if _title_of("creatures", id) != "":
-			out.append_array(facts_keys("c:", id, knowledge.creature_facts(id)))
+		out.append_array(facts_keys("c:", id, knowledge.creature_facts(id)))
 	for id: String in knowledge.plants:
-		if _title_of("plants", id) != "":
-			out.append_array(facts_keys("p:", id, knowledge.plants[id]))
+		out.append_array(facts_keys("p:", id, knowledge.plants[id]))
 	for id: String in articles(knowledge):
 		out.append("g:" + id)
-	return out
-
-
-## Every mark there is now, for a world to start with (BookMarks.start): the book's rows' and the recipes that lay a
-## thing into a store (Crafting.puts), which only the craft tab lists.
-static func all_keys(g) -> PackedStringArray:
-	var out := row_keys(g)
-	for r: Dictionary in g.workshop.knowledge.recipes():
-		if Crafting.puts(r):
-			out.append("r:" + r.id)
 	return out
 
 
