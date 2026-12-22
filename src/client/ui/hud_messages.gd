@@ -37,7 +37,8 @@ func set_loading(text: String) -> void:
 ## would make the list too long, the oldest fades up and away and the rest move up.
 ## The toasts said in a frame are shown at its end, only the last MAX_TOASTS of them:
 ## a pickup of ten things said ten, and seven came only to fade out at once (each a
-## panel laid out and a fade, some 4 ms a pickup on a PC, 2026-11-15).
+## panel laid out and a fade, some 4 ms a pickup on a PC, 2026-11-15). Said behind the loading screen (what the
+## queue made while the player was away, AwayWork) they wait for the game to be seen.
 func toast(text: String) -> void:
 	Lang.seen(text)
 	_toasts_due.append(text)
@@ -46,6 +47,10 @@ func toast(text: String) -> void:
 
 
 func _show_toasts_due() -> void:
+	if behind_loading():
+		if is_inside_tree():
+			get_tree().process_frame.connect(_show_toasts_due, CONNECT_ONE_SHOT)
+		return
 	# One journal line a frame: «Получить всё» said 30 «new recipe» at once (2026-12-11).
 	var told := _toasts_due.slice(0, TOLD_MOST)
 	Journal.debug("ui", "message: %s%s" % [" | ".join(told), " | and %d more" % (_toasts_due.size() - told.size())
@@ -54,6 +59,12 @@ func _show_toasts_due() -> void:
 	_toasts_due.clear()
 	for text: String in due:
 		_toast(text)
+
+
+## Whether the world is still loading behind the menu's painted land (MainMenu): what is said of it is not seen yet.
+func behind_loading() -> bool:
+	var menu = game.get("menu")
+	return menu != null and game.world_started and menu.hides_world()
 
 
 func _toast(text: String) -> Control:

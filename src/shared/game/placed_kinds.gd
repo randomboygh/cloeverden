@@ -410,7 +410,7 @@ static func beside(n: int) -> Array[Vector3i]:
 	return out
 
 
-## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
+## Thing `e` as plain data (a client is told it so, the save adds to it: saved): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
 ## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "text" for a sign written or a thing dyed, "mark" the name of whoever made it (Marks), "grave" for a cross,
@@ -418,6 +418,9 @@ static func beside(n: int) -> Array[Vector3i]:
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
 const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0}
+## When a fire was last lit and when it went out, by the seconds its world has run (Placed.burned). Only the save keeps
+## them (saved, more_of): they say nothing to a client nor in another world, so a thing's record is without them.
+const FIRE_TIMES := ["lit_at", "out_at"]
 
 
 ## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
@@ -484,6 +487,15 @@ static func record(e: Dictionary) -> Dictionary:
 		for o: Vector3i in e.cut:
 			cut.append([o.x, o.y, o.z, e.cut[o]])
 		d.cut = cut
+	return d
+
+
+## Thing `e` as the save keeps it (one of to_list): its record and a fire's times (FIRE_TIMES).
+static func saved(e: Dictionary) -> Dictionary:
+	var d := record(e)
+	for k: String in FIRE_TIMES:
+		if e.has(k):
+			d[k] = snappedf(e[k], 0.1)
 	return d
 
 

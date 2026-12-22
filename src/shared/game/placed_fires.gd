@@ -97,6 +97,7 @@ func put_out(e: Dictionary) -> void:
 	if not is_fire(e) or not e.lit:
 		return
 	e.lit = false
+	e.out_at = _ran()
 	lit_changed.emit(e)
 	world.note_edit(e.cell.x, e.cell.z)
 
@@ -113,6 +114,8 @@ func light(who, e: Dictionary) -> bool:
 	_add_fuel(e, fuel)
 	e.wet = 0.0
 	e.lit = true
+	e.lit_at = _ran()
+	e.erase("out_at")
 	lit_changed.emit(e)
 	world.note_edit(e.cell.x, e.cell.z)
 	return true

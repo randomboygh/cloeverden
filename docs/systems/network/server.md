@@ -259,7 +259,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<the first 32 characters of the hash in their key>.json` (number, name, the body's place,
-  bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
+  bag, strength, character, knowledge, the queue, which goes on without its player
+  ([`AwayWork`](../crafting/workshop.md)) — the sections as in `save_game.gd`), everything first
   beside (`.tmp`), then, only when every write went well, moved into place together (`SaveWriter`,
   `WorldStore.move_all`), `world.json` last and the one before it kept as
   `world.json.bak` (audit NET-15); there is no gap between the parts of a tick, so a thing from a chest is in a

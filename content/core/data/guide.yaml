@@ -541,6 +541,8 @@
   tips:
     - description: "[core.tips.friends]"
       icon: server
+    - description: "[core.tips.away_queue]"
+      icon: clock
     - description: "[core.tips.team]"
       icon: team
     - description: "[core.tips.boundary_post]"

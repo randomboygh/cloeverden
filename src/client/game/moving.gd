@@ -113,10 +113,13 @@ static func carried(parts: Dictionary) -> Dictionary:
 	if out.get("character") is Dictionary:
 		for k: String in CHARACTER_LEFT:
 			out.character.erase(k)
-	# The places discovered and the lands come to (Knowledge.places, lands) are this world's too.
+	# The places discovered and the lands come to (Knowledge.places, lands) are this world's too, and so are the
+	# seconds the queue goes by (Workshop.up_to).
 	if out.get("knowledge") is Dictionary:
 		out.knowledge.erase("places")
 		out.knowledge.erase("lands")
+	if out.get("crafting") is Dictionary:
+		out.crafting.erase("up_to")
 	return out
 
 

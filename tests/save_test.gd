@@ -36,6 +36,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const AwayWork := preload("res://src/shared/game/away_work.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -1316,6 +1317,7 @@ func _every_window(main: Node) -> void:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
+	await _behind_loading(main)
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -2707,6 +2709,25 @@ func _run() -> void:
 	ch = null
 
 
+## What the game says while the loading screen (the menu's painted land) covers it waits for that to fade
+## (Hud.behind_loading): what the craft queue made while the player was away is told as the world loads (AwayWork).
+func _behind_loading(main: Node) -> void:
+	var hud = main.hud
+	var told := func() -> Array:
+		return hud.toasts.shown().map(func(h: Control) -> String: return Lang.t((h.get_child(0).get_child(0) as Label).text))
+	var shown := func(text: String) -> bool: return told.call().any(func(t: String) -> bool: return t.contains(text))
+	# Those of the screen size before are the same.
+	hud.toasts.clear()
+	hud.toast(AwayWork.line_of({"materials:cord": 12}))
+	main.character.skills.leveled.emit(Skills.of_role("craft").id, 2)
+	await _frames(4)
+	_check(hud.behind_loading() and not shown.call("×12") and not shown.call("★"), "what is said behind the loading screen waits")
+	main.menu._fading = true
+	await _frames(4)
+	_check(shown.call("×12") and shown.call("★"), "and shows as the screen fades: %s" % [told.call()])
+	main.menu._fading = false
+
+
 ## The loading's cancel tapped twice while a heavy part holds the frames: both taps come in
 ## one frame, the scene starts again once, and the old one is never asked to after it has
 ## left the tree (it crashed the APK and hung the browser: a release build calls into the
@@ -3027,6 +3048,11 @@ func _run_old_world() -> void:
 	store = main.save.store
 	var runner: Node = main.host.runner
 	_check(runner.get_parent() == root and runner.is_processing(), "the server's loop runs under the tree's root while the game is played")
+	# The queue is saved with the second it was worked on, by the world's own count of them: a game closed is no absence
+	# to be made up for (AwayWork).
+	var queue: Dictionary = store.read_json("players/local.json").get("crafting", {})
+	var gap: float = store.read_json(WorldStore.WORLD).sky.ran - queue.get("up_to", -1.0)
+	_check(queue.get("up_to", -1.0) > 0.0 and gap < AwayWork.LEAST, "the queue is saved with its second, the world's no further: %.2f s" % gap)
 	var held := [weakref(main.session), weakref(main.host.player), weakref(main.session.wildfire)]
 	main.queue_free()
 	await process_frame
