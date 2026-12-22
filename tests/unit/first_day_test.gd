@@ -352,6 +352,13 @@ func _test_day() -> void:
 		line.look_again()
 		_check(not line.visible, "%s has no line" % c[2])
 		line.free()
+	# The world is still being made for them: when their life began is told a moment later.
+	line = _line(g)
+	line.look_again()
+	g.character.born = g.clock.now()
+	line.look_again()
+	_check(line.visible and line._left > 0.99, "told of it, the first day begins: %s" % line._left)
+	line.free()
 	g.workshop.knowledge_in = false
 	g.character.born = g.clock.now()
 	line = _line(g)

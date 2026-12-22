@@ -466,6 +466,7 @@ func add_player(who, workshop) -> void:
 	who.clock = clock
 	who.placed = placed
 	who.wildfire = wildfire
+	who.rules = rules
 	players.append(who)
 	workshops.append(workshop)
 	deeds.join(who, workshop)

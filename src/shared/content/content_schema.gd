@@ -1633,6 +1633,15 @@ const SCHEMAS := {
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
 			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon", "dawn"]},
+		# When the article is needed: the first time this event comes in a character's life (Knowledge.EVENTS; "" never),
+		# a quiet line on the screen (BookHint, decision 242) names what has come over them (`hint`) and what to do about
+		# it at once (`advice`, both keys), and a tap on it opens the article. Its picture is the article's `icon`.
+		"hint_at": {"type": "enum", "values": ["", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt",
+			"tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire",
+			"skill", "weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"],
+			"default": ""},
+		"hint": {"type": "string", "default": ""},
+		"advice": {"type": "string", "default": ""},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
 		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},

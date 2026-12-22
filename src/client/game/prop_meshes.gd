@@ -12,6 +12,9 @@ extends RefCounted
 ## A thing that comes with its land while playing is asked for ahead (`ready`): its two meshes take a phone some 30 ms,
 ## so where the game has threads (TableLock.threads) a worker lays out their faces, and the main one only makes the
 ## meshes of them; in the browser they are made one a frame.
+##
+## What lies on the ground takes the same faces, merged or for the heat (`lying`): Props lays those of all the things of
+## a chunk into one mesh (`mesh_of`).
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
@@ -22,6 +25,13 @@ const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 var _merged := {}
 var _casters := {}
 var _whole := {}
+## Model -> its faces for a thing lying (`lying`), and those for the heat; [model, eighths of a turn, hot] -> their UV2s
+## for one lying turned (`lying_turned`).
+var _lying := {}
+var _lying_hot := {}
+var _turned := {}
+## The triangles of a mesh's faces by their corners, for as many faces as one had yet (`mesh_of`).
+var _corners := PackedInt32Array()
 ## The models whose faces a worker lays out: model -> Making.
 var _making := {}
 ## Whether the things are drawn for the heat now (Props.update follows the shaders' heat).
@@ -50,7 +60,7 @@ func of(model) -> Mesh:
 
 func merged(model) -> Mesh:
 	if not _merged.has(model):
-		_merged[model] = model.build_merged_mesh()
+		_merged[model] = mesh_of(_lying[model]) if _lying.has(model) else model.build_merged_mesh()
 	return _merged[model]
 
 
@@ -63,8 +73,62 @@ func caster(model) -> Mesh:
 
 func whole(model) -> Mesh:
 	if not _whole.has(model):
-		_whole[model] = model.build_mesh(null, VoxelContour.EACH)
+		_whole[model] = mesh_of(_lying_hot[model]) if _lying_hot.has(model) else model.build_mesh(null, VoxelContour.EACH)
 	return _whole[model]
+
+
+## The faces of `model` as a thing lying on the ground is drawn with now, to be laid into one mesh with others'
+## (`mesh_of`): [vertices, normals, UVs, UV2s, colours], four corners a face as MeshBuffers.quad lays them.
+func lying(model) -> Array:
+	var made := _lying_hot if hot else _lying
+	if not made.has(model):
+		made[model] = parts_of(model.whole_faces(null, VoxelContour.EACH) if hot else model.merged_faces())
+	return made[model]
+
+
+## The UV2s of `lying` for a thing turned `eighths` of a turn (VoxelContour.turned).
+func lying_turned(model, eighths: int) -> PackedVector2Array:
+	var key := [model, eighths, hot]
+	if not _turned.has(key):
+		_turned[key] = VoxelContour.turned(lying(model)[3], eighths)
+	return _turned[key]
+
+
+## The faces of `buf` as `lying` gives them.
+static func parts_of(buf: MeshBuffers) -> Array:
+	return [buf.verts, buf.normals, buf.uvs, buf.uv2s, buf.colors]
+
+
+## The mesh of the faces `parts` (as `lying` gives them, many things' one after another): four corners a face and the
+## triangles by their numbers. The sixty branches a storm leaves are 80 thousand vertices so, of faces unmerged and six
+## corners a face they were 143 thousand (2026-12-22).
+func mesh_of(parts: Array) -> ArrayMesh:
+	var faces: int = parts[0].size() / 4
+	var known := _corners.size() / 6
+	if known < faces:
+		known = nearest_po2(maxi(faces, 512))
+		var i := _corners.size()
+		_corners.resize(known * 6)
+		for face in range(i / 6, known):
+			var c := face * 4
+			_corners[i] = c
+			_corners[i + 1] = c + 1
+			_corners[i + 2] = c + 2
+			_corners[i + 3] = c
+			_corners[i + 4] = c + 2
+			_corners[i + 5] = c + 3
+			i += 6
+	var surface := []
+	surface.resize(Mesh.ARRAY_MAX)
+	surface[Mesh.ARRAY_VERTEX] = parts[0]
+	surface[Mesh.ARRAY_NORMAL] = parts[1]
+	surface[Mesh.ARRAY_TEX_UV] = parts[2]
+	surface[Mesh.ARRAY_TEX_UV2] = parts[3]
+	surface[Mesh.ARRAY_COLOR] = parts[4]
+	surface[Mesh.ARRAY_INDEX] = _corners.slice(0, faces * 6)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+	return mesh
 
 
 ## Whether what a thing of model `model` is drawn with (`of`, and with `casts` its `caster`) is made by now, a part of it
@@ -112,3 +176,6 @@ func recontour() -> void:
 	_making = {}
 	_merged = {}
 	_whole = {}
+	_lying = {}
+	_lying_hot = {}
+	_turned = {}

@@ -28,6 +28,9 @@ const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 
+## The host changed what a death takes (Rules.death_loss) while the player is here (take_rules).
+signal loss_changed(loss: String)
+
 const MODS_TRIES := 3
 ## Seconds to wait for a server's welcome.
 const JOIN_WAIT := 15.0
@@ -95,6 +98,8 @@ var join_error := ""
 ## The server's message of the day ("" none), and whether it was told since the welcome (take_motd).
 var motd := ""
 var _motd_told := false
+## Whether the server's rules of play were told since the welcome (take_rules).
+var _rules_told := false
 ## This welcome is of a game joined again by itself (`rejoin_until`), not by the player.
 var returned := false
 ## The server's mods' files being taken before the game is let in (_take_mods), null
@@ -353,6 +358,17 @@ func take_motd(text: String) -> void:
 	if _motd_told and motd != was and motd != "" and game.hud != null:
 		game.hud.hear(0, "[server_name]", Motd.one_line(motd))
 	_motd_told = true
+
+
+## The server's rules of play are `d` (Protocol.RULES, plain values): the game's own. The first come with the welcome;
+## another loss at a death (Rules.death_loss) set while the player is here is told by `loss_changed`.
+func take_rules(d: Dictionary) -> void:
+	var was: String = game.rules.death_loss
+	game.rules.from_dict(d)
+	game.settings.take_shared()
+	if _rules_told and game.rules.death_loss != was:
+		loss_changed.emit(game.rules.death_loss)
+	_rules_told = true
 
 
 ## The name of the server joined, as its welcome told it ("" none).

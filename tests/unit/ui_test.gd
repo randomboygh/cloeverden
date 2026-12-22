@@ -161,6 +161,7 @@ func run() -> void:
 	_test_bench_fire()
 	_test_bench_wildfire()
 	_test_bench_switches()
+	_test_freezes_kept()
 	_test_bench_freezes()
 
 
@@ -893,6 +894,35 @@ func _test_bench_switches() -> void:
 		and perf._handling == "" and told.begins_with("20.") and told.contains("figure 6.") and told.contains("window 4."),
 		"a handler's steps are timed each without those inside it: %s %s" % [steps, told])
 	perf.free()
+
+
+## The statistics' log of freezes lets those of the paused game go first, so its menu's frames do not push out the
+## game's own (the log is copied from under the pause); a freeze's line holds the marks that fit the panel unwrapped.
+func _test_freezes_kept() -> void:
+	var perf := PerfPanel.new()
+	perf.visible = false
+	perf.reset()
+	var most := PerfPanel.LOG_SIZE
+	var kept := func(what: String) -> int:
+		return perf.freeze_log.filter(func(f: Array) -> bool: return what in f[3]).size()
+	for i in most + 10:
+		perf.mark(PerfPanel.PAUSE if i >= 20 and i < 50 else "mesh")
+		perf.add_frame(0.06)
+	var full: Array = [perf.freeze_log.size(), kept.call(PerfPanel.PAUSE), kept.call("mesh")]
+	for i in 25:
+		perf.mark("cells")
+		perf.add_frame(0.06)
+	var after: Array = [perf.freeze_log.size(), kept.call(PerfPanel.PAUSE), kept.call("mesh"), kept.call("cells")]
+	_check(full == [most, 20, most - 20] and after == [most, 0, most - 25, 25],
+		"a full log of freezes lets the paused game's go first, then the oldest: %s, %s" % [full, after])
+	perf.free()
+	var line := "Freeze " + PerfPanel.freeze_text([123.0, [["drawing", 86.0]], ["mesh", "pause", "video"]], 1)
+	var theme := UiStyle.theme()
+	var longest := UiStyle.text_width("0".repeat(PerfPanel.LINE), theme.get_font_size("normal_font_size", "RichTextLabel"),
+		theme.get_font("normal_font", "RichTextLabel"))
+	var room := PerfPanel.WIDTH - theme.get_stylebox("panel", "PanelContainer").get_minimum_size().x
+	_check(line == "Freeze 123 ms: drawing 86 · mesh, pause" and longest <= room,
+		"a freeze's marks end where the panel's line does: %s, %.0f px of %.0f" % [line, longest, room])
 
 
 ## The saved-worlds list says when a world was played in words.
@@ -2109,6 +2139,22 @@ func _test_ask_list() -> void:
 	team.invites = [[4, "Гена"], [5, "Даша"]]
 	team.changed.emit()
 	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
+	# The game's own offer among them (HudMenus: the report of a long freeze).
+	asks.saw()
+	var own := AskCard.new("warning", "a")
+	asks.offer("stall", own, 20.0)
+	_check(asks.list.get_child(0).get_child(0) == own and asks.waiting().size() == 3, "the game's own offer is a card too, and no ask of a player")
+	asks._ran_out("stall")
+	_check(not asks._asks.has("stall") and not asks.missed(), "its time run out, nothing is missed")
+	own = AskCard.new("warning", "b")
+	asks.offer("stall", own, 20.0)
+	own.answered.emit(true)
+	_check(not asks._asks.has("stall"), "answered, it goes")
+	asks.offer("stall", AskCard.new("warning", "c"), 20.0)
+	duel.on = true
+	duel.changed.emit()
+	_check(asks._asks.is_empty() and not asks._missed.has("stall"), "a duel takes it away for good")
+	duel.on = false
 	asks.free()
 
 
@@ -2717,23 +2763,29 @@ func _map_columns(w: WorldData, key: Vector2i) -> Array:
 	return [leafy, bare]
 
 
-## The whole map fills a phone held upright, whatever size it was laid out at before,
-## and its hint, in the player's language, stays inside the panel.
-func _test_map_fit() -> void:
+## The whole map open on a touch screen `phone` UI pixels large.
+func _whole_map(phone: Vector2) -> MapView:
+	var screen := Control.new()
+	screen.size = phone
 	var map := MapView.new()
 	map.minimap = Minimap.new()
+	map.touch = true
+	screen.add_child(map)
 	map._ready()
-	var phone := Vector2(400, 820)
-	for before: Vector2 in [Vector2(90, 400), Vector2(820, 400), phone]:
-		map.fit(before, true)
-		map.fit(phone, true)
-		_check(map.well.size.y > phone.y * 0.7, "the map fills the screen after %s: %s" % [before, map.well])
-		var text := Lang.t(map._hint.text)
-		var widest := UiStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE).x
-		var wraps: bool = map._hint.autowrap_mode != TextServer.AUTOWRAP_OFF
-		var inside: bool = map._hint.position.x >= MapView.MARGIN and map._hint.position.x \
-				+ (map._hint.size.x if wraps else widest) <= phone.x - MapView.MARGIN
-		_check(inside and map._hint.position.y > map.well.end.y, "the hint stays inside, under the map")
+	map.visible = true
+	map.fit()
+	# Out of the tree no container gives its parts their sizes.
+	map.well.size = phone - Vector2(80, 120)
+	return map
+
+
+## The whole map's window takes the screen, and its fingers: a pinch, a finger alone (what stands where in it:
+## save_test, _whole_map).
+func _test_map_fit() -> void:
+	var map := _whole_map(Vector2(400, 820))
+	var screen: Control = map.get_parent()
+	_check(map.panel.size == screen.size - 2 * Vector2(MapView.MARGIN, MapView.MARGIN) and map.drawn == 1.0,
+		"the map's window is as large as the screen: %s" % map.panel.size)
 	# A pinch, then the fingers lifted one after the other: the one left a moment
 	# longer does not drag the map.
 	var a := Vector2(150, 400)
@@ -2754,7 +2806,7 @@ func _test_map_fit() -> void:
 	_touch(map, 0, a + Vector2(40, 0), false)
 	_check(map.centre.x < held.x and is_equal_approx(map.centre.y, held.y), "one finger drags the map")
 	map.minimap.free()
-	map.free()
+	screen.free()
 	# A key is measured as its words in the player's language.
 	_check(UiStyle.text_width("[a_tap_places_a_marker]") == UiStyle.text_width(Lang.t("[a_tap_places_a_marker]")),
 		"a key measures as its words")
@@ -2764,17 +2816,13 @@ func _test_map_fit() -> void:
 ## not tapped), told to be kept in the settings, and the setting's value is read back without unknown ids; a new
 ## marker placed while the markers are off switches them on again.
 func _test_map_layers() -> void:
-	var map := MapView.new()
-	map.minimap = Minimap.new()
-	map._ready()
-	map.fit(Vector2(400, 820), true)
+	var map := _whole_map(Vector2(400, 820))
 	var mm: Minimap = map.minimap
 	_check(MapView.MapLayers.KINDS.all(func(k: Array) -> bool: return mm.shows(k[0])), "everything is shown at first")
 	var told := []
 	map.layers.changed.connect(func(off: Array) -> void: told.assign(off))
 	map.toggle_layers()
-	_check(map.layers.visible and map.layers.position.x + map.layers.size.x <= map._buttons.position.x,
-		"the window opens left of the buttons")
+	_check(map.layers.visible, "its button opens the window")
 	map.layers.set_shown("signs", false)
 	map.layers.set_shown("trail", false)
 	_check(told == ["signs", "trail"] and not mm.shows("signs") and not mm.shows("trail") and mm.shows("markers"),
@@ -2788,14 +2836,14 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
-	map.tap(map.well.position + Vector2(5, 5))
+	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
 	map.markers = Markers.new()
 	map.layers.set_shown("markers", false)
-	map.tap(map.well.get_center())
+	map.tap(map.well.size * 0.5)
 	_check(mm.shows("markers"), "a new marker brings the markers back")
 	map.minimap.free()
-	map.free()
+	map.get_parent().free()
 
 
 ## Where each test finger is, so a drag carries its `relative` as the engine's do.
@@ -2813,23 +2861,24 @@ func _tap_name(label: Label, from: Vector2, to: Vector2) -> void:
 		label.gui_input.emit(e)
 
 
-func _touch(c: Control, index: int, at: Vector2, down: bool) -> void:
+## Finger `index` put on the whole map at `at` (its well's pixels) or lifted there.
+func _touch(map: MapView, index: int, at: Vector2, down: bool) -> void:
 	_at[index] = at
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.position = at
 	e.pressed = down
-	c._input(e)
-	c._gui_input(e)
+	map._input(e)
+	map.well.gui_input.emit(e)
 
 
-func _drag(c: Control, index: int, at: Vector2) -> void:
+func _drag(map: MapView, index: int, at: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = at
 	e.relative = at - (_at.get(index, at) as Vector2)
 	_at[index] = at
-	c._gui_input(e)
+	map.well.gui_input.emit(e)
 
 
 ## The glint over the menu's name keeps going on its own clock with no landscape behind
@@ -3888,6 +3937,7 @@ class _FadeHud extends Control:
 	var _keys
 	var chat
 	var here_marks
+	var book_hint
 	var toasts
 	var _server_notes
 	var vitals

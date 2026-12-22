@@ -111,7 +111,7 @@ func parts() -> Array:
 
 ## What only the always-on screen hides: the toasts, the server's notices, the chat, the marks.
 func others() -> Array:
-	var list := [hud.chat, hud.here_marks]
+	var list := [hud.chat, hud.here_marks, hud.book_hint]
 	for l in [hud.toasts, hud._server_notes]:
 		if l != null:
 			list.append(l.get_parent())

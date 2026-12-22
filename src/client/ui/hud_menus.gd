@@ -16,6 +16,8 @@ const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
+const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const TradeWindow := preload("res://src/client/ui/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/controls_card.gd")
@@ -29,6 +31,11 @@ const CardThings := preload("res://src/shared/game/card_things.gd")
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
 const SYSTEM_MENU := "system_menu"
+## «Отправить отчёт» after a long freeze, compiled when opened.
+const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
+const RUN_REPORT := "res://src/client/ui/run_report.gd"
+## Seconds the card of a long freeze waits for an answer.
+const STALL_CARD_TIME := 20.0
 ## Seconds between two looks for a system window while nothing is blurred.
 const MENU_LOOK_EVERY := 0.1
 var _menu_look_left := 0.0
@@ -55,6 +62,11 @@ var _book_events := -1
 var _cards_told := {}
 ## keep_system_on_top is already asked for this frame.
 var _on_top_asked := false
+## The longest time the game stood still in this world, seconds, no report of it sent yet (offer_report); 0: none.
+var froze := 0
+## The freeze the card is still to tell of, seconds, 0 for none: it waits for the player to be in the world with nothing
+## over it.
+var _stall := 0
 ## When each shown system window was first seen shown (keep_system_on_top), by instance id: the
 ## latest stands on top.
 var _shown_at := {}
@@ -215,6 +227,11 @@ func _on_fights_changed(pvp: String) -> void:
 	chat.hear(0, "[server_name]", Lang.line("[server_rules_changed]", [ServerWords.heading(pvp)]))
 
 
+## The host changed what a death takes while the player is here (ServerLink.loss_changed): a line of the chat too.
+func _on_loss_changed(loss: String) -> void:
+	chat.hear(0, "[server_name]", Lang.line("[server_loss_changed]", [ServerWords.LOSSES[loss]]))
+
+
 ## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
 func open_server_card() -> void:
 	_server_card_whole = true
@@ -226,7 +243,8 @@ func open_server_card() -> void:
 
 ## What the card of the server says as things stand (ServerCard.stamp).
 func _server_says() -> String:
-	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd, game.rules.peace_radius)
+	return ServerCard.stamp(game.link.server_title(), game.rules.pvp, game.rules.newcomer_minutes, game.link.motd,
+		game.rules.peace_radius, game.rules.death_loss)
 
 
 ## The card of the server the player is on, made as its turn comes: with what is new to them alone, or whole the first
@@ -244,6 +262,7 @@ func _server_card() -> Control:
 	card.pvp = game.rules.pvp
 	card.newcomer = game.rules.newcomer_minutes
 	card.circle = game.rules.peace_radius
+	card.loss = game.rules.death_loss
 	card.mine = game.team.protected > 0
 	card.rules = _server_card_whole or news[0] or not news[1]
 	card.fresh = news[1] and seen != ""
@@ -417,6 +436,7 @@ func _on_bag_shown() -> void:
 	else:
 		paint_news()
 	_place_keys()
+	_place_toasts()
 
 
 ## The red dot on the button of «Книга знаний»: an article of the book is open and not read yet
@@ -447,10 +467,12 @@ func _on_card_part(id: String, n: int) -> void:
 		game.sound.play("discovery", Vector3.INF, 0.5, 1.2, "UI")
 
 
-## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more.
+## The workshop's copy changed (at every thing taken or made): the dot is counted anew only for an event more. The line
+## over the hotbar tells of the article needed at one (BookHint), which is new in the book again.
 func _on_lived() -> void:
 	var knows = game.workshop.knowledge
-	if knows.events.size() != _book_events:
+	var needed: bool = game.workshop.get("knowledge_in") and book_hint.lived(knows.events)
+	if needed or knows.events.size() != _book_events:
 		mark_book()
 
 
@@ -515,6 +537,8 @@ func _process(delta: float) -> void:
 		_menu_look_left = MENU_LOOK_EVERY
 		# Or held on by «Эффекты экрана» (CameraRig.held).
 		_menu_seen = (system_menu_open() and not (menu != null and menu.hides_world())) or view.held.has("menu_blur")
+		if _stall > 0 and cards.free_now() and not cards.busy():
+			_show_stall_card()
 	if view.menu_blur == 0.0 and not _menu_seen:
 		return
 	# The shades over the world (the pause's, a window's) follow it.
@@ -903,6 +927,58 @@ func _build_menu() -> void:
 	child_order_changed.connect(_ask_system_on_top)
 
 
+## The game stood still for `seconds` (PerfPanel.stalled): the pause offers its report until it is sent, and the player is
+## told of it. By a card with the button the first time; once a card was closed or left alone (`freeze_quiet`), by a line;
+## by a card again after a report sent (the user's pick 2026-12-23). A world still loading (its first frames too, behind
+## the menu's landscape), a benchmark or a browser drawing without the graphics card stands still by itself: nothing is told.
+func offer_report(seconds: int) -> void:
+	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open
+	if coming or game.benchmark != null and game.benchmark.running or GlWatch.software():
+		return
+	froze = maxi(froze, seconds)
+	_update_menu()
+	if game.settings.value("freeze_quiet"):
+		toast(Lang.f("[froze_toast]", [seconds]))
+	else:
+		_stall = seconds
+
+
+## The card of the freeze waiting (offer_report). The next one is told by a line, unless this one's report is sent.
+func _show_stall_card() -> void:
+	var card := AskCard.new("warning", Lang.f("[froze_card]", [_stall]), "[report_helps]")
+	_stall = 0
+	card.answers("[close]", "[send_report]")
+	card.answered.connect(func(yes: bool) -> void:
+		if yes:
+			if not menu_panel.visible:
+				toggle_menu()
+			open_report())
+	asks.offer("stall", card, STALL_CARD_TIME)
+	game.settings.keep("freeze_quiet", true)
+
+
+## The report of this run after a long freeze, over the pause; sent, its button is gone.
+func open_report() -> void:
+	menu_panel.visible = false
+	var window: Control = load(REPORT_WINDOW).new(load(RUN_REPORT).new(game, froze))
+	window.backdrop = Color.TRANSPARENT
+	window.add_to_group(SYSTEM_MENU)
+	window.told.connect(func() -> void:
+		froze = 0
+		_stall = 0
+		game.settings.keep("freeze_quiet", false))
+	window.closed.connect(func() -> void:
+		window.visible = false
+		if get_tree().paused:
+			menu_panel.visible = true
+			_update_menu()
+		_place_toasts())
+	add_child(window)
+	raise_system(window)
+	# The line that led here (offer_report) is still there: beside the window, not over its title.
+	_place_toasts()
+
+
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown
 ## (keep_system_on_top); one that only shows again (the settings once the gallery closes)
 ## keeps its place.
@@ -987,6 +1063,7 @@ func _update_menu() -> void:
 		return
 	# Tests and tools play without the main menu.
 	menu_panel.buttons.main.visible = game.menu != null
+	menu_panel.buttons.report.visible = froze > 0
 	# In the developer mode, or on a server that lets the player cheat.
 	menu_panel.buttons.test.visible = game.settings.testing_here()
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
@@ -1021,6 +1098,8 @@ func covers(screen_pos: Vector2) -> bool:
 	for c: Control in top_row.get_children() + [level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
+	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):
+		return true
 	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)
 
 

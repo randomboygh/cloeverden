@@ -81,7 +81,11 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   heat (`Effects.heat_haze` above 0: the world shader's `heat_sway` moves each corner by its own row of the picture, so
   a merged face would lean as one) and for the benchmark's `Props.unmerged` they are drawn and cast unmerged, as
   before, the things drawn anew `Props.REDRESS_US` a frame (`Props._follow_heat`). Things cut by the build mode's cut
-  of the floors are cut merged too; the caster keeps casting the whole thing.
+  of the floors are cut merged too; the caster keeps casting the whole thing. What lies on the ground takes the same
+  faces, merged or for the heat (`lying`, `lying_turned`): `Props.show_drops` lays those of all a chunk's things into
+  one mesh (`mesh_of`: four corners a face and an index), which casts its shadow itself. Sixty branches after a storm
+  are 80 thousand vertices and 3.6 MB so; of unmerged faces, six corners each, they were 143 thousand and 5.6 MB
+  (2026-12-22).
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
 - `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_entries.gd` — the entries without programs laid into

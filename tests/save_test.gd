@@ -33,6 +33,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
@@ -43,12 +44,17 @@ const CardThings := preload("res://src/shared/game/card_things.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
+const NextStep := preload("res://src/client/ui/next_step.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -573,6 +579,15 @@ func _day_length(main: Node) -> void:
 	s.set_time_boost(1.0)
 	s.testing_unlocked = unlocked
 	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was]), "and back")
+
+
+## What a death takes in the worlds of this device («Настройки → Игра → Смерть»): the running world's rule at once.
+func _death_rule(main: Node) -> void:
+	var s = main.settings
+	_check(s.death_loss() == "bag" and main.session.rules.death_loss == "bag", "a death takes the bag as it comes")
+	for loss: String in ["all", "nothing", "bag"]:
+		s.set_value("death_loss", Rules.DEATH_LOSSES.find(loss))
+		_check(main.session.rules.death_loss == loss and main.rules.death_loss == loss, "a death takes what the setting says: " + loss)
 
 
 ## A door from the bag held where it cannot go (no wall near) is not shown, and let go there,
@@ -1139,6 +1154,8 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
+	# With an article new in the book its button opens that one, and «Назад» leads to the list first: here none is.
+	_marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
 	await _frames(2)
 	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
@@ -1248,6 +1265,28 @@ func _photo_mode(main: Node) -> void:
 		"leaving the photo mode puts back the zoom and the turn")
 	_check(view.grade_mat.get_shader_parameter("photo_on") == false, "leaving the photo mode drops its filter")
 	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
+
+
+## The photo mode's buttons with a list of choices open over them: whole on every screen, at the interface's own scale where
+## it is of the usual size. The list of the screen's effects is made of the picture on the screen (none headless); it is
+## shorter than the sky's.
+func _photo_buttons(main: Node) -> void:
+	main.hud.open_photo()
+	await _frames(2)
+	await _on_screens(main, _photo_lists.bind(main.hud.photo))
+	main.hud.photo.leave()
+	await _frames(2)
+
+
+func _photo_lists(at: String, ph) -> void:
+	for list: String in ["frame", "filter", "aspect", "sky"]:
+		ph._toggle_list(list)
+		await _frames(2)
+		_check(_whole(ph._bar) and (not at.begins_with("2") or ph._bar.scale == Vector2.ONE),
+			"the photo mode's buttons and its list «%s» are whole on the screen, %s: %s at %s" % [list, at, _on_screen(ph._bar), ph._bar.scale])
+	ph._toggle_list("sky")
+	await _frames(2)
+	_check(_whole(ph._bar), "the photo mode's buttons alone are whole on the screen, %s: %s" % [at, _on_screen(ph._bar)])
 
 
 ## «Интерфейс → Окна» (queue 2м item 5) on a phone held upright: the bag's window stands at the
@@ -1469,6 +1508,14 @@ func _every_window(main: Node) -> void:
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
+	hud.open_settings("settings")
+	menu.show_section("game")
+	var takes: Dictionary = menu.choices.rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	for i: int in [2, 0, 1]:
+		takes.set.call(i)
+		_check(main.session.rules.death_loss == Rules.DEATH_LOSSES[i] and takes.get.call() == i
+			and menu._noted.death_loss.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]], "what a death takes, picked in the settings: %d" % i)
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
 	# keys and all; the policy is the player's.
 	for page: String in ["changes", "privacy"]:
@@ -1481,6 +1528,8 @@ func _every_window(main: Node) -> void:
 	main._build_menu()
 	var mm = main.menu
 	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
+	main.perf.stalled.emit(30)
+	_check(mm.is_open and hud.froze == 0, "the world's first frames behind the menu stand still by themselves: no report is offered")
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -1519,8 +1568,18 @@ func _every_window(main: Node) -> void:
 		await _sweep("«Читы» of a new server, " + whom)
 		_check(host.settings().cheats == whom and host._cheaters.visible == (whom == "listed"),
 			"«Читы» picked for a new server: %s" % [host.settings().cheats])
+	# «Смерть»: the bag as it comes; what is picked goes to the server's rules, the words under it say what it means.
+	var at_death: Dictionary = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	_check(host.settings().rules.death_loss == "bag", "a death on a new server takes the bag")
+	for i in Rules.DEATH_LOSSES.size():
+		at_death.set.call(i)
+		await _sweep("«Смерть» of a new server, " + Rules.DEATH_LOSSES[i])
+		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
+			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
+			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
 	host._defaults()
-	_check(host.settings().cheats == "off", "«По умолчанию» of the server's window takes them back")
+	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
+		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1696,9 +1755,12 @@ func _server_card(main: Node, at: String) -> void:
 	var hud = main.hud
 	main.link.motd = Motd.clean(("Ж".repeat(21) + " ").repeat(14))
 	_check(main.link.motd.length() == Motd.MOST, "the longest message: %d letters" % main.link.motd.length())
+	# The longest words of what a death takes too.
+	main.rules.death_loss = "all"
 	hud.open_server_card()
 	await _card_open(hud)
 	main.link.motd = ""
+	main.rules.death_loss = "bag"
 	var card: Control = hud.cards.card
 	_check(card is ServerCard and card.rules, "a server's card opens whole %s" % at)
 	if not card is ServerCard:
@@ -1812,22 +1874,145 @@ func _mode_bar(main: Node) -> void:
 	await _frames(3)
 
 
-## The map's title and the place beside it after the language changed with the map shut: a label not drawn since keeps the room of
-## its old word, and the longer title lay over the place (2026-12-22).
-func _map_head(main: Node) -> void:
-	var map = main.hud.map_view
-	var was: String = Lang.code
+## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
+## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
+## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
+func _notices_aside(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var left: bool = hud.left_handed
+	var say := func() -> void:
+		hud.toasts.clear()
+		for i in 3:
+			hud.toast("[wheres_the_campfire]")
+	var stands := func() -> Rect2: return Rect2(hud.toasts.global_position, hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	for mirrored: bool in [false, true]:
+		hud.set_left_handed(mirrored)
+		await _frames(3)
+		hud.toggle_bag()
+		for tab: String in ["bag", "craft", "person"]:
+			hud.bag.show_tab(tab)
+			await _frames(2)
+			say.call()
+			await _wait_ms(450)
+			var at: Rect2 = stands.call()
+			var side := "for the left hand" if mirrored else "for the right hand"
+			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
+				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
+			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
+				"off its tabs and the hotbar, %s, %s" % [tab, side])
+			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
+		hud.toggle_bag()
+		await _frames(2)
+		_check(not hud.toasts_low and stands.call().end.y < root.size.y * 0.5 and stands.call().position.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % stands.call())
+	hud.set_left_handed(left)
+	# A window of one part leaves them a column on its left.
+	var window := KitWindow.new()
+	hud.add_child(window)
+	window.build("[map_n2]", 6, Kit.WIDTH).add_child(Kit.column(0))
+	window.box.get_child(-1).custom_minimum_size.y = 240.0
+	window.show_fitted()
+	await _frames(3)
+	say.call()
+	await _wait_ms(450)
+	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
+	window.queue_free()
+	await _frames(2)
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
+## on a computer: its title stands clear of the place beside it, also after the language changed with the map shut (a label
+## not drawn since keeps the room of its old word, 2026-12-22), nothing runs under its buttons, the hint stands under the map.
+## The windows opened on it, of the layers and of a marker, are whole on the screen, and a marker being named keeps its
+## window as the phone's keyboard comes up.
+func _whole_map(main: Node) -> void:
+	await _on_screens(main, _map_here.bind(main))
+
+
+func _map_here(at: String, main: Node) -> void:
+	var hud = main.hud
+	var map = hud.map_view
 	for code: String in ["en", "ru"]:
 		Lang.use(code)
 		await _frames(2)
 		map.open()
 		await _frames(2)
-		var ends: float = map._title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG)
-		_check(map._where.position.x >= ends + 8.0 or map._where.position.y >= map._title.position.y + UiStyle.FONT_SIZE_BIG,
-			"the map's title is clear of the place in %s: it ends at %s, the place is at %s" % [code, ends, map._where.position])
-		map.close()
-	Lang.use(was)
+		var title := _on_screen(map._title)
+		var ends: float = title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG) * _on_screen(map.panel).size.x / map.panel.size.x
+		var where := _on_screen(map._where)
+		_check(where.position.x >= ends + 8.0 or where.position.y >= title.position.y + UiStyle.FONT_SIZE_BIG,
+			"the map's title is clear of the place in %s, %s: it ends at %s, the place is at %s" % [code, at, ends, where.position])
+		var buttons := _on_screen(map._buttons)
+		_check(where.end.x <= buttons.position.x and _on_screen(map._clock).end.x <= buttons.position.x,
+			"the place and the clock are clear of the map's buttons in %s, %s" % [code, at])
+		var well := _on_screen(map.well)
+		var hint := _on_screen(map._hint)
+		var inside := _on_screen(map.panel)
+		_check(hint.position.y > well.end.y and inside.encloses(hint) and inside.encloses(buttons) and _whole(map.panel),
+			"the hint is under the map, inside its window in %s, %s" % [code, at])
+		if code == "en":
+			map.close()
+	map.toggle_layers()
 	await _frames(2)
+	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
+		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
+	map.toggle_layers()
+	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
+	await _frames(2)
+	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
+		"a marker's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	if main.controls.touch:
+		# The keyboard takes the screen's lower part.
+		var left := root.size.y * 0.55
+		hud.fit(Rect2(Vector2.ZERO, Vector2(root.size.x, left)), true, Vector2(root.size))
+		await _frames(2)
+		var name_at := _on_screen(map._name)
+		_check(map._popup.visible and name_at.position.y >= 0.0 and name_at.end.y <= left,
+			"it stays as the keyboard comes up, its name in sight, %s: %s" % [at, name_at])
+	map.close()
+
+
+## Calls `look` with words that name the screen, on a phone held upright, on one lying down and on a PC, at the usual size of
+## the interface and at the largest; then the screen, the size and the language are as they were.
+func _on_screens(main: Node, look: Callable) -> void:
+	var language: String = Lang.code
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		main.controls.set_touch(px.x != 1920)
+		for size: int in [2, 4]:
+			main.settings.set_value("ui_size", size)
+			await _frames(2)
+			await look.call("%d on %s" % [size, px])
+	Lang.use(language)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Whether nothing of control `c` is past the screen's edges.
+func _whole(c: Control) -> bool:
+	return Rect2(Vector2.ZERO, root.size).grow(0.5).encloses(_on_screen(c))
+
+
+## Where control `c` stands on the screen, in its pixels.
+func _on_screen(c: Control) -> Rect2:
+	return c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
 
 
 ## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
@@ -2428,9 +2613,19 @@ func _album_by_hand(main: Node) -> void:
 	var mine = main.host.player.album
 	var id: String = Cards.ALL[0].id
 	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	var other: String = Cards.CATEGORIES[1]
+	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
 	var book: Control = hud.open_book()
 	book.show_tab("album")
+	await _wait_ms(400)
+	var shelves = book._album._shelves
+	var dotted := func() -> Array: return shelves._buttons.keys().filter(func(k: String) -> bool: return not Dot.shown(shelves._buttons[k]).is_empty())
+	_check(dotted.call() == [other], "a new card on another shelf: its shelf has a dot: %s" % [dotted.call()])
+	shelves.pick(other)
+	await _wait_ms(400)
+	shelves.pick(Cards.get_record(id).category)
+	_check(dotted.call().is_empty(), "both new cards were in sight, no shelf has a dot: %s" % [dotted.call()])
 	book.open_card("card", id)
 	await _frames(2)
 	var page: Control = book.card_page
@@ -2572,8 +2767,10 @@ func _book_marks(main: Node) -> void:
 	var is_new := func(id: String) -> bool: return marks.any_new(book.keys_of("items", id))
 	var tab: Control = book._tabs.get_child(0)
 	_check(Dot.is_unread(tab) and Dot.shown(tab).is_empty(), "the tab shown has something new and no dot, being open")
+	_check(Dot.shown(book._kinds._buttons[""]).is_empty(), "nor has «Все», the kind open")
 	book._kinds.pick("materials")
 	await _frames(2)
+	_check(Dot.shown(book._kinds._buttons[""]) == ["unread"], "another kind picked, «Все» leads to what is new as the kinds do")
 	var rows: Array = book._laid_of["items"].map(func(e: Array) -> String: return e[1])
 	var first: Control = book._rows_of["items"][rows[0]]
 	_check(is_new.call(rows[0]) and Dot.shown(first) == ["unread"] and Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"],
@@ -2599,6 +2796,10 @@ func _book_marks(main: Node) -> void:
 	_check(is_same(hud.open_book(), book), "opened again")
 	await _frames(2)
 	_check(Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"], "only a kind with something not seen has a dot then")
+	marks.read_all(book.all_keys(main))
+	book._mark_new()
+	book._kinds.pick("materials")
+	_check(book._kinds._buttons.values().all(func(b: Button) -> bool: return Dot.shown(b).is_empty()), "all seen, no kind has a dot, nor «Все»")
 	book.close()
 	knows.from_dict(kept)
 	root.size = was
@@ -2976,8 +3177,8 @@ func _dots_lead(main: Node) -> void:
 	await _frames(3)
 	var kind := func(k: String) -> Array: return Dot.shown(craft._tabs._buttons[k])
 	_check(Dot.shown(craft.tab_button).is_empty() and kind.call(near_kind) == ["unread"] and kind.call(far_kind) == ["unread"]
-		and kind.call(other_kind).is_empty(),
-		"the tab open, the dots stand on the recipes' kinds")
+		and kind.call("") == ["unread"] and kind.call(other_kind).is_empty(),
+		"the tab open, the dots stand on the recipes' kinds and on «Все»")
 	craft._tabs.pick("")
 	while craft._growing:
 		await process_frame
@@ -2991,6 +3192,16 @@ func _dots_lead(main: Node) -> void:
 	_check(not craft.any_new(), "a recipe chosen is seen at once")
 	hud.bag.show_tab("bag")
 	_check(Dot.shown(craft.tab_button).is_empty(), "nothing leads there any more")
+	# One that only lays a thing into a store shows under no kind.
+	var stored: Dictionary = main.workshop.recipes().filter(Crafting.puts)[0]
+	marks._data.read.erase("r:" + stored.id)
+	hud.bag.show_tab("craft")
+	craft._tabs.pick(other_kind)
+	await _frames(3)
+	var led: Array = craft._tabs._buttons.keys().filter(func(k: String) -> bool: return not kind.call(k).is_empty())
+	_check(led == [""], "a recipe of no kind: «Все» alone leads to it: %s" % [led])
+	marks.read("r:" + stored.id)
+	hud.bag.show_tab("bag")
 	knows.from_dict(kept)
 	hud.toggle_bag()
 	hud.toggle_bag()
@@ -3108,6 +3319,139 @@ func _line_clear(hud: Node, at: String) -> void:
 	for c: Control in [hud.top_row, hud.minimap, hud.level_shown()]:
 		_check(c == null or not c.is_visible_in_tree() or not c.get_global_rect().intersects(line.get_global_rect()),
 			"the newcomer's line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line.get_global_rect(), c.get_global_rect() if c != null else Rect2()])
+
+
+## The line of the article needed now (BookHint, decision 242): a hunger on the server brings it onto the hotbar's edge and
+## a dot onto the book's button; a finger on it opens the article and nothing under it. What opens over the game hides it
+## and it comes again; not touched it goes by itself, the dot stays and the book's button leads to the article. With the
+## newcomer's hints off neither comes.
+func _book_hint(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.book_hint
+	var his = main.host.player.vitals
+	var theirs = main.host.workshop.knowledge
+	var knows = main.workshop.knowledge
+	var needs := {"satiety": his.satiety, "water": his.water, "warmth": his.warmth}
+	var lived: Dictionary = theirs.events.duplicate()
+	var was: Vector2i = root.size
+	var touch: bool = main.controls.touch
+	var lit := func() -> bool: return Dot.shown(hud.book_button) == ["unread"]
+	# Fed and warm; `event` is still ahead, no line waits.
+	var ahead := func(event: String) -> void:
+		for part: String in needs:
+			his.set(part, 80.0)
+		await _until(func() -> bool: return minf(main.character.vitals.satiety, main.character.vitals.water) > 70.0)
+		for k in [theirs, knows]:
+			k.events.erase(event)
+		line._lived.erase(event)
+		line.due.clear()
+		line._gone()
+		line._rest = 0
+	if hud.bag_open():
+		hud.toggle_bag()
+	root.size = Vector2i(600, 1304)
+	main.controls.set_touch(true)
+	_check(line._met, "the line has met the character: their knowledge has come")
+	await ahead.call("hungry")
+	_marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
+	hud.mark_book()
+	await _wait_ms(1200)
+	_check(not lit.call() and not line.visible, "with nothing new in the character's life there is no line")
+	his.satiety = 20.0
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:hunger" and line._word.text == Lang.t("[core.guide.hunger.hint]") and line._words.text == Lang.t("[core.guide.hunger.advice]"),
+		"a hunger on the server brings its line: «%s» «%s»" % [line._word.text, line._words.text])
+	_check(lit.call(), "and a dot onto the book's button")
+	_hint_clear(hud, "upright")
+	var walked: bool = main.controls.tap_walk.walking()
+	var at: Vector2 = line._panel.get_global_transform_with_canvas() * (line._panel.size * 0.5)
+	for down: bool in [true, false]:
+		_touch(at, down)
+		await _frames(2)
+	_check(hud.book_open() and hud.book_window.card == ["guide", "core:hunger"] and not line.visible, "a finger on it opens its article")
+	_check(not walked and not main.controls.tap_walk.walking(), "and sends the character nowhere")
+	hud.book_window.close()
+	_check(not lit.call(), "the article read, the dot is out")
+	await ahead.call("thirsty")
+	his.water = 20.0
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:thirst", "then a thirst brings its own: %s" % line.article)
+	hud.toggle_bag()
+	await _frames(3)
+	_check(not line.visible and line.due == ["core:thirst"], "the bag hides it")
+	hud.toggle_bag()
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:thirst", "and after the bag it is there again")
+	line._left = 0
+	await _until(func() -> bool: return not line.visible)
+	_check(not line.visible and line.due.is_empty() and lit.call(), "not touched it goes by itself, the dot stays")
+	await _tap(hud.book_button)
+	_check(hud.book_open() and hud.book_window.card == ["guide", "core:thirst"], "and the book's button leads to its article: %s" % [hud.book_window.card])
+	hud.book_window.close()
+	main.settings.set_value("first_steps", false)
+	await ahead.call("hungry")
+	his.satiety = 20.0
+	await _until(func() -> bool: return knows.events.has("hungry"), 8000)
+	await _wait_ms(500)
+	_check(knows.events.has("hungry") and not line.visible and line.due.is_empty() and not lit.call(), "with the hints off a hunger brings neither the line nor the dot")
+	main.settings.set_value("first_steps", true)
+	await _wait_ms(500)
+	_check(not line.visible, "put on again, they say nothing of what was before")
+	for part: String in needs:
+		his.set(part, needs[part])
+	for e: String in lived:
+		theirs.events[e] = true
+	line._rest = 0
+	main.controls.set_touch(touch)
+	root.size = was
+	await _frames(3)
+
+
+## The line of the article needed now has room on every screen: on a phone upright and on its side and on a PC, at every
+## size of the interface, in English and in Russian. (The longest of what it says; what else stands there is shown too.)
+func _book_hint_room(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.book_hint
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var code: String = Lang.code
+	main.view.turning = true
+	line.set_process(false)
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+			root.size = px
+			main.controls.set_touch(px.x != 1920)
+			for words: String in ["en", "ru"]:
+				Lang.use(words)
+				line.tell(Content.find("guide", "core:thirst"))
+				line.set_process(false)
+				line._set_in(1.0)
+				await _frames(3)
+				_hint_clear(hud, "size %d at %s in %s" % [size, px, words])
+				line._gone()
+	Lang.use(code)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The line of the article needed now stands on the hotbar's top edge, on the screen and over nothing else there; the
+## chat keeps over it. (All in the HUD's pixels; the frames' outlines, 2 px, lie one on another.)
+func _hint_clear(hud: Node, at: String) -> void:
+	var on := func(c: Control) -> Rect2: return hud.get_global_transform().affine_inverse() * c.get_global_rect()
+	var line: Rect2 = on.call(hud.book_hint._panel)
+	var bar: Rect2 = on.call(hud.hotbar)
+	_inside("the line of the article needed now, %s" % at, [hud.book_hint._panel])
+	_check(hud.book_hint.visible and line.size.x > 30.0 and absf(line.position.x - bar.position.x) < 1.0 and line.end.x <= bar.end.x + 1.0 and line.end.y <= bar.position.y + 3.0,
+		"the line on the hotbar's edge, from its left end and no wider, %s: %s, %s" % [at, line, bar])
+	for c: Control in [hud._bag_meter, hud.clock_panel, hud.level_shown(), hud.action_button, hud._jump, hud.vitals, hud.minimap, hud.top_row]:
+		_check(c == null or not c.is_visible_in_tree() or not on.call(c).intersects(line.grow(-2.1)),
+			"the line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line, on.call(c) if c != null else Rect2()])
+	_check(not on.call(hud.chat).intersects(line), "and the chat of it, %s: %s, %s" % [at, on.call(hud.chat), line])
 
 
 ## The book's marks of this world and character with `keys` alone seen, whatever a test before left. (Out of the file
@@ -3847,8 +4191,8 @@ func _bag_news(main: Node) -> void:
 
 
 ## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.
-func _until(done: Callable) -> void:
-	var end := Time.get_ticks_msec() + 3000
+func _until(done: Callable, ms := 3000) -> void:
+	var end := Time.get_ticks_msec() + ms
 	while not done.call() and Time.get_ticks_msec() < end:
 		await process_frame
 
@@ -4637,7 +4981,9 @@ func _run() -> void:
 	await _start_alone()
 	await _run_start()
 	_run_craft()
+	await _run_stats_paused()
 	await _run_away()
+	await _run_freeze()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
@@ -4721,6 +5067,7 @@ func _start_alone() -> void:
 	await _frames(2)
 	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
 		and start._wait < 0, "the loading left, its page is back")
+	await _report_alone(start)
 	menu.buttons.worlds.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
@@ -4739,6 +5086,60 @@ func _start_alone() -> void:
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
+## an older version of the policy is asked for anew over it, once.
+func _report_alone(start: Node) -> void:
+	var menu = start.menu
+	_check(not menu.buttons.has("report"), "a run that ended by itself has no report")
+	LastLog.crashed = true
+	menu.fill_page("top")
+	var was_size := root.size
+	root.size = Vector2i(400, 869)
+	await _frames(2)
+	menu.buttons.report.pressed.emit()
+	await _frames(2)
+	var window := _over_menu(menu)
+	_check(window.get_script().resource_path == "res://src/client/ui/report_window.gd" and not menu._column.visible and start._wait < 0,
+		"after a crash the menu opens its report by itself")
+	var list: ScrollContainer = window._scroll
+	_check(window.drawn == 1.0 and (list.size.y >= window._shown.size.y or list.size.y > 200.0),
+		"its list is as tall as the report, or takes what the words leave of the screen: %d of %d" % [list.size.y, window._shown.size.y])
+	root.size = was_size
+	window.back()
+	await _frames(2)
+	_check(menu._column.visible and menu.buttons.has("report"), "not sent, it is offered on")
+	menu.buttons.report.pressed.emit()
+	await _frames(2)
+	window = _over_menu(menu)
+	var opened := []
+	window.open_page = func(address: String) -> bool:
+		opened.append(address)
+		return true
+	window.send.pressed.emit()
+	await _frames(2)
+	_check(opened.size() == 1 and opened[0].contains("title=Crash") and window.became.text == "[report_opened]" and not LastLog.crashed,
+		"sent: GitHub's page is opened with it")
+	window.back()
+	await _frames(2)
+	_check(menu._column.visible and not menu.buttons.has("report"), "and it is offered no more")
+	var s = start.settings
+	var had := [s.analytics, s.improve]
+	s.asks_again = "improve"
+	menu.open()
+	await _frames(2)
+	window = _over_menu(menu)
+	_check(window.get_script().resource_path == "res://src/client/ui/consent_window.gd" and window.again, "an older consent is asked for anew")
+	window._agree()
+	await _frames(2)
+	_check(s.asks_again == "" and s.improve and menu._column.visible, "answered, it holds, and the menu is back")
+	menu.open()
+	await _frames(2)
+	_check(menu._column.visible, "and it is not asked for twice")
+	s.set_consent("improve", had[1])
+	s.set_consent("analytics", had[0])
+	menu.fill_page("single")
 
 
 ## The page «Редакторы» turns in the menu's own scene; an editor asked for there opens in Main's menu, where no world was
@@ -4868,14 +5269,52 @@ func _run_throw() -> void:
 
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NextStep.PATH))
 	main = await _start()
 	_check(not main.save.has_save, "a new world has no save")
+	# The newcomer's lines know one just made: the client is told when their life began.
+	main.hud.next_step.look_again()
+	_check(main.character.born >= 0.0 and main.hud.next_step._left > 0.9,
+		"a newcomer's first day is counted from their first look at the world: born %s, %s of it left" % [main.character.born, main.hud.next_step._left])
+	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
 	main.host.player.inventory.add("resources:branch", 7)
 	main.host.player.inventory.add("resources:fiber", 9)
 	main.host.player.vitals.satiety = 42.0
+
+
+## The statistics go on while the game is paused (the user's ask, 2026-12-22): under the pause menu every
+## frame is counted, the numbers are drawn anew and a long frame is a freeze told with the pause; the average
+## rate and the ordinary frame stay the game's own.
+func _run_stats_paused() -> void:
+	var hud = main.hud
+	var perf = main.perf
+	hud.toggle_stats()
+	hud.toggle_menu()
+	# The frame the menu opened in was still the game's.
+	await _frames(2)
+	var played: int = perf._total_frames
+	var usual: PackedFloat32Array = perf.usual.duplicate()
+	perf._frames.fill(0.0)
+	perf.text_label.text = ""
+	await _wait_ms(int(perf.REFRESH * 1000.0) + 200)
+	await _frames(2)
+	_check(main.get_tree().paused and perf.visible and perf._recent().size() > 1 and perf.text_label.text != "",
+		"under the pause menu the statistics count the frames and draw the numbers anew: %d frames, \"%s\"" % [
+			perf._recent().size(), perf.text_label.text])
+	OS.delay_msec(int(perf.BIG_FREEZE_MS))
+	await process_frame
+	_check(not perf.last_freeze.is_empty() and perf.last_freeze[0] >= perf.BIG_FREEZE_MS and perf.PAUSE in perf.last_freeze[2],
+		"a long frame there is a freeze told with the pause: %s" % [perf.last_freeze])
+	_check(perf._total_frames == played and perf.usual == usual,
+		"the average rate and the ordinary frame stay the game's: %d frames of %d, %s of %s" % [
+			perf._total_frames, played, perf.usual, usual])
+	hud.toggle_menu()
+	await _frames(3)
+	_check(perf._total_frames > played, "the menu closed, the game's own frames are averaged again")
+	hud.toggle_stats()
 
 
 ## The game sent to the background (a hidden tab, an app behind another) is muted and
@@ -4889,14 +5328,18 @@ func _run_away() -> void:
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "in the background a game here stops under its pause menu")
 	# Seconds away: the first frame back under the pause menu does not build the world
-	# over them (an Android app stayed black a second, 2026-12-07).
+	# over them (an Android app stayed black a second, 2026-12-07), nor is it a freeze of
+	# the statistics, which go on under that menu.
 	main.chunks._jobs_end = Time.get_ticks_usec() - 3000000
+	main.perf._frame_at = Time.get_ticks_usec() - 3000000
+	var freezes: int = main.perf._freezes
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "and the pause menu waits for the player")
 	await main.get_tree().process_frame
 	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
 		"the first frame back does not build the world over the time away")
+	_check(main.perf._freezes == freezes, "nor is the time away a freeze: %s" % [main.perf.last_freeze])
 	away.set_away(true)
 	_check(hud.menu_panel.visible, "going away again over the open menu leaves it open")
 	away.set_away(false)
@@ -4916,6 +5359,134 @@ func _run_away() -> void:
 	main.benchmark.running = false
 	_check(not stopped and counting >= 30 and away.time_away() - was >= 30 and not AudioServer.is_bus_mute(0),
 		"a benchmark run goes on in the background, muted, the time away told to it (%d ms)" % counting)
+
+
+## «Отправить отчёт» after a long freeze (HudMenus.offer_report; the user's pick 2026-12-23): the first one is told by a
+## card over the game; once it was closed or left alone, the next one by a line; after a report sent, by a card again. The
+## pause has the button until then.
+func _run_freeze() -> void:
+	var hud = main.hud
+	var s = main.settings
+	var kept: bool = s.value("freeze_quiet")
+	s.keep("freeze_quiet", false)
+	# While the shaders are made ready the game stands still by itself: nothing is told till then.
+	var until := Time.get_ticks_msec() + 30000
+	while main.warmup != null and Time.get_ticks_msec() < until:
+		await process_frame
+	main.benchmark.running = true
+	main.perf.stalled.emit(30)
+	main.benchmark.running = false
+	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
+	# Under the pause the card waits.
+	hud.toggle_menu()
+	main.perf.stalled.emit(7)
+	await _wait_ms(300)
+	_check(hud.menu_panel.buttons.report.visible and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
+	hud.toggle_menu()
+	var card = await _stall_card(true)
+	_check(card != null and card.head().text == Lang.f("[froze_card]", [7]) and s.value("freeze_quiet"),
+		"the first long freeze is told by a card")
+	if card == null:
+		return
+	card.answered.emit(false)
+	await _frames(2)
+	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
+	main.perf.stalled.emit(6)
+	await _stall_card(false)
+	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
+	hud.toggle_menu()
+	await _frames(2)
+	_check(await _tap(hud.menu_panel.buttons.report), "the pause's button takes a tap")
+	await _frames(2)
+	var window = _report_window(hud)
+	_check(window != null and not hud.menu_panel.visible and window._shown.text.contains("froze for 7 s"),
+		"it opens the report of the longest freeze")
+	if window == null:
+		return
+	_check(not window._shown.text.contains(str(main.world_seed)), "the report does not name the world")
+	var opened := []
+	window.open_page = func(address: String) -> bool:
+		opened.append(address)
+		return opened.size() > 1
+	window.words.text = "Копал"
+	_check(await _tap(window.send), "«Отправить» takes a tap")
+	await _frames(2)
+	_check(opened.size() == 1 and opened[0].contains("title=Freeze") and window.became.text.contains(Lang.t("[report_not_opened]").left(20))
+		and hud.froze == 7, "a page that did not open: the window says so, the freeze is not told of")
+	_check(await _tap(_button_in(window, "[report_open_again]")), "«Открыть ещё раз» takes a tap")
+	await _frames(2)
+	_check(opened.size() == 2 and window.became.text == "[report_opened]" and hud.froze == 0 and not s.value("freeze_quiet"),
+		"opened: the next freeze is told by a card again")
+	_check(window._whole.contains("What happened: Копал"), "the player's words go with it")
+	_check(await _tap(_button_in(window, "[close]")), "«Закрыть» takes a tap")
+	await _frames(3)
+	_check(hud.menu_panel.visible and not hud.menu_panel.buttons.report.visible, "the pause is back without the button")
+	hud.toggle_menu()
+	main.perf.stalled.emit(9)
+	card = await _stall_card(true)
+	_check(card != null, "and so it is")
+	if card != null:
+		card.answered.emit(true)
+	await _frames(2)
+	window = _report_window(hud)
+	_check(window != null and main.get_tree().paused, "the card's button opens the report over the pause")
+	if window != null:
+		window.back()
+	await _frames(2)
+	_check(hud.menu_panel.visible and hud.menu_panel.buttons.report.visible and s.value("freeze_quiet"), "not sent: the pause keeps the button")
+	await _line_aside()
+	hud.toggle_menu()
+	hud.froze = 0
+	s.keep("freeze_quiet", kept)
+
+
+## On a phone on its side the line that told of the freeze stands beside the report's window, not over its title, and is
+## back under the state once the window is shut.
+func _line_aside() -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var line := func() -> Rect2: return Rect2(hud.toasts.global_position,
+		hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	await _frames(3)
+	hud.toasts.clear()
+	main.perf.stalled.emit(6)
+	await _wait_ms(450)
+	var alone: Rect2 = line.call()
+	hud.open_report()
+	await _frames(3)
+	var window = _report_window(hud)
+	_check(alone.intersects(window.panel.get_global_rect()) and not line.call().intersects(window.panel.get_global_rect()),
+		"the line is beside the report's window: %s, before it %s, the window %s" % [line.call(), alone, window.panel.get_global_rect()])
+	window.back()
+	await _frames(2)
+	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The card of a long freeze once it is up, waited for as long as one asked for takes (or as long again with none
+## awaited): null for none.
+func _stall_card(awaited: bool) -> Control:
+	var until := Time.get_ticks_msec() + (5000 if awaited else 400)
+	while Time.get_ticks_msec() < until and not (awaited and main.hud.asks._asks.has("stall")):
+		await process_frame
+	return main.hud.asks._asks["stall"].card if main.hud.asks._asks.has("stall") else null
+
+
+func _report_window(over: Node) -> Control:
+	for c in over.get_children():
+		if c.get_script() != null and c.get_script().resource_path == "res://src/client/ui/report_window.gd" and not c.is_queued_for_deletion():
+			return c
+	return null
 
 
 ## A duel's look of the HUD (Hud.set_dueling; the user's asks, 2026-12-22): under the duel's band the
@@ -5033,6 +5604,8 @@ func _run_save() -> void:
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
 		{"title": "Своя", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4], [4, 5, 2]]}}), "a melody is deleted, one written")
 	melodies = Music.mine(main.host.player).duplicate(true)
+	# They have walked here for a while (Character.life).
+	main.host.player.life.walked = 500.0
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -5172,6 +5745,8 @@ func _run_server_store() -> void:
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
 	_check(absf(main.host.player.vitals.satiety - 42.0) < 1.0, "the character's satiety comes back")
+	_check(main.hud.book_hint._met and not main.hud.book_hint._newborn() and main.hud.book_hint.due.is_empty(),
+		"what they lived through before is old to the line of the article needed now")
 	_check(main.markers.list.size() == 1 and main.markers.list[0].cell == Vector2i(120, -40) and main.markers.list[0].color == 4,
 		"the markers come back")
 	# Their picture and name too, the name cut to Markers.NAME_MOST, the tab a space; a save from before them reads.
@@ -5276,6 +5851,7 @@ func _run_falls() -> void:
 	for i in 3:
 		await process_frame
 	_check(main.death_screen._note.text == words, "a sack lying where they fell is told of as before")
+	await _on_screens(main, _death_panels.bind(main.death_screen))
 	# No pause menu over the screen, neither sent to the background nor asked for.
 	main.away.set_away(true)
 	main.away.set_away(false)
@@ -5287,8 +5863,31 @@ func _run_falls() -> void:
 	_check(main.death_screen.respawn.get_child_count() == ch.respawn_points().size() + 1,
 		"the playtest switch adds coming back where they fell")
 	main.settings.revive_at_death = false
+	# What was lost and what stays, as the rule was when they fell; the panel is as wide whatever was lost.
+	var fell_by: Dictionary = ch.death
+	var wide: float = main.death_screen.panel.size.x
+	for loss: String in Rules.DEATH_LOSSES:
+		ch.death = fell_by.duplicate(true)
+		ch.death.loss = loss
+		if loss == "nothing":
+			ch.death.lost = []
+		main.death_screen.fill()
+		_check(main.death_screen._loss.visible == (loss != "nothing") and main.death_screen._stays.text == DeathScreen.STAYS[loss]
+			and main.death_screen.panel.size.x == wide, "the death screen of a death that takes: " + loss)
+	ch.death = fell_by
+	main.death_screen.fill()
 	main.death_screen.revive(ch.respawn_points()[0][1])
 	await process_frame
+
+
+## The death screen's two panels, whole on the screen and clear of each other.
+func _death_panels(at: String, screen) -> void:
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		screen.fill()
+		await _frames(3)
+		_check(_whole(screen.panel) and _whole(screen._stats_panel) and not _on_screen(screen.panel).intersects(_on_screen(screen._stats_panel)),
+			"the death screen's panels are whole and apart in %s, %s: %s and %s" % [code, at, _on_screen(screen.panel), _on_screen(screen._stats_panel)])
 
 
 func _run_lay_down() -> void:
@@ -5408,18 +6007,22 @@ func _run_clear_data() -> void:
 	await _worn_blinks(main)
 	await _craft_helpers(main)
 	await _first_day(main)
+	await _book_hint(main)
+	await _book_hint_room(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
 		await _every_window(main)
 	await _large_interface(main)
 	await _mode_bar(main)
-	await _map_head(main)
+	await _notices_aside(main)
+	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
 	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
+	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
 	await _drawn_by_finger(main)
@@ -5435,6 +6038,7 @@ func _run_clear_data() -> void:
 	await _kiln_by_hand(main)
 	_playtest_keys(main)
 	_day_length(main)
+	_death_rule(main)
 	main.queue_free()
 	await process_frame
 	WorldStore.new(ROOT).erase()
