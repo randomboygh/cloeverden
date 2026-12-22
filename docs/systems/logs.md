@@ -86,7 +86,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 
 | Window | Tab | What |
 |---|---|---|
-| Analytics | System | the build, the device (model, screen, window, GPU, driver), the processor (name, threads) and the device's memory (all, free), the language and graphics settings, draw calls, objects, video memory (static memory only when the engine counts it: a debug build), chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count and its journal file's writes (how many, the slowest) |
+| Analytics | System | the build, the device (model, screen, window, GPU, driver), the processor (name, threads) and the device's memory (all, free), the language and graphics settings, draw calls, objects, video memory (static memory only when the engine counts it: a debug build), chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, how much the engine keeps of the shaders on the disk and what was cleared at this start (`Leftovers`, not in the browser), the link without its address, the shader probe's results, the run's error count and its journal file's writes (how many, the slowest) |
 | | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; in the copy a run of 3 or more small freezes alike (the same biggest part, at most 60 s apart) is one line, the first of them with `(×N to m:ss, a–b ms)` (`DiagReport._grouped`) |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
 | | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail; the minute's fps line only the last time), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out; its fps lines only the last, the lines the journal's last lines hold left out, `DiagReport._not_in`) |
@@ -231,7 +231,8 @@ together now). The runs:
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
   the most plants, 3.4 a cell instead of 2.1); then the novelties'
   night, against their day, each light
-  left out in turn and the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`), against their night. A
+  left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
+  (case key `crater`, `Effects.hold_crater`), against their night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
   lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.
 - **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on

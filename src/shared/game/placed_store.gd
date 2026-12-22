@@ -11,6 +11,8 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
 ## spot is taken, and how many levels above or below the spawn it may stand (see camp_spot).
 const CAMP_REACH := 12
+## How far (cells, east or south) from its campfire a thing may be of the start's camp (of_start_camp).
+const CAMP_ACROSS := 32
 const CAMP_RISE := 3
 ## How many levels over the camp's spot must be open (_open_above).
 const CAMP_SKY := 24
@@ -99,10 +101,10 @@ var hives: Array = []
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
-## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
+## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses and tables alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -355,6 +357,18 @@ func lets(who, e: Dictionary, action: String, silent := false) -> bool:
 	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
 
 
+## Whether thing `e` is another's (`by`, neither `who` nor their team) on land nobody claimed: whoever comes up to it
+## may take it, the eraser from afar may not (Requests._take_things_in).
+func strangers(who, e: Dictionary) -> bool:
+	var by: int = int(e.get("by", 0))
+	var id: Variant = who.get("id")
+	if territory == null or by == 0 or not id is int or by == id:
+		return false
+	if territory.teams != null and territory.teams.together(by, id):
+		return false
+	return territory.claim_at(territory.cell_of(stands_on(e), by)).is_empty()
+
+
 ## Where a body stands beside thing `e` (world units): the first cell of `beside` with air
 ## for a body two cells tall on solid ground, else the first of them (the body climbs out).
 func stand_by(e: Dictionary) -> Vector3:
@@ -521,7 +535,7 @@ func put_plan(t: Array) -> void:
 		return
 	var turn: int = t[2] if t.size() > 2 else 0
 	if Items.get_item(t[0]).get("wall", false):
-		turn = wall_turn(t[1], turn)
+		turn = wall_turn(t[0], t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	# A canvas or a woven rug comes painted as the workbench makes it (Picture.made).
 	var text := str(more.get("text", ""))
@@ -613,6 +627,14 @@ func start_camp(at: Vector3) -> void:
 			put(e.item, spot)
 
 
+## Whether thing `e` is of the camp of the start (start_camp), which nobody set down, by `home` (world units): where
+## every player comes back to beside its campfire (Character.find_home).
+static func of_start_camp(e: Dictionary, home: Vector3) -> bool:
+	return not e.has("by") and home.is_finite() \
+		and maxf(absf(e.cell.x - home.x / CELL), absf(e.cell.z - home.z / CELL)) <= CAMP_ACROSS \
+		and Starts.START.camp.any(func(c: Dictionary) -> bool: return c.item == e.item)
+
+
 ## The north-west cell of the free level two by two cells nearest to column `want`
 ## within CAMP_REACH of it and off the spawn `home`: at the spawn's level if
 ## there is one, else within CAMP_RISE levels, else at any level; the ground under them
@@ -672,11 +694,17 @@ func named(item: String, cell: Vector3i) -> Dictionary:
 	return {}
 
 
-## The stations (things that store nothing but a station that works by itself, Items.alone, or
-## a store a recipe lays things into, Crafting.put_store; a fire while it burns) within `reach` world
-## units of world point `p`, and those they serve: item id -> true. With `who`, only
-## those it may use: a station in a claim serves those with the right to its chests
-## (Territory "chests"; the owner's pick, 2026-12-03 audit GAME-114).
+## Whether thing `e` set down is worked at as a station where it stands: it stores nothing, or only what is
+## left there to be made by itself (Items.batch), or what a recipe lays into it (Crafting.put_store); a
+## fire only while it burns.
+static func works_at(e: Dictionary) -> bool:
+	return e.lit and (e.items == null or Items.batch(e.item) > 0.0 or Crafting.put_store(e.item))
+
+
+## The stations (works_at) within `reach` world units of world point `p`, and those they
+## serve: item id -> true. With `who`, only those it may use: a station in a claim serves
+## those with the right to its chests (Territory "chests"; the owner's pick, 2026-12-03
+## audit GAME-114).
 func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var out := {}
 	var c := p / CELL
@@ -684,36 +712,31 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
 	for e: Dictionary in near(lo, hi):
-		if (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and e.lit and center(e).distance_to(p) <= reach \
-				and (who == null or lets(who, e, "chests", true)):
+		if works_at(e) and center(e).distance_to(p) <= reach and (who == null or lets(who, e, "chests", true)):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true
 	return out
 
 
-## The station that works by itself (Items.alone), or the store a recipe lays things into
-## (Crafting.put_store), within `reach` world units of world point `p` that `who` may use,
-## working what station `id` works (`id` or one serving it), with the most free slots,
-## nearest first among those; {} for none.
+## The stations work is left at to go on by itself (Items.batch) and the stores a recipe lays things into
+## (Crafting.put_store) within `reach` world units of world point `p` that `who` may use, working what
+## station `id` works (`id` or one serving it), nearest first; a fire cold or burning.
+func left_at(p: Vector3, reach: float, id: String, who = null) -> Array:
+	return stores_near(p, reach, who).filter(func(e: Dictionary) -> bool:
+		return (Items.batch(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
+
+
+## The one of them (left_at) that work is left at now: at work (a fire burning), with the most free
+## slots, nearest first among those; {} for none.
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
-	var c := p / CELL
-	var r := reach / CELL
 	var best := {}
 	var best_free := -1
-	var best_d := INF
-	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items == null or Items.alone(e.item) <= 0.0 and not Crafting.put_store(e.item) or not e.lit \
-				or not (e.item == id or id in Items.get_item(e.item).serves):
-			continue
-		var d := center(e).distance_to(p)
-		if d > reach or who != null and not lets(who, e, "chests", true):
-			continue
-		var free: int = e.items.slots.count(null)
-		if free > best_free or free == best_free and d < best_d:
+	for e: Dictionary in left_at(p, reach, id, who):
+		var free: int = e.items.slots.count(null) if e.lit else -1
+		if free > best_free:
 			best = e
 			best_free = free
-			best_d = d
 	return best
 
 
@@ -741,15 +764,20 @@ func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 	var r := reach / CELL
 	var best := 1.0
 	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items != null or not e.lit or not (e.item == id or id in Items.get_item(e.item).serves) \
+		if not works_at(e) or not (e.item == id or id in Items.get_item(e.item).serves) \
 				or center(e).distance_to(p) > reach:
 			continue
 		if who != null and not lets(who, e, "chests", true):
 			continue
-		var b := blower_of(e)
-		if not b.is_empty():
-			best = maxf(best, float(b.blow_pace))
+		best = maxf(best, blown(e))
 	return best
+
+
+## How many times faster what is made at placed thing `e` goes for the bellows blowing into it
+## (blower_of); 1 for none.
+func blown(e: Dictionary) -> float:
+	var b := blower_of(e)
+	return 1.0 if b.is_empty() else float(b.blow_pace)
 
 
 ## The things that store (chests, baskets) within `reach` world units of world point `p`,
@@ -778,16 +806,29 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 	return stores_near(p, reach, who).map(func(e: Dictionary) -> Variant: return e.items)
 
 
-## The turn of a thing hung on a wall at `cell` (ON_WALL): `turn` (facing who set it down)
-## when the cell behind it is solid, else the first turn with a solid cell behind (SIDES,
-## the back of turn `t` toward SIDES[t]: its front faces away from the wall).
-func wall_turn(cell: Vector3i, turn: int) -> int:
+## The turn of thing `id` hung on a wall with its north-west cell at `cell` (ON_WALL): `turn`
+## (facing who set it down) when a cell behind it is solid, else the first turn with a solid
+## cell behind (SIDES, the back of turn `t` toward SIDES[t]: its front faces away from the
+## wall).
+func wall_turn(id: String, cell: Vector3i, turn: int) -> int:
 	for k in 4:
-		var t := (turn + k) % 4
-		var back: Vector3i = cell + SIDES[t]
-		if world.is_solid(back.x, back.y, back.z):
+		var t := posmod(turn + k, 4)
+		if _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
 			return t
 	return turn
+
+
+## The cells right behind the back of thing `id` turned `turn` with its north-west cell at
+## `cell`: behind the cells it fills, as one wider than deep turned east or south stands
+## along the far side of its square, off `cell` (a painting in a corner went over to the
+## wall behind `cell`).
+func _behind(id: String, cell: Vector3i, turn: int) -> Array[Vector3i]:
+	var own := cells_of({"item": id, "cell": cell, "turn": turn})
+	var out: Array[Vector3i] = []
+	for c in own:
+		if not own.has(c + SIDES[turn]):
+			out.append(c + SIDES[turn])
+	return out
 
 
 ## Thing `e` falls apart of neglect (building decay, Decay): gone, nothing left of it.
@@ -942,7 +983,7 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
-## The things of `role` ("fires", "beds", "seated", "traps") whose north-west cell lies
+## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables") whose north-west cell lies
 ## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
 func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 	var chunks: Dictionary = _role_chunks[role]
@@ -966,6 +1007,19 @@ func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 func role_round(role: String, c: Vector3, reach: float) -> Array:
 	return near_role(role, Vector2i(floori(c.x - reach) - 1, floori(c.z - reach) - 1),
 		Vector2i(ceili(c.x + reach), ceili(c.z + reach)))
+
+
+## The lights set down in the chunks of the index that reach within `reach` cells of cell point `c`, each way.
+func lights_round(c: Vector3, reach: float) -> Array:
+	var out := []
+	if _light_chunks.is_empty():
+		return out
+	var lo := _chunk_of(floori(c.x - reach), floori(c.z - reach))
+	var hi := _chunk_of(floori(c.x + reach), floori(c.z + reach))
+	for cz in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			out.append_array(_light_chunks.get(Vector2i(cx, cz), []))
+	return out
 
 
 ## The things and the lights whose north-west cell lies in chunk `key` of the world (WorldData.chunk_key): told to a
@@ -1017,6 +1071,7 @@ func _index(e: Dictionary) -> void:
 		catchers.append(e)
 	if e.has("top"):
 		tables.append(e)
+		_add_to(_role_chunks.tables, chunk, e)
 	if e.has("melt"):
 		snows.append(e)
 	if e.has("rope"):
@@ -1056,7 +1111,7 @@ func _reindex() -> void:
 	hives = []
 	tables = []
 	ropes = []
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

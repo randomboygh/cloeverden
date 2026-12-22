@@ -138,6 +138,7 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "new", "[new_game]", show_world_setup)
 			_add_button(_box, "worlds", "[load_game]", open_worlds)
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
+			_paint_news()
 			lit = "worlds" if refused else "play"
 		"multi":
 			_caption("[multiplayer]")
@@ -284,10 +285,10 @@ func _update_dot() -> void:
 		Kit.dot(b, true)
 
 
-## The novelty marks' dots on «Что нового», «Настройки» and, where a server can be made, on the way to
-## its window (NewsMarks).
+## The novelty marks' dots on «Что нового», «Настройки», the way to «Новая игра» and, where a server can be
+## made, on the way to its window (NewsMarks).
 func _paint_news() -> void:
-	var ways := {"changes": "changes", "settings": "settings"}
+	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
 		ways.merge({"multi": "host", "host": "host"})
 	for k: String in ways:

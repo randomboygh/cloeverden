@@ -7,6 +7,9 @@ extends "res://tests/unit/test_case.gd"
 ## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN);
 ## - there are no more things in the world (_census), but for the requests that make some (MAKES);
 ## - the requests of the playtest and of the server's owner (FORBIDDEN) did nothing.
+## And a stranger to them all who stands far off (`away`), so holds none of the land here, is told of no place here
+## (docs/security/NETWORK_SECURITY.md, «What the client sees»); and one who stands near, in every other yard on a night
+## with no moon (`dark`), is told of nobody they do not see (Sight), but in what says so on purpose (NAMING).
 ## The seeds are fixed, so a run is the same each time. By hand, a longer run, other seeds or a few kinds:
 ##   FUZZ=20000 FUZZ_SEED=7 FUZZ_ONLY=dig,prop_put godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
 ## which also prints how often each kind did something: one that never does wants its line in MEANT. With FUZZ_OPEN=1 the
@@ -23,6 +26,7 @@ const Music := preload("res://src/shared/game/music.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Sight := preload("res://src/shared/game/sight.gd")
 const ScriptErrors := preload("res://tests/script_errors.gd")
 
 ## Requests a run, those in one yard, and those between two looks at what the others do (_life).
@@ -42,10 +46,17 @@ const HOME := 8
 const CLIFFS := [11, BORDER]
 ## Where the station the thief needs stands: on nobody's land, the neighbour's things within its reach.
 const STATION := Vector3i(13, FEET, 20)
-const THIEF := 1
-const OWNER := 2
-const FRIEND := 3
-const MATE := 4
+## The players' numbers: none that a count, a cell or an amount would be (_names).
+const THIEF := 90001
+const OWNER := 90002
+const FRIEND := 90003
+const MATE := 90004
+const AWAY := 90005
+const DARK := 90006
+## Where the stranger far off stands, and the one near: the yard is in their zone, nobody in it near enough to be made out
+## at night.
+const FAR := Vector3i(6000, FEET, 6000)
+const NEAR := Vector3i(36, FEET, 16)
 const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE_FLOAT, "TYPE_STRING": TYPE_STRING,
 	"TYPE_VECTOR2I": TYPE_VECTOR2I, "TYPE_VECTOR3": TYPE_VECTOR3, "TYPE_VECTOR3I": TYPE_VECTOR3I,
 	"TYPE_DICTIONARY": TYPE_DICTIONARY, "TYPE_ARRAY": TYPE_ARRAY, "TYPE_PACKED_BYTE_ARRAY": TYPE_PACKED_BYTE_ARRAY,
@@ -155,6 +166,9 @@ const WHERE := {
 ## The playtest's requests and the one that puts a mod on the server: nothing to a player without the right.
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
 	Protocol.GIVE_ALL, Protocol.MOD_PUT]
+## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
+## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud.
+const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
 ## What a stranger may change of the neighbour's: request -> what, as _changed names it (* is anything).
@@ -186,6 +200,10 @@ var thief: PlayerLink
 var owner: PlayerLink
 var friend: PlayerLink
 var mate: PlayerLink
+var away: PlayerLink
+var dark: PlayerLink
+## Those here `dark` came to know by name in this yard.
+var known := {}
 var links: Array[PlayerLink] = []
 ## The thief and the owner as the rules see them.
 var a
@@ -254,7 +272,7 @@ func _try(requests: int, from: int, names: Array, open: bool) -> void:
 			_leave()
 			rng.seed = from * 100000 + i / YARD_EVERY
 			reseed("request_fuzz %d %d" % [from, i / YARD_EVERY])
-			_yard()
+			_yard(i / YARD_EVERY % 2 == 1)
 			if open:
 				s.territory.set_rights(OWNER, 255, 255)
 		if i % LIFE_EVERY == 0:
@@ -278,6 +296,7 @@ func _try(requests: int, from: int, names: Array, open: bool) -> void:
 		var something := _something(value)
 		if something and kind in FORBIDDEN:
 			_note("done without the right: " + kind, asked)
+		_look_from_the_dark()
 		var now := _theirs()
 		var changed := _changed(theirs, now)
 		for name: String in changed:
@@ -656,8 +675,9 @@ static func _mid(c: Vector3i) -> Vector3:
 
 
 ## A new world: the neighbour's land and the thief's with things of all kinds, beds, trees, boats, and four players with
-## bags full of all kinds of things; the thief's friend is in their team, the neighbour's mate in the neighbour's.
-func _yard() -> void:
+## bags full of all kinds of things; the thief's friend is in their team, the neighbour's mate in the neighbour's. A fifth,
+## a stranger to them all, is far off (`away`), a sixth near (`dark`), at `night` with no moon.
+func _yard(night: bool) -> void:
 	w = WorldData.new(HIGH, Vector2i(SIZE, SIZE))
 	for z in SIZE:
 		for x in SIZE:
@@ -693,8 +713,8 @@ func _yard() -> void:
 			for y in range(FEET, FEET + 4):
 				w.set_cell(x, y, z, Mat.STONE)
 	for item: String in _items_with("vessel").slice(0, 2):
-		for x: float in [2.5, 13.0]:
-			var boat: Dictionary = s.actions.vessels.launch(item, Vector3(x, 2.0, 14.0), 0.0)
+		for by: int in [THIEF, OWNER]:
+			var boat: Dictionary = s.actions.vessels.launch(item, Vector3(2.5 if by == THIEF else 13.0, 2.0, 14.0), 0.0, by)
 			if boat.get("items") != null:
 				boat.items.add("materials:copper_bar", 3)
 	for skill: Dictionary in Skills.ALL:
@@ -706,6 +726,25 @@ func _yard() -> void:
 	b.hands = [_items_with("place")[0], ""]
 	b.give(b.hands[0], 1)
 	s.plans.draw(s.actions, b, "line", Vector3i(BORDER, FEET, 23), Vector3i(BORDER + 4, FEET, 23), 2)
+	away = PlayerLink.new(s)
+	away.send_world = true
+	away.who.id = AWAY
+	away.who.player_name = "Away"
+	away.who.teleport(_mid(FAR))
+	links.append(away)
+	dark = PlayerLink.new(s)
+	dark.send_world = true
+	dark.who.id = DARK
+	dark.who.player_name = "Dark"
+	dark.who.teleport(_mid(NEAR))
+	# Their game holds the chunks of the yard, as one does that streams the world.
+	for key: Vector2i in w.chunks:
+		dark._sent[key] = true
+		dark._came.append(key)
+	links.append(dark)
+	if night:
+		s.clock.time_of_day = 0.0
+		s.clock.moon_pin = 0.0
 
 
 ## Player `id` of the claim with its post at `post`, over all cells from column `from` to `to`, and `with` in their team.
@@ -864,9 +903,18 @@ func _life() -> void:
 		a.inventory.add(id, 3 * int(Crafting.BY_ID[recipe].needs[id]))
 	s.tick(0.05)
 	for l in links:
-		for bytes: PackedByteArray in l.flush():
-			if Protocol.decode(bytes).is_empty():
+		var told := l.flush()
+		_look_from_the_dark()
+		for bytes: PackedByteArray in told:
+			var e := Protocol.decode(bytes)
+			if e.is_empty():
 				_note("the server says what cannot be read", "")
+			elif l == away and e[0] != Protocol.YOU and _place_in(e[1]):
+				_note("%s tells a stranger far off of a place here" % e[0], str(e).left(400))
+			elif l == dark and not e[0] in NAMING:
+				for other: PlayerLink in [thief, owner, friend, mate]:
+					if not known.has(other) and _names(e[1], other.who):
+						_note("%s says who is in the dark" % e[0], str(_naming(e[1], other.who)).left(400))
 
 
 func _leave() -> void:
@@ -883,6 +931,46 @@ func _leave() -> void:
 	owner = null
 	friend = null
 	mate = null
+	away = null
+	dark = null
+	known.clear()
+
+
+## Those the one near sees by name now are known to them (`known`) in this yard: in the light, or by day.
+func _look_from_the_dark() -> void:
+	for l: PlayerLink in [thief, owner, friend, mate]:
+		if not known.has(l) and s.sight.sees(dark.who, l.who, Sight.HIDDEN, Time.get_ticks_msec() / 1000.0) == Sight.NAMED:
+			known[l] = true
+
+
+## Whether `v`, an event's arguments, names a place here: anything but the player's far off own.
+static func _place_in(v: Variant) -> bool:
+	if v is Vector3i or v is Vector2i:
+		return v.x < FAR.x / 2
+	if v is Vector3:
+		return v.x < FAR.x / 2 * WorldData.CELL
+	if v is Dictionary:
+		return v.keys().any(_place_in) or v.values().any(_place_in)
+	return v is Array and v.any(_place_in)
+
+
+## Whether `v`, an event's arguments, names player `p`, by their number or their name.
+static func _names(v: Variant, p) -> bool:
+	if v is int:
+		return v == p.id
+	if v is String:
+		return v.contains(p.player_name)
+	if v is Dictionary:
+		return v.keys().any(_names.bind(p)) or v.values().any(_names.bind(p))
+	return v is Array and v.any(_names.bind(p))
+
+
+## The innermost part of `v` that names player `p` (_names): one record of a long list.
+static func _naming(v: Variant, p) -> Variant:
+	for part: Variant in v.values() if v is Dictionary else v if v is Array else []:
+		if (part is Array or part is Dictionary) and _names(part, p):
+			return _naming(part, p)
+	return v
 
 
 # --- What must not change -----------------------------------------------------------

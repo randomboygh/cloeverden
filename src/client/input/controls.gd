@@ -300,7 +300,7 @@ func unhandled_input(event: InputEvent) -> void:
 			"shadows":
 				game.settings.toggle_shadows()
 			"help":
-				game.settings.set_value("show_help", not show_help)
+				game.hud.toggle_help()
 			"photo":
 				game.hud.open_photo()
 	elif event is InputEventMouseMotion:
@@ -558,12 +558,13 @@ func _follow(delta: float) -> void:
 
 
 ## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
-## (chopped, branches broken off), a plant picked, grass mowed with a scythe. Digging is not: a tap on far ground walks.
+## (chopped, branches broken off), a deposit (obsidian on basalt), a plant picked, grass mowed with a scythe. Digging is
+## not: a tap on far ground walks.
 func _far_work(hand: int, cell: Vector3i) -> bool:
 	if not words.cell_word_anywhere(hand, cell)[1]:
 		return false
 	var t := tool_record()
-	if game.actions.tree_of(cell) != null:
+	if game.actions.tree_of(cell) != null or game.actions.deposit_at(cell) != "":
 		return true
 	return Tools.mows(t) and game.actions.can_mow(cell, t) and (t.tool == "scythe" or game.actions.picking(cell) != "")
 
@@ -1644,6 +1645,11 @@ func _can_place(cell: Vector3i) -> bool:
 	return game.actions.can_place(game.character, cell, game.chunks.top_level())
 
 
+## The player told of as number `was` till now, a shape in the dark, is player `id` (Mirror): a weapon aimed at them stays so.
+func known_as(was: int, id: int) -> void:
+	aim.known_as(was, id)
+
+
 ## A blow of a sword or a knife held on (WeaponAim.begin_blow) let go: struck as a press of the action button.
 func blow_now() -> void:
 	if game.character == null or game.player == null:
@@ -1848,7 +1854,7 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 			game.cursor.show_cells(mown if not mown.is_empty() else [cell], not mown.is_empty())
 			return
 		var cells: Array[Vector3i] = actions.dig_targets(who, Tools.area_cells(cell, hit.normal), t)
-		var ok: bool = Tools.can_dig(t, m) and near and cell.y > 0
+		var ok: bool = m != Mat.AIR and actions.works(t, cell) and near and cell.y > 0
 		game.cursor.show_cells(cells if ok else [cell], ok)
 		return
 	var normal: Vector3i = hit.normal
@@ -1944,5 +1950,5 @@ func _debug_lines(cell: Vector3i, normal: Vector3i) -> Array:
 	out.append(Lang.f("[reach_cut_dig]", [t.id if t.has("id") else t.tool,
 		"[yes_n2]" if actions.too_far(who, cell, t.reach) else "[no_n2]", "[yes_n2]" if mow else "[no_n2]",
 		actions.mow_targets(who, [cell] as Array[Vector3i], t).size() if mow else 0,
-		"[yes_n2]" if Tools.can_dig(t, m) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
+		"[yes_n2]" if m != Mat.AIR and actions.works(t, cell) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
 	return out

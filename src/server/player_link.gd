@@ -36,6 +36,8 @@ const Items := preload("res://src/shared/content/items.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const KnownLand := preload("res://src/server/known_land.gd")
+const Sight := preload("res://src/shared/game/sight.gd")
 
 ## Chunks sent in one flush at most (each a few KB zstd).
 const CHUNKS_PER_FLUSH := 2
@@ -83,10 +85,29 @@ var _snap_sent := -1.0
 ## Seconds between the other players' snapshots (PEOPLE); 0 every flush.
 var people_every := 0.0
 var _people_sent := -1.0
-## The last PEOPLE entry sent of each other player, by id.
+## The last PEOPLE entry sent of each other player, by id: those the player sees now.
 var _people := {}
-## Who each of them is, as last told (PERSON).
+## Who each of them is, as last told (PERSON), and what they are to the player's eye (Sight.sees), by id.
 var _persons := {}
+var _seen := {}
+## The number each other player seen or heard is told under, by id (_number), and the last one made up.
+var _numbers := {}
+var _alias := ALIAS
+## The numbers made up for those the player does not know by name start here, over any player's own.
+const ALIAS := 1 << 30
+## Of each player seen, by id: the count of the work their hands had done when they came into sight, -1 for one still
+## going, and what is added to the count (_work_of).
+var _works := {}
+## Seconds a work goes on being one just begun: the figure of one coming into sight does it.
+const WORK_FRESH := 1.0
+## Where each player heard but not seen was last told to play, by id (MUSIC_AT), by steps of HEARD_STEP world units: an
+## ear tells no better; and when their last live note was told.
+var _heard_at := {}
+var _noted := {}
+const HEARD_STEP := 3.0
+## Seconds after a live note its player keeps the number it was told under: longer than a key held sounds
+## (Instruments.MOST_HOLD), so its letting go finds it.
+const NOTE_LASTS := 15.0
 ## Seconds between the teammates' columns on the map (MATES); 0 every flush. The list
 ## last sent, null when it is to be sent whatever it holds (joining).
 var mates_every := 0.0
@@ -108,13 +129,15 @@ var _cells := {}
 var _drops := {}
 ## The chunks sent since the last _near_events, whose things, blueprint and fires go after them.
 var _came: Array[Vector2i] = []
-## The things told in full (Placed.record) and not changed since, by _name_of; one whose state changed (lit, open,
-## fuel, water, melt, what a chest holds) in a chunk the client does not hold is told again with that chunk, not to
-## every player wherever it is (2026-12-03 audit NET-106).
-var _full := {}
-## The things out of the client's chunks that came into the world or left it since the last flush, by _name_of -> what the
-## client knows of it (Placed.far_record; null: nothing yet). One changed in what is not told from afar (a book taken off
-## a shelf is a shelf set down anew) is not told of at all: nobody far off learns that somebody is at home (_far_events).
+## The things placed the client knows of, over a socket: chunk key -> {_name_of -> true when told in full (Placed.record)
+## and not changed since, false when told from afar or changed out of the client's chunks}: with the chunk it is told
+## again (2026-12-03 audit NET-106). A stranger's thing is told of only with its chunk; left behind, it stays in the
+## client's copy, so on its map, as it was seen last, and that it is gone is told when the chunk comes again.
+var _known := {}
+## The things of the player's own and their team's out of the client's chunks that came into the world or left it since
+## the last flush, by _name_of -> what the client knows of it (Placed.far_record; null: nothing yet, {}: something else).
+## One changed in what is not told from afar (a book taken off a shelf is a shelf set down anew) is not told of at all
+## (_far_events).
 var _far_was := {}
 ## The things of the chunks sent still to be told in full (null: one taken out of the world meanwhile) and the pieces
 ## of the blueprint there (_queue_plan), and the next.
@@ -122,6 +145,9 @@ var _full_left: Array = []
 var _full_next := 0
 ## Joining: the chunks of the zone and what stands in them are still on their way for the first time.
 var _joining := true
+## Over a socket: the vessels the client knows of, id -> [where it was told each is (world units), whether it is told
+## wherever it goes, _our_boat]. A stranger's left behind stays on the map there till its chunk comes again.
+var _boats := {}
 ## The vessels whose cargo changed since the client was told of it, by id, and whether one of them may have come near.
 var _cargo := {}
 var _cargo_look := false
@@ -163,6 +189,12 @@ var _duel := true
 var _claims := true
 var _squares_all := true
 var _squares: Array = []
+## The numbers of those whose things, boats and land the client is told of wherever they are (_look_whose): the player and
+## their team; number 0 too, single player's, when one of them owns the server (Session.owners).
+var _whose := {}
+## Over a socket: what the client knows of the land, and the claims last told (null: none yet).
+var _known_land: KnownLand
+var _claims_told: Variant = null
 var _land: Array = []
 var _fight: Array = []
 ## The group work last told (Protocol.CREW).
@@ -227,6 +259,8 @@ func _init(s) -> void:
 	workshop = Workshop.new(who, session.placed, session.rules)
 	who.tool_used.connect(workshop.use_tool)
 	requests = Requests.new(session, who, workshop)
+	_known_land = KnownLand.new(session.territory, _whose, _sent)
+	requests.told = player_told
 	session.add_player(who, workshop)
 	# The server's body walks the world when the client's claims are checked (3А).
 	who.body.world = session.world
@@ -281,6 +315,7 @@ func _init(s) -> void:
 	actions.vessels.gone.connect(_on_vessel_gone)
 	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
+	session.owned.connect(_tell_ours)
 	session.teams.invited.connect(_on_invited)
 	session.trades.changed.connect(_on_trade)
 	session.duels.changed.connect(_on_duel)
@@ -328,6 +363,7 @@ func leave() -> void:
 	actions.vessels.gone.disconnect(_on_vessel_gone)
 	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
+	session.owned.disconnect(_tell_ours)
 	session.teams.invited.disconnect(_on_invited)
 	session.trades.changed.disconnect(_on_trade)
 	session.duels.changed.disconnect(_on_duel)
@@ -365,6 +401,7 @@ func rejoin() -> void:
 	_trade = true
 	_duel = true
 	_claims = true
+	_claims_told = null
 	_squares_all = true
 	_squares.clear()
 	_land = []
@@ -385,6 +422,11 @@ func rejoin() -> void:
 	_people_sent = -1.0
 	_people.clear()
 	_persons.clear()
+	_seen.clear()
+	_numbers.clear()
+	_works.clear()
+	_heard_at.clear()
+	_noted.clear()
 	_mates_sent = -1.0
 	_mates = null
 	_sleepers = []
@@ -395,11 +437,12 @@ func rejoin() -> void:
 	_cells.clear()
 	_drops.clear()
 	_came.clear()
-	_full.clear()
+	_known.clear()
 	_far_was.clear()
 	_full_left = []
 	_full_next = 0
 	_joining = true
+	_boats.clear()
 	_cargo.clear()
 	_beasts.clear()
 	_land_due = true
@@ -494,6 +537,8 @@ func drop_events() -> void:
 func flush(room := -1) -> Array[PackedByteArray]:
 	_room = room
 	var out: Array[PackedByteArray] = []
+	if _all:
+		_look_whose()
 	if _you or _bag:
 		# The bag goes only when it changed, the body's state only when that did
 		# (2026-11-27 audit NET-12).
@@ -534,16 +579,8 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _duel:
 		_duel = false
 		out.append(_event(Protocol.DUEL, session.duels.view(who.id, session.players, Time.get_ticks_msec() / 1000.0)))
-	if _claims:
-		_claims = false
-		out.append(_event(Protocol.CLAIMS, [session.territory.claims_view()]))
-	if _squares_all:
-		_squares_all = false
-		_squares.clear()
-		out.append(_event(Protocol.SQUARES, [session.territory.squares_view(), true]))
-	elif not _squares.is_empty():
-		out.append(_event(Protocol.SQUARES, [_squares, false]))
-		_squares = []
+	if _claims or _squares_all or not _squares.is_empty():
+		_land_events(out)
 	var now_land := Time.get_ticks_msec() / 1000.0
 	if _land_due or _land_sent < 0.0 or now_land - _land_sent >= LAND_EVERY:
 		_land_due = false
@@ -565,19 +602,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if fight != _fight:
 		_fight = fight
 		out.append(_event(Protocol.FIGHT, fight))
-	var crews = session.crews
-	var crew: Array = [crews.joinable(who, Time.get_ticks_msec() / 1000.0), int(crews.helps.get(who.id, 0)), who.crew_pace,
-		crews.helpers_of(who.id).size()]
-	if crew != _crew:
-		_crew = crew
-		out.append(_event(Protocol.CREW, crew))
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
 	if _melodies:
 		_melodies = false
 		out.append(_event(Protocol.MELODIES, [Music.mine(who)]))
-	_music_events(out)
 	var now_s := Time.get_ticks_msec() / 1000.0
 	if _effects_seen < 0.0 or now_s - _effects_seen >= EFFECTS_EVERY:
 		_effects_seen = now_s
@@ -605,14 +635,14 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		_far_was.clear()
 		_props_queue()
 		out.append(_event(Protocol.PLANS, [[] if send_world else session.plans.to_list()]))
-		out.append(_event(Protocol.VESSELS, [session.actions.vessels.records()]))
-		for v: Dictionary in session.actions.vessels.list.values():
-			if not Vessels.laden(v):
-				continue
-			if send_world:
-				_cargo[v.id] = true
-			else:
-				out.append(_event(Protocol.VESSEL_CARGO, Vessels.cargo_record(v)))
+		var boats: Array = session.actions.vessels.list.values()
+		if send_world:
+			boats = boats.filter(_our_boat)
+		out.append(_event(Protocol.VESSELS, [boats.map(_told_boat)]))
+		if not send_world:
+			for v: Dictionary in boats:
+				if Vessels.laden(v):
+					out.append(_event(Protocol.VESSEL_CARGO, Vessels.cargo_record(v)))
 		if not send_world:
 			for a in session.wildlife.animals:
 				out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
@@ -656,6 +686,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if room != 0 and (people_every <= 0.0 or _people_sent < 0.0 or now - _people_sent >= people_every):
 		_people_sent = now
 		_people_events(out)
+	# After who is seen: what is heard and worked at near names them by the numbers they were told under.
+	_music_events(out)
+	var crew := _crew_now(now)
+	if crew != _crew:
+		_crew = crew
+		out.append(_event(Protocol.CREW, crew))
 	if mates_every <= 0.0 or _mates_sent < 0.0 or now - _mates_sent >= mates_every:
 		_mates_sent = now
 		var mates := mates_now()
@@ -698,8 +734,8 @@ func _props_queue() -> void:
 		rings[i] = []
 	var zone := []
 	var reach := (Session.reach_for(who.view_half) if send_world and session.gen != null else -1) * WorldData.CHUNK
-	# Over a socket a light comes only with its chunk.
-	for list: Array in [placed.things] if send_world else [placed.things, placed.lights]:
+	# Over a socket a light and a stranger's thing come only with their chunk.
+	for list: Array in [placed.things.filter(_ours)] if send_world else [placed.things, placed.lights]:
 		for e: Dictionary in list:
 			var c: Vector3i = e.cell
 			var far := maxi(absi(c.x - home.x), absi(c.z - home.y))
@@ -714,6 +750,28 @@ func _props_queue() -> void:
 	_props_zone = zone.size()
 	_props_next = 0
 	_props_first = true
+
+
+## The land claimed: all of it through the loop, through a socket what the client may know of it (KnownLand).
+func _land_events(out: Array[PackedByteArray]) -> void:
+	var squares := _squares
+	if send_world:
+		if _squares_all:
+			_known_land.clear()
+			_known_land.look_at_ours()
+		squares = _known_land.squares()
+	elif _squares_all:
+		squares = session.territory.squares_view()
+	if _claims:
+		_claims = false
+		var claims: Array = _known_land.claims() if send_world else session.territory.claims_view()
+		if not send_world or claims != _claims_told:
+			_claims_told = claims
+			out.append(_event(Protocol.CLAIMS, [claims]))
+	if _squares_all or not squares.is_empty():
+		out.append(_event(Protocol.SQUARES, [squares, _squares_all]))
+	_squares_all = false
+	_squares = []
 
 
 ## The things placed told since joining, PROPS_PIECE in a frame: the first piece in the
@@ -733,7 +791,7 @@ func _props_events(out: Array[PackedByteArray]) -> void:
 				e = e[0] if session.placed.stands(e[0]) else null
 			if e == null or send_world and _sent.has(_chunk_of(e)):
 				continue
-			list.append(_far_record(e) if send_world else Placed.record(e))
+			list.append(_told_far(e) if send_world else Placed.record(e))
 		if list.is_empty() and not _props_first:
 			break
 		var b := _event(Protocol.PROPS, [list, _props_first])
@@ -865,17 +923,19 @@ func _chunk(out: Array[PackedByteArray], key: Vector2i) -> void:
 	_cracks_after(out, key)
 
 
-## The things out of the client's chunks that came, went or changed as seen from afar since the last flush (_far_was).
+## The things of the player's own and their team's out of the client's chunks that came, went or changed as seen from
+## afar since the last flush (_far_was).
 func _far_events(out: Array[PackedByteArray]) -> void:
 	for name: Array in _far_was:
 		var e: Dictionary = session.placed.named(name[1], name[0])
-		var now: Variant = _far_record(e) if not e.is_empty() else null
+		var now: Variant = _far_record(e) if not e.is_empty() and _ours(e) else null
 		if now == _far_was[name]:
 			continue
 		if _far_was[name] != null:
-			out.append(_event(Protocol.PROP_GONE, [name[0]]))
+			_unknown(name)
+			out.append(_event(Protocol.PROP_GONE, name))
 		if now != null:
-			out.append(_event(Protocol.PROP, [now]))
+			out.append(_event(Protocol.PROP, [_told_far(e)]))
 	_far_was.clear()
 
 
@@ -885,22 +945,29 @@ func _far_events(out: Array[PackedByteArray]) -> void:
 ## room, FULL_MOST a flush; the others are few.
 func _near_events(out: Array[PackedByteArray]) -> void:
 	for key: Vector2i in _came:
+		# What stood there when the client last held the chunk and is gone since.
+		for name: Array in _known.get(key, {}).keys():
+			if session.placed.named(name[1], name[0]).is_empty():
+				_unknown(name)
+				out.append(_event(Protocol.PROP_GONE, name))
 		for e: Dictionary in session.placed.in_chunk(key):
-			if not _full.has(_name_of(e)):
+			if not _in_full(e):
 				_full_left.append(e)
 		_queue_plan(key)
+		_claims = _known_land.chunk_came(key) or _claims
 		var fires: Array = session.wildfire.to_list().filter(func(f: Array) -> bool: return WorldData.chunk_key(f[0].x, f[0].y) == key)
 		if not fires.is_empty():
 			out.append(_event(Protocol.FIRES, fires))
 	if not _came.is_empty():
 		_holes = _holes or not session.world.ice_holes.is_empty()
+		_boat_events(out)
 	if _cargo_look or not _came.is_empty():
 		_cargo_look = false
 		for id: int in _cargo.keys():
 			var v: Dictionary = session.actions.vessels.of(id)
 			if v.is_empty():
 				_cargo.erase(id)
-			elif who.vessel == id or _sent.has(WorldData.chunk_key(floori(v.at.x / WorldData.CELL), floori(v.at.z / WorldData.CELL))):
+			elif who.vessel == id or _holds(v.at):
 				_cargo.erase(id)
 				out.append(_event(Protocol.VESSEL_CARGO, Vessels.cargo_record(v)))
 	_came.clear()
@@ -912,14 +979,14 @@ func _near_events(out: Array[PackedByteArray]) -> void:
 		if e is Array:
 			most -= _plan_piece(out, e)
 			continue
-		if e == null or _full.has(_name_of(e)):
+		if e == null or _in_full(e):
 			continue
 		if _sent.has(_chunk_of(e)):
 			list.append(_told_full(e))
 			most -= FULL_HEAVY if e.items != null or Placed.is_light(e) else 1
-		elif not Placed.is_light(e):
+		elif _ours(e) and not Placed.is_light(e):
 			# Its chunk was let go of meanwhile.
-			list.append(_far_record(e))
+			list.append(_told_far(e))
 	if _full_next >= _full_left.size():
 		_full_left = []
 		_full_next = 0
@@ -958,7 +1025,8 @@ func _plan_piece(out: Array[PackedByteArray], piece: Array) -> int:
 	return ceili(cells.size() / float(FULL_GHOSTS))
 
 
-## How thing or light `e` is known in `_full`: two things may share a north-west cell (a mat by a door).
+## How thing or light `e` is known in `_known` and named by PROP_GONE: two things may share a north-west cell (a mat by
+## a door).
 static func _name_of(e: Dictionary) -> Array:
 	return [e.cell, e.item]
 
@@ -967,17 +1035,73 @@ static func _chunk_of(e: Dictionary) -> Vector2i:
 	return WorldData.chunk_key(e.cell.x, e.cell.z)
 
 
-## The record of thing `e` for a client that holds its chunk. A light is not kept in `_full`: the client lets it go
+static func _chunk_at(at: Vector3) -> Vector2i:
+	return WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
+
+
+## Whether thing `e` is told of wherever it stands: the player's, their team's or of the camp of the start, where everybody
+## began.
+func _ours(e: Dictionary) -> bool:
+	return _whose.has(int(e.by)) if e.has("by") else Placed.of_start_camp(e, who.home)
+
+
+func _look_whose() -> void:
+	_whose.clear()
+	_whose[who.id] = true
+	for id: int in session.teams.members(session.teams.team_of(who.id)):
+		_whose[id] = true
+	for id: int in session.owners:
+		if _whose.has(id):
+			_whose[0] = true
+
+
+## Who is the player's own changed (_whose): what those new among them set down, claimed and rowed is told of wherever it is
+## (Placed.far_record). What one no longer of the team has stays on the map as the client knows it, till it comes near.
+func _tell_ours() -> void:
+	var was := _whose.duplicate()
+	_look_whose()
+	if not send_world or _all or was.has_all(_whose.keys()):
+		return
+	for e: Dictionary in session.placed.things:
+		if e.has("by") and _ours(e) and not was.has(int(e.by)) and not _in_full(e):
+			_props_left.append([e])
+	for v: Dictionary in session.actions.vessels.list.values():
+		if _knows_of_boat(v):
+			_on_vessel(v)
+	_known_land.look_at_ours()
+	_claims = true
+
+
+## Whether the client knows thing `e` in full and as it is.
+func _in_full(e: Dictionary) -> bool:
+	return _known.get(_chunk_of(e), {}).get(_name_of(e), false)
+
+
+## The client knows nothing more of the thing `name` (_name_of) says.
+func _unknown(name: Array) -> void:
+	var key := WorldData.chunk_key(name[0].x, name[0].z)
+	if _known.has(key):
+		_known[key].erase(name)
+		if _known[key].is_empty():
+			_known.erase(key)
+
+
+## The record of thing `e` for a client that holds its chunk. A light is not kept in `_known`: the client lets it go
 ## with the chunk.
 func _told_full(e: Dictionary) -> Dictionary:
 	if send_world and not Placed.is_light(e):
-		_full[_name_of(e)] = true
+		_known.get_or_add(_chunk_of(e), {})[_name_of(e)] = true
 	return Placed.record(e)
 
 
-## The record of thing `e` for a client that does not hold its chunk: whose it is only when it is theirs or their team's.
+## The record of thing `e` for a client that does not hold its chunk.
+func _told_far(e: Dictionary) -> Dictionary:
+	_known.get_or_add(_chunk_of(e), {}).get_or_add(_name_of(e), false)
+	return _far_record(e)
+
+
 func _far_record(e: Dictionary) -> Dictionary:
-	return Placed.far_record(e, e.has("by") and session.teams.together(who.id, int(e.by)))
+	return Placed.far_record(e, _ours(e))
 
 
 ## The first respawn point of the player lying dead (the world is made there,
@@ -989,12 +1113,14 @@ func _respawn_ahead() -> Vector3:
 	return points[0][1] if not points.is_empty() else Vector3.INF
 
 
-## The other players within Session.ZONE chunks of the body: who they are when that
-## changed or they came into it (PERSON: name, worn gear, team, looks, dyes), how they
-## move when that changed (PEOPLE, a compact entry), and those gone out of it or out of
-## the world, or dead (PERSON_GONE). Whether one looks at the game (Presence) is
+## The other players within Session.ZONE chunks of the body whom the player's eye makes out (Sight.sees): who they are
+## when that changed or they came into sight (PERSON: name, worn gear, team, looks, dyes), how they
+## move when that changed (PEOPLE, a compact entry), and those gone out of it, out of
+## the world, into the dark, or dead (PERSON_GONE). Whether one looks at the game (Presence) is
 ## told with who they are: it changes seldom. Who one is goes before how one moves (2026-11-27
-## audit NET-12).
+## audit NET-12). One who is only a shape in the dark has no name and a number made up (_number), nor is there anything
+## in the entries by which a changed client would know them for one it saw before: since when they do not look at the
+## game, how many works they have done.
 func _people_events(out: Array[PackedByteArray]) -> void:
 	var at: Vector3 = who.position
 	var home := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
@@ -1009,19 +1135,28 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var key := WorldData.chunk_key(floori(pp.x / WorldData.CELL), floori(pp.z / WorldData.CELL))
 		if maxi(absi(key.x - home.x), absi(key.y - home.y)) > Session.ZONE:
 			continue
+		var seen: int = session.sight.sees(who, p, int(_seen.get(p.id, Sight.HIDDEN)), now)
+		if seen == Sight.HIDDEN:
+			continue
 		here[p.id] = true
-		var person := [p.id, p.player_name, p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
-			p.inventory.gear_dye, p.presence, p.presence_at]
+		_seen[p.id] = seen
+		var named := seen == Sight.NAMED
+		var was := int(_numbers.get(p.id, 0))
+		if named:
+			_numbers[p.id] = p.id
+		var number := _number(p)
+		var person := [number, p.player_name if named else "", p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
+			p.inventory.gear_dye, p.presence, p.presence_at if named else 0.0]
 		if _persons.get(p.id) != person:
 			_persons[p.id] = person.duplicate(true)
-			persons.append(person)
+			persons.append(person + [was if was != number else 0])
 		var kite := Kites.up(p)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
 			| (Protocol.DRAWING if is_finite(p.draw_from) else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
-		var e := [p.id, pp, p.facing, p.in_hands().duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
-			p.line, p.riding, Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
+		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
+			Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)
@@ -1029,22 +1164,68 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		if not here.has(id):
 			_people.erase(id)
 			_persons.erase(id)
-			out.append(_event(Protocol.PERSON_GONE, [id]))
+			_seen.erase(id)
+			_works.erase(id)
+			out.append(_event(Protocol.PERSON_GONE, [_numbers[id]]))
+	for id: int in _numbers.keys():
+		if not _people.has(id) and not _heard.has(id) and now - float(_noted.get(id, -INF)) > NOTE_LASTS:
+			_numbers.erase(id)
+			_heard_at.erase(id)
+			_noted.erase(id)
 	if not persons.is_empty():
 		out.append(_event(Protocol.PERSON, persons))
 	if not changed.is_empty():
 		out.append(_event(Protocol.PEOPLE, changed))
 
 
+## The number player `p` is told under: their own once the player knows who they are, else one made up for this player
+## alone, for as long as they are seen or heard: no changed client finds the name of a shape, or of music in the dark,
+## by it in ROSTER. The one made up goes with their name once they are known (PERSON's last field), and what the player
+## asks of another comes back under it (player_told).
+func _number(p) -> int:
+	if p == who:
+		return who.id
+	if not _numbers.has(p.id):
+		if session.sight.sees(who, p, Sight.HIDDEN, Time.get_ticks_msec() / 1000.0) == Sight.NAMED:
+			_numbers[p.id] = p.id
+		else:
+			_alias += 1
+			_numbers[p.id] = _alias
+	return _numbers[p.id]
+
+
+## The player the client knows under `number` (_number), null for none: one not told of yet is known by their own number
+## where the player's eye knows them by name.
+func player_told(number: int):
+	for id: int in _numbers:
+		if _numbers[id] == number:
+			return _player_of(id)
+	var p = _player_of(number)
+	if p == null or _numbers.has(number):
+		return null
+	return p if session.sight.sees(who, p, Sight.HIDDEN, Time.get_ticks_msec() / 1000.0) == Sight.NAMED else null
+
+
+## The work of player `p` as PEOPLE tells it: its kind, length, count and place. One over before they came into sight is
+## told as none, else the figure would do it on appearing; the count starts anywhere each time they come into sight.
+func _work_of(p, now: float) -> Array:
+	if not _works.has(p.id):
+		_works[p.id] = [p.work[2] if now - p.work_since > WORK_FRESH else -1, randi_range(1, 1 << 20)]
+	var from: Array = _works[p.id]
+	var count: int = p.work[2] + from[1]
+	return ["", 0.0, count, Vector3.INF] if p.work[2] == from[0] else [p.work[0], p.work[1], count, p.work[3]]
+
+
 ## Every other player in the world, by id: [[id, name, in a team, may be invited from here
-## (not one taking invitations only from those near, farther), days, skills, squares (stats_of)],
-## …], for the tab «Команда» to invite from (Protocol.ROSTER).
+## (not one taking invitations only from those near, farther or not known in the dark: nobody is told to be near so),
+## days, skills, squares (stats_of)], …], for the tab «Команда» to invite from (Protocol.ROSTER).
 func roster_now() -> Array:
 	var out := []
 	for p in session.players:
 		if p == who or p.get("player_name") == null:
 			continue
-		var far: bool = session.teams.near_only.has(p.id) and p.position.distance_to(who.position) > Requests.TEAM_REACH
+		var far: bool = session.teams.near_only.has(p.id) and (p.position.distance_to(who.position) > Requests.TEAM_REACH
+			or player_told(p.id) == null)
 		out.append([p.id, p.player_name, session.teams.team_of(p.id) != 0, not far] + stats_of(p.id))
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
@@ -1105,11 +1286,7 @@ func _on_team(ids: Array) -> void:
 	if ids.has(who.id):
 		_team = true
 		_invites = true
-		if send_world and not _all:
-			# The things of those now of the team are told again as theirs, for a compass (Placed.far_record).
-			for e: Dictionary in session.placed.things:
-				if e.has("by") and e.by != who.id and session.teams.together(who.id, int(e.by)) and not _full.has(_name_of(e)):
-					_props_left.append([e])
+		_tell_ours()
 	# The dead may come back at other fires now (Character.find_respawns).
 	if who.is_dead():
 		_you = true
@@ -1122,6 +1299,8 @@ func _on_claims() -> void:
 
 func _on_squares(list: Array) -> void:
 	_land_due = true
+	if send_world:
+		_known_land.changed(list)
 	if not _squares_all:
 		_squares.append_array(list)
 
@@ -1370,13 +1549,63 @@ func _on_moved(at: Vector3) -> void:
 
 
 func _on_vessel(v: Dictionary) -> void:
-	_push(Protocol.VESSEL, Vessels.record(v))
-	_cargo_look = _cargo_look or _cargo.has(v.id)
+	if not send_world or _knows_of_boat(v):
+		_push(Protocol.VESSEL, _told_boat(v))
+		_cargo_look = _cargo_look or _cargo.has(v.id)
+	elif _boats.has(v.id) and _holds(_boats[v.id][0]):
+		# Sailed out of the client's chunks.
+		_boats.erase(v.id)
+		_push(Protocol.VESSEL_GONE, [v.id])
 
 
 func _on_vessel_gone(id: int) -> void:
 	_cargo.erase(id)
+	if send_world:
+		if not _boats.has(id) or not (_boats[id][1] or _holds(_boats[id][0])):
+			return
+		_boats.erase(id)
 	_push(Protocol.VESSEL_GONE, [id])
+
+
+## Whether the client is told where vessel `v` is as it goes: the player's own (they rowed it last, Vessels.take_oars),
+## their team's, the one they sit in, one nobody rowed since that is kept, any in the chunks the client holds.
+func _knows_of_boat(v: Dictionary) -> bool:
+	return _our_boat(v) or _holds(v.at)
+
+
+func _our_boat(v: Dictionary) -> bool:
+	return who.vessel == v.id or v.by == Vessels.NOBODY or _whose.has(v.by)
+
+
+## Whether the client holds the chunk of place `at` (world units).
+func _holds(at: Vector3) -> bool:
+	return _sent.has(_chunk_at(at))
+
+
+## The record of vessel `v` for the client, which knows it from now on (`_boats`).
+func _told_boat(v: Dictionary) -> Array:
+	if send_world:
+		if not _boats.has(v.id) and Vessels.laden(v):
+			_cargo[v.id] = true
+			_cargo_look = true
+		_boats[v.id] = [v.at, _our_boat(v)]
+	var r := Vessels.record(v)
+	if send_world and not _our_boat(v):
+		# Not who: that would name the shape at its oars in the dark (Sight).
+		r[4] = Vessels.ANOTHER
+	return r
+
+
+## The vessels in the chunks just sent (`_came`), and those that lay there when the client last held them, gone since.
+func _boat_events(out: Array[PackedByteArray]) -> void:
+	for id: int in _boats.keys():
+		var v: Dictionary = session.actions.vessels.of(id)
+		if _came.has(_chunk_at(_boats[id][0])) and (v.is_empty() or not _knows_of_boat(v)):
+			_boats.erase(id)
+			out.append(_event(Protocol.VESSEL_GONE, [id]))
+	for v: Dictionary in session.actions.vessels.list.values():
+		if _came.has(_chunk_at(v.at)) and (not _boats.has(v.id) or _boats[v.id][0] != v.at):
+			out.append(_event(Protocol.VESSEL, _told_boat(v)))
 
 
 ## What a vessel carries changed: told over a socket once it is in a chunk the client holds, or the player's own
@@ -1400,8 +1629,9 @@ func _on_placed(e: Dictionary) -> void:
 	_watch_chest(e)
 	if _near_thing(e):
 		_push(Protocol.PROP, [_told_full(e)])
-	elif not Placed.is_light(e) and not _far_was.has(_name_of(e)):
-		_far_was[_name_of(e)] = null
+	elif _ours(e) and not Placed.is_light(e) and not _far_was.has(_name_of(e)):
+		# Another of the kind the client saw there before is not this one.
+		_far_was[_name_of(e)] = {} if _known.get(_chunk_of(e), {}).has(_name_of(e)) else null
 	_fire_moved(e)
 
 
@@ -1412,22 +1642,20 @@ func _fire_moved(e: Dictionary) -> void:
 
 
 func _on_removed(e: Dictionary) -> void:
-	# Not told any more if it was still to go: nothing of it when it waited to be told from afar.
-	var known := true
+	# Not told any more if it was still to go.
 	for queue: Array in [[_props_left, _props_next], [_full_left, _full_next]]:
 		for i in range(queue[1], queue[0].size()):
 			if is_same(queue[0][i], e):
-				known = known and is_same(queue[0], _full_left)
 				queue[0][i] = null
 				break
-	_full.erase(_name_of(e))
 	if e.items != null and e.items.changed.is_connected(_chest_call(e)):
 		e.items.changed.disconnect(_chest_call(e))
-	# A light is known only in the chunks the client holds.
+	# A light is known only in the chunks the client holds; that a stranger's thing is gone is told with its chunk.
 	if _near_thing(e):
-		_push(Protocol.PROP_GONE, [e.cell])
-	elif not Placed.is_light(e) and not _far_was.has(_name_of(e)):
-		_far_was[_name_of(e)] = _far_record(e) if known else null
+		_unknown(_name_of(e))
+		_push(Protocol.PROP_GONE, _name_of(e))
+	elif _ours(e) and not Placed.is_light(e) and not _far_was.has(_name_of(e)):
+		_far_was[_name_of(e)] = _far_record(e) if _known.get(_chunk_of(e), {}).has(_name_of(e)) else null
 	_fire_moved(e)
 
 
@@ -1457,11 +1685,29 @@ func _music_events(out: Array[PackedByteArray]) -> void:
 			var show: Dictionary = music.playing[p.id]
 			if _heard.get(p.id, -1.0) != show.since:
 				_heard[p.id] = show.since
-				out.append(_event(Protocol.MUSIC, [p.id, show.item, show.melody, show.part, now - float(show.since), int(show.lead), float(show.since)]))
+				var lead = _player_of(int(show.lead))
+				out.append(_event(Protocol.MUSIC, [_number(p), show.item, show.melody, show.part, now - float(show.since),
+					_number(lead) if lead != null else 0, float(show.since)]))
+			var place := _place_heard(p)
+			if not place.is_empty():
+				out.append(_event(Protocol.MUSIC_AT, place))
 	for id: int in _heard.keys():
 		if not near.has(id):
 			_heard.erase(id)
-			out.append(_event(Protocol.MUSIC_STOP, [id]))
+			out.append(_event(Protocol.MUSIC_STOP, [_numbers.get(id, id)]))
+
+
+## Where player `p`, heard but not seen (their music from the dark), is told to play: [number, place], [] when they are
+## seen, are the player themself, or were told there already. The place is only as true as an ear is (HEARD_STEP).
+func _place_heard(p) -> Array:
+	if p == who or _people.has(p.id):
+		_heard_at.erase(p.id)
+		return []
+	var at: Vector3 = p.position.snapped(Vector3.ONE * HEARD_STEP)
+	if _heard_at.get(p.id) == at:
+		return []
+	_heard_at[p.id] = at
+	return [_number(p), at]
 
 
 ## Whether music played at `at` (world units) is heard by the player.
@@ -1484,8 +1730,25 @@ func _on_melody_saved(id: int) -> void:
 ## at once on their device). A let-go is told even from a player gone out of hearing.
 func _on_music_note(id: int, item: String, semi: int, on: bool) -> void:
 	var p = _player_of(id)
-	if id != who.id and (not on or p != null and _hears(p.position)):
-		_push(Protocol.MUSIC_NOTE, [id, item, semi, on])
+	if id == who.id or p == null or not (_hears(p.position) if on else _numbers.has(id)):
+		return
+	var number := _number(p)
+	var place := _place_heard(p)
+	if not place.is_empty():
+		_push(Protocol.MUSIC_AT, place)
+	_noted[id] = Time.get_ticks_msec() / 1000.0
+	_push(Protocol.MUSIC_NOTE, [number, item, semi, on])
+
+
+## The works near the player may join and how their own group goes (Protocol.CREW), at `now`: only of those they see.
+func _crew_now(now: float) -> Array:
+	var crews = session.crews
+	var near := []
+	for w: Array in crews.joinable(who, now):
+		if _people.has(w[0]):
+			near.append([_numbers[w[0]], w[1], w[2]])
+	var lead = _player_of(int(crews.helps.get(who.id, 0)))
+	return [near, _number(lead) if lead != null else 0, who.crew_pace, crews.helpers_of(who.id).size()]
 
 
 ## The player of id `id` in the session, null for none.
@@ -1528,11 +1791,13 @@ func _on_rang(e: Dictionary, by: int) -> void:
 
 
 ## Whether a change of thing `e` is told as it happens: over the loop, or in a chunk the client holds; else the thing
-## is told in full again with that chunk (_full, _near_events).
+## is told in full again with that chunk (_known, _near_events).
 func _near_thing(e: Dictionary) -> bool:
 	if not send_world or _sent.has(_chunk_of(e)):
 		return true
-	_full.erase(_name_of(e))
+	var there: Dictionary = _known.get(_chunk_of(e), {})
+	if there.has(_name_of(e)):
+		there[_name_of(e)] = false
 	return false
 
 

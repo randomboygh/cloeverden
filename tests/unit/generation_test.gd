@@ -7,12 +7,15 @@ const Foliage := preload("res://src/client/world/foliage.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const StartCheck := preload("res://tools/start_check.gd")
 
 
 func run() -> void:
 	_test_golden()
 	_test_terrain()
 	_test_spawn_search()
+	_test_start_biomes()
+	_test_kept_start()
 	_test_kept_columns()
 	_test_generation()
 	_test_mountains()
@@ -131,6 +134,89 @@ func _test_spawn_search() -> void:
 	_check(known.seek_spawn(0) and known.spawn_guess == want, "a spawn found since the start is not looked for again")
 	var other := WorldGen.new(7, 48, {}, false)
 	_check(other.seeking and other._seek_key != known._seek_key, "another world's spawn is looked for")
+
+
+## A world started in a biome its host chose (the setting `start`: StartFinder, StartLook), as «New world» makes it:
+## the start is on dry land of the biome with fresh water, trees and food as near as the start's record asks, and the
+## water told is there; with its land made a body stands by it on natural ground of the biome, and the camp has its spots.
+const START_CASES := [[50000, "beach"], [50000, "volcanic"], [50000, "desert"], [57919, "swamp"], [57919, "taiga"]]
+
+
+func _test_start_biomes() -> void:
+	var rule: Dictionary = Starts.START
+	for case: Array in START_CASES:
+		var b := Biomes.named(case[1])
+		var opts := StartCheck.options_of(0)
+		opts.start = Biomes.start_number(b)
+		var gen := WorldGen.new(case[0], 48, opts)
+		var at := gen.spawn_guess
+		var look := gen.start_look
+		var lay := gen.lay_out(at.x, at.z, 1, 1)
+		_check(not gen.start_missed and lay.biome[0] == b and lay.water[0] < 0 and lay.heights[0] + 1 == at.y,
+			"a world chosen to start in %s starts on its dry land (%s)" % [case[1], at])
+		_check(look.done and look.water <= rule.near_water and look.trees >= rule.near_trees and look.plants >= rule.near_food,
+			"and has water, trees and food near (%s: %.0f cells, %.0f, %.0f)" % [case[1], look.water, look.trees, look.plants])
+		var wet := _fresh_water(gen, Vector2i(at.x, at.z), ceili(look.water) + look.SPAN)
+		_check(wet <= look.water + look.SPAN, "the fresh water near %s is where the look says (%.0f cells, %.0f by it)" % [case[1], wet, look.water])
+		var key := WorldData.chunk_key(at.x, at.z)
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				_ensure_stage(gen, key + Vector2i(dx, dz), WorldGen.SHAPED)
+		var spot := WorldGen.find_spawn(gen.world, at, true)
+		_check(maxi(absi(spot.x - at.x), absi(spot.z - at.z)) <= 8 and gen.world.wild_top(spot.x, spot.z) == spot.y - 1
+			and gen.world.biome_at(spot.x, spot.z) == b, "a body stands by the start in %s on its ground (%s, %s)" % [case[1], at, spot])
+		var placed := Placed.new()
+		placed.read_footprints()
+		placed.world = gen.world
+		placed.start_camp((Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL)
+		_check(placed.things.size() == rule.camp.size(), "the camp stands by the start in %s" % case[1])
+
+
+## The cells straight from column `at` to the nearest fresh water within `reach` of it, every second column looked at:
+## a lake, a river, a spring or a swamp's pool.
+func _fresh_water(gen: WorldGen, at: Vector2i, reach: int) -> float:
+	var best := INF
+	var n := reach + 1
+	for z in range(-reach, reach + 1, 2):
+		var lay := gen.lay_out_apart(at.x - reach, at.y + z, n, 1, 2)
+		for i in n:
+			if lay.water[i] >= 0 and lay.feature[i] != WorldGen.OCEAN:
+				best = minf(best, Vector2(i * 2 - reach, z).length())
+	return best
+
+
+## The start of a chosen biome is the same looked for a little a call, and known at once the second time; where the
+## biome has no place fit for one within the record's reach, or no loaded bundle has it, the world starts where it does
+## without a choice and says so (`start_missed`); a save keeps the start whatever the search would find now.
+func _test_kept_start() -> void:
+	var opts := StartCheck.options_of(0)
+	opts.start = Biomes.start_number(Biomes.named("beach"))
+	var whole := WorldGen.new(50000, 48, opts)
+	WorldGen._found_spawns.clear()
+	var slow := WorldGen.new(50000, 48, opts, false)
+	var calls := 0
+	while not slow.seek_spawn(0):
+		calls += 1
+	_check(slow.spawn_guess == whole.spawn_guess and calls > 10, "a start in a biome looked for a little a call is the same")
+	var known := WorldGen.new(50000, 48, opts, false)
+	_check(known.seek_spawn(0) and known.spawn_guess == whole.spawn_guess and known.start_look.water == whole.start_look.water,
+		"a start found since the game began is not looked for again")
+	opts.start = 0
+	var usual := WorldGen.new(105433, 48, opts)
+	var kept: Dictionary = Starts.START
+	Starts.START = kept.duplicate(true)
+	Starts.START.seek_reach = 128
+	opts.start = Biomes.start_number(Biomes.named("stony_tundra"))
+	var missed := WorldGen.new(105433, 48, opts)
+	Starts.START = kept
+	_check(missed.start_missed and missed.spawn_guess == usual.spawn_guess, "with no place in the biome the world starts as without a choice")
+	opts.start = 12345
+	_check(WorldGen.new(105433, 48, opts).start_missed, "nor does a biome no loaded bundle has")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify({"spawn": missed.start_to_saved()}))
+	opts.start = 0
+	var again := WorldGen.new(50000, 48, opts, false)
+	_check(again.start_to_saved().is_empty() and not again.take_start({}) and again.seeking, "a new world has no start kept")
+	_check(again.take_start(saved) and not again.seeking and again.spawn_guess == missed.spawn_guess, "a save's start is taken as it is")
 
 
 ## A chunk's window takes the columns its neighbours' windows laid out (WorldGen._laid):
@@ -2119,6 +2205,13 @@ func _test_demo_world() -> void:
 						if built.has(w.get_cell(x + d.x, y + d.y, z + d.z)):
 							grown[box.get_center()] = true
 	_check(grown.is_empty(), "no tree grows into the demo world's buildings, walls and towers: %s" % [grown.keys()])
+	var steps := {}
+	for e: Dictionary in placed.things:
+		if e.item == str(plan.stairs):
+			steps[e.cell] = int(e.turn)
+	var barred := _unclimbed(w, steps)
+	_check(steps.size() > 100 and barred.is_empty(),
+		"the stairs of its buildings (%d steps) are walked up past what hangs and stands there: %s" % [steps.size(), barred])
 
 
 ## Notes in `wrong` when light `e` of the demo world hangs on no wall or under no ceiling.

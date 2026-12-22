@@ -296,15 +296,29 @@ static func shaders_anew() -> bool:
 	return _anew
 
 
-## The shaders are built and kept on the device (the warm-up is over).
-static func keep_shaders() -> void:
+## The shaders are built and kept on the device (the warm-up is over). Whether they are others than an earlier start
+## kept: not at the very first start, nor at the one after forget_shaders.
+static func keep_shaders() -> bool:
 	if OS.has_feature("web"):
-		return
+		return false
 	_anew = false
+	var key := _shaders_key()
+	return not _keep_key(key) in ["", key]
+
+
+## What was kept of them is gone (Leftovers): the next start builds them anew.
+static func forget_shaders() -> void:
+	_keep_key("")
+
+
+## The key kept before.
+static func _keep_key(key: String) -> String:
 	var cfg := ConfigFile.new()
 	cfg.load(PARTS_FILE)
-	cfg.set_value("shaders", "key", _shaders_key())
+	var was := str(cfg.get_value("shaders", "key", ""))
+	cfg.set_value("shaders", "key", key)
 	cfg.save(PARTS_FILE)
+	return was
 
 
 ## What the shaders kept built are built from: their code (the engine's own names for it where the build has them), the

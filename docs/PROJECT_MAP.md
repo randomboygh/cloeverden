@@ -98,6 +98,7 @@ New top-level folders are not created without need.
 - `src/shared/world/test_manor.gd`: the test world's manor, a big furnished house with a yard (the last part).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: the places and the table of screenshots.
 - `tools/shot/shot_*.gd`: the parts of `tools/shot.gd` (a chain, `shot_base` first; see `docs/systems/testing.md`).
+- `tools/art/biomes/`: the biomes' pictures of the page «Start» of «New world»: the spots (`spots.json`), their shots in the game (`shoot.gd`), the pictures made of them (`pictures.py`).
 - `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands); the weekly 9:16 video of the week's novelties by `make_weekly.py`, a week a pair of files in `tools/promo/weekly/` (`<date>.json` scenes and captions, `<date>.gd` its shots, `tools/shot.gd --shots`).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
 - In the library: `plan/history/` (the history of closed topics), `cloeverden-builds/` (pictures), `uploads/`.

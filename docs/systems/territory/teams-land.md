@@ -136,7 +136,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   post's plot stays.
 - The protocol: the request `land_paint` [plot, paint?]; the events `claims` [[[number, centre, who, name]…]]
   (the name — of the team, otherwise of the placer), `squares` [[[plot, claim (0 — nobody's)]…], all?] and
-  `land` [taken, can] (`PlayerLink` sends at login and on a change).
+  `land` [taken, can] (`PlayerLink` sends at login and on a change; over a socket a stranger's land only with its chunk,
+  `src/server/known_land.gd`).
 - The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the count, the marking mode
   `painting`, the signal `entered` on moving into another claim). `src/client/view/land_view.gd` with
   `shaders/land.gdshader` draws the border lines along the plots' edges around the player (one's own land —

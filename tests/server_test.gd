@@ -19,6 +19,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/server/run_mark.gd")
@@ -537,15 +538,17 @@ func _run_game_joins() -> void:
 		var sea: Vector3 = aside + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
 		var flies := func() -> bool: return main.props._flying.any(func(f: Array) -> bool:
 			return f[0] == "resources:sealed_bottle" and Vector2(f[1].x - sea.x, f[1].z - sea.z).length() < 0.01)
+		var works: int = main.others.people[2].work_n
 		_input_at(borya, aside, ["", ""], ["throw", 0.7, 1, sea + Vector3(100.0, 0.0, 0.0)], Vector2i(1, 0))
-		await _until(func() -> bool: return main.others.people[2].work_n == 1)
-		_check(main.others.people[2].work_n == 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
+		await _until(func() -> bool: return main.others.people[2].work_n != works)
+		_check(main.others.people[2].work_n == works + 1 and his.work_kind == "", "a bottle thrown past all reach is not shown")
 		_input_at(borya, aside, ["", ""], ["throw", 0.7, 2, sea], Vector2i(1, 0))
 		_check(await _until(func() -> bool: return his.work_kind == his.THROW and his.anim == his.THROW and his.sheet != his.whole)
 			and his.facing == "e" and not flies.call(), "another player's bottle shows in his hand as he swings it, turned to the sea (%s, %s)" % [his.work_kind, his.facing])
 		_check(await _until(flies), "and flies into the sea from there")
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
+		await _run_dark(aside)
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -586,6 +589,39 @@ func _run_game_joins() -> void:
 	if main.ready_to_play:
 		await _told_in_full()
 		await _reload_reaches(main)
+
+
+## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap
+## does not find; by the player he is himself again, the same figure.
+func _run_dark(aside: Vector3) -> void:
+	var clock = server.session.clock
+	var was := [clock.time_of_day, clock.moon_pin]
+	clock.time_of_day = 0.0
+	clock.moon_pin = 0.0
+	var his = server.session.players[1]
+	var here: Vector3 = main.player.position
+	his.teleport(here + Vector3(20.0 * WorldData.CELL, 0.0, 0.0))
+	_check(await _until(func() -> bool: return not main.others.people.has(2) and main.others._leaving.is_empty()),
+		"in the dark a stranger far off is not shown (%s)" % [main.others.people.keys()])
+	his.teleport(here + Vector3(8.0 * WorldData.CELL, 0.0, 0.0))
+	var shape := func() -> Array: return main.others.people.keys().filter(func(id: int) -> bool: return id >= PlayerLink.ALIAS)
+	_check(await _until(func() -> bool: return shape.call().size() == 1), "near he is a shape, whose the game is not told (%s)" % [main.others.people.keys()])
+	if shape.call().size() == 1:
+		var one: Dictionary = main.others.people[shape.call()[0]]
+		await _until(func() -> bool: return one.figure.unseen == 0.0)
+		_check(not one.known and not one.label.visible and one.label.text == "" and one.figure.unseen == 0.0 and not one.figure.xray.visible,
+			"drawn whole, with no name over him nor a silhouette behind what hides him")
+		main.controls.aim.target = {"person": shape.call()[0]}
+		his.teleport(here + Vector3(2.0 * WorldData.CELL, 0.0, 0.0))
+		_check(await _until(func() -> bool: return main.others.people.has(2) and one.label.visible) and is_same(main.others.people.get(2), one)
+			and one.label.text == "Боря" and shape.call().is_empty(), "by the player he is known, the same figure (%s)" % [main.others.people.keys()])
+		_check(main.controls.aim.target == {"person": 2}, "a weapon aimed at the shape stays on him (%s)" % [main.controls.aim.target])
+		main.controls.aim.target = {}
+	clock.time_of_day = was[0]
+	clock.moon_pin = was[1]
+	his.teleport(aside)
+	_check(await _until(func() -> bool: return main.others.people.has(2) and main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL),
+		"by day he stands where he stood")
 
 
 ## The server's setting «Читы» (Config.cheats) in the game that joined: «Тестирование» comes and goes with
@@ -688,7 +724,7 @@ func _told_in_full() -> void:
 	var torch: Dictionary = store.put_light("tools:torch", feet + Vector3i(12, 6, 0))
 	var things := [door, fire, table, post]
 	main.placed.take_props(things.map(func(e: Dictionary) -> Dictionary: return Placed.far_record(e, false)), false)
-	await _frames(3)
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0), "what comes with its land is drawn in a few frames")
 	var node := func(e: Dictionary) -> Node: return main.props._nodes.get(e.cell)
 	var model := func(e: Dictionary) -> bool: return node.call(e).get_meta("cut_model") == main.props._model_of(e, int(e.turn))
 	var own: Array = things.map(func(e: Dictionary) -> Dictionary: return main.placed.at(e.cell))
@@ -705,7 +741,7 @@ func _told_in_full() -> void:
 		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
 		"each at once in its place, the sign, which looked so before, is not drawn again")
 	for e: Dictionary in things + [torch]:
-		main.placed.take_gone(e.cell)
+		main.placed.take_gone(e.cell, e.item)
 	await _frames(2)
 	_check(things.all(func(e: Dictionary) -> bool: return node.call(e) == null), "taken out of the world they are gone from the screen")
 
@@ -839,6 +875,9 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	var newcomer := _bot("Новый", null, PASSWORD, MOVED)
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 5,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
+	_check(server.session.owners.is_empty(), "nobody made this server in the game")
+	net.make_host(1)
+	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
@@ -872,6 +911,7 @@ func _copied(dir: String) -> void:
 		and again.reply.value.get("ok") == true and again.reply.value.get("id") == 1
 		and server.session.players[0].inventory.count("resources:branch") >= 3,
 		"in a copy of the world Аня comes in to her own character: %s" % [again.reply.value])
+	_check(server.session.owners.has(1), "and as its owner")
 	var net = server.server
 	server.command("stop")
 	await _until(func() -> bool: return net.done())

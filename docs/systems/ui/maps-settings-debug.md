@@ -7,7 +7,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   with its trees once it is PLANTED, the crowns its neighbours plant later added, again once SHAPED; the queue
   nearest to the player first — `ChunkStreamer._on_generated`, `_next_paint`; marks
   of what was placed, of sacks and of rafts and boats on water, except the one one sits in — `set_marks`, from
-  `hud.gd`; teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
+  `hud.gd` (on a server a stranger's only where the player has been, as it was seen last: the server tells no more,
+  [server.md](../network/server.md) «The far land»); teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
   the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
@@ -162,12 +163,13 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
   hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
   «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
-  a sample window and a sample `full` window opened over the gallery; text colours, the large font, frames
-  (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
+  a sample window and a sample `full` window opened over the gallery, the words at the controls themselves (`Callouts`,
+  here at the gallery's own tabs and button); text colours, the large font, frames
+  (panel, well, field, slot, stage, frame), the speech balloon, the paper tags, the keys' caps and all `UiStyle.ICONS` icons. «Vibration» has a button for every pattern of `Vibration.PATTERNS` (named in
   `UiGallery.VIBRATIONS`, under the step of the setting it needs) and hurts and a strike's tick; a tap buzzes it
   whatever the setting (`Vibration.feel`, `feel_pulse`), with no click buzz over it (`Sound.OWN_BUZZ`). Everything is
   pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
-  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
+  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window), `ui-gallery-callouts` and
   `ui-gallery-slots-end`, `ui-gallery-vibration-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
   «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown

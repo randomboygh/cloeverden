@@ -139,7 +139,7 @@ const WALK_DOTS := 3
 var marks: Array = []
 var _mark_colors := {}
 ## The banners placed (an item's `banner`, backlog 2г item 26), their cells: on land claimed each is drawn as a
-## little flag in the colour of the land's owner (draw_banners), for every player.
+## little flag in the colour of the land's owner (draw_banners), a stranger's for whoever saw it.
 var banners: Array[Vector3i] = []
 ## The signs written (Placed.is_sign), as [column of their mark, their text] each, for the
 ## whole map (draw_signs).
@@ -440,8 +440,9 @@ func flush() -> bool:
 
 ## Marks the things placed (Props.placed: "item", "cell" the north-west of its two
 ## by two cells), the rafts and boats on the water (`vessels`: [item, where in world
-## units]…) and the sacks at `sacks` (world units) when they changed. Vessels and sacks
-## are kept at the edge when beyond it (a third entry `true`), to be found again.
+## units, whether it is kept at the edge]…) and the sacks at `sacks` (world units) when
+## they changed. The player's own boats and sacks are kept at the edge when beyond it (a
+## third entry `true`), to be found again; others' boats are not (`false`).
 ## The player's own things among them (their `by` is the player or a teammate, Land.mine)
 ## of a kind of HOME_KINDS are kept for a compass (homes).
 func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -> void:
@@ -470,7 +471,7 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 		signs = written
 		painted.emit()
 	for v: Array in vessels:
-		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], true])
+		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], v[2]])
 	for p in sacks:
 		now.append([Vector2i(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL)), Items.SACK, true])
 	if now != marks:
@@ -970,7 +971,7 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 		var box := Rect2(p - Vector2(2, 2), Vector2(5, 5))
 		if pictures:
 			box = Rect2(p - (tex.get_size() * 0.5).floor() - Vector2(1, 1), tex.get_size() + Vector2(2, 2))
-		if m.size() > 2 and not rect.encloses(box):
+		if m.size() > 2 and m[2] and not rect.encloses(box):
 			box.position = box.position.clamp(rect.position, rect.end - box.size)
 		if not rect.encloses(box):
 			continue

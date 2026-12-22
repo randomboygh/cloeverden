@@ -82,19 +82,21 @@ func _house_things(h: Dictionary, out: Array) -> void:
 			Vector2i(c.x + 1, c.y - 1)][side]
 		_put(out, hearth, Vector3i(at.x, level + 1, at.y), side, {}, bool(use.get("lit", false)))
 	# The furniture: the first list the plan has of the use's for a building as deep and of
-	# as many storeys (see furnish_key).
+	# as many storeys (see furnish_key), the other way round, left for right, in one whose stairs go up on
+	# the right: a list keeps the walls of the stairs on the left bare, or no one gets past what hangs there.
+	var right: bool = h.stairs_right
 	var lists: Variant = plan().get("furnish", {})
 	if not lists is Dictionary:
 		return
 	for f: Array in lists.get(furnish_key(h, lists), []):
 		var id := str(f[0])
 		var size := size_of(id)
-		var cell := local_cell(h, int(f[1]), int(f[2]), size)
+		var cell := local_cell(h, -1 - int(f[1]) if right else int(f[1]), int(f[2]), size)
 		var storey := int(f[4]) if f.size() > 4 else 0
 		if storey >= h.storeys:
 			continue
 		var more: Dictionary = (f[5] as Dictionary).duplicate() if f.size() > 5 and f[5] is Dictionary else {}
-		var turn := world_turn(h, int(f[3]))
+		var turn := world_turn(h, -int(f[3]) if right else int(f[3]))
 		var y := level + storey * hh + 1
 		# A light hung (`hang`): on the wall behind it as it is turned (`wall`), a level up, or under
 		# the ceiling (the next storey's floor).

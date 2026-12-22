@@ -45,6 +45,8 @@ func run() -> void:
 	_test_far_beds()
 	_test_fertilise()
 	_test_peas_feed()
+	_test_ash_lasts()
+	_test_pumice()
 	_test_sown_wild()
 	_test_greenhouse()
 	_test_giants()
@@ -990,6 +992,118 @@ func _test_peas_feed() -> void:
 		and actions.fed_at(bed) and WorldActions.fed_of(actions.world.field_at(bed)) == pace, "a bed reaped of peas stays fertilised")
 	_check(actions.plant_at(who, GRAIN, bed) and actions.fed_at(bed), "the next sowing keeps the bed fertilised")
 
+## Volcanic ash (a fertiliser with `feeds_for`) stays in the bed for so many harvests, whatever is sown there; a giant
+## counts as one, for each of its beds; the chunk keeps how many are left. Compost goes with the first.
+func _test_ash_lasts() -> void:
+	const ASH := "resources:volcanic_ash"
+	var ash := Items.get_item(ASH)
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	_check(ash.fertilises > 1.0 and ash.feeds_for == 3 and Tools.use_of(ASH) == "sow", "ash feeds a bed for three harvests")
+	var bed := Vector3i(10, 1, 8)
+	who.item = "tools:stone_hoe"
+	actions.dig_at(who, bed, Vector3i.UP)
+	for id: String in [ASH, "plants:compost", GRAIN]:
+		who.inventory.add(id, 5)
+	_check(actions.plant_at(who, ASH, bed) and WorldActions.fed_of(w.field_at(bed)) == ash.fertilises and WorldActions.lasts_of(w.field_at(bed)) == 3
+		and not actions.plantable(ASH, bed) and not actions.plant_at(who, "plants:compost", bed) and who.inventory.count(ASH) == 4
+		and who.inventory.count("plants:compost") == 5, "one handful is put on a bed, nothing else feeds it then")
+	var days: float = Plants.BY_ID[WHEAT].grow_days
+	who.item = ""
+	var left := []
+	for i in 4:
+		_check(actions.plant_at(who, GRAIN, bed), "sown, harvest %d" % (i + 1))
+		actions.wet(bed, clock.now() + 100.0)
+		actions.grow_fields(days * 0.5, 0.0)
+		left.append([WorldActions.lasts_of(w.field_at(bed)), is_equal_approx(actions.growth(bed), 0.5 * (ash.fertilises if i < 3 else 1.0))])
+		if i == 1:
+			var key := WorldData.chunk_key(bed.x, bed.z)
+			var copy := WorldData.new(16, Vector2i(32, 32))
+			_check(copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key)))) and WorldActions.lasts_of(copy.field_at(bed)) == 2
+				and WorldActions.fed_of(copy.field_at(bed)) == ash.fertilises, "the chunk keeps how many harvests it feeds yet: %s" % [copy.field_at(bed)])
+		actions.grow_fields(days, 0.0)
+		actions.dig_at(who, bed, Vector3i.UP)
+	_check(left == [[3, true], [2, true], [1, true], [0, true]] and not actions.fed_at(bed) and w.field_at(bed).size() == 3,
+		"it feeds three harvests and is gone with the third: %s, then %s" % [left, w.field_at(bed)])
+	# Peas leave the bed fed by themselves: once the ash is gone, not on top of it.
+	w.set_field(bed, ["plants:peas", Plants.BY_ID["plants:peas"].grow_days, 0.0, "", Quality.NORMAL, ash.fertilises, 0, 0.0, 0.0, 2])
+	actions.dig_at(who, bed, Vector3i.UP)
+	var after: Array = w.field_at(bed).duplicate()
+	w.set_field(bed, ["plants:peas", Plants.BY_ID["plants:peas"].grow_days, 0.0, "", Quality.NORMAL, ash.fertilises, 0, 0.0, 0.0, 1])
+	actions.dig_at(who, bed, Vector3i.UP)
+	_check(WorldActions.lasts_of(after) == 1 and WorldActions.lasts_of(w.field_at(bed)) == 0
+		and WorldActions.fed_of(w.field_at(bed)) == float(Plants.BY_ID["plants:peas"].leaves_fed), "peas feed the bed after the ash is gone: %s, %s" % [after, w.field_at(bed)])
+	# A giant over four beds with ash.
+	const TURNIP := "plants:turnip"
+	var crop: Dictionary = Plants.BY_ID[TURNIP]
+	var was: float = crop.giant_chance
+	crop.giant_chance = 1.0
+	var square: Array[Vector3i] = [Vector3i(12, 1, 8), Vector3i(13, 1, 8), Vector3i(12, 1, 9), Vector3i(13, 1, 9)]
+	for c in square:
+		w.set_cell(c.x, c.y, c.z, Mat.of_role("bed", Mat.BED))
+		w.set_field(c, [TURNIP, 0.0, clock.now() + 100.0, "", Quality.NORMAL, ash.fertilises, 0, 0.0, 0.0, 3, 2.0])
+	actions.grow_fields(crop.grow_days, 0.0)
+	var giant := actions.giant_on(square[0])
+	who.position = (Vector3(square[3]) + Vector3(0.5, 1.0, 1.5)) * WorldData.CELL
+	actions.dig_at(who, square[3], Vector3i.UP)
+	_check(giant == crop.giant and square.all(func(c: Vector3i) -> bool:
+		var f: Array = w.field_at(c)
+		return f[0] == "" and WorldActions.lasts_of(f) == 2 and WorldActions.fed_of(f) == ash.fertilises and WorldActions.keeps_of(f) == 2.0),
+		"a giant reaped takes one harvest of the ash off each of its beds, no pumice: %s" % [w.field_at(square[1])])
+	crop.giant_chance = was
+
+
+## Pumice (an item with `keeps_wet`) put in a bed stays there: the bed keeps its water twice as long, from the can, the
+## rain or a ditch, now and after every harvest; the ash and it lie in one bed together.
+func _test_pumice() -> void:
+	const PUMICE := "resources:pumice"
+	const ASH := "resources:volcanic_ash"
+	var keeps: float = Items.get_item(PUMICE).keeps_wet
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	_check(keeps == 2.0 and Tools.use_of(PUMICE) == "sow", "pumice keeps a bed wet twice as long")
+	var bed := Vector3i(10, 1, 8)
+	var plain := Vector3i(11, 1, 8)
+	who.item = "tools:stone_hoe"
+	for c: Vector3i in [bed, plain]:
+		actions.dig_at(who, c, Vector3i.UP)
+		actions.wet(c, clock.now() + WorldActions.WET_DAYS)
+	for id: String in [PUMICE, ASH, GRAIN]:
+		who.inventory.add(id, 5)
+	_check(not actions.plant_at(who, PUMICE, Vector3i(12, 1, 8)) and who.said.size() == 1 and actions.plantable(PUMICE, bed)
+		and actions.plant_at(who, PUMICE, bed) and not actions.plantable(PUMICE, bed) and not actions.plant_at(who, PUMICE, bed)
+		and who.inventory.count(PUMICE) == 4 and who.said.size() == 2 and who.said[0] != who.said[1], "one piece goes in a bed, once, not on grass: %s" % [who.said])
+	_check(is_equal_approx(w.field_at(bed)[2] - clock.now(), WorldActions.WET_DAYS * keeps) and is_equal_approx(actions.wet_days(bed), WorldActions.WET_DAYS * keeps)
+		and is_equal_approx(actions.wet_days(plain), WorldActions.WET_DAYS) and not actions.fed_at(bed), "the water in it lasts longer at once, and the bed is not fertilised by it")
+	_check(actions.plant_at(who, ASH, bed) and actions.fed_at(bed) and WorldActions.keeps_of(w.field_at(bed)) == keeps, "ash goes on the same bed")
+	_check(actions.plant_at(who, GRAIN, bed) and WorldActions.keeps_of(w.field_at(bed)) == keeps, "sown, the bed has its pumice still")
+	var copy := WorldData.new(16, Vector2i(32, 32))
+	_check(copy.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(WorldData.chunk_key(bed.x, bed.z))))) and copy.field_at(bed) == w.field_at(bed)
+		and copy.field_at(bed).size() == 11 and copy.field_at(plain).size() == 3, "a chunk keeps it: %s" % [copy.field_at(bed)])
+	w.set_field(bed, [WHEAT, Plants.BY_ID[WHEAT].grow_days, 0.0, "", Quality.NORMAL, 1.0, 0, 0.0, 0.0, 0, keeps])
+	who.item = ""
+	_check(actions.dig_at(who, bed, Vector3i.UP).has("swing") and actions.crop_on(bed) == "" and WorldActions.keeps_of(w.field_at(bed)) == keeps, "reaped, it stays in the bed")
+	# Rain and the can: how long each of the two stays wet.
+	var dries := {}
+	for way: String in ["rain", "can"]:
+		for c: Vector3i in [bed, plain]:
+			w.field_at(c)[2] = 0.0
+		if way == "rain":
+			actions.grow_fields(0.01, 1.0)
+		else:
+			who.inventory.add("tools:watering_can", 1)
+			actions.water(who, [bed, plain] as Array[Vector3i], "tools:watering_can")
+		dries[way] = [w.field_at(bed)[2] - clock.now(), w.field_at(plain)[2] - clock.now()]
+	_check(dries.values().all(func(d: Array) -> bool: return d[1] > 1.5 and absf(d[0] - d[1] - WorldActions.WET_DAYS * (keeps - 1.0)) < 0.1),
+		"rain and a can keep it wet twice as long as the bed beside it: %s" % [dries])
+
+
 ## Every wild plant but the low grass, the ears, wild flax (sown already), the corals and the wild kin
 ## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) and two flowers of the steppe in bloom
 ## (feather grass goes into a dry bouquet, a poppy's seeds into rolls) now and then
@@ -1003,6 +1117,8 @@ func _test_sown_wild() -> void:
 			continue
 		if Plants.custom(id).get("grows", "") == "seafloor":
 			continue  # corals are animals on the reef floor: they give no seeds
+		if not p.get("breaks_to", {}).is_empty():
+			continue  # a deposit (obsidian on basalt) is stone
 		if id in ["biomes:feather_grass", "biomes:poppy"]:
 			continue
 		if p.gives.keys().any(func(item: String) -> bool: return Plants.is_crop(Items.get_item(item).get("crop", ""))):

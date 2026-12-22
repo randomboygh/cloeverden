@@ -71,11 +71,14 @@ const CANYON := 4
 ## and mires on a swamp's level ground at any of its heights (see _swamp_pools); drylands: 0 as before,
 ## 1 the hottest and driest biomes are picked by windows the zoned climate reaches (Biomes dry_warmth)
 ## and a desert's water greens it by the desert's moisture away from water (see _cover_row); springs: 0
-## as before, 1 rare springs of clean water in the woods and on wooded hillsides (see _springs). Here caves
+## as before, 1 rare springs of clean water in the woods and on wooded hillsides (see _springs); start: not a
+## level but the number of the biome the world's host chose to start in (Biomes.start_number), looked for by
+## StartFinder, 0 for the meadow near the middle as before (WorldGen.seek_spawn): the land is the same whatever
+## it is. Here caves
 ## is 1, relief, climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands,
-## banks, swamps, drylands and springs 0, what worlds
+## banks, swamps, drylands, springs and start 0, what worlds
 ## made before those settings have;
-## «Новый мир» makes caves 0, the others 1.
+## «Новый мир» makes caves 0, start as chosen, the others 1.
 const DEFAULT_SETTINGS := WorldOptions.DEFAULT_SETTINGS
 const SETTING_KEYS := WorldOptions.SETTING_KEYS
 var size_scale: Array

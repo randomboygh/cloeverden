@@ -37,6 +37,25 @@ whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.s
 other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
+The controls card (queue 2ш item 5, the owner's picks 2026-12-22): the words at the buttons themselves (`ControlsCard`,
+`src/client/ui/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
+action, the jump, the bag, the level, the camera, a balloon over the character in a light («Tap a tree, a bush, the
+ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
+button of the mouse, the jump and the action before the character, the parts of the screen with their keys, all as bound
+now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
+the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who
+never ran the game enters their first world (`controls_due`: on from a start that finds no settings,
+`SettingsStore.load`; who played before is not shown it), and again from «Interface → Controls card» or by the key H
+(`Hud.open_controls`). The key first puts away the list of keys in the corner while that shows (`Hud.toggle_help`): a
+newcomer has the list off (`show_help`), who played before the card came keeps it as it was. The game goes on under
+the card; any key of the game closes it and does its work.
+
+The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/entry_cards.gd`,
+`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
+in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
+game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
+called and the next one comes. A new card of the entry (a server's rules) goes there.
+
 The windows at the bottom (queue 2м item 5): «Interface → Windows» puts the bag's window (the bag, the craft, a chest
 and its other tabs) of a phone held upright in the middle (as before, the default), at the bottom `LOW_GAP` over the
 hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too (`low_windows`,
@@ -87,7 +106,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   icons are a fill with a dark one-pixel outline on all sides; [character.md](../character.md)), `sign_window.gd`
   (the sign's window on a touch, decision 183: line fields, «Save», «Turn», «Close»; while a field has the
   cursor, keys do not move the character; in detail — [crafting.md](../crafting.md)), `music_window.gd` (the window «Играть» of an instrument in the hand, decision 210, opened by `Hud.open_music`: opens folded into a strip of keys two hotbars high over the hotbar, the world seen and played round it (▲ opens it whole, ✕ closes it); whole, its head holds its title (the instrument), ▼ (fold into the strip), ✕ and the tabs, it stands one size on every tab (`KitWindow.full`, user 2026-12-15), and the line of what plays stands under it in a frame of its own, as if another window (the window's own frame taken off, `_split`); tabs «Вживую» (`piano_keys.gd`: two rows of piano keys, the upper on top, the black ones playing sharps, a C with its octave; each row scrolls a white key at a time over the instrument's keys (`note_lowest`..`note_highest`) by its arrows (the hotbar's) or by a finger slid onto its edge key or past it and kept there (as a window's scroll goes on with the finger outside), which plays a scale; a key sounds while held, up to 10 fingers, a finger slid along strikes each; dim and silent while the player plays along with another's melody; keys 1–8 the lower row's and with Shift the upper's on a PC, taken in `_input` before the hotbar's), «Мелодии» (the player's melodies, up to `Melody.MOST_MELODIES`: a ▶ two buttons wide before the name, turned into a joined ⏸ | ■ while the melody plays and ▶ | ■ while it is paused (■ stops it back to the start), ✎ change, 🗑 delete on a second tap; «+ Новая мелодия» and «Вставить» under them), «Редактор» (the same ▶ before the name, heard from the page shown, the grid back on the first page once it has played to its end; after the name a new melody, ↶ | ↷ and clear (every note); the tune's and each instrument's track, then a square button of the sign the notes written get (♮, ♯, ♭ in turn, lit while ♯ or ♭; user 2026-12-15); `note_grid.gd`: the grid fills its room, square cells 10–24 px, as many rows of white keys out of C3–C7 as fit (at least 8), a press anywhere beside the table (the notes' names, the margins) or the wheel scrolls the rows, a mark at the names' top or bottom for notes beyond; a finger led along a row draws one long note, up or down a column a note of each row, from a note it erases the same way (a tap on a note of another sign gives it the button's sign instead); a sharp or a flat drawn on the note's head; the note under the finger heard while held; pages of 16 steps; undo and redo (Ctrl+Z, Ctrl+Y; up to 100 changes of the notes, the pace and the length, forgotten when another melody opens); the pages, the length and the pace as steppers on one line, each value over a shade (one under another across the narrow side by the grid when wide); then copy | paste joined and share (`share.gd`) of the melody as ABC notation (`melody_abc.gd`; a pasted tune opens as a new melody, the clipboard read by `clipboard.gd`'s `ask_paste`, else a field the text is pasted into; what did not fit told on the line of what plays) before «Сохранить», which turns green once the server's melodies (Protocol.MELODIES, `Instruments.mine_changed`) hold the one saved and amber again at the next change; clear, and a new or pasted melody over unsaved changes, ask a second tap); the line of what plays with the same play box before the name: the melody played or paused here last, one heard but begun elsewhere (played along with) only stopped, else «Ничего не играет» with its ▶ off; it also tells what the copying or pasting did; while the player's own melody plays the action button reads «Закончить» (`Instruments.mine_playing`); [audio.md](../audio.md)), `inventory_window.gd` and
-  `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `pinned_recipe.gd` (the recipe
+  `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `station_work.gd` (what lies in the
+  furnaces and racks near, under the recipe), `pinned_recipe.gd` (the recipe
   pinned in the craft tab, in the top left corner under the state), `person_panel.gd` (the
   tab «Character» of the window: the figure drawn big in the middle, `figure_stage.gd` (`FigureStage`, the same frame,
   size and arrows as on the «Character» tab of a new game), `FigurePreview` on its stand in what it
@@ -164,12 +184,21 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   (`freshness`); a hand's light, how long it burns yet (`burn_left`). Its colour runs with the share by the kind's
   three colours, full, half and empty (`HotbarSlot.STRIPS`, `strip_color`; user's pick 2026-12-15): a tool green →
   amber → red, food golden → ochre → brown, a bag (by how full) teal → violet → lilac, water pale blue → blue →
-  deep blue, a light pale yellow → orange → red. A recipe in
+  deep blue, a light pale yellow → orange → red. The strip of a tool with a tenth of it left or less (`HotbarSlot.LOW`)
+  blinks once at each stroke with the tool, in the hand and in its cell of the hotbar (`Hud._blink_worn` sees a stroke
+  by what is left of the tool in the hand; decision 235, the user's picks 2026-12-22: the strip alone, no word, no
+  sound, and nothing blinks that only lies in the bag): red along its whole length for a moment as the blow lands, with
+  what is left pale on it (`HotbarSlot.blink`, `BLINK`; the cell's `_process` runs only then), at most three times a
+  second, however fast the strokes come (`BLINK_NEXT`). A watering can does not blink: its `durability` is the water in
+  it (`empties_to`).
+  A recipe in
   crafting is the same: the groups «Materials», «Not consumed», «At», «With» (tools), «Time», «Product»,
   «Byproduct» in a row; the recipe's name takes a line with no picture of its own and no «get» gift (the test's
   free things), otherwise the crafting window is wider than the bag; then one line: on the right a yellow «make»
   as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» before it, from five
-  — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the left the stations in a row (hands, near
+  — and «×5» (then «make» is 2/3 of the width, they 1/3 each; for what a kiln, a forge or a bloomery makes «×N»
+  stands in the place of «×5», N a full stack, and under the panel a line for each such station near with its slots,
+  `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
   ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
   recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The recipe

@@ -1,6 +1,6 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Загрузить игру»: the saved worlds (see WorldStore.list_worlds), a row each with its seed,
-## kind and day (and when it was saved, in the tooltip), the starred ones first, then the
+## «Загрузить игру»: the saved worlds (see WorldStore.list_worlds), a row each with its seed, kind (or the
+## biome its host chose to start in) and day (and when it was saved, in the tooltip), the starred ones first, then the
 ## one saved last first. Tapping a row picks that world (lit); beside the list its
 ## character (FigureStage: the looks and the clothes of its save, players/local.json) and
 ## the map of the land round where it stood (LandMap, drawn by the generator as on «Новая
@@ -32,6 +32,7 @@ const Figure := preload("res://src/client/view/figure.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
+const StartPage := preload("res://src/client/ui/start_page.gd")
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
@@ -157,8 +158,8 @@ func _fill() -> void:
 			fav.icon = null
 		row.add_child(fav)
 		var when := ago(w.saved, Time.get_datetime_string_from_system())
-		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, WorldKinds.name_of(w.settings), w.day]) if when == ""
-			else Lang.f("[seed_day_ago]", [w.seed, when, WorldKinds.name_of(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
+		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
+			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
 			pick.text = Lang.f("[test_world_day]", [w.day])
 		elif demo:
@@ -377,3 +378,9 @@ static func demo_worlds() -> Array:
 		options[k] = LandLayout.DEFAULT_SETTINGS[k]
 	return [{"dir": "", "seed": WorldStore.DEMO_SEED, "settings": options, "mods": [], "day": 1, "saved": "",
 		"played": 0.0}]
+
+
+## What tells the world of `settings` in a list, small: the biome chosen to start in, else its kind.
+static func start_or_kind(settings: Dictionary) -> String:
+	var start := StartPage.title_for(int(settings.get("start", 0)))
+	return WorldKinds.name_of(settings) if start == "" else Lang.t(start).to_lower()

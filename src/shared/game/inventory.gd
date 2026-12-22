@@ -929,6 +929,11 @@ func brewing(i: int) -> float:
 	return clampf(float(_worn(s)) / ROTTEN, 0.0, 1.0)
 
 
+## The game days the work left in slot `i` still takes (works); 0 for a slot with none.
+func work_left(i: int) -> float:
+	return float(works[i]) * (1.0 - brewing(i)) if works.has(i) and slots[i] != null else 0.0
+
+
 ## Leaves the work of making `n` of item `id` of quality `q` (dyed with `dye`, "" none) in
 ## this store, `days` of game time long (Workshop.leave): in free slots, a stack size at
 ## most each, not ready until then (works). Returns how many went in (fewer with no slot free).

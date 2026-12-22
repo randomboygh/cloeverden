@@ -5,6 +5,7 @@ extends "res://src/client/main_loading.gd"
 ## Time the search for a new world's spawn may take a frame of the loading, in microseconds.
 const SPAWN_BUDGET_US := 25000
 const Teams := preload("res://src/shared/game/teams.gd")
+const Music := preload("res://src/shared/game/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
@@ -88,10 +89,10 @@ func start_world() -> void:
 		# does, and a script held there was left over at exit.
 		maker = null
 		# The spawn is looked for a little a frame (up to 3 s in one frame at 0 % on a phone,
-		# 2026-12-10), at once when the map of «New world» found it; a save that keeps the
+		# 2026-12-10), at once when the map of «New world» found it; a save that keeps it or the
 		# player's place needs none.
 		gen = WorldGen.new(world_seed, 48, world_options, false)
-		if save.has_place():
+		if not gen.take_start(save.meta) and save.has_place():
 			gen.seeking = false
 		while not gen.seek_spawn(SPAWN_BUDGET_US):
 			await get_tree().process_frame
@@ -142,6 +143,7 @@ func start_world() -> void:
 	save.track("crafting", host.workshop.queue)
 	save.track("skills", host.player.skills)
 	save.track("finds", host.player.finds)
+	Music.from_saved(host.player, save.player_record.get("melodies"))
 	host.workshop.settle()
 	actions = session.actions
 	storms = session.storms
@@ -331,6 +333,7 @@ func _build_menu() -> void:
 	layer.add_child(menu)
 	menu.opened.connect(save.flush)
 	menu.closed.connect(save.begin)
+	menu.closed.connect(hud.entered_world)
 	menu.open()
 	if play_at_once:
 		play_at_once = false

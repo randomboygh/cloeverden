@@ -229,6 +229,7 @@ not by names:
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
 | `alone: 6` (with `storage`) | a station that works by itself: a recipe started at it is left in its slots and goes on in game time, `alone` times its `time`, with nobody by it (a fire only while it burns); what is made waits there to be taken (`Workshop.leave`, `Inventory.add_work`; decision of 2026-12-19) | a drying rack, a smokehouse, a compost bin |
+| `batch: 6` (with `storage`, instead of `alone`) | a station worked at standing by it, as any, that a batch may be left at too: its slots take it, and it goes on as at `alone`, `batch` times the recipe's `time`, faster with bellows (`Workshop.takes_batch`, `AS_BATCH`; decision 237) | a kiln, a forge, a bloomery |
 | `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
@@ -389,6 +390,10 @@ Errors (they fail CI):
    what it is planted with cannot be got); an animal has nothing growing that it eats (`likes`).
 6. The written era is lower than the derived one (stage 6).
 7. A silent repeat of an id (stage 2). The schema and broken references — as now.
+8. A ready blueprint offered in the set asks for what no one can make or find: a block, a block one of its parts may
+   be swapped for, a thing built with it or its furniture (`Blueprints.asked`, check `unbuildable`): its ghost would
+   stay a ghost. What a special source alone gives does not count as had here: no builder can go and get it (the old
+   stairs in five blueprints, 2026-12-22).
 
 Warnings (into the report, they do not fail CI): a dead-end thing (no recipe spends it, and it is needed for
 nothing: now these are an acorn and a cone), a station with one recipe, two things with the same properties and

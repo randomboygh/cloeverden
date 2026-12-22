@@ -28,10 +28,11 @@ const VIEWPORT = { width: 480, height: 222 };
 const PHONE = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36';
 // «Высокое», what «Авто» starts a phone with: every effect's code runs.
 const QUALITY = 2;
-// The longest waits, seconds: to the menu, to the world, for its shaders.
+// The longest waits, seconds: to the menu, to the world, for its shaders, for the controls card.
 const MENU_MOST = 300;
 const WORLD_MOST = 600;
 const WARM_MOST = 300;
+const CARD_MOST = 15;
 const STAND_SECONDS = 15;
 // The walk looks where it is every so many seconds; stopped, it steps aside for a while; off its line by more units
 // than this it comes back to it.
@@ -227,7 +228,14 @@ say(load);
 const [, warm] = await need(/^Warm-up: /, WARM_MOST, 'The end of the shaders\' warm-up');
 await need(/^main menu closed/, WARM_MOST, 'The game');
 say(warm);
-await page.waitForTimeout(5000);
+// A fresh player is shown the controls card first: read, it is gone. A build from before the card has none; both stand as
+// long before they are measured.
+const entered = Date.now();
+if (await line(/^controls card takes taps/, CARD_MOST)) {
+  await page.keyboard.press('Enter', { delay: 100 });
+  await need(/^controls card closed/, CARD_MOST, 'The game after the controls card');
+}
+await page.waitForTimeout(Math.max(5000, (CARD_MOST + 5) * 1000 - (Date.now() - entered)));
 const stand = await measure(() => page.waitForTimeout(STAND_SECONDS * 1000));
 say(`standing: ${told(stand)}`);
 let walked = 0;
