@@ -275,9 +275,9 @@ const DEFAULTS := {
 	# the user's picks of 2026-11-26, 2А): 0 sets its ghost into the blueprint, built after
 	# its blocks; 1 sets it down at once.
 	"build_things": 0,
-	# Whether a figure drawn in the build mode levels the uneven ground under it (BuildMode
-	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
-	# it lies.
+	# Whether a figure drawn in the build mode is fitted to uneven ground (BuildMode.levels, Plans.earthwork; the
+	# user's picks of 2026-11-26 and 2026-12-22): 0 cuts into a slope and sets legs out of it, 1 takes the ground as it
+	# lies.
 	"build_level": 0,
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).

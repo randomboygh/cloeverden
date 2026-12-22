@@ -250,9 +250,9 @@ func _laid(done: Variant) -> void:
 	if done is bool and done or done is int and done > 0:
 		Vibration.play(game, "lay")
 
-## Whether a figure drawn levels the uneven ground under it (Plans.earthwork): the setting
-## «Земля под фигурой» (Settings `build_level`, levelled unless set to as it is; the user's
-## picks, 2026-11-26).
+## Whether a figure drawn cuts into a slope and stands on legs out of it (Plans.earthwork): the setting
+## «Земля под фигурой» (Settings `build_level`, on unless set to as it is; the user's picks, 2026-11-26 and
+## 2026-12-22).
 func levels() -> bool:
 	return int(game.settings.value("build_level", 0)) == 0
 

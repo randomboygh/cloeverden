@@ -5,7 +5,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
   stacks, weight (40 kg with no slowing, more with strength), sorting (`sort(by, from, first)`: the stacks of the
   ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
-  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu and drawn as a gold star on the cell,
+  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu, or by a hold on the build mode's palette, where they go first
+  ([../interaction/build-mode.md](../interaction/build-mode.md)), and drawn as a gold star on the cell,
   `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
   `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
   that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
