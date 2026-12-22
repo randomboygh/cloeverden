@@ -22,6 +22,7 @@ func run() -> void:
 	_test_recipe_fields()
 	_test_furniture()
 	_test_spoil_walk()
+	_test_winter_work()
 	_test_cellar()
 	_test_craft_from_chests()
 	_test_craft_into_chests()
@@ -809,6 +810,29 @@ func _test_spoil_walk() -> void:
 	placed.step_spoil(0.0, false, Placed.SPOIL_FAR, [who])
 	_check(chests.all(func(e: Dictionary) -> bool: return e.items.count(food) == 0),
 		"the far chests catch up the days gone by when their turn comes")
+
+
+## Winter slows only what spoils (Inventory.WINTER_RATE): the work left at a station and what
+## ferments go on at the full pace, by a player and far from everyone (Placed.step_spoil).
+func _test_winter_work() -> void:
+	var food := "animals:raw_meat"
+	for by in [true, false]:
+		var placed := _placed(_flat(48))
+		var smoke := placed.put("animals:smokehouse", Vector3i(20, 1, 20), {"fuel": 1000.0})
+		var barrel := placed.put("plants:fermenting_barrel", Vector3i(24, 1, 20))
+		var chest := placed.put("tools:chest", Vector3i(20, 1, 24))
+		var who := Who.new()
+		who.position = Placed.center(smoke)
+		smoke.items.add_work("animals:smoked_meat", 1, 2.0)
+		barrel.items.add("plants:apple_juice", 1)
+		chest.items.add(food, 1)
+		var near: Array = [who] if by else []
+		for i in 10:
+			placed.step_spoil(0.1, true, Placed.SPOIL_FAR, near)
+		_check(absf(smoke.items.brewing(0) - 0.5) < 0.02, "a day in winter, the smokehouse has done half of two: %.2f" % smoke.items.brewing(0))
+		_check(absf(barrel.items.brewing(0) - 1.0 / Items.ferments("plants:apple_juice")) < 0.02, "and the barrel a day's share: %.2f" % barrel.items.brewing(0))
+		var age := float(chest.items.slots[0][2]) / Inventory.ROTTEN
+		_check(absf(age - Inventory.WINTER_RATE / Items.spoils(food)) < 0.02, "while meat in a chest spoils slower: %.2f" % age)
 
 
 ## A cellar (backlog 2g item 8): a chest in the open spoils at the full pace, under a roof at
