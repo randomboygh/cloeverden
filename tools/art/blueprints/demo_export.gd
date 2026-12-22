@@ -4,6 +4,7 @@ extends SceneTree
 ## res://tools/art/blueprints/demo_export.gd (after the demo world changes).
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
 
 # name: [x0, z0, x1, z1 (inclusive), base level or -1 (the building's floor)]
 const BOXES := {
@@ -35,6 +36,7 @@ func _init():
 		if not role in ["gravel", "sand"]:
 			built[DemoWorld.block(role)] = true
 	var things: Array = gen.plan_things()
+	var probe := Placed.new()
 	var out := {}
 	for name: String in BOXES:
 		var b: Array = BOXES[name]
@@ -61,11 +63,13 @@ func _init():
 		var ts := []
 		for t: Array in things:
 			var c: Vector3i = t[1]
-			if c.x >= b[0] and c.x <= b[2] and c.z >= b[1] and c.z <= b[3] and c.y >= base:
+			# A door or a window may fill a wall of the box from a north-west cell outside it.
+			var filled: Array = probe.volume_of(t[0], c, t[2]) if Placed.is_opening(t[0]) else [c]
+			if c.y >= base and filled.any(func(f: Vector3i) -> bool: return f.x >= b[0] and f.x <= b[2] and f.z >= b[1] and f.z <= b[3]):
 				ts.append([t[0], c.x - b[0], c.y - base, c.z - b[1], t[2], t[4]])
 		out[name] = {"cells": cells, "things": ts, "base": base}
 		print(name, " cells ", cells.size(), " things ", ts.size(), " base ", base)
 	var f := FileAccess.open(ProjectSettings.globalize_path("res://tools/art/blueprints/demo_buildings.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify(out))
+	f.store_string(JSON.stringify(out) + "\n")
 	f.close()
 	quit()

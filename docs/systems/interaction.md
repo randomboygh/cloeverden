@@ -61,7 +61,8 @@ shore and into the bag, the boat's oars and old oars as planks, the leap off, sa
 `actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
 `actions_doors_test.gd` (`openings`),
 `tests/unit/plans_test.gd` (the blueprint's shapes, building by cells from the bag, erasing, saving, ghost
-things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`),
+things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`; every kind of roof and every
+ready blueprint built to its end, `_test_roofs_built`, `_test_ready_built`),
 `tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (the whole way of the game from bare hands to
 all recipes through the same calls). After an edit of tools, materials, stations, recipes or hands —
 `progress_test` is a must.
