@@ -1914,6 +1914,59 @@ func _book_marks(main: Node) -> void:
 	await _frames(2)
 
 
+## The knowledge book stands at one size whatever it shows (the user, 2026-12-22: the tips' cards were wider, the things'
+## list taller on the side): every tab and cards of each for one who knows everything, upright and on the side, and with
+## the phone turned over under an open card. A card's part that asks for more than its column would widen the window.
+func _book_one_size(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	var met := {}
+	for id: String in book_species():
+		met[id] = Knowledge.CREATURE_FACTS
+	var plants := {}
+	for kind: String in Knowledge.PLANT_KINDS:
+		for r: Dictionary in Content.records(kind):
+			plants[r.id] = Knowledge.PLANT_FACTS
+	knows.from_dict({"seen": Items.IDS, "creatures": met, "plants": plants, "events": Knowledge.EVENTS})
+	# Low enough on its side for the column of the things' kinds to need its arrows.
+	for px: Vector2i in [Vector2i(400, 869), Vector2i(800, 360)]:
+		root.size = px
+		await _frames(2)
+		var book: Control = hud.open_book()
+		await _frames(2)
+		var stands: Vector2 = book.panel.size
+		_check(stands == book.full_size(book.Kit.window_screen(hud.size / book.drawn)), "the book is as large as a full window at %s: %s" % [px, stands])
+		var other: Array = []
+		var wide: Array = []
+		for t: String in book.TABS:
+			book.show_tab(t)
+			await _frames(2)
+			if book.panel.size != stands:
+				other.append([t, book.panel.size])
+			# Not every card of a thing (~10 ms each): their parts are of the same few kinds.
+			var ids: Array = book.ids_of(t)
+			for i: int in range(0, ids.size(), 8 if t == "items" else 2):
+				book.open_card(book.CARD_OF[t], str(ids[i]))
+				if book.card_box.get_combined_minimum_size().x > book._card_room():
+					wide.append(ids[i])
+			await _frames(2)
+			if book.panel.size != stands:
+				other.append([t, book.card, book.panel.size])
+		_check(other.is_empty(), "the book stands at one size on every tab at %s: %s, but %s" % [px, stands, other])
+		_check(wide.is_empty(), "no card of the book asks for more than its column at %s: %s" % [px, wide.slice(0, 8)])
+		root.size = Vector2i(px.y, px.x)
+		await _frames(3)
+		var turned: Vector2 = book.full_size(book.Kit.window_screen(hud.size / book.drawn))
+		_check(not book.card.is_empty() and book.panel.size.is_equal_approx(turned),
+			"turned over under an open card, the book stands as it would opened so: %s of %s" % [book.panel.size, turned])
+		book.close()
+	knows.from_dict(kept)
+	root.size = was
+	await _frames(2)
+
+
 ## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
 ## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
 ## hides them; a level reached makes the book anew; with no step there is no block. The block's novelty mark shows
@@ -3405,6 +3458,7 @@ func _run_clear_data() -> void:
 	await _tip_by_hold(main)
 	await _book_marks(main)
 	await _book_steps(main)
+	await _book_one_size(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
 	await _worn_blinks(main)
