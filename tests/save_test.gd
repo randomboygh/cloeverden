@@ -22,6 +22,8 @@ const Items := preload("res://src/shared/content/items.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
+const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
@@ -1627,6 +1629,55 @@ func _book_marks(main: Node) -> void:
 	await _frames(2)
 
 
+## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
+## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
+## hides them; a level reached makes the book anew; with no step there is no block.
+func _book_steps(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var learned: Dictionary = knows.skills.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(1304, 600)
+	await _frames(2)
+	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
+	var book = hud.open_book()
+	await _frames(2)
+	var told: Array = book._steps.map(func(s: Dictionary) -> String: return s.item)
+	_check(told.size() == NearestSteps.MOST and told[0] == "materials:cord" and told[1] == "tools:workbench"
+		and book._steps_box.is_visible_in_tree(), "the nearest steps stand over the book's things: %s" % [told])
+	_check(book.card == ["item", told[0]], "wide, the first step's card is open beside the list: %s" % [book.card])
+	_check(book._laid_of["items"][0][0] >= book._steps_box.size.y, "the list's rows begin under them")
+	book.go_kind("tools")
+	_check(not book._steps_box.visible, "a kind chosen shows its things alone")
+	book.go_kind("")
+	_check(book._steps_box.visible, "every kind shown, the steps are back")
+	book.close()
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	_check(is_same(hud.open_book(), book), "the same book is shown again while nothing changed")
+	await _frames(1)
+	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	rows[1].pressed.emit()
+	_check(book.card == ["item", told[1]] and book._card_side.visible, "a tap on a step opens its card")
+	book.back()
+	_check(book.card.is_empty() and book._list_side.visible, "and back to the list")
+	book.close()
+	knows.skills.gain("craft", Skills.need(Skills.of_role("craft"), knows.skills.level_of("craft") + 1))
+	var made = hud.open_book()
+	_check(not is_same(made, book), "a level reached makes the book anew: what is left of a step tells it")
+	made.close()
+	knows.from_dict({"seen": Array(Items.IDS), "known": []})
+	made = hud.open_book()
+	await _frames(1)
+	_check(made._steps.is_empty() and made._steps_box == null, "with no step left there is no block")
+	made.close()
+	knows.skills.from_dict(learned)
+	knows.from_dict(kept)
+	root.size = was
+	await _frames(2)
+
+
 ## The craft tab's helpers (backlog 2е items 5–7): a recipe pinned shows its lines in the corner and is kept for the
 ## world, a station's own tab, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
 func _craft_helpers(main: Node) -> void:
@@ -2663,6 +2714,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _tip_by_hold(main)
 	await _book_marks(main)
+	await _book_steps(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
 	await _craft_helpers(main)

@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## knows, opened from the pause menu. Tabs joined as one: «Вещи» (the things that have been
 ## in the bag, those a known recipe makes, and those one thing short of a recipe,
 ## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
-## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
+## no tab of recipes apart, the user's pick 2026-12-03; over them up to three nearest steps, NearestSteps), «Станки» (the stations had or named
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
 ## each way telling more of it: where it lives, what it leaves, that it bites or runs,
 ## what catches it, what it eats from a hand) and «Растения» (the trees, bushes and herbs
@@ -422,11 +422,11 @@ func close() -> void:
 		queue_free()
 
 
-## What the lists show comes of: what the player knows (every mark's key, the recipes closed), the language, the
-## pictures (ItemIcons.made: the mods read anew) and the world.
+## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the
+## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
-	return [all_keys(game), _knows.locked(), _knows.skills.best.duplicate() if _knows.skills != null else {}, Lang.code,
-		ItemIcons.made, BookMarks.section_of(game)]
+	return [all_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
+		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
@@ -899,79 +899,27 @@ func _filter() -> void:
 	_show_rows()
 
 
-## Whether the nearest steps stand over the list now: on the «Вещи» tab, with every kind shown and nothing
-## searched for.
+## Whether the nearest steps stand over the list now: on the «Вещи» tab, every kind shown, nothing searched for.
 func _steps_shown() -> bool:
 	return tab == "items" and shown_kind == "" and _search.words() == "" and not _steps.is_empty()
 
 
-## The block of the nearest steps: its strip and a row of two lines for each.
+## The block of the nearest steps (NearestSteps, decision 237): its strip and a row for each.
 func _build_steps() -> Control:
-	var look := OS.get_environment("STEPS_LOOK")
 	var out := Kit.column(GAP)
 	out.add_child(Kit.section("walk_to", "[nearest_steps]", "[nearest_steps]"))
-	var line: Control = out
-	if look == "C":
-		line = Kit.row(GAP)
-		out.add_child(line)
 	for s: Dictionary in _steps:
-		line.add_child(_step_row(s, look))
+		out.add_child(_step_row(s))
 	return out
 
 
-## The row of step `s` (NearestSteps.of): a row of the list (the picture dark while no recipe known makes the
-## thing), under the name what is left; a tap opens the thing's card.
-func _step_row(s: Dictionary, look: String) -> Button:
+## The row of step `s`: as the thing's row in the list (its picture dark while no recipe known makes it), with what
+## is left under the name; a tap opens the thing's card.
+func _step_row(s: Dictionary) -> Button:
 	var dim := _dim(s.item)
-	var left := _step_left(s)
-	if look == "B":
-		var one := _row(s.item, Lang.t(Items.title(s.item)), go_card.bind("item", s.item), dim)
-		var tag := UiStyle.label(left[1], left[2])
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tag.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tag.offset_right = -8
-		tag.offset_bottom = -2
-		one.add_child(tag)
-		return one
-	var frame := UiStyle.theme().get_stylebox("normal", "Button")
-	if look == "C":
-		var cell := Kit.button("", go_card.bind("item", s.item), 0, 66)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.size_flags_stretch_ratio = 1.0
-		var inside := Kit.column(1)
-		inside.alignment = BoxContainer.ALIGNMENT_CENTER
-		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		inside.offset_left = 2
-		inside.offset_right = -2
-		inside.offset_top = 2
-		inside.offset_bottom = -4
-		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(inside)
-		var pic := TextureRect.new()
-		pic.texture = big_icon(s.item)
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if dim:
-			pic.modulate = SILHOUETTE
-		inside.add_child(pic)
-		var name := UiStyle.label(Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK)
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name.max_lines_visible = 2
-		name.custom_minimum_size.y = 24
-		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		inside.add_child(name)
-		var mark := UiStyle.label("★" if not s.skill.is_empty() else "?" if s.missing != "" else "", left[2])
-		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		mark.offset_right = -6
-		mark.offset_top = 3
-		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		cell.add_child(mark)
-		return cell
 	var b := _row(s.item, "", go_card.bind("item", s.item), dim)
 	b.tooltip_text = ""
+	var frame := UiStyle.theme().get_stylebox("normal", "Button")
 	var lines := Kit.column(4)
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -981,7 +929,7 @@ func _step_row(s: Dictionary, look: String) -> Button:
 	lines.offset_top = frame.content_margin_top
 	lines.offset_bottom = -frame.content_margin_bottom
 	b.add_child(lines)
-	for l: Array in [[Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK], [left[0], left[2]]]:
+	for l: Array in [[Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK], _step_left(s)]:
 		var label := UiStyle.label(l[0], l[1])
 		label.clip_text = true
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -990,18 +938,15 @@ func _step_row(s: Dictionary, look: String) -> Button:
 	return b
 
 
-## What is left of step `s`: a line under its name, a few words for a tag, and their colour.
+## What is left of step `s`, a line and its colour: only the making, the level still to reach, or the one thing
+## missing, named when a recipe known makes it (else the book does not tell what it is).
 func _step_left(s: Dictionary) -> Array:
 	if not s.skill.is_empty():
-		var sk := Skills.of_role(s.skill[0])
-		var has: int = _knows.skills.best_level_of(s.skill[0])
-		return [Lang.line("[step_skill]", [sk.title, str(has), str(s.skill[1])]),
-			Lang.line("[step_skill_tag]", [sk.title, str(has), str(s.skill[1])]), UiStyle.ACCENT]
-	if s.missing != "" and s.named:
-		return [Lang.line("[step_first]", [Crafting.need_title(s.missing)]), Lang.line("[step_first]", [Crafting.need_title(s.missing)]), UiStyle.MUTED]
-	if s.missing != "":
-		return ["[step_missing]", "[step_missing_tag]", UiStyle.MUTED]
-	return ["[step_ready]", "[step_ready_tag]", UiStyle.GOOD]
+		return [Lang.line("[step_skill]", [Skills.of_role(s.skill[0]).title, str(_knows.skills.best_level_of(s.skill[0])),
+			str(s.skill[1])]), UiStyle.ACCENT]
+	if s.missing == "":
+		return ["[step_ready]", UiStyle.GOOD]
+	return [Lang.line("[step_first]", [Crafting.need_title(s.missing)]) if s.named else "[step_missing]", UiStyle.MUTED]
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the

@@ -61,6 +61,17 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   200): two things or more to use up, all had but one, and that one found in the world or made by a known
   recipe, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
   without part of the bundles) is not learned and not shown (`Crafting.possible`).
+- `src/shared/game/nearest_steps.gd` (`NearestSteps`, decision 237) — the nearest steps the knowledge book tells
+  ([ui/hud.md](../ui/hud.md)): up to `MOST` things never had that are one link short. The link is the making alone (the
+  recipe known, its station and tools had), one material never had (as `almost()` tells it, and to be found now with the
+  tools had or made by a recipe that is ready), or the skill's level, at most `LEVELS` short. A thing whose station or
+  tool was never had is no step: that one is a step of its own. The order: how many things never had have the step in
+  their shortest chain. The chains are walked over the ways things come about (`ContentWays`, with the hands' rule
+  `can_do`), a making at a time, from what the character has had and what the world gives to its tools; levels on the way
+  are not asked. So a kiln comes before a mug, and what nothing is made of is no step. A step that waits for another one
+  told weighs a tenth (`WAITING`), so the three lead different ways. `prepare()` turns the ways into tables of numbers
+  once for the set loaded (~30 ms on a PC, made ahead in the pause: `HudMenus._ahead`), a look at a character then takes
+  ~6 ms.
 - `src/shared/game/quality.gd` — the quality of things (decision 181): a number 1–100 at a stack
   (`Inventory.quality`), 50 — as before quality. What is got by hands (`by_hand_of`: gathering, chopping,
   digging, hunting, wool, fishing) — from the strength and quality of the tool in the hand and the work's

@@ -33,7 +33,7 @@ ordinary. The goal is what must be covered automatically.
 |---|---|---|---|
 | Mods, bundles, schemas, ids | К | `content_test` (26), `bundle_system_test` (4), `graph_test` (3), `properties_test` (graph), `validate`, `report` | every check of data comes with a test on broken data; there |
 | The content graph, recipes, stations, eras | К | `graph_test` (the spec's dead ends on test bundles), `properties_test` (random chains against a simple fixed point), `progress_test` | reachability and cycles — yes; there |
-| Crafting and stations in the game | К | `actions_placed_test` (things on cells, stations), `content_test` (recipes), `progress_test` (every recipe by the game's calls) | every recipe is made in CI; there |
+| Crafting and stations in the game | К | `actions_placed_test` (things on cells, stations), `content_test` (recipes), `steps_test` (4: what the knowledge book tells to make next), `progress_test` (every recipe by the game's calls) | every recipe is made in CI; there |
 | The bag, wear, spoiling | К | `character_test` (25), `properties_test` (random additions, takings, moves, sorts, saves) | the count of things and stacks — invariants; there |
 | Saving and loading | К | `store_test`, `save_test` (132 checks: digging, things, the clock, the map, old saves; the loading cancelled twice in one frame, `_cancel_twice`) | a new field of a save — a check in `save_test`; there |
 | World generation | К | `generation_test` (32), `shapes_test` | determinism by seed, the world by parts equals the world at once; there |
