@@ -1115,7 +1115,7 @@ func _show_head() -> void:
 		var has := Items.fuel_in(game.workshop.stock(), _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
 		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else "[the_fire_is_out]") \
-			+ ("" if room or not _station.lit else "[full]") + ("" if has or not _station.lit else "[no_fuel_in_the_bag]")
+			+ ("" if room or not _station.lit else Lang.t("[full]")) + ("" if has or not _station.lit else Lang.t("[no_fuel_in_the_bag]"))
 		_fuel_bar.queue_redraw()
 	if fire:
 		_fire.icon = UiStyle.icon("put_out" if _station.lit else "light")
