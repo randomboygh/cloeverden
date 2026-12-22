@@ -108,7 +108,13 @@ func fit() -> void:
 	drawn = Kit.window_shrink(Kit.WIDTH if full else box.custom_minimum_size.x, screen.x, up, MARGIN)
 	for i in 3:
 		_lay_out(screen / drawn)
-		var k := minf(Kit.shrink(panel.size.x + 2 * MARGIN, screen.x, up), Kit.shrink(panel.size.y + 2 * MARGIN, tall, up))
+		var k := _shrunk(screen.x, tall, up)
+		if k < drawn:
+			# A wrapped text no container has laid out yet asks for a letter a line: before the window is taken for
+			# too large, its parts are laid out and measured again.
+			_sort_now(panel)
+			panel.reset_size()
+			k = _shrunk(screen.x, tall, up)
 		if k >= drawn:
 			break
 		drawn = k
@@ -119,6 +125,23 @@ func fit() -> void:
 	panel.position = Vector2(floorf((screen.x - s.x) * 0.5),
 		floorf((screen.y - s.y) * 0.5) if s.y + 2 * margin <= screen.y else margin)
 	move_to_front()
+
+
+## The scale the panel as it stands fits a room `wide` × `tall` UI pixels large at (Kit.shrink).
+func _shrunk(wide: float, tall: float, up: float) -> float:
+	return minf(Kit.shrink(panel.size.x + 2 * MARGIN, wide, up), Kit.shrink(panel.size.y + 2 * MARGIN, tall, up))
+
+
+## Lays out the containers from `c` down at once, as the engine does by the end of the frame: every wrapped text
+## shown under it gets its width, so it knows its height.
+static func _sort_now(c: Control) -> void:
+	if c is Container:
+		c.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	for part in c.get_children():
+		if part is Control and part.visible:
+			_sort_now(part)
+	if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		c.update_minimum_size()
 
 
 ## Lays the window out for a screen `at` large, no taller than the windows' common height

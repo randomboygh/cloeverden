@@ -34,6 +34,7 @@ const Hives := preload("res://src/shared/game/hives.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
+const Sight := preload("res://src/shared/game/sight.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -143,6 +144,8 @@ var sacks := Sacks.new()
 ## down, claimed or rowed by number 0, is told of as theirs (PlayerLink).
 signal owned
 var owners := {}
+## Which of the others a player sees in the dark (Sight): PlayerLink tells of no more.
+var sight := Sight.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -284,6 +287,14 @@ func _init(w, g, c: Clock, r, p) -> void:
 	sacks.placed = placed
 	sacks.players = players
 	sacks.drops_changed.connect(actions.drops_changed.emit)
+	sight.world = world
+	sight.clock = clock
+	sight.placed = placed
+	sight.wildfire = wildfire
+	sight.teams = teams
+	sight.duels = duels
+	sight.players = players
+	actions.attacked.connect(sight.reveal)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
@@ -295,7 +306,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 ## WorldGen "settings" and bundles "mods"; `created` as the save read had it, "" for now;
 ## seconds `played` over all runs), the bundles known, the numberings of its chunks, the
 ## clock, the things placed, the land, the plans, the tamed animals, the boats, the holes
-## in the ice, the decay and nature's light layer (WorldData.lights_to_list); on a server (`server`) also SERVER_PARTS. A caller adds only
+## in the ice, the decay, nature's light layer (WorldData.lights_to_list) and the start (WorldGen.take_start); on a server (`server`) also SERVER_PARTS. A caller adds only
 ## its own keys (the server's next player's number). Without `with_placed` the things
 ## placed are left out, for a caller that writes them itself (ServerStore keeps the text
 ## of each thing unchanged since its last save, audit NET-4).
@@ -326,6 +337,9 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 	}
+	var start: Array = gen.start_to_saved()
+	if not start.is_empty():
+		out.spawn = start
 	if with_placed:
 		out.placed = placed.to_list()
 	if server:
@@ -406,6 +420,7 @@ func remove_player(who) -> void:
 	crews.forget(who)
 	trades.forget(who, players)
 	duels.forget(who, players)
+	sight.forget(who)
 	if i >= 0:
 		players.remove_at(i)
 		workshops.remove_at(i)

@@ -127,7 +127,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   trusts only what `read_copy` lets through, and a blueprint is only an intention, built by the rules as any ghost.
   The ready blueprints (decision 231; `plans_ready.gd`, the seventh part, between `plans_copy` and `plans`; records
   `blueprints` read by `src/shared/content/blueprints.gd`, written by `tools/art/blueprints/make_blueprints.py`, the big
-  ones taken from the demo world by `demo_export.gd` beside it): `Blueprints.cells` turns a record's letter layers into
+  ones taken from the demo world by `demo_export.gd` beside it, its stairs, `tools:stairs` that no one makes any more,
+  as blocks of steps of a part `steps`): `Blueprints.cells` turns a record's letter layers into
   cells off the lowest corner, its stretched middle laid `repeats` times (0..`MOST_REPEATS`; each repeat `rise` higher
   on the near side, stairs), `swaps` (part → block of its `swap` list) taken, its furniture (`extras`) only when asked;
   `ready_copy` makes it a copy (`capture`'s shape, its lamps and lanterns as ghost lights: a thing's 5th field `hang`,
@@ -142,8 +143,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   builds it from the server's own content, refuses one not loaded (`Blueprints.possible`), a swap its list lacks or a
   player whose building skill is under its `level` (`[this_blueprint_is_not_open_yet]`), mirrors then turns it as the
   build mode shows it and lays it by `paste`, the ground levelled when asked or when it goes into the ground, never
-  over water (a bridge's river is not filled). A blueprint must be laid whole and built to its last block and thing:
-  `plans_test` `_test_ready_built` builds each of them, turned and mirrored one way or another, the water's over a stream.
+  over water (a bridge's river is not filled). A blueprint must be laid whole, built to its last block and thing and
+  walked up: `plans_test` `_test_ready_built` builds each of them furnished, turned and mirrored one way or another, the
+  water's over a stream, opens its doors and sends a body up every flight of its steps (`_unclimbed` of `test_case.gd`,
+  the demo world's stairs too, `generation_test`). A body is 0.94 wide and 1.8 high, so nothing hangs over a flight one
+  cell wide (a picture stopped it), and the cell before a door is flat (from a step the head is in the lintel). All a
+  blueprint asks for must be made or found (the content graph's check `unbuildable`).
   A room with a door (backlog 2з item 3, the build mode's setting «Дверь в комнате», `build_room_door`, off by
   default): a «cube» stroke sent with the 11th `PLAN` flag `door` gets, in the same request (one undo step),
   `room_door`: the smallest door of the bag (`door`, not a hatch or a fence) the walls are high and long enough

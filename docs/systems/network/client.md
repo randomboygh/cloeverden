@@ -61,7 +61,9 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   to `game.character` (`take`, `take_vitals`, `say`, `teleport`), `game.workshop` (`take`, `take_knowledge`,
   `made`), `game.props.show_drops`, `game.player.body.knock` / `nudge` (`push`), `game.placed` (`take_all`,
   `take_props` (a piece; the first clears the copy), `take_prop`, `take_gone`, `take_lit`, `take_chest`), `game.clock` (`from_snapshot`), `game.wildlife`
-  (`take_born`, `take_gone`, `take_snap`, `take_step`), `game.others` (`take_people`, `take_gone`);
+  (`take_born`, `take_gone`, `take_snap`, `take_step`), `game.others` (`take_people`, `take_gone`; a player known by name
+  only now, a shape in the dark or music out of it before, goes on under their own number: `_known_as` for the copies
+  here, `known_as` of `others`, `instruments` and `controls`, for a weapon's aim);
   `send_input()` sends the body, hands, screen, «on the ground» and the hands' work (the half-size of the low
   viewport in world units plus `SEEN_MARGIN` 4, along `PixelView.right`) every frame (`tick_input`: at most once
   in `INPUT_EVERY_MS` 16 ms, audit 2026-12-03 NET-103; a frame the body jumped in goes at once, `input_due`, or

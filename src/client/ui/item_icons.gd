@@ -227,15 +227,22 @@ static func block(m: int) -> Texture2D:
 ## items' metal bars lie: 12x12, its front a square of its side tile, shaded towards the
 ## bottom, under a lid of two rows of its top tile going back up to the right, lit, with
 ## a pixel of shine, and its right side two columns of the side tile in shade; an outline
-## round it in a dark tone of its colour. Made once from the atlas, null without it.
+## round it in a dark tone of its colour. Made once from the atlas, or, before a world is
+## built (the main menu), from the material's own texture; null when it has none.
 static func block_image(m: int) -> Image:
 	if _blocks.has(m):
 		return _blocks[m]
+	var atlas_img: Image
+	var top := Vector2i.ZERO
+	var side := Vector2i(_tile, 0)
 	if _atlas == null:
+		atlas_img = PixelTextures.texture_of(m)
+	else:
+		atlas_img = PixelTextures.atlas_image if PixelTextures.atlas_image != null else _atlas.get_image()
+		top = _tile_at(m * 3)
+		side = _tile_at(m * 3 + 1)
+	if atlas_img == null:
 		return null
-	var atlas_img: Image = PixelTextures.atlas_image if PixelTextures.atlas_image != null else _atlas.get_image()
-	var top := _tile_at(m * 3)
-	var side := _tile_at(m * 3 + 1)
 	# The pieces are cut from the middle of the tiles.
 	var o := int((_tile - 8) / 2.0)
 	var img := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)

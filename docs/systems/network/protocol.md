@@ -16,7 +16,8 @@ loop in one's own process (the server inside the game), over the network — thr
 from the terminal (`--server`, С3.1: login by name and key, the host's console; С3.2: the world comes from the
 server as ready chunks — `chunk`, `forget`, `cells`, `drops` with a list, `taken` — the client does not
 generate it (decision 153, 1А), joining by `--join ws://…`; С3.2; from the menu — the «Join» screen, С5.1);
-other players on screen (`people`, `person_gone` → `src/client/view/others.gd`) and the server's check of
+other players on screen (`person`, `people`, `person_gone` → `src/client/view/others.gd`), in the dark only those the
+player's eye makes out ([server.md](server.md) «Strangers in the dark»), and the server's check of
 movement (3А; С3.3); the client always plays through the protocol so that nothing works only through the loop
 and the price of the protocol is measured on a phone (the `Connection` counters). С6: things are handed over
 only where the player stands (a chest, a thing on a cell, a thing on the ground — within
@@ -42,7 +43,10 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-[phenomena.md](../phenomena.md)), a line to the team (`team_chat`) — to all its members in the
+[phenomena.md](../phenomena.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
+made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
+[server.md](server.md) «Strangers in the dark»), a line to the team (`team_chat`) — to all its members in the
 world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
@@ -99,7 +103,7 @@ length up to `CHAT_MAX` 160.
   `person_gone` [number] — left the zone or the world. The animals: `animal` [id, kind, tint, position], `snap`,
   `step`, `animal_gone` [id]; of a tame one within the zone also `tame` [id, its owner's number, their name, whether it
   stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
-  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 20. The client's `input` carries both «on the ground» and
+  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 21. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
   helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←

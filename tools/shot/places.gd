@@ -3082,11 +3082,12 @@ func blueprint(w, at: Vector3, bp: Dictionary, opts := {}) -> Vector3:
 		for t: Dictionary in bp.get(key, []):
 			var c := Vector3i(corner.x + int(t.at[0]), top + int(t.at[1]) - ground, corner.z + int(t.at[2]))
 			if p.is_light_item(t.item):
-				p.put_light(t.item, c)
+				p.put_light(t.item, c, 0.0, int(t.turn), int(t.get("hang", 0)))
 			else:
 				p.put(t.item, c, {"turn": int(t.turn), "text": Picture.made(t.item)})
-	for dz in range(-16, int(size[2]) + 17, 8):
-		for dx in range(-16, int(size[0]) + 17, 8):
+	# A changed cell has three columns each way built again: farther apart than seven, one on a chunk's edge is left out.
+	for dz in range(-16, int(size[2]) + 17, 7):
+		for dx in range(-16, int(size[0]) + 17, 7):
 			main.chunks.on_cell_changed(Vector3i(corner.x + dx, top, corner.z + dz))
 	if opts.has("stand"):
 		var at2 := Vector2i(corner.x + int(opts.stand[0]), corner.z + int(opts.stand[1]))

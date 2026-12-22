@@ -432,6 +432,7 @@ func _test_saved() -> void:
 	_check(saved.get("created") == "2026-01-01 10:00:00" and saved.get("played") == 12.0 and saved.has("teams")
 		and saved.has("fights") and saved.get("seed") == 42 and saved.get("numberings") == gen.numberings,
 		"a session's save names the world and holds its parts, the teams on a server")
+	_check(saved.get("spawn") == gen.start_to_saved() and saved.spawn.size() == 3, "and the start of the world")
 	_check(not s.to_saved(info, "", 0.0, false).has("teams"), "single player's save leaves the teams to the server's")
 	var json: Dictionary = JSON.parse_string(JSON.stringify(saved))
 	var clock2 := Clock.new()
@@ -683,6 +684,21 @@ func _test_crews() -> void:
 	crews.step(s.players, s.workshops, s.placed, now + 11.0, 0.5)
 	crews.step(s.players, s.workshops, s.placed, now + 11.0 + Crews.LINGER + 0.1, 0.5)
 	_check(crews.helps.is_empty() and is_equal_approx(lead.crew_pace, 1.0), "the job done, the help ends and the pace is the lead's own")
+	# A kiln has slots for its batches (Items.batch) and is a station for a group all the same; a
+	# batch left in it is nobody's work to join.
+	var kiln: Dictionary = s.placed.put("tools:kiln", Vector3i(22, 2, 22), {"fuel": 3000.0})
+	var brick := Crafting.get_recipe("tools:brick")
+	lead.skills.gain("craft", 100000.0)
+	lead.inventory.add("resources:clay", 3)
+	_check(shop.start(brick, 1, "", Workshop.AS_BATCH) == 1 and kiln.items.works.size() == 1, "a brick is left in the kiln as a batch")
+	crews.step(s.players, s.workshops, s.placed, now + 20.0, 0.1)
+	_check(not crews.works.has(lead.id), "a batch is no work to join")
+	_check(shop.start(brick) == 1 and shop.queue.jobs.size() == 1, "another is fired standing by it")
+	crews.step(s.players, s.workshops, s.placed, now + 21.0, 0.1)
+	_check(crews.join(b, lead, now + 21.0), "one near joins the firing")
+	crews.step(s.players, s.workshops, s.placed, now + 21.5, 1.0)
+	_check(is_equal_approx(lead.crew_pace, 2.2), "and it goes ×2.2: %s" % lead.crew_pace)
+	shop.cancel_all()
 	s.remove_player(lead)
 	_check(not crews.works.has(lead.id), "a player gone leaves no work behind")
 

@@ -201,6 +201,8 @@ var hotbar: PanelContainer
 var _hand_left
 ## The right hand's slot: hidden on a phone held upright unless `second_hand` (one_hand).
 var _hand_right
+## What each hand showed last: the thing, how many of it, how much is left of the tool (_blink_worn).
+var _hands_shown := [["", 0, -1.0], ["", 0, -1.0]]
 ## The setting «Вторая рука»: the right hand shows on a phone held upright too.
 var second_hand := false
 ## The setting «Раскладка» «Для левши»: the stick on the right, the buttons on the left.

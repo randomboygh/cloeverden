@@ -97,10 +97,13 @@ func snapshot(key: Vector2i):
 				s.form_chunks[k] = built.duplicate()
 				for cell: Vector3i in built:
 					s.forms[cell] = forms[cell]
-			for t: Vector2i in tree_chunks.get(k, {}):
-				s.trees[t] = trees[t]
-				if tree_pieces.has(t):
-					s.tree_pieces[t] = tree_pieces[t]
+			if tree_chunks.has(k):
+				var here: Dictionary = tree_chunks[k]
+				s.tree_chunks[k] = here.duplicate()
+				for t: Vector2i in here:
+					s.trees[t] = trees[t]
+					if tree_pieces.has(t):
+						s.tree_pieces[t] = tree_pieces[t]
 	return s
 
 

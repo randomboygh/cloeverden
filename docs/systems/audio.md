@@ -120,12 +120,15 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   playing along with another's melody; put away or joining, the instrument lets them go), a melody of the player's from a step (`PLAY_MELODY`
   [slot, step]: a paused one goes on), joining one (`PLAY_JOIN`: from where it is, on the joiner's instrument's track
   when the melody has one, else the tune), `PLAY_STOP`, and the player's melodies, up to `Melody.MOST_MELODIES`
-  (`MELODY_SAVE` into a place or past the last as a new one, `MELODY_DELETE`, `Melody.clean`; kept in the character's
-  save, `Character.melodies`; a new character gets the bundles' `melodies` records, `Music.presets`, once:
-  `melodies_given`; an old save's empty slots are dropped). `PlayerLink._music_events` tells every player the
+  (`MELODY_SAVE` into a place or past the last as a new one, `MELODY_DELETE`, `Melody.clean`; `Character.melodies`, kept
+  in the player's record by a server and by single player alike, `Music.to_saved` and `from_saved`; a new character
+  gets the bundles' `melodies` records, `Music.presets`, once: `melodies_given`; an old save's empty slots are
+  dropped). `PlayerLink._music_events` tells every player the
   melodies within `Music.HEARD` cells (`MUSIC` with the seconds since it began and whose melody it plays along with,
   `MUSIC_STOP`; also the server's second it began at, `since`), live keys held and let
-  go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device).
+  go as `MUSIC_NOTE` [id, item, semitone, on] (the player's own sound at once on their device). One who plays in the dark
+  unseen is heard all the same, but under a made-up number and from about there: `MUSIC_AT` [number, place] by steps of
+  3 units (`PlayerLink._place_heard`, `Instruments.take_place`; [network/server.md](network/server.md) «Strangers in the dark»).
 - In time on every device: the client reads the server's clock (`src/client/net/server_time.gd`, `Instruments.clock`:
   a `TIME` request every 1 s for the first 4 answers, then every 10 s; of the last 8 the quickest gives the offset,
   half its way there, half back) and starts a melody at `since` on its own clock, so every listener, and a player

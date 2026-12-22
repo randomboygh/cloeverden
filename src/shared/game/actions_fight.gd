@@ -4,6 +4,8 @@ extends "res://src/shared/game/actions_gather.gd"
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Placed := preload("res://src/shared/game/placed_kinds.gd")
+## `who` struck another player or an animal, or shot (Sight.reveal: seen in the dark by all those near a while).
+signal attacked(who)
 ## The wait after the action button found nothing to do, in seconds.
 const IDLE_SWING := 0.3
 ## The animals (Wildlife) blows land on; null where there are none (a client's copy of
@@ -45,6 +47,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	if other != null:
 		if not who.act("swing"):
 			return {}
+		attacked.emit(who)
 		var tool: Dictionary = weapon if not weapon.is_empty() else who.tool()
 		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at)
 		if tool.tool != "hand":
@@ -59,6 +62,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 		return _strike_dummy(who, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
 	if not who.act("swing", "hunt"):
 		return {}
+	attacked.emit(who)
 	var arm := Tools.weapon(who.held())
 	var t: Dictionary = arm if not arm.is_empty() else who.tool()
 	var where: Vector3 = a.pos
@@ -340,6 +344,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		who.draw_from = INF
 	if not who.act("swing", "hunt"):
 		return {}
+	attacked.emit(who)
 	var at: Vector3 = who.position
 	var from := at + Vector3(0.0, 0.6, 0.0)
 	var s: Vector2i = who.facing_step()
