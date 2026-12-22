@@ -290,7 +290,7 @@ static func record_of(a) -> Dictionary:
 	var p: Vector3 = who.position
 	return {"format": WorldStore.FORMAT, "id": a.id, "name": a.name, "position": [p.x, p.y, p.z],
 		"inventory": who.inventory.to_dict(), "vitals": who.vitals.to_dict(), "character": who.to_dict(),
-		"knowledge": a.link.workshop.knowledge.to_dict(), "crafting": a.link.workshop.queue.to_dict(),
+		"knowledge": a.link.workshop.knowledge.to_dict(), "crafting": a.link.workshop.to_dict(),
 		"skills": who.skills.to_dict(), "finds": who.finds.to_dict(), "album": who.album.to_dict(),
 		"melodies": Music.to_saved(who),
 		"saved": Time.get_datetime_string_from_system()}
@@ -301,7 +301,7 @@ static func record_of(a) -> Dictionary:
 static func restore(link, record: Dictionary) -> void:
 	var who = link.who
 	var parts := {"inventory": who.inventory, "vitals": who.vitals, "character": who,
-		"knowledge": link.workshop.knowledge, "crafting": link.workshop.queue, "skills": who.skills,
+		"knowledge": link.workshop.knowledge, "crafting": link.workshop, "skills": who.skills,
 		"finds": who.finds, "album": who.album}
 	for name: String in SECTIONS:
 		if record.get(name) is Dictionary:
