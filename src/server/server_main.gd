@@ -230,8 +230,9 @@ func apply_settings(values: Dictionary) -> void:
 	elif real_weather != null:
 		real_weather.enabled = config.real_weather
 	config.write()
-	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s" % [config.max_players,
-		roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days), "on" if config.real_weather else "off", config.pvp])
+	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s, a death takes %s" % [
+		config.max_players, roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days),
+		"on" if config.real_weather else "off", config.pvp, config.death_loss])
 
 
 ## The save of the world opened (ServerStore), and who may come in from it.

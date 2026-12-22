@@ -163,9 +163,10 @@ func cheats_of(fields := {}) -> Dictionary:
 func apply() -> void:
 	use_style()
 	# A world of this device: the game's settings of its server (the pace of its clock,
-	# the real time and weather), as a server's are of its Config.
+	# the real time and weather, what a death takes), as a server's are of its Config.
 	if game.host != null:
-		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather)
+		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather,
+			death_loss())
 		# Its player's moves checked as a socket's only in the developer mode (LocalHost.check_own_moves).
 		game.host.check_own_moves(testing_unlocked)
 	# The playtest switches changed go to the server, in this world as on a server (its rules

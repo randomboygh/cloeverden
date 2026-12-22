@@ -31,6 +31,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
+const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Settings := preload("res://src/client/settings.gd")
@@ -39,6 +40,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
 const Relocation := preload("res://src/shared/game/relocation.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
 const Sound := preload("res://src/client/audio/sound.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
@@ -1040,7 +1042,7 @@ func _game_rows() -> Array:
 		["[real_weather]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.real_weather),
 			func(i: int) -> void: s.set_value("real_weather", i == 1), "", _solo],
-	] + ([{"note": "[set_by_the_server]"}] if game.link.join_url != "" else []) + _auto_rows() + [
+	] + ([{"note": "[set_by_the_server]"}] if game.link.join_url != "" else []) + _death_rows() + _auto_rows() + [
 		# Invitations to a team from anyone in the world or only from one near (Team.sync_near_only:
 		# told to the server played on now and to every server on joining).
 		_section("team", "[team_n3]"),
@@ -1075,6 +1077,27 @@ func _game_rows() -> Array:
 			func() -> int: return int(s.values.build_level),
 			func(i: int) -> void: s.set_value("build_level", i)],
 	]
+
+
+## «Смерть» of the `game` tab: what a death takes in the worlds of this device (Rules.death_loss) and what
+## that means; on a server its own rule, faded.
+func _death_rows() -> Array:
+	var s = game.settings
+	var words := Rules.DEATH_LOSSES.map(func(k: String) -> Array: return DeathScreen.LOSSES[k])
+	return [
+		_section("map_grave", "[death]"),
+		["[what_is_lost]", words.map(func(w: Array) -> String: return w[0]), _death_loss,
+			func(i: int) -> void:
+				s.set_value("death_loss", i)
+				_noted.death_loss.text = words[i][1], "", _solo],
+		{"note": words[_death_loss()][1], "id": "death_loss"},
+	] + ([] if _solo() else [{"note": "[death_set_by_the_server]"}])
+
+
+## Which of Rules.DEATH_LOSSES holds where the game is now.
+func _death_loss() -> int:
+	var s = game.settings
+	return s.values.death_loss if _solo() else Rules.DEATH_LOSSES.find(game.rules.death_loss)
 
 
 ## «Автоматические действия» of the `game` tab: every switch of a thing the game does by itself

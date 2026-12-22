@@ -87,6 +87,8 @@ const DEFAULTS := {
 	# The weather is the real one where the device is: the server inside the game asks
 	# for it (LocalHost.real_weather); a server far away has its own setting.
 	"real_weather": false,
+	# What a death takes in a world of this device (an index into Rules.DEATH_LOSSES; a server has its own rule).
+	"death_loss": 1,
 	# The graphics settings are moved by the game itself to keep the frames between 30 and
 	# 60 a second (AutoQuality); any of them changed by hand turns it off (set_value).
 	"auto_quality": true,
@@ -369,7 +371,7 @@ const DEFAULTS := {
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
 	var volumes := Sound.STEPS + 1
-	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
+	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
@@ -598,6 +600,11 @@ func time_speed() -> float:
 ## Days a season lasts in a world of this device (SEASON_DAYS).
 func season_days() -> float:
 	return SEASON_DAYS[values.season_days]
+
+
+## What a death takes in a world of this device (Rules.death_loss).
+func death_loss() -> String:
+	return Rules.DEATH_LOSSES[values.death_loss]
 
 
 func pixel_size() -> float:
