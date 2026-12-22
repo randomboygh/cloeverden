@@ -127,6 +127,9 @@ var team
 ## The land claimed (Land, set by Hud), or null: the player's own drawn everywhere,
 ## others' where the map is explored, each in its owner's colour (see draw_land).
 var land
+## What earlier visits of a server's world saw of others (Seen, set by Hud), or null: drawn as what is told now, where
+## the server has told nothing since.
+var seen
 ## A word over the map (the squares held while painting, see set_note).
 var _note: Label
 ## The player's column.
@@ -500,6 +503,12 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 	var own := []
 	var flags: Array[Vector3i] = []
 	var written := []
+	if seen != null:
+		# Under what is told now.
+		var was: Array = seen.shown()
+		now.append_array(was[0])
+		written.append_array(was[1])
+		flags.append_array(was[2])
 	for e: Dictionary in placed:
 		var c: Vector3i = e.cell
 		if Placed.is_sign(e) and e.get("text", "") != "":
@@ -929,12 +938,13 @@ func draw_banners(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 		return
 	for c: Vector3i in banners:
 		var claim: Dictionary = land.copy.claim_at(c)
+		var was: int = seen.color_at(c) if seen != null and claim.is_empty() else -1
 		var foot := to_screen(Vector2(c.x, c.z) + Vector2(0.5, 0.5), rect, centre, zoom, turn).floor()
 		var k := float(size)
 		var box := Rect2(foot + Vector2(-1, -6) * k, Vector2(6, 7) * k)
 		if not rect.encloses(box):
 			continue
-		if claim.is_empty():
+		if claim.is_empty() and was < 0:
 			canvas.draw_rect(Rect2(foot - Vector2(2, 2), Vector2(5, 5)), UiStyle.DARK_INK)
 			canvas.draw_rect(Rect2(foot - Vector2(1, 1), Vector2(3, 3)), UiStyle.INK)
 			continue
@@ -942,14 +952,19 @@ func draw_banners(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 		canvas.draw_rect(Rect2(foot + Vector2(-1, -6) * k, Vector2(3, 7) * k), UiStyle.DARK_INK)
 		canvas.draw_rect(Rect2(foot + Vector2(0, -6) * k, Vector2(6, 4) * k), UiStyle.DARK_INK)
 		canvas.draw_rect(Rect2(foot + Vector2(0, -5) * k, Vector2(1, 6) * k), UiStyle.DARK_INK.lightened(0.25))
-		canvas.draw_rect(Rect2(foot + Vector2(1, -5) * k, Vector2(4, 2) * k), land.color(claim))
+		canvas.draw_rect(Rect2(foot + Vector2(1, -5) * k, Vector2(4, 2) * k),
+			land.color(claim) if was < 0 else UiStyle.LAND_COLORS[was])
 
 
 ## Draws the land claimed over a map drawn as draw_ground does: each square of the
 ## player's own (or their team's) land and of others' land on explored ground shaded
-## in its owner's colour, its edges brighter.
+## in its owner's colour, its edges brighter; others' as earlier visits saw it where nothing is told since (`seen`).
 func draw_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
-	if land == null or land.copy.squares.is_empty() or not shows("land"):
+	if land == null or not shows("land"):
+		return
+	if seen != null and not seen.land.is_empty():
+		_draw_seen_land(canvas, rect, centre, zoom)
+	if land.copy.squares.is_empty():
 		return
 	var squares: Dictionary = land.copy.squares
 	var claims: Dictionary = land.copy.claims
@@ -976,6 +991,31 @@ func draw_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) ->
 				edge = true
 				break
 		canvas.draw_rect(box.intersection(rect), Color(color, 0.95 if edge else 0.4))
+
+
+## The land of others as earlier visits saw it (Seen), a chunk out of the map's rectangle passed over whole.
+func _draw_seen_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	var told: Dictionary = land.copy.squares
+	var px := maxf(1.0, zoom)
+	var side := Vector2(CHUNK_PX, CHUNK_PX) * zoom + Vector2(px, px)
+	for key: Vector2i in seen.land:
+		if not rect.intersects(Rect2(to_screen(Vector2(key * WorldData.CHUNK), rect, centre, zoom), side)):
+			continue
+		var squares: Dictionary = seen.land[key]
+		for sq: Vector2i in squares:
+			var id: int = squares[sq]
+			var color: int = seen.color_of(id)
+			if color < 0 or told.has(sq):
+				continue
+			var box := Rect2(to_screen(Vector2(sq * 2), rect, centre, zoom), Vector2(px, px))
+			if not rect.intersects(box):
+				continue
+			var edge := false
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if squares.get(sq + d, 0) != id and told.get(sq + d, seen.claim_on(sq + d)) != id:
+					edge = true
+					break
+			canvas.draw_rect(box.intersection(rect), Color(UiStyle.LAND_COLORS[color], 0.95 if edge else 0.4))
 
 
 ## Draws the trail (Trail) over a map drawn as draw_ground does, unturned (the minimap's layer turns itself): squares

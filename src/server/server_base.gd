@@ -11,6 +11,7 @@ const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Config := preload("res://src/server/config.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -276,8 +277,9 @@ class Account extends RefCounted:
 
 var session
 var config: Config
-## The save (ServerStore), null for a world not saved.
+## The save (ServerStore), null for a world not saved: it goes by a number of this run then (map_name).
 var store
+var _run_id := WorldStore.id_of({})
 ## What the welcome tells of the world: seed, settings, mods, materials, spawn.
 var world_info := {}
 ## The mods' files the world plays with, for the games that lack them (decision 189).
@@ -343,6 +345,10 @@ func _init(s, cfg: Config, info: Dictionary) -> void:
 	config = cfg
 	world_info = info
 	content = ContentHost.new(Content.ROOT, info.get("mods", []))
+
+## What the game of the player of `key` (Account.key) keeps their map of this world under (WorldStore.map_name).
+func map_name(key: String) -> String:
+	return WorldStore.map_name(store.world_id() if store != null else _run_id, key.trim_prefix(KEPT))
 
 ## The players in the world: their accounts, by id.
 func players() -> Array:
