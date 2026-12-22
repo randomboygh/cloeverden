@@ -664,10 +664,12 @@ func _run_chest() -> void:
 	bag.tap_slot(at)
 	bag.tap_slot(free, chest_at)
 	_check(inv.slots == bag_before and main.session.placed.chest_items.slots[free] == null, "a second tap picks, it moves nothing")
-	# «Скинуть всё в сундук» leaves the hotbar row.
+	# «В хранилище» with its switch on all of the bag leaves the hotbar row, as the lock comes.
 	var chest_before: Array = main.session.placed.chest_items.slots.duplicate(true)
 	inv.slots[inv.slots.size() - 1] = ["resources:flint", 1]
-	bag.put_all_in_chest()
+	main.settings.values.bag_put = bag.BagSwitches.PUT_ALL
+	bag.put_in(bag.chests[chest_at])
+	main.settings.values.bag_put = bag.BagSwitches.PUT_ONE
 	_check(inv.slots.slice(0, inv.HOTBAR) == bag_before.slice(0, inv.HOTBAR) and inv.slots[inv.slots.size() - 1] == null
 		and main.session.placed.chest_items.count("resources:flint") > 0, "all the bag past the hotbar row goes into the chest")
 	inv.slots = bag_before
