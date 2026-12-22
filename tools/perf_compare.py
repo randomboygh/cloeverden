@@ -27,7 +27,7 @@ FLOOR_MS = {"default": 1.0, "start": 400.0, "content": 50.0, "frame": 0.25, "wal
 TIMEOUT = 1200
 # The browser's numbers that may fail the job, each with the difference that is noise whatever its share; the rest (the
 # scripts' share of the start, the counts of draw calls and vertices) only warn.
-BROWSER_FLOOR = {"to the menu, s": 5.0, "to the world, s": 10.0, "programs of the warm-up": 10.0, "warm-up in WebGL, s": 3.0,
+BROWSER_FLOOR = {"to the menu, s": 5.0, "to the world, s": 10.0, "programs of the warm-up": 10.0, "warm-up in WebGL, s": 2.0,
                  "standing, ms a frame": 4.0, "walking, ms a frame": 4.0, "script errors": 0.5}
 # Told and never judged: quicker frames walk farther (the player steps 0.05 s a frame at most).
 BROWSER_TOLD = ["walking, units"]
@@ -141,11 +141,13 @@ def browser(pr_build, main_build):
         print("::error::the web build did not come into its world in a slowed-down browser")
         return 1
     about = ("Headless Chrome with its processor slowed down fourfold, both builds side by side on this runner: to the "
-             "menu, into the world, its shaders, 15 s standing, then two minutes of walking. A frame is the game's code "
-             f"in it; nothing is drawn. ⚠️ over {WARN * 100:.0f} % more, ❌ over {FAIL * 100:.0f} % (the job fails: find "
-             "out why before merging).")
+             "menu, into the world, its shaders, 15 s standing (the middle frame), then two minutes of walking (the "
+             "average). A frame is the game's code in it; nothing is drawn. Slower than any real phone: only the "
+             f"difference counts. ⚠️ over {WARN * 100:.0f} % more, ❌ over {FAIL * 100:.0f} % (the job fails: find out "
+             "why before merging).")
     if not base:
-        about += " **Nothing of main's to set it against** (no build kept, or it did not come into its world): only the PR's numbers."
+        about += (" **Nothing of main's to set it against** (no build kept, or it did not come into its world): only "
+                  "the PR's numbers.")
 
     def floor(name):
         return float("inf") if name in BROWSER_TOLD else BROWSER_FLOOR.get(name, 1.0)

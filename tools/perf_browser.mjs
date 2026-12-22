@@ -8,7 +8,11 @@
 //   whatever the game does, and at four frames a second a walk passes no new land. Up to the draw calls all is done as
 //   on a phone; the calls and the vertices they ask for are counted. What a GPU takes, only a phone tells (the
 //   benchmark, docs/systems/logs.md «Benchmark»);
-// - a frame is the game's code in it (the time inside the browser's animation frame), not the frames a second.
+// - a frame is the game's code in it (the time inside the browser's animation frame), not the frames a second; standing,
+//   the middle one, what runs every frame (a few frames that finish a far chunk moved the average by a fifth), walking,
+//   the average, with the land made and built on the way;
+// - CI's machine slowed down so is slower than any phone the game is played on (2026-12-22: the menu after 57 s, the
+//   world 125 s later, where the owner's Xiaomi takes 10 and 14): the numbers are for setting two builds side by side.
 // Run from the repo root, with playwright-core in node_modules (CHROME_PATH: a Chrome that is not the system's):
 //     node tools/perf_browser.mjs <folder of the web build> [seconds of walking]
 import { chromium } from 'playwright-core';
@@ -235,7 +239,7 @@ out('scripts compiled, s', time(/scripts ([\d.]+)/));
 out('to the world, s', time(/world ([\d.]+) \(/));
 out('programs of the warm-up', Number(built[1] || 0));
 out('warm-up in WebGL, s', Number(built[2] || 0));
-out('standing, ms a frame', stand.mean);
+out('standing, ms a frame', stand.middle);
 out('standing, draw calls', stand.calls);
 out('standing, thousand vertices', stand.vertices / 1000);
 out('walking, ms a frame', going.mean);
