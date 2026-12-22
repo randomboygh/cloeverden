@@ -77,7 +77,7 @@ jobs:
           # (main runs everything and is never cancelled, so the first red run names the merge).
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
-          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
@@ -127,6 +127,10 @@ jobs:
   # A minute: every script compiles (tools/parse_check.gd), the mods' data with every
   # bundle by itself (tools/validate.gd), the content reports in docs/generated and the
   # balance tables in docs/balance are fresh (tools/content_report.gd, balance_report.gd --check).
+  # Then, a minute more, every shader is drawn once on Android's renderer and on the browser's and the PC's
+  # (tools/shader_check.gd): a run without a screen builds none, and one that only Android's refused left its players
+  # without a single particle (#1643). On a pull request only when the browser's smoke test is wanted too: the client,
+  # its shaders, CI.
   checks:
     needs: changes
     # A failed `changes` still runs it (a skipped required check would pass).
@@ -140,6 +144,17 @@ jobs:
           templates: false
       - name: Scripts, content and its reports
         run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh parse validate report balance
+      - name: Drivers that draw on the processor
+        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends \
+              xvfb libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 && break
+            sleep 10
+          done
+      - name: Every shader on Android's renderer and on the browser's
+        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh shaders_android shaders_gl
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -348,6 +363,21 @@ jobs:
 
       - name: The mods' YAML parsed for the game's start (tools/content_cache.gd)
         run: ~/godot/godot --headless --path . --script res://tools/content_cache.gd
+
+      # The names the engine's shader cache gives the 3D shaders (shader_names.txt), taken by drawing each once with
+      # Mesa on the processor: with them a PC's first start after an update builds only the programs the game draws
+      # with (src/client/view/shader_entries.gd). Without them the builds only start slower that once, so a build of
+      # main goes on with a warning; a pull request's run fails.
+      - name: The 3D shaders' names for a PC's first start (tools/shader_names.gd)
+        run: |
+          if sudo apt-get update -qq \
+              && sudo apt-get install -y -qq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 \
+              && timeout 300 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 --script res://tools/shader_names.gd; then
+            exit 0
+          fi
+          rm -f shader_names.txt
+          echo "::warning title=No list of the 3D shaders::A PC's first start after this update builds four needless programs of every shader"
+          [ "$GITHUB_EVENT_NAME" != pull_request ]
 
       - name: Export the Windows and Linux builds
         run: |

@@ -73,6 +73,7 @@ The game updates often. What changed is under «What's new» in the main menu an
 | F | action |
 | 1–8, V, C | hotbar slot, next tool, brush |
 | I or Tab | bag |
+| K | knowledge book |
 | Q / E, R | look inside: slice the levels, reset |
 | `[` `]`, `-` `=` | turn and tilt the camera |
 | Enter, H, F3, Esc | chat on a server, hints, stats, menu |

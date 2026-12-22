@@ -26,6 +26,8 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const BookMapWindow := preload("res://src/client/ui/book_map_window.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 const Placed := preload("res://src/shared/game/placed.gd")
 
 const WIDTH := Kit.WIDTH
@@ -68,6 +70,7 @@ var _title: LineEdit
 var _body: TextEdit
 var _count: Label
 var _save: Button
+var _cross: Button
 var _tabs: HBoxContainer
 var _pages: Array[Control] = []
 var _page := PictureGrid.new()
@@ -173,9 +176,9 @@ func _head() -> HBoxContainer:
 	name.clip_text = true
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(name)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(cross)
+	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
+	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	top.add_child(_cross)
 	return top
 
 
@@ -314,16 +317,16 @@ func _bottom() -> Control:
 	var copies := sample < 0 and Books.is_book(item)
 	if writes:
 		_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
-	if writes and copies:
-		var line := Kit.row(8)
-		var copy_it := Kit.button("[book_copy]", copy_book, 0.0, ROW_H)
-		copy_it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(copy_it)
 		_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var line := Kit.row(8)
+		if is_author:
+			line.add_child(NewsMarks.watch(Kit.icon_button("device", "[works_device]", open_works, ROW_H), "works"))
+		if copies:
+			var copy_it := Kit.button("[book_copy]", copy_book, 0.0, ROW_H)
+			copy_it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(copy_it)
 		line.add_child(_save)
 		col.add_child(line)
-	elif writes:
-		col.add_child(_save)
 	elif copies:
 		col.add_child(Kit.button("[book_copy]", copy_book, 0.0, ROW_H))
 	if slot < 0 and sample < 0 and _may_take():
@@ -450,6 +453,24 @@ func draw_map() -> void:
 	add_child(_map)
 
 
+## «Мои работы на устройстве» over this window: the books kept there (WorksWindow), one to write into this book
+## (its title, the player's part, the cover, the dyes paid as for a cover drawn), or this one to keep.
+func open_works() -> void:
+	var works: Control = load(WORKS_WINDOW).new(game, "books", true)
+	works.current = func() -> Dictionary: return {"cover": cover, "title": _title.text, "body": _body.text,
+		"picture": book.picture}
+	works.taken.connect(func(w: Dictionary) -> void:
+		_title.text = w.title
+		_body.text = w.body
+		_changed()
+		_send(w.picture, w.cover))
+	works.closed.connect(func() -> void:
+		panel.visible = true
+		fit())
+	panel.visible = false
+	add_child(works)
+
+
 func _map_closed() -> void:
 	_map = null
 	panel.visible = true
@@ -570,4 +591,4 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE \
 			and (typing() and _map == null):
 		get_viewport().set_input_as_handled()
-		close()
+		back()

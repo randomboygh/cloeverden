@@ -30,6 +30,8 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
@@ -73,6 +75,8 @@ func _ready() -> void:
 	add_child(fader)
 	glass = HudGlass.new(self)
 	add_child(glass)
+	cards = EntryCards.new(self)
+	add_child(cards)
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
@@ -152,7 +156,7 @@ func _build_left() -> void:
 			_server_notes = list
 
 
-## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
+## The buttons along the top: statistics, testing, chat, gestures, the knowledge book, the bag and the menu.
 func _build_top() -> void:
 	top_row = ButtonLines.new()
 	add_child(top_row)
@@ -169,6 +173,8 @@ func _build_top() -> void:
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
 	game.land.painting_toggled.connect(_on_painting_toggled)
+	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
+	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
 	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
@@ -325,6 +331,9 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.get("seen") != null:
+		minimap.seen = game.seen
+		game.seen.changed.connect(_on_seen)
 	if game.trail != null:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
@@ -332,6 +341,9 @@ func _build_map() -> void:
 	if game.workshop != null and game.workshop.get("knowledge") != null:
 		minimap.knowledge = game.workshop.knowledge
 		game.workshop.changed.connect(_on_places)
+		if game.get("clock") != null:
+			minimap.calendar = game.clock.calendar
+			minimap.calendar.changed.connect(_on_phenomena)
 
 
 ## The places discovered so far that were told (-1 before the server's knowledge came).
@@ -345,6 +357,7 @@ func _on_places() -> void:
 	var places: Array = knows.places
 	if not game.workshop.get("knowledge_in"):
 		return
+	_tell_phenomena()
 	if _places_told < 0 or places.size() < _places_told:
 		_places_told = places.size()
 		minimap.redraw()
@@ -358,6 +371,38 @@ func _on_places() -> void:
 	_places_told = places.size()
 	minimap.redraw()
 	map_view.redraw()
+
+
+## The rare phenomena that run whose news were told: id -> true.
+var _phenomena_told := {}
+
+
+## A rare phenomenon began or ended (Calendar): its marks on both maps come or go, its news are told.
+func _on_phenomena() -> void:
+	for id: String in _phenomena_told.keys():
+		if not minimap.calendar.runs(id):
+			_phenomena_told.erase(id)
+	_tell_phenomena()
+	minimap.redraw()
+	map_view.redraw()
+
+
+## Tells the news of each phenomenon that runs (its `news`), once, to a character who has been in a land it comes to
+## (Knowledge.lands_of), in a toast with a quiet sound; not on its last days.
+func _tell_phenomena() -> void:
+	var calendar = minimap.calendar
+	if calendar == null or calendar.running.is_empty() or not game.workshop.get("knowledge_in"):
+		return
+	for p: Array in calendar.running:
+		var r := Phenomena.get_record(p[0])
+		if _phenomena_told.has(p[0]) or r.get("news", "") == "" or calendar.going(p[0], game.clock) \
+				or minimap.knowledge.lands_of(r).is_empty():
+			continue
+		_phenomena_told[p[0]] = true
+		toast(Lang.t(r.news))
+		game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
+		minimap.redraw()
+		map_view.redraw()
 
 
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of
@@ -508,6 +553,9 @@ func _build_windows() -> void:
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
 	bag.item_rect_changed.connect(lift_view)
+	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
+	if game.workshop != null:
+		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)
 
 
@@ -556,13 +604,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			# Under the pause (and the windows it opens) the game's windows do not open over it.
-			if _gesture_button.visible and not bag.visible and not _shade.visible:
+			# Under the pause (and the windows it opens) or the book the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible and not _shade.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()
+				get_viewport().set_input_as_handled()
+		"book":
+			toggle_book()
+			get_viewport().set_input_as_handled()
+		"bag":
+			# Over the book alone: over the game the key is Controls'.
+			if book_open():
+				_bag_for_book()
 				get_viewport().set_input_as_handled()
 
 
@@ -588,12 +644,13 @@ func air() -> float:
 
 ## Gives the minimap the marks of the things placed and the sacks only when something
 ## was placed or taken or a sack moved, not every frame.
-## Whether the vessels marked last (_vessels_seen) are the same and in the same cells.
+## Whether the vessels marked last (_vessels_seen) are the same, in the same cells and of the same owners.
 func _same_cells(vessels: Array) -> bool:
 	for i in vessels.size():
 		var a: Vector3 = vessels[i][1] / WorldData.CELL
 		var b: Vector3 = _vessels_seen[i][1] / WorldData.CELL
-		if vessels[i][0] != _vessels_seen[i][0] or floori(a.x) != floori(b.x) or floori(a.z) != floori(b.z):
+		if vessels[i][0] != _vessels_seen[i][0] or floori(a.x) != floori(b.x) or floori(a.z) != floori(b.z) \
+				or vessels[i][2] != _vessels_seen[i][2]:
 			return false
 	return true
 
@@ -603,9 +660,11 @@ func _update_marks() -> void:
 		if _marks_of != null:
 			_marks_of.added.disconnect(_on_marks_changed)
 			_marks_of.removed.disconnect(_on_marks_changed)
+			_marks_of.renewed.disconnect(_on_renewed)
 		_marks_of = game.placed
 		_marks_of.added.connect(_on_marks_changed)
 		_marks_of.removed.connect(_on_marks_changed)
+		_marks_of.renewed.connect(_on_renewed)
 		_marks_dirty = true
 	# A compass in the bag keeps the player's own things at the minimap's edge.
 	var bag_now = game.character.inventory
@@ -639,12 +698,17 @@ func _update_marks() -> void:
 		if map_view.visible:
 			map_view.redraw()
 	var sacks: Array[Vector3] = game.character.sacks
-	# The rafts and boats on the water, but the one the player sits in.
+	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge (one rowed
+	# last in single player, by number 0, is).
 	var vessels := []
 	if game.boats != null:
 		for id: int in game.boats.vessels:
 			if id != game.character.vessel:
-				vessels.append([game.boats.vessels[id].item, game.boats.vessels[id].at])
+				var v: Dictionary = game.boats.vessels[id]
+				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
+		if minimap.seen != null:
+			for b: Array in minimap.seen.boats_left(game.boats.vessels):
+				vessels.append([b[0], b[1], false])
 	if not _marks_dirty and sacks == _sacks_seen and vessels.size() == _vessels_seen.size() and _same_cells(vessels):
 		return
 	minimap.set_marks(game.placed.things, sacks, vessels)
@@ -655,6 +719,19 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).
+func _on_seen() -> void:
+	_marks_dirty = true
+	minimap.redraw()
+	map_view.redraw()
+
+
+## Thing `e` known from afar was told anew: its mark is another only when it is now known for the player's or their team's.
+func _on_renewed(e: Dictionary, whose: bool) -> void:
+	if whose and game.land.mine(int(e.get("by", -1))):
+		_marks_dirty = true
 
 
 ## Seconds between updates of the clock's line, and the time left to the next.

@@ -64,8 +64,9 @@ var active := 0
 var brush_i := 0
 var is_moving := false
 var on_ground := true
-## The work the hands do, as the client tells it: [kind, length, count, at].
+## The work the hands do, as the client tells it: [kind, length, count, at], and when (seconds) this one began.
 var work: Array = ["", 0.0, 0, Vector3.INF]
+var work_since := -INF
 var _claim_at := -1.0
 ## The share of the walking pace the client says its stick asks (INPUT), 0..1.
 var stick := 1.0
@@ -135,6 +136,8 @@ func take_input(args: Array) -> void:
 	on_ground = bool(args[13])
 	stick = clampf(float(args[18]), 0.0, 1.0) if is_finite(float(args[18])) else 1.0
 	var length: float = float(args[15])
+	if clampi(args[16], 0, 1 << 30) != work[2]:
+		work_since = Time.get_ticks_msec() / 1000.0
 	work = [str(args[14]).left(32), clampf(length, 0.0, WORK_MOST) if is_finite(length) else 0.0, clampi(args[16], 0, 1 << 30),
 		args[17] if args[17] is Vector3 and args[17].is_finite() else Vector3.INF]
 	if is_dead():

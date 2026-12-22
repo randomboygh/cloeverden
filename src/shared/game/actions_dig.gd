@@ -16,6 +16,8 @@ const SNOW_GATHER := 0.3
 ## The grass cell each one last stood on (tread), by their instance id, so a plant
 ## underfoot is crushed once.
 var _trod := {}
+## The world's generator (WorldGen), which knows the kinds of the caves (found_here); null in a client's copy.
+var gen = null
 
 
 ## The water surface a tap on `cell` drinks from (or fills a vessel at) with the hand in
@@ -173,20 +175,68 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 			return {}
 	if Tools.mows(t) and can_mow(cell, t):
 		return mow_swing(who, mow_targets(who, [cell], t))
-	if Tools.can_dig(t, m) and water_holds(cell):
+	var digs := works(t, cell)
+	if digs and deposit_at(cell) == "" and water_holds(cell):
 		who.nag("water", "[water_would_flood_too_far]")
 		return {}
-	if not Tools.can_dig(t, m):
+	if not digs:
 		# A sword digs nothing: at the ground it swings all the same, as at the air.
 		if t.tool == "sword":
 			return swing_air(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
-		who.nag("tool", Tools.why_not(t, m))
+		who.nag("tool", Tools.lacking(t, dug_record(cell)))
 		return {}
 	return crewed(dig(who, dig_targets(who, Tools.area_cells(cell, normal), t), cell_swing(t, cell)), "dig")
 
 
+## The deposit lying on cell `cell` (a plant with `breaks_to`: obsidian on basalt, sulphur by a hot spring), "" for none.
+## A tool strong enough breaks it off (dig) and leaves the ground under it, where it grows again in spring
+## (WorldCells.spring_reset); any other leaves both be. Kept DEPOSIT_KEPT_MS a cell, as _mow_rank keeps its: the action
+## button looks over the ground round the body several times a second.
+func deposit_at(cell: Vector3i) -> String:
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	if not Grass.deposit_ground(m) or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR or world.turf_at(cell) != null:
+		return ""
+	var now := Time.get_ticks_msec()
+	var kept: Array = _deposits.get(cell, [])
+	if not kept.is_empty() and now - int(kept[0]) < DEPOSIT_KEPT_MS and kept[1] == m:
+		return kept[2]
+	var found := ""
+	for id: String in Grass.plants_on(world, cell.x, cell.y, cell.z):
+		if is_deposit(id):
+			found = id
+			break
+	if _deposits.size() >= DEPOSITS_KEPT:
+		_deposits.clear()
+	_deposits[cell] = [now, m, found]
+	return found
+
+
+const DEPOSIT_KEPT_MS := 2000
+const DEPOSITS_KEPT := 1024
+## What deposit_at keeps: cell -> [msec, material, the deposit's id].
+var _deposits := {}
+
+
+## Whether plant `id` is a deposit (deposit_at), broken off with a tool rather than cut.
+static func is_deposit(id: String) -> bool:
+	return not Plants.BY_ID.get(id, {}).get("breaks_to", {}).is_empty()
+
+
+## The record of what a tool works at `cell`: the deposit on it (deposit_at), else the cell's material; both say
+## what digs them (`dig`, `hardness`).
+func dug_record(cell: Vector3i) -> Dictionary:
+	var deposit := deposit_at(cell)
+	return Plants.BY_ID[deposit] if deposit != "" else Mat.RECORDS[world.get_cell(cell.x, cell.y, cell.z)]
+
+
+## Whether tool `t` digs `cell`, or breaks off the deposit on it (which keeps the ground under it from a tool too weak).
+func works(t: Dictionary, cell: Vector3i) -> bool:
+	var deposit := deposit_at(cell)
+	return Tools.can_break(t, Plants.BY_ID[deposit]) if deposit != "" else Tools.can_dig(t, world.get_cell(cell.x, cell.y, cell.z))
+
+
 ## The first cells of `order` the tool `t` of `who` can dig, as many as it takes in a
-## swing (`n` when given).
+## swing (`n` when given: the action button's, which goes for a deposit in reach before the ground round it).
 func dig_targets(who, order: Array[Vector3i], t: Dictionary, n := -1) -> Array[Vector3i]:
 	var limit: int = t.area if n < 0 else n
 	var out: Array[Vector3i] = []
@@ -194,12 +244,19 @@ func dig_targets(who, order: Array[Vector3i], t: Dictionary, n := -1) -> Array[V
 	var shelled: Array[Vector3i] = []
 	var by_day: bool = clock is ClockScript and Shellfish.burrowers().most > 0.0
 	for c in order:
-		if out.size() >= limit and (not by_day or not shelled.is_empty()):
+		var full: bool = out.size() >= limit and (not by_day or not shelled.is_empty())
+		if full and n < 0:
 			break
 		var m: int = world.get_cell(c.x, c.y, c.z)
-		if c.y > 0 and m != Mat.AIR and Tools.can_dig(t, m) and tree_of(c) == null and not too_far(who, c, t.reach) \
-				and not water_holds(c) \
+		if c.y <= 0 or m == Mat.AIR or full and not Grass.deposit_ground(m):
+			continue
+		var deposit := deposit_at(c)
+		if full and deposit == "":
+			continue
+		if works(t, c) and tree_of(c) == null and not too_far(who, c, t.reach) and (deposit != "" or not water_holds(c)) \
 				and world.blocker_top(c.x, c.y + 1, c.z) <= 0.0 and world.blocker_top(c.x, c.y, c.z) <= 0.0:
+			if deposit != "" and n >= 0:
+				return [c]
 			if by_day and not world.is_cracked(c.x, c.y, c.z) and Shellfish.at(world, c.x, c.y, c.z, clock.day) != "":
 				if not _built.has(c):
 					shelled.append(c)
@@ -222,6 +279,15 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 	# Cells water would flood past FLOOD_MOST once dug with the rest of the swing are left
 	# (flood_cells); what the cells water fills give falls at the feet.
 	var dry: Array[Vector3i] = _allowed(who, cells, "build").duplicate()
+	# A deposit (deposit_at) the hands' tool works on is broken off and its ground stays, so no water comes in there;
+	# levelled (`wear`), the ground goes with it.
+	var used: Dictionary = who.tool() if wear == null else Tools.of(wear)
+	var broken: Array[Vector3i] = []
+	for c: Vector3i in dry.duplicate():
+		if wear == null and deposit_at(c) != "":
+			dry.erase(c)
+			if works(used, c):
+				broken.append(c)
 	var opened := {}
 	for c in dry:
 		opened[c] = true
@@ -240,12 +306,19 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			for n: Vector3i in fills:
 				wet[n] = true
 	cells = dry
-	if cells.is_empty() or not who.act("dig", "dig"):
+	if cells.is_empty() and broken.is_empty() or not who.act("dig", "dig"):
 		return {}
 	var keys := {}
-	var first: int = world.get_cell(cells[0].x, cells[0].y, cells[0].z)
-	var fresh := 0
+	var at_first: Vector3i = cells[0] if not cells.is_empty() else broken[0]
+	var first: int = world.get_cell(at_first.x, at_first.y, at_first.z)
+	var fresh := broken.size()
 	var q := _got(who, "dig")
+	for c in broken:
+		var gives := _deposit_gives(who, used, c)
+		_pull_plants(c, [deposit_at(c)])
+		for id: String in gives:
+			world.heap_drop(id, floor_under(c + Vector3i.UP), gives[id], Dice.angle(), q)
+		keys[WorldData.chunk_key(c.x, c.z)] = true
 	for c in cells:
 		var was: int = world.get_cell(c.x, c.y, c.z)
 		# A cracked cell (building decay) is rubble: its item only now and then.
@@ -257,8 +330,8 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			_bound(_undone)
 		else:
 			fresh += 1
-		# What grows on the cell with a root to dig up (madder) gives it too.
-		var roots := {}
+		# What grows on the cell with a root to dig up (madder) gives it too, and a deposit levelled with its ground.
+		var roots := _deposit_gives(who, used, c)
 		for id: String in in_season(Grass.plants_on(world, c.x, c.y, c.z), c):
 			var root: Dictionary = Plants.BY_ID.get(id, {}).get("root", {})
 			for item: String in root:
@@ -274,6 +347,8 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		else:
 			world.set_cell(c.x, c.y, c.z, Mat.AIR)
 		_changed(c)
+		if wild:
+			_lay_bare(c + Vector3i.DOWN)
 		var at := floor_under(c) if not wet.has(c) else floor_under(who.feet())
 		for id: String in roots:
 			world.heap_drop(Items.get_item(id).get("id", id), at, roots[id], Dice.angle(), q)
@@ -295,7 +370,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		# A find with `found_in` comes out only in those biomes (chalk on the shore).
 		var finds: Dictionary = rec.get("finds", {}) if grown and wild else {}
 		for id: String in finds:
-			if found_here(id, c) and who.finds.found(id, finds[id]):
+			if found_here(id, c, used) and who.finds.found(id, finds[id]):
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 		if shell != "":
@@ -308,14 +383,36 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 	_flood(cells)
 	for key in keys:
 		drops_changed.emit(key)
-	var done := _work(skilled(who, "dig", swing, float(fresh) / cells.size()), "",
-		(Vector3(cells[0]) + Vector3(0.5, 0.5, 0.5)) * CELL, first)
+	var done := _work(skilled(who, "dig", swing, float(fresh) / (cells.size() + broken.size())), "",
+		(Vector3(at_first) + Vector3(0.5, 0.5, 0.5)) * CELL, first)
 	if wear == null:
 		who.use_tool()
 	elif wear is String and wear != "" and rules.tool_wear \
 			and who.inventory.wear_tool(wear, Items.get_item(wear).get("durability", 0)):
 		who.say(Lang.line("[broke]", [Items.title(wear)]))
 	return done
+
+
+## What tool `t` of `who` breaks off the deposit on `cell` (deposit_at): item -> how many, now and then one more by the
+## digging skill (as from a vein); {} when there is none or the tool is too weak.
+func _deposit_gives(who, t: Dictionary, cell: Vector3i) -> Dictionary:
+	var out := {}
+	var deposit := deposit_at(cell)
+	if deposit == "" or not Tools.can_break(t, Plants.BY_ID[deposit]):
+		return out
+	var gives: Dictionary = Plants.BY_ID[deposit].breaks_to
+	for id: String in gives:
+		out[Items.get_item(id).get("id", id)] = int(gives[id]) + (1 if out.is_empty() and _extra(who, "dig") else 0)
+	return out
+
+
+## Ground `cell` the world grew was opened from above: a deposit there (deposit_at) comes only in spring, or a pit dug
+## in basalt would turn up another every few cells.
+func _lay_bare(cell: Vector3i) -> void:
+	if Grass.deposit_ground(world.get_cell(cell.x, cell.y, cell.z)) and world.is_natural(cell.x, cell.y, cell.z) \
+			and world.turf_at(cell) == null:
+		world.set_turf(cell, "")
+		grass_changed.emit(cell)
 
 
 ## Thing of snow `e` (a record of Placed) melted away: its item's `melts_to` (a snowman's
@@ -342,16 +439,20 @@ func leave_ashes(e: Dictionary, field := "ashes") -> void:
 
 
 ## Whether find `id` (a material's `finds`) may come out of `cell`: anywhere, or only in
-## the biomes of its `found_in`, and only as deep as its `found_below` (a fossil).
-func found_here(id: String, cell: Vector3i) -> bool:
+## the biomes of its `found_in` (a kind of cave: in the rock round its halls), only as deep as its `found_below` (a
+## fossil), and only under a tool `t` with the power of its `found_power` (any when not given).
+func found_here(id: String, cell: Vector3i, t := {}) -> bool:
 	var item := Items.get_item(id)
-	if depth(cell) < int(item.get("found_below", 0)):
+	if depth(cell) < int(item.get("found_below", 0)) or not t.is_empty() and int(t.get("power", 0)) < int(item.get("found_power", 0)):
 		return false
 	var only: Array = item.get("found_in", [])
 	if only.is_empty():
 		return true
 	var b: int = world.biome_at(cell.x, cell.z)
-	return b < Biomes.IDS.size() and Biomes.IDS[b] in only
+	if b < Biomes.IDS.size() and Biomes.IDS[b] in only:
+		return true
+	var cave: int = gen.cave_kind_at(cell.x, cell.y, cell.z) if gen != null else Biomes.NONE
+	return cave != Biomes.NONE and cave < Biomes.IDS.size() and Biomes.IDS[cave] in only
 
 
 ## Whether the grass on top of `cell` can be cut: a material with a top to cut (see
@@ -402,8 +503,9 @@ func snow_gathered(cell: Vector3i, t := {}) -> String:
 
 
 ## Plants `ids` of grass cell `cell` without those that are not there now: gone in
-## winter (mushrooms; a plant with `winter` off), or come up only after rain or in autumn's wave and not
-## grown there (Plants `after_rain`, `autumn`; Clock.shroom_size, Clock.autumn_wave).
+## winter (mushrooms; a plant with `winter` off), or come up only after rain, in autumn's wave or with a rare
+## phenomenon and not grown there (Plants `after_rain`, `autumn`, `phenomenon`; Clock.shroom_size, Clock.autumn_wave,
+## Clock.bloom_size, Calendar.bloom).
 func in_season(ids: Array, cell: Vector3i) -> Array:
 	# Winter reaches only the open ground: in a cave nothing is gone with the season.
 	var winter: bool = clock.season == WINTER and world.surface_y(cell.x, cell.z) == cell.y + 1
@@ -412,10 +514,12 @@ func in_season(ids: Array, cell: Vector3i) -> Array:
 	var grown := ClockScript.shroom_size(float(shrooms) if shrooms != null else 0.0, cell.x, cell.z) > 0.0
 	var wave := ClockScript.autumn_wave(clock.season, clock.season_part()) if clock is ClockScript else 0.0
 	var autumn := ClockScript.shroom_size(wave, cell.x, cell.z) > 0.0
+	var bloom: float = clock.calendar.bloom(clock) if clock is ClockScript else 0.0
+	var called := ClockScript.bloom_size(bloom, cell.x, cell.z) > 0.0
 	return ids.filter(func(id: String) -> bool:
 		var p: Dictionary = Plants.BY_ID.get(id, {})
 		return (not winter or p.get("winter", true)) and (grown or not p.get("after_rain", false)) \
-			and (autumn or not p.get("autumn", false)))
+			and (autumn or not p.get("autumn", false)) and (called or not p.get("phenomenon", false)))
 
 
 ## The name of what is picked by hand on grass cell `cell` (moss, mushrooms; a plant with

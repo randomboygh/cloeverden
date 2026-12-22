@@ -69,7 +69,7 @@ const GOOD_DARK := Color("#5e9443")
 const PALETTE := {
 	"w": INK, "m": MUTED, "a": ACCENT, "y": Color("#f6d27a"), "b": Color("#9fd2f7"),
 	"g": Color("#a9b0b4"), "d": Color("#6f777b"), "r": Color("#8a5a2b"), "k": DARK_INK,
-	"e": GOOD, "n": DANGER,
+	"e": GOOD, "n": DANGER, "o": ACCENT_DARK,
 }
 
 static var _font: FontFile
@@ -108,9 +108,9 @@ static func icon(name: String) -> Texture2D:
 			for x in row.length():
 				if PALETTE.has(row[x]):
 					img.set_pixel(x, y, PALETTE[row[x]])
-		# Drawn shapes whose slanted lines a doubled middle would break (the gestures)
-		# get a clear column (row) instead.
-		var even := _even(img, not (name == "gesture" or name.begins_with("g_")))
+		# Drawn shapes a doubled middle would break (KEPT, the gestures) get a clear column
+		# (row) instead.
+		var even := _even(img, not (name in KEPT or name.begins_with("g_")))
 		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]
@@ -334,8 +334,9 @@ static func _fill_frames(t: Theme) -> void:
 		fill.border_color = ACCENT.lightened(0.45)
 		t.set_stylebox("fill", "ProgressBar", fill)
 	else:
-		t.clear_stylebox("background", "ProgressBar")
-		t.clear_stylebox("fill", "ProgressBar")
+		for box in ["background", "fill"]:
+			if t.has_stylebox(box, "ProgressBar"):  # clearing one the theme hasn't got is an error in the log
+				t.clear_stylebox(box, "ProgressBar")
 
 
 ## The glass of a strip as tall as a button (the loading's): a sunken capsule, or `lit` an amber one.
@@ -438,6 +439,33 @@ static func text_lines(text: String, width: float, font_size := FONT_SIZE, f: Fo
 	para.add_string(Lang.t(text), f if f != null else font(), font_size)
 	para.width = width
 	return maxi(1, para.get_line_count())
+
+
+## `text`, in the player's language, broken between words into at most `lines` lines, the longest of them as short
+## as can be: the words of a tag or a balloon that takes no more width than they need (Kit.paper).
+static func text_balanced(text: String, lines: int, font_size := FONT_SIZE) -> String:
+	var words := Lang.t(text).split(" ", false)
+	if lines <= 1 or words.size() < 2:
+		return " ".join(words)
+	var wide: Array[float] = []
+	for w in words:
+		wide.append(text_width(w, font_size))
+	var space := text_width(" ", font_size)
+	var room: float = wide.max()
+	while true:
+		var out := PackedStringArray([words[0]])
+		var at: float = wide[0]
+		for i in range(1, words.size()):
+			if at + space + wide[i] <= room:
+				out[-1] += " " + words[i]
+				at += space + wide[i]
+			else:
+				out.append(words[i])
+				at = wide[i]
+		if out.size() <= lines:
+			return "\n".join(out)
+		room += space
+	return ""
 
 
 ## The weight's picture (assets/ui/weight.png), as the bag's sorting by weight shows it.

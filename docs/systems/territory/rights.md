@@ -41,7 +41,8 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
 - The borders of one's own land in the world are seen only in marking, of another's — only while one stands on
   it (`land_view.gd`, `Land.here`). On the map and the minimap (`Minimap.draw_land`, also called by
   `map_view.gd`) the land is painted in the owner's colour: one's own always, another's — where the map is
-  explored (`has_chunk`).
+  explored (`has_chunk`), on a server as the player saw it last (`KnownLand`, [server.md](../network/server.md) «The far
+  land»).
 - The land's colour: the owner chooses one of `Territory.COLORS` (8) — `colors` {player: number}, `color_of`,
   `set_color`, the request `land_color` [number]; stored with the land, comes to the client as the sixth field
   of `claims`. The colours themselves are `UiStyle.LAND_COLORS`; the «can» buttons are painted by them too

@@ -184,9 +184,18 @@ static func _share() -> void:
 	for k: int in bush_looks:
 		Foliage.bushes_3d[k] = true
 	for k: int in young:
-		Trunks.young_3d[k] = true
+		Trunks.young_3d[k] = _stem(young[k][0])
 	for k: int in sapling:
 		Trunks.sapling_3d[k] = true
+
+
+## The radius (texels) of the stem of young tree look `lk` where it stands on the ground (its wood's corners there).
+static func _stem(lk: Dictionary) -> float:
+	var most := 0.0
+	for p: Vector3 in lk.parts[1].pos:
+		if p.y < 0.05:
+			most = maxf(most, Vector2(p.x, p.z).length())
+	return most * TEXELS
 
 
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
@@ -1072,6 +1081,7 @@ static func variant(shader: Shader, names: Array) -> Shader:
 	for d: String in names:
 		defines += "\n#define " + d
 	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;" + defines)
+	s.resource_name = "%s %s" % [shader.resource_path.get_file(), " ".join(names)]
 	return s
 
 

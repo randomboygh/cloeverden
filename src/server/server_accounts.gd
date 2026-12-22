@@ -135,7 +135,6 @@ func _forget(a: Account, note := "") -> void:
 		# both or neither; no save per leave (ServerStore.leave, audit NET-4).
 		store.leave(a, keeps(a))
 	accounts.erase(a.key)
-	_hashes.erase(a.key)
 	if a.peer != null:
 		a.peer.account = null
 		a.peer = null
@@ -154,7 +153,7 @@ func keeps(a: Account) -> bool:
 		return true
 	return session.teams.team_of(a.id) != 0 or session.territory.used(a.id) > 0
 
-## Sends `bytes` to `peer`; false when it is not sent. A connection that cannot take it
+## Sends `bytes` to `peer`, with its seal's tag once it has one; false when it is not sent. A connection that cannot take it
 ## (its buffer full: a link too slow, or a peer that reads nothing) has lost a part of
 ## the world for good, so it is closed (CLOSE_SLOW) and its game joins again, which brings
 ## everything (2026-11-27 audit NET-1).
@@ -162,8 +161,8 @@ func _put(peer: Peer, bytes: PackedByteArray) -> bool:
 	if peer.close_code != 0 and peer.close_in <= 0:
 		return false
 	var err := ERR_OUT_OF_MEMORY
-	if peer.ws.get_current_outbound_buffered_amount() + bytes.size() <= peer.room:
-		err = peer.ws.put_packet(bytes)
+	if peer.ws.get_current_outbound_buffered_amount() + bytes.size() + Seal.TAG <= peer.room:
+		err = peer.ws.put_packet(bytes) if peer.seal == null else peer.seal.put(peer.ws, bytes)
 	if err == OK:
 		return true
 	if peer.close_code == 0:

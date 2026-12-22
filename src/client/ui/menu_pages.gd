@@ -1,7 +1,7 @@
 extends "res://src/client/ui/menu_loading.gd"
 ## The main menu, part three (main_menu.gd): the pages of its panel and their buttons
-## (the first page, «Одиночная игра», «Мультиплеер»), the screens opened over it (a new
-## world, the saved worlds, joining and hosting, the settings, «Что нового»), playing the
+## (the first page, «Одиночная игра», «Мультиплеер», «Редакторы»), the screens opened over it (a new
+## world, the saved worlds, joining and hosting, the editors, the settings, «Что нового»), playing the
 ## world asked for, and the panel laid out on the screen with the keyboard's focus.
 
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -12,6 +12,7 @@ const LastLog := preload("res://src/client/ui/last_log.gd")
 ## A newer build: the dot on «Что нового» (_update_dot).
 const Updates := preload("res://src/client/net/updates.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
 ## The menu's own screens are compiled when first opened, not at the game's start
 ## (StartTimes: compiling every script was most of the start).
 const WORLD_SETUP := "res://src/client/ui/world_setup.gd"
@@ -19,7 +20,18 @@ const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 const WORLD_LIST := "res://src/client/ui/world_list.gd"
 const JOIN_SCREEN := "res://src/client/ui/join_screen.gd"
 const HOST_SCREEN := "res://src/client/ui/host_screen.gd"
-const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
+## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
+## Each is a window with a signal `closed`, opened over the menu.
+const EDITORS := [
+	["game", "[editors_game]", "res://src/client/ui/editor/content_editor.gd", []],
+	["models", "[editors_models]", "res://src/client/ui/editor/model_desk.gd", []],
+	["music", "[music]", "res://src/client/ui/editor/music_desk.gd", []],
+	["pictures", "[editors_pictures]", "res://src/client/ui/editor/works_window.gd", ["pictures"]],
+	["books", "[editors_books]", "res://src/client/ui/editor/works_window.gd", ["books"]],
+	["looks", "[character]", "res://src/client/ui/editor/looks_window.gd", []],
+]
+## The buttons the menu's own scene answers itself: the pages, the world asked for (play) and leaving the game.
+const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit"]
 ## The name's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
@@ -30,10 +42,17 @@ signal closed
 ## the restart that loads another world): "single" (the page «Одиночная игра»),
 ## "worlds" (the list of worlds), "multi" (the page «Мультиплеер»), "" (the first page).
 static var back_to := ""
+## The button pressed in the menu's own scene (start.gd) that needs the rest of the game: [its page, its name], for Main's
+## menu to go on from (press_asked); [] for none, or for the world itself.
+static var asked := []
+## This menu is in its own scene, the rest of the game not loaded yet: its buttons but those of the pages ask for it.
+var alone := false
+## What each button does, by name.
+var _actions := {}
 ## True while the menu or the loading screen takes the screen (the landscape may still
 ## be fading after that).
 var is_open := false
-## The panel's buttons and the page they are of: "top", "single" or "multi".
+## The panel's buttons and the page they are of: "top", "single", "multi" or "editors".
 var _box: VBoxContainer
 var page_now := "top"
 ## A server can be made here: a computer or the Android app, not the browser, which takes
@@ -75,6 +94,7 @@ func fill_page(page: String) -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	buttons.clear()
+	_actions.clear()
 	_order.clear()
 	note = null
 	var joined: bool = game.link.join_url != ""
@@ -92,7 +112,7 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "single", "[single_player]", fill_page.bind("single"))
 			_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi"))
-			_add_button(_box, "editor", "[editor]", _open_editor)
+			_add_button(_box, "editors", "[editors]", fill_page.bind("editors"))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			_update_dot()
 			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
@@ -127,6 +147,7 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "new", "[new_game]", show_world_setup)
 			_add_button(_box, "worlds", "[load_game]", open_worlds)
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
+			_paint_news()
 			lit = "worlds" if refused else "play"
 		"multi":
 			_caption("[multiplayer]")
@@ -153,6 +174,12 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
 			lit = "server" if on_server else ("host" if hosting else "join")
+		"editors":
+			_caption("[editors]")
+			for e: Array in EDITORS:
+				_add_button(_box, e[0], e[1], open_editor.bind(e[0]))
+			_add_button(_box, "back", "[back]", fill_page.bind("top"))
+			lit = "game"
 	UiStyle.accent(buttons[lit])
 	buttons[lit].add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
 	_set_focus(_order.find(lit))
@@ -170,7 +197,7 @@ func _describe_world(b: Button) -> void:
 		return
 	var test: bool = game.world_seed == WorldStore.TEST_SEED
 	var demo: bool = game.world_seed == WorldStore.DEMO_SEED
-	var kind: String = "[grounds]" if test else ("[a_castle_town]" if demo else load(WORLD_LIST)._kind(game.world_options))
+	var kind: String = "[grounds]" if test else ("[a_castle_town]" if demo else WorldKinds.name_of(game.world_options))
 	var called: String = "[test_world]" if test else ("[demo_world]" if demo else Lang.f("[seed]", [game.world_seed]))
 	b.text = Lang.f("%s\n%s · %s", [b.text, called, kind])
 	b.custom_minimum_size.y = PLAY_H
@@ -245,8 +272,9 @@ func _host_elsewhere() -> void:
 func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> void:
 	var b := Kit.button(text, Callable(), WIDTH, BUTTON_H)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_actions[key] = action
 	if action.is_valid():
-		b.pressed.connect(action)
+		b.pressed.connect(_ask_for.bind(key) if alone and not (key in ON_ITS_OWN or action == _host_elsewhere) else action)
 		b.mouse_entered.connect(func() -> void: _set_focus(_order.find(key)))
 		_order.append(key)
 	else:
@@ -272,16 +300,46 @@ func _update_dot() -> void:
 		Kit.dot(b, true)
 
 
-## The novelty marks' dots on «Что нового», «Настройки» and, where a server can be made, on the way to
-## its window (NewsMarks).
+## The novelty marks (NewsMarks): dots on «Что нового», «Настройки», the way to «Новая игра» and, where a server
+## can be made, on the way to its window; «Редакторы» lit itself.
 func _paint_news() -> void:
-	var ways := {"changes": "changes", "settings": "settings"}
+	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
 		ways.merge({"multi": "host", "host": "host"})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
 			NewsMarks.paint(b, ways[k], "dot")
+	if buttons.has("editors") and is_instance_valid(buttons.editors):
+		NewsMarks.watch(buttons.editors, "editors")
+
+
+## The button `key` of this page needs more than the menu's own scene has: the rest of the game is loaded behind the
+## loading screen, then Main's menu does what the button does (press_asked).
+func _ask_for(key: String) -> void:
+	asked = [page_now, key]
+	_show_loading(true)
+	game.begin_world()
+
+
+## Main's menu goes on from the one in its own scene: does what the button pressed there does.
+func press_asked() -> void:
+	var at := asked
+	asked = []
+	handed = {}
+	LoadTrace.finish()
+	fill_page(at[0])
+	var action: Callable = _actions.get(at[1], Callable())
+	if action.is_valid():
+		action.call()
+
+
+## The loading asked for in the menu's own scene was left: its page is back.
+func back_from_loading() -> void:
+	asked = []
+	_want_play = false
+	_show_loading(false)
+	fill_page(page_now)
 
 
 ## Shows the menu over the game and hides the game's interface.
@@ -356,6 +414,7 @@ func play(from := "single") -> void:
 		fill_page("single")
 		return
 	back_to = from
+	asked = []
 	_want_play = true
 	_show_loading(true)
 	game.begin_world()
@@ -366,12 +425,16 @@ func _show_loading(on: bool) -> void:
 	if on and not loading:
 		_load_at = Time.get_ticks_msec()
 		_part_at.clear()
-		_shares = StartTimes.part_shares(PARTS)
+		_anew = StartTimes.shaders_anew()
+		# The menu's own scene loads the rest of the scripts first: for a window asked for there is nothing more.
+		var parts: Array = PARTS.slice(1) if not alone else (PARTS if asked.is_empty() else ["rest"])
+		_shares = StartTimes.part_shares(parts, _anew)
 		_progress = 0.0
 		_phase_shown = ""
 		_tip_clock = 0.0
 		_tip.text = ""
 		_tips_left.clear()
+		_take_over()
 		if setup_screen != null:
 			setup_screen.queue_free()
 			setup_screen = null
@@ -380,8 +443,12 @@ func _show_loading(on: bool) -> void:
 	loading = on
 	_loading.visible = on
 	_column.visible = not on and setup_screen == null and (_settings == null or not _settings.visible)
+	# At once, not with the menu's next frame: a scene that comes up on the loading screen draws before it.
+	_title.visible = _column.visible
+	_fx.visible = _column.visible
 	if on:
 		_fit()
+		_update_strip(0.0)
 
 
 ## Opens the page the last loading was asked from (see back_to), after a cancel.
@@ -515,14 +582,17 @@ func open_benchmark() -> void:
 	_settings.fit(_screen.size)
 
 
-## The content editor over the menu (no world: what it changes is seen in the next one).
-func _open_editor() -> void:
+## Editor `name` of the page «Редакторы» over the menu (no world: what it changes or makes is seen in the
+## next one); the page comes back when it closes.
+func open_editor(name: String) -> Control:
+	var e: Array = EDITORS.filter(func(x: Array) -> bool: return x[0] == name)[0]
 	_column.visible = false
-	var editor: Control = load(CONTENT_EDITOR).new(game)
+	var editor: Control = load(e[2]).new.callv([game] + e[3])
 	editor.closed.connect(func() -> void:
 		_column.visible = not loading
 		_fit())
 	_screen.add_child(editor)
+	return editor
 
 
 ## The settings over the menu, made the first time they are asked for.
@@ -608,7 +678,8 @@ func _fit() -> void:
 	_column.position = _column.position.floor()
 	_fit_wide = _column.get_combined_minimum_size().x
 	if loading:
-		for side: int in MAP_SIZES:
+		# No world behind it, no map (a window asked for in the menu's own scene).
+		for side: int in MAP_SIZES if asked.is_empty() else [0]:
 			_set_map_side(side)
 			_loading.reset_size()
 			if _loading.get_combined_minimum_size().y <= size.y - 2 * MARGIN:

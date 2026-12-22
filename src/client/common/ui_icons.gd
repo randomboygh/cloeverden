@@ -3,6 +3,9 @@ extends RefCounted
 ## this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`). Data only: a new icon is a
 ## new entry here, in the colours of UiStyle.PALETTE.
 
+## The icons whose shape a doubled middle would break (slanted lines, a finger's edge): made even with a clear
+## column or row instead (UiStyle._even), as the gestures' ("g_…").
+const KEPT := ["gesture", "finger", "mouse_big_left", "mouse_big_right"]
 ## Icons, one character per pixel (see PALETTE; "." is transparent). An icon is cut to
 ## its drawn pixels and made even across and down (see _even), so a button centres
 ## what is drawn.
@@ -496,6 +499,72 @@ const ICONS := {
 		"wwwwwwwww",
 		".wwwwwww.",
 		"..wwwww..",
+	],
+	# On a paper tag (Kit.paper), in a dark edge of their own: a finger that points, a mouse with its left or its
+	# right button lit (the small ones, `mouse_left`, stand on the wooden panels).
+	"finger": [
+		"....kk........",
+		"...kaak.......",
+		"...kaak.......",
+		"...kaak.......",
+		"...kaakkk.....",
+		"...kaakaakk...",
+		"...kaakaakak..",
+		".kkkaaaaaaaak.",
+		"kaakaaaaaaaak.",
+		"kaaaaaaaaaaak.",
+		".kaaaaaaaaaak.",
+		"..kaaaaaaaaak.",
+		"..kaaaaaaaak..",
+		"...kaaaaaaak..",
+		"...koooooook..",
+		"....kkkkkkk...",
+	],
+	"mouse_big_left": [
+		"....kkkkkkkkk....",
+		"..kkaaakkkwwwkk..",
+		".kaaaaakwkwwwwmk.",
+		".kaaaaakwkwwwwmk.",
+		"kaaaaaakwkwwwwwmk",
+		"kaaaaaakwkwwwwwmk",
+		"kaaaaaakkkwwwwwmk",
+		"kaaaaaaakwwwwwmmk",
+		"kkkkkkkkkkkkkkkkk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwmmk",
+		".kwwwwwwwwwwwwmk.",
+		".kwwwwwwwwwwwmmk.",
+		"..kwwwwwwwwwmmk..",
+		"...kkmmmmmmmkk...",
+		".....kkkkkkk.....",
+	],
+	"mouse_big_right": [
+		"....kkkkkkkkk....",
+		"..kkwwwkkkaaakk..",
+		".kwwwwwkwkaaaaok.",
+		".kwwwwwkwkaaaaok.",
+		"kwwwwwwkwkaaaaaok",
+		"kwwwwwwkwkaaaaaok",
+		"kwwwwwwkkkaaaaaok",
+		"kwwwwwwwkaaaaaook",
+		"kkkkkkkkkkkkkkkkk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwwmk",
+		"kwwwwwwwwwwwwwmmk",
+		".kwwwwwwwwwwwwmk.",
+		".kwwwwwwwwwwwmmk.",
+		"..kwwwwwwwwwmmk..",
+		"...kkmmmmmmmkk...",
+		".....kkkkkkk.....",
 	],
 	"up": [
 		"....w....",
@@ -1049,6 +1118,43 @@ const ICONS := {
 		".mm...mm.",
 		".mm...mm.",
 		".mmmmmmm.",
+	],
+	# A clay dome on a slab, its mouth at the front.
+	"kiln": [
+		"...mmmmm...",
+		"..mmmmmmm..",
+		".mmmmmmmmm.",
+		".mmmmmmmmm.",
+		"mmmm...mmmm",
+		"mmm.....mmm",
+		"mmm.....mmm",
+		"...........",
+		"mmmmmmmmmmm",
+	],
+	# A hearth of stone blocks, flames over its bed of coals.
+	"forge": [
+		"...m...m...",
+		"...mm..mm..",
+		"..mmmm.mmm.",
+		"...........",
+		"mmmmmmmmmmm",
+		"mmm.....mmm",
+		"mmm.....mmm",
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+	],
+	# A tall clay stack, narrow at its top, its mouth low.
+	"bloomery": [
+		"...mmm...",
+		"...m.m...",
+		"...mmm...",
+		"..mmmmm..",
+		"..mmmmm..",
+		".mmmmmmm.",
+		".mm...mm.",
+		".mm...mm.",
+		".........",
+		"mmmmmmmmm",
 	],
 	# A bin of boards with air between them, a heap showing over the top.
 	"compost_bin": [
@@ -2344,7 +2450,21 @@ const ICONS := {
 		"...ww...",
 		"...ww...",
 	],
-	# The tabs of the knowledge book: «Звери» a paw's print, «Советы» a bulb lit, its cap under it.
+	# «Книга знаний» itself (its button at the top of the screen): an open book, its pages written over, in an amber cover.
+	"book": [
+		".wwwww..wwwww.",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw...wmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aw..wwmmw...wa",
+		"awwwwwmmwwwwwa",
+		"aaawwwmmwwwaaa",
+		"..aaaaaaaaaa..",
+	],
+	# The tabs of the knowledge book: «Звери» a paw's print (on a biome of «Старт» too, where beasts hunt
+	# people), «Советы» a bulb lit, its cap under it.
 	"paw": [
 		"...ww.ww...",
 		"...ww.ww...",

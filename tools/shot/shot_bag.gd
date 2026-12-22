@@ -505,6 +505,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.open_prop(main.placed.at(put.cell))
 		for i in 30:
 			await process_frame
+	if shot.has("batch"):
+		await _batch(shot.batch[0], shot.batch[1])
 	if shot.get("vat", false):
 		# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
 		# pink), dyes and ash.
@@ -694,8 +696,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 		if shot.has("again"):
-			# «Повторить последнее» as after asking for recipe again[0] again[1] times.
-			main.hud.bag.craft._last = [shot.again[0], shot.again[1], ""]
+			# «Повторить последнее» as after asking for recipe `again`.
+			main.hud.bag.craft._last = [shot.again, "", false]
 			main.hud.bag.craft.refresh_now()
 		if shot.has("pin"):
 			# Recipe `pin` pinned in the corner under the state (PinnedRecipe), chosen in the tab.
@@ -716,6 +718,41 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 					main.player.position = (Vector3(e.cell) + shot.on[1]) * main.CELL
 			for i in 30:
 				await process_frame
+
+
+## The craft tab open at furnace `item` (the shot's `put`) with recipe `id` chosen and three slots' worth
+## of it left there (Workshop.AS_BATCH): one ready, one half-way, one just begun. What more is made of
+## lies in the chest the shot `put` by it; the clock goes as in a game, for the hours the fire burns on.
+func _batch(item: String, id: String) -> void:
+	var shop = main.host.workshop
+	var r := Crafting.get_recipe(id)
+	var stack: int = Workshop.times_a_slot(r)
+	main.session.clock.time_speed = 0.1
+	for one: Dictionary in Crafting.RECIPES:
+		if one.at == item:
+			shop.knowledge._known[one.id] = true
+			main.workshop.knowledge._known[one.id] = true
+	main.host.player.inventory.take_all()
+	var here := func(e: Dictionary, what: String) -> bool:
+		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
+	for e: Dictionary in main.session.placed.things:
+		if here.call(e, "tools:chest"):
+			for need: String in r.needs:
+				e.items.add(need, int(r.needs[need]) * stack * 4)
+	for e: Dictionary in main.session.placed.things:
+		if here.call(e, item):
+			for part in [0.4, 0.5, 0.1]:
+				shop.start(r, stack, "", Workshop.AS_BATCH)
+				e.items.work(shop.alone_days(r) * part)
+	for e: Dictionary in main.placed.things:
+		if here.call(e, item):
+			main.hud.open_prop(e)
+	# The cells of the recipes come a few a frame: the one chosen must be among them.
+	for i in 200:
+		await process_frame
+	main.hud.bag.craft.choose_recipe(id)
+	for i in 10:
+		await process_frame
 
 
 ## Shows search field `field` (PullSearch) as a pull of its list does and types `words`.

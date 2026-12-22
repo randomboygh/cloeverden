@@ -126,6 +126,13 @@ func set_blue(from: int, blue: float, alpha := 1.0) -> void:
 		colors[k] = c
 
 
+## Adds `by` to the UV of the vertices from `from` on that face up (WoodShade's marks).
+func shift_tops(from: int, by: Vector2) -> void:
+	for v in range(from, uvs.size()):
+		if normals[v].y > 0.1:
+			uvs[v] += by
+
+
 func is_empty() -> bool:
 	return verts.is_empty()
 

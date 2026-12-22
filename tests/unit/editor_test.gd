@@ -8,6 +8,9 @@ const ContentEdits := preload("res://src/shared/content/content_edits.gd")
 const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const SliceGrid := preload("res://src/client/ui/editor/slice_grid.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const Works := preload("res://src/client/ui/editor/works.gd")
+const Melody := preload("res://src/shared/game/melody.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const Server := preload("res://src/server/server.gd")
 const Config := preload("res://src/server/config.gd")
 
@@ -26,6 +29,7 @@ func run() -> void:
 	_test_voxels()
 	_test_zips()
 	_test_server_put()
+	_test_works()
 	# The editor's save reads the mods again as in a game (Mods.rescan(true)): not for the next files.
 	Content.live = live
 
@@ -411,7 +415,7 @@ func _test_server_put() -> void:
 	var net := Server.new(null, Config.new(), {"mods": world})
 	net.content.ready()
 	var digest: String = net.content.digest
-	net.access.authors[Server.kept("author")] = "Author"
+	net.access.authors["author"] = "Author"
 	var got := net.put_mod("mine", bytes, "author")
 	_check(got.error == "" and got.files == 3 and not FileAccess.file_exists(DIR.path_join("mine/data/old.yaml"))
 		and OwnMods.records("mine", "items")[0].id == "pebble", "the mod takes the place of the server's copy: %s" % [got])
@@ -422,3 +426,79 @@ func _test_server_put() -> void:
 	Content.BUNDLES = bundles.duplicate()
 	Content.refresh()
 	Mods.activate(bundles)
+
+
+## The works of the main menu's editors kept on the device (Works): what the mods come with until one is kept; one
+## kept, written over and taken away; only what a canvas, a melody or a book may be, no more than fit; a file written
+## by hand or broken; the files of two devices together.
+func _test_works() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	Works.path = DIR.path_join("works.json")
+	DirAccess.remove_absolute(Works.path)
+	for kind: String in Works.MOST:
+		var given := Works.list(kind)
+		_check(not given.is_empty() and given == Works.presets(kind), "no file yet: the works the mods come with, %s" % kind)
+		_check(given.all(func(w: Dictionary) -> bool: return Works.clean_work(kind, w) == w and not Works.bare(kind, w)),
+			"each of them is kept as it is, %s" % kind)
+	_check(not FileAccess.file_exists(Works.path), "and looking at them writes no file")
+	# A picture: kept after them, written over, taken away.
+	var canvases := Works.canvases()
+	var dye: String = Picture.palette()[0]
+	var points := PackedByteArray()
+	points.resize(Picture.size_of(canvases[0]).x * Picture.size_of(canvases[0]).y)
+	_check(Works.bare(Works.PICTURES, {"item": canvases[0], "text": Picture.write([dye], points)}), "a canvas with no paint is no work yet")
+	points[3] = 2
+	var work := {"item": canvases[0], "text": Picture.write([dye], points)}
+	var before := Works.list(Works.PICTURES)
+	_check(Works.put(Works.PICTURES, before.size(), work) == before.size() and Works.list(Works.PICTURES) == before + [work],
+		"a picture is kept after the others")
+	points[4] = 1
+	var other := {"item": canvases[0], "text": Picture.write([dye], points)}
+	_check(Works.put(Works.PICTURES, before.size(), other) == before.size() and Works.list(Works.PICTURES) == before + [other],
+		"saved again it takes its own place")
+	Works.remove(Works.PICTURES, 0)
+	_check(Works.list(Works.PICTURES) == before.slice(1) + [other], "one of the mods' own is taken away for good")
+	Works.remove(Works.PICTURES, 1000)
+	_check(Works.list(Works.PICTURES).size() == before.size(), "none past the last")
+	_check(Works.list(Works.BOOKS) == Works.presets(Works.BOOKS), "the other kinds stay as they come")
+	# What is none of its kind, and a rug's twin on the wall.
+	_check(Works.put(Works.PICTURES, 0, {"item": "resources:stone", "text": work.text}) == -1
+		and Works.put(Works.MELODIES, 0, Melody.blank()) == -1 and Works.put(Works.MELODIES, 0, {"title": 5}) == -1,
+		"a picture of no canvas and a melody of no note are not kept")
+	var hung := Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).get("lies_as", "") != "" and Picture.is_canvas(id))
+	_check(not hung.is_empty() and Works.clean_work(Works.PICTURES, {"item": hung[0], "text": ""}).item == Items.get_item(hung[0]).lies_as,
+		"a rug off a wall is kept as the rug on the floor: %s" % [hung])
+	_check(canvases.all(func(id: String) -> bool: return not hung.has(id) and not Books.any_book(id)), "neither it nor a book is a canvas to begin on")
+	# No more than fit.
+	var page := {"cover": "", "title": "Page", "body": "", "picture": ""}
+	for i in Works.MOST[Works.BOOKS]:
+		Works.put(Works.BOOKS, Works.list(Works.BOOKS).size(), page)
+	_check(Works.list(Works.BOOKS).size() == Works.MOST[Works.BOOKS] and Works.put(Works.BOOKS, Works.MOST[Works.BOOKS], page) == -1,
+		"no more books than fit")
+	_check(Works.put(Works.BOOKS, 0, page) == 0 and Works.list(Works.BOOKS)[0] == page, "one of a full list is still written over")
+	# Written by hand: junk left out, a field missing is empty, a canvas no mod has now stays in the file.
+	var strange := {"item": "gone:canvas", "text": "x"}
+	_store(Works.path, JSON.stringify({"pictures": [strange, 5, {"item": canvases[0]}, null], "melodies": "none", "books": [{"title": "Seven"}]}))
+	_check(Works.list(Works.PICTURES) == [strange, {"item": canvases[0], "text": ""}] and Works.list(Works.BOOKS) == [{"cover": "", "title": "Seven", "body": "", "picture": ""}]
+		and Works.list(Works.MELODIES) == Works.presets(Works.MELODIES), "a file written by hand is read as far as it can be: %s" % [Works.list(Works.PICTURES)])
+	Works.put(Works.PICTURES, 2, work)
+	_check(Works.list(Works.PICTURES)[0] == strange, "the picture of a canvas no mod has now stays in the file")
+	# Another device's file taken in: its works come after these, one kept in both once; junk changes nothing.
+	var theirs := JSON.stringify({"pictures": [work, other, 3], "books": 1}).to_utf8_buffer()
+	var both: Dictionary = JSON.parse_string(Works.joined(Works.path, theirs).get_string_from_utf8())
+	_check(both.pictures.size() == Works.list(Works.PICTURES).size() + 1 and both.pictures[-1] == other and both.books == [{"title": "Seven"}],
+		"another device's works come after these, one in both once: %s" % [both])
+	_check(JSON.parse_string(Works.joined(Works.path, "no works".to_utf8_buffer()).get_string_from_utf8()).pictures.size() == Works.list(Works.PICTURES).size(),
+		"a file of no works changes nothing")
+	_check(JSON.parse_string(Works.joined(DIR.path_join("none.json"), theirs).get_string_from_utf8()) == {"pictures": [work, other]},
+		"on a device with none only theirs come; a kind neither has keeps what the mods come with")
+	_store(Works.path, "{ half a fi")
+	_check(Works.list(Works.PICTURES) == before, "a broken file: the works the mods come with")
+	DirAccess.remove_absolute(Works.path)
+	Works.path = Works.PATH
+
+
+func _store(file: String, text: String) -> void:
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()

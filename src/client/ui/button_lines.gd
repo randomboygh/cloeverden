@@ -1,8 +1,9 @@
 extends VBoxContainer
 ## The square buttons along the top of the screen, on its right (HudLayout: statistics, testing, chat,
-## gestures, the bag, the menu): in one line where it has the room (`fit`), else in lines of about as
-## many each, one under another, their right ends together, the last buttons (the bag and the menu) in
-## the first line (a server's chat and gestures on a phone held upright with a large interface).
+## gestures, the knowledge book, the bag, the menu): in one line where it has the room (`fit`), else in
+## lines of about as many each, one under another, their right ends together, the last buttons (the bag
+## and the menu) in the first line (a server's chat and gestures on a phone held upright with a large
+## interface).
 
 ## The room between two buttons and between two lines, in UI pixels.
 const GAP := 6

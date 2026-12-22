@@ -26,12 +26,14 @@ const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const CaveMap := preload("res://src/client/ui/cave_map.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
@@ -49,6 +51,11 @@ const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const StartTimes := preload("res://src/client/ui/start_times.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
+const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -80,6 +87,7 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_strip_blinks()
 	_test_vitals()
 	_test_quick_choice()
 	_test_hand_tools()
@@ -109,6 +117,7 @@ func run() -> void:
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
+	_test_map_seen()
 	_test_trail()
 	_test_map_share()
 	_test_bell_calls()
@@ -119,6 +128,9 @@ func run() -> void:
 	_test_updates()
 	_test_typed_coords()
 	_test_last_log_errors()
+	_test_start_kept()
+	_test_start_alone()
+	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
 	_test_slot_drag()
@@ -134,6 +146,178 @@ func run() -> void:
 	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
+
+
+## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## computer's start and several times that of a phone's.
+const START_LINES := 27000
+
+
+## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
+## window or a rule it needs only later comes by path; and it stands in for Main with every field its scripts name.
+func _test_start_alone() -> void:
+	var loaded := {}
+	var ways := ["res://src/client/start.gd"]
+	var links := RegEx.create_from_string("(?m)^[^#\\n]*?(?:preload\\(|^extends )\"(res://[^\"]+\\.gd)\"")
+	var lines := 0
+	while not ways.is_empty():
+		var path: String = ways.pop_back()
+		if loaded.has(path):
+			continue
+		loaded[path] = FileAccess.get_file_as_string(path)
+		lines += loaded[path].count("\n")
+		for m in links.search_all(loaded[path]):
+			ways.append(m.get_string(1))
+	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
+		loaded.size(), lines, START_LINES])
+	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
+			"shared/world/world_gen", "server/server"]:
+		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
+			"the menu's own scene does without %s.gd" % heavy)
+	var start: Node = load("res://src/client/start.gd").new()
+	var missing := {}
+	for path: String in loaded:
+		if path.begins_with("res://src/client/"):
+			for m in _asked_of_game(loaded[path], "([a-z_]+)"):
+				var field := m.get_string(1)
+				if not field in start and not start.has_method(field):
+					missing["%s: game.%s" % [path.get_file(), field]] = true
+	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
+	_start_objects(start, loaded)
+	start.free()
+
+
+## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
+## save to be written, and the game stayed (2026-12-22). The settings' scripts are left out: what they reach for is asked
+## by their window, which Main opens.
+func _start_objects(start: Node, loaded: Dictionary) -> void:
+	var script: GDScript = start.get_script()
+	var objects := {"save": script.SaveChoice.new(start), "link": start.link, "hud": script.Place.new(),
+		"controls": start.controls, "sound": script.SoundBase.new(start)}
+	# Asked by the menu's windows, open in Main alone.
+	var in_main := ["link.join_server", "save.replace_world", "save.switch_world"]
+	var missing := {}
+	var asked := 0
+	for path: String in loaded:
+		if not path.begins_with("res://src/client/") or path.get_file().begins_with("settings"):
+			continue
+		for m in _asked_of_game(loaded[path], "(%s)\\.([a-z_]+)" % "|".join(objects.keys())):
+			asked += 1
+			var what := m.get_string(2)
+			var o: Object = objects[m.get_string(1)]
+			if not what in o and not o.has_method(what) and not "%s.%s" % [m.get_string(1), what] in in_main:
+				missing["%s: game.%s.%s" % [path.get_file(), m.get_string(1), what]] = true
+	_check(asked > 20 and missing.is_empty(), "what the menu asks of the save, the link and the rest is there in its own scene: %s" % [
+		missing.keys()])
+	objects.hud.free()
+	objects.sound.free()
+
+
+## Where the script `text` names `what` (a pattern) after `game.`, its comments left out.
+func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
+	var named := RegEx.create_from_string("\\bgame\\." + what)
+	var out: Array[RegExMatch] = []
+	for line: String in text.split("\n"):
+		out.append_array(named.search_all(line.get_slice("#", 0)))
+	return out
+
+
+## What earlier versions and runs cut short left in the player's folder goes (Leftovers), and nothing else: with the names
+## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
+func _test_leftovers() -> void:
+	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR], "the files in passing are their owners'")
+	var root := "user://test_leftovers"
+	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
+	var later := int(Time.get_unix_time_from_system()) + 60
+	var files := {"saves/world/world.json": 500, "settings.cfg": 500, "photo.png": 50, "mod_stage/a/b.yaml": 50,
+		"shader_cache/SceneShaderGLES3/now/today.cache": 100, "shader_cache/SceneShaderGLES3/now/today2.cache": 100,
+		"shader_cache/SceneShaderGLES3/now/never_drawn.cache": 28, "shader_cache/SceneShaderGLES3/now/old.cache": 100,
+		"shader_cache/SceneShaderGLES3/driver_before/old.cache": 100, "shader_cache/CanvasShaderGLES3/now/menu.cache": 100,
+		"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST}
+	_lay_out(root, files)
+	var gone: Dictionary = Leftovers.clear_in(root, list, later - Leftovers.DAY, false, 0)
+	_check(gone == {"files": 0, "bytes": 0, "anew": false}, "what was written today stays: %s" % gone)
+	gone = Leftovers.clear_in(root, list, later, true, 0)
+	_check(gone == {"files": 4, "bytes": 300, "anew": false}, "on a PC an update's leftovers go, nothing is built anew: %s" % gone)
+	var rest := files.keys().filter(func(f: String) -> bool: return not ("old" in f or "photo" in f or "stage" in f))
+	rest.sort()
+	_check(_left_in(root) == rest, "the rest is there: %s" % [_left_in(root)])
+	_check(DirAccess.dir_exists_absolute(root + "/shader_cache/SceneShaderGLES3/driver_before"), "the engine's folders too")
+
+	list.names = PackedStringArray(["another", "gpu", "names"])
+	_check(Leftovers.clear_in(root, list, later, true, 428).files == 0, "a list that does not fit this device names nothing to go")
+	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "without a list nothing goes at a usual start")
+	gone = Leftovers.clear_in(root, {}, later, true, 327)
+	_check(gone == {"files": 4, "bytes": 328, "anew": true}, "past the limit after an update all shaders go: %s" % gone)
+	_lay_out(root, {"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST + 1})
+	_check(Leftovers._kept(root) == "shaders 0.0 MB in 0 files, the driver's pipelines 100.0 MB", "told: " + Leftovers._kept(root))
+	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "the pipelines stay at a usual start")
+	gone = Leftovers.clear_in(root, {}, later, true, 0)
+	_check(gone == {"files": 1, "bytes": Leftovers.PROGRAMS_MOST + 1, "anew": true}
+		and not DirAccess.dir_exists_absolute(root + "/vulkan"), "past theirs after an update they go with their folder: %s" % gone)
+	_check(_left_in(root) == ["saves/world/world.json", "settings.cfg"], "never the player's own: %s" % [_left_in(root)])
+	Leftovers._erase(root, gone)
+
+
+## Files of so many bytes in the folder `root`.
+func _lay_out(root: String, files: Dictionary) -> void:
+	for path: String in files:
+		DirAccess.make_dir_recursive_absolute(root.path_join(path).get_base_dir())
+		var f := FileAccess.open(root.path_join(path), FileAccess.WRITE)
+		f.seek(files[path] - 1)
+		f.store_8(0)
+		f.close()
+
+
+## The files in the folder `root` and those in it, sorted.
+func _left_in(root: String, at := "") -> Array:
+	var out := Array(DirAccess.get_files_at(root.path_join(at))).map(func(f: String) -> String: return at.path_join(f))
+	for d in DirAccess.get_directories_at(root.path_join(at)):
+		out.append_array(_left_in(root, at.path_join(d)))
+	out.sort()
+	return out
+
+
+## A start is kept once the menu shows (StartTimes.keep), so a benchmark begun from the menu, whose world comes in a
+## second scene, tells it in its report; what comes later is added to its line once.
+func _test_start_kept() -> void:
+	var file := FileAccess.get_file_as_string(StartTimes.FILE) if FileAccess.file_exists(StartTimes.FILE) else ""
+	var was := [StartTimes.marks, StartTimes.compiled_ms, StartTimes.again, StartTimes._kept]
+	StartTimes._kept = {}
+	StartTimes.marks = {}
+	StartTimes.begin(-1)
+	StartTimes.marks = {"scene": 1000, "modules": 1500, "menu": 2000}
+	var before := StartTimes.past().size()
+	StartTimes.keep()
+	StartTimes.keep()
+	var at_menu := str(StartTimes.past()[0])
+	_check(StartTimes.past().size() == mini(before + 1, StartTimes.KEEP) and "to menu 2.0 s (" in at_menu,
+		"a start is kept once, when the menu shows: %s" % at_menu)
+	_check(not at_menu in StartTimes.before(), "its own scene tells it as its loading, not among the earlier ones")
+	StartTimes.begin(-1)
+	StartTimes.marks = {"scene": 5000, "load": 6000, "world": 9000}
+	StartTimes.keep_world("benchmark's world")
+	StartTimes.add_to_kept("warm-up", ", warm-up 4.0 s")
+	StartTimes.add_to_kept("warm-up", ", warm-up 1.0 s")
+	var line := str(StartTimes.past()[0])
+	_check(StartTimes.again and line == at_menu + ", benchmark's world 3.0 s, warm-up 4.0 s",
+		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
+	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
+	StartTimes.rest_ms = 4000
+	var inside := StartTimes.line()
+	StartTimes.rest_apart = true
+	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
+		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.begin(-1)
+	StartTimes.marks = was[0]
+	StartTimes.compiled_ms = was[1]
+	StartTimes.again = was[2]
+	StartTimes._kept = was[3]
+	if file == "":
+		DirAccess.remove_absolute(StartTimes.FILE)
+	else:
+		FileAccess.open(StartTimes.FILE, FileAccess.WRITE).store_string(file)
 
 
 ## The benchmark's report names the parts of the game's code that grew in a case whose code
@@ -340,9 +524,9 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water"])
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe"])
 		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
-		and nn.has("lake shore, day: frost steam held")
+		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
 	# The base timed again every few cases set against it, at its place by day.
@@ -724,7 +908,8 @@ func _test_week_groups() -> void:
 
 
 ## The tips: the loading screen shows those the book keeps in «Советы», by topics open from the start; each is told
-## once, has a picture that shows (an unknown name leaves an empty square) and is short enough for the loading card.
+## once, has a picture that shows (an unknown name leaves an empty square) and is short enough for the loading card, as
+## the lines are that stand there while the shaders are built anew.
 func _test_tips() -> void:
 	var topics := Content.records("guide").filter(func(r: Dictionary) -> bool: return r.section == "tips")
 	_check(topics.size() > 5 and topics.all(func(r: Dictionary) -> bool: return r.opens == "start" and not r.tips.is_empty()),
@@ -745,7 +930,7 @@ func _test_tips() -> void:
 	var long := []
 	for l: Array in Lang.LANGS:
 		var words := Lang.phrases(l[0])
-		for t: String in tips:
+		for t: String in tips + [MenuLoading.ANEW_FIRST, MenuLoading.ANEW_UPDATED]:
 			var lines := UiStyle.text_lines(str(words.get(t, "")), MenuLoading.WIDTH - 2 * UiStyle.WELL_PAD)
 			if lines > MenuLoading.TIP_LINES:
 				long.append("%s %s %d" % [l[0], t, lines])
@@ -1145,6 +1330,47 @@ func _test_cell_strips() -> void:
 	cell.free()
 
 
+## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
+## mended or gone from the cell, it stops at once. Which tool that is: Hud._blink_worn (save_test).
+func _test_strip_blinks() -> void:
+	var cell := HotbarSlot.new()
+	cell.fill = 0.08
+	var seen := _blinks(cell, 10.0, 0.5)
+	var red := HotbarSlot.BLINK * 16.0
+	_check(seen[0] == 20 and seen[1] >= 20 * int(red) and seen[1] <= 20 * ceili(red),
+		"a stroke every half a second for 10 s: a blink at each, red for %.1f s (%s)" % [HotbarSlot.BLINK, seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen == [0, 0] and not cell.is_processing(), "none once the work stops, and the cell takes no step a frame: %s" % [seen])
+	seen = _blinks(cell, 6.0, 0.125)
+	_check(seen[0] >= 14 and seen[0] <= 18, "eight strokes a second for 6 s: not one glow, up to three blinks a second: %s" % [seen])
+	seen = _blinks(cell, 5.0, INF)
+	_check(seen[0] <= 1 and not cell.is_processing(), "the last of them blinks yet, and that is all: %s" % [seen])
+	cell.blink(0.25)
+	seen = [_blinks(cell, 0.1875, INF), _blinks(cell, 1.0, INF)]
+	_check(seen[0][0] == 0 and seen[1][0] == 1, "a blow that lands in a quarter of a second blinks then: %s" % [seen])
+	for other: float in [0.5, -1.0]:
+		cell.fill = 0.08
+		seen = _blinks(cell, 0.125, 1.0)
+		_check(seen[0] == 1 and cell._lit, "red just after a stroke")
+		cell.fill = other
+		_check(not cell._lit and not cell.is_processing(), "with %.1f of a tool in the cell it stops at once" % other)
+	cell.free()
+
+
+## `cell` led for `seconds` in steps of a sixteenth of one, with a stroke of its tool at the start and every `every`
+## seconds (INF: none at all): how many times its strip turned red, and how many steps it was red.
+func _blinks(cell: HotbarSlot, seconds: float, every: float) -> Array:
+	var out := [0, 0]
+	for k in int(seconds * 16.0):
+		if every < INF and fmod(k / 16.0, every) == 0.0:
+			cell.blink()
+		var was: bool = cell._lit
+		cell._process(1.0 / 16.0)
+		out[0] += int(cell._lit and not was)
+		out[1] += int(cell._lit)
+	return out
+
+
 ## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel
 ## of water; a hold lists all the food, the stalest first.
 func _test_quick_choice() -> void:
@@ -1354,6 +1580,18 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
+	var words = gallery.open_callouts()
+	words._ready()
+	words.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	words.size = host.size
+	words.lay_out()
+	var lit: Control = gallery._tab_buttons.values()[1]
+	_check(words._rects.size() == words._said.size() and words._said.size() == 4, "all the sample says has room (%s)" % [words._rects])
+	_check(lit.z_index > 0, "the gallery's tabs are lit while it speaks of them")
+	words.close()
+	_check(words.is_queued_for_deletion() and lit.z_index == 0, "read, it goes, the tabs in their own places")
+	_check(gallery._said.text.contains("[got_it]"), "and the line under the page tells it")
 	# A settings row: its right arrow steps the value and tells it.
 	gallery.show_section("rows")
 	var row: HBoxContainer = null
@@ -1579,24 +1817,24 @@ func _test_chat_lines() -> void:
 	chat.free()
 
 
-## The interface's scale on a computer (Hud.pc_scale): smaller than on a phone, ×1 on a
+## The interface's scale on a computer (UiFit.pc_scale): smaller than on a phone, ×1 on a
 ## 1080 px screen, only whole numbers, and each size from «обычный» up larger than the
 ## one before, the smaller ones too where the screen has room for them.
 func _test_pc_scales() -> void:
-	_check(Hud.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
-	_check(Hud.pc_scale(1080, 3) == 2.0 and Hud.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
-	_check(Hud.pc_scale(2160, 2) == 2.0 and Hud.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
-	_check(Hud.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
+	_check(UiFit.pc_scale(1080, 2) == 1.0, "a 1080 px screen gets x1 at the normal size")
+	_check(UiFit.pc_scale(1080, 3) == 2.0 and UiFit.pc_scale(1080, 4) == 3.0, "x2 and x3 above it")
+	_check(UiFit.pc_scale(2160, 2) == 2.0 and UiFit.pc_scale(2160, 0) == 1.0, "a 2160 px screen gets x2, x1 at the smallest")
+	_check(UiFit.pc_scale(768, 2) == 1.0, "a 768 px laptop gets x1")
 	for side in [720, 1080, 1440, 2160]:
-		var last := Hud.pc_scale(side, 2)
+		var last := UiFit.pc_scale(side, 2)
 		for size in [3, 4]:
-			var s := Hud.pc_scale(side, size)
+			var s := UiFit.pc_scale(side, size)
 			_check(s > last and s == roundf(s), "size %d is larger than the one before on %d px" % [size, side])
 			last = s
 	for size in 5:
-		var big := Hud.pc_scale(4320, size)
-		_check(size == 0 or big > Hud.pc_scale(4320, size - 1), "every size differs on a large screen")
-	_check(Hud.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
+		var big := UiFit.pc_scale(4320, size)
+		_check(size == 0 or big > UiFit.pc_scale(4320, size - 1), "every size differs on a large screen")
+	_check(UiFit.pc_scale(300, 0) == 1.0, "never under a screen pixel per UI pixel")
 
 
 ## The HUD made for a new scene (the main menu after a world, or the game's start)
@@ -1714,11 +1952,60 @@ func _test_map_share() -> void:
 	a.bump(Vector2i.ZERO)
 	share.step(106.0)
 	_check(not share.sent[2].has(Vector2i.ZERO), "one the server did not pass is to go again")
+	game.net.answer = true
+	share.step(111.5)
+	_check(game.net.asked.size() == 4 and share.sent[2].has(Vector2i.ZERO), "and goes: %d asked" % game.net.asked.size())
 	game.team.mates = [[3, "Гена", Vector2i(400, 0)]]
-	share.step(106.5)
-	_check(not share.sent.has(2), "a teammate gone is passed it all again when back")
+	share.step(112.0)
+	game.team.mates = [[2, "Боря", Vector2i(3, 0)]]
+	share.step(117.5)
+	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
+	_test_map_share_kept(a, share, game)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a
+## whole map does not go anew at each: only what was painted since, all of it once more after a week, in case the
+## teammate's game lost it; what is remembered is of MATES_MOST teammates at most, and words that are not it are left.
+func _test_map_share_kept(a: Minimap, was: MapShare, game: _ShareGame) -> void:
+	var px: int = Minimap.PIECE_PX
+	var next := func(d: Dictionary) -> Array:
+		# The next visit: the same picture, nothing painted yet, and what was kept.
+		var map := Minimap.new()
+		map.region(Vector2i.ZERO).image.blit_rect(a.regions[Vector2i.ZERO].image, Rect2i(0, 0, px * 2, px), Vector2i.ZERO)
+		var share := MapShare.new()
+		share.minimap = map
+		share.game = game
+		share.from_dict(d)
+		game.net.asked.clear()
+		return [map, share]
+	var kept := func(share: MapShare) -> Dictionary:
+		return bytes_to_var(var_to_bytes(share.to_dict()))
+	var one: Array = next.call(kept.call(was))
+	one[1].step(200.0)
+	_check(game.net.asked.is_empty(), "the next visit passes nothing the teammate has")
+	one[0].region(Vector2i.ZERO).image.fill_rect(Rect2i(px, 0, px, px), Color.GREEN)
+	one[0].bump(Vector2i(1, 0))
+	one[1].step(205.5)
+	_check(game.net.asked.size() == 1 and game.net.asked[0][1][1] == Vector2i(1, 0), "but what was painted since: %s"
+		% [game.net.asked.map(func(e: Array) -> Variant: return e[1][1])])
+	var old: Dictionary = kept.call(was)
+	old.since[2] -= MapShare.REMEMBER
+	var two: Array = next.call(old)
+	two[1].step(300.0)
+	_check(game.net.asked.size() == 1 and two[1].since[2] > old.since[2], "all of it goes once more after a week")
+	var three: Array = next.call({"sent": {"2": {}, 5: 1}, "since": {5: "now"}, "land": {"x": 1}, "caves": {Vector2i.ZERO: 2}})
+	_check(three[1].sent.is_empty() and three[0].stamps.is_empty() and three[0].caves.stamps.is_empty(), "what is not such a memory is left")
+	_check(three[1].to_dict().is_empty(), "nothing is kept while nobody was passed anything")
+	for i in MapShare.MATES_MOST + 3:
+		three[1]._send_to(100 + i, 0)
+		three[1].since[100 + i] = 1000 + i
+	_check(three[1].sent.size() == MapShare.MATES_MOST and not three[1].sent.has(102) and three[1].sent.has(103),
+		"what the teammate met longest ago was passed goes first")
+	for pair: Array in [one, two, three]:
+		pair[0].free()
+		pair[1].free()
 
 
 ## The map of the caves goes to a teammate near with the land's (backlog 2к item 9): a cave piece (Vector3i) is
@@ -1951,6 +2238,28 @@ func _test_compass_homes() -> void:
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).is_empty(), "a compass of the bed and the fire keeps no workbench nor land")
 	mm.set_marks([{"item": "tools:grass_mat", "cell": Vector3i(-200, 10, 0), "by": 7}])
 	_check(mm.edge_homes(rect, Vector2.ZERO, 1.0).size() == 1, "but keeps the own bed far off")
+	mm.free()
+
+
+## What earlier visits of a server's world saw of others (Seen) is on the maps as what is told now, under it: the marks,
+## the banners and the signs' words, never kept at the edge for a compass; what is forgotten goes from them.
+func _test_map_seen() -> void:
+	var mm := Minimap.new()
+	mm.land = OwnLand.new()
+	mm.seen = Seen.new()
+	mm.seen.take({"things": {Vector2i(0, 0): [["tools:chest", Vector3i(4, 10, 6), 3], ["tools:sign", Vector3i(8, 10, 6), 3, "Beware"],
+		["tools:banner", Vector3i(2, 10, 2), 3]], Vector2i(5, 0): [["tools:chest", Vector3i(84, 10, 6), 3]]}})
+	var bench := {"item": "tools:workbench", "cell": Vector3i(300, 10, 0), "by": 7}
+	var raft := ["tools:raft", Vector3(10.0, 0.0, 20.0), false]
+	mm.set_marks([bench], [], [raft])
+	_check(mm.marks == [[Vector2i(5, 7), "tools:chest"], [Vector2i(9, 7), "tools:sign"], [Vector2i(85, 7), "tools:chest"],
+		[Vector2i(301, 1), "tools:workbench"], [Vector2i(20, 40), "tools:raft", false]], "what was seen is marked, under what is told: %s" % [mm.marks])
+	_check(mm.signs == [[Vector2i(9, 7), "Beware"]] and mm.banners == [Vector3i(2, 10, 2)] and mm.homes.size() == 1,
+		"with the words of a sign and the banners, none of it the player's own: %s, %s, %s" % [mm.signs, mm.banners, mm.homes])
+	mm.seen.take_told(Vector2i(0, 0))
+	mm.set_marks([bench])
+	_check(mm.marks == [[Vector2i(85, 7), "tools:chest"], [Vector2i(301, 1), "tools:workbench"]] and mm.signs.is_empty() and mm.banners.is_empty(),
+		"what the server told anew is not remembered any more: %s" % [mm.marks])
 	mm.free()
 
 
@@ -2869,6 +3178,7 @@ func _test_keys() -> void:
 	Keys.reset()
 	_check(Keys.action_of(KEY_W) == "walk_up" and Keys.action_of(KEY_UP) == "walk_up", "W and Up walk up")
 	_check(Keys.action_of(KEY_ESCAPE) == "", "Esc is in no action")
+	_check(Keys.action_of(KEY_K) == "book", "K opens the knowledge book")
 	var seen := {}
 	var twice := []
 	for a: Array in Keys.ACTIONS:
@@ -2901,6 +3211,7 @@ func _test_keys() -> void:
 	Keys.load_from(cfg)
 	_check(Keys.keys_of("jump") == [KEY_F] and Keys.keys_of("act").is_empty() and Keys.action_of(KEY_K) == "slot_1",
 			"the bindings are read back")
+	_check(Keys.keys_of("book").is_empty(), "a key bound by the player is not taken back by the knowledge book, K by default")
 	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
 	Keys.reset()
 

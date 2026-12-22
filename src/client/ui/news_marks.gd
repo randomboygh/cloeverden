@@ -43,12 +43,18 @@ const MARKS := {
 	"settings/interface/windows": ["new", "2026-12-20"],
 	"changes/week": ["new", "2026-12-21"],
 	"settings/interface/asks_place": ["new", "2026-12-22"],
+	"settings/interface/controls_card": ["new", "2026-12-22"],
 	"person/duel": ["new", "2026-12-22"],
 	"settings/interface/interface_size": ["fix", "2026-12-22"],
+	"new/start": ["new", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],
 	"book/tips": ["new", "2026-12-22"],
 	"book/items/steps": ["new", "2026-12-22"],
 	"craft/closed": ["new", "2026-12-22"],
+	"craft/batch": ["new", "2026-12-22"],
+	"hud/book": ["new", "2026-12-22"],
+	"editors": ["new", "2026-12-22"],
+	"works": ["new", "2026-12-22"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
@@ -164,11 +170,12 @@ static func paint(c: Control, id: String, style := "frame") -> void:
 		n.queue_redraw()
 
 
-## Lights button `b` and notes it seen when pressed (the light stays until painted again).
-static func watch(b: BaseButton, id: String, style := "frame") -> void:
+## Lights button `b` and notes it seen when pressed (the light stays until painted again); `b` itself.
+static func watch(b: BaseButton, id: String, style := "frame") -> BaseButton:
 	paint(b, id, style)
 	if not b.pressed.is_connected(see.bind(id)):
 		b.pressed.connect(see.bind(id))
+	return b
 
 
 ## Over a button: the frame inside its own (style "frame"), or the dot in its top right corner
