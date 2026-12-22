@@ -329,7 +329,7 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 		velocity_y = JUMP_SPEED
 	elif _pull_up > 0.0 and velocity_y <= 0.0:
 		velocity_y = sqrt(2.0 * GRAVITY * (_pull_up + 0.2))
-	var float_y := surface - SWIM_DEPTH
+	var float_y := surface - SWIM_DEPTH + floats_up
 	swimming = velocity_y <= 0.0 and p.y <= float_y + 0.01
 	if swimming:
 		# Deep water holds the body up with its head above the surface.

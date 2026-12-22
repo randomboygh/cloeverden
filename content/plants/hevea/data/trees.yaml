@@ -1,0 +1,20 @@
+- id: hevea
+  title: "[plants.trees.hevea]"
+  shape: round
+  leaf: pointed
+  leaves: broad
+  trunk: [5, 6]
+  girth: [12, 15]
+  taper: 0.3
+  crook: 1
+  roots: [1, 2]
+  crown: [1.6, 1.8, 1.6]
+  tints: ["#5b8f3c", "#659a3e", "#548638"]
+  picture: tree/look.yaml
+  bare: 0.0
+  bark: grey_bark
+  log: resources:log
+  twig: resources:branch
+  hits: 20
+  stump_sprouts: 1.0
+  twigs: 3

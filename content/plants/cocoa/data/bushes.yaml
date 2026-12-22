@@ -1,0 +1,14 @@
+- id: cocoa
+  title: "[plants.bushes.cocoa]"
+  tint: "#3d7a34"
+  berries: "#e8872a"
+  berry_cards: 0.3
+  cards: 11
+  rise: 0.5
+  spread: [0.34, 0.46, 0.22]
+  fruit: cocoa_pod
+  fruit_count: [2, 4]
+  twigs: 1
+  twig: resources:branch
+  item: cocoa_bush
+  volume: bush/volume.yaml

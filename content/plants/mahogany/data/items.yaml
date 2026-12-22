@@ -1,0 +1,6 @@
+- id: mahogany_planks
+  title: "[plants.items.mahogany_planks]"
+  weight: 0.8
+  stack: 50
+  model: rubber
+  icon: mahogany_planks

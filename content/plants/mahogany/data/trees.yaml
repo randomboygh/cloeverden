@@ -1,0 +1,20 @@
+- id: mahogany
+  title: "[plants.trees.mahogany]"
+  shape: round
+  leaf: scales
+  leaves: broad
+  trunk: [6, 8]
+  girth: [18, 24]
+  taper: 0.25
+  crook: 1
+  roots: [3, 5]
+  crown: [3.0, 1.9, 3.0]
+  tints: ["#38702c", "#407a30", "#336a30"]
+  picture: tree/look.yaml
+  bare: 0.0
+  bark: cherry_bark
+  log: resources:log
+  twig: resources:branch
+  hits: 40
+  stump_sprouts: 1.0
+  twigs: 4

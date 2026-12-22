@@ -1,0 +1,6 @@
+- id: kapok
+  title: "[plants.items.kapok]"
+  weight: 0.02
+  stack: 50
+  model: kapok
+  icon: kapok

@@ -11,6 +11,7 @@ const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const NorthArt := preload("res://tools/art/voxel_north_art.gd")
+const JungleArt := preload("res://tools/art/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
@@ -135,6 +136,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return NorthArt.sculpture(kind)
 		"soapstone_stove":
 			return NorthArt.stove()
+		"rocking_chair", "canopy_bed", "tall_clock", "feather_bed", "cushion", "cushion_blue", "cushion_green", \
+				"cushion_yellow", "latex_cup":
+			return JungleArt.prop(kind)
 		"scarecrow":
 			return ScarecrowArt.scarecrow()
 		"pumpkin_scarecrow":
@@ -250,6 +254,10 @@ static func drop(model: String) -> VoxelModel:
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)
+		"canoe", "rubber_ball", "cocoa_pod", "cocoa_beans", "hot_cocoa", "chocolate", "rubber":
+			return JungleArt.drop(model)
+		"kapok":
+			return _fluff(Color(0.97, 0.95, 0.88))
 		"mammoth_tusk":
 			return NorthArt.tusk()
 		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":

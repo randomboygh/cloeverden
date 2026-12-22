@@ -179,6 +179,8 @@ var move_input := Vector2.ZERO
 var speed_scale := 1.0
 ## What the load and tiredness leave of the pace (see Character).
 var load_scale := 1.0
+## How much higher than others the body floats, in cells (a swimming vest, Items `floats_up`).
+var floats_up := 0.0
 ## What the skill of swimming multiplies the pace in water by (see Character).
 var swim_scale := 1.0
 ## What the weather leaves of the pace (see weather_pace), set each step.

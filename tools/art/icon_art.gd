@@ -19,11 +19,12 @@ const ToolArt := preload("res://tools/art/icon_tool_art.gd")
 const WearArt := preload("res://tools/art/icon_wear_art.gd")
 const BuildArt := preload("res://tools/art/icon_build_art.gd")
 const NorthArt := preload("res://tools/art/icon_north_art.gd")
+const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, NorthArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, NorthArt, JungleArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -85,6 +86,12 @@ const RAMPS := {
 	"ice": ["#1c3a62", "#4484ba", "#84c4e6", "#c4ebf9", "#ffffff"],
 	"soapstone": ["#2a3632", "#5a7066", "#8ba695", "#b8ceb8", "#e4eedd"],
 	"cloudberry": ["#6a2c0e", "#c0641c", "#ee9c38", "#ffc868", "#fff2c0"],
+	# A cocoa pod, chocolate, smoked rubber, polished mahogany (tools/art/icon_jungle_art.gd).
+	"cocoapod": ["#5a2210", "#a84a18", "#dc7c26", "#f6b04a", "#ffe09a"],
+	"chocolate": ["#24100a", "#40200f", "#603520", "#85502f", "#b07e54"],
+	"rubber": ["#1c1610", "#382a1c", "#584430", "#7e6648", "#b09a78"],
+	"rubberboot": ["#101814", "#22302a", "#384a40", "#5a7062", "#9ab4a2"],
+	"mahogany": ["#2c0e0a", "#5c2216", "#8c3c28", "#ba6242", "#e49c74"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	# A cabbage head's pale whitish green (plants/cabbage).
 	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],
