@@ -194,7 +194,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		var hp = main.host.player
 		# On the water's surface, not at the bottom where in_water found the spot, the
 		# nearest spot round it (6 cells) where the vessel's whole hull lies on the water.
-		var turn := 0.6
+		# `ride_way` [x, z]: the way it lies at its launch (the way it is to be rowed: launched across it, a boat spent
+		# the clip turning round on the spot).
+		var turn := 0.6 if not shot.has("ride_way") else atan2(float(shot.ride_way[0]), float(shot.ride_way[1]))
 		var body = main.player.body
 		body.hull = load("res://src/shared/game/vessels.gd").hull_of(shot.ride)
 		body.heading = turn
