@@ -1267,8 +1267,7 @@ static func plant_image(id: String) -> Image:
 		var most := 0
 		for f in int(c.frames):
 			var first: int = PixelTextures.PLANTS + int(c.first) + f * across
-			var n := _opaque(Rect2i(first * PixelTextures.PLANT_W, 0, across * PixelTextures.PLANT_W,
-				PixelTextures.PLANT_H))
+			var n := _opaque(PixelTextures.plant_cut(_plant_atlas, first, across))
 			if n >= most:
 				best = f
 				most = n
@@ -1285,8 +1284,8 @@ static func plant_image(id: String) -> Image:
 	var x := 0
 	for frame: Array in columns:
 		for k: int in frame:
-			img.blit_rect(_plant_atlas, Rect2i(k * PixelTextures.PLANT_W, 0, PixelTextures.PLANT_W,
-				PixelTextures.PLANT_H), Vector2i(x, 0))
+			img.blit_rect(_plant_atlas, Rect2i(PixelTextures.plant_at(k), Vector2i(PixelTextures.PLANT_W, PixelTextures.PLANT_H)),
+				Vector2i(x, 0))
 			x += PixelTextures.PLANT_W
 	if kind in MASKED:
 		for py in img.get_height():
@@ -1298,12 +1297,12 @@ static func plant_image(id: String) -> Image:
 	return img.get_region(used) if used.size.x > 0 else null
 
 
-## How many pixels of the plants' texture within `r` are drawn.
-static func _opaque(r: Rect2i) -> int:
+## How many pixels of `img` are drawn.
+static func _opaque(img: Image) -> int:
 	var n := 0
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			if _plant_atlas.get_pixel(x, y).a > 0.0:
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.0:
 				n += 1
 	return n
 

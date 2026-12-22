@@ -732,7 +732,17 @@ static func autumn_wave(in_season: int, part: float) -> float:
 ## have grown `grown` in all (shrooms), 0..1: 0 when none is there. The same sum as
 ## grass.gdshader's.
 static func shroom_size(grown: float, x: int, z: int) -> float:
-	var size := clampf((grown - SHROOM_SPREAD * shroom_place(x, z)) / (1.0 - SHROOM_SPREAD), 0.0, 1.0)
+	return _size(grown, shroom_place(x, z))
+
+
+## How grown the plants of the rare phenomena that run are on column (`x`, `z`) when they have come `bloom` in all
+## (Calendar.bloom), 0..1, as shroom_size.
+static func bloom_size(bloom: float, x: int, z: int) -> float:
+	return _size(bloom, bloom_place(x, z))
+
+
+static func _size(grown: float, late: float) -> float:
+	var size := clampf((grown - SHROOM_SPREAD * late) / (1.0 - SHROOM_SPREAD), 0.0, 1.0)
 	return size if size >= SHROOM_FIRST else 0.0
 
 
@@ -740,6 +750,14 @@ static func shroom_size(grown: float, x: int, z: int) -> float:
 ## them evenly; grass.gdshader has the same).
 static func shroom_place(x: int, z: int) -> float:
 	return fposmod(x * 0.7548777 + z * 0.5698403, 1.0)
+
+
+## How late the plants of a rare phenomenon of column (`x`, `z`) come up, 0..1: a hash of whole numbers of 32 bits,
+## as grass.gdshader's (shroom_place's sequence stands in slanting rows where every column has a flower).
+static func bloom_place(x: int, z: int) -> float:
+	var h := (((x & 0xFFFFFFFF) * 73856093) ^ ((z & 0xFFFFFFFF) * 19349663)) & 0xFFFFFFFF
+	h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+	return float((h >> 16) & 1023) / 1023.0
 
 
 ## The time of the clock as plain data for the save.

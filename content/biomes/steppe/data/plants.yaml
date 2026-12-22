@@ -13,6 +13,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {tulip_bulb_red: 0.12}
   nectar: 1.0
 - id: tulip_yellow
   kind: custom
@@ -25,6 +26,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {tulip_bulb_yellow: 0.12}
   nectar: 1.0
 - id: tulip_white
   kind: custom
@@ -37,6 +39,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {tulip_bulb_white: 0.15}
   nectar: 1.0
 - id: tulip_pink
   kind: custom
@@ -49,6 +52,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {tulip_bulb_pink: 0.15}
   nectar: 1.0
 # Poppies with drifts of blue flax and clumps of daisies, the beginning of summer.
 - id: poppy
@@ -62,6 +66,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {poppy_seeds: 0.35}
   nectar: 1.0
 - id: steppe_flax
   kind: custom
@@ -74,6 +79,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {plants:flax_seeds: 0.1}
   nectar: 1.0
 - id: daisy
   kind: custom
@@ -86,6 +92,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {plants:flowers_seeds: 0.08}
   nectar: 1.0
 # Feather grass in silver waves with violet sage and yellow adonis, the end of spring.
 - id: feather_grass
@@ -98,6 +105,7 @@
   pick: true
   sway: 0.9
   winter: false
+  gives: {feather_grass: 1}
 - id: steppe_sage
   kind: custom
   phenomenon: true
@@ -109,6 +117,7 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {plants:herbs_seeds: 0.06}
   nectar: 1.0
 - id: adonis
   kind: custom
@@ -121,4 +130,39 @@
   sway: 0.5
   winter: false
   gives: {plants:wild_flowers: 1}
+  finds: {plants:herbs_seeds: 0.06}
   nectar: 1.0
+# Garden tulips grown of the wild ones' bulbs, as the flowers sown of seeds (kind crop, a frame a stage: a sprout, leaves,
+# a bud, the open flowers).
+- id: sown_tulip_red
+  kind: crop
+  title: "[biomes.plants.tulip_red]"
+  sprite: sown_tulip_red
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {plants:wild_flowers: 2, tulip_bulb_red: 2}
+- id: sown_tulip_yellow
+  kind: crop
+  title: "[biomes.plants.tulip_yellow]"
+  sprite: sown_tulip_yellow
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {plants:wild_flowers: 2, tulip_bulb_yellow: 2}
+- id: sown_tulip_white
+  kind: crop
+  title: "[biomes.plants.tulip_white]"
+  sprite: sown_tulip_white
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {plants:wild_flowers: 2, tulip_bulb_white: 2}
+- id: sown_tulip_pink
+  kind: crop
+  title: "[biomes.plants.tulip_pink]"
+  sprite: sown_tulip_pink
+  frames: 4
+  grows: field
+  grow_days: 5
+  gives: {plants:wild_flowers: 2, tulip_bulb_pink: 2}

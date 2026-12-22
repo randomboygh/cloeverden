@@ -88,7 +88,7 @@ func going(id: String, clock) -> bool:
 
 
 ## How far the plants of the phenomena that run have come, 0..1: the furthest of them. They come up place by place
-## with it (Clock.shroom_size), the same for the server that hands them out and grass.gdshader that draws them.
+## with it (Clock.bloom_size), the same for the server that hands them out and grass.gdshader that draws them.
 func bloom(clock) -> float:
 	var most := 0.0
 	for p: Array in running:

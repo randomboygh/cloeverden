@@ -2,7 +2,7 @@
 """Draws the flowers of the steppe in bloom (backlog 2х item 5): the ground plants' sprites (8x24 a frame, two or three
 frames each, in content/biomes/steppe/sprites/plants/) of its three blooms, one of them a year in turn (user's pick
 2026-12-22): wild tulips (red, yellow, white, pink); poppies with blue flax and daisies; feather grass with steppe sage
-and yellow adonis. Run from the repo:
+and yellow adonis; and the four stages of the garden tulips grown of the wild ones' bulbs (sown_tulip_*). Run from the repo:
     python3 tools/art/plants/steppe_bloom.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -36,6 +36,13 @@ TULIPS = [
     art.low("....b.c.", "....bbc.", "b.c.abb.", "bbc..s..", "abb..s..", ".s.L.s..", ".sLl.sL.", ".sld.sl.", ".sld.sd.", "..d..d.."),
     # one open and one bud
     art.low(".b..c...", ".bbbc...", ".abhb...", "..ab....", "..s...b.", "..s...b.", "L.s..Ls.", "lLs..ls.", ".ls.Lds.", ".ds.ld.."),
+]
+# A garden tulip grown of a bulb (the crops sown_tulip_*): a sprout, leaves, a bud, the open flowers.
+SOWN_TULIP = [
+    art.low("...L....", "..lL.L..", "..ldld.."),
+    art.low("...L....", ".L.l.L..", ".lLl.lL.", ".ldlLdl.", "..dsld..", "..dsd..."),
+    art.low("...b....", "..abc...", "..abb...", "...s....", "...s..L.", ".L.s.lL.", ".lLs.l..", "..lsLd..", "..dsld..", "..dsd..."),
+    art.low("....b.c.", "....bbc.", "b.c.abb.", "bbc..s..", "abb..s..", ".s.L.sL.", ".sLl.sl.", ".sldLsd.", ".sldlsd.", "..ddsd.."),
 ]
 POPPY = {"a": (154, 30, 32, 255), "b": (206, 48, 38, 255), "c": (234, 92, 62, 255), "k": (58, 28, 38, 255)}
 POPPIES = [
@@ -92,6 +99,7 @@ def sprite(name, frames, shades):
 def main():
     for colour, shades in TULIP.items():
         sprite("tulip_" + colour, TULIPS, shades)
+        sprite("sown_tulip_" + colour, SOWN_TULIP, shades)
     sprite("poppy", POPPIES, POPPY)
     sprite("steppe_flax", FLAXES, FLAX)
     sprite("daisy", DAISIES, DAISY)

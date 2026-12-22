@@ -35,10 +35,10 @@ global uniform float autumn_shrooms;
 // How far the plants of the rare phenomena that run have come, 0..1 (Calendar.bloom, sky.gd): the steppe in bloom.
 global uniform float phenomenon_bloom;
 
+// The plants in a row of the plants' texture (PixelTextures.PLANT_ROW).
+const int PLANT_ROW = 256;
 const float WIDTH = 0.5;
 const float HEIGHT = 1.5;
-// Plants in the texture: the engine's 34 and the mods' own after them (main.gd).
-uniform float plant_count = 34.0;
 // The flowers of spring and of autumn after all the others (PixelTextures.season_flowers, main_scene.gd), four of
 // each; summer's are the engine's own (FLOWER).
 uniform float season_flowers = 34.0;
@@ -206,6 +206,19 @@ bool mirrored(vec3 p) {
 	return hash12(floor(p.xz * 16.0) + 0.5) < 0.5;
 }
 
+// The corner of plant `v` in the plants' texture, laid out in rows of PLANT_ROW (PixelTextures.plant_at).
+ivec2 plant_at(int v) {
+	return ivec2((v % PLANT_ROW) * 8, (v / PLANT_ROW) * 25);
+}
+
+// How late the plants of a rare phenomenon of column `col` come up, 0..1: the same hash of whole numbers as
+// Clock.bloom_place.
+float bloom_place(vec2 col) {
+	uint h = (uint(int(col.x)) * 73856093u) ^ (uint(int(col.y)) * 19349663u);
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	return float((h >> 16u) & 1023u) / 1023.0;
+}
+
 // Where the point is in the picture, for the dither of the light rings (light_texel).
 varying vec2 light_xz;
 // Where the point is drawn (sheared), to tell which light shines on it (light_hidden).
@@ -219,9 +232,9 @@ void vertex() {
 	// A halo and a spore are drawn without the picture; a mirrored wide plant's cards swap sides too (`aside`).
 	// A mod's plant with a light drawn on one side keeps it (Plants `mirror: false`, the third looks texel's green).
 	bool flip = kind != HALO && kind != SPORE && mirrored(root)
-		&& !(kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).g > 0.5);
+		&& !(kind == CUSTOM && texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(2, 24), 0).g > 0.5);
 	float aside = flip ? -INSTANCE_CUSTOM.w : INSTANCE_CUSTOM.w;
-	bool lying = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).r > 0.5;
+	bool lying = kind == CUSTOM && texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(2, 24), 0).r > 0.5;
 	if (lying) {
 		// A plant floating on the water (Plants `grows: water`, water lilies): its card lies
 		// flat on the surface, the lower FLAT_ROWS rows of its picture FLAT_ROWS texels deep,
@@ -259,7 +272,7 @@ void vertex() {
 		// Moss and mushrooms are too stiff to sway; the mods' own plants (clover, ferns,
 		// crops on the beds, saplings) sway as far as their `sway` says (PixelTextures.sway_texel).
 		if (kind == CUSTOM) {
-			tip *= texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 1, 24), 0).r * 2.0;
+			tip *= texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(1, 24), 0).r * 2.0;
 		} else if (kind >= MOSS) {
 			tip = 0.0;
 		}
@@ -305,7 +318,7 @@ void vertex() {
 		// Tufts and herbs sink under the snow, reeds, ears and the crops on the beds (the third looks texel's
 		// blue 1) poke out of it; a plant whose berries show over the snow (blue 0.5, Plants `snow_berries`:
 		// cranberries) sinks less.
-		float snowy = kind == CUSTOM ? texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).b : 0.0;
+		float snowy = kind == CUSTOM ? texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(2, 24), 0).b : 0.0;
 		bool crop = snowy > 0.75;
 		bool over_snow = snowy > 0.25 && !crop;
 		float sink = kind == REED || crop ? 0.3 : (kind == EAR || over_snow ? 0.5 : 0.9);
@@ -331,18 +344,22 @@ void vertex() {
 			// A plant that looks some other way at times (PixelTextures.looks_texel): folded
 			// while the player stands by (a mimosa), open at night, each a little sooner or
 			// later than the next (an evening primrose).
-			vec4 looks = texelFetch(plant_texture, ivec2(int(plant_column) * 8, 24), 0);
+			vec4 looks = texelFetch(plant_texture, plant_at(int(plant_column)) + ivec2(0, 24), 0);
 			bool near = length(root.xz - player_pos.xz) < SHY_REACH && abs(root.y - player_pos.y) < 1.0;
 			if ((looks.r > 0.5 && near) || (looks.g > 0.5 && night_glow > 0.2 + 0.6 * custom.z)) {
 				plant_column += floor(looks.b * 255.0 + 0.5);
 			}
-			if (looks.a > 0.75 || looks.a < 0.375) {
+			if (looks.a > 0.75 || (looks.a > 0.03 && looks.a < 0.375)) {
 				// It comes up only after rain (or in autumn's wave: alpha 0.25; or with a rare phenomenon: 16 of 255),
 				// each column a little later than the next, and grows in four steps (the same sum as Clock.shroom_size;
 				// none under 0.15 of it).
 				vec2 col = floor(root.xz / CELL);
 				float late = fract(col.x * 0.7548777 + col.y * 0.5698403);
-				float wave = looks.a > 0.75 ? shrooms : (looks.a > 0.125 ? autumn_shrooms : phenomenon_bloom);
+				float wave = looks.a > 0.75 ? shrooms : autumn_shrooms;
+				if (looks.a < 0.125) {
+					late = bloom_place(col);
+					wave = phenomenon_bloom;
+				}
 				float size = clamp((wave - 0.7 * late) / 0.3, 0.0, 1.0);
 				size = size < 0.15 ? 0.0 : ceil(size * 4.0) / 4.0;
 				VERTEX = root + (VERTEX - root) * size;
@@ -393,11 +410,13 @@ void fragment() {
 	// Glowing mushrooms, their spores and halo glow at night, and always deep down where
 	// no daylight comes (a mushroom cave).
 	float dark_glow = max(night_glow, 1.0 - sea_bright(root.y));
-	vec2 cell = vec2(plant_column * 8.0, 0.0);
-	// The texture is a row taller than the plants (the looks of the columns).
-	bool lying = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(plant_column + 0.5) * 8 + 2, 24), 0).r > 0.5;
+	// A row of the texture is a texel taller than the plants (the looks of the columns).
+	ivec2 corner = plant_at(int(plant_column + 0.5));
+	vec2 cell = vec2(corner);
+	vec2 sheet = vec2(textureSize(plant_texture, 0));
+	bool lying = kind == CUSTOM && texelFetch(plant_texture, corner + ivec2(2, 24), 0).r > 0.5;
 	vec2 at = lying ? vec2(UV.x * 8.0, 24.0 - FLAT_ROWS + UV.y * FLAT_ROWS) : UV * vec2(8.0, 24.0);
-	vec4 m = texture(plant_texture, (cell + at) / vec2(8.0 * plant_count, 25.0));
+	vec4 m = texture(plant_texture, (cell + at) / sheet);
 	// Plants are too small to show above the cut (in the open cave view, only in front
 	// of the player). (A halo is drawn without the texture.)
 	if ((m.a < 0.5 && kind != HALO) || gone_above(root)) {
@@ -459,7 +478,7 @@ void fragment() {
 		// A crop (the third looks texel's blue 1) stays over the snow: a ripe one waits there for the harvest.
 		// Any other plant is gone under it, but for the berries of one that shows them (blue 0.5, Plants
 		// `snow_berries`: a cranberry's red pixels peep out of the snow, backlog 2д.4).
-		float snowy = texelFetch(plant_texture, ivec2(int(plant_column + 0.5) * 8 + 2, 24), 0).b;
+		float snowy = texelFetch(plant_texture, corner + ivec2(2, 24), 0).b;
 		if (snow_here > 0.6 && snowy < 0.75 && !(snowy > 0.25 && m.r > m.g * 1.6 && m.r > 0.4)) {
 			discard;
 		}
@@ -468,7 +487,7 @@ void fragment() {
 			// Pads on the water yellow in the autumn as the grass does.
 			col = wither(col);
 		}
-		vec4 look = texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 1, 24), 0);
+		vec4 look = texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(1, 24), 0);
 		// A plant gone in winter (Plants `winter: false`, PixelTextures.sway_texel) is
 		// gone one by one as the grass withers.
 		if (look.b > 0.5 && grass_wither > 0.5 + 0.45 * hash12(floor(root.xz * 4.0))) {
@@ -525,7 +544,7 @@ void fragment() {
 		vec2 tx = floor(at);
 		float h = hash12(tx + root.xz * 37.0);
 		float frost = hoarfrost * (1.0 - warm_spot(root, custom.z));
-		bool tip = !lying && (tx.y < 0.5 || texture(plant_texture, (cell + tx + vec2(0.5, -0.5)) / vec2(8.0 * plant_count, 25.0)).a < 0.5);
+		bool tip = !lying && (tx.y < 0.5 || texture(plant_texture, (cell + tx + vec2(0.5, -0.5)) / sheet).a < 0.5);
 		col = mix(col, HOAR_COLOR * (0.55 + 0.45 * dot(col, vec3(0.6))), frost * 0.45);
 		if (tip && h < frost * 1.3) {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * h), 0.9);
