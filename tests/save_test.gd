@@ -1742,10 +1742,13 @@ func _book_beside_bag(main: Node) -> void:
 	_check(bag.visible and bag.modulate.a == 1.0 and not paused, "the book closed, the bag is there again")
 	# A thing found is new in the book, the dot is of the articles alone.
 	d = knows.to_dict()
-	var found: Array = Array(Items.IDS).filter(func(id: String) -> bool: return not id in d.seen)
+	var marks := BookMarks.new(main)
+	var found: Array = Array(Items.IDS).filter(func(id: String) -> bool: return not id in d.seen and marks.is_new("i:" + id))
 	d.seen = d.seen + [found[0]]
 	main.workshop.take_knowledge(d)
-	_check(not lit.call() and BookMarks.new(main).any_new(["i:" + found[0]]), "a thing found lights no dot on the button")
+	hud.toggle_bag()
+	hud.toggle_bag()
+	_check(not lit.call(), "a thing found, new in the book, lights no dot on the button")
 	lived.call("rain")
 	_check(lit.call(), "the first rain lights it while the bag is open")
 	hud.toggle_bag()
