@@ -4,7 +4,8 @@
 // samplers (MAX_SAMPLERS in tools/lint.py): include it after common.gdshaderinc.
 
 // Warmth around fires, one texel per world unit: r = heat 0..1, g = height of the
-// fire's unit / 64.
+// fire's unit / 64, b = the same heat of a fire burning under a roof (roof_fire,
+// Effects.heat_map).
 global uniform sampler2D heat_map : filter_linear, repeat_enable;
 // One texel per column like the roof map: r = the column's biome (an index of Biomes,
 // 255 not known), g = how much of the snow of the heights lies on it (Chunk.frost: none
@@ -24,6 +25,50 @@ float heat_at(vec3 p) {
 // dithered rim (`jitter` is a per-texel random number).
 float warm_spot(vec3 p, float jitter) {
 	return step(0.45 + (jitter - 0.5) * 0.2, heat_at(p));
+}
+
+// How warm the roof over a fire burning under it is at p (heat_map's b, Effects.heat_map),
+// 0..1: from 1 over the fire down to 0 a cell further out than the circle of warm_spot on
+// the ground (heat 0.45, and half a unit further is 1/6 less). 0 at the fire's own room
+// (under its unit + 1) and over 6 units above it.
+float roof_fire(vec3 p) {
+	vec4 h = texture(heat_map, floor(p.xz * TEXELS) / TEXELS / wrap_size);
+	float above = p.y - h.g * 64.0;
+	return above < 1.0 || above > 6.0 ? 0.0 : clamp((h.b - (0.45 - 1.0 / 6.0)) / (1.0 - (0.45 - 1.0 / 6.0)), 0.0, 1.0);
+}
+
+// Where the warmth of a fire under a roof comes through it (roof_fire): small bare spots,
+// one to two and a half cells across, with ragged edges, as the spots the wind sweeps bare; more of them
+// nearer the fire. One may lie in each square of ROOF_SPOT_GRID units, at a place of its own
+// in it, if its middle is warm (roof_fire there) and its die says so. Measured as the picture
+// shows the face (normal n) in the view the camera rests at nearest (rest_view), so a spot on
+// a roof's slope is as round as on a flat top, not drawn twice as tall.
+const float ROOF_SPOT_GRID = 1.5;
+bool roof_thaw(vec3 p, vec3 n) {
+	vec2 g = floor(p.xz / ROOF_SPOT_GRID);
+	vec2 up = rest_view.xy;
+	vec2 across = vec2(-up.y, up.x);
+	// How far up the picture a step over the face goes: up the view, and up the face's rise.
+	vec2 along = up + rest_view.z * (-n.xz / max(n.y, 0.3));
+	// The shape: a wobble of the edge over about a cell, and a ragged texel or two.
+	float wob = texture(cloud_noise, p.xz / 1.3 + vec2(0.31, 0.77)).r - 0.5;
+	float jit = hash12(floor(p.xz * TEXELS) + 47.0) - 0.5;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 k = g + vec2(float(i), float(j));
+			vec2 mid = (k + 0.2 + 0.6 * vec2(hash12(k + 223.0), hash12(k + 227.0))) * ROOF_SPOT_GRID;
+			float warmth = roof_fire(vec3(mid.x, p.y, mid.y));
+			if (warmth <= 0.0 || hash12(k + 211.0) > 0.3 + 0.5 * warmth) {
+				continue;
+			}
+			float r = (0.2 + 0.15 * hash12(k + 229.0)) * (0.75 + 0.25 * warmth) + 0.25;
+			vec2 d = p.xz - mid;
+			if (length(vec2(dot(d, across), dot(d, along))) + wob * 0.25 + jit * 0.1 < r) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 // The factor biome tints multiply material `mat` by at `xz` (white sand by a tropical

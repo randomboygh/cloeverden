@@ -993,6 +993,37 @@ func garden(w, at: Vector3i, rows := 6) -> void:
 		main.chunks.on_cell_changed(at + Vector3i(dx, 0, 2))
 
 
+## A hut of logs under a flat roof of tiles, 5×4 cells, north-west of `at` (the player's cell,
+## its level the floor's top), and a stone tower 3×3 cells and 7 high north-east of it: the
+## shot of the snow over the snow line (peak-hut), which lies on natural ground all year and
+## on built cells only in winter.
+func peak_hut(w, at: Vector3i) -> void:
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var tiles: int = maxi(Mat.index("materials:roof_tiles"), Mat.STONE)
+	for z in range(at.z - 8, at.z - 2):
+		for x in range(at.x - 6, at.x + 7):
+			for y in range(at.y - 1, at.y + 10):
+				w.set_cell(x, y, z, Mat.AIR)
+	for z in range(at.z - 7, at.z - 3):
+		for x in range(at.x - 5, at.x):
+			w.set_cell(x, at.y - 1, z, planks)
+			if x == at.x - 5 or x == at.x - 1 or z == at.z - 7 or z == at.z - 4:
+				for y in range(at.y, at.y + 3):
+					w.set_cell(x, y, z, logs)
+	for z in range(at.z - 8, at.z - 2):
+		for x in range(at.x - 6, at.x + 1):
+			w.set_cell(x, at.y + 3, z, tiles)
+	for z in range(at.z - 7, at.z - 4):
+		for x in range(at.x + 2, at.x + 5):
+			for y in range(at.y - 1, at.y + 6):
+				w.set_cell(x, y, z, Mat.STONE)
+	for z in range(at.z - 9, at.z - 1, 2):
+		for x in range(at.x - 7, at.x + 8, 2):
+			for y in range(at.y - 2, at.y + 8, 2):
+				main.chunks.on_cell_changed(Vector3i(x, y, z))
+
+
 ## Lowers each lone bump in `area` (a column of natural ground one cell higher than all
 ## four around it, no tree, bush or thing on it) to the ground round it, its top kept
 ## (grass stays grass). Returns the columns lowered.
