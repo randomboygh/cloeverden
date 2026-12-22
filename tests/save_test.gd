@@ -2555,48 +2555,158 @@ func _bare_ground(main: Node) -> Vector3i:
 	return feet
 
 
-## «Разложить по сундукам» (decision 236) shows in the bag window by an ordinary chest only, off while nothing in the
-## bag has its like there, its tip saying why; pressed, what has its like goes into the chest and a message names it.
-## The lock goes round four states (the user's pick 2026-12-22): the first row and the favourites stay while it keeps
-## them, the tools but with it off, with «всё в сундук» as well.
-func _spread_bag(main: Node) -> void:
+## The bag window's panel and its storages' strips (InventoryWindow, the owner's layout 2026-12-22): what each switch
+## says and what the buttons under it do then. The taps are a finger's, on a phone held upright, where the whole window
+## is on the screen.
+func _bag_panel(main: Node) -> void:
 	var hud = main.hud
-	var bag = hud.bag
 	var placed = main.session.placed
-	var inv = main.host.player.inventory
 	var kept := _bags_emptied(main)
 	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
 		placed.take_away(e)
 	var feet := _bare_ground(main)
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	main.settings.set_bag_switch("manual", 0)
+	hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	await _bag_switches(main)
+	var box: Dictionary = placed.put("tools:travel_box", feet + Vector3i(3, 0, 0))
+	await _bag_spread(main, box, feet)
+	var chest: Dictionary = placed.at(feet + Vector3i(-4, 0, 0))
+	placed.take_away(box)
+	await _until(func() -> bool: return hud.bag.chests.size() == 1)
+	await _bag_lock(main, chest)
+	await _bag_line(main, chest)
+	await _bag_mark(main)
+	await _bag_strips(main, chest, feet)
+	await _bag_order(main)
+	await _bag_height(main)
+	for what: String in ["lock", "manual", "sort", "put"]:
+		main.settings.set_bag_switch(what, 3 if what == "lock" else 0)
+	if hud.bag.visible:
+		hud.toggle_bag()
+	root.size = was
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(3)
+
+
+## The player's bag holding `things` (its slot -> the stack there) and no more, once the window's copy of it does too.
+func _in_bag(main: Node, things: Dictionary) -> void:
+	var inv = main.host.player.inventory
+	inv.slots.fill(null)
+	for i: int in things:
+		inv.slots[i] = things[i].duplicate()
+	inv.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.slots == inv.slots)
+	await _frames(2)
+
+
+## Presses control `b` with a finger, holds it there past the kit's HoldButton.HOLD_MS and lifts it over control `over`
+## once its list is open (`over` is asked for then).
+func _hold(b: Control, over: Callable) -> void:
+	var at := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = at.call(b)
+	press.global_position = press.position
+	root.push_input(press)
+	await _wait_ms(400)
+	await _frames(2)
+	var to: Control = over.call()
+	var slide := InputEventMouseMotion.new()
+	slide.position = at.call(to if to != null else b)
+	slide.global_position = slide.position
+	root.push_input(slide)
+	await process_frame
+	var lift := press.duplicate()
+	lift.pressed = false
+	lift.position = slide.position
+	lift.global_position = slide.position
+	root.push_input(lift)
+	await _frames(2)
+
+
+## Each switch goes round its states by taps, tells which it is in and is kept by the device; held, it lists them by name.
+func _bag_switches(main: Node) -> void:
+	var bag = main.hud.bag
+	await _in_bag(main, {})
+	for what: String in ["lock", "manual", "sort", "put"]:
+		var b: Button = bag.switches.buttons[what]
+		var n: int = b.states.size()
+		var was: int = main.settings.bag_switch(what)
+		var right := true
+		for i in range(1, n + 1):
+			var heard := await _tap(b)
+			var kept := ConfigFile.new()
+			kept.load(main.settings.path)
+			var k: int = (was + i) % n
+			right = right and heard and main.settings.bag_switch(what) == k and int(kept.get_value("game", "bag_" + what, -1)) == k \
+				and b.state == k and b.tooltip_text == b.states[k][2]
+		_check(right, "switch «%s» goes round its %d states by taps, and the device keeps each" % [what, n])
+	var put: Button = bag.switches.buttons.put
+	var names := []
+	await _hold(put, func() -> Control:
+		if put.list == null:
+			return null
+		names.assign(put.list.rows.map(func(r: Array) -> String: return r[0].text))
+		return put.list.rows[1][0])
+	_check(names == ["[put_the_chosen]", "[put_everything]", "[put_each_to_its_like]"] and put.list == null
+		and main.settings.bag_switch("put") == bag.BagSwitches.PUT_ALL, "held, it lists its states, and the finger lifted on one picks it: %s" % [names])
+	await _hold(put, func() -> Control: return put)
+	var open: bool = put.list != null
+	await _tap(bag._info)
+	_check(open and put.list == null and main.settings.bag_switch("put") == bag.BagSwitches.PUT_ALL,
+		"let go on the switch the list stays, and a press beside it shuts it with nothing turned")
+	var manual: Button = bag.switches.buttons.manual
+	var sort: Button = bag.switches.buttons.sort
+	await _tap(manual)
+	await _frames(2)
+	_check(sort.disabled and bag._state_words.is_visible_in_tree() and bag._state_words.text.contains(Lang.t("[by_hand_on]")),
+		"arranged by hand the bag has no order to pick, and the panel says so in words: %s" % bag._state_words.text)
+	await _tap(manual)
+	await _frames(2)
+	_check(not sort.disabled, "and with that off again it has")
+
+
+## «Каждое к своему» (decision 236): «в хранилище» is off, its tip saying why, by a store of another kind (`box`) and by a
+## chest where nothing of the bag lies; with its like there a stack goes to it and a message names it.
+func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
 	var branch := "resources:branch"
 	var axe := "tools:stone_axe"
 	var row: int = inv.HOTBAR
-	inv.slots[0] = [branch, 3]
-	inv.slots[row] = [branch, 2]
-	inv.slots[row + 1] = ["resources:stone", 4]
-	inv.slots[row + 2] = [axe, 1]
-	inv.changed.emit()
-	hud.toggle_bag()
-	bag.show_tab("bag")
-	var box: Dictionary = placed.put("tools:travel_box", feet + Vector3i(3, 0, 0))
+	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_SPREAD)
 	box.items.add(branch, 1)
-	var b: Button = bag._spread
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: ["resources:stone", 4], row + 2: [axe, 1]})
+	var b: Button = bag._put_in
 	await _until(func() -> bool: return bag.chests.size() == 1 and bag.chests[0].items.count(branch) == 1)
-	_check(bag.chests.size() == 1 and not b.visible, "by a store of another kind the bag window has no button to spread the bag")
-	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
-	await _until(func() -> bool: return b.visible)
-	_check(b.is_visible_in_tree() and b.disabled and b.tooltip_text == "[spread_none_alike_near]",
-		"by an empty chest it is off, and its tip says why: %s" % b.tooltip_text)
+	bag.refresh()
+	_check(bag.chests.size() == 1 and b.is_visible_in_tree() and b.disabled and b.tooltip_text == "[spread_none_alike_near]",
+		"a store of another kind is no chest to spread the bag over")
+	var chest: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
+	await _until(func() -> bool: return bag.chests.size() == 2)
+	await _frames(2)
+	_check(bag.chests.size() == 2 and b.disabled, "nor is an empty chest")
 	chest.items.add(axe, 1)
 	chest.items.add(branch, 1)
 	await _until(func() -> bool: return not b.disabled)
-	_check(not b.disabled and main.settings.values.bag_lock == 3 and b.tooltip_text == "[spread_all_but_the_first_row_and]",
+	_check(not b.disabled and main.settings.bag_switch("lock") == 3 and b.tooltip_text == "[spread_all_but_the_first_row_and]",
 		"a branch in the chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
 	main.settings.set_favourite(branch, true)
 	bag.refresh()
+	await _frames(1)
 	_check(b.disabled, "a favourite does not go")
 	main.settings.set_favourite(branch, false)
 	bag.refresh()
+	await _frames(1)
 	_check(await _tap(b), "it hears a tap")
 	await _until(func() -> bool: return b.disabled)
 	var words := Lang.f("[put_away]", [Items.title(branch), 2])
@@ -2605,30 +2715,11 @@ func _spread_bag(main: Node) -> void:
 		"the branches past the first row go to the chest's, the rest stays: %s" % [inv.slots])
 	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
 		"a message names what went: %s" % words)
-	placed.take_away(box)
-	await _until(func() -> bool: return bag.chests.size() == 1)
-	await _turn_the_lock(main, chest)
-	await _line_of_buttons(main, chest)
-	# What is shown changes and comes back to the same height within one frame: the window stays round it.
-	bag._info.text = "1\n2\n3\n4"
-	await _frames(3)
-	var tall: float = bag.size.y
-	bag._info.text = "1"
-	bag._place()
-	bag._info.text = "1\n2\n3\n4"
-	await _frames(3)
-	_check(bag.size.y == tall and bag.size.y == bag.get_combined_minimum_size().y,
-		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.size.y, bag.get_combined_minimum_size().y])
-	hud.toggle_bag()
-	placed.take_away(chest)
-	for held in kept:
-		held.from_dict(kept[held])
-	await _frames(3)
 
 
-## The lock of the bag window taken round (_spread_bag, the bag open by the `chest`): what goes in each of its states, and
-## that the device keeps it.
-func _turn_the_lock(main: Node, chest: Dictionary) -> void:
+## What the lock keeps in the bag in each of its states, as «в хранилище» puts everything into the `chest` and as it puts
+## each thing to its like.
+func _bag_lock(main: Node, chest: Dictionary) -> void:
 	var bag = main.hud.bag
 	var inv = main.host.player.inventory
 	var branch := "resources:branch"
@@ -2636,140 +2727,272 @@ func _turn_the_lock(main: Node, chest: Dictionary) -> void:
 	var axe := "tools:stone_axe"
 	var row: int = inv.HOTBAR
 	main.settings.set_favourite(stone, true)
-	chest.items.add(stone, 1)
-	var goes := {}
-	var all := {}
-	for i in 4:
-		_check(await _tap(bag._lock_button), "the lock hears a tap")
-		var state: int = main.settings.values.bag_lock
-		var kept := ConfigFile.new()
-		kept.load(main.settings.path)
-		_check(state == i and kept.get_value("game", "bag_lock", -1) == i and bag._lock_button.tooltip_text == bag.LOCKS[i][1],
-			"a tap takes the lock on to the next state, kept in the file: %d for %d" % [state, i])
-		for way in 2:
-			inv.slots.fill(null)
-			inv.slots[0] = [branch, 3]
-			inv.slots[row] = [stone, 4]
-			inv.slots[row + 1] = [axe, 1]
-			inv.changed.emit()
-			var had: Dictionary = chest.items.to_dict()
-			await _until(func() -> bool: return main.character.inventory.slots[row] == [stone, 4])
-			if way == 0:
-				bag.spread_out()
-			else:
-				bag.put_all_in_chest()
-			await _frames(3)
-			(goes if way == 0 else all)[i] = [branch, stone, axe].map(func(id: String) -> int: return inv.count(id))
+	chest.items.slots.fill(null)
+	for id: String in [branch, stone, axe]:
+		chest.items.add(id, 1)
+	var had: Dictionary = chest.items.to_dict()
+	var left := {}
+	for way: int in [bag.BagSwitches.PUT_ALL, bag.BagSwitches.PUT_SPREAD]:
+		main.settings.set_bag_switch("put", way)
+		left[way] = []
+		for state in 4:
+			main.settings.set_bag_switch("lock", state)
 			chest.items.from_dict(had)
-	_check(goes == {0: [0, 0, 0], 1: [3, 0, 1], 2: [0, 4, 1], 3: [3, 4, 1]},
-		"off everything goes to its like; the first row, the favourites or both stay, and the tools: %s" % [goes])
-	_check(all == {0: [0, 0, 0], 1: [3, 0, 0], 2: [0, 4, 0], 3: [3, 4, 0]},
-		"«всё в сундук» leaves what the lock keeps, and no more: %s" % [all])
+			await _in_bag(main, {0: [branch, 3], row: [stone, 4], row + 1: [axe, 1]})
+			bag.refresh()
+			await _frames(1)
+			await _tap(bag._put_in)
+			await _frames(3)
+			left[way].append([branch, stone, axe].map(func(id: String) -> int: return inv.count(id)))
+	_check(left[bag.BagSwitches.PUT_ALL] == [[0, 0, 0], [3, 0, 0], [0, 4, 0], [3, 4, 0]],
+		"with the lock off everything goes; the first row, the favourites or both stay: %s" % [left])
+	_check(left[bag.BagSwitches.PUT_SPREAD] == [[0, 0, 0], [3, 0, 1], [0, 4, 1], [3, 4, 1]],
+		"to its like as well, but the tools go only with the lock off: %s" % [left])
 	main.settings.set_favourite(stone, false)
+	main.settings.set_bag_switch("lock", 3)
 
 
-## The line of buttons of the bag window's panel (InventoryWindow._show_line; the bag open by the `chest`): the bag's own
-## with nothing chosen, else what can be done with the chosen stack, the window as tall with either; once it changed by
-## itself a tap on it does nothing for a moment; the main button takes a chest's stack out; the list «…» by a tap and by
-## a finger let go on a row, and what cannot be undone asked twice.
-func _line_of_buttons(main: Node, chest: Dictionary) -> void:
+## The panel's line of buttons (InventoryWindow._show_line): each is for one thing, stands where it stood whatever is
+## chosen and is off when there is nothing for it. The chosen stack into the `chest` and back, thrown away by a tap and
+## one of it by a hold, destroyed by the second tap.
+func _bag_line(main: Node, chest: Dictionary) -> void:
 	var bag = main.hud.bag
 	var inv = main.host.player.inventory
 	var branch := "resources:branch"
 	var row: int = inv.HOTBAR
-	inv.slots.fill(null)
-	inv.slots[0] = ["tools:stone_axe", 1, 40]
-	inv.slots[row] = [branch, 3]
-	inv.changed.emit()
-	chest.items.take_all()
-	chest.items.add(branch, 5)
-	# A phone held upright, so everything of the window is on the screen to be tapped.
-	var was := root.size
-	root.size = Vector2i(400, 870)
-	await _until(func() -> bool: return bag.chests[0].items.count(branch) == 5 and main.character.inventory.slots[row] == [branch, 3])
-	var shown := func() -> Array: return [bag._bag_side, bag._spread, bag._others, bag._use_side, bag._repair, bag._lock_words].map(
-		func(c: Control) -> bool: return c.is_visible_in_tree())
+	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ONE)
+	chest.items.slots.fill(null)
+	chest.items.changed.emit()
+	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: [branch, 6]})
+	var line := [bag._destroy, bag._drop, bag._put_in, bag._all_out, bag._use]
+	var off := func() -> Array: return line.map(func(b: Button) -> bool: return b.disabled)
+	var stand := func() -> Array: return line.slice(0, 4).map(func(b: Button) -> Vector2: return b.global_position)
+	bag.let_go()
+	bag.refresh()
+	await _frames(2)
+	var at: Array = stand.call()
+	_check(off.call() == [true, true, true, true, true] and bag._state_words.visible and not bag._facts.visible,
+		"nothing chosen, an empty chest: every button is off, the panel says what the switches are at: %s" % [off.call()])
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(off.call() == [false, false, false, true, false] and stand.call() == at and bag._facts.visible,
+		"with a stack chosen the same buttons, where they stood, work: %s" % [off.call()])
+	await _tap(bag._put_in)
+	await _until(func() -> bool: return bag.taken_from == bag.chests[0].items)
+	_check(chest.items.count(branch) == 6 and inv.count(branch) == 0 and bag.taken_from == bag.chests[0].items,
+		"the chosen stack goes into the chest and stays chosen there")
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[take_from_the_chest]" and bag._drop.disabled and not bag._all_out.disabled and stand.call() == at,
+		"there the main button takes it out, and nothing throws it away: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return bag.taken_from == null)
+	_check(inv.count(branch) == 6 and chest.items.is_empty() and bag.taken_from == null,
+		"out in the bag it is chosen no more, so a tap that goes on does nothing there")
+	# Held, «Бросить» asks how many; a tap throws them all.
+	var pick := func() -> void: bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == branch))
+	pick.call()
+	await _frames(2)
+	var counts := []
+	await _hold(bag._drop, func() -> Control:
+		if bag._drop.list == null:
+			return null
+		counts.assign(bag._drop.list.rows.map(func(r: Array) -> String: return r[0].text))
+		return bag._drop.list.rows[0][0])
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 5)
+	_check(counts == [1, 3, 6].map(func(n: int) -> String: return Lang.f("[drop_n]", [n])) and inv.count(branch) == 5,
+		"held, it lists one, half and all, and the finger lifted on the first throws one: %s, %d left" % [counts, inv.count(branch)])
+	await _frames(2)
+	await _tap(bag._drop)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 0)
+	await _frames(2)
+	_check(inv.count(branch) == 0 and bag.taken_from == null and off.call().slice(0, 3) == [true, true, true], "a tap throws the rest away")
+	await _in_bag(main, {row: [branch, 2], row + 1: ["resources:stone", 1]})
+	pick.call()
+	await _frames(2)
+	await _tap(bag._destroy)
+	var asks: bool = inv.count(branch) == 2 and bag._asks.armed == bag._destroy and bag._destroy.tooltip_text == "[press_again_to_destroy_it]"
+	bag.tap_slot(row + 1)
+	await _frames(2)
+	_check(asks and bag._asks.armed == null and bag._destroy.tooltip_text == "[destroy]", "«Уничтожить» asks first, and another stack chosen ends the asking")
+	pick.call()
+	await _frames(2)
+	await _tap(bag._destroy)
+	await _tap(bag._destroy)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 0)
+	_check(inv.count(branch) == 0 and inv.count("resources:stone") == 1, "the second tap destroys the stack")
+
+
+## The mark of the chosen stack's things by its switch: none, a favourite, not picked up; off with nothing chosen.
+func _bag_mark(main: Node) -> void:
+	var bag = main.hud.bag
+	var stone := "resources:stone"
+	var row: int = main.host.player.inventory.HOTBAR
+	var mark: Button = bag.switches.buttons.mark
+	await _in_bag(main, {row: [stone, 3]})
+	bag.let_go()
+	bag.refresh()
+	await _frames(2)
+	_check(mark.disabled, "with nothing chosen there is nothing to mark")
+	bag.tap_slot(row)
+	await _frames(2)
+	var seen := []
+	for i in 3:
+		await _tap(mark)
+		await _frames(2)
+		seen.append([main.settings.favourite(stone), main.settings.skips(stone), mark.state])
+	_check(seen == [[true, false, 1], [false, true, 2], [false, false, 0]], "its taps go round a favourite, not picked up and none: %s" % [seen])
+
+
+## The strip over each part of the list folds it, and its buttons are for that storage alone: put into it as the switch
+## says, sort it, take all out of it, take it into the bag. «Забрать всё из хранилищ» asks first when several hold something.
+func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var row: int = inv.HOTBAR
+	var second: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(4, 0, 0))
+	chest.items.slots.fill(null)
+	second.items.slots.fill(null)
+	second.items.add(stone, 2)
+	await _in_bag(main, {row: [branch, 3]})
+	await _until(func() -> bool: return bag.chests.size() == 2)
+	await _frames(2)
+	var g := func(e: Dictionary) -> Dictionary:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
+	var tall: float = bag.size.y
+	await _tap(bag._own_line)
+	await _frames(2)
+	_check(not bag._grid.visible and bag._own_line.is_visible_in_tree() and g.call(chest).grid.visible, "a tap on its strip folds the bag's own slots")
+	await _tap(g.call(chest).line)
+	await _tap(g.call(second).line)
+	await _frames(2)
+	_check(not g.call(chest).grid.visible and not g.call(second).grid.visible and bag.size.y == tall,
+		"and the chests' under theirs, the window as tall as it was: %.0f of %.0f" % [bag.size.y, tall])
+	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ALL)
+	bag.refresh()
+	await _frames(1)
+	await _tap(g.call(second).put)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 0)
+	_check(second.items.count(branch) == 3 and chest.items.is_empty() and g.call(second).out.disabled == false and g.call(chest).out.disabled,
+		"«в хранилище» of a strip puts into its own storage")
+	second.items.slots.fill(null)
+	second.items.slots[3] = [axe, 1]
+	second.items.slots[5] = [stone, 2]
+	second.items.changed.emit()
+	await _frames(3)
+	await _tap(g.call(second).sort)
+	await _until(func() -> bool: return second.items.slots[3] == null)
+	_check(second.items.slots[0] != null and second.items.slots[1] != null and second.items.slots[3] == null, "«сортировать» puts it in order")
+	chest.items.add(branch, 4)
+	await _frames(3)
+	await _tap(bag._all_out)
+	await _frames(2)
+	var asks: bool = bag._asks.armed == bag._all_out and inv.is_empty() and bag._all_out.tooltip_text == "[press_again_to_take_all]"
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 4 and main.character.inventory.count(axe) == 1)
+	_check(asks and chest.items.is_empty() and second.items.is_empty() and inv.count(stone) == 2,
+		"out of two chests it asks first, and the second tap empties both")
+	chest.items.add(stone, 1)
+	await _frames(3)
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return chest.items.is_empty())
+	_check(chest.items.is_empty() and inv.count(stone) == 3 and bag._asks.armed == null, "out of one at once")
+	second.items.add(stone, 5)
+	await _frames(3)
+	await _tap(g.call(second).out)
+	await _until(func() -> bool: return second.items.is_empty())
+	_check(second.items.is_empty() and inv.count(stone) == 8, "and a strip's own button empties its own at once")
+	await _tap(g.call(second).lift)
+	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
+	await _frames(3)
+	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
+	await _tap(bag._own_line)
+	await _tap(g.call(chest).line)
+	await _frames(2)
+	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
+	bag._folded.clear()
+
+
+## The bag puts itself in order as its window opens (the owner's pick 2026-12-22), past the hotbar row while that is
+## locked, never while the player arranges it by hand or trades: then a tap on a stack and one on a slot move it.
+func _bag_order(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var row: int = inv.HOTBAR
+	var heap := {1: ["resources:stone", 1], row + 1: ["resources:stone", 4], row + 3: ["tools:stone_axe", 1], row + 5: ["resources:stone", 3]}
+	var strewn: Array = []
+	for by_hand in [1, 0]:
+		if bag.visible:
+			hud.toggle_bag()
+		main.settings.set_bag_switch("manual", by_hand)
+		await _in_bag(main, heap)
+		strewn = inv.slots.duplicate(true)
+		hud.toggle_bag()
+		await _frames(4)
+		if by_hand == 1:
+			_check(inv.slots == strewn, "arranged by hand the bag opens as it was left")
+			bag.tap_slot(row + 1)
+			bag.tap_slot(row + 6)
+			await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
+			_check(inv.slots[row + 6] == ["resources:stone", 4] and inv.slots[row + 1] == null and bag.taken_from == null,
+				"and a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
+			await _in_bag(main, heap)
+	_check(inv.slots[1] == ["resources:stone", 1] and inv.slots[row] != null and inv.slots[row + 1] != null
+		and inv.slots.slice(row + 2).count(null) == inv.slots.size() - row - 2 and inv.count("resources:stone") == 8,
+		"else it is in order as it opens, stacks joined, the locked row as it was: %s" % [inv.slots])
+	await _in_bag(main, heap)
+	main.trade.trade = {"mine": []}
+	bag.sort_bag()
+	main.trade.trade = {}
+	await _frames(4)
+	_check(inv.slots == strewn, "a trade's offers name the bag's slots, so nothing moves while it lasts")
+	await _tap(bag.switches.buttons.sort)
+	await _until(func() -> bool: return main.character.inventory.slots[row + 5] == null)
+	_check(main.settings.bag_switch("sort") == 1 and inv.slots[row + 5] == null and inv.slots[row] != null, "another order picked is made at once")
+	main.settings.set_bag_switch("sort", 0)
+
+
+## The window stays round what it shows and as tall whatever is chosen; the panel's frame goes round the switches, which
+## stand on the window itself, and is whole on the character's tab, where there are none.
+func _bag_height(main: Node) -> void:
+	var bag = main.hud.bag
+	var row: int = main.host.player.inventory.HOTBAR
+	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: ["plants:apple", 3]})
 	bag.let_go()
 	bag.refresh()
 	await _frames(2)
 	var tall: float = bag.size.y
-	_check(shown.call() == [true, true, false, false, false, true], "nothing chosen, the line is the bag's: %s" % [shown.call()])
-	bag.tap_slot(0)
+	var talls := []
+	for i in [0, row]:
+		bag.tap_slot(i)
+		await _frames(2)
+		talls.append(bag.size.y)
+	_check(talls == [tall, tall], "the window is as tall with a tool or food chosen as with nothing: %s of %.0f" % [talls, tall])
+	var panel: Control = bag._bottom
+	var cut: Vector2 = panel.get_theme_stylebox("panel").notch
+	_check(cut == bag.switches.size + Vector2(6, 6) and bag.switches.global_position.y == panel.global_position.y
+		and is_equal_approx(bag.switches.get_global_rect().end.x, panel.get_global_rect().end.x)
+		and bag._info.get_global_rect().end.x <= bag.switches.global_position.x - 6,
+		"the switches stand in a cut of the panel, its frame a gap from them, the name before it: %s of %s" % [cut, bag.switches.size])
+	bag.show_tab("person")
 	await _frames(2)
-	_check(shown.call() == [false, false, true, true, true, false] and bag.size.y == tall,
-		"a worn tool chosen, the line is its own, repair with it, the window as tall: %s, %.0f of %.0f" % [shown.call(), bag.size.y, tall])
-	# The chest's branches: out of it by the main button, chosen where they went; a second tap at once does nothing.
-	bag.tap_slot(0, 0)
+	_check(not bag.switches.is_visible_in_tree() and panel.is_visible_in_tree() and panel.get_theme_stylebox("panel").notch == Vector2.ZERO,
+		"on the character's tab the panel is whole")
+	bag.show_tab("bag")
 	await _frames(2)
-	_check(bag._use.tooltip_text == "[take_from_the_chest]" and not bag._use.disabled and not bag._to_chest.visible and bag._drop.disabled
-		and bag._more_rows().size() == 2, "a chest's stack: the main button takes it out, nothing there throws it away")
-	_check(await _tap(bag._use), "it hears a tap")
-	await _until(func() -> bool: return bag.taken_from == main.character.inventory)
-	await _tap(bag._to_chest)
+	# What is shown changes and comes back to the same height within one frame.
+	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)
-	_check(inv.count(branch) == 8 and chest.items.is_empty() and bag.taken_from == main.character.inventory,
-		"the stack is in the bag, and the taps that went on do nothing: %d" % inv.count(branch))
-	bag._still_till = 0
-	await _tap(bag._to_chest)
-	await _until(func() -> bool: return bag.chests[0].items.count(branch) == 8)
-	_check(chest.items.count(branch) == 8 and inv.count(branch) == 0, "a moment later the button beside puts it into the chest")
-	await _until(func() -> bool: return bag._still_till > 0)
-	var waits: bool = bag._still_till > 0
-	bag.tap_slot(0)
-	_check(waits and bag._still_till == 0, "the player's own pick ends the wait at once")
-	bag.tap_slot(0, 0)
-	await _frames(2)
-	await _tap(bag._use)
-	await _until(func() -> bool: return inv.count(branch) == 8 and main.character.inventory.count(branch) == 8)
-	# The list «…»: a tap opens it and a tap picks.
-	bag.tap_slot(0)
-	bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == branch))
-	await _frames(2)
-	await _tap(bag._more)
-	var names := func() -> Array: return bag._more.list.rows.map(func(r: Array) -> String: return r[0].text) if bag._more.list != null else []
-	_check(names.call() == ["[destroy]", "[dont_pick_up]", "[drop_one]"], "a tap on «…» opens its list: %s" % [names.call()])
-	await _frames(2)
-	await _tap(bag._more.list.rows[2][0])
-	await _until(func() -> bool: return inv.count(branch) == 7)
-	_check(inv.count(branch) == 7 and bag._more.list == null, "a tap on its last row throws one away and shuts it")
-	# A finger pressed on the button slides to a row and lets go there.
-	var press := InputEventScreenTouch.new()
-	press.pressed = true
-	press.position = bag._more.size * 0.5
-	bag._more._gui_input(press)
-	await _frames(2)
-	var list: Control = bag._more.list
-	var at: Vector2 = list.rows[0][0].get_global_transform_with_canvas() * (list.rows[0][0].size * 0.5)
-	var slide := InputEventScreenDrag.new()
-	slide.position = at
-	list._input(slide)
-	_check(list.lit == 0, "a finger slid from the button lights the row under it")
-	var lift := InputEventScreenTouch.new()
-	lift.position = at
-	list._input(lift)
-	_check(bag._more.list == list and list.asked == 0 and list.rows[0][0].text == "[press_again_to_destroy_it]" and inv.count(branch) == 7,
-		"let go on «destroy», the row asks and nothing is lost yet")
-	await _frames(2)
-	await _tap(list.rows[0][0])
-	await _until(func() -> bool: return inv.count(branch) == 0)
-	_check(inv.count(branch) == 0 and bag._more.list == null and shown.call()[0], "the second tap destroys the stack, the line is the bag's again")
-	var lock: int = main.settings.values.bag_lock
-	await _tap(bag._lock_button)
-	_check(main.settings.values.bag_lock == lock, "a tap that goes on does not turn the lock")
-	bag._still_till = 0
-	# A press beside the list shuts it.
-	bag.tap_slot(0)
-	await _frames(2)
-	await _tap(bag._more)
-	_check(names.call().size() == 2, "one axe: nothing to throw one of: %s" % [names.call()])
-	await _tap(bag._info)
-	_check(bag._more.list == null, "a press beside the list shuts it")
-	bag.let_go()
-	root.size = was
-	chest.items.add(branch, 5)
-	inv.slots[row] = [branch, 3]
-	inv.changed.emit()
+	tall = bag.size.y
+	bag._info.text = "1"
+	bag._place()
+	bag._info.text = "1\n2\n3\n4"
 	await _frames(3)
+	_check(bag.size.y == tall and bag.size.y == bag.get_combined_minimum_size().y,
+		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.size.y, bag.get_combined_minimum_size().y])
 
 
 ## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.
@@ -4157,9 +4380,7 @@ func _run_clear_data() -> void:
 	await _body_by_button(main)
 	await _press_on_field(main)
 	await _feed_from_chest(main)
-	await _spread_bag(main)
-
-
+	await _bag_panel(main)
 	await _batch_by_button(main)
 	_playtest_keys(main)
 	_day_length(main)

@@ -1429,12 +1429,6 @@ func _test_hold_list() -> void:
 	list.picked.connect(got.append)
 	rows[0][0].pressed.emit()
 	_check(got == ["a"], "a tap on a row sends its value")
-	list.ask_row(0, "sure?")
-	var red: StyleBox = rows[0][0].get_theme_stylebox("normal")
-	list.light_row(1)
-	_check(list.asked == 0 and rows[0][0].text == "sure?" and red is not StyleBoxEmpty and rows[0][0].get_theme_stylebox("normal") == red
-		and red.content_margin_left == rows[1][0].get_theme_stylebox("normal").content_margin_left,
-		"a row that asks says so, in red wherever the finger is, its words where the name was")
 	list.free()
 
 

@@ -586,6 +586,8 @@
       icon: bag
     - description: "[core.tips.sort]"
       icon: favourite
+    - description: "[core.tips.drag]"
+      icon: hand
     - description: "[core.tips.spread]"
       icon: spread
     - description: "[core.tips.search]"
