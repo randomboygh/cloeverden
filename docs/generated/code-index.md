@@ -293,6 +293,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/sleep_screen.gd`: The screen while the character sleeps (Vitals.asleep): clear, over the picture the camera dreams (CameraRig.dream).
 - `src/client/ui/slot_drag.gd`: Lets a finger (or the mouse) carry a stack from one cell of a list that scrolls to another, the way a phone's lists do: a press held still for LIFT_MS on a cell it may lift (`can_lift`) takes the…
 - `src/client/ui/start_times.gd`: Where the start of the game goes, for the line «Loading» of «Аналитика» → «Система» (DiagReport) and the last starts kept on the device (FILE): on the web the page and its two downloads (the engine's…
+- `src/client/ui/station_work.gd`: What lies in the stations near that the work of the craft tab's recipe is left at to go on by itself (Workshop.alone_stations: a kiln, a forge, a bloomery, a drying rack), a line for each: the…
 - `src/client/ui/system_file_dialog.gd`: The system's own file dialog (DisplayServer.file_dialog_show: open or save one file), with a callback that is safe when the game quits.
 - `src/client/ui/tab_row.gd`: Small buttons for the windows' rows of tabs and choices: a small button, one with a picture, buttons joined side by side (`split`), a block of them at a panel's corner, and lighting one amber…
 - `src/client/ui/team_marks_draw.gd`: How the team's marks are drawn on the maps (queue 2ж item 5): a call «Сюда» (Team.calls) as a ring of the team's colour with an arrow down in it, light waves running out of it for a moment after it…
@@ -833,6 +834,12 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/shot/shot_screens.gd`: The menus, the body's needs, teams and land in a shot.
 - `tools/shot/shot_touch.gd`: A finger on the screen and the build mode's walls, openings and ghosts it works on.
 - `tools/shot/shots.gd`: The shots tools/shot.gd takes, by name: the time of day (the sun's, Clock.sun_time, so the light is the same in any season; or `clock`, the time on the clock), season, weather and moon, where the…
+
+## tools/shot/wip_batch
+
+- `tools/shot/wip_batch/oven_shot.gd`: (no description)
+- `tools/shot/wip_batch/oven_shots.gd`: (no description)
+- `tools/shot/wip_batch/pics.py`: (no description)
 
 ## tools/sound
 
