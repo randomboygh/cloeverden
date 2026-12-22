@@ -9,17 +9,20 @@ const Tracks := preload("res://src/client/world/tracks.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
+const WORLD := "res://shaders/world.gdshader"
 
 
 func run() -> void:
 	var common := FileAccess.get_file_as_string(COMMON)
 	var ground := FileAccess.get_file_as_string(GROUND)
 	var tree := FileAccess.get_file_as_string(TREE)
-	_check(common != "" and ground != "" and tree != "", "the shader files are read")
+	var land := FileAccess.get_file_as_string(WORLD)
+	_check(common != "" and ground != "" and tree != "" and land != "", "the shader files are read")
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
@@ -31,6 +34,9 @@ func run() -> void:
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
 	_pair(common, "LIGHT_RANGE_CODE", PixelView.RANGE_CODE, "the range a light's specular carries")
+	_pair(land, "SHADED_VOXEL", ChunkMesher.SHADED_VOXEL, "the flag of a voxel its model shades")
+	_pair(land, "ROOM_VOXEL", ChunkMesher.ROOM_VOXEL, "the flag of a thing in a room")
+	_pair(land, "LIGHT_VOXEL", ChunkMesher.LIGHT_VOXEL, "the flag of a light set down or hung")
 
 
 ## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.

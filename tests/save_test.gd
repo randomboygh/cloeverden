@@ -2184,6 +2184,76 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
+## «Бросить в море» in the bag, once the server took the bottle (InventoryWindow._threw, Props.cast, Player.throw): the
+## player turns to the sea and swings the arm, the bottle in the hand in place of what it holds until the strike; then
+## the bottle flies and the sheet of what the hands hold shows again, in the figure's reflection too. A swing cut short
+## lets the bottle go at once; one the server did not take is not thrown. The reflection follows what is held as well.
+func _run_throw() -> void:
+	var p = main.player
+	var bottle := "resources:sealed_bottle"
+	var to: Vector3 = p.position + Vector3(4.0 * WorldData.CELL, 0.0, 0.0)
+	main.hud.bag._threw(false, to, bottle)
+	_check(p.work_kind == "" and p._loosed.is_null(), "a bottle the server did not take is not thrown")
+	# The player's picture in the water, as WaterEffects keeps one (none is there: no water is near).
+	var water = main.effects.water
+	var level: int = water.level
+	var mirror := MeshInstance3D.new()
+	mirror.material_override = ShaderMaterial.new()
+	mirror.set_meta("level", p.position.y)
+	water.add_child(mirror)
+	water.level = 2
+	water._look = INF
+	water._mirrors[p.sprite] = mirror
+	var mirrored := func() -> bool: return mirror.material_override.get_shader_parameter("sprite_texture") == p.sheet.texture
+	var facing: String = p.facing
+	p.facing = "n"
+	main.hud.bag._threw(true, to, bottle)
+	_check(p.work_kind == p.THROW and p.facing == "e" and main.controls.cooldown > 0.0 and not p._loosed.is_null(),
+		"thrown, the player turns to the sea, the hands are busy and the bottle has not left them yet")
+	var in_hand := false
+	var in_water := false
+	var gone_at := -1.0
+	var flew := []
+	var from := Time.get_ticks_msec()
+	while p.work_kind == p.THROW and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+		if p.sheet != p.whole:
+			in_hand = in_hand or p.anim == p.THROW and p.sheet.first == p.Figure.data().works[p.THROW].columns[0]
+			in_water = in_water or mirrored.call()
+		if gone_at < 0.0 and p._loosed.is_null():
+			gone_at = p._work_time / p.work_length
+			flew = main.props._flying.filter(func(f: Array) -> bool: return f[0] == bottle)
+	_check(in_hand and in_water, "the bottle shows in the hand as the arm swings (%s), and in the water (%s)" % [in_hand, in_water])
+	_check(gone_at >= 0.5 and gone_at < 0.95, "it leaves the hand at the strike, half the swing on (%.2f)" % gone_at)
+	_check(flew.size() == 1 and Vector2(flew[0][1].x - to.x, flew[0][1].z - to.z).length() < 0.01, "and flies where the sea is: %s" % [flew])
+	await _frames(2)
+	_check(p.sheet == p.whole and p.sheet.first == 0 and mirrored.call(), "then the hands' own sheet shows again, in the water too")
+	main.hud.bag._threw(true, to, bottle)
+	from = Time.get_ticks_msec()
+	while p.sheet == p.whole and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	_check(p.sheet != p.whole and not p._loosed.is_null() and not p.throw({}, 0.7, to, Callable()), "a second bottle waits while one is in the hand")
+	p.work_kind = ""
+	_check(p._loosed.is_null() and p.sheet == p.whole and main.props._flying.any(func(f: Array) -> bool: return f[0] == bottle and not flew.has(f)),
+		"a swing cut short lets the bottle go at once")
+	var was = p.whole
+	var held: Dictionary = p.held
+	p.hold({}, main.hands.look("tools:stone_axe"), "right")
+	from = Time.get_ticks_msec()
+	while p.whole == was and Time.get_ticks_msec() - from < 20000:
+		await process_frame
+	await _frames(2)
+	_check(p.sheet != was and mirrored.call(), "a thing taken in the hand shows in the water too")
+	p.hold(held.left, held.right, held.active)
+	p.facing = facing
+	main.controls.cooldown = 0.0
+	water._mirrors.erase(p.sprite)
+	water._look = 0.0
+	water.level = level
+	mirror.queue_free()
+	await _frames(2)
+
+
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
 	main = await _start()
@@ -2650,6 +2720,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _pointer_hint(main)
+	await _run_throw()
 	await _auto_tool(main)
 	await _tap_walk(main)
 	await _marker_walk(main)

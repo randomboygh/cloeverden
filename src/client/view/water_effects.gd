@@ -754,7 +754,8 @@ func _mirror(delta: float, sky) -> void:
 			mat.set_shader_parameter("tint", tint if tint != null else Vector3.ONE)
 			_copy_looks(from, mat)
 		elif from != null:
-			# The player's own material changes its frame in place, and its looks' colours.
+			# The player's own material changes its frame in place, its sheet (what the hands hold) and its looks' colours.
+			PixelView.give(mat, &"sprite_texture", from.get_shader_parameter(&"sprite_texture"))
 			mat.set_shader_parameter("frame_uv", from.get_shader_parameter("frame_uv"))
 			if from.get_meta("painted", 0) != mat.get_meta("painted", 0):
 				_copy_looks(from, mat)

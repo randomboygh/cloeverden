@@ -124,8 +124,25 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
-  `Controls.PICK_SHARE` (`CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+- What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
+  a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
+  cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
+  over the texels left out. So a voxel's face says by a flag whose it is (`VoxelModel.marks`, `UV2.x`), and `layer_keeps`
+  (`shaders/layers.gdshaderinc`) decides where the layers thin out its cell:
+  - a thing of a room (`ChunkMesher.ROOM_VOXEL`: all that `Props._model` draws but the category «building» of
+    `Items.prop_category`, `GardenDecor`'s moving parts, a banner's cloth) stays whole but in front of the player,
+    where it goes with the walls;
+  - a light set down or hung (`ChunkMesher.LIGHT_VOXEL`, `Props._light_mesh`) stays in front of them too (higher than a
+    room only under a roof), all of it at once: `vertex()` asks for its cell and takes the flag off one that does not. Its
+    flame goes with it (`particle.gdshader`, `foot_cut`);
+  - both only over the player's own floor (`layer_room`: nothing solid under them down to the line); on a storey up they
+    go with its floor;
+  - with no flag, cell by cell as the walls: a part of a building (a door, a window, a hatch, a ladder, steps, a fence, a
+    claim's post), a crystal, what lies on the ground.
+  No voxel shows the section of rock: it is for faces of solid cells alone. The flag goes onto a copy of the model
+  (`VoxelModel.marked`): those `VoxelProps` reads are drawn lying on the ground and in the hands too.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

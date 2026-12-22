@@ -13,6 +13,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
@@ -30,6 +31,7 @@ const TrophyBoard := preload("res://src/client/view/trophy_board.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
@@ -381,6 +383,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 				q = Placed.turn_voxels([q], side, turn)[0]
 				turned.set_voxel(q, m.voxels[p], m.foliage.has(p), false, m.glass.has(p))
 			m = turned
+		# A thing of the room stays whole where the view in layers thins out the wall behind it; a door, a window, a
+		# hatch or a ladder goes with its building.
+		if Items.prop_category(Items.get_item(item)) != "building":
+			m = m.marked(ChunkMesher.ROOM_VOXEL)
 		_models[key] = m
 	return _models[key]
 
@@ -539,11 +545,9 @@ func _follow_heat() -> void:
 	while not _redress_queue.is_empty() and Time.get_ticks_usec() - t0 < REDRESS_US:
 		var e: Dictionary = _redress_queue.pop_back()
 		var node: Node = _nodes.get(e.cell)
-		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("casts"):
+		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("casts") or not node.has_meta("cut_model"):
 			continue
-		var model = node.get_meta("cut_model", null)
-		if model == null:
-			continue
+		var model = node.get_meta("cut_model")
 		_uncut(node)
 		_dress(node, model)
 		_cut_model(node, e, model)
@@ -1051,8 +1055,14 @@ func _standing_turned(id: String, turn: int) -> Mesh:
 					q = Vector3i(-q.z, q.y, q.x)
 				turned.set_voxel(q, m.voxels[p], false, m.glowing.has(p))
 			m = turned
-		_standing[key] = m.build_mesh()
+		_standing[key] = _light_mesh(m)
 	return _standing[key]
+
+
+## The mesh of light model `m`, every face marked as a light's (ChunkMesher.LIGHT_VOXEL): the view in layers draws it
+## whole in the player's room, hung over their head or before them, where it thins out the walls and the ceiling.
+static func _light_mesh(m) -> ArrayMesh:
+	return m.marked(ChunkMesher.LIGHT_VOXEL).build_mesh()
 
 
 ## The model of light `e` in `node` turned `turn` quarters (as _turn_model does a thing's).
@@ -1355,7 +1365,7 @@ func _hung(id: String, hang: int, turn: int, low: bool) -> Dictionary:
 		m = m.get_script().new()
 		for p: Vector3i in h.model.voxels:
 			m.set_like(_quarters(p, quarters), h.model, p)
-	var found := {"mesh": m.build_mesh()}
+	var found := {"mesh": _light_mesh(m)}
 	for k: String in ["top", "mid", "low"]:
 		var v: Vector3 = h[k]
 		for i in quarters:
@@ -1810,6 +1820,37 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	# Into the water: a splash and rings where it lands.
 	if game.effects != null and game.effects.water != null:
 		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
+
+
+## A bottle thrown into the sea (SeaPost): seconds of the arm's swing, seconds it flies, how high over the straight way
+## to the water it goes (cells), and how far from the thrower it may come down (world units over the ground: another
+## player's game says where).
+const CAST_SWING := 0.7
+const CAST_TIME := 0.9
+const CAST_ARC := 2.5
+const CAST_FAR := 8.0
+
+
+## `figure` (Player: the player's own, or another's, Others) throws bottle `kind` ("": the one the sea carries, as
+## another player's game does not name it) into the sea over ground point `to` (world units): it turns to the water and
+## swings its arm, the bottle in its hand until the strike (Player.throw), then the bottle flies there (fly_shot).
+func cast(figure, to: Vector3, kind := "") -> void:
+	if kind == "":
+		for id: String in Items.IDS:
+			if SeaPost.sealed(id):
+				kind = id
+				break
+	if kind == "" or Vector2(to.x - figure.position.x, to.z - figure.position.z).length() > CAST_FAR:
+		return
+	to.y = (game.world.sea_level + 1.1) * CELL
+	figure.throw(game.hands.look(kind), CAST_SWING, to, _cast_off.bind(kind, to))
+
+
+## The bottle leaves the hand at `from`.
+func _cast_off(from: Vector3, kind: String, to: Vector3) -> void:
+	if game.sound != null:
+		game.sound.play("swish", from)
+	fly_shot([kind, from, to, CAST_TIME, CAST_ARC * CELL])
 
 
 ## Frees what was drawn lying in chunk `key`, as its chunk goes from the screen.

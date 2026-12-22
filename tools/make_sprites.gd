@@ -136,6 +136,7 @@ const HELD := {
 	"torch": "reach",
 	"kite_reel": "reach",
 	"grapple_coil": "reach",
+	"message_bottle": "reach",
 }
 const LUMP := [
 	".aaa.",

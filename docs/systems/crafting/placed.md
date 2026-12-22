@@ -72,7 +72,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `HANG_CEILING`; `hangs_on`, `light_put_spot`/`put_light_at` with a hang take only that cell, `light_put`'s 5th
   argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
   its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling
-  on a chain; `Props._hung`). A light that lost its ground, wall or ceiling falls (`_fall_light`): it lies as a
+  on a chain, with no plate over it, for the ceiling is seen cut away; `Props._hung`); the view in layers leaves it whole
+  in the player's room (`layer_keeps`, [rendering/rules.md](../rendering/rules.md)). A light that lost its ground, wall
+  or ceiling falls (`_fall_light`): it lies as a
   thing to pick up on the ground below, what it burned lost (a floating one is just gone). The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.
 - Rain catchers (`rain_water`: a hide on posts `tools:rain_catcher` 240, a barrel `tools:rain_barrel` 120, a drip barrel
@@ -250,7 +252,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; a candle,
   `candle_flame`, on the ground, on a table or in a hand: a still teardrop of `CANDLE_FLAME` pictures that flickers; flames burn under a roof too, and the cut takes a flame
   whole by its foot, `particle.gdshader` `foot_cut`; one
-  `glow_inside` burns low in its middle, seen through its glowing voxels; one that floats stands on the water's top and
+  `glow_inside` (a lantern, a pumpkin lantern) burns low in its middle, seen through its glowing voxels: a light set down
+  does not light its own model, so its glass must shine by itself; one that floats stands on the water's top and
   bobs, `GardenDecor._bob`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
   one pass with each lamp's distance once, `_near_lamps`, audit REND-102; the flames farther than
   `LAMP_FLAME_REACH` do not burn; the lamps' shadow opacity is written only when it changes, `lamp_opacity`).

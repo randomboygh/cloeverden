@@ -150,6 +150,8 @@ func _run() -> void:
 		await _show_overlays(shot)
 		await _open_screens(shot)
 		await _open_bag(shot_name, shot)
+		if shot.has("cast_by"):
+			await _cast_by(shot.cast_by, 0)
 		await _build_and_farm(shot)
 		await _greenhouse(shot)
 		await _gesture_and_death(shot)
@@ -244,11 +246,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
-	if cast_slot >= 0:
-		# A bottle thrown into the sea from the bag as the frames begin, at `slow` of the game's pace (SeaPost).
+	if cast_slot >= 0 or shot.has("cast_by"):
+		# A bottle thrown into the sea at frame `cast_frame` (0), at `slow` of the game's pace (SeaPost, _cast_now).
 		Engine.time_scale = float(shot.get("slow", 1.0))
-		main.hud.bag._cast(cast_slot)
-		cast_slot = -1
 	if shot.has("release"):
 		# Fireflies let go out of a jar in the hand as the frames begin (Effects.release_fireflies).
 		main.effects.release_fireflies(main.player.position + Vector3(0.0, 0.8 * CELL, 0.0))
@@ -302,6 +302,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
+		if i == int(shot.get("cast_frame", 0)):
+			_cast_now(shot)
 		# `aim_grow` [frames, let go]: the weapon drawn (shot key `aim`) grows to the full over that many frames and
 		# is let go at that frame, the shot flying (WeaponAim.release).
 		if shot.has("aim_grow"):

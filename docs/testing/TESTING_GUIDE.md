@@ -168,7 +168,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 ## Tools (`tools/`)
 
 - `lint.py` — seconds, no Godot: no `class_name`, autoloads, plugins; trailing spaces, CRLF, the end of a
-  file, conflict markers; the paths `load("res://…")` and of scenes' resources exist; Python compiles, shell
+  file, conflict markers; no `get_meta` with a null default (it errors when the meta is not set); the paths
+  `load("res://…")` and of scenes' resources exist; Python compiles, shell
   — `bash -n`, `browser_smoke.mjs` — `node --check`, JSON and workflow are parsed. `parse_check.gd` —
   compiles every script (also those that no test loads) without creating objects. `hooks/pre-commit` —
   `lint.py` and `doc_index.py --check` before a commit, turned on by `git config core.hooksPath tools/hooks`.

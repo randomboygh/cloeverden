@@ -548,6 +548,13 @@ float layer_share(float i, float first, float stretch) {
 	return layer_density * clamp(1.0 - (i - first) / max(stretch, 1.0), 0.0, 1.0);
 }
 
+// How many slices in front of the player's own the cell `c` (whole cells) is, toward the
+// camera, 0 their own, below 0 behind them (see layer_alpha).
+float layer_front(vec3 c) {
+	vec2 way = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
+	return floor(dot(c.xz - layer_view.yw, way) + 0.5);
+}
+
 // How much of the cell `c` (whole cells) the view in layers draws, 0..1. Seen from
 // the side, only the quarter in front of the player and at and above the line
 // (layer_line levels over their feet) thins out: by vertical slices across the way the
@@ -558,10 +565,8 @@ float layer_share(float i, float first, float stretch) {
 // below the line all stays.
 // Mirrored by CaveLayers.share for picking cells.
 float layer_alpha(vec3 c) {
-	vec3 d = c - layer_view.yzw;
-	vec2 way = -view_up / max(max(abs(view_up.x), abs(view_up.y)), 0.001);
-	float above = d.y - layer_line + 1.0;
-	float front = floor(dot(d.xz, way) + 0.5) + layer_back;
+	float above = c.y - layer_view.z - layer_line + 1.0;
+	float front = layer_front(c) + layer_back;
 	if (front < 0.5 || above < 0.5) {
 		return 1.0;
 	}
