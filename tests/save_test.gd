@@ -2715,6 +2715,16 @@ func _album_by_hand(main: Node) -> void:
 	await _frames(2)
 	_check(mine.count(id, 0) == 1 and mine.parts(id) == 0 and main.character.album.count(id, 0) == 1 and page.grade == 0,
 		"the button of a card's page puts its parts together and shows the card: %s" % [main.character.album.of(id)])
+	var show: Control = hud.card_window
+	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
+	if show != null:
+		show._making.hurry()
+		await _frames(2)
+		show._making.hurry()
+		await _wait_ms(200)
+		_check(not show._making.going() and show.stage.face.grade == 0, "two taps bring that to its end")
+		show.close()
+	await _frames(2)
 	page.looked.emit(id, 0)
 	await _frames(2)
 	var whole: Control = hud.card_window
