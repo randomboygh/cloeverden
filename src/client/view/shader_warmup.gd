@@ -11,10 +11,12 @@ extends RefCounted
 ## its own shaders for.
 ##
 ## Ahead, behind the loading screen (step): every mix the settings may need, the fire's
-## shadow too, each mix's kinds shown a few more a frame (1, then twice as many after each
-## quick frame or one the browser built no program in, up to MOST, back to 1 after a slow one), so no frame builds them all: in a phone's
+## shadow too, each mix's kinds shown a few more a frame, so no frame builds them all: in a phone's
 ## browser the first mix, every kind at once, was one frame of 24 s (2026-12-04), with the
-## loading screen's strip standing still. Each slow frame is noted with the kinds it showed
+## loading screen's strip standing still. What a frame shows goes by the code of the shaders it is the first to draw
+## with (_weigh, _frame_end): a large shader's kind is alone in its frame and is drawn a program more each frame
+## (_stages), small ones go together while the frames are quick, a kind whose shaders are built already goes beside any.
+## Each slow frame is noted with the kinds it showed
 ## and what the browser's WebGL spent building (GlWatch's totals), in `summary`. Since 2026-11-08 a light with a real
 ## shadow lights only the ground (PixelView.real_shadow), so the shadow's mixes build a
 ## few shaders more, not as many again as the day's: until then they were left to the
@@ -40,6 +42,7 @@ const PlayerView := preload("res://src/client/view/player.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
+const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
 
@@ -58,6 +61,9 @@ const SPACING := 4.0
 const REACH := 64.0
 ## In the game, ms between two kinds drawn.
 const PACE := 400
+## The frames a large kind is drawn in (_stages): its shadow alone, itself with the nearest fire's shadow, with a
+## second fire's, and as the mix has it.
+enum { SHADOW, FIRE, FIRES, WHOLE }
 ## The sun's time (Clock.sun_time) from which the night is near (night_near), till MORNING: a fire's real shadow comes
 ## at 0.735 in clear weather and 0.715 under clouds (Effects.dark), 2-4 minutes of a 40-minute day later by the
 ## season, so the night's kinds (~70 s at PACE with their stops, a fire's first) are built before it.
@@ -66,14 +72,19 @@ const MORNING := 0.25
 ## By day, seconds the player stands still (CameraRig.idle) before the night's kinds are built: a stop is not in the
 ## way then as it is on the move.
 const STILL_S := 3.0
-## Ahead: a frame under this many ms lets the next one show twice as many kinds.
+## Ahead: after a frame under this many ms the next one may build several small shaders, else one.
 const QUICK_MS := 120.0
-## Ahead: at most this many kinds a frame. Doubling without a cap put 32 kinds in one frame
-## once the cheap ones had passed: on a PC's first start after an update (a GTX 1650, cold
-## shader cache) that frame stood 29 s, ~0.9 s a kind, and Windows took the window for hung
-## (2026-12-11). Off the web nothing tells whether a frame built shaders, so only the cap
-## keeps one frame to a few seconds at worst.
-const MOST := 4
+## Ahead: the most characters of shader code a frame draws with for the first time; a shader longer than that is
+## alone in its frame. A shader takes about as long to build as its code is long (the trees' 123 thousand
+## characters, the ground's 75, the water's 52, the grass's 29, the particles' 4; a GTX 1650's driver, 2026-12-22), and
+## Windows takes a window that stands 5 s for hung: kinds were counted before, not code, and on a PC's first start
+## after an update a frame of four kinds stood 7 s, one of the trees' crown and wood 14 (2026-12-17). Off the web nothing
+## tells whether a frame built shaders, so a frame is kept small beforehand.
+const MOST_CODE := 16000
+## What a program costs beside its shader's own code (the engine's part of it), in characters of code.
+const PROGRAM_CODE := 4000
+## Ahead: at most this many kinds a frame, the ones that build nothing too.
+const MOST := 8
 ## Ahead: a frame at least this long is noted (summary, the log), with the kinds it showed.
 const SLOW_MS := 250.0
 ## How many of the slowest frames the summary names.
@@ -106,13 +117,23 @@ var ahead: Array = []
 var ahead_total := 0
 ## The frame start() ran in: the first mix is drawn at its end, so step() then waits.
 var start_frame := -1
-## Ahead: the kinds of the mix under way shown so far, how many the next frame adds,
+## The shader code each copy is the first to draw with, in characters, 0 for a kind whose shaders an earlier one
+## draws with in the same way (_weigh), and all of it.
+var code := PackedInt32Array()
+var code_total := 0
+## Ahead: the kinds of the mix under way shown so far, their code, how much code the next frame may add (_frame_end),
 ## and the first kind the frame being drawn added.
 var shown := 0
-var batch := 1
+var code_shown := 0
+var code_limit := 0
+var shown_from := 0
+## The frames the large kind shown is still to be drawn in (_stages), how many they were, and the shadow it casts of
+## itself.
+var stages: Array = []
+var stages_total := 0
+var stage_cast := 0
 ## Ahead: every kind of a mix in one frame (start's `software`).
 var all_at_once := false
-var shown_from := 0
 ## Ahead: when the warm-up began and the last step ran (usec); the frames it took, the
 ## slow ones ([ms, what it showed, programs built, ms in the calls]); the page's counters
 ## at the start and the last step ([programs, ms]; empty off the web).
@@ -127,15 +148,13 @@ var parallel := false
 var stubs := PackedFloat64Array([0.0, 0.0])
 ## Ahead a kind a frame, each named in the log first, to find a thing a graphics driver
 ## crashes on while its shaders are built (the Adreno 840's GL driver, 2026-11-12: the log
-## tells which thing it was drawing); off unless set for that. The kind shown now.
+## tells which thing it was drawing); off unless set for that.
 var one_by_one := false
-var ahead_kind := 0
-## Later: the mix being built a kind at a time, the next kind, when the last was drawn.
+## Later: the mix being built a kind at a time (`shown` and the rest as ahead), when the last was drawn.
 ## `rush`: a kind every frame, as with update's `hurry` (the benchmark, before it times a case: left at a kind
 ## every PACE ms, the kinds a setting tried needed stood in the case's frames, a phone's at 500 ms each, 2026-12-12).
 var rush := false
 var mix_later: Array = []
-var next_kind := 0
 var drawn_at := 0
 ## The snowdrifts' kind (ChunkStreamer's part «drifts»: the low things' material on many mounds) is
 ## left out while this is true: set by start while no snow lies or falls, put off for good once it
@@ -189,27 +208,25 @@ func wanted() -> Array:
 ## Starts the warm-up ahead, when the world is ready: the mixes the moment needs. With
 ## `software` (the browser draws without the graphics card: CI's smoke test) every kind of a
 ## mix at once, a frame a mix as before 2026-12-04: there each frame takes a second or more,
-## and the steps made the warm-up 126 frames.
-func start(software := false) -> void:
-	ahead = ahead_mixes()
+## and the steps made the warm-up 126 frames. With `anew` (the first start since the shaders changed, on a device that
+## keeps them built, StartTimes.shaders_anew) every mix, the night's too: it is once an update there, and left to the
+## game they were a dozen stops of up to 5 s in its first minutes (2026-12-22, a model of the user's PC).
+func start(software := false, anew := false) -> void:
+	ahead = wanted() if anew else ahead_mixes()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
 	drifts_held = not _snowy()
 	_build()
-	_mix(ahead[0])
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	game.perf.mark("warm-up")
-	_say()
-	for copy in copies:
-		copy.visible = false
-	shown = 0
 	all_at_once = software
-	batch = copies.size() if software else 1
+	_say()
+	_begin_mix(ahead[0])
 	began_us = Time.get_ticks_usec()
 	step_us = began_us
 	gl_start = _gl_totals()
 	gl_last = gl_start
-	_show_more()
+	_show_more(ahead[0], all_at_once)
 
 
 ## Builds the hidden view in a world of its own, with a copy of one thing of each kind
@@ -222,6 +239,8 @@ func _build() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	game.world_root.add_child(viewport)
 	var kinds := {}
+	# First, so that a chunk's trees, crown and wood in one mesh, build nothing more.
+	_add_trees(kinds)
 	_collect(game.view.world_root, kinds)
 	# What may not be around yet: the ground's and water's material on a face like the chunks have,
 	# a window's glass lit from inside (WindowGlow), and the fog over the edge of the world built
@@ -236,7 +255,7 @@ func _build() -> void:
 			[game.world_mat, PixelView.LAYER_THINGS], [WindowGlow.shared_material(), PixelView.LAYER_THINGS]] \
 			+ ([[game.chunks.haze_material(), 1]] if game.chunks != null and game.chunks.haze_material() != null else []):
 		var face := MeshInstance3D.new()
-		face.mesh = _face()
+		face.mesh = face_mesh()
 		face.material_override = m[0]
 		face.layers = m[1]
 		var key := _key(face)
@@ -245,24 +264,6 @@ func _build() -> void:
 		else:
 			# Never in the tree: left, it outlives the game (leaks reported at exit).
 			face.free()
-	# The trees drawn in 3D (TreeVolumes): their chunks' meshes are the paint queue's last step, so none is drawn yet
-	# when the warm-up looks; left, the phone's browser built their 25 shaders in the game (1.4 s stops, 2026-11-30).
-	# One tree's mesh as a felled tree's (the chunks' materials, crowns and wood), and its shadow.
-	if not TreeVolumes.looks.is_empty() and game.get("volume_caster_mat") != null:
-		var species: int = TreeVolumes.looks.keys()[0]
-		var standing := Node3D.new()
-		var tree := MeshInstance3D.new()
-		tree.mesh = TreeVolumes.falling_mesh(species, 0, Vector3.ZERO, 0, 0, 0)
-		tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		standing.add_child(tree)
-		var shade := MeshInstance3D.new()
-		shade.mesh = tree.mesh
-		shade.material_override = game.volume_caster_mat
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
-		standing.add_child(shade)
-		_collect(standing, kinds)
-		standing.free()
 	# An animal, which may not be around yet: the player's figure on the animals' layer (PixelView.LAYER_MOVING, lit
 	# by a real shadow's twin; the same shader and the same kind of mesh).
 	var figure: MeshInstance3D = game.player.sprite if game.player != null and "sprite" in game.player else null
@@ -346,12 +347,14 @@ func _build() -> void:
 	drift_copy = null
 	for copy: GeometryInstance3D in kinds.values():
 		copy.extra_cull_margin = 16384.0
+		copy.visible = false
 		viewport.add_child(copy)
 		copy.position = Vector3((i % side) * SPACING, 0.0, (i / side) * SPACING)
 		copies.append(copy)
 		if copy is MultiMeshInstance3D and _is_drift(copy.multimesh):
 			drift_copy = copy
 		i += 1
+	_weigh()
 	var middle := Vector3(side, 0.0, side) * SPACING * 0.5
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -384,8 +387,41 @@ func _build() -> void:
 	PixelView.real_shadow(fire2, true)
 
 
+## The trees drawn in 3D (TreeVolumes): their chunks' meshes are the paint queue's last step, so none is drawn yet
+## when the warm-up looks; left, the phone's browser built their 25 shaders in the game (1.4 s stops, 2026-11-30).
+## One tree's mesh as a felled tree's (the chunks' materials), its crown, its wood's outline and its wood each a kind of
+## its own, and its shadow: they are the game's largest shaders, and in one frame they stood a PC's window for 14 s on its
+## first start after an update (2026-12-17).
+func _add_trees(kinds: Dictionary) -> void:
+	if TreeVolumes.looks.is_empty() or game.get("volume_caster_mat") == null:
+		return
+	var species: int = TreeVolumes.looks.keys()[0]
+	var standing := Node3D.new()
+	for part: ShaderMaterial in [game.volume_mat, game.volume_wood_mat]:
+		var mesh := TreeVolumes.falling_mesh(species, 0, Vector3.ZERO, 0, 0, 0)
+		for s in range(mesh.get_surface_count() - 1, -1, -1):
+			if mesh.surface_get_material(s) != part:
+				mesh.surface_remove(s)
+		if mesh.get_surface_count() == 0:
+			continue
+		for over: Material in ([part.next_pass, null] if part.next_pass != null else [null]):
+			var tree := MeshInstance3D.new()
+			tree.mesh = mesh
+			tree.material_override = over
+			tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			standing.add_child(tree)
+	var shade := MeshInstance3D.new()
+	shade.mesh = TreeVolumes.falling_mesh(species, 0, Vector3.ZERO, 0, 0, 0)
+	shade.material_override = game.volume_caster_mat
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
+	standing.add_child(shade)
+	_collect(standing, kinds)
+	standing.free()
+
+
 ## A unit face on the ground, like the chunks' cells have.
-static func _face() -> ArrayMesh:
+static func face_mesh() -> ArrayMesh:
 	var b := MeshBuffers.new()
 	b.quad([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)], Vector3.UP,
 		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], Color.WHITE, Vector2.ZERO)
@@ -430,7 +466,7 @@ func _collect(node: Node, kinds: Dictionary) -> void:
 			if not kinds.has(key):
 				var copy := MeshInstance3D.new()
 				# A mesh drawn later (the lightning's) has no surfaces yet: its material on a face.
-				copy.mesh = mi.mesh if mi.mesh.get_surface_count() > 0 or mi.material_override == null else _face()
+				copy.mesh = mi.mesh if mi.mesh.get_surface_count() > 0 or mi.material_override == null else face_mesh()
 				copy.material_override = mi.material_override
 				for s in mi.get_surface_override_material_count():
 					copy.set_surface_override_material(s, mi.get_surface_override_material(s))
@@ -487,23 +523,151 @@ func _key(mi: MeshInstance3D) -> Array:
 	return key
 
 
-## How far the warm-up ahead has gone, 0 to 1 (the loading screen's strip).
+## Every material `copy` is drawn with, its surfaces' and their next passes'.
+static func materials_of(copy: GeometryInstance3D) -> Array:
+	var mesh: Mesh = null
+	if copy is MeshInstance3D or copy is CPUParticles3D:
+		mesh = copy.mesh
+	elif copy is MultiMeshInstance3D:
+		mesh = copy.multimesh.mesh
+	var out := []
+	for s in (1 if copy.material_override != null else mesh.get_surface_count()) if mesh != null else 0:
+		var m: Material = copy.material_override
+		if m == null:
+			m = copy.get_active_material(s) if copy is MeshInstance3D else mesh.surface_get_material(s)
+		while m != null:
+			out.append(m)
+			m = m.next_pass
+	return out
+
+
+## How much shader code each copy is the first to draw with (`code`). The programs built go by the shader, whether it
+## draws one thing or many instances, the layers (which lights reach it) and whether it casts a shadow.
+func _weigh() -> void:
+	code = PackedInt32Array()
+	code_total = 0
+	var built := {}
+	for copy in copies:
+		var n := 0
+		var mats := materials_of(copy)
+		for m: Material in (mats if not mats.is_empty() else [null]):
+			var shader: Shader = m.shader if m is ShaderMaterial else null
+			var what = shader if shader != null else (m if m != null else copy.get_class())
+			var lit := copy.layers if copy.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else 0
+			var key := [what, copy is MultiMeshInstance3D or copy is CPUParticles3D, lit, copy.cast_shadow]
+			if not built.has(key):
+				built[key] = true
+				n += PROGRAM_CODE + (shader.code.length() if shader != null else 0)
+		code.append(n)
+		code_total += n
+
+
+## The kinds one frame draws from kind `from` on, up to the one returned: with small shaders new under the mix, `limit`
+## characters of their code at most but one kind of them at least; with a larger one (over MOST_CODE) that kind alone;
+## and with kinds that build nothing, MOST of them all at most.
+func _frame_end(from: int, limit: int) -> int:
+	var i := from
+	var sum := 0
+	while i < copies.size() and i - from < MOST and sum <= MOST_CODE:
+		if i > from and code[i] > 0 and (code[i] > MOST_CODE or sum > 0 and sum + code[i] > limit):
+			break
+		sum += code[i]
+		i += 1
+	return i
+
+
+## How far the warm-up ahead has gone, 0 to 1 (the loading screen's strip): by the code of the shaders, a kind that
+## builds nothing counted as a little of it.
 func progress() -> float:
-	var part := float(shown) / maxi(copies.size(), 1) if not ahead.is_empty() else 0.0
+	var each := PROGRAM_CODE / 10.0
+	var part := 0.0
+	if not ahead.is_empty() and not copies.is_empty():
+		var later := code[shown_from] * stages.size() / float(stages_total) if not stages.is_empty() else 0.0
+		part = (code_shown - later + each * shown) / (code_total + each * copies.size())
 	return clampf((ahead_total - ahead.size() + part) / maxi(ahead_total, 1), 0.0, 1.0)
 
 
-## Shows the next `batch` kinds of the mix under way (one, named in the log, with
-## one_by_one).
-func _show_more() -> void:
-	shown_from = shown
-	var count := 1 if one_by_one else batch
-	for i in range(shown, mini(shown + count, copies.size())):
-		if one_by_one:
-			_show_kind(i)
-		else:
-			copies[i].visible = true
-	shown = mini(shown + count, copies.size())
+## A mix begins: none of its kinds shown yet.
+func _begin_mix(m: Array) -> void:
+	_hide()
+	_mix(m)
+	shown = 0
+	shown_from = 0
+	code_shown = 0
+	code_limit = 0
+
+
+## Hides the kinds the last frame drew.
+func _hide() -> void:
+	for i in range(shown_from, mini(shown, copies.size())):
+		copies[i].visible = false
+	if not stages.is_empty():
+		copies[shown_from].cast_shadow = stage_cast
+		stages = []
+
+
+## Whether every kind of the mix under way was drawn.
+func _all_shown() -> bool:
+	return shown >= copies.size() and stages.is_empty()
+
+
+## Shows what the next frame draws of mix `m`: the kind under way with a program more (_stages), else the next kinds
+## (_frame_end; one, named in the log, with one_by_one), or all of them with `at_once`.
+func _show_more(m: Array, at_once := false) -> void:
+	if not stages.is_empty():
+		_stage(m)
+	elif at_once:
+		_show(m, shown, copies.size())
+	elif one_by_one:
+		Journal.info("view", "warm-up: kind %d: %s" % [shown, _describe(copies[shown])])
+		_show(m, shown, shown + 1)
+	else:
+		_show(m, shown, _frame_end(shown, code_limit))
+
+
+## Shows kinds `from` to `to` (without it) of mix `m` alone in the hidden view; a large one by itself in _stages.
+func _show(m: Array, from: int, to: int) -> void:
+	_hide()
+	shown_from = from
+	shown = to
+	stages_total = 0
+	for i in range(from, to):
+		code_shown += code[i]
+		copies[i].visible = true
+	if to - from == 1 and code[from] > MOST_CODE:
+		stages = _stages(m, copies[from])
+		stages_total = stages.size()
+		stage_cast = copies[from].cast_shadow
+		_stage(m)
+
+
+## The frames a large kind is drawn in under mix `m`, so that each builds one program, two at most: the renderer draws
+## each light with a real shadow in a pass of its own (the first beside the lights without one), with a program of its
+## own, and the shadow it casts with another. In one frame the ground's four under two fires stood a GTX 1650 for 5.4 s
+## (2026-12-16).
+func _stages(m: Array, copy: GeometryInstance3D) -> Array:
+	var out := []
+	var by_sun: bool = m[0] and not m[4]
+	var by_fire: bool = m[2] != 0 and copy.layers & fire.light_cull_mask != 0
+	var casts := copy.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON \
+		or copy.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	if casts and (by_sun or copy.layers & m[2] != 0):
+		out.append(SHADOW)
+	if by_fire:
+		out.append(FIRE)
+		if by_sun:
+			out.append(FIRES)
+	out.append(WHOLE)
+	return out
+
+
+## Sets mix `m` and the kind shown for the next of its _stages.
+func _stage(m: Array) -> void:
+	var stage: int = stages.pop_front()
+	copies[shown_from].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if stage == SHADOW else stage_cast
+	# A sun without a shadow is in the first pass, with the lights without one.
+	sun.visible = not m[4] and (not m[0] or stage == SHADOW or stage == WHOLE)
+	fire2.visible = m[2] != 0 and stage != FIRE
 
 
 ## The page's counters of the programs built ([programs, ms], see GL_TOTALS), empty off
@@ -520,8 +684,7 @@ func _gl_totals() -> PackedFloat64Array:
 	return PackedFloat64Array([nums[0], nums[1]])
 
 
-## Times the frame the last kinds were drawn in, notes it when slow and picks how many
-## kinds the next frame shows.
+## Times the frame the last kinds were drawn in, notes it when slow and picks how much the next frame may build.
 func _time_frame() -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - step_us) / 1000.0
@@ -536,13 +699,21 @@ func _time_frame() -> void:
 		var what := "mix %d kinds %d-%d" % [ahead_total - ahead.size() + 1, shown_from, shown - 1]
 		if shown - shown_from == 1:
 			what += " " + _describe(copies[shown_from])
+			if stages_total > 1:
+				what += " frame %d of %d" % [stages_total - stages.size(), stages_total]
+		else:
+			var names := []
+			for i in range(shown_from, shown):
+				if code[i] > 0:
+					names.append_array(materials_of(copies[i]).map(_shader_name))
+			what += " [%s]" % ", ".join(names)
 		slow.append([ms, what, built[0], built[1]])
 		Journal.info("view", "warm-up: %d ms, %s, %d programs in %d ms" % [roundi(ms), what, roundi(built[0]), roundi(built[1])])
 	# A frame that built no program is quick however long it was: under software GL (CI's
 	# browser) every frame takes a second or more, and kinds a frame one at a time made
 	# the warm-up 126 frames (2026-12-05).
 	var quick := ms < QUICK_MS or (gl.size() == 2 and built[0] == 0.0)
-	batch = copies.size() if all_at_once else (mini(batch * 2, MOST) if quick else 1)
+	code_limit = MOST_CODE if quick else 0
 
 
 ## The warm-up ahead in one line (summary): its time and frames, what the browser's WebGL
@@ -550,6 +721,9 @@ func _time_frame() -> void:
 func _summarize() -> void:
 	var total := (Time.get_ticks_usec() - began_us) / 1000000.0
 	var line := "Warm-up: %.1f s, %d mixes x %d kinds in %d frames" % [total, ahead_total, copies.size(), frames]
+	var entries := ShaderEntries.told()
+	if entries != "":
+		line += "; " + entries
 	if gl_start.size() == 2 and gl_last.size() == 2:
 		line += "; browser built %d programs, %.1f s of it in WebGL calls, parallel compile %s" % [
 			roundi(gl_last[0] - gl_start[0]), (gl_last[1] - gl_start[1]) / 1000.0, "yes" if parallel else "no"]
@@ -578,24 +752,19 @@ func step() -> bool:
 	# behind the loading screen (a phone's log showed them as if missed, 2026-11-15).
 	game.perf.mark("warm-up")
 	_time_frame()
-	if one_by_one:
-		copies[ahead_kind].visible = false
-	if shown < copies.size():
-		_show_more()
+	if not _all_shown():
+		_show_more(ahead[0], all_at_once)
 		return false
 	var built: Array = ahead.pop_front()
 	done[built] = true
 	if drift_copy != null:
 		drifts_done[built] = true
-	for copy in copies:
-		copy.visible = false
 	if not ahead.is_empty():
-		_mix(ahead[0])
 		_say()
-		shown = 0
-		batch = copies.size() if all_at_once else 1
-		_show_more()
+		_begin_mix(ahead[0])
+		_show_more(ahead[0], all_at_once)
 		return false
+	_hide()
 	_summarize()
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	return true
@@ -614,16 +783,18 @@ func update(hurry := false) -> void:
 	if not mix_later.is_empty() and not wanted().has(mix_later):
 		# The settings asked for it and went back since (a setting tried and put back, the benchmark's
 		# cases): it is not built on for nothing, a kind every PACE ms.
-		if next_kind > 0 and next_kind <= copies.size():
-			copies[next_kind - 1].visible = false
+		_hide()
 		mix_later = []
 	var night := _night_now(hurry)
 	if mix_later.is_empty():
 		mix_later = next_mix(night)
-		next_kind = 0
 		if mix_later.is_empty():
 			_drifts_step(hurry)
 			return
+		_hide()
+		shown = 0
+		# The snowdrifts under way are drawn again after it.
+		drift_mix = []
 	var now := Time.get_ticks_msec()
 	if not (hurry or rush) and now - drawn_at < PACE:
 		return
@@ -633,20 +804,18 @@ func update(hurry := false) -> void:
 	drawn_at = now
 	if viewport == null:
 		_build()
-		for copy in copies:
-			copy.visible = false
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if next_kind > 0:
-		copies[next_kind - 1].visible = false
-	if next_kind >= copies.size():
+	if shown == 0:
+		# One kind that builds something a step (code_limit 0), so the stop is short.
+		_begin_mix(mix_later)
+	elif _all_shown():
+		_hide()
 		done[mix_later] = true
 		if drift_copy != null:
 			drifts_done[mix_later] = true
 		mix_later = []
 		return
-	_mix(mix_later)
-	copies[next_kind].visible = true
-	next_kind += 1
+	_show_more(mix_later)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	game.perf.mark("warm-up")
 
@@ -709,7 +878,7 @@ func left() -> int:
 	var n := 0
 	for m: Array in wanted():
 		if not done.has(m):
-			n += copies.size() - (next_kind if m == mix_later else 0)
+			n += copies.size() - (shown if m == mix_later else 0)
 	return n
 
 
@@ -724,11 +893,15 @@ func _drifts_step(hurry: bool) -> void:
 	if not (hurry or rush) and now - drawn_at < PACE:
 		return
 	drawn_at = now
+	if not drift_mix.is_empty() and not stages.is_empty():
+		_stage(drift_mix)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		game.perf.mark("warm-up")
+		return
 	if not drift_mix.is_empty():
 		drifts_done[drift_mix] = true
 		drift_mix = []
-		if drift_copy != null:
-			drift_copy.visible = false
+		_hide()
 	var next := _drift_mix()
 	if next.is_empty():
 		_free()
@@ -737,8 +910,6 @@ func _drifts_step(hurry: bool) -> void:
 		# The view was built while the drifts were left out (or was let go): built again with them.
 		_free()
 		_build()
-		for copy in copies:
-			copy.visible = false
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if drift_copy == null:
 			# No chunk has its snowdrifts' node (tests, tools): nothing to build.
@@ -746,8 +917,9 @@ func _drifts_step(hurry: bool) -> void:
 				drifts_done[m] = true
 			_free()
 			return
-	_mix(next)
-	drift_copy.visible = true
+	_begin_mix(next)
+	var at := copies.find(drift_copy)
+	_show(next, at, at + 1)
 	drift_mix = next
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	game.perf.mark("warm-up")
@@ -782,42 +954,24 @@ func _say() -> void:
 	Journal.info("view", "warm-up: mix %d of %d %s, %d kinds" % [ahead_total - ahead.size() + 1, ahead_total, str(ahead[0]), copies.size()])
 
 
-## Shows kind `i` alone (one_by_one) and names it in the log before it is drawn.
-func _show_kind(i: int) -> void:
-	ahead_kind = i
-	copies[i].visible = true
-	Journal.info("view", "warm-up: kind %d: %s" % [i, _describe(copies[i])])
-
-
 ## A copy's node, mesh and the shaders of its materials, for the log.
 static func _describe(copy: GeometryInstance3D) -> String:
-	var mats := []
 	var mesh: Mesh = null
-	if copy is MeshInstance3D:
+	if copy is MeshInstance3D or copy is CPUParticles3D:
 		mesh = copy.mesh
-		for i in mesh.get_surface_count() if mesh != null else 0:
-			mats.append(copy.get_active_material(i))
 	elif copy is MultiMeshInstance3D:
 		mesh = copy.multimesh.mesh
-		mats.append(copy.material_override)
-	elif copy is CPUParticles3D:
-		mesh = copy.mesh
-		mats.append(copy.mesh.surface_get_material(0) if mesh != null and mesh.get_surface_count() > 0 else null)
-	if copy.material_override != null and not copy is MultiMeshInstance3D:
-		mats = [copy.material_override]
-	var names := []
-	for m in mats:
-		if m is ShaderMaterial and m.shader != null:
-			var code: String = m.shader.code
-			var mode := code.substr(code.find("render_mode"), 60).get_slice(";", 0) if code.contains("render_mode") else ""
-			names.append(m.shader.resource_path.get_file() if m.shader.resource_path != "" \
-					else "shader %d chars %s" % [code.length(), mode])
-		elif m != null:
-			names.append(m.get_class())
-		else:
-			names.append("none")
 	return "%s %s layers %d shadow %d [%s]" % [copy.get_class(), mesh.get_class() if mesh != null else "-",
-		copy.layers, copy.cast_shadow, ", ".join(names)]
+		copy.layers, copy.cast_shadow, ", ".join(materials_of(copy).map(_shader_name))]
+
+
+## The file of a material's shader, or the name a copy of one was given (TreeVolumes.variant, Main.low_variant).
+static func _shader_name(m: Material) -> String:
+	if not (m is ShaderMaterial and m.shader != null):
+		return m.get_class()
+	if m.shader.resource_path != "":
+		return m.shader.resource_path.get_file()
+	return m.shader.resource_name if m.shader.resource_name != "" else "shader %d chars" % m.shader.code.length()
 
 
 ## Lets the hidden view go.
@@ -826,6 +980,10 @@ func _free() -> void:
 		viewport.queue_free()
 		viewport = null
 	copies.clear()
+	code.clear()
+	stages = []
+	shown = 0
+	shown_from = 0
 	drift_copy = null
 	drift_mix = []
 	if canvas.is_valid():

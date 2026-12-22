@@ -3042,6 +3042,8 @@
 "[invite_a_player_to_your]": "Invite a player to your team: teammates share land rights and come back to life at the team's campfires."
 "[steel_is_made_of_an]": "Steel is made in a bloomery from an iron bar and charcoal, and a crucible must be in the bag."
 "[when_cold_you_dont_heal]": "When you are cold you don't heal and rest more slowly; in great heat your strength can't fully recover."
+"[first_start_shaders]": "First start: the shaders are built once, which takes longer than usual. The picture may freeze for a second or two, the game has not hung."
+"[first_start_after_an_update]": "First start after an update: the shaders are built anew, which takes longer than usual. The picture may freeze for a second or two, the game has not hung."
 "[cancel_loading_esc]": "Cancel loading (Esc)"
 "[the_world_is_ready]": "The world is ready"
 

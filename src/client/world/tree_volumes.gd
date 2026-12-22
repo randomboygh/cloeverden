@@ -1072,6 +1072,7 @@ static func variant(shader: Shader, names: Array) -> Shader:
 	for d: String in names:
 		defines += "\n#define " + d
 	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;" + defines)
+	s.resource_name = "%s %s" % [shader.resource_path.get_file(), " ".join(names)]
 	return s
 
 

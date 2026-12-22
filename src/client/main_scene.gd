@@ -152,6 +152,7 @@ static func low_variant(shader: Shader) -> Shader:
 	var low := Shader.new()
 	low.code = shader.code.replace("stencil_mode write, compare_always, 1;", "stencil_mode write, compare_always, 2;") \
 		.replace("stencil_mode write, compare_always, 3;", "stencil_mode write, compare_always, 2;")
+	low.resource_name = shader.resource_path.get_file() + " low"
 	return low
 
 
