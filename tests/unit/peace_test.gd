@@ -173,6 +173,8 @@ func _test_claims() -> void:
 	_stand(a, INSIDE + Vector3i(2, 0, 0))
 	_check(s.territory.claims.has(old) and not s.actions.dig(b.who, [INSIDE + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty()
 		and s.actions.dig(a.who, [INSIDE + Vector3i(1, -1, 0)] as Array[Vector3i], 0.5).is_empty(), "and is its owner's as it was")
+	rules.peace_radius = 0
+	_check(_ask(b, Protocol.LAND_PAINT, [s.territory.claims[old].sq + Vector2i(1, 0), true]) == true, "with no circle it grows")
 	_end()
 
 
@@ -199,7 +201,9 @@ func _test_kept_land() -> void:
 	_check(_ask(a, Protocol.PROP_TAKE, [near]) == true and s.placed.at(near).is_empty(), "but taken away it is")
 	rules.peace_radius = 0
 	_stand(a, START + Vector3i(1, 0, 1))
-	_check(not s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty(), "with no circle the start is dug too")
+	bench = s.placed.put("tools:workbench", near, {"by": 1})
+	_check(_ask(a, Protocol.PROP_MOVE, [bench.cell, near + Vector3i(0, 0, 2), 0]) == true and s.placed.at(near).is_empty()
+		and not s.actions.dig(a.who, [near + Vector3i.DOWN] as Array[Vector3i], 0.5).is_empty(), "with no circle the start is as any land")
 	_end()
 
 
@@ -300,6 +304,10 @@ func _test_camp() -> void:
 	_stand(a, fire.cell + Vector3i(2, 0, 0))
 	_check(s.peace.spots.is_empty() and _ask(a, Protocol.PROP_FIRE, [fire.cell, false]) == true and _ask(a, Protocol.PROP_DESTROY, [fire.cell]) == true,
 		"in single player the camp is the player's own")
+	chest = s.placed.things[0]
+	_stand(a, chest.cell + Vector3i(2, 0, 0))
+	_check(chest.items != null and _ask(a, Protocol.PROP_MOVE, [chest.cell, chest.cell + Vector3i(0, 0, 3), 1]) == true
+		and _ask(a, Protocol.PROP_TAKE, [s.placed.things[0].cell]) == true and s.placed.things.is_empty(), "its chest is moved and taken as well")
 	_end()
 
 
