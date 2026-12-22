@@ -183,6 +183,7 @@ func _process(delta: float) -> void:
 		# menu opened from the game) is not a step of the loading.
 		if not game.world_started:
 			StartTimes.mark("menu")
+			StartTimes.keep()
 		# Up on another page (a cancelled loading goes back to the page it was asked from),
 		# the page's own line names its buttons.
 		if page_now == "top":

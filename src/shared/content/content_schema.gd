@@ -1754,6 +1754,8 @@ const BUNDLE_SCHEMA := {
 ## kind -> id -> the place of its record in `_kinds[kind]`, so `find` is a lookup.
 static var _at := {}
 static var _schemas := {}
+## unwritten by kind.
+static var _unwritten := {}
 ## refs by kind.
 static var _refs := {}
 
@@ -1770,6 +1772,26 @@ static func schema(kind: String) -> Dictionary:
 		all.merge(COMMON)
 		_schemas[kind] = all
 	return _schemas[kind]
+
+
+## What a record of `kind` has in the fields it does not write (unwritten_in of its schema).
+static func unwritten(kind: String) -> Array:
+	if not _unwritten.has(kind):
+		_unwritten[kind] = unwritten_in(schema(kind))
+	return _unwritten[kind]
+
+
+## What a record that writes none of the fields of `schema` has: [the defaults by field, the
+## names of the fields without one, which it must write].
+static func unwritten_in(schema: Dictionary) -> Array:
+	var defaults := {}
+	var must := []
+	for key: String in schema:
+		if schema[key].has("default"):
+			defaults[key] = schema[key].default
+		else:
+			must.append(key)
+	return [defaults, must]
 
 
 ## The reference fields of records of `kind`, those of their entries too: [key, spec]
