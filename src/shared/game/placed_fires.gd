@@ -461,9 +461,9 @@ func _pour_in(who, e: Dictionary, held: String) -> bool:
 	if keeps and left - poured >= 1.0:
 		who.inventory.set_water(slot, roundi(left - poured))
 		return true
-	who.inventory.take_slot(slot, 1)
+	who.inventory.use_slot(slot, 1)
 	var empty: String = Items.get_item(held).get("empties_to", "")
-	if empty != "":
+	if empty != "" and not who.inventory.endless:
 		Inventory.give_or_lay(who, empty, 1)
 	return true
 

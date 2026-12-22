@@ -368,7 +368,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		for i in who.inventory.slots.size():
 			var slot = who.inventory.slots[i]
 			if slot != null and slot[0] == ammo:
-				var taken = who.inventory.take_slot(i, 1)
+				var taken = who.inventory.use_slot(i, 1)
 				data = Inventory.drop_data(taken)
 				break
 	else:

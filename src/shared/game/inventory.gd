@@ -77,6 +77,11 @@ var grown := 0
 ## Whether weight past the limit weighs on the carrier (slower pace, no jumps, slower
 ## recovery); a playtest switch turns it off.
 var heavy := true
+## Whether what is spent out of this bag stays in it (the playtest switch «Бесконечные
+## ресурсы», Cheats.apply): remove and use_slot take nothing (a thing must be there to be
+## spent), wear_tool wears nothing, set_water pours nothing out. Moving, giving and throwing
+## away take as ever (take_slot). Not saved.
+var endless := false
 ## Game days of spoiling not yet put on the food (see spoil).
 var _spoil_carry := 0.0
 ## Whether this is a store things ferment in (a fermenting barrel, Items `brews`): what
@@ -401,6 +406,8 @@ func room_for(id: String) -> int:
 ## given back as it was (a craft cancelled, CraftQueue), and what is made of it gets its
 ## quality (Workshop).
 func remove(id: String, n: int, took: Variant = null) -> int:
+	if endless:
+		return _spent(id, n, took)
 	var left := n
 	for i in range(slots.size() - 1, -1, -1):
 		var s = slots[i]
@@ -414,6 +421,20 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 				slots[i] = null
 	if left < n:
 		changed.emit()
+	return n - left
+
+
+## What remove would take of `id`, up to `n`, noted in `took` as remove notes it, with
+## nothing taken (endless).
+func _spent(id: String, n: int, took: Variant) -> int:
+	var left := n
+	for i in range(slots.size() - 1, -1, -1):
+		var s = slots[i]
+		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
+			var k := mini(left, s[1])
+			if took is Array and k > 0:
+				took.append([id, k, _worn(s), quality(s)])
+			left -= k
 	return n - left
 
 
@@ -461,6 +482,17 @@ func take_slot(i: int, n: int):
 		slots[i] = null
 	changed.emit()
 	return stack(s[0], k, _worn(s), held(s), quality(s), text_of(s))
+
+
+## Takes up to `n` items out of slot `i` to be spent (eaten, drunk, thrown at a foe,
+## put down, written on), as take_slot; with endless a copy of them is given and the
+## slot keeps them, unless it is a chest with things in it.
+func use_slot(i: int, n: int):
+	if not endless or i < 0 or i >= slots.size() or slots[i] == null or n <= 0 or works.has(i) \
+			or held(slots[i]) != null:
+		return take_slot(i, n)
+	var s = slots[i]
+	return stack(s[0], mini(n, s[1]), _worn(s), null, quality(s), text_of(s))
 
 
 ## What the chest in slot `i` holds (as to_dict() gives it), or null.
@@ -689,6 +721,8 @@ func pour(i: int, full: String, amount: int) -> int:
 func set_water(i: int, left: int) -> void:
 	var s: Array = slots[i]
 	var most := Items.holds(s[0])
+	if endless and left < water_left(s):
+		return
 	while s.size() < 3:
 		s.append(0)
 	s[2] = most - clampi(left, 0, most)
@@ -967,7 +1001,7 @@ static func _worn(s: Array) -> int:
 ## worn out of a stack goes to a slot of its own, so the worn ones lie
 ## apart from the new; with no slot free the stack keeps the wear of the one in use.
 func wear_tool(id: String, durability: int, skip := 0) -> bool:
-	if durability <= 0:
+	if durability <= 0 or endless:
 		return false
 	for i: int in _wear_order(id):
 		var s: Array = slots[i]

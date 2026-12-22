@@ -1505,7 +1505,7 @@ func _test_cheats_off() -> void:
 	req.may_cheat = true
 	var state := func() -> Dictionary:
 		var d := {"haste": a.haste, "speed": a.body.speed_scale, "air": a.cheat_air, "noclip": a.body.noclip, "skill": a.skills.rate,
-			"heavy": a.inventory.heavy, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
+			"heavy": a.inventory.heavy, "endless": a.inventory.endless, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
 			"air_pin": s.clock.air_pin, "wind": s.clock.wind_pin, "wind_dir": s.clock.wind_dir_pin}
 		for k: String in Requests.Cheats.VITALS:
 			d[k] = a.vitals.get(k)

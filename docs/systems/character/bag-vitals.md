@@ -8,7 +8,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   most `FAVOURITES_MAX`), marked by the star button of the bag's item menu and drawn as a gold star on the cell,
   `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
   `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
-  that wears next, the hand's strip); the signal
+  that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
+  `take_slot` for one moved or thrown away; with `endless`, the playtest «Endless resources», what is spent stays); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
   an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,
   seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —

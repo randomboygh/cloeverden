@@ -246,7 +246,7 @@ static func write(who, i: int, title: String, body: String, picture: String, dro
 	for dye in due:
 		inv.remove(dye, 1)
 	if is_blank(s[0]):
-		var one = inv.take_slot(i, 1)
+		var one = inv.use_slot(i, 1)
 		if one == null:
 			return false
 		if inv.slots[i] == null:
@@ -271,7 +271,7 @@ static func copy(who, text: String) -> bool:
 	for i in inv.slots.size():
 		var s = inv.slots[i]
 		if s != null and is_blank(s[0]):
-			var one = inv.take_slot(i, 1)
+			var one = inv.use_slot(i, 1)
 			if one == null:
 				return false
 			Inventory.give_or_lay(who, item, 1, 0, Inventory.quality(one), text)

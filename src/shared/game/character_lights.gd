@@ -59,7 +59,7 @@ func _burn_light(delta: float) -> void:
 		var k: int = seen.get(id, 0)
 		seen[id] = k + 1
 		var lasts := Items.burns(id)
-		if lasts <= 0.0:
+		if lasts <= 0.0 or inventory.endless:
 			continue
 		var lit: Array = burning.get(id, [])
 		while lit.size() <= k:

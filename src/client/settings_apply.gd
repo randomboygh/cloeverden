@@ -158,6 +158,7 @@ func apply() -> void:
 	var who = game.character
 	if who != null:
 		who.inventory.heavy = not no_overload
+		who.inventory.endless = endless_resources
 		who.vitals.hunger = not no_hunger
 		who.vitals.cold = not no_cold
 		who.vitals.falls = not no_fall_damage
