@@ -203,7 +203,6 @@ func _describe_world(b: Button) -> void:
 	var called: String = "[test_world]" if test else ("[demo_world]" if demo else Lang.f("[seed]", [game.world_seed]))
 	b.text = Lang.f("%s\n%s · %s", [b.text, called, kind])
 	b.custom_minimum_size.y = PLAY_H
-	b.add_theme_constant_override("line_spacing", 4)
 	var day := -1
 	var sky: Variant = game.save.meta_of("sky")
 	if game.clock.gen != null:
@@ -285,7 +284,6 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		# No room for both on a line: the tag under the name, as «Продолжить» tells its world.
 		b.text = Lang.f("%s\n%s", [text, tag])
 		b.custom_minimum_size.y = PLAY_H
-		b.add_theme_constant_override("line_spacing", 4)
 	elif tag != "":
 		# What the button waits for or does, at its right edge.
 		var l := UiStyle.label(tag, Color(UiStyle.MUTED, 0.6))

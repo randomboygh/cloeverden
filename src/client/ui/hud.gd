@@ -469,6 +469,8 @@ func _build_hotbar() -> void:
 	farm_bar = FarmBar.new(game)
 	farm_bar.visible = false
 	add_child(farm_bar)
+	for bar: Control in [build_bar, farm_bar]:
+		bar.minimum_size_changed.connect(_on_mode_bar_resized)
 
 
 ## The touch controls: the stick, the action button and the jump button.

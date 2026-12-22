@@ -22,6 +22,10 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   parameters: that makes an object per call (`gl_watch.gd`).
 - `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
   `fade`. A `PatchBox` keeps its fields `@export`, or `duplicate()` (a box padded anew) loses its picture.
+- What is placed by hand beside a label or a container is placed by what that asks for, not by its `size` and `position`:
+  a label not drawn since the language changed keeps the room of its old words, `reset_size()` too (the map's title lay
+  over the place; `UiStyle.text_width`), and a container lays its children out only at the end of the frame (the clock
+  under the build bar; `get_combined_minimum_size`).
 - A touch in the browser arrives also as mouse motion (see [interaction.md](../interaction.md)).
 - While shaders warm up, the HUD is hidden by the loading screen; the interface elements for the warm-up are
   on the world's canvas.

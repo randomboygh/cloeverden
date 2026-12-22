@@ -293,6 +293,8 @@ static func theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color(MUTED, 0.5))
 	t.set_color("icon_normal_color", "Button", Color.WHITE)
 	t.set_constant("h_separation", "Button", 6)
+	# The pixel font has no room of its own between lines: a button of two (a world, a server) as a label.
+	t.set_constant("line_spacing", "Button", 4)
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", ACCENT)
 	t.set_color("selection_color", "LineEdit", HIGHLIGHT)
