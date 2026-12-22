@@ -208,8 +208,14 @@ func _draw_finger(act: Array, i: int) -> void:
 		_finger(false, at)
 	else:
 		_finger_move(at)
-	# The copy held is meshed a few columns a frame: whole at once.
-	_before_draw(main.plan_view.finish_copy)
+	_before_draw(_finish_copy)
+
+
+## The copy held, meshed a few columns a frame and hidden till then, whole at once and shown.
+func _finish_copy() -> void:
+	main.plan_view.finish_copy()
+	if main.controls.stroke.get("paste", false):
+		main.build.show_stroke(main.controls.stroke)
 
 
 ## Calls `what` once right before this frame is drawn, all that moves in it having moved.

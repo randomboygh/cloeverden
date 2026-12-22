@@ -12,7 +12,7 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "sha
 	"season": 1, "weather": "clear", "warm": true, "walk": 0.0, "settings": {"pixel_scale": 4}}
 ## What the scenes in the build mode have besides: everything opened, drawn by finger, the grass cut round the site.
 const BUILD := {"turn": 1, "build_mode": "draw", "stroke": false, "touch": true, "skills": {"build": 10},
-	"clear_trees": [-22, -22, 20, 26], "mow": [-15, -16, 14, 12]}
+	"clear_trees": [-13, -14, 20, 26], "mow": [-15, -16, 14, 12]}
 
 
 ## The floor and the walls, three levels of `item`, of a house `w` by `d` cells whose north-west corner is at x, z.
@@ -26,19 +26,19 @@ static var SHOTS := {
 	# walks round it to the door; its windows light up, then the torches by the door.
 	"building-blueprint": {"time": 0.745, "season": 2, "season_part": 0.4, "at": [1066, -490],
 		"looks": {"build": "stocky", "figure": "straight", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "beard"},
-		"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:leather_vest", "tools:leather_trousers", "tools:high_boots"],
-		"cam_hold": [-6.1, -0.1],
+		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
+		"cam_hold": [-5.1, -6.1],
 		"acts": [[0, 0, "ready", "core:house"],
-			[2, 24, "finger", [[2, -1.5, 0.0, 4.5], [20, -5.5, 0.0, 0.5], [24, -5.5, 0.0, 0.5]]], [26, 118, "raise", 3],
-			[60, 132, "go", [[60, 0, 0], [84, -0.8, 5.0], [130, -7.5, 5.0], [132, -7.5, 5.0]]],
-			[108, 108, "light", "tools:torch", [-9, 1, 3], 1], [120, 120, "light", "tools:torch", [-7, 1, 3], 1],
-			[140, 140, "tap", [-8, 0, 2]]],
+			[2, 24, "finger", [[2, -1.5, 0.0, -1.5], [20, -4.5, 0.0, -5.5], [24, -4.5, 0.0, -5.5]]], [26, 116, "raise", 3],
+			[30, 134, "go", [[30, 0, 0], [92, -3.5, -1.4], [106, -3.5, -1.4], [130, -7.0, -2.0], [134, -7.0, -2.0]]],
+			[120, 120, "light", "tools:torch", [-8, 1, -3], 1], [128, 128, "light", "tools:torch", [-6, 1, -3], 1],
+			[136, 136, "tap", [-7, 0, -4]]],
 		"frames_every": 160}.merged(BUILD).merged(CLIP),
 	# Roofs in one stroke along the walls (#1563, #1616): a gable of red tiles over a log house, then a hipped green
 	# one over a white house beside it.
 	"building-roofs": {"time": 0.36, "season": 0, "at": [910, -335],
 		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 4, "face": "blush"},
-		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:leather_vest", "tools:linen_trousers", "tools:high_boots"],
+		"wear": ["tools:fiber_hat", ["tools:linen_shirt", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
 		"cam_hold": [-4.6, -6.1],
 		"flights": walls(-8, -3, 7, 5, "materials:log_wall") + walls(-4, -10, 7, 5, "materials:whitewash"),
 		"set_in": [["tools:door", [-7, 0, 1]], ["tools:window_2x2", [-5, 1, 1]], ["tools:window_2x2", [-2, 1, -2]],
@@ -53,7 +53,7 @@ static var SHOTS := {
 	# three quarters and mirrors it, so the two face each other; then the copy is built.
 	"building-copy": {"time": 0.62, "at": [745, -470],
 		"looks": {"build": "normal", "figure": "straight", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
-		"wear": ["tools:linen_shirt", "tools:apron", "tools:leather_trousers", "tools:sandals", "tools:tooth_necklace"],
+		"wear": [["tools:linen_shirt", "plants:dye_yellow"], "tools:apron", ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
 		"cam_hold": [-4.5, -4.5],
 		"flights": walls(-9, -2, 6, 5, "materials:brick")
 			+ [[2, "roof", Vector3i(-9, 3, -2), Vector3i(-4, 3, 2), 1, "materials:roof_slate"]],
@@ -67,8 +67,8 @@ static var SHOTS := {
 	# player turns round. (`home` [w, h]: a log home open above; its floor is x -6..6, z -4..3 round the player.)
 	"building-mirror": {"time": 0.36, "season": 2, "season_part": 0.4, "forest": true, "home": [15, 10], "at": [1066, -490],
 		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "short", "hair_colour": 2, "eyes": 3, "face": "freckles"},
-		"wear": ["tools:linen_shirt", "tools:kilt", "tools:bast_shoes", "tools:shell_beads"],
-		"face": "n", "cam_hold": [0, -1],
+		"wear": [["tools:linen_shirt", "plants:dye_green"], ["tools:kilt", "plants:dye_green"], "tools:moccasins", "tools:shell_beads"],
+		"hold": ["", ""], "face": "n", "cam_hold": [0, -1],
 		"put": [["tools:mirror_glass", [0.0, -4.0]], ["tools:wooden_bed", [-6.0, -4.0]], ["tools:cupboard", [-4.0, -4.0]],
 			["tools:canvas_small", [-3.0, -4.0], {"text": "made"}], ["tools:canvas_mini", [3.0, -4.0], {"text": "made"}],
 			["tools:wide_bookcase", [5.0, -4.0]], ["tools:table", [4.0, 0.0], {"top": ["tools:table_vase", "", "", "tools:table_jug"]}],
@@ -76,15 +76,16 @@ static var SHOTS := {
 			["tools:rug_large", [-5.0, -1.0], {"text": "made"}], ["tools:chest", [6.0, -2.0], {"turn": 3}]],
 		"acts": [[0, 14, "go", [[0, 0, 0], [7, 0.5, 0.45], [13, 0.5, 0.0], [14, 0.5, 0.0]]],
 			[24, 30, "look", {"hair": "long", "hair_colour": 5}], [48, 54, "look", {"hair": "bun", "hair_colour": 6, "on_face": "glasses"}],
-			[72, 78, "look", {"hair": "curls", "hair_colour": 9, "on_face": "earrings"}],
-			[96, 102, "look", {"hair": "mohawk", "hair_colour": 11, "on_face": "nose_ring"}],
+			[72, 78, "look", {"hair": "mohawk", "hair_colour": 11, "on_face": "nose_ring"}],
+			[96, 102, "look", {"hair": "curls", "hair_colour": 9, "on_face": "earrings"}],
 			[120, 128, "go", [[120, 0.5, 0.0], [126, 0.5, 0.42], [128, 0.5, 0.42]]]],
 		"frames_every": 160}.merged(CLIP),
 	# A bridge of the ready blueprints stretched across a river (#1623): its middle repeated until it reaches the far
 	# bank, then built ahead of the player who walks over it.
 	"building-bridge": {"time": 0.40, "at": [-25, 1], "turn": 0,
 		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
-		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:leg_wraps", "tools:bast_shoes", "tools:canvas_backpack"],
+		"wear": [["tools:hood", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_white"], "tools:leather_trousers", "tools:high_boots",
+			"tools:canvas_backpack"],
 		"clear_trees": [-7, -6, 7, 32], "mow": [-3, -4, 4, 3], "cam_hold": [0, 6.5],
 		"acts": [[0, 0, "ready", "core:bridge"], [0, 0, "turn"], [24, 24, "repeats", 2],
 			[2, 48, "finger", [[2, 0.5, 0.0, 4.5], [20, 0.5, 0.0, 6.5], [24, 0.5, 0.0, 8.0], [48, 0.5, 0.0, 8.0]]],
@@ -95,12 +96,12 @@ static var SHOTS := {
 	"building-lights": {"time": 0.95, "moon": 0.4, "season": 3, "snow": 1.0, "forest": true, "home": [15, 10], "at": [1138, -240],
 		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"looks": {"build": "normal", "figure": "curvy", "skin": 5, "hair": "curls", "hair_colour": 4, "eyes": 1},
-		"wear": ["tools:linen_shirt", "animals:poncho", "tools:linen_trousers", "tools:moccasins", "tools:amber_pendant"],
-		"face": "n", "cam_hold": [0, -1],
+		"wear": ["tools:linen_shirt", ["animals:poncho", "plants:dye_teal"], "tools:linen_trousers", "tools:moccasins", "tools:amber_pendant"],
+		"hold": ["", ""], "face": "n", "cam_hold": [0, -1],
 		"put": [["tools:table", [2.0, 1.0], {"top": ["tools:table_bread", "", "", "tools:table_cups"]}],
 			["tools:wooden_chair", [2.0, 0.0], {"turn": 0}], ["tools:wooden_bed", [-6.0, 0.0]], ["tools:cupboard", [6.0, -4.0]],
 			["tools:chest", [4.0, -4.0]], ["tools:rug_large", [-3.0, 1.0], {"text": "made"}],
-			["tools:canvas_wide", [0.0, -4.0], {"text": "made"}]],
+			["tools:canvas_wide", [-1.0, -4.0], {"text": "made"}]],
 		"acts": [[4, 24, "go", [[4, 0, 0], [22, -4.0, 0.0], [24, -4.0, 0.0]]], [24, 24, "light", "tools:torch", [-5, 1, -4], 1],
 			[30, 48, "go", [[30, -4.0, 0.0], [46, -1.0, 0.0], [48, -1.0, 0.0]]], [48, 48, "light", "tools:lantern", [-2, 3, -4], 5],
 			[54, 72, "go", [[54, -1.0, 0.0], [70, 2.0, 0.0], [72, 2.0, 0.0]]], [72, 72, "light", "tools:lantern", [3, 3, -4], 5],
