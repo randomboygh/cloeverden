@@ -267,7 +267,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   a shot landing, wading, a fall into the water; `splash` kinds: `DROPS` a few drops at an oar's blade, `DEEP` higher and
   wider for a jump into deep water, `SIDE` drops thrown low to the sides on landing in shallow water or in a puddle
   after rain, `puddle_at` checking the puddle's noise and the roof map's `NO_PUDDLE` on the CPU as `world.gdshader` draws it;
-  a pool of `RINGS` 10), the waves behind boats and rafts (`boat_wakes`: the ways of the bows of the `BOAT_WAKES` 2
+  a pool of `RINGS` 10), the splashes of the fish (`fish_splashes.gd`, `FishSplashes`: a leap out of the water, the plunge back, something
+  small going in, a tail right under the surface; frames drawn by hand, `assets/fish_splashes.png` from
+  `tools/art/animals/splashes.py`, for each what lies on the water and what stands up over it, in a dark contour so they show on
+  the white of a fall too; one MultiMesh of `MOST` 32 with `particle.gdshader`, no shader of its own; all go on a frame together,
+  `FPS` 12 a second, so between two frames, and with none about, nothing is told to the picture; at most `MOST` − `KEPT` of them
+  a tail's; shown as the rings are), the waves behind boats and rafts (`boat_wakes`: the ways of the bows of the `BOAT_WAKES` 2
   vessels going nearest the player, `water.gdshader` `boat_waves`: a short wedge from the bow, gone `WAKE_FAR` 4.8 units back, short
   feathers of crest a texel thick slanting inward along each arm (some left out, fainter inward, dithered away, never
   long bright lines: the user 2026-12-20), faint arcs across between the arms, churned water just behind; a bow that

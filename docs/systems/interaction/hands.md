@@ -192,6 +192,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
+  ← `actions_leister.gd` (a fish spear, late game, item 6 of 2х, bundle `tools/leister`: with a tool of class `leister` in the hand the
+  action button, or a tap on the water (`dig_at`), thrusts it at a fish in the shallows or in a leap (`thrust`), taken as its points
+  come down, `step_thrusts`; the client outlines the fish it would go for, `src/client/input/fish_aim.gd`; the rules
+  are in [wildlife/rules.md](../wildlife/rules.md) «A leister»)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
   hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
@@ -297,8 +301,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   button, its key or the press on the world is held (`begin`, `Protocol.DRAW` true) and shoots as it lifts
   (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
   (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other
-  player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; a spear
-  also on a fish it takes where it swims now (`Fishing.spear_takes`: one of a salmon run in the shallows or in its leap); the
+  player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; the
   one locked is outlined (`AimMarks.outline`, `sprite_outline.gdshader`: a twin of its sprite). While drawn the
   wedge the shot flies within lies on the ground (`AimMarks.show_wedge`, `aim_wedge.gdshader`: as long as
   `shot_reach`, as wide as `spread`, red → yellow → pale blue as it narrows, a wide shade outside its edges),

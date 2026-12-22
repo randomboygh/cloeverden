@@ -8,7 +8,7 @@
   from: 0.05
   to: 0.3
   days: 5
-  biomes: [biomes:alpine_meadow, biomes:glacier, biomes:ice_waste, biomes:peat_bog, biomes:pine_wood, biomes:plateau, biomes:rock, biomes:stony_tundra, biomes:taiga, biomes:tundra]
+  biomes: [biomes:alpine_meadow, biomes:birch_grove, biomes:glacier, biomes:ice_waste, biomes:peat_bog, biomes:pine_wood, biomes:plateau, biomes:rock, biomes:stony_tundra, biomes:taiga, biomes:tundra]
   mark: fish
   runs: [spawning_sockeye, roe_sockeye, spawning_atlantic, roe_atlantic, spawning_pink, roe_pink]
   run_most: 26

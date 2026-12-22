@@ -9,6 +9,7 @@ extends "res://tests/unit/test_case.gd"
 const RUN := "animals:salmon_run"
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const Currents := preload("res://src/shared/world/currents.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
 
@@ -24,29 +25,41 @@ const SHALLOW := 3
 const SIZE := Vector2i(96, 224)
 
 
-## The currents of that river (Currents), counting what is asked of it.
+## The currents of that river (Currents), counting what is asked of it. `stands`: the rows its water stands in, no current
+## told there; `flat`: its water at one level.
 class River extends RefCounted:
 	var asked := 0
-	func probe(p: Vector2) -> Dictionary:
+	var stands := Vector2i.ZERO
+	var flat := false
+	func middle(p: Vector2) -> Dictionary:
 		asked += 1
 		var wet := p.y >= TOP and p.y < SIZE.y
-		return {"at": Vector2(MIDDLE, p.y), "tangent": Vector2(0.0, 1.0), "feature": LandLayout.RIVER, "water": 5 if wet else -1}
+		return {"at": Vector2(MIDDLE, p.y), "tangent": Vector2(0.0, 1.0), "feature": LandLayout.RIVER,
+			"water": (5 if flat else level(int(p.y))) if wet else -1}
 
 	func at(_x: int, z: int) -> Vector2:
-		return Vector2(0.0, 2.0) if z >= TOP else Vector2.ZERO
+		return Vector2(0.0, 2.0) if z >= TOP and (z < stands.x or z >= stands.y) else Vector2.ZERO
 
 	func waits(_x: int, _z: int) -> bool:
 		return false
 
+	func rises(_p: Vector2, along: Vector2) -> Vector2:
+		return -along
 
-## Each the level of the river's water at row `z` (its top cell).
+	## The level of the river's water at row `z` (its top cell).
+	static func level(z: int) -> int:
+		return 8 if z < FALL else 5 if z < RAPID else 4
+
+
 static func _level(z: int) -> int:
-	return 8 if z < FALL else 5 if z < RAPID else 4
+	return River.level(z)
 
 
 func run() -> void:
 	var w := _valley()
 	_test_way(w)
+	_test_still(w)
+	_test_middle()
 	_test_run(w)
 	_test_lands()
 	_test_leap(w)
@@ -131,6 +144,56 @@ func _test_way(w: WorldData) -> void:
 	_check(not life._aim(a), "one past it has come to the top, whatever water there is")
 
 
+## Where the river's water stands by one (a wide bend, a lake) the way up is told by its current farther off, by its higher
+## water, or by where the sea is; and one past where it begins is told of it too.
+func _test_still(w: WorldData) -> void:
+	for case: Array in [["a current farther along", Vector2i(60, 120), true], ["the water's level", Vector2i(0, 400), false], ["the sea", Vector2i(0, 400), true]]:
+		var life := _life(w, Vector2(MIDDLE + 12, 90))
+		life.currents.stands = case[1]
+		life.currents.flat = case[2]
+		for i in 80:
+			life._find_ways()
+		var way = life._ways.values()[0]
+		_check(way.points.size() > 8 and way.ends.is_empty() and way.points.all(func(q: Array) -> bool: return q[1] == Vector2(0.0, -1.0)),
+			"where it stands the way up is told by %s: %d points" % [case[0], way.points.size()])
+	var life := _life(w, Vector2(MIDDLE + 12, TOP - 20))
+	for i in 80:
+		life._find_ways()
+	var way = life._ways.values()[0]
+	_check(way.points.size() > 4 and way.asks.is_empty(), "one past where it begins is told of it: %d points" % way.points.size())
+	var kept: int = way.points.size()
+	life.people[0].position.z -= 15.0 * WorldData.CELL
+	life._find_ways()
+	_check(way.points.size() > kept - 3 and way.asks.is_empty(), "and still a little farther off: %d points" % way.points.size())
+	life = _life(w, Vector2(MIDDLE + 12, TOP - 200))
+	for i in 80:
+		life._find_ways()
+	way = life._ways.values()[0]
+	_check(way.points.is_empty() and way.asks.is_empty(), "with none near, none")
+
+
+## The middle of a river of the real land: as its probe tells it, and also where its noise is too flat for one.
+func _test_middle() -> void:
+	var gen := WorldGen.new(20261018, 48, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1, "climate": 1,
+		"cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1,
+		"drylands": 1, "springs": 1})
+	var currents := Currents.new(gen)
+	var at: Vector2 = currents.probe(Vector2(2800, -6119)).at
+	var same := true
+	for i in 12:
+		var a := currents.probe(at)
+		var b := currents.middle(at)
+		same = same and not b.is_empty() and (a.at as Vector2).distance_to(b.at) < 1.5 and (a.tangent as Vector2).dot(b.tangent) > 0.99 and a.water == b.water
+		at = a.at + a.tangent * 8.0
+	_check(same, "a river's middle is where its probe has it")
+	var bend := Vector2(-4720, -3593)
+	var here := currents.middle(bend)
+	_check(currents.probe(bend).is_empty() and not here.is_empty() and here.water >= 0 and (here.at as Vector2).distance_to(bend) < 20.0,
+		"and in a wide bend, where no current is told: %s" % here)
+	_check(currents.rises(here.at, here.tangent).is_equal_approx(here.tangent) or currents.rises(here.at, here.tangent).is_equal_approx(-here.tangent),
+		"the way up there is one along it")
+
+
 ## Shoals come and go up the river.
 func _test_run(w: WorldData) -> void:
 	var life := _life(w, Vector2(MIDDLE + 12, 130))
@@ -191,8 +254,9 @@ func _test_run(w: WorldData) -> void:
 	_check(top > 0 and down > 0, "where the river begins they stay a while and go down again: %d, %d" % [top, down])
 
 
-## Each land has salmon of its own: the sockeye in the mountains, the Atlantic one in the taiga, the pink one in the tundra;
-## by a land no run comes to those of the nearest of the river's lands go; up a river through none of them nobody does.
+## Each land has salmon of its own: the sockeye in the mountains, the Atlantic one in the taiga, the pink one in the tundra,
+## the bogs and the birch groves; by a land no run comes to those of the nearest of the river's lands go; up a river through
+## none of them nobody does.
 func _test_lands() -> void:
 	var of := func(biome: String) -> int: return Biomes.index("biomes:" + biome)
 	var w := _valley(func(z: int) -> int: return of.call("alpine_meadow" if z < 60 else "taiga" if z < 96 else "meadow" if z < 210 else "tundra"))
@@ -211,6 +275,9 @@ func _test_lands() -> void:
 	_check(at.call(40) == ["sockeye", "sockeye"] and at.call(100) == ["atlantic", "atlantic"], "each land has its own salmon: %s" % by)
 	_check(life._runs_there(record, [Vector2(MIDDLE, 200), Vector2(0.0, -1.0), {}]).all(func(kind: String) -> bool: return kind.ends_with("_pink")),
 		"the pink ones go up the tundra's rivers")
+	for land: String in ["birch_grove", "peat_bog"]:
+		_check(Wildlife._kinds_of(record, of.call(land)).all(func(kind: String) -> bool: return kind.ends_with("_pink")),
+			"and those of the %s" % land)
 	_check(life._runs_there(record, [Vector2(MIDDLE, 150), Vector2(0.0, -1.0), {}]).is_empty() and at.call(150) == ["atlantic", "atlantic"],
 		"by a land of none of them those of the nearest that has some: %s" % [at.call(150)])
 	life = _life(_valley(func(_z: int) -> int: return of.call("meadow")), Vector2(MIDDLE + 12, 130))

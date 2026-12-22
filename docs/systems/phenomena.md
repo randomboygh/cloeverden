@@ -8,7 +8,9 @@ A game year is 56 days (about 37 hours of play at the default 40 minutes a day),
 to be there while it does. The game sets no goal by it: a line tells of it, a mark stands on the map, and that is all.
 The first of them is the steppe in bloom: for five days a year its grass is solid with flowers, wild tulips, poppies
 with flax, or feather grass with sage and adonis, another of the three each year. The second is the salmon run (2х item 6):
-for five days at the start of every autumn salmon go up the northern rivers to spawn, leaping at the rapids and the falls.
+for five days at the start of every autumn salmon go up the northern rivers to spawn, leaping at the rapids and the falls:
+the red sockeye in the mountains, the spotted Atlantic salmon in the taiga and the pines, the pink salmon in the tundra, the peat bogs
+and the birch groves (the user's pick, all three of them, 2026-12-22).
 
 **Files**
 - `content/*/data/phenomena.yaml` — the records, in the bundle of what they concern (the blooms in
@@ -45,11 +47,12 @@ poppies.
 - Things: what its plants give and hide (`gives`, `finds`), as of any plant; its flowers feed bees (`nectar`). The steppe's
   keepsakes: feather grass, six of it a dry bouquet that never wilts; tulip bulbs, planted on a bed and doubled there; poppy
   seeds, baked into rolls (`content/plants/poppy_baking`).
-- Animals up the rivers (`runs`: their kinds, whose own `count` is 0; `run_most`: how many near one player at its height;
-  `shoal`: how many come at once): `wildlife_run.gd`, [wildlife/rules.md](wildlife/rules.md) «Runs up a river». They are beside
-  the numbers of the land: however many are caught, the river's own fish stay as many. The salmon run gives a male in his
-  spawning dress (up to 20 kg, for a trophy board) and a female whose roe is taken out with a knife and salted, spread on a
-  flatbread or made into bait (`content/animals/roe`).
+- Animals up the rivers (`runs`: their kinds, whose own `count` is 0, each going up the rivers of its own `biomes`; `run_most`: how
+  many near one player at its height; `shoal`: how many come at once): `wildlife_run.gd`, [wildlife/rules.md](wildlife/rules.md)
+  «Runs up a river». They are beside the numbers of the land: however many are caught, the river's own fish stay as many. The
+  salmon run gives of each kind a male in his spawning dress (for a trophy board, the Atlantic one up to 20 kg) and a female whose roe
+  is taken out with a knife and salted, spread on a flatbread or made into bait (`content/animals/roe`). They come to a rod and a fish trap
+  at any hour and oftener than others, and a leister takes them in the shallows ([wildlife/rules.md](wildlife/rules.md) «A leister»).
 - News and a mark (`news`, `mark`): only for a character who has been in a land it comes to. `Places.look` notes these lands
   untold (`Knowledge.lands`, `Phenomena.LANDS`); while the phenomenon runs the HUD tells its `news` once (`Hud._tell_phenomena`, not on
   its last days) and its mark stands on those lands on both maps (`PlaceMarks.running`).

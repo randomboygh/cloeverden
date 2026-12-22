@@ -708,13 +708,14 @@ const DRAWN := ["bow", "scythe"]
 
 
 ## The ways a thing thrust down before the body (player.yaml `thrust`, a fish spear) points in its four frames, by the
-## direction drawn: [the way (turned), how far up its length it is held]. Its body is the chop's, whose own ways are a blow's.
+## direction drawn: [the way (turned), how far up its length it is held], [] for the third, where it is out of the hand: its
+## model is drawn at the point it strikes (Props.lunge). Its body is the chop's, whose own ways are a blow's.
 const THRUST := {
-	"s": [[5, 2], [4, 3], [PlayerArt.LOW_LEFT, 0], [7, 0]],
-	"se": [[2, 3], [3, 3], [PlayerArt.LOW, 0], [1, 0]],
-	"e": [[2, 4], [3, 0], [PlayerArt.LOW, 0], [1, 0]],
-	"ne": [[1, 3], [1, 0], [1, 4], [1, 0]],
-	"n": [[0, 3], [0, 0], [1, 2], [1, 0]],
+	"s": [[5, 2], [4, 3], [], [7, 0]],
+	"se": [[2, 3], [3, 3], [], [1, 0]],
+	"e": [[2, 4], [3, 0], [], [1, 0]],
+	"ne": [[1, 3], [1, 0], [], [1, 0]],
+	"n": [[0, 3], [0, 0], [], [1, 0]],
 }
 
 
@@ -752,6 +753,8 @@ static func sheet(sprite: String, anim: String) -> Image:
 					if shape.get(kind, false):
 						own = h.get(kind, {})
 				if anim == "thrust":
+					if THRUST[drawn][i - 1].is_empty():
+						continue
 					angle = THRUST[drawn][i - 1][0]
 					slide = THRUST[drawn][i - 1][1]
 					ccw = false

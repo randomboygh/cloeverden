@@ -56,6 +56,9 @@ const DRY_GAP := 3
 ## Microseconds a frame spent looking for the ends of rivers (a step is a few layouts of
 ## two by two columns: about 0.2 ms on a desktop, ten times that in a phone's browser).
 const BUDGET_US := 1500
+## Looks at a river's middle line at most (middle), each this many cells nearer it at most.
+const MIDDLE_LOOKS := 8
+const MIDDLE_STEP := 24.0
 ## What a river's end is, by how much its water wants to go there (_trace).
 const DRIES := 0
 const UNKNOWN := 1
@@ -176,6 +179,12 @@ func _aimed(along: Vector2, speed: float, way: int, col: Vector2i) -> Vector2:
 	return along * way * speed
 
 
+## The way up the river along `along` at point `p` of its middle where its water stands far and wide: from where the sea or a
+## lake is nearer (_aimed).
+func rises(p: Vector2, along: Vector2) -> Vector2:
+	return -_aimed(along, 1.0, 0, Vector2i(p.floor()))
+
+
 ## Follows the river of square `key` (its line there probe `here`) to its ends, or goes
 ## on with the one being followed, within the frame's budget: one river at a time, the
 ## others wait their turn. Once both ends are found the way (_way) is kept for every
@@ -290,19 +299,41 @@ func probe(p: Vector2) -> Dictionary:
 		if g.length_squared() < 1e-8:
 			return {}
 		var on := Vector2(floori(p.x) + 0.5, floori(p.y) + 0.5) - g * side[0] / g.length_squared()
-		var feature := LandLayout.DRY
-		var water := -1
-		for j in 4:
-			match int(lay.feature[j]):
-				LandLayout.OCEAN:
-					feature = LandLayout.OCEAN
-				LandLayout.RIVER, LandLayout.LAKE:
-					water = maxi(water, lay.water[j])
-		out = {"at": on, "tangent": Vector2(-g.y, g.x).normalized(), "feature": feature, "water": water}
+		out = {"at": on, "tangent": Vector2(-g.y, g.x).normalized(), "feature": LandLayout.DRY, "water": -1}
+		_water_by(out, lay)
 		if absf(side[0]) <= 1.0:
 			return out
 		p = on
 	return out
+
+
+## The river's middle line near point `p` as probe has it, told also where the river's noise is nearly flat (its wide bends
+## and where two rivers meet) and no current is: for what follows a river's line itself (the runs of fish, WildlifeRun).
+## {} where the noise has no slope at all, or no line is found in MIDDLE_LOOKS looks.
+func middle(p: Vector2) -> Dictionary:
+	for i in MIDDLE_LOOKS:
+		var s: Vector3 = gen.river_slope(floori(p.x), floori(p.y))
+		var g := Vector2(s.x, s.y)
+		if g.length_squared() < 1e-14:
+			return {}
+		var to := -g * s.z / g.length_squared()
+		p = Vector2(floori(p.x) + 0.5, floori(p.y) + 0.5) + to.limit_length(MIDDLE_STEP)
+		if to.length() > 1.0:
+			continue
+		var out := {"at": p, "tangent": Vector2(-g.y, g.x).normalized(), "feature": LandLayout.DRY, "water": -1}
+		_water_by(out, gen.lay_out(floori(p.x), floori(p.y), 2, 2))
+		return out
+	return {}
+
+
+## Tells in `out` of a place (probe, middle) what water the two by two columns laid out there, `lay`, hold.
+static func _water_by(out: Dictionary, lay: Dictionary) -> void:
+	for j in 4:
+		match int(lay.feature[j]):
+			LandLayout.OCEAN:
+				out.feature = LandLayout.OCEAN
+			LandLayout.RIVER, LandLayout.LAKE:
+				out.water = maxi(out.water, lay.water[j])
 
 
 func _block(p: Vector2) -> Vector2i:

@@ -19,10 +19,14 @@ const RUN_STRIDE := 8.0
 const RUN_REACH := 80.0
 const RUN_NEAREST := 60.0
 const RUN_AGAIN := 14.0
+## Where no water of a river is by the one's own place (past where it begins, a bank of another that ran dry), it is asked for
+## in rings of RUN_AROUND ways so many cells round them, a place a step.
+const RUN_ROUND: Array[float] = [16.0, 32.0, 48.0]
+const RUN_AROUND := 8
 ## Steps a point waits for the current there (Currents looks for the ends of a river over many frames), and how many places
-## by the first, in a lake, are looked at for one.
+## by the first, where the water stands (a lake, a wide bend), are looked at for one.
 const RUN_WAIT := 600
-const RUN_STILL := 8
+const RUN_STILL := 16
 ## A run goes up a river one of its lands lies this near, in cells: rings of SHORE_WAYS round its middle.
 const RUN_SHORE: Array[int] = [8, 16, 24, 36]
 ## Past this many world units from everyone those of a run are gone, and past this many from a screen's edge a shoal comes.
@@ -72,12 +76,16 @@ class Way:
 	var from := Vector2.INF
 	## [cells, the way up there, the kinds of each run that go there by the run's id: _runs_there].
 	var points: Array = []
-	## Its two ends still followed: [the point to look at next, the way up before it (zero for the first), 1 up or -1 down,
-	## steps waited].
+	## Its two ends still followed: [the point to look at next, the way up before it (zero for the first), 1 up or -1 down
+	## (for the first how far along the line from `mid` it is, in cells), steps waited].
 	var ends: Array = []
-	## The river's middle it was first looked at, the line's way there, and how many places by it had no current.
+	## The places round the one where a river is to be asked for still, none being by their own (RUN_ROUND).
+	var asks: Array = []
+	## The river's middle it was first looked at, the line's way and the level of the water there, and how many places by it
+	## were looked at for the way up, its water standing.
 	var mid := Vector2.INF
 	var line := Vector2.ZERO
+	var level := 0
 	var still := 0
 	## The river begins past its last point (or its first is by the sea), so there is nothing more to follow there.
 	var top := false
@@ -138,30 +146,32 @@ func _find_ways() -> void:
 		if way.from.distance_to(at) > RUN_AGAIN:
 			_aim_way(way, at)
 			return
+		if not way.asks.is_empty():
+			_start_way(way, _river_by(way.asks.pop_front(), at))
+			return
 		if not way.ends.is_empty():
 			_follow_way(way)
 			return
 
 
 ## Looks at way `way` again from `at` (cells): the points of the same river within reach stay and it is followed on from
-## them, another river nearer now is followed from its middle.
+## them, another river nearer now is followed from its middle. Where none is told of here, the one followed so far goes on
+## while it is by, else one is asked for round about.
 func _aim_way(way: Way, at: Vector2) -> void:
 	way.from = at
 	way.ends = []
-	var here := _river_by(at)
+	way.asks = []
+	var here := _river_by(at, at)
 	var near := INF
-	if not here.is_empty():
-		for q: Array in way.points:
-			near = minf(near, (q[0] as Vector2).distance_to(here.at))
-	if near > RUN_STRIDE * 1.5:
+	for q: Array in way.points:
+		near = minf(near, (q[0] as Vector2).distance_to(here.get("at", at)))
+	if near > (RUN_NEAREST if here.is_empty() else RUN_STRIDE * 1.5):
 		way.points = []
-		way.top = false
-		way.mouth = false
-		way.still = 0
-		if not here.is_empty():
-			way.mid = here.at
-			way.line = here.tangent
-			way.ends = [[way.mid, Vector2.ZERO, 1.0, 0]]
+		_start_way(way, here)
+		if here.is_empty():
+			for r: float in RUN_ROUND:
+				for i in RUN_AROUND:
+					way.asks.append(at + Vector2.from_angle(TAU * i / RUN_AROUND) * r)
 		return
 	while (way.points[-1][0] as Vector2).distance_to(at) > RUN_REACH + RUN_STRIDE:
 		way.points.pop_back()
@@ -173,9 +183,23 @@ func _aim_way(way: Way, at: Vector2) -> void:
 	_go_on(way, -1.0)
 
 
-## The river's middle nearest `at` (cells; Currents.probe), {} for none near.
-func _river_by(at: Vector2) -> Dictionary:
-	var here: Dictionary = currents.probe(at)
+## Way `way` is followed anew from the river's middle `here` (_river_by), if there is one.
+func _start_way(way: Way, here: Dictionary) -> void:
+	way.top = false
+	way.mouth = false
+	way.still = 0
+	if here.is_empty():
+		return
+	way.asks = []
+	way.mid = here.at
+	way.line = here.tangent
+	way.level = here.water
+	way.ends = [[way.mid, Vector2.ZERO, 0.0, 0]]
+
+
+## The river's middle by `place` (cells; Currents.middle), {} for none, or none near one who stands at `at`.
+func _river_by(place: Vector2, at: Vector2) -> Dictionary:
+	var here: Dictionary = currents.middle(place)
 	if here.is_empty() or int(here.water) < 0 or (here.at as Vector2).distance_to(at) > RUN_NEAREST:
 		return {}
 	return here
@@ -192,11 +216,11 @@ func _go_on(way: Way, sign: float) -> void:
 
 
 ## One step of way `way` along its first end: the point of the river's middle there with the way up, against its current
-## (through a lake, whose water stands, on along the river's line), or the river's end.
+## (where the water stands, in a lake or a wide bend, on along the river's line), or the river's end.
 func _follow_way(way: Way) -> void:
 	var end: Array = way.ends[0]
 	var was: Vector2 = end[1]
-	var here: Dictionary = currents.probe(end[0])
+	var here: Dictionary = currents.middle(end[0])
 	var p: Vector2 = here.get("at", Vector2.ZERO)
 	var ended := here.is_empty() or int(here.water) < 0
 	var up := Vector2.ZERO
@@ -207,15 +231,12 @@ func _follow_way(way: Way) -> void:
 			return
 	way.ends.pop_front()
 	if was == Vector2.ZERO:
+		if up == Vector2.ZERO:
+			up = _way_up(way, end[2], {} if ended else here)
 		if up != Vector2.ZERO:
 			way.points = [[p, up, {}]]
 			_go_on(way, 1.0)
 			_go_on(way, -1.0)
-		elif way.still < RUN_STILL:
-			# In a lake: a little farther along the river's line, one way and the other, till a current tells which way is up.
-			way.still += 1
-			var far := RUN_STRIDE * ceilf(way.still / 2.0) * (1.0 if way.still % 2 == 1 else -1.0)
-			way.ends = [[way.mid + way.line * far, Vector2.ZERO, 1.0, 0]]
 		return
 	if not ended and up == Vector2.ZERO:
 		up = here.tangent
@@ -236,6 +257,25 @@ func _follow_way(way: Way) -> void:
 		way.points.push_front(q)
 		way.mouth = int(here.feature) == LandLayout.OCEAN
 	_go_on(way, end[2])
+
+
+## The way up the river where the water of way `way` stands at its first point, by the place looked at now, `far` cells along
+## its line (`here` its middle there, {} for no water): toward higher water, away from lower. Zero to look a little farther,
+## one way and the other in turn, for that or a current; with neither in RUN_STILL places the river comes from farther off
+## the sea, told where it was first looked at.
+func _way_up(way: Way, far: float, here: Dictionary) -> Vector2:
+	if not here.is_empty():
+		if way.still > RUN_STILL:
+			return currents.rises(here.at, here.tangent)
+		var rise := (int(here.water) - way.level) * far * way.line.dot(here.tangent)
+		if rise != 0.0:
+			return here.tangent * signf(rise)
+	way.still += 1
+	if way.still > RUN_STILL + 1:
+		return Vector2.ZERO
+	far = RUN_STRIDE * ceilf(way.still / 2.0) * (1.0 if way.still % 2 == 1 else -1.0) if way.still <= RUN_STILL else 0.0
+	way.ends = [[way.mid + way.line * far, Vector2.ZERO, far, 0]]
+	return Vector2.ZERO
 
 
 ## Whether world point `p` is on someone's screen or within `margin` world units of it.
@@ -376,7 +416,7 @@ func run_kinds(cell: Vector3i) -> Dictionary:
 		if not _far.has(key):
 			var land: int = water_biome(cell.x, cell.z) if gen != null else world.biome_at(cell.x, cell.z)
 			var kinds := _kinds_of(record, land)
-			var river: Dictionary = {} if kinds.is_empty() else _river_by(Vector2(cell.x, cell.z))
+			var river: Dictionary = {} if kinds.is_empty() else _river_by(Vector2(cell.x, cell.z), Vector2(cell.x, cell.z))
 			_far[key] = kinds if not river.is_empty() and Vector2(cell.x, cell.z).distance_to(river.at) <= RUN_IN else []
 		for kind: String in _far[key]:
 			out[kind] = maxf(1.0, record.run_most * clock.calendar.wave(p[0], clock) / _far[key].size())

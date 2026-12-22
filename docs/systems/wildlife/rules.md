@@ -243,10 +243,18 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
 - **The way** (`Way`, one for each player): points on the river's middle every `RUN_STRIDE` 8 cells, `RUN_REACH` 80 cells each way,
   each with the way up, against `Currents.at`. It is found once, a point a tick (`_find_ways`): a point is dear on a phone and a
   far one waits for the end of its river to be looked for (`Currents.waits`); walking `RUN_AGAIN` cells on adds and drops only
-  its ends. A lake on the way is crossed along the river's line; `top` and `mouth` say where the river ends.
+  its ends; `top` and `mouth` say where the river ends. The middle is `Currents.middle`'s, the zero line of the river's own noise,
+  told also in wide bends and where rivers meet, whose water stands (no current, no `probe`): there and through a lake the way
+  goes on along the line. Where it stands by the player themselves the way up is told a little farther along it, by a current or by
+  higher water (`_way_up`), else by where the sea is (`Currents.rises`). Where the player's own place tells of no river (past
+  where it begins), one is asked for round them (`RUN_ROUND`). Without these no run came to 11 banks of rivers in a hundred, now to one
+  in 400 (world 20261018).
 - **Shoals** (`_bring`, once a `RUN_LOOK`): while fewer than `run_most` × the phenomenon's wave are within `RUN_KEEP` of a player,
-  a shoal comes at a point of the way out of everyone's sight (`_on_screen`), down the river of the player if there is one, by a
-  land of the record's `biomes` (`_runs_there`).
+  a shoal comes at a point of the way out of everyone's sight (`_on_screen`), down the river of the player if there is one. Of the
+  run's kinds it is of those that live in the land by the river there (`_runs_there`: the land of the record's `biomes` nearest
+  the river in rings of `RUN_SHORE`, the kinds whose own `biomes` name it), by a land of none of them of those of the way's
+  nearest point that has some (`_runs_by`). The sockeye, the Atlantic and the pink salmon have about a quarter of the rivers each, by the
+  last quarter no run comes.
 - **Going up**: `_aim` turns it along the way, back to the middle from `RUN_WIDE` cells off it; `RUN_BANKS` 0.35 of them keep to the
   shallows by one bank or the other (`Animal.bank`, water `BANK_DEEP` 2–3 cells deep), the rest to deep water. Under water
   higher by `LEAP_STEP` or more it gathers (`Animal.under`, `LEAP_GATHER`) and leaps (`_spring`, `Animal.hop`, `lift`): a rapid is
@@ -254,9 +262,23 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
   water it left. On flat water it leaps for play (`LEAP_PLAY`). Where the river begins it stays `TOP_STAY`, then goes down the
   river, its water carrying it over the falls, till no one sees it.
 - **Caught**: `eager` (creatures) multiplies the chance of a float and of a fish trap near; it bites at any hour. A trap far from everyone
-  asks `run_kinds(cell)`. `speared`: a spear thrown takes it into the bag where the water is `Fishing.SPEAR_DEEP` 3 cells deep or
-  less, or in its leap (`Fishing.spear_takes`, `on_line`'s `fish_from`: the fish more than `SPEAR_DOWN` before the point aimed at it
-  flies over); the weight, the trophy and the skill as of one pulled out
-  (`Fishing.land`, `ActionsFight._landed`), the spear lies on the bed. The client draws the fish till the spear is there
-  (`Creatures.speared`), then its way to the thrower (the reply's `fish`).
-- Test `tests/unit/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`).
+  asks `run_kinds(cell)`. `speared`: how surely a leister takes it, 0.75 (an ordinary fish 0.4): see below.
+- Test `tests/unit/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`), standing water of it, and the
+  middle of rivers of the real land.
+
+## A leister
+
+`actions_leister.gd` (a part of the actions between the net's and the pond's), a tool of class `leister` (`content/tools/leister`): the action
+button, or a tap on the water, thrusts it at a fish in water no deeper than `Fishing.LEISTER_DEEP` 3 cells or up in a leap
+(`Fishing.leister_takes`), within the tool's `reach`: the one nearest the spot tapped, else the nearest ahead
+(`Fishing.leister_fish`; the client asks the same of its copy and outlines that one, `src/client/input/fish_aim.gd`).
+- **The strike** (`thrust`): whether it hits is rolled at once, `Fishing.leister_chance`: the kind's `speared`, the misses made fewer by
+  the skill of Fishing (its `aim`, `SkillSet.aim`). The points are in the water `LEISTER_LANDS` 0.5 of the swing later (`step_thrusts`, each
+  tick: `Session.step_wildlife`), and only then is the fish out of the water and in the bag, as one off a rod (`Fishing.land`, `_landed`:
+  the weight, the trophy, the practice). One that hit takes `LEISTER_OFF` 0.7 s more, to take the fish off.
+- **Fright**: the fish within `LEISTER_SCARES` of the points flee for `LEISTER_FRIGHT` s, hit or miss, so an ordinary fish is
+  stalked and struck once, while the salmon of a run keep coming.
+- A thrust costs a swing's stamina; one at a fish wears the tool and teaches Fishing, one at water with none does neither. The server checks
+  the reach before it looks at the water there (`_thrust_water`, `security_test.gd`).
+- The request is the action button's own (`DIG` at a spot, `FRONT` ahead), its reply says `at` (where the points come down), `fish` and
+  `caught`, and the client splashes by them ([client.md](client.md)). Test `tests/unit/leister_test.gd`.

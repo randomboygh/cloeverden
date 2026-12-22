@@ -591,6 +591,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 			# Their leister coming down on the water.
 			if str(e[9]) == "thrust" and e[12] is Vector3 and game.effects != null:
 				game.effects.thrust(e[12], float(e[10]) * TreeHits.STRIKE)
+				game.props.lunge(f, str(e[4][0 if e[5] == 0 else 1]), float(e[10]))
 			# Their blow at an animal: it flinches as the weapon meets it.
 			if e[12] is Vector3 and game.creatures != null:
 				game.creatures.struck_at(e[12], float(e[10]) * TreeHits.STRIKE, at)

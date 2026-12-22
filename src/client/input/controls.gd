@@ -1514,10 +1514,12 @@ func _did(done: Variant, drawn := false) -> bool:
 			game.creatures.felled(int(done.animal), lands, game.player.position)
 	if done.has("work"):
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
+		if game.player.work_kind == "thrust":
+			game.props.lunge(game.player, held(), done.time)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
 		if done.stuff >= 0 and done.at.is_finite():
-			if game.player.work_kind == "thrust":
+			if game.player.work_kind == "thrust" and done.stuff == Mat.WATER:
 				game.effects.thrust(done.at, done.time * STRIKE, done.get("caught", false))
 			else:
 				game.effects.burst(done.at, done.stuff, done.time * STRIKE)

@@ -39,8 +39,9 @@ content/animals/
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
                                   (at a campfire); the perch of the perch bundle is caught too (its item is here); the salmon run: once a year
-                                  salmon in their spawning dress and salmon full of roe go up the northern rivers (`data/phenomena.yaml`,
-                                  docs/systems/phenomena.md), caught with a rod, a fish trap and a thrown spear, their red roe cut out with a knife
+                                  sockeye (the mountains), Atlantic (the taiga, the pines) and pink salmon (the tundra, the peat bogs, the birch groves), males in
+                                  their spawning dress and females full of roe, go up the northern rivers (`data/phenomena.yaml`,
+                                  docs/systems/phenomena.md), caught with a rod, a fish trap and a fish spear of "Tools", their red roe cut out with a knife
   roe/                            the "Red roe" bundle: the roe of the run's salmon salted (cooking level 1; it keeps forty days), spread on a
                                   flatbread of "Plants" and made into bait for the rod of "Tools"
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking

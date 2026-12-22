@@ -17,7 +17,8 @@ Run from this folder (`python3 -I -B`: the writers find their modules beside the
 | hare | `tools/art/rabbit_art.gd` | `python3 -I -B write_hare_art.py ../rabbit_art.gd` | `hare_b.py` |
 | black grouse | `tools/art/grouse_art.gd` | `python3 -I -B write_grouse_art.py ../grouse_art.gd` | `grouse_a.py` |
 | bear | `tools/art/bear_art.gd` | `python3 -I -B write_bear_art.py ../bear_art.gd` | `bear_x1.py` |
-| salmon on their run (the male, the female with roe) | `content/animals/fish/sprites/creatures/{spawning,roe}_salmon.png` themselves | `python3 -I -B salmon_run.py` | in it: a fish from the side and from above, bent for its tail and its leap |
+| salmon on their run (three kinds, the male and the female with roe of each) | `content/animals/fish/sprites/creatures/{spawning,roe}_{sockeye,atlantic,pink}.png` themselves | `python3 -I -B salmon_run.py` | in it: a fish from the side and from above, bent for its tail and its leap |
+| the splashes of the fish on the water | `assets/fish_splashes.png` itself | `python3 -I -B splashes.py` | in it: crowns, jets and drops as rows of letters, the rings and the foam worked out |
 | sparrow, crow, owl, duck, squirrel | `tools/art/<animal>_art.gd` | `python3 -I -B write_wild_art.py <sp, cr, ow, dk, sq> ../<animal>_art.gd` | `sp.py`, `cr.py`, `ow.py`, `dk.py`, `sq.py` (drawn by hand, no reference; `bird.py`, `eng.py` their parts) |
 
 Each writes its table again byte for byte from the modules as they are here (checked when they were moved here from

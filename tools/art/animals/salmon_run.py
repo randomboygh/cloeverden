@@ -85,7 +85,7 @@ SIDE_PINK_F = [
     "TT.lllllllljj...",
     "T....t...t......",
 ]
-# From above: the two spotted ones, and the sockeye.
+# From above: the spotted Atlantic salmon, the pink one with its pink (the female's silver) flanks, and the sockeye.
 TOP_SPOTS = [
     "..G..",
     ".GGG.",
@@ -113,6 +113,38 @@ TOP_SPOTS_F = [
     ".sbs.",
     ".bbb.",
     ".bsb.",
+    "..b..",
+    "..b..",
+    ".TtT.",
+    "TT.TT",
+]
+TOP_PINK = [
+    "..G..",
+    ".GGG.",
+    "eGgGe",
+    ".gGg.",
+    "tbsbt",
+    "obBbo",
+    "hbsbh",
+    "obBbo",
+    "hbsbh",
+    ".obo.",
+    ".hbh.",
+    "..b..",
+    ".TtT.",
+    "TT.TT",
+]
+TOP_PINK_F = [
+    "..G..",
+    ".GgG.",
+    "eGgGe",
+    ".gGg.",
+    "tbbbt",
+    ".oso.",
+    ".obo.",
+    ".oso.",
+    ".obo.",
+    ".oso.",
     "..b..",
     "..b..",
     ".TtT.",
@@ -333,9 +365,9 @@ LOOKS = {
                           palette("#b56c38", "#7a5230", "#dd9c58", "#7c4a2a", "#8a6a38", "#e0c284", "#2c1810", "#4a1c16")),
     "roe_atlantic": (SIDE_ATLANTIC_F, TOP_SPOTS_F,
                      palette("#a08c70", "#6e6250", "#d8c8a4", "#6e5c46", "#8c7a58", "#d8cba8", "#26201a", "#3c3228")),
-    "spawning_pink": (SIDE_PINK, TOP_SPOTS,
-                      palette("#b98a92", "#6d7660", "#e8e2d2", "#808a62", "#76825e", "#dcdcc6", "#23281e", "#454c3c")),
-    "roe_pink": (SIDE_PINK_F, TOP_SPOTS_F,
+    "spawning_pink": (SIDE_PINK, TOP_PINK,
+                      palette("#cc8796", "#6d7660", "#e8e2d2", "#808a62", "#76825e", "#dcdcc6", "#23281e", "#454c3c")),
+    "roe_pink": (SIDE_PINK_F, TOP_PINK_F,
                  palette("#a9b0a0", "#707c66", "#ecead8", "#7e8a64", "#7f8a68", "#dcdcc6", "#23281e", "#4a5242")),
 }
 
