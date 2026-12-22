@@ -149,9 +149,9 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   as little off it as need be, over nothing bright or said before, in one line of words, two or three), draws all smaller
   where not all fits (`attempts`) and lays itself out anew when what it stands by moves (a phone turned, another size
   of the interface). A tap anywhere closes it on its lift, but not in its first 0.6 s (a finger may still be going through a
-  menu); a press on a bright control closes it and is that control's own; `key_does` says what a key does. `closed`
-  tells it was read, `put_away` takes it off unread. In use: the controls card ([hud.md](hud.md)). Shown in the gallery's
-  «Windows».
+  menu), by the clock: the engine tells a frame of seconds as 0.13 s; a press on a bright control closes it and is that
+  control's own; `key_does` says what a key does. `closed` tells it was read, `put_away` takes it off unread. In use: the
+  controls card ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks

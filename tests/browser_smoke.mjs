@@ -68,11 +68,11 @@ async function open(name, options, init, tapDpr, url = URL) {
   });
   await page.goto(url);
   // The main menu and the setup screen print where their buttons are.
-  const waitFor = async (prefix, what) => {
-    const deadline = Date.now() + 120000;
+  const waitFor = async (prefix, what, seconds = 120) => {
+    const deadline = Date.now() + seconds * 1000;
     const line = () => log.find((t) => t.startsWith(prefix));
     while (!line() && Date.now() < deadline) await page.waitForTimeout(500);
-    if (!line()) errors.push(`${name}: ${what} did not show within 120 s`);
+    if (!line()) errors.push(`${name}: ${what} did not show within ${seconds} s`);
     return line();
   };
   const tap = async (rect) => {
@@ -124,16 +124,20 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
-    // The first entry of a player who never ran the game shows the controls card (ControlsCard): closed as a player
-    // does it, on a phone by a tap on «Got it», on a computer by Enter.
-    const card = closed() && await waitFor('controls card takes taps', 'the controls card on the first entry');
-    if (card) {
-      if (tapDpr) await tap(card);
-      else await page.keyboard.press('Enter');
-      await waitFor('controls card closed', 'the game after the controls card was read');
-    }
   }
-  return { context, page, log };
+  // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
+  // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a
+  // phone by a tap on «Got it», on a computer by Enter. A frame takes 11 s on the slowest runners (2026-12-22): the
+  // limits only catch a card that never comes or never goes.
+  const readCard = async () => {
+    if (!log.some((t) => t.includes('main menu closed'))) return;
+    const card = await waitFor('controls card takes taps', 'the controls card on the first entry', 300);
+    if (!card) return;
+    if (tapDpr) await tap(card);
+    else await page.keyboard.press('Enter');
+    await waitFor('controls card closed', 'the game after the controls card was read', 300);
+  };
+  return { context, page, log, readCard };
 }
 
 // F3 prints the layout and player state; returns the parsed line.
@@ -168,7 +172,8 @@ async function screenshot(name, page) {
 
 // --- Desktop: keyboard and mouse -------------------------------------------------
 if (runs('desktop')) {
-  const { context, page, log } = await open('desktop', { viewport: { width: 1280, height: 720 } });
+  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } });
+  // The walk and the dig fall into the dozen frames before the controls card comes, so waiting for it costs little.
   for (const key of ['KeyD', 'KeyS']) {
     await page.keyboard.down(key);
     await page.waitForTimeout(800);
@@ -178,6 +183,7 @@ if (runs('desktop')) {
   await page.mouse.click(660, 380);
   await page.keyboard.press('KeyZ');
   await page.keyboard.press('KeyZ');
+  await readCard();
   await page.waitForTimeout(1000);
   await screenshot('desktop', page);
   // The tab hidden: the game goes quiet and stops under its pause menu (src/client/away.gd);
@@ -198,7 +204,7 @@ if (runs('desktop')) {
 // --- Phone in landscape, with a toolbar covering the bottom of the page ----------
 if (runs('phone')) {
   const dpr = 3;
-  const { context, page, log } = await open(
+  const { context, page, log, readCard } = await open(
     'phone',
     { viewport: { width: 844, height: 390 }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true },
     // The page believes it is TOOLBAR px taller than what is visible, as some mobile
@@ -208,6 +214,7 @@ if (runs('phone')) {
     dpr,
     LIGHT,
   );
+  await readCard();
   const d0 = await debug(page, log);
   console.log(`phone layout: ${d0.line}`);
   const visibleBottom = (390 * dpr);

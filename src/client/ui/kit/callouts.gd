@@ -60,6 +60,9 @@ var _lines_layer: Control
 var _seen := []
 var _look_left := LOOK_EVERY
 var _age := 0.0
+## When it was stepped last (Time.get_ticks_usec), 0 before: `_age` goes by the clock. The engine tells a frame of seconds
+## as 0.13 s, and on a slow device the card stayed deaf to taps for many such frames.
+var _stepped := 0
 ## A press of this card's own is held: letting it go closes the card.
 var _pressed := false
 var _gone := false
@@ -139,7 +142,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _gone:
 		return
-	_age += delta
+	var now := Time.get_ticks_usec()
+	_age += maxf(delta, (now - _stepped) / 1e6) if _stepped > 0 else delta
+	_stepped = now
 	modulate.a = minf(1.0, _age / FADE_IN)
 	_look_left -= delta
 	if _look_left <= 0.0:
