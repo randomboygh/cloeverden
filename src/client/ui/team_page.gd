@@ -7,7 +7,7 @@ extends ScrollContainer
 ## player in the world (Team.roster, queue 2ж item 3) with «Пригласить» however far, «ждём
 ## ответа», «в команде» or «только от тех, кто рядом» (one who takes invitations only from
 ## those near, the setting «Приглашения»), those invited who left still waiting, the server's rule of fighting players and the newcomer's protection
-## with «Снять защиту». No title: the tab names it. It follows game.team as it changes,
+## with «Снять защиту», and a button opening the server's card (Hud.open_server_card). No title: the tab names it. It follows game.team as it changes,
 ## scrolls when the screen is lower than it (InventoryWindow sets its height), its rows
 ## inset as the settings' (UiStyle.inset). `game` is the Main node.
 
@@ -16,6 +16,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 ## The least width of its buttons.
 const WIDTH := 200
@@ -132,6 +133,7 @@ func refresh() -> void:
 	if team.protected > 0 and team.pvp != "off":
 		_box.add_child(UiStyle.label(Lang.f("[newcomer_protection_min_more]", [team.protected]), UiStyle.MUTED))
 		_button(_box, "[drop_the_protection]", team.give_up_protection)
+	NewsMarks.watch(_button(_box, "[server_rules_and_message]", hud.open_server_card if hud != null else Callable()), "team/server_rules")
 	if on_layout.is_valid():
 		on_layout.call_deferred()
 

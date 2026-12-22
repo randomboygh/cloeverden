@@ -39,8 +39,10 @@ const BOOK_BODY_MAX := Books.BODY_MOST * 2
 const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64
-## Letters a line of chat keeps at most; lines in a while at most.
+## Letters a line of chat keeps at most, and a host's command (it begins with «/», and `motd` carries a
+## message of its own, Motd.MOST); lines in a while at most.
 const CHAT_MAX := 160
+const COMMAND_MAX := 400
 const CHAT_LINES := 5
 const CHAT_WINDOW := 8.0
 

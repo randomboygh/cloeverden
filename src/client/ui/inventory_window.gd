@@ -37,6 +37,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LandPage := preload("res://src/client/ui/land_page.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -825,6 +826,8 @@ func refresh_team() -> void:
 		asks.saw()
 	Kit.dot(_team_tab, asks != null and asks.missed())
 	team_page.refresh()
+	# And the dots of what is new on it.
+	NewsMarks.paint(_team_tab, "team", "dot")
 
 
 ## The tab «Земля» shows while the player stands on land claimed; leaving it, the window

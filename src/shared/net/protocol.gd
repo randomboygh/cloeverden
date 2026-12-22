@@ -42,6 +42,7 @@ extends RefCounted
 ## 20: who is not seen in the dark is not told of (Sight): a shape has no name and a number made up for the player told
 ## (PERSON's last field says whose it was once they are known), and music from the dark has a place of its own (MUSIC_AT).
 ## 21: what the player's game keeps its map of the world under (the welcome's `map`), and the chunks told whole (SEEN).
+## 22: what a server tells of itself before the hello (ABOUT) and its message of the day (MOTD).
 ## 23: whose a tame animal is and how it is kept (TAME), and what is asked of it (TEND).
 const VERSION := 23
 ## The environment variable a game started by the server (its bots) takes the server's
@@ -68,6 +69,15 @@ const DEAD_AFTER := 20.0
 const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
+
+## What a server tells of itself to a game that has not joined it, from «Присоединиться»: the one
+## request answered instead of a HELLO, args []; the reply is ServerFacts.of's dictionary (a game takes the
+## fields it knows, a later version may add some), and the one who asked closes. Its shape stays the same
+## from version to version, since it is asked before the versions are compared. A server of before version 22
+## closes with «hello first» instead.
+const ABOUT := "about"
+## The words a server closes with (CLOSE_REFUSED) when the first message is no hello.
+const HELLO_FIRST := "hello first"
 
 ## The first request over a socket, said in plain: [VERSION, the version of the code a client
 ## and a server share (code_version), the player's name, the public half of their device's key
@@ -750,6 +760,9 @@ const RULES := "rules"
 ## "listed", "all"), the clock's own pace (Config.day_speed), which CHEATS' «boost» multiplies];
 ## after the welcome and whenever it changes.
 const CHEATS_MAY := "cheats_may"
+## The server's message of the day (Motd, Config.motd): [text], "" for none; after the welcome and whenever
+## the host changes it.
+const MOTD := "motd"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
 ## The client is still there: [], when it has sent nothing for PING_EVERY seconds.

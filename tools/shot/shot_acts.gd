@@ -754,19 +754,30 @@ func _hold_tip(shot: Dictionary) -> void:
 	await create_timer(0.8).timeout
 
 
-## `controls_card` true: the controls card (ControlsCard) open over the game and come in whole; last too, for the screen as
-## it stands.
-func _controls_card(shot: Dictionary) -> void:
-	if not shot.get("controls_card", false):
+## A card over the game (EntryCards) come in whole; last too, for the screen as it stands. `controls_card` true: the
+## controls card (ControlsCard). `server_card` {title, motd, pvp, newcomer}: the card of a server (ServerCard) as at the
+## first entry, `mine` whether the player is still safe, `rules` false and `fresh` true as at a later one with another
+## message.
+func _entry_card(shot: Dictionary) -> void:
+	if shot.get("controls_card", false):
+		# Before: it opens as to a newcomer in the game, with no toast about it later.
+		main.settings.values.controls_due = false
+		main.hud.open_controls()
+	elif shot.has("server_card"):
+		var make := func() -> Control:
+			var card: Control = load("res://src/client/ui/server_card.gd").new(main.hud)
+			for field: String in shot.server_card:
+				card.set(field, shot.server_card[field])
+			return card
+		main.hud.close_windows()
+		main.hud.cards.ask("server_rules", main.hud.EntryCards.SERVER, make, Callable(), true)
+	else:
 		return
-	# Before: it opens as to a newcomer in the game, with no toast about it later.
-	main.settings.values.controls_due = false
-	main.hud.open_controls()
 	for i in 600:
 		await process_frame
 		if main.hud.cards.card != null and main.hud.cards.card.modulate.a >= 1.0:
 			return
-	printerr("the controls card did not open: something stands over the game")
+	printerr("the card did not open: something stands over the game")
 
 
 ## The shot key `mate_map` (see _act): Боря's map round chunk [dx, dz] of the player's, `r` chunks wide, laid under the

@@ -521,6 +521,11 @@ func may_cheat(told: Array) -> void:
 	_push(Protocol.CHEATS_MAY, told)
 
 
+## The server's message of the day (Config.motd): Protocol.MOTD.
+func motd(text: String) -> void:
+	_push(Protocol.MOTD, [text])
+
+
 ## A line the server tells its host (Server._note: a player came or went, was let in or
 ## not): a phrase of the game put together (Lang.line).
 func note(line: String) -> void:
