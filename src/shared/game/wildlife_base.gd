@@ -303,6 +303,8 @@ class Animal:
 	var going := Vector3.INF
 	var going_to := Vector3i.ZERO
 	var going_left := 0.0
+	## The days it had nothing to eat, of those one of its owner's was in the world (Yard, its species' `starves_days`).
+	var hungry := 0.0
 	## Its days there (Yard): the clock's days up to which it was looked at (-1 before the first look);
 	## the days of good keeping of them, added up, by which it lays, sheds and grows up; whether an egg
 	## of it waits to be laid, and whether it slept its last night in the open. `still`: told to sit
@@ -451,6 +453,18 @@ func owner_of(a: Animal) -> Variant:
 		if int(who.get("id") if "id" in who else 0) == a.owner:
 			return who
 	return null
+
+
+## How much of species `spec` lives in biome `b` (its number, Biomes.NONE for none): 1 in one of its `biomes` (in any
+## for one that names none), the share `strays` in one it `strays_to`, else 0.
+static func lives_in(spec: Dictionary, b: int) -> float:
+	if spec.biomes.is_empty():
+		return 1.0
+	if b == Biomes.NONE:
+		return 0.0
+	if Biomes.IDS[b] in spec.biomes:
+		return 1.0
+	return float(spec.strays) if Biomes.IDS[b] in spec.strays_to else 0.0
 
 
 ## A Vector3 of a list of three numbers read from a save, null for anything else.

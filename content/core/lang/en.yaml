@@ -1693,6 +1693,10 @@
 "[field.creatures.peck_takes.about]": "The share of a ripe bed's harvest gone once it has pecked there"
 "[field.creatures.biomes]": "Biomes"
 "[field.creatures.biomes.about]": "Biomes it lives in; none all"
+"[field.creatures.strays_to]": "Rarely also in"
+"[field.creatures.strays_to.about]": "Biomes a few of them live in too"
+"[field.creatures.strays]": "Share there"
+"[field.creatures.strays.about]": "What part of its number lives in those"
 "[field.creatures.calls]": "Calls"
 "[field.creatures.calls.about]": "Its sound now and then"
 "[field.creatures.alarm]": "Alarm"
@@ -1725,6 +1729,8 @@
 "[field.creatures.grazes.about]": "Share of its food it finds itself on grass outside winter"
 "[field.creatures.drinks]": "Drinks a day"
 "[field.creatures.drinks.about]": "Water a tame one drinks a day (0: it needs none)"
+"[field.creatures.starves_days]": "Days to starve"
+"[field.creatures.starves_days.about]": "Days with nothing to eat a kept one dies after; 0 never"
 "[field.creatures.lays]": "Lays"
 "[field.creatures.lays.about]": "The egg a tame one leaves in a nest by itself"
 "[field.creatures.lays_days]": "Days between eggs"
@@ -4132,6 +4138,8 @@
 
 # src/shared/game/yard.gd
 "[carried_off_by_night]": "A night visitor (%s) carried off: %s"
+"[starving_in_the_yard]": "%s: long without food, and soon to die of hunger. Put food in the feeder"
+"[starved_in_the_yard]": "Died of hunger in your yard: %s"
 
 # src/shared/game/actions_water.gd
 "[this_cannot_hold_sea_water]": "This can't hold sea water"
@@ -4556,6 +4564,7 @@
 "[book_herbs]": "Herbs"
 "[book_lives_in_s]": "Lives in: %s"
 "[book_lives_everywhere]": "Lives everywhere."
+"[book_strays_to_s]": "Now and then also in: %s"
 "[book_about_by_day]": "About by day."
 "[book_about_by_night]": "About by night."
 "[book_about_day_and_night]": "About by day and by night."

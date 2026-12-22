@@ -123,6 +123,7 @@ func _test_wildlife() -> void:
 	_test_trophy_fish(w)
 	_test_climbers(w, person)
 	_test_biomes(w)
+	_test_strays(w)
 	_test_shore(w)
 	_test_jostle(w)
 	_test_looked(w)
@@ -368,6 +369,47 @@ func _test_biomes(w: WorldData) -> void:
 	life.start(2)
 	_check(wolves > 0 and life.count("animals:wolf") == 0 and life.count("animals:rabbit") > 0,
 		"wolves come to a forest and not a meadow, rabbits to a meadow (%d, %d)" % [wolves, life.count("animals:wolf")])
+
+
+## A species is met now and then in the biomes it `strays_to` too: the share `strays` of its number there, and of a far
+## trap's chance.
+func _test_strays(w: WorldData) -> void:
+	var kind := "animals:rabbit"
+	var was: Dictionary = AiRules.SPECIES[kind]
+	AiRules.SPECIES[kind] = was.merged({"biomes": ["biomes:forest"], "strays_to": ["biomes:meadow"], "strays": 0.25}, true)
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	var share := func(b: String) -> float: return Wildlife.lives_in(spec, Biomes.index(b))
+	_check(share.call("biomes:forest") == 1.0 and share.call("biomes:meadow") == 0.25 and share.call("biomes:desert") == 0.0
+		and Wildlife.lives_in(spec, Biomes.NONE) == 0.0 and Wildlife.lives_in(was.merged({"biomes": []}, true), Biomes.NONE) == 1.0,
+		"a kind lives whole in its biomes, a share of it where it strays to, none elsewhere")
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	var person := Who.new()
+	person.position = Vector3(88.0, 6.0, 88.0) * WorldData.CELL
+	life.people = [person]
+	var lay := OneBiome.new()
+	life.gen = lay
+	life.density = 20.0
+	var met := {}
+	for b: String in ["biomes:forest", "biomes:meadow", "biomes:desert"]:
+		lay.biome = Biomes.index(b)
+		life.animals.clear()
+		life._settled.clear()
+		life.start(2)
+		met[b] = life.count(kind)
+	_check(met["biomes:forest"] > 50 and met["biomes:desert"] == 0 and absf(met["biomes:meadow"] / float(met["biomes:forest"]) - 0.25) < 0.1,
+		"as many come: %s" % [met])
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	var chances := {}
+	for b: String in met:
+		lay.biome = Biomes.index(b)
+		actions._trap_biome.clear()
+		chances[b] = actions.far_catch_chance(kind, {"cell": Vector3i(20, 6, 20), "item": "tools:trap", "turn": 0}, 0.1)
+	_check(chances["biomes:forest"] > 0.0 and absf(chances["biomes:meadow"] / chances["biomes:forest"] - 0.25) < 0.01 and chances["biomes:desert"] == 0.0,
+		"and a far trap there catches so much the less: %s" % [chances])
+	AiRules.SPECIES[kind] = was
 
 
 ## Swimmers (the perch bundle) keep to open water: one put into a pond stays a little
@@ -1446,7 +1488,7 @@ func _test_far_trap(life: Wildlife, actions: WorldActions, trap: Dictionary, who
 		"a full far trap catches no other")
 	trap.items.remove("tools:live_rabbit", 1)
 	var b: int = life.world.biome_at(trap.cell.x, trap.cell.z)
-	var lives: bool = spec.biomes.is_empty() or (b != Biomes.NONE and Biomes.IDS[b] in spec.biomes)
+	var lives := Wildlife.lives_in(spec, b) > 0.0
 	_check(is_equal_approx(actions.far_catch_chance(kind, trap, 1.0), (1.0 - exp(-1.0 / spec.trap_days)) if lives else 0.0),
 		"the chance over a day is the hare's trap_days one where hares live, none elsewhere")
 	if not lives:

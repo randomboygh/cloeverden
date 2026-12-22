@@ -115,8 +115,21 @@ func _catch(a: Animal, spec: Dictionary) -> void:
 ## whole instead (see _catch).
 func _leave_body(prey: Animal, by: Dictionary) -> Array:
 	var ps: Dictionary = AiRules.SPECIES[prey.kind]
-	if prey.aloft() or int(ps.get("death", 0)) <= 0 or ps.carcass == "" or not Items.has(ps.carcass) \
-			or ps.mass <= by.mass * WHOLE:
+	return [] if prey.aloft() or ps.mass <= by.mass * WHOLE else _lay_down(prey)
+
+
+## Animal `a` dies where it stands by no one's hand (a kept one starved, Yard): its body lies there, when its species
+## leaves one and its land is in memory.
+func die(a: Animal) -> void:
+	_lay_down(a)
+	_remove(a)
+
+
+## The body of animal `prey` left where it stands ([chunk key, the drop], see bodies), [] for a species that leaves none
+## (no `death` frames to lie on, no `carcass`).
+func _lay_down(prey: Animal) -> Array:
+	var ps: Dictionary = AiRules.SPECIES[prey.kind]
+	if int(ps.get("death", 0)) <= 0 or ps.carcass == "" or not Items.has(ps.carcass):
 		return []
 	var data := {"n": 1, "body": prey.kind}
 	if prey.tint != 0:

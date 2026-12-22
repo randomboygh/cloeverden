@@ -3,7 +3,8 @@ extends "res://src/shared/game/yard_flock.gd"
 ## animal whose species `eats`; it eats and drinks what is set down round where it was told to stay
 ## (yard_base.gd), gives wool, eggs and feathers by the days it was well kept and has its young
 ## (yard_flock.gd), and sleeps the night here.
-## A kept animal never dies of hunger: with nothing to eat or drink it only gives nothing.
+## With nothing to eat or drink it gives nothing; one whose species `starves_days` (a hen) dies after so many days
+## with nothing to eat while its owner or one of their team is in the world.
 ## The yard lives by the game's days gone by, not by the frames: one far from every player, on
 ## ground not in memory, goes on the same (what grows and flows round it as it was last seen),
 ## so a feeder filled for a week feeds for a week; one near the players walks to its feeder, its nest or
@@ -105,7 +106,7 @@ func _look(a) -> void:
 		if days > 0.0:
 			live(a, days)
 		if a.gone and a.coop == null:
-			# Grown up: another animal now.
+			# Grown up: another animal now. Or starved.
 			return
 		_sleep(a, midnight, a.near and days <= NO_WALK)
 		if a.going_left <= 0.0:
@@ -146,7 +147,7 @@ func _sleep(a, midnight: bool, walks: bool) -> void:
 		if stands and (dark or a.brood != null or _opened.has(a.coop)):
 			return
 		_opened[a.coop] = true
-		wildlife.let_out(a, _way_out(a, e if stands else {}))
+		wildlife.let_out(a, _way_out(a, e))
 		return
 	if a.brood != null:
 		return
@@ -220,21 +221,6 @@ func _under(e: Dictionary, a) -> Vector3:
 		if roofed(at) and absf(wildlife.ground(at.x, at.z) - y) < 0.1:
 			return at
 	return Vector3(c.x, y, c.z)
-
-
-## Where animal `a` comes out of coop `e`: on its side toward where it stays; there itself when the coop is gone
-## or that side is shut.
-func _way_out(a, e: Dictionary) -> Vector3:
-	if e.is_empty():
-		return a.stay if a.stay.is_finite() else a.pos
-	var at := _beside(e, a.stay if a.stay.is_finite() else a.pos, a.radius)
-	at.y = e.cell.y * CELL
-	if _known(at):
-		var y: float = wildlife.ground(at.x, at.z)
-		if absf(y - at.y) > 1.5 * CELL:
-			return a.stay if a.stay.is_finite() else at
-		at.y = y
-	return at
 
 
 # --- The beast of the night -------------------------------------------------------------------

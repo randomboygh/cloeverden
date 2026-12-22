@@ -8,7 +8,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 2 chunks a frame (6 until WA-034: some 15 ms a frame on a phone): after a
   teleport or a respawn the rest come in the next frames, not in one long one; a count, not a time, so the seeded
   draws stay the same on any machine): of a kind — its `count` × `DENSITY` 0.1 (animals are ten times rarer than the data's counts say; `Wildlife.density`, the tests raise it) per square `ROAM` (`ROAM_CHUNKS` chunks),
-  multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout) and by the share of the kind
+  multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout; one it `strays_to` counts as the
+  share `strays`, `lives_in`) and by the share of the kind
   about in the chunk's district (`present`, see below), the fractional part is
   rolled; a fish (`under_ice_swimmer`) is not thinned by `DENSITY` (only by `density` as a share of it) and its `count`
   lives on `FISH_WATER_CHUNKS` 16 chunks' worth of water two cells deep (`_water_share`, every second column;

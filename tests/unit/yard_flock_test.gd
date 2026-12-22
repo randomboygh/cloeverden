@@ -1,6 +1,7 @@
 extends "res://tests/unit/test_case.gd"
 ## The hens of a yard (backlog 2х.10; yard_flock.gd, yard.gd): one looked after lays an egg a day in a nest near,
-## on the ground without one, and none hungry; a feather now and then; a young one grows up; a clutch left in
+## on the ground without one, and none hungry; a week with nothing to eat kills it, while someone of its owner's team is
+## in the world; a feather now and then; a young one grows up; a clutch left in
 ## the nest with a mate in the yard is brooded in spring or by a fire, and young of their parents' breeds hatch; at
 ## dusk they sleep in a coop with room or under a roof, else lay half as much; a beast comes by night for one asleep in
 ## the open, once a night, while a player near is awake, and may be frightened off; a save keeps all that.
@@ -46,7 +47,7 @@ func run() -> void:
 	Items.BY_ID[COOP] = things[COOP].merged({"coop": 2, "storage": 2}, true)
 	var hen: Dictionary = AiRules.SPECIES["animals:rabbit"].merged({"id": HEN, "title": "Hen", "mass": 1.5, "eats": 0.5, "grazes": 0.5,
 		"drinks": 0.0, "wool": "", "lays": EGG, "lays_days": 1.0, "sheds": FEATHER, "sheds_days": 4.0, "clutch": 3, "broods_days": 2.0,
-		"mate": ROOSTER, "young": CHICK, "herd": 12, "breed_days": 0.0, "roost": "coop", "active": "day",
+		"mate": ROOSTER, "young": CHICK, "herd": 12, "breed_days": 0.0, "roost": "coop", "active": "day", "starves_days": 7.0,
 		"breeds": ["wild", "red", "white", "black", "speckled"], "tints": [], "flock": [1, 1]}, true)
 	AiRules.SPECIES[HEN] = hen
 	AiRules.SPECIES[ROOSTER] = hen.merged({"id": ROOSTER, "title": "Rooster", "lays": "", "clutch": 0, "mate": "", "young": ""}, true)
@@ -56,6 +57,8 @@ func run() -> void:
 	_test_full_nest()
 	_test_ground()
 	_test_goes_to_nest()
+	_test_starves()
+	_test_starves_in_coop()
 	_test_grows()
 	_test_broods()
 	_test_broods_in_coop()
@@ -236,6 +239,87 @@ func _test_goes_to_nest() -> void:
 	hen.going_left = 2.0
 	yard.step(Yard.EVERY)
 	_check(not hen.going.is_finite(), "where nothing waits for it any more it is called no longer")
+
+
+## A week with nothing to eat kills a hen, her owner warned two days before; fed, she begins anew; with nobody of her
+## owner's team in the world the days do not count.
+func _test_starves() -> void:
+	_yard()
+	_roof(40, 40, 56, 56)
+	feeder.items.remove(FOOD, 60)
+	var hens := [_bird(HEN), _bird(HEN, 47.5, 48.5, 2)]
+	for hen: Wildlife.Animal in hens:
+		hen.food = 0.0
+		hen.pasture = 0.0
+		hen.land_at = clock.now() + 1000.0
+	var keeper := Keeper.new()
+	keeper.position = Vector3(90.0, 2.0, 90.0) * CELL
+	yard.step(Yard.EVERY)
+	_go(20.0)
+	_check(hens.all(func(a: Wildlife.Animal) -> bool: return not a.gone and a.hungry == 0.0) and yard.shown(hens[0])[6] == 7,
+		"with its owner out of the world a hungry one lives on")
+	life.people = [keeper]
+	_go(4.9)
+	_check(keeper.said.is_empty() and yard.shown(hens[0])[6] == 3, "with them here its days are counted (%d left)" % yard.shown(hens[0])[6])
+	_go(0.2)
+	_check(keeper.said.size() == 1 and "Hen" in keeper.said[0] and "food" in keeper.said[0], "two days before the end they are told, once for all: %s" % [keeper.said])
+	_go(0.8)
+	_check(keeper.said.size() == 1, "and not again the same day")
+	yard.feed(hens[1])
+	_go(1.2)
+	_check(hens[0].gone and not hens[1].gone and hens[1].hungry == 0.0, "after a week with nothing to eat it dies, one fed in time does not")
+	_check(life.count(HEN) == 1 and not yard._told.has(hens[0].id), "and is of the yard no more")
+	_check(keeper.said.size() == 3 and keeper.said[-1] == Lang.f("[starved_in_the_yard]", ["Hen"]), "its owner is told so: %s" % [keeper.said])
+	var bodies := []
+	for key: Vector2i in w.drops:
+		bodies.append_array(w.drops[key].filter(func(d: Array) -> bool: return d[3] is Dictionary and d[3].get("body") == HEN))
+	_check(bodies.size() == 1 and bodies[0][0] == AiRules.SPECIES[HEN].carcass and bodies[0][1].distance_to(hens[0].pos) < 0.1, "its body lies where it was: %s" % [bodies])
+	# A teammate counts, and so does the time slept through; a kind that names no days never dies.
+	var other := Keeper.new()
+	other.id = OWNER + 1
+	other.position = keeper.position
+	yard.actions = WorldActions.new(w, clock, Rules.new())
+	yard.actions.territory = Territory.new()
+	yard.actions.territory.teams = Teams.new()
+	yard.actions.territory.teams.invite(OWNER, "Owner", OWNER + 1, 0.0)
+	yard.actions.territory.teams.accept(OWNER + 1, "Mate", OWNER, 1.0)
+	life.people = [other]
+	hens[1].food = 0.0
+	var tough := _bird(ROOSTER)
+	AiRules.SPECIES[ROOSTER].starves_days = 0.0
+	tough.food = 0.0
+	tough.pasture = 0.0
+	tough.land_at = clock.now() + 1000.0
+	_go(3.0)
+	_check(is_equal_approx(hens[1].hungry, 3.0) and tough.hungry == 0.0 and yard.shown(tough)[6] == -1, "a teammate about counts for the owner (%.2f days)" % hens[1].hungry)
+	clock.day += 5
+	yard.step(Yard.EVERY)
+	_check(hens[1].gone and not tough.gone, "days slept through count too, and a kind that starves in none lives")
+	AiRules.SPECIES[ROOSTER].starves_days = 7.0
+	yard.actions = null
+
+
+## Shut in her coop for the night, or brooding there, one that dies of hunger lies beside it.
+func _test_starves_in_coop() -> void:
+	_yard()
+	feeder.items.remove(FOOD, 60)
+	var coop: Dictionary = placed.put(COOP, Vector3i(52, 2, 48))
+	var hen := _bird(HEN)
+	hen.food = 0.0
+	hen.pasture = 0.0
+	hen.land_at = clock.now() + 1000.0
+	hen.hungry = 6.6
+	var keeper := Keeper.new()
+	keeper.position = Vector3(90.0, 2.0, 90.0) * CELL
+	life.people = [keeper]
+	yard.step(Yard.EVERY)
+	_go(0.35)
+	_check(hen.coop == coop.cell and life.housed == [hen], "a hungry one goes to its coop for the night")
+	_go(0.1)
+	_check(hen.gone and hen.coop == null and life.housed.is_empty() and life.animals.is_empty(), "and may not see the morning")
+	var c := Placed.center(coop)
+	_check(w.drops.values().any(func(list: Array) -> bool: return list.any(func(d: Array) -> bool:
+		return d[3] is Dictionary and d[3].get("body") == HEN and Vector2(d[1].x - c.x, d[1].z - c.z).length() < 1.5)), "its body lies by the coop")
 
 
 func _test_grows() -> void:
@@ -581,6 +665,7 @@ func _test_saved() -> void:
 	sitting.rough = true
 	sitting.due = true
 	sitting.good = 7.5
+	sitting.hungry = 2.5
 	var asleep := _bird(HEN, 48.5, 48.5, 4)
 	life.house(asleep, coop.cell)
 	var saved: Variant = JSON.parse_string(JSON.stringify(life.tamed_list()))
@@ -592,7 +677,7 @@ func _test_saved() -> void:
 	again.add_tamed(saved)
 	var tame := again.animals.filter(func(a: Wildlife.Animal) -> bool: return a.owner >= 0)
 	_check(tame.size() == 1 and tame[0].brood == nest.cell and is_equal_approx(tame[0].brooded, 1.25) and tame[0].rough and tame[0].due
-		and is_equal_approx(tame[0].good, 7.5) and tame[0].tint == 1, "one on its eggs sits on them still, as far as it was")
+		and is_equal_approx(tame[0].good, 7.5) and is_equal_approx(tame[0].hungry, 2.5) and tame[0].tint == 1, "one on its eggs sits on them still, as far as it was")
 	_check(again.housed.size() == 1 and again.housed[0].coop == coop.cell and again.housed[0].gone and again.housed[0].tint == 4 and again.housed[0].owner == OWNER,
 		"one in the coop is in it")
 	yard.wildlife = again

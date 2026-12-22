@@ -919,6 +919,9 @@ const SCHEMAS := {
 		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
 		"peck_takes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		# Where it is met too, but seldom: the share `strays` of its `count` lives in the biomes it `strays_to`.
+		"strays_to": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		"strays": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		"calls": {"type": "sound", "default": ""},
 		"alarm": {"type": "sound", "default": ""},
 		# Hunting: the hits of power 1 it takes (0: it cannot be hit) and what its
@@ -950,11 +953,13 @@ const SCHEMAS := {
 		# `tame_food` a game day out of a feeder near where it stays (an item's `feeder`), of which it
 		# finds the share `grazes` itself outside winter where grass grows round it, and drinks `drinks`
 		# of water a day (as much as `rain_water` counts) out of a rain catcher or open fresh water near.
-		# Hungry or thirsty it gives nothing (its `wool` stops growing), but never dies of it. 0 eats:
-		# a tame one that needs no care.
+		# Hungry or thirsty it gives nothing (its `wool` stops growing). 0 eats: a tame one that needs no care.
 		"eats": {"type": "float", "min": 0.0, "default": 0.0},
 		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
+		# After how many days with nothing to eat it dies, 0: never (thirst alone never kills). Only the days its
+		# owner or one of their team is in the world count, and the owner is told two days before (Yard).
+		"starves_days": {"type": "float", "min": 0.0, "default": 0.0},
 		# What a kept one gives by itself, by the days it was well kept (Yard): its egg (`lays`) every
 		# `lays_days` of them, into a nest or a coop near where it stays (an item's `nest`, `coop`), on the
 		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes.

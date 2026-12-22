@@ -74,7 +74,18 @@ func live(a, days: float) -> void:
 			return
 		_eat(a, spec, walks)
 		_drink(a, spec, walks)
+		if _starves(a, spec, d):
+			_starved(a, spec)
+			return
 	_brood(a, spec, days, walks)
+
+
+## Animal `a` died of hunger: its body lies where it was (by the coop it was in), and its owner is told.
+func _starved(a, spec: Dictionary) -> void:
+	if a.coop != null:
+		wildlife.let_out(a, _way_out(a, placed.at(a.coop)))
+	_tell_owner(a, Lang.line("[starved_in_the_yard]", [spec.title]))
+	wildlife.die(a)
 
 
 ## Animal `a` well kept for `grown` more days lays, sheds and grows up (see the top).
@@ -241,6 +252,21 @@ func has_room(e: Dictionary, a) -> bool:
 		if o.coop == e.cell and AiRules.SPECIES[o.kind].grows_to.is_empty():
 			n += 1
 	return n < int(Items.get_item(e.item).coop)
+
+
+## Where animal `a` comes out of its coop, `e` the thing there now ({} for none): on its side toward where it stays;
+## there itself when the coop is gone or that side is shut.
+func _way_out(a, e: Dictionary) -> Vector3:
+	if e.is_empty() or e.cell != a.coop or not is_coop(e):
+		return a.stay if a.stay.is_finite() else a.pos
+	var at := _beside(e, a.stay if a.stay.is_finite() else a.pos, a.radius)
+	at.y = e.cell.y * CELL
+	if _known(at):
+		var y: float = wildlife.ground(at.x, at.z)
+		if absf(y - at.y) > 1.5 * CELL:
+			return a.stay if a.stay.is_finite() else at
+		at.y = y
+	return at
 
 
 ## The eggs animal `a` sat on in nest `e` hatch (see the top).

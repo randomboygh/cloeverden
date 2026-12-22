@@ -125,16 +125,15 @@ func _chunk_biomes(key: Vector2i) -> Array:
 
 
 ## The share of `biomes` (see _chunk_biomes) that are the biomes of `kind`: 1 for a
-## kind of any biome or without a layout.
+## kind of any biome or without a layout; those it only strays to count less (lives_in).
 func _biome_share(kind: String, biomes: Array) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	if spec.biomes.is_empty() or biomes.is_empty():
 		return 1.0
-	var n := 0
+	var sum := 0.0
 	for b: int in biomes:
-		if b != Biomes.NONE and Biomes.IDS[b] in spec.biomes:
-			n += 1
-	return float(n) / biomes.size()
+		sum += lives_in(spec, b)
+	return sum / biomes.size()
 
 
 ## Makes up for the eaten around each of the people: a kind short of what the chunks
@@ -261,8 +260,9 @@ func _keep_by_owner(a: Animal) -> void:
 ## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
 ## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
-## it, open water there], good: the days it was well kept} and, when so, {due: an egg waits to be laid, rough:
-## it slept in the open, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}.
+## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
+## egg waits to be laid, rough: it slept in the open, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the
+## coop it is in}.
 func tamed_list() -> Array:
 	var out := []
 	for a: Animal in animals + housed:
@@ -275,6 +275,8 @@ func tamed_list() -> Array:
 			if float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0:
 				t.merge({"food": a.food, "drink": a.drink, "stroked": maxf(a.stroked_at, -1.0),
 					"land": [a.pasture, 1 if a.by_water else 0], "good": a.good})
+				if a.hungry > 0.0:
+					t.hungry = a.hungry
 				if a.due:
 					t.due = 1
 				if a.rough:
@@ -321,6 +323,7 @@ func add_tamed(list: Array) -> void:
 			a.pasture = clampf(float(land[0]), 0.0, 1.0)
 			a.by_water = int(land[1]) != 0
 		a.good = maxf(0.0, float(t.get("good", 0.0)))
+		a.hungry = maxf(0.0, float(t.get("hungry", 0.0)))
 		a.due = int(t.get("due", 0)) != 0
 		a.rough = int(t.get("rough", 0)) != 0
 		var nest: Variant = t.get("brood")
@@ -364,6 +367,7 @@ func grow_up(a: Animal, kind: String) -> Animal:
 	var grown := _belongs(_add(kind, a.pos, a.tint), a)
 	grown.facing = a.facing
 	grown.rough = a.rough
+	grown.hungry = a.hungry
 	_remove(a)
 	return grown
 
@@ -463,10 +467,8 @@ func _spawn(kind: String, cells: Rect2i, away: float) -> Animal:
 		if _near_people(pos, away):
 			continue
 		# The biome last: the cheap tests above leave most places out first.
-		if not spec.biomes.is_empty() and gen != null:
-			var b: int = gen.biome_of(x, z)
-			if b == Biomes.NONE or not Biomes.IDS[b] in spec.biomes:
-				continue
+		if not spec.biomes.is_empty() and gen != null and lives_in(spec, gen.biome_of(x, z)) <= 0.0:
+			continue
 		pos.y = _floor(spec, pos.x, pos.z)
 		return _add(kind, pos)
 	return null

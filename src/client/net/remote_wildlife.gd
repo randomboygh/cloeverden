@@ -46,7 +46,7 @@ class Animal:
 	## name, whether it stays where it was told to, its food and its water in tenths (-1: it needs
 	## none), what it wants ("food", "water", a "roof", "" nothing), whether it was stroked lately, how
 	## far what it gives has grown in tenths (-1: it gives nothing) and the eggs it sits on are brooded
-	## (-1: it broods none).
+	## (-1: it broods none), and in how many days it dies of hunger (-1: it is not starving).
 	var owner := -1
 	var owner_name := ""
 	var waits := false
@@ -56,6 +56,7 @@ class Animal:
 	var stroked := false
 	var gives := -1
 	var broods := -1
+	var dies := -1
 	## The frame of its picture drawn (Creatures).
 	var frame := 0
 	## The server moved it since it was last drawn (Creatures puts its picture again).
@@ -137,14 +138,14 @@ func take_gone(args: Array) -> void:
 
 
 ## Whose a tame animal is and how it is kept (Protocol.TAME): [id, owner's number, their name, whether
-## it stays, [food, water, what it wants, stroked, what it gives, what it broods]].
+## it stays, [food, water, what it wants, stroked, what it gives, what it broods, when it dies of hunger]].
 func take_tame(args: Array) -> void:
 	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is int) or not (args[2] is String) \
 			or not (args[3] is bool) or not (args[4] is Array):
 		return
 	var how: Array = args[4]
-	if how.size() != 6 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
-			or not (how[4] is int) or not (how[5] is int):
+	if how.size() != 7 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
+			or not (how[4] is int) or not (how[5] is int) or not (how[6] is int):
 		return
 	var a: Animal = _by_id[args[0]]
 	a.owner = args[1]
@@ -156,6 +157,7 @@ func take_tame(args: Array) -> void:
 	a.stroked = how[3]
 	a.gives = clampi(how[4], -1, 10)
 	a.broods = clampi(how[5], -1, 10)
+	a.dies = maxi(how[6], -1)
 	tended.emit(a)
 
 

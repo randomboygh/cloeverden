@@ -1693,6 +1693,10 @@
 "[field.creatures.peck_takes.about]": "Какая доля урожая спелой грядки пропадает, когда птица её поклевала"
 "[field.creatures.biomes]": "Биомы"
 "[field.creatures.biomes.about]": "Где живёт; пусто — везде"
+"[field.creatures.strays_to]": "Изредка и здесь"
+"[field.creatures.strays_to.about]": "Биомы, где живут немногие из них"
+"[field.creatures.strays]": "Доля там"
+"[field.creatures.strays.about]": "Какая часть от числа живёт в них"
 "[field.creatures.calls]": "Голос"
 "[field.creatures.calls.about]": "Звук время от времени"
 "[field.creatures.alarm]": "Тревога"
@@ -1725,6 +1729,8 @@
 "[field.creatures.grazes.about]": "Какую долю корма находит само на траве вне зимы"
 "[field.creatures.drinks]": "Пьёт за день"
 "[field.creatures.drinks.about]": "Сколько воды ручное выпивает за день (0: воды не нужно)"
+"[field.creatures.starves_days]": "Дней до гибели"
+"[field.creatures.starves_days.about]": "Сколько дней во дворе живёт без еды; 0 — не умирает"
 "[field.creatures.lays]": "Несёт"
 "[field.creatures.lays.about]": "Яйцо, которое ручное само оставляет в гнезде"
 "[field.creatures.lays_days]": "Дней между яйцами"
@@ -4132,6 +4138,8 @@
 
 # src/shared/game/yard.gd
 "[carried_off_by_night]": "Ночной гость (%s) унёс: %s"
+"[starving_in_the_yard]": "%s: давно без еды, скоро умрёт от голода. Насыпьте корма в кормушку"
+"[starved_in_the_yard]": "Смерть от голода у вас во дворе: %s"
 
 # src/shared/game/actions_water.gd
 "[this_cannot_hold_sea_water]": "В это морскую воду не набрать"
@@ -4556,6 +4564,7 @@
 "[book_herbs]": "Травы"
 "[book_lives_in_s]": "Где живёт: %s"
 "[book_lives_everywhere]": "Живёт везде."
+"[book_strays_to_s]": "Изредка и здесь: %s"
 "[book_about_by_day]": "Бодрствует днём."
 "[book_about_by_night]": "Бодрствует ночью."
 "[book_about_day_and_night]": "Бодрствует и днём, и ночью."

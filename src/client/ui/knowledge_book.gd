@@ -1628,17 +1628,26 @@ static func _thing_of(key: String) -> String:
 	return ""
 
 
+## The titles of biomes `ids` there are, in one line.
+static func _lands_of(ids: Array) -> String:
+	var out := []
+	for b: String in ids:
+		var rec := Content.find("biomes", b)
+		if not rec.is_empty():
+			out.append(Lang.t(rec.title))
+	return ", ".join(out)
+
+
 ## The card of animal `id`: what each way it was met told (Knowledge.creature_facts).
 func _creature_card(id: String) -> void:
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
-	var lands := []
-	for b: String in spec.get("biomes", []):
-		var rec := Content.find("biomes", b)
-		if not rec.is_empty():
-			lands.append(Lang.t(rec.title))
-	_note(Lang.f("[book_lives_in_s]", [", ".join(lands)]) if not lands.is_empty() else "[book_lives_everywhere]")
+	var lands := _lands_of(spec.get("biomes", []))
+	_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
+	var rare := _lands_of(spec.get("strays_to", []))
+	if rare != "":
+		_note(Lang.f("[book_strays_to_s]", [rare]))
 	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
 		"[book_about_day_and_night]"))
 	if facts.has("bit"):

@@ -10,6 +10,9 @@ extends RefCounted
 ## waterer, a barrel) or open fresh water. A share of its food (its species' `grazes`) it finds itself
 ## outside winter, as much as there is grass round it. It carries a day of each (Animal.food, drink: the
 ## days it still has enough for) and goes for more at PECKISH.
+## With nothing to eat it gives nothing, and one whose species `starves_days` dies after so many days of it
+## (thirst alone never kills). Only the days one of its owner's team is in the world count (attended): a server
+## goes on with nobody in it, and a night away is half a week there. Its owner is told STARVING days before.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -32,6 +35,9 @@ const WANTS := 0.25
 ## For how many days a stroke is remembered, and how much faster what it gives grows then.
 const STROKED_DAYS := 1.0
 const STROKED_PACE := 1.2
+## How many days before it dies of hunger the owner of an animal is told, at most once in WARN_EVERY days.
+const STARVING := 2.0
+const WARN_EVERY := 1.0
 ## How much slower it grows the day after a night in the open (Animal.rough).
 const ROUGH_PACE := 0.5
 ## The longest stretch of days lived at one go (live), and the most a look makes up for.
@@ -67,6 +73,8 @@ var actions
 var _rng := Dice.fresh()
 ## What each tame animal was last told as (tell), by its id.
 var _told := {}
+## When each owner was last told that an animal of theirs starves (days of the clock).
+var _warned := {}
 
 
 ## Whether animal `a` is kept in a yard: a tame one whose species `eats`.
@@ -228,6 +236,31 @@ func _tell_owner(a, line: String) -> void:
 		owner.say(line)
 
 
+## Whether anyone who may look after animal `a` is in the world: its owner or one of their team.
+func attended(a) -> bool:
+	for who in wildlife.people:
+		if _together(int(who.get("id") if "id" in who else 0), a.owner):
+			return true
+	return false
+
+
+## Kept animal `a` went `days` more with nothing in it: true when it was the last it could bear (see the top).
+func _starves(a, spec: Dictionary, days: float) -> bool:
+	var most := float(spec.get("starves_days", 0.0))
+	if a.food > 0.0 or most <= 0.0:
+		a.hungry = 0.0
+		return false
+	if not attended(a):
+		return false
+	a.hungry += days
+	if a.hungry >= most:
+		return true
+	if a.hungry >= most - STARVING and clock.now() - float(_warned.get(a.owner, -INF)) >= WARN_EVERY:
+		_warned[a.owner] = clock.now()
+		_tell_owner(a, Lang.line("[starving_in_the_yard]", [spec.title]))
+	return false
+
+
 ## Whether players `a` and `b` (their numbers) are one, or of one team: their animals keep together.
 func _together(a: int, b: int) -> bool:
 	return a == b or (actions != null and actions.territory != null and actions.territory.teams != null \
@@ -269,7 +302,8 @@ func _look_round(a) -> void:
 ## How tame animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it carries in
 ## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
 ## has grown in tenths: its wool, its next egg, a young one itself (-1 for one that gives nothing), how far
-## the eggs it sits on are brooded in tenths (-1: it broods none)].
+## the eggs it sits on are brooded in tenths (-1: it broods none), in how many days it dies of hunger (-1: it has
+## something in it, or bears any hunger)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var gives := -1.0
@@ -280,10 +314,11 @@ func shown(a) -> Array:
 	elif spec.lays != "":
 		gives = 1.0 if a.due else fposmod(a.good / float(spec.lays_days), 1.0)
 	if not kept(a):
-		return [-1, -1, "", false, tenths(gives), -1]
+		return [-1, -1, "", false, tenths(gives), -1, -1]
 	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
 		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, tenths(gives),
-		tenths(a.brooded / float(spec.broods_days)) if a.brood != null else -1]
+		tenths(a.brooded / float(spec.broods_days)) if a.brood != null else -1,
+		ceili(float(spec.starves_days) - a.hungry) if a.food <= 0.0 and float(spec.get("starves_days", 0.0)) > 0.0 else -1]
 
 
 ## Share `x` (0..1, more is the whole) in whole tenths, -1 for one below none.

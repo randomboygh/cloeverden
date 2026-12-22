@@ -269,7 +269,7 @@ static func carried(a) -> String:
 	var breed: String = breeds[a.tint] if a.tint < breeds.size() else ""
 	if not Yard.kept(a):
 		return breed
-	return "%s%s%.2f %.2f %.2f" % [breed, Marks.MARK, a.food, a.drink, a.good]
+	return "%s%s%.2f %.2f %.2f %.2f" % [breed, Marks.MARK, a.food, a.drink, a.good, a.hungry]
 
 
 ## The breed a live animal of `kind` has whose item's text is `text` (carried), as its number (Animal.tint); -1
@@ -281,11 +281,12 @@ static func breed_carried(kind: String, text: String) -> int:
 ## Animal `a` let out of the bag is as its item's text `text` says (carried).
 static func _as_carried(a, text: String) -> void:
 	var was := Marks.maker(text).split(" ")
-	if was.size() != 3 or not Yard.kept(a) or not (was[0].is_valid_float() and was[1].is_valid_float() and was[2].is_valid_float()):
+	if was.size() != 4 or not Yard.kept(a) or not Array(was).all(func(n: String) -> bool: return n.is_valid_float()):
 		return
 	a.food = clampf(was[0].to_float(), 0.0, Yard.full(AiRules.SPECIES[a.kind]))
 	a.drink = clampf(was[1].to_float(), 0.0, Yard.CARRIES)
 	a.good = maxf(0.0, was[2].to_float())
+	a.hungry = maxf(0.0, was[3].to_float())
 
 
 ## The herds over `seconds` of play, looked at every HERD_EVERY (see the top): a pair of
@@ -733,21 +734,18 @@ func trap_far(e: Dictionary) -> bool:
 
 
 ## The chance that an animal of `kind` is caught in far trap `e` over `days` days: none
-## on the ground of a biome it does not live in (any, with no biomes), less where its
-## district is hunted out (Wildlife.present).
+## on the ground of a biome it does not live in (any, with no biomes), less where it only strays to
+## (Wildlife.lives_in) and where its district is hunted out (Wildlife.present).
 func far_catch_chance(kind: String, e: Dictionary, days: float) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	var mean: float = float(spec.get("trap_days", 0.0))
 	if mean <= 0.0:
 		return 0.0
-	var biomes: Array = spec.get("biomes", [])
-	if not biomes.is_empty():
-		var b := trap_biome(e)
-		if b == BiomesData.NONE or not BiomesData.IDS[b] in biomes:
-			return 0.0
-	if spec.get("swims", false) and not trap_by_water(e):
+	var about := Yard.Wildlife.lives_in(spec, trap_biome(e))
+	if about <= 0.0 or (spec.get("swims", false) and not trap_by_water(e)):
 		return 0.0
-	var about: float = wildlife.present(kind, wildlife.district_of(PlacedScript.center(e))) if wildlife != null else 1.0
+	if wildlife != null:
+		about *= wildlife.present(kind, wildlife.district_of(PlacedScript.center(e)))
 	return 1.0 - exp(-days * about / mean)
 
 
