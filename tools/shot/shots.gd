@@ -2500,6 +2500,9 @@ const SHOTS := {
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes", "tools:wicker_bag"]},
+	# «Разложить по сундукам» (decision 236): the button by the sorting lit, and pressed, its message shown.
+	"chests-spread": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "spread": "lit"},
+	"chests-spread-done": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "spread": "done"},
 	# A bag and a chest with things in the bag: each a grid under it, after the chest set down.
 	"chests-packed": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "packed": true, "scroll": 330},
 	"chests-big": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "box": "tools:big_chest"},

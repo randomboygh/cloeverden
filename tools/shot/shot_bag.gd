@@ -441,6 +441,24 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 			print("bag after: ", main.host.player.inventory.slots)
 			print("client bag after: ", main.character.inventory.slots)
+		if shot.has("spread"):
+			# Past the hotbar row things whose like lies in the chest, and planks with none: «Разложить по сундукам»
+			# lit; `spread` "done" presses it.
+			var held = main.host.player.inventory
+			var things := [["resources:stone", 14], ["plants:raspberry", 9], ["resources:fiber", 8], ["materials:planks", 6]]
+			for i in things.size():
+				held.slots[Inventory.HOTBAR + i] = things[i].duplicate()
+			held.changed.emit()
+			main.session.placed.chest_items.add("resources:stone", 5)
+			main.session.placed.chest_items.add("resources:fiber", 3)
+			for i in 4:
+				await process_frame
+			main.hud.bag.let_go()
+			main.hud.bag.refresh()
+			if shot.spread == "done":
+				main.hud.bag.spread_out()
+				for i in 4:
+					await process_frame
 	if shot.get("packed", false):
 		# A bag and a chest with things lying in the bag: their grids under it, scrolled to.
 		var inv = main.host.player.inventory
