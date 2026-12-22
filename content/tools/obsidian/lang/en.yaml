@@ -11,5 +11,8 @@
 "[tools.items.obsidian_sword.about]": "A wooden sword edged with obsidian. Keener than steel, but it chips away soon."
 "[tools.items.mirror_obsidian]": "Obsidian mirror"
 "[tools.items.mirror_obsidian.about]": "A round of polished black glass. Hang it on a wall: in it you are dark, as at dusk. Tap to change your hair and face."
-"[tools.items.sulfur_torch]": "Sulphur torch"
-"[tools.items.sulfur_torch.about]": "Burns with a blue flame."
+
+# content/tools/obsidian/data/recipes.yaml
+"[tools.recipes.mirror_obsidian]": "Obsidian mirror"
+"[tools.recipes.obsidian_knife]": "Obsidian knife"
+"[tools.recipes.obsidian_sword]": "Obsidian sword"

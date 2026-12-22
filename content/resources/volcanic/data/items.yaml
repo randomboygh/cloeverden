@@ -1,5 +1,8 @@
 # What volcanic land gives (the "Volcanic rock" bundle of the "Resources" mod): fields as for the core items
-# (content/core/data/items.yaml).
+# (content/core/data/items.yaml). None of it comes to a poor tool, as an iron pickaxe or shovel is the least and for
+# obsidian a steel pickaxe (the `hardness` of the cells and of the deposits, data/materials.yaml, data/plants.yaml).
+# Obsidian: off the slopes, and a find in the rock of a lava cave (deepstone, content/resources/caves), only under a
+# steel pickaxe there too (found_power).
 - id: obsidian
   title: "[resources.items.obsidian]"
   description: "[resources.items.obsidian.about]"
@@ -9,6 +12,8 @@
   icon: obsidian
   prop: obsidian
   furniture: true
+  found_in: [biomes:lava_cave]
+  found_power: 6
 - id: basalt
   title: "[resources.items.basalt]"
   description: "[resources.items.basalt.about]"
@@ -28,7 +33,9 @@
   stack: 30
   icon: volcanic_ash
   model: volcanic_ash
+  # Put on a bed as compost is, it lasts more than one harvest.
   fertilises: 1.5
+  feeds_for: 3
 - id: sulfur
   title: "[resources.items.sulfur]"
   description: "[resources.items.sulfur.about]"
@@ -43,3 +50,5 @@
   stack: 20
   icon: pumice
   model: pumice
+  # Put in a bed it stays there, full of water: the bed dries so many times slower.
+  keeps_wet: 2.0

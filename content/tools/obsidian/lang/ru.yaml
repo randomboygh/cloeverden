@@ -11,5 +11,8 @@
 "[tools.items.obsidian_sword.about]": "Деревянный меч с лезвиями из обсидиана. Острее стального, но быстро крошится."
 "[tools.items.mirror_obsidian]": "Обсидиановое зеркало"
 "[tools.items.mirror_obsidian.about]": "Круг полированного чёрного стекла. Повесь на стену: в нём ты тёмный, как в сумерках. Нажми, чтобы сменить причёску и лицо."
-"[tools.items.sulfur_torch]": "Серный факел"
-"[tools.items.sulfur_torch.about]": "Горит синим огнём."
+
+# content/tools/obsidian/data/recipes.yaml
+"[tools.recipes.mirror_obsidian]": "Обсидиановое зеркало"
+"[tools.recipes.obsidian_knife]": "Обсидиановый нож"
+"[tools.recipes.obsidian_sword]": "Обсидиановый меч"

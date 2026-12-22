@@ -1848,7 +1848,7 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 			game.cursor.show_cells(mown if not mown.is_empty() else [cell], not mown.is_empty())
 			return
 		var cells: Array[Vector3i] = actions.dig_targets(who, Tools.area_cells(cell, hit.normal), t)
-		var ok: bool = Tools.can_dig(t, m) and near and cell.y > 0
+		var ok: bool = m != Mat.AIR and actions.works(t, cell) and near and cell.y > 0
 		game.cursor.show_cells(cells if ok else [cell], ok)
 		return
 	var normal: Vector3i = hit.normal
@@ -1944,5 +1944,5 @@ func _debug_lines(cell: Vector3i, normal: Vector3i) -> Array:
 	out.append(Lang.f("[reach_cut_dig]", [t.id if t.has("id") else t.tool,
 		"[yes_n2]" if actions.too_far(who, cell, t.reach) else "[no_n2]", "[yes_n2]" if mow else "[no_n2]",
 		actions.mow_targets(who, [cell] as Array[Vector3i], t).size() if mow else 0,
-		"[yes_n2]" if Tools.can_dig(t, m) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
+		"[yes_n2]" if m != Mat.AIR and actions.works(t, cell) else "[no_n2]", actions.dig_targets(who, Tools.area_cells(cell, normal), t).size()]))
 	return out

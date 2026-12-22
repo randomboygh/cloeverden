@@ -189,8 +189,9 @@ var turf := {}
 ## other than the normal a fifth, the quality of its seed ("" in the fourth), and a
 ## fertilised one a sixth, how many times faster it grows (ActionsFarm.fed_of), and a bed
 ## of a giant crop a seventh, its part of the giant (giant_root), an eighth the share the birds pecked off
-## (ActionsFarm.pecked_of) and a ninth the days its weeds have grown, 0 none (ActionsFarm.weeds_of). Saved with the chunk; a bed
-## dug or filled loses its record (set_cell).
+## (ActionsFarm.pecked_of) and a ninth the days its weeds have grown, 0 none (ActionsFarm.weeds_of), a tenth the harvests a
+## lasting fertiliser has left (ActionsFarm.lasts_of) and an eleventh how many times longer it stays wet with pumice in it
+## (ActionsFarm.keeps_of). Saved with the chunk; a bed dug or filled loses its record (set_cell).
 var fields := {}
 ## A world laid out by hand can set what grows on its grass in place of the noises: a
 ## static func (x, z) -> one of Grass.GROW_* or 0 (the noises decide), see TestGround.
@@ -1427,9 +1428,10 @@ func unpack_chunk(d: Dictionary) -> bool:
 		for cell in beds:
 			var f: Variant = beds[cell]
 			if cell is Vector3i and chunk_key(cell.x, cell.z) == key and f is Array and (f.size() == 3 or f.size() >= 4 and f[3] is String) \
-					and (f.size() < 5 or f.size() <= 9 and (f[4] is int or f[4] is float)) \
+					and (f.size() < 5 or f.size() <= 11 and (f[4] is int or f[4] is float)) \
 					and (f.size() < 6 or f[5] is int or f[5] is float) and (f.size() < 7 or f[6] is int or f[6] is float) \
 					and (f.size() < 8 or f[7] is int or f[7] is float) and (f.size() < 9 or f[8] is int or f[8] is float) \
+					and (f.size() < 10 or f[9] is int or f[9] is float) and (f.size() < 11 or f[10] is int or f[10] is float) \
 					and f[0] is String:
 				kept[cell] = [Content.canon("plants", f[0]) if f[0] != "" else "", float(f[1]), float(f[2])]
 				if f.size() >= 4:
@@ -1448,6 +1450,12 @@ func unpack_chunk(d: Dictionary) -> bool:
 				if f.size() >= 9:
 					# The days its weeds have grown, 0 none (ActionsFarm.weeds_of).
 					kept[cell].append(clampf(float(f[8]), 0.0, 1000.0))
+				if f.size() >= 10:
+					# The harvests a lasting fertiliser has left (ActionsFarm.lasts_of).
+					kept[cell].append(clampi(int(f[9]), 0, 100))
+				if f.size() >= 11:
+					# How many times longer it stays wet, pumice in it (ActionsFarm.keeps_of).
+					kept[cell].append(clampf(float(f[10]), 1.0, 10.0))
 		if not kept.is_empty():
 			fields[key] = kept
 	var on_ground: Array = d.get("drops", [])

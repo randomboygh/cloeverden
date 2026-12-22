@@ -1,7 +1,7 @@
 # The grounds of volcanic land (biome where: volcanic, content/biomes/volcanic): fields as for the core materials
 # (content/core/data/materials.yaml). layers — how many cells of it lie under it when it is the top of a column.
-# Basalt: dark grey rock of old lava flows, the main ground of volcanic land and the slopes of its cones. Harder
-# than stone; gives stone.
+# Basalt: dark grey rock of old lava flows, the main ground of volcanic land and the slopes of its cones. Hard: only an
+# iron pickaxe or a better one takes it; gives itself.
 - id: basalt
   title: "[resources.materials.basalt]"
   corners: sharp
@@ -9,9 +9,9 @@
   side_fray: 2
   ground: rock
   layers: 4
-  item: stone
-  hardness: 2
-  toughness: 4
+  item: basalt
+  hardness: 5
+  toughness: 6
   step: step_stone
 # Black sand: fine sand of crushed basalt in hollows and by the water of volcanic land. Lies in slopes, dug with a
 # shovel, gives sand.
@@ -28,7 +28,8 @@
   dig: shovel
   step: step_sand
   hit: dig
-# Ash: light grey volcanic ash in drifts on the high ground. Soft, lies in slopes, dug with a shovel, gives earth.
+# Ash: light grey volcanic ash in drifts on the high ground. Lies in slopes, caked together: only an iron shovel or a
+# better one digs it (ground to dig with a shovel, harder than 1); gives itself, which feeds a bed.
 - id: ash
   title: "[resources.materials.ash]"
   corners: soft
@@ -38,8 +39,10 @@
   ground: soil
   drains: true
   layers: 2
-  item: dirt
+  item: volcanic_ash
   dig: shovel
+  hardness: 3
+  toughness: 3
   step: step_sand
   hit: dig
 # Hewn basalt: a block dressed at a workbench, its top six-sided as the columns lava cools into. Hard as cut stone,
@@ -49,6 +52,7 @@
   item: cut_basalt
   hardness: 2
   toughness: 4
+  wear: stone
   step: step_stone
   hit: hit_stone
   decay: 0.5

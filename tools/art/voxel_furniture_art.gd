@@ -334,6 +334,19 @@ static func ash_crumbs() -> VoxelModel:
 	return m
 
 
+## Pumice in a bed (Props.show_fed), as compost_crumbs: pale lumps full of holes between the crop's two rows, where
+## neither compost nor ash lies.
+static func pumice_crumbs() -> VoxelModel:
+	var m := VoxelModel.new()
+	var pale := Color(0.84, 0.8, 0.73)
+	var hole := Color(0.6, 0.56, 0.5)
+	for lump: Array in [[Vector3i(2, 0, -1), Vector3i(2, 0, 0), Vector3i(2, 1, 0)], [Vector3i(-2, 0, -4), Vector3i(-2, 0, -3), Vector3i(-2, 1, -4)],
+			[Vector3i(-3, 0, 1), Vector3i(-2, 0, 1), Vector3i(-3, 1, 1)], [Vector3i(-2, 0, 3)]]:
+		for i in lump.size():
+			m.set_voxel(lump[i], hole if i == 1 else pale)
+	return m
+
+
 ## A brick stove ("Dutch") on one cell, two cells tall: a brick body with a whitewashed band, an iron firebox
 ## door and a small ash door on its front, a chimney pipe of iron on top.
 static func brick_stove() -> VoxelModel:

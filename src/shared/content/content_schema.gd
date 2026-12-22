@@ -202,6 +202,11 @@ const SCHEMAS := {
 		# A fertiliser (compost): put on a bed (ActionsFarm.fertilise, like seeds), the bed's
 		# crop grows this many times faster until it is reaped; 0 is no fertiliser.
 		"fertilises": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
+		# How many harvests of the bed the fertiliser lasts (volcanic ash: 3); 1: until the crop on it is reaped.
+		"feeds_for": {"type": "int", "min": 1, "max": 100, "default": 1},
+		# Put in a bed as a fertiliser is (pumice), it stays there and the bed stays wet this many times longer after a
+		# watering or a rain (ActionsFarm.keeps_of); 0 for nothing of the kind.
+		"keeps_wet": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# Seconds of the hands watering with this can takes (ActionsFarm.water).
 		"water_swing": {"type": "float", "min": 0.05, "default": 0.6},
 		"reach": {"type": "int", "min": 1, "default": 8},
@@ -671,11 +676,15 @@ const SCHEMAS := {
 		# than its cloth's (user 2026-12-16); none: its `dye` shades.
 		"paint": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A find (a material's `finds`) that comes out only where the column's biome is one
-		# of these (chalk on the plateau and the shore); none: wherever the material is.
+		# of these (chalk on the plateau and the shore), or, a kind of cave, in the rock round its halls (obsidian in
+		# a lava cave); none: wherever the material is.
 		"found_in": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		# A find that comes out only this many levels deep or more (ActionsDig.depth: under the
 		# sea's level, or under the ground above it in its column); 0: at any depth.
 		"found_below": {"type": "int", "min": 0, "max": 60, "default": 0},
+		# A find that comes out only under a tool with this power at least (obsidian in the rock of a lava cave, a steel
+		# pickaxe): a weaker one breaks it with the rock; 0: under any that digs the cell.
+		"found_power": {"type": "int", "min": 0, "default": 0},
 		# A fossil: the first one in the bag opens the knowledge book's article on fossils
 		# (Knowledge event "fossil").
 		"fossil": {"type": "bool", "default": false},
@@ -1518,6 +1527,12 @@ const SCHEMAS := {
 		# What digging the cell it grows on gives besides the cell's own (madder root,
 		# ActionsDig.dig): item -> how many.
 		"root": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig_out"},
+		# A deposit, no plant to cut (obsidian on basalt, sulphur by a hot spring): item -> how many a tool of class `dig`
+		# with the power of `hardness` breaks off it (Tools.can_break, ActionsDig.deposit_at). The ground under it stays,
+		# and it grows there again in spring; a weaker tool leaves it and the ground under it be.
+		"breaks_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
+		"dig": {"type": "enum", "values": ["shovel", "pickaxe"], "default": "pickaxe"},
+		"hardness": {"type": "int", "min": 0, "default": 1},
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
 		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},
