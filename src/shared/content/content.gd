@@ -103,7 +103,7 @@ static func records_of(kind: String, bundles: Array) -> Array:
 			rec.bundle = b
 			if not rec.get("title") is String:
 				rec.title = rec.id
-			_check_fields(rec, schema(kind), rec.mod, "%s/data/%s.yaml" % [b, kind], rec.id)
+			_check_fields(rec, schema(kind), unwritten(kind), rec.mod, "%s/data/%s.yaml" % [b, kind], rec.id)
 			out.append(rec)
 	problems = kept
 	return out
@@ -366,7 +366,7 @@ static func _load_bundle(bundle: String) -> void:
 			if not rec.get("title") is String or rec.title == "":
 				problems.append("%s: %s.title: expected a string" % [file, id])
 				rec.title = id
-			_check_fields(rec, schema(kind), rec.mod, file, id)
+			_check_fields(rec, schema(kind), unwritten(kind), rec.mod, file, id)
 			for f in rec.provisional:
 				if not SCHEMAS[kind].has(f):
 					problems.append("%s: %s.provisional: `%s` is no field of %s" % [file, id, f, kind])

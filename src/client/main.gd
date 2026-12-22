@@ -267,7 +267,7 @@ func _process(delta: float) -> void:
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
 			StartTimes.mesh_ms = chunks.mesh_us / 1000
 			StartTimes.mark("world")
-			StartTimes.keep()
+			StartTimes.keep_world("benchmark's world" if world_seed == WorldStore.BENCH_SEED else "world")
 			Journal.info("start", StartTimes.line())
 			Journal.info("start", "near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
 			Journal.info("start", "world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
@@ -390,7 +390,7 @@ func _process(delta: float) -> void:
 		if warmup.step():
 			warmup = null
 			perf.warmed_up()
-			StartTimes.add_to_kept(ShaderWarmup.short)
+			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
 			StartTimes.keep_shaders()
 			hud.set_loading("")
 		elif menu == null:

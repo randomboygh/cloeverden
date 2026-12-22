@@ -117,7 +117,8 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
 - `frame_browser` failed and `frame_test` did not — the frame does whole what a PC gives to a worker thread, so a
   phone's browser freezes there and a PC does not. The line names the frame and its parts (`world`: the land,
   `chunks`: meshes and plants, `save`): the step without a budget is in the one that grew.
-- `phone` is red — its table names what grew and the log has both builds' own lines. The seconds to the menu are
+- `phone` is red — its table names what grew and the log has both builds' own lines. Under the table stand the kinds of
+  files that grew in the pack. The seconds to the menu are
   mostly the scripts compiled, those to the world the land and its meshes made in steps; more programs of the warm-up
   are new kinds of a shader (`docs/systems/rendering/`); a frame standing is what runs every frame, a frame walking
   that and the land streamed in. Again at home: `perf_compare.py --browser` (below, «Tools»).

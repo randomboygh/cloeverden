@@ -10,6 +10,7 @@ func run() -> void:
 	_test_yaml()
 	_test_content()
 	_test_parsed_cache()
+	_test_parsed_packed()
 	_test_parsed_released()
 	_test_schemas()
 	_test_mods()
@@ -414,6 +415,8 @@ func _test_old_worlds() -> void:
 ## file whose text is not in it is parsed.
 func _test_parsed_cache() -> void:
 	var kept: Variant = Content._parsed
+	var shut := Content._shut
+	Content._shut = {}
 	var cache := Content.parsed_cache()
 	Content._parsed = {}
 	Content.refresh()
@@ -455,13 +458,50 @@ func _test_parsed_cache() -> void:
 			seen_off, seen_on, seen_unknown])
 	Content.built_parsed = OS.has_feature("template")
 	Content._parsed = kept
+	Content._shut = shut
 	Mods.rescan()
+
+
+## The parsed files as they lie in the build (pack_parsed): each reads as it was parsed, a start unpacks only the groups
+## it reads (the records, its two languages), a 3D tree's volume is not kept, and a file of another make is passed over.
+func _test_parsed_packed() -> void:
+	var kept: Variant = Content._parsed
+	var shut := Content._shut
+	var plain := {}
+	var paths := {}
+	for rel in ["core/mod.yaml", "core/data/eras.yaml", "core/lang/en.yaml", "core/lang/ru.yaml", "plants/oak/tree/volume.yaml"]:
+		var path := Content.BUILT_IN.path_join(rel)
+		var text := FileAccess.get_file_as_string(path)
+		plain[text.md5_text()] = Content.parse_text(text, rel)
+		paths[path] = text.md5_text()
+	plain[Content.PATHS] = paths
+	var tree: String = Content.BUILT_IN.path_join("plants/oak/tree/volume.yaml")
+	Content._take_parsed(bytes_to_var(var_to_bytes(Content.pack_parsed(plain, [paths[tree]]))))
+	Content.built_parsed = true
+	var parsed := Content.parsed_files
+	var manifest: Dictionary = Content.parsed(Content.BUILT_IN.path_join("core/mod.yaml"))
+	var two_shut: bool = Content._shut.has("lang/en") and Content._shut.has("lang/ru")
+	manifest.id = "changed by its reader"
+	var wrong := []
+	for path: String in paths:
+		if Content.parsed(path) != plain[paths[path]]:
+			wrong.append(path)
+	_check(plain[paths[tree]] is Dictionary and wrong.is_empty() and Content.parsed_files == parsed,
+		"the packed files read as they were parsed: %s differ, %d parsed" % [wrong, Content.parsed_files - parsed])
+	_check(two_shut and not Content._shut.has("lang/en") and not Content._parsed.has(paths[tree]) and Content._shut.has(paths[tree]),
+		"a language is unpacked by its first read, a tree's volume for its reader alone")
+	Content._take_parsed(plain)
+	_check(Content._parsed == {} and Content._shut == {}, "a cache of another make is passed over")
+	Content.built_parsed = OS.has_feature("template")
+	Content._parsed = kept
+	Content._shut = shut
 
 
 ## The parsed files let go after the start (release_parsed) are read again from disk by a later read, which lets them
 ## go at the end of its frame: the same values, no file parsed anew.
 func _test_parsed_released() -> void:
 	var kept: Variant = Content._parsed
+	var shut := Content._shut
 	var probe := Content.ROOT.path_join("core/mod.yaml")
 	var held: Variant = Content.parsed(probe)
 	Content.release_parsed()
@@ -477,6 +517,7 @@ func _test_parsed_released() -> void:
 		tree.process_frame.disconnect(Content.release_parsed)
 	Content._keep_parsed = true
 	Content._parsed = kept
+	Content._shut = shut
 
 
 func _test_schemas() -> void:
