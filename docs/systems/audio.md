@@ -7,7 +7,8 @@ from a place or from the interface, loops (wind, rain) and sounds from places (f
 voices, steps, quiet music from notes.
 
 **Files**
-- `src/client/audio/sound.gd` — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
+- `src/client/audio/sound.gd` (its first part `sound_base.gd`: the records, one-off sounds and the buttons' clicks, all the main
+  menu's own scene has; the buses and their volumes: `volumes.gd`) — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `stop(id)` (the
   voices of the world playing it: a blow held on struck cuts its rising `blow_charge`), `loop`
   (everywhere), `spot` (from a place), `work`, `resolve(id)`, `far(id, pos, reach)` (a sound heard beyond `HEAR_RANGE`, a
   bell: from `FAR_SPOT` units towards it, fading to nothing at `reach`); the world around the player is looked over once

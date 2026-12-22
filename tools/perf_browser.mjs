@@ -252,7 +252,8 @@ const errors = log.filter(([, text]) => /SCRIPT ERROR|GL_INVALID_OPERATION/.test
 for (const [at, text] of errors.slice(0, 10)) console.log(`${at.toFixed(1)} ${text.slice(0, 400)}`);
 out('to the menu, s', time(/to menu ([\d.]+) s/));
 out('scripts compiled, s', time(/scripts ([\d.]+)/));
-out('to the world, s', time(/world ([\d.]+) \(/));
+// The page's opening to the world, the wait in the menu left out: what the menu does not load comes with the world.
+out('to the world in all, s', time(/to menu ([\d.]+) s/) + time(/world ([\d.]+) \(/));
 out('programs of the warm-up', Number(built[1] || 0));
 out('warm-up in WebGL, s', Number(built[2] || 0));
 out('standing, ms a frame', stand.middle);

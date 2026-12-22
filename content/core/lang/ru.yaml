@@ -5207,3 +5207,5 @@
 "[duel_victory]": "Победа!"
 "[duel_defeat]": "Поражение"
 "[duel_draw]": "Ничья"
+# src/client/start.gd
+"[loading_the_game]": "Загружаю игру"
