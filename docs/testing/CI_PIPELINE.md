@@ -30,7 +30,7 @@ publishing, which waits for everything). The fast ones fail first.
 | `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index) `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) and `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs); without Godot | ~10 s | yes |
 | `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`) | ~1 min | yes |
 | `tests` | `run_tests` (unit tests) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); `run_tests` is killed at 600 s (4–6 min on the slower runner) | ~4–7 min | yes |
-| `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~4.5, ~8, ~12.5 min | yes |
+| `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
 | `frames` | `frame_test` alone on a machine (it measures frames) | ~1.5 min | yes |
 | `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, the start to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (mean, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~6 min | no |
 | `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web` | ~1 min | yes (for the deploy) |
@@ -159,11 +159,11 @@ nearest first (`_steps`), and a tool is made for digging only when none in the b
 times beside the copper one in `metal`). The rest of the zone and its meshes still come in the frames meanwhile, as in
 the game. The same recipes are made, the same things set down and the same few things given, by the same calls:
 
-| part | recipes | trips | the test locally | CI job before (14 main runs) |
-|---|---|---|---|---|
-| `hunting` | 54 | 14 → 3 | 109 s | 193–365 s |
-| `metal` | 71 | 57 → 7 | 98 s | 462–760 s |
-| `other` | 288 | 88 → 4 | 297 s | 742–1370 s |
+| part | recipes | trips | the test locally | the test on CI | CI job before (14 main runs) | CI job now (#1652) |
+|---|---|---|---|---|---|---|
+| `hunting` | 54 | 14 → 3 | 109 s | 95 s | 193–365 s | 151 s |
+| `metal` | 71 | 57 → 7 | 98 s | 64 s | 462–760 s | 116 s |
+| `other` | 288 | 88 → 4 | 297 s | 185 s | 742–1370 s | 238 s |
 
 A recipe that needs something new from far off adds about a trip; what is needed again costs no new one. If a part
 nears its limit again, look first at «N trips out» in its log and at what each trip was for (`trip …` lines).
