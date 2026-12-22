@@ -196,6 +196,7 @@
 
 # content/animals/fish/data/items.yaml
 "[group.fish]": "Fish (any)"
+"[group.roe_fish]": "Salmon with roe (any)"
 
 # content/plants/blueberry/data/items.yaml
 "[group.berries]": "Berries (any)"
@@ -2646,7 +2647,7 @@
 "[field.phenomena.mark]": "Mark"
 "[field.phenomena.mark.about]": "The picture on the maps over the known lands it runs in"
 "[field.phenomena.runs]": "Run"
-"[field.phenomena.runs.about]": "The fish that come up the rivers of its lands while it lasts"
+"[field.phenomena.runs.about]": "The fish that come up the rivers of its lands while it lasts, each up those of its own biomes"
 "[field.phenomena.run_most]": "Fish by a player"
 "[field.phenomena.run_most.about]": "How many of them are about by one player at its height"
 "[field.phenomena.shoal]": "Shoal"

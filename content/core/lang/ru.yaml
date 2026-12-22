@@ -196,6 +196,7 @@
 
 # content/animals/fish/data/items.yaml
 "[group.fish]": "Рыба (любая)"
+"[group.roe_fish]": "Икряной лосось (любой)"
 
 # content/plants/blueberry/data/items.yaml
 "[group.berries]": "Ягоды (любые)"
@@ -2646,7 +2647,7 @@
 "[field.phenomena.mark]": "Знак"
 "[field.phenomena.mark.about]": "Картинка на картах на знакомых землях, где оно идёт"
 "[field.phenomena.runs]": "Ход рыбы"
-"[field.phenomena.runs.about]": "Какая рыба идёт вверх по рекам его земель, пока оно длится"
+"[field.phenomena.runs.about]": "Какая рыба идёт вверх по рекам его земель, пока оно длится; каждая в реках своих биомов"
 "[field.phenomena.run_most]": "Рыбы у игрока"
 "[field.phenomena.run_most.about]": "Сколько её бывает около одного игрока в разгар"
 "[field.phenomena.shoal]": "Косяк"

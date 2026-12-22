@@ -13,8 +13,12 @@
 "[animals.creatures.catfish]": "Catfish"
 "[animals.creatures.burbot]": "Burbot"
 "[animals.creatures.tench]": "Tench"
-"[animals.creatures.spawning_salmon]": "Salmon in spawning dress"
-"[animals.creatures.roe_salmon]": "Roe salmon"
+"[animals.creatures.spawning_sockeye]": "Sockeye in spawning dress"
+"[animals.creatures.roe_sockeye]": "Sockeye with roe"
+"[animals.creatures.spawning_atlantic]": "Atlantic salmon in spawning dress"
+"[animals.creatures.roe_atlantic]": "Atlantic salmon with roe"
+"[animals.creatures.spawning_pink]": "Pink salmon in spawning dress"
+"[animals.creatures.roe_pink]": "Pink salmon with roe"
 
 # content/animals/fish/data/guide.yaml
 "[animals.guide.fish_hours]": "Fish bite in their hours"
@@ -22,7 +26,7 @@
 "[animals.guide.fish_pond]": "A fish pond"
 "[animals.guide.fish_pond.about]": "Dig a closed pit and fill it with water from a full bucket: a level of the pit fills at once when as many buckets are poured as it has cells. Soon after the catch, while the fish is still alive (about a minute), hold it in your hand and let it out over the water with the action button: it swims there as yours and bites at any hour; a net scoops it out. River and lake fish go into fresh water, sea fish only into the sea; a trophy is not let go. In spring and summer a pair of one kind has young every three days while there is room: one fish to four cells of water. Dig the pond two cells deep: in water frozen shallower the fish die in winter."
 "[animals.guide.salmon_run]": "The salmon run"
-"[animals.guide.salmon_run.about]": "At the start of every autumn the salmon come up the northern rivers from the sea to spawn, leaping over the rapids and the falls. It lasts five days, then those that are left go down the river again. In these days they bite at any hour and swim into fish traps, and a spear thrown from the bank takes them in the shallows and in a leap: look for the spear on the bottom. The male in his red spawning dress is a fine one for a trophy board. The female is cut up with a knife: her roe is salted, spread on a flatbread or cut up for bait, and the fish stays. However many you catch, the river has no fewer of its own fish."
+"[animals.guide.salmon_run.about]": "At the start of every autumn the salmon come up the northern rivers from the sea to spawn, leaping over the rapids and the falls. In the mountains it is the red sockeye, in the taiga and the pines the spotted Atlantic salmon, the biggest of them, in the tundra the pink salmon. It lasts five days, then those that are left go down the river again. In these days they bite at any hour and swim into fish traps, and a spear thrown from the bank takes them in the shallows and in a leap: look for the spear on the bottom. The male in his spawning dress is a fine one for a trophy board. The female is cut up with a knife: her roe is salted, spread on a flatbread or cut up for bait, and the fish stays. However many you catch, the river has no fewer of its own fish."
 
 # content/animals/fish/data/items.yaml
 "[animals.items.roach]": "Roach"
@@ -47,10 +51,18 @@
 "[animals.items.roasted_fish.about]": "Fish roasted on a campfire. Filling."
 "[animals.items.trophy_board]": "Trophy board"
 "[animals.items.trophy_board.about]": "A wooden shield for the wall, for the pride of an angler. Tap it with a fish in hand whose trophy is in your bag to hang the heaviest one; a heavier one takes its place. An empty hand takes it down."
-"[animals.items.spawning_salmon]": "Salmon in spawning dress"
-"[animals.items.spawning_salmon.about]": "A male of the salmon run: red, with a green head and a hooked jaw. The heaviest go on a trophy board. It's roasted on a campfire."
-"[animals.items.roe_salmon]": "Roe salmon"
-"[animals.items.roe_salmon.about]": "A female of the salmon run, full of red roe. Cut it up with a knife to take the roe out: the fish stays."
+"[animals.items.spawning_sockeye]": "Sockeye in spawning dress"
+"[animals.items.spawning_sockeye.about]": "A male of the salmon run in the mountain rivers: red, with a green head and a hooked jaw. The heaviest go on a trophy board. It's roasted on a campfire."
+"[animals.items.roe_sockeye]": "Sockeye with roe"
+"[animals.items.roe_sockeye.about]": "A female sockeye, full of red roe. Cut it up with a knife to take the roe out: the fish stays."
+"[animals.items.spawning_atlantic]": "Atlantic salmon in spawning dress"
+"[animals.items.spawning_atlantic.about]": "A male of the salmon run in the rivers of the taiga: brown with dark and red spots, the biggest of the salmon. The heaviest go on a trophy board. It's roasted on a campfire."
+"[animals.items.roe_atlantic]": "Atlantic salmon with roe"
+"[animals.items.roe_atlantic.about]": "A female Atlantic salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays."
+"[animals.items.spawning_pink]": "Pink salmon in spawning dress"
+"[animals.items.spawning_pink.about]": "A male of the salmon run in the rivers of the tundra: small, with a high hump and pink sides. The heaviest go on a trophy board. It's roasted on a campfire."
+"[animals.items.roe_pink]": "Pink salmon with roe"
+"[animals.items.roe_pink.about]": "A female pink salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays."
 "[animals.items.salmon_roe]": "Red roe"
 "[animals.items.salmon_roe.about]": "The roe of a salmon caught on its run. Fresh, it spoils as soon as the fish does: salt it or make bait of it."
 
@@ -61,4 +73,4 @@
 # content/animals/fish/data/recipes.yaml
 "[animals.recipes.roasted_fish]": "Roast fish"
 "[animals.recipes.trophy_board]": "Trophy board"
-"[animals.recipes.salmon_roe]": "Red roe (cut up a roe salmon)"
+"[animals.recipes.salmon_roe]": "Red roe (cut up a salmon with roe)"

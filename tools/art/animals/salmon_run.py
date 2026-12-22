@@ -1,5 +1,6 @@
-"""Draws the salmon on their spawning run (sockeye: the male, the female full of roe) into
-content/animals/fish/sprites/creatures/{spawning,roe}_salmon.png: python3 -I -B tools/art/animals/salmon_run.py
+"""Draws the salmon on their spawning run, the males in their dress and the females full of roe (sockeye, Atlantic and
+pink salmon), into content/animals/fish/sprites/creatures/{spawning,roe}_{sockeye,atlantic,pink}.png:
+python3 -I -B tools/art/animals/salmon_run.py [another folder]
 
 A fish is drawn once from the side and once from above, as rows of letters without its outline; the frames of its tail
 beating and of its leap are those drawings bent along a curved spine (bend), the outline put round them last.
@@ -17,8 +18,9 @@ from PIL import Image
 W, H = 23, 18
 
 # Letters: b back, B its ridge, o body, h the light stripe, l belly, g head, G the head's top, j jaw, e eye, t fins,
-# T the tail's edge.
-SIDE_MALE = [
+# T the tail's edge, s spots.
+# The sockeye: red with a green head, the male humped and hook-jawed.
+SIDE_SOCKEYE = [
     ".......tt.......",
     ".....tbbbb......",
     "T...bbbbbbbb....",
@@ -29,7 +31,7 @@ SIDE_MALE = [
     "T...llllllt.jj..",
     "......t...t.....",
 ]
-SIDE_FEMALE = [
+SIDE_SOCKEYE_F = [
     "................",
     ".......tt.......",
     "T.....bbbbb.....",
@@ -40,7 +42,83 @@ SIDE_FEMALE = [
     "T....lllllt.....",
     "......t.........",
 ]
-TOP_MALE = [
+# The Atlantic salmon: long, spotted, its lower jaw hooked up.
+SIDE_ATLANTIC = [
+    ".......tt.......",
+    "T....bbbbbb.....",
+    "TT.bbbsbbsbGGG..",
+    ".TbbsoosoobgegG.",
+    ".tsoosoosooggggj",
+    ".tooosllsoojjjjj",
+    "TT..lllllllt.j..",
+    "T.....t...t.....",
+]
+SIDE_ATLANTIC_F = [
+    "................",
+    "T......tt.......",
+    "TT...bbbbbb.....",
+    ".Tbbbbsbbsbbgg..",
+    ".tohhhhshhhogeg.",
+    ".toollllllllggj.",
+    "TT...llllllj....",
+    "T......t........",
+]
+# The pink salmon: a hump higher than its body is deep.
+SIDE_PINK = [
+    "......tbb.......",
+    ".....bbbbb......",
+    "T...bbsbbbb.....",
+    "TTbbbsbbsbbGG...",
+    ".Ttoohhohhogeg..",
+    ".tooohoohoogggg.",
+    "TT.llllllllgjjj.",
+    "T...lllllt...j..",
+    "......t.........",
+]
+SIDE_PINK_F = [
+    "................",
+    "................",
+    "T.....btt.......",
+    "TT.bbbsbbsbG....",
+    ".Tbbsbbsbbbgeg..",
+    ".tohhohhohhggg..",
+    "TT.lllllllljj...",
+    "T....t...t......",
+]
+# From above: the two spotted ones, and the sockeye.
+TOP_SPOTS = [
+    "..G..",
+    ".GGG.",
+    "eGgGe",
+    ".gGg.",
+    "tbsbt",
+    ".bbs.",
+    "obsbo",
+    "ostbo",
+    ".bsb.",
+    ".sbo.",
+    ".obs.",
+    "..b..",
+    ".TtT.",
+    "TT.TT",
+]
+TOP_SPOTS_F = [
+    "..G..",
+    ".GgG.",
+    "eGgGe",
+    ".gGg.",
+    "tbbbt",
+    ".bsb.",
+    ".btb.",
+    ".sbs.",
+    ".bbb.",
+    ".bsb.",
+    "..b..",
+    "..b..",
+    ".TtT.",
+    "TT.TT",
+]
+TOP_SOCKEYE = [
     "..G..",
     ".GGG.",
     "eGgGe",
@@ -56,7 +134,7 @@ TOP_MALE = [
     ".TtT.",
     "TT.TT",
 ]
-TOP_FEMALE = [
+TOP_SOCKEYE_F = [
     "..G..",
     ".GGG.",
     "eGgGe",
@@ -103,12 +181,12 @@ def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
-def palette(body, back, belly, fin, head, jaw, outline):
+def palette(body, back, belly, fin, head, jaw, outline, spot=None):
     body, back, belly, fin, head, jaw, outline = map(hexc, (body, back, belly, fin, head, jaw, outline))
     return {
         "o": body, "h": mix(body, (255, 255, 255), 0.2), "b": back, "B": mix(back, (0, 0, 0), 0.22), "l": belly,
         "t": fin, "T": mix(fin, (0, 0, 0), 0.18), "g": head, "G": mix(head, (0, 0, 0), 0.25), "j": jaw,
-        "e": (16, 14, 12), "O": outline,
+        "e": (16, 14, 12), "s": hexc(spot) if spot else body, "O": outline,
     }
 
 
@@ -247,8 +325,18 @@ def sheet(side, top, pal):
 
 
 LOOKS = {
-    "spawning_salmon": (SIDE_MALE, TOP_MALE, palette("#cf3a30", "#a3241f", "#e0685a", "#8e2a24", "#6f8a44", "#c9cfa0", "#3a1012")),
-    "roe_salmon": (SIDE_FEMALE, TOP_FEMALE, palette("#c25a48", "#96392f", "#dd9480", "#8a3e34", "#7d8a58", "#cfd0ae", "#38161a")),
+    "spawning_sockeye": (SIDE_SOCKEYE, TOP_SOCKEYE,
+                         palette("#cf3a30", "#a3241f", "#e0685a", "#8e2a24", "#6f8a44", "#c9cfa0", "#3a1012")),
+    "roe_sockeye": (SIDE_SOCKEYE_F, TOP_SOCKEYE_F,
+                    palette("#c25a48", "#96392f", "#dd9480", "#8a3e34", "#7d8a58", "#cfd0ae", "#38161a")),
+    "spawning_atlantic": (SIDE_ATLANTIC, TOP_SPOTS,
+                          palette("#b56c38", "#7a5230", "#dd9c58", "#7c4a2a", "#8a6a38", "#e0c284", "#2c1810", "#4a1c16")),
+    "roe_atlantic": (SIDE_ATLANTIC_F, TOP_SPOTS_F,
+                     palette("#a08c70", "#6e6250", "#d8c8a4", "#6e5c46", "#8c7a58", "#d8cba8", "#26201a", "#3c3228")),
+    "spawning_pink": (SIDE_PINK, TOP_SPOTS,
+                      palette("#b98a92", "#6d7660", "#e8e2d2", "#808a62", "#76825e", "#dcdcc6", "#23281e", "#454c3c")),
+    "roe_pink": (SIDE_PINK_F, TOP_SPOTS_F,
+                 palette("#a9b0a0", "#707c66", "#ecead8", "#7e8a64", "#7f8a68", "#dcdcc6", "#23281e", "#4a5242")),
 }
 
 if __name__ == "__main__":

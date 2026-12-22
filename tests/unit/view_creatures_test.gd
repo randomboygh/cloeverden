@@ -86,7 +86,7 @@ func _test_speared() -> void:
 	for i in 2:
 		var a := RemoteWildlife.Animal.new()
 		a.id = i + 1
-		a.kind = "animals:roe_salmon"
+		a.kind = "animals:roe_pink"
 		a.pos = Vector3(10.0 + i * 4.0, 3.0, 10.0)
 		a.near = true
 		c.wildlife.animals.append(a)

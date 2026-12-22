@@ -49,6 +49,7 @@ func run() -> void:
 	var w := _valley()
 	_test_way(w)
 	_test_run(w)
+	_test_lands()
 	_test_leap(w)
 	_test_caught(w)
 	_test_banks(w)
@@ -57,8 +58,8 @@ func run() -> void:
 	_test_met(w)
 
 
-## The river in the taiga, its banks two levels over the higher water.
-func _valley() -> WorldData:
+## The river, its banks two levels over the higher water, in the land `land` tells for a row (the taiga with none told).
+func _valley(land := Callable()) -> WorldData:
 	var taiga := Biomes.index("biomes:taiga")
 	var w := WorldData.new(16, SIZE)
 	for z in SIZE.y:
@@ -68,7 +69,7 @@ func _valley() -> WorldData:
 			var bed := top - 2 if HALF - absi(x - MIDDLE) <= SHALLOW else 1
 			for y in range(1, top + 1):
 				w.set_cell(x, y, z, Mat.WATER if wet and y > bed else Mat.DIRT)
-			w.chunk_at(x, z).biome[WorldData.col_of(x, z)] = taiga
+			w.chunk_at(x, z).biome[WorldData.col_of(x, z)] = land.call(z) if land.is_valid() else taiga
 	return w
 
 
@@ -125,7 +126,7 @@ func _test_way(w: WorldData) -> void:
 	for i in 80:
 		life._find_ways()
 	_check(way.top and way.points[-1][0].y >= TOP and way.points[-1][0].y < TOP + Wildlife.RUN_STRIDE, "it ends where the river begins")
-	var a = life._add("animals:spawning_salmon", Vector3(MIDDLE, 7.0, way.points[-1][0].y + 2.0) * WorldData.CELL)
+	var a = life._add("animals:spawning_atlantic", Vector3(MIDDLE, 7.0, way.points[-1][0].y + 2.0) * WorldData.CELL)
 	_check(life._aim(a) and a.course.y < -0.9, "one short of its last point goes on up the river")
 	a.pos.z = (way.points[-1][0].y - Wildlife.RUN_STRIDE) * WorldData.CELL
 	_check(not life._aim(a), "one past it has come to the top, whatever water there is")
@@ -140,7 +141,8 @@ func _test_run(w: WorldData) -> void:
 	_run_for(life, 6.0)
 	var fish := _fish(life)
 	_check(not fish.is_empty() and fish.size() <= record.run_most, "a shoal came: %d" % fish.size())
-	_check(fish.all(func(a) -> bool: return a.kind in record.runs), "they are the run's own kinds")
+	_check(fish.all(func(a) -> bool: return a.kind in ["animals:spawning_atlantic", "animals:roe_atlantic"]),
+		"they are the kinds of the run that go up the taiga's rivers: %s" % [fish.map(func(a) -> String: return a.kind)])
 	_check(seen_near.is_empty(), "none came on anyone's screen: %s" % [seen_near])
 	var most := 0
 	var leapt := 0
@@ -190,10 +192,37 @@ func _test_run(w: WorldData) -> void:
 	_check(top > 0 and down > 0, "where the river begins they stay a while and go down again: %d, %d" % [top, down])
 
 
+## Each land has salmon of its own: the sockeye in the mountains, the Atlantic one in the taiga, the pink one in the tundra;
+## by a land no run comes to those of the nearest of the river's lands go; up a river through none of them nobody does.
+func _test_lands() -> void:
+	var of := func(biome: String) -> int: return Biomes.index("biomes:" + biome)
+	var w := _valley(func(z: int) -> int: return of.call("alpine_meadow" if z < 60 else "taiga" if z < 96 else "meadow" if z < 210 else "tundra"))
+	var life := _life(w, Vector2(MIDDLE + 12, 90))
+	for i in 80:
+		life._find_ways()
+	var record := Phenomena.get_record(RUN)
+	var way = life._ways.values()[0]
+	var by := {}
+	for q: Array in way.points:
+		by[int(q[0].y)] = life._runs_by(record, way, q).map(func(kind: String) -> String: return kind.get_slice("_", 1))
+	var at := func(z: int) -> Array:
+		var rows := by.keys()
+		rows.sort_custom(func(a: int, b: int) -> bool: return absi(a - z) < absi(b - z))
+		return by[rows[0]]
+	_check(at.call(40) == ["sockeye", "sockeye"] and at.call(100) == ["atlantic", "atlantic"], "each land has its own salmon: %s" % by)
+	_check(life._runs_there(record, [Vector2(MIDDLE, 200), Vector2(0.0, -1.0), {}]).all(func(kind: String) -> bool: return kind.ends_with("_pink")),
+		"the pink ones go up the tundra's rivers")
+	_check(life._runs_there(record, [Vector2(MIDDLE, 150), Vector2(0.0, -1.0), {}]).is_empty() and at.call(150) == ["atlantic", "atlantic"],
+		"by a land of none of them those of the nearest that has some: %s" % [at.call(150)])
+	life = _life(_valley(func(_z: int) -> int: return of.call("meadow")), Vector2(MIDDLE + 12, 130))
+	_run_for(life, 6.0)
+	_check(_fish(life).is_empty(), "no salmon goes up a river through none of their lands")
+
+
 ## A leap: over a fall it is clear of the higher water where it passes its edge and ends in that; none out of the river.
 func _test_leap(w: WorldData) -> void:
 	var life := _life(w, Vector2(MIDDLE + 12, 70))
-	var kind := "animals:spawning_salmon"
+	var kind := "animals:spawning_atlantic"
 	var foot := Vector3(MIDDLE + 0.5, _level(FALL) + 1.0 - Wildlife.DIP, FALL + 0.6) * WorldData.CELL
 	var upper := (_level(FALL - 1) + 1.0) * WorldData.CELL
 	var a = _leaper(life, kind, foot, true)
@@ -266,8 +295,8 @@ func _test_banks(w: WorldData) -> void:
 	var level := _level(z)
 	var shore := Vector3(MIDDLE + HALF - 1.5, level + 1.0 - Wildlife.DIP, z + 0.5) * WorldData.CELL
 	var middle := Vector3(MIDDLE + 0.5, level + 1.0 - Wildlife.DIP, z + 0.5) * WorldData.CELL
-	var near := life._add("animals:spawning_salmon", shore)
-	var far := life._add("animals:roe_salmon", middle)
+	var near := life._add("animals:spawning_atlantic", shore)
+	var far := life._add("animals:roe_atlantic", middle)
 	var own := life._add("animals:salmon", shore + Vector3(0.0, 0.0, 1.0))
 	_check(Fishing.spear_takes(near, w) and not Fishing.spear_takes(far, w) and not Fishing.spear_takes(own, w),
 		"a spear takes one of the run in the shallows, none over deep water, no other fish")
@@ -295,9 +324,9 @@ func _test_banks(w: WorldData) -> void:
 	var done := actions.shoot(who, near.pos)
 	var lies: Array = w.drops.get(WorldData.chunk_key(floori(near.pos.x / WorldData.CELL), z), []).filter(func(d: Array) -> bool:
 		return d[0] == "tools:flint_spear" and absf(d[1].z - near.pos.z) < 0.5)
-	_check(done.get("hit", false) and done.get("caught", false) and near.gone and who.inventory.count("animals:spawning_salmon") == 1
+	_check(done.get("hit", false) and done.get("caught", false) and near.gone and who.inventory.count("animals:spawning_atlantic") == 1
 		and not far.gone, "a thrown spear takes it into the bag (%s)" % [done])
-	_check(done.has("fish") and done.fish[0] == "animals:spawning_salmon" and done.fish[1] == near.pos and not done.has("animal"),
+	_check(done.has("fish") and done.fish[0] == "animals:spawning_atlantic" and done.fish[1] == near.pos and not done.has("animal"),
 		"its way to the thrower is told: %s" % [done.get("fish")])
 	_check(lies.size() == 1 and who.inventory.count("tools:flint_spear") == 0, "the spear lies there: %s" % [lies])
 	_check(not who.said.is_empty() and who.said.back().contains("kg"), "its weight is told: %s" % [who.said])
@@ -315,12 +344,12 @@ func _sure_shot() -> void:
 ## One of the run comes to a float oftener than a fish of the river, and at any hour.
 func _test_line(w: WorldData) -> void:
 	var life := _life(w, Vector2(MIDDLE + 12, 130))
-	var run_fish := life._add("animals:roe_salmon", Vector3(MIDDLE, 4.0, 130) * WorldData.CELL)
+	var run_fish := life._add("animals:roe_atlantic", Vector3(MIDDLE, 4.0, 130) * WorldData.CELL)
 	var own := life._add("animals:pike", Vector3(MIDDLE, 4.0, 130) * WorldData.CELL)
 	_check(Fishing.eagerness([own]) == 1.0 and Fishing.eagerness([own, run_fish]) > 1.5, "one of the run comes the oftener to a float")
 	life.clock.time_of_day = 0.0
 	_check(Fishing.hours_chance(run_fish, life.clock) == 1.0 and Fishing.hours_chance(own, life.clock) < 1.0, "it bites at midnight too")
-	var spec: Dictionary = AiRules.SPECIES["animals:roe_salmon"]
+	var spec: Dictionary = AiRules.SPECIES["animals:roe_atlantic"]
 	_check(Fishing.bites_now(spec, life.clock), "the book says it bites now")
 	life.clock.calendar.pin = ""
 	life.clock.calendar.step(life.clock, 1)
@@ -332,7 +361,7 @@ func _test_far_trap(w: WorldData) -> void:
 	var life := _life(w, Vector2(MIDDLE + 12, 130))
 	var spot := Vector3i(MIDDLE + 6, 4, 130)
 	var kinds := life.run_kinds(spot)
-	_check(kinds.size() == 2 and kinds.has("animals:spawning_salmon") and kinds["animals:roe_salmon"] == 13.0, "a trap in the river takes the run: %s" % kinds)
+	_check(kinds.size() == 2 and kinds.has("animals:spawning_atlantic") and kinds["animals:roe_atlantic"] == 13.0, "a trap in the river takes the run: %s" % kinds)
 	_check(life.run_kinds(Vector3i(MIDDLE + 40, 4, 130)).is_empty(), "one far from the river does not")
 	var river: River = life.currents
 	var asked := river.asked
@@ -352,7 +381,7 @@ func _test_met(w: WorldData) -> void:
 	notice._animals(who, knows, life)
 	Notice._phenomena(who, knows, w, life.clock)
 	_check(not knows.events.has(RUN), "with none of its fish in sight the run is not met")
-	life._add("animals:roe_salmon", Vector3(MIDDLE + 4, 4.0, 130) * WorldData.CELL)
+	life._add("animals:roe_atlantic", Vector3(MIDDLE + 4, 4.0, 130) * WorldData.CELL)
 	life.look_from([[who.position, Vector2.RIGHT, Vector2(5.0, 6.0)]])
 	notice._animals(who, knows, life)
 	Notice._phenomena(who, knows, w, life.clock)

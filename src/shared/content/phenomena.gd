@@ -127,7 +127,7 @@ static func on_run(kind: String, clock) -> bool:
 
 
 ## What is wrong with the loaded phenomena for the engine: a time that does not fit its season, a plant that is not one
-## of a phenomenon's (it would grow all year too), a run of what does not swim.
+## of a phenomenon's (it would grow all year too), a run of what does not swim or that brings nothing to one of its lands.
 static func check() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for r: Dictionary in ALL:
@@ -146,6 +146,11 @@ static func check() -> PackedStringArray:
 			var spec: Dictionary = Content.find("creatures", kind)
 			if not spec.is_empty() and not spec.get("swims", false):
 				out.append("phenomena: `%s` brings `%s` up the rivers, which does not swim" % [r.id, kind])
+		for land: String in r.get("biomes", []) if not r.get("runs", []).is_empty() else []:
+			if not r.runs.any(func(kind: String) -> bool:
+					var own: Array = Content.find("creatures", kind).get("biomes", [])
+					return own.is_empty() or land in own):
+				out.append("phenomena: `%s` brings no kind of its `runs` up the rivers of `%s`" % [r.id, land])
 		var shoal: Array = r.get("shoal", [5, 8])
 		if shoal[0] > shoal[1]:
 			out.append("phenomena: `%s` has a shoal of %d to %d" % [r.id, shoal[0], shoal[1]])

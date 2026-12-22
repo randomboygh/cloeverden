@@ -3,7 +3,8 @@ extends "res://src/shared/game/wildlife_spawn.gd"
 ## going to spawn). While it runs, shoals of them come into the river near each of the people from where no one looks,
 ## swim against its current (Currents), leap out of the water now and then, gather under a rapid or a fall and leap up it,
 ## some falling back to try again, and mill about where the river begins. They are beside the numbers of the land
-## (WildlifeHerds): however many of them are caught, its own fish stay as many as they were.
+## (WildlifeHerds): however many of them are caught, its own fish stay as many as they were. Of a run's several kinds each
+## goes up the rivers of its own lands (a creature's `biomes`), so they are other fish in other places.
 
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
@@ -69,7 +70,7 @@ const TOP_STAY := Vector2(30.0, 100.0)
 class Way:
 	## Where the one was (cells) when it was last looked at.
 	var from := Vector2.INF
-	## [cells, the way up there, the runs that go there by id, true or false: _runs_there].
+	## [cells, the way up there, the kinds of each run that go there by the run's id: _runs_there].
 	var points: Array = []
 	## Its two ends still followed: [the point to look at next, the way up before it (zero for the first), 1 up or -1 down,
 	## steps waited].
@@ -87,7 +88,7 @@ class Way:
 var currents
 ## Each of the people's river (Way), by their instance.
 var _ways := {}
-## Whether a run goes by a column of water far from everyone (run_kinds): [column, the run] -> true or false.
+## The kinds of a run that go by a column of water far from everyone (run_kinds): [column, the run] -> their list.
 var _far := {}
 ## Where the people's screens were last looked from (look_from).
 var _screens: Array = []
@@ -288,10 +289,8 @@ func _bring(record: Dictionary, wave: float) -> void:
 		var nearest := INF
 		var below := []
 		var above := []
-		var goes := false
 		for q: Array in way.points:
 			var p: Vector2 = q[0]
-			goes = goes or _runs_there(record, q)
 			if p.distance_to(at) < nearest:
 				# The nearest so far: all before it lie down the river.
 				nearest = p.distance_to(at)
@@ -302,31 +301,65 @@ func _bring(record: Dictionary, wave: float) -> void:
 				above.append(q)
 		if below.is_empty():
 			below = above
-		if not goes or below.is_empty():
+		if below.is_empty():
 			continue
-		_bring_shoal(record, below[rng.randi() % below.size()], n)
+		var from: Array = below[rng.randi() % below.size()]
+		var kinds := _runs_by(record, way, from)
+		if kinds.is_empty():
+			continue
+		_bring_shoal(record, kinds, from, n)
 		return
 
 
-## Whether run `record` goes up the river at point `q` of its way (Way.points): one of its lands lies by it. Only land kept
-## is asked (laying out a column is dear), and what is found stays with the point.
-func _runs_there(record: Dictionary, q: Array) -> bool:
+## The kinds of run `record` a shoal at point `q` of way `way` is of: those that go there (_runs_there), or where none of
+## its lands lies by, those of the way's nearest point that has some; [] where the river runs by none of them.
+func _runs_by(record: Dictionary, way: Way, q: Array) -> Array:
+	var i := way.points.find(q)
+	for far in way.points.size():
+		for j: int in [i + far, i - far]:
+			if j >= 0 and j < way.points.size():
+				var kinds := _runs_there(record, way.points[j])
+				if not kinds.is_empty():
+					return kinds
+	return []
+
+
+## The kinds of run `record` that go up the river at point `q` of its way (Way.points): those of the run's land nearest it,
+## of several as near the one with the most ground there; [] where none lies by it. Only land kept is asked (laying out a
+## column is dear), and what is found stays with the point.
+func _runs_there(record: Dictionary, q: Array) -> Array:
 	if record.biomes.is_empty():
-		return true
+		return record.runs
 	var known: Dictionary = q[2]
 	if known.has(record.id):
 		return known[record.id]
 	var x := floori(q[0].x)
 	var z := floori(q[0].y)
 	if world.chunk_at(x, z) == null:
-		return false
-	var goes := false
+		return []
+	var land := Biomes.NONE
 	for r: int in RUN_SHORE:
+		var met := {}
 		for d: Vector2i in SHORE_WAYS:
 			var b: int = world.biome_at(x + d.x * r / 2, z + d.y * r / 2)
-			goes = goes or b != Biomes.NONE and Biomes.IDS[b] in record.biomes
-	known[record.id] = goes
-	return goes
+			if b != Biomes.NONE and Biomes.IDS[b] in record.biomes:
+				met[b] = met.get(b, 0) + 1
+				land = b if land == Biomes.NONE or met[b] > met.get(land, 0) else land
+		if land != Biomes.NONE:
+			break
+	known[record.id] = _kinds_of(record, land)
+	return known[record.id]
+
+
+## The kinds of run `record` that go up the rivers of biome `land` (an index, Biomes.NONE for none).
+static func _kinds_of(record: Dictionary, land: int) -> Array:
+	if record.biomes.is_empty():
+		return record.runs
+	if land == Biomes.NONE or not Biomes.IDS[land] in record.biomes:
+		return []
+	return record.runs.filter(func(kind: String) -> bool:
+		var own: Array = AiRules.SPECIES[kind].biomes
+		return own.is_empty() or Biomes.IDS[land] in own)
 
 
 ## The kinds the runs bring by the water at `cell` now, by how many of each come: a fish trap far from everyone catches of
@@ -337,25 +370,23 @@ func run_kinds(cell: Vector3i) -> Dictionary:
 		return out
 	for p: Array in clock.calendar.running:
 		var record := Phenomena.get_record(p[0])
-		var kinds: Array = record.get("runs", [])
-		if kinds.is_empty():
+		if record.get("runs", []).is_empty():
 			continue
 		var key := [cell.x, cell.z, record.id]
 		if not _far.has(key):
-			var b: int = water_biome(cell.x, cell.z) if gen != null else world.biome_at(cell.x, cell.z)
-			var river: Dictionary = _river_by(Vector2(cell.x, cell.z)) if record.biomes.is_empty() or b != Biomes.NONE and Biomes.IDS[b] in record.biomes else {}
-			_far[key] = not river.is_empty() and Vector2(cell.x, cell.z).distance_to(river.at) <= RUN_IN
-		if _far[key]:
-			for kind: String in kinds:
-				out[kind] = maxf(1.0, record.run_most * clock.calendar.wave(p[0], clock) / kinds.size())
+			var land: int = water_biome(cell.x, cell.z) if gen != null else world.biome_at(cell.x, cell.z)
+			var kinds := _kinds_of(record, land)
+			var river: Dictionary = {} if kinds.is_empty() else _river_by(Vector2(cell.x, cell.z))
+			_far[key] = kinds if not river.is_empty() and Vector2(cell.x, cell.z).distance_to(river.at) <= RUN_IN else []
+		for kind: String in _far[key]:
+			out[kind] = maxf(1.0, record.run_most * clock.calendar.wave(p[0], clock) / _far[key].size())
 	return out
 
 
-## A shoal of `n` of run `record` at point `q` of a river's way (Way.points).
-func _bring_shoal(record: Dictionary, q: Array, n: int) -> void:
+## A shoal of `n` of run `record`, of its kinds `kinds`, at point `q` of a river's way (Way.points).
+func _bring_shoal(record: Dictionary, kinds: Array, q: Array, n: int) -> void:
 	var up: Vector2 = q[1]
 	var side := Vector2(-up.y, up.x)
-	var lead: Animal = null
 	for i in n:
 		for attempt in 6:
 			var off: Vector2 = up * rng.randf_range(-8.0, 8.0) + side * rng.randf_range(-6.0, 6.0)
@@ -363,7 +394,7 @@ func _bring_shoal(record: Dictionary, q: Array, n: int) -> void:
 			if world.chunk_at(floori(at.x / CELL), floori(at.y / CELL)) == null or water_room(at.x, at.y) < CELL \
 					or water_top(at.x, at.y) == -INF:
 				continue
-			var kind: String = record.runs[rng.randi() % record.runs.size()]
+			var kind: String = kinds[rng.randi() % kinds.size()]
 			var a := _add(kind, Vector3(at.x, _floor(AiRules.SPECIES[kind], at.x, at.y), at.y))
 			a.run = record.id
 			a.course = up

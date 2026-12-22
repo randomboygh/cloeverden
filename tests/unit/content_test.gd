@@ -952,7 +952,7 @@ func _test_crafting() -> void:
 ## kind, mixed too) in place of a recipe for each kind; the old recipes' ids lead to it.
 func _test_recipe_groups() -> void:
 	var fish := Items.in_group("fish")
-	_check(fish.size() == 11 and fish.has("animals:roach") and fish.has("animals:perch") and Items.in_group("berries").has("plants:rowan")
+	_check(fish.size() == 15 and fish.has("animals:roach") and fish.has("animals:perch") and Items.in_group("berries").has("plants:rowan")
 		and Items.in_group("mushrooms").has("plants:porcini") and not Items.in_group("mushrooms").has("plants:fly_agaric"),
 		"the groups come from the items' `groups`: %s" % [fish])
 	var salted := Crafting.get_recipe("animals:salted_fish")
@@ -980,12 +980,12 @@ func _test_recipe_groups() -> void:
 		"two kinds make up the two fish")
 	# One kept back (the salmon run's, wanted for its roe or its size) only once the others are gone, however many there are.
 	inv.add("resources:salt", 2)
-	inv.add("animals:roe_salmon", 5)
+	inv.add("animals:roe_sockeye", 5)
 	inv.add("animals:roach", 3)
-	_check(Crafting.take(salted, inv) and inv.count("animals:roe_salmon") == 5 and inv.count("animals:roach") == 1,
-		"a kind kept back is not taken while there is another: %d roe salmon left" % inv.count("animals:roe_salmon"))
-	_check(Crafting.take(salted, inv) and inv.count("animals:roe_salmon") == 4 and inv.count("animals:roach") == 0,
-		"and makes up what the others lack: %d roe salmon left" % inv.count("animals:roe_salmon"))
+	_check(Crafting.take(salted, inv) and inv.count("animals:roe_sockeye") == 5 and inv.count("animals:roach") == 1,
+		"a kind kept back is not taken while there is another: %d salmon with roe left" % inv.count("animals:roe_sockeye"))
+	_check(Crafting.take(salted, inv) and inv.count("animals:roe_sockeye") == 4 and inv.count("animals:roach") == 0,
+		"and makes up what the others lack: %d salmon with roe left" % inv.count("animals:roe_sockeye"))
 	_check(Crafting.is_known(salted, {"resources:salt": true, "animals:tench": true})
 		and not Crafting.is_known(salted, {"resources:salt": true}), "known once salt and some fish have been had")
 	var early := Knowledge.new()
