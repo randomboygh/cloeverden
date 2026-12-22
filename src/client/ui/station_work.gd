@@ -157,6 +157,7 @@ func _fill(line: Dictionary, e: Dictionary, days: float) -> void:
 		var label: Label = line.fire.get_child(1)
 		label.text = Lang.f("[game_h]", [floori(burns * 24.0)]) if e.lit else "[fire_is_out]"
 		label.add_theme_color_override("font_color", UiStyle.INK if burns >= last and e.lit else UiStyle.DANGER)
+		line.fire.get_child(0).self_modulate = Color.WHITE if e.lit else Color(0.5, 0.5, 0.5)
 		line.fire.tooltip_text = "[the_fire_burns_on_hours]" if e.lit else "[the_batch_waits_for_the_fire]"
 
 
