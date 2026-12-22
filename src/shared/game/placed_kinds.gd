@@ -412,12 +412,12 @@ static func beside(n: int) -> Array[Vector3i]:
 
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
-## seconds a fire has left, "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
+## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
 ## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "text" for a sign written or a thing dyed, "mark" the name of whoever made it (Marks), "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
-const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0}
+const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0, "warm": 1.0}
 
 
 ## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
@@ -818,6 +818,13 @@ static func fuel_share(e: Dictionary) -> float:
 	return 1.0 if most <= 0.0 else clampf(float(e.get("fuel", 0.0)) / most, 0.0, 1.0)
 
 
+## How warm the stone of hearth `e` is that takes the heat of its fire in (its item's `keeps_heat`: a soapstone stove),
+## 0..1: how much of it it has gathered while burning and not yet given back (its `warm`, _burn_fire, _cool_stone).
+static func stone_warmth(e: Dictionary) -> float:
+	var most: float = Items.get_item(e.item).get("keeps_heat", 0.0)
+	return 0.0 if most <= 0.0 else clampf(float(e.get("warm", 0.0)) / most, 0.0, 1.0)
+
+
 ## The liveliness of a fire about to go out (fire_strength), and how far a fire's light reaches at a strength of 0 and
 ## of 1 (fire_light), world units.
 const FIRE_LOW := 0.2
@@ -886,6 +893,12 @@ static func is_catcher(e: Dictionary) -> bool:
 ## Whether `e` is a drip barrel: a rain catcher that waters the beds round it (its item's `drips`).
 static func is_drip(e: Dictionary) -> bool:
 	return e.has("water") and Items.get_item(e.item).get("drips", 0) > 0
+
+
+## Whether a vessel's water is poured into rain catcher `e` by a tap with it (Placed.draw_water): a drip
+## barrel (is_drip) or a waterer of the yard (its item's `waterer`).
+static func takes_water(e: Dictionary) -> bool:
+	return is_drip(e) or (e.has("water") and Items.get_item(e.item).get("waterer", false))
 
 
 ## Whether `e` is a weather vane (its item's `vane`).

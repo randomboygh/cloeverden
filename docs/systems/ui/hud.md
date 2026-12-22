@@ -169,7 +169,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   height with a thing chosen and without: a picture and the name (the amount only if more than one), at the
   top right the lock of the first row (on: sorting and «all into the chest» do not touch the hotbar; off —
   everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together; by hand, a stack is moved by two taps), and always (by hand switched on or not, user 2026-12-21) a stack is carried by a finger or the mouse: a press held still for `SlotDrag.LIFT_MS` on a full cell lifts it (a short buzz; the list's `DragScroll.drop_finger`), a copy rides a little above a finger with the cell under it framed, the lift drops it there as the taps would, and held at the list's top or foot the list glides that way, faster the deeper, `slot_drag.gd`; a finger that moves at once scrolls the list as before; let go on the HUD's hotbar under the window, `SlotDrag.far` = `InventoryWindow._bar_cells` from `Hud.drop_cells`, cells under the window left out, a slot of it gets the stack in that slot of the bag's first row, a hand takes it, `Controls.put_in_hand`, from a chest moved into the bag first), groups with
-  captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, resource), then
+  captions in a row (`FactChips.item_groups`: weight, food, bag, tool, weapon charges, light, a hearth's burning time, resource), then
   one line of buttons (the main one on the right, the kit's rule): on the right a wide yellow button with an action icon (`InventoryWindow.USES`: take, eat,
   place, plant, put on, bandage, take off; «open» for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a
   piece of a map, which opens `NoteWindow`, `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and
@@ -263,8 +263,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   upright screen, beside it on a wide one, the toasts wrapped short of them; at the top of the toasts'
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
-  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) is the same kit card, over the finger and
-  kept off the controls at the bottom (`Hud.asks_bottom`). Shots `asks-top`, `asks-left`, `asks-bottom`,
+  button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The card of a player tapped (`person_card.gd`) and of a tame animal
+  (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
+  kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
+  (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
+  their base is `tap_card.gd`, `TapCard`. Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. `vitals_panel.gd` (the state in the
   top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
   as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with

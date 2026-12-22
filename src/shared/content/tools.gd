@@ -294,17 +294,9 @@ static func lacking(t: Dictionary, rec: Dictionary) -> String:
 	return ""
 
 
-## The weakest tool of class `kind` with a power of `power` at least (the first of equals), "" for none.
+## The simplest tool of class `kind` with a power of `power` at least (Items.with_tool), "" for none.
 static func least_of(kind: String, power: int) -> String:
-	var out := ""
-	var least := 0
-	for id: String in Items.IDS:
-		var item := Items.get_item(id)
-		var p := int(item.get("power", 0))
-		if item.get("tool", "none") == kind and p >= power and (out == "" or p < least):
-			out = id
-			least = p
-	return out
+	return Items.with_tool(kind, power)
 
 
 ## Seconds a swing of tool `t` at a cell of material `m` takes: its `swing`, longer by

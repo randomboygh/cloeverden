@@ -29,6 +29,8 @@ static func prop(model: String):
 			return bench(STONE, STONE_DARK, true)
 		"hide_rug":
 			return hide_rug()
+		"pillow":
+			return pillow()
 		"brine_tub":
 			return brine_tub()
 		"fermenting_barrel":
@@ -147,6 +149,30 @@ static func hide_rug() -> VoxelModel:
 			if (x * 7 + z * 3) % 11 == 0:
 				c = dark
 			m.set_voxel(Vector3i(x, 0, z), c)
+	return m
+
+
+## A floor cushion stuffed with feathers on one cell: plump, its corners rounded, a braid of two tones sewn round its
+## edge and one tuft drawn in at the middle.
+static func pillow() -> VoxelModel:
+	const HIGH := ["........", ".222222.", "23333332", "23333332", "23333332", "23333332", "23333332", ".222222."]
+	var cloth := Color(0.86, 0.82, 0.71)
+	var m := VoxelModel.new()
+	for z in 8:
+		for x in 8:
+			var n := int(HIGH[z][x]) if HIGH[z][x] != "." else 0
+			for y in n:
+				var k := 0.72
+				if n == 2 and y == 1:
+					k = 0.8 if (x + z) % 2 == 1 else 0.97
+				elif y == 1:
+					k = 0.92
+				elif y == 2:
+					# The light lies on the side turned to it.
+					k = 1.08 if x + z <= 6 else 1.0
+				m.set_voxel(Vector3i(x, y, z), cloth * k)
+	for x in [3, 4]:
+		m.set_voxel(Vector3i(x, 2, 4), cloth * 0.8)
 	return m
 
 

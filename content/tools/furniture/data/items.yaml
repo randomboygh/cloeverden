@@ -115,6 +115,19 @@
   canvas_height: 16
   canvas_at: 4
   canvas_fringe: "#dcd0b0"
+# A floor cushion of cloth stuffed with feathers (backlog 2х item 10: what the hens shed is for this too), dyed in a vat.
+- id: pillow
+  title: "[tools.items.pillow]"
+  description: "[tools.items.pillow.about]"
+  weight: 0.5
+  stack: 4
+  icon: pillow
+  model: pillow
+  cloth: ["#e8e0cc", "#c8bca0", "#9a8e74"]
+  model_cloth: ["#dbd1b5", "#9d9682", "#c9c0a6", "#afa790", "#d4caaf", "#ece1c3"]
+  prop: pillow
+  furniture: true
+  seat: 2.0
 # Chairs, benches and the stone and iron furniture, the hides, the brine tub (2026-11-23): furniture as above;
 # stone sits colder (a lower `seat`, `bedding`), iron keeps behind a heavy door. The hides lie on the floor or hang
 # flat on a wall from the cell beside it. The brine tub keeps food in salt water longer than a barrel.

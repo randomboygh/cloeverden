@@ -401,6 +401,7 @@ func _on_bag_shown() -> void:
 	# was laid out).
 	if bag.visible:
 		bag.fit(size)
+		close_cards()
 	_place_keys()
 
 
@@ -532,6 +533,7 @@ func toggle_menu() -> void:
 	menu_panel.move_to_front()
 	if menu_panel.visible:
 		raise_system(menu_panel)
+		close_cards()
 	# A game on this device stops while the menu is open (a server game will not),
 	# and is saved.
 	get_tree().paused = menu_panel.visible
@@ -633,15 +635,21 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
-	person.close()
+	close_cards()
 	if not bag.visible:
 		toggle_bag()
 	bag.show_tab("team")
 
 
-## Opens the settings or the playtest page in place of the pause menu.
+## Closes the cards a tap in the world opened (a person's, an animal's): a window opens over them.
+func close_cards() -> void:
+	if person != null:
+		person.close()
+		animal.close()
+
+
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
-## menu, the sign, the wheel of gestures, the chat and the person's card.
+## menu, the sign, the wheel of gestures, the chat and the cards of a person and an animal.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
 	get_tree().paused = false
@@ -657,8 +665,7 @@ func close_windows() -> void:
 		sign_window.close()
 	if gesture_wheel != null:
 		gesture_wheel.close()
-	if person != null:
-		person.close()
+	close_cards()
 	if chat != null:
 		chat.close()
 	if cards != null:
@@ -668,6 +675,7 @@ func close_windows() -> void:
 		menu.close()
 
 
+## Opens the settings or the playtest page in place of the pause menu.
 func open_settings(page: String) -> void:
 	menu_panel.visible = false
 	settings_menu().move_to_front()
@@ -727,6 +735,7 @@ func _show_book(start: Array) -> Control:
 	# The bag is not drawn under it, the book's panels being see-through; it stays open and is there again after
 	# (_book_closed). The book covers the screen, so nothing under it takes a tap.
 	bag.modulate.a = 0.0
+	close_cards()
 	book_button.modulate = UiStyle.ACCENT
 	var made := book_window != null and is_instance_valid(book_window)
 	if not (made and keep_book and book_window.reopen(start)):

@@ -17,7 +17,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 ## What each reference field ("kind.field", see Content.refs) is to the graph: `gives` —
 ## what it names comes from the record by the field's action (`via`, under its rule of the
 ## hands, see can_do); `makes` — what it names comes into the world from the item had (set
-## down, planted, sown); `grows` — a biome grows it; `lives` — the record lives in the
+## down, planted, sown) or from the animal (its young, what that grows up into); `grows` — a biome grows it; `lives` — the record lives in the
 ## world when one of what it names is there; `made`, `also`, `needs`, `station` — a
 ## recipe's product, by-products, what it uses up and station; `start`,
 ## `camp` — the start's bag and the things it sets
@@ -36,7 +36,7 @@ const LINKS := {
 	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.writes_to": "writes", "items.note_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
-	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
+	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "creatures.strays_to": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.lays": "gives", "creatures.sheds": "gives", "creatures.mate": "use", "creatures.young": "makes", "creatures.grows_to": "makes", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
 	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows",
@@ -58,7 +58,7 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 const TOLD := {"world": "the world", "start": "the start", "special": "a special source", "craft": "made",
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
-	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
+	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "hatch": "hatched by", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with"}
@@ -234,8 +234,13 @@ func _world_ways() -> void:
 			_way("plants/" + Plants.of_kind(kind), "world")
 	for c: Dictionary in Plants.CUSTOM:
 		_way("plants/" + c.id, "world")
+	# A kind without biomes lives anywhere, but one that only hatches (no `count`, another's `young`).
+	var young := {}
 	for r: Dictionary in Content.records("creatures"):
-		if r.biomes.is_empty():
+		if r.young != "":
+			young[r.young] = true
+	for r: Dictionary in Content.records("creatures"):
+		if r.biomes.is_empty() and not (int(r.count) == 0 and young.has(r.id)):
 			_way("creatures/" + r.id, "world")
 
 

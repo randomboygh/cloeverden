@@ -131,7 +131,7 @@ const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 ## How each way to an item (ContentWays, its `via`) is told on its card, with the names of where it comes
 ## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
 const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
-	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]",
+	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
 	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
@@ -1200,7 +1200,7 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	var w: int = img.get_width() / maxi(1, int(spec.get("frames", 1)))
-	var h: int = img.get_height() / maxi(1, int(spec.get("views", 1)))
+	var h: int = img.get_height() / CreaturePictures.rows_of(spec)
 	var frame := img.get_region(Rect2i(0, 0, w, h))
 	var used := frame.get_used_rect()
 	if used.size.x > 0 and used.size.y > 0:
@@ -1703,17 +1703,30 @@ static func _thing_of(key: String) -> String:
 	return ""
 
 
+## The titles of biomes `ids` there are, in one line.
+static func _lands_of(ids: Array) -> String:
+	var out := []
+	for b: String in ids:
+		var rec := Content.find("biomes", b)
+		if not rec.is_empty():
+			out.append(Lang.t(rec.title))
+	return ", ".join(out)
+
+
 ## The card of animal `id`: what each way it was met told (Knowledge.creature_facts).
 func _creature_card(id: String) -> void:
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
-	var lands := []
-	for b: String in spec.get("biomes", []):
-		var rec := Content.find("biomes", b)
-		if not rec.is_empty():
-			lands.append(Lang.t(rec.title))
-	_note(Lang.f("[book_lives_in_s]", [", ".join(lands)]) if not lands.is_empty() else "[book_lives_everywhere]")
+	var lands := _lands_of(spec.get("biomes", []))
+	if not spec.get("grows_to", []).is_empty():
+		# A young one of the yard: none lives in the wild.
+		_note("[book_hatches_in_a_yard]")
+	else:
+		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
+	var rare := _lands_of(spec.get("strays_to", []))
+	if rare != "":
+		_note(Lang.f("[book_strays_to_s]", [rare]))
 	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
 		"[book_about_day_and_night]"))
 	if facts.has("bit"):
@@ -1723,8 +1736,11 @@ func _creature_card(id: String) -> void:
 	var gives := []
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
-	if facts.has("tamed") and Items.has(str(spec.get("wool", ""))):
-		gives.append(spec.wool)
+	if facts.has("tamed"):
+		# What it gives kept in a yard: eggs, feathers, wool.
+		for field: String in ["lays", "sheds", "wool"]:
+			if Items.has(str(spec.get(field, ""))):
+				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)
 	if facts.has("caught"):
 		var caught := []

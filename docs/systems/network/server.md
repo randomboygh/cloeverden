@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
@@ -131,6 +131,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   - The same goes for all else that could name them or their place: `music_at` (music from the dark is heard from about there,
     by steps of `HEARD_STEP` 3 units), `crew` (only those seen), a stranger's vessel (`Vessels.ANOTHER` in place of whose),
     and `roster`'s «may be invited» of one who takes invitations only from those near.
+  - A tame animal that goes with a stranger (within `BESIDE` 16 cells of them) is told of, with its steps, only to those
+    who know who they are (`_with_unknown`); to the others it is gone as they are, else a hen in the dark would show its
+    owner and `tame` name them. One told to stay is told of with its owner, as the things at their base are.
   - What stands between the two the server does not ask: the view turns, so one behind a wall must be told of in time. Their
     name is hidden there by the client ([character/body.md](../character/body.md)).
   - Still told: the cells one hidden digs or lays and the things they set down (with `by`), as the land itself changes for
