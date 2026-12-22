@@ -721,6 +721,11 @@ func dragging() -> Dictionary:
 	return stroke if _thing_stroke(stroke) else {}
 
 
+## Whether the stroke now holds the copy of a building or a ready blueprint (BuildMode._copy_stroke).
+func holding_copy() -> bool:
+	return stroke.has("paste")
+
+
 ## Whether stroke `s` is the build mode's on a thing (see dragging).
 static func _thing_stroke(s: Dictionary) -> bool:
 	return s.has("prop") or s.has("put") or s.has("ghost_thing")
@@ -1127,14 +1132,15 @@ func _ray(screen_pos: Vector2) -> Array:
 	return [ray[0] / CELL, ray[1]]
 
 
-## The cell under a screen point, as VoxelRaycast.cast returns it (empty if none).
-func pick(screen_pos: Vector2) -> Dictionary:
+## The cell under a screen point, as VoxelRaycast.cast returns it (empty if none); the bed under water, or the water's
+## own surface with `water`.
+func pick(screen_pos: Vector2, water := false) -> Dictionary:
 	if not game.ready_to_play:
 		return {}
 	var ray := _ray(screen_pos)
 	var max_level: int = mini(game.chunks.cut_level, game.world.size_y - 1)
 	# What the cut or the layers leave out lets the finger through to what shows behind it.
-	return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level, game.chunks.seen_through())
+	return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level, game.chunks.seen_through(), water)
 
 
 ## The cell under a screen point in the layer of cells across `normal` that holds

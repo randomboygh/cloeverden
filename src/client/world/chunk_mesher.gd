@@ -102,6 +102,9 @@ class Job extends RefCounted:
 	var holes := {}
 	## The materials drawn as voxel models (MeshFaces.model_cells) as the job began.
 	var models := {}
+	## The levels whose cells are drawn, a bit each (all at first): the others' cells are only neighbours, so what is
+	## meshed in parts of its levels looks as meshed at once (CopyGhost).
+	var levels := -1
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -204,6 +207,9 @@ static func _prepare(job: Job, i: int) -> void:
 			job.cands = _candidates(w, job.x0, job.z0, job.x1, job.z1)
 			_take_forms(job)
 			_hole_cands(job)
+			if job.levels != -1:
+				for j in job.cands.size():
+					job.cands[j] &= job.levels
 
 
 ## Sets the cells of `holes` within the job's padded copy `cells` (job.c, job.sh) to `to`.
@@ -625,12 +631,15 @@ static func _take_forms(job: Job) -> void:
 	var z0 := job.z0 - PAD
 	var x1 := job.x1 + PAD
 	var z1 := job.z1 + PAD
-	var keys := {}
-	for x in [x0, job.x0, x1 - 1]:
-		for z in [z0, job.z0, z1 - 1]:
-			keys[WorldData.chunk_key(x, z)] = true
+	# Every chunk the padded grid reaches: a copy held (CopyGhost) is up to four of them wide.
+	var lo := WorldData.chunk_key(x0, z0)
+	var hi := WorldData.chunk_key(x1 - 1, z1 - 1)
+	var keys: Array[Vector2i] = []
+	for kx in range(lo.x, hi.x + 1):
+		for kz in range(lo.y, hi.y + 1):
+			keys.append(Vector2i(kx, kz))
 	var sx := job.x1 - job.x0
-	for key: Vector2i in keys:
+	for key in keys:
 		for cell: Vector3i in w.form_chunks.get(key, {}):
 			if cell.x < x0 or cell.x >= x1 or cell.z < z0 or cell.z >= z1:
 				continue

@@ -72,16 +72,24 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   off the box of columns drawn from the surface tapped (`Plans.capture` on the client's copies of the world, the
   things and the blueprint; its ground lit by `show_sheets`; a toast counts it; `add_copy` keeps and chooses it); with
   a copy chosen, the copy mirrored and turned (`copy_turned`) follows the finger, its middle over the cell pressed
-  (`paste_at`; a level lower when it lay in the ground, `sunk`), its blocks drawn as their ghost will stand
-  (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`: meshed once a copy and turn, a few columns a frame, then
-  only moved), its things' cells and those it cannot go on as the cursor's boxes (`copy_cells`), and let go it is
-  sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  (`paste_at`; a level lower when it lay in the ground, `sunk`; over water a ready blueprint with «down» blocks lies on
+  the surface, `Controls.pick` with `water`, and they go down to the bed, any other copy on the bed), its blocks drawn as their ghost will stand and its
+  things' cells white (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`), those it cannot go on as the cursor's
+  red boxes, and let go it is sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  The ghost held is meshed a few columns a frame from the moment the copy is chosen or turned
+  (`PlanView.prepare_copy`, asked by `BuildMode.update`), its body once a copy and turn, then only moved; its foot,
+  the levels of a ready blueprint's «down» blocks and the piles under them, again where the ground under the finger
+  asks for other piles, the foot before it shown meanwhile. It knows a copy by the dictionary itself, so what is
+  shown each frame must be the one `copy_turned` keeps, never one made anew: `Plans.founded`'s was, and no blueprint
+  with a foundation showed under the finger (2026-12-22; `save_test` `_held_blueprint`). What lies under the copy, its
+  piles and the red cells (`_found_at`: `Plans.piles`, `Plans.unfit`), is kept in the stroke and looked for again at
+  the next cell, and every `HELD_AGAIN_MS` while it stays.
   The copy tool's palette has tabs (decision 231, `BuildBar._show_copy_tabs`, `copy_tab`): the ready blueprints by
   kind (`Blueprints.KINDS`: «Жильё», «Хозяйство», «Мосты и вода», «Защита», «Двор»), then «Мои копии» (the copies kept
   as above); each tab shows a thing's icon (`COPY_TAB_ICONS`: door, workbench, boat, gate, lantern). Under a kind's tab the cells are its blueprints by level (`_show_ready`: the picture of the block it holds
   most of, its level of building top left, faded with a toast «Откроется на уровне стройки N» until opened,
   `ready_open`); one chosen (`choose_ready`, `ready_id`) is a copy (`copied` → `Plans.ready_copy`) laid as a copy is,
-  with its «down» blocks run to the ground in the ghost (`laid_at`, `Plans.founded`), and sent as `PLAN_BLUEPRINT` by
+  with its «down» blocks run to the ground in the ghost (`_found_at`, `Plans.piles`), and sent as `PLAN_BLUEPRINT` by
   its id. Its own buttons beside turn and mirror (`_show_ready_tools`): how many times a stretched one's middle is laid
   (`next_repeats`), a button a part it may swap showing that block (`next_swap`, `ready_swaps`), its furniture
   (`toggle_furnish`). A new level of building names the blueprints it opens in its notice (`level_up.gd`), and the

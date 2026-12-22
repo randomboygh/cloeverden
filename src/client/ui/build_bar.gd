@@ -750,10 +750,10 @@ func _show_ready() -> void:
 			s.inactive = not open
 			s.selected = r.id == b.ready_id
 			var size: Vector3i = _ready_icons[r.id][1]
-			s.tooltip_text = Lang.t(r.title) + "\n" + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+			s.tooltip_text = Lang.t(r.title) + "\n" + Lang.f("[blueprint_size_and_level]", [size.x, size.z, size.y,
 				r.level])
 			if not open:
-				s.tooltip_text += "\n" + Lang.line("[opens_at_building_n]", [r.level])
+				s.tooltip_text += "\n" + Lang.f("[opens_at_building_n]", [r.level])
 		else:
 			s.texture = null
 			s.tag = ""
@@ -792,10 +792,10 @@ func _tap(k: int) -> void:
 				game.build.choose_ready(list[at].id)
 				# Its name and size said (a touch screen shows no tooltip).
 				var size: Vector3i = _ready_icons[list[at].id][1] if _ready_icons.has(list[at].id) else Vector3i.ONE
-				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.line("[blueprint_size_and_level]", [size.x, size.z, size.y,
+				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.f("[blueprint_size_and_level]", [size.x, size.z, size.y,
 					list[at].level]))
 			else:
-				game.hud.toast(Lang.line("[opens_at_building_n]", [list[at].level]))
+				game.hud.toast(Lang.f("[opens_at_building_n]", [list[at].level]))
 		return
 	if mode == game.build and game.build.copying():
 		# The first cell takes a new copy, the others choose a copy kept.

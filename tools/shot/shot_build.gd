@@ -996,6 +996,8 @@ func _building_copy(bc: Dictionary, feet: Vector3i) -> void:
 		main.build.ready_repeats = int(bc.get("repeats", 1))
 		main.build.ready_swaps = bc.get("swaps", {})
 		main.build.ready_furnish = bc.get("furnish", false)
+		main.build.copy_turns = int(bc.get("turns", 0))
+		main.build.copy_mirror = bc.get("mirror", false)
 		main.build.changed.emit()
 		await _show_copy_held(bc, feet)
 		return
@@ -1039,10 +1041,13 @@ func _show_copy_held(bc: Dictionary, feet: Vector3i) -> void:
 		for i in 30:
 			await process_frame
 		return
-	var s := {"plan": "copy", "paste": true, "first": target, "last": target, "pos": pos, "button": MOUSE_BUTTON_LEFT,
-		"dig": false, "held": true, "pending": false, "normal": Vector3i.UP, "from": pos}
-	main.controls.stroke = s
-	main.build.show_stroke(s)
+	# A press of its own, kept for the picture: a stroke only put into the controls ends at the next frame, and the
+	# picture showed the copy laid, not held (a ready blueprint did not show under the finger at all, 2026-12-22).
+	_finger(true, pos, not main.controls.touch)
+	for i in 120:
+		await process_frame
+		if main.plan_view.copy_held():
+			break
+	if not main.plan_view.copy_held():
+		push_error("the copy is not held: is the press at %s over the interface?" % pos)
 	main.plan_view.finish_copy()
-	main.build.show_stroke(s)
-	main.controls._cursor_clock = 1e9
