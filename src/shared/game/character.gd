@@ -174,7 +174,14 @@ func die() -> void:
 	var grave := grave_of({"life": summary, "cause": vitals.hurt_by, "day": clock.day})
 	if not stacks.is_empty():
 		var ends: float = clock.now() + SACK_DAYS
-		sack = lay(Items.SACK, stacks, ends, grave)
+		# Whose it is and till when only they and their team take it (may_take_sack); the cross
+		# leaves both out (expire_sacks).
+		var kept := grave.duplicate()
+		var own: Variant = get("id")
+		if own is int and own != 0:
+			kept.by = own
+			kept.safe = clock.now() + clock.days(SACK_SAFE)
+		sack = lay(Items.SACK, stacks, ends, kept)
 		sacks.append(sack)
 		sack_ends.append(ends)
 	elif placed != null:

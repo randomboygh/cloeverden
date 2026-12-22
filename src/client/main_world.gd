@@ -140,6 +140,7 @@ func start_world() -> void:
 	save.track("knowledge", host.workshop.knowledge)
 	save.track("crafting", host.workshop.queue)
 	save.track("skills", host.player.skills)
+	save.track("finds", host.player.finds)
 	host.workshop.settle()
 	actions = session.actions
 	storms = session.storms

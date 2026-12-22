@@ -3907,6 +3907,7 @@
 "[bush_hands_gather_an_axe]": "Bush: hands gather, an axe chops, a shovel digs it up"
 "[the_bag_is_heavy_things]": "The bag is heavy: things are no longer picked up by themselves"
 "[things_taken_from_the_sack]": "Things taken from the sack"
+"[this_sack_is_kept_for_its]": "This sack is kept for its owner and their team"
 "[not_everything_was_taken_the]": "Not everything was taken: the bag is full"
 "[nothing_to_take_from_it]": "%s: nothing to take from it"
 "[nothing_more_on_the_bush]": "Nothing more on the bush until spring"
